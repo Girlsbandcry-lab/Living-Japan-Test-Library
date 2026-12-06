@@ -60,7 +60,7 @@ body[data-layout="desktop"] #loc10ListHead{height:38px!important;padding:0 10px!
 body:is([data-layout="portrait"],[data-layout="mobile"]) #regionDrawer{display:grid;grid-template-rows:auto 34px minmax(0,1fr);min-height:0}
 body:is([data-layout="portrait"],[data-layout="mobile"]) #regionDrawer .drawer-bar{height:40px;padding:4px 10px}
 #regionDrawer .drawer-bar [data-action="browse-collapse-tree"]{margin-inline-start:auto;flex:none}
-body:is([data-layout="portrait"],[data-layout="mobile"]) #regionDrawerCrumb{position:relative;inset:auto}
+body:is([data-layout="portrait"],[data-layout="mobile"]) #regionDrawerCrumb{position:relative;inset:auto;overflow:hidden}
 body:is([data-layout="portrait"],[data-layout="mobile"]) #regionTree{position:relative;inset:auto;min-height:0;overflow-y:auto}
 
 /* Region Map-Selection Quick Bridge & Friendly Modified-Only Empty State */
@@ -4718,7 +4718,7 @@ body[data-layout="desktop"] #ljLocationsPage #loc10ListHead {
   max-height: 42px !important;
   padding: 0 10px !important;
 }
-body[data-layout] :is(#loc10ListHead, #regionCrumb) > .lj-crumb-strip {
+body[data-layout] :is(#loc10ListHead, #regionCrumb, #regionDrawerCrumb) > .lj-crumb-strip {
   flex: 1 1 0% !important;
   width: auto !important;
   min-width: 0 !important;
@@ -5048,7 +5048,7 @@ body[data-theme="night"] .lj-ex-dialog{--ex-sheet:#101b2a;--ex-action:#7ec2fa;co
 .lj-ex-dialog .lj-exclusive-status.is-error{color:var(--danger,var(--ink))}
 .lj-ex-dialog .lj-exclusive-status:empty{display:none}
 .lj-exclusive-card{border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-.lj-exclusive-item-main{display:flex;justify-content:space-between;align-items:flex-start;min-width:0;gap:5px}.lj-exclusive-tools{display:flex;flex:none;gap:4px}
+.lj-exclusive-item-main{display:flex;justify-content:space-between;align-items:flex-start;min-width:0;gap:5px}.lj-exclusive-tools{display:flex;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;gap:4px}
 .lj-exclusive-conditions{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.lj-exclusive-cond,.lj-exclusive-badge{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:5px;padding:1px 5px}
 .lj-exclusive-prose{margin:7px 0 2px;color:var(--ink);font:400 14px/1.7 var(--lj-font-prose,sans-serif);letter-spacing:.01em;white-space:pre-wrap;overflow-wrap:anywhere}
 

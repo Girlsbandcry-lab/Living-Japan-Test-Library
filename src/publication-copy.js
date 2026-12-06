@@ -117,7 +117,8 @@ export async function copyPublications({
     }
   }
   const workFile = sourceWork ? await captureWorkAnchors(structuredClone({
-    ...sourceWork, mapId, authorId, workId: target.workId ?? sourceWork.workId,
+    ...sourceWork, mapId, ...(sourceWork.targetBoardId ? {targetBoardId:mapId} : {}),
+    authorId, workId: target.workId ?? sourceWork.workId,
     title: target.title ?? sourceWork.title, version: target.workVersion ?? 1, places: workRows,
   }),{reserveStatus,basePlace:sourceBasePlace},{requireAvailable:true}) : null;
   if (mapFile) {

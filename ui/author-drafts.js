@@ -3,8 +3,8 @@ import {isWorkPlaceId} from '../src/place-numbers.js';
 import {requestLeavePlaceExclusiveModal} from '../src/place-exclusive-entries.js';
 
 export function workshopTargetMarkup(target, {shadowed = false, id, placeId = id, allowPersonalSwitch = true} = {}) {
-  const work = target?.type === 'work';
-  return `<div class="lj-write-target" data-workshop-target="${work ? 'work' : 'personal'}"><span class="lj-write-target-label">${work ? `写入：作品草稿 ·《${esc(target.title)}》` : '写入：个人存档'}</span>${work && allowPersonalSwitch ? '<button type="button" data-workshop-personal>切回个人存档</button>' : ''}${work && shadowed ? `<button type="button" class="lj-write-target-shadow" data-workshop-compare data-place-id="${esc(placeId || '')}">此处有优先显示的个人稿 · 对比或移交</button>` : ''}</div>`;
+  if (target?.type !== 'work') return '';
+  return `<div class="lj-write-target" data-workshop-target="work"><span class="lj-write-target-label">写入：作品草稿 ·《${esc(target.title)}》</span>${allowPersonalSwitch ? '<button type="button" data-workshop-personal>切回个人存档</button>' : ''}${shadowed ? `<button type="button" class="lj-write-target-shadow" data-workshop-compare data-place-id="${esc(placeId || '')}">此处有优先显示的个人稿 · 对比或移交</button>` : ''}</div>`;
 }
 
 const action = (name,label,attrs='') => `<button type="button" class="lj-draft-button" data-draft-action="${name}" ${attrs}>${label}</button>`;

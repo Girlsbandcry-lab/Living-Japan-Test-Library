@@ -70,7 +70,7 @@ export function addUserDataToData(data, container = {}) {
     { defaultSource: 'author' }
   );
   compiled.authorPlaceExclusiveEntries = baseAuthorExclusive;
-  compiled.placeExclusiveEntries = mergePlaceExclusiveMaps(baseAuthorExclusive, container?.placeExclusiveEntries || {});
+  compiled.placeExclusiveEntries = mergePlaceExclusiveMaps(baseAuthorExclusive, container?.placeExclusiveEntries || {}, container.placeExclusiveOrder);
   return projectPersonalBodies(compiled, container);
 }
 

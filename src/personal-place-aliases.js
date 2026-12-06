@@ -8,7 +8,7 @@ export function savedNumberReferences(state) {
   const ids = new Set(), settings=state.livingJapanSettings || {}, library=state.materialLibrary || {};
   const add=id=>{if(isOfficialPlaceNumber(id)) ids.add(id);};
   for (const table of [state.personalPlaces,state.placeEdits?.overrides,state.placeEdits?.created,
-    state.placeBodyOverrides,state.placeExclusiveEntries,library.places,settings.placeSwitches])
+    state.placeBodyOverrides,state.placeExclusiveEntries,state.placeExclusiveOrder,library.places,settings.placeSwitches])
     for (const [id,row] of entries(table)) {
       add(id);
       for (const key of fields) add(row?.[key]);
@@ -43,6 +43,11 @@ export function projectSavedNumbers(state,aliases) {
   if (state.personalPlaces) out.personalPlaces=keyed(state.personalPlaces);
   if (state.placeBodyOverrides) out.placeBodyOverrides=keyed(state.placeBodyOverrides,branches=>values(branches,record));
   if (state.placeExclusiveEntries) out.placeExclusiveEntries=keyed(state.placeExclusiveEntries,rows=>Object.values(rows || {}).map(record));
+  if (state.placeExclusiveOrder) {
+    const order = entries(state.placeExclusiveOrder).map(([id,value]) => [target(id),value]);
+    const current = entries(state.placeExclusiveOrder).filter(([id]) => target(id) === id);
+    out.placeExclusiveOrder=Object.fromEntries([...order,...current]);
+  }
   if (library) out.materialLibrary={...library,places:keyed(library.places),bindings:values(library.bindings,record)};
   if (state.customSlots) out.customSlots=values(state.customSlots,record);
   if (settings) {

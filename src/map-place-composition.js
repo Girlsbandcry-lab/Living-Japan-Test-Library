@@ -23,18 +23,15 @@ export async function resolveMapContent(board, { baseData, baseUrl, fetcher, pac
       works: board.works,
       knownWorkPlaceIds:board.knownWorkPlaceIds,
       protectAdministrative: Boolean(terrain),
-      regionScope: index ? { japan: index } : { boardId: board.id },
+      regionScope: index ? {japan:index,activePackIds:packSnapshot?.activePackIds} : {boardId:board.id},
       withdrawnIds: board.mapWithdrawals,
       reserveStatus: terrain?.reserveStatus,
       resolvePlaceAliases: terrain?.resolvePlaceAliases,
       basePlace: id => terrainCatalog ? terrainCatalog.resolveTerrain(id) : terrain ? terrain.resolveBuiltin(id) : groups.get(id) || places.get(id),
     });
-    const authoredCoordinates = new Set(
-      [...(board.mapFile?.places || []), ...(board.works || (board.work ? [board.work] : [])).flatMap(work=>work.places)]
-        .filter(row => Object.hasOwn(row, 'coordinates')).map(row => content.placeAliases?.[row.id] || row.id)
-    );
+    const authoredCoordinates = new Set(content.authoredCoordinateIds);
     const positions = validateMapCoordinates(content.places.filter(row => authoredCoordinates.has(row.id)), {
-      baseBoardId: board.id,
+      baseBoardId: board.baseBoardId || board.id,
       sheets: board.mapFile?.sheets ?? board.maps ?? [],
       canProject: positionOnSheet,
     });

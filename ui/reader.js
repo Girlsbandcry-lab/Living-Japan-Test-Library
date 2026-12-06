@@ -431,7 +431,10 @@ export function createReader(ui) {
             await ui.refreshExclusivePlace(entity);
             if(active===owner)render();
           };
-          if(action==='exclusive-toggle'){
+          if(action==='exclusive-up' || action==='exclusive-down'){
+            const id = placeStorageId(entity,engine().data) || entity.id;
+            await runtime.movePlaceExclusiveEntry(id,target.dataset.entryId,action==='exclusive-up' ? -1 : 1);
+          } else if(action==='exclusive-toggle'){
             const id = placeStorageId(entity,engine().data) || entity.id;
             if (runtime.togglePlaceExclusive) await runtime.togglePlaceExclusive(id,target.dataset.entryId);
             else await runtime.savePlaceExclusiveEntries(id,proseStats(entity).entries.map(e=>e.id===target.dataset.entryId?{...e,enabled:e.enabled===false}:e));

@@ -29,9 +29,15 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
   let programVersion;
   const readProgramVersion = () => programVersion ||= fetch(new URL('manifest.json',root),{cache:'no-store'})
     .then(response=>response.ok ? response.json() : null).then(manifest=>manifest?.version).catch(()=>{ programVersion=null; });
+  let frameworkRequest;
+  const readRegionFramework = () => frameworkRequest ||= fetch(new URL('data/region-framework.json',root))
+    .then(response => {
+      if (!response.ok) throw new Error('程序框架资料不完整，请重新安装程序');
+      return response.json();
+    }).catch(error => { frameworkRequest = null; throw error; });
   const profiles = createBoardProfiles({definitions:BOARD_DEFINITIONS,transportFor});
   const library = createMapContentLibrary({transportFor,loadBundledPlaces,knownBoards:BOARD_DEFINITIONS.map(b=>b.id),
-    onActiveChange:applyAuthorChange,validatePlacement,placementKey:placementRuntimeKey,copyWithPublicBase:copyFromPublicBoard});
+    onActiveChange:applyAuthorChange,validatePlacement,placementKey:placementRuntimeKey,copyWithPublicBase:copyFromPublicBoard,resolveWorkAliases,resolveWorkParent});
   async function loadBundledPlaces() {
     const [work, stars] = await Promise.all(['japan-metro-places-SDQ20261130-v4.json', 'japan-metro-place-favorites-v3.json'].map(async filename => {
       const response = await fetch(new URL('data/materials/' + filename,root));
@@ -52,10 +58,23 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
   let authorIndex = await library.list();
   profiles.registerMaps(authorIndex.maps);
   const choices = () => [...BOARD_DEFINITIONS,...authorIndex.maps.filter(m=>m.geometries?.length && !BOARD_DEFINITIONS.some(b=>b.id===m.mapId)).map(m=>({id:m.mapId,name:m.name,period:'已安装地图'}))];
+  // A borrowed sheet is a visual resource. The selected board owns its directories, text and local profile.
+  async function loadBoardForMap(mapId,baseBoardId) {
+    if (mapId===baseBoardId) return {...await loadBoardDefinition(mapId,root),mapId,baseBoardId};
+    const visual = BOARD_DEFINITIONS.find(item=>item.id===baseBoardId);
+    if (!visual && baseBoardId!=='standalone') throw new Error('无法识别这个资料板块的底图');
+    let maps = visual?.maps || [];
+    if (baseBoardId === JAPAN_BOARD_ID) {
+      const [framework, {japanReferenceSheet}] = await Promise.all([readRegionFramework(),import('./japan-land-seams.js')]);
+      maps = [japanReferenceSheet(framework.nationalManifest.projection)];
+    }
+    return {id:mapId,mapId,baseBoardId,name:visual?.name || '独立地图',period:visual?.period || '作者地图',
+      activationRule:'folder', maps,groups:[],places:[],materials:[]};
+  }
   async function prepareBoard(mapId,index=authorIndex,existingStore,validated) {
     const map = index.maps.find(item=>item.mapId===mapId);
     const selection = validated || await library.resolveSelection(mapId,index,{ runtime:true });
-    const [base,profile] = await Promise.all([loadBoardDefinition(selection.baseBoardId || map?.baseBoardId || mapId,root),
+    const [base,profile] = await Promise.all([loadBoardForMap(mapId,selection.baseBoardId || map?.baseBoardId || mapId),
       existingStore ? {store:existingStore} : profiles.open(mapId)]);
     const {work,works,mapFile}=selection;
     const board={...base,mapId,name:mapFile?.mapName || (map?.name !== mapId ? map?.name : null) || base.name,maps:mapFile?.sheets || base.maps,
@@ -95,6 +114,7 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
   const openPackages = async(options={}) => {
     await ready;
     if(panel) {
+      if (options.manageRegions && manager && !manager.getState().loaded) await loadRegionPacks();
       const opened=panel.open(options);
       workspace?.prepareFirstMap();
       return opened;
@@ -123,7 +143,8 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
     }
     const snapshot = { schemaVersion:1, boardId: board.id, manifests:[], chunks:{}, files:{}, activePackIds:[] };
     const fetcher = createRuntimeFetcher({baseUrl:root,index:createBoardRegionIndex(board),emptyRuntime:createBoardRuntime(emptyRuntime,board),
-      resourceFetcher:createBoardResourceFetcher(root,board.id)});
+      resourceFetcher:createBoardResourceFetcher(root,board.id,fetch,
+        board.baseBoardId!==board.id ? (board.maps || []).flatMap(sheet=>[sheet.id,sheet.path].filter(Boolean)) : [])});
     return {fetcher,snapshot};
   }
   function worksForMountedRegion(board,works) {
@@ -131,19 +152,43 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
     return works?.filter(work=>!library.isBundledPlaceLineage(work));
   }
 
+  async function withJapanTerrain(read) {
+    if (isJapan() && workspace?.catalog) return read(workspace.catalog);
+    if (manager) await loadRegionPacks();
+    const {fetcher,snapshot}=buildFetcher({id:JAPAN_BOARD_ID});
+    const { createCatalog }=await import('./catalog.js');
+    const catalog=createCatalog({baseData:{},baseUrl:root,fetcher,packSnapshot:snapshot});
+    try { return await read(catalog); }
+    finally { catalog.destroy(); }
+  }
+  function resolveWorkAliases(mapId,ids,carried) {
+    if (mapId!==JAPAN_BOARD_ID || !ids.length) return {};
+    return withJapanTerrain(catalog=>catalog.resolvePlaceAliases(ids,carried));
+  }
+  async function resolveWorkParent(mapId,id) {
+    let row;
+    if (mapId===JAPAN_BOARD_ID) row=await withJapanTerrain(catalog=>catalog.resolveTerrain(id));
+    else if (BOARD_DEFINITIONS.some(board=>board.id===mapId)) {
+      const board=await loadBoardDefinition(mapId,root);
+      row=[...board.groups,...board.places].find(item=>item.id===id);
+    }
+    if (!row) return null;
+    const {spatialParentIds}=await import('./map-document-composition.js');
+    return spatialParentIds(row)[0] || null;
+  }
   async function validatePlacement(file,index,selection){
     const pair=selection || await library.resolveSelection(file.mapId,index,{ runtime:true });
-    const board=await loadBoardDefinition(pair.baseBoardId || file.mapId,root);
+    const board=await loadBoardForMap(file.mapId,pair.baseBoardId || file.mapId);
     if(board.id===JAPAN_BOARD_ID && manager)await loadRegionPacks();
     const works=worksForMountedRegion(board,pair.works);
-    const placed={...board,mapId:file.mapId,work:works?.at(-1) || null,works,mapFile:pair.mapFile,
+    const placed={...board,maps:pair.mapFile?.sheets || board.maps,work:works?.at(-1) || null,works,mapFile:pair.mapFile,
       knownWorkPlaceIds:pair.knownWorkPlaceIds,mapWithdrawals:pair.withdrawnIds || []};
     const identity=!pair.ephemeral && board.id===JAPAN_BOARD_ID && manager ? await packSha256(packJsonBytes([
-      PLACE_CACHE_FORMAT,'work-parent-v2',core.version,file.mapId,pair.layerHashes,pair.geometry?.release?.hash,placed.mapWithdrawals,
-      pair.knownWorkPlaceIds,placementRuntimeKey({baseBoardId:board.id}),currentMetroNames()])) : null;
+      PLACE_CACHE_FORMAT,'work-owner-v3',core.version,file.mapId,pair.layerHashes,pair.geometry?.release?.hash,placed.mapWithdrawals,
+      pair.knownWorkPlaceIds,placementRuntimeKey({mapId:board.id,baseBoardId:board.baseBoardId}),currentMetroNames()])) : null;
     const remembered=identity && await compositions.read(file.mapId,identity);
     if(remembered)return {board:placed,content:remembered,...pair};
-    const {fetcher,snapshot}=buildFetcher(board);
+    const {fetcher,snapshot}=buildFetcher(placed);
     const baseData=board.id===JAPAN_BOARD_ID ? await (await fetcher(new URL('data/runtime/runtime.json',root))).json() : {};
     const {resolveMapContent}=await import('./map-place-composition.js');
     const resolved=await resolveMapContent(placed,{baseData,baseUrl:root,fetcher,packSnapshot:snapshot,startupThread});
@@ -153,14 +198,15 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
   }
   async function copyFromPublicBoard(args){
     const baseId=args.sourceBaseBoardId || args.sourceMap?.baseBoardId || args.sourceWork?.mapId;
-    const board=await loadBoardDefinition(baseId,root);
+    const mapId=args.sourceMap?.mapId || args.sourceWork?.mapId || baseId;
+    const board=await loadBoardForMap(mapId,baseId);
     if(board.id===JAPAN_BOARD_ID && manager)await loadRegionPacks();
     const {fetcher,snapshot}=buildFetcher(board);
     const baseData=board.id===JAPAN_BOARD_ID ? await (await fetcher(new URL('data/runtime/runtime.json',root))).json() : {};
     return copyPublicationsFromRuntime(args,{board,baseData,baseUrl:root,fetcher,packSnapshot:snapshot,knownBoards:BOARD_DEFINITIONS.map(item=>item.id)});
   }
   function placementRuntimeKey(selection){
-    if(selection.baseBoardId!==JAPAN_BOARD_ID || !manager)return selection.baseBoardId;
+    if((selection.mapId || selection.baseBoardId)!==JAPAN_BOARD_ID || !manager)return selection.baseBoardId;
     const state=manager.getRuntimeSnapshot();
     return JSON.stringify([state.schemaVersion,state.manifests?.map(item=>[item.id,item.contentSha256 || item.version])]);
   }
@@ -271,9 +317,9 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
     const response=await fetch(new URL('data/region-pack-source.json',root),{cache:'no-store'});
     if(response.ok) {
       const config=await response.json();
-      const [framework,runtime]=await Promise.all([fetch(new URL('data/region-framework.json',root)),fetch(new URL('data/empty-runtime.json',root))]);
-      if(!framework.ok||!runtime.ok) throw new Error('程序框架资料不完整，请重新安装程序');
-      core=await framework.json();emptyRuntime=await runtime.json();
+      const [framework,runtime]=await Promise.all([readRegionFramework(),fetch(new URL('data/empty-runtime.json',root))]);
+      if(!runtime.ok) throw new Error('程序框架资料不完整，请重新安装程序');
+      core=framework;emptyRuntime=await runtime.json();
       const configured=sourceUrl ?? config.catalogUrl;
       manager=createRegionPackManager({sourceUrl:configured?new URL(configured,root).href:null,requestHeaders:()=>context.getRequestHeaders?.()||{}});
       if (isJapan()) await loadRegionPacks();

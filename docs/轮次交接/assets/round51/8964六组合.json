@@ -1,0 +1,2563 @@
+{
+  "scope": "本机 8964 原生 SillyTavern，候选工作区，地区文件来自 SDQ20261206.4 的已校验副本。手机为触屏及尺寸模拟。原存档与原地区安装登记在检查后逐字节复核。",
+  "automation": {
+    "tests": 765,
+    "passed": 765,
+    "failed": 0,
+    "skipped": 0
+  },
+  "totals": {
+    "checks": 90,
+    "nativeReads": 1173,
+    "nativeWrites": 508,
+    "cleanedProfileFiles": 149,
+    "nativePackReads": 138,
+    "nativePackWrites": 102,
+    "cleanedPackFiles": 42
+  },
+  "packApplyComparison": {
+    "oldManualActivationMounts": 3,
+    "oldMountsWhenMetroDisabled": 4,
+    "newBatchActivationMounts": 1,
+    "metroDisabledBeforeFinalRuns": true,
+    "targets": [
+      "hokkaido",
+      "kinki",
+      "metro-reserve"
+    ]
+  },
+  "runs": [
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261206.4",
+      "layout": "desktop",
+      "theme": "day",
+      "viewport": {
+        "width": 1360,
+        "height": 850
+      },
+      "frame": [
+        1345,
+        840,
+        "desktop"
+      ],
+      "touchSimulated": false,
+      "scenes": [
+        {
+          "id": "order",
+          "label": "词条调序",
+          "checks": [
+            {
+              "name": "A1 真实编辑列表上移只写顺序，暂停恢复后仍照排",
+              "ok": true,
+              "milliseconds": 5418,
+              "result": {
+                "before": [
+                  "pex_round51_order_a",
+                  "pex_round51_order_b"
+                ],
+                "after": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "unchangedEntries": 2,
+                "pausedAndRestored": true
+              }
+            },
+            {
+              "name": "A1 8964 冷重开，编辑、独立阅读、宿主宏正文严格同序",
+              "ok": true,
+              "milliseconds": 8601,
+              "result": {
+                "route": "macro",
+                "direct": [
+                  "ZZZY7"
+                ],
+                "order": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "positions": [
+                  187,
+                  219
+                ],
+                "coldRestart": true,
+                "readOrder": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "nativeWritesBeforeRestart": 8
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "native": {
+            "reads": 19,
+            "writes": 9,
+            "distinctIsolationFilesCleaned": 2,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        },
+        {
+          "id": "daily",
+          "label": "日常界面",
+          "checks": [
+            {
+              "name": "A2 叠点只显示分类，楼宇行保留楼层，搜索叠点仍显示行政区",
+              "ok": true,
+              "milliseconds": 349,
+              "result": {
+                "generic": {
+                  "hints": [],
+                  "classificationChips": 2
+                },
+                "facility": {
+                  "hints": [
+                    "二楼",
+                    "二楼"
+                  ],
+                  "classificationChips": 2
+                },
+                "search": {
+                  "hints": [
+                    "川崎市幸区",
+                    "川崎市幸区",
+                    "川崎市幸区",
+                    "川崎市幸区"
+                  ],
+                  "classificationChips": 4
+                }
+              }
+            },
+            {
+              "name": "A3 目录切层贴右，按钮挤宽和跨页保留手动位置，竖版抽屉独立",
+              "ok": true,
+              "milliseconds": 4899,
+              "result": {
+                "first": {
+                  "offset": 1410,
+                  "end": 1410,
+                  "width": 386,
+                  "current": "ZX514"
+                },
+                "squeezed": {
+                  "offset": 1460,
+                  "end": 1460,
+                  "width": 336,
+                  "current": "ZX514"
+                },
+                "manual": {
+                  "offset": 486,
+                  "end": 1460,
+                  "width": 336,
+                  "current": "ZX514"
+                },
+                "newPath": {
+                  "offset": 1322,
+                  "end": 1322,
+                  "width": 386,
+                  "current": "ZX513"
+                }
+              }
+            },
+            {
+              "name": "A4 用户模式保留载入与选包，个人无灰条，作品可切回和对比",
+              "ok": true,
+              "milliseconds": 1899,
+              "result": {
+                "simpleHidesDraft": true,
+                "personalBadgeCount": 0,
+                "hadWorkBadgeAndCompare": true,
+                "backToPersonal": true
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "native": {
+            "reads": 15,
+            "writes": 9,
+            "distinctIsolationFilesCleaned": 4,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        },
+        {
+          "id": "packs",
+          "label": "资料安装与开关",
+          "checks": [
+            {
+              "name": "批量下载三包一次启用，含明确选择的街角储备",
+              "ok": true,
+              "milliseconds": 16783,
+              "result": {
+                "mountCount": 1,
+                "active": [
+                  "hokkaido",
+                  "kinki",
+                  "metro-reserve"
+                ],
+                "downloadedBlocks": 3,
+                "metroWasDisabled": true
+              }
+            },
+            {
+              "name": "多张已装卡片先暂选，点应用重建一次",
+              "ok": true,
+              "milliseconds": 12801,
+              "result": {
+                "mountCount": 1,
+                "toggles": 2
+              }
+            },
+            {
+              "name": "连续暂选后直接关闭，新的设置正常提交一次",
+              "ok": true,
+              "milliseconds": 8042,
+              "result": {
+                "mountCount": 1,
+                "toggles": 3
+              }
+            },
+            {
+              "name": "真实未保存地点编辑拒绝离开，保留待选开关",
+              "ok": true,
+              "milliseconds": 13616,
+              "result": {
+                "blockedMounts": 0,
+                "acceptedMounts": 1,
+                "keptDraftUntilChoice": true
+              }
+            },
+            {
+              "name": "一项下载失败，成功项单次生效且失败项可继续",
+              "ok": true,
+              "milliseconds": 14839,
+              "result": {
+                "mountCount": 1,
+                "completed": "shikoku",
+                "failed": "tohoku",
+                "retryVisible": true
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "originalPackRegistryUnchanged": true,
+          "native": {
+            "reads": 0,
+            "writes": 0,
+            "distinctIsolationFilesCleaned": 0,
+            "packReads": 23,
+            "packWrites": 17
+          }
+        },
+        {
+          "id": "works",
+          "label": "作品、板块及缺件",
+          "checks": [
+            {
+              "name": "B4 取消冲突保留入库、局部听新、局部听旧、只关撞车旧包",
+              "ok": true,
+              "milliseconds": 72925,
+              "result": {
+                "preferred": [
+                  "r51a",
+                  "r51n",
+                  "r51b",
+                  "r51c"
+                ],
+                "previous": [
+                  "r51a",
+                  "r51b",
+                  "r51n",
+                  "r51c"
+                ],
+                "replaced": [
+                  "r51n",
+                  "r51a",
+                  "r51c"
+                ],
+                "details": {
+                  "id": "0BFVL",
+                  "name": "新作品场馆验收新名",
+                  "parent": "0BFUY",
+                  "sourceParent": null,
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "terms": [
+                  "新包独有词条"
+                ],
+                "losingSearch": false
+              }
+            },
+            {
+              "name": "B2 撤正式父点静默隐藏低优子、按高优子保父、停用后恢复",
+              "ok": true,
+              "milliseconds": 40869,
+              "result": {
+                "hidden": {
+                  "id": null,
+                  "name": null,
+                  "parent": null,
+                  "sourceParent": null,
+                  "search": false,
+                  "promptMatched": false,
+                  "region": null
+                },
+                "restored": {
+                  "id": "@work:r51child/story/p0001",
+                  "name": "钟塔密室作品验收地点",
+                  "parent": "0BIGL",
+                  "sourceParent": "0BIGL",
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "higherChild": {
+                  "id": "@work:r51child/story/p0001",
+                  "name": "钟塔密室作品验收地点",
+                  "parent": "0BIGL",
+                  "sourceParent": "0BIGL",
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "liveParent": {
+                  "id": "0BIGL",
+                  "name": "河原町团地",
+                  "parent": "0BIGB",
+                  "sourceParent": null,
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "14"
+                }
+              }
+            },
+            {
+              "name": "C 近畿地理缺件进专槽、列表提供下载入口、上游到齐恢复",
+              "ok": true,
+              "milliseconds": 21575,
+              "result": {
+                "waiting": {
+                  "id": "@work:r51orphan/story/p0001",
+                  "name": "近畿孤岛作品验收地点",
+                  "parent": "00003",
+                  "sourceParent": "0F0G8",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "27"
+                },
+                "returned": {
+                  "id": "@work:r51orphan/story/p0001",
+                  "name": "近畿孤岛作品验收地点",
+                  "parent": "0F0G8",
+                  "sourceParent": "0F0G8",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "27"
+                },
+                "downloadLink": true,
+                "installedSource": "隔离上游作品地点"
+              }
+            },
+            {
+              "name": "C 实际街角储备停用后进专槽，恢复后按原父号自动归位",
+              "ok": true,
+              "milliseconds": 27833,
+              "result": {
+                "first": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "04BAI",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                },
+                "waiting": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "00003",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                },
+                "restored": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "04BAI",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                }
+              }
+            },
+            {
+              "name": "B1 未装母板块先入库，借日本底图的独立板块只看本板块点位和词条",
+              "ok": true,
+              "milliseconds": 9467,
+              "result": {
+                "pending": {
+                  "missingBoard": "r51-island"
+                },
+                "across": {
+                  "board": "r51-island",
+                  "borrowed": "japan",
+                  "entry": "@work:r51island/story/p0001",
+                  "japan": false,
+                  "terms": [
+                    "海风条件词条"
+                  ],
+                  "regions": [
+                    "r51-island"
+                  ],
+                  "outsideText": 404,
+                  "isolated": true
+                },
+                "back": {
+                  "id": null,
+                  "name": null,
+                  "parent": null,
+                  "sourceParent": null,
+                  "search": null,
+                  "promptMatched": true,
+                  "region": null
+                },
+                "visualLandAndWaterPaths": 2,
+                "verifiedLayout": "desktop",
+                "verifiedTheme": "day"
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "originalPackRegistryUnchanged": true,
+          "native": {
+            "reads": 160,
+            "writes": 66,
+            "distinctIsolationFilesCleaned": 19,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        }
+      ]
+    },
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261206.4",
+      "layout": "desktop",
+      "theme": "night",
+      "viewport": {
+        "width": 1360,
+        "height": 850
+      },
+      "frame": [
+        1345,
+        840,
+        "desktop"
+      ],
+      "touchSimulated": false,
+      "scenes": [
+        {
+          "id": "order",
+          "label": "词条调序",
+          "checks": [
+            {
+              "name": "A1 真实编辑列表上移只写顺序，暂停恢复后仍照排",
+              "ok": true,
+              "milliseconds": 8846,
+              "result": {
+                "before": [
+                  "pex_round51_order_a",
+                  "pex_round51_order_b"
+                ],
+                "after": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "unchangedEntries": 2,
+                "pausedAndRestored": true
+              }
+            },
+            {
+              "name": "A1 8964 冷重开，编辑、独立阅读、宿主宏正文严格同序",
+              "ok": true,
+              "milliseconds": 10565,
+              "result": {
+                "route": "macro",
+                "direct": [
+                  "ZZZY7"
+                ],
+                "order": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "positions": [
+                  187,
+                  219
+                ],
+                "coldRestart": true,
+                "readOrder": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "nativeWritesBeforeRestart": 9
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "native": {
+            "reads": 21,
+            "writes": 10,
+            "distinctIsolationFilesCleaned": 2,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        },
+        {
+          "id": "daily",
+          "label": "日常界面",
+          "checks": [
+            {
+              "name": "A2 叠点只显示分类，楼宇行保留楼层，搜索叠点仍显示行政区",
+              "ok": true,
+              "milliseconds": 325,
+              "result": {
+                "generic": {
+                  "hints": [],
+                  "classificationChips": 2
+                },
+                "facility": {
+                  "hints": [
+                    "二楼",
+                    "二楼"
+                  ],
+                  "classificationChips": 2
+                },
+                "search": {
+                  "hints": [
+                    "川崎市幸区",
+                    "川崎市幸区",
+                    "川崎市幸区",
+                    "川崎市幸区"
+                  ],
+                  "classificationChips": 4
+                }
+              }
+            },
+            {
+              "name": "A3 目录切层贴右，按钮挤宽和跨页保留手动位置，竖版抽屉独立",
+              "ok": true,
+              "milliseconds": 6472,
+              "result": {
+                "first": {
+                  "offset": 1410,
+                  "end": 1410,
+                  "width": 386,
+                  "current": "ZX514"
+                },
+                "squeezed": {
+                  "offset": 1460,
+                  "end": 1460,
+                  "width": 336,
+                  "current": "ZX514"
+                },
+                "manual": {
+                  "offset": 486,
+                  "end": 1460,
+                  "width": 336,
+                  "current": "ZX514"
+                },
+                "newPath": {
+                  "offset": 1322,
+                  "end": 1322,
+                  "width": 386,
+                  "current": "ZX513"
+                }
+              }
+            },
+            {
+              "name": "A4 用户模式保留载入与选包，个人无灰条，作品可切回和对比",
+              "ok": true,
+              "milliseconds": 2245,
+              "result": {
+                "simpleHidesDraft": true,
+                "personalBadgeCount": 0,
+                "hadWorkBadgeAndCompare": true,
+                "backToPersonal": true
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "native": {
+            "reads": 17,
+            "writes": 10,
+            "distinctIsolationFilesCleaned": 4,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        },
+        {
+          "id": "packs",
+          "label": "资料安装与开关",
+          "checks": [
+            {
+              "name": "批量下载三包一次启用，含明确选择的街角储备",
+              "ok": true,
+              "milliseconds": 16698,
+              "result": {
+                "mountCount": 1,
+                "active": [
+                  "hokkaido",
+                  "kinki",
+                  "metro-reserve"
+                ],
+                "downloadedBlocks": 3,
+                "metroWasDisabled": true
+              }
+            },
+            {
+              "name": "多张已装卡片先暂选，点应用重建一次",
+              "ok": true,
+              "milliseconds": 12663,
+              "result": {
+                "mountCount": 1,
+                "toggles": 2
+              }
+            },
+            {
+              "name": "连续暂选后直接关闭，新的设置正常提交一次",
+              "ok": true,
+              "milliseconds": 8121,
+              "result": {
+                "mountCount": 1,
+                "toggles": 3
+              }
+            },
+            {
+              "name": "真实未保存地点编辑拒绝离开，保留待选开关",
+              "ok": true,
+              "milliseconds": 13609,
+              "result": {
+                "blockedMounts": 0,
+                "acceptedMounts": 1,
+                "keptDraftUntilChoice": true
+              }
+            },
+            {
+              "name": "一项下载失败，成功项单次生效且失败项可继续",
+              "ok": true,
+              "milliseconds": 14538,
+              "result": {
+                "mountCount": 1,
+                "completed": "shikoku",
+                "failed": "tohoku",
+                "retryVisible": true
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "originalPackRegistryUnchanged": true,
+          "native": {
+            "reads": 0,
+            "writes": 0,
+            "distinctIsolationFilesCleaned": 0,
+            "packReads": 23,
+            "packWrites": 17
+          }
+        },
+        {
+          "id": "works",
+          "label": "作品、板块及缺件",
+          "checks": [
+            {
+              "name": "B4 取消冲突保留入库、局部听新、局部听旧、只关撞车旧包",
+              "ok": true,
+              "milliseconds": 67688,
+              "result": {
+                "preferred": [
+                  "r51a",
+                  "r51n",
+                  "r51b",
+                  "r51c"
+                ],
+                "previous": [
+                  "r51a",
+                  "r51b",
+                  "r51n",
+                  "r51c"
+                ],
+                "replaced": [
+                  "r51n",
+                  "r51a",
+                  "r51c"
+                ],
+                "details": {
+                  "id": "0BFVL",
+                  "name": "新作品场馆验收新名",
+                  "parent": "0BFUY",
+                  "sourceParent": null,
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "terms": [
+                  "新包独有词条"
+                ],
+                "losingSearch": false
+              }
+            },
+            {
+              "name": "B2 撤正式父点静默隐藏低优子、按高优子保父、停用后恢复",
+              "ok": true,
+              "milliseconds": 39795,
+              "result": {
+                "hidden": {
+                  "id": null,
+                  "name": null,
+                  "parent": null,
+                  "sourceParent": null,
+                  "search": false,
+                  "promptMatched": false,
+                  "region": null
+                },
+                "restored": {
+                  "id": "@work:r51child/story/p0001",
+                  "name": "钟塔密室作品验收地点",
+                  "parent": "0BIGL",
+                  "sourceParent": "0BIGL",
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "higherChild": {
+                  "id": "@work:r51child/story/p0001",
+                  "name": "钟塔密室作品验收地点",
+                  "parent": "0BIGL",
+                  "sourceParent": "0BIGL",
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "liveParent": {
+                  "id": "0BIGL",
+                  "name": "河原町团地",
+                  "parent": "0BIGB",
+                  "sourceParent": null,
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "14"
+                }
+              }
+            },
+            {
+              "name": "C 近畿地理缺件进专槽、列表提供下载入口、上游到齐恢复",
+              "ok": true,
+              "milliseconds": 29278,
+              "result": {
+                "waiting": {
+                  "id": "@work:r51orphan/story/p0001",
+                  "name": "近畿孤岛作品验收地点",
+                  "parent": "00003",
+                  "sourceParent": "0F0G8",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "27"
+                },
+                "returned": {
+                  "id": "@work:r51orphan/story/p0001",
+                  "name": "近畿孤岛作品验收地点",
+                  "parent": "0F0G8",
+                  "sourceParent": "0F0G8",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "27"
+                },
+                "downloadLink": true,
+                "installedSource": "隔离上游作品地点"
+              }
+            },
+            {
+              "name": "C 实际街角储备停用后进专槽，恢复后按原父号自动归位",
+              "ok": true,
+              "milliseconds": 27198,
+              "result": {
+                "first": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "04BAI",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                },
+                "waiting": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "00003",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                },
+                "restored": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "04BAI",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                }
+              }
+            },
+            {
+              "name": "B1 未装母板块先入库，借日本底图的独立板块只看本板块点位和词条",
+              "ok": true,
+              "milliseconds": 9099,
+              "result": {
+                "pending": {
+                  "missingBoard": "r51-island"
+                },
+                "across": {
+                  "board": "r51-island",
+                  "borrowed": "japan",
+                  "entry": "@work:r51island/story/p0001",
+                  "japan": false,
+                  "terms": [
+                    "海风条件词条"
+                  ],
+                  "regions": [
+                    "r51-island"
+                  ],
+                  "outsideText": 404,
+                  "isolated": true
+                },
+                "back": {
+                  "id": null,
+                  "name": null,
+                  "parent": null,
+                  "sourceParent": null,
+                  "search": null,
+                  "promptMatched": true,
+                  "region": null
+                },
+                "visualLandAndWaterPaths": 2,
+                "verifiedLayout": "desktop",
+                "verifiedTheme": "night"
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "originalPackRegistryUnchanged": true,
+          "native": {
+            "reads": 164,
+            "writes": 68,
+            "distinctIsolationFilesCleaned": 19,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        }
+      ]
+    },
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261206.4",
+      "layout": "portrait",
+      "theme": "day",
+      "viewport": {
+        "width": 760,
+        "height": 1000
+      },
+      "frame": [
+        494,
+        988,
+        "portrait"
+      ],
+      "touchSimulated": false,
+      "scenes": [
+        {
+          "id": "order",
+          "label": "词条调序",
+          "checks": [
+            {
+              "name": "A1 真实编辑列表上移只写顺序，暂停恢复后仍照排",
+              "ok": true,
+              "milliseconds": 6917,
+              "result": {
+                "before": [
+                  "pex_round51_order_a",
+                  "pex_round51_order_b"
+                ],
+                "after": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "unchangedEntries": 2,
+                "pausedAndRestored": true
+              }
+            },
+            {
+              "name": "A1 8964 冷重开，编辑、独立阅读、宿主宏正文严格同序",
+              "ok": true,
+              "milliseconds": 11222,
+              "result": {
+                "route": "macro",
+                "direct": [
+                  "ZZZY7"
+                ],
+                "order": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "positions": [
+                  187,
+                  219
+                ],
+                "coldRestart": true,
+                "readOrder": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "nativeWritesBeforeRestart": 8
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "native": {
+            "reads": 19,
+            "writes": 9,
+            "distinctIsolationFilesCleaned": 2,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        },
+        {
+          "id": "daily",
+          "label": "日常界面",
+          "checks": [
+            {
+              "name": "A2 叠点只显示分类，楼宇行保留楼层，搜索叠点仍显示行政区",
+              "ok": true,
+              "milliseconds": 403,
+              "result": {
+                "generic": {
+                  "hints": [],
+                  "classificationChips": 2
+                },
+                "facility": {
+                  "hints": [
+                    "二楼",
+                    "二楼"
+                  ],
+                  "classificationChips": 2
+                },
+                "search": {
+                  "hints": [
+                    "川崎市幸区",
+                    "川崎市幸区",
+                    "川崎市幸区",
+                    "川崎市幸区"
+                  ],
+                  "classificationChips": 4
+                }
+              }
+            },
+            {
+              "name": "A3 目录切层贴右，按钮挤宽和跨页保留手动位置，竖版抽屉独立",
+              "ok": true,
+              "milliseconds": 2454,
+              "result": {
+                "first": {
+                  "offset": 1454,
+                  "end": 1454,
+                  "width": 368,
+                  "current": "ZX514"
+                },
+                "squeezed": {
+                  "offset": 1504,
+                  "end": 1504,
+                  "width": 318,
+                  "current": "ZX514"
+                },
+                "manual": {
+                  "offset": 501,
+                  "end": 1504,
+                  "width": 318,
+                  "current": "ZX514"
+                },
+                "newPath": {
+                  "offset": 1364,
+                  "end": 1364,
+                  "width": 368,
+                  "current": "ZX513"
+                },
+                "drawer": {
+                  "offset": 1344,
+                  "end": 1344,
+                  "width": 478,
+                  "current": "ZX514"
+                }
+              }
+            },
+            {
+              "name": "A4 用户模式保留载入与选包，个人无灰条，作品可切回和对比",
+              "ok": true,
+              "milliseconds": 2005,
+              "result": {
+                "simpleHidesDraft": true,
+                "personalBadgeCount": 0,
+                "hadWorkBadgeAndCompare": true,
+                "backToPersonal": true
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "native": {
+            "reads": 15,
+            "writes": 9,
+            "distinctIsolationFilesCleaned": 4,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        },
+        {
+          "id": "packs",
+          "label": "资料安装与开关",
+          "checks": [
+            {
+              "name": "批量下载三包一次启用，含明确选择的街角储备",
+              "ok": true,
+              "milliseconds": 15240,
+              "result": {
+                "mountCount": 1,
+                "active": [
+                  "hokkaido",
+                  "kinki",
+                  "metro-reserve"
+                ],
+                "downloadedBlocks": 3,
+                "metroWasDisabled": true
+              }
+            },
+            {
+              "name": "多张已装卡片先暂选，点应用重建一次",
+              "ok": true,
+              "milliseconds": 11333,
+              "result": {
+                "mountCount": 1,
+                "toggles": 2
+              }
+            },
+            {
+              "name": "连续暂选后直接关闭，新的设置正常提交一次",
+              "ok": true,
+              "milliseconds": 7560,
+              "result": {
+                "mountCount": 1,
+                "toggles": 3
+              }
+            },
+            {
+              "name": "真实未保存地点编辑拒绝离开，保留待选开关",
+              "ok": true,
+              "milliseconds": 12544,
+              "result": {
+                "blockedMounts": 0,
+                "acceptedMounts": 1,
+                "keptDraftUntilChoice": true
+              }
+            },
+            {
+              "name": "一项下载失败，成功项单次生效且失败项可继续",
+              "ok": true,
+              "milliseconds": 15054,
+              "result": {
+                "mountCount": 1,
+                "completed": "shikoku",
+                "failed": "tohoku",
+                "retryVisible": true
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "originalPackRegistryUnchanged": true,
+          "native": {
+            "reads": 0,
+            "writes": 0,
+            "distinctIsolationFilesCleaned": 0,
+            "packReads": 23,
+            "packWrites": 17
+          }
+        },
+        {
+          "id": "works",
+          "label": "作品、板块及缺件",
+          "checks": [
+            {
+              "name": "B4 取消冲突保留入库、局部听新、局部听旧、只关撞车旧包",
+              "ok": true,
+              "milliseconds": 71153,
+              "result": {
+                "preferred": [
+                  "r51a",
+                  "r51n",
+                  "r51b",
+                  "r51c"
+                ],
+                "previous": [
+                  "r51a",
+                  "r51b",
+                  "r51n",
+                  "r51c"
+                ],
+                "replaced": [
+                  "r51n",
+                  "r51a",
+                  "r51c"
+                ],
+                "details": {
+                  "id": "0BFVL",
+                  "name": "新作品场馆验收新名",
+                  "parent": "0BFUY",
+                  "sourceParent": null,
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "terms": [
+                  "新包独有词条"
+                ],
+                "losingSearch": false
+              }
+            },
+            {
+              "name": "B2 撤正式父点静默隐藏低优子、按高优子保父、停用后恢复",
+              "ok": true,
+              "milliseconds": 40755,
+              "result": {
+                "hidden": {
+                  "id": null,
+                  "name": null,
+                  "parent": null,
+                  "sourceParent": null,
+                  "search": false,
+                  "promptMatched": false,
+                  "region": null
+                },
+                "restored": {
+                  "id": "@work:r51child/story/p0001",
+                  "name": "钟塔密室作品验收地点",
+                  "parent": "0BIGL",
+                  "sourceParent": "0BIGL",
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "higherChild": {
+                  "id": "@work:r51child/story/p0001",
+                  "name": "钟塔密室作品验收地点",
+                  "parent": "0BIGL",
+                  "sourceParent": "0BIGL",
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "liveParent": {
+                  "id": "0BIGL",
+                  "name": "河原町团地",
+                  "parent": "0BIGB",
+                  "sourceParent": null,
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "14"
+                }
+              }
+            },
+            {
+              "name": "C 近畿地理缺件进专槽、列表提供下载入口、上游到齐恢复",
+              "ok": true,
+              "milliseconds": 19989,
+              "result": {
+                "waiting": {
+                  "id": "@work:r51orphan/story/p0001",
+                  "name": "近畿孤岛作品验收地点",
+                  "parent": "00003",
+                  "sourceParent": "0F0G8",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "27"
+                },
+                "returned": {
+                  "id": "@work:r51orphan/story/p0001",
+                  "name": "近畿孤岛作品验收地点",
+                  "parent": "0F0G8",
+                  "sourceParent": "0F0G8",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "27"
+                },
+                "downloadLink": true,
+                "installedSource": "隔离上游作品地点"
+              }
+            },
+            {
+              "name": "C 实际街角储备停用后进专槽，恢复后按原父号自动归位",
+              "ok": true,
+              "milliseconds": 26717,
+              "result": {
+                "first": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "04BAI",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                },
+                "waiting": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "00003",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                },
+                "restored": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "04BAI",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                }
+              }
+            },
+            {
+              "name": "B1 未装母板块先入库，借日本底图的独立板块只看本板块点位和词条",
+              "ok": true,
+              "milliseconds": 9632,
+              "result": {
+                "pending": {
+                  "missingBoard": "r51-island"
+                },
+                "across": {
+                  "board": "r51-island",
+                  "borrowed": "japan",
+                  "entry": "@work:r51island/story/p0001",
+                  "japan": false,
+                  "terms": [
+                    "海风条件词条"
+                  ],
+                  "regions": [
+                    "r51-island"
+                  ],
+                  "outsideText": 404,
+                  "isolated": true
+                },
+                "back": {
+                  "id": null,
+                  "name": null,
+                  "parent": null,
+                  "sourceParent": null,
+                  "search": null,
+                  "promptMatched": true,
+                  "region": null
+                },
+                "visualLandAndWaterPaths": 2,
+                "verifiedLayout": "portrait",
+                "verifiedTheme": "day"
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "originalPackRegistryUnchanged": true,
+          "native": {
+            "reads": 160,
+            "writes": 66,
+            "distinctIsolationFilesCleaned": 19,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        }
+      ]
+    },
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261206.4",
+      "layout": "portrait",
+      "theme": "night",
+      "viewport": {
+        "width": 760,
+        "height": 1000
+      },
+      "frame": [
+        494,
+        988,
+        "portrait"
+      ],
+      "touchSimulated": false,
+      "scenes": [
+        {
+          "id": "order",
+          "label": "词条调序",
+          "checks": [
+            {
+              "name": "A1 真实编辑列表上移只写顺序，暂停恢复后仍照排",
+              "ok": true,
+              "milliseconds": 5763,
+              "result": {
+                "before": [
+                  "pex_round51_order_a",
+                  "pex_round51_order_b"
+                ],
+                "after": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "unchangedEntries": 2,
+                "pausedAndRestored": true
+              }
+            },
+            {
+              "name": "A1 8964 冷重开，编辑、独立阅读、宿主宏正文严格同序",
+              "ok": true,
+              "milliseconds": 10299,
+              "result": {
+                "route": "macro",
+                "direct": [
+                  "ZZZY7"
+                ],
+                "order": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "positions": [
+                  187,
+                  219
+                ],
+                "coldRestart": true,
+                "readOrder": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "nativeWritesBeforeRestart": 9
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "native": {
+            "reads": 21,
+            "writes": 10,
+            "distinctIsolationFilesCleaned": 2,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        },
+        {
+          "id": "daily",
+          "label": "日常界面",
+          "checks": [
+            {
+              "name": "A2 叠点只显示分类，楼宇行保留楼层，搜索叠点仍显示行政区",
+              "ok": true,
+              "milliseconds": 280,
+              "result": {
+                "generic": {
+                  "hints": [],
+                  "classificationChips": 2
+                },
+                "facility": {
+                  "hints": [
+                    "二楼",
+                    "二楼"
+                  ],
+                  "classificationChips": 2
+                },
+                "search": {
+                  "hints": [
+                    "川崎市幸区",
+                    "川崎市幸区",
+                    "川崎市幸区",
+                    "川崎市幸区"
+                  ],
+                  "classificationChips": 4
+                }
+              }
+            },
+            {
+              "name": "A3 目录切层贴右，按钮挤宽和跨页保留手动位置，竖版抽屉独立",
+              "ok": true,
+              "milliseconds": 5803,
+              "result": {
+                "first": {
+                  "offset": 1454,
+                  "end": 1454,
+                  "width": 368,
+                  "current": "ZX514"
+                },
+                "squeezed": {
+                  "offset": 1504,
+                  "end": 1504,
+                  "width": 318,
+                  "current": "ZX514"
+                },
+                "manual": {
+                  "offset": 501,
+                  "end": 1504,
+                  "width": 318,
+                  "current": "ZX514"
+                },
+                "newPath": {
+                  "offset": 1364,
+                  "end": 1364,
+                  "width": 368,
+                  "current": "ZX513"
+                },
+                "drawer": {
+                  "offset": 1344,
+                  "end": 1344,
+                  "width": 478,
+                  "current": "ZX514"
+                }
+              }
+            },
+            {
+              "name": "A4 用户模式保留载入与选包，个人无灰条，作品可切回和对比",
+              "ok": true,
+              "milliseconds": 2196,
+              "result": {
+                "simpleHidesDraft": true,
+                "personalBadgeCount": 0,
+                "hadWorkBadgeAndCompare": true,
+                "backToPersonal": true
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "native": {
+            "reads": 17,
+            "writes": 10,
+            "distinctIsolationFilesCleaned": 4,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        },
+        {
+          "id": "packs",
+          "label": "资料安装与开关",
+          "checks": [
+            {
+              "name": "批量下载三包一次启用，含明确选择的街角储备",
+              "ok": true,
+              "milliseconds": 15019,
+              "result": {
+                "mountCount": 1,
+                "active": [
+                  "hokkaido",
+                  "kinki",
+                  "metro-reserve"
+                ],
+                "downloadedBlocks": 3,
+                "metroWasDisabled": true
+              }
+            },
+            {
+              "name": "多张已装卡片先暂选，点应用重建一次",
+              "ok": true,
+              "milliseconds": 11336,
+              "result": {
+                "mountCount": 1,
+                "toggles": 2
+              }
+            },
+            {
+              "name": "连续暂选后直接关闭，新的设置正常提交一次",
+              "ok": true,
+              "milliseconds": 7597,
+              "result": {
+                "mountCount": 1,
+                "toggles": 3
+              }
+            },
+            {
+              "name": "真实未保存地点编辑拒绝离开，保留待选开关",
+              "ok": true,
+              "milliseconds": 12573,
+              "result": {
+                "blockedMounts": 0,
+                "acceptedMounts": 1,
+                "keptDraftUntilChoice": true
+              }
+            },
+            {
+              "name": "一项下载失败，成功项单次生效且失败项可继续",
+              "ok": true,
+              "milliseconds": 14776,
+              "result": {
+                "mountCount": 1,
+                "completed": "shikoku",
+                "failed": "tohoku",
+                "retryVisible": true
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "originalPackRegistryUnchanged": true,
+          "native": {
+            "reads": 0,
+            "writes": 0,
+            "distinctIsolationFilesCleaned": 0,
+            "packReads": 23,
+            "packWrites": 17
+          }
+        },
+        {
+          "id": "works",
+          "label": "作品、板块及缺件",
+          "checks": [
+            {
+              "name": "B4 取消冲突保留入库、局部听新、局部听旧、只关撞车旧包",
+              "ok": true,
+              "milliseconds": 67141,
+              "result": {
+                "preferred": [
+                  "r51a",
+                  "r51n",
+                  "r51b",
+                  "r51c"
+                ],
+                "previous": [
+                  "r51a",
+                  "r51b",
+                  "r51n",
+                  "r51c"
+                ],
+                "replaced": [
+                  "r51n",
+                  "r51a",
+                  "r51c"
+                ],
+                "details": {
+                  "id": "0BFVL",
+                  "name": "新作品场馆验收新名",
+                  "parent": "0BFUY",
+                  "sourceParent": null,
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "terms": [
+                  "新包独有词条"
+                ],
+                "losingSearch": false
+              }
+            },
+            {
+              "name": "B2 撤正式父点静默隐藏低优子、按高优子保父、停用后恢复",
+              "ok": true,
+              "milliseconds": 40181,
+              "result": {
+                "hidden": {
+                  "id": null,
+                  "name": null,
+                  "parent": null,
+                  "sourceParent": null,
+                  "search": false,
+                  "promptMatched": false,
+                  "region": null
+                },
+                "restored": {
+                  "id": "@work:r51child/story/p0001",
+                  "name": "钟塔密室作品验收地点",
+                  "parent": "0BIGL",
+                  "sourceParent": "0BIGL",
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "higherChild": {
+                  "id": "@work:r51child/story/p0001",
+                  "name": "钟塔密室作品验收地点",
+                  "parent": "0BIGL",
+                  "sourceParent": "0BIGL",
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "liveParent": {
+                  "id": "0BIGL",
+                  "name": "河原町团地",
+                  "parent": "0BIGB",
+                  "sourceParent": null,
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "14"
+                }
+              }
+            },
+            {
+              "name": "C 近畿地理缺件进专槽、列表提供下载入口、上游到齐恢复",
+              "ok": true,
+              "milliseconds": 28018,
+              "result": {
+                "waiting": {
+                  "id": "@work:r51orphan/story/p0001",
+                  "name": "近畿孤岛作品验收地点",
+                  "parent": "00003",
+                  "sourceParent": "0F0G8",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "27"
+                },
+                "returned": {
+                  "id": "@work:r51orphan/story/p0001",
+                  "name": "近畿孤岛作品验收地点",
+                  "parent": "0F0G8",
+                  "sourceParent": "0F0G8",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "27"
+                },
+                "downloadLink": true,
+                "installedSource": "隔离上游作品地点"
+              }
+            },
+            {
+              "name": "C 实际街角储备停用后进专槽，恢复后按原父号自动归位",
+              "ok": true,
+              "milliseconds": 26837,
+              "result": {
+                "first": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "04BAI",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                },
+                "waiting": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "00003",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                },
+                "restored": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "04BAI",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                }
+              }
+            },
+            {
+              "name": "B1 未装母板块先入库，借日本底图的独立板块只看本板块点位和词条",
+              "ok": true,
+              "milliseconds": 9190,
+              "result": {
+                "pending": {
+                  "missingBoard": "r51-island"
+                },
+                "across": {
+                  "board": "r51-island",
+                  "borrowed": "japan",
+                  "entry": "@work:r51island/story/p0001",
+                  "japan": false,
+                  "terms": [
+                    "海风条件词条"
+                  ],
+                  "regions": [
+                    "r51-island"
+                  ],
+                  "outsideText": 404,
+                  "isolated": true
+                },
+                "back": {
+                  "id": null,
+                  "name": null,
+                  "parent": null,
+                  "sourceParent": null,
+                  "search": null,
+                  "promptMatched": true,
+                  "region": null
+                },
+                "visualLandAndWaterPaths": 2,
+                "verifiedLayout": "portrait",
+                "verifiedTheme": "night"
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "originalPackRegistryUnchanged": true,
+          "native": {
+            "reads": 164,
+            "writes": 68,
+            "distinctIsolationFilesCleaned": 19,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        }
+      ]
+    },
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261206.4",
+      "layout": "mobile",
+      "theme": "day",
+      "viewport": {
+        "width": 360,
+        "height": 844
+      },
+      "frame": [
+        358,
+        804,
+        "portrait"
+      ],
+      "touchSimulated": true,
+      "scenes": [
+        {
+          "id": "order",
+          "label": "词条调序",
+          "checks": [
+            {
+              "name": "A1 真实编辑列表上移只写顺序，暂停恢复后仍照排",
+              "ok": true,
+              "milliseconds": 7340,
+              "result": {
+                "before": [
+                  "pex_round51_order_a",
+                  "pex_round51_order_b"
+                ],
+                "after": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "unchangedEntries": 2,
+                "pausedAndRestored": true
+              }
+            },
+            {
+              "name": "A1 8964 冷重开，编辑、独立阅读、宿主宏正文严格同序",
+              "ok": true,
+              "milliseconds": 10816,
+              "result": {
+                "route": "macro",
+                "direct": [
+                  "ZZZY7"
+                ],
+                "order": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "positions": [
+                  187,
+                  219
+                ],
+                "coldRestart": true,
+                "readOrder": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "nativeWritesBeforeRestart": 7
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "native": {
+            "reads": 17,
+            "writes": 8,
+            "distinctIsolationFilesCleaned": 2,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        },
+        {
+          "id": "daily",
+          "label": "日常界面",
+          "checks": [
+            {
+              "name": "A2 叠点只显示分类，楼宇行保留楼层，搜索叠点仍显示行政区",
+              "ok": true,
+              "milliseconds": 464,
+              "result": {
+                "generic": {
+                  "hints": [],
+                  "classificationChips": 2
+                },
+                "facility": {
+                  "hints": [
+                    "二楼",
+                    "二楼"
+                  ],
+                  "classificationChips": 2
+                },
+                "search": {
+                  "hints": [
+                    "川崎市幸区",
+                    "川崎市幸区",
+                    "川崎市幸区",
+                    "川崎市幸区"
+                  ],
+                  "classificationChips": 4
+                }
+              }
+            },
+            {
+              "name": "A3 目录切层贴右，按钮挤宽和跨页保留手动位置，竖版抽屉独立",
+              "ok": true,
+              "milliseconds": 4976,
+              "result": {
+                "first": {
+                  "offset": 1590,
+                  "end": 1590,
+                  "width": 232,
+                  "current": "ZX514"
+                },
+                "squeezed": {
+                  "offset": 1640,
+                  "end": 1640,
+                  "width": 182,
+                  "current": "ZX514"
+                },
+                "manual": {
+                  "offset": 546,
+                  "end": 1640,
+                  "width": 182,
+                  "current": "ZX514"
+                },
+                "newPath": {
+                  "offset": 1500,
+                  "end": 1500,
+                  "width": 232,
+                  "current": "ZX513"
+                },
+                "drawer": {
+                  "offset": 1480,
+                  "end": 1480,
+                  "width": 342,
+                  "current": "ZX514"
+                }
+              }
+            },
+            {
+              "name": "A4 用户模式保留载入与选包，个人无灰条，作品可切回和对比",
+              "ok": true,
+              "milliseconds": 1700,
+              "result": {
+                "simpleHidesDraft": true,
+                "personalBadgeCount": 0,
+                "hadWorkBadgeAndCompare": true,
+                "backToPersonal": true
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "native": {
+            "reads": 13,
+            "writes": 8,
+            "distinctIsolationFilesCleaned": 4,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        },
+        {
+          "id": "packs",
+          "label": "资料安装与开关",
+          "checks": [
+            {
+              "name": "批量下载三包一次启用，含明确选择的街角储备",
+              "ok": true,
+              "milliseconds": 15144,
+              "result": {
+                "mountCount": 1,
+                "active": [
+                  "hokkaido",
+                  "kinki",
+                  "metro-reserve"
+                ],
+                "downloadedBlocks": 3,
+                "metroWasDisabled": true
+              }
+            },
+            {
+              "name": "多张已装卡片先暂选，点应用重建一次",
+              "ok": true,
+              "milliseconds": 10961,
+              "result": {
+                "mountCount": 1,
+                "toggles": 2
+              }
+            },
+            {
+              "name": "连续暂选后直接关闭，新的设置正常提交一次",
+              "ok": true,
+              "milliseconds": 6595,
+              "result": {
+                "mountCount": 1,
+                "toggles": 3
+              }
+            },
+            {
+              "name": "真实未保存地点编辑拒绝离开，保留待选开关",
+              "ok": true,
+              "milliseconds": 11034,
+              "result": {
+                "blockedMounts": 0,
+                "acceptedMounts": 1,
+                "keptDraftUntilChoice": true
+              }
+            },
+            {
+              "name": "一项下载失败，成功项单次生效且失败项可继续",
+              "ok": true,
+              "milliseconds": 12115,
+              "result": {
+                "mountCount": 1,
+                "completed": "shikoku",
+                "failed": "tohoku",
+                "retryVisible": true
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "originalPackRegistryUnchanged": true,
+          "native": {
+            "reads": 0,
+            "writes": 0,
+            "distinctIsolationFilesCleaned": 0,
+            "packReads": 23,
+            "packWrites": 17
+          }
+        },
+        {
+          "id": "works",
+          "label": "作品、板块及缺件",
+          "checks": [
+            {
+              "name": "B4 取消冲突保留入库、局部听新、局部听旧、只关撞车旧包",
+              "ok": true,
+              "milliseconds": 63866,
+              "result": {
+                "preferred": [
+                  "r51a",
+                  "r51n",
+                  "r51b",
+                  "r51c"
+                ],
+                "previous": [
+                  "r51a",
+                  "r51b",
+                  "r51n",
+                  "r51c"
+                ],
+                "replaced": [
+                  "r51n",
+                  "r51a",
+                  "r51c"
+                ],
+                "details": {
+                  "id": "0BFVL",
+                  "name": "新作品场馆验收新名",
+                  "parent": "0BFUY",
+                  "sourceParent": null,
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "terms": [
+                  "新包独有词条"
+                ],
+                "losingSearch": false
+              }
+            },
+            {
+              "name": "B2 撤正式父点静默隐藏低优子、按高优子保父、停用后恢复",
+              "ok": true,
+              "milliseconds": 36861,
+              "result": {
+                "hidden": {
+                  "id": null,
+                  "name": null,
+                  "parent": null,
+                  "sourceParent": null,
+                  "search": false,
+                  "promptMatched": false,
+                  "region": null
+                },
+                "restored": {
+                  "id": "@work:r51child/story/p0001",
+                  "name": "钟塔密室作品验收地点",
+                  "parent": "0BIGL",
+                  "sourceParent": "0BIGL",
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "higherChild": {
+                  "id": "@work:r51child/story/p0001",
+                  "name": "钟塔密室作品验收地点",
+                  "parent": "0BIGL",
+                  "sourceParent": "0BIGL",
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "liveParent": {
+                  "id": "0BIGL",
+                  "name": "河原町团地",
+                  "parent": "0BIGB",
+                  "sourceParent": null,
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "14"
+                }
+              }
+            },
+            {
+              "name": "C 近畿地理缺件进专槽、列表提供下载入口、上游到齐恢复",
+              "ok": true,
+              "milliseconds": 18380,
+              "result": {
+                "waiting": {
+                  "id": "@work:r51orphan/story/p0001",
+                  "name": "近畿孤岛作品验收地点",
+                  "parent": "00003",
+                  "sourceParent": "0F0G8",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "27"
+                },
+                "returned": {
+                  "id": "@work:r51orphan/story/p0001",
+                  "name": "近畿孤岛作品验收地点",
+                  "parent": "0F0G8",
+                  "sourceParent": "0F0G8",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "27"
+                },
+                "downloadLink": true,
+                "installedSource": "隔离上游作品地点"
+              }
+            },
+            {
+              "name": "C 实际街角储备停用后进专槽，恢复后按原父号自动归位",
+              "ok": true,
+              "milliseconds": 24881,
+              "result": {
+                "first": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "04BAI",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                },
+                "waiting": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "00003",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                },
+                "restored": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "04BAI",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                }
+              }
+            },
+            {
+              "name": "B1 未装母板块先入库，借日本底图的独立板块只看本板块点位和词条",
+              "ok": true,
+              "milliseconds": 8203,
+              "result": {
+                "pending": {
+                  "missingBoard": "r51-island"
+                },
+                "across": {
+                  "board": "r51-island",
+                  "borrowed": "japan",
+                  "entry": "@work:r51island/story/p0001",
+                  "japan": false,
+                  "terms": [
+                    "海风条件词条"
+                  ],
+                  "regions": [
+                    "r51-island"
+                  ],
+                  "outsideText": 404,
+                  "isolated": true
+                },
+                "back": {
+                  "id": null,
+                  "name": null,
+                  "parent": null,
+                  "sourceParent": null,
+                  "search": null,
+                  "promptMatched": true,
+                  "region": null
+                },
+                "visualLandAndWaterPaths": 2,
+                "verifiedLayout": "mobile",
+                "verifiedTheme": "day"
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "originalPackRegistryUnchanged": true,
+          "native": {
+            "reads": 157,
+            "writes": 64,
+            "distinctIsolationFilesCleaned": 18,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        }
+      ]
+    },
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261206.4",
+      "layout": "mobile",
+      "theme": "night",
+      "viewport": {
+        "width": 360,
+        "height": 844
+      },
+      "frame": [
+        358,
+        804,
+        "portrait"
+      ],
+      "touchSimulated": true,
+      "scenes": [
+        {
+          "id": "order",
+          "label": "词条调序",
+          "checks": [
+            {
+              "name": "A1 真实编辑列表上移只写顺序，暂停恢复后仍照排",
+              "ok": true,
+              "milliseconds": 6280,
+              "result": {
+                "before": [
+                  "pex_round51_order_a",
+                  "pex_round51_order_b"
+                ],
+                "after": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "unchangedEntries": 2,
+                "pausedAndRestored": true
+              }
+            },
+            {
+              "name": "A1 8964 冷重开，编辑、独立阅读、宿主宏正文严格同序",
+              "ok": true,
+              "milliseconds": 9942,
+              "result": {
+                "route": "macro",
+                "direct": [
+                  "ZZZY7"
+                ],
+                "order": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "positions": [
+                  187,
+                  219
+                ],
+                "coldRestart": true,
+                "readOrder": [
+                  "pex_round51_order_b",
+                  "pex_round51_order_a"
+                ],
+                "nativeWritesBeforeRestart": 8
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "native": {
+            "reads": 19,
+            "writes": 9,
+            "distinctIsolationFilesCleaned": 2,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        },
+        {
+          "id": "daily",
+          "label": "日常界面",
+          "checks": [
+            {
+              "name": "A2 叠点只显示分类，楼宇行保留楼层，搜索叠点仍显示行政区",
+              "ok": true,
+              "milliseconds": 287,
+              "result": {
+                "generic": {
+                  "hints": [],
+                  "classificationChips": 2
+                },
+                "facility": {
+                  "hints": [
+                    "二楼",
+                    "二楼"
+                  ],
+                  "classificationChips": 2
+                },
+                "search": {
+                  "hints": [
+                    "川崎市幸区",
+                    "川崎市幸区",
+                    "川崎市幸区",
+                    "川崎市幸区"
+                  ],
+                  "classificationChips": 4
+                }
+              }
+            },
+            {
+              "name": "A3 目录切层贴右，按钮挤宽和跨页保留手动位置，竖版抽屉独立",
+              "ok": true,
+              "milliseconds": 6229,
+              "result": {
+                "first": {
+                  "offset": 1590,
+                  "end": 1590,
+                  "width": 232,
+                  "current": "ZX514"
+                },
+                "squeezed": {
+                  "offset": 1640,
+                  "end": 1640,
+                  "width": 182,
+                  "current": "ZX514"
+                },
+                "manual": {
+                  "offset": 546,
+                  "end": 1640,
+                  "width": 182,
+                  "current": "ZX514"
+                },
+                "newPath": {
+                  "offset": 1500,
+                  "end": 1500,
+                  "width": 232,
+                  "current": "ZX513"
+                },
+                "drawer": {
+                  "offset": 1480,
+                  "end": 1480,
+                  "width": 342,
+                  "current": "ZX514"
+                }
+              }
+            },
+            {
+              "name": "A4 用户模式保留载入与选包，个人无灰条，作品可切回和对比",
+              "ok": true,
+              "milliseconds": 2130,
+              "result": {
+                "simpleHidesDraft": true,
+                "personalBadgeCount": 0,
+                "hadWorkBadgeAndCompare": true,
+                "backToPersonal": true
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "native": {
+            "reads": 15,
+            "writes": 9,
+            "distinctIsolationFilesCleaned": 4,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        },
+        {
+          "id": "packs",
+          "label": "资料安装与开关",
+          "checks": [
+            {
+              "name": "批量下载三包一次启用，含明确选择的街角储备",
+              "ok": true,
+              "milliseconds": 15106,
+              "result": {
+                "mountCount": 1,
+                "active": [
+                  "hokkaido",
+                  "kinki",
+                  "metro-reserve"
+                ],
+                "downloadedBlocks": 3,
+                "metroWasDisabled": true
+              }
+            },
+            {
+              "name": "多张已装卡片先暂选，点应用重建一次",
+              "ok": true,
+              "milliseconds": 11057,
+              "result": {
+                "mountCount": 1,
+                "toggles": 2
+              }
+            },
+            {
+              "name": "连续暂选后直接关闭，新的设置正常提交一次",
+              "ok": true,
+              "milliseconds": 6549,
+              "result": {
+                "mountCount": 1,
+                "toggles": 3
+              }
+            },
+            {
+              "name": "真实未保存地点编辑拒绝离开，保留待选开关",
+              "ok": true,
+              "milliseconds": 10825,
+              "result": {
+                "blockedMounts": 0,
+                "acceptedMounts": 1,
+                "keptDraftUntilChoice": true
+              }
+            },
+            {
+              "name": "一项下载失败，成功项单次生效且失败项可继续",
+              "ok": true,
+              "milliseconds": 12068,
+              "result": {
+                "mountCount": 1,
+                "completed": "shikoku",
+                "failed": "tohoku",
+                "retryVisible": true
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "originalPackRegistryUnchanged": true,
+          "native": {
+            "reads": 0,
+            "writes": 0,
+            "distinctIsolationFilesCleaned": 0,
+            "packReads": 23,
+            "packWrites": 17
+          }
+        },
+        {
+          "id": "works",
+          "label": "作品、板块及缺件",
+          "checks": [
+            {
+              "name": "B4 取消冲突保留入库、局部听新、局部听旧、只关撞车旧包",
+              "ok": true,
+              "milliseconds": 61015,
+              "result": {
+                "preferred": [
+                  "r51a",
+                  "r51n",
+                  "r51b",
+                  "r51c"
+                ],
+                "previous": [
+                  "r51a",
+                  "r51b",
+                  "r51n",
+                  "r51c"
+                ],
+                "replaced": [
+                  "r51n",
+                  "r51a",
+                  "r51c"
+                ],
+                "details": {
+                  "id": "0BFVL",
+                  "name": "新作品场馆验收新名",
+                  "parent": "0BFUY",
+                  "sourceParent": null,
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "terms": [
+                  "新包独有词条"
+                ],
+                "losingSearch": false
+              }
+            },
+            {
+              "name": "B2 撤正式父点静默隐藏低优子、按高优子保父、停用后恢复",
+              "ok": true,
+              "milliseconds": 36134,
+              "result": {
+                "hidden": {
+                  "id": null,
+                  "name": null,
+                  "parent": null,
+                  "sourceParent": null,
+                  "search": false,
+                  "promptMatched": false,
+                  "region": null
+                },
+                "restored": {
+                  "id": "@work:r51child/story/p0001",
+                  "name": "钟塔密室作品验收地点",
+                  "parent": "0BIGL",
+                  "sourceParent": "0BIGL",
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "higherChild": {
+                  "id": "@work:r51child/story/p0001",
+                  "name": "钟塔密室作品验收地点",
+                  "parent": "0BIGL",
+                  "sourceParent": "0BIGL",
+                  "search": true,
+                  "promptMatched": false,
+                  "region": "14"
+                },
+                "liveParent": {
+                  "id": "0BIGL",
+                  "name": "河原町团地",
+                  "parent": "0BIGB",
+                  "sourceParent": null,
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "14"
+                }
+              }
+            },
+            {
+              "name": "C 近畿地理缺件进专槽、列表提供下载入口、上游到齐恢复",
+              "ok": true,
+              "milliseconds": 18935,
+              "result": {
+                "waiting": {
+                  "id": "@work:r51orphan/story/p0001",
+                  "name": "近畿孤岛作品验收地点",
+                  "parent": "00003",
+                  "sourceParent": "0F0G8",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "27"
+                },
+                "returned": {
+                  "id": "@work:r51orphan/story/p0001",
+                  "name": "近畿孤岛作品验收地点",
+                  "parent": "0F0G8",
+                  "sourceParent": "0F0G8",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "27"
+                },
+                "downloadLink": true,
+                "installedSource": "隔离上游作品地点"
+              }
+            },
+            {
+              "name": "C 实际街角储备停用后进专槽，恢复后按原父号自动归位",
+              "ok": true,
+              "milliseconds": 23521,
+              "result": {
+                "first": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "04BAI",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                },
+                "waiting": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "00003",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                },
+                "restored": {
+                  "id": "@work:r51reserve/story/p0001",
+                  "name": "真实储备上级验收场景",
+                  "parent": "04BAI",
+                  "sourceParent": "04BAI",
+                  "search": null,
+                  "promptMatched": true,
+                  "region": "13"
+                }
+              }
+            },
+            {
+              "name": "B1 未装母板块先入库，借日本底图的独立板块只看本板块点位和词条",
+              "ok": true,
+              "milliseconds": 14548,
+              "result": {
+                "pending": {
+                  "missingBoard": "r51-island"
+                },
+                "across": {
+                  "board": "r51-island",
+                  "borrowed": "japan",
+                  "entry": "@work:r51island/story/p0001",
+                  "japan": false,
+                  "terms": [
+                    "海风条件词条"
+                  ],
+                  "regions": [
+                    "r51-island"
+                  ],
+                  "outsideText": 404,
+                  "isolated": true
+                },
+                "back": {
+                  "id": null,
+                  "name": null,
+                  "parent": null,
+                  "sourceParent": null,
+                  "search": null,
+                  "promptMatched": true,
+                  "region": null
+                },
+                "visualLandAndWaterPaths": 2,
+                "verifiedLayout": "mobile",
+                "verifiedTheme": "night"
+              }
+            }
+          ],
+          "originalProfileUnchanged": true,
+          "originalPackRegistryUnchanged": true,
+          "native": {
+            "reads": 160,
+            "writes": 66,
+            "distinctIsolationFilesCleaned": 19,
+            "packReads": 0,
+            "packWrites": 0
+          }
+        }
+      ]
+    }
+  ]
+}

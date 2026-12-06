@@ -118,7 +118,7 @@ export function applyAuthorPlaces(source, { places = [], defaultSettings, withdr
       }
     }
     const bodyId = bodyIds.get(row.id);
-    const { body, authorBodyRef, bodyId: articleId, bodySha256, defaultEnabled, exclusiveEntries, ...entity } = row;
+    const { body, authorBodyRef, bodyId: articleId, bodySha256, defaultEnabled, exclusiveEntries, exclusiveEntryOrder, ...entity } = row;
     const base = contexts.rows[row.id];
     contexts.rows[row.id] = mergePlaceTopology(base && {...base,packageIds:(base.packageIds || []).filter(id=>!removed.has(id))}, {
       ...entity,

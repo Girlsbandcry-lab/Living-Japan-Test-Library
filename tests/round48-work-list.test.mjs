@@ -32,15 +32,20 @@ test('官方基座无替代时常驻，同族替代退出时自动恢复', async
   assert.equal(isBaseEnabled({ selected: key('circle', 'metro-new') }), false);
 });
 
-test('版本切换和同区重合提示同时保留', async () => {
-  const { workChangeNotices } = await view();
-  assert.deepEqual(workChangeNotices({
-    replaced: [{ title: '旧川崎' }],
-    overlaps: [{ title: '川崎日常', adminName: '川崎区' }],
-  }), [
-    '同源改版 · 已自动替代《旧川崎》',
-    '检测到与已启用的《川崎日常》在「川崎区」点位重合较多，同时开启可能出现重复场所，建议择一启用',
-  ]);
+test('保留同源轻提示，同点冲突在启用前只询问一次且回传所选顺序', async () => {
+  const { confirmAddonChange, workChangeNotices } = await view();
+  const prompts=[], calls=[];
+  const ui={ask:async item=>{prompts.push(item);return 'prefer-existing';}};
+  const result=await confirmAddonChange(ui,async options=>{
+    calls.push(options);
+    return options.decision ? {changed:true,replaced:[{title:'旧川崎'}]}
+      : {needsConflict:true,conflictToken:'同一登记',conflicts:[{title:'川崎日常',placeIds:['0BIGL']}]};
+  });
+  assert.equal(prompts.length,1);
+  assert.match(prompts[0].message,/川崎日常.*1 处/);
+  assert.deepEqual(prompts[0].choices.map(row=>row.id),['replace','prefer-new','prefer-existing','cancel']);
+  assert.deepEqual(calls,[{},{decision:'prefer-existing',conflictToken:'同一登记'}]);
+  assert.deepEqual(workChangeNotices(result),['同源改版 · 已自动替代《旧川崎》']);
 });
 
 

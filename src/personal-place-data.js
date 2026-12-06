@@ -156,6 +156,7 @@ export function removeCreatedPlaceData(data, container, targetId, packageIdForSl
   delete container.personalPlaces?.[targetId];
   delete container.placeBodyOverrides?.[targetId];
   delete container.placeExclusiveEntries?.[targetId];
+  delete container.placeExclusiveOrder?.[targetId];
   delete container.materialLibrary?.places?.[targetId];
   for (const [key, binding] of Object.entries(container.materialLibrary?.bindings || {})) {
     if (binding.entityId === targetId) delete container.materialLibrary.bindings[key];

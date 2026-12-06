@@ -11,6 +11,7 @@ export async function effectiveWorkLayers(works,mapFile,withdrawnIds,resolvePlac
   const references = new Set(withdrawnIds.filter(isOfficialPlaceNumber)), carried = {};
   for (const layer of [...works,mapFile].filter(Boolean)) {
     for (const id of workReferenceIds(layer.places || [])) references.add(id);
+    for (const id of layer.withdrawnPlaceIds || []) if (isOfficialPlaceNumber(id)) references.add(id);
     for (const anchor of layer.reserveAnchors || []) {
       for (const id of [anchor.id,...anchor.parentIds]) references.add(id);
       for (const id of anchor.referenceIds || []) { references.add(id); carried[id]=anchor.id; }
@@ -27,7 +28,9 @@ export async function effectiveWorkLayers(works,mapFile,withdrawnIds,resolvePlac
       const effective=edits.length ? {...row,...Object.fromEntries(edits.map(key=>[key,target(row[key])]))} : row;
       (aliases[row.id] ? oldRows : currentRows).push(effective);
     }
-    return {...layer, places:[...oldRows,...currentRows], ...(layer.reserveAnchors ? {
+    return {...layer, places:[...oldRows,...currentRows], ...(layer.withdrawnPlaceIds ? {
+      withdrawnPlaceIds:[...new Set(layer.withdrawnPlaceIds.map(target))]
+    } : {}), ...(layer.reserveAnchors ? {
       reserveAnchors:layer.reserveAnchors.map(anchor=>({...anchor,id:target(anchor.id),parentIds:anchor.parentIds.map(target)}))
     } : {})};
   };

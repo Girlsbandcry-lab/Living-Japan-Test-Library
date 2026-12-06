@@ -10,6 +10,24 @@ import { createSmartTextScanner } from './smart-name-folding.js';
 
 export const PLACE_EXCLUSIVE_CONTRACT_VERSION = 1;
 export const PLACE_EXCLUSIVE_STORAGE_KEY = 'placeExclusiveEntries';
+export const PLACE_EXCLUSIVE_ORDER_KEY = 'placeExclusiveOrder';
+export const stablePlaceExclusiveEntryId = entry => legacyOfficialExclusiveId(entry.legacyOfficialEntry) || entry.id;
+
+// LJ-R51-EXCLUSIVE-ORDER: one optional sequence overlays the winning entries; unlisted entries retain their relative order.
+export function orderPlaceExclusiveEntries(entries, order) {
+  if (!Array.isArray(order) || !order.length || entries.length < 2) return entries;
+  const byId = new Map(entries.flatMap(entry => [[entry.id,entry],[stablePlaceExclusiveEntryId(entry),entry]]));
+  const picked = new Set(order.map(ref => byId.get(typeof ref === 'string' ? ref : legacyOfficialExclusiveId(ref))).filter(Boolean));
+  return [...picked, ...entries.filter(entry => !picked.has(entry))];
+}
+
+export function normalizePlaceExclusiveOrderMap(value) {
+  return Object.fromEntries(Object.entries(value || {}).flatMap(([id,order]) => {
+    if (!isPlaceEntityId(id) || !Array.isArray(order)) return [];
+    const ids = [...new Set(order.filter(ref => typeof ref === 'string' && ref.trim()).map(ref => ref.trim()))];
+    return ids.length ? [[id,ids]] : [];
+  }));
+}
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -113,7 +131,7 @@ export function sameExclusiveEntryContent(left, right, { ignoreEnabled = false }
     JSON.stringify(a.activationKeywords) === JSON.stringify(b.activationKeywords);
 }
 
-export function mergePlaceExclusiveEntriesForPlace(placeId, authorList = [], userOverlayList = []) {
+export function mergePlaceExclusiveEntriesForPlace(placeId, authorList = [], userOverlayList = [], order) {
   const pid = String(placeId || '').trim();
   const authItems = (Array.isArray(authorList) ? authorList : Object.values(authorList || {}))
     .map(item => normalizePlaceExclusiveEntry(item, pid, { defaultSource: 'author' }))
@@ -121,8 +139,8 @@ export function mergePlaceExclusiveEntriesForPlace(placeId, authorList = [], use
   const userItems = (Array.isArray(userOverlayList) ? userOverlayList : Object.values(userOverlayList || {}))
     .map(item => normalizePlaceExclusiveEntry(item, pid, { allowWithdrawn: true }))
     .filter(Boolean);
-  if (!authItems.length) return userItems.filter(item => !item.withdrawn && !item.stateOnly);
-  if (!userItems.length) return authItems;
+  if (!authItems.length) return orderPlaceExclusiveEntries(userItems.filter(item => !item.withdrawn && !item.stateOnly),order);
+  if (!userItems.length) return orderPlaceExclusiveEntries(authItems,order);
   const authIds = new Set(authItems.flatMap(item => [item.id,legacyOfficialExclusiveId(item.legacyOfficialEntry)]).filter(Boolean));
   const userById = new Map(userItems.map(item => [item.id, item]));
   const merged = [];
@@ -150,16 +168,16 @@ export function mergePlaceExclusiveEntriesForPlace(placeId, authorList = [], use
     delete clean.customized;
     merged.push(clean);
   }
-  return merged;
+  return orderPlaceExclusiveEntries(merged,order);
 }
 
-export function mergePlaceExclusiveMaps(authorMap = {}, userOverlayMap = {}) {
+export function mergePlaceExclusiveMaps(authorMap = {}, userOverlayMap = {}, orderByPlace = {}) {
   const aValid = authorMap && typeof authorMap === 'object' && !Array.isArray(authorMap) ? authorMap : {};
   const uValid = userOverlayMap && typeof userOverlayMap === 'object' && !Array.isArray(userOverlayMap) ? userOverlayMap : {};
   const pids = new Set([...Object.keys(aValid), ...Object.keys(uValid)].filter(isPlaceEntityId));
   const output = {};
   for (const pid of pids) {
-    const merged = mergePlaceExclusiveEntriesForPlace(pid, aValid[pid], uValid[pid]);
+    const merged = mergePlaceExclusiveEntriesForPlace(pid, aValid[pid], uValid[pid], orderByPlace?.[pid]);
     if (merged.length) output[pid] = merged;
   }
   return output;
@@ -236,16 +254,17 @@ export function resolveExclusivePlaceId(ui, entity) {
 export function listPlaceExclusiveEntries(ui, entity) {
   if (!entity || entity.browseOnly) return [];
   const engine = ui?.engine || ui?.bridge?.session?.engine;
-  const storeData = ui?.bridge?.store?.read?.() || {};
+  const storeData = ui?.bridge?.session?.runtime?.readPlaceData?.() || ui?.bridge?.store?.read?.() || {};
   const placeId = resolveExclusivePlaceId(ui, entity);
   if (typeof engine?.placeExclusiveEntriesFor === 'function') {
-    const rows = engine.placeExclusiveEntriesFor(entity, storeData) || [];
+    const rows = engine.placeExclusiveEntriesFor(placeId, storeData) || [];
     return rows.map(item => normalizePlaceExclusiveEntry(item, placeId)).filter(Boolean);
   }
   return mergePlaceExclusiveEntriesForPlace(
     placeId,
     entity.exclusiveEntries || [],
-    storeData?.[PLACE_EXCLUSIVE_STORAGE_KEY]?.[placeId] || []
+    storeData?.[PLACE_EXCLUSIVE_STORAGE_KEY]?.[placeId] || [],
+    storeData?.[PLACE_EXCLUSIVE_ORDER_KEY]?.[placeId]
   );
 }
 
@@ -346,9 +365,13 @@ export function renderPlaceExclusiveSection(ui, entity, { context = 'detail', si
       : `<button type="button" class="lj-button lj-mini-act is-reserved-hook" data-exclusive-action="reserved-info" data-place-id="${esc(placeId)}" title="查看点位专属条件词条预留接口说明">＋专属词条（待接入）</button>`;
 
   const listHTML = entries.length
-    ? `<ul class="lj-exclusive-list">${entries.map(item => {
-      const action = (cmd, label) => `<button type="button" class="lj-button lj-mini-act" data-exclusive-action="${cmd}" data-place-id="${esc(placeId)}" data-entry-id="${esc(item.id)}">${label}</button>`;
-      const controls = !simple && cap.ready ? action('edit','编辑') + action('duplicate','复制') + action('toggle',item.enabled===false?'▶ 恢复':'暂停') : '';
+    ? `<ul class="lj-exclusive-list">${entries.map((item,index) => {
+      const action = (cmd, label, title = '', disabled = false) => `<button type="button" class="lj-button lj-mini-act" data-exclusive-action="${cmd}" data-place-id="${esc(placeId)}" data-entry-id="${esc(item.id)}"${title ? ' aria-label="'+title+'" title="'+title+'"' : ''}${disabled ? ' disabled' : ''}>${label}</button>`;
+      const runtime = ui.bridge.session?.runtime;
+      const editableOrder = context === 'editor' || ui.bridge.workshop?.getTarget().type !== 'work';
+      const order = editableOrder && entries.length > 1 && runtime?.movePlaceExclusiveEntry
+        ? action('move-up','↑','上移词条',index === 0) + action('move-down','↓','下移词条',index === entries.length-1) : '';
+      const controls = !simple && cap.ready ? order + action('edit','编辑') + action('duplicate','复制') + action('toggle',item.enabled===false?'▶ 恢复':'暂停') : '';
       const body = '<p class="lj-exclusive-prose">'+esc(item.body || '尚无正文')+'</p>';
       return '<li class="lj-exclusive-item'+view.rowClass(item)+(item.enabled===false?' is-paused':'')+'" data-exclusive-entry="'+esc(item.id)+'" tabindex="-1"><div class="lj-exclusive-item-main"><span class="lj-exclusive-item-caption"><strong>'+view.title(item)+'</strong>'+exclusiveCharTag(item)+exclusivePausedBadge(item)+'</span><span class="lj-exclusive-tools">'+controls+'</span></div>'+exclusiveConditionPills(item)+body+'</li>';
     }).join('')}</ul>`
@@ -381,6 +404,11 @@ export async function handlePlaceExclusiveAction(ui, buttonNode, entity, {onAfte
       renderWriteTarget:(target,options) => ui.writeTargetBadge?.(target,{...options,id:resolveExclusivePlaceId(ui,entity)}),
       onPersonal:() => ui.authorDrafts?.usePersonal(), onCompare:() => ui.authorDrafts?.comparePersonal(resolveExclusivePlaceId(ui,entity))});
     return runtime.openPlaceExclusiveEditor(...args);
+  }
+  if (cmd === 'move-up' || cmd === 'move-down') {
+    if (typeof runtime?.movePlaceExclusiveEntry !== 'function') return false;
+    await runtime.movePlaceExclusiveEntry(resolveExclusivePlaceId(ui, entity), buttonNode.dataset.entryId, cmd === 'move-up' ? -1 : 1);
+    return true;
   }
   if (cmd === 'toggle') {
     const placeId = resolveExclusivePlaceId(ui, entity);

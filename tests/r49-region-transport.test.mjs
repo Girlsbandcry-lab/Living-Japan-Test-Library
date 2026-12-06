@@ -292,3 +292,162 @@ test('decoded cache evicts older blocks and avoids retaining an oversized item',
   await fetcher.readJson('data/4.json');
   assert.equal(counts.get(local(blocks[4].chunk.id)), 2);
 });
+
+test('one successful batch activates the selected regions and the street reserve in a single mount', async () => {
+  const fixture = host();
+  const common = block('{}'), kinki = block('kinki'), metro = block('metro'), reserve = block('reserve');
+  fixture.publish('common', common);
+  fixture.publish('metro', metro, ['common']);
+  fixture.publish('kinki', kinki, ['common']);
+  fixture.publish('metro-reserve', reserve, ['metro'], {optionalFor:'metro'});
+  const manager = fixture.manager();
+  await manager.load();
+  let mounts = 0;
+  const result = await manager.installBatch(['kinki','metro','metro-reserve'], async (commit, token) => {
+    assert.deepEqual(manager.getRuntimeSnapshot().activePackIds, []);
+    await manager.applyWithWorkspace(async () => { await commit(); mounts++; }, token);
+  });
+  assert.equal(mounts, 1);
+  assert.deepEqual(result.completed, ['kinki','metro','metro-reserve']);
+  assert.deepEqual(manager.getRuntimeSnapshot().activePackIds, ['common','kinki','metro','metro-reserve']);
+  assert.equal(fixture.requests.filter(row=>row.url.endsWith(common.chunk.url)).length, 1);
+  assert.equal(fixture.saved().packages['metro-reserve'].enabled, true);
+});
+
+test('batch failure leaves failed files reusable, and successful downloads wait for the existing edit guard', async () => {
+  const fixture = host(), broken = block('temporarily unavailable');
+  fixture.publish('common', block('{}'));
+  fixture.publish('metro', broken, ['common']);
+  fixture.publish('kinki', block('kinki'), ['common']);
+  const manager = fixture.manager();
+  await manager.load();
+  fixture.fail = url => url.endsWith(broken.chunk.url);
+  const first = await manager.installBatch(['kinki','metro'], () => false);
+  assert.deepEqual(first.completed, ['kinki']);
+  assert.deepEqual(first.failed.map(row=>row.id), ['metro']);
+  assert.deepEqual(manager.getState().pendingActivation, ['kinki']);
+  assert.deepEqual(manager.getRuntimeSnapshot().activePackIds, []);
+  assert.equal(fixture.saved().packages.metro.installed, undefined);
+  const reopened = fixture.manager();
+  await reopened.load();
+  let mounts = 0;
+  const downloadsBefore = fixture.requests.filter(row=>row.url.startsWith('https:')).length;
+  await reopened.applyPendingBatch(async (commit, token) => {
+    await reopened.applyWithWorkspace(async () => { await commit(); mounts++; }, token);
+  });
+  assert.equal(mounts, 1);
+  assert.equal(fixture.requests.filter(row=>row.url.startsWith('https:')).length, downloadsBefore);
+  assert.deepEqual(reopened.getState().pendingActivation, []);
+  assert.deepEqual(reopened.getRuntimeSnapshot().activePackIds, ['common','kinki']);
+  fixture.fail = null;
+  await reopened.installBatch(['metro']);
+  assert.deepEqual(reopened.getRuntimeSnapshot().activePackIds, ['common','kinki','metro']);
+});
+
+test('mixed installed toggles mount once, preserve the reserve while its parent is off, and ignore no-op edits', async () => {
+  const fixture = host();
+  fixture.publish('common', block('{}'));
+  fixture.publish('metro', block('metro'), ['common']);
+  fixture.publish('metro-reserve', block('reserve'), ['metro'], {optionalFor:'metro'});
+  fixture.publish('kinki', block('kinki'), ['common']);
+  const manager = fixture.manager();
+  await manager.load();
+  await manager.installBatch(['metro','metro-reserve','kinki']);
+  await manager.setEnabled('kinki', false);
+  let mounts = 0;
+  const apply = async (commit, token) => {
+    await manager.applyWithWorkspace(async () => { await commit(); mounts++; }, token);
+  };
+  assert.equal(await manager.setEnabledBatch({metro:false,kinki:true}, apply), true);
+  assert.equal(mounts, 1);
+  assert.deepEqual(manager.getRuntimeSnapshot().activePackIds, ['common','kinki']);
+  assert.equal(manager.getState().packages['metro-reserve'].enabled, true);
+  assert.equal(manager.getState().packages['metro-reserve'].active, false);
+  await manager.setEnabledBatch({metro:false,kinki:true}, apply);
+  assert.equal(mounts, 1);
+  await manager.setEnabledBatch({'metro-reserve':false}, apply);
+  assert.equal(mounts, 1);
+  assert.equal(manager.getState().packages['metro-reserve'].enabled, false);
+});
+
+
+test('cancelling one transfer keeps successful neighbours and never mounts the cancelled package', async () => {
+  const fixture = host();
+  fixture.publish('common', block('{}'));
+  fixture.publish('metro', block('metro'), ['common']);
+  fixture.publish('north', block('north'), ['common']);
+  fixture.publish('metro-reserve', block('reserve'), ['metro'], {optionalFor:'metro'});
+  const manager = fixture.manager();
+  await manager.load();
+  const stop = manager.subscribe(({operation}) => {
+    if (operation?.packId === 'north' && operation.phase === 'preparing') manager.cancel('north');
+  });
+  let mounts = 0;
+  const result = await manager.installBatch(['metro','north','metro-reserve'], async commit => {
+    await commit();
+    mounts++;
+  });
+  stop();
+  assert.deepEqual(result.completed, ['metro','metro-reserve']);
+  assert.deepEqual(result.failed.map(({id,error})=>[id,error.name]), [['north','AbortError']]);
+  assert.deepEqual(manager.getRuntimeSnapshot().activePackIds, ['common','metro','metro-reserve']);
+  assert.equal(mounts, 1);
+});
+
+test('a failed workspace replacement rolls back the installed set and keeps the verified batch recoverable', async () => {
+  const fixture = host();
+  fixture.publish('common', block('{}'));
+  fixture.publish('metro', block('metro'), ['common']);
+  fixture.publish('kinki', block('kinki'), ['common']);
+  const manager = fixture.manager();
+  await manager.load();
+  await manager.installBatch(['metro']);
+  await assert.rejects(manager.installBatch(['kinki'], (commit, token) =>
+    manager.applyWithWorkspace(async () => {
+      await commit();
+      throw Error('故意模拟工作区重建失败');
+    }, token)), /工作区重建失败/);
+  assert.deepEqual(manager.getRuntimeSnapshot().activePackIds, ['common','metro']);
+  assert.deepEqual(manager.getState().pendingActivation, ['kinki']);
+  assert.equal(fixture.saved().packages.kinki.installed, undefined);
+  const downloadsBefore = fixture.requests.filter(row=>row.url.startsWith('https:')).length;
+  let mounts = 0;
+  assert.equal(await manager.applyPendingBatch(async (commit, token) => {
+    await manager.applyWithWorkspace(async () => { await commit(); mounts++; }, token);
+  }), true);
+  assert.equal(mounts, 1);
+  assert.deepEqual(manager.getRuntimeSnapshot().activePackIds, ['common','metro','kinki']);
+  assert.equal(fixture.requests.filter(row=>row.url.startsWith('https:')).length, downloadsBefore);
+});
+
+for (const explicitUpdate of [false,true]) {
+  test(explicitUpdate
+    ? 'explicitly updating a closed old parent preserves its choice and leaves the new reserve enabled but waiting'
+    : 'new requested reserve activates its already installed closed parent in the same single mount', async () => {
+    const fixture = host();
+    fixture.publish('common', block('{}'));
+    fixture.publish('metro', block('metro'), ['common']);
+    fixture.publish('kinki', block('kinki'), ['common']);
+    fixture.publish('north', block('north'), ['common']);
+    const manager = fixture.manager();
+    await manager.load();
+    await manager.installBatch(['metro','kinki','north']);
+    await manager.setEnabledBatch({metro:false,north:false});
+    fixture.publish('metro-reserve', block('reserve'), ['metro'], {optionalFor:'metro'});
+    if (explicitUpdate) {
+      fixture.packages.splice(fixture.packages.findIndex(row=>row.id==='metro'),1);
+      fixture.publish('metro', block('updated metro'), ['common'], {version:'v3'});
+    }
+    await manager.refreshCatalog();
+    let mounts = 0;
+    await manager.installBatch(explicitUpdate ? ['metro-reserve','metro'] : ['metro-reserve'], async (commit, token) => {
+      await manager.applyWithWorkspace(async () => { await commit(); mounts++; }, token);
+    });
+    const { packages } = manager.getState();
+    assert.equal(packages.north.enabled,false,'无关地区须保持原关闭状态');
+    assert.equal(packages['metro-reserve'].enabled,true);
+    assert.equal(packages.metro.enabled,!explicitUpdate);
+    assert.equal(packages['metro-reserve'].active,!explicitUpdate);
+    assert.equal(mounts,explicitUpdate ? 0 : 1);
+  });
+}

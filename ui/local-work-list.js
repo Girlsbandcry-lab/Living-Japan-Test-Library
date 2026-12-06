@@ -31,8 +31,29 @@ export function workChangeNotices(result) {
   return [
     ...(result?.missingReserve ? [missingReserveNote] : []),
     ...(result?.replaced || []).map(work => `同源改版 · 已自动替代《${work.title || work.workId}》`),
-    ...(result?.overlaps || []).map(work => `检测到与已启用的《${work.title || work.workId}》在「${work.adminName || work.adminNodeId}」点位重合较多，同时开启可能出现重复场所，建议择一启用`),
+    ...(result?.missingBoard ? ['作品已入库，缺少母板块「'+result.missingBoard+'」'] : []),
+    ...(result?.standalonePending ? ['独立板块资料已入库，等待完整地图'] : []),
   ];
+}
+
+// LJ-R51-WORK-CONFLICT: the same choice applies to an imported revision and to a checked package.
+export async function confirmAddonChange(ui, operation, firstResult, options = {}) {
+  let result = firstResult === undefined ? await operation(options) : firstResult;
+  while (result?.needsConflict) {
+    const choice = await ui.ask({
+      title:'地点作品有重叠',
+      message:result.conflicts.map(work=>'《'+(work.title || work.workId)+'》有 '+work.placeIds.length+' 处地点涉及同点改动或上级撤点').join('\n'),
+      choices:[
+        {id:'replace',label:'切换为只开这一套',primary:true},
+        {id:'prefer-new',label:'都开，重叠处听新包的'},
+        {id:'prefer-existing',label:'都开，重叠处听旧包的'},
+        {id:'cancel',label:'取消'},
+      ],
+    });
+    if (!choice || choice==='cancel') return null;
+    result=await operation({...options,decision:choice,conflictToken:result.conflictToken});
+  }
+  return result;
 }
 
 const panelKey = Symbol.for('living-japan-installed-works-panel');
@@ -72,11 +93,11 @@ export async function openLocalWorkPanel(ui) {
     const mapOptions = maps.map(item => `<option value="${esc(item.mapId)}" ${item === map ? 'selected' : ''}>${esc(item.name || item.mapId)}</option>`).join('');
     const geometries = (map?.geometries || []).map(item => `<option value="${esc(item.authorId)}" ${item.authorId === map.mapSelection?.authorId ? 'selected' : ''}>${esc(item.authorId)}</option>`).join('');
     const controls = mapOptions && (maps.length > 1 || geometries || map.mapId !== current) ?
-      `<div class="lj-work-map"><label>地图<select data-installed-map>${mapOptions}</select></label>${geometries ? `<label>地图底图<select data-installed-geometry><option value="">默认底图</option>${geometries}</select></label>` : ''}${map.mapId !== current ? '<button type="button" class="lj-button" data-installed-open-map>打开此地图</button>' : ''}</div>` : '';
+      `<div class="lj-work-map"><label>地图<select data-installed-map>${mapOptions}</select></label>${geometries ? `<label>地图底图<select data-installed-geometry><option value="">默认底图</option>${geometries}</select></label>` : ''}${map.boardAvailable === false ? '<button type="button" class="lj-button" data-installed-board-management>管理母板块</button>' : map.mapId !== current ? '<button type="button" class="lj-button" data-installed-open-map>打开此地图</button>' : ''}</div>` : '';
     const list = groups.map((group, number) => {
       const inputs = group.rows.map(row => {
         const title = esc(row.title || row.workId), key = esc(row.key);
-        const disabled = (row.bundled && row.enabled) || state.busy;
+        const disabled = (row.bundled && row.enabled) || state.busy || map.boardAvailable===false || row.packKind==='standalone-board';
         return `<label class="lj-work-switch"><input type="${group.exclusive ? 'radio' : 'checkbox'}" name="lj-work-family-${number}" data-installed-work="${key}" ${row.enabled ? 'checked' : ''} ${disabled ? 'disabled' : ''} ${row.bundled ? 'data-installed-bundled' : ''}><span><strong>${title}</strong><small>${row.bundled ? '官方内置 · ' : ''}${esc(row.authorId)} · 第 ${esc(row.version)} 版</small></span></label>`;
       }).join('');
       const active = group.rows.find(row => row.enabled);
@@ -91,7 +112,20 @@ export async function openLocalWorkPanel(ui) {
     const messages = state.notice.filter(message=>message!==missingReserveNote);
     const missingReserve = map?.mapId === current ? ui.bridge.missingWorkReserve : state.notice.includes(missingReserveNote);
     if (missingReserve) messages.push(missingReserveNote);
-    const notes = messages.map(message => `<div>${esc(message)}</div>`).join('');
+    if (map.boardAvailable===false) messages.push('缺少母板块，安装地图后即可启用这份作品。');
+    const packState = ui.bridge.packages?.manager?.getState();
+    const missing = new Set(map.mapId===current ? ui.bridge.missingWorkRegionPacks || [] : []);
+    if (missingReserve && map.mapId==='japan') missing.add('metro-reserve');
+    if (map.mapId==='japan' && packState?.loaded) for (const row of groups.flatMap(group=>group.rows)) {
+      for (const id of row.requiredRegionPackIds || []) if (!packState.packages[id]?.active) missing.add(id);
+    }
+    const links = [...missing].map(id=>{
+      const name = packState?.catalog?.packages?.find(item=>item.id===id)?.name ||
+        ({metro:'首都圈','metro-reserve':'街角储备',kinki:'近畿'}[id] || id);
+      const action = packState?.packages[id]?.installed ? '去启用' : '去下载';
+      return `<div>缺「${esc(name)}」 <button type="button" class="lj-button" data-installed-region-pack="${esc(id)}">${action}</button></div>`;
+    }).join('');
+    const notes = messages.map(message => `<div>${esc(message)}</div>`).join('') + links;
     body.innerHTML = `${controls}<div class="lj-work-notice" role="status" ${notes ? '' : 'hidden'}>${notes}</div><div class="lj-work-choices">${list}</div>${order}`;
   }
 
@@ -138,13 +172,23 @@ export async function openLocalWorkPanel(ui) {
     if ('installedBundled' in dataset && library.useBundledWork) return update(() => library.useBundledWork(state.mapId));
     if ('installedWork' in dataset) {
       const [authorId, workId] = JSON.parse(dataset.installedWork);
-      return update(() => library.setWorkEnabled(state.mapId, authorId, workId, checked));
+      const mapId = state.mapId;
+      return update(() => checked ? confirmAddonChange(ui,options=>library.setWorkEnabled(mapId,authorId,workId,true,options))
+        : library.setWorkEnabled(mapId,authorId,workId,false));
     }
   });
   dialog.addEventListener('click', event => {
     const dataset = event.target.closest('button')?.dataset;
     if (!dataset) return;
     if ('installedClose' in dataset) return closePanel();
+    if ('installedBoardManagement' in dataset) {
+      closePanel();
+      return ui.bridge.openPackages();
+    }
+    if (dataset.installedRegionPack) {
+      closePanel();
+      return ui.bridge.openPackages({focusId:dataset.installedRegionPack,manageRegions:true});
+    }
     if ('installedOpenMap' in dataset) {
       const mapId = state.mapId;
       closePanel();

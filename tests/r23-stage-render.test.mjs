@@ -674,13 +674,14 @@ test('正在选择的同址组只隐藏自己的组名及其点击框，关单�
 test('楼名、下辖数和当前成员分别显示，普通同址名单与楼内名单只勾实际所选',async t=>{
   const src=new URL('../src/national-map.js',import.meta.url);
   const code=(await readFile(src,'utf8')).replace('function render() {',`function render() {
-    globalThis.__directoryReceipt=(owner,rows)=>owner?showCapitalFacilityList(owner,[400,120]):showCapitalPickList(rows,[400,120]);`)
+    globalThis.__directoryReceipt=(owner,rows)=>owner?showCapitalFacilityList(owner,[400,120]):showCapitalPickList(rows,[400,120]);
+    globalThis.__searchDirectory=rows=>showSearchGroup({members:rows.map((entity,index)=>({entity,number:index+1,point:[100,100]}))},[400,120]);`)
     .replace(/from '(\.{1,2}\/[^']+)'/g,(_,p)=>"from '"+new URL(p,src).href+"'");
   const {createNationalMap:observed}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
-  t.after(()=>delete globalThis.__directoryReceipt);
+  t.after(()=>{delete globalThis.__directoryReceipt; delete globalThis.__searchDirectory;});
   const parent={id:'owner',name:'正式楼名',kind:'facility',materialTypeId:'in.complex-amenities.mall-building.shopping-mall',
     regionCode:'13',coordinates:{x:100,y:100}};
-  const rows=['a','b'].map(id=>({...parent,id,name:id,kind:'poi'}));
+  const rows=['a','b'].map(id=>({...parent,id,name:id,kind:'poi',areaName:'川崎幸福区',floorLabel:'二楼'}));
   const h=scene(t,[parent],{mapDirectChildren:async()=>({parent,members:rows})},{},observed);
   await h.paint('ultra',620);
   const all=node=>[node,...node.children.flatMap(all)];
@@ -693,8 +694,13 @@ test('楼名、下辖数和当前成员分别显示，普通同址名单与楼�
     assert.deepEqual(current,expected?[expected]:[]);
     assert.equal(nodes.find(n=>n.className==='lj-map-pick-title-count').textContent,owner?'·下辖2处':'·附近2处');
     assert.equal(nodes.some(n=>n.dataset.focusKey==='self'),!!owner && selected?.id!==owner.id);
+    const hints=nodes.filter(n=>n.className==='lj-map-row-secondary').map(n=>n.textContent);
+    assert.deepEqual(hints,owner?['二楼','二楼']:[]);
+    assert.equal(nodes.filter(n=>n.className==='lj-place-chip').length,2);
     h.closeChooser();
   }
+  globalThis.__searchDirectory(rows);
+  assert.deepEqual(all(h.sheet).filter(n=>n.className==='lj-map-row-secondary').map(n=>n.textContent),['川崎幸福区','川崎幸福区']);
 });
 
 test('同址与楼的单层纸在真实矩形内复用纯地理，翻页不重绘，改高只换小画布，关闭释放',async t=>{

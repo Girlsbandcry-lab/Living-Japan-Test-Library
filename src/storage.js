@@ -3,7 +3,7 @@ import { normalizeMaterialLibrary } from './material-library.js';
 import { normalizePlaceEdits } from './place-edits.js';
 import { normalizeRailLineEdits } from './rail-line-edits.js';
 import { clearPersonalPlaceShortcuts, normalizePlaceBodyOverrides, normalizePersonalPlaceSnapshots } from './personal-place-data.js';
-import { normalizePlaceExclusiveOverlayMap } from './place-exclusive-entries.js';
+import { normalizePlaceExclusiveOrderMap, normalizePlaceExclusiveOverlayMap } from './place-exclusive-entries.js';
 import { mergePlaceNumberCursor, isPlaceEntityId, isShortPlaceNumber } from './place-numbers.js';
 import { withFileWriteLock } from './file-write-lock.js';
 import { migrateLegacyTextFile, migratePersonalMaterialIds } from './personal-material-ids.js';
@@ -155,6 +155,7 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
       personalPlaces: normalizePersonalPlaceSnapshots(source.personalPlaces),
       placeBodyOverrides: normalizePlaceBodyOverrides(source.placeBodyOverrides),
       ...(source.placeExclusiveEntries ? { placeExclusiveEntries: normalizePlaceExclusiveOverlayMap(source.placeExclusiveEntries) } : {}),
+      ...(Object.hasOwn(source,'placeExclusiveOrder') ? { placeExclusiveOrder: normalizePlaceExclusiveOrderMap(source.placeExclusiveOrder) } : {}),
     };
     if (!Number.isSafeInteger(result.revision) || result.revision < 0) throw storageError('INVALID_DATA', '用户文件的保存版本无效');
     if (normalizer) result = normalizer(clone(result)) || result;
@@ -297,6 +298,12 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
           currentEx[id] = [...byEntryId.values()];
         }
         if (Object.keys(currentEx).length) next.placeExclusiveEntries = currentEx;
+      }
+      if (Object.hasOwn(parsed.data,'placeExclusiveOrder')) {
+        for (const [id, order] of Object.entries(incoming.placeExclusiveOrder)) {
+          compare(confirmed.placeExclusiveOrder?.[id], order, { kind: '专属词条顺序', placeId: id });
+          (next.placeExclusiveOrder ||= {})[id] = order;
+        }
       }
       if (Object.hasOwn(parsed.data,'placeBodyOverrides')) {
         next.placeBodyOverrides = mergeObject(next.placeBodyOverrides,incoming.placeBodyOverrides);

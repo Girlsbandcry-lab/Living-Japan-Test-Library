@@ -4,12 +4,13 @@ import { normalizeSurfacePlaceEntity } from './place-surface-names.js';
 import { projectLoadedText } from './text-resources.js';
 import { refreshPlaceReadingBody } from './place-reading.js';
 import { materialOwnFragmentId, materialPackageId, normalizeMaterialLibrary } from './material-library.js';
-import { computeUserExclusiveOverlayForPlace, normalizePlaceExclusiveEntry, normalizePlaceExclusiveOverlayMap, openPlaceExclusiveModal, sameExclusiveEntryContent, PLACE_EXCLUSIVE_STORAGE_KEY } from './place-exclusive-entries.js';
+import { computeUserExclusiveOverlayForPlace, normalizePlaceExclusiveEntry, normalizePlaceExclusiveOrderMap, normalizePlaceExclusiveOverlayMap, openPlaceExclusiveModal,
+  orderPlaceExclusiveEntries, sameExclusiveEntryContent, stablePlaceExclusiveEntryId, PLACE_EXCLUSIVE_ORDER_KEY, PLACE_EXCLUSIVE_STORAGE_KEY } from './place-exclusive-entries.js';
 import { migrateLegacyTextFile } from './personal-material-ids.js';
 import { applyPlaceEdit, isEditableRailStationType, livingAreaTypeRole, normalizePlaceEdits, placeEditRecord, placeEditPermissions, permitsPlaceField, placeEditValues, placeEditIdentityIds, placeEditSlotId, placeEditPackageId } from './place-edits.js';
 import { canonicalPlaceContext, placeIdentityIds, placeBindingGroups } from './place-identities.js';
 import { placeIntroduction } from './place-metadata.js';
-import { reservePlaceNumber, isPlaceEntityId, legacyOfficialExclusiveId, reserveWorkPlaceId, reserveWorkExclusiveId } from './place-numbers.js';
+import { reservePlaceNumber, isPlaceEntityId, legacyOfficialExclusiveId, parseLegacyOfficialExclusiveId, reserveWorkPlaceId, reserveWorkExclusiveId } from './place-numbers.js';
 import { removeCreatedPlaceData, personalPlaceReferenceIds, hasPersonalPlaceWork, capturePersonalPlace, migratePlaceBodyRecords, placeBodyTarget, updateSparseSettings,stripProjectedPlaceRecords,prunePersonalPlaces,placeBodyRecord } from './personal-place-data.js';
 import { draftPlace, draftPlaceFields, draftExclusiveFields, writeDraftPlace } from './author-workshop.js';
 import { directlyUnder, livingAreaMembershipChanges } from './living-area-draw.js';
@@ -62,8 +63,12 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     ...(type === 'generation-guard' ? {hasDate:guardHasDate(lastActualInjection?.diagnostics)} : {}) });
 
   const placeDataSignature = state => JSON.stringify([state.customSlots || {},state.materialLibrary || {},
-    state.placeEdits,state.personalPlaces,state.placeBodyOverrides,state[PLACE_EXCLUSIVE_STORAGE_KEY]]);
+    state.placeEdits,state.personalPlaces,state.placeBodyOverrides,state[PLACE_EXCLUSIVE_STORAGE_KEY],state[PLACE_EXCLUSIVE_ORDER_KEY]]);
   const runtimeState = (state=store.read()) => prepareUserData?.runtimeState?.(state) || state;
+  const exclusiveOptions = (state=runtimeState()) => ({
+    placeExclusiveEntries: state?.[PLACE_EXCLUSIVE_STORAGE_KEY],
+    placeExclusiveOrder: state?.[PLACE_EXCLUSIVE_ORDER_KEY],
+  });
   function refreshCaches(rebuild = false, prepared = null) {
     let state = runtimeState();
     const slots = state.customSlots || {};
@@ -76,7 +81,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       const hasMaterials = ['categories', 'regions', 'fragments', 'places', 'bindings'].some(key => Object.keys(library[key] || {}).length > 0);
       const hasEdits = Object.keys(state.placeEdits?.overrides || {}).length || Object.keys(state.placeEdits?.created || {}).length;
       const hasPersonalPlaces=Object.keys(state.personalPlaces || {}).length || Object.keys(state.placeBodyOverrides || {}).length;
-      const hasExclusive = Object.keys(state[PLACE_EXCLUSIVE_STORAGE_KEY] || {}).length > 0;
+      const hasExclusive = Object.keys(state[PLACE_EXCLUSIVE_STORAGE_KEY] || {}).length > 0 ||
+        Object.keys(state[PLACE_EXCLUSIVE_ORDER_KEY] || {}).length > 0;
       engine = prepared?.signature===signature ? prepared.engine
         : (rebuild || hasSlots || hasMaterials || hasEdits || hasPersonalPlaces || hasExclusive) && initialEngine.withUserData ? initialEngine.withUserData(state)
         : hasSlots && initialEngine.withUserSlots ? initialEngine.withUserSlots(slots) : initialEngine;
@@ -147,7 +153,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     }
     if (textResources && (!textResources.isGenerationReady || !textResources.isGenerationReady())) await prepareText('ensureAllBodies');
     if (!engine.data.packages.some(item => item.sharedBodyRef || item.authorBodyRef)) return;
-    const plan = engine.runEngine(chat, selectedSettings, {...options, placeExclusiveEntries: runtimeState()?.[PLACE_EXCLUSIVE_STORAGE_KEY], planBodies:true});
+    const plan = engine.runEngine(chat, selectedSettings, {...options, ...exclusiveOptions(), planBodies:true});
     if (plan.packageIds.length) await ensureBodies(plan.packageIds);
   }
   const ensureSummaries = ids => prepareText('ensureSummaries', ids);
@@ -267,7 +273,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (request.preparingText || request.preparationError || textResources?.isGenerationReady && !textResources.isGenerationReady()) return '';
     try {
       const placeOptions = prepareUserData?.prepareRequest ? { directPlaceIds: request.directPlaceIds || [], placeMatchDiagnostics: request.placeMatchDiagnostics, livingExpansion: request.livingExpansion } : {};
-      const result = engine.runEngine(request.chat || messages(), settings, { ...placeOptions, placeExclusiveEntries: runtimeState()?.[PLACE_EXCLUSIVE_STORAGE_KEY], requestType: request.type, textOverrides, parentStationSelectionCache: request.parentStationSelectionCache, interestSelectionCache: request.interestSelectionCache, peerPlaceSelectionCache: request.peerPlaceSelectionCache });
+      const result = engine.runEngine(request.chat || messages(), settings, { ...placeOptions, ...exclusiveOptions(), requestType: request.type, textOverrides, parentStationSelectionCache: request.parentStationSelectionCache, interestSelectionCache: request.interestSelectionCache, peerPlaceSelectionCache: request.peerPlaceSelectionCache });
       lastDiagnostics = { ...result.diagnostics, route: 'macro', macro: '{{' + engine.data.macroName + '}}', gate: request.gate, packageIds: result.packageIds, actualPrompt: result.prompt };
       if (currentRequest && !request.dryRun && !request.outbound) {
         request.expansion = {
@@ -420,7 +426,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         const places = await calendarPlaceRequest(spatial,calendarTrial.placeId,selectedSettings,chat,peerPlaceSelectionCache);
         if(!settingsOverride)rememberPeerPrediction(peerPlaceSelectionCache,selectedSettings);
         const options = {...places,requestType:'preview',calendarSandbox:true,calendarScope:spatial,calendarFocusId:calendarTrial.placeId,
-          ...(Object.hasOwn(calendarTrial,'weather') ? {calendarWeather:calendarTrial.weather} : {}),textOverrides,placeExclusiveEntries:saved?.[PLACE_EXCLUSIVE_STORAGE_KEY],
+          ...(Object.hasOwn(calendarTrial,'weather') ? {calendarWeather:calendarTrial.weather} : {}),textOverrides,...exclusiveOptions(saved),
           parentStationSelectionCache:{},interestSelectionCache:{},peerPlaceSelectionCache};
         const planOptions = {...options,planBodies:true,calendarPlan:true};
         let plan = engine.runEngine(chat,selectedSettings,planOptions);
@@ -469,7 +475,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       throw error;
     }
     if (serial !== previewSerial) return null;
-    const result = engine.runEngine(chat, selectedSettings, { ...placeOptions, ...selection, placeExclusiveEntries: runtimeState()?.[PLACE_EXCLUSIVE_STORAGE_KEY], requestType, textOverrides: selectedTextOverrides });
+    const result = engine.runEngine(chat, selectedSettings, { ...placeOptions, ...selection, ...exclusiveOptions(), requestType, textOverrides: selectedTextOverrides });
     result.diagnostics.previewInput = draft ? 'draft' : 'chat';
     if (!settingsOverride)rememberPeerPrediction(peerPlaceSelectionCache,selectedSettings);
     lastPreview = { kind: 'preview', status: 'preview', startedAt, completedAt: now(), prompt: result.prompt, packageIds: [...result.packageIds], diagnostics: { ...result.diagnostics, route: 'panel_preview', macro: '{{' + engine.data.macroName + '}}', packageIds: [...result.packageIds], previewPrompt: result.prompt }, error: null };
@@ -850,14 +856,25 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     return authored.map(row => normalizePlaceExclusiveEntry(row,id,{defaultSource:'author'})).filter(Boolean);
   }
 
-  const stableExclusiveId = entry => legacyOfficialExclusiveId(entry.legacyOfficialEntry) || entry.id;
+  const stableExclusiveId = stablePlaceExclusiveEntryId;
 
   function workExclusiveEntries(file, id, base) {
     const row = draftPlace(file,id), hidden = new Set([...(row?.withdrawnExclusiveEntryIds || []),
       ...(row?.withdrawnLegacyOfficialEntries || []).map(legacyOfficialExclusiveId)]);
     const rows = new Map(base.filter(entry => !hidden.has(entry.id) && !hidden.has(stableExclusiveId(entry))).map(entry => [stableExclusiveId(entry),entry]));
     for (const entry of row?.exclusiveEntries || []) rows.set(stableExclusiveId(entry), normalizePlaceExclusiveEntry(entry,id,{defaultSource:'author'}));
-    return [...rows.values()].filter(Boolean);
+    return orderPlaceExclusiveEntries([...rows.values()].filter(Boolean),row?.exclusiveEntryOrder);
+  }
+
+  function moveExclusiveEntries(entries, entryId, direction) {
+    const from = entries.findIndex(entry => entry.id === entryId || stableExclusiveId(entry) === entryId);
+    if (from < 0) throw new Error('当前写入目标没有这条专属词条，请打开对应点位的编辑页。');
+    const to = from + direction;
+    if (to < 0 || to >= entries.length) return null;
+    const ordered = [...entries];
+    const [entry] = ordered.splice(from,1);
+    ordered.splice(to,0,entry);
+    return ordered;
   }
 
   async function saveWorkshopExclusive(id, desiredEntries, target, activeEntryId) {
@@ -921,6 +938,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   const runtime = {
     capturePersonalPlaces,
+    readPlaceData: () => runtimeState(),
     async restoreSetting(path) {
       const parts=Array.isArray(path)?path:String(path).split('.');
       await store.update(draft=>{let owner=draft[engine.data.settingsKey];for(const part of parts.slice(0,-1))owner=owner?.[part];if(owner)delete owner[parts.at(-1)];if(parts[0]==='packages'){const target=placeBodyTarget(engine.data,parts[1],null);if(target)delete draft[engine.data.settingsKey].placeSwitches?.[target.id];}});refreshCaches();return clone(settings);
@@ -948,6 +966,47 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       notify('refreshed');
       return clone(engine.placeExclusiveEntriesFor ? engine.placeExclusiveEntriesFor(pid, runtimeState()) : overlayDelta.filter(x => !x.withdrawn));
     },
+    async readPlaceExclusiveEntries(pid, {writeTarget} = {}) {
+      const target = writingTo(writeTarget);
+      const entries = target.type === 'work' ? workExclusiveEntries(await workshop.read(target.key),pid,await publicExclusiveEntries(pid))
+        : engine.placeExclusiveEntriesFor?.(pid,runtimeState()) || [];
+      return clone(entries);
+    },
+    async movePlaceExclusiveEntry(pid, entryId, direction) {
+      if (!isPlaceEntityId(pid) || (direction !== -1 && direction !== 1)) throw new Error('无法移动这条专属词条。');
+      const target = currentTarget();
+      if (target.type === 'work') {
+        const base = await publicExclusiveEntries(pid);
+        const moved = await workshop.update(target.key, async file => {
+          writingTo(target);
+          if (!await workNode(file,pid)) throw new Error('当前作品草稿和底图均找不到该地点。');
+          const entries = moveExclusiveEntries(workExclusiveEntries(file,pid,base),entryId,direction);
+          if (!entries) return null;
+          const row = {...draftPlace(file,pid)};
+          const order = entries.map(entry => entry.legacyOfficialEntry || parseLegacyOfficialExclusiveId(entry.id,pid) || entry.id);
+          writeDraftPlace(file,pid,{...row,exclusiveEntryOrder:order});
+          return entries;
+        });
+        if (moved) notify('refreshed');
+        return clone(moved);
+      }
+      let moved;
+      await store.update(draft => {
+        writingTo(target);
+        const entries = engine.placeExclusiveEntriesFor?.(pid,runtimeState(draft)) || [];
+        moved = moveExclusiveEntries(entries,entryId,direction);
+        if (!moved) return;
+        const ordering = normalizePlaceExclusiveOrderMap(draft[PLACE_EXCLUSIVE_ORDER_KEY]);
+        for (const oldId of prepareUserData?.storedPlaceIds?.(pid) || []) delete ordering[oldId];
+        ordering[pid] = moved.map(stableExclusiveId);
+        draft[PLACE_EXCLUSIVE_ORDER_KEY] = ordering;
+      });
+      if (moved) {
+        refreshCaches();
+        notify('refreshed');
+      }
+      return clone(moved);
+    },
     async togglePlaceExclusive(pid, entryId) {
       const target = currentTarget();
       const list = target.type === 'work' ? workExclusiveEntries(await workshop.read(target.key),pid,await publicExclusiveEntries(pid))
@@ -958,10 +1017,10 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     async restoreWithdrawnExclusive(pid, entryId) {
       const target = currentTarget(), inWork = target.type === 'work';
       const base = inWork ? await publicExclusiveEntries(pid) : engine.authorPlaceExclusiveEntriesFor?.(pid) || [];
-      const author = base.find(item => item.id === entryId);
+      const author = base.find(item => item.id === entryId || stableExclusiveId(item) === entryId);
       if (!author) throw new Error('当前作者版本已移除此条');
       const current = inWork ? workExclusiveEntries(await workshop.read(target.key),pid,base) : engine.placeExclusiveEntriesFor(pid, runtimeState());
-      await runtime.savePlaceExclusiveEntries(pid, [...current.filter(item => item.id !== entryId), author],{writeTarget:target});
+      await runtime.savePlaceExclusiveEntries(pid, [...current.filter(item => stableExclusiveId(item) !== stableExclusiveId(author)), author],{writeTarget:target});
       return true;
     },
     async openPlaceExclusiveEditor(entity, entryId = null, ownerDocument, {ask, onAfterSave, duplicateFromId, renderWriteTarget, onPersonal, onCompare} = {}) {

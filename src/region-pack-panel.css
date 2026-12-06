@@ -214,6 +214,9 @@
 #living-japan-region-pack-panel .lj-pack-details{font-size:11.5px;color:var(--lj-pack-muted);margin:8px 0;min-height:16px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #living-japan-region-pack-panel .lj-pack-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto}
 #living-japan-region-pack-panel .lj-pack-actions button{font-size:12px;padding:4px 10px;min-height:28px}
+#living-japan-region-pack-panel .lj-pack-actions button[data-staged=true]{
+  color:var(--lj-pack-warn);border-color:var(--lj-pack-warn);background:var(--lj-pack-warm)
+}
 #living-japan-region-pack-panel .lj-pack-primary{
   background:linear-gradient(180deg,color-mix(in srgb,var(--lj-pack-accent) 90%,#fff) 0%,var(--lj-pack-accent-dark) 100%);
   border-color:var(--lj-pack-accent-dark);
@@ -262,7 +265,8 @@
   flex:none;
 }
 #living-japan-region-pack-panel .lj-pack-footer p{font-size:11.5px;color:var(--lj-pack-muted);max-width:560px;line-height:1.45}
-#living-japan-region-pack-panel .lj-pack-footer button{min-width:104px;flex:none}
+#living-japan-region-pack-panel .lj-pack-footer-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}
+#living-japan-region-pack-panel .lj-pack-footer button{min-width:104px;max-width:100%}
 #living-japan-region-pack-panel .lj-pack-boards{
   display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:9px;
   border:1px solid var(--lj-pack-line);border-radius:7px;background:var(--lj-pack-paper);
@@ -282,7 +286,9 @@
   #living-japan-region-pack-panel .lj-pack-header{padding:6px 10px}
   #living-japan-region-pack-panel .lj-pack-content{padding:8px 10px}
   #living-japan-region-pack-panel .lj-pack-footer{padding:6px 10px;gap:6px}
+  #living-japan-region-pack-panel .lj-pack-footer{flex-wrap:wrap}
   #living-japan-region-pack-panel .lj-pack-footer p{min-width:0;overflow-wrap:anywhere}
+  #living-japan-region-pack-panel .lj-pack-footer-actions{margin-inline-start:auto}
 }
 @media(max-width:600px){
   #living-japan-region-pack-panel .lj-pack-list{grid-template-columns:minmax(0,1fr)}

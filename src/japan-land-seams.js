@@ -20,6 +20,40 @@ function readGroup(name) {
   return resources.get(name);
 }
 
+// LJ-R51-JAPAN-VISUAL: independent boards borrow the land and water with the same geographic coordinates.
+export function japanReferenceSheet(projection) {
+  const extent = japanLandGroups.reduce(([west,north,east,south],{b})=>
+    [Math.min(west,b[0]),Math.min(north,b[1]),Math.max(east,b[2]),Math.max(south,b[3])],
+    [Infinity,Infinity,-Infinity,-Infinity]);
+  const margin = 1500;
+  const [left,top,right,bottom] = [extent[0]-margin,extent[1]-margin,extent[2]+margin,extent[3]+margin];
+  const width = right-left, height = bottom-top;
+  return {id:'japan:reference',name:'日本陆面',japanLandBounds:[left,top,width,height],
+    geoReference:{width,height,lon0:0,lat0:0,kx:projection.xScale,ky:-projection.yScale,
+      cx:projection.xOffset-left,cy:projection.yOffset-top}};
+}
+
+export async function createJapanReferenceLayer({sheet, document}) {
+  const rows = await readGroup('overview');
+  const svg = 'http://www.w3.org/2000/svg';
+  const element = document.createElementNS(svg,'svg');
+  const [,,width,height] = sheet.japanLandBounds;
+  element.setAttribute('viewBox',sheet.japanLandBounds.join(' '));
+  element.setAttribute('aria-hidden','true');
+  element.classList.add('lj-japan-land-reference');
+  Object.assign(element.style,{position:'absolute',background:'#dcebf0'});
+  for (const water of [false,true]) {
+    const path = document.createElementNS(svg,'path');
+    path.setAttribute('d',rows.filter(row=>Boolean(row.water)===water).map(row=>row.d).join(''));
+    path.setAttribute('fill',water ? '#dcebf0' : '#e6ead8');
+    element.append(path);
+  }
+  return {element,width,height,render(frame) {
+    Object.assign(element.style,{left:frame.left+'px',top:frame.top+'px',
+      width:frame.sheetWidth+'px',height:frame.sheetHeight+'px'});
+  }};
+}
+
 // LJ-JAPAN-LAND-SEAMS: paint only verified physical surfaces behind the existing administrative map.
 export function createJapanLandSeamPainter(redraw, onError) {
   const loaded = new Map();

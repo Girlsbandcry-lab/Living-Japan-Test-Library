@@ -24,6 +24,42 @@ import { canDeletePersonalPlace, confirmPersonalPlaceDeletion } from './place-ed
 
 const CHANNEL_SHORT = { TN: '时', EX: '街', IN: '场', EV: '事' };
 
+// LJ-R51-CRUMB-FOLLOW: layout changes and manual scrolling have separate effects.
+export function createBreadcrumbScroll(node) {
+  let path, measured = null, followEnd = true, offset = 0;
+  function remember() {
+    if (!measured || node.clientWidth !== measured.width || node.scrollWidth !== measured.content ||
+        node.scrollLeft === measured.left) return;
+    offset = measured.left = node.scrollLeft;
+    followEnd = measured.content - measured.width - offset <= 1;
+  }
+  function sync(nextPath = path) {
+    if (nextPath !== path) {
+      path = nextPath;
+      followEnd = true;
+    }
+    const width = node.clientWidth;
+    if (!width) {
+      measured = null;
+      return;
+    }
+    const content = node.scrollWidth, end = Math.max(0, content - width);
+    if (followEnd && end - node.scrollLeft > 1) node.scrollLeft = node.scrollWidth;
+    else if (!followEnd) {
+      const target = Math.max(0, Math.min(end, offset));
+      if (target !== node.scrollLeft) node.scrollLeft = target;
+    }
+    measured = { width, content, left: node.scrollLeft };
+  }
+  const observer = new node.ownerDocument.defaultView.ResizeObserver(() => sync());
+  observer.observe(node);
+  node.addEventListener('scroll', remember);
+  return { remember, sync, destroy() {
+    observer.disconnect();
+    node.removeEventListener('scroll', remember);
+  } };
+}
+
 // LJ-REGION-BROWSER-BATCH13:
 // 1. Left administrative tree strictly caps at administrative districts (行政区); spatial containers drill down in middle column + breadcrumbs.
 // 2. Eliminates standalone floating reader overlay inside Region; renders 100% solid-washi inline direct-read prose + bound public materials + reserved exclusive-entry slot.
@@ -49,7 +85,7 @@ export function mountBrowser(ui) {
   let categoryId = state.categoryId || '';
   let request = 0, locateRequest = 0, treeRequest = 0, modifiedPackages = new Set(), completedSearch = null, initialization;
   let detailVariantKey = '', detailCompareOriginal = false, lastDetailEntityId = null;
-  const foldedCards = new Set();
+  const foldedCards = new Set(), crumbBars = new Map();
 
   // LJ-REGION-TREE-COLLAPSE: each layout's header follows the tree it controls.
   const collapseTreeButton = $('[data-action="browse-collapse-tree"]');
@@ -302,18 +338,44 @@ export function mountBrowser(ui) {
     return `<button type="button" class="lj-crumb-link${isCurrent ? ' is-current' : ''}" ${attributes} title="${esc(name)}"${isCurrent ? ' aria-current="location"' : ''}>${esc(name)}</button>`;
   }
   function detailPathMarkup(trails) { return ancestorLinks(trails, (node, ids) => `<button type="button" class="lj-detail-ancestor" data-enter="${esc(node.id)}" ${pathAttribute(ids)}>${esc(node.name || node.label || node.nameJa)}</button>`); }
-  function alignCrumbs() {
-    requestAnimationFrame(() => {
-      for (const node of $$('#loc10ListHead .lj-crumb-strip,#regionCrumb .lj-crumb-strip,#regionDrawerCrumb .lj-crumb-strip')) node.scrollLeft = node.scrollWidth;
-    });
+  function refreshBreadcrumbs() {
+    for (const bar of crumbBars.values()) {
+      bar.scroll.remember();
+      bar.scroll.sync();
+    }
+  }
+  function renderCrumbBar(id, pathKey, html, hasTools) {
+    const head = $('#'+id);
+    if (!head) return;
+    let bar = crumbBars.get(id);
+    if (!bar) {
+      const capsule = '<span class="lj-search-return-capsule" hidden><button type="button" class="lj-nav-back-accent" data-action="browse-search-back">← 搜索</button><button type="button" class="lj-nav-back-accent" data-action="browse-search-clear" title="结束搜索并留在当前目录" aria-label="结束搜索">×</button></span>';
+      head.innerHTML = `${capsule}<div class="lj-crumb-strip">${html}</div>${hasTools ? '<span class="lj-region-head-tools" data-region-head-tools></span>' : ''}`;
+      const strip = head.querySelector('.lj-crumb-strip');
+      bar = { strip, html, capsule:head.firstElementChild, tools:head.querySelector('[data-region-head-tools]'),
+        scroll:createBreadcrumbScroll(strip) };
+      crumbBars.set(id, bar);
+    } else {
+      bar.scroll.remember();
+      if (bar.html !== html) {
+        bar.strip.innerHTML = html;
+        bar.html = html;
+      }
+      bar.tools?.replaceChildren();
+    }
+    bar.capsule.hidden = !history.hasReturn();
+    bar.scroll.sync(pathKey);
   }
   function areaDrawButton(entity) {
     return !board && !bulk.active && interfaceMode(ui)!=='simple' && isLivingAreaDistrict(entity)
       ? button('地图框选分流','browse-area-draw','data-id="'+esc(entity.id)+'" class="lj-button is-accent"') : '';
   }
   function syncHeaderBulkTrigger() {
-    const slot = $(desktop ? '#loc10ListHead [data-region-head-tools]' : '#regionCrumb [data-region-head-tools]');
-    if (slot) slot.innerHTML = (ui.writeTargetBadge?.() || '') + bulk.headerTrigger() + (!query ? areaDrawButton(known(current)) : '');
+    const bar = crumbBars.get(desktop ? 'loc10ListHead' : 'regionCrumb');
+    if (!bar?.tools) return;
+    bar.scroll.remember();
+    bar.tools.innerHTML = bulk.headerTrigger() + (!query ? areaDrawButton(known(current)) : '');
+    bar.scroll.sync();
   }
   async function crumbs(ticket, resolvedPath = null) {
     const path = resolvedPath || await catalog.navigationPath(current, { pathIds }); if (ticket !== request) return;
@@ -321,16 +383,10 @@ export function mountBrowser(ui) {
       crumbLink(rootName, `data-enter="${esc(top)}" ${pathAttribute([])}`, current === top),
       ...path.map((n, i) => crumbLink(n.name || n.label || n.nameJa, `data-enter="${esc(n.id)}" ${pathAttribute(path.slice(0, i + 1).map(e => e.id))}`, n.id === current)),
     ];
-    const capsule = history.hasReturn() ? '<span class="lj-search-return-capsule"><button type="button" class="lj-nav-back-accent" data-action="browse-search-back">← 搜索</button><button type="button" class="lj-nav-back-accent" data-action="browse-search-clear" title="结束搜索并留在当前目录" aria-label="结束搜索">×</button></span>' : '';
     const html = parts.join('<span class="lj-crumb-sep" aria-hidden="true">›</span>');
-    if (desktop) {
-      $('#loc10ListHead').innerHTML = `${capsule}<div class="lj-crumb-strip">${html}</div><span class="lj-region-head-tools" data-region-head-tools></span>`;
-    } else {
-      const mainCrumb = $('#regionCrumb'), drawerCrumb = $('#regionDrawerCrumb');
-      if (mainCrumb) mainCrumb.innerHTML = `${capsule}<div class="lj-crumb-strip">${html}</div><span class="lj-region-head-tools" data-region-head-tools></span>`;
-      if (drawerCrumb) drawerCrumb.innerHTML = `${capsule}<div class="lj-crumb-strip">${html}</div>`;
-    }
-    alignCrumbs();
+    const pathKey = JSON.stringify([current, ...path.map(node => node.id)]);
+    renderCrumbBar(desktop ? 'loc10ListHead' : 'regionCrumb', pathKey, html, true);
+    if (!desktop) renderCrumbBar('regionDrawerCrumb', pathKey, html, false);
   }
   const searchRegion = () => current === top ? null : known(current);
   const searchRegionName = () => { const region = searchRegion(); return region?.name || region?.label || rootName; };
@@ -852,8 +908,14 @@ export function mountBrowser(ui) {
           await select(n.dataset.select, context);
         }
       }
-      else if (n.id === 'openRegionDrawer') { $('#regionDrawer').hidden = false; await renderTree(); alignCrumbs(); }
-      else if (n.id === 'closeRegionDrawer') $('#regionDrawer').hidden = true;
+      else if (n.id === 'openRegionDrawer') {
+        $('#regionDrawer').hidden = false;
+        crumbBars.get('regionDrawerCrumb')?.scroll.sync();
+        await renderTree();
+      } else if (n.id === 'closeRegionDrawer') {
+        crumbBars.get('regionDrawerCrumb')?.scroll.remember();
+        $('#regionDrawer').hidden = true;
+      }
       else if (n.dataset.action?.startsWith('browse-')) {
         const action = n.dataset.action, e = n.dataset.id ? await resolveNode(n.dataset.id) : null;
         if (action === 'browse-own-body-switch' && e) {
@@ -1050,5 +1112,8 @@ export function mountBrowser(ui) {
     await enter(parentId || top, 0, {skipEditorGuard:true});
     ui.notify('已删除自建点位');
   };
-  return { render, locate };
+  return { render, locate, refreshBreadcrumbs, destroy() {
+    for (const {scroll} of crumbBars.values()) scroll.destroy();
+    crumbBars.clear();
+  } };
 }

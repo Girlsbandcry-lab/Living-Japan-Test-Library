@@ -122,8 +122,10 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
     return ui.displayPage(page, settingsTab, calendarTrial, chatPreview, syncRegionSelection, actualRecord);
   },
   async displayPage(page, settingsTab, calendarTrial, chatPreview, syncRegionSelection = false, actualRecord = false){
+    if(page!=='region')modules.region?.refreshBreadcrumbs?.();
     if(layout==='desktop')for(const [key,id]of Object.entries(pageIds))$('#'+id).hidden=key!==page;
     else{$$('[data-page-root]').forEach(n=>{const active=n.dataset.pageRoot===page;n.hidden=!active;n.classList.toggle('active',active);});$$('[data-go]').forEach(n=>n.classList.toggle('active',n.dataset.go===page));}
+    if(page==='region')modules.region?.refreshBreadcrumbs?.();
     renderPageNavigation(page);
     ui.renderContextReturn?.();
     if(page==='settings'&&settingsTab)modules.settings.openTab(settingsTab);
@@ -589,6 +591,7 @@ function suspendLayout(){
   headerQuick.close();
   closeStoryPeek(true); storyCalendar.suspendLayout(); modules.diagnostic?.suspendLayout?.(); ui.guide.close();
   modules.settings?.suspendLayout?.();
+  modules.region?.refreshBreadcrumbs?.();
   modules.map?.suspendLayout();
   retainedMap=mapSignature();
 }
@@ -632,6 +635,7 @@ async function activateLayout(resume){
     if(restoring)await restoring;
     if(ticket!==activation)return;
     if(!reuse)await ui.displayPage(ui.state.page||'map',resume?.settingsTab);
+    else if(ui.state.page==='region')modules.region?.refreshBreadcrumbs?.();
     if(ticket!==activation)return;
     $('#ljLoading')?.remove();
     if(resume?.focus && parent.document.activeElement===window.frameElement){
@@ -653,6 +657,7 @@ function dispose(){
   headerQuick.destroy();
   ui.guide.destroy();
   modules.settings.destroy?.();
+  modules.region?.destroy?.();
   modules.map?.destroy?.();
 }
 

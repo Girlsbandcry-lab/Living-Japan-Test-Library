@@ -1,4 +1,5 @@
 import { componentKey, publicationVersionKey } from '../src/portable-components.js';
+import { confirmAddonChange,workChangeNotices } from './local-work-list.js';
 
 // LJ-OFFLINE-INTERFACE-MODE: all three layouts share a preference and preserve the current edit before switching.
 export function interfaceMode(ui) {
@@ -86,24 +87,39 @@ export async function loadLocalWork(ui) {
   if (!isMap && work?.format !== 'living-japan-author-places') throw new Error('请选择地图或地点作品 JSON。词条作品请在词条页收取。');
 
   let decision = await library.inspectInstall(work);
+  const missingBoard = decision.missingBoard;
+  let installOptions = {};
   if (decision.duplicate) return;
   if (!decision.sameVersionModified) {
     const choice = await ui.ask({title:isMap?'载入本地地图':'载入地点作品',
-      message:[work.mapName || work.title,work.authorId+' · 第 '+work.version+' 版 · '+work.places.length+' 个地点','已采用的同一作品会随本次载入更新。'].join('\n'),
+      message:[work.mapName || work.title,work.authorId+' · 第 '+work.version+' 版 · '+work.places.length+' 个地点',missingBoard ? '母板块尚未安装，文件会先留在作品列表。' : '载入后可立即采用；已启用的同一作品会更新。'].join('\n'),
       choices:[{id:'cancel',label:'取消'},{id:'load',label:'载入此文件',primary:true}]});
     if (choice !== 'load') return;
     decision = await library.install(work);
   }
-  while (decision?.sameVersionModified) {
+  while (decision?.sameVersionModified || decision?.needsConflict) {
+    if (decision.needsConflict) {
+      decision=await confirmAddonChange(ui,options=>library.install(work,options),decision,installOptions);
+      continue;
+    }
     const confirmed = await ui.ask({
       title:'确认覆盖已装版本',
       message:'检测到同版本号（v'+decision.version+'）内容已更新，是否覆盖当前已装版本？',
       choices:[{id:'cancel',label:'取消'},{id:'overwrite',label:'覆盖当前版本',primary:true}],
     });
     if (confirmed !== 'overwrite') return;
-    decision = await library.install(work, {allowOverwriteSameVersion:true, expectedSameVersionHash:decision.currentHash});
+    installOptions = {allowOverwriteSameVersion:true, expectedSameVersionHash:decision.currentHash};
+    decision = await library.install(work,installOptions);
   }
-  if (decision === true) ui.notify('文件已载入，可在“选择作品”中采用');
+  if (decision?.standalonePending) return ui.notify('当前已启用的作品版本已保留');
+  if (decision !== true) return;
+  if (isMap) return ui.notify('地图已载入，可在「选择作品」中打开');
+  if (missingBoard) return ui.notify('作品已入库。请在「选择作品」中管理所需的母板块。');
+  const result=await confirmAddonChange(ui,options=>library.setWorkEnabled(work.mapId,work.authorId,work.workId,true,options));
+  const notes=workChangeNotices(result);
+  const alreadyEnabled = result===false && (await library.list()).maps.find(map=>map.mapId===work.mapId)
+    ?.enabledWorks.includes(JSON.stringify([work.authorId,work.workId]));
+  ui.notify(notes.length ? notes.join('\n') : result?.changed || alreadyEnabled ? '作品已载入并启用' : '作品已入库，暂未启用');
 }
 
 export { openLocalWorkPanel as chooseLocalWork } from './local-work-list.js';

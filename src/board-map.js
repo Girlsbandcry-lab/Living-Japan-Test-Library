@@ -109,13 +109,19 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     alignWhenLoaded?.(); alignWhenLoaded=null;
     render(); changed();
   }
-  async function loadVector(current, url, modern, ticket) {
+  async function loadVector(current, url, ticket) {
     // LJ-BOARD-SHARED-BOUNDARY: each sheet mounts one geographic drawing in its original frame.
+    const modern = isModernBoardSheet(current);
     let next;
     try {
-      next = modern
-        ? await createModernBoardLayer({sheet:current, baseUrl, document:doc})
-        : await createBoardVectorLayer({sheet:current, url, document:doc});
+      if (current.japanLandBounds) {
+        const {createJapanReferenceLayer} = await import('./japan-land-seams.js');
+        next = await createJapanReferenceLayer({sheet:current,document:doc});
+      } else {
+        next = modern
+          ? await createModernBoardLayer({sheet:current, baseUrl, document:doc})
+          : await createBoardVectorLayer({sheet:current, url, document:doc});
+      }
     } catch {
       if (ticket === revision) fail('未能载入本板块底图');
       return;
@@ -140,7 +146,9 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
       const modern = isModernBoardSheet(sheet);
       source.href = url; source.title = '在新窗口查看原图与图源';
       source.textContent = modern ? '© OSM · Overture · Natural Earth｜原图' : '查看历史原图';
-      void loadVector(sheet,url,modern,ticket);
+      void loadVector(sheet,url,ticket);
+    } else if (sheet.japanLandBounds) {
+      void loadVector(sheet,null,ticket);
     } else if (sheet.image || url) {
       const img = raster = doc.createElement('img');
       img.alt = sheet.name||board.name; img.draggable=false;
@@ -168,7 +176,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
         camera[0]=x+(.5-pointViewportRatio)*f.width/f.sheetWidth;
       };
       align();
-      if (!base && (raster ? !raster.naturalWidth : sheet.path)) alignWhenLoaded=align;
+      if (!base && (raster ? !raster.naturalWidth : sheet.path || sheet.japanLandBounds)) alignWhenLoaded=align;
     }
     schedule(); changed();
   }

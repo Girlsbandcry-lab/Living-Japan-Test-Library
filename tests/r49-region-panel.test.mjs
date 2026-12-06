@@ -55,3 +55,60 @@ test('地区包三种布局与日夜界面都把街角储备显示在首都圈�
     });
   assert.deepEqual(result,['ok','ok','ok']);
 });
+
+test('地区资料的暂选开关合批生效，直接关闭同样确认修改，编辑阻挡时保留选择', systemBrowser, async t => {
+  const result = await runLayoutCheck(t, ['desktop', 'portrait', 'mobile'],
+    "import {createRegionPackPanel} from '/src/region-pack-panel.js';", async function () {
+      const ids = ['metro','kinki'];
+      const catalog = {packages:ids.map(id=>({id, name:id, manifestUrl:id+'.json'}))};
+      const state = {loaded:true, ready:true, sourceUrl:'/regional/catalog.json', catalog,
+        packages:{metro:{installed:{version:'2'}, enabled:true, usable:true, active:true},
+          kinki:{installed:{version:'2'}, enabled:false, usable:true, active:false}}};
+      let mounts = 0, allowed = true, report, submitted = 0;
+      const manager = {getState:()=>state, subscribe(fn){report=()=>fn(state);return ()=>{};},
+        setEnabledBatch(changes, apply) {
+          submitted++;
+          return apply(() => {
+            for (const [id, value] of Object.entries(changes)) {
+              state.packages[id].enabled = state.packages[id].active = value;
+            }
+            report(); return true;
+          });
+        }};
+      const panel = createRegionPackPanel({manager, document, onChangePackages:async commit => {
+        if (!allowed) return false;
+        mounts++;
+        await commit(); return true;
+      }});
+      const q = action => document.querySelector('[data-pack-action="'+action+'"]');
+      const box = document.getElementById('living-japan-region-pack-panel');
+      const need = (value, message) => { if (!value) throw Error(message); };
+      const wait = async predicate => {
+        for (let i=0;i<60;i++) {
+          if (predicate()) return;
+          await new Promise(resolve=>setTimeout(resolve,10));
+        }
+        throw Error('地区开关未完成');
+      };
+      try {
+        await panel.open();
+        q('enable:metro').click();
+        q('enable:kinki').click();
+        need(!q('apply-enabled')?.hidden && mounts===0 && submitted===0,'连续暂选不应立即重建');
+        q('apply-enabled').click();
+        await wait(()=>q('apply-enabled').hidden);
+        need(mounts===1 && submitted===1 && !state.packages.metro.enabled && state.packages.kinki.enabled,'混合开关只重建一次');
+        q('enable:metro').click();
+        q('enable:kinki').click();
+        allowed = false;
+        q('close').click();
+        await wait(()=>submitted===2 && box.open && !q('apply-enabled').disabled);
+        need(!box.hidden && mounts===1 && !q('apply-enabled').hidden,'现有离开保护拒绝时保留暂选');
+        allowed = true;
+        box.dispatchEvent(new Event('cancel', {cancelable:true}));
+        await wait(()=>box.hidden);
+        need(mounts===2 && submitted===3 && state.packages.metro.enabled && !state.packages.kinki.enabled,'直接关闭合批一次应用');
+      } finally { panel.destroy(); }
+    });
+  assert.deepEqual(result,['ok','ok','ok']);
+});

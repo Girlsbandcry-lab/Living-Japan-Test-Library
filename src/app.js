@@ -573,6 +573,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   const bridge = {
     baseline, session, store, catalog, board, updates, updateNotices, context, baseUrl, state, fetcher, packages, interfacePreferences, localWorks, workshop,
     get missingWorkReserve() { return Boolean(shownComposition?.missingReserveIds?.length); },
+    get missingWorkRegionPacks() { return shownComposition?.missingRegionPackIds || []; },
     get viewRevision() { return viewRevision; },
     async saveMapSplitHeight(layout, height) {
       try {

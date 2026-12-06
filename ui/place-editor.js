@@ -204,6 +204,7 @@ export function createPlaceEditor(ui) {
       d.unassigned = unassigned;
       if (d.snapshot.bodyVariants.some(v => v.slotKey === options.bodyKey)) d.bodyKey = options.bodyKey;
       if (options.readerReturn) d.readerReturn = options.readerReturn;
+      if (d.tab === 'text') await readWorkExclusive(d);
       render(); return true;
     }
     if (d && !(await requestLeave())) return false;
@@ -230,6 +231,7 @@ export function createPlaceEditor(ui) {
       const station = await ui.bridge.catalog.resolve(snapshot.values.mapStationId);
       draft.stationLabel = station?.name || snapshot.values.mapStationId;
     }
+    if (draft.tab === 'text') await readWorkExclusive(draft);
     if (!(await ui.showPage('region', { keepPlaceDraft: true }))) return false;
     ui.state.placeEditor = draft; render(); return true;
   }
@@ -520,6 +522,11 @@ export function createPlaceEditor(ui) {
     return ui.bridge.catalog.get?.(d.id) || { id: d.id, name: d.values?.name || d.id, type: d.values?.type || '具名地点' };
   }
 
+  async function readWorkExclusive(d) {
+    if (d.isNew || d.writeTarget?.type !== 'work' || !draftExclusiveEntity(d)) return;
+    d.exclusiveEntries = await runtime().readPlaceExclusiveEntries?.(d.id,{writeTarget:d.writeTarget});
+  }
+
   function placeParentLabel(d) {
     const v = d.values;
     if (v.parentId) {
@@ -595,7 +602,7 @@ export function createPlaceEditor(ui) {
         ? `<pre class="lj-place-original" tabindex="0" aria-label="内置原文">${esc(variant.builtinBody || '此空位没有内置原文。')}</pre>`
         : `<textarea id="lj-place-body" data-place-body="${esc(variant.slotKey)}" spellcheck="false" placeholder="在此输入本地点常驻独立正文…">${esc(d.bodies[variant.slotKey] || '')}</textarea>`;
       const exEntity = !d.isNew ? draftExclusiveEntity(d) : null;
-      const exclusiveHTML = exEntity ? renderPlaceExclusiveSection(ui, exEntity, { context: 'editor', simple: false }) : '';
+      const exclusiveHTML = exEntity ? renderPlaceExclusiveSection(ui, exEntity, { context: 'editor', simple: false, entries: d.exclusiveEntries }) : '';
       content = `${d.snapshot.administrativeReferenceOnly ? '<p class="lj-place-note">行政区的一句话介绍与备注仅供自己查阅，不会注入 AI。</p>' : ''}` +
         `<section class="lj-place-card">${field('summary', '一句话介绍（展示于地图卡片与附近列表）', v.summary || '', { multiline: true, rows: 2, extra: 'placeholder="简明概括点位特征，可留空"' })}</section>` +
         `<section class="lj-place-card lj-place-body-card"><div class="lj-place-field lj-place-body"><div class="lj-place-label"><label for="lj-place-body">常驻正文 ${bodyPill(d,variant)}</label><span class="lj-place-body-actions">${comparison}${bodyRestoreControl(variant)}</span></div>${variants.length > 1 ? `<select data-place-body-select aria-label="选择正文">${variants.map(row => `<option value="${esc(row.slotKey)}" ${row.slotKey === d.bodyKey ? 'selected' : ''}>${esc(row.title || '正文')}</option>`).join('')}</select>` : ''}${bodyField}</div></section>` +
@@ -736,23 +743,31 @@ export function createPlaceEditor(ui) {
       if (exBtn && !busy) {
         event.stopPropagation();
         const entity = draftExclusiveEntity(d);
-        const refreshCards = async () => {
-          await ui.refreshExclusivePlace(entity);
-          if (current() !== d) return;
+        const readCards = async () => {
           const view = captureEditorView();
+          await readWorkExclusive(d);
+          await ui.refreshExclusivePlace(entity);
+          return view;
+        };
+        const refreshCards = async () => {
+          const view = await readCards();
+          if (current() !== d) return;
           render();
           restoreEditorView(view);
         };
-        void handlePlaceExclusiveAction(ui, exBtn, entity, {onAfterSave: refreshCards})
+        void handlePlaceExclusiveAction(ui, exBtn, entity, {onAfterSave:refreshCards})
           .then(async updated => {
             if (updated) {
-              await ui.refreshExclusivePlace(entity);
+              const view = await readCards();
               if (current() === d) render();
+              if (current() === d) restoreEditorView(view);
             }
             const action = CSS.escape(exBtn.dataset.exclusiveAction);
             const entry = exBtn.dataset.entryId;
             const replacement = host?.querySelector(`[data-exclusive-action="${action}"]${entry ? `[data-entry-id="${CSS.escape(entry)}"]` : ''}`);
-            if (current() === d) (replacement || host?.querySelector('[data-exclusive-action="create"]'))?.focus({preventScroll:true});
+            const row = replacement?.closest('[data-exclusive-entry]');
+            if (current() === d) (replacement && !replacement.disabled ? replacement
+              : row?.querySelector('[data-exclusive-action^="move-"]:not(:disabled)') || host?.querySelector('[data-exclusive-action="create"]'))?.focus({preventScroll:true});
           })
           .catch(error => ui.notify(error.message, 'error'));
         return;
@@ -770,7 +785,10 @@ export function createPlaceEditor(ui) {
     if (cmd === 'cancel') await requestLeave({ returnToSource: true });
     if (cmd === 'save') await save();
     if (cmd === 'save-stay') await save({ navigate: false, stayInEditor: true });
-    if (cmd === 'tab') { d.tab = n.dataset.tab; render(); }
+    if (cmd === 'tab') {
+      if (n.dataset.tab === 'text') await readWorkExclusive(d);
+      if (current() === d) { d.tab = n.dataset.tab; render(); }
+    }
     if (cmd === 'compare-body') { d.compareBody = !d.compareBody; render(); host?.querySelector('[data-place-edit="compare-body"]')?.focus({ preventScroll: true }); }
     if (cmd === 'restore-field') {
       const latest = await runtime().readPlaceEdit(d.id,{writeTarget:d.writeTarget});

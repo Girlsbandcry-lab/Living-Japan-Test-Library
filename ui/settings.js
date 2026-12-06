@@ -264,14 +264,14 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   }
 
   function commonHtml() {
-    const saved = store.read(), value = settings();
+    const saved = store.read(), value = settings(), mode = interfaceMode(ui);
     const modes = '<select class="input" data-settings-common="interfaceMode" aria-label="界面模式">' +
-      [['simple', '用户模式（日常游玩）'], ['author', '作者模式（建库修稿）']].map(([id, label]) => '<option value="' + id + '"' + (id === interfaceMode(ui) ? ' selected' : '') + '>' + label + '</option>').join('') + '</select>';
+      [['simple', '用户模式（日常游玩）'], ['author', '作者模式（建库修稿）']].map(([id, label]) => '<option value="' + id + '"' + (id === mode ? ' selected' : '') + '>' + label + '</option>').join('') + '</select>';
     const bird = '<label class="lj-entry-setting"><span>打开面板时<wbr>同时保留小山雀</span>' +
       toggle('keepBirdWithPanel', keepBirdWithPanel(), '打开面板时同时保留小山雀') + '</label>';
     const interfaceRows = row('界面模式', '<div class="lj-interface-controls">' +
       (desktop ? bird + modes : modes + bird) + '</div>') +
-      (ui.bridge.localWorks ? row('资料与作品管理', '<div class="lj-work-settings-actions">' + button('load-local-work', '载入文件') + button('choose-local-work', '选择作品') + (ui.authorDrafts ? button('author-drafts', '作品草稿箱') : '') + '</div>') : '') +
+      (ui.bridge.localWorks ? row('资料与作品管理', '<div class="lj-work-settings-actions">' + button('load-local-work', '载入文件') + button('choose-local-work', '选择作品') + (mode === 'author' && ui.authorDrafts ? button('author-drafts', '作品草稿箱') : '') + '</div>') : '') +
       (ui.bridge.phoneLayoutOnly ? row('界面布局', '手机竖屏') : row('横版／竖版／手机版', controlButtons([['desktop', '横版'], ['portrait', '竖版'], ['mobile', '手机版']]))) +
       row('界面主题', select('theme', readThemePreference(saved), [['auto', '跟随系统'], ['day', '日间'], ['night', '夜间']])) +
       row('锁定界面', toggle('pinned', saved.extensionUi?.pinned ?? saved.livingJapanUIPreferences?.panelPinned, '锁定界面'), '锁定后点击面板外部不关闭，位置仍可调整。', true) +

@@ -77,15 +77,23 @@ function manifestPath(id) {
   return 'https://raw.githubusercontent.com/Girlsbandcry-lab/Living-Japan/region-data/region-packs/manifests/'+id+'.json';
 }
 
-async function isolateContext(context, root, report, fixture) {
-  const scope = 'test-' + (fixture?.expected ? 'r49-' : 'r48-') + randomUUID() + '-';
+async function isolateContext(context, root, report, fixture, packIO) {
+  const scope = 'test-' + (packIO ? 'r51-packs-' : fixture?.expected ? 'r49-' : 'r48-') + randomUUID() + '-';
   const files = new Map();
   const writes = report.nativeWrites = [], reads = report.nativeReads = [];
   let headers;
+  if (packIO) report.packDownloads = [];
   await context.route('**/*', async route => {
     const request=route.request(), url=new URL(request.url());
     if (!['http:','https:'].includes(url.protocol)) return route.continue();
-    if (url.origin !== origin) return route.abort();
+    if (url.origin !== origin) {
+      const resource = request.method() === 'GET' && packIO?.remote.get(url.href);
+      if (!resource) return route.abort();
+      if (resource.chunk) report.packDownloads.push({pack:resource.pack,status:resource.status || 200,bytes:resource.bytes});
+      return route.fulfill(resource.status ? {status:resource.status,body:''} : {
+        path:resource.path, contentType:resource.chunk ? 'application/gzip' : 'application/json'
+      });
+    }
     const pathname=decodeURIComponent(url.pathname);
     if (pathname.startsWith(extension)) {
       const relative=pathname.slice(extension.length);
@@ -96,8 +104,17 @@ async function isolateContext(context, root, report, fixture) {
     }
     if (pathname === '/api/files/upload') {
       const {name,data}=request.postDataJSON();
-      assert.match(name,/^living-japan-[A-Za-z0-9_.-]+\.json$/);
-      assert(!regionFile(name),'地区资料文件禁止进入真实测试写入');
+      const isPackFile = regionFile(name);
+      if (isPackFile) {
+        assert(packIO,'地区资料文件禁止进入真实测试写入');
+        if (name === 'living-japan-region-packs.json') {
+          assert.equal(JSON.parse(Buffer.from(data,'base64')).schemaVersion,2);
+        } else {
+          const chunkHash = /^living-japan-pack-([a-f0-9]{64})\.json\.gz$/.exec(name)?.[1];
+          assert(packIO.writeChunks.has(chunkHash),'仅允许写入本轮认证的地区块');
+          assert.equal(sha(Buffer.from(data,'base64')),chunkHash);
+        }
+      } else assert.match(name,/^living-japan-[A-Za-z0-9_.-]+\.json$/);
       headers=authHeaders(await request.allHeaders());
       const isolated=scope+name;
       const response=await fetch(origin+pathname,{method:'POST',headers,body:JSON.stringify({name:isolated,data}),signal:AbortSignal.timeout(15000)});
@@ -112,6 +129,14 @@ async function isolateContext(context, root, report, fixture) {
       writes.push({name,bytes:bytes.length,sha256:sha(bytes)});
       return route.fulfill({json:{path:'/user/files/'+name}});
     }
+    if (packIO && pathname === '/api/files/delete' && request.method() === 'POST') {
+      const name = request.postDataJSON()?.path?.split('/')?.at(-1);
+      const saved = files.get(name);
+      if (!saved || !regionFile(name)) return route.fulfill({status:404,body:''});
+      assert(saved.isolated.startsWith(scope) && saved.nativePath.endsWith('/'+saved.isolated));
+      const response=await fetch(origin+pathname,{method:'POST',headers,body:JSON.stringify({path:saved.nativePath}),signal:AbortSignal.timeout(15000)});
+      return route.fulfill({status:response.status,body:''});
+    }
     if (pathname.startsWith('/user/files/')) {
       const name=pathname.slice('/user/files/'.length);
       if (files.has(name)) {
@@ -120,7 +145,7 @@ async function isolateContext(context, root, report, fixture) {
         if (!response.ok) return route.fulfill({status:response.status,body:''});
         const bytes=Buffer.from(await response.arrayBuffer());
         reads.push({name,bytes:bytes.length});
-        return route.fulfill({body:bytes,contentType:'application/json'});
+        return route.fulfill({body:bytes,contentType:name.endsWith('.gz') ? 'application/gzip' : 'application/json'});
       }
       if (fixture && name==='living-japan-region-packs.json') return route.fulfill({body:fixture.registry,contentType:'application/json'});
       if (fixture && regionFile(name)) {
@@ -167,7 +192,7 @@ async function openCandidate(page, layout) {
   return workFrame(page,layout);
 }
 
-async function run({layout,theme,kind,runCases,expectedVersion='20261206.3',expectedMetroVersion='SDQ20261206.3',candidateCatalog='catalog.json',packIds=['common','metro']}) {
+async function run({layout,theme,kind,runCases,expectedVersion='20261206.3',expectedMetroVersion='SDQ20261206.3',candidateCatalog='catalog.json',packIds=['common','metro'],preparePackIO}) {
   assert(viewports[layout]);
   assert(['day','night'].includes(theme));
   const regionV2=process.env.LJ_R49_REGION_PACKS;
@@ -180,13 +205,19 @@ async function run({layout,theme,kind,runCases,expectedVersion='20261206.3',expe
     touchSimulated:layout==='mobile',scenes:[],pageErrors:[]};
   const gate=await startHostGate();
   let browser, context, cleanup;
+  const registryOnDisk = async () => {
+    const response = await fetch(origin+'/user/files/living-japan-region-packs.json',{cache:'no-store'});
+    return [response.status,sha(Buffer.from(await response.arrayBuffer()))];
+  };
+  const registryBefore = preparePackIO && await registryOnDisk();
   const diskBefore=sha(await (await fetch(origin+'/user/files/living-japan-user-data.json',{cache:'no-store'})).arrayBuffer().then(Buffer.from));
   try {
     const {chromium}=require(process.env.PLAYWRIGHT_MODULE || path.join(process.env.USERPROFILE,'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
     browser=await chromium.launch({args:gate.chromeArgs,executablePath:path.join(process.env.ProgramFiles,'Google/Chrome/Application/chrome.exe'),headless:true});
     context=await browser.newContext({viewport:viewports[layout],hasTouch:layout==='mobile',isMobile:layout==='mobile',serviceWorkers:'block',acceptDownloads:true});
     const fixture=regionV2 ? candidatePackFixture(regionV2,packIds,candidateCatalog) : officialPackFixture(process.env.LJ_R48_REGION_PACKS);
-    cleanup=await isolateContext(context,root,report,fixture);
+    const packIO = preparePackIO && await preparePackIO(fixture, regionV2);
+    cleanup=await isolateContext(context,root,report,fixture,packIO);
     const page=await context.newPage();
     const failedRequests=[];
     context.on('requestfailed',request=>{
@@ -245,8 +276,10 @@ async function run({layout,theme,kind,runCases,expectedVersion='20261206.3',expe
     await gate.close();
     const diskAfter=sha(await (await fetch(origin+'/user/files/living-japan-user-data.json',{cache:'no-store'})).arrayBuffer().then(Buffer.from));
     report.originalProfileUnchanged=diskBefore===diskAfter;
+    if (preparePackIO) report.originalPackRegistryUnchanged = JSON.stringify(registryBefore) === JSON.stringify(await registryOnDisk());
     fs.writeFileSync(file,JSON.stringify(report,null,2)+'\n');
     assert(report.originalProfileUnchanged,'原 8964 个人文件发生了变化');
+    if (preparePackIO) assert(report.originalPackRegistryUnchanged,'原 8964 地区安装登记发生了变化');
     if (cleanupError) throw cleanupError;
   }
 }

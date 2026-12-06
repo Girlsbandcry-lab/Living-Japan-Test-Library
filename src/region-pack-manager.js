@@ -22,6 +22,7 @@ function isLegacyPack(id, version) {
 }
 const hasLegacyInstallation = source => Object.keys(firstOfficialPack).some(id => isLegacyPack(id, source.packages[id]?.installed?.version));
 const packRecords = item => [item?.installed, item?.pending].filter(Boolean);
+const releaseKey = record => record && JSON.stringify([record.version, record.manifestUrl, record.manifestSha256]);
 const hasLegacyRecord = source => Object.keys(firstOfficialPack).some(id => packRecords(source.packages[id]).some(row => isLegacyPack(id, row.version)));
 function validateManifest(value, id, version, stored = false) {
   const legacy = stored && value?.schemaVersion === 1;
@@ -86,7 +87,7 @@ export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch,
     return clone({ checking, checkedAt, error: checkError, available: items.length > 0, items, downloads, totalDownloadBytes, notice: catalog?.notice || '', changelog: catalog?.changelog || [] });
   }
   const headers = () => ({ 'Content-Type': 'application/json', ...(typeof requestHeaders === 'function' ? requestHeaders() : requestHeaders) });
-  // LJ-REQUIRED-METRO-20261102: readiness uses installed blocks; downloading an optional region does not activate it.
+  // Readiness describes installed blocks that actually participate in the current Japanese workspace.
   function packageAvailability(source = registry) {
     const valid = new Map(), visiting = new Set();
     return function usable(id) {
@@ -145,7 +146,7 @@ export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch,
     packages: Object.fromEntries(Object.entries(registry.packages).map(([id, item]) => [id, {
       enabled: item.enabled, active: active.has(id), optionalFor: item.installed?.manifest.optionalFor || item.pending?.manifest.optionalFor, usable: usable(id), problem: packageProblem(id),
       ...Object.fromEntries(['installed', 'pending'].filter(key => item[key]).map(key => [key, { version: item[key].version, schemaVersion: item[key].manifest.schemaVersion, manifestUrl: item[key].manifestUrl, bytes: item[key].manifest.chunks.reduce((sum, chunk) => sum + chunk.bytes, 0) }])),
-    }])), operation, updates: getUpdateSummary(),
+    }])), operation, pendingActivation: registry.pendingActivation?.targets || [], updates: getUpdateSummary(),
     });
   };
   const emit = () => {
@@ -433,19 +434,19 @@ export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch,
     if (bytes.byteLength !== chunk.bytes) throw new Error('地区资源字节校验失败');
     return bytes;
   }
-  async function install(packId, apply = commit => commit(), token) {
-    requireLoaded(); if (busy) throw new Error('已有地区包操作进行中');
-    busy = true; controller = new AbortController(); const signal = controller.signal;
+  async function stageInstall(packId, getCatalog) {
+    controller = new AbortController();
+    const signal = controller.signal;
     let owner = null, blockHash = null;
     operation = { packId, phase: 'preparing', receivedBytes: 0, downloadedBytes: 0, reusedBytes: 0, downloadTotalBytes: 0, totalBytes: 0, completedBlocks: 0, totalBlocks: 0, error: null }; emit();
     try {
-      if (!catalog) await refreshCatalog();
+      const listing = await getCatalog();
       const prepared = new Map(), visiting = new Set();
       async function prepare(id) {
         abort(signal); if (prepared.has(id)) return;
         owner = id;
         if (visiting.has(id)) throw new Error('地区包依赖形成循环：' + id);
-        const entry = catalog.packages.find(p => p.id === id); if (!entry) throw new Error('地区下载目录中没有：' + id);
+        const entry = listing.packages.find(p => p.id === id); if (!entry) throw new Error('地区下载目录中没有：' + id);
         visiting.add(id);
         const manifestUrl = new URL(entry.manifestUrl, sourceUrl).href;
         let record = entry.manifestSha256 && packRecords(registry.packages[id]).find(row => row.manifest.schemaVersion === 2 &&
@@ -477,12 +478,11 @@ export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch,
       const needsDownload = new Set([...blocks.values()].filter(({chunk}) => !reusable(chunk)).map(({chunk}) => chunk.sha256));
       progress({ totalBytes: [...blocks.values()].reduce((n, b) => n + b.chunk.bytes, 0), downloadTotalBytes: [...blocks.values()].reduce((n, b) => n + (needsDownload.has(b.chunk.sha256) ? b.chunk.bytes : 0), 0), totalBlocks: blocks.size });
       const previousChunks = new Set(Object.keys(registry.chunks));
-      const next = copyRegistry(), retirement = new Set(), staged = new Map();
+      const next = copyRegistry(), staged = new Map();
       for (const [id, record] of prepared) {
         const previous = next.packages[id];
         if (previous?.installed === record && (id !== packId || !previous.pending)) continue;
         staged.set(id, record);
-        for (const hash of references(previous)) retirement.add(hash);
         const covered = new Set(record.manifest.chunks.map(chunk => chunk.sha256));
         const retainedPending = new Set(previous?.retainedPending || []);
         for (const chunk of previous?.pending?.manifest.chunks || []) retainedPending.add(chunk.sha256);
@@ -521,54 +521,147 @@ export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch,
       }
       owner = null; blockHash = null;
       abort(signal);
-      const complete = copyRegistry();
-      const target = prepared.get(packId).manifest;
-      if (publicPack(target) && !target.optionalFor && !registry.packages[packId]?.installed &&
-          (!readyForJapan() || restoresEnabledComponent(packId))) complete.packages[packId].enabled = true;
-      for (const [id, record] of staged) {
-        complete.packages[id].installed = record;
-        delete complete.packages[id].pending;
-        delete complete.packages[id].retainedPending;
-      }
-      complete.setupComplete = readyForJapan(complete);
-      queueCleanup(complete, retirement);
-      if (complete.legacyMetroDownloadRequired && packageAvailability(complete)('metro')) delete complete.legacyMetroDownloadRequired;
-      getActiveSnapshot(complete, true);
-      let committed = false, cleanupError = null;
-      await apply(async () => {
-        abort(signal);
-        progress({ applying: true });
-        await persist(complete);
-        committed = true;
-        try { await collectUnused(); } catch (error) { cleanupError = error.message; }
-      }, token);
-      if (!committed) {
-        abort(signal);
-        progress({ phase: 'awaitingApply' });
-        return;
-      }
-      progress({ phase: 'ready', cleanupError: cleanupError || operation.cleanupError || null }); return getActiveSnapshot();
+      return { prepared, staged, operation };
     } catch (error) {
       const paused = error.name === 'AbortError';
       progress({ phase: paused ? 'paused' : 'error', error: error.message, failedPackId: paused ? null : owner, failedChunkId: paused ? null : blockHash });
       throw error;
+    } finally { controller = null; }
+  }
+
+  function activeContentKey(source = registry) {
+    return JSON.stringify([...activePackageIds(source)].sort().map(id => {
+      const {manifest} = source.packages[id].installed;
+      return [id, manifest.contentSha256 || manifest.version];
+    }));
+  }
+
+  // LJ-R51-PACK-BATCH: verify each queued download before applying their shared workspace once.
+  async function applyActivation(apply, token) {
+    const batch = registry.pendingActivation;
+    if (!batch?.targets.length) return true;
+    const next = copyRegistry(), retired = new Set();
+    for (const [id, key] of batch.records) {
+      const current = next.packages[id];
+      if (!current?.pending || releaseKey(current.pending) !== key) continue;
+      for (const hash of references(current)) retired.add(hash);
+      current.installed = current.pending;
+      delete current.pending;
+      delete current.retainedPending;
     }
-    finally { busy = false; controller = null; }
+    for (const id of batch.enable) {
+      if (next.packages[id]?.installed) next.packages[id].enabled = true;
+    }
+    next.setupComplete = readyForJapan(next);
+    queueCleanup(next, retired);
+    if (next.legacyMetroDownloadRequired && packageAvailability(next)('metro')) delete next.legacyMetroDownloadRequired;
+    delete next.pendingActivation;
+    getActiveSnapshot(next, true);
+    let committed = false;
+    const commit = async () => {
+      await persist(next);
+      committed = true;
+      try { await collectUnused(); }
+      catch (error) { if (operation) progress({cleanupError:error.message}); }
+    };
+    if (batch.repairedActive || activeContentKey() !== activeContentKey(next)) await apply(commit, token);
+    else await commit();
+    return committed;
   }
-  function cancel(packId) { if (operation?.packId === packId && controller && !operation.applying) controller.abort(); }
-  async function setEnabled(packId, enabled) {
-    requireLoaded(); if (busy) throw new Error('地区包操作进行中');
-    if (!registry.packages[packId]?.installed || (enabled && !packageAvailability()(packId))) throw new Error('该地区包尚未完整安装，请重新下载');
+
+  async function installBatch(ids, apply, token) {
+    if (busy) throw new Error('已有地区包操作进行中');
     busy = true;
-    try { const next = copyRegistry(); next.packages[packId].enabled = Boolean(enabled); next.setupComplete = readyForJapan(next); getActiveSnapshot(next, true); await persist(next); return getActiveSnapshot(); }
-    finally { busy = false; }
+    try {
+      let listing = catalog;
+      const getCatalog = async () => listing ||= await refreshCatalog();
+      const prior = registry.pendingActivation, before = activeContentKey();
+      const targets = new Set(prior?.targets), records = new Map(prior?.records), enable = new Set(prior?.enable);
+      const successful = new Map(), failed = [];
+      const requestedParents = new Set(), explicitlyClosedUpdates = new Set();
+      for (const id of ids) {
+        const existing = registry.packages[id];
+        if (existing?.installed && !existing.enabled) explicitlyClosedUpdates.add(id);
+        try {
+          const result = await stageInstall(id, getCatalog);
+          successful.set(id, result.operation);
+          targets.add(id);
+          for (const [key, record] of result.staged) records.set(key, releaseKey(record));
+          for (const [key, record] of result.prepared)
+            if (!registry.packages[key]?.installed && publicPack(record.manifest)) enable.add(key);
+          const parent = result.prepared.get(id).manifest.optionalFor;
+          if (!existing?.installed && parent) requestedParents.add(parent);
+          progress({phase:'awaitingApply'});
+        } catch (error) { failed.push({id, error}); }
+      }
+      if (!successful.size) return {completed:[], failed, applied:false};
+      for (const parent of requestedParents) {
+        const current = registry.packages[parent];
+        if (current?.installed && !current.enabled) enable.add(parent);
+      }
+      for (const id of explicitlyClosedUpdates) enable.delete(id);
+      const staged = copyRegistry();
+      staged.pendingActivation = {
+        targets:[...targets], records:[...records], enable:[...enable],
+        repairedActive:Boolean(prior?.repairedActive || before !== activeContentKey())
+      };
+      await persist(staged);
+      const applied = await applyActivation(apply, token);
+      const cleanupError = operation?.cleanupError;
+      for (const result of successful.values()) {
+        operation = result;
+        progress({phase:applied ? 'ready' : 'awaitingApply', cleanupError:cleanupError || null});
+      }
+      return {completed:[...successful.keys()], failed, applied};
+    } finally { busy = false; }
   }
+
+  function cancel(packId) { if (operation?.packId === packId && controller && !operation.applying) controller.abort(); }
+
+  async function setEnabledBatch(changes, apply, token) {
+    if (busy) throw new Error('地区包操作进行中');
+    busy = true;
+    try {
+      const next = copyRegistry(), usable = packageAvailability(next);
+      let changed = false;
+      for (const [id, enabled] of Object.entries(changes)) {
+        const item = next.packages[id];
+        if (!item?.installed || (enabled && !usable(id))) throw new Error('该地区包尚未完整安装，请重新下载');
+        if (item.enabled === enabled) continue;
+        item.enabled = enabled;
+        changed = true;
+      }
+      if (!changed) return true;
+      next.setupComplete = readyForJapan(next);
+      getActiveSnapshot(next, true);
+      let committed = false;
+      const commit = async () => {
+        await persist(next);
+        committed = true;
+      };
+      if (activeContentKey() !== activeContentKey(next)) await apply(commit, token);
+      else await commit();
+      return committed;
+    } finally { busy = false; }
+  }
+
   async function remove(packId) {
     requireLoaded(); if (busy) throw new Error('地区包操作进行中');
     busy = true;
     try {
       const next = copyRegistry(), retiring = references(next.packages[packId]);
-      delete next.packages[packId]; next.setupComplete = readyForJapan(next); queueCleanup(next, retiring); await persist(next);
+      delete next.packages[packId];
+      if (next.pendingActivation) {
+        const {targets, records, enable, repairedActive} = next.pendingActivation;
+        next.pendingActivation = {
+          targets:targets.filter(id => id !== packId),
+          records:records.filter(([id]) => id !== packId),
+          enable:enable.filter(id => id !== packId),
+          repairedActive
+        };
+        if (!next.pendingActivation.targets.length) delete next.pendingActivation;
+      }
+      next.setupComplete = readyForJapan(next); queueCleanup(next, retiring); await persist(next);
       let cleanupError = null;
       try { await collectUnused(); } catch (error) { cleanupError = error.message; }
       operation = { packId, phase: 'ready', receivedBytes: 0, downloadedBytes: 0, reusedBytes: 0, totalBytes: 0, completedBlocks: 0, totalBlocks: 0, error: null, cleanupError };
@@ -582,8 +675,23 @@ export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch,
     return resourceReader(new URL(path, baseUrl));
   }
   return { applyWithWorkspace: (change, token) => changeRegistry(current => applyWithWorkspace(() => change(current)), token), load, refreshCatalog, getState, getUpdateSummary, installChangesActive, subscribeUpdates(fn) { updateListeners.add(fn); return () => updateListeners.delete(fn); }, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
-    install: (id, apply) => changeRegistry(token => install(id, apply, token)), cancel, reportChunkError,
-    setEnabled: (id, enabled, token) => changeRegistry(() => setEnabled(id, enabled), token),
+    install: (id, apply = commit => commit()) => changeRegistry(async token => {
+      const result = await installBatch([id], apply, token);
+      if (result.failed.length) throw result.failed[0].error;
+      return result.applied ? getActiveSnapshot() : undefined;
+    }),
+    installBatch: (ids, apply = commit => commit()) => changeRegistry(token => installBatch(ids, apply, token)),
+    applyPendingBatch: (apply = commit => commit()) => changeRegistry(async token => {
+      const applied = await applyActivation(apply, token);
+      if (applied && operation?.phase === 'awaitingApply') progress({phase:'ready'});
+      return applied;
+    }),
+    cancel, reportChunkError,
+    setEnabledBatch: (changes, apply = commit => commit()) => changeRegistry(token => setEnabledBatch(changes, apply, token)),
+    setEnabled: (id, enabled, token) => changeRegistry(async current => {
+      await setEnabledBatch({[id]:Boolean(enabled)}, commit => commit(), current);
+      return getActiveSnapshot();
+    }, token),
     removalChangesActive: id => activePackageIds().has(id),
     remove: (id, token) => changeRegistry(() => remove(id), token), getActiveSnapshot, getRuntimeSnapshot: () => getActiveSnapshot(registry, true), readResource };
 }

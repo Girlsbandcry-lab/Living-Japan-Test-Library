@@ -1182,6 +1182,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
   // LJ-PRIVATE-PLACE-20261030: retired public points remain accessible only from saved personal snapshots.
   const personalPlaces = new Map();
   const authorPlaces = new Map(), authorRows = new Map(), authorByRegion = new Map(), authorByName = new Map(), authorPointTiles = new Map();
+  const boardAddonEntries = [];
   personalState.activeWorkPlaces = authorPlaces;
   const authorTopology = new Map();
   function completeAuthorPlace(id) {
@@ -1217,6 +1218,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
   const authorMapCoordinates = row => row?.personalEdited && row.coordinates ? row.coordinates : row?.displayAnchorCoordinates || row?.coordinates;
   function indexAuthorPlaces() {
     authorRows.clear(); authorByRegion.clear(); authorByName.clear(); authorPointTiles.clear();
+    boardAddonEntries.length = 0;
     if (!index || !admin) return;
     for (const entity of authorPlaces.values()) {
       if (admin.nodes.has(entity.id)) {
@@ -1231,6 +1233,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
         entry.searchFields = prepareSearchFields(supplementFields(row, { includeActivationNames:true }));
         entry.contextFields = prepareSearchFields(supplementContextFields(row));
         append(authorByRegion, regionKey(row.regionCode), entry);
+        if (row.boardAddon) boardAddonEntries.push(entry);
       }
       const prefixes = new Set();
       for (const name of names) {
@@ -1253,10 +1256,14 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     if (key === '00') return null;
     return new Set(index.views?.find(view => view.code === key)?.regionCodes || [key]);
   }
-  function scopedAuthorEntries(code, allowed) {
+  function scopedAuthorEntries(code, allowed, acrossAddons) {
     const codes = authorScopeCodes(code);
-    if (allowed) return Array.from(allowed, id => authorRows.get(id)).filter(entry => entry?.searchFields && (!codes || codes.has(regionKey(entry.row.regionCode))));
-    return codes ? [...codes].flatMap(region => authorByRegion.get(region) || []) : [...authorByRegion.values()].flat();
+    if (allowed) return Array.from(allowed,id=>authorRows.get(id)).filter(entry=>entry?.searchFields &&
+      (!codes || codes.has(regionKey(entry.row.regionCode)) || acrossAddons && entry.row.boardAddon));
+    if (!codes) return [...authorByRegion.values()].flat();
+    const local = [...codes].flatMap(region => authorByRegion.get(region) || []);
+    if (!acrossAddons) return local;
+    return [...local,...boardAddonEntries.filter(entry=>!codes.has(regionKey(entry.row.regionCode)))];
   }
   function visibleAuthorPoints(code, bounds, visibility) {
     const codes = authorScopeCodes(code), found = new Map();
@@ -1459,7 +1466,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     const names=paths.flat().filter(parent=>isLivingAreaSearchParent(parent) || admin.nodes.has(parent.id)).flatMap(parent=>[surfaceNameOf(parent),...registeredAliasesOf(parent)]);
     return matchesPreparedSearchFields(own,tokens,[...context,...prepareSearchFields(names)],requiredOwn);
   }
-  async function searchSupplements(query, { regionCode, categoryId, entityIds, limit = Infinity, isCurrent = () => true } = {}) {
+  async function searchSupplements(query, {regionCode,categoryId,entityIds,acrossAddons=false,limit=Infinity,isCurrent=()=>true} = {}) {
     if (!isCurrent()) return [];
     const allowed = Array.isArray(entityIds) ? new Set(entityIds) : null, viewRegions = index.views?.find(v => v.code === regionCode)?.regionCodes;
     const matches = row => categoryId ? placeCategoryPath(row).includes(categoryId) : matchesSearchFields(supplementFields(row), query, supplementContextFields(row));
@@ -1482,7 +1489,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     const exactWorkId = !categoryId && isWorkPlaceId(query) ? query : null;
     const exactWorkName = !categoryId && normalizeActivation(query), exactAuthorMatches = new Set();
     const scope = exactWorkId && (!allowed || allowed.has(exactWorkId)) ? new Set([exactWorkId]) : allowed;
-    const hits = findPreparedWorkCandidates(scopedAuthorEntries(regionCode,scope),{
+    const hits = findPreparedWorkCandidates(scopedAuthorEntries(regionCode,scope,acrossAddons),{
       tokens,seen,requiredOwn,exactWorkId,categoryMatches:categoryId ? matches : null,
     });
     const candidates = [];
@@ -1738,7 +1745,9 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       const scope = new Set([...descendants,...isolated.keys()]);
       entityIds = entityIds ? entityIds.filter(id => scope.has(id)) : [...scope];
     }
-    let supplemental = await searchSupplements(String(query || '').trim(), { regionCode, categoryId:options.categoryId, entityIds, isCurrent });
+    let supplemental = await searchSupplements(String(query || '').trim(), {
+      regionCode,categoryId:options.categoryId,entityIds,isCurrent,acrossAddons:method==='startMapSearch',
+    });
     if (!isCurrent()) return { cancelled: true, requestVersion };
     if (searchHiddenIds.size) supplemental = supplemental.filter(row => !searchHiddenIds.has(row.id));
     const supplementalSignature = JSON.stringify(supplemental.slice().sort((a, b) => a.id.localeCompare(b.id)));
@@ -2814,5 +2823,5 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     projection: () => index?.projection || {},
     stats: () => ({ mode: remote ? 'worker' : 'inline', entities: entities.size, rawBuiltinEntries: rawBuiltinEntities.size, regions: [...regionViews.keys()] }),
     workerStats: () => run('stats'),
-    destroy(next) { viewportSelection=null; readMemory?.close(); remote?.destroy(next); local?.clear(); requestDetails.clear(); requestPeers.clear(); clearPeerAreas(); viewportFacilityGroups.clear(); authorTopology.clear(); authorPlaces.clear(); withdrawnPlaces.clear(); authorRows.clear(); authorByRegion.clear(); authorByName.clear(); authorPointTiles.clear(); searchListeners.clear(); loaded.clear(); regionViews.clear(); entities.clear(); builtinEntities.clear(); rawBuiltinEntities.clear(); personalPlaces.clear(); canonicalIds.clear(); resolvedOldIds.clear(); navigation.clear(); groupByRegion.clear(); administrativeIds.length = 0; administrativeChildren.clear(); directGeographicCounts.clear(); facilities.clear(); facilityRegions.clear(); } };
+    destroy(next) { viewportSelection=null; readMemory?.close(); remote?.destroy(next); local?.clear(); requestDetails.clear(); requestPeers.clear(); clearPeerAreas(); viewportFacilityGroups.clear(); authorTopology.clear(); authorPlaces.clear(); withdrawnPlaces.clear(); authorRows.clear(); authorByRegion.clear(); authorByName.clear(); authorPointTiles.clear(); boardAddonEntries.length=0; searchListeners.clear(); loaded.clear(); regionViews.clear(); entities.clear(); builtinEntities.clear(); rawBuiltinEntities.clear(); personalPlaces.clear(); canonicalIds.clear(); resolvedOldIds.clear(); navigation.clear(); groupByRegion.clear(); administrativeIds.length = 0; administrativeChildren.clear(); directGeographicCounts.clear(); facilities.clear(); facilityRegions.clear(); } };
 }

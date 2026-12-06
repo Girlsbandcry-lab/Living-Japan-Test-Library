@@ -87,7 +87,7 @@ export function composeRegionIndex(core, snapshot = {}) {
 export function createRuntimeFetcher({baseUrl,index,emptyRuntime,resourceFetcher,hasRuntime=false}) {
   const root=new URL('./',baseUrl);
   const fetchRuntime = async (input,options) => {
-    const url=new URL(typeof input==='string'||input instanceof URL?input:input.url,root);
+    const url=new URL(typeof input==='object' && 'url' in input ? input.url : String(input),root);
     const path=url.href.startsWith(root.href)?url.pathname.slice(root.pathname.length):'';
     if(path==='data/national/manifest.json') return Response.json(index);
     if (path !== 'data/runtime/runtime.json') return resourceFetcher(input, options);
@@ -133,13 +133,15 @@ export function createBoardRegionIndex(board) {
   };
 }
 
-export function createBoardResourceFetcher(baseUrl, boardId, fetcher = globalThis.fetch) {
+export function createBoardResourceFetcher(baseUrl, boardId, fetcher = globalThis.fetch, borrowedSheets = []) {
   const root = new URL('./', baseUrl), prefix = 'data/boards/' + boardId + '/';
+  const visualPaths = new Set(borrowedSheets.filter(path=>path.startsWith('data/boards/'))
+    .map(path=>decodeURIComponent(new URL(path,root).pathname.slice(root.pathname.length))));
   return (input, options) => {
-    const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, root);
+    const url = new URL(typeof input==='object' && 'url' in input ? input.url : String(input), root);
     if (url.href.startsWith(root.href)) {
       const path = decodeURIComponent(url.pathname.slice(root.pathname.length));
-      if (path.startsWith('data/') && !path.startsWith(prefix) || path === 'src/legacy/transit-data.json' || path === 'src/metro-name-catalog.js')
+      if (path.startsWith('data/') && !path.startsWith(prefix) && !visualPaths.has(path) || path === 'src/legacy/transit-data.json' || path === 'src/metro-name-catalog.js')
         return Promise.resolve(new Response('本板块未提供这份资料', { status: 404 }));
     }
     return fetcher(input, options);

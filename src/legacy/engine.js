@@ -20,7 +20,7 @@ import { extractLivingAreaStems, compareAreaStemCandidates } from '../living-are
 import { channelVenueIntents, boostedCategorySetFromIntents } from '../generic-venue-intents.js';
 import { normalizePeerPlaceQuotas } from '../peer-place-selection.js';
 import { effectiveFavoritePlaceIds, normalizeFavoritePlaceIds } from '../place-favorites.js';
-import { matchPlaceExclusiveEntry, mergePlaceExclusiveMaps, normalizePlaceExclusiveEntry, normalizePlaceExclusiveMap, PLACE_EXCLUSIVE_STORAGE_KEY } from '../place-exclusive-entries.js';
+import { matchPlaceExclusiveEntry, mergePlaceExclusiveMaps, normalizePlaceExclusiveEntry, normalizePlaceExclusiveMap, PLACE_EXCLUSIVE_STORAGE_KEY, PLACE_EXCLUSIVE_ORDER_KEY } from '../place-exclusive-entries.js';
 import { normalizeHiddenPlaceIds, isHiddenPlace } from '../place-hidden.js';
 import { createAdministrativePlaceMatcher, isSpatialPlace, isGreetingPlaceName, spokenPlaceGreeting } from '../place-admin-context.js';
 import { completePlaceNames, directSpaceParentIds, guardPersonalActivationNames, surfaceActivationNames, surfaceContextActivationNames, usesSurfaceNames } from '../place-surface-names.js';
@@ -4204,7 +4204,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     });
     var exclusiveMap = calendarScope?.exclusiveEntries;
     if (!exclusiveMap) {
-      exclusiveMap = effectivePlaceExclusiveMap(options && Object.hasOwn(options, 'placeExclusiveEntries') ? options.placeExclusiveEntries : undefined);
+      exclusiveMap = effectivePlaceExclusiveMap(options?.[PLACE_EXCLUSIVE_STORAGE_KEY], options?.[PLACE_EXCLUSIVE_ORDER_KEY]);
       if (calendarScope) calendarScope.exclusiveEntries = exclusiveMap;
     }
     var canonicalDirectId = function (rawId) { return rawId ? (canonicalPlaceContext(rawId, DATA)?.id || rawId) : null; };
@@ -4595,11 +4595,12 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     return normalizePlaceExclusiveMap(DATA.authorPlaceExclusiveEntries || DATA.placeExclusiveEntries || {}, { defaultSource: 'author' });
   }
 
-  function effectivePlaceExclusiveMap(overlayOrOverride) {
+  function effectivePlaceExclusiveMap(overlayOrOverride, order) {
     if (overlayOrOverride !== undefined) {
-      return mergePlaceExclusiveMaps(baseAuthorExclusiveMap(), overlayOrOverride || {});
+      return mergePlaceExclusiveMaps(baseAuthorExclusiveMap(), overlayOrOverride || {}, order);
     }
-    return normalizePlaceExclusiveMap(DATA.placeExclusiveEntries || DATA.authorPlaceExclusiveEntries || {});
+    var entries = DATA.placeExclusiveEntries || DATA.authorPlaceExclusiveEntries || {};
+    return order === undefined ? normalizePlaceExclusiveMap(entries) : mergePlaceExclusiveMaps(entries, {}, order);
   }
 
   function authorPlaceExclusiveEntriesFor(entity) {
@@ -4614,8 +4615,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     if (!entity) return [];
     var pid = typeof entity === 'string' ? entity : (entity.id || entity.placeId || '');
     if (!pid) return [];
-    var hasOverlay = storeData && typeof storeData === 'object' && Object.hasOwn(storeData, PLACE_EXCLUSIVE_STORAGE_KEY);
-    var map = effectivePlaceExclusiveMap(hasOverlay ? storeData[PLACE_EXCLUSIVE_STORAGE_KEY] : undefined);
+    var map = effectivePlaceExclusiveMap(storeData?.[PLACE_EXCLUSIVE_STORAGE_KEY], storeData?.[PLACE_EXCLUSIVE_ORDER_KEY]);
     return map[pid] || [];
   }
 

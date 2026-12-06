@@ -111,12 +111,19 @@ const authorPlace = record(
     body: { type: ['string', 'null'] },
     defaultEnabled: boolean,
     exclusiveEntries: list(authorExclusiveEntry),
+    exclusiveEntryOrder: list({ ...legacyOfficialReference, type:['string','object'],
+      pattern:'^@work:' + workNamespace + '/ex_[0-9]{4,}$' }),
     withdrawnExclusiveEntryIds: list(label),
     withdrawnLegacyOfficialEntries: list(legacyOfficialReference),
   },
   ['id'],
 );
 const switches = record({ TN: boolean, EX: boolean, IN: boolean, EV: boolean });
+const packScope = {
+  packKind: { enum: ['board-addon', 'standalone-board'] },
+  targetBoardId: identifier,
+  requiredRegionPackIds: list(identifier),
+};
 export const authorFileSchema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   title: 'Living Japan 地图作者文件',
@@ -124,6 +131,7 @@ export const authorFileSchema = {
     {
       $schema: text,
       format: { const: 'living-japan-author-places' },
+      ...packScope,
       schemaVersion: { enum: [1,2] },
       mapId: identifier,
       authorId: identifier,
@@ -137,7 +145,7 @@ export const authorFileSchema = {
         ['authorId', 'workId', 'version', 'title']),
       nextPlaceSeq: { type: 'integer', minimum: 1 },
       nextExclusiveSeq: { type: 'integer', minimum: 1 },
-      withdrawnPlaceIds: list({ type: 'string', pattern: '^' + workPlaceIdPattern + '$' }),
+      withdrawnPlaceIds: list(publicPlaceId),
       defaultSettings: record({
         masterEnabled: boolean,
         namedPlaceBodiesEnabled: boolean,
@@ -187,6 +195,7 @@ export const mapFileSchema = {
     {
       $schema: text,
       format: { const: 'living-japan-map' },
+      ...packScope,
       schemaVersion: { const: 1 },
       mapId: identifier,
       baseBoardId: identifier,
@@ -229,6 +238,10 @@ export function validateContentFile(value, { knownBoards, strictWorkRelease = fa
   const isMap = value?.format === 'living-japan-map';
   inspect(value, isMap ? mapFileSchema : authorFileSchema, '$', errors);
   if (errors.length) return { valid: false, errors };
+  if (value.targetBoardId && value.targetBoardId !== value.mapId)
+    errors.push({ path: '$.targetBoardId', message: '母板块须与文件的地图编号一致' });
+  if (isMap && value.packKind === 'board-addon')
+    errors.push({ path: '$.packKind', message: '地图文件须使用独立板块类型' });
   if (isMap && knownBoards && value.baseBoardId !== 'standalone' && !knownBoards.includes(value.baseBoardId))
     errors.push({ path: '$.baseBoardId', message: '缺少所依赖的底图' });
   if (isMap && knownBoards?.includes(value.mapId) && value.mapId !== value.baseBoardId)

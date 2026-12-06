@@ -161,7 +161,7 @@ test('旧作品选择迁为多选后，任意异族包启用均保留 605 个官
   assert.equal(plan.resolved.places.length, 606);
 });
 
-test('衍生版替代同族保留上游点位个人改名，异族重合提示与排序可用', async () => {
+test('衍生版替代同族保留上游点位个人改名，异族同点在启用前单次择优', async () => {
   const { library } = memoryLibrary();
   const patches = Array.from({ length:5 }, (_,i) => ({ id:'00ZZ'+i, summary:'甲方介绍' }));
   const rivalPatches = patches.map(row=>({...row,summary:'第三方介绍'}));
@@ -175,7 +175,10 @@ test('衍生版替代同族保留上游点位个人改名，异族重合提示�
   let resolved = await library.prepareSelection('japan');
   assert.equal(applyPlaceEdit(resolved.resolved.places.find(row=>row.id===placeId),{overrides:{[placeId]:{name:'我的旧笔记'}}}).name,'我的旧笔记');
   const third = await library.setWorkEnabled('japan','charlie','other',true);
-  assert.deepEqual(third.overlaps.map(row=>[row.adminNodeId,row.adminName]),[['00004','川崎区']]);
+  assert.equal(third.needsConflict,true);
+  assert.deepEqual(third.conflicts.map(row=>[row.authorId,row.placeIds]),[['bravo',patches.map(row=>row.id)]]);
+  assert.equal((await library.prepareSelection('japan')).resolved.places.find(row=>row.id==='00ZZ0').summary,'甲方介绍');
+  await library.setWorkEnabled('japan','charlie','other',true,{decision:'prefer-new',conflictToken:third.conflictToken});
   resolved = await library.prepareSelection('japan');
   assert.equal(resolved.resolved.places.find(row=>row.id==='00ZZ0').summary,'第三方介绍');
   await library.moveEnabledWork('japan','charlie','other',-1);
@@ -183,7 +186,7 @@ test('衍生版替代同族保留上游点位个人改名，异族重合提示�
   assert.equal(resolved.resolved.places.find(row=>row.id==='00ZZ0').summary,'甲方介绍');
 });
 
-test('多包叠放将同一地点的词条按 ID 并集合并，正文使用最高显式来源', async () => {
+test('同一地点的正文与整组作品词条只取最高优外部作品', async () => {
   const base = id => ({ id, name: '底图原名', ...(id==='00120' ? {related:[{ id:'00004',kind:'within' }, { id:'00121',kind:'featured' }]} : {}) });
   const compilation = await composeMapPlaces({
     basePlace: base,
@@ -198,7 +201,7 @@ test('多包叠放将同一地点的词条按 ID 并集合并，正文使用最�
   assert.equal(row.body,'高层正文');
   assert.equal(row.authorBodyRef,undefined);
   assert.deepEqual(row.related,[{id:'00121',kind:'featured'},{id:'00006',kind:'within'}]);
-  assert.deepEqual(row.exclusiveEntries.map(item=>item.title),['高层新版','低层独有','高层独有']);
+  assert.deepEqual(row.exclusiveEntries.map(item=>item.title),['高层新版','高层独有']);
 });
 
 test('官方同族版停用会恢复全部内置点，内置正文仍按需从索引读取', async () => {

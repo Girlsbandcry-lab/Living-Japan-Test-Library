@@ -2033,7 +2033,8 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       const info=catalog.get?.(entity.id) || facilityGroups.get(entity.id)?.parent;
       const admin=entity.adminNodes?.at?.(-1) || info?.adminNodes?.at?.(-1) || entity.adminNodeId || info?.adminNodeId || entity.adminPath?.at?.(-1) || info?.adminPath?.at?.(-1);
       const floor=entity.floorLabel || entity.floor || info?.floorLabel || info?.floor;
-      const hint=state.kind==='facility' ? floor || entity.shortIntro || info?.shortIntro || entity.summary || info?.summary || ''
+      const hint=state.kind==='generic' ? ''
+        : state.kind==='facility' ? floor || entity.shortIntro || info?.shortIntro || entity.summary || info?.summary || ''
         : entity.areaName || info?.areaName || admin?.name || (typeof admin==='string' && catalog.get?.(admin)?.name) || info?.districtName || '';
       const meta=element('span','lj-map-pick-meta');
       if (state.kind!=='search' && !parentCurrent && selected?.id===entity.id) markCurrent(choose,meta);

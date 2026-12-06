@@ -78,7 +78,9 @@ test('新版导出从公开地理取锚点；断开储备仍保留双父与辖�
   assert.equal((await compose([withName])).content.places[0].name,'作者店名');
   set(null);
   const lower = {...file,places:[{id:shop,name:'较低作品名',parentId:parentB}]};
-  assert.equal((await compose([lower,released])).content.places[0].name,'较低作品名');
+  const winner = (await compose([lower,released])).content.places[0];
+  assert.equal(winner.name,local.name);
+  assert.deepEqual(winner.related.map(row=>row.id),[parentA,parentB]);
 });
 
 test('只抄所选作品的储备资料；携带的父店随稿显示，缺少父店时保留具名子点与原父号', async () => {
@@ -137,7 +139,7 @@ test('船桥FACE旧号和有效号只生成一处地点，作品文件不迁写�
     const result=await composeMapPlaces({works,basePlace:lookup,resolvePlaceAliases:redirect});
     assert.deepEqual(new Set(result.places.map(row=>row.id)),new Set([id,child]));
     assert.equal(result.places.find(row=>row.id===id).name,'高层名');
-    assert.equal(result.places.find(row=>row.id===id).summary,'旧引用');
+    assert.equal(result.places.find(row=>row.id===id).summary,undefined);
     assert.equal(result.places.find(row=>row.id===child).parentId,id);
     assert.equal(result.places.find(row=>row.id===child).mapStationId,id);
   }

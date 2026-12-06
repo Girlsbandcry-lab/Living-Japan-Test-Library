@@ -1,5 +1,5 @@
 import { cleanAuthorFile } from './author-prose.js';
-import { captureWorkAnchors } from './work-reserve-anchors.js';
+import { captureWorkAnchors, effectiveWorkLayers } from './work-reserve-anchors.js';
 import { withFileWriteLock } from './file-write-lock.js';
 import { createContentReleases, canonicalContent } from './content-releases.js';
 import { packSha256 } from './region-pack-resources.js';
@@ -19,7 +19,7 @@ const keyOf = work => workKey(work.authorId, work.workId);
 const lineageOf = work => work.lineageId || work.authorId + '/' + work.workId;
 const enabledEntries = map => (map?.enabledWorks || []).flatMap(key => {
   const entry = map.works.find(work => keyOf(work) === key);
-  return entry && !entry.bundled ? [entry] : [];
+  return entry && !entry.bundled && entry.packKind!=='standalone-board' && (entry.targetBoardId || map.mapId)===map.mapId ? [entry] : [];
 });
 function effectiveEntries(map) {
   const entries = enabledEntries(map), bundle = map?.bundledWork;
@@ -89,7 +89,7 @@ function checked(input, knownBoards, options) {
   return copy(file);
 }
 export function createMapContentLibrary({ transportFor, knownBoards, onActiveChange,
-  validatePlacement, placementKey, copyWithPublicBase, loadBundledPlaces } = {}) {
+  validatePlacement, placementKey, copyWithPublicBase, resolveWorkAliases, resolveWorkParent, loadBundledPlaces } = {}) {
   const indexFile = transportFor(catalogName);
   const bundledFiles = new Map();
   const releases = createContentReleases(filename => {
@@ -228,11 +228,17 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
     }
     return index;
   }
+  const boardAvailable = (id,map) => knownBoards.includes(id) || Boolean(map?.geometries?.length);
   async function list() {
     const index = await readIndex();
     const current = await withBundle(needsCleaning(index) ? await serialized(async()=>cleanIndex(await readIndex())) : index);
     for (const map of current.maps) {
-      for (const work of map.works) work.lineageId ||= lineageOf(work);
+      map.boardAvailable = boardAvailable(map.mapId,map);
+      for (const work of map.works) {
+        work.lineageId ||= lineageOf(work);
+        work.packKind ||= 'board-addon';
+        work.targetBoardId ||= map.mapId;
+      }
       map.enabledLineages = effectiveEntries(map).map(lineageOf);
       map.bundledEnabled = effectiveEntries(map).some(entry => entry.bundled);
     }
@@ -258,7 +264,7 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
   async function validatePair(file, index, context) {
     if (!validatePlacement) return undefined;
     if (context.ephemeral) return validatePlacement(file,index,context);
-    const key = JSON.stringify([context.baseBoardId, context.geometry?.release?.hash, context.layerHashes,
+    const key = JSON.stringify([context.mapId || file.mapId, context.baseBoardId, context.geometry?.release?.hash, context.layerHashes,
       context.withdrawnIds, context.knownWorkPlaceIds, await placementKey?.(context)]);
     if (lastPlacement?.key === key) return copy(lastPlacement.value);
     const value = await validatePlacement(file, index, context);
@@ -284,13 +290,16 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
   }
   async function resolveSelection(mapId, index, { replacement, ...options } = {}) {
     const current = index || await list(), map = current.maps.find(item => item.mapId === mapId);
-    const geometry = geometryOf(map), entries = effectiveEntries(map);
+    const geometry = geometryOf(map), entries = boardAvailable(mapId,map) ? effectiveEntries(map) : [];
     const read = (entry, opts) => entry && replacement?.hash === entry.hash ? replacement.file : readRelease(entry,opts);
     const [works, mapFile] = await Promise.all([
-      Promise.all(entries.map(entry=>read(entry,options))),
+      Promise.all(entries.map(async entry=>{
+        const file = await read(entry,options);
+        return entry.bundled ? {...file,bundled:true} : file;
+      })),
       read(geometry?.release),
     ]);
-    return { work:works.at(-1) || null, works, mapFile,
+    return { mapId, work:works.at(-1) || null, works, mapFile,
       layerHashes:entries.map(entry => options.runtime && entry.indexHash || entry.hash),
       knownWorkPlaceIds:[...new Set((map?.works || []).flatMap(entry=>entry.workPlaceIds || []))],
       geometry: snapshot(geometry), baseBoardId: geometry?.baseBoardId || map?.baseBoardId || mapId,
@@ -319,6 +328,7 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
     const run = async () => {
       const previous = await withBundle(await cleanIndex(await readIndex())), next = copy(previous), changed = await edit(next);
       if (changed === false || changed?.sameVersionModified) return changed;
+      if (changed?.stop) return changed.stop;
       next.maps.forEach(summarize);
       const selection = index => {
         const map = index.maps.find(item => item.mapId === mapId);
@@ -359,7 +369,9 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
     await prepareBundle();
     const file = installableFile(input);
     const index = await list();
-    return installDecision(file, installedRelease(index.maps.find(item => item.mapId === file.mapId), file), await releases.hash(file));
+    const map = index.maps.find(item => item.mapId === file.mapId);
+    return {...installDecision(file, installedRelease(map,file),await releases.hash(file)),
+      ...(file.format !== 'living-japan-map' && !boardAvailable(file.mapId,map) ? {missingBoard:file.mapId} : {})};
   }
   async function preflightCollection(collection, inputs) {
     const status = checkCollectionFiles(collection, inputs);
@@ -370,14 +382,12 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
       return { ...ref, ...await inspectInstall(file) };
     }));
   }
-  async function install(input, { allowOverwriteSameVersion = false, expectedSameVersionHash } = {}) {
+  async function install(input, { allowOverwriteSameVersion = false, expectedSameVersionHash, ...options } = {}) {
     await prepareBundle();
     const file = installableFile(input), hash = await releases.hash(file);
     return transaction(file.mapId, async index => {
       let map = index.maps.find(item => item.mapId === file.mapId);
       const isMap = file.format === 'living-japan-map';
-      if (!isMap && !knownBoards.includes(file.mapId) && !map?.geometries.length)
-        throw new Error('请先安装此作者文件所需的地图 ' + file.mapId);
       if (!map) {
         map = { mapId: file.mapId, baseBoardId: isMap ? file.baseBoardId : file.mapId,
           enabledWorks: [], mapSelection: null, geometries: [], works: [] };
@@ -397,7 +407,7 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
         ...(existing.indexHash ? { indexHash: existing.indexHash,proseVersion:existing.proseVersion } : {}),
         ...(existing.sourceHashes ? {sourceHashes:existing.sourceHashes} : {}),
         ...(!isMap ? {mapSnapshot:snapshot(geometry || existing.mapSnapshot || geometryOf(map,existing))} : {withdrawnIds:[...(geometry?.withdrawnIds || [])]}) }];
-      let context;
+      let context, activation, enableUpdate;
       if (isMap) {
         const prior = await readRelease(existing), current = new Set(file.places.map(row => row.id));
         const withdrawn = new Set([...(geometry?.withdrawnIds || []), ...(file.withdrawnIds || [])]);
@@ -412,22 +422,31 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
       } else {
         const selectedGeometry = geometry || existing?.mapSnapshot || geometryOf(map);
         const entry = { authorId:file.authorId, workId:file.workId, title:file.title, lineageId:lineageOf(file), ...revision,
+          packKind:file.packKind || 'board-addon',targetBoardId:file.targetBoardId || file.mapId,
+          ...(file.requiredRegionPackIds?.length ? {requiredRegionPackIds:file.requiredRegionPackIds} : {}),
           ...(file.basedOn ? {basedOn:file.basedOn} : {}),
           workPlaceIds:file.places.map(row=>row.id).filter(isWorkPlaceId),
           ...(!geometry && selectedGeometry ? { mapSnapshot: snapshot(selectedGeometry) } : {}) };
         const mapFile = await readRelease(selectedGeometry?.release);
         const work = releases.runtimeWork(plan.manifest);
-        context = { mapFile, work, works:[work], layerHashes:[plan.indexHash],
+        context = { mapId:file.mapId, mapFile, work, works:[work], layerHashes:[plan.indexHash],
           geometry:snapshot(selectedGeometry), baseBoardId:selectedGeometry?.baseBoardId || map.baseBoardId,
           withdrawnIds:[...(selectedGeometry?.withdrawnIds || [])] };
+        enableUpdate = existing && !existing.bundled && map.enabledWorks.includes(keyOf(existing));
+        if (enableUpdate) {
+          activation=await planEnable(map,entry,work,hash);
+          if (activation.standalonePending || activation.missingBoard) return {stop:activation};
+          if (needsDecision(activation,options)) return {stop:{...activation,needsConflict:true}};
+        }
         if (existing && !existing.bundled) {
-          delete existing.sourceHashes; delete existing.basedOn;
+          delete existing.sourceHashes; delete existing.basedOn; delete existing.requiredRegionPackIds;
           Object.assign(existing,entry);
         } else if (existing) map.works.splice(map.works.indexOf(existing),1,entry);
         else map.works.push(entry);
+        if (enableUpdate && activation.conflicts?.length) applyEnableOrder(map,entry,activation,options.decision);
         normalizeEnabled(map);
       }
-      await validatePublication(file,index,context);
+      if (isMap || boardAvailable(file.mapId,map) && file.packKind!=='standalone-board') await validatePublication(file,index,context);
       const applies = isMap ? geometryOf(map)?.release?.hash === hash : effectiveEntries(map).some(entry=>entry.hash === hash);
       const resolved = applies ? (await prepareSelection(file.mapId,index,{runtime:true,replacement:{hash,file:context.work || file}})).resolved : undefined;
       await releases.save(file, hash, plan);
@@ -485,55 +504,111 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
     const keys = new Set(replaced.map(keyOf));
     map.enabledWorks = map.enabledWorks.filter(key=>!keys.has(key));
     return { resolved:(await prepareSelection(mapId,index,{runtime:true})).resolved,
-      receipt:{ changed:true,replaced:replaced.map(workReceipt),overlaps:[] } };
+      receipt:{ changed:true,replaced:replaced.map(workReceipt) } };
   }
   function useBundledWork(mapId) {
     return transaction(mapId,index=>restoreBundle(mapId,index,workMap(index,mapId)));
   }
-  function overlapWarnings(plan, changed, others) {
-    const rows = new Map((plan.resolved?.content?.places || plan.resolved?.places || []).map(row=>[row.id,row]));
-    function changesByAdmin(work) {
-      const result = new Map();
-      for (const patch of work.places) {
-        const row = rows.get(patch.id), adminNodeId = row?.adminNodeId;
-        if (!adminNodeId) continue;
-        const admin = row.adminNodes?.find(node=>node.id===adminNodeId);
-        const info = result.get(adminNodeId) || {adminNodeId,adminName:admin?.name || admin?.label || adminNodeId,count:0};
-        info.count++;
-        result.set(adminNodeId,info);
-      }
-      return result;
-    }
-    const current = changesByAdmin(changed), overlaps = [];
-    for (const other of others) for (const [id,info] of changesByAdmin(other)) {
-      if (info.count >= 5 && current.get(id)?.count >= 5) overlaps.push({
-        title:other.title, authorId:other.authorId, workId:other.workId,
-        adminNodeId:id, adminName:info.adminName,
-      });
-    }
-    return overlaps;
+  function authoredFootprint(work) {
+    const edits = new Set(work.places.filter(row=>Object.keys(row).length>1).map(row=>row.id));
+    const withdrawn = new Set(work.withdrawnPlaceIds || []);
+    const parents = new Map(work.places.filter(row=>Object.hasOwn(row,'parentId')).map(row=>[row.id,row.parentId]));
+    return {edits,withdrawn,parents};
   }
-  async function changeWorkEnabled(mapId,index,map,authorId,workId,enabled,{receipt=true}={}) {
+  async function conflictIds(left,right,parentOf) {
+    const ids = new Set();
+    for (const id of left.edits) if (right.edits.has(id) || right.withdrawn.has(id)) ids.add(id);
+    for (const id of left.withdrawn) if (right.edits.has(id) || right.withdrawn.has(id)) ids.add(id);
+    async function findWithdrawnParents(writer,removals) {
+      if (!removals.size) return;
+      for (const id of writer.edits) {
+        let parent = writer.parents.has(id) ? writer.parents.get(id) : await parentOf(id);
+        const seen = new Set([id]);
+        while (parent && !seen.has(parent)) {
+          if (removals.has(parent)) ids.add(parent);
+          seen.add(parent);
+          parent = await parentOf(parent);
+        }
+      }
+    }
+    await findWithdrawnParents(left,right.withdrawn);
+    await findWithdrawnParents(right,left.withdrawn);
+    return [...ids].sort();
+  }
+  async function planEnable(map, entry, incoming, hash=entry.hash) {
+    const target = entry.targetBoardId || map.mapId;
+    if (!boardAvailable(target,map)) return {missingBoard:target};
+    if ((entry.packKind || incoming.packKind) === 'standalone-board') return {standalonePending:true};
+    const selected = enabledEntries(map);
+    const others = selected.filter(other=>lineageOf(other)!==lineageOf(entry));
+    if (!others.length) return {conflicts:[]};
+    const files = await Promise.all(others.map(other=>readRelease(other,{runtime:true})));
+    const layers = [incoming,...files];
+    const checksParentChain = layers.some(layer=>layer.withdrawnPlaceIds?.length);
+    const geometry = checksParentChain ? await readRelease(geometryOf(map)?.release) : null;
+    const effective = await effectiveWorkLayers(layers,geometry,[],
+      (ids,carried)=>resolveWorkAliases?.(target,ids,carried));
+    const [candidate,...active] = effective.works;
+    const left = authoredFootprint(candidate), otherFootprints = active.map(authoredFootprint);
+    const ancestry = new Map((effective.mapFile?.places || []).filter(row=>Object.hasOwn(row,'parentId')).map(row=>[row.id,row.parentId]));
+    for (const footprint of [...otherFootprints,left]) for (const [id,parent] of footprint.parents) ancestry.set(id,parent);
+    const fetched = new Map();
+    const parentOf = id => {
+      if (ancestry.has(id)) return ancestry.get(id);
+      if (!fetched.has(id)) fetched.set(id,Promise.resolve(resolveWorkParent?.(target,id)));
+      return fetched.get(id);
+    };
+    const matches = await Promise.all(others.map(async (other,index) => {
+      const placeIds = await conflictIds(left,otherFootprints[index],parentOf);
+      return placeIds.length ? {...workReceipt(other),placeIds} : null;
+    }));
+    const conflicts = matches.filter(Boolean).reverse();
+    const conflictToken = conflicts.length ? JSON.stringify([hash,selected.map(item=>[keyOf(item),item.hash]),conflicts]) : null;
+    return {conflicts,conflictToken};
+  }
+  async function inspectWorkEnable(mapId,authorId,workId) {
+    const map = workMap(await list(),mapId), entry = installedWork(map,authorId,workId);
+    return planEnable(map,entry,await readRelease(entry,{runtime:true}));
+  }
+  const choices = new Set(['replace','prefer-new','prefer-existing']);
+  function needsDecision(plan, options) {
+    return plan.conflicts?.length > 0 && (!choices.has(options.decision) || options.conflictToken !== plan.conflictToken);
+  }
+  function applyEnableOrder(map, entry, plan, decision) {
+    const key = keyOf(entry), current = enabledEntries(map);
+    const firstSame = current.findIndex(row=>lineageOf(row)===lineageOf(entry));
+    const collided = new Set(plan.conflicts?.map(keyOf));
+    const order = current.filter(row=>lineageOf(row)!==lineageOf(entry) && !(decision==='replace' && collided.has(keyOf(row)))).map(keyOf);
+    let index = firstSame < 0 ? order.length : Math.min(firstSame,order.length);
+    if (collided.size) {
+      if (decision==='prefer-new') index=order.findLastIndex(item=>collided.has(item))+1;
+      else if (decision==='prefer-existing') index=order.findIndex(item=>collided.has(item));
+      else if (decision==='replace') index=order.length;
+    }
+    order.splice(index,0,key);
+    map.enabledWorks=order;
+  }
+  async function changeWorkEnabled(mapId,index,map,authorId,workId,enabled,options={}) {
     const entry = installedWork(map,authorId,workId), key = keyOf(entry);
     if (entry.bundled) return enabled ? restoreBundle(mapId,index,map) : false;
     if (map.enabledWorks.includes(key) === enabled) return false;
     const previous = effectiveEntries(map);
     if (enabled) {
-      map.enabledWorks.push(key);
-      normalizeEnabled(map);
+      const plan = await planEnable(map,entry,await readRelease(entry,{runtime:true}));
+      if (plan.missingBoard || plan.standalonePending) return {stop:plan};
+      if (needsDecision(plan,options)) return {stop:{...plan,needsConflict:true}};
+      applyEnableOrder(map,entry,plan,options.decision);
     } else map.enabledWorks = map.enabledWorks.filter(item=>item!==key);
-    const plan = await prepareSelection(mapId,index,{runtime:true});
-    if (!receipt) return { resolved:plan.resolved };
-    const replaced = enabled ? previous.filter(work=>lineageOf(work)===lineageOf(entry) && (work.bundled || keyOf(work)!==key))
-      .map(workReceipt) : [];
-    const changed = plan.works.find(work=>keyOf(work)===key);
-    const others = plan.works.filter(work=>lineageOf(work)!==lineageOf(entry) && lineageOf(work)!==bundledWork?.entry.lineageId);
-    return { resolved:plan.resolved,
-      receipt:{ changed:true,replaced,overlaps:enabled && changed ? overlapWarnings(plan,changed,others) : [],
-        ...(plan.resolved?.content?.missingReserveIds?.length ? {missingReserve:true} : {}) } };
+    const selection = await prepareSelection(mapId,index,{runtime:true});
+    if (options.receipt===false) return {resolved:selection.resolved};
+    const replaced = enabled ? previous.filter(work=>lineageOf(work)===lineageOf(entry) && (work.bundled || keyOf(work)!==key)).map(workReceipt) : [];
+    const content = selection.resolved?.content || selection.resolved;
+    return {resolved:selection.resolved, receipt:{changed:true,replaced,
+      ...(content?.missingReserveIds?.length ? {missingReserve:true} : {}),
+      ...(content?.missingRegionPackIds?.length ? {missingRegionPackIds:content.missingRegionPackIds} : {})}};
   }
-  function setWorkEnabled(mapId,authorId,workId,enabled) {
-    return transaction(mapId,index=>changeWorkEnabled(mapId,index,workMap(index,mapId),authorId,workId,Boolean(enabled)));
+  function setWorkEnabled(mapId,authorId,workId,enabled,options) {
+    return transaction(mapId,index=>changeWorkEnabled(mapId,index,workMap(index,mapId),authorId,workId,Boolean(enabled),options));
   }
   function moveEnabledWork(mapId,authorId,workId,delta) {
     return transaction(mapId,async index => {
@@ -633,7 +708,7 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
     return copyWithPublicBase ? copyWithPublicBase(input) : copyPublications(input);
   }
   return { list, active, mapFile, resolveSelection, prepareSelection, readVersion, verifyVersion, install, inspectInstall, preflightCollection,
-    select, setMapGeometry, useBundledWork, setWorkEnabled, moveEnabledWork, prepareDraftPreview, preflightDraftExport, upgradeDraftOfficialEntries, saveDraft, reservePlaceIds,
+    select, setMapGeometry, useBundledWork, inspectWorkEnable, setWorkEnabled, moveEnabledWork, prepareDraftPreview, preflightDraftExport, upgradeDraftOfficialEntries, saveDraft, reservePlaceIds,
     readAuthorBody: releases.readBody, bundledFavoriteIds,isBundledPlaceLineage,
     readDraft: async (mapId, authorId, workId) => (await draftFile(mapId, authorId, workId)).read(),
     validate:file=>validateContentFile(file,{knownBoards,officialLegacyEntries:bundledWork?.officialLegacyEntries ?? null}),

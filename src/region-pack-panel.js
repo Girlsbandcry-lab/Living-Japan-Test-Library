@@ -30,14 +30,18 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
   dialog.setAttribute('aria-labelledby', 'lj-pack-heading'); dialog.setAttribute('aria-modal', 'true'); dialog.setAttribute('role', 'dialog');
   const header = make('header', 'lj-pack-header'), heading = make('h2', '', '地区资料包'); heading.id = 'lj-pack-heading'; heading.tabIndex = -1;
   const headingText = make('div'); headingText.append(heading, make('p', 'lj-pack-header-note', '按需要下载，个人资料独立保存'));
-  const close = button('×', 'close', hide, 'lj-pack-close'); close.setAttribute('aria-label', '关闭地区资料包页面'); header.append(headingText, close);
+  const close = button('×', 'close', () => { void requestClose(); }, 'lj-pack-close'); close.setAttribute('aria-label', '关闭地区资料包页面'); header.append(headingText, close);
   const content = make('div', 'lj-pack-content'), intro = make('section', 'lj-pack-intro');
   const introTitle = make('strong'), introText = make('p'); intro.append(introTitle, introText);
   const notice = make('div', 'lj-pack-notice'); notice.setAttribute('data-pack-notice', ''); notice.setAttribute('role', 'status');
   const error = make('div', 'lj-pack-error'); error.hidden = true; error.setAttribute('role', 'alert');
   const toolbar = make('div', 'lj-pack-toolbar'), refresh = button('检查可下载版本', 'refresh', () => { void refreshCatalog(); }, 'lj-pack-secondary');
   const batch = button('下载所选', 'download-selected', () => enqueue([...selected]), 'lj-pack-primary');
-  toolbar.append(make('span', '', '日本地区资料包 · 首都圈与各大区'), refresh, batch);
+  const enableAll = button('全选启用', 'enable-all', () => {
+    for (const id of availableToEnable()) switchChanges.set(id, true);
+    render();
+  }, 'lj-pack-secondary');
+  toolbar.append(make('span', '', '日本地区资料包 · 首都圈与各大区'), refresh, batch, enableAll);
   const banner = make('section', 'lj-pack-update-banner');
   banner.setAttribute('data-update-track','packs');
   const bannerCopy = make('div'), bannerTitle = make('strong'), bannerNote = make('p');
@@ -70,13 +74,17 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
   content.append(boardBar, localInfo, intro, notice, error, banner, toolbar, list);
   const footer = make('footer', 'lj-pack-footer'), footerText = make('p', '', '关掉此窗口后会继续下载，请保持酒馆标签页打开。下载慢或反复中断时，可尝试开启代理后继续下载，已保存的完整分块会复用。');
   const continueButton = button('开始使用', 'continue', () => { void continueToApp(); }, 'lj-pack-primary');
-  footer.append(footerText, continueButton); dialog.append(header, content, footer); document.body.append(dialog);
+  const applyEnabledButton = button('应用更改', 'apply-enabled', () => { void applyEnabled(); }, 'lj-pack-primary');
+  const applyDownloadsButton = button('应用已下载资料', 'apply-downloads', () => { void applyDownloads(); }, 'lj-pack-primary');
+  const footerActions = make('div', 'lj-pack-footer-actions');
+  footerActions.append(continueButton, applyEnabledButton, applyDownloadsButton);
+  footer.append(footerText, footerActions); dialog.append(header, content, footer); document.body.append(dialog);
   let state = manager.getState(), required = false, focusId = 'metro', busy = false, changingActive = false, refreshing = false, destroyed = false, lastFocus = null, pendingRemoval = null;
-  let viewingPackUpdates = false, ownError = '', refreshPromise = null, switchingBoard = false, shownBoard = getBoard();
+  let viewingPackUpdates = false, viewingRegions = false, ownError = '', refreshPromise = null, switchingBoard = false, shownBoard = getBoard();
   const cards = new Map();
   // LJ-DOWNLOAD-QUEUE-20261118: queued transfers belong to the tab, independent of the dialog.
-  const queue = new Map(), selected = new Set(), recent = new Map();
-  let currentId = null, dismissCount = 0;
+  const queue = new Map(), selected = new Set(), recent = new Map(), switchChanges = new Map();
+  let currentId = null, dismissCount = 0, draining = false, closeAfterDownload = false;
   const view = document.defaultView || globalThis, media = view.matchMedia?.('(prefers-color-scheme: dark)');
   function updateTheme() {
     const theme = readThemePreference(store?.read?.() || {});
@@ -94,6 +102,17 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     const all = [...entries.values()];
     return all.filter(entry => !entry.optionalFor).flatMap(parent => [parent, ...all.filter(entry => entry.optionalFor === parent.id)]);
   }
+  function desiredEnabled(id) { return switchChanges.get(id) ?? Boolean(state.packages?.[id]?.enabled); }
+  function availableToEnable() {
+    return entryList().map(({id}) => id)
+      .filter(id => state.packages?.[id]?.installed && state.packages[id].usable && !desiredEnabled(id));
+  }
+  function toggleEnabled(id) {
+    const enabled = !desiredEnabled(id);
+    if (enabled === Boolean(state.packages[id]?.enabled)) switchChanges.delete(id);
+    else switchChanges.set(id, enabled);
+    render();
+  }
   function createCard(entry) {
     const id = entry.id, root = make('section', entry.optionalFor ? 'lj-pack-component' : 'lj-pack-card'); root.setAttribute('data-pack-id', id); root.setAttribute('tabindex', '-1');
     const top = make('div', 'lj-pack-card-top'), names = make('div'), name = make(entry.optionalFor ? 'h4' : 'h3'), description = make('p', 'lj-pack-description'), badge = make('span', 'lj-pack-badge');
@@ -109,7 +128,7 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     const selectLabel = make('label', 'lj-pack-select');
     selectLabel.append(select, make('span', '', '选入批量'));
     select.addEventListener('change', () => { if (select.checked) selected.add(id); else selected.delete(id); render(); });
-    const enable = button('暂停使用', `enable:${id}`, () => { void mutate(token => manager.setEnabled(id, !state.packages[id]?.enabled, token)); }, 'lj-pack-secondary');
+    const enable = button('暂停使用', `enable:${id}`, () => toggleEnabled(id), 'lj-pack-secondary');
     const remove = button('移除下载', `remove:${id}`, () => { pendingRemoval = id; render(); }, 'lj-pack-text-button');
     const cancel = button('取消下载', `cancel:${id}`, () => {
       if (queue.delete(id)) render();
@@ -131,10 +150,11 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
   function render() {
     if (destroyed) return;
     updateTheme();
-    const operation = state.operation, locked = busy || Boolean(currentId) || activeOperation(operation);
+    const operation = state.operation, locked = busy || draining || changingActive || activeOperation(operation);
+    const awaiting = new Set(state.pendingActivation);
     const entries = entryList(), ready = Boolean(state.ready);
     const japan = isJapanBoard();
-    const showPacks = japan || viewingPackUpdates;
+    const showPacks = japan || viewingPackUpdates || viewingRegions;
     dialog.dataset.localBoard = String(!showPacks);
     if (shownBoard !== getBoard()) { shownBoard = getBoard(); boardSelect.value = shownBoard; }
     useBoard.disabled = switchingBoard || busy || changingActive || !boardSelect.value || boardSelect.value === shownBoard;
@@ -152,6 +172,15 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
       updateAll.disabled = locked || refreshing;
     }
     footerText.hidden = !showPacks;
+    for (const id of switchChanges.keys()) {
+      if (!state.packages?.[id]?.installed) switchChanges.delete(id);
+    }
+    applyEnabledButton.hidden = !switchChanges.size;
+    applyEnabledButton.disabled = locked;
+    applyDownloadsButton.hidden = !showPacks || !awaiting.size;
+    applyDownloadsButton.disabled = locked;
+    enableAll.hidden = availableToEnable().length < 2;
+    enableAll.disabled = locked;
     intro.hidden = !japan || !required;
     const canEnable = entries.some(entry => {
       const saved = state.packages?.[entry.id];
@@ -175,12 +204,15 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     refresh.disabled = refreshing || locked || !state.sourceUrl;
     continueButton.hidden = !required && japan;
     continueButton.textContent = japan ? '开始使用' : '进入此板块';
-    continueButton.disabled = (japan && !ready) || switchingBoard || busy || changingActive;
+    continueButton.disabled = (japan && !ready) || switchingBoard || locked;
+    footerActions.hidden = continueButton.hidden && applyEnabledButton.hidden && applyDownloadsButton.hidden;
     const visibleIds = new Set(entries.map(entry => entry.id)), parents = new Set(entries.map(entry => entry.optionalFor).filter(Boolean));
     for (const [id, card] of cards) if (!visibleIds.has(id)) { card.root.remove(); cards.delete(id); }
     for (const entry of entries) {
       const card = cards.get(entry.id) || createCard(entry), saved = state.packages?.[entry.id], installed = saved?.installed;
-      const current = operation?.packId === entry.id ? operation : recent.get(entry.id), downloading = activeOperation(current);
+      const pendingCommit = awaiting.has(entry.id), latest = operation?.packId === entry.id ? operation : recent.get(entry.id);
+      const current = latest?.phase === 'awaitingApply' && !pendingCommit && !draining ? null : latest;
+      const downloading = activeOperation(current);
       const queued = queue.has(entry.id), processing = currentId === entry.id || downloading;
       const available = Boolean(entry.manifestUrl && state.sourceUrl), update = Boolean(installed && (state.updates ? state.updates.items.some(item => item.id === entry.id) : entry.version && entry.version !== installed.version));
       const retry = Boolean(saved?.pending || (installed && saved.usable === false) || ['paused', 'error'].includes(current?.phase));
@@ -197,7 +229,7 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
       const parentName = entry.optionalFor && (cards.get(entry.optionalFor)?.name.textContent || '基础地区');
       const waitingForParent = entry.optionalFor && saved?.enabled && saved.active === false && !state.packages?.[entry.optionalFor]?.active;
       const enabledLabel = missingParent ? '等待安装' + parentName : waitingForParent ? '等待启用' + parentName : saved?.enabled ? '已启用' : '已下载 · 未启用';
-      card.badge.textContent = queued ? '等待下载' : downloading || current?.phase === 'awaitingApply' ? PHASES[current.phase] : installed ? problem ? problemLabel : saved.usable === false && !waitingForParent && !missingParent ? '需要重新下载' : update ? '有新版本 · 本次 ' + formatDownloadBytes(updates?.downloads?.[entry.id]) : enabledLabel : retry ? '下载未完成' : '未下载';
+      card.badge.textContent = queued ? '等待下载' : downloading ? PHASES[current.phase] : pendingCommit || current?.phase === 'awaitingApply' ? PHASES.awaitingApply : switchChanges.has(entry.id) ? (desiredEnabled(entry.id) ? '待启用' : '待停用') : installed ? problem ? problemLabel : saved.usable === false && !waitingForParent && !missingParent ? '需要重新下载' : update ? '有新版本 · 本次 ' + formatDownloadBytes(updates?.downloads?.[entry.id]) : enabledLabel : retry ? '下载未完成' : '未下载';
       card.badge.setAttribute('data-status', downloading ? 'working' : installed && saved.enabled && saved.usable && !waitingForParent ? 'ready' : 'idle');
       const version = publicVersion(update || !installed ? entry.version : installed.version);
       const detail = version ? [`版本 ${version}`] : [];
@@ -207,15 +239,17 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
       const downloadBytes = state.updates?.downloads?.[entry.id];
       if (!missingParent && (!installed || (retry && !update)) && (!entry.optionalFor || ownBytes !== downloadBytes)) detail.push(`本次下载 ${formatDownloadBytes(downloadBytes)}`);
       card.details.textContent = detail.join(' · ');
-      card.install.hidden = Boolean(missingParent || (installed && !update && !retry));
+      card.install.hidden = pendingCommit || Boolean(missingParent || (installed && !update && !retry));
       card.install.textContent = problem ? '重新安装资料' : current?.phase === 'error' ? '重试下载' : installed?.schemaVersion === 1 && !saved.pending ? '更新地区资料' : retry ? '继续下载' : update ? '下载更新' : entry.id === 'metro' && required ? '下载首都圈资料' : '下载';
-      if (current?.phase === 'awaitingApply') card.install.textContent = '应用已下载资料';
       card.install.disabled = busy || processing || queued || !state.loaded || !available;
       card.selectLabel.hidden = card.install.hidden || card.install.disabled;
       card.select.setAttribute('aria-label', '选入批量下载：' + entry.name);
       if (card.selectLabel.hidden) selected.delete(entry.id);
       card.select.checked = selected.has(entry.id);
-      card.enable.hidden = !installed; card.enable.disabled = locked || (!saved?.enabled && saved?.usable === false); card.enable.textContent = saved?.enabled ? '停用资料' : '启用资料';
+      card.enable.hidden = !installed;
+      card.enable.disabled = locked || (!desiredEnabled(entry.id) && !switchChanges.has(entry.id) && saved?.usable === false);
+      card.enable.textContent = desiredEnabled(entry.id) ? '停用资料' : '启用资料';
+      card.enable.setAttribute('data-staged', String(switchChanges.has(entry.id)));
       card.remove.hidden = !installed && !saved?.pending; card.remove.disabled = locked;
       card.cancel.hidden = !queued && (!downloading || current.applying); card.cancel.disabled = false;
       card.cancel.textContent = queued ? '移出队列' : '取消下载';
@@ -242,7 +276,7 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
   async function switchBoard() {
     if (useBoard.disabled || !onSelectBoard) return;
     const target = boardSelect.value, visible = !dialog.hidden, previousDismiss = dismissCount;
-    viewingPackUpdates = false; switchingBoard = true; ownError = ''; render();
+    viewingPackUpdates = viewingRegions = false; switchingBoard = true; ownError = ''; render();
     if (visible) {
       if (dialog.open && typeof dialog.close === 'function') dialog.close();
       dialog.removeAttribute('open'); dialog.hidden = true;
@@ -274,24 +308,42 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     render();
     if (!currentId && !busy) void drain();
   }
-  async function drain() {
+  function* queuedDownloads() {
     while (queue.size && !destroyed) {
       const [id, updatesOnly] = queue.entries().next().value;
       queue.delete(id);
       if (updatesOnly && !state.updates?.items.some(item => item.id === id)) continue;
       currentId = id;
-      ownError = ''; render();
-      try {
-        const affectsActive = manager.installChangesActive?.(id) !== false;
-        await manager.install(id, async (commit,token) => {
-          if (destroyed) return false;
-          if (!affectsActive || !isJapanBoard()) return commit();
-          if (dialog.hidden && isWorkspaceOpen()) return false;
-          return changeActive(commit,token);
-        });
-      } catch (reason) {
-        if (reason?.name !== 'AbortError' && state.operation?.error !== reason?.message) ownError = String(reason?.message || reason);
-      } finally { currentId = null; render(); }
+      render();
+      yield id;
+      currentId = null;
+    }
+  }
+
+  function applyPackageChange(commit, token) {
+    if (!isJapanBoard()) return commit();
+    return changeActive(commit, token);
+  }
+
+  async function drain() {
+    if (draining || busy || !queue.size) return;
+    draining = true;
+    ownError = '';
+    render();
+    try {
+      await manager.installBatch(queuedDownloads(), (commit, token) => {
+        if (destroyed || (dialog.hidden && isJapanBoard() && isWorkspaceOpen())) return false;
+        return applyPackageChange(commit, token);
+      });
+    } catch (reason) {
+      ownError = String(reason?.message || reason);
+    } finally {
+      draining = false;
+      currentId = null;
+      state = manager.getState();
+      render();
+      if (!destroyed && queue.size) void drain();
+      else if (closeAfterDownload && !destroyed) { closeAfterDownload = false; void requestClose(); }
     }
   }
   async function changeActive(operation,token) {
@@ -314,17 +366,29 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     }
   }
   async function mutate(operation, affectsActive = true) {
-    if (busy || currentId || activeOperation(state.operation)) return;
+    if (busy || draining || activeOperation(state.operation)) return false;
     const previousControl = document.activeElement, previousDismiss = dismissCount;
     busy = true; ownError = ''; render();
-    try {
-      if (affectsActive) await changeActive(operation); else await operation();
-    }
-    catch (reason) { const message = String(reason?.message || reason); if (reason?.name !== 'AbortError' && state.operation?.error !== message) ownError = message; }
-    finally {
+    try { return affectsActive ? await changeActive(operation) : await operation(); }
+    catch (reason) {
+      const message = String(reason?.message || reason);
+      if (reason?.name !== 'AbortError' && state.operation?.error !== message) ownError = message;
+      return false;
+    } finally {
       busy = false; state = manager.getState(); render();
       if (!destroyed && !dialog.hidden && previousDismiss === dismissCount && dialog.contains(previousControl) && !previousControl.disabled && !previousControl.hidden) previousControl.focus?.();
     }
+  }
+  async function applyEnabled() {
+    if (!switchChanges.size) return true;
+    return mutate(async () => {
+      const applied = await manager.setEnabledBatch(Object.fromEntries(switchChanges), applyPackageChange);
+      if (applied) switchChanges.clear();
+      return applied;
+    }, false);
+  }
+  function applyDownloads() {
+    return mutate(() => manager.applyPendingBatch(applyPackageChange), false);
   }
   async function refreshCatalog() {
     if (refreshPromise) return refreshPromise;
@@ -339,8 +403,9 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
   }
   async function continueToApp() {
     if (continueButton.disabled) return;
+    if (!(await applyEnabled())) return;
     busy = true; render();
-    try { const result = await (onContinue || closeWorkspace)?.(); if (result !== false) hide(true); }
+    try { const result = await (onContinue || closeWorkspace)?.(); if (result !== false) hide(); }
     catch (reason) { ownError = String(reason?.message || reason); }
     finally { busy = false; render(); }
   }
@@ -350,8 +415,16 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     dialog.removeAttribute('open'); dialog.hidden = true;
     lastFocus?.focus?.();
   }
-  const cancelDialog = event => { event.preventDefault(); hide(); };
-  dialog.addEventListener('cancel', cancelDialog);
+  async function requestClose() {
+    if (draining && switchChanges.size) { closeAfterDownload = true; return; }
+    if (!switchChanges.size || await applyEnabled()) hide();
+  }
+  dialog.addEventListener('cancel', event => { event.preventDefault(); void requestClose(); });
+  dialog.addEventListener('close', () => {
+    if (dialog.open || dialog.hidden || !switchChanges.size || changingActive || switchingBoard || destroyed) return;
+    dialog.showModal?.();
+    void requestClose();
+  });
   const unsubscribe = manager.subscribe(value => {
     state = value;
     if (value.operation) recent.set(value.operation.packId, value.operation);
@@ -361,13 +434,14 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
   media?.addEventListener?.('change', updateTheme);
   function destroy() {
     if (destroyed) return; destroyed = true; unsubscribe(); unsubscribeStore?.(); media?.removeEventListener?.('change', updateTheme);
-    hide(true); dialog.remove();
+    hide(); dialog.remove();
   }
   return {
     setBoards,
     async open(options = {}) {
       if (destroyed) return;
       viewingPackUpdates = Boolean(options.updatesOnly);
+      viewingRegions = Boolean(options.manageRegions);
       required = Boolean(options.required) || (boards.length && isJapanBoard() && !manager.getState().ready); focusId = options.focusId || 'metro'; pendingRemoval = null; boardSelect.value = getBoard();
       if (dialog.hidden) lastFocus = document.activeElement;
       state = manager.getState(); render(); dialog.hidden = false;
@@ -375,10 +449,10 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
       const card = cards.get(focusId);
       if (viewingPackUpdates && !banner.hidden) { banner.scrollIntoView?.({block:'nearest'}); updateAll.focus?.({preventScroll:true}); }
       else if (required && isJapanBoard() && !options.focusId) card?.root.focus?.({preventScroll:true});
-      else if (boards.length && (!options.focusId || !isJapanBoard())) focusBoardControl();
+      else if (boards.length && (!options.focusId || !isJapanBoard() && !viewingRegions)) focusBoardControl();
       else { card?.root.scrollIntoView?.({ block: 'nearest' }); card?.root.focus(); }
       // LJ-R7-FIRST-INSTALL: the required download dialog also needs a current catalog.
-      if ((isJapanBoard() || viewingPackUpdates) && (state.updates?.checking || !state.catalog)) await refreshCatalog();
+      if ((isJapanBoard() || viewingPackUpdates || viewingRegions) && (state.updates?.checking || !state.catalog)) await refreshCatalog();
     },
     destroy,
   };

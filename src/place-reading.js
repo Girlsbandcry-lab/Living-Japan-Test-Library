@@ -47,7 +47,7 @@ export function createPlaceReadingIndex(data,store = {},available = ()=>true) {
   }
   for(const id of new Set([...byPlace.keys(),...Object.keys(store.placeBodyOverrides || {})])) indexProse(id);
   for(const id of new Set([...Object.keys(authored),...Object.keys(store.placeExclusiveEntries || {})])){
-    const rows=mergePlaceExclusiveEntriesForPlace(id,authored[id],store.placeExclusiveEntries?.[id]);
+    const rows=mergePlaceExclusiveEntriesForPlace(id,authored[id],store.placeExclusiveEntries?.[id],store.placeExclusiveOrder?.[id]);
     exclusive.set(id,rows);
     exclusiveLengths.set(id,rows.reduce((sum,item)=>sum+exclusiveBodyChars(item),0));
     if(rows.length)bodyIds.add(id);
@@ -102,7 +102,7 @@ export function createPlaceReadingLookup(session,store,currentRevision){
   return function readPlaceIndex(){
     const engine=session.engine, data=engine.data, revision=currentRevision();
     if(cache?.data===data && cache.revision===revision)return cache.index;
-    const saved=store.read(), settings=engine.normalizeSettings(saved.livingJapanSettings);
+    const saved=session.runtime?.readPlaceData?.() || store.read(), settings=engine.normalizeSettings(saved.livingJapanSettings);
     const index=createPlaceReadingIndex(data,saved,p=>engine.packageEnabled(p,settings));
     cache={data,revision,index};
     return index;

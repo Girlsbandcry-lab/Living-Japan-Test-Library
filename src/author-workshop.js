@@ -4,7 +4,7 @@ import { withFileWriteLock } from './file-write-lock.js';
 import { reserveWorkPlaceId, reserveWorkExclusiveId, reservePlaceNumber, isWorkPlaceId, legacyOfficialExclusiveId, parseLegacyOfficialExclusiveId } from './place-numbers.js';
 import { personalPlaceSnapshots, prunePersonalPlaces } from './personal-place-data.js';
 import { placeEditPackageId } from './place-edits.js';
-import { normalizePlaceExclusiveEntry } from './place-exclusive-entries.js';
+import { normalizePlaceExclusiveEntry, orderPlaceExclusiveEntries } from './place-exclusive-entries.js';
 
 const PERSONAL = Object.freeze({ type: 'personal' });
 const availableId = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -13,7 +13,7 @@ const copy = value => value === undefined ? undefined : structuredClone(value);
 const serial = (authorId, workId) => JSON.stringify([authorId, workId]);
 const own = (value, key) => Object.hasOwn(value || {}, key);
 const placeProperties = () => authorFileSchema.properties.places.items.properties;
-const nonEditFields = ['id','body','exclusiveEntries','withdrawnExclusiveEntryIds','withdrawnLegacyOfficialEntries'];
+const nonEditFields = ['id','body','exclusiveEntries','exclusiveEntryOrder','withdrawnExclusiveEntryIds','withdrawnLegacyOfficialEntries'];
 function placeFieldValue(key,value) {
   if (key !== 'coordinates' || value == null) return copy(value);
   if (Array.isArray(value)) return {longitude:value[0],latitude:value[1]};
@@ -82,7 +82,8 @@ function personalItems(saved) {
       .filter(row => row.id?.startsWith('pex_') && !row.withdrawn && !row.stateOnly &&
         (row.source !== 'author' || row.customized && parseLegacyOfficialExclusiveId(row.id,id)));
     if (custom || Object.keys(placeFields).length || typeof body === 'string' || entries.length) {
-      items.push({ id, custom, fields: placeFields, body, entries, legacyBodyKey: legacyBody?.[0],
+      items.push({ id, custom, fields: placeFields, body,
+        entries:orderPlaceExclusiveEntries(entries,saved.placeExclusiveOrder?.[id]), legacyBodyKey: legacyBody?.[0],
         legacyCreatedSlot: custom && primarySlot?.id, name: placeFields.name || snapshots.get(id)?.name || id });
     }
   }
@@ -188,6 +189,11 @@ function removeMovedPersonal(saved, selected, targets) {
       const retained = saved.placeExclusiveEntries[id].filter(row => !transferred.has(row.id));
       if (retained.length) saved.placeExclusiveEntries[id] = retained;
       else delete saved.placeExclusiveEntries[id];
+      if (saved.placeExclusiveOrder?.[id]) {
+        const order = saved.placeExclusiveOrder[id].filter(ref=>!transferred.has(ref));
+        if (order.length) saved.placeExclusiveOrder[id] = order;
+        else delete saved.placeExclusiveOrder[id];
+      }
     }
     if (!custom) continue;
     const target = targets.get(id);
@@ -197,7 +203,7 @@ function removeMovedPersonal(saved, selected, targets) {
     delete edits.created[id];
     if (legacyCreatedSlot) delete saved.customSlots?.[legacyCreatedSlot];
     if (registered) delete saved.materialLibrary.places[id];
-    const retained = [edits.overrides, saved.placeBodyOverrides, saved.placeExclusiveEntries];
+    const retained = [edits.overrides, saved.placeBodyOverrides, saved.placeExclusiveEntries, saved.placeExclusiveOrder];
     for (const table of retained) if (table?.[id]) {
       const value = table[id];
       if (table === saved.placeBodyOverrides) for (const branch of Object.values(value)) branch.placeId = target;
@@ -460,12 +466,14 @@ export function createAuthorWorkshop({ transportFor, library, mapId, store, onPr
             Object.assign(table[personalId] ||= {}, fields, regionCode ? {regionCode} : {});
             if (own(row, 'parentId')) table[personalId].parentId = transferred[parentId] || parentId;
             if (typeof row.body === 'string') (saved.placeBodyOverrides[personalId] ||= {}).main = {body:row.body,placeId:personalId};
+            const movedEntryIds = new Map();
             if (row.exclusiveEntries?.length || row.withdrawnExclusiveEntryIds?.length || row.withdrawnLegacyOfficialEntries?.length) {
               const entries = saved.placeExclusiveEntries ||= {};
               const merged = new Map((entries[personalId] || []).map(entry => [entry.id, entry]));
               for (const entry of row.exclusiveEntries || []) {
                 const historicalId = legacyOfficialExclusiveId(entry.legacyOfficialEntry);
                 const newId = historicalId || (draftOwned || entry.id.startsWith(`@work:${file.authorId}/${file.workId}/`) ? `pex_${entry.id.slice(6).replace(/[^a-z0-9_]+/g,'_')}` : entry.id);
+                movedEntryIds.set(entry.id,newId);
                 merged.set(newId, normalizePlaceExclusiveEntry({...entry,id:newId,placeId:personalId}));
               }
               for (const entryId of row.withdrawnExclusiveEntryIds || []) merged.set(entryId, {id:entryId,placeId:personalId,withdrawn:true});
@@ -474,6 +482,11 @@ export function createAuthorWorkshop({ transportFor, library, mapId, store, onPr
                 if (entryId) merged.set(entryId,{id:entryId,placeId:personalId,withdrawn:true});
               }
               entries[personalId] = [...merged.values()];
+            }
+            if (row.exclusiveEntryOrder?.length) {
+              const order = row.exclusiveEntryOrder.map(ref => typeof ref === 'string' ? movedEntryIds.get(ref) || ref : legacyOfficialExclusiveId(ref)).filter(Boolean);
+              const orders = saved.placeExclusiveOrder ||= {};
+              orders[personalId] = [...new Set([...order,...(orders[personalId] || [])])];
             }
           });
         }

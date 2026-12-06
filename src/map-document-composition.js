@@ -1,40 +1,142 @@
+import { orderPlaceExclusiveEntries } from './place-exclusive-entries.js';
 import { validatePlaceReferences } from './content-file.js';
 import { normalizeSurfacePlaceEntity, registeredAliasesOf, searchableFullPlaceNames } from './place-surface-names.js';
 import { isOfficialPlaceNumber, isWorkPlaceId, legacyOfficialExclusiveId } from './place-numbers.js';
 import { workReferenceIds, placeFromWorkAnchor, effectiveWorkLayers } from './work-reserve-anchors.js';
 
-// LJ-R48-WORK-PLACE-LAYERS: sparse authored fields compose low to high, with union semantics for exclusive entries.
-function mergeWorkRows(layers, mapWithdrawals) {
-  const rows = new Map(), parentOwners = new Map(), withdrawn = new Set(mapWithdrawals);
-  for (const work of layers) {
+function exclusiveId(entry) {
+  return legacyOfficialExclusiveId(entry.legacyOfficialEntry) || entry.id;
+}
+
+function mergeSameWork(previous, patch) {
+  const row = { ...previous, ...patch };
+  if (Object.hasOwn(patch,'body')) delete row.authorBodyRef;
+  if (patch.authorBodyRef) delete row.body;
+  if (Object.hasOwn(patch,'parentId') && !Object.hasOwn(patch,'livingAreaSourceAdminId')) delete row.livingAreaSourceAdminId;
+  if (patch.exclusiveEntries || patch.withdrawnExclusiveEntryIds || patch.withdrawnLegacyOfficialEntries) {
+    const entries = new Map((previous?.exclusiveEntries || []).map(entry => [exclusiveId(entry),entry]));
+    const removed = new Set([...(patch.withdrawnExclusiveEntryIds || []),...(patch.withdrawnLegacyOfficialEntries || []).map(legacyOfficialExclusiveId)]);
+    for (const [key,entry] of entries) if (removed.has(key) || removed.has(entry.id)) entries.delete(key);
+    for (const entry of patch.exclusiveEntries || []) entries.set(exclusiveId(entry),entry);
+    row.exclusiveEntries = [...entries.values()];
+  }
+  return row;
+}
+
+// LJ-R51-WORK-OWNER: compare normalized place IDs and pick one external overlay before publishing any runtime views.
+async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, adminIds) {
+  const foundation = new Map(), winners = new Map(), removals = new Map();
+  const withdrawn = new Map([...mapWithdrawals].map(id => [id,Infinity]));
+  for (const [rank,work] of layers.entries()) {
+    const workRows = new Map();
+    for (const patch of work.places) workRows.set(patch.id,mergeSameWork(workRows.get(patch.id),patch));
     for (const id of work.withdrawnPlaceIds || []) {
-      rows.delete(id);
-      withdrawn.add(id);
+      if (workRows.has(id)) continue;
+      const source = await base(id);
+      if (adminIds.has(id) || source?.isAdministrative || source?.type === '行政区')
+        throw new Error('内置行政编号 ' + id + ' 由行政目录管理');
+      removals.set(id,rank);
     }
-    for (const patch of work.places) {
-      if (mapWithdrawals.has(patch.id)) continue;
-      withdrawn.delete(patch.id);
-      const prior = rows.get(patch.id);
-      const row = { ...prior, ...patch };
-      if (Object.hasOwn(patch,'parentId')) parentOwners.set(row.id,'@work:' + work.authorId + '/' + work.workId + '/');
-      if (Object.hasOwn(patch,'body')) delete row.authorBodyRef;
-      if (patch.authorBodyRef) delete row.body;
-      if (Object.hasOwn(patch,'parentId') && !Object.hasOwn(patch,'livingAreaSourceAdminId')) delete row.livingAreaSourceAdminId;
-      if (patch.exclusiveEntries || patch.withdrawnExclusiveEntryIds || patch.withdrawnLegacyOfficialEntries) {
-        const idOf = entry => legacyOfficialExclusiveId(entry.legacyOfficialEntry) || entry.id;
-        const entries = new Map((prior?.exclusiveEntries || []).map(entry => [idOf(entry),entry]));
-        const removed = new Set([...(patch.withdrawnExclusiveEntryIds || []),...(patch.withdrawnLegacyOfficialEntries || []).map(legacyOfficialExclusiveId)]);
-        for (const [key,entry] of entries) if (removed.has(key) || removed.has(entry.id)) entries.delete(key);
-        for (const entry of patch.exclusiveEntries || []) {
-          const key = idOf(entry);
-          entries.set(key,entry);
-        }
-        row.exclusiveEntries = [...entries.values()];
-      }
-      rows.set(row.id,row);
+    for (const [id,row] of workRows) (work.bundled ? foundation : winners).set(id,{row,rank,work});
+  }
+  for (const [id,rank] of removals) {
+    const positive = (winners.get(id) || foundation.get(id))?.rank ?? -1;
+    if (rank >= positive && !mapWithdrawals.has(id)) withdrawn.set(id,rank);
+  }
+  const rows = new Map(), parentOwners = new Map(), owners = new Map();
+  for (const id of new Set([...foundation.keys(),...winners.keys()])) {
+    const builtin = foundation.get(id)?.row, winner = winners.get(id);
+    const chosen = winner || foundation.get(id);
+    let row = chosen.row;
+    if (winner) {
+      row = mergeSameWork(builtin && {...builtin,exclusiveEntries:undefined},row);
+      // A work can explicitly order inherited official items without copying their prose into the package.
+      const inherited = new Set((winner.row.exclusiveEntryOrder || []).map(ref => typeof ref === 'object' ? legacyOfficialExclusiveId(ref) : ref));
+      const orderOnly = Boolean(winner.row.exclusiveEntryOrder) &&
+        Object.keys(winner.row).every(key=>key==='id' || key==='exclusiveEntryOrder');
+      const own = winner.row.exclusiveEntries || [];
+      const editsOfficial = orderOnly || winner.row.withdrawnLegacyOfficialEntries?.length ||
+        own.some(entry=>entry.legacyOfficialEntry);
+      const removed = new Set([...(winner.row.withdrawnExclusiveEntryIds || []),
+        ...(winner.row.withdrawnLegacyOfficialEntries || []).map(legacyOfficialExclusiveId)]);
+      const entries = new Map((builtin?.exclusiveEntries || []).filter(entry => (editsOfficial || inherited.has(exclusiveId(entry))) &&
+        !removed.has(exclusiveId(entry)) && !removed.has(entry.id)).map(entry => [exclusiveId(entry),entry]));
+      for (const entry of own) entries.set(exclusiveId(entry),entry);
+      row.exclusiveEntries = orderPlaceExclusiveEntries([...entries.values()],winner.row.exclusiveEntryOrder);
+      if (!Object.hasOwn(winner.row,'exclusiveEntryOrder')) delete row.exclusiveEntryOrder;
+    } else if (row.exclusiveEntryOrder) {
+      row = {...row,exclusiveEntries:orderPlaceExclusiveEntries(row.exclusiveEntries || [],row.exclusiveEntryOrder)};
+    }
+    owners.set(id, chosen);
+    rows.set(id,row);
+    if (Object.hasOwn(row,'parentId')) {
+      const parentSource = winner && Object.hasOwn(winner.row,'parentId') ? winner.work : foundation.get(id)?.work || chosen.work;
+      parentOwners.set(id,'@work:' + parentSource.authorId + '/' + parentSource.workId + '/');
     }
   }
-  return { rows, parentOwners, withdrawn };
+
+  if (withdrawn.size) {
+    const actual = id => (rows.get(id)?.name ? rows.get(id) : null) || geography.get(id) || carried.get(id) || base(id);
+    const next = async id => {
+      for (const row of [rows.get(id), geography.get(id), carried.get(id)]) {
+        if (!row) continue;
+        const [parent] = spatialParentIds(row);
+        if (parent || Object.hasOwn(row,'parentId')) return parent;
+      }
+      return spatialParentIds(await base(id))[0];
+    };
+
+    // Higher-priority children can reinstate an existing parent, unless the same chain is blocked higher up.
+    const lowestWithdrawal = [...withdrawn.values()].reduce((lowest,rank)=>Math.min(lowest,rank),Infinity);
+    const children = [...winners].filter(([,entry])=>entry.rank>lowestWithdrawal).sort((a,b)=>b[1].rank-a[1].rank);
+    for (const [id,{rank}] of children) {
+      if ((withdrawn.get(id) ?? -1) >= rank) continue;
+      const seen = new Set([id]), restore = [];
+      let current = id, blocked = false;
+      while ((current = await next(current)) && !seen.has(current)) {
+        seen.add(current);
+        const hidden = withdrawn.get(current);
+        if (hidden === undefined) continue;
+        if (hidden >= rank || !await actual(current)) { blocked = true; break; }
+        restore.push(current);
+      }
+      if (!blocked) for (const parent of restore) withdrawn.delete(parent);
+    }
+
+    const highestWithdrawal = [...withdrawn.values()].reduce((highest,rank)=>Math.max(highest,rank),-1);
+    for (const id of new Set([...geography.keys(),...owners.keys()])) {
+      const rank = owners.get(id)?.rank ?? -1;
+      if (withdrawn.has(id) || rank >= highestWithdrawal) continue;
+      const seen = new Set([id]);
+      let current = id;
+      while ((current = await next(current)) && !seen.has(current)) {
+        seen.add(current);
+        const hidden = withdrawn.get(current);
+        if (hidden > rank) { withdrawn.set(id,hidden); break; }
+      }
+    }
+  }
+  for (const id of withdrawn.keys()) { rows.delete(id); parentOwners.delete(id); }
+  return { rows, owners, parentOwners, withdrawn:new Set(withdrawn.keys()) };
+}
+
+function missingAreaPackage(id,row,work,scope) {
+  const { japan, activePackIds } = scope || {};
+  if (!japan || !isOfficialPlaceNumber(id)) return null;
+  const declared = (work?.requiredRegionPackIds || []).filter(value => !value.endsWith('-reserve'));
+  const regions = japan.regions || [];
+  const mapping = japan.regionPackageIds || {};
+  const byCode = row?.regionCode && (mapping[row.regionCode] || regions.find(entry=>entry.code===row.regionCode)?.packageId);
+  const reservedRange = id >= '0F0G8' && id <= '0MZZZ' ? 'kinki' : id <= '0F0G7' ? 'metro' : null;
+  const known = new Set([...Object.values(mapping),...regions.map(region=>region.packageId)]);
+  const candidate = byCode && byCode !== 'common' ? byCode
+    : reservedRange && (declared.includes(reservedRange) || known.has(reservedRange)) ? reservedRange
+      : declared.length === 1 && known.has(declared[0]) ? declared[0] : null;
+  if (!candidate) return null;
+  const unavailable = Array.isArray(activePackIds) ? !activePackIds.includes(candidate)
+    : regions.some(region=>region.packageId===candidate && region.available===false) &&
+      !regions.some(region=>region.packageId===candidate && region.available===true);
+  return unavailable ? candidate : null;
 }
 function searchIdentity(row) {
   return JSON.stringify([row.name,registeredAliasesOf(row),searchableFullPlaceNames(row),row.type,row.typeId,row.subtype,
@@ -63,19 +165,27 @@ export async function composeMapPlaces({
   ({works,mapFile,withdrawnIds}=effectiveLayers);
   const geography = new Map();
   for (const row of mapFile?.places || []) geography.set(row.id,geography.has(row.id) ? {...geography.get(row.id),...row} : row);
-  const { rows:author, parentOwners, withdrawn } = mergeWorkRows(works,new Set(withdrawnIds));
   const inactive = new Set(knownWorkPlaceIds);
-  const authoredParent = new Set();
-  const skipped = new Set();
+  const authoredParent = new Set(), authoredCoordinates = new Set();
+  const skipped = new Set(), missingRegionPacks = new Set();
   let places = [];
-  const selected = new Set([...geography.keys(), ...author.keys()].filter(id=>!withdrawn.has(id)));
   const anchors = new Map(works.flatMap(layer=>(layer.reserveAnchors || []).map(anchor=>[anchor.id,anchor])));
   const references = new Map();
-  const official = (id) => {
-    if (withdrawn.has(id) || isWorkPlaceId(id)) return null;
+  const rawBase = id => {
+    if (isWorkPlaceId(id)) return null;
     if (!references.has(id)) references.set(id, Promise.resolve(basePlace(id)));
     return references.get(id);
   };
+  const adminIds = new Set((regionScope?.japan?.adminNodes || []).map(row=>row.id));
+  const carried = new Map([...anchors].map(([id,anchor])=>[id,placeFromWorkAnchor(anchor)]));
+  const { rows:author, owners, parentOwners, withdrawn } = await mergeWorkRows(works,new Set(withdrawnIds),geography,rawBase,carried,adminIds);
+  const selected = new Set([...geography.keys(), ...author.keys()].filter(id=>!withdrawn.has(id)));
+  const official = id => withdrawn.has(id) ? null : rawBase(id);
+  function missingArea(id,row,owner) {
+    const name = missingAreaPackage(id,row,owner?.work,regionScope);
+    if (name) missingRegionPacks.add(name);
+    return name;
+  }
   const fallback = new Map();
   if (anchors.size) {
     const referenced = workReferenceIds([...author.values()]);
@@ -95,9 +205,10 @@ export async function composeMapPlaces({
         const ground = geography.get(id),
           writing = author.get(id),
           base = await resolve(id);
-        if (!base && !ground && writing && isOfficialPlaceNumber(id) && await reserveStatus?.(id) === 'uninstalled') {
-          skipped.add(id);
-          return null;
+        if (!base && !ground && writing && isOfficialPlaceNumber(id)) {
+          const reserveMissing = await reserveStatus?.(id) === 'uninstalled';
+          if (reserveMissing) skipped.add(id);
+          if (reserveMissing || !writing.name && missingArea(id,writing,owners.get(id))) return null;
         }
         if (!base && !ground?.name && !writing?.name)
           throw new Error('地点 ' + id + ' 在地图中不存在，新增地点须填写名称');
@@ -115,6 +226,8 @@ export async function composeMapPlaces({
           row.type = '行政区';
           row.isAdministrative = true;
         }
+        if (Object.hasOwn(ground || {},'coordinates') || Object.hasOwn(writing || {},'coordinates')) authoredCoordinates.add(id);
+        if (writing && owners.get(id)?.work && !owners.get(id).work.bundled) row.boardAddon = true;
         if (!writing) row.geometryOnly = true;
         if (Object.hasOwn(ground || {}, 'parentId') || Object.hasOwn(writing || {}, 'parentId')) {
           authoredParent.add(id);
@@ -140,7 +253,8 @@ export async function composeMapPlaces({
     if (!authoredChild(row)) return false;
     if (withdrawn.has(parent) || inactive.has(parent)) return true;
     if (isWorkPlaceId(parent)) return !parent.startsWith(parentOwners.get(row.id));
-    return ['excluded','uninstalled'].includes(await reserveStatus?.(parent));
+    return ['excluded','uninstalled'].includes(await reserveStatus?.(parent)) ||
+      Boolean(missingArea(parent,null,owners.get(row.id)));
   };
   if (reserveStatus) {
     const waiting = new Map(), unattached = new Set(skipped);
@@ -180,7 +294,9 @@ export async function composeMapPlaces({
   if (regionScope?.japan) await assignJapaneseRegions(places, geography, author, resolve, regionScope.japan, fallback);
   else if (regionScope?.boardId) for (const row of places) row.regionCode = regionScope.boardId;
   return { places, withdrawnIds:[...withdrawn], defaultSettings: workSettings(works),
+    authoredCoordinateIds:[...authoredCoordinates],
     ...(skipped.size ? {missingReserveIds:[...skipped].sort()} : {}),
+    ...(missingRegionPacks.size ? {missingRegionPackIds:[...missingRegionPacks].sort()} : {}),
     ...(Object.keys(effectiveLayers.aliases).length ? {placeAliases:effectiveLayers.aliases} : {}) };
 }
 
