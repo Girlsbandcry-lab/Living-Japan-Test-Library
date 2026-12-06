@@ -1,0 +1,391 @@
+{
+  "host": "8964",
+  "layout": "portrait",
+  "theme": "day",
+  "viewport": [
+    430,
+    860
+  ],
+  "frame": [
+    430,
+    860
+  ],
+  "shell_rect": [
+    5,
+    10,
+    420,
+    840
+  ],
+  "overflow": 0,
+  "installed_metro": "SDQ20261130.1",
+  "official_type": "高塔与摩天楼展望台",
+  "sandbox": true,
+  "sandbox_favorites": [
+    "051X1",
+    "0BEUO",
+    "051XQ",
+    "06ZNF",
+    "06ZW4",
+    "051X2",
+    "051XV",
+    "0BEUR",
+    "0BEUP"
+  ],
+  "sandbox_unfavorites": [
+    "06ZRS",
+    "0BEWU"
+  ],
+  "scene": "search",
+  "mode": "full",
+  "query": "东京",
+  "search_complete": true,
+  "mark_y_distinct": true,
+  "controls": {
+    "pressed": "true",
+    "title": "只看有稿：淡化无独立文稿且未收藏的普通点位",
+    "label": "只看有稿",
+    "buttons": [
+      "有稿",
+      "＋",
+      "−",
+      "◎"
+    ],
+    "button_rect": [
+      395,
+      187,
+      36,
+      32
+    ],
+    "zoom": [
+      394,
+      186,
+      36,
+      130
+    ],
+    "density": [
+      389,
+      44,
+      41,
+      129
+    ],
+    "back_or_dock": [
+      9,
+      455,
+      412,
+      356
+    ],
+    "edge_px": 0,
+    "first_gap": 13,
+    "next_gap": 139,
+    "toggle_hit": true,
+    "collision": false,
+    "floating_host": 0
+  },
+  "rows": [
+    {
+      "id": "051XQ",
+      "name": "东京铁塔展望台",
+      "category": "高塔与摩天楼展望台",
+      "area": "港区",
+      "number": "1",
+      "number_rect": [
+        14,
+        126.47,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": [
+        11.09,
+        123.28,
+        12,
+        12
+      ],
+      "leading_mark": "both",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": 10.484375,
+      "anchor_in_number": [
+        0.140625,
+        0.140625
+      ],
+      "own_row": true,
+      "first_char": [
+        42,
+        118.8,
+        13.5,
+        20
+      ],
+      "heading_rect": [
+        42,
+        118.8,
+        189.5,
+        20.52
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    },
+    {
+      "id": "051X7",
+      "name": "マザー牧場CAFÉ 東京タワー店",
+      "category": "社区精品与自家烘焙咖啡馆",
+      "area": "港区",
+      "number": "2",
+      "number_rect": [
+        14,
+        174.83,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": null,
+      "leading_mark": "none",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": null,
+      "anchor_in_number": null,
+      "own_row": true,
+      "first_char": [
+        42,
+        167.16,
+        12.52,
+        20
+      ],
+      "heading_rect": [
+        42,
+        167.16,
+        189.5,
+        20.52
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    },
+    {
+      "id": "051XG",
+      "name": "全家 东京塔FOOT TOWN",
+      "category": "24小时连锁便利店",
+      "area": "港区",
+      "number": "3",
+      "number_rect": [
+        14,
+        223.19,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": null,
+      "leading_mark": "none",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": null,
+      "anchor_in_number": null,
+      "own_row": true,
+      "first_char": [
+        42,
+        215.52,
+        13.5,
+        20
+      ],
+      "heading_rect": [
+        42,
+        215.52,
+        189.5,
+        20.52
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    },
+    {
+      "id": "051XU",
+      "name": "東京タワーオフィシャルショップThe Sky",
+      "category": "伴手礼与观光铭果专门店",
+      "area": "港区",
+      "number": "4",
+      "number_rect": [
+        14,
+        281.81,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": null,
+      "leading_mark": "none",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": null,
+      "anchor_in_number": null,
+      "own_row": true,
+      "first_char": [
+        42,
+        263.88,
+        13.5,
+        20
+      ],
+      "heading_rect": [
+        42,
+        263.88,
+        189.5,
+        41.03
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    },
+    {
+      "id": "051X1",
+      "name": "东京铁塔",
+      "category": "户外电波铁塔、纪念钟楼与街头雕塑地标",
+      "area": "港区",
+      "number": "5",
+      "number_rect": [
+        14,
+        345.84,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": [
+        11.09,
+        342.66,
+        12,
+        12
+      ],
+      "leading_mark": "favorite",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": 231.859375,
+      "anchor_in_number": [
+        0.140625,
+        0.140625
+      ],
+      "own_row": true,
+      "first_char": [
+        42,
+        330.75,
+        13.5,
+        20
+      ],
+      "heading_rect": [
+        42,
+        330.75,
+        189.5,
+        20.52
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    },
+    {
+      "id": "051XC",
+      "name": "宇明屋東京タワー店",
+      "category": "大众食堂与街角定食屋",
+      "area": "港区",
+      "number": "6",
+      "number_rect": [
+        14,
+        353.63,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": null,
+      "leading_mark": "none",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": null,
+      "anchor_in_number": null,
+      "own_row": true,
+      "first_char": [
+        42,
+        345.95,
+        13.5,
+        20
+      ],
+      "heading_rect": [
+        42,
+        345.95,
+        189.5,
+        20.52
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    },
+    {
+      "id": "051XV",
+      "name": "Baskin-Robbins 东京塔店",
+      "category": "可丽饼与外带软冰淇淋窗口",
+      "area": "港区",
+      "number": "10",
+      "number_rect": [
+        14,
+        353.06,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": [
+        11.09,
+        349.88,
+        12,
+        12
+      ],
+      "leading_mark": "favorite",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": 481.078125,
+      "anchor_in_number": [
+        0.140625,
+        0.140625
+      ],
+      "own_row": true,
+      "first_char": [
+        42,
+        345.39,
+        9.2,
+        20
+      ],
+      "heading_rect": [
+        42,
+        345.39,
+        189.5,
+        20.52
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    }
+  ],
+  "filter_toggle": {
+    "on": {
+      "pressed": "true",
+      "background": "rgb(196, 75, 18)",
+      "color": "rgb(251, 249, 244)",
+      "rect": [
+        395,
+        187,
+        36,
+        32
+      ]
+    },
+    "off": {
+      "pressed": "false",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(27, 92, 158)",
+      "rect": [
+        395,
+        187,
+        36,
+        32
+      ]
+    }
+  },
+  "screenshot": {
+    "width": 430,
+    "height": 860,
+    "bytes": 52660
+  }
+}

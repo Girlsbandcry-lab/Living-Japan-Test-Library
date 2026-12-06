@@ -1,0 +1,19 @@
+{
+  "format": "living-japan-materials",
+  "schemaVersion": 1,
+  "mapId": "example-harbour",
+  "authorId": "example-writer",
+  "workId": "harbour-market",
+  "title": "港湾早市",
+  "version": 1,
+  "categories": [{"id": "market", "name": "早市", "layer": "TN"}],
+  "fragments": [{
+    "id": "dawn",
+    "title": "早市开摊",
+    "categoryId": "market",
+    "regionId": "@any",
+    "conditions": {"weekdays": [1, 2, 3], "startTime": "06:00", "endTime": "08:00"},
+    "body": "摊主把装鱼的木箱搬到路边。"
+  }],
+  "bindings": [{"entityId": "00005", "categoryId": "market", "enabled": true}]
+}

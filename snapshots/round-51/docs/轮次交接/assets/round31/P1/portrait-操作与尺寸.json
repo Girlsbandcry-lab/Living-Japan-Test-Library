@@ -1,0 +1,233 @@
+{
+  "layout": "portrait",
+  "sizes": [
+    {
+      "label": "宿主电脑竖窗",
+      "innerWidth": 430,
+      "header": {
+        "left": 0,
+        "right": 430,
+        "top": 0,
+        "bottom": 44,
+        "height": 44,
+        "width": 430
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 29,
+          "right": 71.25,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 42.25
+        },
+        {
+          "label": "地区",
+          "left": 71.25,
+          "right": 113.5,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 42.25
+        },
+        {
+          "label": "词条",
+          "left": 113.5,
+          "right": 155.75,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 42.25
+        },
+        {
+          "label": "诊断",
+          "left": 155.75,
+          "right": 198,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 42.25
+        }
+      ],
+      "controls": [
+        {
+          "label": "标\n▾",
+          "left": 199,
+          "right": 241,
+          "top": 9.5,
+          "bottom": 33.5,
+          "height": 24,
+          "width": 42
+        },
+        {
+          "label": "日历",
+          "left": 241,
+          "right": 275,
+          "top": 9.5,
+          "bottom": 33.5,
+          "height": 24,
+          "width": 34
+        },
+        {
+          "label": "用户",
+          "left": 275,
+          "right": 309,
+          "top": 9.5,
+          "bottom": 33.5,
+          "height": 24,
+          "width": 34
+        }
+      ],
+      "pair": null,
+      "tools": {
+        "left": 198,
+        "right": 430,
+        "top": 0,
+        "bottom": 43,
+        "height": 43,
+        "width": 232
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "锁定时可开快捷浮层；日历双向互斥，Esc 和点外可收起",
+      "passed": true,
+      "data": {
+        "singleOpens": true,
+        "mutuallyExclusive": true,
+        "escapeRestoresFocus": true
+      }
+    },
+    {
+      "name": "一击开档位与暂停动作分开，右键可直接拉出菜单",
+      "passed": true,
+      "data": {
+        "before": true,
+        "after": true,
+        "paused": "停\n▾"
+      }
+    },
+    {
+      "name": "读取设置无草稿即时跟随；已手改的草稿留在输入框",
+      "passed": true,
+      "data": {
+        "saved": "detailed",
+        "inProgress": "brief",
+        "afterDiscard": "detailed"
+      }
+    },
+    {
+      "name": "在设置页改名额后从快捷层切走，再切回仍留在原方案",
+      "passed": true,
+      "data": {
+        "category": "in.drinking.izakaya-kushi.chain-izakaya",
+        "originalScene": "shopping",
+        "nextScene": "daily",
+        "original": 2,
+        "edited": 19,
+        "restored": 19
+      }
+    },
+    {
+      "name": "连续点选期间落盘延迟 250 毫秒，最后的档位和场景有效",
+      "passed": true,
+      "data": {
+        "delayMs": 250,
+        "inputIntervalsMs": [
+          24,
+          35,
+          10,
+          15
+        ],
+        "writes": [
+          [
+            "brief",
+            "shopping"
+          ],
+          [
+            "guided",
+            "shopping"
+          ],
+          [
+            "guided",
+            "night"
+          ],
+          [
+            "guided",
+            "uniform"
+          ],
+          [
+            "guided",
+            "daily"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "只开关快捷面板的显示耗时与地图重算",
+      "passed": true,
+      "data": {
+        "samplesMs": [
+          329,
+          321,
+          333
+        ],
+        "before": {
+          "revision": 1004,
+          "queries": 2,
+          "layouts": 2,
+          "reads": 0
+        },
+        "after": {
+          "revision": 1004,
+          "queries": 2,
+          "layouts": 2,
+          "reads": 0
+        }
+      }
+    },
+    {
+      "name": "宿主浮球菜单与工作台设置共用档位；方向键可走完整五格",
+      "passed": true,
+      "data": {
+        "method": "右键",
+        "saved": "standard",
+        "reading": "standard"
+      }
+    }
+  ],
+  "transport": {
+    "before": "a19922c1578d9e477628990b0f3fbe5f7f60e4a3ce1b9d97a8bc4bbe9ca6b675",
+    "after": "a19922c1578d9e477628990b0f3fbe5f7f60e4a3ce1b9d97a8bc4bbe9ca6b675",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent"
+    ]
+  }
+}

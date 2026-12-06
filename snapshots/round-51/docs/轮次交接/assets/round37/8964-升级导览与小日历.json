@@ -1,0 +1,152 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "previousCommit": "be4e96be",
+  "stages": [
+    {
+      "label": "同窗回放原版",
+      "external": [],
+      "localChunks": 85,
+      "packageWrites": 0,
+      "oldFiles": 490,
+      "versionNote": "通过酒馆检查程序更新 · 当前版本 v20261204.3",
+      "registry": {
+        "hash": "723db2f66dc19c50be8702fc03e546042affd28dcff74624e455b192b8c26bb2",
+        "packs": {
+          "common": "GG20261118.1",
+          "metro": "SDQ20261130.1"
+        },
+        "chunks": 585
+      }
+    },
+    {
+      "label": "同窗刷新实际候选",
+      "external": [],
+      "localChunks": 204,
+      "packageWrites": 0,
+      "oldFiles": 0,
+      "versionNote": "通过酒馆检查程序更新 · 当前版本 v20261204.4",
+      "registry": {
+        "hash": "723db2f66dc19c50be8702fc03e546042affd28dcff74624e455b192b8c26bb2",
+        "packs": {
+          "common": "GG20261118.1",
+          "metro": "SDQ20261130.1"
+        },
+        "chunks": 585
+      }
+    }
+  ],
+  "guide": {
+    "choices": [
+      "我是用户",
+      "我是作者"
+    ],
+    "chapter": "像平时跑团写文一样，顺手带上时间和店名就行"
+  },
+  "calendar": {
+    "currentDay": {
+      "params": {
+        "text": "12月11日 12:00  ",
+        "weather": null,
+        "includeBodies": false,
+        "scope": {}
+      },
+      "ids": [],
+      "excerpt": "凌晨 02:00\n清晨 06:00\n早上 08:00\n上午 09:30\n正午 12:00\n下午 15:00\n傍晚 18:00\n晚上 20:00\n深夜 23:00\n时刻\n天气\n未指定\n晴朗\n阴天／多云\n下雨\n小雨\n持续降雨\n大雨／雷雨\n暴雨\n小雪\n大雪\n降雪\n积雪\n强风\n台风\n台风前夕\n台风过后\n雨停\n‹\n12月\n平年日历基准\n›\n一\n二\n三\n四\n五\n六\n日\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n年中行事\n节庆活动\n本地点活动\n节前预告\n当日及未来 7 天\n\n这几天没有已启用的活动\n\n这次没有资料输出。"
+    },
+    "selectedDay": "12月21日，年中行事",
+    "trial": {
+      "params": {
+        "text": "12月21日 12:00  ",
+        "weather": null,
+        "includeBodies": false,
+        "scope": {}
+      },
+      "ids": [
+        "LJ_FRAGMENT_%40F3BECH0A9"
+      ],
+      "excerpt": "凌晨 02:00\n清晨 06:00\n早上 08:00\n上午 09:30\n正午 12:00\n下午 15:00\n傍晚 18:00\n晚上 20:00\n深夜 23:00\n时刻\n天气\n未指定\n晴朗\n阴天／多云\n下雨\n小雨\n持续降雨\n大雨／雷雨\n暴雨\n小雪\n大雪\n降雪\n积雪\n强风\n台风\n台风前夕\n台风过后\n雨停\n‹\n12月\n平年日历基准\n›\n一\n二\n三\n四\n五\n六\n日\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n年中行事\n节庆活动\n本地点活动\n节前预告\n当日及未来 7 天\n年中行事\n冬至（全国）\n12月21日\n年中行事\n冬至（全国）\n12月22日\n年中行事\n圣诞节（全国）\n12月25日\n这次试算带出 1 项资料 · 点击快速预览正文"
+    },
+    "promptChars": 844
+  },
+  "transport": {
+    "before": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "after": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ],
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ],
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ],
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  }
+}

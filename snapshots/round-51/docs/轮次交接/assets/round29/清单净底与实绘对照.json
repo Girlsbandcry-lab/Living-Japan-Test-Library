@@ -1,0 +1,924 @@
+{
+ "host": "8964，390×844桌面Chrome手机触控模拟。两种主题与实际用户操作，工程探针仅读。",
+ "reference": "在正式画布海陆、铁道、道路完成后，进入点位字与图标绘制之前，同分辨率复制地理参考像素。名单已实开且稳态，再把此参考临时置于纸面下，保留实际面板、文字、阴影及遮罩，得到同一帧理想无字显示；另存原本真实合成画面作为比较。",
+ "regions": "inner矩形四边内收12px以排除圆角边界。outsideOldNew取同一地图范围内、离名单外缘14px以上的屏幕像素；修前后使用相同相机、布局、目录行、滚动位置。strong表示任一颜色分量相差至少3/255。计数按每个动作的完整资本地图排布、后台视口请求与实际重算分别记录。 edge为圆角轮廓内2px起、至矩形内缩12px之间的实绘边带。immediateOutside为圆角外约1.5～14px。逐镜另计地图空间切片、中景切片实际读取和正式目录扫描。",
+ "before": {
+  "src/capital-map-quota.js": "2987c2d59601e87f4945eaa517e986ef9b2880d3175eeac7030daa1045a9cd4b",
+  "ui/map.js": "59a06c5d89490a419084a119873d1e9a59ab38f99502857990acdc9aa4e25e35",
+  "src/national-map.js": "13c825e185f96d840cd1d2043f7e0dccd2122f8045be99ba8d17eb2d2e1814d8"
+ },
+ "after": {
+  "src/capital-map-quota.js": "2987c2d59601e87f4945eaa517e986ef9b2880d3175eeac7030daa1045a9cd4b",
+  "ui/map.js": "9465b269f883a629cdb754218be4d6b645ad0e8fdb9a84a2037214eec7cc3891",
+  "src/national-map.js": "46b9b6e5a6dde3f4a7665e73f6497e632d3b89eae422738c90f0ede7b5115f51"
+ },
+ "stages": [
+  {
+   "theme": "day",
+   "kind": "facility",
+   "scale": 155,
+   "camera": [
+    692.775397595833,
+    513.4786395683768
+   ],
+   "frames": [
+    {
+     "stage": "open",
+     "rect": {
+      "x": 41,
+      "y": 120,
+      "width": 298,
+      "height": 189.21875
+     },
+     "title": "丰洲Bayside Cross · 下辖 2 处✓ 当前",
+     "scroll": 0,
+     "paper": "rgba(251, 249, 244, 0.88)",
+     "before": {
+      "total": 45210,
+      "mismatch": 3962,
+      "strong": 1154,
+      "max": 22
+     },
+     "after": {
+      "total": 45210,
+      "mismatch": 70,
+      "strong": 0,
+      "max": 2
+     },
+     "edgeBefore": {
+      "total": 9100,
+      "mismatch": 3146,
+      "strong": 532,
+      "max": 22
+     },
+     "edgeAfter": {
+      "total": 9100,
+      "mismatch": 24,
+      "strong": 0,
+      "max": 2
+     },
+     "immediateOutside": {
+      "total": 12835,
+      "mismatch": 641,
+      "strong": 0,
+      "max": 2
+     },
+     "outsideOldNew": {
+      "total": 217286,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     }
+    },
+    {
+     "stage": "browse",
+     "rect": {
+      "x": 41,
+      "y": 120,
+      "width": 298,
+      "height": 607
+     },
+     "title": "Urban Dock LaLaport丰洲3 · 下辖 27 处",
+     "scroll": 0,
+     "paper": "rgba(251, 249, 244, 0.88)",
+     "before": {
+      "total": 159742,
+      "mismatch": 13314,
+      "strong": 8925,
+      "max": 22
+     },
+     "after": {
+      "total": 159742,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     },
+     "edgeBefore": {
+      "total": 17456,
+      "mismatch": 3716,
+      "strong": 750,
+      "max": 22
+     },
+     "edgeAfter": {
+      "total": 17456,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     },
+     "immediateOutside": {
+      "total": 23569,
+      "mismatch": 641,
+      "strong": 0,
+      "max": 2
+     },
+     "outsideOldNew": {
+      "total": 81018,
+      "mismatch": 3,
+      "strong": 0,
+      "max": 1
+     }
+    },
+    {
+     "stage": "scroll",
+     "rect": {
+      "x": 41,
+      "y": 120,
+      "width": 298,
+      "height": 607
+     },
+     "title": "Urban Dock LaLaport丰洲3 · 下辖 27 处",
+     "scroll": 196,
+     "paper": "rgba(251, 249, 244, 0.88)",
+     "before": {
+      "total": 159742,
+      "mismatch": 13431,
+      "strong": 9128,
+      "max": 22
+     },
+     "after": {
+      "total": 159742,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     },
+     "edgeBefore": {
+      "total": 17456,
+      "mismatch": 3721,
+      "strong": 753,
+      "max": 22
+     },
+     "edgeAfter": {
+      "total": 17456,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     },
+     "immediateOutside": {
+      "total": 23569,
+      "mismatch": 641,
+      "strong": 0,
+      "max": 2
+     },
+     "outsideOldNew": {
+      "total": 81018,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     }
+    },
+    {
+     "stage": "back",
+     "rect": {
+      "x": 41,
+      "y": 120,
+      "width": 298,
+      "height": 189.21875
+     },
+     "title": "丰洲Bayside Cross · 下辖 2 处✓ 当前",
+     "scroll": 0,
+     "paper": "rgba(251, 249, 244, 0.88)",
+     "before": {
+      "total": 45210,
+      "mismatch": 3962,
+      "strong": 1154,
+      "max": 22
+     },
+     "after": {
+      "total": 45210,
+      "mismatch": 70,
+      "strong": 0,
+      "max": 2
+     },
+     "edgeBefore": {
+      "total": 9100,
+      "mismatch": 3146,
+      "strong": 532,
+      "max": 22
+     },
+     "edgeAfter": {
+      "total": 9100,
+      "mismatch": 24,
+      "strong": 0,
+      "max": 2
+     },
+     "immediateOutside": {
+      "total": 12835,
+      "mismatch": 641,
+      "strong": 0,
+      "max": 2
+     },
+     "outsideOldNew": {
+      "total": 217286,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     }
+    }
+   ],
+   "beforeOps": [
+    [
+     "open",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "browse",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "scroll",
+     {
+      "draw": 0,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "back",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "returned",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ]
+   ],
+   "afterOps": [
+    [
+     "open",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "browse",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "scroll",
+     {
+      "draw": 0,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "back",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "returned",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ]
+   ],
+   "returnedPlot": {
+    "after": {
+     "total": 285760,
+     "mismatch": 1,
+     "strong": 0,
+     "max": 1
+    },
+    "before": {
+     "total": 285760,
+     "mismatch": 0,
+     "strong": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "theme": "day",
+   "kind": "generic",
+   "scale": 620,
+   "camera": [
+    600.6443131910637,
+    456.80581074525253
+   ],
+   "frames": [
+    {
+     "stage": "open",
+     "rect": {
+      "x": 41,
+      "y": 120,
+      "width": 298,
+      "height": 134.984375
+     },
+     "title": "此处可选 · 2处",
+     "scroll": 0,
+     "paper": "rgba(251, 249, 244, 0.88)",
+     "before": {
+      "total": 30414,
+      "mismatch": 5146,
+      "strong": 1455,
+      "max": 21
+     },
+     "after": {
+      "total": 30414,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     },
+     "edgeBefore": {
+      "total": 8016,
+      "mismatch": 3381,
+      "strong": 671,
+      "max": 21
+     },
+     "edgeAfter": {
+      "total": 8016,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     },
+     "immediateOutside": {
+      "total": 11769,
+      "mismatch": 839,
+      "strong": 0,
+      "max": 2
+     },
+     "outsideOldNew": {
+      "total": 234890,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     }
+    }
+   ],
+   "beforeOps": [
+    [
+     "open",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "returned",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ]
+   ],
+   "afterOps": [
+    [
+     "open",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "returned",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ]
+   ],
+   "returnedPlot": {
+    "after": {
+     "total": 285760,
+     "mismatch": 0,
+     "strong": 0,
+     "max": 0
+    },
+    "before": {
+     "total": 285760,
+     "mismatch": 0,
+     "strong": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "theme": "night",
+   "kind": "facility",
+   "scale": 155,
+   "camera": [
+    692.775397595833,
+    513.4786395683768
+   ],
+   "frames": [
+    {
+     "stage": "open",
+     "rect": {
+      "x": 41,
+      "y": 120,
+      "width": 298,
+      "height": 189.21875
+     },
+     "title": "丰洲Bayside Cross · 下辖 2 处✓ 当前",
+     "scroll": 0,
+     "paper": "rgba(16, 29, 44, 0.88)",
+     "before": {
+      "total": 45210,
+      "mismatch": 3769,
+      "strong": 1379,
+      "max": 23
+     },
+     "after": {
+      "total": 45210,
+      "mismatch": 69,
+      "strong": 0,
+      "max": 2
+     },
+     "edgeBefore": {
+      "total": 9100,
+      "mismatch": 1938,
+      "strong": 555,
+      "max": 22
+     },
+     "edgeAfter": {
+      "total": 9100,
+      "mismatch": 24,
+      "strong": 0,
+      "max": 2
+     },
+     "immediateOutside": {
+      "total": 12835,
+      "mismatch": 437,
+      "strong": 0,
+      "max": 1
+     },
+     "outsideOldNew": {
+      "total": 217286,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     }
+    },
+    {
+     "stage": "browse",
+     "rect": {
+      "x": 41,
+      "y": 120,
+      "width": 298,
+      "height": 607
+     },
+     "title": "Urban Dock LaLaport丰洲3 · 下辖 27 处",
+     "scroll": 0,
+     "paper": "rgba(16, 29, 44, 0.88)",
+     "before": {
+      "total": 159742,
+      "mismatch": 13375,
+      "strong": 10361,
+      "max": 23
+     },
+     "after": {
+      "total": 159742,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     },
+     "edgeBefore": {
+      "total": 17456,
+      "mismatch": 2322,
+      "strong": 845,
+      "max": 22
+     },
+     "edgeAfter": {
+      "total": 17456,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     },
+     "immediateOutside": {
+      "total": 23569,
+      "mismatch": 437,
+      "strong": 0,
+      "max": 1
+     },
+     "outsideOldNew": {
+      "total": 81018,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     }
+    },
+    {
+     "stage": "scroll",
+     "rect": {
+      "x": 41,
+      "y": 120,
+      "width": 298,
+      "height": 607
+     },
+     "title": "Urban Dock LaLaport丰洲3 · 下辖 27 处",
+     "scroll": 196,
+     "paper": "rgba(16, 29, 44, 0.88)",
+     "before": {
+      "total": 159742,
+      "mismatch": 13368,
+      "strong": 10395,
+      "max": 23
+     },
+     "after": {
+      "total": 159742,
+      "mismatch": 1,
+      "strong": 0,
+      "max": 1
+     },
+     "edgeBefore": {
+      "total": 17456,
+      "mismatch": 2321,
+      "strong": 842,
+      "max": 22
+     },
+     "edgeAfter": {
+      "total": 17456,
+      "mismatch": 1,
+      "strong": 0,
+      "max": 1
+     },
+     "immediateOutside": {
+      "total": 23569,
+      "mismatch": 437,
+      "strong": 0,
+      "max": 1
+     },
+     "outsideOldNew": {
+      "total": 81018,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     }
+    },
+    {
+     "stage": "back",
+     "rect": {
+      "x": 41,
+      "y": 120,
+      "width": 298,
+      "height": 189.21875
+     },
+     "title": "丰洲Bayside Cross · 下辖 2 处✓ 当前",
+     "scroll": 0,
+     "paper": "rgba(16, 29, 44, 0.88)",
+     "before": {
+      "total": 45210,
+      "mismatch": 3769,
+      "strong": 1379,
+      "max": 23
+     },
+     "after": {
+      "total": 45210,
+      "mismatch": 69,
+      "strong": 0,
+      "max": 2
+     },
+     "edgeBefore": {
+      "total": 9100,
+      "mismatch": 1938,
+      "strong": 555,
+      "max": 22
+     },
+     "edgeAfter": {
+      "total": 9100,
+      "mismatch": 24,
+      "strong": 0,
+      "max": 2
+     },
+     "immediateOutside": {
+      "total": 12835,
+      "mismatch": 437,
+      "strong": 0,
+      "max": 1
+     },
+     "outsideOldNew": {
+      "total": 217286,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     }
+    }
+   ],
+   "beforeOps": [
+    [
+     "open",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "browse",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "scroll",
+     {
+      "draw": 0,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "back",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "returned",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ]
+   ],
+   "afterOps": [
+    [
+     "open",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "browse",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "scroll",
+     {
+      "draw": 0,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "back",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "returned",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ]
+   ],
+   "returnedPlot": {
+    "after": {
+     "total": 285760,
+     "mismatch": 0,
+     "strong": 0,
+     "max": 0
+    },
+    "before": {
+     "total": 285760,
+     "mismatch": 0,
+     "strong": 0,
+     "max": 0
+    }
+   }
+  },
+  {
+   "theme": "night",
+   "kind": "generic",
+   "scale": 620,
+   "camera": [
+    600.6443131910637,
+    456.80581074525253
+   ],
+   "frames": [
+    {
+     "stage": "open",
+     "rect": {
+      "x": 41,
+      "y": 120,
+      "width": 298,
+      "height": 134.984375
+     },
+     "title": "此处可选 · 2处",
+     "scroll": 0,
+     "paper": "rgba(16, 29, 44, 0.88)",
+     "before": {
+      "total": 30414,
+      "mismatch": 5066,
+      "strong": 1866,
+      "max": 23
+     },
+     "after": {
+      "total": 30414,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     },
+     "edgeBefore": {
+      "total": 8016,
+      "mismatch": 2793,
+      "strong": 994,
+      "max": 23
+     },
+     "edgeAfter": {
+      "total": 8016,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     },
+     "immediateOutside": {
+      "total": 11769,
+      "mismatch": 626,
+      "strong": 0,
+      "max": 1
+     },
+     "outsideOldNew": {
+      "total": 234890,
+      "mismatch": 0,
+      "strong": 0,
+      "max": 0
+     }
+    }
+   ],
+   "beforeOps": [
+    [
+     "open",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "returned",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ]
+   ],
+   "afterOps": [
+    [
+     "open",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ],
+    [
+     "returned",
+     {
+      "draw": 1,
+      "req": 0,
+      "recalc": 0,
+      "spatialReads": 0,
+      "mediumTileReads": 0,
+      "canonicalScans": 0
+     }
+    ]
+   ],
+   "returnedPlot": {
+    "after": {
+     "total": 285760,
+     "mismatch": 0,
+     "strong": 0,
+     "max": 0
+    },
+    "before": {
+     "total": 285760,
+     "mismatch": 0,
+     "strong": 0,
+     "max": 0
+    }
+   }
+  }
+ ],
+ "referenceCommit": "01b28c9f6911ef12237bccef72ba52f59a96b573",
+ "visualReview": "逐张检查丰洲两行的 Tower、母楼标题、27家下级及银座近邻两行。旧图可见第二套地名笔画和圆标，新图在相同海陆路网保留背景下可直接辨读。两图配色的纸面透明度均为0.88。",
+ "controls": "修前通过8964隔离窗口读原提交（源码标准换行后与修前8964实装相同）；修后直接读8964候选。只为像素取样把混用滚轮/触摸后的鼠标移至地图外，排除夜间浏览按钮的悬停色。"
+}

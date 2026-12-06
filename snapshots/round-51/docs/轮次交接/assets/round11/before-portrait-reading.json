@@ -1,0 +1,40 @@
+{
+  "version": "v20261130.9",
+  "host": 8964,
+  "layout": "portrait",
+  "viewport": [
+    430,
+    860
+  ],
+  "source": "8964 actual prompt page, fixed temporary mixed-script text inserted solely to inspect font rendering",
+  "defaultFilter": "all",
+  "button": {
+    "sameParent": true,
+    "label": "历",
+    "width": 17,
+    "height": 24,
+    "gap": 0
+  },
+  "style": {
+    "family": "ui-monospace, Consolas, monospace",
+    "size": "12px",
+    "line": "19.8px",
+    "weight": "400",
+    "color": "rgb(27, 44, 61)",
+    "padding": "9px 0px"
+  },
+  "fonts": [
+    {
+      "familyName": "Consolas",
+      "postScriptName": "Consolas",
+      "isCustomFont": false,
+      "glyphCount": 11
+    },
+    {
+      "familyName": "Microsoft YaHei",
+      "postScriptName": "MicrosoftYaHei",
+      "isCustomFont": false,
+      "glyphCount": 4
+    }
+  ]
+}

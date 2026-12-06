@@ -1,0 +1,121 @@
+{
+  "layout": "desktop",
+  "mode": "normal",
+  "theme": "night",
+  "host": 8964,
+  "source": "独立浏览器临时收藏真实7-Eleven店，先选中分类圆作实画参照，再搜索7-Eleven、总览本页。三张原像素裁图依次为同尺寸店图、一位编号、两位编号。",
+  "image": "8964-desktop-normal-night-numbered-pins.webp",
+  "imagePixels": [
+    360,
+    76
+  ],
+  "shopReference": {
+    "id": "02412",
+    "name": "7-Eleven",
+    "radius": 12,
+    "mark": {
+      "kind": "star",
+      "state": "favorite",
+      "micro": false,
+      "r": 6.05,
+      "x": 699.88,
+      "y": 410.38,
+      "color": "#ffd84d",
+      "alpha": 1
+    },
+    "offset": [
+      -9.620000000000005,
+      -9.620000000000005
+    ],
+    "ring": {
+      "x": 709.5,
+      "y": 420,
+      "r": 12,
+      "method": "stroke",
+      "color": "#f29d52",
+      "alpha": 1
+    }
+  },
+  "results": [
+    {
+      "id": "01SUE",
+      "num": 1,
+      "name": "7-Eleven",
+      "digit": {
+        "n": 1,
+        "x": 317.74211547410863,
+        "y": 34.08148109243632,
+        "r": 12,
+        "inkCenter": [
+          317.74211547410863,
+          34.08148109243632
+        ],
+        "inkOffset": 0
+      },
+      "mark": {
+        "kind": "star",
+        "state": "favorite",
+        "micro": false,
+        "r": 6.05,
+        "x": 308.122,
+        "y": 24.461,
+        "color": "#ffd84d",
+        "alpha": 1
+      },
+      "actual": [
+        -9.620115474108616,
+        -9.620481092436322
+      ],
+      "listMedal": "favorite",
+      "relativeList": [
+        -2.90625,
+        -3.1875
+      ],
+      "centerFraction": [
+        0.140625,
+        0.140625
+      ],
+      "paddingLeft": "5px"
+    },
+    {
+      "id": "0AT02",
+      "num": 10,
+      "name": "7-Eleven",
+      "digit": {
+        "n": 10,
+        "x": 427.1594537828877,
+        "y": 459.3033999179201,
+        "r": 12,
+        "inkCenter": [
+          427.1594537828877,
+          459.3033999179201
+        ],
+        "inkOffset": 0
+      },
+      "mark": {
+        "kind": "star",
+        "state": "favorite",
+        "micro": false,
+        "r": 6.05,
+        "x": 417.539,
+        "y": 449.683,
+        "color": "#ffd84d",
+        "alpha": 1
+      },
+      "actual": [
+        -9.620453782887694,
+        -9.62039991792011
+      ],
+      "listMedal": "favorite",
+      "relativeList": [
+        -2.90625,
+        -3.1875
+      ],
+      "centerFraction": [
+        0.140625,
+        0.140625
+      ],
+      "paddingLeft": "5px"
+    }
+  ]
+}

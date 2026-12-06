@@ -1,0 +1,41 @@
+{
+  "host": "8958",
+  "packages": 5055,
+  "fragments": 4630,
+  "initial": [
+    {
+      "ms": 11,
+      "marked": 425
+    },
+    {
+      "ms": 10.9,
+      "marked": 425
+    },
+    {
+      "ms": 10.4,
+      "marked": 425
+    },
+    {
+      "ms": 10.3,
+      "marked": 425
+    },
+    {
+      "ms": 9,
+      "marked": 425
+    },
+    {
+      "ms": 12.8,
+      "marked": 425
+    },
+    {
+      "ms": 9.9,
+      "marked": 425
+    }
+  ],
+  "thousand_same_identity": true,
+  "thousand_ms": 0.2,
+  "shared_across_both_frames": true,
+  "shared_after_edit": true,
+  "count_before": 1,
+  "count_after": 2
+}

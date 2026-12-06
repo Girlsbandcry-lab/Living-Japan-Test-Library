@@ -1,0 +1,193 @@
+{
+  "layout": "mobile",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "modules": {
+    "src/map-levels.js": "06feae430245c09498e10eb57bbb0786db113a428f99d89e5955f2f4eb214414",
+    "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+    "ui/map.js": "90930eab94e158917ca0848095202a749d3d3d933b094c0a2ac4eac231f3b3c6",
+    "src/national-map.js": "575951b97725c7af0ee91419e8eeb6e185fce47c4d726ff4e730361f470666bf"
+  },
+  "scenes": [
+    {
+      "name": "旧古河庭园",
+      "scale": 155,
+      "selected": "08YXG",
+      "circle": [
+        194,
+        380
+      ],
+      "via": "地图清单",
+      "members": [
+        {
+          "id": "08YXH",
+          "name": "大谷美术馆"
+        },
+        {
+          "id": "08YXI",
+          "name": "旧古河庭園 茶室"
+        }
+      ]
+    },
+    {
+      "name": "旧古河庭园",
+      "scale": 620,
+      "selected": "08YXG",
+      "circle": [
+        194,
+        380
+      ],
+      "via": "地图清单",
+      "members": [
+        {
+          "id": "08YXH",
+          "name": "大谷美术馆"
+        },
+        {
+          "id": "08YXI",
+          "name": "旧古河庭園 茶室"
+        }
+      ]
+    },
+    {
+      "name": "涩谷中心街",
+      "scale": 155,
+      "selected": "07TH9",
+      "circle": [
+        194,
+        380
+      ],
+      "via": "街区地名与地点卡",
+      "members": []
+    },
+    {
+      "name": "涩谷中心街",
+      "scale": 620,
+      "selected": "07TH9",
+      "circle": [
+        194,
+        380
+      ],
+      "via": "街区地名与地点卡",
+      "members": []
+    },
+    {
+      "name": "母楼原位双击",
+      "actual": {
+        "regionCode": "metro",
+        "center": [
+          559.8208160016081,
+          212.25513361513205
+        ],
+        "scale": 620,
+        "detail": "standard",
+        "mode": "ultra",
+        "canReturnView": true,
+        "viewHistory": [
+          {
+            "center": [
+              559.8482353564468,
+              212.33656002642238
+            ],
+            "scale": 155,
+            "mode": "ultra"
+          },
+          {
+            "center": [
+              559.8482353564468,
+              212.33656002642238
+            ],
+            "scale": 155,
+            "mode": "ultra"
+          }
+        ],
+        "selectedId": "08YXG",
+        "outlineId": null
+      }
+    },
+    {
+      "name": "邻楼PARCO",
+      "part": "name",
+      "selected": "07TJH"
+    },
+    {
+      "name": "邻楼PARCO",
+      "part": "circle",
+      "selected": "07TJH"
+    },
+    {
+      "name": "同址三店",
+      "part": "circle",
+      "rows": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店"
+        },
+        {
+          "id": "085K2",
+          "name": "little 新宿"
+        },
+        {
+          "id": "085UC",
+          "name": "QB House 代代木二丁目店"
+        }
+      ],
+      "selected": "085K2"
+    },
+    {
+      "name": "同址三店",
+      "part": "name",
+      "rows": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店"
+        },
+        {
+          "id": "085K2",
+          "name": "little 新宿"
+        },
+        {
+          "id": "085UC",
+          "name": "QB House 代代木二丁目店"
+        }
+      ],
+      "selected": "085UC"
+    },
+    {
+      "name": "同址三店",
+      "part": "badge",
+      "rows": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店"
+        },
+        {
+          "id": "085K2",
+          "name": "little 新宿"
+        },
+        {
+          "id": "085UC",
+          "name": "QB House 代代木二丁目店"
+        }
+      ],
+      "selected": "085IB"
+    },
+    {
+      "name": "取消收藏",
+      "selected": "085IB",
+      "chip": {
+        "x": 194,
+        "y": 380,
+        "count": 3,
+        "chip": true,
+        "ids": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    }
+  ]
+}

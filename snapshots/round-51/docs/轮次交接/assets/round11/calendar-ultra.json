@@ -1,0 +1,517 @@
+{
+  "environment": "8964 实际浏览器界面及正式日历试算；隔离聊天与专属测试条目，只记录尺寸、项数与复制相等性。",
+  "layout": "portrait",
+  "viewport": [
+    385,
+    720
+  ],
+  "frame": [
+    385,
+    720
+  ],
+  "version": "v20261130.10",
+  "installed": "SDQ20261130.1",
+  "real_place": "08AKP",
+  "date": {
+    "year": 2026,
+    "month": 2,
+    "day": 17,
+    "monthPart": 1,
+    "weekday": 2,
+    "weekdays": [
+      2
+    ],
+    "weekdayDerived": true,
+    "precision": "day",
+    "raw": "2026年2月17日",
+    "index": 0,
+    "end": 10
+  },
+  "baseline": 1,
+  "extra": 29,
+  "planned": 30,
+  "results": [
+    {
+      "theme": "day",
+      "baseline": {
+        "frame": 385,
+        "peek": [
+          191,
+          7.5,
+          46,
+          28
+        ],
+        "scan": [
+          152,
+          7.5,
+          36,
+          28
+        ],
+        "gap": 3,
+        "within": true,
+        "separateHitTargets": true,
+        "scanState": "true",
+        "label": "日历",
+        "parts": [
+          [
+            "",
+            13
+          ],
+          [
+            "lily",
+            24
+          ],
+          [
+            "nav",
+            114
+          ],
+          [
+            "win",
+            234
+          ]
+        ],
+        "tools": [
+          [
+            "autoScanToggle",
+            36
+          ],
+          [
+            "日历",
+            46
+          ],
+          [
+            "用户",
+            29
+          ],
+          [
+            "横",
+            20
+          ],
+          [
+            "lockButton",
+            20
+          ],
+          [
+            "themeButton",
+            20
+          ],
+          [
+            "settingsButton",
+            20
+          ],
+          [
+            "×",
+            20
+          ]
+        ],
+        "independent": true,
+        "navigation": [
+          {
+            "label": "地图",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          },
+          {
+            "label": "地区",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          },
+          {
+            "label": "词条",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          },
+          {
+            "label": "诊断",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          }
+        ]
+      },
+      "trial": {
+        "frame": 385,
+        "peek": [
+          191,
+          7.5,
+          46,
+          28
+        ],
+        "scan": [
+          152,
+          7.5,
+          36,
+          28
+        ],
+        "gap": 3,
+        "within": true,
+        "separateHitTargets": false,
+        "scanState": "true",
+        "label": "日历·试",
+        "parts": [
+          [
+            "",
+            13
+          ],
+          [
+            "lily",
+            24
+          ],
+          [
+            "nav",
+            114
+          ],
+          [
+            "win",
+            234
+          ]
+        ],
+        "tools": [
+          [
+            "autoScanToggle",
+            36
+          ],
+          [
+            "日历·",
+            46
+          ],
+          [
+            "用户",
+            29
+          ],
+          [
+            "横",
+            20
+          ],
+          [
+            "lockButton",
+            20
+          ],
+          [
+            "themeButton",
+            20
+          ],
+          [
+            "settingsButton",
+            20
+          ],
+          [
+            "×",
+            20
+          ]
+        ],
+        "independent": true,
+        "navigation": [
+          {
+            "label": "地图",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          },
+          {
+            "label": "地区",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          },
+          {
+            "label": "词条",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          },
+          {
+            "label": "诊断",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          }
+        ]
+      },
+      "returnLabel": "沙盘预览中 · 退回实况",
+      "headerTrialLabel": "沙盘预览中 · 退回实况",
+      "reading": {
+        "width": 369,
+        "height": 680,
+        "rect": [
+          8,
+          32,
+          377,
+          712
+        ],
+        "within": true,
+        "only_body_scrolls": true,
+        "font": "\"LJ Sans\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+        "size": "14px",
+        "ink": "rgb(27, 44, 61)",
+        "ink_matches": true,
+        "line_height": "24.64px",
+        "read_height": 432,
+        "text_length": 8296,
+        "nav_keyboard": true,
+        "controls_hidden": true
+      },
+      "copied": {
+        "equal": true,
+        "length": 8296,
+        "clipboard_length": 8408,
+        "windows_line_endings": true
+      },
+      "screenshot": "calendar-ultra-day.jpg",
+      "returned_day": 17,
+      "full_reads_on_reopen": 0
+    },
+    {
+      "theme": "night",
+      "baseline": {
+        "frame": 385,
+        "peek": [
+          191,
+          7.5,
+          46,
+          28
+        ],
+        "scan": [
+          152,
+          7.5,
+          36,
+          28
+        ],
+        "gap": 3,
+        "within": true,
+        "separateHitTargets": true,
+        "scanState": "true",
+        "label": "日历",
+        "parts": [
+          [
+            "",
+            13
+          ],
+          [
+            "lily",
+            24
+          ],
+          [
+            "nav",
+            114
+          ],
+          [
+            "win",
+            234
+          ]
+        ],
+        "tools": [
+          [
+            "autoScanToggle",
+            36
+          ],
+          [
+            "日历",
+            46
+          ],
+          [
+            "用户",
+            29
+          ],
+          [
+            "横",
+            20
+          ],
+          [
+            "lockButton",
+            20
+          ],
+          [
+            "themeButton",
+            20
+          ],
+          [
+            "settingsButton",
+            20
+          ],
+          [
+            "×",
+            20
+          ]
+        ],
+        "independent": true,
+        "navigation": [
+          {
+            "label": "地图",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          },
+          {
+            "label": "地区",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          },
+          {
+            "label": "词条",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          },
+          {
+            "label": "诊断",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          }
+        ]
+      },
+      "trial": {
+        "frame": 385,
+        "peek": [
+          191,
+          7.5,
+          46,
+          28
+        ],
+        "scan": [
+          152,
+          7.5,
+          36,
+          28
+        ],
+        "gap": 3,
+        "within": true,
+        "separateHitTargets": false,
+        "scanState": "true",
+        "label": "日历·试",
+        "parts": [
+          [
+            "",
+            13
+          ],
+          [
+            "lily",
+            24
+          ],
+          [
+            "nav",
+            114
+          ],
+          [
+            "win",
+            234
+          ]
+        ],
+        "tools": [
+          [
+            "autoScanToggle",
+            36
+          ],
+          [
+            "日历·",
+            46
+          ],
+          [
+            "用户",
+            29
+          ],
+          [
+            "横",
+            20
+          ],
+          [
+            "lockButton",
+            20
+          ],
+          [
+            "themeButton",
+            20
+          ],
+          [
+            "settingsButton",
+            20
+          ],
+          [
+            "×",
+            20
+          ]
+        ],
+        "independent": true,
+        "navigation": [
+          {
+            "label": "地图",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          },
+          {
+            "label": "地区",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          },
+          {
+            "label": "词条",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          },
+          {
+            "label": "诊断",
+            "lines": 1,
+            "fits": true,
+            "width": 28.25,
+            "textWidth": 26.53125
+          }
+        ]
+      },
+      "returnLabel": "沙盘预览中 · 退回实况",
+      "headerTrialLabel": "沙盘预览中 · 退回实况",
+      "reading": {
+        "width": 369,
+        "height": 680,
+        "rect": [
+          8,
+          32,
+          377,
+          712
+        ],
+        "within": true,
+        "only_body_scrolls": true,
+        "font": "\"LJ Sans\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+        "size": "14px",
+        "ink": "rgb(235, 229, 217)",
+        "ink_matches": true,
+        "line_height": "24.64px",
+        "read_height": 432,
+        "text_length": 8355,
+        "nav_keyboard": true,
+        "controls_hidden": true
+      },
+      "copied": {
+        "equal": true,
+        "length": 8355,
+        "clipboard_length": 8467,
+        "windows_line_endings": true
+      },
+      "screenshot": "calendar-ultra-night.jpg",
+      "returned_day": 17,
+      "full_reads_on_reopen": 0
+    }
+  ]
+}

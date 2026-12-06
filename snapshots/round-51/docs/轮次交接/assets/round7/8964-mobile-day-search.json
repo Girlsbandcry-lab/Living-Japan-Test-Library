@@ -1,0 +1,180 @@
+{
+  "host": "8964",
+  "layout": "mobile",
+  "viewport": [
+    390,
+    844
+  ],
+  "frame": [
+    430,
+    933
+  ],
+  "theme": "day",
+  "sandbox_favorite_ids": [
+    "06ZNF",
+    "06ZW4",
+    "06ZNG",
+    "06ZNK",
+    "06ZOB"
+  ],
+  "sandbox": true,
+  "document_overflow": 0,
+  "view": "search",
+  "rows": [
+    {
+      "name": "羽田机场第3航站楼",
+      "type": "国内与国际机场航站楼",
+      "mark": "both",
+      "chip_rect": {
+        "x": 36,
+        "y": 484.05,
+        "w": 120,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 36,
+        "y": 482.05,
+        "w": 245.5,
+        "h": 20.52
+      },
+      "name_rects": 1,
+      "mark_rect": {
+        "x": 155,
+        "y": 481.05,
+        "w": 10,
+        "h": 10
+      },
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false,
+      "id": "06ZNF",
+      "location": "大田区"
+    },
+    {
+      "name": "羽田机场第2航站楼展望台",
+      "type": "山顶与海岬全露天双筒望远镜展望台",
+      "mark": "content",
+      "chip_rect": {
+        "x": 36,
+        "y": 531.31,
+        "w": 186,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 36,
+        "y": 529.31,
+        "w": 245.5,
+        "h": 41.03
+      },
+      "name_rects": 2,
+      "mark_rect": {
+        "x": 221,
+        "y": 528.31,
+        "w": 10,
+        "h": 10
+      },
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false,
+      "id": "06ZRS",
+      "location": "大田区"
+    },
+    {
+      "name": "7-Eleven ST 京急羽田机场第1航站楼店",
+      "type": "24小时连锁便利店",
+      "mark": "favorite",
+      "chip_rect": {
+        "x": 36,
+        "y": 599.09,
+        "w": 99.22,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 36,
+        "y": 597.09,
+        "w": 245.5,
+        "h": 41.03
+      },
+      "name_rects": 2,
+      "mark_rect": {
+        "x": 134.22,
+        "y": 596.09,
+        "w": 10,
+        "h": 10
+      },
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false,
+      "id": "06ZW4",
+      "location": "大田区"
+    },
+    {
+      "name": "羽田机场第1航站楼 Market Place",
+      "type": "繁华街商业杂居大楼",
+      "mark": "none",
+      "chip_rect": {
+        "x": 36,
+        "y": 666.88,
+        "w": 109,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 36,
+        "y": 664.88,
+        "w": 245.5,
+        "h": 41.03
+      },
+      "name_rects": 2,
+      "mark_rect": null,
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false,
+      "id": "06ZHJ",
+      "location": "大田区"
+    },
+    {
+      "name": "PLAZA 羽田机场第1航站楼店",
+      "type": "生活器皿陶瓷与设计杂货店",
+      "mark": "none",
+      "chip_rect": {
+        "x": 36,
+        "y": 734.66,
+        "w": 142,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 36,
+        "y": 732.66,
+        "w": 245.5,
+        "h": 41.03
+      },
+      "name_rects": 2,
+      "mark_rect": null,
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false,
+      "id": "06ZIK",
+      "location": "大田区"
+    }
+  ],
+  "screenshot": {
+    "width": 390,
+    "height": 844,
+    "bytes": 44174
+  }
+}

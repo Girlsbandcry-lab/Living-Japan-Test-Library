@@ -1,0 +1,25 @@
+{
+  "format": "living-japan-map",
+  "authorId": "example-writer",
+  "schemaVersion": 1,
+  "mapId": "example-harbour",
+  "baseBoardId": "modern-korea",
+  "mapName": "示例港湾",
+  "version": 1,
+  "places": [
+    {
+      "id": "00004",
+      "name": "示例港街"
+    },
+    {
+      "id": "00005",
+      "name": "示例钟楼",
+      "type": "地点",
+      "parentId": "00004",
+      "coordinates": {
+        "longitude": 127,
+        "latitude": 36
+      }
+    }
+  ]
+}

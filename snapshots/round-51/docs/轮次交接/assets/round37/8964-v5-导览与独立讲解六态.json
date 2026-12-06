@@ -1,0 +1,405 @@
+{
+  "host": "127.0.0.1:8964",
+  "version": "20261204.5",
+  "viewportNote": "横窗及电脑竖窗用浏览器鼠标，手机窄屏用 Chrome 触屏模拟。",
+  "mainAndBonus": [
+    {
+      "layout": "mobile",
+      "theme": "night",
+      "role": "user",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "mainSteps": 17,
+      "tipsSteps": 8,
+      "practices": 14,
+      "retries": 0,
+      "celebrationActionReceivesClick": true,
+      "keyboardTabStopsChecked": 10,
+      "keyboardStayedInsideTour": true,
+      "lastMainStep": "回自己酒馆时，确认一下 {{livingjapan}} 在不在"
+    },
+    {
+      "layout": "mobile",
+      "theme": "night",
+      "role": "author",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "mainSteps": 27,
+      "tipsSteps": 8,
+      "practices": 21,
+      "retries": 0,
+      "celebrationActionReceivesClick": true,
+      "keyboardTabStopsChecked": 10,
+      "keyboardStayedInsideTour": true,
+      "lastMainStep": "最后回小雨场景验货：自写木椅＋共用雨檐两段齐活！"
+    },
+    {
+      "layout": "mobile",
+      "theme": "day",
+      "role": "user",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "mainSteps": 17,
+      "tipsSteps": 8,
+      "practices": 14,
+      "retries": 0,
+      "celebrationActionReceivesClick": true,
+      "keyboardTabStopsChecked": 10,
+      "keyboardStayedInsideTour": true,
+      "lastMainStep": "回自己酒馆时，确认一下 {{livingjapan}} 在不在"
+    },
+    {
+      "layout": "mobile",
+      "theme": "day",
+      "role": "author",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "mainSteps": 27,
+      "tipsSteps": 8,
+      "practices": 21,
+      "retries": 0,
+      "celebrationActionReceivesClick": true,
+      "keyboardTabStopsChecked": 10,
+      "keyboardStayedInsideTour": true,
+      "lastMainStep": "最后回小雨场景验货：自写木椅＋共用雨檐两段齐活！"
+    },
+    {
+      "layout": "desktop",
+      "theme": "night",
+      "role": "user",
+      "viewport": {
+        "width": 1360,
+        "height": 850
+      },
+      "mainSteps": 17,
+      "tipsSteps": 8,
+      "practices": 14,
+      "retries": 0,
+      "celebrationActionReceivesClick": true,
+      "keyboardTabStopsChecked": 10,
+      "keyboardStayedInsideTour": true,
+      "lastMainStep": "回自己酒馆时，确认一下 {{livingjapan}} 在不在"
+    },
+    {
+      "layout": "desktop",
+      "theme": "night",
+      "role": "author",
+      "viewport": {
+        "width": 1360,
+        "height": 850
+      },
+      "mainSteps": 27,
+      "tipsSteps": 8,
+      "practices": 21,
+      "retries": 0,
+      "celebrationActionReceivesClick": true,
+      "keyboardTabStopsChecked": 10,
+      "keyboardStayedInsideTour": true,
+      "lastMainStep": "最后回小雨场景验货：自写木椅＋共用雨檐两段齐活！"
+    },
+    {
+      "layout": "desktop",
+      "theme": "day",
+      "role": "user",
+      "viewport": {
+        "width": 1360,
+        "height": 850
+      },
+      "mainSteps": 17,
+      "tipsSteps": 8,
+      "practices": 14,
+      "retries": 0,
+      "celebrationActionReceivesClick": true,
+      "keyboardTabStopsChecked": 10,
+      "keyboardStayedInsideTour": true,
+      "lastMainStep": "回自己酒馆时，确认一下 {{livingjapan}} 在不在"
+    },
+    {
+      "layout": "desktop",
+      "theme": "day",
+      "role": "author",
+      "viewport": {
+        "width": 1360,
+        "height": 850
+      },
+      "mainSteps": 27,
+      "tipsSteps": 8,
+      "practices": 21,
+      "retries": 0,
+      "celebrationActionReceivesClick": true,
+      "keyboardTabStopsChecked": 10,
+      "keyboardStayedInsideTour": true,
+      "lastMainStep": "最后回小雨场景验货：自写木椅＋共用雨檐两段齐活！"
+    },
+    {
+      "layout": "portrait",
+      "theme": "night",
+      "role": "user",
+      "viewport": {
+        "width": 760,
+        "height": 1000
+      },
+      "mainSteps": 17,
+      "tipsSteps": 8,
+      "practices": 14,
+      "retries": 0,
+      "celebrationActionReceivesClick": true,
+      "keyboardTabStopsChecked": 10,
+      "keyboardStayedInsideTour": true,
+      "lastMainStep": "回自己酒馆时，确认一下 {{livingjapan}} 在不在"
+    },
+    {
+      "layout": "portrait",
+      "theme": "night",
+      "role": "author",
+      "viewport": {
+        "width": 760,
+        "height": 1000
+      },
+      "mainSteps": 27,
+      "tipsSteps": 8,
+      "practices": 21,
+      "retries": 0,
+      "celebrationActionReceivesClick": true,
+      "keyboardTabStopsChecked": 10,
+      "keyboardStayedInsideTour": true,
+      "lastMainStep": "最后回小雨场景验货：自写木椅＋共用雨檐两段齐活！"
+    },
+    {
+      "layout": "portrait",
+      "theme": "day",
+      "role": "user",
+      "viewport": {
+        "width": 760,
+        "height": 1000
+      },
+      "mainSteps": 17,
+      "tipsSteps": 8,
+      "practices": 14,
+      "retries": 0,
+      "celebrationActionReceivesClick": true,
+      "keyboardTabStopsChecked": 10,
+      "keyboardStayedInsideTour": true,
+      "lastMainStep": "回自己酒馆时，确认一下 {{livingjapan}} 在不在"
+    },
+    {
+      "layout": "portrait",
+      "theme": "day",
+      "role": "author",
+      "viewport": {
+        "width": 760,
+        "height": 1000
+      },
+      "mainSteps": 27,
+      "tipsSteps": 8,
+      "practices": 21,
+      "retries": 0,
+      "celebrationActionReceivesClick": true,
+      "keyboardTabStopsChecked": 10,
+      "keyboardStayedInsideTour": true,
+      "lastMainStep": "最后回小雨场景验货：自写木椅＋共用雨檐两段齐活！"
+    }
+  ],
+  "pageGuideAndIndependentTips": [
+    {
+      "layout": "mobile",
+      "theme": "day",
+      "guide": {
+        "color": "day",
+        "before": {
+          "title": "小日历 · 去诊断详查 ›",
+          "calendarVisible": true
+        },
+        "after": {
+          "title": "日间／夜间配色一键换",
+          "calendarVisible": false
+        },
+        "topbarClick": {
+          "from": "day",
+          "to": "night"
+        }
+      },
+      "independentTipsSteps": [
+        "暗门 1：小山雀能双击秒睡、贴四边探头，还能秒切周边倾向",
+        "暗门 2：开面板也能留着小山雀，拉乱窗口双击边框秒复原",
+        "暗门 3：不用找追加键，直接双击店名大标题就能塞进聊天框",
+        "暗门 4：点亮「有稿」筛掉纯背景点，跳远了还能连退 5 步视野",
+        "暗门 5：一句写好几处或连按追加？自动认最后一处防串景",
+        "去诊断看证据：「先写林荫庭院，后写木窗咖啡店，采用后者」",
+        "暗门 6：不用改聊天原文，点顶栏「日历」原地拨表换天气试戏",
+        "收好这张速查卡，全部顺手暗门都在这儿了"
+      ],
+      "composerUnchanged": true
+    },
+    {
+      "layout": "mobile",
+      "theme": "night",
+      "guide": {
+        "color": "night",
+        "before": {
+          "title": "小日历 · 去诊断详查 ›",
+          "calendarVisible": true
+        },
+        "after": {
+          "title": "日间／夜间配色一键换",
+          "calendarVisible": false
+        },
+        "topbarClick": {
+          "from": "night",
+          "to": "day"
+        }
+      },
+      "independentTipsSteps": [
+        "暗门 1：小山雀能双击秒睡、贴四边探头，还能秒切周边倾向",
+        "暗门 2：开面板也能留着小山雀，拉乱窗口双击边框秒复原",
+        "暗门 3：不用找追加键，直接双击店名大标题就能塞进聊天框",
+        "暗门 4：点亮「有稿」筛掉纯背景点，跳远了还能连退 5 步视野",
+        "暗门 5：一句写好几处或连按追加？自动认最后一处防串景",
+        "去诊断看证据：「先写林荫庭院，后写木窗咖啡店，采用后者」",
+        "暗门 6：不用改聊天原文，点顶栏「日历」原地拨表换天气试戏",
+        "收好这张速查卡，全部顺手暗门都在这儿了"
+      ],
+      "composerUnchanged": true
+    },
+    {
+      "layout": "desktop",
+      "theme": "day",
+      "guide": {
+        "color": "day",
+        "before": {
+          "title": "小日历 · 去诊断详查 ›",
+          "calendarVisible": true
+        },
+        "after": {
+          "title": "按住顶栏空白处拖动窗口",
+          "calendarVisible": false
+        },
+        "topbarClick": {
+          "from": "day",
+          "to": "night"
+        }
+      },
+      "independentTipsSteps": [
+        "暗门 1：小山雀能双击秒睡、贴四边探头，还能秒切周边倾向",
+        "暗门 2：开面板也能留着小山雀，拉乱窗口双击边框秒复原",
+        "暗门 3：不用找追加键，直接双击店名大标题就能塞进聊天框",
+        "暗门 4：点亮「有稿」筛掉纯背景点，跳远了还能连退 5 步视野",
+        "暗门 5：一句写好几处或连按追加？自动认最后一处防串景",
+        "去诊断看证据：「先写林荫庭院，后写木窗咖啡店，采用后者」",
+        "暗门 6：不用改聊天原文，点顶栏「日历」原地拨表换天气试戏",
+        "收好这张速查卡，全部顺手暗门都在这儿了"
+      ],
+      "composerUnchanged": true
+    },
+    {
+      "layout": "desktop",
+      "theme": "night",
+      "guide": {
+        "color": "night",
+        "before": {
+          "title": "小日历 · 去诊断详查 ›",
+          "calendarVisible": true
+        },
+        "after": {
+          "title": "按住顶栏空白处拖动窗口",
+          "calendarVisible": false
+        },
+        "topbarClick": {
+          "from": "night",
+          "to": "day"
+        }
+      },
+      "independentTipsSteps": [
+        "暗门 1：小山雀能双击秒睡、贴四边探头，还能秒切周边倾向",
+        "暗门 2：开面板也能留着小山雀，拉乱窗口双击边框秒复原",
+        "暗门 3：不用找追加键，直接双击店名大标题就能塞进聊天框",
+        "暗门 4：点亮「有稿」筛掉纯背景点，跳远了还能连退 5 步视野",
+        "暗门 5：一句写好几处或连按追加？自动认最后一处防串景",
+        "去诊断看证据：「先写林荫庭院，后写木窗咖啡店，采用后者」",
+        "暗门 6：不用改聊天原文，点顶栏「日历」原地拨表换天气试戏",
+        "收好这张速查卡，全部顺手暗门都在这儿了"
+      ],
+      "composerUnchanged": true
+    },
+    {
+      "layout": "portrait",
+      "theme": "day",
+      "guide": {
+        "color": "day",
+        "before": {
+          "title": "小日历 · 去诊断详查 ›",
+          "calendarVisible": true
+        },
+        "after": {
+          "title": "按住顶栏空白处拖动窗口",
+          "calendarVisible": false
+        },
+        "topbarClick": {
+          "from": "day",
+          "to": "night"
+        }
+      },
+      "independentTipsSteps": [
+        "暗门 1：小山雀能双击秒睡、贴四边探头，还能秒切周边倾向",
+        "暗门 2：开面板也能留着小山雀，拉乱窗口双击边框秒复原",
+        "暗门 3：不用找追加键，直接双击店名大标题就能塞进聊天框",
+        "暗门 4：点亮「有稿」筛掉纯背景点，跳远了还能连退 5 步视野",
+        "暗门 5：一句写好几处或连按追加？自动认最后一处防串景",
+        "去诊断看证据：「先写林荫庭院，后写木窗咖啡店，采用后者」",
+        "暗门 6：不用改聊天原文，点顶栏「日历」原地拨表换天气试戏",
+        "收好这张速查卡，全部顺手暗门都在这儿了"
+      ],
+      "composerUnchanged": true
+    },
+    {
+      "layout": "portrait",
+      "theme": "night",
+      "guide": {
+        "color": "night",
+        "before": {
+          "title": "小日历 · 去诊断详查 ›",
+          "calendarVisible": true
+        },
+        "after": {
+          "title": "按住顶栏空白处拖动窗口",
+          "calendarVisible": false
+        },
+        "topbarClick": {
+          "from": "night",
+          "to": "day"
+        }
+      },
+      "independentTipsSteps": [
+        "暗门 1：小山雀能双击秒睡、贴四边探头，还能秒切周边倾向",
+        "暗门 2：开面板也能留着小山雀，拉乱窗口双击边框秒复原",
+        "暗门 3：不用找追加键，直接双击店名大标题就能塞进聊天框",
+        "暗门 4：点亮「有稿」筛掉纯背景点，跳远了还能连退 5 步视野",
+        "暗门 5：一句写好几处或连按追加？自动认最后一处防串景",
+        "去诊断看证据：「先写林荫庭院，后写木窗咖啡店，采用后者」",
+        "暗门 6：不用改聊天原文，点顶栏「日历」原地拨表换天气试戏",
+        "收好这张速查卡，全部顺手暗门都在这儿了"
+      ],
+      "composerUnchanged": true
+    }
+  ],
+  "totalMainAndBonusSteps": 360,
+  "totalIndependentTipsSteps": 48,
+  "allSessionFilesUnchanged": true,
+  "officialIdCollisionInActualRegionPanel": {
+    "id": "0BLK0",
+    "official": "太陽のトマト麺元住吉支店",
+    "displayed": "测试旧档重号",
+    "model": false,
+    "detail": false,
+    "editorDelete": 0,
+    "rejection": "只能删除个人自建点位"
+  }
+}

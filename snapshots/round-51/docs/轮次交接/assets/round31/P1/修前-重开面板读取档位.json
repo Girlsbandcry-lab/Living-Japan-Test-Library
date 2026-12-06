@@ -1,0 +1,47 @@
+{
+  "复现": "旧档为标准，关窗时新聊天切至背景，重开读取设置，再由顶栏选引导。",
+  "布局": "横版、电脑竖版及手机尺寸均超过5秒未同步，以下为横版订阅与下拉实读。",
+  "旧工作台开始时": "standard",
+  "点击前": {
+    "raw": "background",
+    "engine": "background",
+    "choices": [
+      [
+        "background",
+        true
+      ],
+      [
+        "brief",
+        false
+      ],
+      [
+        "standard",
+        false
+      ],
+      [
+        "detailed",
+        false
+      ],
+      [
+        "guided",
+        false
+      ]
+    ]
+  },
+  "点击后": {
+    "events": [
+      {
+        "mode": "guided",
+        "t": 9439.800000071526,
+        "revision": 995
+      }
+    ],
+    "emitCount": 1,
+    "engine": "guided",
+    "frame": "guided",
+    "mode": "background",
+    "browserErrors": []
+  },
+  "复测": "各尺寸修后结果见同目录档位配额与实发记录。",
+  "下一步实操发现": "恢复时读取档位后，三种布局在仅使用快捷菜单、从未编辑读取设置时，关闭工作台仍弹出“尚未保存：读取设置”。当时真实关闭按钮、保存条及警告弹窗均可见。终稿仅对实际编辑过的读取草稿重新判定是否仍脏。"
+}

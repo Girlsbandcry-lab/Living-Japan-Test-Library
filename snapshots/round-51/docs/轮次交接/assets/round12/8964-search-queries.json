@@ -1,0 +1,2474 @@
+{
+  "host": 8964,
+  "source": "安装资料下的真实搜索输入框和结果行；试验页面使用隔离的保存副本",
+  "camera": {
+    "id": "06HM0",
+    "name": "丰洲站",
+    "center": [
+      695.1471599665238,
+      516.6085677201336
+    ],
+    "scale": 1.6
+  },
+  "results": [
+    {
+      "surface": "map",
+      "query": "三鹰",
+      "ms": 3419,
+      "rows": [
+        {
+          "rank": 1,
+          "id": "0AD8T",
+          "name": "三鹰市"
+        },
+        {
+          "rank": 2,
+          "id": "0AER7",
+          "name": "大泽·野川一带"
+        },
+        {
+          "rank": 3,
+          "id": "0AD8U",
+          "name": "井之头·玉川上水一带"
+        },
+        {
+          "rank": 4,
+          "id": "0ADF3",
+          "name": "牟礼·三鹰台南侧一带"
+        },
+        {
+          "rank": 5,
+          "id": "0ABZK",
+          "name": "三鹰北口·武藏野中央"
+        },
+        {
+          "rank": 6,
+          "id": "0AD8V",
+          "name": "三鹰台周边"
+        },
+        {
+          "rank": 7,
+          "id": "0AC1X",
+          "name": "三鹰站北口"
+        },
+        {
+          "rank": 8,
+          "id": "0ADSB",
+          "name": "三鹰站南口周边"
+        },
+        {
+          "rank": 9,
+          "id": "0ADJ2",
+          "name": "三鹰站前·连雀一带"
+        },
+        {
+          "rank": 10,
+          "id": "0AEI6",
+          "name": "新川·中原一带"
+        },
+        {
+          "rank": 11,
+          "id": "0AF0B",
+          "name": "国立天文台三鹰校区"
+        },
+        {
+          "rank": 12,
+          "id": "0ADBC",
+          "name": "三鹰之森吉卜力美术馆"
+        },
+        {
+          "rank": 13,
+          "id": "0ADSF",
+          "name": "东急Store 三鹰中心店"
+        },
+        {
+          "rank": 14,
+          "id": "0AEVQ",
+          "name": "三鹰市公会堂"
+        },
+        {
+          "rank": 15,
+          "id": "0ADNJ",
+          "name": "三鹰市艺术文化中心"
+        },
+        {
+          "rank": 16,
+          "id": "0ADB4",
+          "name": "三鹰台站"
+        },
+        {
+          "rank": 17,
+          "id": "0ADSJ",
+          "name": "三鹰站"
+        },
+        {
+          "rank": 18,
+          "id": "0EICT",
+          "name": "三鹰中心第一大楼"
+        },
+        {
+          "rank": 19,
+          "id": "0EICU",
+          "name": "三鹰中央大厦"
+        },
+        {
+          "rank": 20,
+          "id": "0ADSH",
+          "name": "三鹰中央通商店会"
+        },
+        {
+          "rank": 21,
+          "id": "0ADTY",
+          "name": "三鹰CORAL"
+        },
+        {
+          "rank": 22,
+          "id": "0ADGM",
+          "name": "いなげや 三鷹牟礼店"
+        },
+        {
+          "rank": 23,
+          "id": "0AERB",
+          "name": "レアレア三鷹店"
+        },
+        {
+          "rank": 24,
+          "id": "0ADNH",
+          "name": "Comodi-iida 三鹰店"
+        },
+        {
+          "rank": 25,
+          "id": "0EICM",
+          "name": "Crescent三鹰"
+        },
+        {
+          "rank": 26,
+          "id": "0EICO",
+          "name": "Eminence Inn三鹰"
+        },
+        {
+          "rank": 27,
+          "id": "0EICY",
+          "name": "Sapura三鹰大厦"
+        },
+        {
+          "rank": 28,
+          "id": "0AER9",
+          "name": "SUNDRUG 三鹰井口店"
+        },
+        {
+          "rank": 29,
+          "id": "0ADGO",
+          "name": "SUNDRUG 三鹰牟礼店"
+        },
+        {
+          "rank": 30,
+          "id": "0AEAK",
+          "name": "三鹰八幡大神社"
+        },
+        {
+          "rank": 31,
+          "id": "0AE67",
+          "name": "三鹰城酒店"
+        },
+        {
+          "rank": 32,
+          "id": "0ADTE",
+          "name": "三鹰产业广场"
+        },
+        {
+          "rank": 33,
+          "id": "0AEO9",
+          "name": "杏林大学 三鹰校区"
+        },
+        {
+          "rank": 34,
+          "id": "0AEIA",
+          "name": "滨寿司 三鹰北野店"
+        },
+        {
+          "rank": 35,
+          "id": "0AEZM",
+          "name": "滨寿司 三鹰野崎店"
+        },
+        {
+          "rank": 36,
+          "id": "0AMTF",
+          "name": "倉式珈琲店三鷹東八店"
+        },
+        {
+          "rank": 37,
+          "id": "0AC9G",
+          "name": "串しん坊三鷹店"
+        },
+        {
+          "rank": 38,
+          "id": "0AE6V",
+          "name": "次男坊三鷹店"
+        },
+        {
+          "rank": 39,
+          "id": "0AC20",
+          "name": "福松三鷹店"
+        },
+        {
+          "rank": 40,
+          "id": "0ADXE",
+          "name": "宮崎地鶏炭火焼 車 三鷹店"
+        }
+      ],
+      "total": 643,
+      "near": 0,
+      "scanned": 3262,
+      "scope": "metro"
+    },
+    {
+      "surface": "map",
+      "query": "三鹰 吉",
+      "ms": 6997,
+      "rows": [
+        {
+          "rank": 1,
+          "id": "0AD8U",
+          "name": "井之头·玉川上水一带"
+        },
+        {
+          "rank": 2,
+          "id": "0ADB9",
+          "name": "井之头公园南侧一带"
+        },
+        {
+          "rank": 3,
+          "id": "0ADBC",
+          "name": "三鹰之森吉卜力美术馆"
+        },
+        {
+          "rank": 4,
+          "id": "0ADEL",
+          "name": "釜寅吉祥寺南店"
+        },
+        {
+          "rank": 5,
+          "id": "0AEY9",
+          "name": "吉田屋玄庵"
+        },
+        {
+          "rank": 6,
+          "id": "0ADON",
+          "name": "吉豚屋 三鹰上连雀店"
+        },
+        {
+          "rank": 7,
+          "id": "0AE3M",
+          "name": "吉野家 下连雀三丁目店"
+        },
+        {
+          "rank": 8,
+          "id": "0AEL8",
+          "name": "全家 新川吉祥寺通店"
+        },
+        {
+          "rank": 9,
+          "id": "0ACBY",
+          "name": "7-Eleven 吉祥寺中町店"
+        },
+        {
+          "rank": 10,
+          "id": "0AEJ2",
+          "name": "7-Eleven 三鹰北野吉祥寺通店"
+        },
+        {
+          "rank": 11,
+          "id": "0AEWF",
+          "name": "東亜園芸吉野"
+        },
+        {
+          "rank": 12,
+          "id": "0ADG1",
+          "name": "吉田农园"
+        },
+        {
+          "rank": 13,
+          "id": "0AEXI",
+          "name": "吉野农园"
+        },
+        {
+          "rank": 14,
+          "id": "0AEVU",
+          "name": "买取大吉 Summit Store三鹰市政府前店"
+        },
+        {
+          "rank": 15,
+          "id": "0ABF6",
+          "name": "三鷹のやまちゃん本店 たちんぽやまちゃん立山 吉祥寺本店"
+        },
+        {
+          "rank": 16,
+          "id": "0ACBP",
+          "name": "輸入酒のかめや 吉祥寺店"
+        },
+        {
+          "rank": 17,
+          "id": "0AEXU",
+          "name": "唐吉诃德 东八三鹰店"
+        },
+        {
+          "rank": 18,
+          "id": "0ACC8",
+          "name": "丸吉魚店"
+        },
+        {
+          "rank": 19,
+          "id": "0ACCZ",
+          "name": "新極真会 吉祥寺杉原道場 親子空手の会"
+        },
+        {
+          "rank": 20,
+          "id": "0AF3Z",
+          "name": "宗像吾朗弦楽器工房"
+        },
+        {
+          "rank": 21,
+          "id": "0AC3Y",
+          "name": "カルミナストリングス"
+        },
+        {
+          "rank": 22,
+          "id": "0ADQR",
+          "name": "ホンダドリーム吉祥寺"
+        },
+        {
+          "rank": 23,
+          "id": "0AE3I",
+          "name": "もち吉三鷹店"
+        },
+        {
+          "rank": 24,
+          "id": "0ACIX",
+          "name": "やきとり大吉三鷹北口店"
+        },
+        {
+          "rank": 25,
+          "id": "0AE7L",
+          "name": "Encore Music Solutions"
+        },
+        {
+          "rank": 26,
+          "id": "0ACBT",
+          "name": "ONOYA東京 吉祥寺ショールーム"
+        },
+        {
+          "rank": 27,
+          "id": "0ADR6",
+          "name": "Proud City吉祥寺巴士站"
+        },
+        {
+          "rank": 28,
+          "id": "0ADE1",
+          "name": "24/7ワークアウト 吉祥寺店"
+        },
+        {
+          "rank": 29,
+          "id": "0ACCL",
+          "name": "吉方病院"
+        },
+        {
+          "rank": 30,
+          "id": "0ACED",
+          "name": "吉祥寺Language School日本语学校"
+        },
+        {
+          "rank": 31,
+          "id": "0ACCN",
+          "name": "吉祥寺どうぶつ病院"
+        },
+        {
+          "rank": 32,
+          "id": "0ADQ3",
+          "name": "EYS-Kidsダンスアカデミー 吉祥寺/三鷹ダンススタジオ"
+        },
+        {
+          "rank": 33,
+          "id": "0AEFW",
+          "name": "Kids Duo 吉祥寺南"
+        },
+        {
+          "rank": 34,
+          "id": "0ACG1",
+          "name": "积水House IS武藏野吉祥寺展示场"
+        },
+        {
+          "rank": 35,
+          "id": "0AC0U",
+          "name": "吉祥寺学园初等部"
+        },
+        {
+          "rank": 36,
+          "id": "0AEFH",
+          "name": "京王自動車 吉祥寺自動車整備工場"
+        },
+        {
+          "rank": 37,
+          "id": "0A93A",
+          "name": "三鷹労働基準監督署"
+        },
+        {
+          "rank": 38,
+          "id": "0AEFI",
+          "name": "カーコンビニ倶楽部境交通吉祥寺店"
+        },
+        {
+          "rank": 39,
+          "id": "0ADFZ",
+          "name": "City Terrace吉祥寺南"
+        },
+        {
+          "rank": 40,
+          "id": "0AEF7",
+          "name": "L'Atelier吉祥寺"
+        }
+      ],
+      "total": 41,
+      "near": 0,
+      "scanned": 6011,
+      "scope": "metro"
+    },
+    {
+      "surface": "map",
+      "query": "三鹰 博物馆",
+      "ms": 7157,
+      "rows": [
+        {
+          "rank": 1,
+          "id": "0AF06",
+          "name": "大泽·天文台周边"
+        },
+        {
+          "rank": 2,
+          "id": "0AER7",
+          "name": "大泽·野川一带"
+        },
+        {
+          "rank": 3,
+          "id": "0AD8U",
+          "name": "井之头·玉川上水一带"
+        },
+        {
+          "rank": 4,
+          "id": "0ADB9",
+          "name": "井之头公园南侧一带"
+        },
+        {
+          "rank": 5,
+          "id": "0AF0B",
+          "name": "国立天文台三鹰校区"
+        },
+        {
+          "rank": 6,
+          "id": "0ADBC",
+          "name": "三鹰之森吉卜力美术馆"
+        },
+        {
+          "rank": 7,
+          "id": "0AF0A",
+          "name": "大泽之里古民家"
+        },
+        {
+          "rank": 8,
+          "id": "0ADJ8",
+          "name": "三鹰八音盒馆"
+        },
+        {
+          "rank": 9,
+          "id": "0ADUA",
+          "name": "三鹰市美术画廊"
+        },
+        {
+          "rank": 10,
+          "id": "0ADRJ",
+          "name": "三鹰市山本有三纪念馆"
+        },
+        {
+          "rank": 11,
+          "id": "0ADHP",
+          "name": "三鷹アニメーションミュージアムスタジオ"
+        },
+        {
+          "rank": 12,
+          "id": "0AEA0",
+          "name": "太宰治文学沙龙"
+        },
+        {
+          "rank": 13,
+          "id": "0ADZH",
+          "name": "天文·科学信息空间"
+        },
+        {
+          "rank": 14,
+          "id": "0AF0G",
+          "name": "天文机器资料馆"
+        },
+        {
+          "rank": 15,
+          "id": "0AF0I",
+          "name": "天文台历史馆"
+        },
+        {
+          "rank": 16,
+          "id": "0AF1E",
+          "name": "星与森与绘本之家"
+        },
+        {
+          "rank": 17,
+          "id": "0ADLZ",
+          "name": "蔵ギャラリー「シルクロード」"
+        },
+        {
+          "rank": 18,
+          "id": "0AF27",
+          "name": "中近东文化中心"
+        },
+        {
+          "rank": 19,
+          "id": "0AF0H",
+          "name": "子午仪资料馆"
+        },
+        {
+          "rank": 20,
+          "id": "0ADRC",
+          "name": "诹访锹形虫昆虫馆"
+        },
+        {
+          "rank": 21,
+          "id": "0ACBE",
+          "name": "アートサロン和錆東京店"
+        },
+        {
+          "rank": 22,
+          "id": "0ADED",
+          "name": "キチジョウジギャラリー"
+        },
+        {
+          "rank": 23,
+          "id": "0AEEC",
+          "name": "ぎゃらりー由芽"
+        },
+        {
+          "rank": 24,
+          "id": "0ADZK",
+          "name": "しろがねGallery"
+        },
+        {
+          "rank": 25,
+          "id": "0ADC8",
+          "name": "ハイモジモジ"
+        },
+        {
+          "rank": 26,
+          "id": "0ADZ8",
+          "name": "みたか市民ギャラリー みらいず M+Rise"
+        },
+        {
+          "rank": 27,
+          "id": "0ADE6",
+          "name": "between gallery"
+        },
+        {
+          "rank": 28,
+          "id": "0ADQB",
+          "name": "Gallery Photo-yell"
+        },
+        {
+          "rank": 29,
+          "id": "0ACE6",
+          "name": "Janus Creation"
+        },
+        {
+          "rank": 30,
+          "id": "0ABZQ",
+          "name": "NTT技术史料馆"
+        },
+        {
+          "rank": 31,
+          "id": "0AF0J",
+          "name": "4D2U球幕影院"
+        }
+      ],
+      "total": 31,
+      "near": 0,
+      "scanned": 5178,
+      "scope": "metro"
+    },
+    {
+      "surface": "map",
+      "query": "三鹰 美术馆",
+      "ms": 4472,
+      "rows": [
+        {
+          "rank": 1,
+          "id": "0AF06",
+          "name": "大泽·天文台周边"
+        },
+        {
+          "rank": 2,
+          "id": "0AER7",
+          "name": "大泽·野川一带"
+        },
+        {
+          "rank": 3,
+          "id": "0AD8U",
+          "name": "井之头·玉川上水一带"
+        },
+        {
+          "rank": 4,
+          "id": "0ADB9",
+          "name": "井之头公园南侧一带"
+        },
+        {
+          "rank": 5,
+          "id": "0AF0B",
+          "name": "国立天文台三鹰校区"
+        },
+        {
+          "rank": 6,
+          "id": "0ADBC",
+          "name": "三鹰之森吉卜力美术馆"
+        },
+        {
+          "rank": 7,
+          "id": "0AF0A",
+          "name": "大泽之里古民家"
+        },
+        {
+          "rank": 8,
+          "id": "0ADJ8",
+          "name": "三鹰八音盒馆"
+        },
+        {
+          "rank": 9,
+          "id": "0ADUA",
+          "name": "三鹰市美术画廊"
+        },
+        {
+          "rank": 10,
+          "id": "0ADRJ",
+          "name": "三鹰市山本有三纪念馆"
+        },
+        {
+          "rank": 11,
+          "id": "0ADHP",
+          "name": "三鷹アニメーションミュージアムスタジオ"
+        },
+        {
+          "rank": 12,
+          "id": "0AEA0",
+          "name": "太宰治文学沙龙"
+        },
+        {
+          "rank": 13,
+          "id": "0ADZH",
+          "name": "天文·科学信息空间"
+        },
+        {
+          "rank": 14,
+          "id": "0AF0G",
+          "name": "天文机器资料馆"
+        },
+        {
+          "rank": 15,
+          "id": "0AF0I",
+          "name": "天文台历史馆"
+        },
+        {
+          "rank": 16,
+          "id": "0AF1E",
+          "name": "星与森与绘本之家"
+        },
+        {
+          "rank": 17,
+          "id": "0ADLZ",
+          "name": "蔵ギャラリー「シルクロード」"
+        },
+        {
+          "rank": 18,
+          "id": "0AF27",
+          "name": "中近东文化中心"
+        },
+        {
+          "rank": 19,
+          "id": "0AF0H",
+          "name": "子午仪资料馆"
+        },
+        {
+          "rank": 20,
+          "id": "0ADRC",
+          "name": "诹访锹形虫昆虫馆"
+        },
+        {
+          "rank": 21,
+          "id": "0ACBE",
+          "name": "アートサロン和錆東京店"
+        },
+        {
+          "rank": 22,
+          "id": "0ADED",
+          "name": "キチジョウジギャラリー"
+        },
+        {
+          "rank": 23,
+          "id": "0AEEC",
+          "name": "ぎゃらりー由芽"
+        },
+        {
+          "rank": 24,
+          "id": "0ADZK",
+          "name": "しろがねGallery"
+        },
+        {
+          "rank": 25,
+          "id": "0ADC8",
+          "name": "ハイモジモジ"
+        },
+        {
+          "rank": 26,
+          "id": "0ADZ8",
+          "name": "みたか市民ギャラリー みらいず M+Rise"
+        },
+        {
+          "rank": 27,
+          "id": "0ADE6",
+          "name": "between gallery"
+        },
+        {
+          "rank": 28,
+          "id": "0ADQB",
+          "name": "Gallery Photo-yell"
+        },
+        {
+          "rank": 29,
+          "id": "0ACE6",
+          "name": "Janus Creation"
+        },
+        {
+          "rank": 30,
+          "id": "0ABZQ",
+          "name": "NTT技术史料馆"
+        },
+        {
+          "rank": 31,
+          "id": "0AF0J",
+          "name": "4D2U球幕影院"
+        }
+      ],
+      "total": 31,
+      "near": 0,
+      "scanned": 5170,
+      "scope": "metro"
+    },
+    {
+      "surface": "map",
+      "query": "三鹰 井之头",
+      "ms": 1366,
+      "rows": [
+        {
+          "rank": 1,
+          "id": "0AD8U",
+          "name": "井之头·玉川上水一带"
+        },
+        {
+          "rank": 2,
+          "id": "0ADB9",
+          "name": "井之头公园南侧一带"
+        },
+        {
+          "rank": 3,
+          "id": "0ADGL",
+          "name": "牟礼·高山一带"
+        },
+        {
+          "rank": 4,
+          "id": "0ADF3",
+          "name": "牟礼·三鹰台南侧一带"
+        },
+        {
+          "rank": 5,
+          "id": "0AD8V",
+          "name": "三鹰台周边"
+        },
+        {
+          "rank": 6,
+          "id": "0ADJ2",
+          "name": "三鹰站前·连雀一带"
+        },
+        {
+          "rank": 7,
+          "id": "0AEEW",
+          "name": "下连雀南部一带"
+        },
+        {
+          "rank": 8,
+          "id": "0ADBA",
+          "name": "井之头恩赐公园"
+        },
+        {
+          "rank": 9,
+          "id": "0ADBC",
+          "name": "三鹰之森吉卜力美术馆"
+        },
+        {
+          "rank": 10,
+          "id": "0ADBB",
+          "name": "井之头恩赐公园 西园"
+        },
+        {
+          "rank": 11,
+          "id": "0ADC5",
+          "name": "井之头公园站"
+        },
+        {
+          "rank": 12,
+          "id": "0ADB4",
+          "name": "三鹰台站"
+        },
+        {
+          "rank": 13,
+          "id": "0ADGM",
+          "name": "いなげや 三鷹牟礼店"
+        },
+        {
+          "rank": 14,
+          "id": "0ADGO",
+          "name": "SUNDRUG 三鹰牟礼店"
+        },
+        {
+          "rank": 15,
+          "id": "0AEEX",
+          "name": "杏林大学 井之头校区"
+        },
+        {
+          "rank": 16,
+          "id": "0ADC4",
+          "name": "罗森 井之头五丁目店"
+        },
+        {
+          "rank": 17,
+          "id": "0ADIX",
+          "name": "罗森 三鹰牟礼四丁目店"
+        },
+        {
+          "rank": 18,
+          "id": "0AD9P",
+          "name": "罗森 三鹰台店"
+        },
+        {
+          "rank": 19,
+          "id": "0ADFF",
+          "name": "牛角 三鹰牟礼店"
+        },
+        {
+          "rank": 20,
+          "id": "0ADEB",
+          "name": "全家 井之头四丁目店"
+        },
+        {
+          "rank": 21,
+          "id": "0ADF4",
+          "name": "全家 三鹰台团地南店"
+        },
+        {
+          "rank": 22,
+          "id": "0ADJ0",
+          "name": "涮乃叶 三鹰牟礼店"
+        },
+        {
+          "rank": 23,
+          "id": "0ADHI",
+          "name": "味の民芸三鷹牟礼店"
+        },
+        {
+          "rank": 24,
+          "id": "0ADA5",
+          "name": "サンドーレ 三鷹台店"
+        },
+        {
+          "rank": 25,
+          "id": "0AD97",
+          "name": "れんげ食堂Toshu 三鷹台店"
+        },
+        {
+          "rank": 26,
+          "id": "0AD91",
+          "name": "Domino's Pizza 三鹰台店"
+        },
+        {
+          "rank": 27,
+          "id": "0ADA8",
+          "name": "Kitchen Origin 三鹰台店"
+        },
+        {
+          "rank": 28,
+          "id": "0ADGA",
+          "name": "PIZZA-LA 井之头店"
+        },
+        {
+          "rank": 29,
+          "id": "0ADA7",
+          "name": "7-Eleven 井之头1丁目店"
+        },
+        {
+          "rank": 30,
+          "id": "0ADCU",
+          "name": "7-Eleven 井之头公园站前店"
+        },
+        {
+          "rank": 31,
+          "id": "0ADI5",
+          "name": "7-Eleven 三鹰牟礼4丁目店"
+        },
+        {
+          "rank": 32,
+          "id": "0ADIK",
+          "name": "7-Eleven 三鹰牟礼7丁目店"
+        },
+        {
+          "rank": 33,
+          "id": "0AD96",
+          "name": "国産クラフト酒 Sakasa三鷹台"
+        },
+        {
+          "rank": 34,
+          "id": "0ADEG",
+          "name": "井之头池遗迹群"
+        },
+        {
+          "rank": 35,
+          "id": "0ADC0",
+          "name": "井之头恩赐公园 梅林"
+        },
+        {
+          "rank": 36,
+          "id": "0ADF0",
+          "name": "井之头恩赐公园第二公园"
+        },
+        {
+          "rank": 37,
+          "id": "0ADBF",
+          "name": "井之头恩赐公园西园网球场"
+        },
+        {
+          "rank": 38,
+          "id": "0ADBG",
+          "name": "井之头恩赐公园野球场"
+        },
+        {
+          "rank": 39,
+          "id": "0ADI7",
+          "name": "井之头桥"
+        },
+        {
+          "rank": 40,
+          "id": "0ACCI",
+          "name": "井之头通"
+        }
+      ],
+      "total": 85,
+      "near": 0,
+      "scanned": 3104,
+      "scope": "metro"
+    },
+    {
+      "surface": "map",
+      "query": "新宿 罗森",
+      "ms": 11801,
+      "rows": [
+        {
+          "rank": 1,
+          "id": "05FWG",
+          "name": "罗森 饭田桥Metropia店"
+        },
+        {
+          "rank": 2,
+          "id": "05AMR",
+          "name": "罗森 四谷一丁目店"
+        },
+        {
+          "rank": 3,
+          "id": "05ARF",
+          "name": "罗森 四谷站店"
+        },
+        {
+          "rank": 4,
+          "id": "05H30",
+          "name": "罗森 下宫比町店"
+        },
+        {
+          "rank": 5,
+          "id": "05AO7",
+          "name": "罗森 四谷二丁目店"
+        },
+        {
+          "rank": 6,
+          "id": "05AI7",
+          "name": "罗森 坂町店"
+        },
+        {
+          "rank": 7,
+          "id": "05GKO",
+          "name": "罗森 新小川町店"
+        },
+        {
+          "rank": 8,
+          "id": "05GJ7",
+          "name": "罗森 神乐坂店"
+        },
+        {
+          "rank": 9,
+          "id": "05GOI",
+          "name": "罗森 新宿新小川町店"
+        },
+        {
+          "rank": 10,
+          "id": "05PYQ",
+          "name": "罗森 箪笥町店"
+        },
+        {
+          "rank": 11,
+          "id": "05QGM",
+          "name": "罗森 新宿水道町店"
+        },
+        {
+          "rank": 12,
+          "id": "05DXH",
+          "name": "罗森 荒木町店"
+        },
+        {
+          "rank": 13,
+          "id": "05PZP",
+          "name": "罗森 赤城元町店"
+        },
+        {
+          "rank": 14,
+          "id": "05R8S",
+          "name": "罗森 市谷仲之町店"
+        },
+        {
+          "rank": 15,
+          "id": "05EKK",
+          "name": "罗森 新宿御苑前店"
+        },
+        {
+          "rank": 16,
+          "id": "05DPZ",
+          "name": "罗森 富久町店"
+        },
+        {
+          "rank": 17,
+          "id": "05AAJ",
+          "name": "罗森 新宿坂町店"
+        },
+        {
+          "rank": 18,
+          "id": "05QUD",
+          "name": "罗森 山吹町店"
+        },
+        {
+          "rank": 19,
+          "id": "05EE3",
+          "name": "罗森 新宿一丁目店"
+        },
+        {
+          "rank": 20,
+          "id": "05EOJ",
+          "name": "罗森 新宿一丁目9番店"
+        },
+        {
+          "rank": 21,
+          "id": "05QIK",
+          "name": "罗森 河田町店"
+        },
+        {
+          "rank": 22,
+          "id": "05EQK",
+          "name": "罗森 新宿御苑中央店"
+        },
+        {
+          "rank": 23,
+          "id": "05ETT",
+          "name": "罗森 新宿御苑前店新宿御苑前店2"
+        },
+        {
+          "rank": 24,
+          "id": "05E8M",
+          "name": "罗森 东大久保店"
+        },
+        {
+          "rank": 25,
+          "id": "05QN8",
+          "name": "罗森 新宿若松町店"
+        },
+        {
+          "rank": 26,
+          "id": "05QMY",
+          "name": "罗森 若松町店"
+        },
+        {
+          "rank": 27,
+          "id": "05EOF",
+          "name": "罗森 新宿店"
+        },
+        {
+          "rank": 28,
+          "id": "05MU4",
+          "name": "罗森 新宿四丁目店"
+        },
+        {
+          "rank": 29,
+          "id": "05QSY",
+          "name": "罗森 早稻田町店"
+        },
+        {
+          "rank": 30,
+          "id": "05QY7",
+          "name": "罗森 马场下町店"
+        },
+        {
+          "rank": 31,
+          "id": "086FX",
+          "name": "罗森 代代木1丁目店"
+        },
+        {
+          "rank": 32,
+          "id": "05F3G",
+          "name": "罗森 新宿五丁目11番店"
+        },
+        {
+          "rank": 33,
+          "id": "085OL",
+          "name": "罗森 新宿南口店"
+        },
+        {
+          "rank": 34,
+          "id": "05QXQ",
+          "name": "罗森 西早稻田一丁目店"
+        },
+        {
+          "rank": 35,
+          "id": "059HY",
+          "name": "罗森 歌舞伎町一丁目店"
+        },
+        {
+          "rank": 36,
+          "id": "058CF",
+          "name": "罗森 都营东新宿站前店"
+        },
+        {
+          "rank": 37,
+          "id": "086BC",
+          "name": "罗森 代代木一丁目店"
+        },
+        {
+          "rank": 38,
+          "id": "05F9V",
+          "name": "罗森 新宿七丁目店"
+        },
+        {
+          "rank": 39,
+          "id": "05FCL",
+          "name": "罗森 东新宿明治通店"
+        },
+        {
+          "rank": 40,
+          "id": "05846",
+          "name": "罗森 新宿区政府通店"
+        }
+      ],
+      "total": 82,
+      "near": 72,
+      "scanned": 12301,
+      "scope": "metro"
+    },
+    {
+      "surface": "region",
+      "query": "三鹰",
+      "ms": 2590,
+      "rows": [
+        {
+          "rank": 1,
+          "id": "0AD8T",
+          "name": "三鹰市"
+        },
+        {
+          "rank": 2,
+          "id": "0AER7",
+          "name": "大泽·野川一带"
+        },
+        {
+          "rank": 3,
+          "id": "0AD8U",
+          "name": "井之头·玉川上水一带"
+        },
+        {
+          "rank": 4,
+          "id": "0ADF3",
+          "name": "牟礼·三鹰台南侧一带"
+        },
+        {
+          "rank": 5,
+          "id": "0ABZK",
+          "name": "三鹰北口·武藏野中央"
+        },
+        {
+          "rank": 6,
+          "id": "0AD8V",
+          "name": "三鹰台周边"
+        },
+        {
+          "rank": 7,
+          "id": "0AC1X",
+          "name": "三鹰站北口"
+        },
+        {
+          "rank": 8,
+          "id": "0ADSB",
+          "name": "三鹰站南口周边"
+        },
+        {
+          "rank": 9,
+          "id": "0ADJ2",
+          "name": "三鹰站前·连雀一带"
+        },
+        {
+          "rank": 10,
+          "id": "0AEI6",
+          "name": "新川·中原一带"
+        },
+        {
+          "rank": 11,
+          "id": "0AF0B",
+          "name": "国立天文台三鹰校区"
+        },
+        {
+          "rank": 12,
+          "id": "0ADBC",
+          "name": "三鹰之森吉卜力美术馆"
+        },
+        {
+          "rank": 13,
+          "id": "0ADSF",
+          "name": "东急Store 三鹰中心店"
+        },
+        {
+          "rank": 14,
+          "id": "0AEVQ",
+          "name": "三鹰市公会堂"
+        },
+        {
+          "rank": 15,
+          "id": "0ADNJ",
+          "name": "三鹰市艺术文化中心"
+        },
+        {
+          "rank": 16,
+          "id": "0ADB4",
+          "name": "三鹰台站"
+        },
+        {
+          "rank": 17,
+          "id": "0ADSJ",
+          "name": "三鹰站"
+        },
+        {
+          "rank": 18,
+          "id": "0EICT",
+          "name": "三鹰中心第一大楼"
+        },
+        {
+          "rank": 19,
+          "id": "0EICU",
+          "name": "三鹰中央大厦"
+        },
+        {
+          "rank": 20,
+          "id": "0ADSH",
+          "name": "三鹰中央通商店会"
+        },
+        {
+          "rank": 21,
+          "id": "0ADTY",
+          "name": "三鹰CORAL"
+        },
+        {
+          "rank": 22,
+          "id": "0ADGM",
+          "name": "いなげや 三鷹牟礼店"
+        },
+        {
+          "rank": 23,
+          "id": "0AERB",
+          "name": "レアレア三鷹店"
+        },
+        {
+          "rank": 24,
+          "id": "0ADNH",
+          "name": "Comodi-iida 三鹰店"
+        },
+        {
+          "rank": 25,
+          "id": "0EICM",
+          "name": "Crescent三鹰"
+        },
+        {
+          "rank": 26,
+          "id": "0EICO",
+          "name": "Eminence Inn三鹰"
+        },
+        {
+          "rank": 27,
+          "id": "0EICY",
+          "name": "Sapura三鹰大厦"
+        },
+        {
+          "rank": 28,
+          "id": "0AER9",
+          "name": "SUNDRUG 三鹰井口店"
+        },
+        {
+          "rank": 29,
+          "id": "0ADGO",
+          "name": "SUNDRUG 三鹰牟礼店"
+        },
+        {
+          "rank": 30,
+          "id": "0AEAK",
+          "name": "三鹰八幡大神社"
+        },
+        {
+          "rank": 31,
+          "id": "0AE67",
+          "name": "三鹰城酒店"
+        },
+        {
+          "rank": 32,
+          "id": "0ADTE",
+          "name": "三鹰产业广场"
+        },
+        {
+          "rank": 33,
+          "id": "0AEO9",
+          "name": "杏林大学 三鹰校区"
+        },
+        {
+          "rank": 34,
+          "id": "0AEIA",
+          "name": "滨寿司 三鹰北野店"
+        },
+        {
+          "rank": 35,
+          "id": "0AEZM",
+          "name": "滨寿司 三鹰野崎店"
+        },
+        {
+          "rank": 36,
+          "id": "0AMTF",
+          "name": "倉式珈琲店三鷹東八店"
+        },
+        {
+          "rank": 37,
+          "id": "0AC9G",
+          "name": "串しん坊三鷹店"
+        },
+        {
+          "rank": 38,
+          "id": "0AE6V",
+          "name": "次男坊三鷹店"
+        },
+        {
+          "rank": 39,
+          "id": "0AC20",
+          "name": "福松三鷹店"
+        },
+        {
+          "rank": 40,
+          "id": "0ADXE",
+          "name": "宮崎地鶏炭火焼 車 三鷹店"
+        },
+        {
+          "rank": 41,
+          "id": "0ADVY",
+          "name": "海鮮丼丸喜 三鷹店"
+        },
+        {
+          "rank": 42,
+          "id": "0AEXG",
+          "name": "和食しゃぶしゃぶ かごの屋 三鷹野崎店"
+        },
+        {
+          "rank": 43,
+          "id": "0AEQF",
+          "name": "河童寿司 三鹰店"
+        },
+        {
+          "rank": 44,
+          "id": "0ADZT",
+          "name": "胡椒厨房 PLUS三鹰站南口店"
+        },
+        {
+          "rank": 45,
+          "id": "0AC4Q",
+          "name": "花木流味噌 三鷹店"
+        },
+        {
+          "rank": 46,
+          "id": "0ACBW",
+          "name": "花小路三鷹通り店"
+        },
+        {
+          "rank": 47,
+          "id": "0ACES",
+          "name": "花月岚拉面 三鹰店"
+        },
+        {
+          "rank": 48,
+          "id": "0AE1Y",
+          "name": "花月岚拉面 三鹰站南口店"
+        }
+      ],
+      "total": 643
+    },
+    {
+      "surface": "region",
+      "query": "三鹰 吉",
+      "ms": 4104,
+      "rows": [
+        {
+          "rank": 1,
+          "id": "0AD8U",
+          "name": "井之头·玉川上水一带"
+        },
+        {
+          "rank": 2,
+          "id": "0ADB9",
+          "name": "井之头公园南侧一带"
+        },
+        {
+          "rank": 3,
+          "id": "0ADBC",
+          "name": "三鹰之森吉卜力美术馆"
+        },
+        {
+          "rank": 4,
+          "id": "0ADEL",
+          "name": "釜寅吉祥寺南店"
+        },
+        {
+          "rank": 5,
+          "id": "0AEY9",
+          "name": "吉田屋玄庵"
+        },
+        {
+          "rank": 6,
+          "id": "0ADON",
+          "name": "吉豚屋 三鹰上连雀店"
+        },
+        {
+          "rank": 7,
+          "id": "0AE3M",
+          "name": "吉野家 下连雀三丁目店"
+        },
+        {
+          "rank": 8,
+          "id": "0AEL8",
+          "name": "全家 新川吉祥寺通店"
+        },
+        {
+          "rank": 9,
+          "id": "0ACBY",
+          "name": "7-Eleven 吉祥寺中町店"
+        },
+        {
+          "rank": 10,
+          "id": "0AEJ2",
+          "name": "7-Eleven 三鹰北野吉祥寺通店"
+        },
+        {
+          "rank": 11,
+          "id": "0AEWF",
+          "name": "東亜園芸吉野"
+        },
+        {
+          "rank": 12,
+          "id": "0ADG1",
+          "name": "吉田农园"
+        },
+        {
+          "rank": 13,
+          "id": "0AEXI",
+          "name": "吉野农园"
+        },
+        {
+          "rank": 14,
+          "id": "0AEVU",
+          "name": "买取大吉 Summit Store三鹰市政府前店"
+        },
+        {
+          "rank": 15,
+          "id": "0ABF6",
+          "name": "三鷹のやまちゃん本店 たちんぽやまちゃん立山 吉祥寺本店"
+        },
+        {
+          "rank": 16,
+          "id": "0ACBP",
+          "name": "輸入酒のかめや 吉祥寺店"
+        },
+        {
+          "rank": 17,
+          "id": "0AEXU",
+          "name": "唐吉诃德 东八三鹰店"
+        },
+        {
+          "rank": 18,
+          "id": "0ACC8",
+          "name": "丸吉魚店"
+        },
+        {
+          "rank": 19,
+          "id": "0ACCZ",
+          "name": "新極真会 吉祥寺杉原道場 親子空手の会"
+        },
+        {
+          "rank": 20,
+          "id": "0AF3Z",
+          "name": "宗像吾朗弦楽器工房"
+        },
+        {
+          "rank": 21,
+          "id": "0AC3Y",
+          "name": "カルミナストリングス"
+        },
+        {
+          "rank": 22,
+          "id": "0ADQR",
+          "name": "ホンダドリーム吉祥寺"
+        },
+        {
+          "rank": 23,
+          "id": "0AE3I",
+          "name": "もち吉三鷹店"
+        },
+        {
+          "rank": 24,
+          "id": "0ACIX",
+          "name": "やきとり大吉三鷹北口店"
+        },
+        {
+          "rank": 25,
+          "id": "0AE7L",
+          "name": "Encore Music Solutions"
+        },
+        {
+          "rank": 26,
+          "id": "0ACBT",
+          "name": "ONOYA東京 吉祥寺ショールーム"
+        },
+        {
+          "rank": 27,
+          "id": "0ADR6",
+          "name": "Proud City吉祥寺巴士站"
+        },
+        {
+          "rank": 28,
+          "id": "0ADE1",
+          "name": "24/7ワークアウト 吉祥寺店"
+        },
+        {
+          "rank": 29,
+          "id": "0ACCL",
+          "name": "吉方病院"
+        },
+        {
+          "rank": 30,
+          "id": "0ACED",
+          "name": "吉祥寺Language School日本语学校"
+        },
+        {
+          "rank": 31,
+          "id": "0ACCN",
+          "name": "吉祥寺どうぶつ病院"
+        },
+        {
+          "rank": 32,
+          "id": "0ADQ3",
+          "name": "EYS-Kidsダンスアカデミー 吉祥寺/三鷹ダンススタジオ"
+        },
+        {
+          "rank": 33,
+          "id": "0AEFW",
+          "name": "Kids Duo 吉祥寺南"
+        },
+        {
+          "rank": 34,
+          "id": "0ACG1",
+          "name": "积水House IS武藏野吉祥寺展示场"
+        },
+        {
+          "rank": 35,
+          "id": "0AC0U",
+          "name": "吉祥寺学园初等部"
+        },
+        {
+          "rank": 36,
+          "id": "0AEFH",
+          "name": "京王自動車 吉祥寺自動車整備工場"
+        },
+        {
+          "rank": 37,
+          "id": "0A93A",
+          "name": "三鷹労働基準監督署"
+        },
+        {
+          "rank": 38,
+          "id": "0AEFI",
+          "name": "カーコンビニ倶楽部境交通吉祥寺店"
+        },
+        {
+          "rank": 39,
+          "id": "0ADFZ",
+          "name": "City Terrace吉祥寺南"
+        },
+        {
+          "rank": 40,
+          "id": "0AEF7",
+          "name": "L'Atelier吉祥寺"
+        },
+        {
+          "rank": 41,
+          "id": "0ADIZ",
+          "name": "OBER GRANDIO吉祥寺I"
+        }
+      ],
+      "total": 41
+    },
+    {
+      "surface": "region",
+      "query": "三鹰 博物馆",
+      "ms": 4299,
+      "rows": [
+        {
+          "rank": 1,
+          "id": "0AF06",
+          "name": "大泽·天文台周边"
+        },
+        {
+          "rank": 2,
+          "id": "0AER7",
+          "name": "大泽·野川一带"
+        },
+        {
+          "rank": 3,
+          "id": "0AD8U",
+          "name": "井之头·玉川上水一带"
+        },
+        {
+          "rank": 4,
+          "id": "0ADB9",
+          "name": "井之头公园南侧一带"
+        },
+        {
+          "rank": 5,
+          "id": "0AF0B",
+          "name": "国立天文台三鹰校区"
+        },
+        {
+          "rank": 6,
+          "id": "0ADBC",
+          "name": "三鹰之森吉卜力美术馆"
+        },
+        {
+          "rank": 7,
+          "id": "0AF0A",
+          "name": "大泽之里古民家"
+        },
+        {
+          "rank": 8,
+          "id": "0ADJ8",
+          "name": "三鹰八音盒馆"
+        },
+        {
+          "rank": 9,
+          "id": "0ADUA",
+          "name": "三鹰市美术画廊"
+        },
+        {
+          "rank": 10,
+          "id": "0ADRJ",
+          "name": "三鹰市山本有三纪念馆"
+        },
+        {
+          "rank": 11,
+          "id": "0ADHP",
+          "name": "三鷹アニメーションミュージアムスタジオ"
+        },
+        {
+          "rank": 12,
+          "id": "0AEA0",
+          "name": "太宰治文学沙龙"
+        },
+        {
+          "rank": 13,
+          "id": "0ADZH",
+          "name": "天文·科学信息空间"
+        },
+        {
+          "rank": 14,
+          "id": "0AF0G",
+          "name": "天文机器资料馆"
+        },
+        {
+          "rank": 15,
+          "id": "0AF0I",
+          "name": "天文台历史馆"
+        },
+        {
+          "rank": 16,
+          "id": "0AF1E",
+          "name": "星与森与绘本之家"
+        },
+        {
+          "rank": 17,
+          "id": "0ADLZ",
+          "name": "蔵ギャラリー「シルクロード」"
+        },
+        {
+          "rank": 18,
+          "id": "0AF27",
+          "name": "中近东文化中心"
+        },
+        {
+          "rank": 19,
+          "id": "0AF0H",
+          "name": "子午仪资料馆"
+        },
+        {
+          "rank": 20,
+          "id": "0ADRC",
+          "name": "诹访锹形虫昆虫馆"
+        },
+        {
+          "rank": 21,
+          "id": "0ACBE",
+          "name": "アートサロン和錆東京店"
+        },
+        {
+          "rank": 22,
+          "id": "0ADED",
+          "name": "キチジョウジギャラリー"
+        },
+        {
+          "rank": 23,
+          "id": "0AEEC",
+          "name": "ぎゃらりー由芽"
+        },
+        {
+          "rank": 24,
+          "id": "0ADZK",
+          "name": "しろがねGallery"
+        },
+        {
+          "rank": 25,
+          "id": "0ADC8",
+          "name": "ハイモジモジ"
+        },
+        {
+          "rank": 26,
+          "id": "0ADZ8",
+          "name": "みたか市民ギャラリー みらいず M+Rise"
+        },
+        {
+          "rank": 27,
+          "id": "0ADE6",
+          "name": "between gallery"
+        },
+        {
+          "rank": 28,
+          "id": "0ADQB",
+          "name": "Gallery Photo-yell"
+        },
+        {
+          "rank": 29,
+          "id": "0ACE6",
+          "name": "Janus Creation"
+        },
+        {
+          "rank": 30,
+          "id": "0ABZQ",
+          "name": "NTT技术史料馆"
+        },
+        {
+          "rank": 31,
+          "id": "0AF0J",
+          "name": "4D2U球幕影院"
+        }
+      ],
+      "total": 31
+    },
+    {
+      "surface": "region",
+      "query": "三鹰 美术馆",
+      "ms": 4294,
+      "rows": [
+        {
+          "rank": 1,
+          "id": "0AF06",
+          "name": "大泽·天文台周边"
+        },
+        {
+          "rank": 2,
+          "id": "0AER7",
+          "name": "大泽·野川一带"
+        },
+        {
+          "rank": 3,
+          "id": "0AD8U",
+          "name": "井之头·玉川上水一带"
+        },
+        {
+          "rank": 4,
+          "id": "0ADB9",
+          "name": "井之头公园南侧一带"
+        },
+        {
+          "rank": 5,
+          "id": "0AF0B",
+          "name": "国立天文台三鹰校区"
+        },
+        {
+          "rank": 6,
+          "id": "0ADBC",
+          "name": "三鹰之森吉卜力美术馆"
+        },
+        {
+          "rank": 7,
+          "id": "0AF0A",
+          "name": "大泽之里古民家"
+        },
+        {
+          "rank": 8,
+          "id": "0ADJ8",
+          "name": "三鹰八音盒馆"
+        },
+        {
+          "rank": 9,
+          "id": "0ADUA",
+          "name": "三鹰市美术画廊"
+        },
+        {
+          "rank": 10,
+          "id": "0ADRJ",
+          "name": "三鹰市山本有三纪念馆"
+        },
+        {
+          "rank": 11,
+          "id": "0ADHP",
+          "name": "三鷹アニメーションミュージアムスタジオ"
+        },
+        {
+          "rank": 12,
+          "id": "0AEA0",
+          "name": "太宰治文学沙龙"
+        },
+        {
+          "rank": 13,
+          "id": "0ADZH",
+          "name": "天文·科学信息空间"
+        },
+        {
+          "rank": 14,
+          "id": "0AF0G",
+          "name": "天文机器资料馆"
+        },
+        {
+          "rank": 15,
+          "id": "0AF0I",
+          "name": "天文台历史馆"
+        },
+        {
+          "rank": 16,
+          "id": "0AF1E",
+          "name": "星与森与绘本之家"
+        },
+        {
+          "rank": 17,
+          "id": "0ADLZ",
+          "name": "蔵ギャラリー「シルクロード」"
+        },
+        {
+          "rank": 18,
+          "id": "0AF27",
+          "name": "中近东文化中心"
+        },
+        {
+          "rank": 19,
+          "id": "0AF0H",
+          "name": "子午仪资料馆"
+        },
+        {
+          "rank": 20,
+          "id": "0ADRC",
+          "name": "诹访锹形虫昆虫馆"
+        },
+        {
+          "rank": 21,
+          "id": "0ACBE",
+          "name": "アートサロン和錆東京店"
+        },
+        {
+          "rank": 22,
+          "id": "0ADED",
+          "name": "キチジョウジギャラリー"
+        },
+        {
+          "rank": 23,
+          "id": "0AEEC",
+          "name": "ぎゃらりー由芽"
+        },
+        {
+          "rank": 24,
+          "id": "0ADZK",
+          "name": "しろがねGallery"
+        },
+        {
+          "rank": 25,
+          "id": "0ADC8",
+          "name": "ハイモジモジ"
+        },
+        {
+          "rank": 26,
+          "id": "0ADZ8",
+          "name": "みたか市民ギャラリー みらいず M+Rise"
+        },
+        {
+          "rank": 27,
+          "id": "0ADE6",
+          "name": "between gallery"
+        },
+        {
+          "rank": 28,
+          "id": "0ADQB",
+          "name": "Gallery Photo-yell"
+        },
+        {
+          "rank": 29,
+          "id": "0ACE6",
+          "name": "Janus Creation"
+        },
+        {
+          "rank": 30,
+          "id": "0ABZQ",
+          "name": "NTT技术史料馆"
+        },
+        {
+          "rank": 31,
+          "id": "0AF0J",
+          "name": "4D2U球幕影院"
+        }
+      ],
+      "total": 31
+    },
+    {
+      "surface": "region",
+      "query": "三鹰 井之头",
+      "ms": 1211,
+      "rows": [
+        {
+          "rank": 1,
+          "id": "0AD8U",
+          "name": "井之头·玉川上水一带"
+        },
+        {
+          "rank": 2,
+          "id": "0ADB9",
+          "name": "井之头公园南侧一带"
+        },
+        {
+          "rank": 3,
+          "id": "0ADGL",
+          "name": "牟礼·高山一带"
+        },
+        {
+          "rank": 4,
+          "id": "0ADF3",
+          "name": "牟礼·三鹰台南侧一带"
+        },
+        {
+          "rank": 5,
+          "id": "0AD8V",
+          "name": "三鹰台周边"
+        },
+        {
+          "rank": 6,
+          "id": "0ADJ2",
+          "name": "三鹰站前·连雀一带"
+        },
+        {
+          "rank": 7,
+          "id": "0AEEW",
+          "name": "下连雀南部一带"
+        },
+        {
+          "rank": 8,
+          "id": "0ADBA",
+          "name": "井之头恩赐公园"
+        },
+        {
+          "rank": 9,
+          "id": "0ADBC",
+          "name": "三鹰之森吉卜力美术馆"
+        },
+        {
+          "rank": 10,
+          "id": "0ADBB",
+          "name": "井之头恩赐公园 西园"
+        },
+        {
+          "rank": 11,
+          "id": "0ADC5",
+          "name": "井之头公园站"
+        },
+        {
+          "rank": 12,
+          "id": "0ADB4",
+          "name": "三鹰台站"
+        },
+        {
+          "rank": 13,
+          "id": "0ADGM",
+          "name": "いなげや 三鷹牟礼店"
+        },
+        {
+          "rank": 14,
+          "id": "0ADGO",
+          "name": "SUNDRUG 三鹰牟礼店"
+        },
+        {
+          "rank": 15,
+          "id": "0AEEX",
+          "name": "杏林大学 井之头校区"
+        },
+        {
+          "rank": 16,
+          "id": "0ADC4",
+          "name": "罗森 井之头五丁目店"
+        },
+        {
+          "rank": 17,
+          "id": "0ADIX",
+          "name": "罗森 三鹰牟礼四丁目店"
+        },
+        {
+          "rank": 18,
+          "id": "0AD9P",
+          "name": "罗森 三鹰台店"
+        },
+        {
+          "rank": 19,
+          "id": "0ADFF",
+          "name": "牛角 三鹰牟礼店"
+        },
+        {
+          "rank": 20,
+          "id": "0ADEB",
+          "name": "全家 井之头四丁目店"
+        },
+        {
+          "rank": 21,
+          "id": "0ADF4",
+          "name": "全家 三鹰台团地南店"
+        },
+        {
+          "rank": 22,
+          "id": "0ADJ0",
+          "name": "涮乃叶 三鹰牟礼店"
+        },
+        {
+          "rank": 23,
+          "id": "0ADHI",
+          "name": "味の民芸三鷹牟礼店"
+        },
+        {
+          "rank": 24,
+          "id": "0ADA5",
+          "name": "サンドーレ 三鷹台店"
+        },
+        {
+          "rank": 25,
+          "id": "0AD97",
+          "name": "れんげ食堂Toshu 三鷹台店"
+        },
+        {
+          "rank": 26,
+          "id": "0AD91",
+          "name": "Domino's Pizza 三鹰台店"
+        },
+        {
+          "rank": 27,
+          "id": "0ADA8",
+          "name": "Kitchen Origin 三鹰台店"
+        },
+        {
+          "rank": 28,
+          "id": "0ADGA",
+          "name": "PIZZA-LA 井之头店"
+        },
+        {
+          "rank": 29,
+          "id": "0ADA7",
+          "name": "7-Eleven 井之头1丁目店"
+        },
+        {
+          "rank": 30,
+          "id": "0ADCU",
+          "name": "7-Eleven 井之头公园站前店"
+        },
+        {
+          "rank": 31,
+          "id": "0ADI5",
+          "name": "7-Eleven 三鹰牟礼4丁目店"
+        },
+        {
+          "rank": 32,
+          "id": "0ADIK",
+          "name": "7-Eleven 三鹰牟礼7丁目店"
+        },
+        {
+          "rank": 33,
+          "id": "0AD96",
+          "name": "国産クラフト酒 Sakasa三鷹台"
+        },
+        {
+          "rank": 34,
+          "id": "0ADEG",
+          "name": "井之头池遗迹群"
+        },
+        {
+          "rank": 35,
+          "id": "0ADC0",
+          "name": "井之头恩赐公园 梅林"
+        },
+        {
+          "rank": 36,
+          "id": "0ADF0",
+          "name": "井之头恩赐公园第二公园"
+        },
+        {
+          "rank": 37,
+          "id": "0ADBF",
+          "name": "井之头恩赐公园西园网球场"
+        },
+        {
+          "rank": 38,
+          "id": "0ADBG",
+          "name": "井之头恩赐公园野球场"
+        },
+        {
+          "rank": 39,
+          "id": "0ADI7",
+          "name": "井之头桥"
+        },
+        {
+          "rank": 40,
+          "id": "0ACCI",
+          "name": "井之头通"
+        },
+        {
+          "rank": 41,
+          "id": "0ADDX",
+          "name": "井之头野草儿童游园"
+        },
+        {
+          "rank": 42,
+          "id": "0ADBX",
+          "name": "井之头自然文化园水生物园"
+        },
+        {
+          "rank": 43,
+          "id": "0ADFQ",
+          "name": "三鹰市花与绿广场"
+        },
+        {
+          "rank": 44,
+          "id": "0AD8X",
+          "name": "三鹰台儿童公园"
+        },
+        {
+          "rank": 45,
+          "id": "0AD9G",
+          "name": "三鹰台儿童游园"
+        },
+        {
+          "rank": 46,
+          "id": "0ADA9",
+          "name": "三鹰台商店会"
+        },
+        {
+          "rank": 47,
+          "id": "0ADF5",
+          "name": "三鹰台Green Garden"
+        },
+        {
+          "rank": 48,
+          "id": "0ADH9",
+          "name": "三鷹交通"
+        }
+      ],
+      "total": 85
+    },
+    {
+      "surface": "region",
+      "query": "新宿 罗森",
+      "ms": 7597,
+      "rows": [
+        {
+          "rank": 1,
+          "id": "05D5L",
+          "name": "罗森 百人町二丁目店"
+        },
+        {
+          "rank": 2,
+          "id": "05D9L",
+          "name": "罗森 百人町二丁目店·大久保站西侧店"
+        },
+        {
+          "rank": 3,
+          "id": "05D9N",
+          "name": "罗森 百人町一丁目店"
+        },
+        {
+          "rank": 4,
+          "id": "05AI7",
+          "name": "罗森 坂町店"
+        },
+        {
+          "rank": 5,
+          "id": "05CZY",
+          "name": "罗森 北新宿一丁目28番店"
+        },
+        {
+          "rank": 6,
+          "id": "05PZP",
+          "name": "罗森 赤城元町店"
+        },
+        {
+          "rank": 7,
+          "id": "085XO",
+          "name": "罗森 大江户线新宿站前店"
+        },
+        {
+          "rank": 8,
+          "id": "05FA9",
+          "name": "罗森 大久保二丁目店"
+        },
+        {
+          "rank": 9,
+          "id": "086FX",
+          "name": "罗森 代代木1丁目店"
+        },
+        {
+          "rank": 10,
+          "id": "085Z0",
+          "name": "罗森 代代木店"
+        },
+        {
+          "rank": 11,
+          "id": "086BC",
+          "name": "罗森 代代木一丁目店"
+        },
+        {
+          "rank": 12,
+          "id": "05PYQ",
+          "name": "罗森 箪笥町店"
+        },
+        {
+          "rank": 13,
+          "id": "05E8M",
+          "name": "罗森 东大久保店"
+        },
+        {
+          "rank": 14,
+          "id": "031H9",
+          "name": "罗森 东金东新宿1丁目店"
+        },
+        {
+          "rank": 15,
+          "id": "09OXF",
+          "name": "罗森 东金町五丁目店"
+        },
+        {
+          "rank": 16,
+          "id": "09P78",
+          "name": "罗森 东金町一丁目店"
+        },
+        {
+          "rank": 17,
+          "id": "05BGH",
+          "name": "罗森 东京医科大学病院店"
+        },
+        {
+          "rank": 18,
+          "id": "09PAK",
+          "name": "罗森 东水元二丁目店"
+        },
+        {
+          "rank": 19,
+          "id": "05FCL",
+          "name": "罗森 东新宿明治通店"
+        },
+        {
+          "rank": 20,
+          "id": "058CF",
+          "name": "罗森 都营东新宿站前店"
+        },
+        {
+          "rank": 21,
+          "id": "05FWG",
+          "name": "罗森 饭田桥Metropia店"
+        },
+        {
+          "rank": 22,
+          "id": "05DPZ",
+          "name": "罗森 富久町店"
+        },
+        {
+          "rank": 23,
+          "id": "05PEZ",
+          "name": "罗森 高田马场四丁目店"
+        },
+        {
+          "rank": 24,
+          "id": "05OKS",
+          "name": "罗森 高田马场一丁目店"
+        },
+        {
+          "rank": 25,
+          "id": "05OWM",
+          "name": "罗森 高田马场一丁目店·高田马场早稻田口商圈店"
+        },
+        {
+          "rank": 26,
+          "id": "05P4L",
+          "name": "罗森 高田马场早稻田口店"
+        },
+        {
+          "rank": 27,
+          "id": "059HY",
+          "name": "罗森 歌舞伎町一丁目店"
+        },
+        {
+          "rank": 28,
+          "id": "05QIK",
+          "name": "罗森 河田町店"
+        },
+        {
+          "rank": 29,
+          "id": "05DXH",
+          "name": "罗森 荒木町店"
+        },
+        {
+          "rank": 30,
+          "id": "09PI5",
+          "name": "罗森 金町站南口店"
+        },
+        {
+          "rank": 31,
+          "id": "05QY7",
+          "name": "罗森 马场下町店"
+        },
+        {
+          "rank": 32,
+          "id": "02P38",
+          "name": "罗森 木更津新宿店"
+        },
+        {
+          "rank": 33,
+          "id": "09PIZ",
+          "name": "罗森 南水元店"
+        },
+        {
+          "rank": 34,
+          "id": "05QMY",
+          "name": "罗森 若松町店"
+        },
+        {
+          "rank": 35,
+          "id": "05QUD",
+          "name": "罗森 山吹町店"
+        },
+        {
+          "rank": 36,
+          "id": "05H6O",
+          "name": "罗森 上落合一丁目店"
+        },
+        {
+          "rank": 37,
+          "id": "05GJ7",
+          "name": "罗森 神乐坂店"
+        },
+        {
+          "rank": 38,
+          "id": "05R8S",
+          "name": "罗森 市谷仲之町店"
+        },
+        {
+          "rank": 39,
+          "id": "09PNA",
+          "name": "罗森 水元四丁目店"
+        },
+        {
+          "rank": 40,
+          "id": "05AO7",
+          "name": "罗森 四谷二丁目店"
+        },
+        {
+          "rank": 41,
+          "id": "05AMR",
+          "name": "罗森 四谷一丁目店"
+        },
+        {
+          "rank": 42,
+          "id": "05ARF",
+          "name": "罗森 四谷站店"
+        },
+        {
+          "rank": 43,
+          "id": "05HS6",
+          "name": "罗森 西落合三丁目店"
+        },
+        {
+          "rank": 44,
+          "id": "09PQY",
+          "name": "罗森 西水元三丁目店"
+        },
+        {
+          "rank": 45,
+          "id": "0597M",
+          "name": "罗森 西武新宿站前店"
+        },
+        {
+          "rank": 46,
+          "id": "05BWT",
+          "name": "罗森 西新宿六丁目店"
+        },
+        {
+          "rank": 47,
+          "id": "05HV0",
+          "name": "罗森 西新宿七丁目店"
+        },
+        {
+          "rank": 48,
+          "id": "05HZG",
+          "name": "罗森 西新宿七丁目店·小泷桥通店"
+        }
+      ],
+      "total": 82
+    }
+  ]
+}

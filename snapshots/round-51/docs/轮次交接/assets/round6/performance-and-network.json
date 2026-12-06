@@ -1,0 +1,935 @@
+{
+  "version": "v20261130.5",
+  "automatedTests": 59,
+  "guard": {
+    "registeredBoardsWithOriginalMaps": 19,
+    "originalMapFiles": 27,
+    "boardsBytes": 15002,
+    "boardsSha256": "692cd2c76a688dd5af1de3c583a15ba87873b58a73914b1a9a36da198fc9fc6d",
+    "regionData": "a5027916d5b56bbc2d326355a9dfbc4125bb7b36",
+    "regionCatalog": "https://raw.githubusercontent.com/Girlsbandcry-lab/Living-Japan/region-data/region-packs/catalog.json"
+  },
+  "cacheDeparture": {
+    "host": "8958",
+    "method": "Remove isolated test frame immediately after one successful read, then reopen isolated IndexedDB",
+    "persisted": [
+      true,
+      true,
+      true
+    ],
+    "traces": [
+      [
+        "readonly",
+        "commit",
+        "pagehide",
+        "readwrite",
+        "visibilitychange"
+      ],
+      [
+        "readonly",
+        "commit",
+        "pagehide",
+        "readwrite",
+        "visibilitychange"
+      ],
+      [
+        "readonly",
+        "commit",
+        "pagehide",
+        "readwrite",
+        "visibilitychange"
+      ]
+    ]
+  },
+  "hosts": {
+    "8964": {
+      "old_open_ms": [
+        8200,
+        1001,
+        972
+      ],
+      "old_open_network": [
+        {
+          "externalRequests": 1,
+          "externalHosts": [
+            "raw.githubusercontent.com"
+          ],
+          "modelRequests": 0,
+          "localRequests": 769
+        },
+        {
+          "externalRequests": 1,
+          "externalHosts": [
+            "raw.githubusercontent.com"
+          ],
+          "modelRequests": 0,
+          "localRequests": 769
+        },
+        {
+          "externalRequests": 1,
+          "externalHosts": [
+            "raw.githubusercontent.com"
+          ],
+          "modelRequests": 0,
+          "localRequests": 769
+        }
+      ],
+      "old_worker_queries": [
+        {
+          "landOverview": 2,
+          "loadRegion": 1,
+          "canonicalResolve": 1327,
+          "viewport": 1,
+          "canonicalFacilityMemberIds": 20,
+          "canonicalPeerRows": 28,
+          "canonicalResolveLights": 28
+        },
+        {
+          "landOverview": 2,
+          "loadRegion": 1,
+          "viewport": 1
+        },
+        {
+          "landOverview": 2,
+          "loadRegion": 1,
+          "viewport": 1
+        }
+      ],
+      "open_ms": [
+        8475,
+        947,
+        987
+      ],
+      "open_runs": [
+        {
+          "version": "v20261130.5",
+          "click_to_loading_removed_ms": 8475,
+          "worker_queries_during_open": {
+            "canonicalResolve": 1327,
+            "landOverview": 2,
+            "loadRegion": 1,
+            "viewport": 1,
+            "canonicalFacilityMemberIds": 20,
+            "canonicalPeerRows": 28,
+            "canonicalResolveLights": 28
+          },
+          "network": {
+            "externalRequests": 0,
+            "externalHosts": [],
+            "modelRequests": 0,
+            "extensionUpdateChecks": 0,
+            "localRequests": 780
+          }
+        },
+        {
+          "version": "v20261130.5",
+          "click_to_loading_removed_ms": 947,
+          "worker_queries_during_open": {
+            "landOverview": 2,
+            "loadRegion": 1,
+            "viewport": 1
+          },
+          "network": {
+            "externalRequests": 0,
+            "externalHosts": [],
+            "modelRequests": 0,
+            "extensionUpdateChecks": 0,
+            "localRequests": 779
+          }
+        },
+        {
+          "version": "v20261130.5",
+          "click_to_loading_removed_ms": 987,
+          "worker_queries_during_open": {
+            "landOverview": 2,
+            "loadRegion": 1,
+            "viewport": 1
+          },
+          "network": {
+            "externalRequests": 0,
+            "externalHosts": [],
+            "modelRequests": 0,
+            "extensionUpdateChecks": 0,
+            "localRequests": 779
+          }
+        }
+      ],
+      "switch_ms": [
+        275,
+        80,
+        14,
+        28,
+        28,
+        33,
+        19,
+        21,
+        17,
+        17,
+        14,
+        17,
+        12,
+        18,
+        25,
+        23,
+        12,
+        29,
+        14,
+        14
+      ],
+      "switch_observations": [
+        {
+          "layout": "portrait",
+          "visible_ms": 120,
+          "controller_ready_ms": 112,
+          "interactive_map_ready_ms": 275,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 28,
+          "last_map_paint_ms": 233
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 28,
+          "controller_ready_ms": 28,
+          "interactive_map_ready_ms": 80,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": 56
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 11,
+          "controller_ready_ms": 11,
+          "interactive_map_ready_ms": 14,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -573
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 26,
+          "controller_ready_ms": 26,
+          "interactive_map_ready_ms": 28,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -494
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 25,
+          "controller_ready_ms": 24,
+          "interactive_map_ready_ms": 28,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -1074
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 29,
+          "controller_ready_ms": 29,
+          "interactive_map_ready_ms": 33,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -1004
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 17,
+          "controller_ready_ms": 17,
+          "interactive_map_ready_ms": 19,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -1585
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 17,
+          "controller_ready_ms": 16,
+          "interactive_map_ready_ms": 21,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -1504
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 14,
+          "controller_ready_ms": 14,
+          "interactive_map_ready_ms": 17,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -2073
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 15,
+          "controller_ready_ms": 15,
+          "interactive_map_ready_ms": 17,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -1995
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 13,
+          "controller_ready_ms": 13,
+          "interactive_map_ready_ms": 14,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -2558
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 15,
+          "controller_ready_ms": 15,
+          "interactive_map_ready_ms": 17,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -2479
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 11,
+          "controller_ready_ms": 10,
+          "interactive_map_ready_ms": 12,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -3043
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 17,
+          "controller_ready_ms": 17,
+          "interactive_map_ready_ms": 18,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -2959
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 22,
+          "controller_ready_ms": 22,
+          "interactive_map_ready_ms": 25,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -3527
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 21,
+          "controller_ready_ms": 21,
+          "interactive_map_ready_ms": 23,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -3451
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 11,
+          "controller_ready_ms": 11,
+          "interactive_map_ready_ms": 12,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -4024
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 23,
+          "controller_ready_ms": 23,
+          "interactive_map_ready_ms": 29,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -3940
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 12,
+          "controller_ready_ms": 11,
+          "interactive_map_ready_ms": 14,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -4519
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 12,
+          "controller_ready_ms": 12,
+          "interactive_map_ready_ms": 14,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -4440
+        }
+      ],
+      "visibility_checks": {
+        "active_subscription_notified": true,
+        "hidden_frame_audit": {
+          "samples": 515,
+          "whileWarming": 1,
+          "violations": 0
+        },
+        "uploads_redirected": 21
+      },
+      "calendar_network": {
+        "host": "8964",
+        "mode": "Passive CDP Network, no Fetch override or request interception",
+        "stats": {
+          "firstOpenAutomaticPreview": {
+            "external": 0,
+            "local": 2,
+            "posts": 0
+          },
+          "open": {
+            "external": 0,
+            "local": 0,
+            "posts": 0
+          },
+          "trial": {
+            "external": 0,
+            "local": 0,
+            "posts": 0
+          },
+          "return": {
+            "external": 0,
+            "local": 0,
+            "posts": 0
+          }
+        },
+        "workerTargets": 1,
+        "agenda": {
+          "count": 150,
+          "sameDisplayedRow": 0,
+          "examples": [],
+          "publicFragment": {
+            "regionId": "@any"
+          }
+        }
+      },
+      "earlier_checks": [
+        [
+          324,
+          100,
+          14,
+          23,
+          19,
+          19,
+          13,
+          19,
+          15,
+          16,
+          13,
+          11,
+          11,
+          14,
+          15,
+          16,
+          12,
+          14,
+          16,
+          21
+        ],
+        [
+          363,
+          73,
+          11,
+          15,
+          13,
+          20,
+          21,
+          18,
+          11,
+          20,
+          23,
+          21,
+          11,
+          13,
+          22,
+          14,
+          10,
+          13,
+          17,
+          19
+        ]
+      ]
+    },
+    "8958": {
+      "old_open_ms": [
+        11047,
+        933,
+        851
+      ],
+      "old_open_network": [
+        {
+          "externalRequests": 0,
+          "externalHosts": [],
+          "modelRequests": 0,
+          "localRequests": 676
+        },
+        {
+          "externalRequests": 0,
+          "externalHosts": [],
+          "modelRequests": 0,
+          "localRequests": 674
+        },
+        {
+          "externalRequests": 0,
+          "externalHosts": [],
+          "modelRequests": 0,
+          "localRequests": 674
+        }
+      ],
+      "old_worker_queries": [
+        {
+          "canonicalResolve": 1328,
+          "landOverview": 2,
+          "loadRegion": 1,
+          "viewport": 2,
+          "canonicalFacilityMemberIds": 20,
+          "canonicalPeerRows": 28,
+          "canonicalResolveLights": 28
+        },
+        {
+          "landOverview": 2,
+          "loadRegion": 1,
+          "viewport": 1
+        },
+        {
+          "landOverview": 2,
+          "loadRegion": 1,
+          "viewport": 1
+        }
+      ],
+      "open_ms": [
+        8767,
+        866,
+        875
+      ],
+      "open_runs": [
+        {
+          "version": "v20261130.5",
+          "click_to_loading_removed_ms": 8767,
+          "worker_queries_during_open": {
+            "canonicalResolve": 1328,
+            "landOverview": 2,
+            "loadRegion": 1,
+            "viewport": 1,
+            "canonicalFacilityMemberIds": 20,
+            "canonicalPeerRows": 28,
+            "canonicalResolveLights": 28
+          },
+          "network": {
+            "externalRequests": 0,
+            "externalHosts": [],
+            "modelRequests": 0,
+            "extensionUpdateChecks": 0,
+            "localRequests": 684
+          }
+        },
+        {
+          "version": "v20261130.5",
+          "click_to_loading_removed_ms": 866,
+          "worker_queries_during_open": {
+            "landOverview": 2,
+            "loadRegion": 1,
+            "viewport": 1
+          },
+          "network": {
+            "externalRequests": 0,
+            "externalHosts": [],
+            "modelRequests": 0,
+            "extensionUpdateChecks": 0,
+            "localRequests": 683
+          }
+        },
+        {
+          "version": "v20261130.5",
+          "click_to_loading_removed_ms": 875,
+          "worker_queries_during_open": {
+            "landOverview": 2,
+            "loadRegion": 1,
+            "viewport": 1
+          },
+          "network": {
+            "externalRequests": 0,
+            "externalHosts": [],
+            "modelRequests": 0,
+            "extensionUpdateChecks": 0,
+            "localRequests": 683
+          }
+        }
+      ],
+      "switch_ms": [
+        236,
+        25,
+        20,
+        24,
+        18,
+        17,
+        14,
+        20,
+        13,
+        12,
+        9,
+        13,
+        14,
+        13,
+        26,
+        18,
+        18,
+        20,
+        11,
+        17
+      ],
+      "switch_observations": [
+        {
+          "layout": "portrait",
+          "visible_ms": 117,
+          "controller_ready_ms": 107,
+          "interactive_map_ready_ms": 236,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 28,
+          "last_map_paint_ms": 222
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 24,
+          "controller_ready_ms": 23,
+          "interactive_map_ready_ms": 25,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": 41
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 18,
+          "controller_ready_ms": 17,
+          "interactive_map_ready_ms": 20,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -531
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 22,
+          "controller_ready_ms": 22,
+          "interactive_map_ready_ms": 24,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -494
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 16,
+          "controller_ready_ms": 16,
+          "interactive_map_ready_ms": 18,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -1031
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 15,
+          "controller_ready_ms": 15,
+          "interactive_map_ready_ms": 17,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -992
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 12,
+          "controller_ready_ms": 11,
+          "interactive_map_ready_ms": 14,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -1521
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 17,
+          "controller_ready_ms": 17,
+          "interactive_map_ready_ms": 20,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -1471
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 11,
+          "controller_ready_ms": 11,
+          "interactive_map_ready_ms": 13,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -2008
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 10,
+          "controller_ready_ms": 10,
+          "interactive_map_ready_ms": 12,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -1964
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 8,
+          "controller_ready_ms": 8,
+          "interactive_map_ready_ms": 9,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -2485
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 12,
+          "controller_ready_ms": 11,
+          "interactive_map_ready_ms": 13,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -2434
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 12,
+          "controller_ready_ms": 12,
+          "interactive_map_ready_ms": 14,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -2958
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 11,
+          "controller_ready_ms": 11,
+          "interactive_map_ready_ms": 13,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -2908
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 24,
+          "controller_ready_ms": 23,
+          "interactive_map_ready_ms": 26,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -3432
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 16,
+          "controller_ready_ms": 15,
+          "interactive_map_ready_ms": 18,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -3396
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 16,
+          "controller_ready_ms": 16,
+          "interactive_map_ready_ms": 18,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -3924
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 15,
+          "controller_ready_ms": 15,
+          "interactive_map_ready_ms": 20,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -3879
+        },
+        {
+          "layout": "portrait",
+          "visible_ms": 9,
+          "controller_ready_ms": 9,
+          "interactive_map_ready_ms": 11,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -4413
+        },
+        {
+          "layout": "desktop",
+          "visible_ms": 15,
+          "controller_ready_ms": 15,
+          "interactive_map_ready_ms": 17,
+          "focus_verified": true,
+          "live_subscriptions": 2,
+          "viewport_reads": 0,
+          "facility_groups": 0,
+          "last_map_paint_ms": -4363
+        }
+      ],
+      "visibility_checks": {
+        "active_subscription_notified": true,
+        "hidden_frame_audit": {
+          "samples": 513,
+          "whileWarming": 1,
+          "violations": 0
+        },
+        "uploads_redirected": 20
+      },
+      "calendar_network": {
+        "host": "8958",
+        "mode": "Passive CDP Network, no Fetch override or request interception",
+        "stats": {
+          "firstOpenAutomaticPreview": {
+            "external": 0,
+            "local": 2,
+            "posts": 0
+          },
+          "open": {
+            "external": 0,
+            "local": 0,
+            "posts": 0
+          },
+          "trial": {
+            "external": 0,
+            "local": 0,
+            "posts": 0
+          },
+          "return": {
+            "external": 0,
+            "local": 0,
+            "posts": 0
+          }
+        },
+        "workerTargets": 1,
+        "agenda": {
+          "count": 150,
+          "sameDisplayedRow": 0,
+          "examples": [],
+          "publicFragment": {
+            "regionId": "@any"
+          }
+        }
+      },
+      "earlier_checks": [
+        [
+          284,
+          22,
+          9,
+          11,
+          9,
+          13,
+          13,
+          12,
+          9,
+          20,
+          9,
+          11,
+          9,
+          12,
+          14,
+          11,
+          14,
+          12,
+          14,
+          14
+        ],
+        [
+          268,
+          30,
+          14,
+          12,
+          14,
+          11,
+          15,
+          16,
+          14,
+          11,
+          10,
+          14,
+          13,
+          19,
+          16,
+          16,
+          12,
+          18,
+          9,
+          16
+        ]
+      ]
+    }
+  },
+  "method": "Same real local SillyTavern, no model. Timing starts at opening a ready extension until its loading text is gone and the map canvas is visible. Isolated cold IndexedDB then two reloads. Layout endpoints require final pixels, a focusable control, and useful viewport results. Network counts refer to observed HTTP(S) traffic; local files are recorded separately."
+}

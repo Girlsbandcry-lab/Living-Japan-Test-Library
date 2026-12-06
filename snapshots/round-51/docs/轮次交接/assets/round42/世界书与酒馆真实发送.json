@@ -1,0 +1,204 @@
+{
+  "catalogShop": {
+    "adminId": "078X0",
+    "admin": "世田谷区",
+    "id": "07C46",
+    "shop": "TIME"
+  },
+  "deprecatedMacroWarnings": 0,
+  "version": "20261204.10",
+  "environment": "8964 首都圈公开地图与部署的扩展，独立空账号运行原生 SillyTavern 1.19。使用真实世界书导入、全局挂载、前置槽位、实际发送与停止按钮。模型端在本机返回固定回复。",
+  "download": {
+    "file": "【Living Japan】世界书_自带时间地点栏和展开宏位置.json",
+    "bytes": 11561,
+    "sha256": "8df7222070291dc79e08abcdf01eaa9f30375ca0cb3fea5449952850ef8fe8a0",
+    "via": "设置 → 备份与说明 → 下载配套世界书"
+  },
+  "externalModelRequests": 0,
+  "realPersonalAccountReads": 0,
+  "rows": [
+    {
+      "worldbook": false,
+      "frontSlot": true,
+      "userInput": "<time_loc>\nTime: 2021-11-20 17:00\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 大雪\n</time_loc>",
+      "actualEndpointReceivedBackground": false,
+      "status": "macro_not_expanded",
+      "placeIds": [],
+      "reason": "macro_not_expanded",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 0,
+      "guard": "missing-macro"
+    },
+    {
+      "worldbook": true,
+      "frontSlot": true,
+      "userInput": "<time_loc>\nTime: 2021-11-20 17:00\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 大雪\n</time_loc>",
+      "actualEndpointReceivedBackground": true,
+      "status": "expanded",
+      "placeIds": [
+        "04CL6"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 9,
+      "guard": "none"
+    },
+    {
+      "worldbook": true,
+      "frontSlot": true,
+      "userInput": "<time_loc>\nTime: 2021-11-20 17:00\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 大雪\n</time_loc>",
+      "actualEndpointReceivedBackground": true,
+      "status": "aborted_by_user",
+      "placeIds": [
+        "04CL6"
+      ],
+      "reason": "aborted_by_user",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "GENERATION_STOPPED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 9,
+      "guard": "none"
+    },
+    {
+      "worldbook": true,
+      "frontSlot": false,
+      "userInput": "<time_loc>\nTime: 2021-11-20 17:00\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 大雪\n</time_loc>",
+      "actualEndpointReceivedBackground": false,
+      "status": "macro_dropped",
+      "placeIds": [
+        "04CL6"
+      ],
+      "reason": "macro_expanded_but_dropped",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 9,
+      "guard": "dropped-macro"
+    },
+    {
+      "worldbook": true,
+      "frontSlot": true,
+      "userInput": "她合上了手里的纸页。",
+      "actualEndpointReceivedBackground": false,
+      "status": "expanded",
+      "placeIds": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 0,
+      "guard": "missing-both"
+    },
+    {
+      "worldbook": true,
+      "frontSlot": true,
+      "userInput": "<time_loc>Location: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店</time_loc>",
+      "actualEndpointReceivedBackground": true,
+      "status": "expanded",
+      "placeIds": [
+        "04CL6"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 1,
+      "guard": "missing-time"
+    },
+    {
+      "worldbook": true,
+      "frontSlot": true,
+      "userInput": "<time_loc>Time: 2021-11-20 17:00</time_loc>",
+      "actualEndpointReceivedBackground": false,
+      "status": "expanded",
+      "placeIds": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 0,
+      "guard": "missing-place"
+    },
+    {
+      "worldbook": true,
+      "frontSlot": true,
+      "userInput": "<time_loc>Time: 2021-11-20 17:00\nLocation: 东京都 港区 博品馆TOY PARK银座本店</time_loc>",
+      "actualEndpointReceivedBackground": true,
+      "status": "expanded",
+      "placeIds": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 7,
+      "guard": "ambiguous-place"
+    },
+    {
+      "worldbook": true,
+      "frontSlot": true,
+      "userInput": "<time_loc>Time: 2021-11-20 17:00\nLocation: 世田谷区 TIME</time_loc>",
+      "actualEndpointReceivedBackground": true,
+      "status": "expanded",
+      "placeIds": [
+        "07C46"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 7,
+      "guard": "none"
+    },
+    {
+      "worldbook": true,
+      "frontSlot": true,
+      "userInput": "<time_loc>Time: 2021-11-20 17:00\nLocation: TIME</time_loc>",
+      "actualEndpointReceivedBackground": false,
+      "status": "expanded",
+      "placeIds": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 0,
+      "guard": "ambiguous-place"
+    }
+  ]
+}

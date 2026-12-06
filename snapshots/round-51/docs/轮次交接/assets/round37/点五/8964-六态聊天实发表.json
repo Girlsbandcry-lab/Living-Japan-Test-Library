@@ -1,0 +1,324 @@
+{
+  "version": "20261204.5",
+  "host": "127.0.0.1:8964",
+  "scope": "真实酒馆，新建临时聊天，实际填写并点击发送，触发生成事件。外部模型回复由隔离层模拟。每次比对请求中的背景、引擎实录和诊断页上一轮实际记录全文。",
+  "settings": {
+    "venues": "默认。在元住吉住宅区想去拉面店、钱汤。",
+    "limited": "下辖总上限 6，单类上限 1，拉面店和钱汤各调为 0，启用场景名额。",
+    "all": "全部，上限 25，收藏元住吉东、西口两个商店街，0BL6D 和 0BLF5。",
+    "areas": "仅列片区，其他设置同 all。",
+    "off": "关闭下辖，其他设置同 all。",
+    "chain": "以元住吉的罗森为地点。",
+    "parenthetical": "隔离存储里增设东仪宅，属于木月北部住宅街，别名东仪家。随后输入东仪家（完整地址）。"
+  },
+  "cases": [
+    {
+      "scenario": "venues",
+      "text": "地点：神奈川县川崎市中原区元住吉一户建·一楼起居室\n天气：晴朗\ntime:2024.06.11.星期二☆17:40-18:20\n晚饭想去附近的拉面店，顺便找家钱汤泡澡。",
+      "expectedFocus": [
+        {
+          "id": "0BL0X",
+          "name": "元住吉一带"
+        }
+      ],
+      "bothStreetIdsListed": [
+        true,
+        true
+      ],
+      "expectedFallbackIds": [
+        "LJ_FRAGMENT_%40FR78V5JFN",
+        "LJ_FRAGMENT_%40FV156X6SG"
+      ],
+      "recognizedWords": [
+        "钱汤",
+        "拉面店",
+        "一户建"
+      ]
+    },
+    {
+      "scenario": "limited",
+      "text": "地点：神奈川县川崎市中原区元住吉一户建·一楼起居室\n天气：晴朗\ntime:2024.06.11.星期二☆17:40-18:20\n晚饭想去附近的拉面店，顺便找家钱汤泡澡。",
+      "expectedFocus": [
+        {
+          "id": "0BL0X",
+          "name": "元住吉一带"
+        }
+      ],
+      "bothStreetIdsListed": [
+        true,
+        true
+      ],
+      "expectedFallbackIds": [
+        "LJ_FRAGMENT_%40FR78V5JFN",
+        "LJ_FRAGMENT_%40FV156X6SG"
+      ],
+      "recognizedWords": [
+        "钱汤",
+        "拉面店",
+        "一户建"
+      ]
+    },
+    {
+      "scenario": "all",
+      "text": "地点：神奈川县川崎市中原区元住吉一带\n天气：晴朗\ntime:2024.06.11.星期二☆17:40-18:20",
+      "expectedFocus": [
+        {
+          "id": "0BL0X",
+          "name": "元住吉一带"
+        }
+      ],
+      "bothStreetIdsListed": [
+        true,
+        true
+      ],
+      "expectedFallbackIds": [],
+      "recognizedWords": []
+    },
+    {
+      "scenario": "areas",
+      "text": "地点：神奈川县川崎市中原区元住吉一带\n天气：晴朗\ntime:2024.06.11.星期二☆17:40-18:20",
+      "expectedFocus": [
+        {
+          "id": "0BL0X",
+          "name": "元住吉一带"
+        }
+      ],
+      "bothStreetIdsListed": [
+        false,
+        false
+      ],
+      "expectedFallbackIds": [],
+      "recognizedWords": []
+    },
+    {
+      "scenario": "off",
+      "text": "地点：神奈川县川崎市中原区元住吉一带\n天气：晴朗\ntime:2024.06.11.星期二☆17:40-18:20",
+      "expectedFocus": [
+        {
+          "id": "0BL0X",
+          "name": "元住吉一带"
+        }
+      ],
+      "bothStreetIdsListed": [
+        false,
+        false
+      ],
+      "expectedFallbackIds": [],
+      "recognizedWords": []
+    },
+    {
+      "scenario": "chain",
+      "text": "地点：神奈川县川崎市中原区元住吉的罗森\n天气：晴朗\ntime:2024.06.11.星期二☆17:40-18:20",
+      "expectedFocus": [
+        {
+          "id": "0BLCR",
+          "name": "罗森 川崎木月二丁目店"
+        }
+      ],
+      "bothStreetIdsListed": [
+        false,
+        false
+      ],
+      "expectedFallbackIds": [],
+      "recognizedWords": []
+    },
+    {
+      "scenario": "parenthetical",
+      "text": "地点：东仪家（神奈川县川崎市中原区元住吉）\n天气：晴朗\ntime:2024.06.11.星期二☆17:40-18:20",
+      "expectedFocus": [
+        {
+          "id": "ZZZZU",
+          "name": "东仪宅"
+        }
+      ],
+      "bothStreetIdsListed": [
+        false,
+        false
+      ],
+      "expectedFallbackIds": [],
+      "recognizedWords": []
+    }
+  ],
+  "selection": "各独立聊天会从同优先级候选中抽取地点。六态的加权场景均为 4 家拉面店、1 家钱汤。没有餐饮倾向的 all 场景中，进入名单的拉面店为 2～3 家。",
+  "mobileFirstPass": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "failedBeforeSend": [
+      [
+        "day",
+        "venues"
+      ],
+      [
+        "day",
+        "limited"
+      ],
+      [
+        "night",
+        "venues"
+      ],
+      [
+        "night",
+        "limited"
+      ]
+    ],
+    "observation": "多行长输入使酒馆发送键上移，与右侧停靠的小山雀重叠。手机首轮日夜各两次点击发送键中心被山雀截获。触屏把山雀拖到右边中段后，两种主题七项均可直接点发送。",
+    "drag": [
+      {
+        "theme": "day",
+        "beforeCase": "venues",
+        "from": [
+          369.75,
+          724.25
+        ],
+        "to": [
+          362,
+          295
+        ]
+      }
+    ]
+  },
+  "columns": [
+    "scenario",
+    "focusId",
+    "eligible",
+    "linked",
+    "listed",
+    "ramen",
+    "sento",
+    "diagnosticRows",
+    "promptChars",
+    "sendMs",
+    "sha256"
+  ],
+  "views": [
+    {
+      "layout": "desktop",
+      "renderedLayout": "desktop",
+      "theme": "day",
+      "viewport": {
+        "width": 1360,
+        "height": 850
+      },
+      "nativeSendAndReceive": 7,
+      "outgoingEqualsRuntimeAndVisibleDiagnosis": 7,
+      "hostPersonalFileBeforeAfterEqual": true,
+      "rows": [
+        ["venues","0BL0X",511,511,24,4,1,25,3489,1707,"5beff3512901e55e433d328679f24e4dc7358a0969c72421aad4b572c36d12d4"],
+        ["limited","0BL0X",511,511,6,0,0,25,3094,633,"32cc4b525e4b95b091bb06ab5e43e0ca4a2798f5c87bcb0a50ec0ff96d3726c9"],
+        ["all","0BL0X",511,511,25,3,0,23,2463,586,"e4eccf98f326b0059d0614ffa8641e4b41d1093fac59bb48768159d5d28386b2"],
+        ["areas","0BL0X",8,8,8,0,0,23,1945,592,"71caacaf3427e8220120b1b2dde6180d39abfea68f9f5a3091f1f235ae51feb9"],
+        ["off","0BL0X",0,0,0,0,0,23,1720,570,"7228bec7d70554beaf719a3d3c826eabef8ca9365e82ac57a75630d255150bdb"],
+        ["chain","0BLCR",0,0,0,0,0,25,3120,1019,"c148361d19cab82f54f67efa6bdbac5375f7994a9f9b0c90095ecf5e64df5dd9"],
+        ["parenthetical","ZZZZU",0,0,0,0,0,26,2769,814,"5d96deb7d30ecae9a013be0c42189ef848884b85ae5fc89b87bfb7677b5d0954"]
+      ]
+    },
+    {
+      "layout": "desktop",
+      "renderedLayout": "desktop",
+      "theme": "night",
+      "viewport": {
+        "width": 1360,
+        "height": 850
+      },
+      "nativeSendAndReceive": 7,
+      "outgoingEqualsRuntimeAndVisibleDiagnosis": 7,
+      "hostPersonalFileBeforeAfterEqual": true,
+      "rows": [
+        ["venues","0BL0X",511,511,24,4,1,25,3453,848,"175df652a84b8263597223de3ec0e69d3e703d84fe3956d02c7a446781de051b"],
+        ["limited","0BL0X",511,511,6,0,0,25,3094,823,"32cc4b525e4b95b091bb06ab5e43e0ca4a2798f5c87bcb0a50ec0ff96d3726c9"],
+        ["all","0BL0X",511,511,25,2,0,23,2491,800,"d3ad4e6731f71c028847ade5afcacc22f710d16a93f3242ff5f9ee8b7477c64f"],
+        ["areas","0BL0X",8,8,8,0,0,23,1945,770,"71caacaf3427e8220120b1b2dde6180d39abfea68f9f5a3091f1f235ae51feb9"],
+        ["off","0BL0X",0,0,0,0,0,23,1720,761,"7228bec7d70554beaf719a3d3c826eabef8ca9365e82ac57a75630d255150bdb"],
+        ["chain","0BLCR",0,0,0,0,0,25,3120,853,"c148361d19cab82f54f67efa6bdbac5375f7994a9f9b0c90095ecf5e64df5dd9"],
+        ["parenthetical","ZZZZU",0,0,0,0,0,26,2769,661,"5d96deb7d30ecae9a013be0c42189ef848884b85ae5fc89b87bfb7677b5d0954"]
+      ]
+    },
+    {
+      "layout": "portrait",
+      "renderedLayout": "portrait",
+      "theme": "day",
+      "viewport": {
+        "width": 760,
+        "height": 1000
+      },
+      "nativeSendAndReceive": 7,
+      "outgoingEqualsRuntimeAndVisibleDiagnosis": 7,
+      "hostPersonalFileBeforeAfterEqual": true,
+      "rows": [
+        ["venues","0BL0X",511,511,24,4,1,25,3497,1660,"1f08c4d50801ab0b14226c527816d663dec55a096adf30e04d3825e49fb94aea"],
+        ["limited","0BL0X",511,511,6,0,0,25,3094,645,"32cc4b525e4b95b091bb06ab5e43e0ca4a2798f5c87bcb0a50ec0ff96d3726c9"],
+        ["all","0BL0X",511,511,25,2,0,23,2475,612,"e75176dd7af206dc7fcc2d1d166891ac4bf0471872596969eb1d07cc44eaf901"],
+        ["areas","0BL0X",8,8,8,0,0,23,1945,590,"71caacaf3427e8220120b1b2dde6180d39abfea68f9f5a3091f1f235ae51feb9"],
+        ["off","0BL0X",0,0,0,0,0,23,1720,572,"7228bec7d70554beaf719a3d3c826eabef8ca9365e82ac57a75630d255150bdb"],
+        ["chain","0BLCR",0,0,0,0,0,25,3090,737,"2ebd762e27d93c348883f0024dc87f5f5d2a8e1c3fadd58737ce27dc2aa73d2f"],
+        ["parenthetical","ZZZZU",0,0,0,0,0,26,2795,799,"96bba3dc7026e19fe2749364b5ea06f5c804857a017f88765cd586086d7e1ded"]
+      ]
+    },
+    {
+      "layout": "portrait",
+      "renderedLayout": "portrait",
+      "theme": "night",
+      "viewport": {
+        "width": 760,
+        "height": 1000
+      },
+      "nativeSendAndReceive": 7,
+      "outgoingEqualsRuntimeAndVisibleDiagnosis": 7,
+      "hostPersonalFileBeforeAfterEqual": true,
+      "rows": [
+        ["venues","0BL0X",511,511,24,4,1,25,3471,804,"bb79685ef526e36420ce3a4c1fa1db23f283e1083103ac8fd711485b3737ca6d"],
+        ["limited","0BL0X",511,511,6,0,0,25,3094,818,"32cc4b525e4b95b091bb06ab5e43e0ca4a2798f5c87bcb0a50ec0ff96d3726c9"],
+        ["all","0BL0X",511,511,25,3,0,23,2465,806,"005b41e4820d6c045245be4f4ed4a1f691c3e294e003e500d352a3ff10b1bdeb"],
+        ["areas","0BL0X",8,8,8,0,0,23,1945,771,"71caacaf3427e8220120b1b2dde6180d39abfea68f9f5a3091f1f235ae51feb9"],
+        ["off","0BL0X",0,0,0,0,0,23,1720,755,"7228bec7d70554beaf719a3d3c826eabef8ca9365e82ac57a75630d255150bdb"],
+        ["chain","0BLCR",0,0,0,0,0,25,3090,938,"2ebd762e27d93c348883f0024dc87f5f5d2a8e1c3fadd58737ce27dc2aa73d2f"],
+        ["parenthetical","ZZZZU",0,0,0,0,0,26,2795,752,"96bba3dc7026e19fe2749364b5ea06f5c804857a017f88765cd586086d7e1ded"]
+      ]
+    },
+    {
+      "layout": "mobile",
+      "renderedLayout": "portrait",
+      "theme": "day",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "nativeSendAndReceive": 7,
+      "outgoingEqualsRuntimeAndVisibleDiagnosis": 7,
+      "hostPersonalFileBeforeAfterEqual": true,
+      "rows": [
+        ["venues","0BL0X",511,511,24,4,1,25,3461,1930,"d36050d345e651c2a7fdfabd6fed215371803a0e6fd4ab0b759232547f6275e2"],
+        ["limited","0BL0X",511,511,6,0,0,25,3094,685,"32cc4b525e4b95b091bb06ab5e43e0ca4a2798f5c87bcb0a50ec0ff96d3726c9"],
+        ["all","0BL0X",511,511,25,2,0,23,2438,706,"48eb292675bf422813896b95bb0f2869f608d0f43e567342ec9114cbe5b99c91"],
+        ["areas","0BL0X",8,8,8,0,0,23,1945,713,"71caacaf3427e8220120b1b2dde6180d39abfea68f9f5a3091f1f235ae51feb9"],
+        ["off","0BL0X",0,0,0,0,0,23,1720,710,"7228bec7d70554beaf719a3d3c826eabef8ca9365e82ac57a75630d255150bdb"],
+        ["chain","0BLCR",0,0,0,0,0,25,3098,793,"5bfc7a19883e13c16bc51521e06a51b85c83cbdeb6e1d59a6794a671e747348e"],
+        ["parenthetical","ZZZZU",0,0,0,0,0,26,2779,696,"33587b8029f3cec23e2855e6f08b166d1f23ed21af0f19e1fbbbde9bb171e59b"]
+      ]
+    },
+    {
+      "layout": "mobile",
+      "renderedLayout": "portrait",
+      "theme": "night",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "nativeSendAndReceive": 7,
+      "outgoingEqualsRuntimeAndVisibleDiagnosis": 7,
+      "hostPersonalFileBeforeAfterEqual": true,
+      "rows": [
+        ["venues","0BL0X",511,511,24,4,1,25,3501,658,"73786dc3d574a047670c86dd8b992ecefa9f3420d7d61f585d62c18bd00627f0"],
+        ["limited","0BL0X",511,511,6,0,0,25,3094,655,"32cc4b525e4b95b091bb06ab5e43e0ca4a2798f5c87bcb0a50ec0ff96d3726c9"],
+        ["all","0BL0X",511,511,25,2,0,23,2480,641,"80b19666a58ede60c4671923df210447c4f7aaf325f63fbb1fc3bdb1043032bc"],
+        ["areas","0BL0X",8,8,8,0,0,23,1945,641,"71caacaf3427e8220120b1b2dde6180d39abfea68f9f5a3091f1f235ae51feb9"],
+        ["off","0BL0X",0,0,0,0,0,23,1720,632,"7228bec7d70554beaf719a3d3c826eabef8ca9365e82ac57a75630d255150bdb"],
+        ["chain","0BLCR",0,0,0,0,0,25,3098,698,"5bfc7a19883e13c16bc51521e06a51b85c83cbdeb6e1d59a6794a671e747348e"],
+        ["parenthetical","ZZZZU",0,0,0,0,0,26,2779,608,"33587b8029f3cec23e2855e6f08b166d1f23ed21af0f19e1fbbbde9bb171e59b"]
+      ]
+    }
+  ],
+  "passed": 42
+}

@@ -1,0 +1,38 @@
+{
+  "page": "settings",
+  "layout": "desktop",
+  "theme": "day",
+  "subject": "expansion",
+  "outer_hits_extension": true,
+  "control_hits_element": true,
+  "viewport": [
+    1510,
+    928
+  ],
+  "frame": [
+    1470,
+    918
+  ],
+  "clip": {
+    "x": 19,
+    "y": 4,
+    "width": 1472,
+    "height": 920
+  },
+  "control_rect": [
+    1283,
+    215.90625,
+    155,
+    30
+  ],
+  "overflow_document_px": 0,
+  "overflow_card_px": 0,
+  "option_count": 3,
+  "selected_label": "始终显示（默认）",
+  "current_mode": "urban_daily",
+  "scene": "daily",
+  "image_bytes": 109360,
+  "version": "v20261130.4",
+  "captured_jpeg_bytes": 159364,
+  "image_format": "webp"
+}

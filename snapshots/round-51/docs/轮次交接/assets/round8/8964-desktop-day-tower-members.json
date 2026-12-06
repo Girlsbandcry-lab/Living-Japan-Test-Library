@@ -1,0 +1,139 @@
+{
+  "version": "v20261130.7",
+  "metro": "SDQ20261130.1",
+  "layout": "desktop",
+  "theme": "day",
+  "place": {
+    "id": "051X1",
+    "name": "东京铁塔",
+    "flags": "户外电波铁塔、纪念钟楼与街头雕塑地标"
+  },
+  "id": "051X1",
+  "visibleMarker": {
+    "x": 625,
+    "y": 367.5,
+    "expected": {
+      "x": 625,
+      "y": 367.5
+    },
+    "ring": null,
+    "marks": [
+      {
+        "kind": "book",
+        "ink": "#2b847e",
+        "alpha": 1,
+        "x": 619.2674313795566,
+        "y": 365.60837302207204
+      },
+      {
+        "kind": "star",
+        "ink": "#f6b728",
+        "alpha": 1,
+        "x": 624.7949313795567,
+        "y": 365.59162302207204
+      },
+      {
+        "kind": "book",
+        "ink": "#2b847e",
+        "alpha": 1,
+        "x": 606.93625,
+        "y": 358.166375
+      },
+      {
+        "kind": "star",
+        "ink": "#f6b728",
+        "alpha": 1,
+        "x": 615.64,
+        "y": 358.14
+      }
+    ]
+  },
+  "filename": "8964-desktop-day-tower-members.webp",
+  "imageBytes": 139646,
+  "imagePixels": [
+    1252,
+    783
+  ],
+  "host": 8964,
+  "shell": [
+    119.640625,
+    4,
+    1252.359375,
+    782.71875
+  ],
+  "iframeCSS": [
+    1250,
+    781
+  ],
+  "dpr": 1,
+  "title": "东京铁塔 · 17 处",
+  "titleFits": true,
+  "popupPx": [
+    398.515625,
+    54,
+    316,
+    640
+  ],
+  "rowsOnPage": 17,
+  "renderedRow": {
+    "id": "051XQ",
+    "name": "东京铁塔展望台",
+    "type": "高塔与摩天楼展望台",
+    "mark": "both",
+    "cssPx": [
+      26,
+      26
+    ],
+    "raster": [
+      26,
+      26
+    ],
+    "nameContainsMedal": false,
+    "badgeAtUpperLeft": true,
+    "badgeRect": [
+      -8.75,
+      -2.359375,
+      18.390625,
+      12
+    ],
+    "computedMedal": [
+      "absolute",
+      "16.3594px",
+      "-2.35938px",
+      "0px"
+    ],
+    "iconRect": [
+      411.515625,
+      138.578125,
+      26,
+      26
+    ],
+    "wrap": "lj-map-pick-icon-wrap",
+    "typeWrap": "normal"
+  },
+  "allRowsCorrect": true,
+  "horizontalOverflow": 0,
+  "renderedMode": "detail",
+  "readingFilter": "true",
+  "topViewport": [
+    1510,
+    928
+  ],
+  "nestedMember": {
+    "name": "东京塔FOOT TOWN",
+    "mark": "both",
+    "drill": "13 处 ›"
+  },
+  "toolbarOverlap": [
+    {
+      "selector": ".density7",
+      "overlapPx": 0,
+      "gapX": 4
+    },
+    {
+      "selector": ".zoom7",
+      "overlapPx": 0,
+      "gapX": 14
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "host": "8964",
+  "layout": "portrait",
+  "viewport": [
+    430,
+    860
+  ],
+  "frame": [
+    430,
+    860
+  ],
+  "theme": "day",
+  "document_overflow_px": 0,
+  "shell_rect": [
+    5,
+    10,
+    420,
+    840
+  ],
+  "fixture": {
+    "place": "06ZRS",
+    "name": "羽田机场第2航站楼展望台",
+    "whole_original_chars": 415,
+    "original_reader_exact_text": true,
+    "personal_excerpt_chars": 32,
+    "actual_article_segment": true,
+    "sandbox": true
+  },
+  "kind": "reader",
+  "action": "查看正文 32字 · 词条 1/3",
+  "selected_id": "06ZRS",
+  "scroll_rect": [
+    16,
+    188,
+    398,
+    621
+  ],
+  "scroll_overflow_x": 0,
+  "sections": [
+    [
+      "body",
+      "地点正文",
+      true,
+      [
+        18,
+        188,
+        389,
+        89.7
+      ]
+    ],
+    [
+      "exclusive",
+      "本地点专属词条",
+      true,
+      [
+        18,
+        277.7,
+        389,
+        295.6
+      ]
+    ],
+    [
+      "generic",
+      "通用词条",
+      true,
+      [
+        18,
+        573.3,
+        389,
+        295
+      ]
+    ]
+  ],
+  "main_visible_chars": 32,
+  "exclusive_body_texts": [
+    139
+  ],
+  "expected_exclusive_lengths": [
+    139
+  ],
+  "first_generic_title": "干燥地面·春秋晴阴时的城市道路与步道·3月上旬—5月下旬",
+  "expanded_generic_chars": 63,
+  "isolated_uploads": 4,
+  "screenshot": {
+    "width": 430,
+    "height": 860,
+    "bytes": 46744
+  }
+}

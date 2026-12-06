@@ -1,0 +1,28 @@
+{
+  "version": "v20261130.10",
+  "host": 8964,
+  "layout": "desktop",
+  "viewport": [
+    1510,
+    928
+  ],
+  "source": "8964 actual prompt page, fixed temporary mixed-script text inserted solely to inspect font rendering",
+  "defaultFilter": "all",
+  "button": null,
+  "style": {
+    "family": "\"LJ Sans\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei UI\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+    "size": "14px",
+    "line": "24.92px",
+    "weight": "400",
+    "color": "rgb(27, 44, 61)",
+    "padding": "18px 22px"
+  },
+  "fonts": [
+    {
+      "familyName": "Noto Sans CJK SC",
+      "postScriptName": "NotoSansCJKsc-Regular",
+      "isCustomFont": true,
+      "glyphCount": 15
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "host": "8964",
+  "layout": "desktop",
+  "viewport": [
+    1510,
+    928
+  ],
+  "frame": [
+    1470,
+    918
+  ],
+  "theme": "night",
+  "sandbox_favorite_ids": [
+    "06ZNF",
+    "06ZW4",
+    "06ZNG",
+    "06ZNK",
+    "06ZOB"
+  ],
+  "sandbox": true,
+  "document_overflow": 0,
+  "view": "browse",
+  "rows": [
+    {
+      "name": "ALL DAY AIR DINING TOKYO SKY KITCHEN",
+      "type": "购物中心公共美食广场",
+      "mark": "favorite",
+      "chip_rect": {
+        "x": 206,
+        "y": 165,
+        "w": 120,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 206,
+        "y": 163,
+        "w": 437.8,
+        "h": 21
+      },
+      "name_rects": 1,
+      "mark_rect": {
+        "x": 325,
+        "y": 162,
+        "w": 10,
+        "h": 10
+      },
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false
+    },
+    {
+      "name": "E·DO MARKET PLACE",
+      "type": "繁华街商业杂居大楼",
+      "mark": "favorite",
+      "chip_rect": {
+        "x": 206,
+        "y": 205,
+        "w": 109,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 206,
+        "y": 203,
+        "w": 437.8,
+        "h": 21
+      },
+      "name_rects": 1,
+      "mark_rect": {
+        "x": 314,
+        "y": 202,
+        "w": 10,
+        "h": 10
+      },
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false
+    },
+    {
+      "name": "东京羽田皇家花园酒店",
+      "type": "站前连锁商务酒店",
+      "mark": "favorite",
+      "chip_rect": {
+        "x": 206,
+        "y": 245,
+        "w": 98,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 206,
+        "y": 243,
+        "w": 437.8,
+        "h": 21
+      },
+      "name_rects": 1,
+      "mark_rect": {
+        "x": 303,
+        "y": 242,
+        "w": 10,
+        "h": 10
+      },
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false
+    },
+    {
+      "name": "羽田机场第3航站楼站",
+      "type": "铁路车站",
+      "mark": "none",
+      "chip_rect": {
+        "x": 206,
+        "y": 285,
+        "w": 54,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 206,
+        "y": 283,
+        "w": 437.8,
+        "h": 21
+      },
+      "name_rects": 1,
+      "mark_rect": null,
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false
+    },
+    {
+      "name": "7-Eleven 羽田机场第三航站楼店",
+      "type": "24小时连锁便利店",
+      "mark": "none",
+      "chip_rect": {
+        "x": 206,
+        "y": 325,
+        "w": 99.22,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 206,
+        "y": 323,
+        "w": 512.33,
+        "h": 21
+      },
+      "name_rects": 1,
+      "mark_rect": null,
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false
+    },
+    {
+      "name": "Air ビックカメラ 羽田空港第3ターミナル店",
+      "type": "大型连锁家电量贩店",
+      "mark": "none",
+      "chip_rect": {
+        "x": 206,
+        "y": 365,
+        "w": 109,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 206,
+        "y": 363,
+        "w": 512.33,
+        "h": 21
+      },
+      "name_rects": 1,
+      "mark_rect": null,
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false
+    }
+  ],
+  "screenshot": {
+    "width": 1470,
+    "height": 918,
+    "bytes": 71100
+  }
+}

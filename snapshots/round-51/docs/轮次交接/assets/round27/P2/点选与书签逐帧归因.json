@@ -1,0 +1,556 @@
+{
+ "modules": {
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/map.js": "a02a2df6e1c7615cc4478ae49073173714e5692e1ad4a42d5b57bd4f249aaaad",
+  "src/national-map.js": "e46143b29c17516be4734b8cd3cdc10a6667f1a3c03d88f1b798936971987f4d"
+ },
+ "report": [
+  {
+   "full": false,
+   "kind": "pick",
+   "expected": {
+    "id": "04DJK",
+    "text": "索尼大厦 ·8处",
+    "x": 0.36323761586638736,
+    "y": 0.44216874275362417
+   },
+   "before": {
+    "regionCode": "metro",
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "detail": "standard",
+    "mode": "ultra",
+    "canReturnView": false,
+    "viewHistory": [],
+    "selectedId": null,
+    "outlineId": null
+   },
+   "result": {
+    "after": {
+     "regionCode": "metro",
+     "center": [
+      613.5365,
+      457.1977
+     ],
+     "scale": 18,
+     "detail": "standard",
+     "mode": "ultra",
+     "canReturnView": false,
+     "viewHistory": [],
+     "selectedId": "04DJK",
+     "outlineId": null
+    },
+    "events": [
+     {
+      "kind": "paint",
+      "at": 13.700000047683716,
+      "raf": 13343.3,
+      "changed": 16438,
+      "rect": [
+       57,
+       52,
+       544,
+       475
+      ],
+      "duration": 9.899999976158142,
+      "selectedId": "04DJK",
+      "outlineId": null,
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 18,
+      "visible": 966,
+      "numberOfDrawnNames": 33,
+      "side": "在地图点选场所、楼宇，或输入关键词搜索\n未选地点\n\n在地图或搜索结果中选择地点\n\n查看正文\n去地区管理\n＋追加\n起 · 设为起点\n终 · 设为终点\n电车线",
+      "stacks": [
+       {
+        "tm": 2.8000000715255737,
+        "pending": false,
+        "stack": [
+         "    at syncSelection (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2805:55)",
+         "    at selectLocal (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2818:55)",
+         "    at HTMLCanvasElement.pointerEnd (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2916:39)"
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "paint",
+      "at": 95.30000007152557,
+      "raf": 13398.7,
+      "changed": 116253,
+      "rect": [
+       0,
+       0,
+       957,
+       551
+      ],
+      "duration": 21.700000047683716,
+      "selectedId": "04DJK",
+      "outlineId": null,
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 18,
+      "visible": 966,
+      "numberOfDrawnNames": 31,
+      "side": "繁华街商业杂居大楼\nSony大厦\n查看通用词条 (3)\n去地区管理\n＋追加\n起 · 设为起点\n终 · 设为终点\n电车线",
+      "stacks": [
+       {
+        "tm": 57.39999997615814,
+        "pending": false,
+        "stack": [
+         "    at Object.setRoute (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:3145:7)",
+         "    at renderRoute (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:601:10)",
+         "    at renderSelection (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:907:22)",
+         "    at Object.select (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1386:23)",
+         "    at Object.selectEntity (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/controller.js:269:87)",
+         "    at async choose (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1372:5)"
+        ]
+       },
+       {
+        "tm": 59.700000047683716,
+        "pending": true,
+        "stack": [
+         "    at Object.syncSelection (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2805:55)",
+         "    at Object.select (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1388:9)",
+         "    at async Object.selectEntity (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/controller.js:269:60)",
+         "    at async choose (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1372:5)"
+        ]
+       }
+      ]
+     }
+    ],
+    "scheduled": [],
+    "probeCounts": 2,
+    "calls": []
+   }
+  },
+  {
+   "full": false,
+   "kind": "bookmark",
+   "expected": {
+    "slot": 0,
+    "id": "064DS"
+   },
+   "before": {
+    "regionCode": "metro",
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "detail": "standard",
+    "mode": "ultra",
+    "canReturnView": false,
+    "viewHistory": [],
+    "selectedId": "04DJK",
+    "outlineId": null
+   },
+   "result": {
+    "after": {
+     "regionCode": "metro",
+     "center": [
+      645.1083545924539,
+      310.95613483210036
+     ],
+     "scale": 18,
+     "detail": "standard",
+     "mode": "ultra",
+     "canReturnView": false,
+     "viewHistory": [],
+     "selectedId": "064DS",
+     "outlineId": null
+    },
+    "events": [
+     {
+      "kind": "paint",
+      "at": 47.90000009536743,
+      "raf": 16505.866,
+      "changed": 277044,
+      "rect": [
+       0,
+       0,
+       957,
+       551
+      ],
+      "duration": 8.600000023841858,
+      "selectedId": "064DS",
+      "outlineId": null,
+      "center": [
+       645.1083545924539,
+       310.95613483210036
+      ],
+      "scale": 18,
+      "visible": 966,
+      "numberOfDrawnNames": 1,
+      "side": "综合公园与城市绿地\n上野恩赐公园\n\n台东区上野高台与不忍池组成的日本最早一批指定都市公园，集结多家博物馆、动物园与古迹寺社\n\n查看正文 624字 · 词条 3/0\n去地区管理\n＋追",
+      "stacks": [
+       {
+        "tm": 17.90000009536743,
+        "pending": false,
+        "stack": [
+         "    at Object.setRoute (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:3145:7)",
+         "    at renderRoute (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:601:10)",
+         "    at renderSelection (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:907:22)",
+         "    at Object.select (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1386:23)",
+         "    at Object.selectEntity (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/controller.js:269:87)",
+         "    at async choose (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1372:5)"
+        ]
+       },
+       {
+        "tm": 19.200000047683716,
+        "pending": true,
+        "stack": [
+         "    at Object.syncSelection (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2805:55)",
+         "    at Object.select (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1388:9)",
+         "    at async Object.selectEntity (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/controller.js:269:60)",
+         "    at async choose (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1372:5)",
+         "    at async click (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1874:13)"
+        ]
+       },
+       {
+        "tm": 37.5,
+        "pending": true,
+        "stack": [
+         "    at changed (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2396:88)",
+         "    at Object.locate (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:3095:9)",
+         "    at locate (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1401:30)",
+         "    at async click (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1874:81)"
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "paint",
+      "at": 480.40000009536743,
+      "raf": 16933.4,
+      "changed": 76808,
+      "rect": [
+       0,
+       0,
+       957,
+       551
+      ],
+      "duration": 11.800000071525574,
+      "selectedId": "064DS",
+      "outlineId": null,
+      "center": [
+       645.1083545924539,
+       310.95613483210036
+      ],
+      "scale": 18,
+      "visible": 533,
+      "numberOfDrawnNames": 31,
+      "side": "综合公园与城市绿地东京都 › 台东区 › 上野御徒町 › 上野公园周边\n上野恩赐公园\n\n台东区上野高台与不忍池组成的日本最早一批指定都市公园，集结多家博物馆、动物园与古迹寺社\n\n查",
+      "stacks": [
+       {
+        "tm": 457,
+        "pending": false,
+        "stack": [
+         "    at refresh (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2368:29)",
+         "    at async Object.locate (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:3101:5)",
+         "    at async locate (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1401:20)",
+         "    at async click (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1874:81)"
+        ]
+       }
+      ]
+     }
+    ],
+    "scheduled": [],
+    "probeCounts": 2,
+    "calls": [
+     [
+      "viewport",
+      502,
+      406
+     ],
+     [
+      "streetAlternates",
+      31,
+      13
+     ]
+    ]
+   }
+  },
+  {
+   "full": true,
+   "kind": "pick",
+   "expected": {
+    "id": "04DL1",
+    "text": "Ginza Sony Park",
+    "x": 0.3601885887265122,
+    "y": 0.4425923623188415
+   },
+   "before": {
+    "regionCode": "metro",
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "detail": "standard",
+    "mode": "ultra",
+    "canReturnView": false,
+    "viewHistory": [],
+    "selectedId": "064DS",
+    "outlineId": null
+   },
+   "result": {
+    "after": {
+     "regionCode": "metro",
+     "center": [
+      613.5365,
+      457.1977
+     ],
+     "scale": 18,
+     "detail": "standard",
+     "mode": "ultra",
+     "canReturnView": false,
+     "viewHistory": [],
+     "selectedId": "04DL1",
+     "outlineId": null
+    },
+    "events": [
+     {
+      "kind": "paint",
+      "at": 15,
+      "raf": 20121,
+      "changed": 14937,
+      "rect": [
+       57,
+       159,
+       500,
+       285
+      ],
+      "duration": 10.399999976158142,
+      "selectedId": "04DL1",
+      "outlineId": null,
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 18,
+      "visible": 918,
+      "numberOfDrawnNames": 54,
+      "side": "× 清空综合公园与城市绿地 · 东京都 › 台东区 › 上野御徒町 › 上野公园周边上野恩赐公园台东区上野高台与不忍池组成的日本最早一批指定都市公园，集结多家博物馆、动物园与古迹寺",
+      "stacks": [
+       {
+        "tm": 4.300000071525574,
+        "pending": false,
+        "stack": [
+         "    at syncSelection (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2805:55)",
+         "    at selectLocal (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2818:55)",
+         "    at HTMLCanvasElement.pointerEnd (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2916:39)"
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "paint",
+      "at": 48.800000071525574,
+      "raf": 20148.6,
+      "changed": 1687,
+      "rect": [
+       361,
+       202,
+       484,
+       239
+      ],
+      "duration": 13.600000023841858,
+      "selectedId": "04DL1",
+      "outlineId": null,
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 18,
+      "visible": 918,
+      "numberOfDrawnNames": 55,
+      "side": "× 清空综合公园与城市绿地 · 东京都 › 中央区 › 京桥地域 › 数寄屋桥周边 › 外堀通 数寄屋桥区间银座索尼公园\n      查看通用词条 (3)去地区管理＋追加起 · 设",
+      "stacks": [
+       {
+        "tm": 33.700000047683716,
+        "pending": false,
+        "stack": [
+         "    at Object.setRoute (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:3145:7)",
+         "    at renderRoute (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:601:10)",
+         "    at renderSelection (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:907:22)",
+         "    at Object.select (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1386:23)",
+         "    at Object.selectEntity (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/controller.js:269:87)",
+         "    at async choose (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1372:5)"
+        ]
+       },
+       {
+        "tm": 34,
+        "pending": true,
+        "stack": [
+         "    at Object.syncSelection (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2805:55)",
+         "    at Object.select (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1388:9)",
+         "    at async Object.selectEntity (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/controller.js:269:60)",
+         "    at async choose (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1372:5)"
+        ]
+       }
+      ]
+     }
+    ],
+    "scheduled": [],
+    "probeCounts": 2,
+    "calls": []
+   }
+  },
+  {
+   "full": true,
+   "kind": "bookmark",
+   "expected": {
+    "slot": 1,
+    "id": "080JF"
+   },
+   "before": {
+    "regionCode": "metro",
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "detail": "standard",
+    "mode": "ultra",
+    "canReturnView": false,
+    "viewHistory": [],
+    "selectedId": "04DL1",
+    "outlineId": null
+   },
+   "result": {
+    "after": {
+     "regionCode": "metro",
+     "center": [
+      443.896984193183,
+      457.35642017124337
+     ],
+     "scale": 18,
+     "detail": "standard",
+     "mode": "ultra",
+     "canReturnView": false,
+     "viewHistory": [],
+     "selectedId": "080JF",
+     "outlineId": null
+    },
+    "events": [
+     {
+      "kind": "paint",
+      "at": 34.799999952316284,
+      "raf": 23315.3,
+      "changed": 261333,
+      "rect": [
+       0,
+       0,
+       957,
+       551
+      ],
+      "duration": 6.700000047683716,
+      "selectedId": "080JF",
+      "outlineId": null,
+      "center": [
+       443.896984193183,
+       457.35642017124337
+      ],
+      "scale": 18,
+      "visible": 917,
+      "numberOfDrawnNames": 1,
+      "side": "× 清空近邻买菜生活商店街竹下通紧邻原宿站竹下口的狭长下坡商街，以甜点小食、平价潮流服饰与鲜艳招牌闻名\n      查看正文 696字 · 词条 1/0去地区管理＋追加起 · 设为",
+      "stacks": [
+       {
+        "tm": 18.899999976158142,
+        "pending": false,
+        "stack": [
+         "    at Object.setRoute (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:3145:7)",
+         "    at renderRoute (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:601:10)",
+         "    at renderSelection (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:907:22)",
+         "    at Object.select (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1386:23)",
+         "    at Object.selectEntity (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/controller.js:269:87)",
+         "    at async choose (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1372:5)"
+        ]
+       },
+       {
+        "tm": 19.09999990463257,
+        "pending": true,
+        "stack": [
+         "    at Object.syncSelection (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2805:55)",
+         "    at Object.select (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1388:9)",
+         "    at async Object.selectEntity (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/controller.js:269:60)",
+         "    at async choose (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1372:5)",
+         "    at async click (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1874:13)"
+        ]
+       },
+       {
+        "tm": 27.299999952316284,
+        "pending": true,
+        "stack": [
+         "    at changed (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2396:88)",
+         "    at Object.locate (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:3095:9)",
+         "    at locate (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1401:30)",
+         "    at async click (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1874:81)"
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "paint",
+      "at": 708.0999999046326,
+      "raf": 23986.094,
+      "changed": 59391,
+      "rect": [
+       0,
+       0,
+       957,
+       551
+      ],
+      "duration": 7.799999952316284,
+      "selectedId": "080JF",
+      "outlineId": null,
+      "center": [
+       443.896984193183,
+       457.35642017124337
+      ],
+      "scale": 18,
+      "visible": 413,
+      "numberOfDrawnNames": 34,
+      "side": "× 清空近邻买菜生活商店街 · 东京都 › 涩谷区 › 原宿千驮谷一带 › 原宿站竹下通周边竹下通紧邻原宿站竹下口的狭长下坡商街，以甜点小食、平价潮流服饰与鲜艳招牌闻名\n     ",
+      "stacks": [
+       {
+        "tm": 697,
+        "pending": false,
+        "stack": [
+         "    at refresh (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2368:29)",
+         "    at async Object.locate (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:3101:5)",
+         "    at async locate (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1401:20)",
+         "    at async click (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/ui/map.js:1874:81)"
+        ]
+       }
+      ]
+     }
+    ],
+    "scheduled": [],
+    "probeCounts": 2,
+    "calls": [
+     [
+      "viewport",
+      405,
+      667
+     ],
+     [
+      "streetAlternates",
+      7,
+      3
+     ]
+    ]
+   }
+  }
+ ],
+ "errors": []
+}

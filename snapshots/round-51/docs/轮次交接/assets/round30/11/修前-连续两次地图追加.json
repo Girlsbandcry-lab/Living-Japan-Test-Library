@@ -1,0 +1,30 @@
+{
+  "map": {
+    "text": "2021年 11月20日 下午5点 大雪\n东京都 港区 虎之门之丘周边 虎之门 升本东京都 中央区 银座八丁目 博品馆TOY PARK银座本店",
+    "actions": [
+      {
+        "id": "0F081",
+        "clicked": "append"
+      },
+      {
+        "id": "04CL6",
+        "clicked": "append"
+      }
+    ]
+  },
+  "actualFocus": [
+    "04CL6"
+  ],
+  "sent": {
+    "index": 1,
+    "role": "user",
+    "text": "2021年 11月20日 下午5点 大雪\n东京都 港区 虎之门之丘周边 虎之门 升本东京都 中央区 银座八丁目 博品馆TOY PARK银座本店"
+  },
+  "bundle": {
+    "manifest.json": "fb8637bdfc6d3e1543171d4341037cb63ca8267056688b5ae401707093943b8e",
+    "ui/diagnostics.js": "26a527d5776479c7dab5c5022ca9458c688ca93022902646c9c248ef557f9816",
+    "ui/story-calendar.js": "c7f36ac8e264c333ff1510a63b8065bfd237fcaadfe41b3d563726c10daeeb93",
+    "src/legacy/engine.js": "f68c4dfeb495d1a80914d1fdd7518ddbd3520a1d797ac2121661d9cb74f2b44c",
+    "src/session.js": "56770c3ef205bc745a795e3efcddd5f227fd655ad1182147f23a3030060eb6ec"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "format": "living-japan-author-places",
+  "schemaVersion": 1,
+  "mapId": "example-harbour",
+  "authorId": "example-writer",
+  "workId": "harbour-night",
+  "title": "港湾夜赛",
+  "version": 1,
+  "places": [
+    {
+      "id": "00005",
+      "exclusiveEntries": [
+        {
+          "id": "night",
+          "title": "夜赛",
+          "body": "马匹走过灯下。",
+          "conditions": {
+            "weekdays": [1, 2, 3, 4, 5],
+            "months": [4, 5],
+            "monthParts": [1],
+            "startDate": "04-11",
+            "endDate": "05-20",
+            "startTime": "18:00",
+            "endTime": "23:00"
+          }
+        }
+      ]
+    }
+  ]
+}

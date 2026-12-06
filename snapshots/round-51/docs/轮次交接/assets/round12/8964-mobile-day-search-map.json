@@ -1,0 +1,241 @@
+{
+  "host": 8964,
+  "layout": "mobile",
+  "theme": "day",
+  "surface": "map",
+  "query": "三鹰 吉",
+  "view": {
+    "id": "06HM0",
+    "name": "丰洲站",
+    "view": {
+      "regionCode": "metro",
+      "center": [
+        695.1471599665238,
+        516.6085677201336
+      ],
+      "scale": 1.6,
+      "detail": "standard",
+      "mode": "detail",
+      "selectedId": "06HM0",
+      "outlineId": null
+    }
+  },
+  "viewport": {
+    "width": 430,
+    "height": 905
+  },
+  "iframe": [
+    430,
+    869
+  ],
+  "actualLayout": "mobile",
+  "actualTheme": "day",
+  "near": 0,
+  "screen": {
+    "width": 428,
+    "height": 865,
+    "bytes": 50144
+  },
+  "rows": [
+    {
+      "rank": 1,
+      "id": "0AD8U",
+      "name": "井之头·玉川上水一带"
+    },
+    {
+      "rank": 2,
+      "id": "0ADB9",
+      "name": "井之头公园南侧一带"
+    },
+    {
+      "rank": 3,
+      "id": "0ADBC",
+      "name": "三鹰之森吉卜力美术馆"
+    },
+    {
+      "rank": 4,
+      "id": "0ADEL",
+      "name": "釜寅吉祥寺南店"
+    },
+    {
+      "rank": 5,
+      "id": "0AEY9",
+      "name": "吉田屋玄庵"
+    },
+    {
+      "rank": 6,
+      "id": "0ADON",
+      "name": "吉豚屋 三鹰上连雀店"
+    },
+    {
+      "rank": 7,
+      "id": "0AE3M",
+      "name": "吉野家 下连雀三丁目店"
+    },
+    {
+      "rank": 8,
+      "id": "0AEL8",
+      "name": "全家 新川吉祥寺通店"
+    },
+    {
+      "rank": 9,
+      "id": "0ACBY",
+      "name": "7-Eleven 吉祥寺中町店"
+    },
+    {
+      "rank": 10,
+      "id": "0AEJ2",
+      "name": "7-Eleven 三鹰北野吉祥寺通店"
+    },
+    {
+      "rank": 11,
+      "id": "0AEWF",
+      "name": "東亜園芸吉野"
+    },
+    {
+      "rank": 12,
+      "id": "0ADG1",
+      "name": "吉田农园"
+    },
+    {
+      "rank": 13,
+      "id": "0AEXI",
+      "name": "吉野农园"
+    },
+    {
+      "rank": 14,
+      "id": "0AEVU",
+      "name": "买取大吉 Summit Store三鹰市政府前店"
+    },
+    {
+      "rank": 15,
+      "id": "0ABF6",
+      "name": "三鷹のやまちゃん本店 たちんぽやまちゃん立山 吉祥寺本店"
+    },
+    {
+      "rank": 16,
+      "id": "0ACBP",
+      "name": "輸入酒のかめや 吉祥寺店"
+    },
+    {
+      "rank": 17,
+      "id": "0AEXU",
+      "name": "唐吉诃德 东八三鹰店"
+    },
+    {
+      "rank": 18,
+      "id": "0ACC8",
+      "name": "丸吉魚店"
+    },
+    {
+      "rank": 19,
+      "id": "0ACCZ",
+      "name": "新極真会 吉祥寺杉原道場 親子空手の会"
+    },
+    {
+      "rank": 20,
+      "id": "0AF3Z",
+      "name": "宗像吾朗弦楽器工房"
+    },
+    {
+      "rank": 21,
+      "id": "0AC3Y",
+      "name": "カルミナストリングス"
+    },
+    {
+      "rank": 22,
+      "id": "0ADQR",
+      "name": "ホンダドリーム吉祥寺"
+    },
+    {
+      "rank": 23,
+      "id": "0AE3I",
+      "name": "もち吉三鷹店"
+    },
+    {
+      "rank": 24,
+      "id": "0ACIX",
+      "name": "やきとり大吉三鷹北口店"
+    },
+    {
+      "rank": 25,
+      "id": "0AE7L",
+      "name": "Encore Music Solutions"
+    },
+    {
+      "rank": 26,
+      "id": "0ACBT",
+      "name": "ONOYA東京 吉祥寺ショールーム"
+    },
+    {
+      "rank": 27,
+      "id": "0ADR6",
+      "name": "Proud City吉祥寺巴士站"
+    },
+    {
+      "rank": 28,
+      "id": "0ADE1",
+      "name": "24/7ワークアウト 吉祥寺店"
+    },
+    {
+      "rank": 29,
+      "id": "0ACCL",
+      "name": "吉方病院"
+    },
+    {
+      "rank": 30,
+      "id": "0ACED",
+      "name": "吉祥寺Language School日本语学校"
+    },
+    {
+      "rank": 31,
+      "id": "0ACCN",
+      "name": "吉祥寺どうぶつ病院"
+    },
+    {
+      "rank": 32,
+      "id": "0ADQ3",
+      "name": "EYS-Kidsダンスアカデミー 吉祥寺/三鷹ダンススタジオ"
+    },
+    {
+      "rank": 33,
+      "id": "0AEFW",
+      "name": "Kids Duo 吉祥寺南"
+    },
+    {
+      "rank": 34,
+      "id": "0ACG1",
+      "name": "积水House IS武藏野吉祥寺展示场"
+    },
+    {
+      "rank": 35,
+      "id": "0AC0U",
+      "name": "吉祥寺学园初等部"
+    },
+    {
+      "rank": 36,
+      "id": "0AEFH",
+      "name": "京王自動車 吉祥寺自動車整備工場"
+    },
+    {
+      "rank": 37,
+      "id": "0A93A",
+      "name": "三鷹労働基準監督署"
+    },
+    {
+      "rank": 38,
+      "id": "0AEFI",
+      "name": "カーコンビニ倶楽部境交通吉祥寺店"
+    },
+    {
+      "rank": 39,
+      "id": "0ADFZ",
+      "name": "City Terrace吉祥寺南"
+    },
+    {
+      "rank": 40,
+      "id": "0AEF7",
+      "name": "L'Atelier吉祥寺"
+    }
+  ]
+}

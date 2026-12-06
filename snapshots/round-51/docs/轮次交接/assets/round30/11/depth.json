@@ -1,0 +1,5422 @@
+{
+  "mode": "depth",
+  "settingValues": {
+    "memberLimit": 60,
+    "memberSummaries": 3,
+    "peerLimit": 12,
+    "peerSummaries": 4,
+    "parentPeerLimit": 7,
+    "parentPeerSummaries": 2,
+    "grandparentPeerLimit": 9,
+    "grandparentPeerSummaries": 0,
+    "memberPerCategory": 10
+  },
+  "host": "8964",
+  "cases": [
+    {
+      "label": "成田实际空间深度 1",
+      "id": "02Z05",
+      "input": "2021年11月20日下午5点，大雪。今天来到千叶县 成田市 远山地区。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 1675,
+      "promptHash": "54ad4400ed04ba0ef6465124d35b07ec970da9b265bb9d0f93144eeb9fe392d5",
+      "chars": 1927,
+      "direct": [
+        "02Z05"
+      ],
+      "ids": [
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [
+        {
+          "id": "in.public-welfare.civic-welfare.kominkan",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.retail.convenience-super.konbini",
+          "quota": 10,
+          "selected": 5,
+          "candidates": 5
+        },
+        {
+          "id": "in.specialty.fashion-beauty.casual-apparel",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "ex.living-belt.small-belt.landmark-shuhen",
+          "quota": 10,
+          "selected": 3,
+          "candidates": 3
+        },
+        {
+          "id": "in.medical-life.pharmacy-vet.vet-grooming",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.public-welfare.post-bank.shinkin-ja",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.teishoku-fast.diner",
+          "quota": 10,
+          "selected": 6,
+          "candidates": 6
+        },
+        {
+          "id": "in.education.nursery-elementary.elem-classroom",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.culture-leisure.sports-onsen.golf-range",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 2
+        },
+        {
+          "id": "in.retail.convenience-super.supermarket",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.religion.temple.buddhist-temple",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.culture-leisure.sports-onsen.fitness-yoga",
+          "quota": 10,
+          "selected": 4,
+          "candidates": 4
+        },
+        {
+          "id": "in.transport.road-auto.car-rental",
+          "quota": 10,
+          "selected": 4,
+          "candidates": 4
+        },
+        {
+          "id": "in.specialty.outdoor-living-pet.auto-moto-dealer",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.retail.home-kiosk.general-specialty-shop",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.living-work.hotel-lodging.business-hotel",
+          "quota": 10,
+          "selected": 8,
+          "candidates": 8
+        },
+        {
+          "id": "in.dining.washoku-grill.yakiniku",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.specialty.secondhand-rental.recycle-super",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 2
+        },
+        {
+          "id": "in.living-work.hotel-lodging.luxury-city-hotel",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.noodles.ramen",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.medical-life.beauty-hair.hair-salon",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.transport.road-auto.gas-station",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 2
+        },
+        {
+          "id": "in.dining.world-cuisine.italian-french",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.culture-leisure.sports-onsen.ball-court-ground",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 2
+        },
+        {
+          "id": "in.medical-life.hospital-clinic.general-hospital",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "ex.parks-gardens.urban-forest-park.metro-forest-park",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.retail.convenience-super.drugstore",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.medical-life.daily-service.copy-binding",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.drinking.snack-hostess.snack-bar",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        }
+      ],
+      "emitted": [
+        {
+          "placeId": "02Z05",
+          "displayName": "远山地区",
+          "hasBody": false,
+          "hasIntroduction": false,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "02Z05",
+          "name": "远山地区",
+          "role": "成田市",
+          "isFocus": true,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "下辖地点",
+              "count": 57
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "02Z05",
+          "focus": "02Z05",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "members",
+              "ownerIds": [
+                "02Z05"
+              ],
+              "candidateCount": 57,
+              "selectedCount": 57
+            }
+          ],
+          "candidates": 57,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "02Z5F",
+            "02Z34",
+            "02Z2V",
+            "02Z2Z",
+            "02Z4R",
+            "02Z4S",
+            "02Z4O",
+            "0EHC4",
+            "02YCE",
+            "02X8Y",
+            "02Z51",
+            "02Z3N",
+            "02Z58",
+            "02Z52",
+            "02Z67",
+            "02Z2I",
+            "02Z2P",
+            "02Z4B",
+            "02Z35",
+            "02Z09",
+            "02Z3C",
+            "02Z47",
+            "02Z4H",
+            "02Z30",
+            "02Z26",
+            "02Z5G",
+            "02Z21",
+            "02Z64",
+            "02Z40",
+            "02Z3H",
+            "02Z28",
+            "02Z20",
+            "02Z2N",
+            "02Z0E",
+            "02Z2D",
+            "02Z1T",
+            "02Z06",
+            "02Z2Y",
+            "02Z0Y",
+            "02Z23",
+            "02Z3F",
+            "02Z3Z",
+            "02Z3J",
+            "02Z1X",
+            "02Z0R",
+            "02Z2Q",
+            "02Z3P",
+            "02Z3M",
+            "02Z5M",
+            "02Z2U",
+            "02Z2M",
+            "02Z2K",
+            "02Z1M",
+            "02Z5H",
+            "02Z6B",
+            "02Z29",
+            "02Z6E"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "02Z05",
+          "focus": "02Z05",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "p1",
+          "owner": "02Z05",
+          "focus": "02Z05",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "p2",
+          "owner": "02Z05",
+          "focus": "02Z05",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "02Z05",
+          "focus": "02Z05",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "02Z05",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "02Z05",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "02Z05",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "02Z05",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "02Z05",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "02Z05",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "02Z05",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "02Z05",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": []
+    },
+    {
+      "label": "成田实际空间深度 2",
+      "id": "02X8Y",
+      "input": "2021年11月20日下午5点，大雪。今天来到千叶县 成田市 远山地区 成田机场场区。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 1253,
+      "promptHash": "f708b664f494ca71b6a1391ec14bcc0dc90b078dfa3a94fa3e8c9292d54a1b37",
+      "chars": 1266,
+      "direct": [
+        "02X8Y"
+      ],
+      "ids": [
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [
+        {
+          "id": "in.transport.bus-air-port.airport-terminal",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        }
+      ],
+      "emitted": [
+        {
+          "placeId": "02X8Y",
+          "displayName": "成田机场场区",
+          "hasBody": false,
+          "hasIntroduction": false,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "02X8Y",
+          "name": "成田机场场区",
+          "role": "成田市 › 远山地区",
+          "isFocus": true,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "下辖地点",
+              "count": 1
+            },
+            {
+              "label": "附近场所",
+              "count": 12
+            }
+          ]
+        },
+        {
+          "id": "02Z05",
+          "name": "远山地区",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 2
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "02X8Y",
+          "focus": "02X8Y",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "members",
+              "ownerIds": [
+                "02X8Y"
+              ],
+              "candidateCount": 1,
+              "selectedCount": 1
+            }
+          ],
+          "candidates": 1,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "02X8Z"
+          ],
+          "intros": [
+            "02X8Z"
+          ]
+        },
+        {
+          "layer": "out",
+          "owner": "02X8Y",
+          "focus": "02X8Y",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "area",
+              "ownerIds": [
+                "02Z05"
+              ],
+              "candidateCount": 57,
+              "selectedCount": 12
+            }
+          ],
+          "candidates": 54,
+          "filtered": 0,
+          "truncated": 42,
+          "chosen": [
+            "02Z4O",
+            "02Z67",
+            "02Z09",
+            "02Z47",
+            "02Z4H",
+            "02Z5G",
+            "02Z3H",
+            "02Z28",
+            "02Z23",
+            "02Z0R",
+            "02Z2Q",
+            "02Z1M"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p1",
+          "owner": "02X8Y",
+          "focus": "02X8Y",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "p2",
+          "owner": "02Z05",
+          "focus": "02X8Y",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 10,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 9,
+          "filtered": 0,
+          "truncated": 7,
+          "chosen": [
+            "02XJQ",
+            "02Z6F"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "02X8Y",
+          "focus": "02X8Y",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "02X8Y",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "02X8Y",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "02X8Y",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "02X8Y",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "02X8Y",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "02X8Y",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "02X8Y",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "02X8Y",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": []
+    },
+    {
+      "label": "成田实际空间深度 3",
+      "id": "02X8Z",
+      "input": "2021年11月20日下午5点，大雪。今天来到千叶县 成田市 远山地区 成田机场场区 成田国际空港。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 1254,
+      "promptHash": "94e6ac59353e93ff4e3c52929c19ed68d193f0b9171df9ae4f1bd7163805da49",
+      "chars": 3060,
+      "direct": [
+        "02X8Z"
+      ],
+      "ids": [
+        "AUTHOR_PLACE_02X8Z",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [
+        {
+          "id": "in.retail.fresh-specialty.chokubaijo",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.transport.road-auto.multistory-parking",
+          "quota": 10,
+          "selected": 3,
+          "candidates": 3
+        },
+        {
+          "id": "in.transport.rail-station.commuter-station",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 2
+        },
+        {
+          "id": "in.living-work.hotel-lodging.business-hotel",
+          "quota": 10,
+          "selected": 4,
+          "candidates": 4
+        },
+        {
+          "id": "in.religion.shrine.ujigami-shrine",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.public-welfare.gov-police-fire.police-station",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.noodles.udon",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.transport.bus-air-port.airport-terminal",
+          "quota": 10,
+          "selected": 5,
+          "candidates": 5
+        },
+        {
+          "id": "in.retail.convenience-super.konbini",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 2
+        },
+        {
+          "id": "in.public-welfare.gov-police-fire.city-ward-hall",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        }
+      ],
+      "emitted": [
+        {
+          "placeId": "02X8Z",
+          "displayName": "成田国际空港",
+          "hasBody": true,
+          "hasIntroduction": true,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "02X8Z",
+          "name": "成田国际空港",
+          "role": "成田市 › 远山地区 › 成田机场场区",
+          "isFocus": true,
+          "hasBody": true,
+          "hasIntroduction": true,
+          "lists": [
+            {
+              "label": "下辖地点",
+              "count": 21
+            }
+          ]
+        },
+        {
+          "id": "02X8Y",
+          "name": "成田机场场区",
+          "role": "所属片区",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近片区",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "02Z05",
+          "name": "远山地区",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 2
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "02X8Z",
+          "focus": "02X8Z",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "members",
+              "ownerIds": [
+                "02X8Z"
+              ],
+              "candidateCount": 21,
+              "selectedCount": 21
+            }
+          ],
+          "candidates": 21,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "02XJN",
+            "02XJF",
+            "02XJK",
+            "02XJ8",
+            "02XJM",
+            "02XJ5",
+            "02XJA",
+            "02XJC",
+            "02XEK",
+            "02XJO",
+            "02XJI",
+            "02XJD",
+            "02XJE",
+            "02X90",
+            "02XEM",
+            "02XIJ",
+            "02XJ7",
+            "02XJG",
+            "02XJH",
+            "02XEL",
+            "02XJ9"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "02X8Z",
+          "focus": "02X8Z",
+          "reason": "deduplicated",
+          "sourcePools": [
+            {
+              "kind": "area",
+              "ownerIds": [
+                "02X8Y"
+              ],
+              "candidateCount": 1,
+              "selectedCount": 0
+            }
+          ],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "p1",
+          "owner": "02X8Y",
+          "focus": "02X8Z",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p1",
+              "ownerIds": [
+                "02Z05"
+              ],
+              "candidateCount": 57,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 2,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "0EHC4",
+            "02YCE"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p2",
+          "owner": "02Z05",
+          "focus": "02X8Z",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 10,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 9,
+          "filtered": 0,
+          "truncated": 7,
+          "chosen": [
+            "02XNE",
+            "0EHC6"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "02X8Z",
+          "focus": "02X8Z",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "02X8Z",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "02X8Z",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "02X8Z",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "02X8Z",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "02X8Z",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "02X8Z",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "02X8Z",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "02X8Z",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": [
+        {
+          "id": "pex_02x8z_01",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "label": "成田实际空间深度 4",
+      "id": "02XEM",
+      "input": "2021年11月20日下午5点，大雪。今天来到千叶县 成田市 远山地区 成田机场场区 成田国际空港 成田国际机场第2航站楼。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 1279,
+      "promptHash": "d67f74d4049d1c202cd7b3616d288505ffec1f11449197cf83fdeb5a300aa531",
+      "chars": 3965,
+      "direct": [
+        "02XEM"
+      ],
+      "ids": [
+        "LJ_FRAGMENT_%40F3BU9LQO0",
+        "LJ_FRAGMENT_%40F3BTHADLJ",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [
+        {
+          "id": "in.dining.washoku-grill.tempura",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.subculture.anime-figure.figure-plamo",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.transport.road-auto.car-rental",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 3
+        },
+        {
+          "id": "in.retail.convenience-super.supermarket",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.complex-amenities.mall-building.zakkyo-biru",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 3
+        },
+        {
+          "id": "in.culture-leisure.museum-gallery.commercial-gallery",
+          "quota": 10,
+          "selected": 0,
+          "candidates": 1
+        },
+        {
+          "id": "in.transport.bus-air-port.airport-terminal",
+          "quota": 10,
+          "selected": 7,
+          "candidates": 8
+        },
+        {
+          "id": "in.specialty.fashion-beauty.luxury-flagship",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 4
+        },
+        {
+          "id": "in.dining.teishoku-fast.burger-chicken",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.teishoku-fast.diner",
+          "quota": 10,
+          "selected": 6,
+          "candidates": 12
+        },
+        {
+          "id": "in.retail.convenience-super.konbini",
+          "quota": 10,
+          "selected": 3,
+          "candidates": 6
+        },
+        {
+          "id": "in.dining.teishoku-fast.tonkatsu",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.specialty.fashion-beauty.casual-apparel",
+          "quota": 10,
+          "selected": 3,
+          "candidates": 5
+        },
+        {
+          "id": "in.dining.cafe-sweets.boutique-cafe",
+          "quota": 10,
+          "selected": 4,
+          "candidates": 5
+        },
+        {
+          "id": "in.specialty.fashion-beauty.shoes",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 2
+        },
+        {
+          "id": "in.retail.home-kiosk.general-specialty-shop",
+          "quota": 10,
+          "selected": 3,
+          "candidates": 10
+        },
+        {
+          "id": "in.complex-amenities.mall-building.department-store",
+          "quota": 10,
+          "selected": 0,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.teishoku-fast.gyudon",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.cafe-sweets.chain-cafe",
+          "quota": 10,
+          "selected": 3,
+          "candidates": 4
+        },
+        {
+          "id": "in.medical-life.beauty-hair.hair-salon",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 2
+        },
+        {
+          "id": "in.specialty.fashion-beauty.select-shop",
+          "quota": 10,
+          "selected": 0,
+          "candidates": 1
+        },
+        {
+          "id": "in.retail.fresh-specialty.yaoya",
+          "quota": 10,
+          "selected": 0,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.cafe-sweets.bakery",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 3
+        },
+        {
+          "id": "in.public-welfare.gov-police-fire.city-ward-hall",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.noodles.ramen",
+          "quota": 10,
+          "selected": 4,
+          "candidates": 5
+        },
+        {
+          "id": "in.dining.washoku-grill.edomae-sushi",
+          "quota": 10,
+          "selected": 3,
+          "candidates": 7
+        },
+        {
+          "id": "in.retail.home-kiosk.electronics-mass",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.cafe-sweets.takoyaki-taiyaki",
+          "quota": 10,
+          "selected": 0,
+          "candidates": 1
+        },
+        {
+          "id": "in.medical-life.pharmacy-vet.vet-grooming",
+          "quota": 10,
+          "selected": 0,
+          "candidates": 1
+        },
+        {
+          "id": "in.retail.home-kiosk.furniture-interior",
+          "quota": 10,
+          "selected": 0,
+          "candidates": 2
+        },
+        {
+          "id": "in.retail.fresh-specialty.chokubaijo",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.teishoku-fast.takeout-seafood",
+          "quota": 10,
+          "selected": 0,
+          "candidates": 1
+        },
+        {
+          "id": "in.retail.convenience-super.drugstore",
+          "quota": 10,
+          "selected": 0,
+          "candidates": 1
+        },
+        {
+          "id": "in.public-welfare.post-bank.post-office",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 2
+        },
+        {
+          "id": "in.dining.world-cuisine.machi-chuka",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.specialty.fashion-beauty.eyewear",
+          "quota": 10,
+          "selected": 0,
+          "candidates": 1
+        },
+        {
+          "id": "in.specialty.books-craft-music.local-bookstore",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.medical-life.daily-service.photo-studio",
+          "quota": 10,
+          "selected": 0,
+          "candidates": 1
+        }
+      ],
+      "emitted": [
+        {
+          "placeId": "02XEM",
+          "displayName": "成田国际机场第2航站楼",
+          "hasBody": false,
+          "hasIntroduction": false,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "02XEM",
+          "name": "成田国际机场第2航站楼",
+          "role": "成田市 › 远山地区 › 成田机场场区 › 成田国际空港",
+          "isFocus": true,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "下辖地点",
+              "count": 60
+            },
+            {
+              "label": "附近场所",
+              "count": 12
+            }
+          ]
+        },
+        {
+          "id": "02X8Z",
+          "name": "成田国际空港",
+          "role": "所在场所",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": true,
+          "lists": []
+        },
+        {
+          "id": "02X8Y",
+          "name": "成田机场场区",
+          "role": "所属片区",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近片区",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "02Z05",
+          "name": "远山地区",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 2
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "02XEM",
+          "focus": "02XEM",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "members",
+              "ownerIds": [
+                "02XEM"
+              ],
+              "candidateCount": 104,
+              "selectedCount": 60
+            }
+          ],
+          "candidates": 104,
+          "filtered": 0,
+          "truncated": 44,
+          "chosen": [
+            "02XH6",
+            "02XGH",
+            "02XI5",
+            "02XEO",
+            "02XGI",
+            "02XFY",
+            "02XEZ",
+            "02XIB",
+            "02XH5",
+            "02XGB",
+            "02XEW",
+            "02XEV",
+            "02XFI",
+            "02XF5",
+            "02XHL",
+            "02XF6",
+            "02XI2",
+            "02XHT",
+            "02XI9",
+            "02XHI",
+            "02XFJ",
+            "02XFO",
+            "02XFP",
+            "02XI6",
+            "02XHG",
+            "02XH7",
+            "02XID",
+            "02XI7",
+            "02XHQ",
+            "02XF7",
+            "02XGP",
+            "02XGF",
+            "02XI1",
+            "02XI0",
+            "02XFR",
+            "02XHC",
+            "02XH3",
+            "02XGZ",
+            "02XHK",
+            "02XIA",
+            "02XEU",
+            "02XEQ",
+            "02XHJ",
+            "02XGN",
+            "02XHW",
+            "02XHF",
+            "02XH8",
+            "02XHS",
+            "02XIC",
+            "02XII",
+            "02XIF",
+            "02XH4",
+            "02XHU",
+            "02XFL",
+            "02XIG",
+            "02XGV",
+            "02XEX",
+            "02XFD",
+            "02XFF",
+            "02XFK"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "02XEM",
+          "focus": "02XEM",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "building",
+              "ownerIds": [
+                "02X8Z"
+              ],
+              "candidateCount": 21,
+              "selectedCount": 12
+            }
+          ],
+          "candidates": 20,
+          "filtered": 0,
+          "truncated": 8,
+          "chosen": [
+            "02XJN",
+            "02XJK",
+            "02XJ8",
+            "02XJM",
+            "02XJ5",
+            "02XJA",
+            "02XJI",
+            "02XJE",
+            "02X90",
+            "02XJ7",
+            "02XJH",
+            "02XEL"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p1",
+          "owner": "02X8Y",
+          "focus": "02XEM",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p1",
+              "ownerIds": [
+                "02Z05"
+              ],
+              "candidateCount": 57,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 2,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "0EHC4",
+            "02YCE"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p2",
+          "owner": "02Z05",
+          "focus": "02XEM",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 10,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 9,
+          "filtered": 0,
+          "truncated": 7,
+          "chosen": [
+            "02XJQ",
+            "02XZ4"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "02XEM",
+          "focus": "02XEM",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "@F3BU9LQO0",
+          "entity": "02XEM",
+          "packageId": "LJ_FRAGMENT_%40F3BU9LQO0",
+          "attached": true,
+          "regional": false,
+          "keyword": false,
+          "typeReference": true,
+          "bindings": [
+            "auto:02XEM:in.transport.bus-air-port.airport-terminal"
+          ],
+          "activation": "exact"
+        },
+        {
+          "id": "@F3BTHADLJ",
+          "entity": "02XEM",
+          "packageId": "LJ_FRAGMENT_%40F3BTHADLJ",
+          "attached": true,
+          "regional": false,
+          "keyword": false,
+          "typeReference": true,
+          "bindings": [
+            "auto:02XEM:in.transport.bus-air-port.airport-terminal"
+          ],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "02XEM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "02XEM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "02XEM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "02XEM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "02XEM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "02XEM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "02XEM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "02XEM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": [
+        {
+          "id": "pex_02x8z_01",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "label": "成田实际空间深度 5",
+      "id": "02XFY",
+      "input": "2021年11月20日下午5点，大雪。今天来到千叶县 成田市 远山地区 成田机场场区 成田国际空港 成田国际机场第2航站楼 成田国际机场卫星楼。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 1137,
+      "promptHash": "baa06c28a5a95a184cb373e149f606d846403f6a1d02d62393d0f27ce4c0c50c",
+      "chars": 2558,
+      "direct": [
+        "02XFY"
+      ],
+      "ids": [
+        "LJ_FRAGMENT_%40F1BL8NCPY",
+        "LJ_FRAGMENT_%40FVHNP9PQ9",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [
+        {
+          "id": "in.transport.bus-air-port.airport-terminal",
+          "quota": 10,
+          "selected": 3,
+          "candidates": 3
+        },
+        {
+          "id": "in.dining.cafe-sweets.boutique-cafe",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.living-work.hotel-lodging.kan-i-shukusho",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.retail.home-kiosk.general-specialty-shop",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 2
+        },
+        {
+          "id": "in.culture-leisure.museum-gallery.art-museum",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.cafe-sweets.chain-cafe",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.teishoku-fast.burger-chicken",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.teishoku-fast.diner",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        }
+      ],
+      "emitted": [
+        {
+          "placeId": "02XFY",
+          "displayName": "成田国际机场卫星楼",
+          "hasBody": false,
+          "hasIntroduction": false,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "02XFY",
+          "name": "成田国际机场卫星楼",
+          "role": "成田市 › 远山地区 › 成田机场场区 › 成田国际空港 › 成田国际机场第2航站楼",
+          "isFocus": true,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "下辖地点",
+              "count": 11
+            },
+            {
+              "label": "附近场所",
+              "count": 12
+            }
+          ]
+        },
+        {
+          "id": "02X8Y",
+          "name": "成田机场场区",
+          "role": "所属片区",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近片区",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "02Z05",
+          "name": "远山地区",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 2
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "02XFY",
+          "focus": "02XFY",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "members",
+              "ownerIds": [
+                "02XFY"
+              ],
+              "candidateCount": 11,
+              "selectedCount": 11
+            }
+          ],
+          "candidates": 11,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "02XG5",
+            "02XGA",
+            "02XG9",
+            "02XG3",
+            "02XG6",
+            "02XG7",
+            "02XG8",
+            "02XG4",
+            "02XG2",
+            "02XG1",
+            "02XG0"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "02XFY",
+          "focus": "02XFY",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "building",
+              "ownerIds": [
+                "02XEM"
+              ],
+              "candidateCount": 104,
+              "selectedCount": 12
+            }
+          ],
+          "candidates": 103,
+          "filtered": 0,
+          "truncated": 91,
+          "chosen": [
+            "02XH6",
+            "02XEO",
+            "02XI2",
+            "02XFR",
+            "02XIA",
+            "02XHF",
+            "02XEZ",
+            "02XGJ",
+            "02XGE",
+            "02XFS",
+            "02XFF",
+            "02XFK"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p1",
+          "owner": "02X8Y",
+          "focus": "02XFY",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p1",
+              "ownerIds": [
+                "02Z05"
+              ],
+              "candidateCount": 57,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 2,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "0EHC4",
+            "02YCE"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p2",
+          "owner": "02Z05",
+          "focus": "02XFY",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 10,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 9,
+          "filtered": 0,
+          "truncated": 7,
+          "chosen": [
+            "02XNE",
+            "02Y00"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "02XFY",
+          "focus": "02XFY",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "@F1BL8NCPY",
+          "entity": "02XFY",
+          "packageId": "LJ_FRAGMENT_%40F1BL8NCPY",
+          "attached": true,
+          "regional": false,
+          "keyword": false,
+          "typeReference": true,
+          "bindings": [
+            "auto:02XFY:in.complex-amenities.mall-building.zakkyo-biru"
+          ],
+          "activation": "exact"
+        },
+        {
+          "id": "@FVHNP9PQ9",
+          "entity": "02XFY",
+          "packageId": "LJ_FRAGMENT_%40FVHNP9PQ9",
+          "attached": true,
+          "regional": false,
+          "keyword": false,
+          "typeReference": true,
+          "bindings": [
+            "auto:02XFY:in.complex-amenities.mall-building.zakkyo-biru"
+          ],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "02XFY",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "02XFY",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "02XFY",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "02XFY",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "02XFY",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "02XFY",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "02XFY",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "02XFY",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": [
+        {
+          "id": "pex_02x8z_01",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "label": "成田实际空间深度 6",
+      "id": "02XFZ",
+      "input": "2021年11月20日下午5点，大雪。今天来到千叶县 成田市 远山地区 成田机场场区 成田国际空港 成田国际机场第2航站楼 成田国际机场卫星楼 成田国际机场第2航站楼卫星楼 3F。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 1291,
+      "promptHash": "d8f537a7877357346869cc79377cf508024cc075ccdfb7a76fdbada620dcb17e",
+      "chars": 2192,
+      "direct": [
+        "02XFZ"
+      ],
+      "ids": [
+        "LJ_FRAGMENT_%40F1BL8NCPY",
+        "LJ_FRAGMENT_%40FVHNP9PQ9",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [
+        {
+          "id": "in.dining.cafe-sweets.chain-cafe",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.teishoku-fast.burger-chicken",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.teishoku-fast.diner",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        }
+      ],
+      "emitted": [
+        {
+          "placeId": "02XFZ",
+          "displayName": "成田国际机场第2航站楼卫星楼 3F",
+          "hasBody": false,
+          "hasIntroduction": false,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "02XFZ",
+          "name": "成田国际机场第2航站楼卫星楼 3F",
+          "role": "成田市 › 远山地区 › 成田机场场区 › 成田国际空港 › 成田国际机场第2航站楼 › 成田国际机场卫星楼",
+          "isFocus": true,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "下辖地点",
+              "count": 3
+            },
+            {
+              "label": "附近场所",
+              "count": 7
+            }
+          ]
+        },
+        {
+          "id": "02X8Y",
+          "name": "成田机场场区",
+          "role": "所属片区",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近片区",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "02Z05",
+          "name": "远山地区",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 2
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "02XFZ",
+          "focus": "02XFZ",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "members",
+              "ownerIds": [
+                "02XFZ"
+              ],
+              "candidateCount": 3,
+              "selectedCount": 3
+            }
+          ],
+          "candidates": 3,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "02XG2",
+            "02XG1",
+            "02XG0"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "02XFZ",
+          "focus": "02XFZ",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "building",
+              "ownerIds": [
+                "02XFY"
+              ],
+              "candidateCount": 11,
+              "selectedCount": 7
+            },
+            {
+              "kind": "area",
+              "ownerIds": [
+                "02X8Y"
+              ],
+              "candidateCount": 1,
+              "selectedCount": 0
+            }
+          ],
+          "candidates": 8,
+          "filtered": 0,
+          "truncated": 1,
+          "chosen": [
+            "02XG5",
+            "02XGA",
+            "02XG3",
+            "02XG6",
+            "02XG7",
+            "02XG8",
+            "02XG4"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p1",
+          "owner": "02X8Y",
+          "focus": "02XFZ",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p1",
+              "ownerIds": [
+                "02Z05"
+              ],
+              "candidateCount": 57,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 2,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "0EHC4",
+            "02YCE"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p2",
+          "owner": "02Z05",
+          "focus": "02XFZ",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 10,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 9,
+          "filtered": 0,
+          "truncated": 7,
+          "chosen": [
+            "02Y00",
+            "02YGF"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "02XFZ",
+          "focus": "02XFZ",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "@F1BL8NCPY",
+          "entity": "02XFZ",
+          "packageId": "LJ_FRAGMENT_%40F1BL8NCPY",
+          "attached": true,
+          "regional": false,
+          "keyword": false,
+          "typeReference": true,
+          "bindings": [
+            "auto:02XFZ:in.complex-amenities.mall-building.zakkyo-biru"
+          ],
+          "activation": "exact"
+        },
+        {
+          "id": "@FVHNP9PQ9",
+          "entity": "02XFZ",
+          "packageId": "LJ_FRAGMENT_%40FVHNP9PQ9",
+          "attached": true,
+          "regional": false,
+          "keyword": false,
+          "typeReference": true,
+          "bindings": [
+            "auto:02XFZ:in.complex-amenities.mall-building.zakkyo-biru"
+          ],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "02XFZ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "02XFZ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "02XFZ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "02XFZ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "02XFZ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "02XFZ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "02XFZ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "02XFZ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": []
+    },
+    {
+      "label": "成田实际空间深度 7",
+      "id": "02XG0",
+      "input": "2021年11月20日下午5点，大雪。今天来到千叶县 成田市 成田机场场区 成田国际空港 成田国际机场第2航站楼 成田国际机场卫星楼 成田国际机场第2航站楼卫星楼 3F BlueSky Miso Kitchen。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 1585,
+      "promptHash": "caed78e5d07de06b929edb30fbf920e5684992ec1ee620670f6d8cae8cab9ab5",
+      "chars": 2285,
+      "direct": [
+        "02XG0"
+      ],
+      "ids": [
+        "LJ_FRAGMENT_%40FICJPBO8Z",
+        "LJ_FRAGMENT_%40FN1P2KYET",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [],
+      "emitted": [
+        {
+          "placeId": "02XG0",
+          "displayName": "BlueSky Miso Kitchen",
+          "hasBody": false,
+          "hasIntroduction": false,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "02XG0",
+          "name": "BlueSky Miso Kitchen",
+          "role": "成田市 › 远山地区 › 成田机场场区 › 成田国际空港 › 成田国际机场第2航站楼 › 成田国际机场卫星楼 › 3F",
+          "isFocus": true,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近场所",
+              "count": 9
+            }
+          ]
+        },
+        {
+          "id": "02X8Y",
+          "name": "成田机场场区",
+          "role": "所属片区",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近片区",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "02Z05",
+          "name": "远山地区",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 2
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "02XG0",
+          "focus": "02XG0",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "02XG0",
+          "focus": "02XG0",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "building",
+              "ownerIds": [
+                "02XFY"
+              ],
+              "candidateCount": 11,
+              "selectedCount": 9
+            },
+            {
+              "kind": "area",
+              "ownerIds": [
+                "02X8Y"
+              ],
+              "candidateCount": 1,
+              "selectedCount": 0
+            }
+          ],
+          "candidates": 10,
+          "filtered": 0,
+          "truncated": 1,
+          "chosen": [
+            "02XG5",
+            "02XG9",
+            "02XG3",
+            "02XG6",
+            "02XG7",
+            "02XG8",
+            "02XG4",
+            "02XG2",
+            "02XG1"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p1",
+          "owner": "02X8Y",
+          "focus": "02XG0",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p1",
+              "ownerIds": [
+                "02Z05"
+              ],
+              "candidateCount": 57,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 2,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "0EHC4",
+            "02YCE"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p2",
+          "owner": "02Z05",
+          "focus": "02XG0",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 10,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 9,
+          "filtered": 0,
+          "truncated": 7,
+          "chosen": [
+            "02Y00",
+            "02Y0J"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "02XG0",
+          "focus": "02XG0",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "@FICJPBO8Z",
+          "entity": "02XG0",
+          "packageId": "LJ_FRAGMENT_%40FICJPBO8Z",
+          "attached": true,
+          "regional": false,
+          "keyword": false,
+          "typeReference": true,
+          "bindings": [
+            "auto:02XG0:in.dining.teishoku-fast.diner"
+          ],
+          "activation": "exact"
+        },
+        {
+          "id": "@FN1P2KYET",
+          "entity": "02XG0",
+          "packageId": "LJ_FRAGMENT_%40FN1P2KYET",
+          "attached": true,
+          "regional": false,
+          "keyword": false,
+          "typeReference": true,
+          "bindings": [
+            "auto:02XG0:in.dining.teishoku-fast.diner"
+          ],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "02XG0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "02XG0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "02XG0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "02XG0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "02XG0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "02XG0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "02XG0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "02XG0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": []
+    },
+    {
+      "label": "跨区独栋、店内及商场 04CL6",
+      "id": "04CL6",
+      "input": "2021年11月20日下午5点，大雪。今天来到东京都 中央区 银座八丁目 博品馆TOY PARK银座本店。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 1486,
+      "promptHash": "d4afc63c677e1d881eff37940abb5d4c11ac98ae6e9196ec9e82cfaa83f1451b",
+      "chars": 2280,
+      "direct": [
+        "04CL6"
+      ],
+      "ids": [
+        "AUTHOR_PLACE_04CL6",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [
+        {
+          "id": "in.dining.teishoku-fast.diner",
+          "quota": 10,
+          "selected": 3,
+          "candidates": 3
+        },
+        {
+          "id": "in.dining.washoku-grill.yakiniku",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.cafe-sweets.bakery",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.entertainment.cinema-stage.drama-theater",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.world-cuisine.machi-chuka",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.world-cuisine.italian-french",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.washoku-grill.edomae-sushi",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.world-cuisine.indo-nepali",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        }
+      ],
+      "emitted": [
+        {
+          "placeId": "04CL6",
+          "displayName": "博品馆TOY PARK银座本店",
+          "hasBody": true,
+          "hasIntroduction": true,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "04CL6",
+          "name": "博品馆TOY PARK银座本店",
+          "role": "中央区 › 京桥地域 › 银座八丁目",
+          "isFocus": true,
+          "hasBody": true,
+          "hasIntroduction": true,
+          "lists": [
+            {
+              "label": "下辖地点",
+              "count": 10
+            },
+            {
+              "label": "附近场所",
+              "count": 12
+            }
+          ]
+        },
+        {
+          "id": "04CK4",
+          "name": "银座八丁目",
+          "role": "所属片区",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近片区",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "0481J",
+          "name": "京桥地域",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 2
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "04CL6",
+          "focus": "04CL6",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "members",
+              "ownerIds": [
+                "04CL6"
+              ],
+              "candidateCount": 10,
+              "selectedCount": 10
+            }
+          ],
+          "candidates": 10,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "04CLG",
+            "04CLD",
+            "04CLH",
+            "04CLC",
+            "04CL9",
+            "04CLE",
+            "04CL8",
+            "04CLF",
+            "04CL7",
+            "04CLA"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "04CL6",
+          "focus": "04CL6",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "area",
+              "ownerIds": [
+                "04CK4"
+              ],
+              "candidateCount": 146,
+              "selectedCount": 12
+            }
+          ],
+          "candidates": 141,
+          "filtered": 0,
+          "truncated": 129,
+          "chosen": [
+            "04CP6",
+            "04D2K",
+            "04CVU",
+            "04CR4",
+            "04CYU",
+            "04CQH",
+            "04CW1",
+            "04CP0",
+            "04DFS",
+            "04DCG",
+            "04CTL",
+            "04DA0"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p1",
+          "owner": "04CK4",
+          "focus": "04CL6",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p1",
+              "ownerIds": [
+                "0481J"
+              ],
+              "candidateCount": 35,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 16,
+          "filtered": 0,
+          "truncated": 14,
+          "chosen": [
+            "0484Y",
+            "049UK"
+          ],
+          "intros": [
+            "0484Y"
+          ]
+        },
+        {
+          "layer": "p2",
+          "owner": "0481J",
+          "focus": "04CL6",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 3,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 2,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "04H2N",
+            "04LI2"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "04CL6",
+          "focus": "04CL6",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "04CL6",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "04CL6",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "04CL6",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "04CL6",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "04CL6",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "04CL6",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "04CL6",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "04CL6",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": []
+    },
+    {
+      "label": "跨区独栋、店内及商场 07TL8",
+      "id": "07TL8",
+      "input": "2021年11月20日下午5点，大雪。今天来到东京都 涩谷区 宇田川町一带 涩谷PARCO Nintendo TOKYO。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 1950,
+      "promptHash": "2acf6df505bd5cee7a5308a06ef760ccd46fa5f038692d7b75b7fdb3389e926e",
+      "chars": 2437,
+      "direct": [
+        "07TL8"
+      ],
+      "ids": [
+        "AUTHOR_PLACE_07TL8",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [],
+      "emitted": [
+        {
+          "placeId": "07TL8",
+          "displayName": "Nintendo TOKYO",
+          "hasBody": true,
+          "hasIntroduction": true,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "07TL8",
+          "name": "Nintendo TOKYO",
+          "role": "涩谷区 › 涩谷站·松涛周边 › 宇田川町一带 › 涩谷PARCO",
+          "isFocus": true,
+          "hasBody": true,
+          "hasIntroduction": true,
+          "lists": [
+            {
+              "label": "附近场所",
+              "count": 12
+            }
+          ]
+        },
+        {
+          "id": "07TJH",
+          "name": "涩谷PARCO",
+          "role": "所在场所",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": true,
+          "lists": []
+        },
+        {
+          "id": "07TGX",
+          "name": "宇田川町一带",
+          "role": "所属片区",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近片区",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "id": "07NU8",
+          "name": "涩谷站·松涛周边",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 2
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "07TL8",
+          "focus": "07TL8",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "07TL8",
+          "focus": "07TL8",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "building",
+              "ownerIds": [
+                "07TJH"
+              ],
+              "candidateCount": 110,
+              "selectedCount": 12
+            }
+          ],
+          "candidates": 109,
+          "filtered": 0,
+          "truncated": 97,
+          "chosen": [
+            "07TKS",
+            "07TMJ",
+            "07TLH",
+            "07TN6",
+            "07TKR",
+            "07TKA",
+            "07TJZ",
+            "07TKP",
+            "07TK7",
+            "07TJI",
+            "07TMN",
+            "07TKH"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p1",
+          "owner": "07TGX",
+          "focus": "07TL8",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p1",
+              "ownerIds": [
+                "07NU8"
+              ],
+              "candidateCount": 12,
+              "selectedCount": 3
+            }
+          ],
+          "candidates": 11,
+          "filtered": 0,
+          "truncated": 8,
+          "chosen": [
+            "07TC9",
+            "07NUB",
+            "0EHH8"
+          ],
+          "intros": [
+            "07TC9",
+            "07NUB"
+          ]
+        },
+        {
+          "layer": "p2",
+          "owner": "07NU8",
+          "focus": "07TL8",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 6,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 5,
+          "filtered": 0,
+          "truncated": 3,
+          "chosen": [
+            "07ZTL",
+            "086IY"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "07TL8",
+          "focus": "07TL8",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "07TL8",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "07TL8",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "07TL8",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "07TL8",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "07TL8",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "07TL8",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "07TL8",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "07TL8",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": []
+    },
+    {
+      "label": "跨区独栋、店内及商场 06HNJ",
+      "id": "06HNJ",
+      "input": "2021年11月20日下午5点，大雪。今天来到东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3 有隣堂 ららぽーと豊洲店。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 1913,
+      "promptHash": "84b08885bfed7fd0f156c6f8b8d6fbda3515544a73e86b2ea7a74b2579d94759",
+      "chars": 1959,
+      "direct": [
+        "06HNJ"
+      ],
+      "ids": [
+        "LJ_FRAGMENT_%40FVBMBOSUR",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [],
+      "emitted": [
+        {
+          "placeId": "06HNJ",
+          "displayName": "有隣堂 ららぽーと豊洲店",
+          "hasBody": false,
+          "hasIntroduction": false,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "06HNJ",
+          "name": "有隣堂 ららぽーと豊洲店",
+          "role": "江东区 › 临海部 › 丰洲 › 丰洲站·LaLaport周边 › 丰洲Bayside Cross › Urban Dock LaLaport丰洲3",
+          "isFocus": true,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近场所",
+              "count": 12
+            }
+          ]
+        },
+        {
+          "id": "06HGE",
+          "name": "丰洲站·LaLaport周边",
+          "role": "所属片区",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近片区",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "06HFQ",
+          "name": "丰洲",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "06H9P",
+          "name": "临海部",
+          "role": "周边大圈",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近大圈",
+              "count": 2
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "06HNJ",
+          "focus": "06HNJ",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "06HNJ",
+          "focus": "06HNJ",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "building",
+              "ownerIds": [
+                "06HNI"
+              ],
+              "candidateCount": 27,
+              "selectedCount": 12
+            }
+          ],
+          "candidates": 26,
+          "filtered": 0,
+          "truncated": 14,
+          "chosen": [
+            "06HO8",
+            "06HNL",
+            "06HOB",
+            "06HNX",
+            "06HNP",
+            "06HNN",
+            "06HO4",
+            "06HNM",
+            "06HO2",
+            "06HNQ",
+            "06HNK",
+            "06HO3"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p1",
+          "owner": "06HGE",
+          "focus": "06HNJ",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p1",
+              "ownerIds": [
+                "06HFQ"
+              ],
+              "candidateCount": 4,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 3,
+          "filtered": 0,
+          "truncated": 1,
+          "chosen": [
+            "06HFR",
+            "06HY5"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p2",
+          "owner": "06HFQ",
+          "focus": "06HNJ",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [
+                "06H9P"
+              ],
+              "candidateCount": 11,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 10,
+          "filtered": 0,
+          "truncated": 8,
+          "chosen": [
+            "06I38",
+            "06J2G"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "06H9P",
+          "focus": "06HNJ",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "outer",
+              "ownerIds": [],
+              "candidateCount": 3,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 2,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "06BID",
+            "06EP7"
+          ],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "@FVBMBOSUR",
+          "entity": "06HNJ",
+          "packageId": "LJ_FRAGMENT_%40FVBMBOSUR",
+          "attached": true,
+          "regional": false,
+          "keyword": false,
+          "typeReference": true,
+          "bindings": [
+            "auto:06HNJ:in.specialty.books-craft-music.large-bookstore"
+          ],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "06HNJ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "06HNJ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "06HNJ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "06HNJ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "06HNJ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "06HNJ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "06HNJ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "06HNJ",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": []
+    },
+    {
+      "label": "跨区独栋、店内及商场 03MD4",
+      "id": "03MD4",
+      "input": "2021年11月20日下午5点，大雪。今天来到千叶县 袖浦市 平冈 东京德国村。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 1254,
+      "promptHash": "45ced33282b2ab5bf49e7fd3fc4cea41ed14f62d0e15c54b491f4002be030335",
+      "chars": 1970,
+      "direct": [
+        "03MD4"
+      ],
+      "ids": [
+        "AUTHOR_PLACE_03MD4",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [
+        {
+          "id": "in.entertainment.arcade-karaoke.indoor-climbing",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.cafe-sweets.bakery",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "ex.parks-gardens.playground-dog-park.dog-run",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.living-work.office-mice.highrise-office",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "ex.parks-gardens.urban-forest-park.metro-forest-park",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.cafe-sweets.boutique-cafe",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        }
+      ],
+      "emitted": [
+        {
+          "placeId": "03MD4",
+          "displayName": "东京德国村",
+          "hasBody": true,
+          "hasIntroduction": true,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "03MD4",
+          "name": "东京德国村",
+          "role": "袖浦市 › 平冈",
+          "isFocus": true,
+          "hasBody": true,
+          "hasIntroduction": true,
+          "lists": [
+            {
+              "label": "下辖地点",
+              "count": 6
+            },
+            {
+              "label": "附近场所",
+              "count": 12
+            }
+          ]
+        },
+        {
+          "id": "03MD3",
+          "name": "平冈",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 4
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "03MD4",
+          "focus": "03MD4",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "members",
+              "ownerIds": [
+                "03MD4"
+              ],
+              "candidateCount": 6,
+              "selectedCount": 6
+            }
+          ],
+          "candidates": 6,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "03MDA",
+            "03MD5",
+            "03MD6",
+            "03MD7",
+            "03MD9",
+            "03MD8"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "03MD4",
+          "focus": "03MD4",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "area",
+              "ownerIds": [
+                "03MD3"
+              ],
+              "candidateCount": 47,
+              "selectedCount": 12
+            }
+          ],
+          "candidates": 46,
+          "filtered": 0,
+          "truncated": 34,
+          "chosen": [
+            "03MDW",
+            "03MDQ",
+            "03MDX",
+            "03MEI",
+            "03MEF",
+            "03MEQ",
+            "03ME6",
+            "03MEN",
+            "03MDT",
+            "03MEX",
+            "03ME7",
+            "03ME3"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p1",
+          "owner": "03MD4",
+          "focus": "03MD4",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "p2",
+          "owner": "03MD3",
+          "focus": "03MD4",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 6,
+              "selectedCount": 4
+            }
+          ],
+          "candidates": 5,
+          "filtered": 0,
+          "truncated": 1,
+          "chosen": [
+            "03M5U",
+            "03M6P",
+            "03MEY",
+            "03MHG"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "03MD4",
+          "focus": "03MD4",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "03MD4",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "03MD4",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "03MD4",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "03MD4",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "03MD4",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "03MD4",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "03MD4",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "03MD4",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": [
+        {
+          "id": "pex_03md4_01",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "label": "跨区独栋、店内及商场 03XAM",
+      "id": "03XAM",
+      "input": "2021年11月20日下午5点，大雪。今天来到东京都 千代田区 丸之内仲通周边 JP Tower KITTE丸之内 KITTE GRANCHE 拉面激战区 東京スタイルみそらーめん ど・みそ。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 2157,
+      "promptHash": "b2fef06bc4de64a4d2dfd932d0da775ea9a8d0dc5675bf62c45c0ae44e544a77",
+      "chars": 1905,
+      "direct": [
+        "03XAM"
+      ],
+      "ids": [
+        "LJ_FRAGMENT_%40F80KUH4UA",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [],
+      "emitted": [
+        {
+          "placeId": "03XAM",
+          "displayName": "東京スタイルみそらーめん ど・みそ",
+          "hasBody": false,
+          "hasIntroduction": false,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "03XAM",
+          "name": "東京スタイルみそらーめん ど・みそ",
+          "role": "千代田区 › 丸之内·大手町 › 丸之内仲通周边 › JP Tower › KITTE丸之内 › KITTE GRANCHE › 拉面激战区",
+          "isFocus": true,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近场所",
+              "count": 12
+            }
+          ]
+        },
+        {
+          "id": "03X1F",
+          "name": "丸之内仲通周边",
+          "role": "所属片区",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": true,
+          "lists": [
+            {
+              "label": "附近片区",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "03X1E",
+          "name": "丸之内·大手町",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 4
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "03XAM",
+          "focus": "03XAM",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "03XAM",
+          "focus": "03XAM",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "building",
+              "ownerIds": [
+                "03XAL"
+              ],
+              "candidateCount": 7,
+              "selectedCount": 5
+            },
+            {
+              "kind": "area",
+              "ownerIds": [
+                "03X1F"
+              ],
+              "candidateCount": 197,
+              "selectedCount": 7
+            }
+          ],
+          "candidates": 202,
+          "filtered": 0,
+          "truncated": 190,
+          "chosen": [
+            "03XAS",
+            "03XAO",
+            "03XAQ",
+            "03XAN",
+            "03XAR",
+            "03XL3",
+            "03XIJ",
+            "03XM4",
+            "03XLJ",
+            "03XM6",
+            "03XLF",
+            "03XNK"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p1",
+          "owner": "03X1F",
+          "focus": "03XAM",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p1",
+              "ownerIds": [
+                "03X1E"
+              ],
+              "candidateCount": 3,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 2,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "03Y4N",
+            "03XNS"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p2",
+          "owner": "03X1E",
+          "focus": "03XAM",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 10,
+              "selectedCount": 4
+            }
+          ],
+          "candidates": 9,
+          "filtered": 0,
+          "truncated": 5,
+          "chosen": [
+            "03ZMU",
+            "042QL",
+            "03Z83",
+            "047Y5"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "03XAM",
+          "focus": "03XAM",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "@F80KUH4UA",
+          "entity": "03XAM",
+          "packageId": "LJ_FRAGMENT_%40F80KUH4UA",
+          "attached": true,
+          "regional": false,
+          "keyword": false,
+          "typeReference": true,
+          "bindings": [
+            "auto:03XAM:in.dining.noodles.ramen"
+          ],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "03XAM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "03XAM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "03XAM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "03XAM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "03XAM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "03XAM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "03XAM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "03XAM",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": [
+        {
+          "id": "pex_03x1f_01",
+          "matched": false
+        },
+        {
+          "id": "pex_03x1f_02",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "label": "跨区独栋、店内及商场 00XXL",
+      "id": "00XXL",
+      "input": "2021年11月20日下午5点，大雪。今天来到埼玉县 饭能市 宫泽湖周边 姆明谷公园。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 1368,
+      "promptHash": "03cb56510bcc769428f2cc36866d8b391a1bf72f8b77a4bbfdc5c72cac345ae0",
+      "chars": 2104,
+      "direct": [
+        "00XXL"
+      ],
+      "ids": [
+        "AUTHOR_PLACE_00XXL",
+        "LJ_PEX_00XXL_pex_00xxl_02",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [
+        {
+          "id": "in.specialty.books-craft-music.stationery",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.culture-leisure.zoo-theme-tower.theme-park",
+          "quota": 10,
+          "selected": 3,
+          "candidates": 3
+        },
+        {
+          "id": "in.dining.cafe-sweets.boutique-cafe",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 2
+        },
+        {
+          "id": "in.entertainment.arcade-karaoke.indoor-climbing",
+          "quota": 10,
+          "selected": 2,
+          "candidates": 2
+        },
+        {
+          "id": "in.entertainment.cinema-stage.drama-theater",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.teishoku-fast.diner",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.retail.home-kiosk.general-specialty-shop",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        },
+        {
+          "id": "in.dining.cafe-sweets.bakery",
+          "quota": 10,
+          "selected": 1,
+          "candidates": 1
+        }
+      ],
+      "emitted": [
+        {
+          "placeId": "00XXL",
+          "displayName": "姆明谷公园",
+          "hasBody": true,
+          "hasIntroduction": true,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "00XXL",
+          "name": "姆明谷公园",
+          "role": "饭能市 › 精明 › 宫泽湖周边",
+          "isFocus": true,
+          "hasBody": true,
+          "hasIntroduction": true,
+          "lists": [
+            {
+              "label": "下辖地点",
+              "count": 12
+            },
+            {
+              "label": "附近场所",
+              "count": 5
+            }
+          ]
+        },
+        {
+          "id": "00XWM",
+          "name": "精明",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 2
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "00XXL",
+          "focus": "00XXL",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "members",
+              "ownerIds": [
+                "00XXL"
+              ],
+              "candidateCount": 12,
+              "selectedCount": 12
+            }
+          ],
+          "candidates": 12,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "00XXM",
+            "00XXO",
+            "00XXN",
+            "00XXW",
+            "00XXR",
+            "00XXX",
+            "00XXT",
+            "00XXS",
+            "00XXP",
+            "00XXV",
+            "00XXQ",
+            "00XXU"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "00XXL",
+          "focus": "00XXL",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "area",
+              "ownerIds": [
+                "00XX8"
+              ],
+              "candidateCount": 6,
+              "selectedCount": 5
+            }
+          ],
+          "candidates": 5,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "00XX9",
+            "00XY2",
+            "00XXY",
+            "00XY4",
+            "00XY7"
+          ],
+          "intros": [
+            "00XX9"
+          ]
+        },
+        {
+          "layer": "p1",
+          "owner": "00XX8",
+          "focus": "00XXL",
+          "reason": "all_filtered",
+          "sourcePools": [
+            {
+              "kind": "p1",
+              "ownerIds": [
+                "00XWM"
+              ],
+              "candidateCount": 76,
+              "selectedCount": 0
+            }
+          ],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "p2",
+          "owner": "00XWM",
+          "focus": "00XXL",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 12,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 11,
+          "filtered": 0,
+          "truncated": 9,
+          "chosen": [
+            "00X4R",
+            "00XOG"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "00XXL",
+          "focus": "00XXL",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "00XXL",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "00XXL",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "00XXL",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "00XXL",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "00XXL",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "00XXL",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "00XXL",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "00XXL",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": [
+        {
+          "id": "pex_00xxl_01",
+          "matched": false
+        },
+        {
+          "id": "pex_00xxl_02",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "label": "跨区独栋、店内及商场 0DUB0",
+      "id": "0DUB0",
+      "input": "2021年11月20日下午5点，大雪。今天来到神奈川县 小田原市 中里购物商圈 小田原DYNACITY DYNACITY WEST 庄和丸。",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 9,
+        "grandparentPeerSummaries": 0,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 7,
+        "parentPeerSummaries": 2,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 12,
+        "peerSummaries": 4,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 10,
+        "memberLimit": 60,
+        "memberSummaries": 3,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 1535,
+      "promptHash": "75028112110b345ca57812ddd8ad59a1e5d21a3251ca2f8017737d785f288f2f",
+      "chars": 1989,
+      "direct": [
+        "0DUB0"
+      ],
+      "ids": [
+        "LJ_FRAGMENT_%40FULM6X321",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [],
+      "emitted": [
+        {
+          "placeId": "0DUB0",
+          "displayName": "庄和丸",
+          "hasBody": false,
+          "hasIntroduction": false,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "0DUB0",
+          "name": "庄和丸",
+          "role": "小田原市 › 川东南部地域 › 中里购物商圈 › 小田原DYNACITY › DYNACITY WEST",
+          "isFocus": true,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近场所",
+              "count": 12
+            }
+          ]
+        },
+        {
+          "id": "0DU82",
+          "name": "中里购物商圈",
+          "role": "所属片区",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近片区",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "id": "0DU0R",
+          "name": "川东南部地域",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 3
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "0DUB0",
+          "focus": "0DUB0",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "0DUB0",
+          "focus": "0DUB0",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "building",
+              "ownerIds": [
+                "0DUAX"
+              ],
+              "candidateCount": 66,
+              "selectedCount": 12
+            }
+          ],
+          "candidates": 65,
+          "filtered": 0,
+          "truncated": 53,
+          "chosen": [
+            "0DUBO",
+            "0DUBR",
+            "0DUCY",
+            "0DUCH",
+            "0DUCS",
+            "0DUB5",
+            "0DUC6",
+            "0DUBV",
+            "0DUBE",
+            "0DUBX",
+            "0DUBK",
+            "0DUBH"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p1",
+          "owner": "0DU82",
+          "focus": "0DUB0",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p1",
+              "ownerIds": [
+                "0DU0R"
+              ],
+              "candidateCount": 15,
+              "selectedCount": 3
+            }
+          ],
+          "candidates": 4,
+          "filtered": 0,
+          "truncated": 1,
+          "chosen": [
+            "0DUO2",
+            "0DUJD",
+            "0DUFO"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "p2",
+          "owner": "0DU0R",
+          "focus": "0DUB0",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 6,
+              "selectedCount": 3
+            }
+          ],
+          "candidates": 5,
+          "filtered": 0,
+          "truncated": 2,
+          "chosen": [
+            "0DURU",
+            "0DV2A",
+            "0DV46"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "0DUB0",
+          "focus": "0DUB0",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "@FULM6X321",
+          "entity": "0DUB0",
+          "packageId": "LJ_FRAGMENT_%40FULM6X321",
+          "attached": true,
+          "regional": false,
+          "keyword": false,
+          "typeReference": true,
+          "bindings": [
+            "auto:0DUB0:in.dining.washoku-grill.edomae-sushi"
+          ],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "0DUB0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "0DUB0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "0DUB0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "0DUB0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "0DUB0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "0DUB0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "0DUB0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "0DUB0",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": []
+    }
+  ],
+  "failures": [],
+  "transport": {
+    "before": "478c74745e712280c42cf709272bffe43864b04a76afad27f033e957dfcd3e88",
+    "after": "478c74745e712280c42cf709272bffe43864b04a76afad27f033e957dfcd3e88",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  }
+}

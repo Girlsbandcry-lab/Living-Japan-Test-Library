@@ -1,0 +1,1230 @@
+import { compactSourceId } from './material-identifiers.js';
+import { japaneseSolarTermDay } from './japan-solar-terms.js';
+import { evaluateConditionWindow, localDayPeriods, normalizeWeekdays, weekdayMatches, WEEKDAY_ORDER } from './material-conditions.js';
+import { packSha256 } from './region-pack-resources.js';
+import { BUILTIN_MATERIAL_CATEGORIES, MATERIAL_REGIONS } from './material-catalog.js';
+// LJ-MATERIAL-LEAVES: retain author folders and translate both legacy headers and unified pure-text return drafts
+// directly into structured `conditions` (`MM-DD` & season/text-aware buffered `HH:MM`) whenever contiguous.
+const layers = { '天气与四季':'TN', '天气与自然':'TN', '节庆与活动':'EV', '街区与户外':'EX', '场馆与店铺':'IN' };
+const folderRegionAliases = new Map([
+  ...MATERIAL_REGIONS.flatMap(region => [region.id, region.name, ...(region.searchAliases || [])].map(name => [name, region.id])),
+  ['关东', 'kanto'], ['关东地方', 'kanto'], ['南关东', 'metro'], ['东京圈', 'metro'],
+  ['北海道地方', 'hokkaido'], ['东北地方', 'tohoku'], ['北陆信越', 'hokuriku'],
+  ['东海地方', 'tokai'], ['关西', 'kinki'], ['近畿地方', 'kinki'],
+  ['四国地方', 'shikoku'], ['九州北部', 'kyushu-n'], ['南九州', 'kyushu-s'],
+  ['冲绳县', 'okinawa'], ['全国', 'jp'], ['日本全国', 'jp'],
+]);
+const sortedLayerEntries = Object.entries(layers).sort((a, b) => b[0].length - a[0].length);
+function parseFolderDirective(segment) {
+  const s = String(segment || '').trim();
+  if (!s) return { layer: null, regionId: null, directive: false };
+  if (Object.hasOwn(layers, s)) return { layer: layers[s], regionId: null, directive: true };
+  for (const [label, code] of sortedLayerEntries) {
+    if (s.endsWith(label)) {
+      const prefix = s.slice(0, -label.length).replace(/[_·・\-\s]+$/u, '').trim();
+      if (folderRegionAliases.has(prefix)) return { layer: code, regionId: folderRegionAliases.get(prefix), directive: true };
+    }
+    if (s.startsWith(label)) {
+      const suffix = s.slice(label.length).replace(/^[_·・\-\s]+/u, '').trim();
+      if (folderRegionAliases.has(suffix)) return { layer: code, regionId: folderRegionAliases.get(suffix), directive: true };
+    }
+  }
+  if (folderRegionAliases.has(s)) return { layer: null, regionId: folderRegionAliases.get(s), directive: false };
+  return { layer: null, regionId: null, directive: false };
+}
+const builtinTnTopById = new Map(BUILTIN_MATERIAL_CATEGORIES.filter(c => c.layer === 'TN' && !c.parentId).map(c => [c.id, c.name]));
+const builtinTnTopNames = new Set(builtinTnTopById.values());
+const builtinTnSubfolderByLeaf = (() => {
+  const byId = new Map(BUILTIN_MATERIAL_CATEGORIES.filter(c => c.layer === 'TN').map(c => [c.id, c]));
+  const map = new Map([
+    ['月光与星辰', '天光与昼夜'],
+    ['午夜至三点', '天光与昼夜'], ['三点至六点', '天光与昼夜'], ['六点至九点', '天光与昼夜'], ['九点至正午', '天光与昼夜'],
+    ['正午至十五点', '天光与昼夜'], ['十五点至十八点', '天光与昼夜'], ['十八点至二十一点', '天光与昼夜'], ['二十一点至午夜', '天光与昼夜'],
+    ['旬期气候与空气基准', '天气与空气'], ['旬期气候与空气', '天气与空气'],
+  ]);
+  for (const c of byId.values()) {
+    if (!c.parentId) continue;
+    let cur = c;
+    while (cur?.parentId && byId.has(cur.parentId)) cur = byId.get(cur.parentId);
+    if (cur && builtinTnTopById.has(cur.id)) map.set(c.name, builtinTnTopById.get(cur.id));
+  }
+  return map;
+})();
+const weatherLabels = {
+  '晴朗':'clear', '晴':'clear', '晴天':'clear',
+  '阴天/多云':'cloudy', '阴/多云':'cloudy', '多云/阴天':'cloudy', '阴天':'cloudy', '多云':'cloudy',
+  '已经停雨':'not_raining', '雨停':'not_raining', '雨刚停':'not_raining', '雨后':'not_raining',
+  '下雨':'rain', '降雨':'rain', '阵雨':'rain', '雨天':'rain',
+  '小雨':'light_rain', '细雨':'light_rain', '毛毛雨':'light_rain',
+  '持续降雨':'steady_rain', '连绵降雨':'steady_rain',
+  '大雨/雷雨':'heavy_rain', '大雨':'heavy_rain', '暴雨':'heavy_rain', '雷雨':'heavy_rain', '强降雨':'heavy_rain',
+  '降雪':'snow', '下雪':'snow',
+  '小雪':'light_snow',
+  '大雪':'heavy_snow', '暴雪':'heavy_snow', '风雪':'heavy_snow',
+  '积雪':'snow_cover', '路面积雪':'snow_cover',
+  '强风':'strong_wind', '大风':'strong_wind',
+  '台风前夕':'typhoon_approach', '台风接近前夕':'typhoon_approach', '台风来临前':'typhoon_approach',
+  '台风':'typhoon', '台风天气':'typhoon', '台风过境':'typhoon',
+  '台风过后':'post_typhoon', '台风过境后':'post_typhoon', '台風一過':'post_typhoon', '台风一过':'post_typhoon'
+};
+const regionNames = new Set(folderRegionAliases.keys());
+
+const TIER1_NATIONWIDE_CALENDAR_TITLES = new Set([
+  '正月三贺日','元日','七草之节句','成人式','节分','建国纪念之日','情人节',
+  '天皇诞生日（平成版）','天皇诞生日（令和版）','女儿节','白色情人节','春分之日',
+  '愚人节','昭和之日','黄金周','宪法纪念日','绿之日','端午节句','儿童之日',
+  '母亲节','父亲节','七夕','海之日','山之日','盂兰盆','重阳菊之节句',
+  '敬老日','秋分之日','体育之日','万圣节','文化之日','勤劳感谢日',
+  '冬至','平安夜','圣诞节','大晦日',
+]);
+
+function parseKeywordList(raw) {
+  if (!raw) return [];
+  const out = [], seen = new Set();
+  for (const part of String(raw).split(/[,，、\r\n]+/u)) {
+    const w = part.trim();
+    if (!w || /^(?:无|無|不限|暂无|暫無)$/.test(w) || seen.has(w)) continue;
+    seen.add(w);
+    out.push(w);
+  }
+  return out;
+}
+
+export function inferMaterialRegionFromVenue(raw) {
+  const rg = String(raw || '').trim();
+  if (free(rg) || /^(?:明确适用全国|全国|日本全国)$/.test(rg)) return '@any';
+  const exact = folderRegionAliases.get(rg);
+  if (exact) return exact === 'jp' ? '@any' : exact;
+  if (/(?:东北太平洋沿岸及各地|山梨[・·、]静冈富士山|广岛尾道至爱媛今治|大阪市中央体育馆|福冈国际中心等会场|濑户内海直岛等诸岛)/u.test(rg)) return '@any';
+  if (rg.includes('千叶') && rg.includes('茨城')) return 'kanto';
+  if (/(?:北海道|札幌|函馆|小樽|旭川|富良野|纹别|网走)/u.test(rg)) return 'hokkaido';
+  if (/(?:青森|弘前|八户|岩手|盛冈|宫城|仙台|秋田|横手|大曲|男鹿|山形|藏王|福岛)/u.test(rg)) return 'tohoku';
+  if (/(?:东京都|东京|横滨|神奈川|镰仓|川崎|湘南|平冢|千叶|幕张|成田|船桥|木更津|埼玉|川越|秩父|鹫宫)/u.test(rg)) return 'metro';
+  if (/(?:茨城|常陆|土浦|大洗|栃木|足利|益子|群马|山梨|富士河口湖|长野|诹访)/u.test(rg)) return 'kanto';
+  if (/(?:新潟|长冈|汤泽|十日町|富山|立山|石川|金泽|福井)/u.test(rg)) return 'hokuriku';
+  if (/(?:岐阜|高山|郡上|静冈|热海|河津|伊东|爱知|名古屋|犬山|三重|伊势神宫|铃鹿|桑名)/u.test(rg)) return 'tokai';
+  if (/(?:滋贺|大津|彦根|琵琶湖|京都|大阪|兵库|神户|西宫|姬路|奈良|东大寺|春日大社|和歌山|高野山|那智胜浦)/u.test(rg)) return 'kinki';
+  if (/(?:鸟取|岛根|出云|冈山|广岛|宫岛|严岛)/u.test(rg)) return 'chugoku';
+  if (/(?:德岛|香川|高松|爱媛|四国中央|新居滨|高知|四国四县)/u.test(rg)) return 'shikoku';
+  if (/(?:山口|福冈|博多|北九州|佐贺|唐津|有田|呼子|长崎|熊本|阿苏|大分)/u.test(rg)) return 'kyushu-n';
+  if (/(?:宫崎|鹿儿岛|奄美)/u.test(rg)) return 'kyushu-s';
+  if (/(?:冲绳|那霸)/u.test(rg)) return 'okinawa';
+  return null;
+}
+
+function isEventOccasionDescriptor(raw) {
+  const s = String(raw || '').replace(/[（(][^）)]*[）)]/gu, '').trim();
+  if (!s) return false;
+  return /^(?:周末|周[一二三四五六日天]|每周六日|工作日|上学日|祭礼举办日|每月固定缘日|每月兴行期|每月戌日|每月第1及第3个周日为主|全年周末重赏赛日|全年指定花火举办日|流星雨期及观星会举办日|寒暑假期及黄金周|出行及大型活动前|动工吉日|上梁吉日|新碟发售期及周末|发片宣传期及周末|大型公演及巡演日|演出散场夜|大型演出及千秋乐当日|成员毕业公演日|演唱会及展会举办日|展会举办期|周末展会期|列车退役运行日|限定新品发售日|限定鞋款发售日|热门一番赏发售日|国际大赛及重要比赛夜|重大国际球赛决胜夜|大型赛事夺冠后|头衔战对局日|新机种导入日晨间|学期内指定日|定期考査前一周及考期|学期末及研究发表后|学会举办期|工作日展会期|成人式前后及毕业纪念节点|满20岁生日当日及前后|头牌公关或牛郎生日前后|角色生日前后|店员生日活动夜|推偶像生日前后|推角色或偶像生日当日及前后|市政纪念节点|新线新站开业日|震灾纪念日|选举公示期间)(?:.*)?$/u.test(s)
+    || /^(?:周末|周五周六|平日夜间|工作日|上学日)(?:及|或|放课后|夜间|前夜|指定日).*$/u.test(s);
+}
+const numeral = s => ({一:1,二:2,两:2,三:3,四:4,五:5,七:7,十:10,十四:14,十五:15}[s] ?? Number(s));
+const free = value => !value || /^(?:无|不限|全年|全年适用|全年每日|全天|全日|全时段|全天适用|无要求|无特定限制)$/.test(value.trim());
+const dayMs = 86400000;
+const pad2 = n => String(n).padStart(2, '0');
+const fmtClock = minutes => {
+  const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60);
+};
+const round15 = minutes => Math.round(minutes / 15) * 15;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+// Monthly Tokyo/Japan solar baseline in minutes [dawn, sunrise, sunset, nightfall]
+const MONTHLY_SOLAR = {
+  1:  [380, 410, 1005, 1035],
+  2:  [365, 395, 1045, 1075],
+  3:  [325, 355, 1070, 1100],
+  4:  [280, 310, 1095, 1125],
+  5:  [245, 275, 1120, 1155],
+  6:  [230, 265, 1140, 1175],
+  7:  [245, 280, 1135, 1170],
+  8:  [270, 300, 1110, 1140],
+  9:  [300, 325, 1065, 1095],
+  10: [325, 350, 1025, 1055],
+  11: [350, 380,  995, 1025],
+  12: [375, 405,  990, 1020],
+};
+
+function expandMonthSpan(m1, m2) {
+  const out = [];
+  let cur = m1;
+  for (let guard = 0; guard < 12; guard++) {
+    out.push(cur);
+    if (cur === m2) break;
+    cur = cur === 12 ? 1 : cur + 1;
+  }
+  return out;
+}
+
+function activeMonthsFor({ months, startDate, endDate, calendar }) {
+  if (months?.length) return months;
+  if (startDate && endDate) {
+    const m1 = Number(startDate.slice(0, 2)), m2 = Number(endDate.slice(0, 2));
+    if (m1 >= 1 && m1 <= 12 && m2 >= 1 && m2 <= 12) return expandMonthSpan(m1, m2);
+  }
+  if (calendar?.start?.month) {
+    const set = new Set();
+    for (const span of [calendar, ...(calendar.additionalDates || [])]) {
+      const m1 = span.start?.month, m2 = (span.end || span.start)?.month;
+      if (m1 && m2) for (const m of expandMonthSpan(m1, m2)) set.add(m);
+    }
+    if (set.size) return [...set];
+  }
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+}
+
+function solarEnvelope(months) {
+  const valid = (months?.length ? months : [1,2,3,4,5,6,7,8,9,10,11,12]).filter(m => MONTHLY_SOLAR[m]);
+  // For all-year slices (>=10 months), use equinox-centered baseline so summer/winter solstice extremes don't over-stretch both ends simultaneously
+  if (valid.length >= 10) {
+    return { allYear: true, minDawn: 285, minSunrise: 360, maxSunrise: 360, minSunset: 1080, maxSunset: 1080, maxNightfall: 1140 };
+  }
+  const list = valid.map(m => MONTHLY_SOLAR[m]);
+  return {
+    allYear: false,
+    minDawn: Math.min(...list.map(x => x[0])),
+    minSunrise: Math.min(...list.map(x => x[1])),
+    maxSunrise: Math.max(...list.map(x => x[1])),
+    minSunset: Math.min(...list.map(x => x[2])),
+    maxSunset: Math.max(...list.map(x => x[2])),
+    maxNightfall: Math.max(...list.map(x => x[3])),
+  };
+}
+
+function shortKey(text) {
+  let hash = 0xcbf29ce484222325n;
+  for (const byte of new TextEncoder().encode(text.normalize('NFC'))) hash = BigInt.asUintN(64,(hash ^ BigInt(byte))*0x100000001b3n);
+  return hash.toString(36);
+}
+function point(text,last,allowMonthOnly=false) {
+  const weekday = /^(\d{1,2})月(?:第([1-5一二三四五])个?|最后一?个?)(?:周|星期|礼拜)([日天一二三四五六])$/.exec(text);
+  if(weekday) return {month:+weekday[1],ordinal:weekday[2]?numeral(weekday[2]):-1,weekday:'日一二三四五六'.indexOf(weekday[3].replace('天','日'))};
+  const fixed=/^(\d{1,2})月(?:(\d{1,2})[日号]|([上中下])旬)$/.exec(text);
+  if(fixed){
+    const month=+fixed[1];
+    if(fixed[2])return {month,day:+fixed[2]};
+    const part='上中下'.indexOf(fixed[3]);
+    return {month,day:last?[10,20,-1][part]:[1,11,21][part]};
+  }
+  if(allowMonthOnly){
+    const m=/^(\d{1,2})月(?:份)?$/.exec(text);
+    if(m)return {month:+m[1],day:last?-1:1};
+  }
+  return null;
+}
+function asDate(p,year) {
+  if(!p||!Number.isInteger(p.month)||p.month<1||p.month>12)return null;
+  const last=new Date(Date.UTC(year,p.month,0)).getUTCDate();
+  let d=p.day;
+  if(p.ordinal){
+    if(!Number.isInteger(p.weekday)||p.weekday<0||p.weekday>6||![-1,1,2,3,4,5].includes(p.ordinal))return null;
+    const firstWeekday=new Date(Date.UTC(year,p.month-1,p.ordinal===-1?last:1)).getUTCDay();
+    d=p.ordinal===-1?last-(firstWeekday-p.weekday+7)%7:1+(p.weekday-firstWeekday+7)%7+(p.ordinal-1)*7;
+  }
+  if(d===-1)d=last;
+  return Number.isInteger(d)&&d>=1&&d<=last?Date.UTC(year,p.month-1,d):null;
+}
+function timeMatches(calendar,state,segments) {
+  const part=calendar.dayPart, windows=calendar.timeWindows;
+  if(!part&&!windows?.length)return true;
+  const stamp=state.clockEndpoint, date=state.date;
+  if(!stamp||!date?.month)return false;
+  const effectiveDay=date.day ?? (Number.isInteger(date.monthPart)?[5,15,25][date.monthPart]:15);
+  const minutes=stamp.minutes??(stamp.hour*60+stamp.minute);
+  const anchors=segments?.find(s=>Number(s.month)===date.month&&(s.dayStart==null||effectiveDay>=Number(s.dayStart))&&(s.dayEnd==null||effectiveDay<=Number(s.dayEnd)))?.anchors;
+  if(!Number.isFinite(minutes)||!anchors?.sunrise||!anchors?.sunset)return false;
+  if (windows?.length) {
+    const periods=localDayPeriods(anchors);
+    if (!periods || !windows.some(({from,to})=>{
+      const start=periods[from]?.[0], end=periods[to]?.[1];
+      if (start===undefined || end===undefined) return false;
+      return end>start ? minutes>=start && minutes<end : minutes>=start || minutes<end;
+    })) return false;
+  }
+  if (!part) return true;
+  const value=s=>{const [h,m]=s.split(':').map(Number);return h*60+m;};
+  const daylight=minutes>=value(anchors.sunrise)&&minutes<value(anchors.sunset);
+  return part==='day'?daylight:part==='night'&&!daylight;
+}
+// LJ-026: known historical holiday variants only apply in their calendar era.
+export function materialCalendarPhase(calendar,state={},segments=[],title='',allowAdvanceNotice=false,includeOccurrence=false) {
+  const knownYear = state.date?.year;
+  if (knownYear != null && /^天皇诞生日(?:一般参贺)?\s*[（(]平成版[）)]$/.test(title) && (knownYear < 1989 || knownYear > 2018)) return null;
+  if (knownYear != null && /^天皇诞生日(?:一般参贺)?\s*[（(]令和版[）)]$/.test(title) && knownYear < 2020) return null;
+  if(!calendar)return null;
+  if(calendar.japanSolarTerm) {
+    const day=japaneseSolarTermDay(calendar.start?.month,knownYear);
+    if(day) {
+      const point={month:calendar.start.month,day};
+      calendar={...calendar,start:point,end:point,additionalDates:[]};
+    }
+  }
+  const atScheduledTime = timeMatches(calendar,state,segments);
+  if(!atScheduledTime && !(allowAdvanceNotice && calendar.event && calendar.leadDays && state.date?.day))return null;
+  if(!calendar.start)return {label:'',prefix:''};
+  const date=state.date;
+  if(!date?.month)return null;
+  const year=date.year||2000;
+  if(date.day){
+    const today=asDate({month:date.month,day:date.day},year);
+    if(today===null)return null;
+    const spans=[calendar, ...(calendar.additionalDates || [])];
+    let best;
+    for (const span of spans) {
+      const endpoint=span.end||span.start;
+      if(!date.year&&(span.start.ordinal||endpoint.ordinal))continue;
+      for (const eventYear of [year,year-1,year+1]) {
+        const start=asDate(span.start,eventYear);
+        let end=asDate(endpoint,eventYear);
+        if(start===null||end===null)continue;
+        if(end<start)end=asDate(endpoint,eventYear+1);
+        if(end===null||today<start-(calendar.leadDays||0)*dayMs||today>end+(calendar.tailDays||0)*dayMs)continue;
+        const distance=Math.max(start-today,today-end,0);
+        if (!best || distance<best.distance) best={start,end,distance,span};
+      }
+    }
+    if (!best) return null;
+    const {start,end}=best, stage=today<start?'before':today>end?'after':'during';
+    if (!atScheduledTime && stage !== 'before') return null;
+    const startDay = new Date(start);
+    const notice = stage === 'before' ? { ...(allowAdvanceNotice ? {daysUntil:(start-today)/dayMs} : {}),
+      startLabel:(startDay.getUTCMonth()+1)+'月'+startDay.getUTCDate()+'日' } : {};
+    const label={before:'节前准备',during:'活动期间',after:'节后回顾'}[stage];
+    const paragraphs=calendar.phaseParagraphs?.[stage];
+    const occurrence = includeOccurrence ? {startOffset:(start-today)/dayMs,endOffset:(end-today)/dayMs} : {};
+    return {...notice,...occurrence,matchedSpan:{start:best.span.start,end:best.span.end},label:calendar.event?label:'',stage:calendar.event?stage:null,...(Array.isArray(paragraphs)?{paragraphs}:{})};
+  }
+  if(calendar.event)return null;
+  const monthLast=new Date(Date.UTC(year,date.month,0)).getUTCDate();
+  const hasPart=Number.isInteger(date.monthPart)&&date.monthPart>=0&&date.monthPart<=2;
+  const winFirst=asDate({month:date.month,day:hasPart?[1,11,21][date.monthPart]:1},year);
+  const winLast=asDate({month:date.month,day:hasPart?[10,20,monthLast][date.monthPart]:monthLast},year);
+  if(winFirst===null||winLast===null)return null;
+  const spans=[calendar, ...(calendar.additionalDates || [])];
+  for (const span of spans) {
+    const endpoint=span.end||span.start;
+    if(span.start.ordinal||endpoint.ordinal)continue;
+    for (const eventYear of [year,year-1,year+1]) {
+      const start=asDate(span.start,eventYear);
+      let end=asDate(endpoint,eventYear);
+      if(start===null||end===null)continue;
+      if(end<start)end=asDate(endpoint,eventYear+1);
+      if(end===null)continue;
+      const matched=hasPart?(winFirst<=end&&winLast>=start):(winFirst>=start&&winLast<=end);
+      if(matched)return {label:'',stage:null,matchedSpan:{start:span.start,end:span.end}};
+    }
+  }
+  return null;
+}
+// Determine the writing-reference window from the story calendar and the author's event window.
+export function eventPlanningWindow(rule, fragment, story = {}, occurrence = false) {
+  const date = story.date;
+  if (!rule) return false;
+  if (rule.yearCycle && (!date?.year || !rule.yearCycle.includes(((date.year-4)%12+12)%12))) return false;
+  if (rule.weekdays?.length) {
+    const weekdayState = date?.year && date?.day ? {date:{year:date.year,month:date.month,day:date.day}} : story;
+    if (!weekdayMatches(rule.weekdays,weekdayState)) return false;
+  }
+  let spans = rule.dates;
+  const months = rule.months || (!spans && !fragment.calendar?.start ? fragment.conditions?.months : null);
+  if (months?.length) {
+    spans = months.map(month => ({start:{month,day:1},end:{month,day:-1}}));
+  } else if (!spans?.length && fragment.calendar?.start) {
+    spans = [fragment.calendar,...(fragment.calendar.additionalDates || [])];
+  } else if (!spans?.length && fragment.conditions?.startDate && fragment.conditions?.endDate) {
+    const point = value => { const [month,day]=value.split('-').map(Number); return {month,day}; };
+    spans = [{start:point(fragment.conditions.startDate),end:point(fragment.conditions.endDate)}];
+  }
+  if (!spans?.length) return Boolean(rule.weekdays?.length);
+  if (!date?.month) return false;
+  const [first,...additionalDates] = spans;
+  const window = {start:first.start,end:first.end,additionalDates,leadDays:rule.leadDays||0,tailDays:0,event:Boolean(date.day)};
+  const phase = materialCalendarPhase(window,story,[],'',false,occurrence);
+  return occurrence ? phase : Boolean(phase);
+}
+
+// LJ-R30-CALENDAR-EVENT: one occurrence and its applicability for both the calendar and ordinary activation.
+export function eventOccurrence(fragment,state={},segments=[],{venue=false,keyword=false,overview=false}={}) {
+  let calendar=fragment.calendar;
+  let conditions=fragment.conditions || {};
+  if(overview && !state.clockEndpoint) {
+    if(calendar?.dayPart || calendar?.timeWindows) calendar={...calendar,dayPart:null,timeWindows:null};
+    if(conditions.startTime || conditions.endTime)conditions={...conditions,startTime:null,endTime:null};
+  }
+  const scheduled=calendar && materialCalendarPhase(calendar,state,segments,fragment.title,Boolean(fragment.eventPreview || calendar.leadDays),true);
+  const rule=venue && fragment.eventPreview?.planning;
+  const planning=rule && eventPlanningWindow(rule,fragment,state,true);
+  let phase=scheduled;
+  if(!calendar?.start && planning && (!calendar || scheduled)) {
+    const occurrence=planning===true?{startOffset:0,endOffset:0}:planning;
+    phase={...occurrence,stage:'planning',label:'会期参考'};
+  }
+  if((calendar || rule) && !phase || rule && !planning && phase?.stage!=='before')return {reason:'calendar_mismatch'};
+  if(rule?.floatingSession && planning && planning.endOffset-planning.startOffset+1>14 && !keyword)
+    return {reason:'floating_session',phase,planning};
+  if(phase?.stage==='before'){
+    return {phase,planning,window:{matched:true}};
+  }
+  const window=evaluateConditionWindow(conditions,state,{allowPartialDate:true,allowUnknownWeather:true});
+  return {phase,planning,window,reason:window.matched?null:window.reason};
+}
+
+export function eventPhaseParagraphs(phase, body) {
+  if(phase?.stage!=='before' && phase?.stage!=='after')return null;
+  return phase.paragraphs ?? (typeof body==='string'?phaseParagraphs(body)[phase.stage]:null);
+}
+
+// LJ-R22-OFFICIAL-CALENDAR: specific celebrations and venue entries take precedence on their shared day.
+export function supersededCalendarEvents(ids, date, replacedEventIds = []) {
+  const muted = new Set();
+  if (ids.has('FKF4K3Y9A') && date?.month === 12 && date.day === 24) muted.add('FUWE5SSTF');
+  if (ids.has('F57WTCPBX') && date?.month === 1 && date.day === 1) muted.add('F1M9MVJEO');
+  if (['FU345VRX3','FZ7A3I91O','FXZIWR2AE','FD7QOD4OB','FCSP3Q65W'].some(id => ids.has(id)) &&
+      (date?.month === 4 && date.day === 29 || date?.month === 5 && [3,4,5].includes(date.day))) muted.add('FOSHD90XE');
+  for (const id of replacedEventIds) if (ids.has(id)) muted.add(id);
+  return muted;
+}
+
+function dateSpan(raw) {
+  let wording = String(raw || '')
+    .replace(/[（(][^）)]*[）)]/gu, '')
+    .replace(/(?:仅当天|仅当日|仅限当天|当天限定|前后|当日|当天)/gu, '')
+    .replace(/\s+/gu, '');
+  const prevSun = /^(\d{1,2})月第([1-5一二三四五])个?(?:周|星期|礼拜)一前日(?:周|星期|礼拜)[日天]$/u.exec(wording);
+  if (prevSun) {
+    const month = +prevSun[1], ord = numeral(prevSun[2]);
+    if (month >= 1 && month <= 12 && ord >= 1 && ord <= 5) {
+      const maxD = new Date(Date.UTC(2000, month, 0)).getUTCDate();
+      return { start: { month, day: Math.max(1, (ord - 1) * 7) }, end: { month, day: Math.min(maxD, ord * 7 - 1) } };
+    }
+  }
+  const nthWknd = /^(\d{1,2})月第([1-5一二三四五])个?(?:周|星期|礼拜)[五六](?:至|及)(?:周|星期|礼拜)[六日天]$/u.exec(wording);
+  if (nthWknd) {
+    const month = +nthWknd[1], ord = numeral(nthWknd[2]);
+    if (month >= 1 && month <= 12 && ord >= 1 && ord <= 5) {
+      const maxD = new Date(Date.UTC(2000, month, 0)).getUTCDate();
+      return { start: { month, day: Math.max(1, (ord - 1) * 7 + 1) }, end: { month, day: Math.min(maxD, ord * 7 + 2) } };
+    }
+  }
+  const lastWknd = /^(\d{1,2})月最后一?个?(?:周|星期|礼拜)[五六](?:至|及)(?:周|星期|礼拜)[六日天]$/u.exec(wording);
+  if (lastWknd) {
+    const month = +lastWknd[1];
+    if (month >= 1 && month <= 12) {
+      const maxD = new Date(Date.UTC(2000, month, 0)).getUTCDate();
+      return { start: { month, day: Math.max(1, maxD - 7) }, end: { month, day: -1 } };
+    }
+  }
+  if (!/^\d{1,2}月(?:第[1-5一二三四五]个?|最后一?个?)(?:周|星期|礼拜)[日天一二三四五六]$/u.test(wording)) {
+    wording = wording.replace(/(?:及春秋祭礼日|及祭礼日|及防灾日|及比赛日|交通安全运动期|文化祭前日|彻夜踊期|巡回期|首个工作日|最后工作日|期间|指定周末|周末|周[一二三四五六日天](?:(?:至|及|或)周[一二三四五六日天])?|指定周[一二三四五六日天]|指定日|上学日)+$/u, '');
+  }
+  const range=wording.split(/(?:[—–~～至到]|(?<=日)-)/);
+  if(range.length>2)return null;
+  const allowMonthOnly=range.length===2;
+  const start=point(range[0],false,allowMonthOnly);
+  if(!start)return null;
+  let final=range[1]||range[0];
+  const following=/^(?:翌年|次年)/.test(final);
+  if(following)final=final.replace(/^(?:翌年|次年)/,'');
+  if(/^\d{1,2}[日号]$/.test(final))final=start.month+'月'+final;
+  const end=point(final,true,allowMonthOnly);
+  if(!end||start.month<1||start.month>12||end.month<1||end.month>12)return null;
+  if([start,end].some(x=>x.day!==undefined&&asDate(x,2000)===null))return null;
+  if(following && asDate(end,2000)>=asDate(start,2000))return null;
+  return {start,end};
+}
+function leadFromText(body) {
+  const match=/(?:节前|提前|活动前)(半个月|两周|一周|[一二两七十\d]+(?:个)?(?:星期|周|天|日))/.exec(body);
+  if(!match)return 0;
+  if(match[1]==='半个月')return 15;
+  const n=numeral(match[1].replace(/个?星期|[周天日]/g,''))*(/周|星期/.test(match[1])?7:1);
+  return Number.isInteger(n)&&n>=7&&n<=15?n:0;
+}
+export function phaseParagraphs(body) {
+  const blocks=body.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+  const before=[],after=[],neutral=[];
+  for(const [i,text] of blocks.entries()){
+    const preparation=/节前|提前(?:一|两|[0-9]+)(?:周|星期|天)|预热|筹备期间/.test(text);
+    const closing=/节后|活动结束后|散场后|次日撤|收拾.*装饰/.test(text);
+    const atEvent=/当天|当日|首日|每逢|庆典期间/.test(text);
+    if(preparation&&!atEvent)before.push(i);
+    if(closing&&!atEvent)after.push(i);
+    if(!preparation&&!closing&&!atEvent)neutral.push(i);
+  }
+  return {before,after:after.length?after:neutral};
+}
+// Authored three-hour slots use an exclusive end; the engine compares inclusive clock minutes.
+const slotStarts = new Map(['午夜至三点','三点至六点','六点至九点','九点至正午','正午至十五点','十五点至十八点','十八点至二十一点','二十一点至午夜'].map((label,i)=>[label,i]));
+function authoredClockRange(text) {
+  const slots = text.split(/[,，、]/).map(label=>slotStarts.get(label.trim()));
+  if (slots.some(slot=>slot===undefined)) return null;
+  const selected = new Set(slots);
+  if (selected.size===8) return {startTime:'00:00',endTime:'23:59'};
+  const starts = [...selected].filter(slot=>!selected.has((slot+7)%8));
+  if (starts.length!==1) return null;
+  const startMinutes = starts[0]*180;
+  const endMinutes = (startMinutes+selected.size*180-1)%1440;
+  return {startTime:fmtClock(startMinutes),endTime:fmtClock(endMinutes)};
+}
+
+const authorPeriodNames = {凌晨:'predawn',清晨:'dawn',上午:'morning',正午:'midday',午间:'midday',午后:'afternoon',傍晚:'evening',夜间:'night',夜晚:'night',深夜:'late_night',白昼:'daylight',白天:'daylight',日间:'daylight'};
+
+// Context- & Text-Aware Buffered `HH:MM` Resolution for Verbal `激活时段`
+export function resolveBufferedClockRange(rawTime, ctx = {}) {
+  const t = String(rawTime || '').replace(/(?:次日|翌日|翌朝)/gu, '').trim();
+  if (!t) return null;
+  if (t === '放课后至傍晚') return { startTime: '15:00', endTime: '18:30' };
+  const explicit = /^(\d{1,2}):([0-5]\d)\s*(?:[-—–~～至到])\s*(\d{1,2}):([0-5]\d)$/.exec(t);
+  if (explicit && +explicit[1] < 24 && (+explicit[3] < 24 || (+explicit[3] === 24 && explicit[4] === '00'))) {
+    const endClock = +explicit[3] === 24 ? '23:59' : pad2(+explicit[3]) + ':' + explicit[4];
+    return { startTime: pad2(+explicit[1]) + ':' + explicit[2], endTime: endClock };
+  }
+  const slots = authoredClockRange(t);
+  if (slots) {
+    if (slots.startTime === '12:00' && slots.endTime === '08:59' && /(?:月光|月星|星辰|夜空|夜间)/u.test((ctx.title || '') + ' ' + (ctx.objectName || ''))) {
+      const s = solarEnvelope(activeMonthsFor(ctx));
+      return {
+        startTime: fmtClock(clamp(round15(s.minSunset - 30), 16 * 60 + 15, 18 * 60 + 45)),
+        endTime: fmtClock(clamp(round15(s.maxSunrise + 15), 4 * 60 + 30, 7 * 60)),
+      };
+    }
+    return slots;
+  }
+
+  const months = activeMonthsFor(ctx);
+  const s = solarEnvelope(months);
+  const scene = ((ctx.title || '') + '\n' + (ctx.body || '')).trim();
+  const layer = ctx.layer || '';
+
+  // Continuous evening-through-morning cool window (`早晚与夜间` or `早晚` in chill/clothing/temperature context)
+  if (/^(?:早晚(?:[与和、,，]?(?:夜间|夜晚))|(?:夜间|夜晚)[与和、,，]?早晚)$/.test(t) || (t === '早晚' && /发凉|微凉|寒意|凉意|叠穿|毛衣|风衣|外套|温差/.test(scene))) {
+    const startMin = clamp(round15(s.minSunset - 75), 16 * 60, 17 * 60 + 15);
+    return { startTime: fmtClock(startMin), endTime: '09:30' };
+  }
+
+  // Single-token or `A至B` contiguous verbal spans
+  const tokens = t.split(/[,，、与和]/).map(x => x.trim()).filter(Boolean);
+  if (tokens.length === 1) {
+    const pair = tokens[0].split('至').map(x => x.trim());
+    if (pair.length > 2 || pair.some(p => !Object.hasOwn(authorPeriodNames, p))) return null;
+    const fromKey = authorPeriodNames[pair[0]], toKey = authorPeriodNames[pair.at(-1)];
+
+    // 1. Exact single verbal period
+    if (pair.length === 1) {
+      if (fromKey === 'daylight') {
+        if (layer === 'IN' && pair[0] === '白天') return { startTime: '08:30', endTime: '18:30' };
+        if (s.allYear) return { startTime: '05:30', endTime: '18:30' };
+        return { startTime: fmtClock(clamp(round15(s.minSunrise - 30), 4*60+30, 6*60+15)), endTime: fmtClock(clamp(round15(s.maxSunset + 30), 17*60+45, 19*60+30)) };
+      }
+      if (fromKey === 'dawn') {
+        if (/起床|洗漱|早饭|早餐|晨练|通勤|上学|被窝/.test(scene)) return { startTime: '05:30', endTime: '09:00' };
+        return { startTime: fmtClock(clamp(round15(s.minDawn - 15), 4*60, 5*60+45)), endTime: fmtClock(clamp(round15(s.maxSunrise + 135), 7*60+45, 9*60)) };
+      }
+      if (fromKey === 'morning') return { startTime: '07:30', endTime: '12:00' };
+      if (fromKey === 'midday') return { startTime: '11:00', endTime: '14:30' };
+      if (fromKey === 'afternoon') {
+        return { startTime: '12:30', endTime: fmtClock(clamp(round15(Math.max(17*60+30, s.minSunset - 15)), 17*60+15, 18*60+15)) };
+      }
+      if (fromKey === 'evening') {
+        return { startTime: fmtClock(clamp(round15(s.minSunset - 75), 15*60+15, 17*60+30)), endTime: fmtClock(clamp(round15(s.maxNightfall + 30), 17*60+45, 20*60)) };
+      }
+      if (fromKey === 'night') {
+        if (/卧室|睡眠|睡前|入睡|毛巾被/.test(scene)) return { startTime: '20:30', endTime: '07:00' };
+        if (/萤火虫|源氏萤|平家萤/.test(scene)) return { startTime: fmtClock(clamp(round15(s.minSunset - 15), 18*60, 18*60+45)), endTime: '03:30' };
+        if ((layer === 'EV' || /花火|烟花|赛马|夜市|缘日|盆舞|祭典|彩灯|点灯|散场/.test(scene)) && !/通宵|整夜|达旦|跨年|除夕|元旦|后半夜/.test(scene)) {
+          return { startTime: fmtClock(clamp(round15(s.minSunset - 30), 16*60+30, 18*60+30)), endTime: '23:00' };
+        }
+        if (s.allYear) return { startTime: '17:00', endTime: '05:30' };
+        return { startTime: fmtClock(clamp(round15(s.minSunset - 15), 16*60+15, 18*60+30)), endTime: fmtClock(clamp(round15(s.maxSunrise + 15), 4*60+45, 7*60)) };
+      }
+      if (fromKey === 'late_night') return { startTime: '22:00', endTime: '04:30' };
+      if (fromKey === 'predawn') return { startTime: '00:00', endTime: fmtClock(clamp(round15(s.maxSunrise + 15), 4*60+45, 6*60+30)) };
+    }
+
+    // 2. Compound `A至B` span
+    if (fromKey === 'dawn' && toKey === 'morning') {
+      return { startTime: fmtClock(clamp(round15(s.minDawn - 15), 4*60, 5*60+45)), endTime: '12:00' };
+    }
+    if (fromKey === 'dawn' && toKey === 'daylight') {
+      return { startTime: fmtClock(clamp(round15(s.minDawn - 15), 4*60, 5*60+45)), endTime: fmtClock(clamp(round15(s.maxSunset + 30), 17*60+45, 19*60+30)) };
+    }
+    if (fromKey === 'midday' && toKey === 'afternoon') {
+      return { startTime: '10:30', endTime: '17:30' };
+    }
+    if (fromKey === 'daylight' && toKey === 'evening') {
+      return { startTime: fmtClock(clamp(round15(s.minSunrise - 30), 4*60+30, 6*60+15)), endTime: fmtClock(clamp(round15(s.maxNightfall + 30), 18*60, 20*60)) };
+    }
+    if (fromKey === 'daylight' && toKey === 'night') {
+      if (/商铺|店铺|商业街|药妆店|餐馆|商场|百货|冰柜|冷面|营业/.test(scene)) return { startTime: '08:00', endTime: '23:30' };
+      return { startTime: fmtClock(clamp(round15(s.minSunrise - 30), 4*60+30, 6*60+15)), endTime: '23:59' };
+    }
+    if (fromKey === 'afternoon' && toKey === 'evening') {
+      return { startTime: '12:30', endTime: fmtClock(clamp(round15(s.maxNightfall + 30), 18*60, 20*60)) };
+    }
+    if (fromKey === 'afternoon' && toKey === 'night') {
+      if (/通宵|整夜|后半夜|黎明|凌晨/.test(scene)) {
+        return { startTime: '12:30', endTime: fmtClock(clamp(round15(s.maxSunrise + 15), 4*60+45, 6*60+30)) };
+      }
+      return { startTime: '12:30', endTime: '23:59' };
+    }
+    if (fromKey === 'evening' && toKey === 'night') {
+      const startTime = fmtClock(clamp(round15(s.minSunset - 75), 15*60+15, 17*60+30));
+      if (/买菜|超市|遛狗|夜跑|散步|泼水|花火|烟花|赛马|夜市|缘日|盆舞|祭典|彩灯|点灯|散场/.test(scene) && !/通宵|整夜|后半夜|到天亮/.test(scene)) {
+        return { startTime, endTime: '23:00' };
+      }
+      if (/雷雨|大雨|阵雨|拔掉.*插头|大雨刚停|闷热散去/.test(scene) && !/整夜|后半夜|到天亮/.test(scene)) {
+        return { startTime, endTime: '23:59' };
+      }
+      if (/蚊|库蚊|秋虫|青松虫|蟋蟀|钲叩|蛙|雨蛙|牛蛙|整夜|后半夜/.test(scene)) {
+        return { startTime, endTime: fmtClock(clamp(round15(s.maxSunrise + 15), 4*60+45, 6*60+30)) };
+      }
+      return { startTime, endTime: '01:00' };
+    }
+    if (fromKey === 'night' && toKey === 'late_night') {
+      if (layer === 'IN' || /酒后|收尾|拉面|居酒屋|深夜|通宵|营业/.test(scene)) return { startTime: '17:30', endTime: '04:30' };
+      return { startTime: fmtClock(clamp(round15(s.minSunset - 15), 16*60+15, 18*60+30)), endTime: '04:30' };
+    }
+    if (fromKey === 'night' && (toKey === 'dawn' || toKey === 'morning' || toKey === 'predawn')) {
+      const startTime = fmtClock(clamp(round15(s.minSunset - 15), 16*60+15, 18*60+30));
+      if (toKey === 'morning') return { startTime, endTime: '12:00' };
+      if (toKey === 'predawn') return { startTime, endTime: fmtClock(clamp(round15(s.maxSunrise + 15), 4*60+45, 6*60+30)) };
+      if (/上班族|早出晚归|防寒|严寒|霜|结冰/.test(scene)) return { startTime, endTime: '09:00' };
+      return { startTime, endTime: fmtClock(clamp(round15(s.maxSunrise + 135), 7*60+45, 9*60)) };
+    }
+
+    // Generic fallback for any other contiguous `A至B` pair
+    const left = resolveBufferedClockRange(pair[0], ctx);
+    const right = resolveBufferedClockRange(pair[1], ctx);
+    if (left && right) return { startTime: left.startTime, endTime: right.endTime };
+  }
+  return null;
+}
+
+function authoredSolarWindows(text) {
+  const windows=[];
+  for (const rawPart of text.split(/[,，、与和]/)) {
+    const token=rawPart.trim();
+    if (!token) continue;
+    if (token==='早晚') {
+      windows.push({from:'dawn',to:'morning'},{from:'evening',to:'evening'});
+      continue;
+    }
+    const pair=token.split('至').map(s=>s.trim());
+    if (pair.length>2 || pair.some(label=>!Object.hasOwn(authorPeriodNames,label))) return null;
+    if (pair.length===1 && (pair[0]==='夜间' || pair[0]==='夜晚')) {
+      windows.push({from:'night',to:'predawn'});
+      continue;
+    }
+    windows.push({from:authorPeriodNames[pair[0]],to:authorPeriodNames[pair.at(-1)]});
+  }
+  return windows.length ? windows : null;
+}
+
+
+function parseWeekdayTokens(raw) {
+  let cleaned = String(raw || '')
+    .replace(/[（(][^）)]*[）)]/gu, '')
+    .replace(/^年末年初以外的\s*/u, '')
+    .trim().replace(/^(?:每逢|每|逢|仅限|限)\s*/u, '')
+    .trim();
+  if (!cleaned || free(cleaned)) return null;
+  const wkMap = { '日': 0, '天': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 };
+  const spanMatch = /^(?:周|星期|礼拜)([一二三四五六日天])\s*(?:[-—–~～至到])\s*(?:周|星期|礼拜)?([一二三四五六日天])$/u.exec(cleaned);
+  if (spanMatch) {
+    const startIdx = WEEKDAY_ORDER.indexOf(wkMap[spanMatch[1]]);
+    const endIdx = WEEKDAY_ORDER.indexOf(wkMap[spanMatch[2]]);
+    if (startIdx >= 0 && endIdx >= 0) {
+      const out = [];
+      for (let i = startIdx; ; i = (i + 1) % 7) {
+        out.push(WEEKDAY_ORDER[i]);
+        if (i === endIdx || out.length >= 7) break;
+      }
+      return out;
+    }
+  }
+  const parts = cleaned.split(/[,，、/／]|(?:\s*(?:或|及|与|和)\s*)/u).map(x => x.trim()).filter(Boolean);
+  if (!parts.length) return null;
+  const set = new Set();
+  for (const part of parts) {
+    if (/^(?:平日|工作日|周一至周五|周一到周五)$/u.test(part)) {
+      [1, 2, 3, 4, 5].forEach(n => set.add(n));
+    } else if (/^(?:周末|週末|双休日|周六日|周六周日)$/u.test(part)) {
+      [6, 0].forEach(n => set.add(n));
+    } else if (/^(?:法定节假日|法定假日|节假日|假日|祝休日|国民祝日)$/u.test(part)) {
+      set.add(0);
+    } else {
+      const m = /^(?:每逢|每|逢)?\s*(?:周|星期|礼拜)([一二三四五六日天])$/u.exec(part);
+      if (!m) return null;
+      set.add(wkMap[m[1]]);
+    }
+  }
+  return set.size ? WEEKDAY_ORDER.filter(w => set.has(w)) : null;
+}
+
+function parseWeatherTokens(raw) {
+  const cleaned = String(raw || '')
+    .replaceAll('／','/')
+    .replace(/(?:[，,、\s]*(?:任选一种|任选其一|其中之一|满足其一即可|满足其一|均可|皆可)|[（(]\s*(?:任选一种|任选其一|其中之一|满足其一即可|满足其一|均可|皆可)\s*[）)])\s*$/u,'')
+    .replace(/[「」『』“”"']/gu,'')
+    .trim();
+  if (free(cleaned)) return [];
+  const parts = cleaned.split(/[,，、]|(?:\s*或\s*)/u).map(x=>x.trim()).filter(Boolean);
+  if (!parts.length) return [];
+  const mapped = parts.map(x=>weatherLabels[x]);
+  return mapped.every(Boolean) ? [...new Set(mapped)] : null;
+}
+
+function resolveEventDateTrigger(layer, row, hasKeywords) {
+  if (layer !== 'EV') return false;
+  if (row?.dateTriggerFlag) return /^(?:是|true|1|开启)$/i.test(String(row.dateTriggerFlag).trim());
+  if (!hasKeywords) return true;
+  const label = String(row?.objectName || row?.title || '').trim();
+  return TIER1_NATIONWIDE_CALENDAR_TITLES.has(label);
+}
+
+function parseDateValue(raw, body, layer, row, pending, hasKeywords = false) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return null;
+  if (layer === 'EV' && hasKeywords && /及(?:开业|退职|离职)节点/u.test(trimmed)) {
+    return { unrestrictedOccasion: true, dateTrigger: false };
+  }
+  if (trimmed === '春秋彼岸及盂兰盆期') {
+    return parseDateValue('3月中旬—3月下旬或7月中旬或8月中旬或9月中旬—9月下旬', body, layer, row, pending, hasKeywords);
+  }
+  const monthlyFixed = /^每月(\d{1,2})[日号]$/u.exec(trimmed);
+  if (monthlyFixed && +monthlyFixed[1] >= 1 && +monthlyFixed[1] <= 31) {
+    const day = +monthlyFixed[1];
+    const skipAug = /除\s*(?:8|八)\s*月休市/u.test(body || '');
+    const spans = [];
+    for (let m = 1; m <= 12; m++) {
+      if (skipAug && m === 8) continue;
+      const maxD = new Date(Date.UTC(2000, m, 0)).getUTCDate();
+      if (day <= maxD) spans.push({ start: { month: m, day }, end: { month: m, day } });
+    }
+    if (spans.length) {
+      const [first, ...rest] = spans;
+      return {
+        calendar: { ...first, ...(rest.length ? { additionalDates: rest } : {}), event: layer === 'EV', leadDays: 0, tailDays: 0 },
+        dateTrigger: false,
+      };
+    }
+  }
+  if (/^11月酉日$/u.test(trimmed)) {
+    return { months: [11], dateTrigger: resolveEventDateTrigger(layer, row, hasKeywords) };
+  }
+  const stripped = trimmed
+    .replace(/[（(][^）)]*[）)]/gu, '')
+    .replace(/(?:(?<=[旬日号月])(?<!前日)(?:指定)?周[一二三四五六日天](?:(?:至|及|或)周[一二三四五六日天])?|巡回期|期间)$/u, '')
+    .trim();
+  if (free(stripped)) {
+    return { unrestrictedOccasion: true, dateTrigger: false };
+  }
+  const tokens = stripped.split(/[,，、]|(?:\s*或\s*)/u).map(s => s.trim()).filter(Boolean);
+  const monthList = tokens.map(s => /^(\d{1,2})月(?:份)?$/u.exec(s));
+  if (monthList.length && monthList.every(m => m && +m[1] >= 1 && +m[1] <= 12)) {
+    return { months: [...new Set(monthList.map(m => +m[1]))], dateTrigger: resolveEventDateTrigger(layer, row, hasKeywords) };
+  }
+  const spans = tokens.map(label => dateSpan(label));
+  if (spans.length && spans.every(Boolean)) {
+    const [span,...additionalDates] = spans;
+    const event = layer==='EV';
+    const shouldDateTrigger = resolveEventDateTrigger(layer, row, hasKeywords);
+    // Non-event single contiguous fixed date span -> map directly to structured `conditions` (`months` / `monthParts` / `MM-DD`)!
+    if (!event && !additionalDates.length && !span.start.ordinal && !span.end.ordinal) {
+      const s = span.start, e = span.end;
+      if (s.day === 1 && e.day === -1) {
+        return { months: expandMonthSpan(s.month, e.month), dateTrigger: false };
+      }
+      if (s.month === e.month) {
+        const p1 = [1, 11, 21].indexOf(s.day), p2 = [10, 20, -1].indexOf(e.day);
+        if (p1 >= 0 && p2 >= p1) {
+          const monthParts = Array.from({ length: p2 - p1 + 1 }, (_, i) => p1 + i);
+          return { months: [s.month], monthParts, dateTrigger: false };
+        }
+      }
+      const sDay = s.day === -1 ? new Date(Date.UTC(2000, s.month, 0)).getUTCDate() : s.day;
+      const eDay = e.day === -1 ? new Date(Date.UTC(2000, e.month, 0)).getUTCDate() : e.day;
+      return {
+        startDate: pad2(s.month) + '-' + pad2(sDay),
+        endDate: pad2(e.month) + '-' + pad2(eDay),
+        dateTrigger: false,
+      };
+    }
+    const single = spans.every(s=>JSON.stringify(s.start)===JSON.stringify(s.end));
+    const lead = event ? (row.leadDays===undefined ? leadFromText(body) : Number(row.leadDays)) : 0;
+    const onlyDay = /(?:仅当天|仅当日|仅限当天|当天限定)/.test(raw) || (single && !!span.start.day && !/前后/.test(raw) && !lead && row.tailDays===undefined);
+    const tail = event && !onlyDay ? (row.tailDays===undefined ? 3 : Number(row.tailDays)) : 0;
+    if (!Number.isSafeInteger(lead)||lead<0||!Number.isSafeInteger(tail)||tail<0) pending?.push('预热或结束后天数');
+    const calendar = {...span,...(additionalDates.length?{additionalDates}:{}),event,leadDays:onlyDay?0:lead,tailDays:tail};
+    if (event && (lead || tail)) calendar.phaseParagraphs = phaseParagraphs(body);
+    return { calendar, dateTrigger: shouldDateTrigger };
+  }
+  if (layer === 'EV' && hasKeywords && isEventOccasionDescriptor(trimmed)) {
+    return { unrestrictedOccasion: true, dateTrigger: false };
+  }
+  return null;
+}
+
+function regionConstraintMatches(raw, regionId='@any') {
+  if (free(raw)) return true;
+  const inferred = inferMaterialRegionFromVenue(raw);
+  if (!regionId || regionId==='@any') {
+    if (inferred === '@any') return true;
+    const targets = String(raw).split(/[,，、/／]/).map(s=>s.trim()).filter(Boolean);
+    return !targets.length || targets.every(t=>t==='明确适用全国'||t==='全国'||t==='日本全国');
+  }
+  const activeChain = new Set();
+  for (let cur = MATERIAL_REGIONS.find(r=>r.id===regionId); cur; cur = MATERIAL_REGIONS.find(r=>r.id===cur.parentId)) {
+    activeChain.add(cur.name);
+    activeChain.add(cur.id);
+  }
+  if (inferred && activeChain.has(inferred)) return true;
+  const targets = String(raw).split(/[,，、/／]/).map(s=>s.trim()).filter(Boolean);
+  return !targets.length || targets.some(t => activeChain.has(t));
+}
+
+function splitPrerequisiteClauses(prereq) {
+  if (free(prereq)) return [];
+  const clauses = [];
+  const parts = String(prereq)
+    .split(/[；;]|\s+\/\s+|\r?\n+/u)
+    .flatMap(s => s.trim().split(/\s+(?=(?:日期|月份|时间范围|激活日期|激活月份范围|天气(?:条件)?|限定天气(?:条件)?|(?:适用)?地域)[：:])/u));
+  for (const rawChunk of parts) {
+    const chunk = rawChunk.trim();
+    if (!chunk || free(chunk)) continue;
+    const m = /^(.*?)[，,]\s*天气(?:条件)?(?:为|[：:])\s*(.+)$/u.exec(chunk);
+    if (m) {
+      if (m[1].trim() && !free(m[1].trim())) clauses.push(m[1].trim());
+      clauses.push('天气：' + m[2].trim());
+    } else {
+      clauses.push(chunk);
+    }
+  }
+  return clauses;
+}
+
+function conditionsFor(row,body,layer,pending=[],regionId='@any',hasKeywords=false) {
+  const conditions={};
+  let calendar, dateTrigger=false;
+  let dateRaw = row.date?.trim() || '';
+  let weekdayRaw = row.weekdays?.trim() || '';
+  let weatherRaw = row.weather?.trim() || '';
+  let regionRaw = row.regionConstraint?.trim() || '';
+  if (!free(row.prerequisite)) {
+    const clauses = splitPrerequisiteClauses(row.prerequisite);
+    for (const clause of clauses) {
+      if (free(clause)) continue;
+      const dateMatch = /^(?:日期|月份|时间范围|激活日期|激活月份范围)[：:]\s*(.+)$/u.exec(clause);
+      if (dateMatch) { dateRaw = dateRaw ? dateRaw + ',' + dateMatch[1].trim() : dateMatch[1].trim(); continue; }
+      const weekdayMatch = /^(?:星期|限定星期|周几|工作日或周末)[：:]\s*(.+)$/u.exec(clause);
+      if (weekdayMatch) { weekdayRaw = weekdayRaw ? weekdayRaw + '、' + weekdayMatch[1].trim() : weekdayMatch[1].trim(); continue; }
+      const weatherMatch = /^(?:天气(?:条件)?(?:为|[：:])|限定天气(?:条件)?[：:])\s*(.+)$/u.exec(clause);
+      if (weatherMatch) { weatherRaw = weatherRaw ? weatherRaw + '、' + weatherMatch[1].trim() : weatherMatch[1].trim(); continue; }
+      const regionMatch = /^(?:适用)?地域(?:为|[：:])\s*(.+)$/u.exec(clause);
+      if (regionMatch) { regionRaw = regionMatch[1].trim(); continue; }
+      if (!dateRaw && parseDateValue(clause, body, layer, row, null, hasKeywords)) { dateRaw = clause; continue; }
+      if (!weekdayRaw && parseWeekdayTokens(clause)) { weekdayRaw = clause; continue; }
+      if (!weatherRaw && parseWeatherTokens(clause)) { weatherRaw = clause; continue; }
+      if (regionNames.has(clause) && regionConstraintMatches(clause, regionId)) continue;
+      pending.push(clause);
+    }
+  }
+  if(!free(dateRaw)){
+    const parsed = parseDateValue(dateRaw, body, layer, row, pending, hasKeywords);
+    if (parsed?.unrestrictedOccasion) {
+      dateTrigger = false;
+    } else if (parsed?.months) {
+      conditions.months = parsed.months;
+      if (parsed.monthParts?.length) conditions.monthParts = parsed.monthParts;
+      dateTrigger = parsed.dateTrigger;
+    } else if (parsed?.startDate) {
+      conditions.startDate = parsed.startDate;
+      conditions.endDate = parsed.endDate;
+      dateTrigger = parsed.dateTrigger;
+    } else if (parsed?.calendar) {
+      calendar = parsed.calendar;
+      dateTrigger = parsed.dateTrigger;
+    } else if (!(layer === 'EV' && hasKeywords) && parseWeekdayTokens(dateRaw)) {
+      conditions.weekdays = parseWeekdayTokens(dateRaw);
+    } else {
+      const combo = !(layer === 'EV' && hasKeywords)
+        ? /^(.+?[月日号旬])\s*[，,、·\s]*((?:每逢|每|逢)?\s*(?:平日|工作日|周末|双休日|(?:周|星期|礼拜)[一二三四五六日天].*))$/u.exec(dateRaw.replace(/[（(][^）)]*[）)]/gu, '').trim())
+        : null;
+      const subDate = combo ? parseDateValue(combo[1], body, layer, row, null, hasKeywords) : null;
+      const subWk = combo ? parseWeekdayTokens(combo[2]) : null;
+      if (subDate && subWk) {
+        if (subDate.months) {
+          conditions.months = subDate.months;
+          if (subDate.monthParts?.length) conditions.monthParts = subDate.monthParts;
+        } else if (subDate.startDate) {
+          conditions.startDate = subDate.startDate;
+          conditions.endDate = subDate.endDate;
+        } else if (subDate.calendar) {
+          calendar = subDate.calendar;
+        }
+        conditions.weekdays = subWk;
+        dateTrigger = Boolean(subDate.dateTrigger);
+      } else {
+        pending.push(dateRaw);
+      }
+    }
+  }
+  if (!free(weekdayRaw)) {
+    const wks = parseWeekdayTokens(weekdayRaw);
+    if (wks?.length) conditions.weekdays = normalizeWeekdays([...(conditions.weekdays || []), ...wks]);
+    else pending.push(weekdayRaw);
+  }
+  if(!free(row.time)){
+    const t=row.time.trim();
+    const bufferedClock = resolveBufferedClockRange(t, {
+      months: conditions.months,
+      startDate: conditions.startDate,
+      endDate: conditions.endDate,
+      calendar,
+      title: row.title || row.objectName || '',
+      body,
+      layer,
+    });
+    if (bufferedClock) {
+      Object.assign(conditions, bufferedClock);
+    } else {
+      const windows = authoredSolarWindows(t);
+      if (windows) calendar = { ...calendar, timeWindows: windows };
+      else pending.push(row.time);
+    }
+  }
+  if(!free(weatherRaw)){
+    const types = parseWeatherTokens(weatherRaw);
+    if (types?.length) conditions.weatherTypes = types;
+    else if (types === null) pending.push(weatherRaw);
+  }
+  if (!free(regionRaw) && !regionConstraintMatches(regionRaw, regionId)) {
+    pending.push('地域：' + regionRaw);
+  }
+  let defaultEnabled, scopeNote;
+  if (!free(row.scope) && !regionConstraintMatches(row.scope, regionId)) {
+    if (layer === 'IN' || layer === 'EX') {
+      defaultEnabled = false;
+      scopeNote = row.scope.trim();
+    } else {
+      pending.push(row.scope);
+    }
+  }
+  return {conditions,...(calendar?{calendar}:{}),...(dateTrigger?{dateTrigger:true}:{}),...(defaultEnabled===false?{defaultEnabled:false}:{}),...(scopeNote?{scopeNote}:{}),...(pending.length?{pendingCondition:true}:{})};
+}
+const fieldKeys={
+  '资料类型':'docType','对象名':'objectName',
+  '独立有效词':'activationKeywords','独立场景激活词':'activationKeywords','独立激活词':'activationKeywords','有效词':'activationKeywords',
+  '按日期独立取用':'dateTriggerFlag','按日期自动取用':'dateTriggerFlag',
+  '活动名':'title','条目名':'title','词条名':'title',
+  '激活条件':'date','激活月份范围':'date','日期':'date',
+  '限定星期':'weekdays','适用星期':'weekdays','星期':'weekdays',
+  '激活时段':'time',
+  '限定天气':'weather','限定天气条件':'weather','天气':'weather',
+  '地域':'regionConstraint','适用地域':'regionConstraint',
+  '挂载说明':'scope','限定前置':'prerequisite','词条编号':'leafId','版本编号':'variantId',
+  '预热天数':'leadDays','结束后保留天数':'tailDays'
+};
+// LJ-CLEAN-RECEIPT: source citations and manuscript markers belong to the external manuscript.
+const sourceLabel = '参考资料来源|参考资料|参考来源|参考文献|资料来源|来源清单|取材来源';
+const referenceTail = new RegExp('(?:^|\\n)[\\t 　]*(?:#{1,6}\\s*|[-*]\\s+)?(?:\\*\\*)?(?:'+sourceLabel+')(?:\\*\\*)?[\\t 　]*(?:[：:]|(?=\\r?\\n|$))');
+const inlineReference = new RegExp('(?:【(?:'+sourceLabel+'|来源)[：:][^】]*】|〔(?:'+sourceLabel+'|来源)[：:][^〕]*〕|[（(](?:'+sourceLabel+'|来源)[：:][^）)]*[）)])','g');
+function manuscriptText(text) {
+  const at=text.search(referenceTail);
+  const body=(at<0?text:text.slice(0,at).trimEnd()).replace(inlineReference,'');
+  return {body,hasReferences:body!==text};
+}
+function splitLeaf(text,stem){
+  const clean=manuscriptText(text);
+  const lines=clean.body.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').split('\n');
+  const rows=[];let row={};let body=[];let inExplicitBody=false;let afterExplicitEnd=false;
+  let sharedLeafId=null, sharedObjectName=null, sharedKeywords=null;
+  const flush=()=>{
+    const value=body.join('\n').trim();
+    if(value){
+      const merged={
+        ...(sharedLeafId&&!row.leafId?{leafId:sharedLeafId}:{}),
+        ...(sharedObjectName&&!row.objectName?{objectName:sharedObjectName}:{}),
+        ...(sharedKeywords&&!row.activationKeywords?{activationKeywords:sharedKeywords}:{}),
+        ...row,
+        body:value,
+      };
+      rows.push(merged);
+    }
+    body=[];row={};inExplicitBody=false;afterExplicitEnd=false;
+  };
+  function field(token){
+    const m=/^\s*([^：:]+)[：:]\s*(.*)$/.exec(token);
+    if(!m)return false;
+    const key=fieldKeys[m[1].replace(/[（(].*?[）)]/g,'').trim()];
+    if(!key)return false;
+    if((key==='prerequisite'||key==='scope'||key==='time'||key==='date'||key==='weather')&&!row.title&&body.some(x=>x.trim())){
+      const nonEmpty=body.map((s,idx)=>({s:s.trim(),idx})).filter(x=>x.s);
+      const last=nonEmpty.at(-1);
+      if(last&&last.s.length<=80&&!/[。！？!?]$/.test(last.s)){
+        if(nonEmpty.length===1){row.title=last.s;body=[];}
+        else{body.splice(last.idx);const nextTitle=last.s;flush();row.title=nextTitle;}
+      }
+    }
+    if(body.some(x=>x.trim())&&(key==='title'||key==='leafId'||key==='objectName'||key==='docType'))flush();
+    afterExplicitEnd=false;
+    const val=m[2].trim();
+    if(key==='leafId'&&!body.some(x=>x.trim()))sharedLeafId=val;
+    if(key==='objectName'&&!body.some(x=>x.trim()))sharedObjectName=val;
+    if(key==='activationKeywords'&&!body.some(x=>x.trim()))sharedKeywords=val;
+    if(key==='docType'&&rows.length){sharedLeafId=null;sharedObjectName=null;sharedKeywords=null;}
+    row[key]=val;return true;
+  }
+  for(const line of lines){
+    const trimmed=line.trim();
+    if(trimmed==='【正文开始】'){inExplicitBody=true;afterExplicitEnd=false;continue;}
+    if(trimmed==='【正文结束】'){inExplicitBody=false;flush();afterExplicitEnd=true;continue;}
+    if(!inExplicitBody){
+      const parts=line.replace(/^\s*#{1,6}\s*/,'').split('|').map(s=>s.trim());
+      while(parts.length&&!parts.at(-1))parts.pop();
+      if(parts.length>=2&&parts.slice(1).some(s=>/^激活|^限定天气/.test(s))){
+        flush();row.title=parts[0];for(const token of parts.slice(1))field(token);continue;
+      }
+      if(parts.length===5&&!parts[0].includes('：')){
+        flush();[,row.title,row.date,row.time,row.weather]=parts;continue;
+      }
+      if(field(trimmed))continue;
+      if(afterExplicitEnd){if(!trimmed)continue;}
+      if(!body.some(s=>s.trim())&&/^\s*#\s+/.test(line)){row.title=line.replace(/^\s*#\s+/,'').trim();continue;}
+    }
+    body.push(line);
+  }
+  flush();
+  if(!rows.length)throw Error(stem+' 没有可收取的正文');
+  return {rows,hasReferences:clean.hasReferences};
+}
+export function cleanMaterialFragment(fragment,layer) {
+  const {sourceNotes,sourceCondition,pendingCondition,...out}=fragment;
+  let pending=Boolean(pendingCondition);
+  if(typeof out.body==='string'){
+    const clean=manuscriptText(out.body);
+    const header=/^\s*(?:资料类型|对象名|独立(?:场景)?(?:有效|激活)词|有效词|按日期(?:独立|自动)取用|活动名|条目名|词条名|激活条件|激活月份范围|日期|激活时段|限定天气(?:条件)?|天气|限定前置|挂载说明|适用地域|地域|预热天数|结束后保留天数)[：:]|^\s*【正文开始】\s*$/m;
+    const pipeHeader=clean.body.split(/\r?\n/).some(line=>{
+      const columns=line.split('|').map(value=>value.trim()).filter(Boolean);
+      if(columns.length<2)return false;
+      if(columns.slice(1).some(value=>/^(?:激活|限定天气|限定前置)[^：:|]*[：:]/.test(value)))return true;
+      return columns.length===5 && (free(columns[2]) || /(?:月|日|旬)/.test(columns[2])) &&
+        (free(columns[3]) || /(?:昼|白|晨|晚|午|夜|时|点)/.test(columns[3]));
+    });
+    if(header.test(clean.body)||pipeHeader){
+      const {rows}=splitLeaf(clean.body,out.title||out.id);
+      if(rows.length!==1)throw Error('同一 JSON 片段含有多份叶稿，请按原文件夹或独立片段收取。');
+      const [row]=rows, kwList=parseKeywordList(row.activationKeywords), effReg=out.regionId&&out.regionId!=='@any'?out.regionId:(inferMaterialRegionFromVenue(row.regionConstraint)||'@any'), rules=conditionsFor(row,row.body,layer,[],effReg,kwList.length>0);
+      out.body=row.body;
+      out.conditions={...rules.conditions,...out.conditions};
+      if(rules.calendar)out.calendar={...rules.calendar,...out.calendar};
+      if(rules.dateTrigger)out.dateTrigger=true;
+      if(rules.defaultEnabled===false && out.defaultEnabled===undefined)out.defaultEnabled=false;
+      if(rules.scopeNote && !out.scopeNote)out.scopeNote=rules.scopeNote;
+      pending ||= Boolean(rules.pendingCondition);
+    }else out.body=clean.body.replace(/^\s*【正文开始】\s*\n?/,'').replace(/\n?\s*【正文结束】\s*$/,'').trim();
+  }
+  if(sourceCondition && !out.calendar && !Object.values(out.conditions||{}).some(v=>Array.isArray(v)?v.length:Boolean(v))){
+    pending ||= String(sourceCondition).split(/[；;]/).some(part=>!free(part.trim()));
+  }
+  if(pending)out.pendingCondition=true;
+  return out;
+}
+function sourcePathKey(path) {
+  const parts = (path || '').replaceAll('\\','/').split('/');
+  const channel = parts.findIndex(p => Boolean(parseFolderDirective(p).layer));
+  return parts.slice(Math.max(0,channel)).join('/').normalize('NFC');
+}
+
+function expandNonEventMultiDateRow(r, layer, fallbackTitle) {
+  if (layer === 'EV') return [r];
+  let dStr = !free(r.date) ? r.date.trim() : '';
+  let restPrereq = r.prerequisite || '';
+  if (!dStr && !free(r.prerequisite)) {
+    const clauses = splitPrerequisiteClauses(r.prerequisite);
+    const dateClauses = [], otherClauses = [];
+    for (const cl of clauses) {
+      const dm = /^(?:日期|月份|时间范围|激活日期|激活月份范围)[：:]\s*(.+)$/u.exec(cl);
+      if (dm) dateClauses.push(dm[1].trim());
+      else if (!dateClauses.length && !parseWeatherTokens(cl) && !/^(?:适用)?地域(?:为|[：:])/u.test(cl) && !regionNames.has(cl) && parseDateValue(cl, r.body, layer, r, null, false)) {
+        dateClauses.push(cl);
+      } else {
+        otherClauses.push(cl);
+      }
+    }
+    if (dateClauses.length) {
+      dStr = dateClauses.join(',');
+      restPrereq = otherClauses.join('；');
+    }
+  }
+  if (!dStr) return [r];
+  const stripped = dStr
+    .replace(/[（(][^）)]*[）)]/gu, '')
+    .replace(/(?:(?<=[旬日号月])(?<!前日)(?:指定)?周[一二三四五六日天](?:(?:至|及|或)周[一二三四五六日天])?|巡回期|期间)$/u, '')
+    .trim();
+  if (free(stripped)) return [r];
+  const tokens = stripped.split(/[,，、]|(?:\s*或\s*)/u).map(s => s.trim()).filter(Boolean);
+  if (tokens.length < 2) return [r];
+  if (tokens.every(s => /^(\d{1,2})月(?:份)?$/u.test(s))) return [r];
+  const spans = tokens.map(t => dateSpan(t));
+  if (!spans.every(sp => sp && !sp.start.ordinal && !sp.end.ordinal)) return [r];
+  const baseTitle = r.title || r.objectName || fallbackTitle;
+  return tokens.map(tok => ({
+    ...r,
+    title: baseTitle + '·' + tok,
+    date: tok,
+    prerequisite: restPrereq,
+  }));
+}
+
+function expandMultiClockRow(r, layer, fallbackTitle) {
+  if (free(r.time)) return [r];
+  const rawT = String(r.time || '').trim();
+  const baseTitle = r.title || r.objectName || fallbackTitle;
+  const preDate = !free(r.date) ? parseDateValue(r.date, r.body, layer, r, [], false) : null;
+  const ctx = {
+    months: preDate?.months,
+    startDate: preDate?.startDate,
+    endDate: preDate?.endDate,
+    calendar: preDate?.calendar,
+    title: baseTitle,
+    objectName: r.objectName || fallbackTitle,
+    body: r.body,
+    layer,
+  };
+  if (resolveBufferedClockRange(rawT, ctx)) return [r];
+  const parts = rawT.split(/[,，、与和]|(?:\s*或\s*)/u).map(s => s.trim()).filter(Boolean);
+  if (parts.length < 2) return [r];
+  const resolvedParts = parts.map(part => {
+    const win = resolveBufferedClockRange(part, ctx);
+    return win ? { part, win } : null;
+  });
+  if (!resolvedParts.every(Boolean)) return [r];
+  return resolvedParts.map(({ part, win }) => ({
+    ...r,
+    title: baseTitle + '·' + part,
+    time: win.startTime + '至' + win.endTime,
+  }));
+}
+function oneLeaf(rows) {
+  const ids = new Set(rows.map(row => row.categoryId));
+  return ids.size === 1 ? [...ids][0] : null;
+}
+async function resolveLeafId({rows, path, stem, layer, previous, incomingPaths, reserved}) {
+  const declared = rows.find(row => row.leafId)?.leafId;
+  if (declared) return declared;
+  const key = sourcePathKey(path);
+  const exact = oneLeaf(previous.filter(row => sourcePathKey(row.sourcePath) === key));
+  if (exact) return exact;
+  const freePrevious = previous.filter(old => old.sourcePath && !incomingPaths.has(sourcePathKey(old.sourcePath))
+    && !reserved.has(old.categoryId) && !sourcePathKey(old.sourcePath).split('/').some(p=>Object.hasOwn(layers,p)&&layers[p]!==layer));
+  const labels = new Set(rows.map(row => row.title || stem));
+  const possible = freePrevious.filter(old => labels.has(old.title));
+  if (possible.length) {
+    const hashes = new Set(await Promise.all(rows.map(row => packSha256(new TextEncoder().encode(row.body)))));
+    const match = oneLeaf(possible.filter(old => hashes.has(old.bodyHash)));
+    if (match) return match;
+  }
+  const standard = compactSourceId('leaf-'+shortKey(layer+'/'+stem),'category');
+  if (!reserved.has(standard) && !previous.some(old=>old.categoryId===standard)) return standard;
+  return compactSourceId('leaf-'+shortKey(layer+'/'+key),'category');
+}
+export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,title,layer:defaultLayer,regionId:defaultRegionId,previousFragments=[],audit}={}){
+  const categories=new Map(), regions=new Map(), fragments=[], leafNames=new Map(),fragmentIds=new Set();
+  const input=[...files].filter(f=>/\.(?:md|txt)$/i.test(f.name)&&!/^00[_-]/.test(f.name));
+  if(!input.length)throw Error('请选择含有词条正文的 Markdown 文件夹或 .md 文件');
+  const incomingPaths=new Set(input.map(file=>sourcePathKey(file.webkitRelativePath || file.name)));
+  const registerRegionChain = rid => {
+    if (!rid || rid === '@any') return;
+    for (let reg = MATERIAL_REGIONS.find(x => x.id === rid); reg; reg = MATERIAL_REGIONS.find(x => x.id === reg.parentId)) {
+      const { id: rKey, name: rName, parentId: rParent, prefectureCodes } = reg;
+      regions.set(rKey, { id: rKey, name: rName, ...(rParent ? { parentId: rParent } : {}), ...(prefectureCodes ? { prefectureCodes } : {}) });
+    }
+  };
+  for(const file of input.sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,'zh'))){
+    const path=(file.webkitRelativePath||file.name).replaceAll('\\','/'), parts=path.split('/');
+    const parsedSegments = parts.slice(0, -1).map(s => ({ raw: s, ...parseFolderDirective(s) }));
+    const index = parsedSegments.findIndex(s => Boolean(s.layer));
+    const layer = index < 0 ? defaultLayer : parsedSegments[index].layer;
+    if(!['TN','EV','EX','IN'].includes(layer))throw Error('请选择包含“天气与四季”等通道的文件夹，或为本次收稿选择通道：'+path);
+    const tailSegments = parsedSegments.slice(index < 0 ? 0 : index);
+    let regionId='@any';
+    if(layer==='TN'){
+      const matchedRegionIds = tailSegments.map(s => s.regionId).filter(Boolean);
+      const chosenRegionId = matchedRegionIds.at(-1) || (defaultRegionId && (defaultRegionId === '@any' || MATERIAL_REGIONS.some(r => r.id === defaultRegionId) || folderRegionAliases.has(defaultRegionId)) ? (folderRegionAliases.get(defaultRegionId) || defaultRegionId) : null);
+      if (chosenRegionId && chosenRegionId !== '@any') {
+        regionId = chosenRegionId;
+        registerRegionChain(regionId);
+      }
+    }
+    let folders = tailSegments
+      .filter(s => !s.directive && !(layer === 'TN' && s.regionId))
+      .map(s => s.raw);
+    let rawStem = file.name.replace(/\.(?:md|txt)$/i,'');
+    if (layer === 'TN' && !folders.length) {
+      const prefixed = /^(?:词条[_-])?([^_-]+)[_-](.+)$/u.exec(rawStem);
+      if (prefixed && builtinTnTopNames.has(prefixed[1])) {
+        folders = [prefixed[1]];
+        rawStem = prefixed[2];
+      }
+    }
+    const {rows:rawRows,hasReferences}=splitLeaf(await file.text(),rawStem);
+    if (layer === 'TN' && !folders.length) {
+      const inferredSub = builtinTnSubfolderByLeaf.get(rawRows[0]?.objectName || '') || builtinTnSubfolderByLeaf.get(rawStem);
+      if (inferredSub) folders = [inferredSub];
+    }
+    const distinctObjects = [...new Set(rawRows.map(r => (r.objectName || '').trim()).filter(Boolean))];
+    const objectGroups = distinctObjects.length > 1
+      ? distinctObjects.map(objName => ({ groupStem: objName, groupPath: path + '#' + objName, groupRows: rawRows.filter(r => (r.objectName || '').trim() === objName) }))
+      : [{ groupStem: rawStem || rawRows[0]?.objectName || rawStem, groupPath: path, groupRows: rawRows }];
+
+    let folderParentId;
+    for(const [i,name] of folders.entries()){
+      const id=compactSourceId('dir-'+shortKey(layer+'/'+folders.slice(0,i+1).join('/')),'category');
+      const existing=categories.get(id);
+      if (existing && (existing.name!==name || existing.parentId!==folderParentId)) throw Error('两个文件夹的编号冲突：'+path);
+      categories.set(id,{id,name,layer,...(folderParentId?{parentId:folderParentId}:{})});folderParentId=id;
+    }
+
+    for (const { groupStem: stem, groupPath, groupRows } of objectGroups) {
+      const rows = groupRows
+        .flatMap(r => expandNonEventMultiDateRow(r, layer, stem))
+        .flatMap(r => expandMultiClockRow(r, layer, stem));
+      const leafKeywords = parseKeywordList(rows.map(r => r.activationKeywords).filter(Boolean).join('、'));
+      const parentId = folderParentId;
+      const leaf=await resolveLeafId({rows,path:groupPath,stem,layer,previous:previousFragments,incomingPaths,reserved:leafNames});
+      const previous=previousFragments.filter(old=>old.categoryId===leaf);
+      if(leafNames.has(leaf)||categories.has(leaf))throw Error('两个词条使用同一编号：'+groupPath+'。请给其中一篇写入独立的“词条编号”。');
+      leafNames.set(leaf,groupPath);
+      categories.set(leaf,{
+        id:leaf,
+        name:stem,
+        layer,
+        ...(parentId?{parentId}:{}),
+        ...(leafKeywords.length?{activationKeywords:leafKeywords}:{}),
+        ...(layer==='TN'?{autoRegional:true}:{}),
+      });
+      for(const row of rows){
+        let rowRegionId = regionId;
+        if (rowRegionId === '@any') {
+          const rawReg = row.regionConstraint || (/^(?:适用)?地域(?:为|[：:])\s*(.+)$/mu.exec(row.prerequisite || '')?.[1] ?? '');
+          const inferredReg = inferMaterialRegionFromVenue(rawReg);
+          if (inferredReg && inferredReg !== '@any') {
+            rowRegionId = inferredReg;
+            registerRegionChain(rowRegionId);
+          }
+        }
+        const label=row.title||row.objectName||stem;
+        const matching=previous.filter(old=>old.title===label);
+        const previousId=matching.length===1?matching[0].id:(rows.length===1&&previous.length===1?previous[0].id:null);
+        const id=row.variantId||previousId||compactSourceId(leaf+(label===stem?'-body':'-'+shortKey(label)),'fragment');
+        if(fragmentIds.has(id))throw Error('同名正文分支需要单独的版本编号：'+groupPath+' / '+label);
+        fragmentIds.add(id);
+        const pending=[];
+        const rules=conditionsFor(row,row.body,layer,pending,rowRegionId,leafKeywords.length>0);
+        fragments.push({id,title:label,categoryId:leaf,regionId:rowRegionId,body:row.body,sourcePath:path,...rules});
+        audit?.({id,sourcePath:path,title:label,hasReferences,pending});
+      }
+    }
+  }
+  return {format:'living-japan-materials',schemaVersion:1,mapId,authorId,workId,version,title,categories:[...categories.values()],regions:[...regions.values()],fragments,bindings:[]};
+}

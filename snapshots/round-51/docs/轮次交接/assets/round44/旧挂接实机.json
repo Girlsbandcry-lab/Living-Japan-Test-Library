@@ -1,0 +1,77 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "version": "20261205.2",
+  "method": "8964 SillyTavern 真实界面；在浏览器独立内存存档中预置同地点两条挂接，以作者模式进入地区页，实际点击保存并重载。",
+  "warnings": [],
+  "errors": [],
+  "fixture": {
+    "place": "04G4C",
+    "label": "筑地市场",
+    "bindings": {
+      "old": {
+        "id": "old",
+        "entityId": "04G4C",
+        "categoryId": "ev.calendar.new-year",
+        "enabled": true
+      },
+      "manual": {
+        "id": "manual",
+        "entityId": "04G4C",
+        "categoryId": "tn.light.daylength",
+        "enabled": true
+      }
+    }
+  },
+  "opened": {
+    "detail": [
+      {
+        "id": "tn.light.daylength",
+        "text": "时\n天光与昼夜 › 昼夜长短\n启用中\n暂停\n去词条\n↗"
+      }
+    ],
+    "linked": [
+      {
+        "category": "tn.light.daylength",
+        "name": "昼夜长短",
+        "state": "启用中"
+      }
+    ]
+  },
+  "saved": {
+    "placeEdits": [
+      {
+        "id": "manual",
+        "entityId": "04G4C",
+        "categoryId": "tn.light.daylength",
+        "enabled": false,
+        "bindingIds": [
+          "manual"
+        ]
+      }
+    ],
+    "library": [
+      {
+        "id": "manual",
+        "entityId": "04G4C",
+        "categoryId": "tn.light.daylength",
+        "enabled": true
+      }
+    ]
+  },
+  "reopened": {
+    "detail": [
+      {
+        "id": "tn.light.daylength",
+        "text": "时\n天光与昼夜 › 昼夜长短\n本处暂停\n启用\n去词条\n↗"
+      }
+    ],
+    "linked": [
+      {
+        "category": "tn.light.daylength",
+        "name": "昼夜长短",
+        "state": "本地点暂停"
+      }
+    ]
+  },
+  "passed": true
+}

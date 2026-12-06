@@ -1,0 +1,56 @@
+.lj-living-area-draw{
+  position:absolute;z-index:62;top:max(12px,env(safe-area-inset-top));left:50%;
+  width:min(580px,calc(100% - 24px));transform:translateX(-50%);color:var(--ink);
+  font:inherit;pointer-events:none;
+}
+.lj-living-area-draw :is(.lj-area-draw-toolbar,.lj-area-draw-sheet){
+  border:1px solid var(--control-line,var(--line));border-radius:10px;background:var(--panel);
+  box-shadow:0 8px 26px rgb(15 32 43 / .23);pointer-events:auto;
+}
+.lj-area-draw-toolbar{display:grid;gap:8px;padding:10px 12px}
+.lj-area-draw-toolbar>strong{font-size:var(--lj-action-font,13px);overflow-wrap:anywhere}
+.lj-area-draw-controls,.lj-area-draw-mode,.lj-area-draw-anchor,.lj-area-draw-sheet-buttons{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.lj-area-draw-controls>[data-area-action="preview"],.lj-area-draw-sheet-buttons>[data-primary]{margin-inline-start:auto}
+.lj-area-draw-anchor{justify-content:space-between}
+.lj-area-draw-anchor label,.lj-area-draw-all,.lj-area-draw-group-check,.lj-area-draw-member{
+  display:flex;align-items:center;gap:7px;
+}
+.lj-living-area-draw button{font-size:var(--lj-action-font,13px);min-height:30px;padding:5px 9px}
+.lj-living-area-draw :is(button,label,summary,select){touch-action:manipulation}
+.lj-living-area-draw [aria-pressed="true"]{background:var(--accent-weak,var(--control-bg));border-color:var(--accent);color:var(--accent)}
+.lj-living-area-draw [data-primary]{background:var(--accent);color:var(--panel);border-color:var(--accent);font-weight:650}
+.lj-living-area-draw :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lj-living-area-draw input[type="checkbox"]{accent-color:var(--accent);width:16px;height:16px;flex:0 0 16px;margin:0}
+.lj-living-area-draw.is-preview{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}
+.lj-area-draw-sheet{display:flex;flex-direction:column;max-height:min(660px,calc(100dvh - 88px));overflow:hidden}
+.lj-area-draw-sheet>header,.lj-area-draw-sheet>footer{padding:10px 12px;display:grid;gap:6px}
+.lj-area-draw-sheet>header{border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.lj-area-draw-sheet>footer{border-top:1px solid var(--line)}
+.lj-area-draw-sheet small{font-size:.9em;color:var(--muted);font-variant-numeric:tabular-nums}
+.lj-area-draw-list{min-height:0;overflow:auto;overscroll-behavior:contain;padding:6px 12px}
+.lj-area-draw-list p{margin:5px 0 9px;color:var(--muted)}
+.lj-area-draw-all{min-height:30px;font-weight:650}
+.lj-area-draw-group{display:grid;grid-template-columns:26px minmax(0,1fr);border-top:1px solid var(--line)}
+.lj-area-draw-group-check{align-self:start;min-height:32px;justify-content:center;cursor:pointer}
+.lj-area-draw-list summary{min-height:32px;padding:5px 2px;cursor:pointer;line-height:1.55}
+.lj-area-draw-list summary small{margin-inline-start:7px}
+.lj-area-draw-return{border-top:1px solid var(--line)}
+.lj-area-draw-member{padding:6px 4px;min-width:0;min-height:30px;cursor:pointer}
+.lj-area-draw-member span{min-width:0;overflow-wrap:anywhere}
+.lj-area-draw-member small{flex:none;margin-inline-start:auto}
+.lj-area-draw-member:has(input:disabled){opacity:.62;cursor:default}
+.lj-area-draw-target{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+.lj-area-draw-target select{width:100%;min-height:32px}
+body.lj-living-area-drawing :is(#mapCompact7,#ljMapRouteTools,.lj-route-idle-strip,#placeDock,#fullMapRelated,#mapFullRelated7,.full-route,.recent7,.fav7,.density7,.search7,.lj-search-recenter-btn,[data-lj-map="reading-filter"],[data-map-mode="schem"],[data-lj-map="previous-view"],[data-lj-map="full"],[data-lj-map="normal"]){display:none!important}
+body.lj-living-area-drawing .lj-map-surface canvas{touch-action:none}
+@media (max-width:560px){
+  .lj-living-area-draw{width:calc(100% - 16px);top:8px}
+  .lj-living-area-draw button,.lj-area-draw-target select{min-height:42px}
+  .lj-area-draw-controls,.lj-area-draw-mode,.lj-area-draw-sheet-buttons{gap:4px 5px}
+  .lj-area-draw-group-check,.lj-area-draw-list summary,.lj-area-draw-member{min-height:40px}
+  .lj-area-draw-sheet-buttons [data-primary]{flex:1}
+  .lj-area-draw-sheet>header,.lj-area-draw-sheet>footer,.lj-area-draw-toolbar{padding:8px}
+  .lj-area-draw-list{padding:4px 8px}
+}

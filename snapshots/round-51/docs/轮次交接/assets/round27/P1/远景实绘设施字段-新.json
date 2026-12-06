@@ -1,0 +1,2293 @@
+{
+ "modules": {
+  "src/catalog.js": "c10104424881a999c098b69627c84cf726ed0c1de99dea5ac5201a9ca13f15eb",
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/map.js": "a02a2df6e1c7615cc4478ae49073173714e5692e1ad4a42d5b57bd4f249aaaad",
+  "src/national-map.js": "59c20db1304c446de3764c519c242d1f5627bc54b85076ea74243158f8278025"
+ },
+ "snapshots": [
+  {
+   "site": "东京",
+   "center": [
+    613.5365,
+    457.1977
+   ],
+   "scale": 0.40921782051070416,
+   "mode": "map",
+   "names": [
+    "024II",
+    "028LF",
+    "02B8E",
+    "0AQ8Z"
+   ],
+   "painted": [
+    {
+     "id": "024II",
+     "name": "千叶港塔",
+     "kind": "facility",
+     "static": 3,
+     "count": 3,
+     "tenant": "open",
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "028LF",
+     "name": "千叶市动物公园",
+     "kind": "facility",
+     "static": 9,
+     "count": 9,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02B8E",
+     "name": "幕张展览馆",
+     "kind": "facility",
+     "static": 18,
+     "count": 17,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AQ8Z",
+     "name": "武相庄",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    }
+   ]
+  },
+  {
+   "site": "全境南",
+   "center": [
+    534,
+    700
+   ],
+   "scale": 0.40921782051070416,
+   "mode": "map",
+   "names": [
+    "024II",
+    "02B8E",
+    "0AQ8Z",
+    "0CFYY"
+   ],
+   "painted": [
+    {
+     "id": "024II",
+     "name": "千叶港塔",
+     "kind": "facility",
+     "static": 3,
+     "count": 3,
+     "tenant": "open",
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02B8E",
+     "name": "幕张展览馆",
+     "kind": "facility",
+     "static": 18,
+     "count": 17,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AQ8Z",
+     "name": "武相庄",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "0CFYY",
+     "name": "山下公园",
+     "kind": "facility",
+     "static": 4,
+     "count": 5,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    }
+   ]
+  },
+  {
+   "site": "东京",
+   "center": [
+    613.5365,
+    457.1977
+   ],
+   "scale": 0.45,
+   "mode": "map",
+   "names": [
+    "00VTR",
+    "00WQ6",
+    "019ST",
+    "024IH",
+    "02BW1",
+    "02F52",
+    "02M9P",
+    "02RK5",
+    "03JP5",
+    "03ODP",
+    "0AINK",
+    "0B8AC",
+    "0BHN5",
+    "0BPNJ",
+    "0D61Y"
+   ],
+   "painted": [
+    {
+     "id": "00VTR",
+     "name": "所泽Prope商店街",
+     "kind": "street",
+     "static": 175,
+     "count": 154,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "00WQ6",
+     "name": "埼玉体育中心",
+     "kind": "facility",
+     "static": 5,
+     "count": 5,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "019ST",
+     "name": "草加松原游步道",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "024IH",
+     "name": "千叶港公园",
+     "kind": "facility",
+     "static": 10,
+     "count": 9,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02BW1",
+     "name": "永旺梦乐城 幕张新都心",
+     "kind": "facility",
+     "static": 111,
+     "count": 109,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02F52",
+     "name": "市川I-link Town",
+     "kind": "facility",
+     "static": 22,
+     "count": 14,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02M9P",
+     "name": "中山赛马场",
+     "kind": "facility",
+     "static": 25,
+     "count": 25,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02RK5",
+     "name": "东渐寺",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "03JP5",
+     "name": "IKSPIARI",
+     "kind": "facility",
+     "static": 114,
+     "count": 112,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "03ODP",
+     "name": "白井市公民中心",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "0AINK",
+     "name": "东京竞马场",
+     "kind": "facility",
+     "static": 43,
+     "count": 43,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0B8AC",
+     "name": "读卖乐园",
+     "kind": "facility",
+     "static": 12,
+     "count": 13,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BHN5",
+     "name": "金刚山 金乘院 平间寺",
+     "kind": "facility",
+     "static": 16,
+     "count": 16,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BPNJ",
+     "name": "生田绿地",
+     "kind": "facility",
+     "static": 14,
+     "count": 13,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0D61Y",
+     "name": "儿童之国",
+     "kind": "facility",
+     "static": 18,
+     "count": 16,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    }
+   ]
+  },
+  {
+   "site": "全境南",
+   "center": [
+    534,
+    700
+   ],
+   "scale": 0.45,
+   "mode": "map",
+   "names": [
+    "00WHL",
+    "024I6",
+    "02BW1",
+    "02F52",
+    "02M9P",
+    "039OK",
+    "039RH",
+    "039ZW",
+    "03JP5",
+    "0AINK",
+    "0AR3W",
+    "0AWER",
+    "0BHN5",
+    "0BPNJ",
+    "0C1G7",
+    "0CYCB"
+   ],
+   "painted": [
+    {
+     "id": "00WHL",
+     "name": "Belluna巨蛋",
+     "kind": "facility",
+     "static": 23,
+     "count": 22,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "024I6",
+     "name": "K's 港湾",
+     "kind": "facility",
+     "static": 7,
+     "count": 6,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02BW1",
+     "name": "永旺梦乐城 幕张新都心",
+     "kind": "facility",
+     "static": 111,
+     "count": 109,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02F52",
+     "name": "市川I-link Town",
+     "kind": "facility",
+     "static": 22,
+     "count": 14,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02M9P",
+     "name": "中山赛马场",
+     "kind": "facility",
+     "static": 25,
+     "count": 25,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "039OK",
+     "name": "市原绿地运动公园",
+     "kind": "facility",
+     "static": 5,
+     "count": 5,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "039RH",
+     "name": "姊崎公园",
+     "kind": "facility",
+     "static": 3,
+     "count": 3,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "039ZW",
+     "name": "上总更级公园",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "03JP5",
+     "name": "IKSPIARI",
+     "kind": "facility",
+     "static": 114,
+     "count": 112,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AINK",
+     "name": "东京竞马场",
+     "kind": "facility",
+     "static": 43,
+     "count": 43,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AR3W",
+     "name": "南町田Grandberry Park",
+     "kind": "facility",
+     "static": 130,
+     "count": 123,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AWER",
+     "name": "多摩动物公园",
+     "kind": "facility",
+     "static": 13,
+     "count": 14,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BHN5",
+     "name": "金刚山 金乘院 平间寺",
+     "kind": "facility",
+     "static": 16,
+     "count": 16,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BPNJ",
+     "name": "生田绿地",
+     "kind": "facility",
+     "static": 14,
+     "count": 13,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0C1G7",
+     "name": "大黑停车区",
+     "kind": "facility",
+     "static": 3,
+     "count": 3,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0CYCB",
+     "name": "横滨动物园Zoorasia",
+     "kind": "facility",
+     "static": 21,
+     "count": 21,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    }
+   ]
+  },
+  {
+   "site": "东京",
+   "center": [
+    613.5365,
+    457.1977
+   ],
+   "scale": 0.40921782051070416,
+   "mode": "detail",
+   "names": [
+    "024II",
+    "028LF",
+    "02B8E",
+    "0AQ8Z"
+   ],
+   "painted": [
+    {
+     "id": "024II",
+     "name": "千叶港塔",
+     "kind": "facility",
+     "static": 3,
+     "count": 3,
+     "tenant": "open",
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "028LF",
+     "name": "千叶市动物公园",
+     "kind": "facility",
+     "static": 9,
+     "count": 9,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02B8E",
+     "name": "幕张展览馆",
+     "kind": "facility",
+     "static": 18,
+     "count": 17,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AQ8Z",
+     "name": "武相庄",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    }
+   ]
+  },
+  {
+   "site": "全境南",
+   "center": [
+    534,
+    700
+   ],
+   "scale": 0.40921782051070416,
+   "mode": "detail",
+   "names": [
+    "024II",
+    "02B8E",
+    "0AQ8Z",
+    "0CFYY"
+   ],
+   "painted": [
+    {
+     "id": "024II",
+     "name": "千叶港塔",
+     "kind": "facility",
+     "static": 3,
+     "count": 3,
+     "tenant": "open",
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02B8E",
+     "name": "幕张展览馆",
+     "kind": "facility",
+     "static": 18,
+     "count": 17,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AQ8Z",
+     "name": "武相庄",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "0CFYY",
+     "name": "山下公园",
+     "kind": "facility",
+     "static": 4,
+     "count": 5,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    }
+   ]
+  },
+  {
+   "site": "东京",
+   "center": [
+    613.5365,
+    457.1977
+   ],
+   "scale": 0.45,
+   "mode": "detail",
+   "names": [
+    "00OQ3",
+    "00VD8",
+    "00VTR",
+    "00WQ6",
+    "019ST",
+    "024IH",
+    "02BW1",
+    "02F52",
+    "02M9P",
+    "02RK5",
+    "03JP5",
+    "03L1H",
+    "03ODP",
+    "06GKY",
+    "070FE",
+    "079VL",
+    "08AKP",
+    "09UK3",
+    "0AINK",
+    "0B16H",
+    "0B8AC",
+    "0BHN5",
+    "0BPNJ",
+    "0BSB7",
+    "0CSQ9",
+    "0D48P",
+    "0D61Y",
+    "0F0DR",
+    "0F0EH",
+    "0F0EZ",
+    "0F0F5"
+   ],
+   "painted": [
+    {
+     "id": "00OQ3",
+     "name": "韩国家庭料理 釜山",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "00VD8",
+     "name": "中华料理 十八番",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "00VTR",
+     "name": "所泽Prope商店街",
+     "kind": "street",
+     "static": 175,
+     "count": 154,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "00WQ6",
+     "name": "埼玉体育中心",
+     "kind": "facility",
+     "static": 5,
+     "count": 5,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "019ST",
+     "name": "草加松原游步道",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "024IH",
+     "name": "千叶港公园",
+     "kind": "facility",
+     "static": 10,
+     "count": 9,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02BW1",
+     "name": "永旺梦乐城 幕张新都心",
+     "kind": "facility",
+     "static": 111,
+     "count": 109,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02F52",
+     "name": "市川I-link Town",
+     "kind": "facility",
+     "static": 22,
+     "count": 14,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02M9P",
+     "name": "中山赛马场",
+     "kind": "facility",
+     "static": 25,
+     "count": 25,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02RK5",
+     "name": "东渐寺",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "03JP5",
+     "name": "IKSPIARI",
+     "kind": "facility",
+     "static": 114,
+     "count": 112,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "03L1H",
+     "name": "浦安市政府美滨公民馆",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "03ODP",
+     "name": "白井市公民中心",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "06GKY",
+     "name": "竹泽商店",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "070FE",
+     "name": "古民家Cafe莲月",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "079VL",
+     "name": "RAGTIME",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "08AKP",
+     "name": "中野百老汇",
+     "kind": "facility",
+     "static": 140,
+     "count": 128,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "09UK3",
+     "name": "葛西临海公园",
+     "kind": "facility",
+     "static": 13,
+     "count": 14,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AINK",
+     "name": "东京竞马场",
+     "kind": "facility",
+     "static": 43,
+     "count": 43,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0B16H",
+     "name": "荞麦面处 志田",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0B8AC",
+     "name": "读卖乐园",
+     "kind": "facility",
+     "static": 12,
+     "count": 13,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BHN5",
+     "name": "金刚山 金乘院 平间寺",
+     "kind": "facility",
+     "static": 16,
+     "count": 16,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BPNJ",
+     "name": "生田绿地",
+     "kind": "facility",
+     "static": 14,
+     "count": 13,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BSB7",
+     "name": "Solso Farm",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0CSQ9",
+     "name": "鱼铁食堂",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0D48P",
+     "name": "レストラン テンドーレ",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0D61Y",
+     "name": "儿童之国",
+     "kind": "facility",
+     "static": 18,
+     "count": 16,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0F0DR",
+     "name": "味処 たから亭",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0F0EH",
+     "name": "桂花楼",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0F0EZ",
+     "name": "おが和",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0F0F5",
+     "name": "Punalu'u",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    }
+   ]
+  },
+  {
+   "site": "全境南",
+   "center": [
+    534,
+    700
+   ],
+   "scale": 0.45,
+   "mode": "detail",
+   "names": [
+    "00WHL",
+    "024I6",
+    "02BW1",
+    "02F52",
+    "02M9P",
+    "039OK",
+    "039OS",
+    "039RH",
+    "039ZW",
+    "03JP5",
+    "06GKY",
+    "070FE",
+    "079VL",
+    "07B9P",
+    "08AKP",
+    "0AINK",
+    "0AR3W",
+    "0AWER",
+    "0B3NJ",
+    "0BHN5",
+    "0BPNJ",
+    "0BSB7",
+    "0C1G7",
+    "0CYCB",
+    "0D1M3",
+    "0D48P",
+    "0E8EP",
+    "0F0EH"
+   ],
+   "painted": [
+    {
+     "id": "00WHL",
+     "name": "Belluna巨蛋",
+     "kind": "facility",
+     "static": 23,
+     "count": 22,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "024I6",
+     "name": "K's 港湾",
+     "kind": "facility",
+     "static": 7,
+     "count": 6,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02BW1",
+     "name": "永旺梦乐城 幕张新都心",
+     "kind": "facility",
+     "static": 111,
+     "count": 109,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02F52",
+     "name": "市川I-link Town",
+     "kind": "facility",
+     "static": 22,
+     "count": 14,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02M9P",
+     "name": "中山赛马场",
+     "kind": "facility",
+     "static": 25,
+     "count": 25,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "039OK",
+     "name": "市原绿地运动公园",
+     "kind": "facility",
+     "static": 5,
+     "count": 5,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "039OS",
+     "name": "养老川临海公园",
+     "kind": "facility",
+     "static": 2,
+     "count": 2,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "039RH",
+     "name": "姊崎公园",
+     "kind": "facility",
+     "static": 3,
+     "count": 3,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "039ZW",
+     "name": "上总更级公园",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "03JP5",
+     "name": "IKSPIARI",
+     "kind": "facility",
+     "static": 114,
+     "count": 112,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "06GKY",
+     "name": "竹泽商店",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "070FE",
+     "name": "古民家Cafe莲月",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "079VL",
+     "name": "RAGTIME",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "07B9P",
+     "name": "PRAIRIAL成城",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "08AKP",
+     "name": "中野百老汇",
+     "kind": "facility",
+     "static": 140,
+     "count": 128,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AINK",
+     "name": "东京竞马场",
+     "kind": "facility",
+     "static": 43,
+     "count": 43,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AR3W",
+     "name": "南町田Grandberry Park",
+     "kind": "facility",
+     "static": 130,
+     "count": 123,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AWER",
+     "name": "多摩动物公园",
+     "kind": "facility",
+     "static": 13,
+     "count": 14,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0B3NJ",
+     "name": "BIGBOX东大和",
+     "kind": "facility",
+     "static": 6,
+     "count": 6,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "0BHN5",
+     "name": "金刚山 金乘院 平间寺",
+     "kind": "facility",
+     "static": 16,
+     "count": 16,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BPNJ",
+     "name": "生田绿地",
+     "kind": "facility",
+     "static": 14,
+     "count": 13,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BSB7",
+     "name": "Solso Farm",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0C1G7",
+     "name": "大黑停车区",
+     "kind": "facility",
+     "static": 3,
+     "count": 3,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0CYCB",
+     "name": "横滨动物园Zoorasia",
+     "kind": "facility",
+     "static": 21,
+     "count": 21,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0D1M3",
+     "name": "丝绸之路料理 葡萄园",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0D48P",
+     "name": "レストラン テンドーレ",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0E8EP",
+     "name": "ひろみ鮨",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0F0EH",
+     "name": "桂花楼",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    }
+   ]
+  },
+  {
+   "site": "东京",
+   "center": [
+    613.5365,
+    457.1977
+   ],
+   "scale": 0.40921782051070416,
+   "mode": "ultra",
+   "names": [
+    "024II",
+    "028LF",
+    "02B8E",
+    "0AQ8Z"
+   ],
+   "painted": [
+    {
+     "id": "024II",
+     "name": "千叶港塔",
+     "kind": "facility",
+     "static": 3,
+     "count": 3,
+     "tenant": "open",
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "028LF",
+     "name": "千叶市动物公园",
+     "kind": "facility",
+     "static": 9,
+     "count": 9,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02B8E",
+     "name": "幕张展览馆",
+     "kind": "facility",
+     "static": 18,
+     "count": 17,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AQ8Z",
+     "name": "武相庄",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    }
+   ]
+  },
+  {
+   "site": "全境南",
+   "center": [
+    534,
+    700
+   ],
+   "scale": 0.40921782051070416,
+   "mode": "ultra",
+   "names": [
+    "024II",
+    "02B8E",
+    "0AQ8Z",
+    "0CFYY"
+   ],
+   "painted": [
+    {
+     "id": "024II",
+     "name": "千叶港塔",
+     "kind": "facility",
+     "static": 3,
+     "count": 3,
+     "tenant": "open",
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02B8E",
+     "name": "幕张展览馆",
+     "kind": "facility",
+     "static": 18,
+     "count": 17,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AQ8Z",
+     "name": "武相庄",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "0CFYY",
+     "name": "山下公园",
+     "kind": "facility",
+     "static": 4,
+     "count": 5,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    }
+   ]
+  },
+  {
+   "site": "东京",
+   "center": [
+    613.5365,
+    457.1977
+   ],
+   "scale": 0.45,
+   "mode": "ultra",
+   "names": [
+    "00OQ3",
+    "00U19",
+    "00VD8",
+    "00VTR",
+    "00WQ6",
+    "019ST",
+    "01QKD",
+    "024IH",
+    "027BG",
+    "02BKW",
+    "02BW1",
+    "02F52",
+    "02HR1",
+    "02M9P",
+    "02RK5",
+    "037PA",
+    "03BI5",
+    "03JP5",
+    "03L1H",
+    "03ODP",
+    "06GKY",
+    "070FE",
+    "079VL",
+    "07JQ4",
+    "08AKP",
+    "095VI",
+    "09PNK",
+    "09UK3",
+    "0AINK",
+    "0ASC0",
+    "0B16H",
+    "0B3NJ",
+    "0B8AC",
+    "0BCA4",
+    "0BHN5",
+    "0BPNJ",
+    "0BSB7",
+    "0CSQ9",
+    "0D48P",
+    "0D61Y",
+    "0F0DR",
+    "0F0EH",
+    "0F0EJ",
+    "0F0EZ",
+    "0F0F5",
+    "0F0G6"
+   ],
+   "painted": [
+    {
+     "id": "00OQ3",
+     "name": "韩国家庭料理 釜山",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "00U19",
+     "name": "北野公园",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "00VD8",
+     "name": "中华料理 十八番",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "00VTR",
+     "name": "所泽Prope商店街",
+     "kind": "street",
+     "static": 175,
+     "count": 154,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "00WQ6",
+     "name": "埼玉体育中心",
+     "kind": "facility",
+     "static": 5,
+     "count": 5,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "019ST",
+     "name": "草加松原游步道",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "01QKD",
+     "name": "みさとスカイパーク",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "024IH",
+     "name": "千叶港公园",
+     "kind": "facility",
+     "static": 10,
+     "count": 9,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "027BG",
+     "name": "Frespo稻毛",
+     "kind": "facility",
+     "static": 36,
+     "count": 36,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "02BKW",
+     "name": "稻毛海滨公园",
+     "kind": "facility",
+     "static": 7,
+     "count": 6,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02BW1",
+     "name": "永旺梦乐城 幕张新都心",
+     "kind": "facility",
+     "static": 111,
+     "count": 109,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02F52",
+     "name": "市川I-link Town",
+     "kind": "facility",
+     "static": 22,
+     "count": 14,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02HR1",
+     "name": "御泷不动尊金藏寺",
+     "kind": "facility",
+     "static": 4,
+     "count": 4,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "02M9P",
+     "name": "中山赛马场",
+     "kind": "facility",
+     "static": 25,
+     "count": 25,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02RK5",
+     "name": "东渐寺",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "037PA",
+     "name": "大津丘中央公园",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "03BI5",
+     "name": "八幡公园",
+     "kind": "facility",
+     "static": 2,
+     "count": 2,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "03JP5",
+     "name": "IKSPIARI",
+     "kind": "facility",
+     "static": 114,
+     "count": 112,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "03L1H",
+     "name": "浦安市政府美滨公民馆",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "03ODP",
+     "name": "白井市公民中心",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "06GKY",
+     "name": "竹泽商店",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "070FE",
+     "name": "古民家Cafe莲月",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "079VL",
+     "name": "RAGTIME",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "07JQ4",
+     "name": "驹泽奥林匹克公园",
+     "kind": "facility",
+     "static": 22,
+     "count": 22,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "08AKP",
+     "name": "中野百老汇",
+     "kind": "facility",
+     "static": 140,
+     "count": 128,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "095VI",
+     "name": "口福中华 奇创天外",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "09PNK",
+     "name": "水元公园",
+     "kind": "facility",
+     "static": 19,
+     "count": 20,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "09UK3",
+     "name": "葛西临海公园",
+     "kind": "facility",
+     "static": 13,
+     "count": 14,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AINK",
+     "name": "东京竞马场",
+     "kind": "facility",
+     "static": 43,
+     "count": 43,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0ASC0",
+     "name": "小山田绿地",
+     "kind": "facility",
+     "static": 5,
+     "count": 5,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "0B16H",
+     "name": "荞麦面处 志田",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0B3NJ",
+     "name": "BIGBOX东大和",
+     "kind": "facility",
+     "static": 6,
+     "count": 6,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "0B8AC",
+     "name": "读卖乐园",
+     "kind": "facility",
+     "static": 12,
+     "count": 13,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BCA4",
+     "name": "多摩六都科学馆",
+     "kind": "facility",
+     "static": 2,
+     "count": 2,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BHN5",
+     "name": "金刚山 金乘院 平间寺",
+     "kind": "facility",
+     "static": 16,
+     "count": 16,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BPNJ",
+     "name": "生田绿地",
+     "kind": "facility",
+     "static": 14,
+     "count": 13,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BSB7",
+     "name": "Solso Farm",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0CSQ9",
+     "name": "鱼铁食堂",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0D48P",
+     "name": "レストラン テンドーレ",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0D61Y",
+     "name": "儿童之国",
+     "kind": "facility",
+     "static": 18,
+     "count": 16,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0F0DR",
+     "name": "味処 たから亭",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0F0EH",
+     "name": "桂花楼",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0F0EJ",
+     "name": "喫茶ぽけっと",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0F0EZ",
+     "name": "おが和",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0F0F5",
+     "name": "Punalu'u",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0F0G6",
+     "name": "船桥安徒生公园",
+     "kind": "content_object",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    }
+   ]
+  },
+  {
+   "site": "全境南",
+   "center": [
+    534,
+    700
+   ],
+   "scale": 0.45,
+   "mode": "ultra",
+   "names": [
+    "00WHL",
+    "024I6",
+    "02BKW",
+    "02BW1",
+    "02F52",
+    "02HR1",
+    "02KDY",
+    "02M9P",
+    "039OK",
+    "039OS",
+    "039RH",
+    "039ZW",
+    "03JP5",
+    "06GKY",
+    "06IDL",
+    "070FE",
+    "079VL",
+    "07B9P",
+    "07JQ4",
+    "08AKP",
+    "0A6CW",
+    "0AINK",
+    "0AR3W",
+    "0AWER",
+    "0B3NJ",
+    "0B484",
+    "0B8AC",
+    "0BCA4",
+    "0BHN5",
+    "0BPNJ",
+    "0BSB7",
+    "0BYVX",
+    "0C1G7",
+    "0CYCB",
+    "0D1M3",
+    "0D48P",
+    "0D61Y",
+    "0E8EP",
+    "0EA99",
+    "0F0CT",
+    "0F0EH"
+   ],
+   "painted": [
+    {
+     "id": "00WHL",
+     "name": "Belluna巨蛋",
+     "kind": "facility",
+     "static": 23,
+     "count": 22,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "024I6",
+     "name": "K's 港湾",
+     "kind": "facility",
+     "static": 7,
+     "count": 6,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02BKW",
+     "name": "稻毛海滨公园",
+     "kind": "facility",
+     "static": 7,
+     "count": 6,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02BW1",
+     "name": "永旺梦乐城 幕张新都心",
+     "kind": "facility",
+     "static": 111,
+     "count": 109,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02F52",
+     "name": "市川I-link Town",
+     "kind": "facility",
+     "static": 22,
+     "count": 14,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02HR1",
+     "name": "御泷不动尊金藏寺",
+     "kind": "facility",
+     "static": 4,
+     "count": 4,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "02KDY",
+     "name": "LaLaport东京湾",
+     "kind": "facility",
+     "static": 298,
+     "count": 282,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "02M9P",
+     "name": "中山赛马场",
+     "kind": "facility",
+     "static": 25,
+     "count": 25,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "039OK",
+     "name": "市原绿地运动公园",
+     "kind": "facility",
+     "static": 5,
+     "count": 5,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "039OS",
+     "name": "养老川临海公园",
+     "kind": "facility",
+     "static": 2,
+     "count": 2,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "039RH",
+     "name": "姊崎公园",
+     "kind": "facility",
+     "static": 3,
+     "count": 3,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "039ZW",
+     "name": "上总更级公园",
+     "kind": "facility",
+     "static": 1,
+     "count": 1,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "03JP5",
+     "name": "IKSPIARI",
+     "kind": "facility",
+     "static": 114,
+     "count": 112,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "06GKY",
+     "name": "竹泽商店",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "06IDL",
+     "name": "有明花园",
+     "kind": "facility",
+     "static": 117,
+     "count": 107,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "070FE",
+     "name": "古民家Cafe莲月",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "079VL",
+     "name": "RAGTIME",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "07B9P",
+     "name": "PRAIRIAL成城",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "07JQ4",
+     "name": "驹泽奥林匹克公园",
+     "kind": "facility",
+     "static": 22,
+     "count": 22,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "08AKP",
+     "name": "中野百老汇",
+     "kind": "facility",
+     "static": 140,
+     "count": 128,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0A6CW",
+     "name": "国营昭和纪念公园",
+     "kind": "facility",
+     "static": 20,
+     "count": 21,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AINK",
+     "name": "东京竞马场",
+     "kind": "facility",
+     "static": 43,
+     "count": 43,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AR3W",
+     "name": "南町田Grandberry Park",
+     "kind": "facility",
+     "static": 130,
+     "count": 123,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0AWER",
+     "name": "多摩动物公园",
+     "kind": "facility",
+     "static": 13,
+     "count": 14,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0B3NJ",
+     "name": "BIGBOX东大和",
+     "kind": "facility",
+     "static": 6,
+     "count": 6,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "0B484",
+     "name": "キッチンスズキ",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0B8AC",
+     "name": "读卖乐园",
+     "kind": "facility",
+     "static": 12,
+     "count": 13,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BCA4",
+     "name": "多摩六都科学馆",
+     "kind": "facility",
+     "static": 2,
+     "count": 2,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BHN5",
+     "name": "金刚山 金乘院 平间寺",
+     "kind": "facility",
+     "static": 16,
+     "count": 16,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BPNJ",
+     "name": "生田绿地",
+     "kind": "facility",
+     "static": 14,
+     "count": 13,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BSB7",
+     "name": "Solso Farm",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0BYVX",
+     "name": "相模原公园",
+     "kind": "facility",
+     "static": 9,
+     "count": 9,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0C1G7",
+     "name": "大黑停车区",
+     "kind": "facility",
+     "static": 3,
+     "count": 3,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0CYCB",
+     "name": "横滨动物园Zoorasia",
+     "kind": "facility",
+     "static": 21,
+     "count": 21,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0D1M3",
+     "name": "丝绸之路料理 葡萄园",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0D48P",
+     "name": "レストラン テンドーレ",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0D61Y",
+     "name": "儿童之国",
+     "kind": "facility",
+     "static": 18,
+     "count": 16,
+     "tenant": null,
+     "body": true,
+     "favorite": true
+    },
+    {
+     "id": "0E8EP",
+     "name": "ひろみ鮨",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0EA99",
+     "name": "永旺梦乐城座间",
+     "kind": "facility",
+     "static": 92,
+     "count": 92,
+     "tenant": null,
+     "favorite": false
+    },
+    {
+     "id": "0F0CT",
+     "name": "とり右ゑ門",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    },
+    {
+     "id": "0F0EH",
+     "name": "桂花楼",
+     "kind": "poi",
+     "static": null,
+     "count": null,
+     "tenant": null,
+     "favorite": true
+    }
+   ]
+  }
+ ]
+}

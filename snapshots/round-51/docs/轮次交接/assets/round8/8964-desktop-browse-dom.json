@@ -1,0 +1,204 @@
+{
+  "host": "8964",
+  "layout": "desktop",
+  "theme": "night",
+  "viewport": [
+    1510,
+    928
+  ],
+  "frame": [
+    1250,
+    781
+  ],
+  "shell_rect": [
+    120.64,
+    5,
+    1250.36,
+    780.72
+  ],
+  "overflow": 0,
+  "installed_metro": "SDQ20261130.1",
+  "official_type": "高塔与摩天楼展望台",
+  "sandbox": true,
+  "sandbox_favorites": [
+    "051X1",
+    "0BEUO",
+    "051XQ",
+    "06ZNF",
+    "06ZW4",
+    "051X2",
+    "051XV",
+    "0BEUR",
+    "0BEUP"
+  ],
+  "sandbox_unfavorites": [
+    "06ZRS",
+    "0BEWU"
+  ],
+  "scene": "browse",
+  "rows": [
+    {
+      "type": "市民综合体育馆与柔剑道武道馆",
+      "name": "Arena CITTA'",
+      "mark": "favorite",
+      "medal": [
+        366,
+        163.5,
+        13.5,
+        13.5
+      ],
+      "margin": 14,
+      "gap": 4.5,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        354,
+        166,
+        11,
+        16
+      ],
+      "anchor": [
+        354,
+        166,
+        11,
+        16
+      ],
+      "clamp": false
+    },
+    {
+      "type": "商业综合体多厅影院",
+      "name": "Cinecitta",
+      "mark": "both",
+      "medal": [
+        311,
+        201.5,
+        19,
+        13.5
+      ],
+      "margin": 19,
+      "gap": 4,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        299,
+        204,
+        11,
+        16
+      ],
+      "anchor": [
+        299,
+        204,
+        11,
+        16
+      ],
+      "clamp": false
+    },
+    {
+      "type": "24小时连锁便利店",
+      "name": "7-Eleven 川崎ラチッタデッラ店",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        289.2,
+        277.84,
+        11.02,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "休闲意大利与法式西餐厅",
+      "name": "Amici",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        321,
+        317.84,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "大众食堂与街角定食屋",
+      "name": "ARIA.C",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        310,
+        357.84,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "高尔夫双层挥杆练习场与室内模拟馆",
+      "name": "BEAGLE川崎Citta",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        376,
+        397.84,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "独立音乐Livehouse",
+      "name": "CLUB CITTA'",
+      "mark": "content",
+      "medal": [
+        308.06,
+        553.34,
+        13.5,
+        13.5
+      ],
+      "margin": 14,
+      "gap": 4.5,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        300.95,
+        555.84,
+        6.11,
+        16
+      ],
+      "anchor": [
+        300.95,
+        555.84,
+        6.11,
+        16
+      ],
+      "clamp": false
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "host": 8964,
+  "query": "三鹰 博物馆",
+  "official": {
+    "id": "0AD8U",
+    "name": "井之头·玉川上水一带",
+    "kind": "life_area",
+    "adminNodeId": "0AD8T",
+    "path": [
+      "日本",
+      "东京都",
+      "三鹰市"
+    ],
+    "anchor": {
+      "longitude": 139.58235518,
+      "latitude": 35.69742548,
+      "x": 103.75945660634898,
+      "y": 367.80050255099195,
+      "crs": "japan-map-v3-local",
+      "approximate": true,
+      "method": "member_density"
+    },
+    "bounds": [
+      13.755993176368065,
+      355.57967324943456,
+      136.10582626145333,
+      423.9571298117953
+    ]
+  },
+  "map": {
+    "id": "0AD8U",
+    "name": "井之头·玉川上水一带",
+    "kind": "life_area",
+    "adminNodeId": "0AD8T",
+    "path": [
+      "日本",
+      "东京都",
+      "三鹰市"
+    ],
+    "anchor": {
+      "longitude": 139.58235518,
+      "latitude": 35.69742548,
+      "x": 103.75945660634898,
+      "y": 367.80050255099195,
+      "crs": "japan-map-v3-local",
+      "approximate": true,
+      "method": "member_density"
+    },
+    "bounds": [
+      13.755993176368065,
+      355.57967324943456,
+      136.10582626145333,
+      423.9571298117953
+    ]
+  },
+  "region": {
+    "id": "0AD8U",
+    "name": "井之头·玉川上水一带",
+    "kind": "life_area",
+    "adminNodeId": "0AD8T",
+    "path": [
+      "日本",
+      "东京都",
+      "三鹰市"
+    ],
+    "anchor": {
+      "longitude": 139.58235518,
+      "latitude": 35.69742548,
+      "x": 103.75945660634898,
+      "y": 367.80050255099195,
+      "crs": "japan-map-v3-local",
+      "approximate": true,
+      "method": "member_density"
+    },
+    "bounds": [
+      13.755993176368065,
+      355.57967324943456,
+      136.10582626145333,
+      423.9571298117953
+    ]
+  }
+}

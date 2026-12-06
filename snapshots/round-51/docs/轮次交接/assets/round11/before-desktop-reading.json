@@ -1,0 +1,34 @@
+{
+  "version": "v20261130.9",
+  "host": 8964,
+  "layout": "desktop",
+  "viewport": [
+    1510,
+    928
+  ],
+  "source": "8964 actual prompt page, fixed temporary mixed-script text inserted solely to inspect font rendering",
+  "defaultFilter": "all",
+  "button": null,
+  "style": {
+    "family": "\"Cascadia Mono\", \"Microsoft YaHei UI\", monospace",
+    "size": "12px",
+    "line": "20.4px",
+    "weight": "400",
+    "color": "rgb(27, 44, 61)",
+    "padding": "16px 18px"
+  },
+  "fonts": [
+    {
+      "familyName": "Cascadia Mono",
+      "postScriptName": "CascadiaMonoRoman",
+      "isCustomFont": false,
+      "glyphCount": 11
+    },
+    {
+      "familyName": "Microsoft YaHei UI",
+      "postScriptName": "MicrosoftYaHeiUI",
+      "isCustomFont": false,
+      "glyphCount": 4
+    }
+  ]
+}

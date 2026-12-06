@@ -1,0 +1,280 @@
+{
+  "host": "8964",
+  "layout": "portrait",
+  "theme": "night",
+  "viewport": [
+    430,
+    860
+  ],
+  "frame": [
+    430,
+    860
+  ],
+  "shell_rect": [
+    5,
+    10,
+    420,
+    840
+  ],
+  "overflow": 0,
+  "installed_metro": "SDQ20261130.1",
+  "official_type": "高塔与摩天楼展望台",
+  "sandbox": true,
+  "sandbox_favorites": [
+    "051X1",
+    "0BEUO",
+    "051XQ",
+    "06ZNF",
+    "06ZW4",
+    "051X2",
+    "051XV",
+    "0BEUR",
+    "0BEUP"
+  ],
+  "sandbox_unfavorites": [
+    "06ZRS",
+    "0BEWU"
+  ],
+  "scene": "focus-tower",
+  "mode": "full",
+  "controls": {
+    "pressed": "true",
+    "title": "只看有稿：淡化无独立文稿且未收藏的普通点位",
+    "label": "只看有稿",
+    "buttons": [
+      "有稿",
+      "＋",
+      "−",
+      "◎"
+    ],
+    "button_rect": [
+      395,
+      187,
+      36,
+      32
+    ],
+    "zoom": [
+      394,
+      186,
+      36,
+      130
+    ],
+    "density": [
+      389,
+      44,
+      41,
+      129
+    ],
+    "back_or_dock": [
+      9,
+      455,
+      412,
+      356
+    ],
+    "edge_px": 0,
+    "first_gap": 13,
+    "next_gap": 139,
+    "toggle_hit": true,
+    "collision": false,
+    "floating_host": 0
+  },
+  "focus": {
+    "name": "东京铁塔",
+    "title_chip": false,
+    "clean_leading_text": true,
+    "final_mark": "favorite",
+    "mark_last": true,
+    "mark_rect": [
+      86.25,
+      472.92,
+      15,
+      15
+    ],
+    "mark_margin": "5px",
+    "name_clipped": false,
+    "category": "户外电波铁塔、纪念钟楼与街头雕塑地标",
+    "metadata": "户外电波铁塔、纪念钟楼与街头雕塑地标 · 东京都 › 港区 › 芝一带 › 芝公园周边",
+    "clickable": [
+      "东京都",
+      "港区",
+      "芝一带",
+      "芝公园周边"
+    ],
+    "chip_clipped": false
+  },
+  "rows": [
+    {
+      "type": "办公大楼与商务写字楼",
+      "name": "东京塔FOOT TOWN",
+      "mark": "favorite",
+      "medal": [
+        140,
+        657.72,
+        13.5,
+        13.5
+      ],
+      "margin": 14,
+      "gap": 4.5,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        128,
+        660.22,
+        11,
+        16
+      ],
+      "anchor": [
+        128,
+        660.22,
+        11,
+        16
+      ],
+      "clamp": false
+    },
+    {
+      "type": "可丽饼与外带软冰淇淋窗口",
+      "name": "Baskin-Robbins 东京塔店",
+      "mark": "favorite",
+      "medal": [
+        162,
+        694.72,
+        13.5,
+        13.5
+      ],
+      "margin": 14,
+      "gap": 4.5,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        150,
+        697.22,
+        11,
+        16
+      ],
+      "anchor": [
+        150,
+        697.22,
+        11,
+        16
+      ],
+      "clamp": false
+    },
+    {
+      "type": "高塔与摩天楼展望台",
+      "name": "东京铁塔展望台",
+      "mark": "both",
+      "medal": [
+        129,
+        729.5,
+        19,
+        13.5
+      ],
+      "margin": 19,
+      "gap": 4,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        117,
+        732,
+        11,
+        16
+      ],
+      "anchor": [
+        117,
+        732,
+        11,
+        16
+      ],
+      "clamp": false
+    },
+    {
+      "type": "社区精品与自家烘焙咖啡馆",
+      "name": "Cafe La Tour",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        150,
+        784.28,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "正统调酒师酒吧",
+      "name": "Highball Garden Rooftop",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        95,
+        821.28,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "社区精品与自家烘焙咖啡馆",
+      "name": "Lip Coffee",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        150,
+        858.28,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    }
+  ],
+  "filter_toggle": {
+    "on": {
+      "pressed": "true",
+      "background": "rgb(239, 163, 92)",
+      "color": "rgb(16, 27, 42)",
+      "rect": [
+        395,
+        187,
+        36,
+        32
+      ]
+    },
+    "off": {
+      "pressed": "false",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(126, 194, 250)",
+      "rect": [
+        395,
+        187,
+        36,
+        32
+      ]
+    }
+  },
+  "screenshot": {
+    "width": 430,
+    "height": 860,
+    "bytes": 50822
+  }
+}

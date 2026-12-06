@@ -1,0 +1,24 @@
+{
+  "host": "SillyTavern 1.19.0, localhost:61912",
+  "phase": "baseline",
+  "method": "原生扩展管理按钮，实际 POST 与本机 Git pull，隔离用户文件，无外部模型请求",
+  "scenarios": [
+    {
+      "name": "原生单项更新拉到新提交",
+      "topReloads": 0,
+      "updates": [
+        {
+          "at": 1796406427009,
+          "extension": "/Living-Japan",
+          "status": 200,
+          "isUpToDate": false,
+          "commit": "2b5fdac"
+        }
+      ],
+      "checkout": "2b5fdacaabba0cb52f577c47188f42a3006b96bd",
+      "otherCheckout": "5e12d8bf993ee51f188316b261d92d493fc4eec4"
+    }
+  ],
+  "pageErrors": [],
+  "startCommit": "5ecf6835c0ec9dab6122f37ef46037ee86b3c68a"
+}

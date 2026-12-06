@@ -1,0 +1,38 @@
+{
+  "page": "settings",
+  "layout": "desktop",
+  "theme": "night",
+  "subject": "quotas",
+  "outer_hits_extension": true,
+  "control_hits_element": true,
+  "viewport": [
+    1510,
+    928
+  ],
+  "frame": [
+    1470,
+    918
+  ],
+  "clip": {
+    "x": 19,
+    "y": 4,
+    "width": 1472,
+    "height": 920
+  },
+  "control_rect": [
+    76,
+    203.8125,
+    120,
+    30
+  ],
+  "overflow_document_px": 0,
+  "overflow_card_px": 0,
+  "option_count": 8,
+  "selected_label": "日常街景",
+  "current_mode": "urban_daily",
+  "scene": "daily",
+  "image_bytes": 102668,
+  "version": "v20261130.4",
+  "captured_jpeg_bytes": 152598,
+  "image_format": "webp"
+}

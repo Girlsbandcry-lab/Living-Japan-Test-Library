@@ -1,0 +1,288 @@
+import { cleanNameList, isPlaceholderNone } from './smart-name-folding.js';
+import { isPlaceEntityId, isShortPlaceNumber } from './place-numbers.js';
+import { isRailStation } from './station-presentation.js';
+import { METRO_POINT_CATEGORIES } from './metro-point-categories.js';
+import { MAP_POINT_CATEGORIES } from './map-point-categories.js';
+import { resolveCanonicalTypeId } from './place-taxonomy-v3.js';
+import { normalizeLivingAreaBoundary, withLivingAreaParentFallback } from './living-area-draw.js';
+import { registeredActivationNames, registeredAliasesOf, surfaceActivationNames, surfaceContextActivationNames, surfaceNameOf, usesSurfaceNames } from './place-surface-names.js';
+
+// LJ-PERSONAL-PLACE-20261102: sparse personal fields always compose over the current builtin identity.
+const clone = value => value === undefined ? undefined : structuredClone(value);
+const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const own = (value, key) => Object.hasOwn(value || {}, key);
+const fields = ['name', 'nameSurfaceVersion', 'originalName', 'searchAliases', 'type', 'typeId', 'subtype', 'fullNames', 'parentId', 'parentIsNavigation', 'parentMembershipKind', 'mapStationId', 'adminNodeId', 'adminPath', 'adminNodes', 'regionCode', 'coordinates', 'boundaryGeometry', 'livingAreaSourceAdminId', 'summary', 'bindings'];
+export const PLACE_EDIT_TYPES = [...METRO_POINT_CATEGORIES, ...MAP_POINT_CATEGORIES];
+const editableRailStations = new Set(['in.transport.rail-station.mega-terminal','in.transport.rail-station.commuter-station','in.transport.rail-station.unmanned-station']);
+export const isEditableRailStationType = id => editableRailStations.has(resolveCanonicalTypeId(id));
+const typeById = new Map(PLACE_EDIT_TYPES.map(row => [row.id, row]));
+export function livingAreaTypeRole(typeId) {
+  for(let row=typeById.get(resolveCanonicalTypeId(typeId));row;row=typeById.get(row.parentId)){
+    if(row.id==='ex.living-belt.large-belt')return 'large';
+    if(row.id==='ex.living-belt.small-belt')return 'small';
+  }
+}
+export const placeEditSlotId = id => 'place-edit:' + id;
+export const placeEditPackageId = id => 'LJ_USER_' + encodeURIComponent(placeEditSlotId(id));
+export const placeEditIdentityIds = entity => {const id=typeof entity==='string'?entity:entity?.id;return isPlaceEntityId(id)?[id]:[];};
+
+export function normalizePlaceEdits(raw = {}) {
+  if (!object(raw) || Number(raw.schemaVersion || 1) !== 1) throw new Error('个人地点资料格式或版本无效');
+  const result = { schemaVersion: 1, overrides: {}, created: {} };
+  for (const table of ['overrides', 'created']) {
+    if (raw[table] !== undefined && !object(raw[table])) throw new Error('个人地点记录格式无效');
+    for (const [id, record] of Object.entries(raw[table] || {})) {
+      if (!(table === 'created' ? isShortPlaceNumber(id) : isPlaceEntityId(id))) continue;
+      if (!id || !object(record)) throw new Error('个人地点编号或记录无效');
+      const row = Object.fromEntries(fields.filter(field => own(record, field)).map(field => [field, clone(record[field])]));
+      if (own(row, 'mapStationId') && row.mapStationId !== null && !isPlaceEntityId(row.mapStationId)) throw new Error('对应地图车站的地点编号无效');
+      for (const field of ['name', 'originalName', 'type', 'subtype', 'summary']) if (own(row, field) && typeof row[field] !== 'string') throw new Error('地点文字资料格式无效');
+      if (own(row, 'name') && (!row.name.trim() || isPlaceholderNone(row.name))) throw new Error('请填写地点表面名');
+      if (own(row, 'originalName')) {
+        row.originalName = isPlaceholderNone(row.originalName) ? '' : row.originalName.trim();
+        if (own(row, 'name') && row.originalName === row.name.trim()) row.originalName = '';
+      }
+      if (own(row, 'searchAliases')) {
+        if (!Array.isArray(row.searchAliases) || row.searchAliases.some(value => typeof value !== 'string')) throw new Error('别名应为文字列表');
+        row.searchAliases = cleanNameList(row.searchAliases);
+      }
+      if (own(row, 'fullNames') && (!Array.isArray(row.fullNames) || row.fullNames.some(name => typeof name !== 'string'))) throw new Error('完整激活名应为文字列表');
+      if (row.fullNames) row.fullNames = cleanNameList(row.fullNames);
+      if (row.boundaryGeometry != null) {
+        row.boundaryGeometry = normalizeLivingAreaBoundary(row.boundaryGeometry);
+        if (!row.boundaryGeometry) throw new Error('生活带范围需要至少三个有效顶点');
+      }
+      if (row.livingAreaSourceAdminId != null && typeof row.livingAreaSourceAdminId !== 'string') throw new Error('生活带原市区町村无效');
+      if (own(row, 'coordinates') && row.coordinates !== null) {
+        const c = Array.isArray(row.coordinates) ? { longitude: row.coordinates[0], latitude: row.coordinates[1] } : row.coordinates;
+        if (object(c) && typeof c.mapId === 'string' && c.mapId.trim() && [c.mapX,c.mapY].every(n => Number.isFinite(n) && n>=0 && n<=1)) {
+          const position = {mapId:c.mapId, mapX:c.mapX, mapY:c.mapY};
+          if (Number.isFinite(c.longitude) && Number.isFinite(c.latitude) && Math.abs(c.longitude)<=180 && Math.abs(c.latitude)<=90) Object.assign(position,{longitude:c.longitude,latitude:c.latitude});
+          row.coordinates = position;
+        } else {
+          if (!object(c) || !Number.isFinite(c.longitude) || !Number.isFinite(c.latitude) || Math.abs(c.longitude) > 180 || Math.abs(c.latitude) > 90) throw new Error('请选择有效地图落点');
+          row.coordinates = { longitude: c.longitude, latitude: c.latitude };
+        }
+      }
+      result[table][id] = row;
+    }
+  }
+  return result;
+}
+
+export function placeEditRecord(entity, state = {}) {
+  const edits = state.placeEdits || state;
+  let record = null;
+  for (const id of placeEditIdentityIds(entity)) {
+    if (own(edits.created, id)) return { id, fields: edits.created[id], isNew: true };
+    if (own(edits.overrides, id)) {
+      if (!record) record = { id, fields: edits.overrides[id], isNew: false };
+      else record = { ...record, fields: { ...edits.overrides[id], ...record.fields } };
+    }
+  }
+  return record;
+}
+
+export function placeEditPermissions(builtin, isNew = false) {
+  if(!isNew&&!builtin?.personalPlace&&(builtin?.isAdministrative || builtin?.type==='行政区'))return {coordinates:false,structure:false,builtinStation:false,administrativeReferenceOnly:true};
+  const builtinStation = !isNew && isRailStation(builtin);
+  return { coordinates: true, structure: !builtinStation, builtinStation, ...(usesSurfaceNames(builtin) ? {editableNames:true} : {}) };
+}
+
+// LJ-PERSONAL-STATION-EDIT-20261124
+export function permitsPlaceField(permission, key) {
+  if (key === 'coordinates' || key === 'boundaryGeometry') return permission.coordinates;
+  if (permission.builtinStation && ['parentId','parentMembershipKind','parentIsNavigation','adminNodeId','adminPath','adminNodes','regionCode','livingAreaSourceAdminId','mapStationId','name','originalName','searchAliases','fullNames'].includes(key)) return true;
+  return permission.structure || key === 'summary' || permission.editableNames && ['name','originalName','searchAliases','fullNames'].includes(key);
+}
+
+export function applyPlaceEdit(builtin, state = {}) {
+  if (!builtin) return builtin;
+  const record = placeEditRecord(builtin, state);
+  if (!record) {
+    const role = !builtin.livingAreaRole && livingAreaTypeRole(builtin.typeId || builtin.materialTypeId);
+    return role ? {...builtin,livingAreaRole:role} : builtin;
+  }
+  const allowed = placeEditPermissions(builtin, record.isNew), patch = withLivingAreaParentFallback(record.fields,state.activeWorkPlaces);
+  const applied = Object.fromEntries(Object.entries(patch).filter(([key]) => key !== 'bindings' && permitsPlaceField(allowed, key)));
+  const result = { ...builtin, ...clone(applied), personalEdited: true, builtinStationLocked: allowed.builtinStation, ...(record.isNew ? { personalPlace: true, userCreated: true, canonicalPlace: true } : {}) };
+  if (own(applied, 'type') || own(applied, 'typeId') || own(applied, 'subtype')) {
+    result.displayType = result.type; delete result.typePathIds; delete result.materialTypeId; delete result.categoryCode;
+    if ((own(applied, 'type') || own(applied, 'typeId')) && !own(applied, 'subtype')) result.subtype = '';
+    const selected = typeById.get(applied.typeId) || typeById.get(resolveCanonicalTypeId(applied.typeId)) || PLACE_EDIT_TYPES.find(row => row.label === result.type);
+    if (selected) {
+      result.typeId = selected.id; result.materialTypeId = selected.id; result.type = selected.label; result.displayType = selected.label;
+      const role=livingAreaTypeRole(selected.id);
+      if(role)result.livingAreaRole=role;
+      else if(own(applied,'type') || own(applied,'typeId'))delete result.livingAreaRole;
+      if (selected.id.includes('.')) {
+        const path = [], seen = new Set(); let current = selected;
+        while (current && !seen.has(current.id)) { seen.add(current.id); path.unshift(current.id); current = typeById.get(current.parentId); }
+        result.typePathIds = ['layer:' + (selected.layer || selected.id.slice(0, 2).toUpperCase()), ...path];
+      } else result.categoryCode = selected.id;
+    }
+  }
+  if (usesSurfaceNames(result)) {
+    const label = own(applied, 'name') ? applied.name.trim() : builtin.name;
+    result.name = label || builtin.name || '';
+    if (!result.originalName || isPlaceholderNone(result.originalName) || result.originalName.trim() === result.name) {
+      delete result.originalName;
+      delete result.originalNeedsContext;
+    }
+    const renamed = result.name !== surfaceNameOf(builtin);
+    result.searchAliases = registeredAliasesOf(result);
+    result.aliases = result.searchAliases;
+    const builtinNonAliasActs = record.isNew ? [] : (builtin.activationAliases || []).filter(a => a && a !== builtin.name && a !== builtin.originalName);
+    result.activationAliases = builtinNonAliasActs;
+    if (record.isNew || own(applied, 'fullNames')) {
+      delete result.fullNames;
+    } else if (Array.isArray(result.fullNames)) {
+      const keptFull = cleanNameList(result.fullNames).filter(n => n !== result.name);
+      if (keptFull.length) result.fullNames = keptFull;
+      else delete result.fullNames;
+    }
+    result.conditionalTriggers = surfaceContextActivationNames(builtin);
+    if (renamed) {
+      result.surfaceNeedsContext = false;
+      if (result.activationName === surfaceNameOf(builtin)) delete result.activationName;
+      const keepSet = new Set([...builtinNonAliasActs, ...result.searchAliases]);
+      result.conditionalTriggers = result.conditionalTriggers.filter(term => term !== builtin.name || keepSet.has(term));
+    }
+    // Full names entered here add onto the surface name (`表面名照常生效 ＋ 额外多认个人完整激活名`).
+    if (record.isNew || own(applied, 'fullNames')) {
+      result.personalActivationAliases = cleanNameList(applied.fullNames || []);
+    }
+    const changedNames = [...(builtin.personalActivationNames || [])];
+    if (record.isNew || renamed) changedNames.push(result.name);
+    if (record.isNew || own(applied, 'searchAliases')) changedNames.push(...result.searchAliases);
+    changedNames.push(...(result.personalActivationAliases || []));
+    if (changedNames.some(Boolean)) result.personalActivationNames = [...new Set(changedNames.filter(Boolean))];
+    if (renamed || own(applied, 'fullNames') || own(applied, 'searchAliases') || record.isNew) result.personalFullTriggers = surfaceActivationNames(result);
+  } else {
+    if (own(applied, 'name')) result.activationName = applied.name;
+    if (own(applied, 'fullNames')) { result.personalFullTriggers = [...applied.fullNames]; result.fullNames = [...applied.fullNames]; }
+  }
+  if (record.isNew && isEditableRailStationType(result.typeId)) {
+    result.kind = 'station'; result.mapRole = 'station'; result.railTier = 'local';
+  }
+  if (own(applied, 'mapStationId')) {
+    result.officialRail = { ...builtin.officialRail, mapStationId:applied.mapStationId, sourceGroupCodes:[] };
+  }
+  if (own(applied, 'parentId')) {
+    result.personalParentEdited = true;
+    if (usesSurfaceNames(result)) result.activationParentIds = [];
+    result.related = (builtin.related || []).filter(edge => edge.kind !== 'within');
+    if (applied.parentId && applied.parentId !== result.adminNodeId && !result.parentIsNavigation &&
+        !String(applied.parentId).startsWith('admin:') && !String(applied.parentId).startsWith('navigation:')) result.related.push({ id: applied.parentId, kind: 'within', ...(applied.parentMembershipKind ? {membershipKind:applied.parentMembershipKind} : {}) });
+    result.parents = applied.parentId ? [{ id: applied.parentId, regionCode: result.regionCode }] : [];
+  }
+  return result;
+}
+
+export function placeEditValues(entity = {}) {
+  const parentId = entity.parentId ?? entity.parents?.[0]?.id ?? entity.related?.find(edge => edge.kind === 'within')?.id ?? entity.adminNodeId ?? entity.adminPath?.at(-1) ?? null;
+  const names = usesSurfaceNames(entity)
+    ? { nameSurfaceVersion: 1, name: entity.name || '', originalName: entity.originalName || '', searchAliases: registeredAliasesOf(entity), fullNames: clone(entity.personalActivationAliases ?? cleanNameList(entity.fullNames || []).filter(n => n !== surfaceNameOf(entity))) }
+    : { name: entity.name || entity.label || '', fullNames: clone(entity.personalFullTriggers || entity.fullNames || [entity.activationName || entity.name].filter(Boolean)) };
+  return { ...names, type: entity.type || '具名地点', typeId: resolveCanonicalTypeId(entity.typeId || entity.typePathIds?.at(-1) || entity.materialTypeId) || entity.typeId || entity.typePathIds?.at(-1) || entity.materialTypeId || entity.categoryCode || '', subtype: entity.subtype || '',
+    parentId, adminNodeId: entity.adminNodeId || entity.adminPath?.at(-1) || null, adminPath: clone(entity.adminPath || []), adminNodes: clone(entity.adminNodes || []),
+    regionCode: entity.regionCode || '00', coordinates: clone(entity.coordinates || null),
+    ...(own(entity,'boundaryGeometry') ? {boundaryGeometry:clone(entity.boundaryGeometry)} : {}),
+    summary: typeof entity.summary === 'string' ? entity.summary : '',
+    ...(isRailStation(entity) || isEditableRailStationType(entity.typeId) ? {mapStationId:own(entity,'mapStationId') ? entity.mapStationId : entity.officialRail?.mapStationId || null} : {}) };
+}
+
+export function applyPlaceEditsToData(data, container = {}) {
+  data.placeEdits = normalizePlaceEdits(container.placeEdits);
+  const contexts = data.canonicalPlaceContexts ||= { aliases: {}, rows: {}, adminNodes: {} };
+  contexts.aliases ||= {}; contexts.rows ||= {};
+  for (const [id, row] of Object.entries(data.placeEdits.created)) {
+    contexts.rows[id] = { id, kind: 'content_object', related: [], packageIds: [placeEditPackageId(id)], ...row, ...contexts.rows[id], userCreated: true, personalPlace: true, canonicalPlace: true };
+    contexts.aliases[id] = id;
+  }
+  const activeWorkPlaces = new Set(Object.values(contexts.rows).filter(row=>!row.personalPlace && !row.userCreated).map(row=>row.id));
+  const editState = {placeEdits:data.placeEdits,activeWorkPlaces};
+  for (const [id, row] of Object.entries(contexts.rows)) contexts.rows[id] = applyPlaceEdit(row, editState);
+  for (const [id, patch] of Object.entries({ ...data.placeEdits.overrides, ...data.placeEdits.created })) {
+    const rowId = id, row = contexts.rows[id];
+    if (!row || !own(patch, 'parentId') || !permitsPlaceField(placeEditPermissions(row, own(data.placeEdits.created, id)), 'parentId')) continue;
+    for (const parent of Object.values(contexts.rows)) parent.related = (parent.related || []).filter(edge => edge.kind !== 'contains' || edge.id !== rowId);
+    const parent = contexts.rows[row.parentId];
+    if (parent) parent.related = [...(parent.related || []), { id: rowId, kind: 'contains', ...(patch.parentMembershipKind ? {membershipKind:patch.parentMembershipKind} : {}) }];
+  }
+  if (data.isolatedBoardRuntime && data.boardFolderRegions) {
+    for (const row of Object.values(contexts.rows)) {
+      row.adminNodeId = null; row.adminPath = []; row.adminNodes = [];
+      if (row.isAdministrative || row.type === '行政区') {
+        row.kind = 'content_object'; row.isAdministrative = false; row.type = row.displayType || '地点';
+      }
+    }
+  }
+  data.places = (data.places || []).map(place => {
+    const projected = applyPlaceEdit({ ...place, id: place.placeId, name: place.label, type: place.type || '具名地点' }, editState);
+    return projected.personalEdited ? { ...place, ...projected, label: projected.name } : place;
+  });
+  for (const item of data.packages || []) {
+    const canonicalId = item.placeId;
+    const entity = contexts.rows[canonicalId], record = placeEditRecord(entity || { id: item.placeId }, data);
+    if (!record || item.materialFragmentId) continue;
+    const permissions = placeEditPermissions(entity || {}, record.isNew);
+    if (permitsPlaceField(permissions,'name') && own(record.fields, 'name') && (!item.userSlotId || container.customSlots?.[item.userSlotId]?.placeEditPrimary)) item.displayName = surfaceNameOf(entity) || record.fields.name;
+    if (!usesSurfaceNames(entity) && permissions.structure && own(record.fields, 'fullNames')) {
+      item.personalFullTriggers = [...record.fields.fullNames]; item.fullTriggers = [...record.fields.fullNames]; item.directTriggers = [...record.fields.fullNames]; item.aliasTriggers = []; item.conditionalTriggers = []; item.dateConditionalTriggers = []; item.locationComposite = null;
+    }
+    if (permissions.structure && entity) {
+      item.administrativeNodeId = entity.adminNodeId;
+      item.administrativeControlGroupIds = (data.controlGroups || []).filter(group => group.kind === 'administrative' && group.layer === item.layer && (entity.adminPath || []).includes(group.adminNodeId)).map(group => group.controlGroupId);
+      item.controlGroupIds = [...(item.controlGroupIds || []).filter(id => !(data.controlGroups || []).some(group => group.controlGroupId === id && group.kind === 'administrative')), ...item.administrativeControlGroupIds];
+    }
+  }
+  return data;
+}
+
+export function placeEditUserSlots(container = {}, data = {}) {
+  const slots = clone(container.customSlots || {});
+  for (const [id, place] of Object.entries(container.placeEdits?.created || {})) {
+    const slotId = placeEditSlotId(id);
+    slots[slotId] ||= { id: slotId, entityId: id, name: place.name, title: place.name, layer: 'EX', ...clone(place), placeEditPrimary: true };
+  }
+  const contexts = data.canonicalPlaceContexts || {};
+  for (const [slotId, slot] of Object.entries(slots)) {
+    if (!slot.placeEditPrimary) continue;
+    const id = slot.entityId, created = container.placeEdits?.created?.[id];
+    const builtin = contexts.rows?.[id]
+      || (data.places || []).find(row => row.placeId === id);
+    const source = created ? { id, ...created } : builtin;
+    // Older snapshots remain a startup fallback until their stable identity is resolved.
+    if (!source) continue;
+    const entity = applyPlaceEdit({ ...source, id: source.id || id, name: source.name || source.label }, container);
+    slots[slotId] = { id: slotId, entityId: id, layer: slot.layer || 'EX', placeEditPrimary: true,
+      ...placeEditValues(entity), ...(usesSurfaceNames(entity) ? { originalNeedsContext:entity.originalNeedsContext, surfaceNeedsContext:entity.surfaceNeedsContext } : {}),
+      name: entity.name, title: entity.name, aliases: clone(entity.aliases || []) };
+  }
+  return slots;
+}
+
+export function placeEditMaterialLibrary(data, container = {}) {
+  const library = clone(container.materialLibrary || {});
+  library.places ||= {}; library.bindings ||= {};
+  const processed = new Set();
+  for (const [id, patch] of Object.entries({ ...container.placeEdits?.overrides, ...container.placeEdits?.created })) {
+    if (!own(patch, 'bindings')) continue;
+    const contexts = data.canonicalPlaceContexts || {}, source = contexts.rows?.[id] || { id, name: patch.name || library.places[id]?.name || id };
+    if (processed.has(source.id)) continue;
+    processed.add(source.id);
+    const entity = applyPlaceEdit(source, container), ids = new Set(placeEditIdentityIds(entity)); ids.add(id);
+    if (!placeEditPermissions(source, Object.hasOwn(container.placeEdits?.created || {}, id)).structure) continue;
+    for (const [bindingId, binding] of Object.entries(library.bindings)) if (ids.has(binding.entityId)) delete library.bindings[bindingId];
+    const owner = [...ids].find(key => own(container.placeEdits?.overrides?.[key] || container.placeEdits?.created?.[key], 'bindings')) || id;
+    const selected = container.placeEdits.overrides?.[owner] || container.placeEdits.created?.[owner];
+    if (!selected?.bindings?.length) continue;
+    library.places[owner] = { ...library.places[owner], id: owner, name: entity.name, adminPath: entity.adminPath || [], regionCode: entity.regionCode };
+    for (const binding of selected.bindings) {
+      const bindingId = 'place-edit:' + owner + ':' + binding.categoryId;
+      library.bindings[bindingId] = { ...binding, id: bindingId, entityId: owner, enabled: binding.enabled !== false };
+    }
+  }
+  return library;
+}

@@ -1,0 +1,654 @@
+{
+  "layout": "portrait",
+  "activeLayout": {
+    "host": "portrait",
+    "app": "portrait",
+    "template": "portrait"
+  },
+  "viewport": {
+    "width": 760,
+    "height": 1000
+  },
+  "host": "8964；隔离宿主写入与模型回包",
+  "input": "2021年11月20日 17:00 大雪 东京都 中央区 博品馆TOY PARK银座本店",
+  "actual": {
+    "mode": "actual",
+    "recordStatus": "expanded",
+    "promptSha256": "74f82225340dbd9bfdcbe6e6041db4c83692e178d29553370066dead6a225628",
+    "promptChars": 1695,
+    "groupNames": [
+      "博品馆TOY PARK银座本店",
+      "银座八丁目"
+    ],
+    "packageIds": [
+      "AUTHOR_PLACE_04CL6",
+      "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+      "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+      "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+      "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+    ],
+    "materialIds": [
+      "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+      "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+      "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+      "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+    ],
+    "spatial": [
+      {
+        "layer": "in",
+        "owner": "博品馆TOY PARK银座本店",
+        "out": 0,
+        "reason": "all_filtered",
+        "filtered": 10
+      },
+      {
+        "layer": "out",
+        "owner": "博品馆TOY PARK银座本店",
+        "out": 0,
+        "reason": "disabled",
+        "filtered": 0
+      },
+      {
+        "layer": "p1",
+        "owner": "银座八丁目",
+        "out": 1,
+        "reason": null,
+        "filtered": 15
+      },
+      {
+        "layer": "p2",
+        "owner": "京桥地域",
+        "out": 0,
+        "reason": "all_filtered",
+        "filtered": 2
+      },
+      {
+        "layer": "outer",
+        "owner": "博品馆TOY PARK银座本店",
+        "out": 0,
+        "reason": "no_candidates",
+        "filtered": 0
+      }
+    ],
+    "shown": [
+      {
+        "id": "AUTHOR_PLACE_04CL6",
+        "kind": "place",
+        "name": "博品馆TOY PARK银座本店",
+        "state": "已带出",
+        "source": "焦点地点",
+        "reason": "地点正文 · 下辖 0 处 · 附近 0 处"
+      },
+      {
+        "id": "place:04CK4",
+        "kind": "place",
+        "name": "银座八丁目",
+        "state": "已带出",
+        "source": "所属片区",
+        "reason": "附近片区 1 处"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "kind": "material",
+        "name": "冬季取暖·冬季雨雪天街头的热饮与便利店热食消费",
+        "state": "已带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，已附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "kind": "material",
+        "name": "11月昼夜长短基准",
+        "state": "已带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，已附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "kind": "material",
+        "name": "旬期气候与空气·10月下旬—11月中旬",
+        "state": "已带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，已附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "kind": "material",
+        "name": "草地与野草·仲秋至深秋转黄期",
+        "state": "已带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，已附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "kind": "material",
+        "name": "枫与槭·深秋初染变色期",
+        "state": "已带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，已附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "kind": "material",
+        "name": "行道树·秋季转色与落叶期",
+        "state": "已带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，已附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "kind": "material",
+        "name": "行道树·初冬至仲冬落叶休眠期（夜间）",
+        "state": "已带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，已附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+        "kind": "material",
+        "name": "樱花·秋季转色与落叶期",
+        "state": "已带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，已附上这段描写"
+      }
+    ],
+    "closed": [
+      {
+        "id": "expansion:04CL6:out:04CL6",
+        "kind": "expansion",
+        "name": "博品馆TOY PARK银座本店 · 附近地点",
+        "state": "被关掉",
+        "source": "周边与下辖地点展开",
+        "reason": "「街区、车站和商场也列附近」开关已关闭；实际 0 处，此名录已收起"
+      }
+    ],
+    "other": [
+      {
+        "id": "expansion:04CL6:in:04CL6",
+        "kind": "expansion",
+        "name": "博品馆TOY PARK银座本店 · 下辖地点",
+        "state": "筛选后收起",
+        "source": "周边与下辖地点展开",
+        "reason": "「只列有介绍或已收藏」筛除 10 处；实际 0 处，此名录已收起"
+      },
+      {
+        "id": "expansion:04CL6:p1:04CK4",
+        "kind": "expansion",
+        "name": "银座八丁目 · 所属片区的相邻片区",
+        "state": "部分筛除",
+        "source": "周边与下辖地点展开",
+        "reason": "「只列有介绍或已收藏」筛除 15 处；实际列出 1 处"
+      },
+      {
+        "id": "expansion:04CL6:p2:0481J",
+        "kind": "expansion",
+        "name": "京桥地域 · 上级区域的相邻区域",
+        "state": "筛选后收起",
+        "source": "周边与下辖地点展开",
+        "reason": "「只列有介绍或已收藏」筛除 2 处；实际 0 处，此名录已收起"
+      }
+    ]
+  },
+  "preview": {
+    "mode": "preview",
+    "recordStatus": "preview",
+    "promptSha256": "74f82225340dbd9bfdcbe6e6041db4c83692e178d29553370066dead6a225628",
+    "promptChars": 1695,
+    "groupNames": [
+      "博品馆TOY PARK银座本店",
+      "银座八丁目"
+    ],
+    "packageIds": [
+      "AUTHOR_PLACE_04CL6",
+      "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+      "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+      "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+      "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+    ],
+    "materialIds": [
+      "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+      "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+      "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+      "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+    ],
+    "spatial": [
+      {
+        "layer": "in",
+        "owner": "博品馆TOY PARK银座本店",
+        "out": 0,
+        "reason": "all_filtered",
+        "filtered": 10
+      },
+      {
+        "layer": "out",
+        "owner": "博品馆TOY PARK银座本店",
+        "out": 0,
+        "reason": "disabled",
+        "filtered": 0
+      },
+      {
+        "layer": "p1",
+        "owner": "银座八丁目",
+        "out": 1,
+        "reason": null,
+        "filtered": 15
+      },
+      {
+        "layer": "p2",
+        "owner": "京桥地域",
+        "out": 0,
+        "reason": "all_filtered",
+        "filtered": 2
+      },
+      {
+        "layer": "outer",
+        "owner": "博品馆TOY PARK银座本店",
+        "out": 0,
+        "reason": "no_candidates",
+        "filtered": 0
+      }
+    ],
+    "shown": [
+      {
+        "id": "AUTHOR_PLACE_04CL6",
+        "kind": "place",
+        "name": "博品馆TOY PARK银座本店",
+        "state": "会带出",
+        "source": "焦点地点",
+        "reason": "地点正文 · 下辖 0 处 · 附近 0 处"
+      },
+      {
+        "id": "place:04CK4",
+        "kind": "place",
+        "name": "银座八丁目",
+        "state": "会带出",
+        "source": "所属片区",
+        "reason": "附近片区 1 处"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "kind": "material",
+        "name": "冬季取暖·冬季雨雪天街头的热饮与便利店热食消费",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "kind": "material",
+        "name": "11月昼夜长短基准",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "kind": "material",
+        "name": "旬期气候与空气·10月下旬—11月中旬",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "kind": "material",
+        "name": "草地与野草·仲秋至深秋转黄期",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "kind": "material",
+        "name": "枫与槭·深秋初染变色期",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "kind": "material",
+        "name": "行道树·秋季转色与落叶期",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "kind": "material",
+        "name": "行道树·初冬至仲冬落叶休眠期（夜间）",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+        "kind": "material",
+        "name": "樱花·秋季转色与落叶期",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      }
+    ],
+    "closed": [
+      {
+        "id": "expansion:04CL6:out:04CL6",
+        "kind": "expansion",
+        "name": "博品馆TOY PARK银座本店 · 附近地点",
+        "state": "被关掉",
+        "source": "周边与下辖地点展开",
+        "reason": "「街区、车站和商场也列附近」开关已关闭；实际 0 处，此名录已收起"
+      }
+    ],
+    "other": [
+      {
+        "id": "expansion:04CL6:in:04CL6",
+        "kind": "expansion",
+        "name": "博品馆TOY PARK银座本店 · 下辖地点",
+        "state": "筛选后收起",
+        "source": "周边与下辖地点展开",
+        "reason": "「只列有介绍或已收藏」筛除 10 处；实际 0 处，此名录已收起"
+      },
+      {
+        "id": "expansion:04CL6:p1:04CK4",
+        "kind": "expansion",
+        "name": "银座八丁目 · 所属片区的相邻片区",
+        "state": "部分筛除",
+        "source": "周边与下辖地点展开",
+        "reason": "「只列有介绍或已收藏」筛除 15 处；实际列出 1 处"
+      },
+      {
+        "id": "expansion:04CL6:p2:0481J",
+        "kind": "expansion",
+        "name": "京桥地域 · 上级区域的相邻区域",
+        "state": "筛选后收起",
+        "source": "周边与下辖地点展开",
+        "reason": "「只列有介绍或已收藏」筛除 2 处；实际 0 处，此名录已收起"
+      }
+    ]
+  },
+  "calendar": {
+    "mode": "calendar",
+    "recordStatus": "calendar",
+    "promptSha256": "74f82225340dbd9bfdcbe6e6041db4c83692e178d29553370066dead6a225628",
+    "promptChars": 1695,
+    "groupNames": [
+      "博品馆TOY PARK银座本店",
+      "银座八丁目"
+    ],
+    "packageIds": [
+      "AUTHOR_PLACE_04CL6",
+      "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+      "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+      "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+      "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+    ],
+    "materialIds": [
+      "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+      "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+      "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+      "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+    ],
+    "spatial": [
+      {
+        "layer": "in",
+        "owner": "博品馆TOY PARK银座本店",
+        "out": 0,
+        "reason": "all_filtered",
+        "filtered": 10
+      },
+      {
+        "layer": "out",
+        "owner": "博品馆TOY PARK银座本店",
+        "out": 0,
+        "reason": "disabled",
+        "filtered": 0
+      },
+      {
+        "layer": "p1",
+        "owner": "银座八丁目",
+        "out": 1,
+        "reason": null,
+        "filtered": 15
+      },
+      {
+        "layer": "p2",
+        "owner": "京桥地域",
+        "out": 0,
+        "reason": "all_filtered",
+        "filtered": 2
+      },
+      {
+        "layer": "outer",
+        "owner": "博品馆TOY PARK银座本店",
+        "out": 0,
+        "reason": "no_candidates",
+        "filtered": 0
+      }
+    ],
+    "shown": [
+      {
+        "id": "AUTHOR_PLACE_04CL6",
+        "kind": "place",
+        "name": "博品馆TOY PARK银座本店",
+        "state": "会带出",
+        "source": "焦点地点",
+        "reason": "地点正文 · 下辖 0 处 · 附近 0 处"
+      },
+      {
+        "id": "place:04CK4",
+        "kind": "place",
+        "name": "银座八丁目",
+        "state": "会带出",
+        "source": "所属片区",
+        "reason": "附近片区 1 处"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "kind": "material",
+        "name": "冬季取暖·冬季雨雪天街头的热饮与便利店热食消费",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "kind": "material",
+        "name": "11月昼夜长短基准",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "kind": "material",
+        "name": "旬期气候与空气·10月下旬—11月中旬",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "kind": "material",
+        "name": "草地与野草·仲秋至深秋转黄期",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "kind": "material",
+        "name": "枫与槭·深秋初染变色期",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "kind": "material",
+        "name": "行道树·秋季转色与落叶期",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "kind": "material",
+        "name": "行道树·初冬至仲冬落叶休眠期（夜间）",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      },
+      {
+        "id": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+        "kind": "material",
+        "name": "樱花·秋季转色与落叶期",
+        "state": "会带出",
+        "source": "限定词条 · 按当前月份与时间自动匹配",
+        "reason": "符合当前地域与时令，会附上这段描写"
+      }
+    ],
+    "closed": [
+      {
+        "id": "expansion:04CL6:out:04CL6",
+        "kind": "expansion",
+        "name": "博品馆TOY PARK银座本店 · 附近地点",
+        "state": "被关掉",
+        "source": "周边与下辖地点展开",
+        "reason": "「街区、车站和商场也列附近」开关已关闭；实际 0 处，此名录已收起"
+      }
+    ],
+    "other": [
+      {
+        "id": "expansion:04CL6:in:04CL6",
+        "kind": "expansion",
+        "name": "博品馆TOY PARK银座本店 · 下辖地点",
+        "state": "筛选后收起",
+        "source": "周边与下辖地点展开",
+        "reason": "「只列有介绍或已收藏」筛除 10 处；实际 0 处，此名录已收起"
+      },
+      {
+        "id": "expansion:04CL6:p1:04CK4",
+        "kind": "expansion",
+        "name": "银座八丁目 · 所属片区的相邻片区",
+        "state": "部分筛除",
+        "source": "周边与下辖地点展开",
+        "reason": "「只列有介绍或已收藏」筛除 15 处；实际列出 1 处"
+      },
+      {
+        "id": "expansion:04CL6:p2:0481J",
+        "kind": "expansion",
+        "name": "京桥地域 · 上级区域的相邻区域",
+        "state": "筛选后收起",
+        "source": "周边与下辖地点展开",
+        "reason": "「只列有介绍或已收藏」筛除 2 处；实际 0 处，此名录已收起"
+      }
+    ]
+  },
+  "plan": {
+    "packageIds": [
+      "AUTHOR_PLACE_04CL6",
+      "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+      "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+      "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+      "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+    ],
+    "emittedPlaces": [
+      {
+        "placeId": "04CL6",
+        "displayName": "博品馆TOY PARK银座本店",
+        "hasBody": true,
+        "hasIntroduction": false,
+        "hasReferences": false
+      }
+    ],
+    "blocks": [
+      {
+        "id": "04CL6",
+        "name": "博品馆TOY PARK银座本店",
+        "role": "中央区 › 京桥地域 › 银座八丁目",
+        "isFocus": true,
+        "hasBody": true,
+        "hasIntroduction": false,
+        "lists": []
+      },
+      {
+        "id": "04CK4",
+        "name": "银座八丁目",
+        "role": "所属片区",
+        "isFocus": false,
+        "hasBody": false,
+        "hasIntroduction": false,
+        "lists": [
+          {
+            "label": "附近片区",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  "actualModelRequest": true,
+  "screenshot": "诊断-电脑竖版-实际带出.png",
+  "transport": {
+    "before": "690811dcad564f645af3344da4a0bb6290b8fdd5d0f214b6caf19b9b0bc193ee",
+    "after": "690811dcad564f645af3344da4a0bb6290b8fdd5d0f214b6caf19b9b0bc193ee",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "host": "SillyTavern 1.19.0 isolated localhost:65156",
+  "source": "Git remote exclusively local in temporary directory; actual /api/extensions/update endpoint, HTTP without off-host connections",
+  "scenarios": [
+    {
+      "name": "点击确认窗取消",
+      "updateRequests": 0,
+      "topNavigations": 0
+    },
+    {
+      "name": "未保存时选择留在设置",
+      "persisted": 4,
+      "retainedDraft": 1,
+      "updateRequests": 0,
+      "topNavigations": 0
+    },
+    {
+      "name": "保存草稿并更新；重复触发合并；倒计时自动整页刷新",
+      "realCheckoutBefore": "e28f82df38acb6470fc6af1af3a341879ffa3993",
+      "realCheckoutAfter": "ffc521abab51a84ec4346adf292bb81b74c7b371",
+      "endpoint": {
+        "at": 1796404546740,
+        "status": 200,
+        "isUpToDate": false,
+        "shortCommitHash": "ffc521a"
+      },
+      "updateRequests": 1,
+      "topNavigations": 1,
+      "overlay": "✓ Living Japan 已更新完成\n\n（#ffc521a）正在刷新页面载入新版本…\n\n立即刷新",
+      "delayMs": 1214,
+      "persistedDraft": 1
+    },
+    {
+      "name": "本机 Git 已最新",
+      "endpoint": {
+        "at": 1796404555995,
+        "status": 200,
+        "isUpToDate": true,
+        "shortCommitHash": "ffc521a"
+      },
+      "updateRequests": 1,
+      "topNavigations": 0
+    },
+    {
+      "name": "Git 上游不可读取",
+      "endpoint": {
+        "at": 1796404557692,
+        "status": 500
+      },
+      "updateRequests": 1,
+      "topNavigations": 0
+    },
+    {
+      "name": "上游恢复后再次更新；放弃草稿并立即刷新一次",
+      "realCheckoutAfter": "9289e978ca59c288fbb546a2f7138c324c576740",
+      "endpoint": {
+        "at": 1796404561501,
+        "status": 200,
+        "isUpToDate": false,
+        "shortCommitHash": "9289e97"
+      },
+      "updateRequests": 1,
+      "topNavigations": 1,
+      "discardedDraft": 3,
+      "persisted": 1,
+      "delayMs": 337
+    }
+  ],
+  "theme": {
+    "system": "light",
+    "userSelection": "night",
+    "confirmationDialog": "night",
+    "completedDialog": "night"
+  }
+}

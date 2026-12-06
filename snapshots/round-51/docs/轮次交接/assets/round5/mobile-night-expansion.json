@@ -1,0 +1,37 @@
+{
+  "page": "settings",
+  "layout": "mobile",
+  "theme": "night",
+  "subject": "expansion",
+  "outer_hits_extension": true,
+  "control_hits_element": true,
+  "viewport": [
+    390,
+    844
+  ],
+  "frame": [
+    430,
+    933
+  ],
+  "clip": {
+    "x": 0,
+    "y": 0,
+    "width": 390,
+    "height": 844
+  },
+  "control_rect": [
+    11,
+    239.921875,
+    148,
+    30
+  ],
+  "overflow_document_px": 0,
+  "overflow_card_px": 0,
+  "option_count": 3,
+  "selected_label": "始终显示（默认）",
+  "scene": "daily",
+  "image_bytes": 214354,
+  "version": "v20261130.4",
+  "captured_jpeg_bytes": 66867,
+  "image_format": "webp"
+}

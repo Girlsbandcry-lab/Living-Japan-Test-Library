@@ -1,0 +1,258 @@
+{
+ "stage": "修复前",
+ "modules": {
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/map.js": "a02a2df6e1c7615cc4478ae49073173714e5692e1ad4a42d5b57bd4f249aaaad",
+  "src/national-map.js": "45abe134382781f2db447207601f0437cd7141308a08b3e08dcacd26eb2c21c8"
+ },
+ "runs": [
+  {
+   "kind": "normal",
+   "gated": false,
+   "target": {
+    "id": "0546P",
+    "x": 15.309257138526164,
+    "y": 419.22325303081413,
+    "hit": {
+     "id": "0546P",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     15.309257138526164,
+     419.22325303081413
+    ],
+    "now": {
+     "id": "0546P",
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": 0,
+    "y": 0,
+    "z": 1,
+    "w": 958,
+    "h": 552
+   },
+   "masked": 0,
+   "maskHits": 0,
+   "exposed": 0,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": false,
+    "draws": 10,
+    "blits": 0
+   },
+   "result": {
+    "selected": "0546P",
+    "menu": {
+     "visible": false
+    },
+    "waiting": false,
+    "draws": 11
+   },
+   "ok": true
+  },
+  {
+   "kind": "drag-place",
+   "gated": true,
+   "target": {
+    "id": "0546P",
+    "x": 13.68925713852559,
+    "y": 419.22325303081413,
+    "hit": {
+     "id": "0546P",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     99.6892876561069,
+     463.2232530308123
+    ],
+    "now": {
+     "id": null,
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": 86.00003051758131,
+    "y": 43.99999999999818,
+    "z": 1,
+    "w": 958,
+    "h": 552
+   },
+   "masked": 6,
+   "maskHits": 0,
+   "exposed": 9,
+   "exposedHits": 9,
+   "pre": {
+    "waiting": true,
+    "draws": 14,
+    "blits": 5
+   },
+   "result": {
+    "selected": null,
+    "menu": {
+     "visible": false
+    },
+    "waiting": true,
+    "draws": 14
+   },
+   "ok": false
+  },
+  {
+   "kind": "wheel-station",
+   "gated": true,
+   "target": {
+    "id": "048MJ",
+    "x": 555.418370088568,
+    "y": 377.21009239544617,
+    "hit": {
+     "id": "048MJ",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     605.809696581034,
+     426.4061610625851
+    ],
+    "now": {
+     "id": null,
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": -107.36160750796573,
+    "y": -57.9411850042991,
+    "z": 1.2840254166877414,
+    "w": 958,
+    "h": 552
+   },
+   "masked": 9,
+   "maskHits": 0,
+   "exposed": 0,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": true,
+    "draws": 16,
+    "blits": 7
+   },
+   "result": {
+    "selected": null,
+    "menu": {
+     "visible": false
+    },
+    "waiting": true,
+    "draws": 17
+   },
+   "ok": false
+  },
+  {
+   "kind": "drag-menu",
+   "gated": true,
+   "target": {
+    "id": "04DJW",
+    "name": "NISSAN CROSSING",
+    "x": 363.2323564551789,
+    "y": 312.65501803621146,
+    "hit": {
+     "id": null,
+     "ids": [
+      "0F07J",
+      "04DJW"
+     ],
+     "anchor": [
+      363.2323564551789,
+      312.65501803621146
+     ]
+    },
+    "p": [
+     449.232356455188,
+     356.65501803621373
+    ],
+    "now": {
+     "id": null,
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": 86.0000000000091,
+    "y": 44.000000000002274,
+    "z": 1,
+    "w": 958,
+    "h": 552
+   },
+   "masked": 3,
+   "maskHits": 0,
+   "exposed": 2,
+   "exposedHits": 2,
+   "pre": {
+    "waiting": true,
+    "draws": 20,
+    "blits": 12
+   },
+   "result": {
+    "selected": null,
+    "menu": {
+     "visible": false
+    },
+    "waiting": true,
+    "draws": 20
+   },
+   "ok": false
+  },
+  {
+   "kind": "wheel-natural",
+   "gated": false,
+   "target": {
+    "id": "04GKM",
+    "name": "筑地小剧场迹",
+    "x": 819.2839845095352,
+    "y": 456.396930800944,
+    "hit": {
+     "id": "04GKM",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     944.6198520874833,
+     528.0840742423893
+    ],
+    "now": {
+     "id": null,
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": -107.36160750796573,
+    "y": -57.9411850042991,
+    "z": 1.2840254166877414,
+    "w": 958,
+    "h": 552
+   },
+   "masked": 9,
+   "maskHits": 0,
+   "exposed": 0,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": false,
+    "draws": 21,
+    "blits": 15
+   },
+   "result": {
+    "selected": null,
+    "menu": {
+     "visible": false
+    },
+    "waiting": false,
+    "draws": 21
+   },
+   "ok": false
+  }
+ ]
+}

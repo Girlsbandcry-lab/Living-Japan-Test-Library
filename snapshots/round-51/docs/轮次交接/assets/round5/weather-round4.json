@@ -1,0 +1,1462 @@
+{
+  "host": "8964",
+  "version": "v20261130.4",
+  "records": {
+    "urban_daily": {
+      "peerScopes": [],
+      "chars": 1674,
+      "prompt": "<background_element>\n\n> 以下资料只为当前剧情提供空间、季节、场所和现场质感参考，可按需选用，也可完全不用。\n\n<material>\n\n### 天气与四季\n【首都圈】\n【天光与夜色】\n凌晨雨停后空气通透，残云散去露出漆黑高空。约05:35后东方天边渐渐染上金橙色，远近楼群轮廓在晨光中格外分明。\n\n雨停后夜空十分通透，升高的半月或圆月脱离残云，洒下干净锐利的白月光。高空聚拢的昴星团、猎户座三颗星与蓝白天狼星颗粒分明，星光冷暖色差清楚。\n\n【天气与空气】\n雨刚停时头顶厚云慢慢变薄散开，屋檐和树梢偶尔还往下滴着水珠。空气干净清爽，飘着淡淡的湿泥土味，远处高楼也看得清清楚楚。\n\n十一月下旬到十二月中旬慢慢入冬，下雨天很少，大晴天越来越多。空气一天比一天干爽透亮，没风柔和的晴天和呼呼吹的干北风交替出现。\n\n【气温与体感】\n下冷雨时户外气温多在5～11℃之间，雨停后街上阴冷的湿气也久久不散。空气潮湿冰冷，手脚很快就会冻得发僵，吸气时满是冰凉潮气。\n\n室内外温差·冬季室外进入暖气室内与车厢：从1～12℃的户外走进约20℃的暖气室内或车厢，冻僵的手脚很快回暖。人多拥挤或待久了空气干热，皮肤会闷得发烫发干，身上还会闷出一层细汗。\n\n室内外温差·冬季暖气室内返回室外：从约20℃的暖气室内走到露天站台或街上，十多度温差让皮肤立刻发紧。室内闷出的微汗遇冷很快变凉，吸进冷空气时很容易让人打喷嚏。\n\n【日常衣着】\n进出室内时的衣着调整·冬季进入暖气室内与车厢时的衣着调整：上车或走进开暖气的店铺时，人们常先解下围巾、摘下手套收进包里。车厢挤时乘客多解开大衣扣子，宽松时则脱下外套反折搭在胳膊上。\n\n进出室内时的衣着调整·冬季离开温暖室内返回室外时的衣着调整：走出车站检票口或暖气大厅前，行人多在室内先穿好大衣并拉紧拉链。人们常在通道出口顺手围好围巾、戴上手套，再走出门去。\n\n雨停后街上行人把伞尖朝下甩掉水珠，顺着折痕卷好伞面并扣上伞带。折叠伞多装进吸水伞套收好，长柄伞常提在手里或把弯柄挂在胳膊上。不少人拿毛巾或手帕擦掉外套和包上的水珠，再放下挽起的裤脚。\n\n【街面与地面】\n路面大片积水退去后，柏油凹坑、路边低洼处和坡底还留着零星水洼。平静的水洼映着电线杆和街边楼影，不时被路过的车轮或脚步溅起水花。\n\n淋透雨水的落叶颜色变深，层层紧贴在湿黑的柏油路、人行道砖和石阶上。成叠的湿落叶走路和骑车都很容易打滑，冲到路边的残叶常糊住排水口。\n\n只有排水路面和车轮压过的地方水光退去，露出半干的深灰色车轮印。路边和人行道上还留着平静的水膜，路灯和店铺招牌清晰映在湿砖面上。\n\n【草木景致】\n冬天公园草坪变成整片浅褐色枯草，被雨水打湿后颜色转为深褐色。路边枯草间，蒲公英、一年蓬与荠菜的绿叶一圈圈平铺紧贴在地面上。\n\n雨水洗去叶面灰尘，湿透的手掌形红叶颜色变深，泛出油亮的暗红光泽。细尖的叶角挂着水珠，湿重的红叶随雨点敲打或雨停后的微风陆续飘落。\n\n行道树·秋季转色与落叶期：四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n\n行道树·初冬至仲冬落叶休眠期（夜间）：榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n\n银杏·深秋黄叶期：秋雨淋湿扇形黄叶后颜色变深发亮，细叶柄被压弯，早黄的叶片不断掉落。雨停后湿透的深褐树干衬着浓黄树冠，扇形叶片的裂口边缘挂满水珠。\n\n银杏·初冬落叶期：初冬雨水打湿变软的叶柄，湿重暗黄的扇形叶片成片笔直往下掉。雨停后湿黑的树枝大面积露出来，只有枝头还粘着少量褐黄残叶滴水。\n\n樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n\n</material>\n\n> 以上资料不代表人物当前必然身处其中。只在与已有剧情一致时自然融入。\n\n</background_element>",
+      "packageCount": 21,
+      "selected": [
+        {
+          "id": "builtin:tn.surface.puddles:03",
+          "leaf": "tn.surface.puddles",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.puddles%3A03"
+        },
+        {
+          "id": "builtin:tn.surface.fallen-leaves:07",
+          "leaf": "tn.surface.fallen-leaves",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A07"
+        },
+        {
+          "id": "builtin:tn.surface.wet:03",
+          "leaf": "tn.surface.wet",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.wet%3A03"
+        },
+        {
+          "id": "builtin:tn.clothing.indoor-adjustment:03",
+          "leaf": "tn.clothing.indoor-adjustment",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03"
+        },
+        {
+          "id": "builtin:tn.clothing.indoor-adjustment:04",
+          "leaf": "tn.clothing.indoor-adjustment",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04"
+        },
+        {
+          "id": "builtin:tn.clothing.rainwear:05",
+          "leaf": "tn.clothing.rainwear",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.clothing.rainwear%3A05"
+        },
+        {
+          "id": "builtin:tn.light.slot-03-06:64",
+          "leaf": "tn.light.slot-03-06",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.slot-03-06%3A64"
+        },
+        {
+          "id": "builtin:tn.light.moonlight:35",
+          "leaf": "tn.light.moonlight",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.moonlight%3A35"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "leaf": "tn.light.daylength",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11"
+        },
+        {
+          "id": "builtin:tn.weather.rain:06",
+          "leaf": "tn.weather.rain",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.rain%3A06"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:13",
+          "leaf": "tn.weather.climate-baseline",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13"
+        },
+        {
+          "id": "builtin:tn.temperature.cold:04",
+          "leaf": "tn.temperature.cold",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A04"
+        },
+        {
+          "id": "builtin:tn.temperature.indoor-outdoor-difference:04",
+          "leaf": "tn.temperature.indoor-outdoor-difference",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04"
+        },
+        {
+          "id": "builtin:tn.temperature.indoor-outdoor-difference:05",
+          "leaf": "tn.temperature.indoor-outdoor-difference",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.grass:07",
+          "leaf": "tn.plants.grass",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.maple:06",
+          "leaf": "tn.plants.maple",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A06"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "leaf": "tn.plants.street-trees",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "leaf": "tn.plants.street-trees",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09"
+        },
+        {
+          "id": "builtin:tn.plants.ginkgo:05",
+          "leaf": "tn.plants.ginkgo",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.ginkgo:08",
+          "leaf": "tn.plants.ginkgo",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A08"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "leaf": "tn.plants.sakura",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        }
+      ],
+      "hitIds": [],
+      "headings": [
+        "首都圈",
+        "天光与夜色",
+        "天气与空气",
+        "气温与体感",
+        "日常衣着",
+        "街面与地面",
+        "草木景致"
+      ],
+      "policy": {
+        "mode": "urban_daily",
+        "customEnabledIds": []
+      },
+      "expectedFocus": "mode-select",
+      "focusAfterSave": "mode-select",
+      "focusAfterPreview": "mode-select",
+      "focus": true,
+      "scrollBefore": 0,
+      "scrollAfterSave": 0,
+      "scrollDelta": 0
+    },
+    "nature_full": {
+      "peerScopes": [],
+      "chars": 3702,
+      "prompt": "<background_element>\n\n> 以下资料只为当前剧情提供空间、季节、场所和现场质感参考，可按需选用，也可完全不用。\n\n<material>\n\n### 天气与四季\n【首都圈】\n【天光与夜色】\n凌晨雨停后空气通透，残云散去露出漆黑高空。约05:35后东方天边渐渐染上金橙色，远近楼群轮廓在晨光中格外分明。\n\n雨停后夜空十分通透，升高的半月或圆月脱离残云，洒下干净锐利的白月光。高空聚拢的昴星团、猎户座三颗星与蓝白天狼星颗粒分明，星光冷暖色差清楚。\n\n【天气与空气】\n雨刚停时头顶厚云慢慢变薄散开，屋檐和树梢偶尔还往下滴着水珠。空气干净清爽，飘着淡淡的湿泥土味，远处高楼也看得清清楚楚。\n\n十一月下旬到十二月中旬慢慢入冬，下雨天很少，大晴天越来越多。空气一天比一天干爽透亮，没风柔和的晴天和呼呼吹的干北风交替出现。\n\n【气温与体感】\n下冷雨时户外气温多在5～11℃之间，雨停后街上阴冷的湿气也久久不散。空气潮湿冰冷，手脚很快就会冻得发僵，吸气时满是冰凉潮气。\n\n室内外温差·冬季室外进入暖气室内与车厢：从1～12℃的户外走进约20℃的暖气室内或车厢，冻僵的手脚很快回暖。人多拥挤或待久了空气干热，皮肤会闷得发烫发干，身上还会闷出一层细汗。\n\n室内外温差·冬季暖气室内返回室外：从约20℃的暖气室内走到露天站台或街上，十多度温差让皮肤立刻发紧。室内闷出的微汗遇冷很快变凉，吸进冷空气时很容易让人打喷嚏。\n\n【日常衣着】\n进出室内时的衣着调整·冬季进入暖气室内与车厢时的衣着调整：上车或走进开暖气的店铺时，人们常先解下围巾、摘下手套收进包里。车厢挤时乘客多解开大衣扣子，宽松时则脱下外套反折搭在胳膊上。\n\n进出室内时的衣着调整·冬季离开温暖室内返回室外时的衣着调整：走出车站检票口或暖气大厅前，行人多在室内先穿好大衣并拉紧拉链。人们常在通道出口顺手围好围巾、戴上手套，再走出门去。\n\n雨停后街上行人把伞尖朝下甩掉水珠，顺着折痕卷好伞面并扣上伞带。折叠伞多装进吸水伞套收好，长柄伞常提在手里或把弯柄挂在胳膊上。不少人拿毛巾或手帕擦掉外套和包上的水珠，再放下挽起的裤脚。\n\n【街面与地面】\n路面大片积水退去后，柏油凹坑、路边低洼处和坡底还留着零星水洼。平静的水洼映着电线杆和街边楼影，不时被路过的车轮或脚步溅起水花。\n\n淋透雨水的落叶颜色变深，层层紧贴在湿黑的柏油路、人行道砖和石阶上。成叠的湿落叶走路和骑车都很容易打滑，冲到路边的残叶常糊住排水口。\n\n雨停后砂石路高处慢慢变干，树荫土路与河滩低洼处还留着半干稠泥。湿泥地面印满凹陷的脚印与车轮印，踩上去又软又黏脚。\n\n只有排水路面和车轮压过的地方水光退去，露出半干的深灰色车轮印。路边和人行道上还留着平静的水膜，路灯和店铺招牌清晰映在湿砖面上。\n\n【草木景致】\n河堤与树下原本开花的地方，密集长着三四十厘米长的深绿细长叶片。叶片厚实油亮、外形像水仙叶，在周围草木枯黄的冬天里依然贴地翠绿。\n\n少数水边花田开到11月下旬，其余花瓣掉光，干花托上长满黑褐细长种子。细叶干枯发焦，公园花圃在12月上旬前陆续拔除枯秆并整理出干净空地。\n\n冬天公园草坪变成整片浅褐色枯草，被雨水打湿后颜色转为深褐色。路边枯草间，蒲公英、一年蓬与荠菜的绿叶一圈圈平铺紧贴在地面上。\n\n冬天樟树、白栎与锥栗保持深绿树冠，在街景里留住成片浓绿。铁冬青与冬青的深绿硬叶间挂满成簇鲜红圆果，晴冷天里叶面泛着光泽。遇上下雨或刚停雨时，深色厚硬叶片与红果挂满水珠，颜色显得更深更亮。\n\n深秋部分大叶片变黄掉落，街边低矮绿篱在初冬有时开出零星小花。冬天枝头密集的小叶片常变成暗红褐色，围着微尖的带毛花芽。\n\n雨水洗去叶面灰尘，湿透的手掌形红叶颜色变深，泛出油亮的暗红光泽。细尖的叶角挂着水珠，湿重的红叶随雨点敲打或雨停后的微风陆续飘落。\n\n街巷与公园的桂花树花后不结果，成对生长的椭圆形深绿硬叶全年浓密。4月至5月枝头长出微红新叶，夏天变硬转绿，8月叶根鼓起细小花芽。\n\n深秋起荷叶与长梗枯成焦褐色，干脆的残梗折断斜插水中，黑褐莲蓬低垂。11至12月部分池塘割掉枯荷只留短茬，睡莲的贴水叶片也全部枯萎消失。\n\n花坛与庭院花草·冬春草花期：冬雨打湿街角花箱，三色堇与角堇的薄花瓣沾水下垂，花色显得更深。叶牡丹带薄白粉的层叠皱叶把雨水托成圆水珠，雨停后还留在叶心。\n\n花坛与庭院花草·春夏秋草花期：雨停后花坛草花的花苞与花瓣挂满水珠，冲掉浮尘的花色显得格外鲜亮。花钵托盘还积着雨水，贴近泥土的下层茎叶沾着湿泥与被打落的残花瓣。\n\n河滩芦苇与荻的叶片枯黄脱落，褐黄色空心硬秆顶着蓬松残穗成片立着。池塘边熟透的香蒲果穗在冷风里胀开，散出一团团白色绒毛。1至2月部分池岸与河滩的枯芦苇收割后，岸边留下一片整齐短茬。\n\n11月前后梅树叶变黄落光，露出暗灰开裂的老树干与笔直泛绿的新细枝。圆小花芽紧贴光秃枝节，12月下旬极早开的冬梅有时在向阳处露出花苞。\n\n10月前后拳头状的果实变暗褐裂开，鲜红种子连着白细丝垂在枝间。深秋宽大叶片变黄褐陆续落光，光枝顶端已立着带银灰绒毛的大冬芽。\n\n初冬冷雨打湿密实的茶梅绿篱，薄软花瓣沾水微垂并一片片掉落。雨停后深绿小叶与散开的黄花蕊挂满水珠，枝头圆花苞半露出红白花瓣。\n\n杉与桧·晚春至秋季常绿期：散粉后干枯的小花球脱落，柳杉针叶与扁柏细叶长出新绿，散发清爽木香。枝头绿球果入秋变成茶褐色，10至11月外壳裂开，散出带翅膀的小种子。\n\n杉与桧·冬季常绿期：冬天红褐色树干笔直高大，枝头还留着散完种子的褐色空球果。柳杉针叶常变成暗红褐色，扁柏细叶保持深绿、叶尖略带茶褐色。枝尖长满米粒大的黄褐色小花芽，下雨时树皮与密叶被打湿挂满水珠。\n\n冬天松树依然深绿且枝叶分层清晰，旧松果晴天张开、下雨时合拢挂水珠。11月至3月初，庭院松树常支起伞状雪吊细绳，或在树干一圈围绑草席。\n\n干冷晴天石墙与庭院苔藓缩成暗褐绿色，遇冬雨打湿才短暂展开变绿。蹄盖蕨枯叶贴地干瘪，常绿的红盖鳞毛蕨低垂贴地，树干瓦韦卷成细条。\n\n10月下旬起细长桃叶变黄落光，露出光滑带斑点纹路的灰褐树干。紫褐或青绿的光秃细枝上，带浅灰绒毛的圆花芽与叶芽并排紧贴枝条。\n\n行道树·秋季转色与落叶期：四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n\n行道树·初冬至仲冬落叶休眠期（夜间）：榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n\n深秋宽大叶片陆续变黄掉落，冬天墙角与斜坡上立着一丛丛灰褐色粗直空枝。部分枝头还挂着茶褐色网状干花球，光秃枝条上顶着显眼的青绿冬芽。\n\n棕榈与海枣冬天露天保持常绿，外围老叶的叶尖略微变干发黄。公园与庭院的部分苏铁从11月下旬起被拢起叶片，树干外包上草席。芭蕉宽叶陆续枯黄下垂，地面上的茎叶逐渐干瘪枯萎。\n\n银杏·深秋黄叶期：秋雨淋湿扇形黄叶后颜色变深发亮，细叶柄被压弯，早黄的叶片不断掉落。雨停后湿透的深褐树干衬着浓黄树冠，扇形叶片的裂口边缘挂满水珠。\n\n银杏·初冬落叶期：初冬雨水打湿变软的叶柄，湿重暗黄的扇形叶片成片笔直往下掉。雨停后湿黑的树枝大面积露出来，只有枝头还粘着少量褐黄残叶滴水。\n\n樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n\n11月起长叶陆续枯黄，入冬剪平后，干涸田里只留成排短茬与盖根稻草。只有树荫下的蝴蝶花冬天不枯萎，依然贴地长着带光泽的深绿叶丛。\n\n竹·夏秋常绿期：雨水顺着青竹竿与紫黑竹竿流下，细长竹叶沾水下垂，竹竿更显油亮。雨停后竹林里水汽湿润，微风吹动枝梢，叶尖挂着的雨滴就成串掉下来。\n\n竹·冬季常绿期：冬天竹子依旧常青，翠绿新竹竿与泛着黄绿光泽的老竹竿交错立着。庭院成丛的矮竹入冬后叶边变干，深绿叶片四周显出一圈清晰的浅白细边。晴天冷风里竹叶干爽作响，下冬雨时青黄竹竿湿亮、叶尖挂着水珠。\n\n11月前后黄叶陆续掉光，藤架露出树皮粗糙开裂、盘曲交错的灰褐老藤。垂挂的坚硬豆荚在冬天扭曲裂开并弹出种子，修剪后的短枝头包着暗褐冬芽。\n\n【鸟兽虫鱼】\n夜里偶尔能看到貉贴着崖线绿地和树篱走过，果子狸顺着电线爬去找果子。河道和路灯上方常有小个头的家蝠飞来飞去，忽高忽低地急转弯捉小虫。\n\n11月起池里木桩和岸边石头上看不到乌龟，清澈的浅水区也很少见到鱼。到了2月下旬暖和的晴天中午，向阳浅滩里才偶尔能看到鱼群慢慢游动。\n\n街上和树林里听不到虫叫，也看不见蝴蝶和蜜蜂飞动。光秃树枝上能看到螳螂卵块和空虫茧，常绿叶背面偶尔有小虫贴着不动。\n\n11月到第二年3月，石垣墙面和水边草丛里看不见蜥蜴和青蛙。只有2月中旬到3月中旬能看到蟾蜍聚到公园池塘，产下长串黑色蛙卵。\n\n</material>\n\n> 以上资料不代表人物当前必然身处其中。只在与已有剧情一致时自然融入。\n\n</background_element>",
+      "packageCount": 49,
+      "selected": [
+        {
+          "id": "builtin:tn.surface.puddles:03",
+          "leaf": "tn.surface.puddles",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.puddles%3A03"
+        },
+        {
+          "id": "builtin:tn.surface.fallen-leaves:07",
+          "leaf": "tn.surface.fallen-leaves",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A07"
+        },
+        {
+          "id": "builtin:tn.surface.mud:02",
+          "leaf": "tn.surface.mud",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.mud%3A02"
+        },
+        {
+          "id": "builtin:tn.surface.wet:03",
+          "leaf": "tn.surface.wet",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.wet%3A03"
+        },
+        {
+          "id": "builtin:tn.clothing.indoor-adjustment:03",
+          "leaf": "tn.clothing.indoor-adjustment",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03"
+        },
+        {
+          "id": "builtin:tn.clothing.indoor-adjustment:04",
+          "leaf": "tn.clothing.indoor-adjustment",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04"
+        },
+        {
+          "id": "builtin:tn.clothing.rainwear:05",
+          "leaf": "tn.clothing.rainwear",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.clothing.rainwear%3A05"
+        },
+        {
+          "id": "builtin:tn.wildlife.mammals:07",
+          "leaf": "tn.wildlife.mammals",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.wildlife.mammals%3A07"
+        },
+        {
+          "id": "builtin:tn.wildlife.freshwater:06",
+          "leaf": "tn.wildlife.freshwater",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.wildlife.freshwater%3A06"
+        },
+        {
+          "id": "builtin:tn.wildlife.insects:18",
+          "leaf": "tn.wildlife.insects",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.wildlife.insects%3A18"
+        },
+        {
+          "id": "builtin:tn.wildlife.amphibians-reptiles:05",
+          "leaf": "tn.wildlife.amphibians-reptiles",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.wildlife.amphibians-reptiles%3A05"
+        },
+        {
+          "id": "builtin:tn.light.slot-03-06:64",
+          "leaf": "tn.light.slot-03-06",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.slot-03-06%3A64"
+        },
+        {
+          "id": "builtin:tn.light.moonlight:35",
+          "leaf": "tn.light.moonlight",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.moonlight%3A35"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "leaf": "tn.light.daylength",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11"
+        },
+        {
+          "id": "builtin:tn.weather.rain:06",
+          "leaf": "tn.weather.rain",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.rain%3A06"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:13",
+          "leaf": "tn.weather.climate-baseline",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13"
+        },
+        {
+          "id": "builtin:tn.temperature.cold:04",
+          "leaf": "tn.temperature.cold",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A04"
+        },
+        {
+          "id": "builtin:tn.temperature.indoor-outdoor-difference:04",
+          "leaf": "tn.temperature.indoor-outdoor-difference",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04"
+        },
+        {
+          "id": "builtin:tn.temperature.indoor-outdoor-difference:05",
+          "leaf": "tn.temperature.indoor-outdoor-difference",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.red-spider-lily:07",
+          "leaf": "tn.plants.red-spider-lily",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.red-spider-lily%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.cosmos:06",
+          "leaf": "tn.plants.cosmos",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.cosmos%3A06"
+        },
+        {
+          "id": "builtin:tn.plants.grass:07",
+          "leaf": "tn.plants.grass",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.evergreen-broadleaf:05",
+          "leaf": "tn.plants.evergreen-broadleaf",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.evergreen-broadleaf%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.azalea:07",
+          "leaf": "tn.plants.azalea",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.azalea%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.maple:06",
+          "leaf": "tn.plants.maple",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A06"
+        },
+        {
+          "id": "builtin:tn.plants.osmanthus:04",
+          "leaf": "tn.plants.osmanthus",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.osmanthus%3A04"
+        },
+        {
+          "id": "builtin:tn.plants.lotus:09",
+          "leaf": "tn.plants.lotus",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.lotus%3A09"
+        },
+        {
+          "id": "builtin:tn.plants.garden-flowers:02",
+          "leaf": "tn.plants.garden-flowers",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.garden-flowers%3A02"
+        },
+        {
+          "id": "builtin:tn.plants.garden-flowers:09",
+          "leaf": "tn.plants.garden-flowers",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.garden-flowers%3A09"
+        },
+        {
+          "id": "builtin:tn.plants.reeds:07",
+          "leaf": "tn.plants.reeds",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.reeds%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.ume:07",
+          "leaf": "tn.plants.ume",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.ume%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.magnolia:07",
+          "leaf": "tn.plants.magnolia",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.magnolia%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.camellia:02",
+          "leaf": "tn.plants.camellia",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.camellia%3A02"
+        },
+        {
+          "id": "builtin:tn.plants.cedar-cypress:04",
+          "leaf": "tn.plants.cedar-cypress",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.cedar-cypress%3A04"
+        },
+        {
+          "id": "builtin:tn.plants.cedar-cypress:05",
+          "leaf": "tn.plants.cedar-cypress",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.cedar-cypress%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.pine:05",
+          "leaf": "tn.plants.pine",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.pine%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.moss-ferns:06",
+          "leaf": "tn.plants.moss-ferns",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.moss-ferns%3A06"
+        },
+        {
+          "id": "builtin:tn.plants.peach:06",
+          "leaf": "tn.plants.peach",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.peach%3A06"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "leaf": "tn.plants.street-trees",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "leaf": "tn.plants.street-trees",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09"
+        },
+        {
+          "id": "builtin:tn.plants.hydrangea:08",
+          "leaf": "tn.plants.hydrangea",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.hydrangea%3A08"
+        },
+        {
+          "id": "builtin:tn.plants.subtropical:04",
+          "leaf": "tn.plants.subtropical",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.subtropical%3A04"
+        },
+        {
+          "id": "builtin:tn.plants.ginkgo:05",
+          "leaf": "tn.plants.ginkgo",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.ginkgo:08",
+          "leaf": "tn.plants.ginkgo",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A08"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "leaf": "tn.plants.sakura",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        },
+        {
+          "id": "builtin:tn.plants.iris:07",
+          "leaf": "tn.plants.iris",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.iris%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.bamboo:03",
+          "leaf": "tn.plants.bamboo",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.bamboo%3A03"
+        },
+        {
+          "id": "builtin:tn.plants.bamboo:05",
+          "leaf": "tn.plants.bamboo",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.bamboo%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.wisteria:08",
+          "leaf": "tn.plants.wisteria",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A08"
+        }
+      ],
+      "hitIds": [],
+      "headings": [
+        "首都圈",
+        "天光与夜色",
+        "天气与空气",
+        "气温与体感",
+        "日常衣着",
+        "街面与地面",
+        "草木景致",
+        "鸟兽虫鱼"
+      ],
+      "policy": {
+        "mode": "nature_full",
+        "customEnabledIds": []
+      },
+      "expectedFocus": "mode-select",
+      "focusAfterSave": "mode-select",
+      "focusAfterPreview": "mode-select",
+      "focus": true,
+      "scrollBefore": 0,
+      "scrollAfterSave": 0,
+      "scrollDelta": 0
+    },
+    "all": {
+      "peerScopes": [],
+      "chars": 3702,
+      "prompt": "<background_element>\n\n> 以下资料只为当前剧情提供空间、季节、场所和现场质感参考，可按需选用，也可完全不用。\n\n<material>\n\n### 天气与四季\n【首都圈】\n【天光与夜色】\n凌晨雨停后空气通透，残云散去露出漆黑高空。约05:35后东方天边渐渐染上金橙色，远近楼群轮廓在晨光中格外分明。\n\n雨停后夜空十分通透，升高的半月或圆月脱离残云，洒下干净锐利的白月光。高空聚拢的昴星团、猎户座三颗星与蓝白天狼星颗粒分明，星光冷暖色差清楚。\n\n【天气与空气】\n雨刚停时头顶厚云慢慢变薄散开，屋檐和树梢偶尔还往下滴着水珠。空气干净清爽，飘着淡淡的湿泥土味，远处高楼也看得清清楚楚。\n\n十一月下旬到十二月中旬慢慢入冬，下雨天很少，大晴天越来越多。空气一天比一天干爽透亮，没风柔和的晴天和呼呼吹的干北风交替出现。\n\n【气温与体感】\n下冷雨时户外气温多在5～11℃之间，雨停后街上阴冷的湿气也久久不散。空气潮湿冰冷，手脚很快就会冻得发僵，吸气时满是冰凉潮气。\n\n室内外温差·冬季室外进入暖气室内与车厢：从1～12℃的户外走进约20℃的暖气室内或车厢，冻僵的手脚很快回暖。人多拥挤或待久了空气干热，皮肤会闷得发烫发干，身上还会闷出一层细汗。\n\n室内外温差·冬季暖气室内返回室外：从约20℃的暖气室内走到露天站台或街上，十多度温差让皮肤立刻发紧。室内闷出的微汗遇冷很快变凉，吸进冷空气时很容易让人打喷嚏。\n\n【日常衣着】\n进出室内时的衣着调整·冬季进入暖气室内与车厢时的衣着调整：上车或走进开暖气的店铺时，人们常先解下围巾、摘下手套收进包里。车厢挤时乘客多解开大衣扣子，宽松时则脱下外套反折搭在胳膊上。\n\n进出室内时的衣着调整·冬季离开温暖室内返回室外时的衣着调整：走出车站检票口或暖气大厅前，行人多在室内先穿好大衣并拉紧拉链。人们常在通道出口顺手围好围巾、戴上手套，再走出门去。\n\n雨停后街上行人把伞尖朝下甩掉水珠，顺着折痕卷好伞面并扣上伞带。折叠伞多装进吸水伞套收好，长柄伞常提在手里或把弯柄挂在胳膊上。不少人拿毛巾或手帕擦掉外套和包上的水珠，再放下挽起的裤脚。\n\n【街面与地面】\n路面大片积水退去后，柏油凹坑、路边低洼处和坡底还留着零星水洼。平静的水洼映着电线杆和街边楼影，不时被路过的车轮或脚步溅起水花。\n\n淋透雨水的落叶颜色变深，层层紧贴在湿黑的柏油路、人行道砖和石阶上。成叠的湿落叶走路和骑车都很容易打滑，冲到路边的残叶常糊住排水口。\n\n雨停后砂石路高处慢慢变干，树荫土路与河滩低洼处还留着半干稠泥。湿泥地面印满凹陷的脚印与车轮印，踩上去又软又黏脚。\n\n只有排水路面和车轮压过的地方水光退去，露出半干的深灰色车轮印。路边和人行道上还留着平静的水膜，路灯和店铺招牌清晰映在湿砖面上。\n\n【草木景致】\n河堤与树下原本开花的地方，密集长着三四十厘米长的深绿细长叶片。叶片厚实油亮、外形像水仙叶，在周围草木枯黄的冬天里依然贴地翠绿。\n\n少数水边花田开到11月下旬，其余花瓣掉光，干花托上长满黑褐细长种子。细叶干枯发焦，公园花圃在12月上旬前陆续拔除枯秆并整理出干净空地。\n\n冬天公园草坪变成整片浅褐色枯草，被雨水打湿后颜色转为深褐色。路边枯草间，蒲公英、一年蓬与荠菜的绿叶一圈圈平铺紧贴在地面上。\n\n冬天樟树、白栎与锥栗保持深绿树冠，在街景里留住成片浓绿。铁冬青与冬青的深绿硬叶间挂满成簇鲜红圆果，晴冷天里叶面泛着光泽。遇上下雨或刚停雨时，深色厚硬叶片与红果挂满水珠，颜色显得更深更亮。\n\n深秋部分大叶片变黄掉落，街边低矮绿篱在初冬有时开出零星小花。冬天枝头密集的小叶片常变成暗红褐色，围着微尖的带毛花芽。\n\n雨水洗去叶面灰尘，湿透的手掌形红叶颜色变深，泛出油亮的暗红光泽。细尖的叶角挂着水珠，湿重的红叶随雨点敲打或雨停后的微风陆续飘落。\n\n街巷与公园的桂花树花后不结果，成对生长的椭圆形深绿硬叶全年浓密。4月至5月枝头长出微红新叶，夏天变硬转绿，8月叶根鼓起细小花芽。\n\n深秋起荷叶与长梗枯成焦褐色，干脆的残梗折断斜插水中，黑褐莲蓬低垂。11至12月部分池塘割掉枯荷只留短茬，睡莲的贴水叶片也全部枯萎消失。\n\n花坛与庭院花草·冬春草花期：冬雨打湿街角花箱，三色堇与角堇的薄花瓣沾水下垂，花色显得更深。叶牡丹带薄白粉的层叠皱叶把雨水托成圆水珠，雨停后还留在叶心。\n\n花坛与庭院花草·春夏秋草花期：雨停后花坛草花的花苞与花瓣挂满水珠，冲掉浮尘的花色显得格外鲜亮。花钵托盘还积着雨水，贴近泥土的下层茎叶沾着湿泥与被打落的残花瓣。\n\n河滩芦苇与荻的叶片枯黄脱落，褐黄色空心硬秆顶着蓬松残穗成片立着。池塘边熟透的香蒲果穗在冷风里胀开，散出一团团白色绒毛。1至2月部分池岸与河滩的枯芦苇收割后，岸边留下一片整齐短茬。\n\n11月前后梅树叶变黄落光，露出暗灰开裂的老树干与笔直泛绿的新细枝。圆小花芽紧贴光秃枝节，12月下旬极早开的冬梅有时在向阳处露出花苞。\n\n10月前后拳头状的果实变暗褐裂开，鲜红种子连着白细丝垂在枝间。深秋宽大叶片变黄褐陆续落光，光枝顶端已立着带银灰绒毛的大冬芽。\n\n初冬冷雨打湿密实的茶梅绿篱，薄软花瓣沾水微垂并一片片掉落。雨停后深绿小叶与散开的黄花蕊挂满水珠，枝头圆花苞半露出红白花瓣。\n\n杉与桧·晚春至秋季常绿期：散粉后干枯的小花球脱落，柳杉针叶与扁柏细叶长出新绿，散发清爽木香。枝头绿球果入秋变成茶褐色，10至11月外壳裂开，散出带翅膀的小种子。\n\n杉与桧·冬季常绿期：冬天红褐色树干笔直高大，枝头还留着散完种子的褐色空球果。柳杉针叶常变成暗红褐色，扁柏细叶保持深绿、叶尖略带茶褐色。枝尖长满米粒大的黄褐色小花芽，下雨时树皮与密叶被打湿挂满水珠。\n\n冬天松树依然深绿且枝叶分层清晰，旧松果晴天张开、下雨时合拢挂水珠。11月至3月初，庭院松树常支起伞状雪吊细绳，或在树干一圈围绑草席。\n\n干冷晴天石墙与庭院苔藓缩成暗褐绿色，遇冬雨打湿才短暂展开变绿。蹄盖蕨枯叶贴地干瘪，常绿的红盖鳞毛蕨低垂贴地，树干瓦韦卷成细条。\n\n10月下旬起细长桃叶变黄落光，露出光滑带斑点纹路的灰褐树干。紫褐或青绿的光秃细枝上，带浅灰绒毛的圆花芽与叶芽并排紧贴枝条。\n\n行道树·秋季转色与落叶期：四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n\n行道树·初冬至仲冬落叶休眠期（夜间）：榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n\n深秋宽大叶片陆续变黄掉落，冬天墙角与斜坡上立着一丛丛灰褐色粗直空枝。部分枝头还挂着茶褐色网状干花球，光秃枝条上顶着显眼的青绿冬芽。\n\n棕榈与海枣冬天露天保持常绿，外围老叶的叶尖略微变干发黄。公园与庭院的部分苏铁从11月下旬起被拢起叶片，树干外包上草席。芭蕉宽叶陆续枯黄下垂，地面上的茎叶逐渐干瘪枯萎。\n\n银杏·深秋黄叶期：秋雨淋湿扇形黄叶后颜色变深发亮，细叶柄被压弯，早黄的叶片不断掉落。雨停后湿透的深褐树干衬着浓黄树冠，扇形叶片的裂口边缘挂满水珠。\n\n银杏·初冬落叶期：初冬雨水打湿变软的叶柄，湿重暗黄的扇形叶片成片笔直往下掉。雨停后湿黑的树枝大面积露出来，只有枝头还粘着少量褐黄残叶滴水。\n\n樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n\n11月起长叶陆续枯黄，入冬剪平后，干涸田里只留成排短茬与盖根稻草。只有树荫下的蝴蝶花冬天不枯萎，依然贴地长着带光泽的深绿叶丛。\n\n竹·夏秋常绿期：雨水顺着青竹竿与紫黑竹竿流下，细长竹叶沾水下垂，竹竿更显油亮。雨停后竹林里水汽湿润，微风吹动枝梢，叶尖挂着的雨滴就成串掉下来。\n\n竹·冬季常绿期：冬天竹子依旧常青，翠绿新竹竿与泛着黄绿光泽的老竹竿交错立着。庭院成丛的矮竹入冬后叶边变干，深绿叶片四周显出一圈清晰的浅白细边。晴天冷风里竹叶干爽作响，下冬雨时青黄竹竿湿亮、叶尖挂着水珠。\n\n11月前后黄叶陆续掉光，藤架露出树皮粗糙开裂、盘曲交错的灰褐老藤。垂挂的坚硬豆荚在冬天扭曲裂开并弹出种子，修剪后的短枝头包着暗褐冬芽。\n\n【鸟兽虫鱼】\n夜里偶尔能看到貉贴着崖线绿地和树篱走过，果子狸顺着电线爬去找果子。河道和路灯上方常有小个头的家蝠飞来飞去，忽高忽低地急转弯捉小虫。\n\n11月起池里木桩和岸边石头上看不到乌龟，清澈的浅水区也很少见到鱼。到了2月下旬暖和的晴天中午，向阳浅滩里才偶尔能看到鱼群慢慢游动。\n\n街上和树林里听不到虫叫，也看不见蝴蝶和蜜蜂飞动。光秃树枝上能看到螳螂卵块和空虫茧，常绿叶背面偶尔有小虫贴着不动。\n\n11月到第二年3月，石垣墙面和水边草丛里看不见蜥蜴和青蛙。只有2月中旬到3月中旬能看到蟾蜍聚到公园池塘，产下长串黑色蛙卵。\n\n</material>\n\n> 以上资料不代表人物当前必然身处其中。只在与已有剧情一致时自然融入。\n\n</background_element>",
+      "packageCount": 49,
+      "selected": [
+        {
+          "id": "builtin:tn.surface.puddles:03",
+          "leaf": "tn.surface.puddles",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.puddles%3A03"
+        },
+        {
+          "id": "builtin:tn.surface.fallen-leaves:07",
+          "leaf": "tn.surface.fallen-leaves",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A07"
+        },
+        {
+          "id": "builtin:tn.surface.mud:02",
+          "leaf": "tn.surface.mud",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.mud%3A02"
+        },
+        {
+          "id": "builtin:tn.surface.wet:03",
+          "leaf": "tn.surface.wet",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.wet%3A03"
+        },
+        {
+          "id": "builtin:tn.clothing.indoor-adjustment:03",
+          "leaf": "tn.clothing.indoor-adjustment",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03"
+        },
+        {
+          "id": "builtin:tn.clothing.indoor-adjustment:04",
+          "leaf": "tn.clothing.indoor-adjustment",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04"
+        },
+        {
+          "id": "builtin:tn.clothing.rainwear:05",
+          "leaf": "tn.clothing.rainwear",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.clothing.rainwear%3A05"
+        },
+        {
+          "id": "builtin:tn.wildlife.mammals:07",
+          "leaf": "tn.wildlife.mammals",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.wildlife.mammals%3A07"
+        },
+        {
+          "id": "builtin:tn.wildlife.freshwater:06",
+          "leaf": "tn.wildlife.freshwater",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.wildlife.freshwater%3A06"
+        },
+        {
+          "id": "builtin:tn.wildlife.insects:18",
+          "leaf": "tn.wildlife.insects",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.wildlife.insects%3A18"
+        },
+        {
+          "id": "builtin:tn.wildlife.amphibians-reptiles:05",
+          "leaf": "tn.wildlife.amphibians-reptiles",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.wildlife.amphibians-reptiles%3A05"
+        },
+        {
+          "id": "builtin:tn.light.slot-03-06:64",
+          "leaf": "tn.light.slot-03-06",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.slot-03-06%3A64"
+        },
+        {
+          "id": "builtin:tn.light.moonlight:35",
+          "leaf": "tn.light.moonlight",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.moonlight%3A35"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "leaf": "tn.light.daylength",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11"
+        },
+        {
+          "id": "builtin:tn.weather.rain:06",
+          "leaf": "tn.weather.rain",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.rain%3A06"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:13",
+          "leaf": "tn.weather.climate-baseline",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13"
+        },
+        {
+          "id": "builtin:tn.temperature.cold:04",
+          "leaf": "tn.temperature.cold",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A04"
+        },
+        {
+          "id": "builtin:tn.temperature.indoor-outdoor-difference:04",
+          "leaf": "tn.temperature.indoor-outdoor-difference",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04"
+        },
+        {
+          "id": "builtin:tn.temperature.indoor-outdoor-difference:05",
+          "leaf": "tn.temperature.indoor-outdoor-difference",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.red-spider-lily:07",
+          "leaf": "tn.plants.red-spider-lily",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.red-spider-lily%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.cosmos:06",
+          "leaf": "tn.plants.cosmos",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.cosmos%3A06"
+        },
+        {
+          "id": "builtin:tn.plants.grass:07",
+          "leaf": "tn.plants.grass",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.evergreen-broadleaf:05",
+          "leaf": "tn.plants.evergreen-broadleaf",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.evergreen-broadleaf%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.azalea:07",
+          "leaf": "tn.plants.azalea",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.azalea%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.maple:06",
+          "leaf": "tn.plants.maple",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A06"
+        },
+        {
+          "id": "builtin:tn.plants.osmanthus:04",
+          "leaf": "tn.plants.osmanthus",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.osmanthus%3A04"
+        },
+        {
+          "id": "builtin:tn.plants.lotus:09",
+          "leaf": "tn.plants.lotus",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.lotus%3A09"
+        },
+        {
+          "id": "builtin:tn.plants.garden-flowers:02",
+          "leaf": "tn.plants.garden-flowers",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.garden-flowers%3A02"
+        },
+        {
+          "id": "builtin:tn.plants.garden-flowers:09",
+          "leaf": "tn.plants.garden-flowers",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.garden-flowers%3A09"
+        },
+        {
+          "id": "builtin:tn.plants.reeds:07",
+          "leaf": "tn.plants.reeds",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.reeds%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.ume:07",
+          "leaf": "tn.plants.ume",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.ume%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.magnolia:07",
+          "leaf": "tn.plants.magnolia",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.magnolia%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.camellia:02",
+          "leaf": "tn.plants.camellia",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.camellia%3A02"
+        },
+        {
+          "id": "builtin:tn.plants.cedar-cypress:04",
+          "leaf": "tn.plants.cedar-cypress",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.cedar-cypress%3A04"
+        },
+        {
+          "id": "builtin:tn.plants.cedar-cypress:05",
+          "leaf": "tn.plants.cedar-cypress",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.cedar-cypress%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.pine:05",
+          "leaf": "tn.plants.pine",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.pine%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.moss-ferns:06",
+          "leaf": "tn.plants.moss-ferns",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.moss-ferns%3A06"
+        },
+        {
+          "id": "builtin:tn.plants.peach:06",
+          "leaf": "tn.plants.peach",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.peach%3A06"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "leaf": "tn.plants.street-trees",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "leaf": "tn.plants.street-trees",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09"
+        },
+        {
+          "id": "builtin:tn.plants.hydrangea:08",
+          "leaf": "tn.plants.hydrangea",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.hydrangea%3A08"
+        },
+        {
+          "id": "builtin:tn.plants.subtropical:04",
+          "leaf": "tn.plants.subtropical",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.subtropical%3A04"
+        },
+        {
+          "id": "builtin:tn.plants.ginkgo:05",
+          "leaf": "tn.plants.ginkgo",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.ginkgo:08",
+          "leaf": "tn.plants.ginkgo",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A08"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "leaf": "tn.plants.sakura",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        },
+        {
+          "id": "builtin:tn.plants.iris:07",
+          "leaf": "tn.plants.iris",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.iris%3A07"
+        },
+        {
+          "id": "builtin:tn.plants.bamboo:03",
+          "leaf": "tn.plants.bamboo",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.bamboo%3A03"
+        },
+        {
+          "id": "builtin:tn.plants.bamboo:05",
+          "leaf": "tn.plants.bamboo",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.bamboo%3A05"
+        },
+        {
+          "id": "builtin:tn.plants.wisteria:08",
+          "leaf": "tn.plants.wisteria",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A08"
+        }
+      ],
+      "hitIds": [],
+      "headings": [
+        "首都圈",
+        "天光与夜色",
+        "天气与空气",
+        "气温与体感",
+        "日常衣着",
+        "街面与地面",
+        "草木景致",
+        "鸟兽虫鱼"
+      ],
+      "policy": {
+        "mode": "all",
+        "customEnabledIds": []
+      },
+      "expectedFocus": "mode-select",
+      "focusAfterSave": "mode-select",
+      "focusAfterPreview": "mode-select",
+      "focus": true,
+      "scrollBefore": 0,
+      "scrollAfterSave": 0,
+      "scrollDelta": 0
+    },
+    "bound_only": {
+      "peerScopes": [],
+      "chars": 0,
+      "prompt": "",
+      "packageCount": 0,
+      "selected": [],
+      "hitIds": [],
+      "headings": [],
+      "policy": {
+        "mode": "bound_only",
+        "customEnabledIds": []
+      },
+      "expectedFocus": "mode-select",
+      "focusAfterSave": "mode-select",
+      "focusAfterPreview": "mode-select",
+      "focus": true,
+      "scrollBefore": 0,
+      "scrollAfterSave": 0,
+      "scrollDelta": 0
+    },
+    "custom": {
+      "peerScopes": [],
+      "chars": 232,
+      "prompt": "<background_element>\n\n> 以下资料只为当前剧情提供空间、季节、场所和现场质感参考，可按需选用，也可完全不用。\n\n<material>\n\n### 天气与四季\n【首都圈】\n【街面与地面】\n雨停后砂石路高处慢慢变干，树荫土路与河滩低洼处还留着半干稠泥。湿泥地面印满凹陷的脚印与车轮印，踩上去又软又黏脚。\n\n</material>\n\n> 以上资料不代表人物当前必然身处其中。只在与已有剧情一致时自然融入。\n\n</background_element>",
+      "packageCount": 1,
+      "selected": [
+        {
+          "id": "builtin:tn.surface.mud:02",
+          "leaf": "tn.surface.mud",
+          "regional": true,
+          "attached": false,
+          "keyword": false,
+          "owner": "06BIC",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.mud%3A02"
+        }
+      ],
+      "hitIds": [],
+      "headings": [
+        "首都圈",
+        "街面与地面"
+      ],
+      "policy": {
+        "mode": "custom",
+        "customEnabledIds": [
+          "tn.surface.mud"
+        ]
+      },
+      "expectedFocus": "tn-pick",
+      "focusAfterSave": "tn-pick",
+      "focusAfterPreview": "tn-pick",
+      "focus": true,
+      "scrollBefore": 32,
+      "scrollAfterSave": 32,
+      "scrollDelta": 0
+    },
+    "park_binding": {
+      "category": "tn.plants.ginkgo",
+      "parkId": "06BXU",
+      "before": {
+        "peerScopes": [
+          {
+            "parentId": "in:06BXU",
+            "groups": [
+              {
+                "categoryId": "ex.parks-gardens.playground-dog-park.jidou-yuuen",
+                "quota": 4,
+                "candidateIds": [
+                  "06BY2"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BY2"
+                ]
+              },
+              {
+                "categoryId": "in.culture-leisure.sports-onsen.soccer-stadium",
+                "quota": 4,
+                "candidateIds": [
+                  "06BY3"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BY3"
+                ]
+              },
+              {
+                "categoryId": "in.dining.cafe-sweets.boutique-cafe",
+                "quota": 4,
+                "candidateIds": [
+                  "06BY0"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BY0"
+                ]
+              },
+              {
+                "categoryId": "ex.parks-gardens.camp-bbq-lawn.day-bbq-lawn",
+                "quota": 4,
+                "candidateIds": [
+                  "06BXX"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BXX"
+                ]
+              },
+              {
+                "categoryId": "ex.streets-bridges.bridge-fumikiri.overpass-viaduct-arch",
+                "quota": 4,
+                "candidateIds": [
+                  "06BXZ"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BXZ"
+                ]
+              },
+              {
+                "categoryId": "in.culture-leisure.zoo-theme-tower.botanical-garden",
+                "quota": 4,
+                "candidateIds": [
+                  "06BY1"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BY1"
+                ]
+              },
+              {
+                "categoryId": "in.public-welfare.civic-welfare.kominkan",
+                "quota": 4,
+                "candidateIds": [
+                  "06BXV"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BXV"
+                ]
+              },
+              {
+                "categoryId": "ex.parks-gardens.urban-forest-park.bousai-event-lawn",
+                "quota": 4,
+                "candidateIds": [
+                  "06BXY"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BXY"
+                ]
+              }
+            ]
+          }
+        ],
+        "chars": 367,
+        "prompt": "<background_element>\n\n> 以下资料只为当前剧情提供空间、季节、场所和现场质感参考，可按需选用，也可完全不用。\n\n<material>\n\n### 江东区\n\n【清澄白河】\n\n【木场公园】\n街角秋千滑梯儿童游园：木場こどものにわ\n大型足球田径体育场：都立木场公园网球场\n社区精品与自家烘焙咖啡馆：Park Community Kibaco\n河川与海滨公园户外烧烤野餐区：木场公园烧烤广场\n跨线人行天桥与砖拱高架桥洞通道：木场公园大桥\n植物园与热带大温室：都市绿化植物园\n市区立公民馆与地区活动中心：木场Midorium\n社区防灾公园与户外节庆草坪广场：木场公园 宠物犬乐园\n\n</material>\n\n> 以上资料不代表人物当前必然身处其中。只在与已有剧情一致时自然融入。\n\n</background_element>",
+        "packageCount": 0,
+        "selected": [],
+        "hitIds": [
+          "06BXU"
+        ],
+        "headings": [
+          "清澄白河",
+          "木场公园"
+        ]
+      },
+      "after": {
+        "peerScopes": [
+          {
+            "parentId": "in:06BXU",
+            "groups": [
+              {
+                "categoryId": "ex.parks-gardens.playground-dog-park.jidou-yuuen",
+                "quota": 4,
+                "candidateIds": [
+                  "06BY2"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BY2"
+                ]
+              },
+              {
+                "categoryId": "in.culture-leisure.sports-onsen.soccer-stadium",
+                "quota": 4,
+                "candidateIds": [
+                  "06BY3"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BY3"
+                ]
+              },
+              {
+                "categoryId": "in.dining.cafe-sweets.boutique-cafe",
+                "quota": 4,
+                "candidateIds": [
+                  "06BY0"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BY0"
+                ]
+              },
+              {
+                "categoryId": "ex.parks-gardens.camp-bbq-lawn.day-bbq-lawn",
+                "quota": 4,
+                "candidateIds": [
+                  "06BXX"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BXX"
+                ]
+              },
+              {
+                "categoryId": "ex.streets-bridges.bridge-fumikiri.overpass-viaduct-arch",
+                "quota": 4,
+                "candidateIds": [
+                  "06BXZ"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BXZ"
+                ]
+              },
+              {
+                "categoryId": "in.culture-leisure.zoo-theme-tower.botanical-garden",
+                "quota": 4,
+                "candidateIds": [
+                  "06BY1"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BY1"
+                ]
+              },
+              {
+                "categoryId": "in.public-welfare.civic-welfare.kominkan",
+                "quota": 4,
+                "candidateIds": [
+                  "06BXV"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BXV"
+                ]
+              },
+              {
+                "categoryId": "ex.parks-gardens.urban-forest-park.bousai-event-lawn",
+                "quota": 4,
+                "candidateIds": [
+                  "06BXY"
+                ],
+                "favoriteIds": [],
+                "selectedIds": [
+                  "06BXY"
+                ]
+              }
+            ]
+          }
+        ],
+        "chars": 496,
+        "prompt": "<background_element>\n\n> 以下资料只为当前剧情提供空间、季节、场所和现场质感参考，可按需选用，也可完全不用。\n\n<material>\n\n### 江东区\n\n【清澄白河】\n\n【木场公园】\n\n秋雨淋湿扇形黄叶后颜色变深发亮，细叶柄被压弯，早黄的叶片不断掉落。雨停后湿透的深褐树干衬着浓黄树冠，扇形叶片的裂口边缘挂满水珠。\n\n初冬雨水打湿变软的叶柄，湿重暗黄的扇形叶片成片笔直往下掉。雨停后湿黑的树枝大面积露出来，只有枝头还粘着少量褐黄残叶滴水。\n\n街角秋千滑梯儿童游园：木場こどものにわ\n大型足球田径体育场：都立木场公园网球场\n社区精品与自家烘焙咖啡馆：Park Community Kibaco\n河川与海滨公园户外烧烤野餐区：木场公园烧烤广场\n跨线人行天桥与砖拱高架桥洞通道：木场公园大桥\n植物园与热带大温室：都市绿化植物园\n市区立公民馆与地区活动中心：木场Midorium\n社区防灾公园与户外节庆草坪广场：木场公园 宠物犬乐园\n\n</material>\n\n> 以上资料不代表人物当前必然身处其中。只在与已有剧情一致时自然融入。\n\n</background_element>",
+        "packageCount": 2,
+        "selected": [
+          {
+            "id": "builtin:tn.plants.ginkgo:05",
+            "leaf": "tn.plants.ginkgo",
+            "regional": false,
+            "attached": true,
+            "keyword": false,
+            "owner": "06BXU",
+            "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A05"
+          },
+          {
+            "id": "builtin:tn.plants.ginkgo:08",
+            "leaf": "tn.plants.ginkgo",
+            "regional": false,
+            "attached": true,
+            "keyword": false,
+            "owner": "06BXU",
+            "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A08"
+          }
+        ],
+        "hitIds": [
+          "06BXU"
+        ],
+        "headings": [
+          "清澄白河",
+          "木场公园"
+        ]
+      },
+      "mode": "bound_only",
+      "uploads_redirected": 8
+    }
+  }
+}

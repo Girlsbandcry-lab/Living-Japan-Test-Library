@@ -1,0 +1,1485 @@
+{
+  "host": 8964,
+  "version": "v20261130.11",
+  "hashes": {
+    "./place-ranking.js": "c2723e10359f2f09df9aafcf7d08070e05658e98ee86490d4f9051ca7607bd12",
+    "./paged-place-order.js": "ce3d630c8b67e0357abba071d4fe0cd25cd6e65a63c09b7f3bb0cf16612be211",
+    "./map-search-session.js": "ea06b979a28efb99949716989e57df76d1abbed7d08ea05b97d3d583b8301329",
+    "./text-search-session.js": "3d7e0d02437946d23f97dcb9f65b7d2b36f80d16429e9d84f91158bf979a197e"
+  },
+  "units": "milliseconds",
+  "before": "ranking-timing-before.json",
+  "instrument": "隔离8964标签页，正式线程实际会话挂接计时；原样调用排序器的add/prepare/slice，记录接口调用的墙钟时间，未修改资料、比较、排序、文件或查询结果。microtaskGroup 是同一未让出执行段内逐笔有效排序时间之和；不代表完整线程任务耗时。",
+  "sessions": [
+    {
+      "method": "map",
+      "query": "三鹰",
+      "regionCode": "metro",
+      "limit": 40,
+      "id": "map-search:1",
+      "total": 643,
+      "near": 0,
+      "queryCompleteMs": 7775.699999988079,
+      "queryFirstResultMs": 5259.199999988079,
+      "fullIdOrderSha256": "0d9d379356dd9cc28cbe09ff3f1c7c9b05b9c19238eb0a158d4a61e6f7276295",
+      "allIdsEqual": true,
+      "uniqueIds": 643,
+      "comparatorOracleFullSortMs": 0.5,
+      "nativeIndexInsertion": {
+        "n": 643,
+        "sum": 2.3000001311302185,
+        "median": 0,
+        "p95": 0,
+        "max": 0.10000002384185791
+      },
+      "nativeKeyPreparation": {
+        "n": 643,
+        "sum": 7.499999940395355,
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 1.399999976158142
+      },
+      "keyPrepareReplayMs": [
+        1.0999999642372131,
+        0.40000003576278687,
+        0.3999999761581421
+      ],
+      "nativeMicrotaskGroups": {
+        "includingKeyPreparation": true,
+        "groupCount": 43,
+        "maxInsertionCount": 16,
+        "measured": {
+          "n": 43,
+          "sum": 9.800000071525574,
+          "median": 0.19999998807907104,
+          "p95": 0.3999999761581421,
+          "max": 1.699999988079071
+        },
+        "top": [
+          {
+            "insertions": 3,
+            "preparations": 3,
+            "prepareAndInsert": 1.699999988079071,
+            "insertMs": 0.19999998807907104,
+            "prepareMs": 1.5,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 1.399999976158142
+          },
+          {
+            "insertions": 16,
+            "preparations": 16,
+            "prepareAndInsert": 0.40000003576278687,
+            "insertMs": 0.20000004768371582,
+            "prepareMs": 0.19999998807907104,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 0.10000002384185791
+          },
+          {
+            "insertions": 16,
+            "preparations": 16,
+            "prepareAndInsert": 0.3999999761581421,
+            "insertMs": 0.30000001192092896,
+            "prepareMs": 0.09999996423721313,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 0.09999996423721313
+          }
+        ],
+        "above2msCount": 0
+      },
+      "pages": [
+        {
+          "page": 0,
+          "count": 40,
+          "firstId": "0AD8T",
+          "lastId": "0ADXE",
+          "correct": true,
+          "formalRoundTripMs": 1.300000011920929,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0.00028571418353489465
+        },
+        {
+          "page": 8,
+          "count": 40,
+          "firstId": "0AEUD",
+          "lastId": "0ADFT",
+          "correct": true,
+          "formalRoundTripMs": 0.699999988079071,
+          "sampledSliceMs": 0.10000002384185791,
+          "medianSliceMs": 0
+        },
+        {
+          "page": 16,
+          "count": 3,
+          "firstId": "0AMUA",
+          "lastId": "0AMUH",
+          "correct": true,
+          "formalRoundTripMs": 0.30000001192092896,
+          "sampledSliceMs": 0.09999996423721313,
+          "medianSliceMs": 0
+        }
+      ],
+      "matchesIntermediateOrder": true
+    },
+    {
+      "method": "map",
+      "query": "咖啡",
+      "regionCode": "00",
+      "limit": 40,
+      "id": "map-search:2",
+      "total": 43228,
+      "near": 0,
+      "queryCompleteMs": 8066.300000011921,
+      "queryFirstResultMs": 41.10000002384186,
+      "fullIdOrderSha256": "f7fc6646058a481f4f817248f55f80434bf77fcfa22dd7f842b79844b36192c9",
+      "allIdsEqual": true,
+      "uniqueIds": 43228,
+      "comparatorOracleFullSortMs": 94,
+      "nativeIndexInsertion": {
+        "n": 43228,
+        "sum": 195.3000003695488,
+        "median": 0,
+        "p95": 0,
+        "max": 0.30000001192092896
+      },
+      "nativeKeyPreparation": {
+        "n": 43228,
+        "sum": 216.69999998807907,
+        "median": 0,
+        "p95": 0,
+        "max": 1
+      },
+      "keyPrepareReplayMs": [
+        160.9000000357628,
+        166.19999998807907,
+        141.39999997615814
+      ],
+      "nativeMicrotaskGroups": {
+        "includingKeyPreparation": true,
+        "groupCount": 2711,
+        "maxInsertionCount": 16,
+        "measured": {
+          "n": 2711,
+          "sum": 412.00000035762787,
+          "median": 0.10000002384185791,
+          "p95": 0.3999999761581421,
+          "max": 1.300000011920929
+        },
+        "top": [
+          {
+            "insertions": 16,
+            "preparations": 16,
+            "prepareAndInsert": 1.300000011920929,
+            "insertMs": 0.5,
+            "prepareMs": 0.800000011920929,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 0.30000001192092896
+          },
+          {
+            "insertions": 16,
+            "preparations": 16,
+            "prepareAndInsert": 1.300000011920929,
+            "insertMs": 0.4999999403953552,
+            "prepareMs": 0.8000000715255737,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 0.10000002384185791
+          },
+          {
+            "insertions": 16,
+            "preparations": 16,
+            "prepareAndInsert": 1.199999988079071,
+            "insertMs": 0.6000000238418579,
+            "prepareMs": 0.5999999642372131,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 0.19999998807907104
+          }
+        ],
+        "above2msCount": 0
+      },
+      "pages": [
+        {
+          "page": 0,
+          "count": 40,
+          "firstId": "048B0",
+          "lastId": "0EG49",
+          "correct": true,
+          "formalRoundTripMs": 0.699999988079071,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0
+        },
+        {
+          "page": 540,
+          "count": 40,
+          "firstId": "01SUI",
+          "lastId": "076WE",
+          "correct": true,
+          "formalRoundTripMs": 0.699999988079071,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0.00028571418353489465
+        },
+        {
+          "page": 1080,
+          "count": 28,
+          "firstId": "03WK2",
+          "lastId": "0BLGK",
+          "correct": true,
+          "formalRoundTripMs": 0.3999999761581421,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0
+        }
+      ],
+      "matchesIntermediateOrder": true
+    },
+    {
+      "method": "map",
+      "query": "咖啡",
+      "regionCode": "metro",
+      "limit": 40,
+      "id": "map-search:3",
+      "total": 43228,
+      "near": 0,
+      "queryCompleteMs": 8017.699999988079,
+      "queryFirstResultMs": 19.69999998807907,
+      "fullIdOrderSha256": "f7fc6646058a481f4f817248f55f80434bf77fcfa22dd7f842b79844b36192c9",
+      "allIdsEqual": true,
+      "uniqueIds": 43228,
+      "comparatorOracleFullSortMs": 115.80000001192093,
+      "nativeIndexInsertion": {
+        "n": 43228,
+        "sum": 198.80000007152557,
+        "median": 0,
+        "p95": 0,
+        "max": 0.40000003576278687
+      },
+      "nativeKeyPreparation": {
+        "n": 43228,
+        "sum": 213.8999997973442,
+        "median": 0,
+        "p95": 0,
+        "max": 2.800000011920929
+      },
+      "keyPrepareReplayMs": [
+        165,
+        171.0999999642372,
+        213.89999997615814
+      ],
+      "nativeMicrotaskGroups": {
+        "includingKeyPreparation": true,
+        "groupCount": 2711,
+        "maxInsertionCount": 16,
+        "measured": {
+          "n": 2711,
+          "sum": 412.6999998688698,
+          "median": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "max": 3.300000011920929
+        },
+        "top": [
+          {
+            "insertions": 16,
+            "preparations": 16,
+            "prepareAndInsert": 3.300000011920929,
+            "insertMs": 0.30000001192092896,
+            "prepareMs": 3,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 2.800000011920929
+          },
+          {
+            "insertions": 16,
+            "preparations": 16,
+            "prepareAndInsert": 2.699999988079071,
+            "insertMs": 0.19999998807907104,
+            "prepareMs": 2.5,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 2.399999976158142
+          },
+          {
+            "insertions": 16,
+            "preparations": 16,
+            "prepareAndInsert": 1.4000000357627869,
+            "insertMs": 0.3999999761581421,
+            "prepareMs": 1.0000000596046448,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 0.19999998807907104
+          }
+        ],
+        "above2msCount": 2
+      },
+      "pages": [
+        {
+          "page": 0,
+          "count": 40,
+          "firstId": "048B0",
+          "lastId": "0EG49",
+          "correct": true,
+          "formalRoundTripMs": 1.300000011920929,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0
+        },
+        {
+          "page": 540,
+          "count": 40,
+          "firstId": "01SUI",
+          "lastId": "076WE",
+          "correct": true,
+          "formalRoundTripMs": 1.199999988079071,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0
+        },
+        {
+          "page": 1080,
+          "count": 28,
+          "firstId": "03WK2",
+          "lastId": "0BLGK",
+          "correct": true,
+          "formalRoundTripMs": 1.100000023841858,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0
+        }
+      ],
+      "matchesIntermediateOrder": true
+    },
+    {
+      "method": "text",
+      "query": "三鹰",
+      "regionCode": "metro",
+      "limit": 48,
+      "id": "text-search:1",
+      "total": 643,
+      "queryCompleteMs": 1913.199999988079,
+      "queryFirstResultMs": 815.2999999523163,
+      "fullIdOrderSha256": "0d9d379356dd9cc28cbe09ff3f1c7c9b05b9c19238eb0a158d4a61e6f7276295",
+      "allIdsEqual": true,
+      "uniqueIds": 643,
+      "comparatorOracleFullSortMs": 0.5999999642372131,
+      "nativeIndexInsertion": {
+        "n": 643,
+        "sum": 0.6999999284744263,
+        "median": 0,
+        "p95": 0,
+        "max": 0.10000002384185791
+      },
+      "nativeKeyPreparation": null,
+      "keyPrepareReplayMs": [
+        0.6000000238418579,
+        0.30000001192092896,
+        0.30000001192092896
+      ],
+      "nativeMicrotaskGroups": {
+        "includingKeyPreparation": false,
+        "groupCount": 43,
+        "maxInsertionCount": 16,
+        "measured": {
+          "n": 43,
+          "sum": 0.6999999284744263,
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "top": [
+          {
+            "insertions": 16,
+            "preparations": 0,
+            "prepareAndInsert": 0.10000002384185791,
+            "insertMs": 0.10000002384185791,
+            "prepareMs": 0,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 0
+          },
+          {
+            "insertions": 16,
+            "preparations": 0,
+            "prepareAndInsert": 0.10000002384185791,
+            "insertMs": 0.10000002384185791,
+            "prepareMs": 0,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 0
+          },
+          {
+            "insertions": 16,
+            "preparations": 0,
+            "prepareAndInsert": 0.10000002384185791,
+            "insertMs": 0.10000002384185791,
+            "prepareMs": 0,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 0
+          }
+        ],
+        "above2msCount": 0
+      },
+      "pages": [
+        {
+          "page": 0,
+          "count": 48,
+          "firstId": "0AD8T",
+          "lastId": "0AE1Y",
+          "correct": true,
+          "formalRoundTripMs": 2.199999988079071,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0
+        },
+        {
+          "page": 6,
+          "count": 48,
+          "firstId": "0AE9T",
+          "lastId": "0AEF1",
+          "correct": true,
+          "formalRoundTripMs": 0.800000011920929,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0
+        },
+        {
+          "page": 13,
+          "count": 19,
+          "firstId": "0AC49",
+          "lastId": "0AMUH",
+          "correct": true,
+          "formalRoundTripMs": 0.30000001192092896,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0
+        }
+      ],
+      "matchesIntermediateOrder": true
+    },
+    {
+      "method": "text",
+      "query": "咖啡",
+      "regionCode": "00",
+      "limit": 48,
+      "id": "text-search:2",
+      "total": 43228,
+      "queryCompleteMs": 7878.900000035763,
+      "queryFirstResultMs": 26.30000001192093,
+      "fullIdOrderSha256": "f7fc6646058a481f4f817248f55f80434bf77fcfa22dd7f842b79844b36192c9",
+      "allIdsEqual": true,
+      "uniqueIds": 43228,
+      "comparatorOracleFullSortMs": 116.69999998807907,
+      "nativeIndexInsertion": {
+        "n": 43228,
+        "sum": 190.5000006556511,
+        "median": 0,
+        "p95": 0,
+        "max": 0.3999999761581421
+      },
+      "nativeKeyPreparation": null,
+      "keyPrepareReplayMs": [
+        191.0999999642372,
+        171.60000002384186,
+        200.39999997615814
+      ],
+      "nativeMicrotaskGroups": {
+        "includingKeyPreparation": false,
+        "groupCount": 2714,
+        "maxInsertionCount": 16,
+        "measured": {
+          "n": 2714,
+          "sum": 190.5000006556511,
+          "median": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "max": 0.6000000834465027
+        },
+        "top": [
+          {
+            "insertions": 16,
+            "preparations": 0,
+            "prepareAndInsert": 0.6000000834465027,
+            "insertMs": 0.6000000834465027,
+            "prepareMs": 0,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 0
+          },
+          {
+            "insertions": 16,
+            "preparations": 0,
+            "prepareAndInsert": 0.6000000238418579,
+            "insertMs": 0.6000000238418579,
+            "prepareMs": 0,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 0
+          },
+          {
+            "insertions": 16,
+            "preparations": 0,
+            "prepareAndInsert": 0.5999999642372131,
+            "insertMs": 0.5999999642372131,
+            "prepareMs": 0,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 0
+          }
+        ],
+        "above2msCount": 0
+      },
+      "pages": [
+        {
+          "page": 0,
+          "count": 48,
+          "firstId": "048B0",
+          "lastId": "0F0FH",
+          "correct": true,
+          "formalRoundTripMs": 1,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0.00028571435383387974
+        },
+        {
+          "page": 450,
+          "count": 48,
+          "firstId": "01SUI",
+          "lastId": "0CKRE",
+          "correct": true,
+          "formalRoundTripMs": 1.300000011920929,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0
+        },
+        {
+          "page": 900,
+          "count": 28,
+          "firstId": "03WK2",
+          "lastId": "0BLGK",
+          "correct": true,
+          "formalRoundTripMs": 0.699999988079071,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0
+        }
+      ],
+      "matchesIntermediateOrder": true
+    },
+    {
+      "method": "text",
+      "query": "咖啡",
+      "regionCode": "metro",
+      "limit": 48,
+      "id": "text-search:3",
+      "total": 43228,
+      "queryCompleteMs": 8014.399999976158,
+      "queryFirstResultMs": 30.30000001192093,
+      "fullIdOrderSha256": "f7fc6646058a481f4f817248f55f80434bf77fcfa22dd7f842b79844b36192c9",
+      "allIdsEqual": true,
+      "uniqueIds": 43228,
+      "comparatorOracleFullSortMs": 92.59999996423721,
+      "nativeIndexInsertion": {
+        "n": 43228,
+        "sum": 175.60000151395798,
+        "median": 0,
+        "p95": 0,
+        "max": 0.5
+      },
+      "nativeKeyPreparation": null,
+      "keyPrepareReplayMs": [
+        164,
+        196,
+        162.69999998807907
+      ],
+      "nativeMicrotaskGroups": {
+        "includingKeyPreparation": false,
+        "groupCount": 2712,
+        "maxInsertionCount": 16,
+        "measured": {
+          "n": 2712,
+          "sum": 175.60000151395798,
+          "median": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "max": 0.699999988079071
+        },
+        "top": [
+          {
+            "insertions": 16,
+            "preparations": 0,
+            "prepareAndInsert": 0.699999988079071,
+            "insertMs": 0.699999988079071,
+            "prepareMs": 0,
+            "maxOneInsert": 0.19999998807907104,
+            "maxOnePrepare": 0
+          },
+          {
+            "insertions": 16,
+            "preparations": 0,
+            "prepareAndInsert": 0.6999999284744263,
+            "insertMs": 0.6999999284744263,
+            "prepareMs": 0,
+            "maxOneInsert": 0.10000002384185791,
+            "maxOnePrepare": 0
+          },
+          {
+            "insertions": 16,
+            "preparations": 0,
+            "prepareAndInsert": 0.6000000834465027,
+            "insertMs": 0.6000000834465027,
+            "prepareMs": 0,
+            "maxOneInsert": 0.30000001192092896,
+            "maxOnePrepare": 0
+          }
+        ],
+        "above2msCount": 0
+      },
+      "pages": [
+        {
+          "page": 0,
+          "count": 48,
+          "firstId": "048B0",
+          "lastId": "0F0FH",
+          "correct": true,
+          "formalRoundTripMs": 2.599999964237213,
+          "sampledSliceMs": 0.10000002384185791,
+          "medianSliceMs": 0.00028571418353489465
+        },
+        {
+          "page": 450,
+          "count": 48,
+          "firstId": "01SUI",
+          "lastId": "0CKRE",
+          "correct": true,
+          "formalRoundTripMs": 0.9000000357627869,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0.00028571418353489465
+        },
+        {
+          "page": 900,
+          "count": 28,
+          "firstId": "03WK2",
+          "lastId": "0BLGK",
+          "correct": true,
+          "formalRoundTripMs": 0.3999999761581421,
+          "sampledSliceMs": 0,
+          "medianSliceMs": 0
+        }
+      ],
+      "matchesIntermediateOrder": true
+    }
+  ],
+  "replay": [
+    {
+      "source": "三鹰地图实际进入顺序",
+      "n": 40,
+      "firstFullMs": 0,
+      "prepare": {
+        "n": 51,
+        "sum": 1.0999999642372131,
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.10000002384185791
+      },
+      "pure": {
+        "n": 51,
+        "sum": 1.2000000476837158,
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.10000002384185791
+      },
+      "fresh": {
+        "n": 51,
+        "sum": 6.5000001192092896,
+        "median": 0.10000002384185791,
+        "p95": 0.20000004768371582,
+        "max": 0.3999999761581421
+      },
+      "hot": {
+        "n": 51,
+        "sum": 0.7999999523162842,
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.10000002384185791
+      }
+    },
+    {
+      "source": "三鹰地图实际进入顺序",
+      "n": 643,
+      "firstFullMs": 1.399999976158142,
+      "prepare": {
+        "n": 51,
+        "sum": 17.00000023841858,
+        "median": 0.30000001192092896,
+        "p95": 0.5,
+        "max": 0.800000011920929
+      },
+      "pure": {
+        "n": 51,
+        "sum": 24.099999845027924,
+        "median": 0.5,
+        "p95": 0.7000000476837158,
+        "max": 0.800000011920929
+      },
+      "fresh": {
+        "n": 51,
+        "sum": 42.700000166893005,
+        "median": 0.800000011920929,
+        "p95": 1.100000023841858,
+        "max": 1.199999988079071
+      },
+      "hot": {
+        "n": 51,
+        "sum": 23.799999713897705,
+        "median": 0.40000003576278687,
+        "p95": 0.699999988079071,
+        "max": 0.7000000476837158
+      }
+    },
+    {
+      "source": "咖啡地图实际进入顺序",
+      "n": 1200,
+      "firstFullMs": 4.899999976158142,
+      "prepare": {
+        "n": 51,
+        "sum": 29.19999986886978,
+        "median": 0.40000003576278687,
+        "p95": 1.699999988079071,
+        "max": 2.199999988079071
+      },
+      "pure": {
+        "n": 51,
+        "sum": 58.40000003576279,
+        "median": 0.9000000357627869,
+        "p95": 2.699999988079071,
+        "max": 4.5
+      },
+      "fresh": {
+        "n": 51,
+        "sum": 87.60000002384186,
+        "median": 1.4000000357627869,
+        "p95": 3,
+        "max": 6.199999988079071
+      },
+      "hot": {
+        "n": 51,
+        "sum": 59.700000047683716,
+        "median": 0.9000000357627869,
+        "p95": 2,
+        "max": 5.5
+      }
+    },
+    {
+      "source": "咖啡地图实际进入顺序",
+      "n": 1200,
+      "firstFullMs": 5,
+      "prepare": {
+        "n": 51,
+        "sum": 30.40000009536743,
+        "median": 0.5,
+        "p95": 1.100000023841858,
+        "max": 3.199999988079071
+      },
+      "pure": {
+        "n": 51,
+        "sum": 60.900000154972076,
+        "median": 0.9000000357627869,
+        "p95": 3.300000011920929,
+        "max": 4.5
+      },
+      "fresh": {
+        "n": 51,
+        "sum": 97.19999974966049,
+        "median": 1.5,
+        "p95": 4.199999988079071,
+        "max": 6.399999976158142
+      },
+      "hot": {
+        "n": 51,
+        "sum": 57.20000034570694,
+        "median": 0.9000000357627869,
+        "p95": 2.200000047683716,
+        "max": 2.899999976158142
+      }
+    }
+  ],
+  "pages": "首、中、末均从正式地图或地区API取，并与同版比较器整表独立排序逐ID比较。页面自身包含显示对象读取，另列分块提取时间。",
+  "beforeNative": [
+    {
+      "source": "三鹰地图",
+      "total": 643,
+      "fullNativeSortMs": 0.9000000357627869
+    },
+    {
+      "source": "咖啡地图",
+      "total": 43228,
+      "fullNativeSortMs": 81.10000002384186
+    },
+    {
+      "source": "川崎目录",
+      "total": 65,
+      "fullNativeSortMs": null
+    }
+  ],
+  "before40_48_65": [
+    {
+      "source": "三鹰地图",
+      "n": 40,
+      "sortedInput": "现场排序前原序（分页完成后根据实际索引还原）",
+      "uniqueIds": 40,
+      "prepareFirstMs": 0.19999998807907104,
+      "pureSortFirstMs": 0,
+      "firstFullMs": 0.699999988079071,
+      "prepareFresh": {
+        "median": 0.19999998807907104,
+        "p95": 0.30000001192092896,
+        "max": 0.3999999761581421
+      },
+      "purePreparedSort": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.10000002384185791
+      },
+      "freshRankAndSort": {
+        "median": 0.30000001192092896,
+        "p95": 0.5,
+        "max": 0.5999999642372131
+      },
+      "hotReuseRankAndSort": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.10000002384185791
+      }
+    },
+    {
+      "source": "川崎目录",
+      "n": 48,
+      "sortedInput": "目录全排序结果倒序（隔离对照）",
+      "uniqueIds": 48,
+      "prepareFirstMs": 0.10000002384185791,
+      "pureSortFirstMs": 0,
+      "firstFullMs": 0.19999998807907104,
+      "prepareFresh": {
+        "median": 0.09999996423721313,
+        "p95": 0.19999998807907104,
+        "max": 0.30000001192092896
+      },
+      "purePreparedSort": {
+        "median": 0,
+        "p95": 0,
+        "max": 0.10000002384185791
+      },
+      "freshRankAndSort": {
+        "median": 0.10000002384185791,
+        "p95": 0.5,
+        "max": 0.6000000238418579
+      },
+      "hotReuseRankAndSort": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.20000004768371582
+      }
+    },
+    {
+      "source": "川崎目录",
+      "n": 65,
+      "sortedInput": "目录全排序结果倒序（隔离对照）",
+      "uniqueIds": 65,
+      "prepareFirstMs": 0.19999998807907104,
+      "pureSortFirstMs": 0,
+      "firstFullMs": 0.10000002384185791,
+      "prepareFresh": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.20000004768371582
+      },
+      "purePreparedSort": {
+        "median": 0,
+        "p95": 0,
+        "max": 0.10000002384185791
+      },
+      "freshRankAndSort": {
+        "median": 0.10000002384185791,
+        "p95": 0.20000004768371582,
+        "max": 0.30000001192092896
+      },
+      "hotReuseRankAndSort": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.10000002384185791
+      }
+    }
+  ],
+  "sampleMethod": "普通规模样本的 firstFullMs 是该次函数首次调用，随后预热12遍、计时51遍，fresh 每遍新建排序器、hot 复用。同一页提取重复350次取平均、预热1组后取7组中位。浏览器时钟约0.1ms，表内单次 0 表示低于时钟分辨率。",
+  "scope": "8964 空白宿主真实加载的资料。三鹰使用首都圈 metro，咖啡分别使用全国 00 与首都圈 metro。查询只包含已安装且已启用的资料；本机两范围返回的咖啡行数和完整 ID 顺序相同。",
+  "executionCost": "查询计时含索引读取、扫描、构建和发回结果；单页正式往返含资料对象处理。nativeIndexInsertion 是分散在全程的入序累计用时；地图直接记录键准备，文字侧另外复演相同输入的键准备（keyPrepareReplayMs）。comparatorOracleFullSortMs 是只为逐行复核额外运行的一次性整表排序。nativeMicrotaskGroups 对主动让出前的排序方法实测求和，未计该组内其它扫描开销。",
+  "beforeReference": "排序改为分块以前的一次性整表排序，以及 40、48、65、643、1,200 行准备、冷、热分项，见本目录 ranking-timing-before.json。",
+  "confirmed": "两入口两关键词同码核对包括所有正式排序行、首/中/末页。单页是否低于2ms请分别看正式往返与仅提取行的两个数。全部候选的累计成本和首次读取完整目录各自单列。",
+  "build": "8964 最终候选。名称缓存用8192固定槽先进先出；另含生活带父参考修正。sessions 六项均来自该候选。",
+  "intermediate16BeforeRing": {
+    "hashes": {
+      "./place-ranking.js": "184d9d08a8747759dc654b42c5c1afef889462b079d5536ae83f853f17843d73",
+      "./paged-place-order.js": "ce3d630c8b67e0357abba071d4fe0cd25cd6e65a63c09b7f3bb0cf16612be211",
+      "./map-search-session.js": "ea06b979a28efb99949716989e57df76d1abbed7d08ea05b97d3d583b8301329",
+      "./text-search-session.js": "3d7e0d02437946d23f97dcb9f65b7d2b36f80d16429e9d84f91158bf979a197e"
+    },
+    "sessions": [
+      {
+        "method": "map",
+        "query": "三鹰",
+        "regionCode": "metro",
+        "rows": 643,
+        "fullIdOrderSha256": "0d9d379356dd9cc28cbe09ff3f1c7c9b05b9c19238eb0a158d4a61e6f7276295",
+        "queryFirstMs": 4969,
+        "queryCompleteMs": 7383.300000011921,
+        "cumulativeInsertMs": 1.600000023841858,
+        "cumulativePrepareMs": 4.399999916553497,
+        "groupP95Ms": 0.20000004768371582,
+        "slowestGroup": {
+          "insertions": 3,
+          "preparations": 3,
+          "prepareAndInsert": 1.399999976158142,
+          "insertMs": 0.19999998807907104,
+          "prepareMs": 1.199999988079071,
+          "maxOneInsert": 0.10000002384185791,
+          "maxOnePrepare": 1.199999988079071
+        },
+        "pages": [
+          0.8999999761581421,
+          0.699999988079071,
+          0.09999996423721313
+        ]
+      },
+      {
+        "method": "map",
+        "query": "咖啡",
+        "regionCode": "00",
+        "rows": 43228,
+        "fullIdOrderSha256": "f7fc6646058a481f4f817248f55f80434bf77fcfa22dd7f842b79844b36192c9",
+        "queryFirstMs": 30.19999998807907,
+        "queryCompleteMs": 7959.699999988079,
+        "cumulativeInsertMs": 190.99999922513962,
+        "cumulativePrepareMs": 281.7999994754791,
+        "groupP95Ms": 0.3999999761581421,
+        "slowestGroup": {
+          "insertions": 16,
+          "preparations": 16,
+          "prepareAndInsert": 1.5,
+          "insertMs": 0.10000002384185791,
+          "prepareMs": 1.399999976158142,
+          "maxOneInsert": 0.10000002384185791,
+          "maxOnePrepare": 1.0999999642372131
+        },
+        "pages": [
+          1.5,
+          1.199999988079071,
+          0.8999999761581421
+        ]
+      },
+      {
+        "method": "map",
+        "query": "咖啡",
+        "regionCode": "metro",
+        "rows": 43228,
+        "fullIdOrderSha256": "f7fc6646058a481f4f817248f55f80434bf77fcfa22dd7f842b79844b36192c9",
+        "queryFirstMs": 12.699999988079071,
+        "queryCompleteMs": 8109.100000023842,
+        "cumulativeInsertMs": 186.60000240802765,
+        "cumulativePrepareMs": 298.99999779462814,
+        "groupP95Ms": 0.40000003576278687,
+        "slowestGroup": {
+          "insertions": 16,
+          "preparations": 16,
+          "prepareAndInsert": 4.5,
+          "insertMs": 0.09999996423721313,
+          "prepareMs": 4.400000035762787,
+          "maxOneInsert": 0.09999996423721313,
+          "maxOnePrepare": 4.300000011920929
+        },
+        "pages": [
+          0.699999988079071,
+          0.699999988079071,
+          0.5
+        ]
+      },
+      {
+        "method": "text",
+        "query": "三鹰",
+        "regionCode": "metro",
+        "rows": 643,
+        "fullIdOrderSha256": "0d9d379356dd9cc28cbe09ff3f1c7c9b05b9c19238eb0a158d4a61e6f7276295",
+        "queryFirstMs": 830.8999999761581,
+        "queryCompleteMs": 1898.199999988079,
+        "cumulativeInsertMs": 1.8000001311302185,
+        "cumulativePrepareMs": null,
+        "groupP95Ms": 0.19999998807907104,
+        "slowestGroup": {
+          "insertions": 16,
+          "preparations": 0,
+          "prepareAndInsert": 0.30000001192092896,
+          "insertMs": 0.30000001192092896,
+          "prepareMs": 0,
+          "maxOneInsert": 0.10000002384185791,
+          "maxOnePrepare": 0
+        },
+        "pages": [
+          1.2000000476837158,
+          0.699999988079071,
+          0.30000001192092896
+        ]
+      },
+      {
+        "method": "text",
+        "query": "咖啡",
+        "regionCode": "00",
+        "rows": 43228,
+        "fullIdOrderSha256": "f7fc6646058a481f4f817248f55f80434bf77fcfa22dd7f842b79844b36192c9",
+        "queryFirstMs": 26,
+        "queryCompleteMs": 7907.199999988079,
+        "cumulativeInsertMs": 185.50000047683716,
+        "cumulativePrepareMs": null,
+        "groupP95Ms": 0.19999998807907104,
+        "slowestGroup": {
+          "insertions": 16,
+          "preparations": 0,
+          "prepareAndInsert": 0.5999999642372131,
+          "insertMs": 0.5999999642372131,
+          "prepareMs": 0,
+          "maxOneInsert": 0.30000001192092896,
+          "maxOnePrepare": 0
+        },
+        "pages": [
+          1.2999999523162842,
+          1,
+          0.699999988079071
+        ]
+      },
+      {
+        "method": "text",
+        "query": "咖啡",
+        "regionCode": "metro",
+        "rows": 43228,
+        "fullIdOrderSha256": "f7fc6646058a481f4f817248f55f80434bf77fcfa22dd7f842b79844b36192c9",
+        "queryFirstMs": 66.90000003576279,
+        "queryCompleteMs": 8278.100000023842,
+        "cumulativeInsertMs": 197.0999983549118,
+        "cumulativePrepareMs": null,
+        "groupP95Ms": 0.19999998807907104,
+        "slowestGroup": {
+          "insertions": 16,
+          "preparations": 0,
+          "prepareAndInsert": 0.6999998688697815,
+          "insertMs": 0.6999998688697815,
+          "prepareMs": 0,
+          "maxOneInsert": 0.10000002384185791,
+          "maxOnePrepare": 0
+        },
+        "pages": [
+          1.199999988079071,
+          0.699999988079071,
+          0.40000003576278687
+        ]
+      }
+    ],
+    "repeat": {
+      "hashes": {
+        "./place-ranking.js": "184d9d08a8747759dc654b42c5c1afef889462b079d5536ae83f853f17843d73",
+        "./paged-place-order.js": "ce3d630c8b67e0357abba071d4fe0cd25cd6e65a63c09b7f3bb0cf16612be211",
+        "./map-search-session.js": "ea06b979a28efb99949716989e57df76d1abbed7d08ea05b97d3d583b8301329",
+        "./text-search-session.js": "3d7e0d02437946d23f97dcb9f65b7d2b36f80d16429e9d84f91158bf979a197e"
+      },
+      "sessions": [
+        {
+          "method": "map",
+          "query": "三鹰",
+          "regionCode": "metro",
+          "rows": 643,
+          "fullIdOrderSha256": "0d9d379356dd9cc28cbe09ff3f1c7c9b05b9c19238eb0a158d4a61e6f7276295",
+          "fullOrderAndThreePagesEqual": true,
+          "queryFirstResultMs": 4756.600000023842,
+          "queryCompleteMs": 6990.5,
+          "indexAllRowsTotalMs": 2.2999998927116394,
+          "prepareAllRowsTotalMs": 7,
+          "largestSingleInsertMs": 0.10000002384185791,
+          "largestSinglePrepareMs": 0.800000011920929,
+          "maxRowsPerSegment": 16,
+          "maxSegmentMs": 0.9000000357627869,
+          "p95SegmentMs": 0.40000003576278687,
+          "pageRoundTripsMs": [
+            1.300000011920929,
+            1,
+            0.10000002384185791
+          ]
+        },
+        {
+          "method": "map",
+          "query": "咖啡",
+          "regionCode": "00",
+          "rows": 43228,
+          "fullIdOrderSha256": "f7fc6646058a481f4f817248f55f80434bf77fcfa22dd7f842b79844b36192c9",
+          "fullOrderAndThreePagesEqual": true,
+          "queryFirstResultMs": 54.59999996423721,
+          "queryCompleteMs": 7812.699999988079,
+          "indexAllRowsTotalMs": 188.99999916553497,
+          "prepareAllRowsTotalMs": 265.69999998807907,
+          "largestSingleInsertMs": 0.9000000357627869,
+          "largestSinglePrepareMs": 2,
+          "maxRowsPerSegment": 16,
+          "maxSegmentMs": 2.199999988079071,
+          "p95SegmentMs": 0.30000001192092896,
+          "pageRoundTripsMs": [
+            0.699999988079071,
+            0.6000000238418579,
+            0.40000003576278687
+          ]
+        },
+        {
+          "method": "text",
+          "query": "三鹰",
+          "regionCode": "metro",
+          "rows": 643,
+          "fullIdOrderSha256": "0d9d379356dd9cc28cbe09ff3f1c7c9b05b9c19238eb0a158d4a61e6f7276295",
+          "fullOrderAndThreePagesEqual": true,
+          "queryFirstResultMs": 780.6999999880791,
+          "queryCompleteMs": 1827.300000011921,
+          "indexAllRowsTotalMs": 1.699999988079071,
+          "prepareAllRowsTotalMs": null,
+          "largestSingleInsertMs": 0.10000002384185791,
+          "largestSinglePrepareMs": null,
+          "maxRowsPerSegment": 16,
+          "maxSegmentMs": 0.20000004768371582,
+          "p95SegmentMs": 0.10000002384185791,
+          "pageRoundTripsMs": [
+            0.800000011920929,
+            0.5,
+            0.30000001192092896
+          ]
+        },
+        {
+          "method": "text",
+          "query": "咖啡",
+          "regionCode": "00",
+          "rows": 43228,
+          "fullIdOrderSha256": "f7fc6646058a481f4f817248f55f80434bf77fcfa22dd7f842b79844b36192c9",
+          "fullOrderAndThreePagesEqual": true,
+          "queryFirstResultMs": 26.900000035762787,
+          "queryCompleteMs": 7718.300000011921,
+          "indexAllRowsTotalMs": 187.0999988913536,
+          "prepareAllRowsTotalMs": null,
+          "largestSingleInsertMs": 0.30000001192092896,
+          "largestSinglePrepareMs": null,
+          "maxRowsPerSegment": 16,
+          "maxSegmentMs": 0.8000000715255737,
+          "p95SegmentMs": 0.19999998807907104,
+          "pageRoundTripsMs": [
+            1.699999988079071,
+            0.8999999761581421,
+            0.5999999642372131
+          ]
+        }
+      ]
+    },
+    "directory": {
+      "place": "川崎LA CITTADELLA",
+      "id": "0BEUO",
+      "total": 65,
+      "scope": "实际目录；固定该目录自身为收藏筛选键，不改变65个子项间的排序。",
+      "firstPageMs": 133.4000000357628,
+      "all65IdsMatch": true,
+      "pages": [
+        {
+          "offset": 0,
+          "count": 48,
+          "formalRoundTripMs": 0.30000001192092896,
+          "medianSliceMs": 0.00028571435383387974
+        },
+        {
+          "offset": 48,
+          "count": 17,
+          "formalRoundTripMs": 0.19999998807907104,
+          "medianSliceMs": 0
+        }
+      ],
+      "benchmarks": [
+        {
+          "n": 40,
+          "firstFullMs": 0.40000003576278687,
+          "prepareFresh": {
+            "median": 0,
+            "p95": 0.10000002384185791,
+            "max": 0.20000004768371582
+          },
+          "pureSort": {
+            "median": 0,
+            "p95": 0.09999996423721313,
+            "max": 0.10000002384185791
+          },
+          "fresh": {
+            "median": 0.10000002384185791,
+            "p95": 0.19999998807907104,
+            "max": 0.20000004768371582
+          },
+          "hot": {
+            "median": 0,
+            "p95": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "incrementalIndexFromRealKeys": {
+            "median": 0,
+            "p95": 0.10000002384185791,
+            "max": 0.10000002384185791
+          }
+        },
+        {
+          "n": 48,
+          "firstFullMs": 0.09999996423721313,
+          "prepareFresh": {
+            "median": 0,
+            "p95": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "pureSort": {
+            "median": 0,
+            "p95": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "fresh": {
+            "median": 0.10000002384185791,
+            "p95": 0.19999998807907104,
+            "max": 0.20000004768371582
+          },
+          "hot": {
+            "median": 0,
+            "p95": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "incrementalIndexFromRealKeys": {
+            "median": 0,
+            "p95": 0.10000002384185791,
+            "max": 0.10000002384185791
+          }
+        },
+        {
+          "n": 65,
+          "firstFullMs": 0.19999998807907104,
+          "prepareFresh": {
+            "median": 0.09999996423721313,
+            "p95": 0.10000002384185791,
+            "max": 0.20000004768371582
+          },
+          "pureSort": {
+            "median": 0,
+            "p95": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "fresh": {
+            "median": 0.19999998807907104,
+            "p95": 0.20000004768371582,
+            "max": 0.30000001192092896
+          },
+          "hot": {
+            "median": 0,
+            "p95": 0.10000002384185791,
+            "max": 0.10000002384185791
+          },
+          "incrementalIndexFromRealKeys": {
+            "median": 0,
+            "p95": 0.10000002384185791,
+            "max": 0.10000002384185791
+          }
+        }
+      ]
+    }
+  },
+  "intermediate128": {
+    "hashes": {
+      "./place-ranking.js": "184d9d08a8747759dc654b42c5c1afef889462b079d5536ae83f853f17843d73",
+      "./paged-place-order.js": "ce3d630c8b67e0357abba071d4fe0cd25cd6e65a63c09b7f3bb0cf16612be211",
+      "./map-search-session.js": "a895c84e5d3293814d30c2f7c70e2b6eb5af350bd0513d11b8433db0db21d22a",
+      "./text-search-session.js": "3d7e0d02437946d23f97dcb9f65b7d2b36f80d16429e9d84f91158bf979a197e"
+    },
+    "sessions": [
+      {
+        "method": "map",
+        "query": "三鹰",
+        "regionCode": "metro",
+        "rows": 643,
+        "fullIdOrderSha256": "0d9d379356dd9cc28cbe09ff3f1c7c9b05b9c19238eb0a158d4a61e6f7276295",
+        "fullOrderAndThreePagesEqual": true,
+        "queryFirstResultMs": 5181,
+        "queryCompleteMs": 7574.899999976158,
+        "indexAllRowsTotalMs": 3.0000000596046448,
+        "prepareAllRowsTotalMs": 8.099999845027924,
+        "largestSingleInsertMs": 0.19999998807907104,
+        "largestSinglePrepareMs": 1.399999976158142,
+        "maxRowsPerSegment": 128,
+        "maxSegmentMs": 2.900000035762787,
+        "p95SegmentMs": 2.900000035762787,
+        "pageRoundTripsMs": [
+          0.699999988079071,
+          0.800000011920929,
+          0.10000002384185791
+        ]
+      },
+      {
+        "method": "map",
+        "query": "咖啡",
+        "regionCode": "metro",
+        "rows": 43228,
+        "fullIdOrderSha256": "f7fc6646058a481f4f817248f55f80434bf77fcfa22dd7f842b79844b36192c9",
+        "fullOrderAndThreePagesEqual": true,
+        "queryFirstResultMs": 19.100000023841858,
+        "queryCompleteMs": 8062.300000011921,
+        "indexAllRowsTotalMs": 191.90000081062317,
+        "prepareAllRowsTotalMs": 284.7999994158745,
+        "largestSingleInsertMs": 0.19999998807907104,
+        "largestSinglePrepareMs": 0.800000011920929,
+        "maxRowsPerSegment": 128,
+        "maxSegmentMs": 4.700000047683716,
+        "p95SegmentMs": 2.300000011920929,
+        "pageRoundTripsMs": [
+          0.800000011920929,
+          0.699999988079071,
+          0.5
+        ]
+      },
+      {
+        "method": "text",
+        "query": "三鹰",
+        "regionCode": "metro",
+        "rows": 643,
+        "fullIdOrderSha256": "0d9d379356dd9cc28cbe09ff3f1c7c9b05b9c19238eb0a158d4a61e6f7276295",
+        "fullOrderAndThreePagesEqual": true,
+        "queryFirstResultMs": 768.9000000357628,
+        "queryCompleteMs": 1757.4000000357628,
+        "indexAllRowsTotalMs": 0.699999988079071,
+        "prepareAllRowsTotalMs": null,
+        "largestSingleInsertMs": 0.10000002384185791,
+        "largestSinglePrepareMs": null,
+        "maxRowsPerSegment": 128,
+        "maxSegmentMs": 0.19999998807907104,
+        "p95SegmentMs": 0.19999998807907104,
+        "pageRoundTripsMs": [
+          0.800000011920929,
+          0.5999999642372131,
+          0.30000001192092896
+        ]
+      },
+      {
+        "method": "text",
+        "query": "咖啡",
+        "regionCode": "metro",
+        "rows": 43228,
+        "fullIdOrderSha256": "f7fc6646058a481f4f817248f55f80434bf77fcfa22dd7f842b79844b36192c9",
+        "fullOrderAndThreePagesEqual": true,
+        "queryFirstResultMs": 11.300000011920929,
+        "queryCompleteMs": 7702.5,
+        "indexAllRowsTotalMs": 188.89999890327454,
+        "prepareAllRowsTotalMs": null,
+        "largestSingleInsertMs": 0.30000001192092896,
+        "largestSinglePrepareMs": null,
+        "maxRowsPerSegment": 128,
+        "maxSegmentMs": 2.6000000834465027,
+        "p95SegmentMs": 1.0000000596046448,
+        "pageRoundTripsMs": [
+          1.199999988079071,
+          1.4000000357627869,
+          0.8999999761581421
+        ]
+      }
+    ]
+  },
+  "directory": {
+    "place": "川崎LA CITTADELLA",
+    "id": "0BEUO",
+    "total": 65,
+    "scope": "实际目录；固定该目录自身为收藏筛选键，不改变65个子项间的排序。",
+    "firstPageMs": 89.5,
+    "all65IdsMatch": true,
+    "pages": [
+      {
+        "offset": 0,
+        "count": 48,
+        "formalRoundTripMs": 0.20000004768371582,
+        "medianSliceMs": 0.00028571435383387974
+      },
+      {
+        "offset": 48,
+        "count": 17,
+        "formalRoundTripMs": 0,
+        "medianSliceMs": 0
+      }
+    ],
+    "benchmarks": [
+      {
+        "n": 40,
+        "firstFullMs": 0.30000001192092896,
+        "prepareFresh": {
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.20000004768371582
+        },
+        "pureSort": {
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "fresh": {
+          "median": 0.09999996423721313,
+          "p95": 0.19999998807907104,
+          "max": 0.19999998807907104
+        },
+        "hot": {
+          "median": 0,
+          "p95": 0.09999996423721313,
+          "max": 0.10000002384185791
+        },
+        "incrementalIndexFromRealKeys": {
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        }
+      },
+      {
+        "n": 48,
+        "firstFullMs": 0.10000002384185791,
+        "prepareFresh": {
+          "median": 0.09999996423721313,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pureSort": {
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "fresh": {
+          "median": 0.10000002384185791,
+          "p95": 0.19999998807907104,
+          "max": 0.20000004768371582
+        },
+        "hot": {
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "incrementalIndexFromRealKeys": {
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        }
+      },
+      {
+        "n": 65,
+        "firstFullMs": 0.10000002384185791,
+        "prepareFresh": {
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.19999998807907104
+        },
+        "pureSort": {
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "fresh": {
+          "median": 0.10000002384185791,
+          "p95": 0.20000004768371582,
+          "max": 0.20000004768371582
+        },
+        "hot": {
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "incrementalIndexFromRealKeys": {
+          "median": 0,
+          "p95": 0.10000002384185791,
+          "max": 0.19999998807907104
+        }
+      }
+    ]
+  },
+  "diagnosis": {
+    "previousSlowest": "改前同一分段在16个地点中有单笔建键4.3ms，占该段4.5ms的绝大部分。",
+    "controlledCheck": "Chrome 158 空白页，对预填8192个键的缓存再顺序写入35036个唯一键。5遍中位：逐次新建迭代器淘汰59.6ms，固定槽淘汰1.5ms；淘汰键校验和相同。固定数量4096次取首键，前部删除0/1024/4096/8192个键时分别为0.1/1.5/5.7/11.5ms。未单独证明原4.3ms由淘汰引起。",
+    "scope": "最终真实会话逐段实测在各项 nativeMicrotaskGroups.top，另列单笔建键和入序；数据只评价此次8964测量。",
+    "finalResult": "六组全量ID均符合正式比较器，六组的ID顺序也与上一候选相同。18次正式取页的单次索引提取最大0.1ms，含通信及对象处理的往返最大2.6ms。全国/首都圈咖啡地图的累计键准备由281.8/299.0ms降至216.7/213.9ms；16笔一段的P95为0.4/0.3ms。首都圈仍有3.3ms的一段，单笔键准备占2.8ms。"
+  }
+}

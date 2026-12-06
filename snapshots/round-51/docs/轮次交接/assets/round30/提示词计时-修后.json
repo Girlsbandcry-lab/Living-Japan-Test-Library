@@ -1,0 +1,258 @@
+{
+  "basis": "8964 单独浏览器会话，每处实点追加后连续诊断4次；第1次单列，后3次为热读。",
+  "revision": ".10",
+  "samples": [
+    {
+      "id": "0F081",
+      "name": "虎之门 升本",
+      "appended": "东京都 港区 虎之门之丘周边 虎之门 升本",
+      "values": [
+        {
+          "ms": 1112,
+          "engineRuns": 2,
+          "chars": 2050,
+          "matched": [
+            "0F081"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        },
+        {
+          "ms": 226,
+          "engineRuns": 2,
+          "chars": 2050,
+          "matched": [
+            "0F081"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        },
+        {
+          "ms": 220,
+          "engineRuns": 2,
+          "chars": 2050,
+          "matched": [
+            "0F081"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        },
+        {
+          "ms": 280,
+          "engineRuns": 2,
+          "chars": 2050,
+          "matched": [
+            "0F081"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "04CL6",
+      "name": "博品馆TOY PARK银座本店",
+      "appended": "东京都 中央区 银座八丁目 博品馆TOY PARK银座本店",
+      "values": [
+        {
+          "ms": 968,
+          "engineRuns": 2,
+          "chars": 1802,
+          "matched": [
+            "04CL6"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        },
+        {
+          "ms": 271,
+          "engineRuns": 2,
+          "chars": 1802,
+          "matched": [
+            "04CL6"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        },
+        {
+          "ms": 228,
+          "engineRuns": 2,
+          "chars": 1802,
+          "matched": [
+            "04CL6"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        },
+        {
+          "ms": 250,
+          "engineRuns": 2,
+          "chars": 1802,
+          "matched": [
+            "04CL6"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "06HNJ",
+      "name": "有隣堂 ららぽーと豊洲店",
+      "appended": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3 有隣堂 ららぽーと豊洲店",
+      "values": [
+        {
+          "ms": 806,
+          "engineRuns": 2,
+          "chars": 1570,
+          "matched": [
+            "06HNJ"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        },
+        {
+          "ms": 292,
+          "engineRuns": 2,
+          "chars": 1570,
+          "matched": [
+            "06HNJ"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        },
+        {
+          "ms": 286,
+          "engineRuns": 2,
+          "chars": 1570,
+          "matched": [
+            "06HNJ"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        },
+        {
+          "ms": 297,
+          "engineRuns": 2,
+          "chars": 1570,
+          "matched": [
+            "06HNJ"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "appended": "埼玉县 饭能市 宫泽湖周边 姆明谷公园",
+      "values": [
+        {
+          "ms": 464,
+          "engineRuns": 2,
+          "chars": 1757,
+          "matched": [
+            "00XXL"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        },
+        {
+          "ms": 195,
+          "engineRuns": 2,
+          "chars": 1757,
+          "matched": [
+            "00XXL"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        },
+        {
+          "ms": 200,
+          "engineRuns": 2,
+          "chars": 1757,
+          "matched": [
+            "00XXL"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        },
+        {
+          "ms": 220,
+          "engineRuns": 2,
+          "chars": 1757,
+          "matched": [
+            "00XXL"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0
+          }
+        }
+      ]
+    }
+  ]
+}

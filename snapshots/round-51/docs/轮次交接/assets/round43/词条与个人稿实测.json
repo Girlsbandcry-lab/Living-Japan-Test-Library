@@ -1,0 +1,272 @@
+{
+  "version": "20261205.1",
+  "environment": "8964 部署文件、只读公共地图片与独立 SillyTavern 1.19 空账号；浏览器以 8964 为来源，实际发送由本机端点接收。",
+  "events": [
+    {
+      "input": "<time_loc>Time: 2017-03-01 14:00\nLocation: 东京都 中央区 筑地市场\nWeather: 晴</time_loc>",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "direct": [
+        "04G4C"
+      ],
+      "packageCount": 34,
+      "modelReceivedPrompt": true
+    },
+    {
+      "input": "<time_loc>Time: 2017-05-25 14:00\nLocation: 东京都 中央区 筑地市场\nWeather: 晴\n提到学园祭后夜祭。</time_loc>",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "direct": [
+        "04G4C"
+      ],
+      "packageCount": 28,
+      "modelReceivedPrompt": true
+    },
+    {
+      "input": "<time_loc>Time: 2017-05-25 18:00\nLocation: 东京都 中央区 筑地市场\nWeather: 晴\n提到学园祭后夜祭。</time_loc>",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "direct": [
+        "04G4C"
+      ],
+      "packageCount": 30,
+      "modelReceivedPrompt": true
+    },
+    {
+      "input": "<time_loc>Time: 2017-05-25 22:00\nLocation: 东京都 中央区 筑地市场\nWeather: 晴\n提到学园祭后夜祭。</time_loc>",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "direct": [
+        "04G4C"
+      ],
+      "packageCount": 20,
+      "modelReceivedPrompt": true
+    },
+    {
+      "input": "<time_loc>Time: 2017-03-03 14:00\nLocation: 东京都 中央区 筑地市场\nWeather: 晴</time_loc>",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "direct": [
+        "04G4C"
+      ],
+      "packageCount": 33,
+      "modelReceivedPrompt": true
+    }
+  ],
+  "tests": {
+    "beforeUpgrade": {
+      "version": "20261204.10",
+      "main": [
+        {
+          "id": "pex_060m8_01",
+          "title": "浅草桥·夜间闭市与高架下酒场",
+          "enabled": false,
+          "conditions": {
+            "startTime": "18:00",
+            "endTime": "23:30"
+          },
+          "body": "本人改写的浅草桥盘点过程，保留这段正文。"
+        },
+        {
+          "id": "pex_060m8_02",
+          "title": "浅草桥·藏前神社早樱与金合欢花期",
+          "enabled": true,
+          "conditions": {
+            "startDate": "02-21",
+            "endDate": "03-20",
+            "startTime": "08:00",
+            "endTime": "17:30"
+          }
+        },
+        {
+          "id": "pex_060m8_03",
+          "title": "我自己的鸟越祭标题·后台批注",
+          "enabled": true,
+          "conditions": {
+            "weekdays": [
+              6,
+              0
+            ],
+            "startDate": "06-05",
+            "endDate": "06-13",
+            "startTime": "09:00",
+            "endTime": "21:30"
+          }
+        }
+      ],
+      "personal": {
+        "id": "pex_mx9oekb6",
+        "placeId": "04G4C",
+        "title": "深夜盘点·仅周六自测",
+        "enabled": true,
+        "conditions": {},
+        "activationKeywords": [],
+        "supersededEventIds": [],
+        "body": "隔离专属测试：收拢账册并核对今日清单。",
+        "updatedAt": "2026-12-05T00:30:13.074Z"
+      }
+    },
+    "afterUpgrade": {
+      "version": "20261205.1",
+      "main": [
+        {
+          "id": "pex_060m8_01",
+          "title": "浅草桥夜间闭市与高架下酒场",
+          "enabled": false,
+          "conditions": {
+            "startTime": "18:00",
+            "endTime": "23:30"
+          },
+          "body": "本人改写的浅草桥盘点过程，保留这段正文。"
+        },
+        {
+          "id": "pex_060m8_02",
+          "title": "藏前神社早樱与金合欢花期",
+          "enabled": true,
+          "conditions": {
+            "startDate": "02-21",
+            "endDate": "03-20",
+            "startTime": "08:00",
+            "endTime": "17:30"
+          }
+        },
+        {
+          "id": "pex_060m8_03",
+          "title": "我自己的鸟越祭标题·后台批注",
+          "enabled": true,
+          "conditions": {
+            "weekdays": [
+              6,
+              0
+            ],
+            "startDate": "06-05",
+            "endDate": "06-13",
+            "startTime": "09:00",
+            "endTime": "21:30"
+          }
+        }
+      ],
+      "stored": [
+        {
+          "id": "pex_060m8_01",
+          "title": "浅草桥夜间闭市与高架下酒场",
+          "enabled": false,
+          "body": "本人改写的浅草桥盘点过程，保留这段正文。"
+        },
+        {
+          "id": "pex_060m8_03",
+          "title": "我自己的鸟越祭标题·后台批注",
+          "enabled": true,
+          "body": "每年六月上旬周末举办鸟越祭时，重约四吨的「千贯神舆」会抬着穿过街区。抬轿队伍沿着藏前、浅草"
+        }
+      ],
+      "public": "カフェ・ド・ランブル·常设测试"
+    },
+    "userTitles": {
+      "diagnosticRows": [
+        "深夜盘点·仅周六自测\n街区户外\n已带出\n地点专属 · 跟着「筑地市场」带出\n符合「筑地市场」当前的触发条件\n去查看 ›",
+        "カフェ・ド・ランブル·常设测试\n场馆店铺\n已带出\n全局词条 · 地点挂接 · 跟着「筑地市场」带出\n符合「筑地市场」当前的触发条件\n去查看 ›"
+      ],
+      "promptLines": [
+        "- [深夜盘点]：隔离专属测试：收拢账册并核对今日清单。",
+        "- [カフェ・ド・ランブル]：隔离公共词条：专柜的试营业说明。"
+      ],
+      "directorySearch": {
+        "query": "カフェ・ド・ランブル·常设测试",
+        "visibleText": [
+          "カフェ・ド・ランブル·常设测试",
+          "通用·不限地域",
+          "内置 · 16字",
+          "词条片段 · 场馆与店铺 › 验收试刊",
+          "通用"
+        ]
+      },
+      "publicReader": "カフェ・ド・ランブル·常设测试",
+      "exclusiveDirectory": {
+        "found": "深夜盘点·仅周六自测",
+        "section": "地区 → 筑地市场 → 地点专属词条",
+        "via": "在上一轮实际记录点击此条后定位，读取地区页可见标题"
+      }
+    },
+    "nightFestival": {
+      "name": "学园祭后夜祭",
+      "window": {
+        "startTime": "16:30",
+        "endTime": "20:30",
+        "weatherTypes": [
+          "clear",
+          "cloudy",
+          "not_raining"
+        ]
+      },
+      "tests": [
+        {
+          "hour": "14:00",
+          "header": "",
+          "paragraphCount": 0
+        },
+        {
+          "hour": "18:00",
+          "header": "### 【学园祭后夜祭】",
+          "paragraphCount": 5
+        },
+        {
+          "hour": "22:00",
+          "header": "",
+          "paragraphCount": 0
+        }
+      ]
+    },
+    "girlsFestival": {
+      "early": {
+        "date": "2017-03-01",
+        "heading": "### 【女儿节 · 节前街景参考（正日 3月3日）】",
+        "matchedOriginalParagraphs": [
+          1,
+          2
+        ],
+        "paragraphsInOriginal": 5
+      },
+      "eventDay": {
+        "date": "2017-03-03",
+        "heading": "### 【女儿节】",
+        "allOriginalParagraphsPresent": 5
+      }
+    }
+  },
+  "machineWrites": "仅独立测试账号",
+  "assertions": {
+    "v2": true,
+    "v5": true,
+    "sourceVersionBefore": "20261204.10",
+    "sourceVersionAfter": "20261205.1",
+    "modelGenerations": 5,
+    "remoteModelCalls": 0,
+    "personalDataOrigin": "新建独立测试账号"
+  }
+}

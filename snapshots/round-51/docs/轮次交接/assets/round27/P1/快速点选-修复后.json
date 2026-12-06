@@ -1,0 +1,487 @@
+{
+ "stage": "修复后",
+ "modules": {
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/map.js": "a02a2df6e1c7615cc4478ae49073173714e5692e1ad4a42d5b57bd4f249aaaad",
+  "src/national-map.js": "59c20db1304c446de3764c519c242d1f5627bc54b85076ea74243158f8278025"
+ },
+ "layout": "desktop",
+ "runs": [
+  {
+   "kind": "normal",
+   "gated": false,
+   "target": {
+    "id": "0546P",
+    "x": 15.309257138526164,
+    "y": 419.22325303081413,
+    "hit": {
+     "id": "0546P",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     15.309257138526164,
+     419.22325303081413
+    ],
+    "now": {
+     "id": "0546P",
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": 0,
+    "y": 0,
+    "z": 1,
+    "w": 958,
+    "h": 552
+   },
+   "sampledAt": 28881.5,
+   "sampleDraws": 9,
+   "masked": 0,
+   "maskHits": 0,
+   "exposed": 0,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": false,
+    "draws": 9,
+    "blits": 0
+   },
+   "result": {
+    "selected": "0546P",
+    "menu": {
+     "visible": false
+    },
+    "inputs": [
+     {
+      "point": [
+       15.309249877929688,
+       419.2232666015625
+      ],
+      "open": false,
+      "moved": false,
+      "blit": null,
+      "raw": {
+       "id": "0546P",
+       "ids": [],
+       "anchor": null
+      },
+      "time": 28884.799999952316
+     }
+    ],
+    "waiting": false,
+    "draws": 10
+   },
+   "ok": true
+  },
+  {
+   "kind": "drag-place",
+   "gated": true,
+   "target": {
+    "id": "0546P",
+    "x": 13.68925713852559,
+    "y": 419.22325303081413,
+    "hit": {
+     "id": "0546P",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     99.6892876561069,
+     463.2232530308123
+    ],
+    "now": {
+     "id": "0546P",
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": 86.00003051758131,
+    "y": 43.99999999999818,
+    "z": 1,
+    "w": 958,
+    "h": 552
+   },
+   "sampledAt": 29387.200000047684,
+   "sampleDraws": 13,
+   "masked": 6,
+   "maskHits": 0,
+   "exposed": 9,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": true,
+    "draws": 13,
+    "blits": 5
+   },
+   "result": {
+    "selected": "0546P",
+    "menu": {
+     "visible": false
+    },
+    "inputs": [
+     {
+      "point": [
+       99.68928527832031,
+       463.2232666015625
+      ],
+      "open": false,
+      "moved": false,
+      "blit": {
+       "x": 86.00003051758131,
+       "y": 43.99999999999818,
+       "z": 1
+      },
+      "raw": {
+       "id": "0546P",
+       "ids": [],
+       "anchor": null
+      },
+      "time": 29389.799999952316
+     }
+    ],
+    "waiting": true,
+    "draws": 13
+   },
+   "ok": true
+  },
+  {
+   "kind": "wheel-station",
+   "gated": true,
+   "target": {
+    "id": "048MJ",
+    "x": 555.418370088568,
+    "y": 377.21009239544617,
+    "hit": {
+     "id": "048MJ",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     605.809696581034,
+     426.4061610625851
+    ],
+    "now": {
+     "id": "048MJ",
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": -107.36160750796573,
+    "y": -57.9411850042991,
+    "z": 1.2840254166877414,
+    "w": 958,
+    "h": 552
+   },
+   "sampledAt": 30296,
+   "sampleDraws": 15,
+   "masked": 9,
+   "maskHits": 0,
+   "exposed": 0,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": true,
+    "draws": 15,
+    "blits": 8
+   },
+   "result": {
+    "selected": "048MJ",
+    "menu": {
+     "visible": false
+    },
+    "inputs": [
+     {
+      "point": [
+       605.8096923828125,
+       426.4061584472656
+      ],
+      "open": false,
+      "moved": false,
+      "blit": {
+       "x": -107.36160750796573,
+       "y": -57.9411850042991,
+       "z": 1.2840254166877414
+      },
+      "raw": {
+       "id": "048MJ",
+       "ids": [],
+       "anchor": null
+      },
+      "time": 30299.200000047684
+     }
+    ],
+    "waiting": true,
+    "draws": 15
+   },
+   "ok": true
+  },
+  {
+   "kind": "drag-menu",
+   "gated": true,
+   "target": {
+    "id": "04DJW",
+    "name": "NISSAN CROSSING",
+    "x": 363.2323564551789,
+    "y": 312.65501803621146,
+    "hit": {
+     "id": null,
+     "ids": [
+      "0F07J",
+      "04DJW"
+     ],
+     "anchor": [
+      363.2323564551789,
+      312.65501803621146
+     ]
+    },
+    "p": [
+     449.232356455188,
+     356.65501803621373
+    ],
+    "now": {
+     "id": null,
+     "ids": [
+      "0F07J",
+      "04DJW"
+     ],
+     "anchor": [
+      449.232356455188,
+      356.65501803621373
+     ]
+    }
+   },
+   "blit": {
+    "x": 86.0000000000091,
+    "y": 44.000000000002274,
+    "z": 1,
+    "w": 958,
+    "h": 552
+   },
+   "sampledAt": 31037.899999976158,
+   "sampleDraws": 17,
+   "masked": 3,
+   "maskHits": 0,
+   "exposed": 2,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": true,
+    "draws": 17,
+    "blits": 15
+   },
+   "result": {
+    "selected": null,
+    "menu": {
+     "point": [
+      449.23236083984375,
+      356.655029296875
+     ],
+     "visible": true
+    },
+    "inputs": [
+     {
+      "point": [
+       449.23236083984375,
+       356.655029296875
+      ],
+      "open": false,
+      "moved": false,
+      "blit": {
+       "x": 86.0000000000091,
+       "y": 44.000000000002274,
+       "z": 1
+      },
+      "raw": {
+       "id": null,
+       "ids": [
+        "0F07J",
+        "04DJW"
+       ],
+       "anchor": [
+        449.23236083984375,
+        356.655029296875
+       ]
+      },
+      "time": 31041.399999976158
+     }
+    ],
+    "waiting": true,
+    "draws": 17
+   },
+   "ok": true
+  },
+  {
+   "kind": "wheel-natural",
+   "gated": false,
+   "target": {
+    "id": "04GKM",
+    "name": "筑地小剧场迹",
+    "x": 819.2839845095352,
+    "y": 456.396930800944,
+    "hit": {
+     "id": "04GKM",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     944.6198520874833,
+     528.0840742423893
+    ],
+    "now": {
+     "id": "04GKM",
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": -107.36160750796573,
+    "y": -57.9411850042991,
+    "z": 1.2840254166877414,
+    "w": 958,
+    "h": 552
+   },
+   "sampledAt": 31414.799999952316,
+   "sampleDraws": 18,
+   "masked": 9,
+   "maskHits": 0,
+   "exposed": 0,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": false,
+    "draws": 18,
+    "blits": 18
+   },
+   "result": {
+    "selected": "04GKM",
+    "menu": {
+     "visible": false
+    },
+    "inputs": [
+     {
+      "point": [
+       944.619873046875,
+       528.0840454101562
+      ],
+      "open": false,
+      "moved": false,
+      "blit": {
+       "x": -107.36160750796573,
+       "y": -57.9411850042991,
+       "z": 1.2840254166877414
+      },
+      "raw": {
+       "id": "04GKM",
+       "ids": [],
+       "anchor": null
+      },
+      "time": 31419.799999952316
+     }
+    ],
+    "waiting": false,
+    "draws": 18
+   },
+   "ok": true
+  },
+  {
+   "kind": "wheel-jump",
+   "gated": true,
+   "target": {
+    "id": "048MJ",
+    "x": 553.7983700885675,
+    "y": 377.21009239544617,
+    "hit": {
+     "id": "048MJ",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     604.297626239373,
+     426.4061610625851
+    ],
+    "now": {
+     "id": "048MJ",
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": -106.79355667459185,
+    "y": -57.9411850042991,
+    "z": 1.2840254166877414,
+    "w": 958,
+    "h": 552
+   },
+   "sampledAt": 31916.299999952316,
+   "sampleDraws": 19,
+   "masked": 9,
+   "maskHits": 0,
+   "exposed": 0,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": true,
+    "draws": 19,
+    "blits": 20
+   },
+   "result": {
+    "selected": "048MJ",
+    "menu": {
+     "visible": false
+    },
+    "inputs": [
+     {
+      "point": [
+       604.297607421875,
+       426.4061584472656
+      ],
+      "open": false,
+      "moved": false,
+      "blit": {
+       "x": -106.79355667459185,
+       "y": -57.9411850042991,
+       "z": 1.2840254166877414
+      },
+      "raw": {
+       "id": "048MJ",
+       "ids": [],
+       "anchor": null
+      },
+      "time": 31919.399999976158
+     },
+     {
+      "point": [
+       604.297607421875,
+       426.4061584472656
+      ],
+      "open": false,
+      "moved": false,
+      "blit": {
+       "x": -106.79355667459185,
+       "y": -57.9411850042991,
+       "z": 1.2840254166877414
+      },
+      "raw": {
+       "id": "048MJ",
+       "ids": [],
+       "anchor": null
+      },
+      "time": 31926.899999976158
+     }
+    ],
+    "waiting": true,
+    "draws": 28,
+    "jumpedScale": 72,
+    "startScale": 23.112457500379346,
+    "jumpedCenter": [
+     617.7819650049205,
+     462.8204829108581
+    ],
+    "expectedCenter": [
+     617.7819650049205,
+     462.8204829108581
+    ],
+    "centerErrorPx": 0
+   },
+   "ok": true
+  }
+ ]
+}

@@ -1,0 +1,821 @@
+{
+ "layout": "desktop",
+ "mode": "map",
+ "full": true,
+ "source": {
+  "kind": "continuous",
+  "dir": -1,
+  "input": "wheel",
+  "from": 0.45,
+  "to": 0.40921782051070416,
+  "fromCenter": [
+   -529.8884745718756,
+   192.43171627548156
+  ],
+  "toCenter": [
+   -501.54106689156185,
+   199.0756399505551
+  ],
+  "selectionChanged": false,
+  "fullPaints": 1,
+  "whileHeld": 0,
+  "previews": 1,
+  "postInputWait": 1017.5,
+  "finalPaint": 24.699999928474426,
+  "nextFrameAfterInput": 1040.0999999284686,
+  "postInputRaster": 1042.1999999284744,
+  "coveredDots": 0,
+  "coveredIcons": 0,
+  "coveredTrials": 0,
+  "work": {
+   "requests": 1,
+   "recalculations": 1,
+   "exactHits": 0,
+   "envelopeHits": 0,
+   "pointReuses": 0,
+   "canonicalScans": 0,
+   "spatialReads": 0,
+   "mediumReads": 0
+  }
+ },
+ "samples": [
+  {
+   "kind": "continuous",
+   "dir": -1,
+   "input": "wheel",
+   "selected": null,
+   "from": 0.45,
+   "to": 0.40921782051070416,
+   "fromCenter": [
+    -529.8884745718756,
+    192.43171627548156
+   ],
+   "toCenter": [
+    -501.54106689156185,
+    199.0756399505551
+   ],
+   "selectionChanged": false,
+   "calls": [
+    {
+     "method": "viewport",
+     "afterInput": 206.29995119571686,
+     "roundTrip": 895.699951171875,
+     "points": 109,
+     "untilPaint": 0.2001953125
+    }
+   ],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 2,
+   "postInputWait": 1102.2000000476837,
+   "finalPaint": 15.899999976158142,
+   "nextFrameAfterInput": 1122.5,
+   "postInputRaster": 1118.1000000238419,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [
+    {
+     "scale": 0.40921782051070416,
+     "mode": "map",
+     "t": 30228.299999952316,
+     "parts": [
+      [
+       "region-and-stations",
+       6.100000023841858
+      ],
+      [
+       "map-anchors",
+       4.899999976158142
+      ],
+      [
+       "spatial-and-roads",
+       0.10000002384185791
+      ],
+      [
+       "overlays",
+       0
+      ],
+      [
+       "dedupe-and-owners",
+       2
+      ],
+      [
+       "read-members",
+       873.2999999523163
+      ],
+      [
+       "finish",
+       1.399999976158142
+      ]
+     ],
+     "ownerCount": 406,
+     "count": 109
+    }
+   ],
+   "work": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "df9e6b23bd448dafb7fafeeb78e14aaeb6958527d46d40e64bf158ad7485fc2a",
+    "destinations": [
+     "0BDEO"
+    ],
+    "hitLabels": [
+     [
+      "003XN",
+      null
+     ],
+     [
+      "05DK2",
+      null
+     ],
+     [
+      "07SAF",
+      null
+     ],
+     [
+      "08N0D",
+      null
+     ],
+     [
+      "05641",
+      null
+     ],
+     [
+      "00GU6",
+      null
+     ],
+     [
+      "00FNY",
+      null
+     ],
+     [
+      "0A3ZR",
+      null
+     ],
+     [
+      "0BD8B",
+      null
+     ],
+     [
+      "003XN",
+      "大宫站"
+     ],
+     [
+      "05DK2",
+      "新宿站"
+     ],
+     [
+      "07SAF",
+      "涩谷站"
+     ],
+     [
+      "08N0D",
+      "池袋站"
+     ],
+     [
+      "05641",
+      "品川站"
+     ],
+     [
+      "00GU6",
+      "川越站"
+     ],
+     [
+      "00FNY",
+      "本川越站"
+     ],
+     [
+      "0A3ZR",
+      "高尾山口站"
+     ],
+     [
+      "0BD8B",
+      "奥多摩站"
+     ],
+     [
+      "0BDEO",
+      "旧小河内小·初中"
+     ]
+    ],
+    "ids": [
+     "003XN",
+     "00BHQ",
+     "00C2G",
+     "00C3N",
+     "00FNY",
+     "00GU6",
+     "00HSH",
+     "00HSK",
+     "00WTF",
+     "01C8M",
+     "01CBX",
+     "01KIM",
+     "03VK9",
+     "03X49",
+     "03XP3",
+     "03YE5",
+     "03YY1",
+     "03ZAZ",
+     "03ZGL",
+     "03ZY1",
+     "04067",
+     "040VD",
+     "041EI",
+     "041FA",
+     "042QN",
+     "043LY",
+     "044J7",
+     "045SA",
+     "047Y7",
+     "048B3",
+     "048BJ",
+     "048L4",
+     "048NN",
+     "04DJK",
+     "04EHY",
+     "04EXU",
+     "04GRN",
+     "04ISF",
+     "04JCD",
+     "04PBB",
+     "04QT4",
+     "04RQ1",
+     "04TP0",
+     "04WD5",
+     "04WDL",
+     "050KP",
+     "051X1",
+     "0546P",
+     "05641",
+     "0566Y",
+     "05A76",
+     "05DK2",
+     "05F7B",
+     "05HDR",
+     "05OFK",
+     "05SIS",
+     "05UDC",
+     "05V4V",
+     "05ZV5",
+     "06214",
+     "062GU",
+     "06KOL",
+     "06LG5",
+     "06M5Z",
+     "06N4H",
+     "06ZHF",
+     "06ZHI",
+     "0709H",
+     "071V0",
+     "07DFS",
+     "07FRQ",
+     "07FTT",
+     "07HQ0",
+     "07KG9",
+     "07SAF",
+     "07X3A",
+     "080J8",
+     "0862X",
+     "08N0D",
+     "08QW6",
+     "08VIC",
+     "08Y8S",
+     "08Z55",
+     "0921I",
+     "092CU",
+     "09BIE",
+     "09ZOJ",
+     "0A3ZR",
+     "0A58S",
+     "0AKF6",
+     "0ANEL",
+     "0AQ8Z",
+     "0AV23",
+     "0AWOR",
+     "0AXOU",
+     "0AZM4",
+     "0BAC9",
+     "0BD33",
+     "0BD8B",
+     "0BDEO",
+     "0BKRK",
+     "0BN1N",
+     "0BN43",
+     "0BNYA",
+     "0BQAA",
+     "0BTL7",
+     "0BUQE",
+     "0CQ1D",
+     "0D6N8"
+    ]
+   }
+  },
+  {
+   "kind": "continuous",
+   "dir": -1,
+   "input": "wheel",
+   "selected": null,
+   "from": 0.45,
+   "to": 0.40921782051070416,
+   "fromCenter": [
+    -529.8884745718756,
+    192.43171627548156
+   ],
+   "toCenter": [
+    -501.54106689156185,
+    199.0756399505551
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 1,
+   "postInputWait": 208,
+   "finalPaint": 18.299999952316284,
+   "nextFrameAfterInput": 227.19999992847443,
+   "postInputRaster": 226.29999995231628,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "df9e6b23bd448dafb7fafeeb78e14aaeb6958527d46d40e64bf158ad7485fc2a",
+    "destinations": [
+     "0BDEO"
+    ],
+    "hitLabels": [
+     [
+      "003XN",
+      null
+     ],
+     [
+      "05DK2",
+      null
+     ],
+     [
+      "07SAF",
+      null
+     ],
+     [
+      "08N0D",
+      null
+     ],
+     [
+      "05641",
+      null
+     ],
+     [
+      "00GU6",
+      null
+     ],
+     [
+      "00FNY",
+      null
+     ],
+     [
+      "0A3ZR",
+      null
+     ],
+     [
+      "0BD8B",
+      null
+     ],
+     [
+      "003XN",
+      "大宫站"
+     ],
+     [
+      "05DK2",
+      "新宿站"
+     ],
+     [
+      "07SAF",
+      "涩谷站"
+     ],
+     [
+      "08N0D",
+      "池袋站"
+     ],
+     [
+      "05641",
+      "品川站"
+     ],
+     [
+      "00GU6",
+      "川越站"
+     ],
+     [
+      "00FNY",
+      "本川越站"
+     ],
+     [
+      "0A3ZR",
+      "高尾山口站"
+     ],
+     [
+      "0BD8B",
+      "奥多摩站"
+     ],
+     [
+      "0BDEO",
+      "旧小河内小·初中"
+     ]
+    ]
+   }
+  },
+  {
+   "kind": "continuous",
+   "dir": -1,
+   "input": "wheel",
+   "selected": null,
+   "from": 0.45,
+   "to": 0.40921782051070416,
+   "fromCenter": [
+    -529.8884745718756,
+    192.43171627548156
+   ],
+   "toCenter": [
+    -501.54106689156185,
+    199.0756399505551
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 1,
+   "postInputWait": 211.10000002384186,
+   "finalPaint": 14.099999904632568,
+   "nextFrameAfterInput": 226,
+   "postInputRaster": 225.19999992847443,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "df9e6b23bd448dafb7fafeeb78e14aaeb6958527d46d40e64bf158ad7485fc2a",
+    "destinations": [
+     "0BDEO"
+    ],
+    "hitLabels": [
+     [
+      "003XN",
+      null
+     ],
+     [
+      "05DK2",
+      null
+     ],
+     [
+      "07SAF",
+      null
+     ],
+     [
+      "08N0D",
+      null
+     ],
+     [
+      "05641",
+      null
+     ],
+     [
+      "00GU6",
+      null
+     ],
+     [
+      "00FNY",
+      null
+     ],
+     [
+      "0A3ZR",
+      null
+     ],
+     [
+      "0BD8B",
+      null
+     ],
+     [
+      "003XN",
+      "大宫站"
+     ],
+     [
+      "05DK2",
+      "新宿站"
+     ],
+     [
+      "07SAF",
+      "涩谷站"
+     ],
+     [
+      "08N0D",
+      "池袋站"
+     ],
+     [
+      "05641",
+      "品川站"
+     ],
+     [
+      "00GU6",
+      "川越站"
+     ],
+     [
+      "00FNY",
+      "本川越站"
+     ],
+     [
+      "0A3ZR",
+      "高尾山口站"
+     ],
+     [
+      "0BD8B",
+      "奥多摩站"
+     ],
+     [
+      "0BDEO",
+      "旧小河内小·初中"
+     ]
+    ]
+   }
+  },
+  {
+   "kind": "continuous",
+   "dir": -1,
+   "input": "wheel",
+   "selected": null,
+   "from": 0.45,
+   "to": 0.40921782051070416,
+   "fromCenter": [
+    -529.8884745718756,
+    192.43171627548156
+   ],
+   "toCenter": [
+    -501.54106689156185,
+    199.0756399505551
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 1,
+   "postInputWait": 214.69999992847443,
+   "finalPaint": 13.899999976158142,
+   "nextFrameAfterInput": 229.5,
+   "postInputRaster": 228.59999990463257,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "df9e6b23bd448dafb7fafeeb78e14aaeb6958527d46d40e64bf158ad7485fc2a",
+    "destinations": [
+     "0BDEO"
+    ],
+    "hitLabels": [
+     [
+      "003XN",
+      null
+     ],
+     [
+      "05DK2",
+      null
+     ],
+     [
+      "07SAF",
+      null
+     ],
+     [
+      "08N0D",
+      null
+     ],
+     [
+      "05641",
+      null
+     ],
+     [
+      "00GU6",
+      null
+     ],
+     [
+      "00FNY",
+      null
+     ],
+     [
+      "0A3ZR",
+      null
+     ],
+     [
+      "0BD8B",
+      null
+     ],
+     [
+      "003XN",
+      "大宫站"
+     ],
+     [
+      "05DK2",
+      "新宿站"
+     ],
+     [
+      "07SAF",
+      "涩谷站"
+     ],
+     [
+      "08N0D",
+      "池袋站"
+     ],
+     [
+      "05641",
+      "品川站"
+     ],
+     [
+      "00GU6",
+      "川越站"
+     ],
+     [
+      "00FNY",
+      "本川越站"
+     ],
+     [
+      "0A3ZR",
+      "高尾山口站"
+     ],
+     [
+      "0BD8B",
+      "奥多摩站"
+     ],
+     [
+      "0BDEO",
+      "旧小河内小·初中"
+     ]
+    ]
+   }
+  },
+  {
+   "kind": "continuous",
+   "dir": -1,
+   "input": "wheel",
+   "selected": null,
+   "from": 0.45,
+   "to": 0.40921782051070416,
+   "fromCenter": [
+    -529.8884745718756,
+    192.43171627548156
+   ],
+   "toCenter": [
+    -501.54106689156185,
+    199.0756399505551
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 1,
+   "postInputWait": 214.89999997615814,
+   "finalPaint": 15.5,
+   "nextFrameAfterInput": 231.29999995231628,
+   "postInputRaster": 230.39999997615814,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "df9e6b23bd448dafb7fafeeb78e14aaeb6958527d46d40e64bf158ad7485fc2a",
+    "destinations": [
+     "0BDEO"
+    ],
+    "hitLabels": [
+     [
+      "003XN",
+      null
+     ],
+     [
+      "05DK2",
+      null
+     ],
+     [
+      "07SAF",
+      null
+     ],
+     [
+      "08N0D",
+      null
+     ],
+     [
+      "05641",
+      null
+     ],
+     [
+      "00GU6",
+      null
+     ],
+     [
+      "00FNY",
+      null
+     ],
+     [
+      "0A3ZR",
+      null
+     ],
+     [
+      "0BD8B",
+      null
+     ],
+     [
+      "003XN",
+      "大宫站"
+     ],
+     [
+      "05DK2",
+      "新宿站"
+     ],
+     [
+      "07SAF",
+      "涩谷站"
+     ],
+     [
+      "08N0D",
+      "池袋站"
+     ],
+     [
+      "05641",
+      "品川站"
+     ],
+     [
+      "00GU6",
+      "川越站"
+     ],
+     [
+      "00FNY",
+      "本川越站"
+     ],
+     [
+      "0A3ZR",
+      "高尾山口站"
+     ],
+     [
+      "0BD8B",
+      "奥多摩站"
+     ],
+     [
+      "0BDEO",
+      "旧小河内小·初中"
+     ]
+    ]
+   }
+  }
+ ],
+ "modules": {
+  "src/catalog.js": "6d9d437746f773ff46fd398c8defe4431944581b8dda0e60b0de5f2d8c714462",
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/map.js": "41a1f72581259cf2bb30e3117b6a0dc597a0fe98e8ca9fb95b638864d8c350ef",
+  "src/national-map.js": "49afe72adb17068c2f2caab1643c60ef151367a67b68628c00ae8ed9fa4cf81f"
+ }
+}

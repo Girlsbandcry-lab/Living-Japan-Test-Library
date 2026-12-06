@@ -1,0 +1,34 @@
+{
+  "version": "v20261130.3",
+  "layout": "mobile",
+  "theme": "day",
+  "page": "region",
+  "window_px": [
+    390,
+    844
+  ],
+  "frame_px": [
+    430,
+    933
+  ],
+  "shell": {
+    "x": 0,
+    "y": 0,
+    "width": 390,
+    "height": 844
+  },
+  "document_overflow_px": 0,
+  "section_overflow_px": 0,
+  "visible_star_targets": 2,
+  "star": {
+    "found": true,
+    "svg": true,
+    "fill": "rgb(242, 184, 63)",
+    "stroke": "rgb(32, 23, 15)",
+    "polygon_points": 10,
+    "pseudo_content": "none",
+    "tag": "BUTTON"
+  },
+  "uploads_redirected": 1,
+  "image_bytes": 81376
+}

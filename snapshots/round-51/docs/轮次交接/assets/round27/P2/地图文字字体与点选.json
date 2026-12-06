@@ -1,0 +1,2888 @@
+{
+ "viewport": {
+  "width": 1360,
+  "height": 850
+ },
+ "modules": {
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/controller.js": "c95ffe0c86259b7f070179c91470722ab0edb4c2de4db4edac7f90c80885ab99",
+  "ui/map.js": "a02a2df6e1c7615cc4478ae49073173714e5692e1ad4a42d5b57bd4f249aaaad",
+  "src/national-map.js": "b52a27f0ec00b77270143d5f3b757d15cc57a22dfe41731702f471a988d23585",
+  "src/capital-area-colors.js": "5c14d55756e7208646ea083f42c05807f77dce105d498cab9d24997f5aa7f950",
+  "src/map-palette.js": "ab7d099be903976f84622976141075f28dddc9719865370dd1b64ace3f10cb01"
+ },
+ "samples": [
+  {
+   "site": "新桥银座深川",
+   "theme": "day",
+   "scale": 2.5,
+   "center": [
+    658.3223564584623,
+    442.7609303664358
+   ],
+   "canvas": [
+    958,
+    552
+   ],
+   "area": [
+    {
+     "id": "052PL",
+     "group": "area",
+     "size": "small",
+     "text": "新桥站西侧",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#9a4e1c",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 274.9137343461625,
+      "top": 345.2308943173193,
+      "right": 341.9137343461625,
+      "bottom": 362.2308943173193,
+      "id": "052PL",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 308.4137343461625,
+      "y": 353.7308943173193
+     },
+     "measuredWidth": 66.5,
+     "boxWidth": 67,
+     "hitId": "052PL",
+     "insideCanvas": true
+    },
+    {
+     "id": "04ME1",
+     "group": "area",
+     "size": "small",
+     "text": "佃",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#3e5673",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 490.353972062876,
+      "top": 317.1163919180981,
+      "right": 503.353972062876,
+      "bottom": 334.1163919180981,
+      "id": "04ME1",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 496.853972062876,
+      "y": 325.6163919180981
+     },
+     "measuredWidth": 12.5,
+     "boxWidth": 13,
+     "hitId": "04ME1",
+     "insideCanvas": true
+    }
+   ],
+   "watermarks": [
+    {
+     "group": "watermark",
+     "text": "江东区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#98aab8",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "港区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#98aab8",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "中央区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#98aab8",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "千代田区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#98aab8",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "东神田",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.3,
+     "color": "#98aab8",
+     "spacing": 1
+    },
+    {
+     "group": "watermark",
+     "text": "南砂町",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.3,
+     "color": "#98aab8",
+     "spacing": 1
+    }
+   ],
+   "ordinary": [],
+   "stations": [
+    {
+     "id": "03YE5",
+     "group": "station",
+     "text": "东京站",
+     "font": "bold 13px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#1f3347",
+     "spacing": 0,
+     "rect": {
+      "left": 365.36276329355314,
+      "top": 229.4708681256816,
+      "right": 404.36276329355314,
+      "bottom": 246.4708681256816,
+      "id": "03YE5",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 384.86276329355314,
+      "y": 237.9708681256816
+     }
+    }
+   ],
+   "otherCount": 48
+  },
+  {
+   "site": "新桥银座深川",
+   "theme": "night",
+   "scale": 2.5,
+   "center": [
+    658.3223564584623,
+    442.7609303664358
+   ],
+   "canvas": [
+    958,
+    552
+   ],
+   "area": [
+    {
+     "id": "052PL",
+     "group": "area",
+     "size": "small",
+     "text": "新桥站西侧",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#f8cc65",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 274.9137343461625,
+      "top": 345.2308943173193,
+      "right": 341.9137343461625,
+      "bottom": 362.2308943173193,
+      "id": "052PL",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 308.4137343461625,
+      "y": 353.7308943173193
+     },
+     "measuredWidth": 66.5,
+     "boxWidth": 67,
+     "hitId": "052PL",
+     "insideCanvas": true
+    },
+    {
+     "id": "04ME1",
+     "group": "area",
+     "size": "small",
+     "text": "佃",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#b5beed",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 490.353972062876,
+      "top": 317.1163919180981,
+      "right": 503.353972062876,
+      "bottom": 334.1163919180981,
+      "id": "04ME1",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 496.853972062876,
+      "y": 325.6163919180981
+     },
+     "measuredWidth": 12.5,
+     "boxWidth": 13,
+     "hitId": "04ME1",
+     "insideCanvas": true
+    }
+   ],
+   "watermarks": [
+    {
+     "group": "watermark",
+     "text": "江东区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#536b85",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "中央区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#536b85",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "千代田区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#536b85",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "东神田",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.3,
+     "color": "#536b85",
+     "spacing": 1
+    },
+    {
+     "group": "watermark",
+     "text": "南砂町",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.3,
+     "color": "#536b85",
+     "spacing": 1
+    }
+   ],
+   "ordinary": [],
+   "stations": [
+    {
+     "id": "03YE5",
+     "group": "station",
+     "text": "东京站",
+     "font": "bold 13px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#e5e0d5",
+     "spacing": 0,
+     "rect": {
+      "left": 365.36276329355314,
+      "top": 229.4708681256816,
+      "right": 404.36276329355314,
+      "bottom": 246.4708681256816,
+      "id": "03YE5",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 384.86276329355314,
+      "y": 237.9708681256816
+     }
+    }
+   ],
+   "otherCount": 44
+  },
+  {
+   "site": "新桥银座深川",
+   "theme": "day",
+   "scale": 18,
+   "center": [
+    609.1562256898615,
+    454.72698526486056
+   ],
+   "canvas": [
+    958,
+    552
+   ],
+   "area": [
+    {
+     "id": "0484Y",
+     "group": "area",
+     "size": "small",
+     "text": "银座四丁目交叉口周边",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#9a4e1c",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 488.43816684384365,
+      "top": 307.8429728814226,
+      "right": 622.4381668438436,
+      "bottom": 324.8429728814226,
+      "id": "0484Y",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 555.4381668438436,
+      "y": 316.3429728814226
+     },
+     "measuredWidth": 134,
+     "boxWidth": 134,
+     "hitId": "0484Y",
+     "insideCanvas": true
+    }
+   ],
+   "watermarks": [],
+   "ordinary": [
+    {
+     "id": "03X5Z",
+     "group": "ordinary",
+     "text": "TIB",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 485.30110432824586,
+      "top": 36.99930011635297,
+      "right": 503.30110432824586,
+      "bottom": 51.99930011635297,
+      "id": "03X5Z",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 494.30110432824586,
+      "y": 44.49930011635297
+     }
+    },
+    {
+     "id": "03XK0",
+     "group": "ordinary",
+     "text": "宝冢歌剧像",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 362.4626690906007,
+      "top": 8.31293169973651,
+      "right": 417.4626690906007,
+      "bottom": 23.31293169973651,
+      "id": "03XK0",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 389.9626690906007,
+      "y": 15.81293169973651
+     }
+    },
+    {
+     "id": "03ZOH",
+     "group": "ordinary",
+     "text": "絵画堂 Kaigado Gallery",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 145.99299205525313,
+      "top": 309.1450446670933,
+      "right": 262.9929920552531,
+      "bottom": 324.1450446670933,
+      "id": "03ZOH",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 204.49299205525313,
+      "y": 316.6450446670933
+     }
+    },
+    {
+     "id": "03ZPQ",
+     "group": "ordinary",
+     "text": "帝国酒店樱之间",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 179.35339686833322,
+      "top": 233.6069839161064,
+      "right": 256.3533968683332,
+      "bottom": 248.6069839161064,
+      "id": "03ZPQ",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 217.85339686833322,
+      "y": 241.1069839161064
+     }
+    },
+    {
+     "id": "03ZTH",
+     "group": "ordinary",
+     "text": "Felice Garden Hibiya",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 175.878934737877,
+      "top": 53.466095960349776,
+      "right": 280.878934737877,
+      "bottom": 68.46609596034978,
+      "id": "03ZTH",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 228.378934737877,
+      "y": 60.966095960349776
+     }
+    },
+    {
+     "id": "03ZU7",
+     "group": "ordinary",
+     "text": "日比谷见附迹",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 173.05297505157068,
+      "top": 91.99602076399606,
+      "right": 239.05297505157068,
+      "bottom": 106.99602076399606,
+      "id": "03ZU7",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 206.05297505157068,
+      "y": 99.49602076399606
+     }
+    },
+    {
+     "id": "03ZX6",
+     "group": "ordinary",
+     "text": "内幸町大厅",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 162.92174496944062,
+      "top": 415.395491783187,
+      "right": 217.92174496944062,
+      "bottom": 430.395491783187,
+      "id": "03ZX6",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 190.42174496944062,
+      "y": 422.895491783187
+     }
+    },
+    {
+     "id": "048Q2",
+     "group": "ordinary",
+     "text": "バートックギャラリー",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 790.7365026674233,
+      "top": 168.94219829543727,
+      "right": 900.7365026674233,
+      "bottom": 183.94219829543727,
+      "id": "048Q2",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 845.7365026674233,
+      "y": 176.44219829543727
+     }
+    },
+    {
+     "id": "049B7",
+     "group": "ordinary",
+     "text": "翠波画廊",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 800.3108018699568,
+      "top": 88.00793696995242,
+      "right": 844.3108018699568,
+      "bottom": 103.00793696995242,
+      "id": "049B7",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 822.3108018699568,
+      "y": 95.50793696995242
+     }
+    },
+    {
+     "id": "049QE",
+     "group": "ordinary",
+     "text": "靖山画廊",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 600.6214345640037,
+      "top": 486.6495714079065,
+      "right": 644.6214345640037,
+      "bottom": 501.6495714079065,
+      "id": "049QE",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 622.6214345640037,
+      "y": 494.1495714079065
+     }
+    },
+    {
+     "id": "049QP",
+     "group": "ordinary",
+     "text": "Tozai NewArt",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 814.995476657874,
+      "top": 391.57942181188264,
+      "right": 881.995476657874,
+      "bottom": 406.57942181188264,
+      "id": "049QP",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 848.495476657874,
+      "y": 399.07942181188264
+     }
+    },
+    {
+     "id": "04GD3",
+     "group": "ordinary",
+     "text": "scart gallery",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 893.687636669958,
+      "top": 446.673551592452,
+      "right": 956.687636669958,
+      "bottom": 461.673551592452,
+      "id": "04GD3",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 925.187636669958,
+      "y": 454.173551592452
+     }
+    },
+    {
+     "id": "053C6",
+     "group": "ordinary",
+     "text": "航空神社",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 15.804808913031593,
+      "top": 440.45004062878434,
+      "right": 59.80480891303159,
+      "bottom": 455.45004062878434,
+      "id": "053C6",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 37.80480891303159,
+      "y": 447.95004062878434
+     }
+    },
+    {
+     "id": "03ZQX",
+     "group": "ordinary",
+     "text": "焼肉仁",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 32.91899296594784,
+      "top": 351.1041385520948,
+      "right": 65.91899296594784,
+      "bottom": 366.1041385520948,
+      "id": "03ZQX",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 49.41899296594784,
+      "y": 358.6041385520948
+     }
+    },
+    {
+     "id": "04F0C",
+     "group": "ordinary",
+     "text": "酒処 舌菜魚 京橋",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 736.7961655124091,
+      "top": 2.463829752872698,
+      "right": 818.7961655124091,
+      "bottom": 17.463829752872698,
+      "id": "04F0C",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 777.7961655124091,
+      "y": 9.963829752872698
+     }
+    },
+    {
+     "id": "03XNN",
+     "group": "ordinary",
+     "text": "东京站锻冶桥巴士乘车处",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 552.0993340337882,
+      "top": 3.202306283666985,
+      "right": 673.0993340337882,
+      "bottom": 18.202306283666985,
+      "id": "03XNN",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 612.5993340337882,
+      "y": 10.702306283666985
+     }
+    }
+   ],
+   "stations": [
+    {
+     "id": "0546P",
+     "group": "station",
+     "text": "新桥站",
+     "font": "600 12px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#1f3347",
+     "spacing": 0,
+     "rect": {
+      "left": 76.15419472102076,
+      "top": 437.696118263324,
+      "right": 112.15419472102076,
+      "bottom": 453.696118263324,
+      "id": "0546P",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 94.15419472102076,
+      "y": 445.696118263324
+     }
+    },
+    {
+     "id": "04067",
+     "group": "station",
+     "text": "有乐町站",
+     "font": "600 11.5px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#1f3347",
+     "spacing": 0,
+     "rect": {
+      "left": 436.93640119419433,
+      "top": 79.6186172356829,
+      "right": 482.93640119419433,
+      "bottom": 95.6186172356829,
+      "id": "04067",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 459.93640119419433,
+      "y": 87.6186172356829
+     }
+    },
+    {
+     "id": "03ZY1",
+     "group": "station",
+     "text": "日比谷站",
+     "font": "600 11.5px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#1f3347",
+     "spacing": 0,
+     "rect": {
+      "left": 269.7972557367757,
+      "top": 109.46321797053679,
+      "right": 315.7972557367757,
+      "bottom": 125.46321797053679,
+      "id": "03ZY1",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 292.7972557367757,
+      "y": 117.46321797053679
+     }
+    },
+    {
+     "id": "048BJ",
+     "group": "station",
+     "text": "银座站",
+     "font": "600 11.5px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#1f3347",
+     "spacing": 0,
+     "rect": {
+      "left": 466.35023597744294,
+      "top": 240.8609874903632,
+      "right": 501.35023597744294,
+      "bottom": 256.8609874903632,
+      "id": "048BJ",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 483.85023597744294,
+      "y": 248.8609874903632
+     }
+    }
+   ],
+   "otherCount": 64
+  },
+  {
+   "site": "新桥银座深川",
+   "theme": "night",
+   "scale": 18,
+   "center": [
+    609.1562256898615,
+    454.72698526486056
+   ],
+   "canvas": [
+    958,
+    552
+   ],
+   "area": [
+    {
+     "id": "0484Y",
+     "group": "area",
+     "size": "small",
+     "text": "银座四丁目交叉口周边",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#f8cc65",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 488.43816684384365,
+      "top": 307.8429728814226,
+      "right": 622.4381668438436,
+      "bottom": 324.8429728814226,
+      "id": "0484Y",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 555.4381668438436,
+      "y": 316.3429728814226
+     },
+     "measuredWidth": 134,
+     "boxWidth": 134,
+     "hitId": "0484Y",
+     "insideCanvas": true
+    }
+   ],
+   "watermarks": [],
+   "ordinary": [
+    {
+     "id": "03X5Z",
+     "group": "ordinary",
+     "text": "TIB",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 485.30110432824586,
+      "top": 36.99930011635297,
+      "right": 503.30110432824586,
+      "bottom": 51.99930011635297,
+      "id": "03X5Z",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 494.30110432824586,
+      "y": 44.49930011635297
+     }
+    },
+    {
+     "id": "03XK0",
+     "group": "ordinary",
+     "text": "宝冢歌剧像",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 362.4626690906007,
+      "top": 8.31293169973651,
+      "right": 417.4626690906007,
+      "bottom": 23.31293169973651,
+      "id": "03XK0",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 389.9626690906007,
+      "y": 15.81293169973651
+     }
+    },
+    {
+     "id": "03ZOH",
+     "group": "ordinary",
+     "text": "絵画堂 Kaigado Gallery",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 145.99299205525313,
+      "top": 309.1450446670933,
+      "right": 262.9929920552531,
+      "bottom": 324.1450446670933,
+      "id": "03ZOH",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 204.49299205525313,
+      "y": 316.6450446670933
+     }
+    },
+    {
+     "id": "03ZPQ",
+     "group": "ordinary",
+     "text": "帝国酒店樱之间",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 179.35339686833322,
+      "top": 233.6069839161064,
+      "right": 256.3533968683332,
+      "bottom": 248.6069839161064,
+      "id": "03ZPQ",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 217.85339686833322,
+      "y": 241.1069839161064
+     }
+    },
+    {
+     "id": "03ZTH",
+     "group": "ordinary",
+     "text": "Felice Garden Hibiya",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 175.878934737877,
+      "top": 53.466095960349776,
+      "right": 280.878934737877,
+      "bottom": 68.46609596034978,
+      "id": "03ZTH",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 228.378934737877,
+      "y": 60.966095960349776
+     }
+    },
+    {
+     "id": "03ZU7",
+     "group": "ordinary",
+     "text": "日比谷见附迹",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 173.05297505157068,
+      "top": 91.99602076399606,
+      "right": 239.05297505157068,
+      "bottom": 106.99602076399606,
+      "id": "03ZU7",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 206.05297505157068,
+      "y": 99.49602076399606
+     }
+    },
+    {
+     "id": "03ZX6",
+     "group": "ordinary",
+     "text": "内幸町大厅",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 162.92174496944062,
+      "top": 415.395491783187,
+      "right": 217.92174496944062,
+      "bottom": 430.395491783187,
+      "id": "03ZX6",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 190.42174496944062,
+      "y": 422.895491783187
+     }
+    },
+    {
+     "id": "048Q2",
+     "group": "ordinary",
+     "text": "バートックギャラリー",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 790.7365026674233,
+      "top": 168.94219829543727,
+      "right": 900.7365026674233,
+      "bottom": 183.94219829543727,
+      "id": "048Q2",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 845.7365026674233,
+      "y": 176.44219829543727
+     }
+    },
+    {
+     "id": "049B7",
+     "group": "ordinary",
+     "text": "翠波画廊",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 800.3108018699568,
+      "top": 88.00793696995242,
+      "right": 844.3108018699568,
+      "bottom": 103.00793696995242,
+      "id": "049B7",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 822.3108018699568,
+      "y": 95.50793696995242
+     }
+    },
+    {
+     "id": "049QE",
+     "group": "ordinary",
+     "text": "靖山画廊",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 600.6214345640037,
+      "top": 486.6495714079065,
+      "right": 644.6214345640037,
+      "bottom": 501.6495714079065,
+      "id": "049QE",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 622.6214345640037,
+      "y": 494.1495714079065
+     }
+    },
+    {
+     "id": "049QP",
+     "group": "ordinary",
+     "text": "Tozai NewArt",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 814.995476657874,
+      "top": 391.57942181188264,
+      "right": 881.995476657874,
+      "bottom": 406.57942181188264,
+      "id": "049QP",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 848.495476657874,
+      "y": 399.07942181188264
+     }
+    },
+    {
+     "id": "04GD3",
+     "group": "ordinary",
+     "text": "scart gallery",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 893.687636669958,
+      "top": 446.673551592452,
+      "right": 956.687636669958,
+      "bottom": 461.673551592452,
+      "id": "04GD3",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 925.187636669958,
+      "y": 454.173551592452
+     }
+    },
+    {
+     "id": "053C6",
+     "group": "ordinary",
+     "text": "航空神社",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 15.804808913031593,
+      "top": 440.45004062878434,
+      "right": 59.80480891303159,
+      "bottom": 455.45004062878434,
+      "id": "053C6",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 37.80480891303159,
+      "y": 447.95004062878434
+     }
+    },
+    {
+     "id": "03ZQX",
+     "group": "ordinary",
+     "text": "焼肉仁",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 32.91899296594784,
+      "top": 351.1041385520948,
+      "right": 65.91899296594784,
+      "bottom": 366.1041385520948,
+      "id": "03ZQX",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 49.41899296594784,
+      "y": 358.6041385520948
+     }
+    },
+    {
+     "id": "04F0C",
+     "group": "ordinary",
+     "text": "酒処 舌菜魚 京橋",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 736.7961655124091,
+      "top": 2.463829752872698,
+      "right": 818.7961655124091,
+      "bottom": 17.463829752872698,
+      "id": "04F0C",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 777.7961655124091,
+      "y": 9.963829752872698
+     }
+    },
+    {
+     "id": "03XNN",
+     "group": "ordinary",
+     "text": "东京站锻冶桥巴士乘车处",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 552.0993340337882,
+      "top": 3.202306283666985,
+      "right": 673.0993340337882,
+      "bottom": 18.202306283666985,
+      "id": "03XNN",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 612.5993340337882,
+      "y": 10.702306283666985
+     }
+    }
+   ],
+   "stations": [
+    {
+     "id": "0546P",
+     "group": "station",
+     "text": "新桥站",
+     "font": "600 12px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#e5e0d5",
+     "spacing": 0,
+     "rect": {
+      "left": 76.15419472102076,
+      "top": 437.696118263324,
+      "right": 112.15419472102076,
+      "bottom": 453.696118263324,
+      "id": "0546P",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 94.15419472102076,
+      "y": 445.696118263324
+     }
+    },
+    {
+     "id": "04067",
+     "group": "station",
+     "text": "有乐町站",
+     "font": "600 11.5px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#e5e0d5",
+     "spacing": 0,
+     "rect": {
+      "left": 436.93640119419433,
+      "top": 79.6186172356829,
+      "right": 482.93640119419433,
+      "bottom": 95.6186172356829,
+      "id": "04067",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 459.93640119419433,
+      "y": 87.6186172356829
+     }
+    },
+    {
+     "id": "03ZY1",
+     "group": "station",
+     "text": "日比谷站",
+     "font": "600 11.5px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#e5e0d5",
+     "spacing": 0,
+     "rect": {
+      "left": 269.7972557367757,
+      "top": 109.46321797053679,
+      "right": 315.7972557367757,
+      "bottom": 125.46321797053679,
+      "id": "03ZY1",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 292.7972557367757,
+      "y": 117.46321797053679
+     }
+    },
+    {
+     "id": "048BJ",
+     "group": "station",
+     "text": "银座站",
+     "font": "600 11.5px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#e5e0d5",
+     "spacing": 0,
+     "rect": {
+      "left": 466.35023597744294,
+      "top": 240.8609874903632,
+      "right": 501.35023597744294,
+      "bottom": 256.8609874903632,
+      "id": "048BJ",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 483.85023597744294,
+      "y": 248.8609874903632
+     }
+    }
+   ],
+   "otherCount": 63
+  },
+  {
+   "site": "新宿歌舞伎町神乐坂",
+   "theme": "day",
+   "scale": 2.5,
+   "center": [
+    466.93555363622727,
+    361.391757057223
+   ],
+   "canvas": [
+    958,
+    552
+   ],
+   "area": [
+    {
+     "id": "058PG",
+     "group": "area",
+     "size": "small",
+     "text": "歌舞伎町剧场街",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#9e354a",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 358.67857696229476,
+      "top": 315.85491331628873,
+      "right": 452.67857696229476,
+      "bottom": 332.85491331628873,
+      "id": "058PG",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 405.67857696229476,
+      "y": 324.35491331628873
+     },
+     "measuredWidth": 93.5,
+     "boxWidth": 94,
+     "hitId": "058PG",
+     "insideCanvas": true
+    },
+    {
+     "id": "046ML",
+     "group": "area",
+     "size": "small",
+     "text": "番町",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#3e5673",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 619.8354760110087,
+      "top": 354.1400495483322,
+      "right": 645.8354760110087,
+      "bottom": 371.1400495483322,
+      "id": "046ML",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 632.8354760110087,
+      "y": 362.6400495483322
+     },
+     "measuredWidth": 26,
+     "boxWidth": 26,
+     "hitId": "046ML",
+     "insideCanvas": true
+    },
+    {
+     "id": "065NV",
+     "group": "area",
+     "size": "small",
+     "text": "谷中银座",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#9a4e1c",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 815.9819409187185,
+      "top": 25.96663489650382,
+      "right": 868.9819409187185,
+      "bottom": 42.96663489650382,
+      "id": "065NV",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 842.4819409187185,
+      "y": 34.46663489650382
+     },
+     "measuredWidth": 53,
+     "boxWidth": 53,
+     "hitId": "065NV",
+     "insideCanvas": true
+    }
+   ],
+   "watermarks": [
+    {
+     "group": "watermark",
+     "text": "中野区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#98aab8",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "新宿区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#98aab8",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "丰岛区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#98aab8",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "文京区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#98aab8",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "千代田区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#98aab8",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "南台",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.3,
+     "color": "#98aab8",
+     "spacing": 1
+    },
+    {
+     "group": "watermark",
+     "text": "南长崎",
+     "font": "500 15px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.3,
+     "color": "#98aab8",
+     "spacing": 2.1
+    }
+   ],
+   "ordinary": [],
+   "stations": [
+    {
+     "id": "03YE5",
+     "group": "station",
+     "text": "东京站",
+     "font": "bold 13px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#1f3347",
+     "spacing": 0,
+     "rect": {
+      "left": 843.8297703491407,
+      "top": 432.89380139871355,
+      "right": 882.8297703491407,
+      "bottom": 449.89380139871355,
+      "id": "03YE5",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 863.3297703491407,
+      "y": 441.39380139871355
+     }
+    },
+    {
+     "id": "05DK2",
+     "group": "station",
+     "text": "新宿站",
+     "font": "bold 13px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#1f3347",
+     "spacing": 0,
+     "rect": {
+      "left": 372.6953905923001,
+      "top": 367.41615235725476,
+      "right": 411.6953905923001,
+      "bottom": 384.41615235725476,
+      "id": "05DK2",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 392.1953905923001,
+      "y": 375.91615235725476
+     }
+    },
+    {
+     "id": "08N0D",
+     "group": "station",
+     "text": "池袋站",
+     "font": "bold 13px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#1f3347",
+     "spacing": 0,
+     "rect": {
+      "left": 477.92750252902624,
+      "top": 1.2245685901507386,
+      "right": 516.9275025290262,
+      "bottom": 18.22456859015074,
+      "id": "08N0D",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 497.42750252902624,
+      "y": 9.724568590150739
+     }
+    }
+   ],
+   "otherCount": 39
+  },
+  {
+   "site": "新宿歌舞伎町神乐坂",
+   "theme": "night",
+   "scale": 2.5,
+   "center": [
+    466.93555363622727,
+    361.391757057223
+   ],
+   "canvas": [
+    958,
+    552
+   ],
+   "area": [
+    {
+     "id": "058PG",
+     "group": "area",
+     "size": "small",
+     "text": "歌舞伎町剧场街",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#f3a6cc",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 358.67857696229476,
+      "top": 315.85491331628873,
+      "right": 452.67857696229476,
+      "bottom": 332.85491331628873,
+      "id": "058PG",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 405.67857696229476,
+      "y": 324.35491331628873
+     },
+     "measuredWidth": 93.5,
+     "boxWidth": 94,
+     "hitId": "058PG",
+     "insideCanvas": true
+    },
+    {
+     "id": "046ML",
+     "group": "area",
+     "size": "small",
+     "text": "番町",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#b5beed",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 619.8354760110087,
+      "top": 354.1400495483322,
+      "right": 645.8354760110087,
+      "bottom": 371.1400495483322,
+      "id": "046ML",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 632.8354760110087,
+      "y": 362.6400495483322
+     },
+     "measuredWidth": 26,
+     "boxWidth": 26,
+     "hitId": "046ML",
+     "insideCanvas": true
+    },
+    {
+     "id": "065NV",
+     "group": "area",
+     "size": "small",
+     "text": "谷中银座",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#f8cc65",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 815.9819409187185,
+      "top": 25.96663489650382,
+      "right": 868.9819409187185,
+      "bottom": 42.96663489650382,
+      "id": "065NV",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 842.4819409187185,
+      "y": 34.46663489650382
+     },
+     "measuredWidth": 53,
+     "boxWidth": 53,
+     "hitId": "065NV",
+     "insideCanvas": true
+    }
+   ],
+   "watermarks": [
+    {
+     "group": "watermark",
+     "text": "中野区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#536b85",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "新宿区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#536b85",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "丰岛区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#536b85",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "文京区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#536b85",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "千代田区",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.75,
+     "color": "#536b85",
+     "spacing": 3.75
+    },
+    {
+     "group": "watermark",
+     "text": "南台",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.3,
+     "color": "#536b85",
+     "spacing": 1
+    },
+    {
+     "group": "watermark",
+     "text": "南长崎",
+     "font": "500 15px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.3,
+     "color": "#536b85",
+     "spacing": 2.1
+    }
+   ],
+   "ordinary": [],
+   "stations": [
+    {
+     "id": "03YE5",
+     "group": "station",
+     "text": "东京站",
+     "font": "bold 13px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#e5e0d5",
+     "spacing": 0,
+     "rect": {
+      "left": 843.8297703491407,
+      "top": 432.89380139871355,
+      "right": 882.8297703491407,
+      "bottom": 449.89380139871355,
+      "id": "03YE5",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 863.3297703491407,
+      "y": 441.39380139871355
+     }
+    },
+    {
+     "id": "05DK2",
+     "group": "station",
+     "text": "新宿站",
+     "font": "bold 13px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#e5e0d5",
+     "spacing": 0,
+     "rect": {
+      "left": 372.6953905923001,
+      "top": 367.41615235725476,
+      "right": 411.6953905923001,
+      "bottom": 384.41615235725476,
+      "id": "05DK2",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 392.1953905923001,
+      "y": 375.91615235725476
+     }
+    },
+    {
+     "id": "08N0D",
+     "group": "station",
+     "text": "池袋站",
+     "font": "bold 13px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#e5e0d5",
+     "spacing": 0,
+     "rect": {
+      "left": 477.92750252902624,
+      "top": 1.2245685901507386,
+      "right": 516.9275025290262,
+      "bottom": 18.22456859015074,
+      "id": "08N0D",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 497.42750252902624,
+      "y": 9.724568590150739
+     }
+    }
+   ],
+   "otherCount": 39
+  },
+  {
+   "site": "新宿歌舞伎町神乐坂",
+   "theme": "day",
+   "scale": 18,
+   "center": [
+    439.9914028760395,
+    377.4604593493859
+   ],
+   "canvas": [
+    958,
+    552
+   ],
+   "area": [
+    {
+     "id": "058PG",
+     "group": "area",
+     "size": "small",
+     "text": "歌舞伎町剧场街",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#9e354a",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 389.08046781190205,
+      "top": 326.4187346183462,
+      "right": 483.08046781190205,
+      "bottom": 343.4187346183462,
+      "id": "058PG",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 436.08046781190205,
+      "y": 334.9187346183462
+     },
+     "measuredWidth": 93.5,
+     "boxWidth": 94,
+     "hitId": "058PG",
+     "insideCanvas": true
+    },
+    {
+     "id": "05J2Z",
+     "group": "area",
+     "size": "small",
+     "text": "新大久保韩国街",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#9a4e1c",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 380.71155903150793,
+      "top": 3.802338767447509,
+      "right": 474.71155903150793,
+      "bottom": 20.80233876744751,
+      "id": "05J2Z",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 427.71155903150793,
+      "y": 12.302338767447509
+     },
+     "measuredWidth": 93.5,
+     "boxWidth": 94,
+     "hitId": "05J2Z",
+     "insideCanvas": true
+    }
+   ],
+   "watermarks": [],
+   "ordinary": [
+    {
+     "id": "057W4",
+     "group": "ordinary",
+     "text": "Cofrelio新宿剧场",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 537.0989034982631,
+      "top": 105.98171185405226,
+      "right": 622.0989034982631,
+      "bottom": 120.98171185405226,
+      "id": "057W4",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 579.5989034982631,
+      "y": 113.48171185405226
+     }
+    },
+    {
+     "id": "057WK",
+     "group": "ordinary",
+     "text": "Z-RMX",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 424.5387244116282,
+      "top": 145.78243168786867,
+      "right": 457.5387244116282,
+      "bottom": 160.78243168786867,
+      "id": "057WK",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 441.0387244116282,
+      "y": 153.28243168786867
+     }
+    },
+    {
+     "id": "0581C",
+     "group": "ordinary",
+     "text": "虹華",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 343.86683951923624,
+      "top": 120.06485234518186,
+      "right": 365.86683951923624,
+      "bottom": 135.06485234518186,
+      "id": "0581C",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 354.86683951923624,
+      "y": 127.56485234518186
+     }
+    },
+    {
+     "id": "0582A",
+     "group": "ordinary",
+     "text": "香楽 歌舞伎町二丁目店",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 403.17595725972205,
+      "top": 66.40974335526698,
+      "right": 516.175957259722,
+      "bottom": 81.40974335526698,
+      "id": "0582A",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 459.67595725972205,
+      "y": 73.90974335526698
+     }
+    },
+    {
+     "id": "05865",
+     "group": "ordinary",
+     "text": "Cantic 新宿店",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 650.5644974637544,
+      "top": 236.2397329477826,
+      "right": 719.5644974637544,
+      "bottom": 251.2397329477826,
+      "id": "05865",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 685.0644974637544,
+      "y": 243.7397329477826
+     }
+    },
+    {
+     "id": "058QM",
+     "group": "ordinary",
+     "text": "ボレカ",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 272.18190527590923,
+      "top": 242.35508348795702,
+      "right": 305.18190527590923,
+      "bottom": 257.355083487957,
+      "id": "058QM",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 288.68190527590923,
+      "y": 249.85508348795702
+     }
+    },
+    {
+     "id": "05BKR",
+     "group": "ordinary",
+     "text": "西新宿LOVE雕塑",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 29.805026907240972,
+      "top": 379.6407178964582,
+      "right": 111.80502690724097,
+      "bottom": 394.6407178964582,
+      "id": "05BKR",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 70.80502690724097,
+      "y": 387.1407178964582
+     }
+    },
+    {
+     "id": "05BSL",
+     "group": "ordinary",
+     "text": "厨房空间082_fika西新宿",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 90.2238683567848,
+      "top": 240.65635780070443,
+      "right": 211.2238683567848,
+      "bottom": 255.65635780070443,
+      "id": "05BSL",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 150.7238683567848,
+      "y": 248.15635780070443
+     }
+    },
+    {
+     "id": "05DJB",
+     "group": "ordinary",
+     "text": "Sound Studio Vantage",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 165.50354782736395,
+      "top": 4.925418188853655,
+      "right": 279.50354782736395,
+      "bottom": 19.925418188853655,
+      "id": "05DJB",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 222.50354782736395,
+      "y": 12.425418188853655
+     }
+    },
+    {
+     "id": "05E9J",
+     "group": "ordinary",
+     "text": "K&mミュージック新宿店",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 706.7227039359277,
+      "top": 126.71455449995119,
+      "right": 830.7227039359277,
+      "bottom": 141.7145544999512,
+      "id": "05E9J",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 768.7227039359277,
+      "y": 134.2145544999512
+     }
+    },
+    {
+     "id": "05EX7",
+     "group": "ordinary",
+     "text": "东京厚生年金会馆",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 769.3457453327719,
+      "top": 431.82639274475514,
+      "right": 857.3457453327719,
+      "bottom": 446.82639274475514,
+      "id": "05EX7",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 813.3457453327719,
+      "y": 439.32639274475514
+     }
+    },
+    {
+     "id": "05E8P",
+     "group": "ordinary",
+     "text": "山陽商工",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 813.7779794676462,
+      "top": 88.85523726281826,
+      "right": 857.7779794676462,
+      "bottom": 103.85523726281826,
+      "id": "05E8P",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 835.7779794676462,
+      "y": 96.35523726281826
+     }
+    },
+    {
+     "id": "05N7Q",
+     "group": "ordinary",
+     "text": "ベストメガネコンタクト新…",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 41.48307936312631,
+      "top": 439.888094873575,
+      "right": 184.4830793631263,
+      "bottom": 454.888094873575,
+      "id": "05N7Q",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 112.98307936312631,
+      "y": 447.388094873575
+     }
+    },
+    {
+     "id": "05COJ",
+     "group": "ordinary",
+     "text": "和食庵",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#415466",
+     "spacing": 0,
+     "rect": {
+      "left": 10.692424587206915,
+      "top": 514.1493830129912,
+      "right": 43.692424587206915,
+      "bottom": 529.1493830129912,
+      "id": "05COJ",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 27.192424587206915,
+      "y": 521.6493830129912
+     }
+    }
+   ],
+   "stations": [
+    {
+     "id": "058QK",
+     "group": "station",
+     "text": "西武新宿站",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#1f3347",
+     "spacing": 0,
+     "rect": {
+      "left": 320.1853024219163,
+      "top": 193.74378197308397,
+      "right": 375.1853024219163,
+      "bottom": 208.74378197308397,
+      "id": "058QK",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 347.6853024219163,
+      "y": 201.24378197308397
+     }
+    },
+    {
+     "id": "05FFM",
+     "group": "station",
+     "text": "东新宿站",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#1f3347",
+     "spacing": 0,
+     "rect": {
+      "left": 698.547694184701,
+      "top": 64.06508036990999,
+      "right": 742.547694184701,
+      "bottom": 79.06508036990999,
+      "id": "05FFM",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 720.547694184701,
+      "y": 71.56508036990999
+     }
+    }
+   ],
+   "otherCount": 45
+  },
+  {
+   "site": "新宿歌舞伎町神乐坂",
+   "theme": "night",
+   "scale": 18,
+   "center": [
+    439.9914028760395,
+    377.4604593493859
+   ],
+   "canvas": [
+    958,
+    552
+   ],
+   "area": [
+    {
+     "id": "058PG",
+     "group": "area",
+     "size": "small",
+     "text": "歌舞伎町剧场街",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#f3a6cc",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 389.08046781190205,
+      "top": 326.4187346183462,
+      "right": 483.08046781190205,
+      "bottom": 343.4187346183462,
+      "id": "058PG",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 436.08046781190205,
+      "y": 334.9187346183462
+     },
+     "measuredWidth": 93.5,
+     "boxWidth": 94,
+     "hitId": "058PG",
+     "insideCanvas": true
+    },
+    {
+     "id": "05J2Z",
+     "group": "area",
+     "size": "small",
+     "text": "新大久保韩国街",
+     "font": "500 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+     "alpha": 0.94,
+     "color": "#f8cc65",
+     "spacing": 1,
+     "outline": 2.2,
+     "rect": {
+      "left": 380.71155903150793,
+      "top": 3.802338767447509,
+      "right": 474.71155903150793,
+      "bottom": 20.80233876744751,
+      "id": "05J2Z",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 427.71155903150793,
+      "y": 12.302338767447509
+     },
+     "measuredWidth": 93.5,
+     "boxWidth": 94,
+     "hitId": "05J2Z",
+     "insideCanvas": true
+    }
+   ],
+   "watermarks": [],
+   "ordinary": [
+    {
+     "id": "057W4",
+     "group": "ordinary",
+     "text": "Cofrelio新宿剧场",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 537.0989034982631,
+      "top": 105.98171185405226,
+      "right": 622.0989034982631,
+      "bottom": 120.98171185405226,
+      "id": "057W4",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 579.5989034982631,
+      "y": 113.48171185405226
+     }
+    },
+    {
+     "id": "057WK",
+     "group": "ordinary",
+     "text": "Z-RMX",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 424.5387244116282,
+      "top": 145.78243168786867,
+      "right": 457.5387244116282,
+      "bottom": 160.78243168786867,
+      "id": "057WK",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 441.0387244116282,
+      "y": 153.28243168786867
+     }
+    },
+    {
+     "id": "0581C",
+     "group": "ordinary",
+     "text": "虹華",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 343.86683951923624,
+      "top": 120.06485234518186,
+      "right": 365.86683951923624,
+      "bottom": 135.06485234518186,
+      "id": "0581C",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 354.86683951923624,
+      "y": 127.56485234518186
+     }
+    },
+    {
+     "id": "0582A",
+     "group": "ordinary",
+     "text": "香楽 歌舞伎町二丁目店",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 403.17595725972205,
+      "top": 66.40974335526698,
+      "right": 516.175957259722,
+      "bottom": 81.40974335526698,
+      "id": "0582A",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 459.67595725972205,
+      "y": 73.90974335526698
+     }
+    },
+    {
+     "id": "05865",
+     "group": "ordinary",
+     "text": "Cantic 新宿店",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 650.5644974637544,
+      "top": 236.2397329477826,
+      "right": 719.5644974637544,
+      "bottom": 251.2397329477826,
+      "id": "05865",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 685.0644974637544,
+      "y": 243.7397329477826
+     }
+    },
+    {
+     "id": "058QM",
+     "group": "ordinary",
+     "text": "ボレカ",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 272.18190527590923,
+      "top": 242.35508348795702,
+      "right": 305.18190527590923,
+      "bottom": 257.355083487957,
+      "id": "058QM",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 288.68190527590923,
+      "y": 249.85508348795702
+     }
+    },
+    {
+     "id": "05BKR",
+     "group": "ordinary",
+     "text": "西新宿LOVE雕塑",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 29.805026907240972,
+      "top": 379.6407178964582,
+      "right": 111.80502690724097,
+      "bottom": 394.6407178964582,
+      "id": "05BKR",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 70.80502690724097,
+      "y": 387.1407178964582
+     }
+    },
+    {
+     "id": "05BSL",
+     "group": "ordinary",
+     "text": "厨房空间082_fika西新宿",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 90.2238683567848,
+      "top": 240.65635780070443,
+      "right": 211.2238683567848,
+      "bottom": 255.65635780070443,
+      "id": "05BSL",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 150.7238683567848,
+      "y": 248.15635780070443
+     }
+    },
+    {
+     "id": "05DJB",
+     "group": "ordinary",
+     "text": "Sound Studio Vantage",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 165.50354782736395,
+      "top": 4.925418188853655,
+      "right": 279.50354782736395,
+      "bottom": 19.925418188853655,
+      "id": "05DJB",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 222.50354782736395,
+      "y": 12.425418188853655
+     }
+    },
+    {
+     "id": "05E9J",
+     "group": "ordinary",
+     "text": "K&mミュージック新宿店",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 706.7227039359277,
+      "top": 126.71455449995119,
+      "right": 830.7227039359277,
+      "bottom": 141.7145544999512,
+      "id": "05E9J",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 768.7227039359277,
+      "y": 134.2145544999512
+     }
+    },
+    {
+     "id": "05EX7",
+     "group": "ordinary",
+     "text": "东京厚生年金会馆",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 769.3457453327719,
+      "top": 431.82639274475514,
+      "right": 857.3457453327719,
+      "bottom": 446.82639274475514,
+      "id": "05EX7",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 813.3457453327719,
+      "y": 439.32639274475514
+     }
+    },
+    {
+     "id": "05E8P",
+     "group": "ordinary",
+     "text": "山陽商工",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 813.7779794676462,
+      "top": 88.85523726281826,
+      "right": 857.7779794676462,
+      "bottom": 103.85523726281826,
+      "id": "05E8P",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 835.7779794676462,
+      "y": 96.35523726281826
+     }
+    },
+    {
+     "id": "05N7Q",
+     "group": "ordinary",
+     "text": "ベストメガネコンタクト新…",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 41.48307936312631,
+      "top": 439.888094873575,
+      "right": 184.4830793631263,
+      "bottom": 454.888094873575,
+      "id": "05N7Q",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 112.98307936312631,
+      "y": 447.388094873575
+     }
+    },
+    {
+     "id": "05COJ",
+     "group": "ordinary",
+     "text": "和食庵",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#b4c4d6",
+     "spacing": 0,
+     "rect": {
+      "left": 10.692424587206915,
+      "top": 514.1493830129912,
+      "right": 43.692424587206915,
+      "bottom": 529.1493830129912,
+      "id": "05COJ",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 27.192424587206915,
+      "y": 521.6493830129912
+     }
+    }
+   ],
+   "stations": [
+    {
+     "id": "058QK",
+     "group": "station",
+     "text": "西武新宿站",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#e5e0d5",
+     "spacing": 0,
+     "rect": {
+      "left": 320.1853024219163,
+      "top": 193.74378197308397,
+      "right": 375.1853024219163,
+      "bottom": 208.74378197308397,
+      "id": "058QK",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 347.6853024219163,
+      "y": 201.24378197308397
+     }
+    },
+    {
+     "id": "05FFM",
+     "group": "station",
+     "text": "东新宿站",
+     "font": "11px \"LJ Sans\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+     "alpha": 1,
+     "color": "#e5e0d5",
+     "spacing": 0,
+     "rect": {
+      "left": 698.547694184701,
+      "top": 64.06508036990999,
+      "right": 742.547694184701,
+      "bottom": 79.06508036990999,
+      "id": "05FFM",
+      "kind": "label"
+     },
+     "hit": {
+      "x": 720.547694184701,
+      "y": 71.56508036990999
+     }
+    }
+   ],
+   "otherCount": 45
+  }
+ ],
+ "clicks": [
+  {
+   "site": "新桥银座深川",
+   "scale": 2.5,
+   "id": "052PL",
+   "actual": "052PL",
+   "outline": "052PL",
+   "view": {
+    "regionCode": "metro",
+    "center": [
+     603.6606113746038,
+     465.764394940025
+    ],
+    "scale": 22.994479560920933,
+    "detail": "standard",
+    "mode": "ultra",
+    "canReturnView": false,
+    "viewHistory": [],
+    "selectedId": "052PL",
+    "outlineId": "052PL",
+    "outlineKind": "livingArea"
+   },
+   "geometry": {
+    "xy": [
+     166.9014205146563,
+     461.9998882849158
+    ],
+    "obstacles": [
+     {
+      "left": 50,
+      "right": 394.875,
+      "top": 503,
+      "bottom": 542
+     },
+     {
+      "left": 892,
+      "right": 958,
+      "top": 8,
+      "bottom": 150
+     },
+     {
+      "left": 0,
+      "right": 42,
+      "top": 10,
+      "bottom": 348
+     },
+     {
+      "left": 924,
+      "right": 958,
+      "top": 154,
+      "bottom": 237
+     },
+     {
+      "left": 666.109375,
+      "right": 906,
+      "top": 466,
+      "bottom": 498
+     },
+     {
+      "left": 458,
+      "right": 906,
+      "top": 504,
+      "bottom": 544
+     }
+    ],
+    "ranges": [
+     [
+      103.19489342642595,
+      435.69805175143966,
+      170.19489342642595,
+      452.69805175143966
+     ]
+    ]
+   },
+   "font": "bold 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+   "alpha": 1
+  },
+  {
+   "site": "新桥银座深川",
+   "scale": 18,
+   "id": "0484Y",
+   "actual": "0484Y",
+   "outline": "0484Y",
+   "view": {
+    "regionCode": "metro",
+    "center": [
+     612.8536592186924,
+     456.08012438894474
+    ],
+    "scale": 40.07164270919276,
+    "detail": "standard",
+    "mode": "ultra",
+    "canReturnView": false,
+    "viewHistory": [],
+    "selectedId": "0484Y",
+    "outlineId": "0484Y",
+    "outlineKind": "livingArea"
+   },
+   "geometry": {
+    "xy": [
+     501.004593086816,
+     311.589114435592
+    ],
+    "obstacles": [
+     {
+      "left": 50,
+      "right": 394.875,
+      "top": 503,
+      "bottom": 542
+     },
+     {
+      "left": 50,
+      "right": 394.875,
+      "top": 469,
+      "bottom": 503
+     },
+     {
+      "left": 892,
+      "right": 958,
+      "top": 8,
+      "bottom": 150
+     },
+     {
+      "left": 0,
+      "right": 42,
+      "top": 10,
+      "bottom": 348
+     },
+     {
+      "left": 924,
+      "right": 958,
+      "top": 154,
+      "bottom": 237
+     },
+     {
+      "left": 666.109375,
+      "right": 906,
+      "top": 466,
+      "bottom": 498
+     },
+     {
+      "left": 458,
+      "right": 906,
+      "top": 504,
+      "bottom": 544
+     }
+    ],
+    "ranges": [
+     [
+      459.62510511869823,
+      307.62725967274145,
+      593.6251051186982,
+      324.62725967274145
+     ]
+    ]
+   },
+   "font": "bold 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+   "alpha": 1
+  },
+  {
+   "site": "新宿歌舞伎町神乐坂",
+   "scale": 2.5,
+   "id": "058PG",
+   "actual": "058PG",
+   "outline": "058PG",
+   "view": {
+    "regionCode": "metro",
+    "center": [
+     443.45512310560787,
+     375.36464300345943
+    ],
+    "scale": 23.539653495877225,
+    "detail": "standard",
+    "mode": "ultra",
+    "canReturnView": false,
+    "viewHistory": [],
+    "selectedId": "058PG",
+    "outlineId": "058PG",
+    "outlineKind": "livingArea"
+   },
+   "geometry": {
+    "xy": [
+     341.3368417719129,
+     402.38626820362833
+    ],
+    "obstacles": [
+     {
+      "left": 50,
+      "right": 394.875,
+      "top": 503,
+      "bottom": 542
+     },
+     {
+      "left": 50,
+      "right": 394.875,
+      "top": 469,
+      "bottom": 503
+     },
+     {
+      "left": 892,
+      "right": 958,
+      "top": 8,
+      "bottom": 150
+     },
+     {
+      "left": 0,
+      "right": 42,
+      "top": 10,
+      "bottom": 348
+     },
+     {
+      "left": 924,
+      "right": 958,
+      "top": 154,
+      "bottom": 237
+     },
+     {
+      "left": 666.109375,
+      "right": 906,
+      "top": 466,
+      "bottom": 498
+     },
+     {
+      "left": 458,
+      "right": 906,
+      "top": 504,
+      "bottom": 544
+     }
+    ],
+    "ranges": [
+     [
+      281.07330310139014,
+      377.5330643583404,
+      375.07330310139014,
+      394.5330643583404
+     ]
+    ]
+   },
+   "font": "bold 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+   "alpha": 1
+  },
+  {
+   "site": "新宿歌舞伎町神乐坂",
+   "scale": 18,
+   "id": "058PG",
+   "actual": "058PG",
+   "outline": "058PG",
+   "view": {
+    "regionCode": "metro",
+    "center": [
+     438.52478443110766,
+     378.30527571583553
+    ],
+    "scale": 33.5929502243564,
+    "detail": "standard",
+    "mode": "ultra",
+    "canReturnView": false,
+    "viewHistory": [],
+    "selectedId": "058PG",
+    "outlineId": "058PG",
+    "outlineKind": "livingArea"
+   },
+   "geometry": {
+    "xy": [
+     448.1683899494162,
+     357.5786880373683
+    ],
+    "obstacles": [
+     {
+      "left": 50,
+      "right": 394.875,
+      "top": 503,
+      "bottom": 542
+     },
+     {
+      "left": 50,
+      "right": 394.875,
+      "top": 469,
+      "bottom": 503
+     },
+     {
+      "left": 892,
+      "right": 958,
+      "top": 8,
+      "bottom": 150
+     },
+     {
+      "left": 0,
+      "right": 42,
+      "top": 10,
+      "bottom": 348
+     },
+     {
+      "left": 924,
+      "right": 958,
+      "top": 154,
+      "bottom": 237
+     },
+     {
+      "left": 666.109375,
+      "right": 906,
+      "top": 466,
+      "bottom": 498
+     },
+     {
+      "left": 458,
+      "right": 906,
+      "top": 504,
+      "bottom": 544
+     }
+    ],
+    "ranges": [
+     [
+      398.3124562422888,
+      346.7272427581161,
+      492.3124562422888,
+      363.7272427581161
+     ]
+    ]
+   },
+   "font": "bold 12.5px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+   "alpha": 1
+  }
+ ],
+ "warnings": [],
+ "fonts": {
+  "faces": [
+   [
+    "LJ Serif",
+    "300 560",
+    "loaded"
+   ],
+   [
+    "LJ Serif",
+    "561 900",
+    "loaded"
+   ],
+   [
+    "LJ Sans",
+    "300 560",
+    "loaded"
+   ],
+   [
+    "LJ Sans",
+    "561 900",
+    "loaded"
+   ]
+  ],
+  "resources": [
+   "lj-sans-400.woff2",
+   "lj-sans-700.woff2",
+   "lj-serif-700.woff2",
+   "lj-serif-400.woff2"
+  ],
+  "available": [
+   [
+    400,
+    true
+   ],
+   [
+    500,
+    true
+   ],
+   [
+    700,
+    true
+   ]
+  ]
+ },
+ "largeTitle": {
+  "id": "08G2H",
+  "group": "area",
+  "size": "large",
+  "text": "高圆寺",
+  "font": "500 15px \"LJ Serif\", \"Noto Serif CJK SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+  "alpha": 0.94,
+  "color": "#f8cc65",
+  "spacing": 2.1,
+  "outline": 2.6,
+  "rect": {
+   "left": 454,
+   "top": 266.5,
+   "right": 504,
+   "bottom": 285.5,
+   "id": "08G2H",
+   "kind": "label"
+  },
+  "hit": {
+   "x": 479,
+   "y": 276
+  }
+ }
+}

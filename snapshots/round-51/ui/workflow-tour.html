@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Living Japan 完整流程演示</title>
+  <link rel="stylesheet" href="./workflow-tour.css">
+</head>
+<body>
+  <header id="workflowChrome">
+    <div class="workflow-bar">
+      <strong class="workflow-name" id="workflowRole">流程演示</strong>
+      <label class="workflow-picker" hidden>
+        <span class="sr-only">切换演示章节</span>
+        <select id="workflowChapterSelect" aria-label="切换演示章节"></select>
+      </label>
+      <p id="workflowChapter"></p>
+      <span id="workflowPosition"></span>
+    </div>
+    <nav aria-label="整段演示">
+      <button id="workflowPlay" type="button" aria-pressed="false">自动播放</button>
+      <button id="workflowReplay" type="button" hidden>重看本章</button>
+      <button id="workflowExit" type="button">结束演示</button>
+    </nav>
+    <progress id="workflowProgress" max="1" value="0" aria-label="本章进度"></progress>
+  </header>
+  <aside id="workflowNote" aria-labelledby="workflowTitle" data-placement="waiting">
+    <h1 id="workflowTitle">正在打开示例工作区</h1>
+    <p id="workflowText">本次使用演示资料。</p>
+    <div id="workflowPassages" role="group" aria-label="在全文中找描写" hidden></div>
+    <span id="workflowStatus" role="status"></span>
+    <nav class="workflow-step-actions" aria-label="当前步骤">
+      <button id="workflowPrevious" type="button" hidden>上一步</button>
+      <button id="workflowRetry" class="primary" type="button" hidden>重试这步</button>
+      <button id="workflowNext" class="primary" type="button" hidden>下一步</button>
+      <button id="workflowNextChapter" class="primary" type="button" hidden>下一章</button>
+      <button id="workflowFinish" class="primary" type="button" hidden>完成并返回</button>
+    </nav>
+  </aside>
+  <div id="workflowIllustration" hidden></div>
+  <section id="workflowCelebration" aria-labelledby="workflowCelebrateTitle" hidden>
+    <div class="workflow-confetti" id="workflowConfetti" aria-hidden="true"></div>
+    <article class="workflow-celebrate-card">
+      <p class="workflow-celebrate-kicker" id="workflowCelebrateBadge">🎉 礼炮鸣放 · 主线导览通关</p>
+      <h2 id="workflowCelebrateTitle">有耐心看完的你试图自力更生！说明你不是纯奶龙！恭喜你走完流程有了基础提问的资格！</h2>
+      <div class="workflow-celebrate-guides">
+        <div class="workflow-celebrate-item">
+          <strong>每个独立界面的按钮详解在哪看？</strong>
+          <p>打开面板右上角齿轮 <b>设置 → 备份与说明 → 页面讲解 · 查按钮用途</b>。选想看的页面点「讲解这一页」（或「顺读全部页面讲解」），也能在讲解卡顶部的「查找按钮」下拉框里直接按名字定位任意控件。</p>
+        </div>
+        <div class="workflow-celebrate-item">
+          <strong>想重温这套新手动画导览在哪找？</strong>
+          <p>同样在 <b>设置 → 备份与说明 → 完整流程演示</b>。点「从头看完整流程」可以重选用户或作者路线，也可以在章节下拉框里单挑忘了的那一章点「看这一章」。</p>
+        </div>
+      </div>
+      <div class="workflow-celebrate-actions">
+        <button id="workflowOpenTips" class="workflow-tips-cta" type="button">✨ 解锁彩蛋章节：界面隐藏操作与顺手捷径</button>
+        <button id="workflowCelebrateExit" class="workflow-celebrate-done" type="button">先回酒馆开玩</button>
+      </div>
+    </article>
+  </section>
+  <div id="workflowRing" aria-hidden="true" hidden></div>
+  <div id="workflowPointer" aria-hidden="true" hidden></div>
+  <section id="workflowChat" aria-label="演示聊天输入">
+    <label for="send_textarea">示例聊天框</label>
+    <textarea id="send_textarea" readonly spellcheck="false"></textarea>
+  </section>
+  <span id="previewStatus" hidden>演示布局</span>
+  <script type="module" src="./workflow-tour.js"></script>
+</body>
+</html>

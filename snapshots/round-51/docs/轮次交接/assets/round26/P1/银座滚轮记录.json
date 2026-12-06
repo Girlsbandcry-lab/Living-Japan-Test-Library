@@ -1,0 +1,825 @@
+{
+  "坐标": [
+    613.5365,
+    457.1977
+  ],
+  "窗口": [
+    1360,
+    850
+  ],
+  "画布": [
+    1345,
+    794
+  ],
+  "时间单位": "ms",
+  "分跳": {
+    "修前": {
+      "帧与Worker": [
+        {
+          "goal": 18,
+          "from": 14,
+          "steps": 2,
+          "size": [
+            1345,
+            794
+          ],
+          "workerMs": 353.89999997615814,
+          "attempts": 1,
+          "types": {
+            "viewport": 1
+          },
+          "active": {
+            "n": 4,
+            "p50": 6.899999999997817,
+            "p95": 722.2000000000007,
+            "long": 1,
+            "max": 722.2000000000007
+          },
+          "settling": {
+            "n": 89,
+            "p50": 7,
+            "p95": 13.799999999999272,
+            "long": 2,
+            "max": 764
+          },
+          "completeSettling": {
+            "n": 93,
+            "p50": 7,
+            "p95": 13.799999999999272,
+            "long": 2,
+            "max": 764
+          },
+          "settlingObservedMs": 1422.2999999523163,
+          "settledPast1400": {
+            "n": 4,
+            "p50": 6.900000000001455,
+            "p95": 7,
+            "long": 0,
+            "max": 7
+          },
+          "elapsedGesture": 1498.7999999523163
+        },
+        {
+          "goal": 35,
+          "from": 18,
+          "steps": 4,
+          "size": [
+            1345,
+            794
+          ],
+          "workerMs": 841.7000000476837,
+          "attempts": 1,
+          "types": {
+            "livingAreaBoundary": 12,
+            "viewport": 1,
+            "canonicalFacilityMemberIds": 6,
+            "canonicalResolve": 96,
+            "canonicalPeerRows": 98,
+            "canonicalResolveLights": 98
+          },
+          "active": {
+            "n": 8,
+            "p50": 7,
+            "p95": 624.7000000000007,
+            "long": 3,
+            "max": 624.7000000000007
+          },
+          "settling": {
+            "n": 26,
+            "p50": 7,
+            "p95": 631.7999999999993,
+            "long": 2,
+            "max": 638.8999999999978
+          },
+          "completeSettling": {
+            "n": 120,
+            "p50": 7,
+            "p95": 13.900000000001455,
+            "long": 4,
+            "max": 743.2000000000007
+          },
+          "settlingObservedMs": 2609.2000000476837,
+          "settledPast1400": {
+            "n": 94,
+            "p50": 6.900000000001455,
+            "p95": 13.900000000001455,
+            "long": 2,
+            "max": 743.2000000000007
+          },
+          "elapsedGesture": 2441.399999976158
+        },
+        {
+          "goal": 72,
+          "from": 35.00000000000001,
+          "steps": 4,
+          "size": [
+            1345,
+            794
+          ],
+          "workerMs": 269,
+          "attempts": 1,
+          "types": {
+            "viewport": 1
+          },
+          "active": {
+            "n": 8,
+            "p50": 7,
+            "p95": 395.7000000000007,
+            "long": 3,
+            "max": 395.7000000000007
+          },
+          "settling": {
+            "n": 170,
+            "p50": 7,
+            "p95": 13.80000000000291,
+            "long": 2,
+            "max": 395.7999999999993
+          },
+          "completeSettling": {
+            "n": 173,
+            "p50": 7,
+            "p95": 13.80000000000291,
+            "long": 2,
+            "max": 395.7999999999993
+          },
+          "settlingObservedMs": 1415.8999999761581,
+          "settledPast1400": {
+            "n": 3,
+            "p50": 7,
+            "p95": 7.100000000002183,
+            "long": 0,
+            "max": 7.100000000002183
+          },
+          "elapsedGesture": 1573.1999999284744
+        },
+        {
+          "goal": 35,
+          "from": 72,
+          "steps": 4,
+          "size": [
+            1345,
+            794
+          ],
+          "workerMs": 137.60000002384186,
+          "attempts": 1,
+          "types": {
+            "viewport": 1,
+            "canonicalFacilityMemberIds": 1,
+            "canonicalPeerRows": 4,
+            "canonicalResolveLights": 4
+          },
+          "active": {
+            "n": 8,
+            "p50": 7,
+            "p95": 124.89999999999782,
+            "long": 3,
+            "max": 124.89999999999782
+          },
+          "settling": {
+            "n": 128,
+            "p50": 7,
+            "p95": 13.799999999999272,
+            "long": 3,
+            "max": 367.7999999999993
+          },
+          "completeSettling": {
+            "n": 131,
+            "p50": 7,
+            "p95": 13.799999999999272,
+            "long": 3,
+            "max": 367.7999999999993
+          },
+          "settlingObservedMs": 1414.6000000238419,
+          "settledPast1400": {
+            "n": 3,
+            "p50": 6.900000000001455,
+            "p95": 7,
+            "long": 0,
+            "max": 7
+          },
+          "elapsedGesture": 478.2000000476837
+        },
+        {
+          "goal": 18,
+          "from": 35,
+          "steps": 4,
+          "size": [
+            1345,
+            794
+          ],
+          "workerMs": 139.80000007152557,
+          "attempts": 1,
+          "types": {
+            "viewport": 1,
+            "canonicalPeerRows": 74,
+            "canonicalResolve": 1,
+            "canonicalResolveLights": 74
+          },
+          "active": {
+            "n": 8,
+            "p50": 6.900000000001455,
+            "p95": 354.2999999999993,
+            "long": 3,
+            "max": 354.2999999999993
+          },
+          "settling": {
+            "n": 77,
+            "p50": 7,
+            "p95": 20.700000000000728,
+            "long": 3,
+            "max": 624.8999999999978
+          },
+          "completeSettling": {
+            "n": 80,
+            "p50": 7,
+            "p95": 14,
+            "long": 3,
+            "max": 624.8999999999978
+          },
+          "settlingObservedMs": 1417.7000000476837,
+          "settledPast1400": {
+            "n": 3,
+            "p50": 6.900000000001455,
+            "p95": 7,
+            "long": 0,
+            "max": 7
+          },
+          "elapsedGesture": 1377.5
+        }
+      ],
+      "界面与楼组": [
+        {
+          "target": 18,
+          "from": 14,
+          "steps": 2,
+          "viewport": 409.89999997615814,
+          "groupsMs": 2.600000023841858,
+          "groups": 228,
+          "calls": 228,
+          "groupMiss": 0,
+          "points": 12959,
+          "ipc": {
+            "viewport": 1
+          },
+          "viewportAttempts": 1,
+          "paintMs": 172.10000002384186,
+          "toPaint": 2279
+        },
+        {
+          "target": 35,
+          "from": 18,
+          "steps": 4,
+          "viewport": 887.2000000476837,
+          "groupsMs": 713.6999999284744,
+          "groups": 226,
+          "calls": 226,
+          "groupMiss": 102,
+          "points": 7660,
+          "ipc": {
+            "livingAreaBoundary": 12,
+            "viewport": 1,
+            "canonicalFacilityMemberIds": 6,
+            "canonicalResolve": 96,
+            "canonicalPeerRows": 98,
+            "canonicalResolveLights": 98
+          },
+          "viewportAttempts": 1,
+          "paintMs": 108.09999990463257,
+          "toPaint": 4280.700000047684
+        },
+        {
+          "target": 72,
+          "from": 35.00000000000001,
+          "steps": 4,
+          "viewport": 197.5,
+          "groupsMs": 0.5,
+          "groups": 68,
+          "calls": 68,
+          "groupMiss": 0,
+          "points": 2354,
+          "ipc": {
+            "viewport": 1
+          },
+          "viewportAttempts": 1,
+          "paintMs": 46.199999928474426,
+          "toPaint": 1693.6000000238419
+        },
+        {
+          "target": 35,
+          "from": 72,
+          "steps": 4,
+          "viewport": 154.70000004768372,
+          "groupsMs": 8.299999952316284,
+          "groups": 231,
+          "calls": 231,
+          "groupMiss": 5,
+          "points": 7660,
+          "ipc": {
+            "viewport": 1,
+            "canonicalFacilityMemberIds": 1,
+            "canonicalPeerRows": 4,
+            "canonicalResolveLights": 4
+          },
+          "viewportAttempts": 1,
+          "paintMs": 118.59999990463257,
+          "toPaint": 889.7000000476837
+        },
+        {
+          "target": 18,
+          "from": 35,
+          "steps": 4,
+          "viewport": 313.89999997615814,
+          "groupsMs": 90.30000007152557,
+          "groups": 236,
+          "calls": 236,
+          "groupMiss": 87,
+          "points": 12959,
+          "ipc": {
+            "viewport": 1,
+            "canonicalPeerRows": 73,
+            "canonicalResolve": 1,
+            "canonicalResolveLights": 73
+          },
+          "viewportAttempts": 1,
+          "paintMs": 162,
+          "toPaint": 2229.6999999284744
+        }
+      ]
+    },
+    "候选": {
+      "帧与Worker": [
+        {
+          "goal": 18,
+          "from": 14,
+          "steps": 2,
+          "size": [
+            1345,
+            794
+          ],
+          "workerMs": 517.1999999284744,
+          "attempts": 1,
+          "types": {
+            "viewport": 1
+          },
+          "active": {
+            "n": 4,
+            "p50": 7,
+            "p95": 13.700000000000728,
+            "long": 0,
+            "max": 13.700000000000728
+          },
+          "settling": {
+            "n": 113,
+            "p50": 7,
+            "p95": 13.900000000001455,
+            "long": 3,
+            "max": 347.2000000000007
+          },
+          "completeSettling": {
+            "n": 146,
+            "p50": 7,
+            "p95": 13.899999999997817,
+            "long": 3,
+            "max": 347.2000000000007
+          },
+          "settlingObservedMs": 1659.7000000476837,
+          "settledPast1400": {
+            "n": 33,
+            "p50": 7,
+            "p95": 13.799999999999272,
+            "long": 0,
+            "max": 13.899999999997817
+          },
+          "elapsedGesture": 39.299999952316284
+        },
+        {
+          "goal": 35,
+          "from": 18,
+          "steps": 4,
+          "size": [
+            1345,
+            794
+          ],
+          "workerMs": 291.8000000715256,
+          "attempts": 1,
+          "types": {
+            "viewport": 1,
+            "canonicalFacilityMemberIds": 5,
+            "canonicalPeerRows": 5,
+            "canonicalResolveLights": 5,
+            "livingAreaBoundary": 12
+          },
+          "active": {
+            "n": 8,
+            "p50": 7,
+            "p95": 7,
+            "long": 0,
+            "max": 7
+          },
+          "settling": {
+            "n": 113,
+            "p50": 7,
+            "p95": 34.599999999998545,
+            "long": 5,
+            "max": 152.79999999999927
+          },
+          "completeSettling": {
+            "n": 222,
+            "p50": 7,
+            "p95": 13.799999999999272,
+            "long": 5,
+            "max": 152.79999999999927
+          },
+          "settlingObservedMs": 2215.3000000715256,
+          "settledPast1400": {
+            "n": 109,
+            "p50": 7,
+            "p95": 13.700000000000728,
+            "long": 0,
+            "max": 13.799999999999272
+          },
+          "elapsedGesture": 58.299999952316284
+        },
+        {
+          "goal": 72,
+          "from": 35.00000000000001,
+          "steps": 4,
+          "size": [
+            1345,
+            794
+          ],
+          "workerMs": 57.699999928474426,
+          "attempts": 1,
+          "types": {
+            "viewport": 1
+          },
+          "active": {
+            "n": 8,
+            "p50": 7,
+            "p95": 7,
+            "long": 0,
+            "max": 7
+          },
+          "settling": {
+            "n": 164,
+            "p50": 7,
+            "p95": 7.200000000004366,
+            "long": 1,
+            "max": 187.60000000000218
+          },
+          "completeSettling": {
+            "n": 167,
+            "p50": 7,
+            "p95": 7.200000000004366,
+            "long": 1,
+            "max": 187.60000000000218
+          },
+          "settlingObservedMs": 1416.6000000238419,
+          "settledPast1400": {
+            "n": 3,
+            "p50": 7,
+            "p95": 7,
+            "long": 0,
+            "max": 7
+          },
+          "elapsedGesture": 67.20000004768372
+        },
+        {
+          "goal": 35,
+          "from": 72,
+          "steps": 4,
+          "size": [
+            1345,
+            794
+          ],
+          "workerMs": 91.30000007152557,
+          "attempts": 1,
+          "types": {
+            "viewport": 1
+          },
+          "active": {
+            "n": 8,
+            "p50": 6.900000000001455,
+            "p95": 7,
+            "long": 0,
+            "max": 7
+          },
+          "settling": {
+            "n": 151,
+            "p50": 7,
+            "p95": 13.900000000001455,
+            "long": 2,
+            "max": 187.40000000000146
+          },
+          "completeSettling": {
+            "n": 154,
+            "p50": 7,
+            "p95": 13.900000000001455,
+            "long": 2,
+            "max": 187.40000000000146
+          },
+          "settlingObservedMs": 1423.6000000238419,
+          "settledPast1400": {
+            "n": 3,
+            "p50": 7,
+            "p95": 13.900000000001455,
+            "long": 0,
+            "max": 13.900000000001455
+          },
+          "elapsedGesture": 58.699999928474426
+        },
+        {
+          "goal": 18,
+          "from": 35,
+          "steps": 4,
+          "size": [
+            1345,
+            794
+          ],
+          "workerMs": 163.69999992847443,
+          "attempts": 1,
+          "types": {
+            "viewport": 1
+          },
+          "active": {
+            "n": 8,
+            "p50": 6.900000000001455,
+            "p95": 7.099999999998545,
+            "long": 0,
+            "max": 7.099999999998545
+          },
+          "settling": {
+            "n": 117,
+            "p50": 7,
+            "p95": 13.900000000001455,
+            "long": 3,
+            "max": 291.6999999999971
+          },
+          "completeSettling": {
+            "n": 120,
+            "p50": 7,
+            "p95": 13.900000000001455,
+            "long": 3,
+            "max": 291.6999999999971
+          },
+          "settlingObservedMs": 1416.3999999761581,
+          "settledPast1400": {
+            "n": 3,
+            "p50": 7,
+            "p95": 13.69999999999709,
+            "long": 0,
+            "max": 13.69999999999709
+          },
+          "elapsedGesture": 60.199999928474426
+        }
+      ],
+      "界面与楼组": [
+        {
+          "target": 18,
+          "from": 14,
+          "steps": 2,
+          "viewport": 876,
+          "groupsMs": 1.5,
+          "groups": 16,
+          "calls": 16,
+          "groupMiss": 0,
+          "points": 17445,
+          "ipc": {
+            "viewport": 1
+          },
+          "viewportAttempts": 1,
+          "paintMs": 97.39999997615814,
+          "toPaint": 1141.3999999761581
+        },
+        {
+          "target": 35,
+          "from": 18,
+          "steps": 4,
+          "viewport": 344.2000000476837,
+          "groupsMs": 251,
+          "groups": 13,
+          "calls": 13,
+          "groupMiss": 5,
+          "points": 10239,
+          "ipc": {
+            "viewport": 1,
+            "canonicalFacilityMemberIds": 5,
+            "canonicalPeerRows": 5,
+            "canonicalResolveLights": 5,
+            "livingAreaBoundary": 12
+          },
+          "viewportAttempts": 1,
+          "paintMs": 49.10000002384186,
+          "toPaint": 815.5
+        },
+        {
+          "target": 72,
+          "from": 35.00000000000001,
+          "steps": 4,
+          "viewport": 129,
+          "groupsMs": 0.5,
+          "groups": 8,
+          "calls": 8,
+          "groupMiss": 0,
+          "points": 4824,
+          "ipc": {
+            "viewport": 1
+          },
+          "viewportAttempts": 1,
+          "paintMs": 82.80000007152557,
+          "toPaint": 318.7999999523163
+        },
+        {
+          "target": 35,
+          "from": 72,
+          "steps": 4,
+          "viewport": 237.70000004768372,
+          "groupsMs": 1,
+          "groups": 13,
+          "calls": 13,
+          "groupMiss": 0,
+          "points": 10239,
+          "ipc": {
+            "viewport": 1
+          },
+          "viewportAttempts": 1,
+          "paintMs": 35.699999928474426,
+          "toPaint": 497.2000000476837
+        },
+        {
+          "target": 18,
+          "from": 35,
+          "steps": 4,
+          "viewport": 311,
+          "groupsMs": 2.5999999046325684,
+          "groups": 16,
+          "calls": 16,
+          "groupMiss": 0,
+          "points": 17445,
+          "ipc": {
+            "viewport": 1
+          },
+          "viewportAttempts": 1,
+          "paintMs": 78.10000002384186,
+          "toPaint": 597.5
+        }
+      ]
+    }
+  },
+  "连续鼠标": {
+    "修前": {
+      "checkpoints": [
+        18.000000035206387,
+        34.99999898309844,
+        71.9999976685138,
+        34.99999898309845,
+        18.000000035206387
+      ],
+      "wheelCount": 18,
+      "trusted": 18,
+      "long": 19,
+      "p50": 6.899999976158142,
+      "p95": 810.8999999761581,
+      "max": 888,
+      "frames": 82,
+      "totalMs": 14876.299999952316,
+      "viewport": [
+        {
+          "scale": 15.874507881912102,
+          "elapsed": 639
+        },
+        {
+          "scale": 18.000000035206387,
+          "elapsed": 809.1000000238419
+        },
+        {
+          "scale": 21.255503030758636,
+          "elapsed": 699.1999999284744
+        },
+        {
+          "scale": 25.099800455939793,
+          "elapsed": 14.899999976158142
+        },
+        {
+          "scale": 29.639382423287206,
+          "elapsed": 798.3999999761581
+        },
+        {
+          "scale": 34.99999898309844,
+          "elapsed": 801.8000000715256
+        },
+        {
+          "scale": 41.916416243547545,
+          "elapsed": 816.8999999761581
+        },
+        {
+          "scale": 50.199600050011085,
+          "elapsed": 840.7999999523163
+        },
+        {
+          "scale": 60.119639774046576,
+          "elapsed": 828.5
+        },
+        {
+          "scale": 71.9999976685138,
+          "elapsed": 830.5
+        },
+        {
+          "scale": 60.11963977404658,
+          "elapsed": 790.6000000238419
+        },
+        {
+          "scale": 50.19960005001109,
+          "elapsed": 822.8000000715256
+        },
+        {
+          "scale": 41.91641624354755,
+          "elapsed": 13.600000023841858
+        },
+        {
+          "scale": 34.99999898309845,
+          "elapsed": 14.400000095367432
+        },
+        {
+          "scale": 29.639382423287213,
+          "elapsed": 14.700000047683716
+        },
+        {
+          "scale": 25.0998004559398,
+          "elapsed": 665.1999999284744
+        },
+        {
+          "scale": 21.25550303075864,
+          "elapsed": 13.700000047683716
+        },
+        {
+          "scale": 18.000000035206387,
+          "elapsed": 183.19999992847443
+        }
+      ],
+      "elapsed": [
+        0,
+        715,
+        1368,
+        2181,
+        2889,
+        3708,
+        4514,
+        6182,
+        7091,
+        7944,
+        8799,
+        9625,
+        10424,
+        11299,
+        12111,
+        12847,
+        13563,
+        14229
+      ]
+    },
+    "候选": {
+      "checkpoints": [
+        18.000000035206387,
+        34.99999898309844,
+        71.9999976685138,
+        34.99999898309845,
+        18.000000035206387
+      ],
+      "wheelCount": 18,
+      "trusted": 18,
+      "long": 0,
+      "p50": 7,
+      "p95": 13.899999976158142,
+      "max": 14.600000023841858,
+      "frames": 71,
+      "totalMs": 543,
+      "viewport": [
+        {
+          "scale": 18.000000035206387,
+          "elapsed": 600.3999999761581
+        }
+      ],
+      "elapsed": [
+        0,
+        35,
+        70,
+        105,
+        146,
+        174,
+        208,
+        236,
+        264,
+        292,
+        320,
+        347,
+        375,
+        403,
+        431,
+        466,
+        500,
+        528
+      ]
+    }
+  }
+}

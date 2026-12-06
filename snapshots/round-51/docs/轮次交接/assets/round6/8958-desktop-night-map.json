@@ -1,0 +1,112 @@
+{
+  "host": "8958",
+  "layout": "desktop",
+  "viewport": [
+    1510,
+    928
+  ],
+  "frame": [
+    1278,
+    798
+  ],
+  "theme": "night",
+  "document_overflow_px": 0,
+  "shell_rect": [
+    226.9,
+    5,
+    1278.1,
+    798
+  ],
+  "fixture": {
+    "place": "06ZRS",
+    "name": "羽田机场第2航站楼展望台",
+    "whole_original_chars": 415,
+    "original_reader_exact_text": true,
+    "personal_excerpt_chars": 32,
+    "actual_article_segment": true,
+    "sandbox": true
+  },
+  "kind": "map",
+  "filter_character_hits": [
+    {
+      "ch": "只",
+      "inside": true,
+      "hit": true,
+      "host_hit": true
+    },
+    {
+      "ch": "看",
+      "inside": true,
+      "hit": true,
+      "host_hit": true
+    },
+    {
+      "ch": "有",
+      "inside": true,
+      "hit": true,
+      "host_hit": true
+    },
+    {
+      "ch": "稿",
+      "inside": true,
+      "hit": true,
+      "host_hit": true
+    }
+  ],
+  "filter_font": "12px",
+  "filter_pressed": "true",
+  "filter_rect": [
+    679.6,
+    227,
+    62,
+    27
+  ],
+  "marked": [
+    {
+      "id": "06ZNF",
+      "kind": "both",
+      "rect": [
+        794.6,
+        122,
+        464.4,
+        48.9
+      ],
+      "in_view": true
+    },
+    {
+      "id": "06ZRS",
+      "kind": "content",
+      "rect": [
+        794.6,
+        170.9,
+        464.4,
+        48.9
+      ],
+      "in_view": true
+    },
+    {
+      "id": "06ZW4",
+      "kind": "favorite",
+      "rect": [
+        794.6,
+        219.7,
+        464.4,
+        67.2
+      ],
+      "in_view": true
+    }
+  ],
+  "three_marks": true,
+  "canvas_dim": [
+    1278,
+    752
+  ],
+  "search_query": "羽田机场",
+  "selection": "06ZRS",
+  "isolated_uploads": 4,
+  "screenshot": {
+    "width": 1278,
+    "height": 798,
+    "bytes": 95002
+  }
+}

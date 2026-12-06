@@ -1,0 +1,1268 @@
+{
+  "port": 8964,
+  "layout": "desktop",
+  "viewport": [
+    1510,
+    928
+  ],
+  "isolatedWrites": true,
+  "checks": [
+    {
+      "theme": "day",
+      "mode": "normal",
+      "states": {
+        "content": {
+          "id": "055M0",
+          "name": "东京都庭园美术馆",
+          "title_plain": true,
+          "title_favorite": false,
+          "state": "content",
+          "pressed": "false",
+          "disabled": false,
+          "hint": "收藏「东京都庭园美术馆」（当前有正文）",
+          "label": "收藏「东京都庭园美术馆」（当前有正文）",
+          "favorite": false,
+          "own_content": true,
+          "activeElement": true,
+          "hit": true,
+          "icon": "content",
+          "rect": [
+            1303,
+            85,
+            28,
+            28
+          ],
+          "pin": [
+            1338,
+            85,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1308.5,
+            90.5,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(27, 44, 61)",
+          "background": "color(srgb 0.972078 0.915922 0.894431)",
+          "border": "color(srgb 0.712235 0.516235 0.536314)",
+          "focus_header": [
+            924,
+            83,
+            481,
+            32
+          ],
+          "name_rect": [
+            924,
+            85.52,
+            372,
+            24.95
+          ],
+          "map": {
+            "frame": 22,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              12,
+              10,
+              10
+            ],
+            "marks": [
+              [
+                "content",
+                "book",
+                699.88,
+                410.38,
+                "#d4382d"
+              ]
+            ]
+          },
+          "theme": "day",
+          "observed_map_ms": 270
+        },
+        "both": {
+          "id": "055M0",
+          "name": "东京都庭园美术馆",
+          "title_plain": true,
+          "title_favorite": true,
+          "state": "both",
+          "pressed": "true",
+          "disabled": false,
+          "hint": "取消收藏「东京都庭园美术馆」（含正文）",
+          "label": "取消收藏「东京都庭园美术馆」（含正文）",
+          "favorite": true,
+          "own_content": true,
+          "activeElement": true,
+          "hit": true,
+          "icon": "both",
+          "rect": [
+            1303,
+            85,
+            28,
+            28
+          ],
+          "pin": [
+            1338,
+            85,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1308.5,
+            90.5,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(27, 44, 61)",
+          "background": "color(srgb 0.982745 0.951373 0.876863)",
+          "border": "color(srgb 0.744902 0.611765 0.385882)",
+          "focus_header": [
+            924,
+            83,
+            481,
+            32
+          ],
+          "name_rect": [
+            924,
+            85.52,
+            372,
+            24.95
+          ],
+          "map": {
+            "frame": 24,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              12,
+              10,
+              10
+            ],
+            "marks": [
+              [
+                "both",
+                "book",
+                699.88,
+                410.38,
+                "#d4382d"
+              ],
+              [
+                "both",
+                "star",
+                699.88,
+                410.38,
+                "#f7b928"
+              ]
+            ]
+          },
+          "theme": "day",
+          "observed_map_ms": 217
+        },
+        "favorite": {
+          "id": "06J4Z",
+          "name": "北品川站",
+          "title_plain": true,
+          "title_favorite": true,
+          "state": "favorite",
+          "pressed": "true",
+          "disabled": false,
+          "hint": "取消收藏「北品川站」",
+          "label": "取消收藏「北品川站」",
+          "favorite": true,
+          "own_content": false,
+          "activeElement": true,
+          "hit": true,
+          "icon": "favorite",
+          "rect": [
+            1303,
+            85,
+            28,
+            28
+          ],
+          "pin": [
+            1338,
+            85,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1308.5,
+            90.5,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(27, 44, 61)",
+          "background": "color(srgb 0.982745 0.951373 0.876863)",
+          "border": "color(srgb 0.744902 0.611765 0.385882)",
+          "focus_header": [
+            924,
+            83,
+            481,
+            32
+          ],
+          "name_rect": [
+            924,
+            85.52,
+            372,
+            24.95
+          ],
+          "map": {
+            "frame": 30,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              2.25
+            ],
+            "marks": [
+              [
+                "favorite",
+                "star",
+                707.095,
+                417.595,
+                "#f7b928"
+              ]
+            ]
+          },
+          "theme": "day",
+          "observed_map_ms": 283
+        },
+        "none": {
+          "id": "06J4Z",
+          "name": "北品川站",
+          "title_plain": true,
+          "title_favorite": false,
+          "state": "none",
+          "pressed": "false",
+          "disabled": false,
+          "hint": "收藏「北品川站」",
+          "label": "收藏「北品川站」",
+          "favorite": false,
+          "own_content": false,
+          "activeElement": true,
+          "hit": true,
+          "icon": "outline",
+          "rect": [
+            1303,
+            85,
+            28,
+            28
+          ],
+          "pin": [
+            1338,
+            85,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1308.5,
+            90.5,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(27, 44, 61)",
+          "background": "color(srgb 0.982745 0.951373 0.876863)",
+          "border": "rgb(163, 178, 193)",
+          "focus_header": [
+            924,
+            83,
+            481,
+            32
+          ],
+          "name_rect": [
+            924,
+            85.52,
+            372,
+            24.95
+          ],
+          "map": {
+            "frame": 32,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              2.25
+            ],
+            "marks": []
+          },
+          "theme": "day",
+          "observed_map_ms": 260
+        }
+      },
+      "screenshot": {
+        "x": 85,
+        "y": 5,
+        "width": 1420,
+        "height": 887,
+        "bytes": 49734,
+        "state": "both",
+        "id": "055M0"
+      },
+      "directoryScroll": {
+        "before": 91,
+        "after": 91
+      }
+    },
+    {
+      "theme": "day",
+      "mode": "full",
+      "states": {
+        "content": {
+          "id": "055M0",
+          "name": "东京都庭园美术馆",
+          "title_plain": true,
+          "title_favorite": false,
+          "state": "content",
+          "pressed": "false",
+          "disabled": false,
+          "hint": "收藏「东京都庭园美术馆」（当前有正文）",
+          "label": "收藏「东京都庭园美术馆」（当前有正文）",
+          "favorite": false,
+          "own_content": true,
+          "activeElement": true,
+          "hit": true,
+          "icon": "content",
+          "rect": [
+            1210.27,
+            568.5,
+            28,
+            28
+          ],
+          "pin": [
+            1244.27,
+            568.5,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1215.77,
+            574,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(27, 44, 61)",
+          "background": "color(srgb 0.972078 0.915922 0.894431)",
+          "border": "color(srgb 0.712235 0.516235 0.536314)",
+          "focus_header": [
+            920,
+            563,
+            446,
+            40
+          ],
+          "name_rect": [
+            930,
+            572.09,
+            274.27,
+            20.8
+          ],
+          "map": {
+            "frame": 46,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              12,
+              10,
+              10
+            ],
+            "marks": [
+              [
+                "content",
+                "book",
+                699.88,
+                410.38,
+                "#d4382d"
+              ]
+            ]
+          },
+          "theme": "day",
+          "observed_map_ms": 228
+        },
+        "both": {
+          "id": "055M0",
+          "name": "东京都庭园美术馆",
+          "title_plain": true,
+          "title_favorite": true,
+          "state": "both",
+          "pressed": "true",
+          "disabled": false,
+          "hint": "取消收藏「东京都庭园美术馆」（含正文）",
+          "label": "取消收藏「东京都庭园美术馆」（含正文）",
+          "favorite": true,
+          "own_content": true,
+          "activeElement": true,
+          "hit": true,
+          "icon": "both",
+          "rect": [
+            1210.27,
+            568.5,
+            28,
+            28
+          ],
+          "pin": [
+            1244.27,
+            568.5,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1215.77,
+            574,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(27, 44, 61)",
+          "background": "color(srgb 0.982745 0.951373 0.876863)",
+          "border": "color(srgb 0.744902 0.611765 0.385882)",
+          "focus_header": [
+            920,
+            563,
+            446,
+            40
+          ],
+          "name_rect": [
+            930,
+            572.09,
+            274.27,
+            20.8
+          ],
+          "map": {
+            "frame": 48,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              12,
+              10,
+              10
+            ],
+            "marks": [
+              [
+                "both",
+                "book",
+                699.88,
+                410.38,
+                "#d4382d"
+              ],
+              [
+                "both",
+                "star",
+                699.88,
+                410.38,
+                "#f7b928"
+              ]
+            ]
+          },
+          "theme": "day",
+          "observed_map_ms": 201
+        },
+        "favorite": {
+          "id": "06J4Z",
+          "name": "北品川站",
+          "title_plain": true,
+          "title_favorite": true,
+          "state": "favorite",
+          "pressed": "true",
+          "disabled": false,
+          "hint": "取消收藏「北品川站」",
+          "label": "取消收藏「北品川站」",
+          "favorite": true,
+          "own_content": false,
+          "activeElement": true,
+          "hit": true,
+          "icon": "favorite",
+          "rect": [
+            1210.27,
+            568.5,
+            28,
+            28
+          ],
+          "pin": [
+            1244.27,
+            568.5,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1215.77,
+            574,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(27, 44, 61)",
+          "background": "color(srgb 0.982745 0.951373 0.876863)",
+          "border": "color(srgb 0.744902 0.611765 0.385882)",
+          "focus_header": [
+            920,
+            563,
+            446,
+            40
+          ],
+          "name_rect": [
+            930,
+            572.09,
+            274.27,
+            20.8
+          ],
+          "map": {
+            "frame": 53,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              2.25
+            ],
+            "marks": [
+              [
+                "favorite",
+                "star",
+                707.095,
+                417.595,
+                "#f7b928"
+              ]
+            ]
+          },
+          "theme": "day",
+          "observed_map_ms": 249
+        },
+        "none": {
+          "id": "06J4Z",
+          "name": "北品川站",
+          "title_plain": true,
+          "title_favorite": false,
+          "state": "none",
+          "pressed": "false",
+          "disabled": false,
+          "hint": "收藏「北品川站」",
+          "label": "收藏「北品川站」",
+          "favorite": false,
+          "own_content": false,
+          "activeElement": true,
+          "hit": true,
+          "icon": "outline",
+          "rect": [
+            1210.27,
+            568.5,
+            28,
+            28
+          ],
+          "pin": [
+            1244.27,
+            568.5,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1215.77,
+            574,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(27, 44, 61)",
+          "background": "color(srgb 0.982745 0.951373 0.876863)",
+          "border": "rgb(163, 178, 193)",
+          "focus_header": [
+            920,
+            563,
+            446,
+            40
+          ],
+          "name_rect": [
+            930,
+            572.09,
+            274.27,
+            20.8
+          ],
+          "map": {
+            "frame": 55,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              2.25
+            ],
+            "marks": []
+          },
+          "theme": "day",
+          "observed_map_ms": 229
+        }
+      },
+      "screenshot": {
+        "x": 85,
+        "y": 5,
+        "width": 1420,
+        "height": 887,
+        "bytes": 51066,
+        "state": "content",
+        "id": "055M0"
+      },
+      "directoryScroll": {
+        "before": 91,
+        "after": 91
+      },
+      "search": {
+        "before": {
+          "id": "051XQ",
+          "top": 47,
+          "mark": "both",
+          "focus": "both",
+          "page": "map"
+        },
+        "after": {
+          "id": "051XQ",
+          "top": 47,
+          "mark": "content",
+          "focus": "content",
+          "page": "map"
+        }
+      }
+    },
+    {
+      "theme": "night",
+      "mode": "normal",
+      "states": {
+        "content": {
+          "id": "055M0",
+          "name": "东京都庭园美术馆",
+          "title_plain": true,
+          "title_favorite": false,
+          "state": "content",
+          "pressed": "false",
+          "disabled": false,
+          "hint": "收藏「东京都庭园美术馆」（当前有正文）",
+          "label": "收藏「东京都庭园美术馆」（当前有正文）",
+          "favorite": false,
+          "own_content": true,
+          "activeElement": true,
+          "hit": true,
+          "icon": "content",
+          "rect": [
+            1303,
+            85,
+            28,
+            28
+          ],
+          "pin": [
+            1338,
+            85,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1308.5,
+            90.5,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(235, 229, 217)",
+          "background": "color(srgb 0.124235 0.11498 0.165647)",
+          "border": "color(srgb 0.447216 0.282824 0.339373)",
+          "focus_header": [
+            924,
+            83,
+            481,
+            32
+          ],
+          "name_rect": [
+            924,
+            85.52,
+            372,
+            24.95
+          ],
+          "map": {
+            "frame": 84,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              12,
+              10,
+              10
+            ],
+            "marks": [
+              [
+                "content",
+                "book",
+                699.88,
+                410.38,
+                "#ff5a4e"
+              ]
+            ]
+          },
+          "theme": "night",
+          "observed_map_ms": 238
+        },
+        "both": {
+          "id": "055M0",
+          "name": "东京都庭园美术馆",
+          "title_plain": true,
+          "title_favorite": true,
+          "state": "both",
+          "pressed": "true",
+          "disabled": false,
+          "hint": "取消收藏「东京都庭园美术馆」（含正文）",
+          "label": "取消收藏「东京都庭园美术馆」（含正文）",
+          "favorite": true,
+          "own_content": true,
+          "activeElement": true,
+          "hit": true,
+          "icon": "both",
+          "rect": [
+            1303,
+            85,
+            28,
+            28
+          ],
+          "pin": [
+            1338,
+            85,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1308.5,
+            90.5,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(235, 229, 217)",
+          "background": "color(srgb 0.153333 0.167843 0.163922)",
+          "border": "color(srgb 0.552549 0.442353 0.242941)",
+          "focus_header": [
+            924,
+            83,
+            481,
+            32
+          ],
+          "name_rect": [
+            924,
+            85.52,
+            372,
+            24.95
+          ],
+          "map": {
+            "frame": 86,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              12,
+              10,
+              10
+            ],
+            "marks": [
+              [
+                "both",
+                "book",
+                699.88,
+                410.38,
+                "#ff5a4e"
+              ],
+              [
+                "both",
+                "star",
+                699.88,
+                410.38,
+                "#ffd84d"
+              ]
+            ]
+          },
+          "theme": "night",
+          "observed_map_ms": 200
+        },
+        "favorite": {
+          "id": "06J4Z",
+          "name": "北品川站",
+          "title_plain": true,
+          "title_favorite": true,
+          "state": "favorite",
+          "pressed": "true",
+          "disabled": false,
+          "hint": "取消收藏「北品川站」",
+          "label": "取消收藏「北品川站」",
+          "favorite": true,
+          "own_content": false,
+          "activeElement": true,
+          "hit": true,
+          "icon": "favorite",
+          "rect": [
+            1303,
+            85,
+            28,
+            28
+          ],
+          "pin": [
+            1338,
+            85,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1308.5,
+            90.5,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(235, 229, 217)",
+          "background": "color(srgb 0.153333 0.167843 0.163922)",
+          "border": "color(srgb 0.552549 0.442353 0.242941)",
+          "focus_header": [
+            924,
+            83,
+            481,
+            32
+          ],
+          "name_rect": [
+            924,
+            85.52,
+            372,
+            24.95
+          ],
+          "map": {
+            "frame": 91,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              2.25
+            ],
+            "marks": [
+              [
+                "favorite",
+                "star",
+                707.095,
+                417.595,
+                "#ffd84d"
+              ]
+            ]
+          },
+          "theme": "night",
+          "observed_map_ms": 227
+        },
+        "none": {
+          "id": "06J4Z",
+          "name": "北品川站",
+          "title_plain": true,
+          "title_favorite": false,
+          "state": "none",
+          "pressed": "false",
+          "disabled": false,
+          "hint": "收藏「北品川站」",
+          "label": "收藏「北品川站」",
+          "favorite": false,
+          "own_content": false,
+          "activeElement": true,
+          "hit": true,
+          "icon": "outline",
+          "rect": [
+            1303,
+            85,
+            28,
+            28
+          ],
+          "pin": [
+            1338,
+            85,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1308.5,
+            90.5,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(235, 229, 217)",
+          "background": "color(srgb 0.153333 0.167843 0.163922)",
+          "border": "rgb(54, 82, 112)",
+          "focus_header": [
+            924,
+            83,
+            481,
+            32
+          ],
+          "name_rect": [
+            924,
+            85.52,
+            372,
+            24.95
+          ],
+          "map": {
+            "frame": 93,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              2.25
+            ],
+            "marks": []
+          },
+          "theme": "night",
+          "observed_map_ms": 262
+        }
+      },
+      "screenshot": {
+        "x": 85,
+        "y": 5,
+        "width": 1420,
+        "height": 887,
+        "bytes": 76698,
+        "state": "favorite",
+        "id": "06J4Z"
+      },
+      "directoryScroll": {
+        "before": 91,
+        "after": 91
+      }
+    },
+    {
+      "theme": "night",
+      "mode": "full",
+      "states": {
+        "content": {
+          "id": "055M0",
+          "name": "东京都庭园美术馆",
+          "title_plain": true,
+          "title_favorite": false,
+          "state": "content",
+          "pressed": "false",
+          "disabled": false,
+          "hint": "收藏「东京都庭园美术馆」（当前有正文）",
+          "label": "收藏「东京都庭园美术馆」（当前有正文）",
+          "favorite": false,
+          "own_content": true,
+          "activeElement": true,
+          "hit": true,
+          "icon": "content",
+          "rect": [
+            1210.27,
+            568.5,
+            28,
+            28
+          ],
+          "pin": [
+            1244.27,
+            568.5,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1215.77,
+            574,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(235, 229, 217)",
+          "background": "color(srgb 0.124235 0.11498 0.165647)",
+          "border": "color(srgb 0.447216 0.282824 0.339373)",
+          "focus_header": [
+            920,
+            563,
+            446,
+            40
+          ],
+          "name_rect": [
+            930,
+            572.09,
+            274.27,
+            20.8
+          ],
+          "map": {
+            "frame": 110,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              12,
+              10,
+              10
+            ],
+            "marks": [
+              [
+                "content",
+                "book",
+                699.88,
+                410.38,
+                "#ff5a4e"
+              ]
+            ]
+          },
+          "theme": "night",
+          "observed_map_ms": 215
+        },
+        "both": {
+          "id": "055M0",
+          "name": "东京都庭园美术馆",
+          "title_plain": true,
+          "title_favorite": true,
+          "state": "both",
+          "pressed": "true",
+          "disabled": false,
+          "hint": "取消收藏「东京都庭园美术馆」（含正文）",
+          "label": "取消收藏「东京都庭园美术馆」（含正文）",
+          "favorite": true,
+          "own_content": true,
+          "activeElement": true,
+          "hit": true,
+          "icon": "both",
+          "rect": [
+            1210.27,
+            568.5,
+            28,
+            28
+          ],
+          "pin": [
+            1244.27,
+            568.5,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1215.77,
+            574,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(235, 229, 217)",
+          "background": "color(srgb 0.153333 0.167843 0.163922)",
+          "border": "color(srgb 0.552549 0.442353 0.242941)",
+          "focus_header": [
+            920,
+            563,
+            446,
+            40
+          ],
+          "name_rect": [
+            930,
+            572.09,
+            274.27,
+            20.8
+          ],
+          "map": {
+            "frame": 112,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              12,
+              10,
+              10
+            ],
+            "marks": [
+              [
+                "both",
+                "book",
+                699.88,
+                410.38,
+                "#ff5a4e"
+              ],
+              [
+                "both",
+                "star",
+                699.88,
+                410.38,
+                "#ffd84d"
+              ]
+            ]
+          },
+          "theme": "night",
+          "observed_map_ms": 235
+        },
+        "favorite": {
+          "id": "06J4Z",
+          "name": "北品川站",
+          "title_plain": true,
+          "title_favorite": true,
+          "state": "favorite",
+          "pressed": "true",
+          "disabled": false,
+          "hint": "取消收藏「北品川站」",
+          "label": "取消收藏「北品川站」",
+          "favorite": true,
+          "own_content": false,
+          "activeElement": true,
+          "hit": true,
+          "icon": "favorite",
+          "rect": [
+            1210.27,
+            568.5,
+            28,
+            28
+          ],
+          "pin": [
+            1244.27,
+            568.5,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1215.77,
+            574,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(235, 229, 217)",
+          "background": "color(srgb 0.153333 0.167843 0.163922)",
+          "border": "color(srgb 0.552549 0.442353 0.242941)",
+          "focus_header": [
+            920,
+            563,
+            446,
+            40
+          ],
+          "name_rect": [
+            930,
+            572.09,
+            274.27,
+            20.8
+          ],
+          "map": {
+            "frame": 117,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              2.25
+            ],
+            "marks": [
+              [
+                "favorite",
+                "star",
+                707.095,
+                417.595,
+                "#ffd84d"
+              ]
+            ]
+          },
+          "theme": "night",
+          "observed_map_ms": 220
+        },
+        "none": {
+          "id": "06J4Z",
+          "name": "北品川站",
+          "title_plain": true,
+          "title_favorite": false,
+          "state": "none",
+          "pressed": "false",
+          "disabled": false,
+          "hint": "收藏「北品川站」",
+          "label": "收藏「北品川站」",
+          "favorite": false,
+          "own_content": false,
+          "activeElement": true,
+          "hit": true,
+          "icon": "outline",
+          "rect": [
+            1210.27,
+            568.5,
+            28,
+            28
+          ],
+          "pin": [
+            1244.27,
+            568.5,
+            28,
+            28
+          ],
+          "icon_rect": [
+            1215.77,
+            574,
+            17,
+            17
+          ],
+          "adjacent": true,
+          "color": "rgb(235, 229, 217)",
+          "background": "color(srgb 0.153333 0.167843 0.163922)",
+          "border": "rgb(54, 82, 112)",
+          "focus_header": [
+            920,
+            563,
+            446,
+            40
+          ],
+          "name_rect": [
+            930,
+            572.09,
+            274.27,
+            20.8
+          ],
+          "map": {
+            "frame": 119,
+            "center": {
+              "x": 709.5,
+              "y": 420
+            },
+            "rings": [
+              2.25
+            ],
+            "marks": []
+          },
+          "theme": "night",
+          "observed_map_ms": 223
+        }
+      },
+      "screenshot": {
+        "x": 85,
+        "y": 5,
+        "width": 1420,
+        "height": 887,
+        "bytes": 54812,
+        "state": "none",
+        "id": "06J4Z"
+      },
+      "directoryScroll": {
+        "before": 91,
+        "after": 91
+      },
+      "search": {
+        "before": {
+          "id": "051XQ",
+          "top": 47,
+          "mark": "content",
+          "focus": "content",
+          "page": "map"
+        },
+        "after": {
+          "id": "051XQ",
+          "top": 47,
+          "mark": "both",
+          "focus": "both",
+          "page": "map"
+        }
+      }
+    }
+  ],
+  "sandboxUploads": 28
+}

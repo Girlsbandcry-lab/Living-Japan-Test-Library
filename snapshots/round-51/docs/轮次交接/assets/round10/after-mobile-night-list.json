@@ -1,0 +1,40 @@
+{
+  "host": 8964,
+  "version": "v20261130.9",
+  "layout": "mobile",
+  "theme": "night",
+  "query": "24小时连锁便利店",
+  "total": 19972,
+  "rows": 40,
+  "first": {
+    "id": "044KC",
+    "text": "1",
+    "selected": false,
+    "ink": "rgb(255, 230, 214)",
+    "fill": "rgba(212, 113, 59, 0.22)",
+    "border": "rgb(235, 147, 96)",
+    "font": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+    "numerals": "tabular-nums"
+  },
+  "page": 0,
+  "hover": {
+    "id": "044J8",
+    "text": "2",
+    "selected": false,
+    "ink": "rgb(255, 255, 255)",
+    "fill": "rgb(212, 113, 59)",
+    "border": "rgb(212, 113, 59)",
+    "font": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+    "numerals": "tabular-nums"
+  },
+  "selected": {
+    "id": "044J8",
+    "text": "2",
+    "selected": true,
+    "ink": "rgb(255, 255, 255)",
+    "fill": "rgb(212, 113, 59)",
+    "border": "rgb(212, 113, 59)",
+    "font": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif",
+    "numerals": "tabular-nums"
+  }
+}

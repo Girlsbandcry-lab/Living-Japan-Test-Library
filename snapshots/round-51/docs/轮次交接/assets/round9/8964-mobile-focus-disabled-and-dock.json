@@ -1,0 +1,109 @@
+{
+  "port": "8964",
+  "layout": "mobile",
+  "viewport": [
+    390,
+    844
+  ],
+  "frame": [
+    430,
+    891
+  ],
+  "version": "v20261130.8",
+  "pack": "SDQ20261130.1",
+  "initial": [
+    {
+      "id": null,
+      "disabled": true,
+      "pressed": "false",
+      "opacity": "0.42",
+      "icon": "outline",
+      "hint": "请先选择地点"
+    },
+    {
+      "id": null,
+      "disabled": true,
+      "pressed": "false",
+      "opacity": "0.42",
+      "icon": "outline",
+      "hint": "请先选择地点"
+    }
+  ],
+  "japan": [
+    {
+      "id": "admin:jp",
+      "disabled": true,
+      "pressed": "false",
+      "opacity": "0.42",
+      "icon": "outline",
+      "hint": "请先选择地点"
+    },
+    {
+      "id": "admin:jp",
+      "disabled": true,
+      "pressed": "false",
+      "opacity": "0.42",
+      "icon": "outline",
+      "hint": "请先选择地点"
+    }
+  ],
+  "japan_evidence": "isolated legacy admin:jp passed to the actual selection handler",
+  "details": [
+    {
+      "expanded": "true",
+      "title": [
+        15,
+        573,
+        267.55,
+        599
+      ],
+      "button": [
+        272.55,
+        571,
+        302.55,
+        601
+      ],
+      "pin": [
+        307.55,
+        571,
+        337.55,
+        601
+      ],
+      "toggle": [
+        342.55,
+        573,
+        415,
+        599
+      ],
+      "sameButton": true
+    },
+    {
+      "expanded": "false",
+      "title": [
+        15,
+        687,
+        267.55,
+        713
+      ],
+      "button": [
+        272.55,
+        685,
+        302.55,
+        715
+      ],
+      "pin": [
+        307.55,
+        685,
+        337.55,
+        715
+      ],
+      "toggle": [
+        342.55,
+        687,
+        415,
+        713
+      ],
+      "sameButton": true
+    }
+  ]
+}

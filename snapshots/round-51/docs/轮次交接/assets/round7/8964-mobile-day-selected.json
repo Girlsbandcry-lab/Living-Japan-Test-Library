@@ -1,0 +1,186 @@
+{
+  "host": "8964",
+  "layout": "mobile",
+  "viewport": [
+    390,
+    844
+  ],
+  "frame": [
+    430,
+    933
+  ],
+  "theme": "day",
+  "sandbox_favorite_ids": [
+    "06ZNF",
+    "06ZW4",
+    "06ZNG",
+    "06ZNK",
+    "06ZOB"
+  ],
+  "sandbox": true,
+  "document_overflow": 0,
+  "view": "selected",
+  "title": {
+    "name": "羽田机场第3航站楼",
+    "type": "国内与国际机场航站楼",
+    "mark": "both",
+    "chip_rect": {
+      "x": 10,
+      "y": 457.05,
+      "w": 123.41,
+      "h": 16.84
+    },
+    "title_rect": {
+      "x": 10,
+      "y": 453.05,
+      "w": 374,
+      "h": 26
+    },
+    "name_rects": 1,
+    "mark_rect": {
+      "x": 132.41,
+      "y": 454.05,
+      "w": 10,
+      "h": 10
+    },
+    "medal_absolute": true,
+    "height_delta": 0,
+    "type_ellipsis": false,
+    "heading_clipped": false,
+    "text_overlap": false,
+    "medal_text_overlap": false
+  },
+  "rows": [
+    {
+      "name": "ALL DAY AIR DINING TOKYO SKY KITCHEN",
+      "type": "购物中心公共美食广场",
+      "mark": "favorite",
+      "chip_rect": {
+        "x": 10,
+        "y": 695.64,
+        "w": 120,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 10,
+        "y": 693.64,
+        "w": 302,
+        "h": 43.09
+      },
+      "name_rects": 2,
+      "mark_rect": {
+        "x": 129,
+        "y": 692.64,
+        "w": 10,
+        "h": 10
+      },
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false
+    },
+    {
+      "name": "E·DO MARKET PLACE",
+      "type": "繁华街商业杂居大楼",
+      "mark": "favorite",
+      "chip_rect": {
+        "x": 10,
+        "y": 753.95,
+        "w": 109,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 10,
+        "y": 751.95,
+        "w": 302,
+        "h": 21.55
+      },
+      "name_rects": 1,
+      "mark_rect": {
+        "x": 118,
+        "y": 750.95,
+        "w": 10,
+        "h": 10
+      },
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false
+    },
+    {
+      "name": "东京羽田皇家花园酒店",
+      "type": "站前连锁商务酒店",
+      "mark": "favorite",
+      "chip_rect": {
+        "x": 10,
+        "y": 794.95,
+        "w": 98,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 10,
+        "y": 792.95,
+        "w": 302,
+        "h": 21.55
+      },
+      "name_rects": 1,
+      "mark_rect": {
+        "x": 107,
+        "y": 791.95,
+        "w": 10,
+        "h": 10
+      },
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false
+    },
+    {
+      "name": "羽田机场第3航站楼站",
+      "type": "铁路车站",
+      "mark": "none",
+      "chip_rect": {
+        "x": 10,
+        "y": 835.95,
+        "w": 54,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 10,
+        "y": 833.95,
+        "w": 302,
+        "h": 21.55
+      },
+      "name_rects": 1,
+      "mark_rect": null,
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false
+    }
+  ],
+  "paths": [
+    {
+      "text": "东京都 › 大田区 › 羽田机场一带 › 羽田空港",
+      "clickable": [
+        "东京都",
+        "大田区",
+        "羽田机场一带",
+        "羽田空港"
+      ]
+    }
+  ],
+  "screenshot": {
+    "width": 390,
+    "height": 844,
+    "bytes": 35500
+  }
+}

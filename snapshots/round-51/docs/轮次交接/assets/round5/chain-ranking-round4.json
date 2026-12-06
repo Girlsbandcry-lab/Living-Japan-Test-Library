@@ -1,0 +1,80 @@
+{
+  "host": "8964",
+  "version": "v20261130.4",
+  "checked": [
+    {
+      "id": "08AKP",
+      "rows": 128,
+      "brands": 13
+    }
+  ],
+  "owner": {
+    "id": "08AKP",
+    "name": "中野百老汇"
+  },
+  "chat": [
+    {
+      "is_user": false,
+      "name": "Narrator",
+      "mes": "我们到了东京都 中野区 中野站北口 中野百老汇。"
+    }
+  ],
+  "category": "in.subculture.anime-figure.used-otaku-box",
+  "favorite": {
+    "id": "08AN8",
+    "name": "Mandarake ウィンク",
+    "summary": ""
+  },
+  "chainBrand": "Lashinbang",
+  "ordinaryBranches": [
+    {
+      "id": "08AOO",
+      "name": "Lashinbang 中野店3号馆",
+      "matchingSummary": true
+    },
+    {
+      "id": "08AON",
+      "name": "Lashinbang 中野店买取馆",
+      "matchingSummary": true
+    },
+    {
+      "id": "08ALO",
+      "name": "Lashinbang 中野店",
+      "matchingSummary": true
+    }
+  ],
+  "comparisons": [
+    {
+      "caseName": "category",
+      "memberPerCategory": 1,
+      "memberLimit": 24,
+      "candidatesInCategory": [
+        "08AOO",
+        "08AON",
+        "08AN8",
+        "08ALO"
+      ],
+      "selectedInCategory": [
+        "08AN8"
+      ],
+      "selectedTotal": 24,
+      "favoritePresentInFinalPrompt": true
+    },
+    {
+      "caseName": "total",
+      "memberPerCategory": 4,
+      "memberLimit": 1,
+      "candidatesInCategory": [
+        "08AOO",
+        "08AON",
+        "08AN8",
+        "08ALO"
+      ],
+      "selectedInCategory": [
+        "08AN8"
+      ],
+      "selectedTotal": 1,
+      "favoritePresentInFinalPrompt": true
+    }
+  ]
+}

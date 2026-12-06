@@ -1,0 +1,37 @@
+{
+  "version": "v20261130.3",
+  "list": "desktop region",
+  "before": {
+    "scrollTop": 16,
+    "pressed": "false",
+    "detail_pressed": "false",
+    "focus_on_same_row": false,
+    "detail_polygon_points": 10,
+    "detail_fill": "rgba(0, 0, 0, 0)",
+    "detail_stroke": "rgb(88, 106, 123)"
+  },
+  "after_star": {
+    "scrollTop": 16,
+    "pressed": "true",
+    "detail_pressed": "true",
+    "focus_on_same_row": true,
+    "detail_polygon_points": 10,
+    "detail_fill": "rgb(242, 184, 63)",
+    "detail_stroke": "rgb(32, 23, 15)"
+  },
+  "after_unstar": {
+    "scrollTop": 16,
+    "pressed": "false",
+    "detail_pressed": "false",
+    "focus_on_same_row": true,
+    "detail_polygon_points": 10,
+    "detail_fill": "rgba(0, 0, 0, 0)",
+    "detail_stroke": "rgb(88, 106, 123)"
+  },
+  "scroll_delta": [
+    0,
+    0
+  ],
+  "initial_state_restored": true,
+  "uploads_redirected": 3
+}

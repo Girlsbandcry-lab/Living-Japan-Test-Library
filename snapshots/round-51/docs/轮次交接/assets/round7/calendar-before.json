@@ -1,0 +1,41 @@
+{
+  "host": "8964",
+  "mode": "af26a47 原版普通 JS 模块重放，宿主及已装资料仍为实测时版本；未拦截后台线程、目录或资料分片。",
+  "hostManifest": "v20261130.6",
+  "fixture": "与修后样本相同的页面内测试聊天、固定中野百老汇、正午晴和隔离专属活动；未写入宿主存档。",
+  "bodyPackagesLoadedBefore": 0,
+  "input": "2026年1月1日 12:00 晴朗 00001 03UXE 0881R 中野百老汇",
+  "selectedPlace": "中野百老汇",
+  "selectedPlaceId": "08AKP",
+  "days": 31,
+  "marked": 31,
+  "agendaRows": 76,
+  "fixtureOwnEventRank": 63,
+  "trialPackageCount": 3,
+  "ownPlacePackageIncluded": false,
+  "officialNewYearPackageIds": [
+    "LJ_FRAGMENT_%40FNMMWVVWA",
+    "LJ_FRAGMENT_%40FXTE80UT0"
+  ],
+  "fixturePackageIncluded": false,
+  "promptChars": 2303,
+  "promptContainsPlaceName": false,
+  "promptContainsNewYearWords": true,
+  "bodyPackagesLoadedAfter": 3,
+  "replayedModules": [
+    "src/board-catalog.js",
+    "src/legacy/engine.js",
+    "src/material-library.js",
+    "src/place-admin-context.js",
+    "src/place-identities.js",
+    "src/region-pack-panel.js",
+    "src/search-result.js",
+    "src/session.js",
+    "src/story-time-nodes.js",
+    "ui/browse.js",
+    "ui/controller.js",
+    "ui/map.js",
+    "ui/related-panel.js",
+    "ui/story-calendar.js"
+  ]
+}

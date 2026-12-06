@@ -1,0 +1,419 @@
+{
+  "host": "8964",
+  "layout": "desktop",
+  "theme": "night",
+  "viewport": [
+    1510,
+    928
+  ],
+  "frame": [
+    1419,
+    886
+  ],
+  "shell_rect": [
+    85.52,
+    5,
+    1419.47,
+    886.42
+  ],
+  "overflow": 0,
+  "installed_metro": "SDQ20261130.1",
+  "official_type": "高塔与摩天楼展望台",
+  "sandbox": true,
+  "sandbox_favorites": [
+    "051X1",
+    "0BEUO",
+    "051XQ",
+    "06ZNF",
+    "06ZW4",
+    "051X2",
+    "051XV",
+    "0BEUR",
+    "0BEUP"
+  ],
+  "sandbox_unfavorites": [
+    "06ZRS",
+    "0BEWU"
+  ],
+  "scene": "search",
+  "mode": "normal",
+  "query": "东京",
+  "search_complete": true,
+  "mark_y_distinct": true,
+  "controls": {
+    "pressed": "true",
+    "title": "只看有稿：淡化无独立文稿且未收藏的普通点位",
+    "label": "只看有稿",
+    "buttons": [
+      "示意",
+      "地图",
+      "精细",
+      "超精细",
+      "有稿"
+    ],
+    "button_rect": [
+      866,
+      167,
+      44,
+      28
+    ],
+    "zoom": [
+      875,
+      200,
+      34,
+      83
+    ],
+    "density": [
+      865,
+      54,
+      44,
+      142
+    ],
+    "back_or_dock": null,
+    "edge_px": 0,
+    "first_gap": 4,
+    "next_gap": null,
+    "toggle_hit": true,
+    "collision": false,
+    "floating_host": 0
+  },
+  "rows": [
+    {
+      "id": "03X22",
+      "name": "东京国际论坛",
+      "category": "大型国际展示场展厅与会议中心",
+      "area": "千代田区",
+      "number": "1",
+      "number_rect": [
+        929,
+        138.92,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": [
+        926.09,
+        135.73,
+        12,
+        12
+      ],
+      "leading_mark": "both",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": 10.734375,
+      "anchor_in_number": [
+        0.140625,
+        0.140625
+      ],
+      "own_row": true,
+      "first_char": [
+        957,
+        131,
+        13.61,
+        20
+      ],
+      "heading_rect": [
+        957,
+        132,
+        276,
+        18.34
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    },
+    {
+      "id": "03YE5",
+      "name": "东京站",
+      "category": "铁路车站",
+      "area": "千代田区",
+      "number": "2",
+      "number_rect": [
+        929,
+        187.78,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": [
+        926.09,
+        184.59,
+        12,
+        12
+      ],
+      "leading_mark": "both",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": 59.59375,
+      "anchor_in_number": [
+        0.140625,
+        0.140625
+      ],
+      "own_row": true,
+      "first_char": [
+        957,
+        179.86,
+        13.61,
+        20
+      ],
+      "heading_rect": [
+        957,
+        180.86,
+        276,
+        18.34
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    },
+    {
+      "id": "03YI6",
+      "name": "东京站画廊",
+      "category": "近现代与专题美术馆",
+      "area": "千代田区",
+      "number": "3",
+      "number_rect": [
+        929,
+        236.64,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": [
+        926.09,
+        233.45,
+        12,
+        12
+      ],
+      "leading_mark": "both",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": 108.453125,
+      "anchor_in_number": [
+        0.140625,
+        0.140625
+      ],
+      "own_row": true,
+      "first_char": [
+        957,
+        228.72,
+        13.61,
+        20
+      ],
+      "heading_rect": [
+        957,
+        229.72,
+        276,
+        18.34
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    },
+    {
+      "id": "03YUH",
+      "name": "东京动漫画人物街",
+      "category": "大型地下商业街",
+      "area": "千代田区",
+      "number": "4",
+      "number_rect": [
+        929,
+        285.5,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": [
+        926.09,
+        282.31,
+        12,
+        12
+      ],
+      "leading_mark": "both",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": 157.3125,
+      "anchor_in_number": [
+        0.140625,
+        0.140625
+      ],
+      "own_row": true,
+      "first_char": [
+        957,
+        277.58,
+        13.61,
+        20
+      ],
+      "heading_rect": [
+        957,
+        278.58,
+        276,
+        18.34
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    },
+    {
+      "id": "046VQ",
+      "name": "日本棋院 东京本院",
+      "category": "围棋与将棋会所",
+      "area": "千代田区",
+      "number": "5",
+      "number_rect": [
+        929,
+        334.36,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": [
+        926.09,
+        331.17,
+        12,
+        12
+      ],
+      "leading_mark": "both",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": 206.171875,
+      "anchor_in_number": [
+        0.140625,
+        0.140625
+      ],
+      "own_row": true,
+      "first_char": [
+        957,
+        326.44,
+        13.61,
+        20
+      ],
+      "heading_rect": [
+        957,
+        327.44,
+        276,
+        18.34
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    },
+    {
+      "id": "04JED",
+      "name": "宝可梦咖啡厅东京日本桥店",
+      "category": "动漫游戏期间限定联名咖啡厅",
+      "area": "中央区",
+      "number": "6",
+      "number_rect": [
+        929,
+        383.22,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": [
+        926.09,
+        380.03,
+        12,
+        12
+      ],
+      "leading_mark": "both",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": 255.03125,
+      "anchor_in_number": [
+        0.140625,
+        0.140625
+      ],
+      "own_row": true,
+      "first_char": [
+        957,
+        375.3,
+        13.61,
+        20
+      ],
+      "heading_rect": [
+        957,
+        376.3,
+        276,
+        18.34
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    },
+    {
+      "id": "051XQ",
+      "name": "东京铁塔展望台",
+      "category": "高塔与摩天楼展望台",
+      "area": "港区",
+      "number": "10",
+      "number_rect": [
+        929,
+        578.66,
+        22,
+        20
+      ],
+      "number_centered": true,
+      "mark_rect": [
+        926.09,
+        575.47,
+        12,
+        12
+      ],
+      "leading_mark": "both",
+      "title_plain": true,
+      "medal_visible": true,
+      "clipped": [],
+      "content_y": 450.46875,
+      "anchor_in_number": [
+        0.140625,
+        0.140625
+      ],
+      "own_row": true,
+      "first_char": [
+        957,
+        570.73,
+        13.61,
+        20
+      ],
+      "heading_rect": [
+        957,
+        571.73,
+        276,
+        18.34
+      ],
+      "glyph_clip": false,
+      "rows_separate": true
+    }
+  ],
+  "filter_toggle": {
+    "on": {
+      "pressed": "true",
+      "background": "rgb(239, 163, 92)",
+      "color": "rgb(16, 27, 42)",
+      "rect": [
+        1331.36,
+        167,
+        44,
+        28
+      ]
+    },
+    "off": {
+      "pressed": "false",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(142, 163, 187)",
+      "rect": [
+        1130.81,
+        167,
+        44,
+        28
+      ]
+    }
+  },
+  "screenshot": {
+    "width": 1420,
+    "height": 887,
+    "bytes": 143562
+  }
+}

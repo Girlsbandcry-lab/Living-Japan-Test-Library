@@ -1,0 +1,127 @@
+{
+  "baseline": "a5027916",
+  "version": "SDQ20261130.1",
+  "inputSha256": "898ba9443dced46248defe819ff1b63b934ab0f9870e8a83cc071ab77ae93e90",
+  "sectionSha256": {
+    "reclassifications": "e54ff31184ca6f10da8785cfaaab5524ae8a34eaf45c8375b10d9f4cd0fdfcac",
+    "hierarchyFixes": "a7dceded6e78bbf3a4fab97bc30be08ad225fff670cfc3bc73e61e360494598d",
+    "renames": "5e2e6ab8d4671cf113d2f8bb2306f1d8cd5856e3ad66eff683ec98972b7d4d61"
+  },
+  "manifestsVerified": 10,
+  "allReferencedChunks": 940,
+  "manifestFileReferences": 54009,
+  "metroFiles": 53258,
+  "canonicalRows": 536034,
+  "spatialAndLookupRowsRead": {
+    "catalog": 536034,
+    "viewport": 529224,
+    "stations": 1533,
+    "livingAreas": 6927,
+    "geographic": 536034,
+    "activationRows": 621546
+  },
+  "coverage": {
+    "adminUnitCount": 251,
+    "sourcePlaces": 527362,
+    "structurePlaces": 8672,
+    "description": "251 个行政区，共 536,034 个点位。527,362 个来源地点、8,672 个工程结构对象。现有设施 17,796 个，普通点位 508,855 个。",
+    "facilityPlaces": 17796,
+    "poiPlaces": 508855
+  },
+  "checkedReclassifications": 18623,
+  "checkedSingleChildShells": 596,
+  "checkedRenames": 84,
+  "lookupTerms": 1253068,
+  "samples": {
+    "05ECR": {
+      "name": "新宿御苑",
+      "originalName": "国民公園新宿御苑",
+      "kind": "facility",
+      "materialTypeId": "ex.parks-gardens.urban-forest-park.imperial-national-garden",
+      "type": "皇居外苑与国民公园大草坪"
+    },
+    "05ECS": {
+      "name": "新宿御苑 日本庭园",
+      "originalName": "日本庭園",
+      "kind": "poi",
+      "materialTypeId": "ex.parks-gardens.japanese-flower-garden.kaiyu-garden",
+      "type": "池泉回游式大名日本庭园"
+    },
+    "05ECT": {
+      "name": "楽羽亭",
+      "originalName": null,
+      "kind": "poi",
+      "materialTypeId": "in.dining.cafe-sweets.matcha-saryo",
+      "type": "日本茶抹茶专门茶寮与外带茶饮铺"
+    },
+    "0ABIK": {
+      "name": "キラリナ京王吉祥寺",
+      "originalName": null,
+      "kind": "facility",
+      "materialTypeId": "in.complex-amenities.mall-building.shopping-mall",
+      "type": "综合购物中心"
+    },
+    "051XQ": {
+      "name": "东京铁塔特别展望台",
+      "originalName": "東京タワー特別展望台",
+      "kind": "facility",
+      "materialTypeId": "in.culture-leisure.zoo-theme-tower.observation-deck",
+      "type": "高塔与摩天楼展望台"
+    }
+  },
+  "build": {
+    "files": 53258,
+    "metroChunks": 575,
+    "totalChunks": 940,
+    "changedFiles": 5752,
+    "obsoleteInternalFiles": 15,
+    "removedUnsharedChunks": 441,
+    "coverage": {
+      "adminUnitCount": 251,
+      "sourcePlaces": 527362,
+      "structurePlaces": 8672,
+      "description": "251 个行政区，共 536,034 个点位。527,362 个来源地点、8,672 个工程结构对象。现有设施 17,796 个，普通点位 508,855 个。",
+      "facilityPlaces": 17796,
+      "poiPlaces": 508855
+    },
+    "components": {
+      "places": {
+        "version": "SDQ20261130.1",
+        "sha256": "adf71e6f7ea997e95a8784e6942c7814e6d7f8aa8ff3bbc4a186e29a7f402075",
+        "bytes": 69262262,
+        "fileCount": 562
+      },
+      "indexes": {
+        "version": "SDQ20261130.1",
+        "sha256": "8fe8036fda1a5e1042094c0b0445edcec840d5ec5c7af6898707ccf46a38a3c6",
+        "bytes": 282862799,
+        "fileCount": 52696
+      }
+    },
+    "contentSha256": "2bcd89e3705c67e76c31bdf67798540b371212dc8a62a3f0234d6797806f235d"
+  },
+  "catalogContentSha256": "fb58b502e450429dc8592e8a3628eead478e0842ca972b39e5f5a3774d86780d",
+  "uniqueLogicalFiles": 53843,
+  "sourcePatchOriginalBytes": 6830491,
+  "roleCountsBefore": {
+    "facility": 18392,
+    "poi": 508259
+  },
+  "roleCountsAfter": {
+    "facility": 17796,
+    "poi": 508855
+  },
+  "activationDirectory": {
+    "previousPrefixRows": 621520,
+    "finalPrefixRows": 621546,
+    "previousLookupTerms": 1252983,
+    "finalLookupTerms": 1253068,
+    "prefixes": 46555
+  },
+  "oldPack": "SDQ20261126.3",
+  "unchangedRegionManifests": 9,
+  "allChunkLengthsAndDownloadSizesVerified": true,
+  "allMetroComponentHashesVerified": true,
+  "searchAndCategoriesSecondBuildMatches": true,
+  "unchangedAdministrativeUnits": 251
+}

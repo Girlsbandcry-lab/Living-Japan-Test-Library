@@ -1,0 +1,1442 @@
+{
+ "p": {
+  "x": 196,
+  "y": 226
+ },
+ "min": 0.04909473684210527,
+ "box": {
+  "x": 1,
+  "y": 45,
+  "width": 388,
+  "height": 760
+ },
+ "fr": {
+  "x": 1,
+  "y": 1,
+  "width": 388,
+  "height": 804
+ },
+ "parentBox": {
+  "vv": [
+   0,
+   0,
+   1
+  ],
+  "size": [
+   390,
+   844
+  ],
+  "dpr": 1,
+  "iframes": [
+   [
+    388,
+    804,
+    388,
+    804
+   ]
+  ]
+ },
+ "target": {
+  "a": {
+   "id": "02OKG",
+   "x": 256.31269238686014,
+   "y": 298.1206818943081
+  },
+  "t": [
+   {
+    "id": "00GU6",
+    "x": 84.02863992241733,
+    "y": 46.62434320307396
+   },
+   {
+    "id": "02OKG",
+    "x": 256.31269238686014,
+    "y": 298.1206818943081
+   },
+   {
+    "id": "03YE5",
+    "x": 194.99833464862368,
+    "y": 154.22922086633918
+   },
+   {
+    "id": "003XN",
+    "x": 138.7669187410973,
+    "y": 46.14461056447763
+   },
+   {
+    "id": "07SAF",
+    "x": 167.77754073047134,
+    "y": 165.8297226438037
+   },
+   {
+    "id": "00GU6",
+    "name": "川越站",
+    "x": 84.02863992241733,
+    "y": 62.12434320307396
+   },
+   {
+    "id": "02OKG",
+    "name": "木更津站",
+    "x": 286.31269238686014,
+    "y": 298.1206818943081
+   },
+   {
+    "id": "03YE5",
+    "name": "东京站",
+    "x": 225.99833464862368,
+    "y": 154.22922086633918
+   },
+   {
+    "id": "003XN",
+    "name": "大宫站",
+    "x": 138.7669187410973,
+    "y": 66.14461056447763
+   },
+   {
+    "id": "07SAF",
+    "name": "涩谷站",
+    "x": 167.77754073047134,
+    "y": 185.8297226438037
+   }
+  ],
+  "canvas": [
+   0,
+   44,
+   388,
+   760
+  ],
+  "vv": [
+   0,
+   0,
+   1
+  ],
+  "window": [
+   388,
+   804
+  ]
+ },
+ "click": {
+  "kind": "pick",
+  "dir": 0,
+  "input": "touchend",
+  "expected": "02OKG",
+  "selected": null,
+  "from": 0.14,
+  "to": 0.14,
+  "fromCenter": [
+   613.5365,
+   457.1977
+  ],
+  "toCenter": [
+   613.5365,
+   457.1977
+  ],
+  "selectionChanged": false,
+  "calls": [],
+  "fullPaints": 0,
+  "whileHeld": 0,
+  "previews": 0,
+  "postInputWait": null,
+  "finalPaint": null,
+  "nextFrameAfterInput": null,
+  "postInputRaster": null,
+  "coveredDots": null,
+  "coveredIcons": null,
+  "coveredTrials": null,
+  "work": {
+   "requests": 0,
+   "recalculations": 0,
+   "exactHits": 0,
+   "envelopeHits": 0,
+   "pointReuses": 0,
+   "canonicalScans": 0,
+   "spatialReads": 0,
+   "mediumReads": 0
+  }
+ },
+ "clickTrace": [
+  {
+   "type": "pointerdown",
+   "detail": 0,
+   "trusted": true,
+   "at": 30128.199999928474,
+   "client": [
+    256.31268310546875,
+    342.1206970214844
+   ],
+   "local": [
+    256.31268310546875,
+    298.1206970214844
+   ],
+   "pointer": "touch",
+   "id": 6,
+   "target": "div",
+   "targetClass": "lj-map-splitter",
+   "scale": 0.14,
+   "hit": "02OKG"
+  },
+  {
+   "type": "touchstart",
+   "detail": 0,
+   "trusted": true,
+   "at": 30128.199999928474,
+   "client": [
+    256.31268310546875,
+    342.1206970214844
+   ],
+   "local": [
+    256.31268310546875,
+    298.1206970214844
+   ],
+   "target": "div",
+   "targetClass": "lj-map-splitter",
+   "scale": 0.14,
+   "hit": "02OKG"
+  },
+  {
+   "type": "pointerup",
+   "detail": 0,
+   "trusted": true,
+   "at": 30128.199999928474,
+   "client": [
+    256.31268310546875,
+    342.1206970214844
+   ],
+   "local": [
+    256.31268310546875,
+    298.1206970214844
+   ],
+   "pointer": "touch",
+   "id": 6,
+   "target": "div",
+   "targetClass": "lj-map-splitter",
+   "scale": 0.14,
+   "hit": "02OKG"
+  },
+  {
+   "type": "touchend",
+   "detail": 0,
+   "trusted": true,
+   "at": 30128.199999928474,
+   "client": [
+    256.31268310546875,
+    342.1206970214844
+   ],
+   "local": [
+    256.31268310546875,
+    298.1206970214844
+   ],
+   "target": "div",
+   "targetClass": "lj-map-splitter",
+   "scale": 0.14,
+   "hit": "02OKG"
+  },
+  {
+   "type": "click",
+   "detail": 1,
+   "trusted": true,
+   "at": 30128.199999928474,
+   "client": [
+    256,
+    352
+   ],
+   "local": [
+    256,
+    308
+   ],
+   "pointer": "touch",
+   "id": 6,
+   "target": "div",
+   "targetClass": "lj-map-splitter",
+   "scale": 0.14,
+   "hit": "02OKG"
+  }
+ ],
+ "trueClick": {
+  "kind": "pick",
+  "dir": 0,
+  "input": "touchend",
+  "expected": "04067",
+  "selected": "04067",
+  "from": 2.9,
+  "to": 2.9,
+  "fromCenter": [
+   613.5365,
+   457.1977
+  ],
+  "toCenter": [
+   613.5365,
+   457.1977
+  ],
+  "selectionChanged": true,
+  "calls": [],
+  "fullPaints": 2,
+  "whileHeld": 0,
+  "previews": 0,
+  "postInputWait": 163,
+  "finalPaint": 96.89999997615814,
+  "nextFrameAfterInput": 328.7000000476837,
+  "postInputRaster": 259.89999997615814,
+  "coveredDots": 97,
+  "coveredIcons": 0,
+  "coveredTrials": 258,
+  "work": {
+   "requests": 0,
+   "recalculations": 0,
+   "exactHits": 0,
+   "envelopeHits": 0,
+   "pointReuses": 0,
+   "canonicalScans": 0,
+   "spatialReads": 0,
+   "mediumReads": 0
+  }
+ },
+ "doubleFrom": {
+  "scale": 0.14,
+  "center": [
+   613.5365,
+   457.1977
+  ],
+  "selected": null,
+  "mode": "schem",
+  "w": 388,
+  "h": 319,
+  "frame": {
+   "x": 193,
+   "y": 195,
+   "width": 318,
+   "height": 248
+  }
+ },
+ "doubleTo": {
+  "scale": 0.85,
+  "center": [
+   620.6793571428572,
+   703.6262714285714
+  ],
+  "selected": null,
+  "mode": "schem",
+  "w": 388,
+  "h": 319,
+  "frame": {
+   "x": 193,
+   "y": 195,
+   "width": 318,
+   "height": 248
+  }
+ },
+ "doubleTrace": [
+  {
+   "type": "pointerdown",
+   "detail": 0,
+   "trusted": true,
+   "at": 36673.5,
+   "client": [
+    195,
+    238
+   ],
+   "local": [
+    195,
+    194
+   ],
+   "pointer": "touch",
+   "id": 8,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.14,
+   "hit": null
+  },
+  {
+   "type": "touchstart",
+   "detail": 0,
+   "trusted": true,
+   "at": 36673.5,
+   "client": [
+    195,
+    238
+   ],
+   "local": [
+    195,
+    194
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.14,
+   "hit": null
+  },
+  {
+   "type": "pointerup",
+   "detail": 0,
+   "trusted": true,
+   "at": 36673.5,
+   "client": [
+    195,
+    238
+   ],
+   "local": [
+    195,
+    194
+   ],
+   "pointer": "touch",
+   "id": 8,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.14,
+   "hit": null
+  },
+  {
+   "type": "end-handler",
+   "id": 8,
+   "client": [
+    195,
+    238
+   ],
+   "point": [
+    195,
+    194
+   ],
+   "scale": 0.14,
+   "moved": false,
+   "start": [
+    195,
+    194
+   ]
+  },
+  {
+   "type": "touchend",
+   "detail": 0,
+   "trusted": true,
+   "at": 36673.5,
+   "client": [
+    195,
+    238
+   ],
+   "local": [
+    195,
+    194
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.14,
+   "hit": null
+  },
+  {
+   "type": "click",
+   "detail": 1,
+   "trusted": true,
+   "at": 36673.5,
+   "client": [
+    195,
+    238
+   ],
+   "local": [
+    195,
+    194
+   ],
+   "pointer": "touch",
+   "id": 8,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.14,
+   "hit": null
+  },
+  {
+   "type": "pointerdown",
+   "detail": 0,
+   "trusted": true,
+   "at": 36750.699999928474,
+   "client": [
+    195,
+    238
+   ],
+   "local": [
+    195,
+    194
+   ],
+   "pointer": "touch",
+   "id": 9,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.14,
+   "hit": null
+  },
+  {
+   "type": "touchstart",
+   "detail": 0,
+   "trusted": true,
+   "at": 36750.699999928474,
+   "client": [
+    195,
+    238
+   ],
+   "local": [
+    195,
+    194
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.14,
+   "hit": null
+  },
+  {
+   "type": "pointerup",
+   "detail": 0,
+   "trusted": true,
+   "at": 36750.699999928474,
+   "client": [
+    195,
+    238
+   ],
+   "local": [
+    195,
+    194
+   ],
+   "pointer": "touch",
+   "id": 9,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.14,
+   "hit": null
+  },
+  {
+   "type": "end-handler",
+   "id": 9,
+   "client": [
+    195,
+    238
+   ],
+   "point": [
+    195,
+    194
+   ],
+   "scale": 0.14,
+   "moved": false,
+   "start": [
+    195,
+    194
+   ]
+  },
+  {
+   "type": "dive",
+   "point": [
+    195,
+    194
+   ],
+   "scale": 0.14,
+   "stack": [
+    "    at dive (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2555:102)",
+    "    at HTMLCanvasElement.pointerEnd (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2775:182)"
+   ]
+  },
+  {
+   "type": "touchend",
+   "detail": 0,
+   "trusted": true,
+   "at": 36750.699999928474,
+   "client": [
+    195,
+    238
+   ],
+   "local": [
+    195,
+    194
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.14,
+   "hit": null
+  },
+  {
+   "type": "click",
+   "detail": 2,
+   "trusted": true,
+   "at": 36750.699999928474,
+   "client": [
+    195,
+    238
+   ],
+   "local": [
+    195,
+    194
+   ],
+   "pointer": "touch",
+   "id": 9,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.1747477375869822,
+   "hit": null
+  },
+  {
+   "type": "dblclick",
+   "detail": 2,
+   "trusted": true,
+   "at": 36761.799999952316,
+   "client": [
+    195,
+    238
+   ],
+   "local": [
+    195,
+    194
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.1747477375869822,
+   "hit": null
+  }
+ ],
+ "motions": [
+  {
+   "kind": "drag",
+   "dir": 1,
+   "travel": [
+    -12,
+    0
+   ],
+   "input": "touchend",
+   "selected": null,
+   "from": 0.04909473684210527,
+   "to": 0.04909473684210527,
+   "fromCenter": [
+    613.5365,
+    457.1977
+   ],
+   "toCenter": [
+    857.9618859348199,
+    457.1977
+   ],
+   "selectionChanged": false,
+   "calls": [
+    {
+     "method": "viewport",
+     "afterInput": 8.500048875808716,
+     "roundTrip": 24.199951171875,
+     "points": 17,
+     "untilPaint": 0.199951171875
+    }
+   ],
+   "fullPaints": 2,
+   "whileHeld": 0,
+   "previews": 0,
+   "postInputWait": 32.89999997615814,
+   "finalPaint": 8.5,
+   "nextFrameAfterInput": 42.200000047683716,
+   "postInputRaster": 41.39999997615814,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "work": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   }
+  },
+  {
+   "kind": "drag",
+   "dir": 1,
+   "travel": [
+    12,
+    0
+   ],
+   "input": "touchend",
+   "selected": null,
+   "from": 0.04909473684210527,
+   "to": 0.25,
+   "fromCenter": [
+    857.9618859348199,
+    457.1977
+   ],
+   "toCenter": [
+    633.905282161235,
+    895.1265164665523
+   ],
+   "selectionChanged": false,
+   "calls": [
+    {
+     "method": "viewport",
+     "afterInput": 202.50004887580872,
+     "roundTrip": 30.199951171875,
+     "points": 6,
+     "untilPaint": 0.300048828125
+    }
+   ],
+   "fullPaints": 21,
+   "whileHeld": 0,
+   "previews": 0,
+   "postInputWait": 233,
+   "finalPaint": 5.5,
+   "nextFrameAfterInput": null,
+   "postInputRaster": 238.5,
+   "coveredDots": 1,
+   "coveredIcons": 0,
+   "coveredTrials": 4,
+   "work": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   }
+  },
+  {
+   "kind": "drag",
+   "dir": 1,
+   "travel": [
+    0,
+    -12
+   ],
+   "input": "touchend",
+   "selected": null,
+   "from": 0.25,
+   "to": 0.25,
+   "fromCenter": [
+    633.905282161235,
+    895.1265164665523
+   ],
+   "toCenter": [
+    633.905282161235,
+    943.1265164665523
+   ],
+   "selectionChanged": false,
+   "calls": [
+    {
+     "method": "viewport",
+     "afterInput": 10.099902391433716,
+     "roundTrip": 25.2001953125,
+     "points": 6,
+     "untilPaint": 0.5
+    }
+   ],
+   "fullPaints": 2,
+   "whileHeld": 0,
+   "previews": 0,
+   "postInputWait": 35.799999952316284,
+   "finalPaint": 5.400000095367432,
+   "nextFrameAfterInput": 41.799999952316284,
+   "postInputRaster": 41.200000047683716,
+   "coveredDots": 2,
+   "coveredIcons": 0,
+   "coveredTrials": 6,
+   "work": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   }
+  },
+  {
+   "kind": "drag",
+   "dir": 1,
+   "travel": [
+    0,
+    12
+   ],
+   "input": "touchend",
+   "selected": null,
+   "from": 0.25,
+   "to": 0.25,
+   "fromCenter": [
+    633.905282161235,
+    943.1265164665523
+   ],
+   "toCenter": [
+    633.905282161235,
+    895.1265164665523
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 2,
+   "whileHeld": 0,
+   "previews": 0,
+   "postInputWait": 7.900000095367432,
+   "finalPaint": 4.899999976158142,
+   "nextFrameAfterInput": 13.5,
+   "postInputRaster": 12.800000071525574,
+   "coveredDots": 1,
+   "coveredIcons": 0,
+   "coveredTrials": 4,
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   }
+  }
+ ],
+ "motionTrace": [
+  {
+   "type": "pointerdown",
+   "detail": 0,
+   "trusted": true,
+   "at": 28723.099999904633,
+   "client": [
+    195,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "pointer": "touch",
+   "id": 2,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "touchstart",
+   "detail": 0,
+   "trusted": true,
+   "at": 28723.099999904633,
+   "client": [
+    195,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "pointermove",
+   "detail": 0,
+   "trusted": true,
+   "at": 28726.799999952316,
+   "client": [
+    189,
+    225
+   ],
+   "local": [
+    189,
+    181
+   ],
+   "pointer": "touch",
+   "id": 2,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "pointermove",
+   "detail": 0,
+   "trusted": true,
+   "at": 28763.699999928474,
+   "client": [
+    183,
+    225
+   ],
+   "local": [
+    189,
+    181
+   ],
+   "pointer": "touch",
+   "id": 2,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "pointerup",
+   "detail": 0,
+   "trusted": true,
+   "at": 28810.299999952316,
+   "client": [
+    183,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "pointer": "touch",
+   "id": 2,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "end-handler",
+   "id": 2,
+   "client": [
+    183,
+    225
+   ],
+   "point": [
+    183,
+    181
+   ],
+   "scale": 0.04909473684210527,
+   "moved": true,
+   "start": [
+    195,
+    181
+   ]
+  },
+  {
+   "type": "touchend",
+   "detail": 0,
+   "trusted": true,
+   "at": 28810.299999952316,
+   "client": [
+    183,
+    225
+   ],
+   "local": [
+    183,
+    181
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "click",
+   "detail": 1,
+   "trusted": true,
+   "at": 28810.299999952316,
+   "client": [
+    195,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "pointer": "touch",
+   "id": 2,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "pointerdown",
+   "detail": 0,
+   "trusted": true,
+   "at": 28869.899999976158,
+   "client": [
+    195,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "pointer": "touch",
+   "id": 3,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "touchstart",
+   "detail": 0,
+   "trusted": true,
+   "at": 28869.899999976158,
+   "client": [
+    195,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "pointermove",
+   "detail": 0,
+   "trusted": true,
+   "at": 28873.599999904633,
+   "client": [
+    201,
+    225
+   ],
+   "local": [
+    201,
+    181
+   ],
+   "pointer": "touch",
+   "id": 3,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "pointermove",
+   "detail": 0,
+   "trusted": true,
+   "at": 28919.699999928474,
+   "client": [
+    207,
+    225
+   ],
+   "local": [
+    201,
+    181
+   ],
+   "pointer": "touch",
+   "id": 3,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "pointerup",
+   "detail": 0,
+   "trusted": true,
+   "at": 28964.799999952316,
+   "client": [
+    207,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "pointer": "touch",
+   "id": 3,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "end-handler",
+   "id": 3,
+   "client": [
+    207,
+    225
+   ],
+   "point": [
+    207,
+    181
+   ],
+   "scale": 0.04909473684210527,
+   "moved": true,
+   "start": [
+    195,
+    181
+   ]
+  },
+  {
+   "type": "touchend",
+   "detail": 0,
+   "trusted": true,
+   "at": 28964.799999952316,
+   "client": [
+    207,
+    225
+   ],
+   "local": [
+    207,
+    181
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "click",
+   "detail": 2,
+   "trusted": true,
+   "at": 28964.799999952316,
+   "client": [
+    195,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "pointer": "touch",
+   "id": 3,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "dblclick",
+   "detail": 2,
+   "trusted": true,
+   "at": 28981.199999928474,
+   "client": [
+    195,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.04909473684210527,
+   "hit": null
+  },
+  {
+   "type": "dive",
+   "point": [
+    195,
+    181
+   ],
+   "scale": 0.04909473684210527,
+   "stack": [
+    "    at dive (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2555:102)",
+    "    at HTMLCanvasElement.<anonymous> (http://127.0.0.1:8964/scripts/extensions/third-party/Living-Japan/src/national-map.js:2791:14)"
+   ]
+  },
+  {
+   "type": "pointerdown",
+   "detail": 0,
+   "trusted": true,
+   "at": 29210.399999976158,
+   "client": [
+    195,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "pointer": "touch",
+   "id": 4,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  },
+  {
+   "type": "touchstart",
+   "detail": 0,
+   "trusted": true,
+   "at": 29210.399999976158,
+   "client": [
+    195,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  },
+  {
+   "type": "pointermove",
+   "detail": 0,
+   "trusted": true,
+   "at": 29212.699999928474,
+   "client": [
+    195,
+    219
+   ],
+   "local": [
+    195,
+    175
+   ],
+   "pointer": "touch",
+   "id": 4,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  },
+  {
+   "type": "pointermove",
+   "detail": 0,
+   "trusted": true,
+   "at": 29260.799999952316,
+   "client": [
+    195,
+    213
+   ],
+   "local": [
+    195,
+    175
+   ],
+   "pointer": "touch",
+   "id": 4,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  },
+  {
+   "type": "pointerup",
+   "detail": 0,
+   "trusted": true,
+   "at": 29292.299999952316,
+   "client": [
+    195,
+    213
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "pointer": "touch",
+   "id": 4,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  },
+  {
+   "type": "end-handler",
+   "id": 4,
+   "client": [
+    195,
+    213
+   ],
+   "point": [
+    195,
+    169
+   ],
+   "scale": 0.25,
+   "moved": true,
+   "start": [
+    195,
+    181
+   ]
+  },
+  {
+   "type": "touchend",
+   "detail": 0,
+   "trusted": true,
+   "at": 29292.299999952316,
+   "client": [
+    195,
+    213
+   ],
+   "local": [
+    195,
+    169
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  },
+  {
+   "type": "click",
+   "detail": 3,
+   "trusted": true,
+   "at": 29292.299999952316,
+   "client": [
+    195,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "pointer": "touch",
+   "id": 4,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  },
+  {
+   "type": "pointerdown",
+   "detail": 0,
+   "trusted": true,
+   "at": 29359.299999952316,
+   "client": [
+    195,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "pointer": "touch",
+   "id": 5,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  },
+  {
+   "type": "touchstart",
+   "detail": 0,
+   "trusted": true,
+   "at": 29359.299999952316,
+   "client": [
+    195,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  },
+  {
+   "type": "pointermove",
+   "detail": 0,
+   "trusted": true,
+   "at": 29361.5,
+   "client": [
+    195,
+    231
+   ],
+   "local": [
+    195,
+    187
+   ],
+   "pointer": "touch",
+   "id": 5,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  },
+  {
+   "type": "pointermove",
+   "detail": 0,
+   "trusted": true,
+   "at": 29400.599999904633,
+   "client": [
+    195,
+    237
+   ],
+   "local": [
+    195,
+    187
+   ],
+   "pointer": "touch",
+   "id": 5,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  },
+  {
+   "type": "pointerup",
+   "detail": 0,
+   "trusted": true,
+   "at": 29447.599999904633,
+   "client": [
+    195,
+    237
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "pointer": "touch",
+   "id": 5,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  },
+  {
+   "type": "end-handler",
+   "id": 5,
+   "client": [
+    195,
+    237
+   ],
+   "point": [
+    195,
+    193
+   ],
+   "scale": 0.25,
+   "moved": true,
+   "start": [
+    195,
+    181
+   ]
+  },
+  {
+   "type": "touchend",
+   "detail": 0,
+   "trusted": true,
+   "at": 29447.599999904633,
+   "client": [
+    195,
+    237
+   ],
+   "local": [
+    195,
+    193
+   ],
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  },
+  {
+   "type": "click",
+   "detail": 1,
+   "trusted": true,
+   "at": 29447.599999904633,
+   "client": [
+    195,
+    225
+   ],
+   "local": [
+    195,
+    181
+   ],
+   "pointer": "touch",
+   "id": 5,
+   "target": "canvas",
+   "targetClass": "",
+   "scale": 0.25,
+   "hit": null
+  }
+ ],
+ "modules": {
+  "src/catalog.js": "6d9d437746f773ff46fd398c8defe4431944581b8dda0e60b0de5f2d8c714462",
+  "src/map-point-dedup.js": "7461eae6075046d42a7eefcf857e06259da4b66375c600bc29e72e8b63899ee1",
+  "src/map-search-session.js": "87fe473dd52db02cb6dfa63f03132a2badb647692f7b3487d4828b27187029e6",
+  "src/text-search-session.js": "0fb16fa044f3c3b72189137b0416edc2bf60f745d5dd2e4329b7350324750fd0",
+  "src/capital-map-quota.js": "b313e051750ca6da6ca4b5447bf73f7f042f796f1e53ab29da0af631a8add682",
+  "src/app.js": "3f3bafef7eb9a34ffbe3827311dc6872bf24899710859ab6a18ce24918a981a2",
+  "src/board-catalog.js": "f33215a3b1c76eb774eb7979722f2e501e5052a2b73c2243a9acd095425e38e7",
+  "ui/map.js": "9d90eaaebbb9515f3bdab44d27ef748f4dffbfcea767855fb6519b2843f430d2",
+  "src/national-map.js": "cc86baf029e5631adf3edbf217e64816058ee7e84bdd4d8db16c33a428f153d8",
+  "ui/map-splitter.js": "cc5666d3bd86e8557b7231ddd732202de43ce2b650c7a6303498ef41ca491b49"
+ }
+}

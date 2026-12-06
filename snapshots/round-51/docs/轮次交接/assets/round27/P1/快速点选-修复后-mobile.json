@@ -1,0 +1,482 @@
+{
+ "stage": "修复后",
+ "modules": {
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/map.js": "a02a2df6e1c7615cc4478ae49073173714e5692e1ad4a42d5b57bd4f249aaaad",
+  "src/national-map.js": "59c20db1304c446de3764c519c242d1f5627bc54b85076ea74243158f8278025"
+ },
+ "layout": "mobile",
+ "runs": [
+  {
+   "kind": "normal",
+   "gated": false,
+   "target": {
+    "id": "04067",
+    "x": 64.09146361169974,
+    "y": 147.14575200317302,
+    "hit": {
+     "id": "04067",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     64.09146361169974,
+     147.14575200317302
+    ],
+    "now": {
+     "id": "04067",
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": 0,
+    "y": 0,
+    "z": 1,
+    "w": 388,
+    "h": 760
+   },
+   "sampledAt": 25892,
+   "sampleDraws": 8,
+   "masked": 0,
+   "maskHits": 0,
+   "exposed": 0,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": false,
+    "draws": 8,
+    "blits": 0
+   },
+   "result": {
+    "selected": "04067",
+    "menu": {
+     "visible": false
+    },
+    "inputs": [
+     {
+      "point": [
+       64.09146118164062,
+       147.145751953125
+      ],
+      "open": false,
+      "moved": false,
+      "blit": null,
+      "raw": {
+       "id": "04067",
+       "ids": [],
+       "anchor": null
+      },
+      "time": 25896.799999952316
+     }
+    ],
+    "waiting": false,
+    "draws": 8
+   },
+   "ok": true
+  },
+  {
+   "kind": "drag-place",
+   "gated": true,
+   "target": {
+    "id": "04067",
+    "x": 62.471463611699164,
+    "y": 147.14575200317302,
+    "hit": {
+     "id": "04067",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     134.47146361169916,
+     171.14575200317165
+    ],
+    "now": {
+     "id": "04067",
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": 72,
+    "y": 23.999999999998636,
+    "z": 1,
+    "w": 388,
+    "h": 760
+   },
+   "sampledAt": 26327,
+   "sampleDraws": 12,
+   "masked": 2,
+   "maskHits": 0,
+   "exposed": 3,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": true,
+    "draws": 12,
+    "blits": 4
+   },
+   "result": {
+    "selected": "04067",
+    "menu": {
+     "visible": false
+    },
+    "inputs": [
+     {
+      "point": [
+       134.47146606445312,
+       171.145751953125
+      ],
+      "open": false,
+      "moved": false,
+      "blit": {
+       "x": 72,
+       "y": 23.999999999998636,
+       "z": 1
+      },
+      "raw": {
+       "id": "04067",
+       "ids": [],
+       "anchor": null
+      },
+      "time": 26331.099999904633
+     }
+    ],
+    "waiting": true,
+    "draws": 12
+   },
+   "ok": true
+  },
+  {
+   "kind": "wheel-station",
+   "gated": true,
+   "target": {
+    "id": "049UL",
+    "x": 282.7266871841914,
+    "y": 226.70708719578795,
+    "hit": {
+     "id": "049UL",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     286.1296255550532,
+     147.1749010045292
+    ],
+    "now": {
+     "id": "049UL",
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": -84.94915137419797,
+    "y": -150.3781509399425,
+    "z": 1.3125,
+    "w": 388,
+    "h": 760
+   },
+   "sampledAt": 27092.699999928474,
+   "sampleDraws": 14,
+   "masked": 3,
+   "maskHits": 0,
+   "exposed": 0,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": true,
+    "draws": 14,
+    "blits": 7
+   },
+   "result": {
+    "selected": "049UL",
+    "menu": {
+     "visible": false
+    },
+    "inputs": [
+     {
+      "point": [
+       286.129638671875,
+       147.17489624023438
+      ],
+      "open": false,
+      "moved": false,
+      "blit": {
+       "x": -84.94915137419797,
+       "y": -150.3781509399425,
+       "z": 1.3125
+      },
+      "raw": {
+       "id": "049UL",
+       "ids": [],
+       "anchor": null
+      },
+      "time": 27102.299999952316
+     }
+    ],
+    "waiting": true,
+    "draws": 14
+   },
+   "ok": true
+  },
+  {
+   "kind": "drag-menu",
+   "gated": true,
+   "target": {
+    "id": "04DJW",
+    "name": "NISSAN CROSSING",
+    "x": 78.23235645517889,
+    "y": 416.65501803621146,
+    "hit": {
+     "id": null,
+     "ids": [
+      "0F07J",
+      "04DJW"
+     ],
+     "anchor": [
+      78.23235645517889,
+      416.65501803621146
+     ]
+    },
+    "p": [
+     150.2323564551789,
+     440.655018036206
+    ],
+    "now": {
+     "id": null,
+     "ids": [
+      "0F07J",
+      "04DJW"
+     ],
+     "anchor": [
+      150.2323564551789,
+      440.655018036206
+     ]
+    }
+   },
+   "blit": {
+    "x": 72,
+    "y": 23.999999999994543,
+    "z": 1,
+    "w": 388,
+    "h": 760
+   },
+   "sampledAt": 27824.099999904633,
+   "sampleDraws": 16,
+   "masked": 0,
+   "maskHits": 0,
+   "exposed": 0,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": true,
+    "draws": 16,
+    "blits": 12
+   },
+   "result": {
+    "selected": null,
+    "menu": {
+     "point": [
+      150.23236083984375,
+      440.655029296875
+     ],
+     "visible": true
+    },
+    "inputs": [
+     {
+      "point": [
+       150.23236083984375,
+       440.655029296875
+      ],
+      "open": false,
+      "moved": false,
+      "blit": {
+       "x": 72,
+       "y": 23.999999999994543,
+       "z": 1
+      },
+      "raw": {
+       "id": null,
+       "ids": [
+        "0F07J",
+        "04DJW"
+       ],
+       "anchor": [
+        150.23236083984375,
+        440.655029296875
+       ]
+      },
+      "time": 27831.5
+     }
+    ],
+    "waiting": true,
+    "draws": 16
+   },
+   "ok": true
+  },
+  {
+   "kind": "wheel-natural",
+   "gated": false,
+   "target": {
+    "id": "049UL",
+    "x": 282.7266871841914,
+    "y": 226.70708719578795,
+    "hit": {
+     "id": "049UL",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     286.1296255550532,
+     147.1749010045292
+    ],
+    "now": {
+     "id": "049UL",
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": -84.94915137419797,
+    "y": -150.3781509399425,
+    "z": 1.3125,
+    "w": 388,
+    "h": 760
+   },
+   "sampledAt": 28275.5,
+   "sampleDraws": 17,
+   "masked": 3,
+   "maskHits": 0,
+   "exposed": 0,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": false,
+    "draws": 18,
+    "blits": 15
+   },
+   "result": {
+    "selected": "049UL",
+    "menu": {
+     "visible": false
+    },
+    "inputs": [
+     {
+      "point": [
+       286.129638671875,
+       147.17489624023438
+      ],
+      "open": false,
+      "moved": false,
+      "blit": null,
+      "raw": {
+       "id": "049UL",
+       "ids": [],
+       "anchor": null
+      },
+      "time": 28296.399999976158
+     }
+    ],
+    "waiting": false,
+    "draws": 19
+   },
+   "ok": true
+  },
+  {
+   "kind": "wheel-jump",
+   "gated": true,
+   "target": {
+    "id": "049UL",
+    "x": 281.10668718419083,
+    "y": 226.70708719578795,
+    "hit": {
+     "id": "049UL",
+     "ids": [],
+     "anchor": null
+    },
+    "p": [
+     284.5096240291725,
+     147.1749010045292
+    ],
+    "now": {
+     "id": "049UL",
+     "ids": [],
+     "anchor": null
+    }
+   },
+   "blit": {
+    "x": -84.44290290007788,
+    "y": -150.3781509399425,
+    "z": 1.3125,
+    "w": 388,
+    "h": 760
+   },
+   "sampledAt": 28757.599999904633,
+   "sampleDraws": 21,
+   "masked": 3,
+   "maskHits": 0,
+   "exposed": 0,
+   "exposedHits": 0,
+   "pre": {
+    "waiting": true,
+    "draws": 21,
+    "blits": 16
+   },
+   "result": {
+    "selected": "049UL",
+    "menu": {
+     "visible": false
+    },
+    "inputs": [
+     {
+      "point": [
+       284.5096130371094,
+       147.17489624023438
+      ],
+      "open": false,
+      "moved": false,
+      "blit": {
+       "x": -84.44290290007788,
+       "y": -150.3781509399425,
+       "z": 1.3125
+      },
+      "raw": {
+       "id": "049UL",
+       "ids": [],
+       "anchor": null
+      },
+      "time": 28761.599999904633
+     },
+     {
+      "point": [
+       284.5096130371094,
+       147.17489624023438
+      ],
+      "open": false,
+      "moved": false,
+      "blit": {
+       "x": -84.44290290007788,
+       "y": -150.3781509399425,
+       "z": 1.3125
+      },
+      "raw": {
+       "id": "049UL",
+       "ids": [],
+       "anchor": null
+      },
+      "time": 28797
+     }
+    ],
+    "waiting": true,
+    "draws": 21,
+    "jumpedScale": 72,
+    "startScale": 23.625,
+    "jumpedCenter": [
+     618.4657603991218,
+     448.68142706643266
+    ],
+    "expectedCenter": [
+     618.4657603991218,
+     448.68142706643266
+    ],
+    "centerErrorPx": 0
+   },
+   "ok": true
+  }
+ ]
+}

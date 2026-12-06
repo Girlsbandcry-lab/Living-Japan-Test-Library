@@ -1,0 +1,1950 @@
+{
+  "environment": "实际 8964。各布局在独立会话中打开设置、输入名额、选择场景，再实际发送到本机接收端，并打开诊断与页面讲解。",
+  "method": "每端逐组滚动。检查24项控件实际行边界、10处绑定的悬浮文字。桌面和电脑竖版在对应标签上实际悬停；原生浏览器提示是窗口浮层，不在页面截图内。手机未把 title 当作点按可叫出的提示。",
+  "sectionFields": [
+    {
+      "title": "上级区域与附近区域",
+      "fields": [
+        "grandparentEnabled",
+        "grandparentSummary",
+        "outerAreaEnabled",
+        "grandparentPeersEnabled",
+        "grandparentPeerLimit",
+        "grandparentPeerSummaries"
+      ]
+    },
+    {
+      "title": "所属片区与附近片区",
+      "fields": [
+        "parentEnabled",
+        "parentSummary",
+        "parentPeersEnabled",
+        "parentPeerLimit",
+        "parentPeerSummaries"
+      ]
+    },
+    {
+      "title": "命中地点及其附近场所",
+      "fields": [
+        "currentSummary",
+        "peers",
+        "peerLimit",
+        "peerSummaries",
+        "containerPeers"
+      ]
+    },
+    {
+      "title": "下辖地点",
+      "fields": [
+        "members",
+        "memberSceneQuotas",
+        "memberPerCategory",
+        "memberLimit",
+        "memberSummaries"
+      ]
+    },
+    {
+      "title": "名录筛选范围",
+      "fields": [
+        "onlyIntroducedOrFavorite",
+        "showOmitted",
+        "includeAdultPlaces"
+      ]
+    }
+  ],
+  "hints": {
+    "outerAreaEnabled": "同时带出更外一层的大商圈或广域生活圈",
+    "grandparentPeersEnabled": "列出与上级区域相邻的同层生活圈",
+    "parentPeersEnabled": "列出与所属片区相邻的同层街区",
+    "peers": "列出当前焦点同楼或同片区周边的其他场所",
+    "containerPeers": "普通店铺默认列附近。开启后，直接命中街区、车站或商场时也列出其同级周边",
+    "memberSceneQuotas": "开启后，按下方「附近与下辖地点分类名额」的场景设置分配各类数量，「每类最多」停用",
+    "memberPerCategory": "已改由「按当前场景分配名额」控制。关闭该开关后恢复每类上限",
+    "onlyIntroducedOrFavorite": "包含带一句话介绍、常驻正文、有效专属词条或 ★ 收藏的地点。筛后为 0 处时收起该栏",
+    "showOmitted": "该栏已列出至少 1 处地点，还有合格候选因名额未列完时才提示",
+    "includeAdultPlaces": "关闭即不出现。开启后可在下方「附近与下辖地点分类名额」选择按当前方案或夜场多出"
+  },
+  "selectOptions": {
+    "members": [
+      "列出全部下辖场所与点位（默认）",
+      "仅街区与园区展开，楼宇车站商场不列",
+      "不列出下辖地点"
+    ],
+    "currentSummary": [
+      "仅无常驻正文时显示（默认）",
+      "始终显示",
+      "不显示"
+    ]
+  },
+  "common": [
+    "具名地点正文 总控具体地点的常驻正文、专属词条、介绍及周边和下辖名录。时令与公共同类词条仍按各自开关带出。单处停用可去「地区」页。",
+    "详细诊断 保留每轮读取来源、未命中原因与展开明细，供你在「诊断」页查看。这些记录不会发给 AI。"
+  ],
+  "guide": [
+    {
+      "name": "隐藏地点／恢复显示",
+      "text": "想把某处从地图和自动提供的地点资料里暂时拿掉，点「隐藏」。\n\n当前入口尚未显示，请先打开本篇对应页面或选中一个地点；也可略过本项。\n\n它是怎么起作用的\n\n隐藏会保存，日后同处可以恢复。这个地点在地区目录仍可找到，里面的下辖地点不会一并隐藏。另有独立条件的附加词条仍照各自条件判断。"
+    },
+    {
+      "name": "附近与下辖地点分类名额 · 0 或几处",
+      "text": "觉得写一家店时额外附的邻店太多，调整「附近与下辖地点分类名额」。\n\n它是怎么起作用的\n\n附近场所先从同楼找，数量不足时从所属片区补齐。某类填 0，该类邻店不会列入名单；填 3 就最多 3 个。当前地点自己的正文和符合规则的空间上级资料会按原来规则使用。"
+    },
+    {
+      "name": "列出上级区域的附近区域",
+      "text": "写到商场里的一家店时，可以同时带出上级生活圈周边的同层区域。\n\n它是怎么起作用的\n\n在「周边与下辖地点展开」的「上级区域与附近区域」勾选「列出附近区域」。可以分别调整地点数和其中附介绍的数量。"
+    }
+  ],
+  "layouts": {
+    "desktop": {
+      "size": {
+        "host": "desktop",
+        "outer": [
+          1360,
+          850
+        ],
+        "frame": [
+          958,
+          598
+        ]
+      },
+      "checks": [
+        {
+          "case": "实际宿主布局与选择相同",
+          "pass": true
+        },
+        {
+          "case": "常用设置两个副注均可直接阅读",
+          "pass": true
+        },
+        {
+          "case": "五组标题按真实层次依次出现",
+          "pass": true
+        },
+        {
+          "case": "下辖与本处介绍选择完整",
+          "pass": true
+        },
+        {
+          "case": "全部控件实际位于行内且两端未超出视口",
+          "pass": true
+        },
+        {
+          "case": "10个实际控件均附有本层或例外规则的原生提示",
+          "pass": true
+        },
+        {
+          "case": "按场景分配时每类最多禁用",
+          "pass": true,
+          "evidence": "已改由「按当前场景分配名额」控制。关闭该开关后恢复每类上限"
+        },
+        {
+          "case": "关闭场景分配后每类最多可填并实际保存",
+          "pass": true,
+          "evidence": 3
+        },
+        {
+          "case": "grandparentPeerLimit减为1同步限制简介数",
+          "pass": true,
+          "evidence": {
+            "saved": 1,
+            "max": "1"
+          }
+        },
+        {
+          "case": "parentPeerLimit减为1同步限制简介数",
+          "pass": true,
+          "evidence": {
+            "saved": 1,
+            "max": "1"
+          }
+        },
+        {
+          "case": "peerLimit减为1同步限制简介数",
+          "pass": true,
+          "evidence": {
+            "saved": 1,
+            "max": "1"
+          }
+        },
+        {
+          "case": "memberLimit减为1同步限制简介数",
+          "pass": true,
+          "evidence": {
+            "saved": 1,
+            "max": "1"
+          }
+        },
+        {
+          "case": "两处成人设置双向同步（含夜场）",
+          "pass": true,
+          "evidence": [
+            {
+              "source": "menu",
+              "value": "night_open",
+              "saved": "night_open",
+              "check": true,
+              "menu": "night_open"
+            },
+            {
+              "source": "check",
+              "value": false,
+              "saved": "hidden",
+              "check": false,
+              "menu": "hidden"
+            },
+            {
+              "source": "check",
+              "value": true,
+              "saved": "preset",
+              "check": true,
+              "menu": "preset"
+            },
+            {
+              "source": "menu",
+              "value": "hidden",
+              "saved": "hidden",
+              "check": false,
+              "menu": "hidden"
+            },
+            {
+              "source": "menu",
+              "value": "preset",
+              "saved": "preset",
+              "check": true,
+              "menu": "preset"
+            }
+          ]
+        },
+        {
+          "case": "分类方案标题与副注可见",
+          "pass": true
+        },
+        {
+          "case": "方案管理弹窗的可见标题与读屏名",
+          "pass": true,
+          "evidence": {
+            "title": "附近与下辖名额方案管理",
+            "aria": "附近与下辖名额方案管理",
+            "visible": true
+          }
+        },
+        {
+          "case": "点击开关后的实际出站与可见诊断逐层对应",
+          "pass": true,
+          "evidence": [
+            "博品馆TOY PARK银座本店 · 下辖地点 资料 被关掉 周边与下辖地点展开 只展开街区与园区，此地点不在范围内；实际 0 处，此名录已收起 去看设置 ›",
+            "博品馆TOY PARK银座本店 · 附近场所 资料 被关掉 周边与下辖地点展开 「列出附近场所」开关已关闭；实际 0 处，此名录已收起 去看设置 ›",
+            "银座八丁目 · 附近片区 资料 被关掉 周边与下辖地点展开 「列出附近片区」开关已关闭；实际 0 处，此名录已收起 去看设置 ›",
+            "京桥地域 · 附近区域 资料 被关掉 周边与下辖地点展开 「显示上级区域」开关已关闭；实际 0 处，此名录已收起 去看设置 ›",
+            "博品馆TOY PARK银座本店 · 附近大圈 资料 被关掉 周边与下辖地点展开 「显示上级区域」开关已关闭；实际 0 处，此名录已收起 去看设置 ›"
+          ]
+        },
+        {
+          "case": "实际导览涵盖上级同层、附近补齐和单点隐藏",
+          "pass": true
+        }
+      ],
+      "bounds": {
+        "grandparentEnabled": {
+          "field": [
+            211,
+            233
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "grandparentSummary": {
+          "field": [
+            298,
+            320
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "outerAreaEnabled": {
+          "field": [
+            397,
+            419
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "grandparentPeersEnabled": {
+          "field": [
+            211,
+            233
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "grandparentPeerLimit": {
+          "field": [
+            374,
+            430
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "grandparentPeerSummaries": {
+          "field": [
+            522,
+            579
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "parentEnabled": {
+          "field": [
+            211,
+            233
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "parentSummary": {
+          "field": [
+            298,
+            320
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "parentPeersEnabled": {
+          "field": [
+            211,
+            233
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "parentPeerLimit": {
+          "field": [
+            374,
+            430
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "parentPeerSummaries": {
+          "field": [
+            522,
+            579
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "currentSummary": {
+          "field": [
+            263,
+            468
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "peers": {
+          "field": [
+            211,
+            233
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "peerLimit": {
+          "field": [
+            374,
+            430
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "peerSummaries": {
+          "field": [
+            522,
+            579
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "containerPeers": {
+          "field": [
+            607,
+            629
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "members": {
+          "field": [
+            211,
+            466
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "memberSceneQuotas": {
+          "field": [
+            478,
+            500
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "memberPerCategory": {
+          "field": [
+            263,
+            319
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "memberLimit": {
+          "field": [
+            375,
+            432
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "memberSummaries": {
+          "field": [
+            524,
+            580
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "onlyIntroducedOrFavorite": {
+          "field": [
+            211,
+            233
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "showOmitted": {
+          "field": [
+            394,
+            416
+          ],
+          "row": [
+            15,
+            943
+          ]
+        },
+        "includeAdultPlaces": {
+          "field": [
+            565,
+            587
+          ],
+          "row": [
+            15,
+            943
+          ]
+        }
+      },
+      "screenshots": [
+        "横版-常用两项副注.png",
+        "横版-地点展开上层.png",
+        "横版-地点展开下辖.png"
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "source": "04CL6",
+          "control": "members",
+          "mode": "areas",
+          "reason": "disabled",
+          "total": 0
+        },
+        {
+          "layer": "out",
+          "source": "04CL6",
+          "control": "peers",
+          "reason": "disabled",
+          "total": 0
+        },
+        {
+          "layer": "p1",
+          "source": "04CL6",
+          "control": "parentPeersEnabled",
+          "reason": "disabled",
+          "total": 0
+        },
+        {
+          "layer": "p2",
+          "source": "04CL6",
+          "control": "grandparentEnabled",
+          "reason": "disabled",
+          "total": 0
+        },
+        {
+          "layer": "outer",
+          "source": "04CL6",
+          "control": "grandparentEnabled",
+          "reason": "disabled",
+          "total": 0
+        }
+      ],
+      "promptSHA256": "ee75ae2520ed0a452b830707e535d821eb99db5ea96d1e443d28ddaaedeabd7b",
+      "officialProfileUnchanged": true
+    },
+    "portrait": {
+      "size": {
+        "host": "portrait",
+        "outer": [
+          760,
+          1000
+        ],
+        "frame": [
+          469,
+          938
+        ]
+      },
+      "checks": [
+        {
+          "case": "实际宿主布局与选择相同",
+          "pass": true
+        },
+        {
+          "case": "常用设置两个副注均可直接阅读",
+          "pass": true
+        },
+        {
+          "case": "五组标题按真实层次依次出现",
+          "pass": true
+        },
+        {
+          "case": "下辖与本处介绍选择完整",
+          "pass": true
+        },
+        {
+          "case": "全部控件实际位于行内且两端未超出视口",
+          "pass": true
+        },
+        {
+          "case": "10个实际控件均附有本层或例外规则的原生提示",
+          "pass": true
+        },
+        {
+          "case": "按场景分配时每类最多禁用",
+          "pass": true,
+          "evidence": "已改由「按当前场景分配名额」控制。关闭该开关后恢复每类上限"
+        },
+        {
+          "case": "关闭场景分配后每类最多可填并实际保存",
+          "pass": true,
+          "evidence": 3
+        },
+        {
+          "case": "grandparentPeerLimit减为1同步限制简介数",
+          "pass": true,
+          "evidence": {
+            "saved": 1,
+            "max": "1"
+          }
+        },
+        {
+          "case": "parentPeerLimit减为1同步限制简介数",
+          "pass": true,
+          "evidence": {
+            "saved": 1,
+            "max": "1"
+          }
+        },
+        {
+          "case": "peerLimit减为1同步限制简介数",
+          "pass": true,
+          "evidence": {
+            "saved": 1,
+            "max": "1"
+          }
+        },
+        {
+          "case": "memberLimit减为1同步限制简介数",
+          "pass": true,
+          "evidence": {
+            "saved": 1,
+            "max": "1"
+          }
+        },
+        {
+          "case": "两处成人设置双向同步（含夜场）",
+          "pass": true,
+          "evidence": [
+            {
+              "source": "menu",
+              "value": "night_open",
+              "saved": "night_open",
+              "check": true,
+              "menu": "night_open"
+            },
+            {
+              "source": "check",
+              "value": false,
+              "saved": "hidden",
+              "check": false,
+              "menu": "hidden"
+            },
+            {
+              "source": "check",
+              "value": true,
+              "saved": "preset",
+              "check": true,
+              "menu": "preset"
+            },
+            {
+              "source": "menu",
+              "value": "hidden",
+              "saved": "hidden",
+              "check": false,
+              "menu": "hidden"
+            },
+            {
+              "source": "menu",
+              "value": "preset",
+              "saved": "preset",
+              "check": true,
+              "menu": "preset"
+            }
+          ]
+        },
+        {
+          "case": "分类方案标题与副注可见",
+          "pass": true
+        },
+        {
+          "case": "方案管理弹窗的可见标题与读屏名",
+          "pass": true,
+          "evidence": {
+            "title": "附近与下辖名额方案管理",
+            "aria": "附近与下辖名额方案管理",
+            "visible": true
+          }
+        },
+        {
+          "case": "点击开关后的实际出站与可见诊断逐层对应",
+          "pass": true,
+          "evidence": [
+            "博品馆TOY PARK银座本店 · 下辖地点 资料 周边与下辖地点展开 只展开街区与园区，此地点不在范围内；实际 0 处，此名录已收起 被关掉 去看设置 ›",
+            "博品馆TOY PARK银座本店 · 附近场所 资料 周边与下辖地点展开 「列出附近场所」开关已关闭；实际 0 处，此名录已收起 被关掉 去看设置 ›",
+            "银座八丁目 · 附近片区 资料 周边与下辖地点展开 「列出附近片区」开关已关闭；实际 0 处，此名录已收起 被关掉 去看设置 ›",
+            "京桥地域 · 附近区域 资料 周边与下辖地点展开 「显示上级区域」开关已关闭；实际 0 处，此名录已收起 被关掉 去看设置 ›",
+            "博品馆TOY PARK银座本店 · 附近大圈 资料 周边与下辖地点展开 「显示上级区域」开关已关闭；实际 0 处，此名录已收起 被关掉 去看设置 ›"
+          ]
+        },
+        {
+          "case": "实际导览涵盖上级同层、附近补齐和单点隐藏",
+          "pass": true
+        }
+      ],
+      "bounds": {
+        "grandparentEnabled": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "grandparentSummary": {
+          "field": [
+            114,
+            136
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "outerAreaEnabled": {
+          "field": [
+            213,
+            235
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "grandparentPeersEnabled": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "grandparentPeerLimit": {
+          "field": [
+            190,
+            244
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "grandparentPeerSummaries": {
+          "field": [
+            336,
+            390
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "parentEnabled": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "parentSummary": {
+          "field": [
+            114,
+            136
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "parentPeersEnabled": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "parentPeerLimit": {
+          "field": [
+            190,
+            244
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "parentPeerSummaries": {
+          "field": [
+            336,
+            390
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "currentSummary": {
+          "field": [
+            79,
+            257
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "peers": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "peerLimit": {
+          "field": [
+            190,
+            244
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "peerSummaries": {
+          "field": [
+            336,
+            390
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "containerPeers": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "members": {
+          "field": [
+            27,
+            287
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "memberSceneQuotas": {
+          "field": [
+            299,
+            321
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "memberPerCategory": {
+          "field": [
+            79,
+            133
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "memberLimit": {
+          "field": [
+            189,
+            243
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "memberSummaries": {
+          "field": [
+            335,
+            389
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "onlyIntroducedOrFavorite": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "showOmitted": {
+          "field": [
+            210,
+            232
+          ],
+          "row": [
+            13,
+            456
+          ]
+        },
+        "includeAdultPlaces": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            456
+          ]
+        }
+      },
+      "screenshots": [
+        "电脑竖版-地点展开上层.png",
+        "电脑竖版-地点展开下辖.png"
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "source": "04CL6",
+          "control": "members",
+          "mode": "areas",
+          "reason": "disabled",
+          "total": 0
+        },
+        {
+          "layer": "out",
+          "source": "04CL6",
+          "control": "peers",
+          "reason": "disabled",
+          "total": 0
+        },
+        {
+          "layer": "p1",
+          "source": "04CL6",
+          "control": "parentPeersEnabled",
+          "reason": "disabled",
+          "total": 0
+        },
+        {
+          "layer": "p2",
+          "source": "04CL6",
+          "control": "grandparentEnabled",
+          "reason": "disabled",
+          "total": 0
+        },
+        {
+          "layer": "outer",
+          "source": "04CL6",
+          "control": "grandparentEnabled",
+          "reason": "disabled",
+          "total": 0
+        }
+      ],
+      "promptSHA256": "ee75ae2520ed0a452b830707e535d821eb99db5ea96d1e443d28ddaaedeabd7b",
+      "officialProfileUnchanged": true
+    },
+    "mobile": {
+      "size": {
+        "host": "mobile",
+        "outer": [
+          390,
+          844
+        ],
+        "frame": [
+          388,
+          788
+        ]
+      },
+      "checks": [
+        {
+          "case": "实际宿主布局与选择相同",
+          "pass": true
+        },
+        {
+          "case": "常用设置两个副注均可直接阅读",
+          "pass": true
+        },
+        {
+          "case": "五组标题按真实层次依次出现",
+          "pass": true
+        },
+        {
+          "case": "下辖与本处介绍选择完整",
+          "pass": true
+        },
+        {
+          "case": "全部控件实际位于行内且两端未超出视口",
+          "pass": true
+        },
+        {
+          "case": "10个实际控件均附有本层或例外规则的原生提示",
+          "pass": true
+        },
+        {
+          "case": "按场景分配时每类最多禁用",
+          "pass": true,
+          "evidence": "已改由「按当前场景分配名额」控制。关闭该开关后恢复每类上限"
+        },
+        {
+          "case": "关闭场景分配后每类最多可填并实际保存",
+          "pass": true,
+          "evidence": 3
+        },
+        {
+          "case": "grandparentPeerLimit减为1同步限制简介数",
+          "pass": true,
+          "evidence": {
+            "saved": 1,
+            "max": "1"
+          }
+        },
+        {
+          "case": "parentPeerLimit减为1同步限制简介数",
+          "pass": true,
+          "evidence": {
+            "saved": 1,
+            "max": "1"
+          }
+        },
+        {
+          "case": "peerLimit减为1同步限制简介数",
+          "pass": true,
+          "evidence": {
+            "saved": 1,
+            "max": "1"
+          }
+        },
+        {
+          "case": "memberLimit减为1同步限制简介数",
+          "pass": true,
+          "evidence": {
+            "saved": 1,
+            "max": "1"
+          }
+        },
+        {
+          "case": "两处成人设置双向同步（含夜场）",
+          "pass": true,
+          "evidence": [
+            {
+              "source": "menu",
+              "value": "night_open",
+              "saved": "night_open",
+              "check": true,
+              "menu": "night_open"
+            },
+            {
+              "source": "check",
+              "value": false,
+              "saved": "hidden",
+              "check": false,
+              "menu": "hidden"
+            },
+            {
+              "source": "check",
+              "value": true,
+              "saved": "preset",
+              "check": true,
+              "menu": "preset"
+            },
+            {
+              "source": "menu",
+              "value": "hidden",
+              "saved": "hidden",
+              "check": false,
+              "menu": "hidden"
+            },
+            {
+              "source": "menu",
+              "value": "preset",
+              "saved": "preset",
+              "check": true,
+              "menu": "preset"
+            }
+          ]
+        },
+        {
+          "case": "分类方案标题与副注可见",
+          "pass": true
+        },
+        {
+          "case": "方案管理弹窗的可见标题与读屏名",
+          "pass": true,
+          "evidence": {
+            "title": "附近与下辖名额方案管理",
+            "aria": "附近与下辖名额方案管理",
+            "visible": true
+          }
+        },
+        {
+          "case": "点击开关后的实际出站与可见诊断逐层对应",
+          "pass": true,
+          "evidence": [
+            "博品馆TOY PARK银座本店 · 下辖地点 资料 周边与下辖地点展开 只展开街区与园区，此地点不在范围内；实际 0 处，此名录已收起 被关掉 去看设置 ›",
+            "博品馆TOY PARK银座本店 · 附近场所 资料 周边与下辖地点展开 「列出附近场所」开关已关闭；实际 0 处，此名录已收起 被关掉 去看设置 ›",
+            "银座八丁目 · 附近片区 资料 周边与下辖地点展开 「列出附近片区」开关已关闭；实际 0 处，此名录已收起 被关掉 去看设置 ›",
+            "京桥地域 · 附近区域 资料 周边与下辖地点展开 「显示上级区域」开关已关闭；实际 0 处，此名录已收起 被关掉 去看设置 ›",
+            "博品馆TOY PARK银座本店 · 附近大圈 资料 周边与下辖地点展开 「显示上级区域」开关已关闭；实际 0 处，此名录已收起 被关掉 去看设置 ›"
+          ]
+        },
+        {
+          "case": "实际导览涵盖上级同层、附近补齐和单点隐藏",
+          "pass": true
+        }
+      ],
+      "bounds": {
+        "grandparentEnabled": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "grandparentSummary": {
+          "field": [
+            108,
+            130
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "outerAreaEnabled": {
+          "field": [
+            201,
+            223
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "grandparentPeersEnabled": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "grandparentPeerLimit": {
+          "field": [
+            160,
+            214
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "grandparentPeerSummaries": {
+          "field": [
+            276,
+            330
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "parentEnabled": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "parentSummary": {
+          "field": [
+            108,
+            130
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "parentPeersEnabled": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "parentPeerLimit": {
+          "field": [
+            160,
+            214
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "parentPeerSummaries": {
+          "field": [
+            276,
+            330
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "currentSummary": {
+          "field": [
+            79,
+            257
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "peers": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "peerLimit": {
+          "field": [
+            160,
+            214
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "peerSummaries": {
+          "field": [
+            276,
+            330
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "containerPeers": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "members": {
+          "field": [
+            27,
+            287
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "memberSceneQuotas": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "memberPerCategory": {
+          "field": [
+            79,
+            133
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "memberLimit": {
+          "field": [
+            183,
+            237
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "memberSummaries": {
+          "field": [
+            67,
+            121
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "onlyIntroducedOrFavorite": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "showOmitted": {
+          "field": [
+            27,
+            49
+          ],
+          "row": [
+            13,
+            375
+          ]
+        },
+        "includeAdultPlaces": {
+          "field": [
+            192,
+            214
+          ],
+          "row": [
+            13,
+            375
+          ]
+        }
+      },
+      "screenshots": [
+        "手机-地点展开上层.png",
+        "手机-地点展开下辖.png",
+        "手机-方案管理实开.png"
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "source": "04CL6",
+          "control": "members",
+          "mode": "areas",
+          "reason": "disabled",
+          "total": 0
+        },
+        {
+          "layer": "out",
+          "source": "04CL6",
+          "control": "peers",
+          "reason": "disabled",
+          "total": 0
+        },
+        {
+          "layer": "p1",
+          "source": "04CL6",
+          "control": "parentPeersEnabled",
+          "reason": "disabled",
+          "total": 0
+        },
+        {
+          "layer": "p2",
+          "source": "04CL6",
+          "control": "grandparentEnabled",
+          "reason": "disabled",
+          "total": 0
+        },
+        {
+          "layer": "outer",
+          "source": "04CL6",
+          "control": "grandparentEnabled",
+          "reason": "disabled",
+          "total": 0
+        }
+      ],
+      "promptSHA256": "ee75ae2520ed0a452b830707e535d821eb99db5ea96d1e443d28ddaaedeabd7b",
+      "officialProfileUnchanged": true
+    }
+  },
+  "region": {
+    "layout": "desktop",
+    "method": "8964独立会话，通过地区详情中的按钮完成切换，实际酒馆请求由本机接收。",
+    "cases": [
+      {
+        "name": "收藏并取消",
+        "before": {
+          "text": "已收藏",
+          "status": "true"
+        },
+        "changed": {
+          "text": "收藏",
+          "status": "false"
+        },
+        "after": {
+          "text": "已收藏",
+          "status": "true"
+        },
+        "pass": true
+      },
+      {
+        "name": "暂停与恢复单点常驻正文",
+        "before": {
+          "text": "常驻正文 · 启用中",
+          "status": "true"
+        },
+        "changed": {
+          "text": "常驻正文 · 已暂停",
+          "status": "false"
+        },
+        "after": {
+          "text": "常驻正文 · 启用中",
+          "status": "true"
+        },
+        "pass": true,
+        "actualPaused": {
+          "sha": "abac9e2d205cfa77c2edd0bea4cfafdd3e6807aa9ffe67e3f9fdd7637919d02e",
+          "sent": true,
+          "source": [
+            "04CL6"
+          ],
+          "ids": [
+            "LJ_FRAGMENT_%40FJOYLPGLF",
+            "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+            "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+            "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+            "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+          ],
+          "exclusiveSelected": [],
+          "exclusiveRejected": []
+        },
+        "actualRestored": {
+          "sha": "902a867da16de3f6add9a583ff3cb2fee48bb524783817d96fcafe079c41e352",
+          "sent": true,
+          "source": [
+            "04CL6"
+          ],
+          "ids": [
+            "AUTHOR_PLACE_04CL6",
+            "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+            "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+            "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+            "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+          ],
+          "exclusiveSelected": [],
+          "exclusiveRejected": []
+        },
+        "comparison": {
+          "pausedEmitted": true,
+          "restoredEmitted": true,
+          "pausedBody": [],
+          "restoredBody": [
+            "AUTHOR_PLACE_04CL6"
+          ]
+        }
+      },
+      {
+        "name": "真正隐藏后恢复",
+        "before": {
+          "text": "隐藏",
+          "status": "false"
+        },
+        "changed": {
+          "text": "已隐藏",
+          "status": "true"
+        },
+        "after": {
+          "text": "隐藏",
+          "status": "false"
+        },
+        "pass": true,
+        "actualPaused": {
+          "sha": "14a5c2e3b98173016cbaad9d5751d4a2d8fe380876ea3080d0033bf2dda84209",
+          "sent": true,
+          "source": [],
+          "ids": [
+            "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+            "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+            "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+            "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+          ],
+          "exclusiveSelected": [],
+          "exclusiveRejected": []
+        },
+        "actualRestored": {
+          "sha": "902a867da16de3f6add9a583ff3cb2fee48bb524783817d96fcafe079c41e352",
+          "sent": true,
+          "source": [
+            "04CL6"
+          ],
+          "ids": [
+            "AUTHOR_PLACE_04CL6",
+            "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+            "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+            "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+            "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+          ],
+          "exclusiveSelected": [],
+          "exclusiveRejected": []
+        },
+        "comparison": {
+          "pausedEmitted": false,
+          "restoredEmitted": true
+        }
+      },
+      {
+        "name": "地点专属逐条暂停与恢复",
+        "before": {
+          "text": "暂停",
+          "status": "暂停"
+        },
+        "changed": {
+          "text": "恢复",
+          "status": "恢复"
+        },
+        "after": {
+          "text": "暂停",
+          "status": "暂停"
+        },
+        "pass": true,
+        "actualPaused": {
+          "sha": "80142b4c87b3c190abaeb88584bcf5b95f5dd5d49a40bf11185dc3b8e325b27d",
+          "sent": true,
+          "source": [
+            "00XXL"
+          ],
+          "ids": [
+            "AUTHOR_PLACE_00XXL",
+            "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+            "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+            "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+            "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+          ],
+          "exclusiveSelected": [],
+          "exclusiveRejected": [
+            [
+              "LJ_PEX_00XXL_pex_00xxl_02",
+              "exclusive_off"
+            ]
+          ]
+        },
+        "actualRestored": {
+          "sha": "b31fedee2094423c59a2dbacc41c35072ce379c190477f805c34b0e6290bf121",
+          "sent": true,
+          "source": [
+            "00XXL"
+          ],
+          "ids": [
+            "AUTHOR_PLACE_00XXL",
+            "LJ_PEX_00XXL_pex_00xxl_02",
+            "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+            "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+            "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+            "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+          ],
+          "exclusiveSelected": [
+            "pex_00xxl_02"
+          ],
+          "exclusiveRejected": []
+        },
+        "comparison": {
+          "entry": "pex_00xxl_02",
+          "paused": false,
+          "restored": true
+        }
+      },
+      {
+        "name": "公共类型词条仅在本处停用后恢复",
+        "before": {
+          "text": "本处停用",
+          "status": "本处停用"
+        },
+        "changed": {
+          "text": "恢复启用",
+          "status": "恢复启用"
+        },
+        "after": {
+          "text": "本处停用",
+          "status": "本处停用"
+        },
+        "pass": true,
+        "actualPaused": {
+          "sha": "dc0e5ff58684ee24a024edf1f6eadff4d47e9fbe3a1839b0770c6f390065e35d",
+          "sent": true,
+          "source": [
+            "03XAM",
+            "03X1F"
+          ],
+          "ids": [
+            "LJ_PEX_03X1F_pex_03x1f_02",
+            "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+            "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+            "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+            "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+          ],
+          "exclusiveSelected": [
+            "pex_03x1f_02"
+          ],
+          "exclusiveRejected": []
+        },
+        "actualRestored": {
+          "sha": "6ff0686a0fdf1d059ea3621029ec3f3e7466e6acd73fa61db3afb7a4945a8025",
+          "sent": true,
+          "source": [
+            "03XAM",
+            "03X1F"
+          ],
+          "ids": [
+            "LJ_PEX_03X1F_pex_03x1f_02",
+            "LJ_FRAGMENT_%40F80KUH4UA",
+            "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+            "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+            "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+            "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+          ],
+          "exclusiveSelected": [
+            "pex_03x1f_02"
+          ],
+          "exclusiveRejected": []
+        },
+        "comparison": {
+          "category": "in.dining.noodles.ramen",
+          "off": false,
+          "on": true
+        }
+      },
+      {
+        "name": "行政区暂停并恢复",
+        "before": {
+          "text": "本行政区地点正文与专属词条 · 已开启",
+          "status": "true"
+        },
+        "changed": {
+          "text": "本行政区地点正文与专属词条 · 已暂停",
+          "status": "false"
+        },
+        "after": {
+          "text": "本行政区地点正文与专属词条 · 已开启",
+          "status": "true"
+        },
+        "pass": true,
+        "actualPaused": {
+          "sha": "cdaa3a80d04c02fadafe54d84108227a528f0d8eb74ba4e9f0ebe2e0edc32d68",
+          "sent": true,
+          "source": [],
+          "ids": [
+            "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+            "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+            "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+            "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+          ],
+          "exclusiveSelected": [],
+          "exclusiveRejected": []
+        },
+        "actualRestored": {
+          "sha": "dd8228b76b62c07964ad23097a2068336f287b47ce69b53458fb7d5f9bde957f",
+          "sent": true,
+          "source": [
+            "04CL6"
+          ],
+          "ids": [
+            "AUTHOR_PLACE_04CL6",
+            "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+            "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+            "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+            "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+          ],
+          "exclusiveSelected": [],
+          "exclusiveRejected": []
+        },
+        "comparison": {
+          "paused": false,
+          "restored": true
+        }
+      }
+    ],
+    "state": "完成",
+    "objects": {
+      "toy": {
+        "name": "博品馆TOY PARK银座本店\n手办美少女模型与拼装模型店\n东京都 › 中央区 · 银座八丁目的多层老牌玩具专门店，陈列约二十万件玩具并设微缩轨道赛车场\n独1",
+        "id": "04CL6"
+      },
+      "adminId": "0481I"
+    },
+    "admin": {
+      "id": "0481I",
+      "name": "中央区",
+      "entered": [
+        "browse-admin-switch",
+        "0481I",
+        "本行政区地点正文与专属词条 · 已开启"
+      ]
+    },
+    "officialProfileUnchanged": true
+  },
+  "disabledAppearance": {
+    "desktop": {
+      "layout": "desktop",
+      "modes": {
+        "day": {
+          "disabled": {
+            "disabled": true,
+            "color": "rgb(88, 106, 123)",
+            "background": "color(srgb 0.882039 0.886745 0.880941)",
+            "border": "rgb(215, 211, 200)",
+            "opacity": "1",
+            "cursor": "not-allowed"
+          },
+          "next": {
+            "disabled": false,
+            "color": "rgb(27, 44, 61)",
+            "background": "rgb(251, 249, 244)",
+            "border": "rgb(163, 178, 193)",
+            "opacity": "1",
+            "cursor": "text"
+          },
+          "enabled": {
+            "disabled": false,
+            "color": "rgb(27, 44, 61)",
+            "background": "rgb(251, 249, 244)",
+            "border": "rgb(163, 178, 193)",
+            "opacity": "1",
+            "cursor": "text"
+          },
+          "different": true
+        },
+        "night": {
+          "disabled": {
+            "disabled": true,
+            "color": "rgb(142, 163, 187)",
+            "background": "color(srgb 0.141804 0.191216 0.255686)",
+            "border": "rgb(33, 53, 76)",
+            "opacity": "1",
+            "cursor": "not-allowed"
+          },
+          "next": {
+            "disabled": false,
+            "color": "rgb(235, 229, 217)",
+            "background": "rgb(16, 27, 42)",
+            "border": "rgb(54, 82, 112)",
+            "opacity": "1",
+            "cursor": "text"
+          },
+          "enabled": {
+            "disabled": false,
+            "color": "rgb(235, 229, 217)",
+            "background": "rgb(16, 27, 42)",
+            "border": "rgb(54, 82, 112)",
+            "opacity": "1",
+            "cursor": "text"
+          },
+          "different": true
+        }
+      },
+      "screens": [
+        "横版-地点展开下辖.png",
+        "横版-地点展开上层.png"
+      ],
+      "officialProfileUnchanged": true
+    },
+    "portrait": {
+      "layout": "portrait",
+      "modes": {
+        "day": {
+          "disabled": {
+            "disabled": true,
+            "color": "rgb(88, 106, 123)",
+            "background": "color(srgb 0.882039 0.886745 0.880941)",
+            "border": "rgb(215, 211, 200)",
+            "opacity": "1",
+            "cursor": "not-allowed"
+          },
+          "next": {
+            "disabled": false,
+            "color": "rgb(27, 44, 61)",
+            "background": "rgb(251, 249, 244)",
+            "border": "rgb(163, 178, 193)",
+            "opacity": "1",
+            "cursor": "text"
+          },
+          "enabled": {
+            "disabled": false,
+            "color": "rgb(27, 44, 61)",
+            "background": "rgb(251, 249, 244)",
+            "border": "rgb(163, 178, 193)",
+            "opacity": "1",
+            "cursor": "text"
+          },
+          "different": true
+        },
+        "night": {
+          "disabled": {
+            "disabled": true,
+            "color": "rgb(142, 163, 187)",
+            "background": "color(srgb 0.141804 0.191216 0.255686)",
+            "border": "rgb(33, 53, 76)",
+            "opacity": "1",
+            "cursor": "not-allowed"
+          },
+          "next": {
+            "disabled": false,
+            "color": "rgb(235, 229, 217)",
+            "background": "rgb(16, 27, 42)",
+            "border": "rgb(54, 82, 112)",
+            "opacity": "1",
+            "cursor": "text"
+          },
+          "enabled": {
+            "disabled": false,
+            "color": "rgb(235, 229, 217)",
+            "background": "rgb(16, 27, 42)",
+            "border": "rgb(54, 82, 112)",
+            "opacity": "1",
+            "cursor": "text"
+          },
+          "different": true
+        }
+      },
+      "screens": [
+        "电脑竖版-地点展开下辖.png",
+        "电脑竖版-地点展开上层.png"
+      ],
+      "officialProfileUnchanged": true
+    },
+    "mobile": {
+      "layout": "mobile",
+      "modes": {
+        "day": {
+          "disabled": {
+            "disabled": true,
+            "color": "rgb(88, 106, 123)",
+            "background": "color(srgb 0.882039 0.886745 0.880941)",
+            "border": "rgb(215, 211, 200)",
+            "opacity": "1",
+            "cursor": "not-allowed"
+          },
+          "next": {
+            "disabled": false,
+            "color": "rgb(27, 44, 61)",
+            "background": "rgb(251, 249, 244)",
+            "border": "rgb(163, 178, 193)",
+            "opacity": "1",
+            "cursor": "text"
+          },
+          "enabled": {
+            "disabled": false,
+            "color": "rgb(27, 44, 61)",
+            "background": "rgb(251, 249, 244)",
+            "border": "rgb(163, 178, 193)",
+            "opacity": "1",
+            "cursor": "text"
+          },
+          "different": true
+        },
+        "night": {
+          "disabled": {
+            "disabled": true,
+            "color": "rgb(142, 163, 187)",
+            "background": "color(srgb 0.141804 0.191216 0.255686)",
+            "border": "rgb(33, 53, 76)",
+            "opacity": "1",
+            "cursor": "not-allowed"
+          },
+          "next": {
+            "disabled": false,
+            "color": "rgb(235, 229, 217)",
+            "background": "rgb(16, 27, 42)",
+            "border": "rgb(54, 82, 112)",
+            "opacity": "1",
+            "cursor": "text"
+          },
+          "enabled": {
+            "disabled": false,
+            "color": "rgb(235, 229, 217)",
+            "background": "rgb(16, 27, 42)",
+            "border": "rgb(54, 82, 112)",
+            "opacity": "1",
+            "cursor": "text"
+          },
+          "different": true
+        }
+      },
+      "screens": [
+        "手机-地点展开下辖.png",
+        "手机-地点展开上层.png",
+        "手机-地点展开下辖夜间.png"
+      ],
+      "officialProfileUnchanged": true
+    }
+  },
+  "focusScope": "本表实际发出的聊天只使用最后一个有效地点。多个地点身份输入空间函数时的重复地点处理由单独函数用例验证。两项的验证范围分别记录。"
+}

@@ -1,0 +1,2170 @@
+{
+  "layout": "portrait",
+  "address": "东京都 涩谷区 宇田川町一带 涩谷PARCO Nintendo TOKYO",
+  "input": "2021年11月20日下午5点，大雪。今天来到东京都 涩谷区 宇田川町一带 涩谷PARCO Nintendo TOKYO。",
+  "method": "8964临时聊天、酒馆生成前事件与宏、本地接收最终发出的文本。四次输入相同，使用固定抽选。",
+  "sends": [
+    {
+      "scenario": "内置日常",
+      "peerGroups": [
+        {
+          "category": "in.specialty.fashion-beauty.casual-apparel",
+          "quota": 2,
+          "candidates": 24,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.akachochin",
+          "quota": 2,
+          "candidates": 3,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.cafe-sweets.chain-cafe",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.commercial-gallery",
+          "quota": 2,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.select-shop",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.anime-figure.figure-plamo",
+          "quota": 1,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.noodles.ramen",
+          "quota": 3,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.anime-figure.anime-chain",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.drinking.tachinomi-bistro.craft-beer",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.anime-figure.official-chara-idol",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.authentic-bar",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.specialty.books-craft-music.local-bookstore",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.eyewear",
+          "quota": 2,
+          "candidates": 3,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.world-cuisine.indo-nepali",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.livehouse",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.matcha-saryo",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.takeout-seafood",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.konbini",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.cosmetics",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.specialty.fashion-beauty.shoes",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.diner",
+          "quota": 3,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.history-museum",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.specialty.fashion-beauty.luxury-flagship",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.yakiniku",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.tempura",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.camping-fishing",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.cafe-sweets.boutique-cafe",
+          "quota": 3,
+          "candidates": 9,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.kushikatsu",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.teppan-steak",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.omiyage-shop",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.world-cuisine.southeast-asian",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.hair-salon",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.multiplex-cinema",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.books-craft-music.records-vinyl",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.zakka-ceramics",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.game-tcg-cosplay.retro-videogame",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.complex-amenities.mall-zones.food-court",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.edomae-sushi",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.spanish-tapas",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.tachinomi-bistro.sake-shochu",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.retail.home-kiosk.electronics-mass",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.retail.home-kiosk.furniture-interior",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.nail-eyelash",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.crepe-softserve",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.curry",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.world-cuisine.italian-french",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.drama-theater",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        }
+      ],
+      "scene": "daily",
+      "mode": "guided",
+      "sections": [
+        {
+          "layer": "in",
+          "candidates": 0,
+          "selectedIds": [],
+          "reason": "no_candidates"
+        },
+        {
+          "layer": "out",
+          "candidates": 109,
+          "selectedIds": [
+            "07TLM",
+            "07TMJ",
+            "07TLH",
+            "07TL4",
+            "07TKV",
+            "07TLE",
+            "07TLW",
+            "07TKY",
+            "07TKW",
+            "07TLN",
+            "07TLR",
+            "07TL6"
+          ],
+          "reason": null
+        }
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "elapsedMs": 1878,
+      "intercepted": true,
+      "hash": "41e472598e6425b634fb94a55127566d705e5d682ecbc46bb22c95048f4113ba",
+      "background": "<background_element>\n\n> 下面是相关的时令、地点、周边场所与节庆活动资料，可直接用来辅助构思并往前推进情节。在自然带出当前环境质感的同时，允许人物结合当下的天气变化、时间段、周边可去的场所或当期活动，主动决定接下来的去向、顺势转换场景，或者由此引出符合日常逻辑的新行动与后续发展。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 又冷又湿的雨雪天人们不愿走远路买饭，多就近走进街角便利店买热食。收银台前的关东煮和肉包很受欢迎，热汤面、杯面和加热便当也卖得很快。顾客常顺手拿一瓶暖柜热饮或现磨热咖啡，装袋拎回屋里趁热吃喝。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【Nintendo TOKYO】（涩谷区 › 涩谷站·松涛周边 › 宇田川町一带 › 涩谷PARCO）\n门店位于涩谷PARCO六层「CYBERSPACE SHIBUYA」专区中央。敞开式转角店门的纯白门楣正中，嵌着红底白字的任天堂长条发光招牌。环绕外周的落地玻璃印有历代角色列队主视觉画，店内透出明亮白光。通明店堂与走廊对侧灯光幽暗的宝可梦中心相对，每日早10时营业至晚21时。\n入口走廊转角处立着一座挥拳跳跃姿势的等身大马里奥彩色雕像。通往六层室外步道的侧门外，另设像素风马里奥、问号砖块与红砖拍照布景。两处造型物前常有外国游客及带孩子的家庭客排队合影。\n约300平方米的卖场地面铺设灰白交错地砖，白色天花板垂下成排射灯。店内广播循环播放任天堂历代游戏配乐，卖场按核心作品系列划分独立展示岛。中央展台立着持剑执盾的『塞尔达传说』林克等身大雕像，衣甲剑盾纹饰细致。展台四周陈列海利亚盾徽章皮夹、大师之剑钥匙扣、连帽卫衣与变色马克杯。\n『斯普拉遁』展区立着橘色长发、手持水枪的Inkling（乌贼角色）雕像。周边的街头风货架挂着荧光泼墨图案T恤、鸭舌帽、靠垫与滑板板面。『动物森友会』专区围绕西施惠与豆狸、粒狸雕像排开，采用浅色木纹货架。架上陈列毛绒拖鞋、单柄锅、料理围裙、密封储物罐与陶瓷餐盘等居家杂货。一旁另外设有『星之卡比』与『皮克敏』等系列玩偶及生活小物货架。\n靠墙立有整排红白方格高架，摆放「Nintendo TOKYO」限定帆布袋。同排格架还陈列不锈钢保温杯、铁皮文具盒、和纸胶带及宝可梦联名像素风杂货。邻近货架同步售卖Switch等主机本体、盒装游戏卡带、多色手柄与充值点卡。\n卖场一侧设为游戏试玩区，墙面嵌有超大型液晶屏，滚动播放新作预告与实机画面。大屏下方一字排开多台红色基座试玩机，配有连线的Joy-Con手柄。试玩台前常聚着体验竞速、对战或体感作品的年轻玩家与亲子客。\n收银区旁陈列着整排amiibo角色联动模型，角落设有投专用代币的限定扭蛋机。扭蛋机内为按实机材质还原红白机、超任等十字键与按键触感的手柄局部挂件。店内另设会员签到领贴纸处，结账小票背面印有马里奥或塞尔达等角色纹样。逢周末节假日或新品发售，商场会在一楼外侧或店外按时段发放纸质入店整理券。客流高峰时，收银台前常顺着导流带排起多语种交谈的结账长队。\n- 附近场所：\n  - 赤提灯大众酒场：獣肉酒家 米とサーカス 渋谷パルコ店；综合动漫角色周边连锁店：AniBirth；正统调酒师酒吧：クアトロラボ；快速验光配镜专门店：JINS 涩谷PARCO；专柜美妆与香氛护肤品店：エルメス・イン・カラー 渋谷Parco；国立与公立综合历史民俗博物馆：ほぼ日カルチャん；天妇罗专门店：Hakata Tempura Takao 渋谷パルコ店；登山露营与钓具专门店：THE NORTH FACE LAB；伴手礼与观光铭果专门店：The Little Bar of Flowers；日本酒与烧酎品饮吧：未来日本酒店&sake Bar；大型连锁家电量贩店：Xiaomi POP-UP Store 渋谷PARCO店；日式咖喱专门店：Good Luck Curry 渋谷\n\n## 关联街区与周边\n### 【涩谷PARCO】（所在场所）\n宇田川町的复合商业大楼，外墙盘旋通往十楼屋顶庭园的立体步道，汇集时装、剧场与游戏名店\n\n</material>\n\n> 请让环境触发的行动与转场自然服务于故事推进，而不是生硬堆砌设定：每次只挑最契合当前人物关系与前文脉络的一两处去处、天气或活动顺势展开，不要照搬资料腔调或罗列备选店名清单，不要混入不合当前时空的内容，也不要脱离前文硬造突兀的转折。\n\n</background_element>"
+    },
+    {
+      "scenario": "个人零名额",
+      "peerGroups": [
+        {
+          "category": "in.specialty.fashion-beauty.casual-apparel",
+          "quota": 0,
+          "candidates": 24,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.akachochin",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.chain-cafe",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.commercial-gallery",
+          "quota": 0,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.select-shop",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.anime-figure.figure-plamo",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.noodles.ramen",
+          "quota": 0,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.anime-figure.anime-chain",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.tachinomi-bistro.craft-beer",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.anime-figure.official-chara-idol",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.authentic-bar",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.books-craft-music.local-bookstore",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.eyewear",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.indo-nepali",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.livehouse",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.matcha-saryo",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.takeout-seafood",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.konbini",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.cosmetics",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.shoes",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.diner",
+          "quota": 0,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.history-museum",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.luxury-flagship",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.yakiniku",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.tempura",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.camping-fishing",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.boutique-cafe",
+          "quota": 0,
+          "candidates": 9,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.kushikatsu",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.teppan-steak",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.omiyage-shop",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.southeast-asian",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.hair-salon",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.multiplex-cinema",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.books-craft-music.records-vinyl",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.zakka-ceramics",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.game-tcg-cosplay.retro-videogame",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.complex-amenities.mall-zones.food-court",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.edomae-sushi",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.spanish-tapas",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.tachinomi-bistro.sake-shochu",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.electronics-mass",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.furniture-interior",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.nail-eyelash",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.crepe-softserve",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.curry",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.italian-french",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.drama-theater",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.casual-apparel",
+          "quota": 0,
+          "candidates": 31,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.hair-salon",
+          "quota": 0,
+          "candidates": 59,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.authentic-bar",
+          "quota": 0,
+          "candidates": 72,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.italian-french",
+          "quota": 0,
+          "candidates": 24,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.diner",
+          "quota": 0,
+          "candidates": 112,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.zakka-ceramics",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.shisha",
+          "quota": 0,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.drugstore",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.discount-donki",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.boba-tea",
+          "quota": 0,
+          "candidates": 4,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.books-craft-music.musical-instruments",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.boutique-cafe",
+          "quota": 0,
+          "candidates": 69,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.livehouse",
+          "quota": 0,
+          "candidates": 17,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.akachochin",
+          "quota": 0,
+          "candidates": 31,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.konbini",
+          "quota": 0,
+          "candidates": 6,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.snack-hostess.snack-bar",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.electronics-mass",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.sports-onsen.fitness-yoga",
+          "quota": 0,
+          "candidates": 16,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.books-craft-music.records-vinyl",
+          "quota": 0,
+          "candidates": 16,
+          "selected": 0
+        },
+        {
+          "category": "in.education.prep-driving.japanese-lang-school",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.yakiniku",
+          "quota": 0,
+          "candidates": 22,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.eyewear",
+          "quota": 0,
+          "candidates": 12,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.general-specialty-shop",
+          "quota": 0,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.complex-amenities.mall-building.zakkyo-biru",
+          "quota": 0,
+          "candidates": 11,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.machi-chuka",
+          "quota": 0,
+          "candidates": 11,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.tachinomi-bistro.wine-bistro",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.transport.road-auto.car-rental",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.curry",
+          "quota": 0,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.jazz-vinyl",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.sports-sneakers",
+          "quota": 0,
+          "candidates": 8,
+          "selected": 0
+        },
+        {
+          "category": "in.public-welfare.post-bank.takuhai-center",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.shoes",
+          "quota": 0,
+          "candidates": 6,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.cosmetics",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.bakery",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.furniture-interior",
+          "quota": 0,
+          "candidates": 4,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.southeast-asian",
+          "quota": 0,
+          "candidates": 6,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.books-craft-music.local-bookstore",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.edomae-sushi",
+          "quota": 0,
+          "candidates": 9,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.anime-figure.anime-chain",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.tachinomi-bistro.craft-beer",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.arcade-karaoke.game-center",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.public-welfare.gov-police-fire.city-ward-hall",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.100yen-shop",
+          "quota": 0,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.burger-chicken",
+          "quota": 0,
+          "candidates": 9,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.select-shop",
+          "quota": 0,
+          "candidates": 4,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.korean",
+          "quota": 0,
+          "candidates": 9,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.noodles.ramen",
+          "quota": 0,
+          "candidates": 16,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.okinawa-dining",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.patisserie",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.daily-service.copy-binding",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.arcade-karaoke.escape-room",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.secondhand-rental.furugi-vintage",
+          "quota": 0,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.complex-amenities.mall-building.fashion-building",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.complex-amenities.mall-building.department-store",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.okonomiyaki",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "ex.historic-sando.kofun-ancient-ruins.monument-stele-ruins",
+          "quota": 0,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.wagashi",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.mini-theater",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.daily-service.travel-agency",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.irish-pub",
+          "quota": 0,
+          "candidates": 6,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.chain-izakaya",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.nail-eyelash",
+          "quota": 0,
+          "candidates": 8,
+          "selected": 0
+        },
+        {
+          "category": "in.public-welfare.civic-welfare.kominkan",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.esthetic-epilation",
+          "quota": 0,
+          "candidates": 7,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.gyudon",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.noodles.pasta-yakisoba",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.kaiten-sushi",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.chain-cafe",
+          "quota": 0,
+          "candidates": 6,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.arcade-karaoke.manga-netcafe",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.indo-nepali",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.famiresu",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.teppan-steak",
+          "quota": 0,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.gachi-chuka",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.daily-service.shoe-key-repair",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.daily-service.coin-laundry",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.nightclub",
+          "quota": 0,
+          "candidates": 7,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.omiyage-shop",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.oden-doteni",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.kissaten",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.darts-sports",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.camping-fishing",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.game-tcg-cosplay.boardgame-trpg",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.public-welfare.gov-police-fire.tax-legal-bureau",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.tachinomi-bistro.sake-shochu",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.kamameshi-nabe",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.arcade-karaoke.indoor-climbing",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.shabu-sukiyaki",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.takeout-seafood",
+          "quota": 0,
+          "candidates": 4,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.office-mice.convention-expo",
+          "quota": 0,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.spanish-tapas",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.yakitori",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.mexican-diner",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.sports-onsen.sauna",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.crepe-softserve",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.transport.road-auto.multistory-parking",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.stalls-vendors.yatai-chaya.fortune-portrait",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.history-museum",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.watch-jewelry",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.education.nursery-elementary.elem-classroom",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.daily-service.mobile-carrier",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.office-mice.highrise-office",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.anime-figure.figure-plamo",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.fresh-specialty.sakaya",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.anime-figure.used-otaku-box",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.commercial-gallery",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.halal-kebab",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.public-welfare.post-bank.bank-branch",
+          "quota": 0,
+          "candidates": 7,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.home-center",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.secondhand-rental.brand-kaitori",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.fresh-specialty.yaoya",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.secondhand-rental.recycle-super",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.dining-bar",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.pachinko-racing.pachinko",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.luxury-flagship",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.fresh-specialty.chaya-kanbutsu",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.noodles.tachigui-soba",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.hospital-clinic.general-hospital",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.art-museum",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.books-craft-music.large-bookstore",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.housing-interior.mansion",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.hotel-lodging.business-hotel",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.arcade-karaoke.karaoke-box",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.education.university-vocational.vocational-art-music",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.pizza-sandwich",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "ex.streets-bridges.bridge-fumikiri.rail-fumikiri",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "ex.streets-bridges.slope-stair-pass.named-saka",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.public-welfare.gov-police-fire.koban",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.transport.bus-air-port.bus-rotary-stop",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.zoo-theme-tower.animal-cafe",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.matcha-saryo",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.noodles.tsukemen",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        }
+      ],
+      "scene": "personal-12rw9aj-1or0n8v-1669w6l",
+      "mode": "guided",
+      "sections": [
+        {
+          "layer": "in",
+          "candidates": 0,
+          "selectedIds": [],
+          "reason": "no_candidates"
+        },
+        {
+          "layer": "out",
+          "candidates": 931,
+          "selectedIds": [],
+          "reason": "quota_exhausted"
+        }
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "elapsedMs": 1062,
+      "intercepted": true,
+      "hash": "0b157a69908a601ad630649273c10de4b47d8c442ac6963a42bacdccdcb8f742",
+      "background": "<background_element>\n\n> 下面是相关的时令、地点、周边场所与节庆活动资料，可直接用来辅助构思并往前推进情节。在自然带出当前环境质感的同时，允许人物结合当下的天气变化、时间段、周边可去的场所或当期活动，主动决定接下来的去向、顺势转换场景，或者由此引出符合日常逻辑的新行动与后续发展。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 又冷又湿的雨雪天人们不愿走远路买饭，多就近走进街角便利店买热食。收银台前的关东煮和肉包很受欢迎，热汤面、杯面和加热便当也卖得很快。顾客常顺手拿一瓶暖柜热饮或现磨热咖啡，装袋拎回屋里趁热吃喝。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【Nintendo TOKYO】（涩谷区 › 涩谷站·松涛周边 › 宇田川町一带 › 涩谷PARCO）\n门店位于涩谷PARCO六层「CYBERSPACE SHIBUYA」专区中央。敞开式转角店门的纯白门楣正中，嵌着红底白字的任天堂长条发光招牌。环绕外周的落地玻璃印有历代角色列队主视觉画，店内透出明亮白光。通明店堂与走廊对侧灯光幽暗的宝可梦中心相对，每日早10时营业至晚21时。\n入口走廊转角处立着一座挥拳跳跃姿势的等身大马里奥彩色雕像。通往六层室外步道的侧门外，另设像素风马里奥、问号砖块与红砖拍照布景。两处造型物前常有外国游客及带孩子的家庭客排队合影。\n约300平方米的卖场地面铺设灰白交错地砖，白色天花板垂下成排射灯。店内广播循环播放任天堂历代游戏配乐，卖场按核心作品系列划分独立展示岛。中央展台立着持剑执盾的『塞尔达传说』林克等身大雕像，衣甲剑盾纹饰细致。展台四周陈列海利亚盾徽章皮夹、大师之剑钥匙扣、连帽卫衣与变色马克杯。\n『斯普拉遁』展区立着橘色长发、手持水枪的Inkling（乌贼角色）雕像。周边的街头风货架挂着荧光泼墨图案T恤、鸭舌帽、靠垫与滑板板面。『动物森友会』专区围绕西施惠与豆狸、粒狸雕像排开，采用浅色木纹货架。架上陈列毛绒拖鞋、单柄锅、料理围裙、密封储物罐与陶瓷餐盘等居家杂货。一旁另外设有『星之卡比』与『皮克敏』等系列玩偶及生活小物货架。\n靠墙立有整排红白方格高架，摆放「Nintendo TOKYO」限定帆布袋。同排格架还陈列不锈钢保温杯、铁皮文具盒、和纸胶带及宝可梦联名像素风杂货。邻近货架同步售卖Switch等主机本体、盒装游戏卡带、多色手柄与充值点卡。\n卖场一侧设为游戏试玩区，墙面嵌有超大型液晶屏，滚动播放新作预告与实机画面。大屏下方一字排开多台红色基座试玩机，配有连线的Joy-Con手柄。试玩台前常聚着体验竞速、对战或体感作品的年轻玩家与亲子客。\n收银区旁陈列着整排amiibo角色联动模型，角落设有投专用代币的限定扭蛋机。扭蛋机内为按实机材质还原红白机、超任等十字键与按键触感的手柄局部挂件。店内另设会员签到领贴纸处，结账小票背面印有马里奥或塞尔达等角色纹样。逢周末节假日或新品发售，商场会在一楼外侧或店外按时段发放纸质入店整理券。客流高峰时，收银台前常顺着导流带排起多语种交谈的结账长队。\n\n## 关联街区与周边\n### 【涩谷PARCO】（所在场所）\n宇田川町的复合商业大楼，外墙盘旋通往十楼屋顶庭园的立体步道，汇集时装、剧场与游戏名店\n\n</material>\n\n> 请让环境触发的行动与转场自然服务于故事推进，而不是生硬堆砌设定：每次只挑最契合当前人物关系与前文脉络的一两处去处、天气或活动顺势展开，不要照搬资料腔调或罗列备选店名清单，不要混入不合当前时空的内容，也不要脱离前文硬造突兀的转折。\n\n</background_element>"
+    },
+    {
+      "scenario": "恢复内置日常",
+      "peerGroups": [
+        {
+          "category": "in.specialty.fashion-beauty.casual-apparel",
+          "quota": 2,
+          "candidates": 24,
+          "selected": 1
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.akachochin",
+          "quota": 2,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.chain-cafe",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.commercial-gallery",
+          "quota": 2,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.select-shop",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.subculture.anime-figure.figure-plamo",
+          "quota": 1,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.noodles.ramen",
+          "quota": 3,
+          "candidates": 5,
+          "selected": 1
+        },
+        {
+          "category": "in.subculture.anime-figure.anime-chain",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.tachinomi-bistro.craft-beer",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.anime-figure.official-chara-idol",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.authentic-bar",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.specialty.books-craft-music.local-bookstore",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.eyewear",
+          "quota": 2,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.indo-nepali",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.livehouse",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.matcha-saryo",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.takeout-seafood",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.konbini",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.cosmetics",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.shoes",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.teishoku-fast.diner",
+          "quota": 3,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.history-museum",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.specialty.fashion-beauty.luxury-flagship",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.yakiniku",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.tempura",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.camping-fishing",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.cafe-sweets.boutique-cafe",
+          "quota": 3,
+          "candidates": 9,
+          "selected": 1
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.kushikatsu",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.teppan-steak",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.retail.home-kiosk.omiyage-shop",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.world-cuisine.southeast-asian",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.hair-salon",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.multiplex-cinema",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.books-craft-music.records-vinyl",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.zakka-ceramics",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.game-tcg-cosplay.retro-videogame",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.complex-amenities.mall-zones.food-court",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.edomae-sushi",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.spanish-tapas",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.tachinomi-bistro.sake-shochu",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.electronics-mass",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.retail.home-kiosk.furniture-interior",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.nail-eyelash",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.crepe-softserve",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.curry",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.italian-french",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.drama-theater",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        }
+      ],
+      "scene": "daily",
+      "mode": "guided",
+      "sections": [
+        {
+          "layer": "in",
+          "candidates": 0,
+          "selectedIds": [],
+          "reason": "no_candidates"
+        },
+        {
+          "layer": "out",
+          "candidates": 109,
+          "selectedIds": [
+            "07TK6",
+            "07TKF",
+            "07TKM",
+            "07TM3",
+            "07TN0",
+            "07TMQ",
+            "07TKY",
+            "07TKI",
+            "07TK4",
+            "07TMW",
+            "07TL7",
+            "07TLR"
+          ],
+          "reason": null
+        }
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "elapsedMs": 794,
+      "intercepted": true,
+      "hash": "43129ed805f39181d84f12e49d8e131b77cce12d536f10f6d67786374d9766e1",
+      "background": "<background_element>\n\n> 下面是相关的时令、地点、周边场所与节庆活动资料，可直接用来辅助构思并往前推进情节。在自然带出当前环境质感的同时，允许人物结合当下的天气变化、时间段、周边可去的场所或当期活动，主动决定接下来的去向、顺势转换场景，或者由此引出符合日常逻辑的新行动与后续发展。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 又冷又湿的雨雪天人们不愿走远路买饭，多就近走进街角便利店买热食。收银台前的关东煮和肉包很受欢迎，热汤面、杯面和加热便当也卖得很快。顾客常顺手拿一瓶暖柜热饮或现磨热咖啡，装袋拎回屋里趁热吃喝。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【Nintendo TOKYO】（涩谷区 › 涩谷站·松涛周边 › 宇田川町一带 › 涩谷PARCO）\n门店位于涩谷PARCO六层「CYBERSPACE SHIBUYA」专区中央。敞开式转角店门的纯白门楣正中，嵌着红底白字的任天堂长条发光招牌。环绕外周的落地玻璃印有历代角色列队主视觉画，店内透出明亮白光。通明店堂与走廊对侧灯光幽暗的宝可梦中心相对，每日早10时营业至晚21时。\n入口走廊转角处立着一座挥拳跳跃姿势的等身大马里奥彩色雕像。通往六层室外步道的侧门外，另设像素风马里奥、问号砖块与红砖拍照布景。两处造型物前常有外国游客及带孩子的家庭客排队合影。\n约300平方米的卖场地面铺设灰白交错地砖，白色天花板垂下成排射灯。店内广播循环播放任天堂历代游戏配乐，卖场按核心作品系列划分独立展示岛。中央展台立着持剑执盾的『塞尔达传说』林克等身大雕像，衣甲剑盾纹饰细致。展台四周陈列海利亚盾徽章皮夹、大师之剑钥匙扣、连帽卫衣与变色马克杯。\n『斯普拉遁』展区立着橘色长发、手持水枪的Inkling（乌贼角色）雕像。周边的街头风货架挂着荧光泼墨图案T恤、鸭舌帽、靠垫与滑板板面。『动物森友会』专区围绕西施惠与豆狸、粒狸雕像排开，采用浅色木纹货架。架上陈列毛绒拖鞋、单柄锅、料理围裙、密封储物罐与陶瓷餐盘等居家杂货。一旁另外设有『星之卡比』与『皮克敏』等系列玩偶及生活小物货架。\n靠墙立有整排红白方格高架，摆放「Nintendo TOKYO」限定帆布袋。同排格架还陈列不锈钢保温杯、铁皮文具盒、和纸胶带及宝可梦联名像素风杂货。邻近货架同步售卖Switch等主机本体、盒装游戏卡带、多色手柄与充值点卡。\n卖场一侧设为游戏试玩区，墙面嵌有超大型液晶屏，滚动播放新作预告与实机画面。大屏下方一字排开多台红色基座试玩机，配有连线的Joy-Con手柄。试玩台前常聚着体验竞速、对战或体感作品的年轻玩家与亲子客。\n收银区旁陈列着整排amiibo角色联动模型，角落设有投专用代币的限定扭蛋机。扭蛋机内为按实机材质还原红白机、超任等十字键与按键触感的手柄局部挂件。店内另设会员签到领贴纸处，结账小票背面印有马里奥或塞尔达等角色纹样。逢周末节假日或新品发售，商场会在一楼外侧或店外按时段发放纸质入店整理券。客流高峰时，收银台前常顺着导流带排起多语种交谈的结账长队。\n- 附近场所：\n  - 大众连锁休闲服饰卖场：CONZ 渋谷；潮流买手精选服饰店：kolor 渋谷PARCO店；日式拉面店：ちいかわラーメン 豚 渋谷パルコ；正统调酒师酒吧：シュマッツ・ビア・ダイニング 渋谷PARCO；鞋靴专门店：Le Talon；国立与公立综合历史民俗博物馆：PARCO MUSEUM TOKYO；登山露营与钓具专门店：THE NORTH FACE LAB；社区精品与自家烘焙咖啡馆：Atari Cafe and Dining；铁板烧与牛排汉堡排店：极味や 渋谷パルコ店；伴手礼与观光铭果专门店：PENGUIN SOUVENIR；音像唱片店与二手黑胶店：ユニオンレコード渋谷；大型连锁家电量贩店：Xiaomi POP-UP Store 渋谷PARCO店\n\n## 关联街区与周边\n### 【涩谷PARCO】（所在场所）\n宇田川町的复合商业大楼，外墙盘旋通往十楼屋顶庭园的立体步道，汇集时装、剧场与游戏名店\n\n</material>\n\n> 请让环境触发的行动与转场自然服务于故事推进，而不是生硬堆砌设定：每次只挑最契合当前人物关系与前文脉络的一两处去处、天气或活动顺势展开，不要照搬资料腔调或罗列备选店名清单，不要混入不合当前时空的内容，也不要脱离前文硬造突兀的转折。\n\n</background_element>"
+    },
+    {
+      "scenario": "保持日常再次发送",
+      "peerGroups": [
+        {
+          "category": "in.specialty.fashion-beauty.casual-apparel",
+          "quota": 2,
+          "candidates": 24,
+          "selected": 1
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.akachochin",
+          "quota": 2,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.chain-cafe",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.commercial-gallery",
+          "quota": 2,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.select-shop",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.subculture.anime-figure.figure-plamo",
+          "quota": 1,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.noodles.ramen",
+          "quota": 3,
+          "candidates": 5,
+          "selected": 1
+        },
+        {
+          "category": "in.subculture.anime-figure.anime-chain",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.tachinomi-bistro.craft-beer",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.anime-figure.official-chara-idol",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.authentic-bar",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.specialty.books-craft-music.local-bookstore",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.eyewear",
+          "quota": 2,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.indo-nepali",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.livehouse",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.matcha-saryo",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.takeout-seafood",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.konbini",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.cosmetics",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.shoes",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.teishoku-fast.diner",
+          "quota": 3,
+          "candidates": 5,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.history-museum",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.specialty.fashion-beauty.luxury-flagship",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.yakiniku",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.tempura",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.camping-fishing",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.cafe-sweets.boutique-cafe",
+          "quota": 3,
+          "candidates": 9,
+          "selected": 1
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.kushikatsu",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.teppan-steak",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.retail.home-kiosk.omiyage-shop",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.world-cuisine.southeast-asian",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.hair-salon",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.multiplex-cinema",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.books-craft-music.records-vinyl",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.zakka-ceramics",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.subculture.game-tcg-cosplay.retro-videogame",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.complex-amenities.mall-zones.food-court",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.edomae-sushi",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.spanish-tapas",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.tachinomi-bistro.sake-shochu",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.electronics-mass",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.retail.home-kiosk.furniture-interior",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.nail-eyelash",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.crepe-softserve",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.teishoku-fast.curry",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.italian-french",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.drama-theater",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        }
+      ],
+      "scene": "daily",
+      "mode": "guided",
+      "sections": [
+        {
+          "layer": "in",
+          "candidates": 0,
+          "selectedIds": [],
+          "reason": "no_candidates"
+        },
+        {
+          "layer": "out",
+          "candidates": 109,
+          "selectedIds": [
+            "07TK6",
+            "07TKF",
+            "07TKM",
+            "07TM3",
+            "07TN0",
+            "07TMQ",
+            "07TKY",
+            "07TKI",
+            "07TK4",
+            "07TMW",
+            "07TL7",
+            "07TLR"
+          ],
+          "reason": null
+        }
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "elapsedMs": 750,
+      "intercepted": true,
+      "hash": "43129ed805f39181d84f12e49d8e131b77cce12d536f10f6d67786374d9766e1",
+      "background": "<background_element>\n\n> 下面是相关的时令、地点、周边场所与节庆活动资料，可直接用来辅助构思并往前推进情节。在自然带出当前环境质感的同时，允许人物结合当下的天气变化、时间段、周边可去的场所或当期活动，主动决定接下来的去向、顺势转换场景，或者由此引出符合日常逻辑的新行动与后续发展。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 又冷又湿的雨雪天人们不愿走远路买饭，多就近走进街角便利店买热食。收银台前的关东煮和肉包很受欢迎，热汤面、杯面和加热便当也卖得很快。顾客常顺手拿一瓶暖柜热饮或现磨热咖啡，装袋拎回屋里趁热吃喝。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【Nintendo TOKYO】（涩谷区 › 涩谷站·松涛周边 › 宇田川町一带 › 涩谷PARCO）\n门店位于涩谷PARCO六层「CYBERSPACE SHIBUYA」专区中央。敞开式转角店门的纯白门楣正中，嵌着红底白字的任天堂长条发光招牌。环绕外周的落地玻璃印有历代角色列队主视觉画，店内透出明亮白光。通明店堂与走廊对侧灯光幽暗的宝可梦中心相对，每日早10时营业至晚21时。\n入口走廊转角处立着一座挥拳跳跃姿势的等身大马里奥彩色雕像。通往六层室外步道的侧门外，另设像素风马里奥、问号砖块与红砖拍照布景。两处造型物前常有外国游客及带孩子的家庭客排队合影。\n约300平方米的卖场地面铺设灰白交错地砖，白色天花板垂下成排射灯。店内广播循环播放任天堂历代游戏配乐，卖场按核心作品系列划分独立展示岛。中央展台立着持剑执盾的『塞尔达传说』林克等身大雕像，衣甲剑盾纹饰细致。展台四周陈列海利亚盾徽章皮夹、大师之剑钥匙扣、连帽卫衣与变色马克杯。\n『斯普拉遁』展区立着橘色长发、手持水枪的Inkling（乌贼角色）雕像。周边的街头风货架挂着荧光泼墨图案T恤、鸭舌帽、靠垫与滑板板面。『动物森友会』专区围绕西施惠与豆狸、粒狸雕像排开，采用浅色木纹货架。架上陈列毛绒拖鞋、单柄锅、料理围裙、密封储物罐与陶瓷餐盘等居家杂货。一旁另外设有『星之卡比』与『皮克敏』等系列玩偶及生活小物货架。\n靠墙立有整排红白方格高架，摆放「Nintendo TOKYO」限定帆布袋。同排格架还陈列不锈钢保温杯、铁皮文具盒、和纸胶带及宝可梦联名像素风杂货。邻近货架同步售卖Switch等主机本体、盒装游戏卡带、多色手柄与充值点卡。\n卖场一侧设为游戏试玩区，墙面嵌有超大型液晶屏，滚动播放新作预告与实机画面。大屏下方一字排开多台红色基座试玩机，配有连线的Joy-Con手柄。试玩台前常聚着体验竞速、对战或体感作品的年轻玩家与亲子客。\n收银区旁陈列着整排amiibo角色联动模型，角落设有投专用代币的限定扭蛋机。扭蛋机内为按实机材质还原红白机、超任等十字键与按键触感的手柄局部挂件。店内另设会员签到领贴纸处，结账小票背面印有马里奥或塞尔达等角色纹样。逢周末节假日或新品发售，商场会在一楼外侧或店外按时段发放纸质入店整理券。客流高峰时，收银台前常顺着导流带排起多语种交谈的结账长队。\n- 附近场所：\n  - 大众连锁休闲服饰卖场：CONZ 渋谷；潮流买手精选服饰店：kolor 渋谷PARCO店；日式拉面店：ちいかわラーメン 豚 渋谷パルコ；正统调酒师酒吧：シュマッツ・ビア・ダイニング 渋谷PARCO；鞋靴专门店：Le Talon；国立与公立综合历史民俗博物馆：PARCO MUSEUM TOKYO；登山露营与钓具专门店：THE NORTH FACE LAB；社区精品与自家烘焙咖啡馆：Atari Cafe and Dining；铁板烧与牛排汉堡排店：极味や 渋谷パルコ店；伴手礼与观光铭果专门店：PENGUIN SOUVENIR；音像唱片店与二手黑胶店：ユニオンレコード渋谷；大型连锁家电量贩店：Xiaomi POP-UP Store 渋谷PARCO店\n\n## 关联街区与周边\n### 【涩谷PARCO】（所在场所）\n宇田川町的复合商业大楼，外墙盘旋通往十楼屋顶庭园的立体步道，汇集时装、剧场与游戏名店\n\n</material>\n\n> 请让环境触发的行动与转场自然服务于故事推进，而不是生硬堆砌设定：每次只挑最契合当前人物关系与前文脉络的一两处去处、天气或活动顺势展开，不要照搬资料腔调或罗列备选店名清单，不要混入不合当前时空的内容，也不要脱离前文硬造突兀的转折。\n\n</background_element>"
+    }
+  ],
+  "screens": [
+    {
+      "name": "电脑竖版-快捷档位-日间.png",
+      "theme": "day",
+      "host": {
+        "width": 760,
+        "height": 1000
+      },
+      "frame": [
+        469,
+        938
+      ],
+      "menu": {
+        "x": 219.625,
+        "y": 77.96875,
+        "width": 288,
+        "height": 316.25
+      },
+      "header": "引\n▾"
+    },
+    {
+      "name": "电脑竖版-快捷档位-夜间.png",
+      "theme": "night",
+      "host": {
+        "width": 760,
+        "height": 1000
+      },
+      "frame": [
+        469,
+        938
+      ],
+      "menu": {
+        "x": 219.625,
+        "y": 77.96875,
+        "width": 288,
+        "height": 316.25
+      },
+      "header": "引\n▾"
+    }
+  ],
+  "readingSyncMs": 18,
+  "profile": {
+    "name": "仅写当前场所",
+    "id": "personal-12rw9aj-1or0n8v-1669w6l",
+    "quotasCount": 728,
+    "initialName": "行程略去附近"
+  },
+  "result": "四次酒馆实发均通过。创建、改名、切换、重开、切回及删除个人方案均已核对。",
+  "transport": {
+    "before": "a19922c1578d9e477628990b0f3fbe5f7f60e4a3ce1b9d97a8bc4bbe9ca6b675",
+    "after": "a19922c1578d9e477628990b0f3fbe5f7f60e4a3ce1b9d97a8bc4bbe9ca6b675",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  }
+}

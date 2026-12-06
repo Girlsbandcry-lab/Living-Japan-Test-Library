@@ -1,0 +1,16 @@
+{
+  "scenario": "2026年1月8日",
+  "comingOfAge": [
+    {
+      "title": "成人式",
+      "date": "1月12日",
+      "last": "TIME"
+    }
+  ],
+  "toggleLabels": [
+    "收起",
+    "展开",
+    "收起"
+  ],
+  "tabOnly": true
+}

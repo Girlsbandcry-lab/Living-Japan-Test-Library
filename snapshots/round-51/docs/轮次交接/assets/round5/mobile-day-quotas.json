@@ -1,0 +1,37 @@
+{
+  "page": "settings",
+  "layout": "mobile",
+  "theme": "day",
+  "subject": "quotas",
+  "outer_hits_extension": true,
+  "control_hits_element": true,
+  "viewport": [
+    390,
+    844
+  ],
+  "frame": [
+    430,
+    933
+  ],
+  "clip": {
+    "x": 0,
+    "y": 0,
+    "width": 390,
+    "height": 844
+  },
+  "control_rect": [
+    62,
+    159.328125,
+    120,
+    30
+  ],
+  "overflow_document_px": 0,
+  "overflow_card_px": 0,
+  "option_count": 8,
+  "selected_label": "日常街景",
+  "scene": "daily",
+  "image_bytes": 215252,
+  "version": "v20261130.4",
+  "captured_jpeg_bytes": 74332,
+  "image_format": "webp"
+}

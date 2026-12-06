@@ -1,0 +1,558 @@
+{
+  "selected72": {
+    "scale": 72,
+    "mode": "ultra",
+    "selected": "085K2",
+    "route": [
+      null,
+      null
+    ],
+    "markers": [
+      {
+        "id": "085IB",
+        "name": "kokokara 新宿南口店",
+        "x": 215,
+        "y": 408,
+        "star": true,
+        "body": false,
+        "badge": {
+          "x": 205.38,
+          "y": 398.38
+        },
+        "group": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "id": "085IB",
+        "text": "kokokara 新宿南口店 ·3处 / 选中 · little 新宿",
+        "left": 86,
+        "top": 370.41949999999997,
+        "right": 344,
+        "bottom": 386.41949999999997,
+        "kind": "label"
+      }
+    ],
+    "groups": []
+  },
+  "origin72": {
+    "scale": 72,
+    "mode": "ultra",
+    "selected": "085K2",
+    "route": [
+      "085K2",
+      null
+    ],
+    "markers": [
+      {
+        "id": "085IB",
+        "name": "kokokara 新宿南口店",
+        "x": 215,
+        "y": 408,
+        "star": true,
+        "body": false,
+        "badge": {
+          "x": 205.38,
+          "y": 398.38
+        },
+        "group": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "id": "085IB",
+        "text": "kokokara 新宿南口店 ·3处 / 起点 · little 新宿",
+        "left": 86,
+        "top": 370.41949999999997,
+        "right": 344,
+        "bottom": 386.41949999999997,
+        "kind": "label"
+      }
+    ],
+    "groups": []
+  },
+  "destination72": {
+    "scale": 72,
+    "mode": "ultra",
+    "selected": "085K2",
+    "route": [
+      null,
+      "085K2"
+    ],
+    "markers": [
+      {
+        "id": "085IB",
+        "name": "kokokara 新宿南口店",
+        "x": 215,
+        "y": 408,
+        "star": true,
+        "body": false,
+        "badge": {
+          "x": 205.38,
+          "y": 398.38
+        },
+        "group": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "id": "085IB",
+        "text": "kokokara 新宿南口店 ·3处 / 终点 · little 新宿",
+        "left": 86,
+        "top": 370.41949999999997,
+        "right": 344,
+        "bottom": 386.41949999999997,
+        "kind": "label"
+      }
+    ],
+    "groups": []
+  },
+  "splitEndpoints72": {
+    "state": {
+      "scale": 72,
+      "mode": "ultra",
+      "selected": "085IB",
+      "route": [
+        "085K2",
+        "085UC"
+      ],
+      "markers": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店",
+          "x": 215,
+          "y": 408,
+          "star": true,
+          "body": false,
+          "badge": {
+            "x": 205.38,
+            "y": 398.38
+          },
+          "group": [
+            "085IB",
+            "085K2",
+            "085UC"
+          ]
+        }
+      ],
+      "labels": [
+        {
+          "id": "085IB",
+          "text": "kokokara 新宿南口店 ·3处",
+          "left": 41.4195,
+          "top": 400,
+          "right": 193.4195,
+          "bottom": 416,
+          "kind": "label"
+        },
+        {
+          "id": "085IB",
+          "text": "起点 · little 新宿",
+          "left": 96.4195,
+          "top": 400,
+          "right": 193.4195,
+          "bottom": 416,
+          "kind": "label"
+        },
+        {
+          "id": "085IB",
+          "text": "终点 · QB House 代代木二丁目店",
+          "left": 7.419499999999999,
+          "top": 400,
+          "right": 193.4195,
+          "bottom": 416,
+          "kind": "label"
+        }
+      ],
+      "groups": []
+    },
+    "hits": {
+      "circle": [
+        "085IB",
+        "085K2",
+        "085UC"
+      ],
+      "badge": [
+        "085IB",
+        "085K2",
+        "085UC"
+      ],
+      "name": [
+        "085IB",
+        "085K2",
+        "085UC"
+      ],
+      "末端 kokokara 新宿南口店 ·3处": [
+        "085IB",
+        "085K2",
+        "085UC"
+      ],
+      "末端 起点 · little 新宿": [
+        "085IB",
+        "085K2",
+        "085UC"
+      ],
+      "末端 终点 · QB House 代代木二丁目店": [
+        "085IB",
+        "085K2",
+        "085UC"
+      ]
+    }
+  },
+  "selected155": {
+    "scale": 155,
+    "mode": "ultra",
+    "selected": "085K2",
+    "route": [
+      null,
+      null
+    ],
+    "markers": [
+      {
+        "id": "085IB",
+        "name": "kokokara 新宿南口店",
+        "x": 215,
+        "y": 408,
+        "star": true,
+        "body": false,
+        "badge": {
+          "x": 205.38,
+          "y": 398.38
+        },
+        "group": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "id": "085IB",
+        "text": "kokokara 新宿南口店 ·3处 / 选中 · little 新宿",
+        "left": 86,
+        "top": 370.41949999999997,
+        "right": 344,
+        "bottom": 386.41949999999997,
+        "kind": "label"
+      }
+    ],
+    "groups": []
+  },
+  "origin155": {
+    "scale": 155,
+    "mode": "ultra",
+    "selected": "085K2",
+    "route": [
+      "085K2",
+      null
+    ],
+    "markers": [
+      {
+        "id": "085IB",
+        "name": "kokokara 新宿南口店",
+        "x": 215,
+        "y": 408,
+        "star": true,
+        "body": false,
+        "badge": {
+          "x": 205.38,
+          "y": 398.38
+        },
+        "group": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "id": "085IB",
+        "text": "kokokara 新宿南口店 ·3处 / 起点 · little 新宿",
+        "left": 86,
+        "top": 370.41949999999997,
+        "right": 344,
+        "bottom": 386.41949999999997,
+        "kind": "label"
+      }
+    ],
+    "groups": []
+  },
+  "destination155": {
+    "scale": 155,
+    "mode": "ultra",
+    "selected": "085K2",
+    "route": [
+      null,
+      "085K2"
+    ],
+    "markers": [
+      {
+        "id": "085IB",
+        "name": "kokokara 新宿南口店",
+        "x": 215,
+        "y": 408,
+        "star": true,
+        "body": false,
+        "badge": {
+          "x": 205.38,
+          "y": 398.38
+        },
+        "group": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "id": "085IB",
+        "text": "kokokara 新宿南口店 ·3处 / 终点 · little 新宿",
+        "left": 86,
+        "top": 370.41949999999997,
+        "right": 344,
+        "bottom": 386.41949999999997,
+        "kind": "label"
+      }
+    ],
+    "groups": []
+  },
+  "splitEndpoints155": {
+    "state": {
+      "scale": 155,
+      "mode": "ultra",
+      "selected": "085IB",
+      "route": [
+        "085K2",
+        "085UC"
+      ],
+      "markers": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店",
+          "x": 215,
+          "y": 408,
+          "star": true,
+          "body": false,
+          "badge": {
+            "x": 205.38,
+            "y": 398.38
+          },
+          "group": [
+            "085IB",
+            "085K2",
+            "085UC"
+          ]
+        }
+      ],
+      "labels": [
+        {
+          "id": "085IB",
+          "text": "kokokara 新宿南口店 ·3处",
+          "left": 231,
+          "top": 400,
+          "right": 383,
+          "bottom": 416,
+          "kind": "label"
+        },
+        {
+          "id": "085IB",
+          "text": "起点 · little 新宿",
+          "left": 96.4195,
+          "top": 400,
+          "right": 193.4195,
+          "bottom": 416,
+          "kind": "label"
+        },
+        {
+          "id": "085IB",
+          "text": "终点 · QB House 代代木二丁目店",
+          "left": 231,
+          "top": 400,
+          "right": 417,
+          "bottom": 416,
+          "kind": "label"
+        }
+      ],
+      "groups": []
+    },
+    "hits": {
+      "circle": [
+        "085IB",
+        "085K2",
+        "085UC"
+      ],
+      "badge": [
+        "085IB",
+        "085K2",
+        "085UC"
+      ],
+      "name": [
+        "085IB",
+        "085K2",
+        "085UC"
+      ],
+      "末端 kokokara 新宿南口店 ·3处": [
+        "085IB",
+        "085K2",
+        "085UC"
+      ],
+      "末端 起点 · little 新宿": [
+        "085IB",
+        "085K2",
+        "085UC"
+      ],
+      "末端 终点 · QB House 代代木二丁目店": [
+        "085IB",
+        "085K2",
+        "085UC"
+      ]
+    }
+  },
+  "twoFavoritesDetail72": {
+    "baseline": {
+      "scale": 72,
+      "mode": "detail",
+      "selected": null,
+      "route": [
+        null,
+        null
+      ],
+      "markers": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店",
+          "x": 215,
+          "y": 408,
+          "star": true,
+          "body": false,
+          "badge": {
+            "x": 207.8035,
+            "y": 400.8035
+          },
+          "group": [
+            "085IB",
+            "085K2"
+          ]
+        }
+      ],
+      "labels": [
+        {
+          "id": "085IB",
+          "text": "kokokara 新宿南口店 ·2处",
+          "left": 227,
+          "top": 400,
+          "right": 369,
+          "bottom": 416,
+          "kind": "label"
+        }
+      ],
+      "groups": []
+    },
+    "circle": [
+      "085IB",
+      "085K2"
+    ],
+    "name": [
+      "085IB",
+      "085K2"
+    ]
+  },
+  "twoFavoritesDetail155": {
+    "baseline": {
+      "scale": 155,
+      "mode": "detail",
+      "selected": null,
+      "route": [
+        null,
+        null
+      ],
+      "markers": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店",
+          "x": 215,
+          "y": 408,
+          "star": true,
+          "body": false,
+          "badge": {
+            "x": 207.8035,
+            "y": 400.8035
+          },
+          "group": [
+            "085IB",
+            "085K2"
+          ]
+        }
+      ],
+      "labels": [
+        {
+          "id": "085IB",
+          "text": "kokokara 新宿南口店 ·2处",
+          "left": 227,
+          "top": 400,
+          "right": 369,
+          "bottom": 416,
+          "kind": "label"
+        }
+      ],
+      "groups": []
+    },
+    "circle": [
+      "085IB",
+      "085K2"
+    ],
+    "name": [
+      "085IB",
+      "085K2"
+    ]
+  },
+  "neutralActive": {
+    "scale": 620,
+    "mode": "ultra",
+    "selected": "085UC",
+    "route": [
+      "085K2",
+      null
+    ],
+    "markers": [],
+    "labels": [
+      {
+        "id": "085IB",
+        "text": "选中 · QB House 代代木二丁目店 / 起点 · little 新宿",
+        "left": 69,
+        "top": 428.25,
+        "right": 361,
+        "bottom": 444.25,
+        "kind": "label"
+      }
+    ],
+    "groups": [
+      {
+        "x": 215,
+        "y": 408,
+        "count": 3,
+        "chip": true,
+        "ids": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ]
+  }
+}

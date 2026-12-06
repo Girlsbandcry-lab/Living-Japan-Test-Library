@@ -1,0 +1,538 @@
+{
+ "environment": "8964，使用隔离SillyTavern浏览器，电脑横版、电脑竖版、桌面浏览器手机触摸模拟。所有目标由实绘标记与实际命中共同确定，最终动作是真实的鼠标或触摸落点。",
+ "method": "输入三鹰，菜单翻至第2页，滚178像素，再点地图上独立可点的目标。普通图点返回搜索，全图点原搜索框；对照保留的原页40个ID与顺序。六个主场景另核对后台查询游标与前端滚动键。正文取消场景在隔离作者模式把上野恩赐公园正文打开到编辑态，实际输入、点击地图旧古河和「继续编辑」，全程未保存。每个镜头与同会话的原页对照，排序可以随初始镜头变化。",
+ "entry": "scripts/capital-round29-directory.cjs <desktop|portrait|mobile> <临时目录> --plain-search；同族分支 --plain-cases（可 --only=facility,ordinary,zero,mini,station,pin,cancel）。",
+ "before": {
+  "ui": "9465b269f883a629cdb754218be4d6b645ad0e8fdb9a84a2037214eec7cc3891",
+  "cases": [
+   {
+    "full": false,
+    "selected": "08YXG",
+    "canvas": "08YXG",
+    "before": {
+     "keyword": "三鹰",
+     "page": "2 / 17 页 ▴",
+     "scrollPx": 178,
+     "count": 40,
+     "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a"
+    },
+    "queryAfterClick": "",
+    "missingReturn": true
+   },
+   {
+    "full": true,
+    "selected": "08YXG",
+    "canvas": "08YXG",
+    "before": {
+     "keyword": "三鹰",
+     "page": "2 / 17 页 ▴",
+     "scrollPx": 178,
+     "count": 40,
+     "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a"
+    },
+    "queryAfterClick": "",
+    "missingReturn": true
+   }
+  ]
+ },
+ "afterUi": "d12b51412cc6ed9290c7cbb8f45dddba43211997c59ea5002967743a959d86a4",
+ "sixWindows": [
+  {
+   "layout": "desktop",
+   "full": false,
+   "mode": "ultra",
+   "scale": 72,
+   "kind": "facility",
+   "id": "08YXG",
+   "name": "旧古河庭园",
+   "selected": "08YXG",
+   "canvas": "08YXG",
+   "title": [
+    "旧古河庭园"
+   ],
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a",
+    "cursor": "map-search:1",
+    "scrollKey": "1/三鹰/metro//1"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "mode": "ultra",
+   "scale": 72,
+   "kind": "facility",
+   "id": "08YXG",
+   "name": "旧古河庭园",
+   "selected": "08YXG",
+   "canvas": "08YXG",
+   "title": [
+    "旧古河庭园"
+   ],
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a",
+    "cursor": "map-search:2",
+    "scrollKey": "3/三鹰/metro//1"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "mode": "ultra",
+   "scale": 72,
+   "kind": "facility",
+   "id": "08YXG",
+   "name": "旧古河庭园",
+   "selected": "08YXG",
+   "canvas": "08YXG",
+   "title": [
+    "旧古河庭园"
+   ],
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a",
+    "cursor": "map-search:1",
+    "scrollKey": "1/三鹰/metro//1"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "mode": "ultra",
+   "scale": 72,
+   "kind": "facility",
+   "id": "08YXG",
+   "name": "旧古河庭园",
+   "selected": "08YXG",
+   "canvas": "08YXG",
+   "title": [
+    "旧古河庭园"
+   ],
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a",
+    "cursor": "map-search:2",
+    "scrollKey": "4/三鹰/metro//1"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "mode": "ultra",
+   "scale": 72,
+   "kind": "facility",
+   "id": "08YXG",
+   "name": "旧古河庭园",
+   "selected": "08YXG",
+   "canvas": "08YXG",
+   "title": [
+    "旧古河庭园"
+   ],
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a",
+    "cursor": "map-search:1",
+    "scrollKey": "1/三鹰/metro//1"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "mode": "ultra",
+   "scale": 72,
+   "kind": "facility",
+   "id": "08YXG",
+   "name": "旧古河庭园",
+   "selected": "08YXG",
+   "canvas": "08YXG",
+   "title": [
+    "旧古河庭园"
+   ],
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a",
+    "cursor": "map-search:2",
+    "scrollKey": "4/三鹰/metro//1"
+   },
+   "fullPageEqualAfterReturn": true
+  }
+ ],
+ "extra": [
+  {
+   "full": false,
+   "mode": "ultra",
+   "scale": 9.5,
+   "kind": "facility",
+   "id": "08YXG",
+   "name": "旧古河庭园",
+   "selected": "08YXG",
+   "canvas": "08YXG",
+   "title": [
+    "旧古河庭园"
+   ],
+   "mark": "circle",
+   "category": "紫阳花坡、花菖蒲田与西洋玫瑰园",
+   "favorite": true,
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "full": false,
+   "mode": "ultra",
+   "scale": 18,
+   "kind": "facility",
+   "id": "08YXG",
+   "name": "旧古河庭园",
+   "selected": "08YXG",
+   "canvas": "08YXG",
+   "title": [
+    "旧古河庭园"
+   ],
+   "mark": "circle",
+   "category": "紫阳花坡、花菖蒲田与西洋玫瑰园",
+   "favorite": true,
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "full": true,
+   "mode": "ultra",
+   "scale": 35,
+   "kind": "facility",
+   "id": "08YXG",
+   "name": "旧古河庭园",
+   "selected": "08YXG",
+   "canvas": "08YXG",
+   "title": [
+    "旧古河庭园"
+   ],
+   "mark": "circle",
+   "category": "紫阳花坡、花菖蒲田与西洋玫瑰园",
+   "favorite": true,
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "full": true,
+   "mode": "map",
+   "scale": 155,
+   "kind": "facility",
+   "id": "08YXG",
+   "name": "旧古河庭园",
+   "selected": "08YXG",
+   "canvas": "08YXG",
+   "title": [
+    "旧古河庭园"
+   ],
+   "mark": "circle",
+   "category": "紫阳花坡、花菖蒲田与西洋玫瑰园",
+   "favorite": true,
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "full": false,
+   "mode": "ultra",
+   "scale": 9.5,
+   "kind": "station",
+   "id": "048BJ",
+   "name": "银座站",
+   "selected": "048BJ",
+   "canvas": "048BJ",
+   "title": [
+    "银座站"
+   ],
+   "mark": "circle",
+   "category": "车站",
+   "favorite": false,
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "full": true,
+   "mode": "ultra",
+   "scale": 1,
+   "kind": "mini",
+   "id": "04G15",
+   "name": "鮨国",
+   "selected": "04G15",
+   "canvas": "04G15",
+   "title": [
+    "鮨国"
+   ],
+   "mark": "mini",
+   "category": "板前握寿司店",
+   "favorite": true,
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "7f00aac0b52cc4d2d93dc42c3aa54b6f62c6f8f4d8bff94df5f1498f690089f4"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "full": false,
+   "mode": "ultra",
+   "scale": 72,
+   "kind": "pin",
+   "id": "0ADV8",
+   "name": "AENA 三鷹下連雀店",
+   "selected": "0ADV8",
+   "canvas": "0ADV8",
+   "title": [],
+   "mark": "pin",
+   "category": "专柜美妆与香氛护肤品店",
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "full": false,
+   "mode": "ultra",
+   "scale": 155,
+   "kind": "zero",
+   "id": "048MH",
+   "name": "银座6丁目-SQUARE",
+   "selected": "048MH",
+   "canvas": "048MH",
+   "title": [
+    "银座6丁目-SQUARE"
+   ],
+   "mark": "circle",
+   "category": "办公大楼与商务写字楼",
+   "favorite": false,
+   "confirmedChildren": 0,
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "full": true,
+   "mode": "ultra",
+   "scale": 72,
+   "kind": "ordinary",
+   "id": "04DV7",
+   "name": "和酒バー庫裏 銀座店",
+   "selected": "04DV7",
+   "canvas": "04DV7",
+   "title": [
+    "和酒バー庫裏 銀座店"
+   ],
+   "mark": "circle",
+   "category": "正统调酒师酒吧",
+   "favorite": false,
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "full": false,
+   "mode": "ultra",
+   "scale": 18,
+   "kind": "cancel",
+   "id": "08YXG",
+   "name": "旧古河庭园",
+   "selected": "064DS",
+   "canvas": "064DS",
+   "title": [],
+   "mark": "circle",
+   "category": "紫阳花坡、花菖蒲田与西洋玫瑰园",
+   "favorite": true,
+   "readerDraftRetained": true,
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a"
+   },
+   "fullPageEqualAfterReturn": true
+  }
+ ],
+ "rapidNote": "桌面两次真实pointerup相隔53.3ms，手机相隔195.5ms。另在手机固定沿用第一次选中前的旧屏幕坐标时，第二处已经成为二店近邻组，实触打开二店名单；计为近邻组入口，未计入两枚单点连选。",
+ "rapid": [
+  {
+   "layout": "desktop",
+   "full": true,
+   "mode": "ultra",
+   "scale": 72,
+   "kind": "rapid",
+   "id": "03ZO2",
+   "name": "ギャラリーH&T",
+   "selected": "03ZVE",
+   "canvas": "03ZVE",
+   "title": [
+    "森田国畅 殉职之地"
+   ],
+   "mark": "circle",
+   "category": "街区商业画廊与租赁小展厅",
+   "favorite": false,
+   "secondTarget": {
+    "id": "03ZVE",
+    "name": "森田国畅 殉职之地",
+    "kind": "poi",
+    "type": "史迹旧址、石碑与纪念碑像",
+    "count": null,
+    "source": "circle",
+    "x": 395.94228307390586,
+    "y": 186.22508759528864,
+    "rx": 0.31423990720151257,
+    "ry": 0.2513159076859496,
+    "favorite": false,
+    "written": false
+   },
+   "events": [
+    {
+     "id": "03ZO2",
+     "type": "plain",
+     "time": 14804.899999976158,
+     "source": "mouse",
+     "tag": "CANVAS"
+    },
+    {
+     "id": "03ZVE",
+     "type": "plain",
+     "time": 14858.199999928474,
+     "source": "mouse",
+     "tag": "CANVAS"
+    }
+   ],
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a"
+   },
+   "fullPageEqualAfterReturn": true
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "mode": "ultra",
+   "scale": 72,
+   "kind": "rapid",
+   "id": "04DU2",
+   "name": "酒之美术馆 银座店",
+   "selected": "04DW8",
+   "canvas": "04DW8",
+   "title": [
+    "ギャラリー悠玄"
+   ],
+   "mark": "circle",
+   "category": "近现代与专题美术馆",
+   "favorite": false,
+   "secondTarget": {
+    "id": "04DW8",
+    "name": "ギャラリー悠玄",
+    "kind": "poi",
+    "type": "街区商业画廊与租赁小展厅",
+    "count": null,
+    "source": "circle",
+    "x": 171.7446224829182,
+    "y": 309.8092560179066,
+    "rx": 0.44264077959515,
+    "ry": 0.40764375791829816,
+    "favorite": false,
+    "written": false
+   },
+   "events": [
+    {
+     "id": "04DU2",
+     "type": "plain",
+     "time": 12981.600000023842,
+     "source": "touch",
+     "tag": "CANVAS"
+    },
+    {
+     "id": "04DW8",
+     "type": "plain",
+     "time": 13177.100000023842,
+     "source": "touch",
+     "tag": "CANVAS"
+    }
+   ],
+   "before": {
+    "keyword": "三鹰",
+    "page": "2 / 17 页 ▴",
+    "scrollPx": 178,
+    "count": 40,
+    "orderSha256": "3b40d94f00ed408881318d0c84f31792405a410438f49f89db325dfa87613f1a"
+   },
+   "fullPageEqualAfterReturn": true
+  }
+ ],
+ "results": "普通画布地点自动显示本处，原搜索可恢复。直接点击画布上的搜索编号保留搜索结果列表。关闭阅读被拒绝时原草稿、选中卡、画布和原搜索均保留。"
+}

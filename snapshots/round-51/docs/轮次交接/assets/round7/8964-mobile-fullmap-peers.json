@@ -1,0 +1,161 @@
+{
+  "host": "8964",
+  "layout": "mobile",
+  "viewport": [
+    390,
+    844
+  ],
+  "frame": [
+    430,
+    933
+  ],
+  "theme": "day",
+  "sandbox_favorite_ids": [
+    "06ZNF",
+    "06ZW4",
+    "06ZNG",
+    "06ZNK",
+    "06ZOB"
+  ],
+  "sandbox": true,
+  "document_overflow": 0,
+  "view": "fullmap-peers",
+  "title": {
+    "name": "羽田机场第3航站楼",
+    "type": "国内与国际机场航站楼",
+    "mark": "both",
+    "chip_rect": {
+      "x": 15,
+      "y": 618,
+      "w": 123.11,
+      "h": 16.84
+    },
+    "title_rect": {
+      "x": 15,
+      "y": 615,
+      "w": 287.55,
+      "h": 26
+    },
+    "name_rects": 1,
+    "mark_rect": {
+      "x": 137.11,
+      "y": 615,
+      "w": 10,
+      "h": 10
+    },
+    "medal_absolute": true,
+    "height_delta": 0,
+    "type_ellipsis": false,
+    "heading_clipped": false,
+    "text_overlap": false,
+    "medal_text_overlap": false
+  },
+  "closed_title": {
+    "name": "羽田机场第3航站楼",
+    "type": "国内与国际机场航站楼",
+    "mark": "both",
+    "chip_rect": {
+      "x": 15,
+      "y": 618,
+      "w": 123.11,
+      "h": 16.84
+    },
+    "title_rect": {
+      "x": 15,
+      "y": 615,
+      "w": 287.55,
+      "h": 26
+    },
+    "name_rects": 1,
+    "mark_rect": {
+      "x": 137.11,
+      "y": 615,
+      "w": 10,
+      "h": 10
+    },
+    "medal_absolute": true,
+    "height_delta": 0,
+    "type_ellipsis": false,
+    "heading_clipped": false,
+    "text_overlap": false,
+    "medal_text_overlap": false
+  },
+  "rows": [
+    {
+      "name": "JAL第1维修中心",
+      "type": "现代工业园区标准厂房与食品中央厨房",
+      "mark": "none",
+      "chip_rect": {
+        "x": 17,
+        "y": 834,
+        "w": 197,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 17,
+        "y": 832,
+        "w": 288,
+        "h": 43.09
+      },
+      "name_rects": 2,
+      "mark_rect": null,
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false
+    },
+    {
+      "name": "Utility中心大楼",
+      "type": "都心高层写字楼",
+      "mark": "none",
+      "chip_rect": {
+        "x": 17,
+        "y": 892.31,
+        "w": 87,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 17,
+        "y": 890.31,
+        "w": 288,
+        "h": 21.55
+      },
+      "name_rects": 1,
+      "mark_rect": null,
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false
+    },
+    {
+      "name": "东京国际机场第1航站楼",
+      "type": "国内与国际机场航站楼",
+      "mark": "none",
+      "chip_rect": {
+        "x": 17,
+        "y": 933.31,
+        "w": 120,
+        "h": 16.84
+      },
+      "title_rect": {
+        "x": 17,
+        "y": 931.31,
+        "w": 288,
+        "h": 21.55
+      },
+      "name_rects": 1,
+      "mark_rect": null,
+      "medal_absolute": true,
+      "height_delta": 0,
+      "type_ellipsis": false,
+      "heading_clipped": false,
+      "text_overlap": false,
+      "medal_text_overlap": false
+    }
+  ],
+  "peer_control": true
+}

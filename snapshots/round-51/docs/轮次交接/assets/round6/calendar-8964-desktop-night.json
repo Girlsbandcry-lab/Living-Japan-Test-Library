@@ -1,0 +1,87 @@
+{
+  "host": "8964",
+  "layout": "desktop",
+  "theme": "night",
+  "version": "v20261130.5",
+  "imageBytes": 87452,
+  "syntheticPlaceEntry": "周六夜间放映（演示）",
+  "viewport": [
+    1510,
+    928
+  ],
+  "frame": [
+    1470,
+    918
+  ],
+  "shell": {
+    "x": 19,
+    "y": 4,
+    "width": 1472,
+    "height": 920
+  },
+  "popup": [
+    807,
+    42,
+    418,
+    584.9375
+  ],
+  "overflowDocument": 0,
+  "overflowPopup": 0,
+  "popupWithinViewport": true,
+  "dayCells": 31,
+  "markedDates": 31,
+  "agendaCount": 88,
+  "agendaScrollHeight": 1879,
+  "agendaVisibleHeight": 84,
+  "firstAgenda": [
+    "5/3–5/10诹访御柱祭里曳（诹访大社）节庆活动",
+    "5/3–5/10神社例大祭（不限地域）节庆活动",
+    "5/3–5/10宵宫祭（不限地域）节庆活动",
+    "5/3–5/10灵场遍路巡礼（不限地域）节庆活动"
+  ],
+  "hasFixture": true,
+  "correction": null,
+  "overnight": "周日 02:00 · 夜场归属前夜周六",
+  "weather": "light_rain",
+  "selectedDay": "3",
+  "topLabel": "沙盘预览中 · 点此退回聊天实况",
+  "trial": true,
+  "previewResult": "这次试算带出 4 项资料 · 查看内容",
+  "isolated": true,
+  "agendaLocation": "本地点：市场前",
+  "duplicateAgendaRows": 0,
+  "overflowAgenda": 0,
+  "overflowGrid": 0,
+  "agendaHasRegionalLabels": true,
+  "selectedDateDotted": true,
+  "shownDate": "2026年5月3日",
+  "shownTime": "02:00",
+  "shownWeather": "小雨",
+  "iframeInnerCSS": [
+    1470,
+    918
+  ],
+  "iframeRenderedCSS": [
+    1470,
+    918
+  ],
+  "iframeComputedCSS": [
+    "1470px",
+    "918px"
+  ],
+  "iframeTransform": "none",
+  "expandedTrialCharacters": 2483,
+  "imagePixels": [
+    1472,
+    920
+  ],
+  "restored": true,
+  "suspendClosed": true,
+  "suspendCleared": true,
+  "commonYear": {
+    "month": 2,
+    "feb": 28,
+    "march": 31,
+    "back": 28
+  }
+}

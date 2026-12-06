@@ -1,0 +1,77 @@
+{
+  "host": "8958",
+  "layout": "mobile",
+  "theme": "day",
+  "version": "v20261130.5",
+  "imageBytes": 49598,
+  "syntheticPlaceEntry": "周六夜间放映（演示）",
+  "viewport": [
+    390,
+    844
+  ],
+  "frame": [
+    430,
+    933
+  ],
+  "shell": {
+    "x": 0,
+    "y": 0,
+    "width": 390,
+    "height": 844
+  },
+  "popup": [
+    8,
+    40,
+    414,
+    564.9375
+  ],
+  "overflowDocument": 0,
+  "overflowPopup": 0,
+  "popupWithinViewport": true,
+  "dayCells": 31,
+  "markedDates": 31,
+  "agendaCount": 175,
+  "agendaScrollHeight": 3690,
+  "agendaVisibleHeight": 82,
+  "firstAgenda": [
+    "5/4–5/11诹访御柱祭里曳（诹访大社）节庆活动",
+    "5/4–5/11流镝马神事（不限地域）节庆活动",
+    "5/4–5/11神社例大祭（不限地域）节庆活动",
+    "5/4–5/11宵宫祭（不限地域）节庆活动"
+  ],
+  "hasFixture": true,
+  "correction": "文内字面：周六 → 实际采用：周一（2026公历）",
+  "overnight": null,
+  "weather": "clear",
+  "selectedDay": "4",
+  "topLabel": "历",
+  "trial": false,
+  "previewResult": null,
+  "isolated": true,
+  "agendaLocation": "本地点：市场前",
+  "duplicateAgendaRows": 0,
+  "overflowAgenda": 0,
+  "overflowGrid": 0,
+  "agendaHasRegionalLabels": true,
+  "selectedDateDotted": true,
+  "shownDate": "2026年5月4日（周一）",
+  "shownTime": "20:30",
+  "shownWeather": "晴朗",
+  "iframeInnerCSS": [
+    430,
+    933
+  ],
+  "iframeRenderedCSS": [
+    388,
+    841.9966430664062
+  ],
+  "iframeComputedCSS": [
+    "430px",
+    "933.141px"
+  ],
+  "iframeTransform": "matrix(0.902326, 0, 0, 0.902326, 0, 0)",
+  "imagePixels": [
+    390,
+    844
+  ]
+}

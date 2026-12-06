@@ -1,0 +1,188 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "extension": "候选原始文件在隔离浏览器加载",
+  "layout": "portrait",
+  "theme": "night",
+  "kind": "tour",
+  "viewport": {
+    "width": 760,
+    "height": 1000
+  },
+  "touchSimulated": false,
+  "scenes": [
+    {
+      "name": "原生互动导览玩家、作者两条主线及隐藏技巧",
+      "ok": true,
+      "milliseconds": 38692,
+      "result": {
+        "file": "电脑竖窗-夜间-互动实测.json",
+        "roles": [
+          {
+            "role": "user",
+            "steps": 25,
+            "tips": 8
+          },
+          {
+            "role": "author",
+            "steps": 35,
+            "tips": 8
+          }
+        ]
+      }
+    }
+  ],
+  "pageErrors": [],
+  "nativeWrites": [
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 544,
+      "sha256": "190704c749c3b86728b383315cf2536c843f6a3bfff2eeb914ddcebb0fba4e58"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 563,
+      "sha256": "fbb94cc94e638be1b9c0d9a4aac9959cd62e8141742aec0046414171088de506"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 616,
+      "sha256": "0f7eda65efc09533cfac2f625ee912fcf6420fe4d00034186d18dfedbcad8945"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632,
+      "sha256": "af08165685bf72a4180b1d4d2d6d0e4cb67ed7ebe71226d36017fd58bc92c543"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632,
+      "sha256": "048636669bda362b7d9f1c753703f1d2d9c93727fa7bc0880f9c88d571835ab2"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632,
+      "sha256": "52abe6be39677f70ce7d0a418797b0693652ec1e2bbb59db35a64dae21a1e0c5"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 680,
+      "sha256": "abba837a10ef6b44dd97249b4e039738d02241628bc7d6e90db8a27a1d3ec137"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632,
+      "sha256": "c5f16c46ee33dfe20026f036abe3cd15a748a1d054bfa0561075af044d0dc3c6"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632,
+      "sha256": "418e9423c73079976f208537e213da03b62af5f1ee0c5184442a5f3c9071d255"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 683,
+      "sha256": "f29fd2022bdd5e0eada134c46225035b99f120e2ce5f66e7b8d97325497fde87"
+    }
+  ],
+  "nativeReads": [
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 544
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 544
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 563
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 563
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 616
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 616
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 680
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 680
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 632
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 683
+    }
+  ],
+  "version": "20261206.3",
+  "regionPacks": [
+    {
+      "id": "common",
+      "version": "GG20261118.1"
+    },
+    {
+      "id": "metro",
+      "version": "SDQ20261206.1"
+    }
+  ],
+  "frame": [
+    494,
+    988,
+    "portrait"
+  ],
+  "cleanedFiles": [
+    {
+      "name": "living-japan-user-data.json",
+      "status": 200
+    }
+  ],
+  "originalProfileUnchanged": true
+}

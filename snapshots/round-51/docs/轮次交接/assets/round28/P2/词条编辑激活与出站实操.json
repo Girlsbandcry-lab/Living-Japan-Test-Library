@@ -1,0 +1,731 @@
+{
+  "environment": "8964正式宿主，隔离浏览器，影子个人文件和真实发送按钮，本地截取Horde出站；不连接语言模型。",
+  "cases": [
+    {
+      "layout": "desktop",
+      "test": "地区→Nintendo TOKYO→新增专属／重新编辑",
+      "result": {
+        "id": "pex_mx7oabcs",
+        "invalid": "请填写词条标题",
+        "conditionButtons": {
+          "months": 3,
+          "monthParts": 1,
+          "weekdays": 5,
+          "weatherTypes": 1,
+          "time": [
+            "22:00",
+            "05:00"
+          ],
+          "event": "八户三社大祭"
+        },
+        "keyword": "雾笛青瓷",
+        "bodyBefore": "渡口的青瓷灯亮了两次。",
+        "bodyAfter": "渡口的青瓷灯亮了三次。"
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "场馆与店铺→分类→切片→正文、标题及独立有效词",
+      "result": {
+        "id": "ead7110a-1dfe-4d0e-bc3d-55b143348b3d",
+        "title": "核对纸窗片段",
+        "body": "纸窗上的鹿角影子向右偏移。",
+        "regions": 33,
+        "keyword": "鹿角纸窗"
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "天气与四季→按地域时间自动适用→不限地域",
+      "result": {
+        "id": "58f49a8e-7e23-4639-a352-89f78ec52d60",
+        "title": "核对云池片段",
+        "body": "云池边沿缠着银紫线。",
+        "regions": 33
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "地点专属立即启停",
+      "result": {
+        "before": "暂停",
+        "after": "恢复"
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "按片段名跨分类搜索及批量开关／自动地域关闭",
+      "result": {
+        "search": "核对纸窗片段",
+        "flattenedTitle": "核对纸窗目录",
+        "auto": "bound_only"
+      }
+    },
+    {
+      "layout": "portrait",
+      "test": "新窗口从影子存档读取／用户模式当前稿、原文、详情、挂接地址和开关",
+      "result": {
+        "text": "纸窗上的鹿角影子向右偏移。",
+        "original": "此空位没有内置原文。",
+        "keywordInInfo": false,
+        "editingButtonsInSimpleMode": 0,
+        "layoutSeen": "portrait"
+      }
+    },
+    {
+      "layout": "portrait",
+      "test": "跨宽窄窗重开地点专属与取消修改",
+      "result": {
+        "place": "Nintendo TOKYO",
+        "storedBody": "渡口的青瓷灯亮了三次。",
+        "storedTitle": "核对石板灯",
+        "keywords": "雾笛青瓷",
+        "enabled": false,
+        "class": "lj-exclusive-item is-paused"
+      }
+    },
+    {
+      "layout": "portrait",
+      "test": "地点挂接自建公共分类（检索、待选、预览、完成、保存）",
+      "result": {
+        "place": "Nintendo TOKYO",
+        "term": "核对纸窗目录",
+        "bodySeenInPreview": true
+      }
+    },
+    {
+      "layout": "portrait",
+      "test": "全局随地域五种方式及自选取消、保存",
+      "result": {
+        "seen": [
+          "urban_daily",
+          "nature_full",
+          "all",
+          "bound_only"
+        ],
+        "custom": {
+          "mode": "custom",
+          "customEnabledIds": [
+            "58f49a8e-7e23-4639-a352-89f78ec52d60"
+          ]
+        }
+      }
+    },
+    {
+      "layout": "portrait",
+      "test": "新建地域／分类，改名、取消删除及删除",
+      "result": {
+        "regionGone": true,
+        "categoryGone": true
+      }
+    },
+    {
+      "layout": "portrait",
+      "test": "四通道真实切页、上下页及作者收稿入口",
+      "result": {
+        "result": [
+          {
+            "k": "EV",
+            "first": "传统祭礼与宗教活动",
+            "turn": false
+          },
+          {
+            "k": "EX",
+            "first": "商店街、繁华街与专业街区",
+            "turn": false
+          },
+          {
+            "k": "IN",
+            "first": "日常餐饮、快餐与茶点烘焙",
+            "turn": false
+          },
+          {
+            "k": "TN",
+            "first": "不限地域",
+            "turn": false
+          }
+        ],
+        "entries": [
+          "关闭",
+          "选词条 JSON",
+          "选单篇/多篇 .md",
+          "选叶稿文件夹",
+          "查看所选版本"
+        ]
+      }
+    },
+    {
+      "layout": "portrait",
+      "test": "公共片段保存重开、条件与显示标题",
+      "result": {
+        "k": "鹿角纸窗",
+        "title": "纸窗实测",
+        "vis": "formal"
+      }
+    },
+    {
+      "layout": "mobile",
+      "test": "手机用户模式专属只读及保存重开",
+      "result": {
+        "body": "渡口的青瓷灯亮了三次。",
+        "editCount": 0,
+        "newCount": 0,
+        "realLayout": "mobile"
+      }
+    },
+    {
+      "layout": "mobile",
+      "test": "地点专属立即启停",
+      "result": {
+        "before": "恢复",
+        "after": "暂停"
+      }
+    },
+    {
+      "layout": "mobile",
+      "test": "收取单篇、条件编号、补入并采用第2版，版本选择重开",
+      "result": {
+        "first": "round28local / receipt28\n新增 1（FJ1VC2ULI）\n更新 0\n撤下 0\n可按编号查看当前条件及变动，也可继续逐篇补入新叶稿。",
+        "detail": "挂接词条号　@TSHDYMNLY\n正文段号　@FKKIKGL77\n通用 · 不限地区、日期、时段和天气",
+        "secondVersion": "2",
+        "overview": "round28local / receipt28\n新增 2（FJ1VC2ULI、FENZCVLHP）\n更新 0\n撤下 0\n可按编号查看当前条件及变动，也可继续逐篇补入新叶稿。",
+        "views": [
+          "现场白帆收稿工作 · round28local · 第 1 版",
+          "现场白帆收稿工作 · round28local · 第 2 版 · 已采用"
+        ],
+        "expectText": "白帆在第三扇窗停住。"
+      }
+    },
+    {
+      "layout": "mobile",
+      "test": "采用作品后停用",
+      "result": {
+        "opted": "现场白帆收稿工作 · round28local · 第 2 版"
+      }
+    },
+    {
+      "layout": "mobile",
+      "test": "删除空户外自建分类的影子写入与等候时间",
+      "result": {
+        "elapsedMs": 25807,
+        "writeRequests": 34,
+        "category": "核对测速户外类",
+        "layout": "mobile"
+      },
+      "build": "本轮修前"
+    },
+    {
+      "layout": "mobile",
+      "test": "整包JSON与实际文件夹选择器收稿，仅收取未采用",
+      "result": {
+        "jsonPreview": "isolated28 / json-import\n新增 1（note）\n更新 0\n撤下 0\n可按编号查看当前条件及变动，也可继续逐篇补入新叶稿。",
+        "folderPreview": "isolated28 / dir-import\n新增 1（FSMWDIE2Q）\n更新 0\n撤下 0\n可按编号查看当前条件及变动，也可继续逐篇补入新叶稿。"
+      }
+    },
+    {
+      "layout": "mobile",
+      "test": "节庆自建片段改名、取消删除、确认删除，保留分类",
+      "result": true
+    },
+    {
+      "layout": "mobile",
+      "test": "手机跨库检索翻页、清空搜索、只看更改",
+      "result": {
+        "first": "material::in.religion",
+        "second": "package:LJ_FRAGMENT_%40FHM8T9ZCL",
+        "returned": "material::in.religion",
+        "changedCount": 2
+      }
+    },
+    {
+      "layout": "mobile",
+      "test": "公共正文保存限定日期、时间快捷输入并清空",
+      "result": {
+        "before": "formal",
+        "time": [
+          "21:00",
+          "23:59"
+        ],
+        "window": "12-03"
+      }
+    },
+    {
+      "layout": "mobile",
+      "test": "删除空户外自建分类的影子写入与等候时间",
+      "result": {
+        "elapsedMs": 2410,
+        "writeRequests": 1,
+        "category": "核对测速户外类",
+        "layout": "mobile"
+      },
+      "build": "本轮修后"
+    },
+    {
+      "layout": "mobile",
+      "test": "候选版带正文分类保存失败／错误提示／重新点确认／刷新重开",
+      "result": {
+        "error": "写入用户保存失败（503）",
+        "failCount": 1,
+        "before": {
+          "revision": 968,
+          "category": "d555e8cb-a48e-4e09-9ea8-61b8abc577ee",
+          "fragment": "69e1aef5-00b2-4a8c-8e6b-e46673a68b41",
+          "bodyCount": 1
+        },
+        "held": {
+          "revisionEqual": true,
+          "category": true,
+          "fragment": true,
+          "body": true
+        },
+        "retryWrites": 1,
+        "after": {
+          "category": false,
+          "fragment": false,
+          "bodyStored": false
+        }
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "横版用户模式浏览已改词条",
+      "result": {
+        "layout": "desktop",
+        "body": "纸窗上的鹿角影子向右偏移。",
+        "authorEditButtons": 0
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "已挂1处的反查抽屉",
+      "result": {
+        "target": "已挂 1 处 ▴",
+        "visibleTargets": [
+          "去地区查看 ↗"
+        ]
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "候选版单独删除片段前，恢复原版取消／确认、重写，再删除并刷新",
+      "result": {
+        "writes": 1,
+        "hasParent": true,
+        "hasLeaf": false,
+        "hasDraft": false
+      }
+    }
+  ],
+  "sends": [
+    {
+      "layout": "desktop",
+      "input": "东京都 涩谷区 宇田川町一带 涩谷PARCO Nintendo TOKYO。雾笛青瓷与鹿角纸窗在窗边。",
+      "blocks": 1,
+      "characters": 1622,
+      "sha256": "8f92da2aacc09a1b8b21c46393ec3d8ef99990f23851439d66721b500302baf9",
+      "diagnosticEqualsOutgoing": true,
+      "runtimeEqualsDiagnostic": true,
+      "checks": [
+        {
+          "word": "渡口的青瓷灯亮了三次。",
+          "want": true,
+          "actual": true
+        },
+        {
+          "word": "渡口的青瓷灯亮了两次。",
+          "want": false,
+          "actual": false
+        },
+        {
+          "word": "纸窗上的鹿角影子向右偏移。",
+          "want": true,
+          "actual": true
+        },
+        {
+          "word": "云池边沿缠着银紫线。",
+          "want": true,
+          "actual": true
+        }
+      ],
+      "ids": [
+        "LJ_PEX_07TL8_pex_mx7oabcs"
+      ]
+    },
+    {
+      "layout": "desktop",
+      "input": "埼玉县 饭能市 姆明谷公园。雾笛青瓷与鹿角纸窗在窗边。",
+      "blocks": 1,
+      "characters": 992,
+      "sha256": "694638375fd57fc7d50d2ead9a6ae0ac096614c26c9b2b5fa96ec2c384dcdc93",
+      "diagnosticEqualsOutgoing": true,
+      "runtimeEqualsDiagnostic": true,
+      "checks": [
+        {
+          "word": "渡口的青瓷灯亮了三次。",
+          "want": false,
+          "actual": false
+        },
+        {
+          "word": "纸窗上的鹿角影子向右偏移。",
+          "want": true,
+          "actual": true
+        },
+        {
+          "word": "云池边沿缠着银紫线。",
+          "want": true,
+          "actual": true
+        }
+      ],
+      "ids": []
+    },
+    {
+      "layout": "desktop",
+      "input": "东京都 涩谷区 宇田川町一带 涩谷PARCO Nintendo TOKYO。雾笛青瓷与鹿角纸窗在窗边。",
+      "blocks": 1,
+      "characters": 1532,
+      "sha256": "42c8e6d76f89641055e03e9f7810a7976de748bbe15d1a46f65a1493294cdb9f",
+      "diagnosticEqualsOutgoing": true,
+      "runtimeEqualsDiagnostic": true,
+      "checks": [
+        {
+          "word": "渡口的青瓷灯亮了三次。",
+          "want": false,
+          "actual": false
+        },
+        {
+          "word": "纸窗上的鹿角影子向右偏移。",
+          "want": false,
+          "actual": false
+        },
+        {
+          "word": "云池边沿缠着银紫线。",
+          "want": false,
+          "actual": false
+        }
+      ],
+      "ids": []
+    },
+    {
+      "layout": "portrait",
+      "input": "东京都 涩谷区 宇田川町一带 涩谷PARCO Nintendo TOKYO。今天停在窗边。",
+      "blocks": 1,
+      "characters": 1585,
+      "sha256": "ab3842f9d371052d56a151890eca10d8443e582c15ea4d26fe836d64634b1f76",
+      "diagnosticEqualsOutgoing": true,
+      "runtimeEqualsDiagnostic": true,
+      "checks": [
+        {
+          "word": "纸窗上的鹿角影子向右偏移。",
+          "want": true,
+          "actual": true
+        },
+        {
+          "word": "渡口的青瓷灯亮了三次。",
+          "want": false,
+          "actual": false
+        },
+        {
+          "word": "云池边沿缠着银紫线。",
+          "want": true,
+          "actual": true
+        }
+      ],
+      "ids": []
+    },
+    {
+      "layout": "mobile",
+      "input": "东京都 涩谷区 宇田川町一带 涩谷PARCO Nintendo TOKYO，雾笛青瓷。",
+      "blocks": 1,
+      "characters": 1616,
+      "sha256": "016ccb9b54cf15a04efd8ac5f0a229844f86ca0e661e43544b8a95ac2cc8009b",
+      "diagnosticEqualsOutgoing": true,
+      "runtimeEqualsDiagnostic": true,
+      "checks": [
+        {
+          "word": "渡口的青瓷灯亮了三次。",
+          "want": true,
+          "actual": true
+        },
+        {
+          "word": "纸窗上的鹿角影子向右偏移。",
+          "want": true,
+          "actual": true
+        },
+        {
+          "word": "云池边沿缠着银紫线。",
+          "want": true,
+          "actual": true
+        }
+      ],
+      "ids": [
+        "LJ_PEX_07TL8_pex_mx7oabcs"
+      ]
+    },
+    {
+      "layout": "mobile",
+      "input": "白帆暗号。",
+      "blocks": 1,
+      "characters": 275,
+      "sha256": "80a66f755e335b6821de73c11bff447577b3017594689a74e16d998a3e96a866",
+      "diagnosticEqualsOutgoing": true,
+      "runtimeEqualsDiagnostic": true,
+      "checks": [
+        {
+          "word": "白帆在第三扇窗停住。",
+          "want": true,
+          "actual": true
+        },
+        {
+          "word": "灰帆翻过横桅。",
+          "want": true,
+          "actual": true
+        }
+      ],
+      "ids": []
+    },
+    {
+      "layout": "mobile",
+      "input": "白帆暗号。",
+      "blocks": 0,
+      "characters": 0,
+      "diagnosticEqualsOutgoing": null,
+      "runtimeEqualsDiagnostic": null,
+      "checks": [
+        {
+          "word": "白帆在第三扇窗停住。",
+          "want": false,
+          "actual": false
+        },
+        {
+          "word": "灰帆翻过横桅。",
+          "want": false,
+          "actual": false
+        }
+      ],
+      "ids": [],
+      "noInjectionDiagnostic": "本记录没有提示词正文。",
+      "actualRuntimePrompt": "",
+      "noBlockAtOutgoing": true,
+      "emptyStateMatches": true
+    },
+    {
+      "layout": "mobile",
+      "input": "12月3日。埼玉县 饭能市 姆明谷公园。鹿角纸窗。",
+      "blocks": 1,
+      "characters": 992,
+      "sha256": "694638375fd57fc7d50d2ead9a6ae0ac096614c26c9b2b5fa96ec2c384dcdc93",
+      "diagnosticEqualsOutgoing": true,
+      "runtimeEqualsDiagnostic": true,
+      "checks": [
+        {
+          "word": "纸窗上的鹿角影子向右偏移。",
+          "want": true,
+          "actual": true
+        }
+      ],
+      "ids": []
+    },
+    {
+      "layout": "mobile",
+      "input": "12月4日。埼玉县 饭能市 姆明谷公园。鹿角纸窗。",
+      "blocks": 1,
+      "characters": 954,
+      "sha256": "72b859f3f09a95f92d9eba1d963db4b7519058280f4472e53634fdc865ed9da6",
+      "diagnosticEqualsOutgoing": true,
+      "runtimeEqualsDiagnostic": true,
+      "checks": [
+        {
+          "word": "纸窗上的鹿角影子向右偏移。",
+          "want": false,
+          "actual": false
+        }
+      ],
+      "ids": []
+    },
+    {
+      "layout": "mobile",
+      "input": "12月3日。东京都 涩谷区 宇田川町一带 涩谷PARCO Nintendo TOKYO，雾笛青瓷与鹿角纸窗。",
+      "blocks": 1,
+      "characters": 1615,
+      "sha256": "9827eff0bae3c257b4accaec20432f39b6dea8252d8b250f182bf66f96dcfdec",
+      "diagnosticEqualsOutgoing": true,
+      "runtimeEqualsDiagnostic": true,
+      "checks": [
+        {
+          "word": "渡口的青瓷灯亮了三次。",
+          "want": true,
+          "actual": true
+        },
+        {
+          "word": "纸窗上的鹿角影子向右偏移。",
+          "want": true,
+          "actual": true
+        },
+        {
+          "word": "云池边沿缠着银紫线。",
+          "want": true,
+          "actual": true
+        }
+      ],
+      "ids": [
+        "LJ_PEX_07TL8_pex_mx7oabcs"
+      ]
+    }
+  ],
+  "screens": [
+    "词条-横版-实际提示词.png",
+    "词条-电脑竖版-公共片段.png",
+    "词条-手机-地点专属.png"
+  ],
+  "exId": "pex_mx7oabcs",
+  "catId": "ead7110a-1dfe-4d0e-bc3d-55b143348b3d",
+  "globalId": "58f49a8e-7e23-4639-a352-89f78ec52d60",
+  "proofNotes": {
+    "inputs": "测试案例从真实输入框填写或从真实文件选择器选自建小文件，所有个人文件写入仅在测试浏览器路线保存。发送时建立临时聊天，隔开历史触发。",
+    "caseScope": "三端共用个人影子文件，新窗口重新加载同一份资料；电脑与手机为本机Chrome尺寸与触摸模拟。没有远程模型生成。",
+    "emptyBackground": "完全未激活不包含背景块；诊断显示空态提示，保留独立字段。",
+    "affected": "每条非空背景均比对真实出站、宿主运行记录和诊断全文。",
+    "replay": [
+      "8964真实主页，横版1360×850、电脑竖版850×1110、手机390×844；页内点击切用户／作者。",
+      "本地影子克隆不回写宿主。以词条页新增个人分类、片段、正文和有效词；天气四季选按地域自动，地区选Nintendo TOKYO新增点位专属与手工挂接。",
+      "每次新临时聊天按发送；截本机Horde请求中的背景块，开诊断→上轮实际记录→提示词全文，逐字符匹配，空背景核对空态。",
+      "资源计时从点击删除确认至个人存档不再含该分类；计同期间实际api/files/upload请求。回归含拒写、读回不一致、同名不同ID、旧地域和季节分支，以及另一地图独立存档。"
+    ],
+    "notCovered": "未连接公共模型，手机为Chrome触控仿真。收稿采用及停用来自隔离自建作品，正式作品未改。"
+  },
+  "totals": {
+    "cases": 26,
+    "actualGenerations": 10,
+    "nonEmptyByteEqual": 9,
+    "emptyStateMatched": 1,
+    "individualExpectations": 25,
+    "errors": 0,
+    "additionalPlaceRevertCases": 5,
+    "additionalMaterialConditionCases": 2
+  },
+  "reversibleControls": {
+    "method": "独立 Chromium 上下文，所有 /api/files/upload 即时截入内存，首读当前存档只读基线，其后所有个人写入仅进入内存。",
+    "cases": [
+      {
+        "name": "地区内个人专属词条→编辑→删除",
+        "evidence": {
+          "pid": "0F0FW",
+          "oid": "pex_mx7pokvc",
+          "buttonPersonal": "删除",
+          "otherAuthorEntryRetained": true
+        }
+      },
+      {
+        "name": "自带专属词条个人改稿→恢复原稿",
+        "evidence": {
+          "id": "pex_0f0fw_01",
+          "restore": "恢复原稿",
+          "originalChars": 150,
+          "sameText": true
+        }
+      },
+      {
+        "name": "自带专属撤下→展开已撤下→恢复→重新载入",
+        "evidence": {
+          "id": "pex_0f0fw_01",
+          "label": "撤下",
+          "restoredTextExactly": true
+        }
+      },
+      {
+        "name": "地区内置地点→编辑资料→仅还原表面名→保存",
+        "evidence": {
+          "original": "盘洲干潟",
+          "originalAlias": "",
+          "saved": {
+            "name": "隔离港边潮滩",
+            "searchAliases": [
+              "潮滩复核别称"
+            ]
+          },
+          "first": {
+            "draft": "盘洲干潟",
+            "aliases": "潮滩复核别称",
+            "confirmedBeforeSave": {
+              "name": "隔离港边潮滩",
+              "searchAliases": [
+                "潮滩复核别称"
+              ]
+            }
+          },
+          "single": {
+            "searchAliases": [
+              "潮滩复核别称"
+            ]
+          }
+        }
+      },
+      {
+        "name": "同一地点整处恢复内置→取消、确认→保存并重开",
+        "evidence": {
+          "pid": "0F0FW",
+          "confirm": "确认整体恢复内置\n\n点位资料：表面名、著名中文别名\n确认后先更新本页草稿，点击保存后生效。\n\n取消\n恢复到草稿",
+          "restored": [
+            "盘洲干潟",
+            ""
+          ],
+          "reopened": [
+            "盘洲干潟",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "作者词条→适用条件→改写管理标题→保存→恢复默认条件",
+        "evidence": {
+          "prev": "植物与植被",
+          "present": false,
+          "after": "植物与植被",
+          "controls": [
+            "取消",
+            "打开不限地域正文",
+            "保存"
+          ],
+          "same": true,
+          "defaultTime": [
+            "",
+            ""
+          ],
+          "savedTime": [
+            "07:15",
+            "09:45"
+          ],
+          "restoredTime": [
+            "",
+            ""
+          ],
+          "bodyIntact": true
+        }
+      },
+      {
+        "name": "天气与四季→指定地域的本篇正文→适用条件→打开不限地域正文",
+        "evidence": {
+          "from": {
+            "node": "material:metro:tn.plants",
+            "cat": "tn.plants",
+            "title": "植物与植被",
+            "region": "首都城市圈 · 不限时间和天气\n0 字符"
+          },
+          "to": {
+            "node": "material:%40any:tn.plants",
+            "cat": "tn.plants",
+            "title": "植物与植被",
+            "region": "通用 · 不限地区、日期、时段和天气\n0 字符"
+          },
+          "body": "影子复核｜通用植物词条",
+          "reloaded": true
+        }
+      }
+    ],
+    "diskBefore": "1453142ce37112234cb8cffdfd1fa8196e26c1ed1f4999c9b086478dbb6d06df",
+    "diskAfter": "1453142ce37112234cb8cffdfd1fa8196e26c1ed1f4999c9b086478dbb6d06df",
+    "confirmedUploadsInMemory": [
+      "/user/files/living-japan-user-data.json"
+    ]
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "method": "8964 实际 HTTP。每次启动全新 Node 进程及目录实例，采用流式解压。首调含来源签名校验、请求、解压、解析和建立编号表。后三调同一份结果。只计该索引，不含整次视口和绘图。",
+  "host": "http://127.0.0.1:8964/",
+  "samples": [
+    {
+      "environment": "fresh Node client, real 8964 HTTP, streaming gzip and JSON",
+      "calls": [
+        {
+          "call": 1,
+          "owners": 12269,
+          "actualReads": 1,
+          "toUsableMs": 39.437899999999985,
+          "sourceCheckMs": 2.1492000000000075,
+          "responseHeadersMs": 17.667999999999978,
+          "bodyInflateAndJsonMs": 16.470700000000022,
+          "buildMapMs": 3.1499999999999773,
+          "fetchToUsableMs": 37.28869999999998,
+          "bytes": 231800
+        },
+        {
+          "call": 2,
+          "owners": 12269,
+          "actualReads": 0,
+          "toUsableMs": 0.001599999999996271
+        },
+        {
+          "call": 3,
+          "owners": 12269,
+          "actualReads": 0,
+          "toUsableMs": 0.0003999999999848569
+        },
+        {
+          "call": 4,
+          "owners": 12269,
+          "actualReads": 0,
+          "toUsableMs": 0.00029999999998153726
+        }
+      ]
+    },
+    {
+      "environment": "fresh Node client, real 8964 HTTP, streaming gzip and JSON",
+      "calls": [
+        {
+          "call": 1,
+          "owners": 12269,
+          "actualReads": 1,
+          "toUsableMs": 40.28620000000001,
+          "sourceCheckMs": 1.9964000000000226,
+          "responseHeadersMs": 18.271299999999997,
+          "bodyInflateAndJsonMs": 16.806700000000006,
+          "buildMapMs": 3.2117999999999824,
+          "fetchToUsableMs": 38.289799999999985,
+          "bytes": 231800
+        },
+        {
+          "call": 2,
+          "owners": 12269,
+          "actualReads": 0,
+          "toUsableMs": 0.0018000000000029104
+        },
+        {
+          "call": 3,
+          "owners": 12269,
+          "actualReads": 0,
+          "toUsableMs": 0.0004000000000132786
+        },
+        {
+          "call": 4,
+          "owners": 12269,
+          "actualReads": 0,
+          "toUsableMs": 0.00030000000000995897
+        }
+      ]
+    },
+    {
+      "environment": "fresh Node client, real 8964 HTTP, streaming gzip and JSON",
+      "calls": [
+        {
+          "call": 1,
+          "owners": 12269,
+          "actualReads": 1,
+          "toUsableMs": 39.693100000000015,
+          "sourceCheckMs": 2.1125000000000114,
+          "responseHeadersMs": 18.36929999999998,
+          "bodyInflateAndJsonMs": 15.942200000000014,
+          "buildMapMs": 3.2691000000000088,
+          "fetchToUsableMs": 37.580600000000004,
+          "bytes": 231800
+        },
+        {
+          "call": 2,
+          "owners": 12269,
+          "actualReads": 0,
+          "toUsableMs": 0.0015000000000213731
+        },
+        {
+          "call": 3,
+          "owners": 12269,
+          "actualReads": 0,
+          "toUsableMs": 0.0004000000000132786
+        },
+        {
+          "call": 4,
+          "owners": 12269,
+          "actualReads": 0,
+          "toUsableMs": 0.00030000000000995897
+        }
+      ]
+    }
+  ]
+}

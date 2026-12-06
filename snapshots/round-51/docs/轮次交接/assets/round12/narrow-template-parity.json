@@ -1,0 +1,103 @@
+{
+  "level": "8964 actual program, isolated pair of equally sized 430×860 internal workspaces; exterior untouched",
+  "portrait": {
+    "file": "mobile.html",
+    "owner": "portrait",
+    "skin": "mobile",
+    "window": [
+      430,
+      860
+    ],
+    "fields": {
+      "#mapCanvas": [
+        0,
+        44,
+        430,
+        500
+      ],
+      "#mapFeed": [
+        0,
+        544,
+        430,
+        316
+      ],
+      ".lj-map-surface": [
+        0,
+        44,
+        430,
+        816
+      ],
+      "#mapCanvas .search": [
+        0,
+        44,
+        387,
+        38
+      ],
+      "#mapFeed .place-head": [
+        0,
+        545,
+        430,
+        75.6
+      ]
+    },
+    "splitPreferences": {
+      "portrait": 500
+    },
+    "search": [
+      "exit-search",
+      "history-menu",
+      "stash-menu"
+    ],
+    "feedGlass": "blur(16px) saturate(1.35)"
+  },
+  "mobile": {
+    "file": "mobile.html",
+    "owner": "mobile",
+    "skin": "mobile",
+    "window": [
+      430,
+      860
+    ],
+    "fields": {
+      "#mapCanvas": [
+        0,
+        44,
+        430,
+        367.2
+      ],
+      "#mapFeed": [
+        0,
+        411.2,
+        430,
+        448.8
+      ],
+      ".lj-map-surface": [
+        0,
+        44,
+        430,
+        816
+      ],
+      "#mapCanvas .search": [
+        0,
+        44,
+        387,
+        38
+      ],
+      "#mapFeed .place-head": [
+        0,
+        412.2,
+        430,
+        75.6
+      ]
+    },
+    "splitPreferences": {
+      "portrait": 500
+    },
+    "search": [
+      "exit-search",
+      "history-menu",
+      "stash-menu"
+    ],
+    "feedGlass": "blur(16px) saturate(1.35)"
+  }
+}

@@ -1,0 +1,698 @@
+{
+  "mode": "fallback",
+  "settingValues": {
+    "memberLimit": 60,
+    "memberSummaries": 3,
+    "peerLimit": 12,
+    "peerSummaries": 4,
+    "parentPeerLimit": 7,
+    "parentPeerSummaries": 2,
+    "grandparentPeerLimit": 9,
+    "grandparentPeerSummaries": 0,
+    "memberPerCategory": 10
+  },
+  "host": "8964",
+  "cases": [
+    {
+      "label": "单店母楼补至同片区，筛选false",
+      "id": "04CKD",
+      "input": "2021年11月20日下午5点，大雪。\n东京都 中央区 银座八丁目 SIECLE hair&spa 銀座店 茶室『禮菴』",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 6,
+        "grandparentPeerSummaries": 2,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 8,
+        "parentPeerSummaries": 3,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 3,
+        "peerSummaries": 3,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 4,
+        "memberLimit": 24,
+        "memberSummaries": 8,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": false,
+        "showOmitted": true
+      },
+      "ms": 2185,
+      "promptHash": "9ef6898d873534dd71c30974b9a28e3979be67eaf11d2993157ff294e734febd",
+      "chars": 2451,
+      "direct": [
+        "04CKD"
+      ],
+      "ids": [
+        "LJ_FRAGMENT_%40F6LO3YGRR",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [],
+      "emitted": [
+        {
+          "placeId": "04CKD",
+          "displayName": "茶室『禮菴』",
+          "hasBody": false,
+          "hasIntroduction": false,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "04CKD",
+          "name": "茶室『禮菴』",
+          "role": "中央区 › 京桥地域 › 银座八丁目 › SIECLE hair&spa 銀座店",
+          "isFocus": true,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近场所",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "id": "04CK4",
+          "name": "银座八丁目",
+          "role": "所属片区",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近片区",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "0481J",
+          "name": "京桥地域",
+          "role": "上级区域",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近区域",
+              "count": 2
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "04CKD",
+          "focus": "04CKD",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "04CKD",
+          "focus": "04CKD",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "building",
+              "ownerIds": [
+                "04CKC"
+              ],
+              "candidateCount": 1,
+              "selectedCount": 0
+            },
+            {
+              "kind": "area",
+              "ownerIds": [
+                "04CK4"
+              ],
+              "candidateCount": 146,
+              "selectedCount": 3
+            }
+          ],
+          "candidates": 141,
+          "filtered": 0,
+          "truncated": 138,
+          "chosen": [
+            "04CL6",
+            "04D4W",
+            "04DEB"
+          ],
+          "intros": [
+            "04CL6"
+          ]
+        },
+        {
+          "layer": "p1",
+          "owner": "04CK4",
+          "focus": "04CKD",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p1",
+              "ownerIds": [
+                "0481J"
+              ],
+              "candidateCount": 35,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 16,
+          "filtered": 0,
+          "truncated": 14,
+          "chosen": [
+            "0484Y",
+            "04B4A"
+          ],
+          "intros": [
+            "0484Y"
+          ]
+        },
+        {
+          "layer": "p2",
+          "owner": "0481J",
+          "focus": "04CKD",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 3,
+              "selectedCount": 2
+            }
+          ],
+          "candidates": 2,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [
+            "04H2N",
+            "04LI2"
+          ],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "04CKD",
+          "focus": "04CKD",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "@F6LO3YGRR",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_%40F6LO3YGRR",
+          "attached": true,
+          "regional": false,
+          "keyword": false,
+          "typeReference": true,
+          "bindings": [
+            "auto:04CKD:in.culture-leisure.library-workshop.chashitsu-keiko"
+          ],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": []
+    },
+    {
+      "label": "单店母楼补至同片区，筛选true",
+      "id": "04CKD",
+      "input": "2021年11月20日下午5点，大雪。\n东京都 中央区 银座八丁目 SIECLE hair&spa 銀座店 茶室『禮菴』",
+      "scene": "daily",
+      "options": {
+        "grandparentEnabled": true,
+        "grandparentSummary": true,
+        "grandparentPeersEnabled": true,
+        "grandparentPeerLimit": 6,
+        "grandparentPeerSummaries": 2,
+        "outerAreaEnabled": true,
+        "parentEnabled": true,
+        "parentSummary": true,
+        "parentPeersEnabled": true,
+        "parentPeerLimit": 8,
+        "parentPeerSummaries": 3,
+        "currentSummary": "always",
+        "peers": true,
+        "peerLimit": 3,
+        "peerSummaries": 3,
+        "containerPeers": true,
+        "members": "all",
+        "memberPerCategory": 4,
+        "memberLimit": 24,
+        "memberSummaries": 8,
+        "memberSceneQuotas": false,
+        "onlyIntroducedOrFavorite": true,
+        "showOmitted": true
+      },
+      "ms": 1202,
+      "promptHash": "ad16447c69c1237eeed1d94bb053433a605f68ec770f13da2aefee6fba8bd939",
+      "chars": 2400,
+      "direct": [
+        "04CKD"
+      ],
+      "ids": [
+        "LJ_FRAGMENT_%40F6LO3YGRR",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "floors": 3,
+      "groups": [],
+      "emitted": [
+        {
+          "placeId": "04CKD",
+          "displayName": "茶室『禮菴』",
+          "hasBody": false,
+          "hasIntroduction": false,
+          "hasReferences": true
+        }
+      ],
+      "contexts": [
+        {
+          "id": "04CKD",
+          "name": "茶室『禮菴』",
+          "role": "中央区 › 京桥地域 › 银座八丁目 › SIECLE hair&spa 銀座店",
+          "isFocus": true,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近场所",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "id": "04CK4",
+          "name": "银座八丁目",
+          "role": "所属片区",
+          "isFocus": false,
+          "hasBody": false,
+          "hasIntroduction": false,
+          "lists": [
+            {
+              "label": "附近片区",
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "owner": "04CKD",
+          "focus": "04CKD",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "out",
+          "owner": "04CKD",
+          "focus": "04CKD",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "building",
+              "ownerIds": [
+                "04CKC"
+              ],
+              "candidateCount": 1,
+              "selectedCount": 0
+            },
+            {
+              "kind": "area",
+              "ownerIds": [
+                "04CK4"
+              ],
+              "candidateCount": 173,
+              "selectedCount": 3
+            }
+          ],
+          "candidates": 168,
+          "filtered": 164,
+          "truncated": 1,
+          "chosen": [
+            "04CL6",
+            "04D1A",
+            "04DEB"
+          ],
+          "intros": [
+            "04CL6"
+          ]
+        },
+        {
+          "layer": "p1",
+          "owner": "04CK4",
+          "focus": "04CKD",
+          "reason": null,
+          "sourcePools": [
+            {
+              "kind": "p1",
+              "ownerIds": [
+                "0481J"
+              ],
+              "candidateCount": 35,
+              "selectedCount": 1
+            }
+          ],
+          "candidates": 16,
+          "filtered": 15,
+          "truncated": 0,
+          "chosen": [
+            "0484Y"
+          ],
+          "intros": [
+            "0484Y"
+          ]
+        },
+        {
+          "layer": "p2",
+          "owner": "0481J",
+          "focus": "04CKD",
+          "reason": "all_filtered",
+          "sourcePools": [
+            {
+              "kind": "p2",
+              "ownerIds": [],
+              "candidateCount": 3,
+              "selectedCount": 0
+            }
+          ],
+          "candidates": 2,
+          "filtered": 2,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        },
+        {
+          "layer": "outer",
+          "owner": "04CKD",
+          "focus": "04CKD",
+          "reason": "no_candidates",
+          "sourcePools": [],
+          "candidates": 0,
+          "filtered": 0,
+          "truncated": 0,
+          "chosen": [],
+          "intros": []
+        }
+      ],
+      "material": [
+        {
+          "id": "@F6LO3YGRR",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_%40F6LO3YGRR",
+          "attached": true,
+          "regional": false,
+          "keyword": false,
+          "typeReference": true,
+          "bindings": [
+            "auto:04CKD:in.culture-leisure.library-workshop.chashitsu-keiko"
+          ],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.seasonal.winter-heating:06",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.light.daylength:11",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.weather.climate-baseline:12",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.grass:06",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.maple:03",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:07",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.street-trees:09",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        },
+        {
+          "id": "builtin:tn.plants.sakura:22",
+          "entity": "04CKD",
+          "packageId": "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22",
+          "attached": false,
+          "regional": true,
+          "keyword": false,
+          "typeReference": false,
+          "bindings": [],
+          "activation": "exact"
+        }
+      ],
+      "exclusives": []
+    }
+  ],
+  "failures": [],
+  "officialShell": {
+    "area": {
+      "id": "04CK4",
+      "name": "银座八丁目"
+    },
+    "shell": {
+      "id": "04CKC",
+      "name": "SIECLE hair&spa 銀座店"
+    },
+    "leaf": {
+      "id": "04CKD",
+      "name": "茶室『禮菴』"
+    },
+    "others": [
+      "04D1A",
+      "04D4W",
+      "04DEB"
+    ]
+  },
+  "transport": {
+    "before": "478c74745e712280c42cf709272bffe43864b04a76afad27f033e957dfcd3e88",
+    "after": "478c74745e712280c42cf709272bffe43864b04a76afad27f033e957dfcd3e88",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  }
+}

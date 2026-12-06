@@ -1,0 +1,10 @@
+{
+  "host": "8958",
+  "version": "v20261130.5",
+  "scope": "仅记录指定合成测试的通过情况。",
+  "sameChain": true,
+  "reversedTime": true,
+  "calendarCorrected": true,
+  "nightWindow": true,
+  "threeVenueConditions": true
+}

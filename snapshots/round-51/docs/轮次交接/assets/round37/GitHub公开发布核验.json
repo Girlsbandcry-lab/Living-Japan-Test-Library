@@ -1,0 +1,57 @@
+{
+  "url": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/tag/v20261204.4",
+  "releaseId": 469416509,
+  "latest": true,
+  "repositoryHomeLinksToRelease": true,
+  "repositoryHomepage": {
+    "home": "https://github.com/Girlsbandcry-lab/Living-Japan",
+    "testedAt": "2026-12-04T16:29:34.088Z",
+    "context": "fresh temporary browser context",
+    "initialCookieCount": 0,
+    "homeResponse": {
+      "status": 200,
+      "url": "https://github.com/Girlsbandcry-lab/Living-Japan"
+    },
+    "anonymous": {
+      "signInVisible": true,
+      "metaUserLogin": ""
+    },
+    "releasesHeading": "Releases",
+    "latest": {
+      "label": "Living Japan v20261204.4 · 街区定位与泛称场所\nLatest",
+      "href": "/Girlsbandcry-lab/Living-Japan/releases/tag/v20261204.4",
+      "absoluteUrl": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/tag/v20261204.4"
+    },
+    "position": {
+      "x": 1056,
+      "y": 580,
+      "width": 61.375,
+      "height": 24
+    },
+    "clickedUrl": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/tag/v20261204.4",
+    "releaseHeading": "Living Japan v20261204.4 · 街区定位与泛称场所",
+    "releaseTitle": "Release Living Japan v20261204.4 · 街区定位与泛称场所 · Girlsbandcry-lab/Living-Japan · GitHub",
+    "ok": true
+  },
+  "draft": false,
+  "prerelease": false,
+  "tag": "v20261204.4",
+  "mainCommit": "152a0d4efd4c0ffad94ef5612e650967dc931506",
+  "githubPublishedAt": "2026-12-04T16:25:30Z",
+  "publicAssets": [
+    {
+      "name": "Living-Japan-v20261204.4-update-from-v20261204.3.zip",
+      "size": 197239,
+      "sha256": "26680ab4d02a6a6eb50281b100b27800d46d00818698c231036d3ef355805989",
+      "matchesLocalBytes": true,
+      "publicURL": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261204.4/Living-Japan-v20261204.4-update-from-v20261204.3.zip"
+    },
+    {
+      "name": "Living-Japan-v20261204.4.zip",
+      "size": 68156087,
+      "sha256": "703fb4a80ecd436ebef650f13fe297490fbcd528f307bfb9ab3a7159bbbc0588",
+      "matchesLocalBytes": true,
+      "publicURL": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261204.4/Living-Japan-v20261204.4.zip"
+    }
+  ]
+}

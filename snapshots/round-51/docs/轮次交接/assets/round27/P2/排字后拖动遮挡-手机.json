@@ -1,0 +1,186 @@
+{
+ "viewport": {
+  "width": 390,
+  "height": 844
+ },
+ "input": "touch",
+ "modules": {
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/controller.js": "c95ffe0c86259b7f070179c91470722ab0edb4c2de4db4edac7f90c80885ab99",
+  "ui/map.js": "a02a2df6e1c7615cc4478ae49073173714e5692e1ad4a42d5b57bd4f249aaaad",
+  "src/national-map.js": "b52a27f0ec00b77270143d5f3b757d15cc57a22dfe41731702f471a988d23585",
+  "src/capital-area-colors.js": "5c14d55756e7208646ea083f42c05807f77dce105d498cab9d24997f5aa7f950",
+  "src/map-palette.js": "ab7d099be903976f84622976141075f28dddc9719865370dd1b64ace3f10cb01"
+ },
+ "scenes": [
+  {
+   "view": "narrow",
+   "mode": "map",
+   "scale": 0.45,
+   "before": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 0.45,
+    "icons": 6,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 61,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 7
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 74594,
+    "controlChanged": 0,
+    "outsideChanged": 193452,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     529.0920555555556,
+     426.0865888888889
+    ],
+    "scale": 0.45,
+    "icons": 6,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 60,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 1
+   }
+  },
+  {
+   "view": "narrow",
+   "mode": "detail",
+   "scale": 0.45,
+   "before": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 0.45,
+    "icons": 11,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 61,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 2
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 74594,
+    "controlChanged": 0,
+    "outsideChanged": 193452,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     529.0920555555556,
+     426.0865888888889
+    ],
+    "scale": 0.45,
+    "icons": 13,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 60,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 1
+   }
+  },
+  {
+   "view": "narrow",
+   "mode": "ultra",
+   "scale": 0.45,
+   "before": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 0.45,
+    "icons": 14,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 61,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 3
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 74594,
+    "controlChanged": 0,
+    "outsideChanged": 193452,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     529.0920555555556,
+     426.0865888888889
+    ],
+    "scale": 0.45,
+    "icons": 17,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 59,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 1
+   }
+  }
+ ],
+ "errors": []
+}

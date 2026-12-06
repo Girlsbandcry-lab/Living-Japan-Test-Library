@@ -1,0 +1,246 @@
+{
+  "project": "Living Japan",
+  "work_order": "WP-FIX-05",
+  "evidence_date_jst": "2026-11-30",
+  "scope": "第一部分的刷新就绪时间和第三部分的首屏读取时间。",
+  "test_hosts": {
+    "8964": {
+      "role": "空白测试酒馆",
+      "installed_packs": 2
+    },
+    "8958": {
+      "role": "带已有数据的试用酒馆",
+      "installed_packs": 10
+    }
+  },
+  "source_files": ["src/bootstrap.js", "src/app.js", "src/catalog.js", "src/composition-memory.js", "src/worker-read-memory.js"],
+  "part_1_background_preparation": {
+    "timing": "页面开始加载到扩展就绪，单位为毫秒。以下为既有施工留档记录。",
+    "versions": ["v20261126.8", "v20261129.1"],
+    "rule_compilations_before_after": [4, 1],
+    "workers_before_after_on_cache_hit": [2, 1],
+    "hosts": {
+      "8964": {
+        "before_ms": [11900, 10000],
+        "cache_hit_ms": {
+          "n": 8,
+          "min": 3911,
+          "max": 4424,
+          "approx_median": 4026
+        },
+        "cache_rebuild_ms": [8855, 10180, 10083],
+        "storage_failure_ms": [9709, 9820, 10175, 10441],
+        "storage_failure_open_ok": true
+      },
+      "8958": {
+        "before_ms": [10457, 10946],
+        "cache_hit_ms": {
+          "samples": [3556, 3712, 3884],
+          "median": 3712
+        },
+        "cache_rebuild_ms": [9746]
+      }
+    },
+    "content_checks": {
+      "composed_places": 425,
+      "composed_json_chars": 1721738,
+      "composed_sha256": "6278db6c9bd81494e892b786e2bd6ef00c79663741d41350955d22890fc07bf0",
+      "compared": ["内置地点清单", "激活规则数据", "整理后的设置"],
+      "match_reported": true
+    }
+  },
+  "part_3_first_screen": {
+    "versions": {
+      "before": "v20261129.1",
+      "step_3_1": "v20261130.1",
+      "step_3_2": "v20261130.2"
+    },
+    "method": "真实 SillyTavern 测试酒馆；系统 Chrome 无头模式，独立浏览器资料目录。扩展就绪后打开原界面，每 50 毫秒检查一次原读取提示是否撤掉。空库先清本次后台查询库，热读在同一份资料目录刷新后打开。",
+    "digest_method": "先对输入，再对输出。对地图查询的参数数组和返回值分别做 JSON.stringify、UTF-8 编码和 SHA-256。地图输入记摘要前 16 位。每组楼站的参数与结果同法取摘要，以组编号排序后，分别对 [[编号,单组摘要],…] 取同样的摘要。",
+    "worker_count_order": ["canonicalResolve", "canonicalFacilityMemberIds", "canonicalPeerRows", "canonicalResolveLights"],
+    "storage_failures_tested": ["调用 open 同步抛错", "open 异步失败", "读取 indexedDB 属性时抛错", "indexedDB 属性不可用"],
+    "crosscheck_order": "同一宿主的 .2 空库三次，再换回 .1 空库三次，最后恢复 .2 再测一冷一热。单次耗时随运行条件波动。",
+    "hosts": {
+      "8964": {
+        "view": {
+          "layout": "mobile",
+          "top_window_px": [439, 694]
+        },
+        "reference": {
+          "viewport": {
+            "args_sha256_prefix16": "d64da36ef39b66dc",
+            "result_sha256": "53e0bea349064c6726756ab0c7e0803319ad1a89266cca30949dcfdf6402048e",
+            "places": 2029,
+            "anchors": 978,
+            "favorite_containers": 124
+          },
+          "groups": {
+            "args_sha256": "4a2836801ee63fc93ef6c05dae7e7f07a05a939972932e8460706bea7da70877",
+            "result_sha256": "f5fb5328bc8f8c7897d25e4a0fa98ba77d16d24574311d61a1c771e9637de33d",
+            "count": 28,
+            "members": 2415
+          }
+        },
+        "baseline": {
+          "loading_ms": 13660,
+          "worker_queries": [1468, 20, 28, 28],
+          "worker_chunk_fetches": 528
+        },
+        "step_3_1": {
+          "initial_cold": {
+            "loading_ms": [7300],
+            "median_ms": 7300,
+            "worker_chunk_fetches": [340]
+          },
+          "hot": {
+            "loading_ms": [616, 607, 583],
+            "median_ms": 607,
+            "worker_chunk_fetches": [7, 7, 7]
+          },
+          "retested_cold": {
+            "loading_ms": [9596, 8150, 9355],
+            "median_ms": 9355,
+            "worker_chunk_fetches": [335, 347, 347]
+          }
+        },
+        "step_3_2": {
+          "cold": {
+            "loading_ms": [8417, 8227, 8431],
+            "median_ms": 8417,
+            "worker_chunk_fetches": [260, 264, 264]
+          },
+          "hot": {
+            "loading_ms": [800, 761, 770],
+            "median_ms": 770,
+            "worker_chunk_fetches": [7, 7, 7]
+          },
+          "returned_to_final_version": {
+            "cold": {
+              "loading_ms": [8221],
+              "median_ms": 8221,
+              "worker_chunk_fetches": [251]
+            },
+            "hot": {
+              "loading_ms": [789],
+              "median_ms": 789,
+              "worker_chunk_fetches": [7]
+            }
+          }
+        },
+        "checks": {
+          "matching_argument_and_result_runs_after_baseline": 21,
+          "startup_errors": 0,
+          "cold_worker_queries": [1327, 20, 28, 28],
+          "hot_worker_queries": [0, 0, 0, 0],
+          "answer_records": 1403,
+          "storage_failures": {
+            "injected_and_detected": 4,
+            "all_opened": true,
+            "all_inputs_and_results_match": true,
+            "worker_queries": [1468, 20, 28, 28]
+          },
+          "version_change": {
+            "versions": ["v20261130.1", "v20261130.9001", "v20261130.1"],
+            "both_changes_cold": true,
+            "single_current_identity_after_each_run": true,
+            "initial_identity_restored": true
+          }
+        }
+      },
+      "8958": {
+        "view": {
+          "layout": "desktop",
+          "top_window_px": [889, 1081]
+        },
+        "reference": {
+          "viewport": {
+            "args_sha256_prefix16": "6056e1afcaf01060",
+            "result_sha256": "0489d236022afbe5b08ab89c740a36fb8656ab7efe4e14badb1d14807e90633c",
+            "places": 2124,
+            "anchors": 1040,
+            "favorite_containers": 124
+          },
+          "groups": {
+            "args_sha256": "d08f59009b60a161ed4fbb71bea3804552bdea10c747646be0d811487afb5176",
+            "result_sha256": "f5fb5328bc8f8c7897d25e4a0fa98ba77d16d24574311d61a1c771e9637de33d",
+            "count": 28,
+            "members": 2415
+          }
+        },
+        "baseline": {
+          "loading_ms": 12818,
+          "worker_queries": [1468, 20, 28, 28],
+          "worker_chunk_fetches": 538
+        },
+        "step_3_1": {
+          "initial_cold": {
+            "loading_ms": [7508],
+            "median_ms": 7508,
+            "worker_chunk_fetches": [353]
+          },
+          "hot": {
+            "loading_ms": [630, 661, 609],
+            "median_ms": 630,
+            "worker_chunk_fetches": [7, 7, 7]
+          },
+          "retested_cold": {
+            "loading_ms": [8049, 9635, 9914],
+            "median_ms": 9635,
+            "worker_chunk_fetches": [352, 356, 356]
+          }
+        },
+        "step_3_2": {
+          "cold": {
+            "loading_ms": [8580, 8868, 8473],
+            "median_ms": 8580,
+            "worker_chunk_fetches": [267, 269, 268]
+          },
+          "hot": {
+            "loading_ms": [800, 976, 849],
+            "median_ms": 849,
+            "worker_chunk_fetches": [7, 7, 7]
+          },
+          "returned_to_final_version": {
+            "cold": {
+              "loading_ms": [8505],
+              "median_ms": 8505,
+              "worker_chunk_fetches": [264]
+            },
+            "hot": {
+              "loading_ms": [837],
+              "median_ms": 837,
+              "worker_chunk_fetches": [7]
+            }
+          }
+        },
+        "checks": {
+          "matching_argument_and_result_runs_after_baseline": 21,
+          "startup_errors": 0,
+          "cold_worker_queries": [1327, 20, 28, 28],
+          "hot_worker_queries": [0, 0, 0, 0],
+          "answer_records": 1403,
+          "storage_failures": {
+            "injected_and_detected": 4,
+            "all_opened": true,
+            "all_inputs_and_results_match": true,
+            "worker_queries": [1468, 20, 28, 28]
+          },
+          "version_change": {
+            "versions": ["v20261130.1", "v20261130.9001", "v20261130.1"],
+            "both_changes_cold": true,
+            "single_current_identity_after_each_run": true,
+            "initial_identity_restored": true
+          },
+          "detail_spot_check": {
+            "favorite_place_views": 3,
+            "building_views": 1,
+            "building_members": 59,
+            "match": ["地点详情标题及显示正文", "地点数据摘要", "楼宇成员编号及显示名称"],
+            "step_3_1_and_3_2_match_baseline": true,
+            "extension_window_closed": true
+          }
+        }
+      }
+    }
+  }
+}

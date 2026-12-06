@@ -1,0 +1,1243 @@
+{
+  "version": "20261205.3",
+  "matrix": [
+    {
+      "layout": "desktop",
+      "theme": "day",
+      "checks": [
+        "作者模式，界面未锁定",
+        "底栏三按钮可读，窄屏状态与按钮分行",
+        "专属词条外点保持",
+        "词条连存后保留一张卡片，干净 Esc 关闭",
+        "正文适用情况外点保持",
+        "预热天数 Enter 留窗，Ctrl+S 提交",
+        "新增词条分类外点保持",
+        "词条分类改名外点保持",
+        "单字段改名回车保存",
+        "批量选词条外点保持",
+        "批量两项 Esc 确认，继续保留两项，放弃才关闭"
+      ],
+      "errors": [],
+      "footer": {
+        "width": 1197,
+        "footer": {
+          "x": 673.0625,
+          "y": 706,
+          "right": 1197,
+          "bottom": 747,
+          "width": 523.9375,
+          "height": 41
+        },
+        "status": {
+          "x": 685.0625,
+          "y": 718.65625,
+          "right": 996,
+          "bottom": 735.328125,
+          "width": 310.9375,
+          "height": 16.671875
+        },
+        "buttons": [
+          {
+            "label": "返回",
+            "cut": false,
+            "x": 1004,
+            "y": 713,
+            "right": 1046,
+            "bottom": 741,
+            "width": 42,
+            "height": 28
+          },
+          {
+            "label": "保存",
+            "cut": false,
+            "x": 1054,
+            "y": 713,
+            "right": 1096,
+            "bottom": 741,
+            "width": 42,
+            "height": 28
+          },
+          {
+            "label": "保存并返回",
+            "cut": false,
+            "x": 1104,
+            "y": 713,
+            "right": 1185,
+            "bottom": 741,
+            "width": 81,
+            "height": 28
+          }
+        ]
+      },
+      "outside": [
+        {
+          "dialog": "专属词条",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "BODY"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "正文适用情况",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "BODY"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "新增词条分类",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "BODY"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "词条分类改名",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "BODY"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "批量选词条",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "BODY"
+          },
+          "target": "露出的真实酒馆区"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "layout": "desktop",
+      "theme": "night",
+      "checks": [
+        "作者模式，界面未锁定",
+        "底栏三按钮可读，窄屏状态与按钮分行",
+        "专属词条外点保持",
+        "词条连存后保留一张卡片，干净 Esc 关闭",
+        "正文适用情况外点保持",
+        "预热天数 Enter 留窗，Ctrl+S 提交",
+        "新增词条分类外点保持",
+        "词条分类改名外点保持",
+        "单字段改名回车保存",
+        "批量选词条外点保持",
+        "批量两项 Esc 确认，继续保留两项，放弃才关闭"
+      ],
+      "errors": [],
+      "footer": {
+        "width": 1197,
+        "footer": {
+          "x": 673.0625,
+          "y": 706,
+          "right": 1197,
+          "bottom": 747,
+          "width": 523.9375,
+          "height": 41
+        },
+        "status": {
+          "x": 685.0625,
+          "y": 718.65625,
+          "right": 996,
+          "bottom": 735.328125,
+          "width": 310.9375,
+          "height": 16.671875
+        },
+        "buttons": [
+          {
+            "label": "返回",
+            "cut": false,
+            "x": 1004,
+            "y": 713,
+            "right": 1046,
+            "bottom": 741,
+            "width": 42,
+            "height": 28
+          },
+          {
+            "label": "保存",
+            "cut": false,
+            "x": 1054,
+            "y": 713,
+            "right": 1096,
+            "bottom": 741,
+            "width": 42,
+            "height": 28
+          },
+          {
+            "label": "保存并返回",
+            "cut": false,
+            "x": 1104,
+            "y": 713,
+            "right": 1185,
+            "bottom": 741,
+            "width": 81,
+            "height": 28
+          }
+        ]
+      },
+      "outside": [
+        {
+          "dialog": "专属词条",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "BODY"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "正文适用情况",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "BODY"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "新增词条分类",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "BODY"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "词条分类改名",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "BODY"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "批量选词条",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "BODY"
+          },
+          "target": "露出的真实酒馆区"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "layout": "mobile",
+      "theme": "day",
+      "checks": [
+        "作者模式，界面未锁定",
+        "底栏三按钮可读，窄屏状态与按钮分行",
+        "专属词条外点保持",
+        "词条连存后保留一张卡片，干净 Esc 关闭",
+        "正文适用情况外点保持",
+        "预热天数 Enter 留窗，Ctrl+S 提交",
+        "新增词条分类外点保持",
+        "词条分类改名外点保持",
+        "单字段改名回车保存",
+        "批量选词条外点保持",
+        "批量两项 Esc 确认，继续保留两项，放弃才关闭"
+      ],
+      "errors": [],
+      "footer": {
+        "width": 358,
+        "footer": {
+          "x": 0,
+          "y": 742.328125,
+          "right": 358,
+          "bottom": 804,
+          "width": 358,
+          "height": 61.671875
+        },
+        "status": {
+          "x": 12,
+          "y": 749.328125,
+          "right": 346,
+          "bottom": 766,
+          "width": 334,
+          "height": 16.671875
+        },
+        "buttons": [
+          {
+            "label": "返回",
+            "cut": false,
+            "x": 163.5,
+            "y": 770,
+            "right": 206.5,
+            "bottom": 798,
+            "width": 43,
+            "height": 28
+          },
+          {
+            "label": "保存",
+            "cut": false,
+            "x": 214.5,
+            "y": 770,
+            "right": 257.5,
+            "bottom": 798,
+            "width": 43,
+            "height": 28
+          },
+          {
+            "label": "保存并返回",
+            "cut": false,
+            "x": 265.5,
+            "y": 770,
+            "right": 346,
+            "bottom": 798,
+            "width": 80.5,
+            "height": 28
+          }
+        ]
+      },
+      "outside": [
+        {
+          "dialog": "专属词条",
+          "point": {
+            "x": 2,
+            "y": 842,
+            "target": "form_sheld"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "正文适用情况",
+          "point": {
+            "x": 2,
+            "y": 842,
+            "target": "form_sheld"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "新增词条分类",
+          "point": {
+            "x": 2,
+            "y": 842,
+            "target": "form_sheld"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "词条分类改名",
+          "point": {
+            "x": 2,
+            "y": 842,
+            "target": "form_sheld"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "批量选词条",
+          "point": {
+            "x": 2,
+            "y": 842,
+            "target": "form_sheld"
+          },
+          "target": "露出的真实酒馆区"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "layout": "mobile",
+      "theme": "night",
+      "checks": [
+        "作者模式，界面未锁定",
+        "底栏三按钮可读，窄屏状态与按钮分行",
+        "专属词条外点保持",
+        "词条连存后保留一张卡片，干净 Esc 关闭",
+        "正文适用情况外点保持",
+        "预热天数 Enter 留窗，Ctrl+S 提交",
+        "新增词条分类外点保持",
+        "词条分类改名外点保持",
+        "单字段改名回车保存",
+        "批量选词条外点保持",
+        "批量两项 Esc 确认，继续保留两项，放弃才关闭"
+      ],
+      "errors": [],
+      "footer": {
+        "width": 358,
+        "footer": {
+          "x": 0,
+          "y": 742.328125,
+          "right": 358,
+          "bottom": 804,
+          "width": 358,
+          "height": 61.671875
+        },
+        "status": {
+          "x": 12,
+          "y": 749.328125,
+          "right": 346,
+          "bottom": 766,
+          "width": 334,
+          "height": 16.671875
+        },
+        "buttons": [
+          {
+            "label": "返回",
+            "cut": false,
+            "x": 163.5,
+            "y": 770,
+            "right": 206.5,
+            "bottom": 798,
+            "width": 43,
+            "height": 28
+          },
+          {
+            "label": "保存",
+            "cut": false,
+            "x": 214.5,
+            "y": 770,
+            "right": 257.5,
+            "bottom": 798,
+            "width": 43,
+            "height": 28
+          },
+          {
+            "label": "保存并返回",
+            "cut": false,
+            "x": 265.5,
+            "y": 770,
+            "right": 346,
+            "bottom": 798,
+            "width": 80.5,
+            "height": 28
+          }
+        ]
+      },
+      "outside": [
+        {
+          "dialog": "专属词条",
+          "point": {
+            "x": 2,
+            "y": 842,
+            "target": "form_sheld"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "正文适用情况",
+          "point": {
+            "x": 2,
+            "y": 842,
+            "target": "form_sheld"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "新增词条分类",
+          "point": {
+            "x": 2,
+            "y": 842,
+            "target": "form_sheld"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "词条分类改名",
+          "point": {
+            "x": 2,
+            "y": 842,
+            "target": "form_sheld"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "批量选词条",
+          "point": {
+            "x": 2,
+            "y": 842,
+            "target": "form_sheld"
+          },
+          "target": "露出的真实酒馆区"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "layout": "portrait",
+      "theme": "day",
+      "checks": [
+        "作者模式，界面未锁定",
+        "底栏三按钮可读，窄屏状态与按钮分行",
+        "专属词条外点保持",
+        "词条连存后保留一张卡片，干净 Esc 关闭",
+        "正文适用情况外点保持",
+        "预热天数 Enter 留窗，Ctrl+S 提交",
+        "新增词条分类外点保持",
+        "词条分类改名外点保持",
+        "单字段改名回车保存",
+        "批量选词条外点保持",
+        "批量两项 Esc 确认，继续保留两项，放弃才关闭"
+      ],
+      "errors": [],
+      "footer": {
+        "width": 469,
+        "footer": {
+          "x": 0,
+          "y": 897,
+          "right": 469,
+          "bottom": 938,
+          "width": 469,
+          "height": 41
+        },
+        "status": {
+          "x": 12,
+          "y": 909.65625,
+          "right": 266.5,
+          "bottom": 926.328125,
+          "width": 254.5,
+          "height": 16.671875
+        },
+        "buttons": [
+          {
+            "label": "返回",
+            "cut": false,
+            "x": 274.5,
+            "y": 904,
+            "right": 317.5,
+            "bottom": 932,
+            "width": 43,
+            "height": 28
+          },
+          {
+            "label": "保存",
+            "cut": false,
+            "x": 325.5,
+            "y": 904,
+            "right": 368.5,
+            "bottom": 932,
+            "width": 43,
+            "height": 28
+          },
+          {
+            "label": "保存并返回",
+            "cut": false,
+            "x": 376.5,
+            "y": 904,
+            "right": 457,
+            "bottom": 932,
+            "width": 80.5,
+            "height": 28
+          }
+        ]
+      },
+      "outside": [
+        {
+          "dialog": "专属词条",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "ai-config-button"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "正文适用情况",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "ai-config-button"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "新增词条分类",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "ai-config-button"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "词条分类改名",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "ai-config-button"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "批量选词条",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "ai-config-button"
+          },
+          "target": "露出的真实酒馆区"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "layout": "portrait",
+      "theme": "night",
+      "checks": [
+        "作者模式，界面未锁定",
+        "底栏三按钮可读，窄屏状态与按钮分行",
+        "专属词条外点保持",
+        "词条连存后保留一张卡片，干净 Esc 关闭",
+        "正文适用情况外点保持",
+        "预热天数 Enter 留窗，Ctrl+S 提交",
+        "新增词条分类外点保持",
+        "词条分类改名外点保持",
+        "单字段改名回车保存",
+        "批量选词条外点保持",
+        "批量两项 Esc 确认，继续保留两项，放弃才关闭"
+      ],
+      "errors": [],
+      "footer": {
+        "width": 469,
+        "footer": {
+          "x": 0,
+          "y": 897,
+          "right": 469,
+          "bottom": 938,
+          "width": 469,
+          "height": 41
+        },
+        "status": {
+          "x": 12,
+          "y": 909.65625,
+          "right": 266.5,
+          "bottom": 926.328125,
+          "width": 254.5,
+          "height": 16.671875
+        },
+        "buttons": [
+          {
+            "label": "返回",
+            "cut": false,
+            "x": 274.5,
+            "y": 904,
+            "right": 317.5,
+            "bottom": 932,
+            "width": 43,
+            "height": 28
+          },
+          {
+            "label": "保存",
+            "cut": false,
+            "x": 325.5,
+            "y": 904,
+            "right": 368.5,
+            "bottom": 932,
+            "width": 43,
+            "height": 28
+          },
+          {
+            "label": "保存并返回",
+            "cut": false,
+            "x": 376.5,
+            "y": 904,
+            "right": 457,
+            "bottom": 932,
+            "width": 80.5,
+            "height": 28
+          }
+        ]
+      },
+      "outside": [
+        {
+          "dialog": "专属词条",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "ai-config-button"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "正文适用情况",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "ai-config-button"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "新增词条分类",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "ai-config-button"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "词条分类改名",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "ai-config-button"
+          },
+          "target": "露出的真实酒馆区"
+        },
+        {
+          "dialog": "批量选词条",
+          "point": {
+            "x": 2,
+            "y": 2,
+            "target": "ai-config-button"
+          },
+          "target": "露出的真实酒馆区"
+        }
+      ],
+      "ok": true
+    }
+  ],
+  "exclusive": {
+    "host": "http://127.0.0.1:8964",
+    "chrome": "desktop",
+    "tests": [
+      {
+        "name": "复制预填全部正文与标题，未改 Esc 无痕退出",
+        "result": {
+          "original": "春季樱花与郁金香花海季",
+          "originalChars": 139
+        }
+      },
+      {
+        "name": "真实鼠标拖出与点击遮罩保稿，二层 Esc 保留表单并恢复正文焦点",
+        "result": true
+      },
+      {
+        "name": "保存并退出时，非法月日留窗并聚焦错误输入框",
+        "result": true
+      },
+      {
+        "name": "模拟保存接口一次失败后保留副本和原文，未产生任何新条",
+        "result": true
+      },
+      {
+        "name": "失败重试、原地转正、三处条件集合保留、底卡即时出现、再次保存同一编号",
+        "result": {
+          "newId": "pex_04818457-7b05-4540-934a-7e5e5efb71b0",
+          "count": 5,
+          "sourceUntouched": true
+        }
+      },
+      {
+        "name": "上一条的取消及保存切换、下一条见已存内容、同一窗口连建",
+        "result": true
+      },
+      {
+        "name": "顶栏关闭键盘 Enter 可选择继续编辑",
+        "result": true
+      },
+      {
+        "name": "宿主关闭动作，确认继续编辑后草稿仍在",
+        "result": "小山雀单击"
+      },
+      {
+        "name": "放弃最后草稿后收起，之前保存两条有效",
+        "result": "小山雀单击"
+      },
+      {
+        "name": "宿主横竖切换入口在未存时拦住，选择继续保留原布局与草稿",
+        "result": {
+          "activatedBy": "顶栏切换横竖按钮键盘 Enter"
+        }
+      },
+      {
+        "name": "普通面板打开时浮球单击保持原状态",
+        "result": true
+      }
+    ],
+    "errors": [],
+    "version": "20261205.3",
+    "place": {
+      "id": "00120",
+      "entryId": "pex_00120_01",
+      "original": "春季樱花与郁金香花海季",
+      "total": 4
+    },
+    "completed": true,
+    "transport": {
+      "before": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+      "after": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+      "unchanged": true,
+      "blocked": [
+        [
+          "POST",
+          "/api/sd/comfy/workflows"
+        ],
+        [
+          "POST",
+          "/api/quick-replies/save"
+        ],
+        [
+          "POST",
+          "/api/backgrounds/folders"
+        ],
+        [
+          "POST",
+          "/api/image-metadata/all"
+        ],
+        [
+          "POST",
+          "/api/extensions/version"
+        ]
+      ],
+      "allowedReadPosts": [
+        "/api/secrets/read",
+        "/api/settings/get",
+        "/api/avatars/get",
+        "/api/characters/all",
+        "/api/groups/all",
+        "/api/backgrounds/all",
+        "/api/chats/recent"
+      ]
+    }
+  },
+  "placeEntries": {
+    "host": "http://127.0.0.1:8964/",
+    "layout": "desktop",
+    "viewport": [
+      1360,
+      850
+    ],
+    "theme": "day",
+    "storage": "private memory copy",
+    "checks": [
+      {
+        "name": "实际地图点击选点、第一次存盘、再次更新同一地点、无更改连存、返回新地点",
+        "result": {
+          "id": "ZZZZU",
+          "dirty": false,
+          "created": true,
+          "tab": "text",
+          "coordinates": {
+            "longitude": 139.9467545072026,
+            "latitude": 35.68711439962749
+          },
+          "permission": true,
+          "selection": [
+            2,
+            5
+          ],
+          "focused": true,
+          "body": "第一次保存时的常驻正文。"
+        }
+      },
+      {
+        "name": "详情新增原稿，开窗时卡片和徽章即时刷新",
+        "result": {
+          "id": "pex_3503ff2f-5e59-4702-b332-5a328d760c38",
+          "badge": "专1",
+          "modalOpen": true
+        }
+      },
+      {
+        "name": "地区详情复制，未存不入库，原地保存后可直接阅读全文",
+        "result": {
+          "id": "pex_c93ebe6b-48c2-40ed-8c78-0dce8516cbcd",
+          "badge": "专2",
+          "modalOpen": true
+        }
+      },
+      {
+        "name": "地点编辑页复制、暂停、即时直读全文，保留未存正文/简介及选区",
+        "result": {
+          "id": "pex_e254b066-fb81-4c1f-9b0a-503cfb59e802",
+          "badge": "专3",
+          "modalOpen": true,
+          "dirty": true,
+          "selection": [
+            3,
+            7
+          ],
+          "cards": [
+            "测试专属正文第一行。\n第二行。",
+            "详情入口复制完成",
+            "地点编辑页入口复制的全文。"
+          ]
+        }
+      },
+      {
+        "name": "从地图打开独立阅读器，复制时底下立即刷新，原稿正文完整",
+        "result": {
+          "id": "pex_2f2db85f-6599-457e-a118-5bd289597a9e",
+          "badge": "专4",
+          "modalOpen": true,
+          "total": 4,
+          "uniqueIds": 4
+        }
+      }
+    ]
+  },
+  "diagnostic": {
+    "place": "0F0G3",
+    "source": "诊断结果",
+    "row": {
+      "id": "AUTHOR_PLACE_0F0G3",
+      "name": "Karaoke Pasela新宿本店\n场馆店铺\n会带出\n焦点地点\n地点正文 ",
+      "pkg": "AUTHOR_PLACE_0F0G3"
+    },
+    "copyVisibleBehindModal": true
+  },
+  "nativeDisk": {
+    "host": "http://127.0.0.1:8964",
+    "version": "20261205.3",
+    "temporaryFilename": "living-japan-r45-disk-1d42ac3f-7d13-4fff-a73c-79e658f09e5b.json",
+    "readPhases": {
+      "createAndUpdate": [
+        404,
+        404,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "freshBrowserContext": [
+        200
+      ]
+    },
+    "uploadResponses": [
+      {
+        "phase": "createAndUpdate",
+        "status": 200,
+        "revision": 1
+      },
+      {
+        "phase": "createAndUpdate",
+        "status": 200,
+        "revision": 2
+      },
+      {
+        "phase": "createAndUpdate",
+        "status": 200,
+        "revision": 3
+      }
+    ],
+    "status": "passed",
+    "writes": {
+      "placeId": "0F0G3",
+      "id": "pex_3713946d-4765-4ebe-af7e-caef431d96eb",
+      "firstRevision": 2,
+      "secondRevision": 3,
+      "personalCount": 1,
+      "titleMatches": 1,
+      "body": "窗外正落着雨。\n桌上放着一盏灯。"
+    },
+    "freshRead": {
+      "matchedId": "pex_3713946d-4765-4ebe-af7e-caef431d96eb",
+      "personalCount": 1,
+      "cardsWithId": 1,
+      "readInDetail": true,
+      "readInEditor": true,
+      "body": "窗外正落着雨。\n桌上放着一盏灯。"
+    },
+    "originalProfileUnchanged": true,
+    "temporaryFileRemoved": true
+  },
+  "tour": {
+    "version": "20261205.3",
+    "host": "http://127.0.0.1:8964/",
+    "evidence": "Installed extension, native sample chapters and actual Chromium using isolated per-session writes",
+    "hostProfileUnchanged": true,
+    "physicalPhone": false,
+    "chapterRuns": 24,
+    "steps": 204.0,
+    "saves": 30.0,
+    "byRun": [
+      {
+        "layout": "desktop",
+        "theme": "day",
+        "chapter": "edit",
+        "completedSteps": 7,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "desktop",
+        "theme": "day",
+        "chapter": "bindings",
+        "completedSteps": 8,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "desktop",
+        "theme": "day",
+        "chapter": "intro-author",
+        "completedSteps": 10,
+        "verifiedSaves": 2,
+        "allSavesExited": true
+      },
+      {
+        "layout": "desktop",
+        "theme": "day",
+        "chapter": "overnight",
+        "completedSteps": 9,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "desktop",
+        "theme": "night",
+        "chapter": "edit",
+        "completedSteps": 7,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "desktop",
+        "theme": "night",
+        "chapter": "bindings",
+        "completedSteps": 8,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "desktop",
+        "theme": "night",
+        "chapter": "intro-author",
+        "completedSteps": 10,
+        "verifiedSaves": 2,
+        "allSavesExited": true
+      },
+      {
+        "layout": "desktop",
+        "theme": "night",
+        "chapter": "overnight",
+        "completedSteps": 9,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "portrait",
+        "theme": "day",
+        "chapter": "edit",
+        "completedSteps": 7,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "portrait",
+        "theme": "day",
+        "chapter": "bindings",
+        "completedSteps": 8,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "portrait",
+        "theme": "day",
+        "chapter": "intro-author",
+        "completedSteps": 10,
+        "verifiedSaves": 2,
+        "allSavesExited": true
+      },
+      {
+        "layout": "portrait",
+        "theme": "day",
+        "chapter": "overnight",
+        "completedSteps": 9,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "portrait",
+        "theme": "night",
+        "chapter": "edit",
+        "completedSteps": 7,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "portrait",
+        "theme": "night",
+        "chapter": "bindings",
+        "completedSteps": 8,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "portrait",
+        "theme": "night",
+        "chapter": "intro-author",
+        "completedSteps": 10,
+        "verifiedSaves": 2,
+        "allSavesExited": true
+      },
+      {
+        "layout": "portrait",
+        "theme": "night",
+        "chapter": "overnight",
+        "completedSteps": 9,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "mobile",
+        "theme": "day",
+        "chapter": "edit",
+        "completedSteps": 7,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "mobile",
+        "theme": "day",
+        "chapter": "bindings",
+        "completedSteps": 8,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "mobile",
+        "theme": "day",
+        "chapter": "intro-author",
+        "completedSteps": 10,
+        "verifiedSaves": 2,
+        "allSavesExited": true
+      },
+      {
+        "layout": "mobile",
+        "theme": "day",
+        "chapter": "overnight",
+        "completedSteps": 9,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "mobile",
+        "theme": "night",
+        "chapter": "edit",
+        "completedSteps": 7,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "mobile",
+        "theme": "night",
+        "chapter": "bindings",
+        "completedSteps": 8,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      },
+      {
+        "layout": "mobile",
+        "theme": "night",
+        "chapter": "intro-author",
+        "completedSteps": 10,
+        "verifiedSaves": 2,
+        "allSavesExited": true
+      },
+      {
+        "layout": "mobile",
+        "theme": "night",
+        "chapter": "overnight",
+        "completedSteps": 9,
+        "verifiedSaves": 1,
+        "allSavesExited": true
+      }
+    ]
+  },
+  "archives": {
+    "Living-Japan-v20261205.3.zip": {
+      "bytes": 68139118,
+      "sha256": "467335f235d44815bc95eeebf2aed4edc81445a153fd0a8122ae1fc6d038c6d2",
+      "files": 747
+    },
+    "Living-Japan-v20261205.3-update-from-v20261205.2.zip": {
+      "bytes": 267817,
+      "sha256": "cc8cc62509dceb4a9009a9efdb84376956fd4efd66c222003610609d11d967d8",
+      "files": 19
+    }
+  },
+  "expandedMobilePlace": {
+    "host": "8964",
+    "viewport": [
+      360,
+      844
+    ],
+    "variant": "mobile",
+    "theme": "day",
+    "initial": {
+      "width": 360,
+      "innerWidth": 358,
+      "layout": "portrait",
+      "title": "Karaoke Pasela新宿本店\n连锁卡拉OK包厢店\n新宿区役所旁的巴厘岛风",
+      "expanded": true,
+      "entryCount": 0
+    },
+    "saved": {
+      "expanded": true,
+      "badge": "专1",
+      "editorAttached": true,
+      "editorWidth": 358,
+      "entryCount": 1,
+      "sourceDraftSame": true,
+      "dirty": true,
+      "selection": [
+        4,
+        7
+      ],
+      "body": "这是尚未保存的地点正文。键入测试。",
+      "summary": "这句地点简介仍未保存。",
+      "visibleCardText": "专属词条在三百六十像素窗口下显示完整。第二行\n继续内容。",
+      "dialogOpen": true,
+      "focusInDialog": true,
+      "focusInEditor": false,
+      "hasEditorKeyFocus": false
+    },
+    "closed": {
+      "expanded": true,
+      "badge": "专1",
+      "editorAttached": true,
+      "editorWidth": 358,
+      "entryCount": 1,
+      "sourceDraftSame": true,
+      "dirty": true,
+      "selection": [
+        4,
+        7
+      ],
+      "body": "这是尚未保存的地点正文。键入测试。",
+      "summary": "这句地点简介仍未保存。",
+      "visibleCardText": "专属词条在三百六十像素窗口下显示完整。第二行\n继续内容。",
+      "dialogOpen": false,
+      "focusInDialog": false,
+      "focusInEditor": true,
+      "hasEditorKeyFocus": false
+    },
+    "afterTyping": "这是尚未保存的地点正文。键入测试。X"
+  },
+  "publicRelease": {
+    "release": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/tag/v20261205.3",
+    "latest": "v20261205.3",
+    "assets": {
+      "Living-Japan-v20261205.3-update-from-v20261205.2.zip": {
+        "bytes": 267817,
+        "sha256": "cc8cc62509dceb4a9009a9efdb84376956fd4efd66c222003610609d11d967d8",
+        "public": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261205.3/Living-Japan-v20261205.3-update-from-v20261205.2.zip"
+      },
+      "Living-Japan-v20261205.3.zip": {
+        "bytes": 68139118,
+        "sha256": "467335f235d44815bc95eeebf2aed4edc81445a153fd0a8122ae1fc6d038c6d2",
+        "public": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261205.3/Living-Japan-v20261205.3.zip"
+      }
+    }
+  }
+}

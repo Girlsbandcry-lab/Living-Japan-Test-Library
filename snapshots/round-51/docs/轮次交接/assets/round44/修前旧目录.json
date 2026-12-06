@@ -1,0 +1,68 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "version": "20261205.1",
+  "method": "使用 8964 原生酒馆的 .1 扩展和独立旧存档，实际打开各层目录。天气首页先列地域，天气分类独立计数。",
+  "cases": [],
+  "screens": [
+    {
+      "layout": "desktop",
+      "theme": "day",
+      "counts": {
+        "TN": 8,
+        "EX": 19,
+        "IN": 16,
+        "EV": 23
+      },
+      "search": {},
+      "weatherRoots": [
+        "不限地域",
+        "明确适用全国",
+        "北海道",
+        "东北",
+        "关东甲信",
+        "北陆",
+        "东海",
+        "近畿",
+        "中国地方",
+        "四国",
+        "九州北部与山口",
+        "九州南部",
+        "冲绳"
+      ],
+      "weatherCategories": [
+        "天光与昼夜",
+        "温度与体感",
+        "天气与空气",
+        "季节生活",
+        "季节衣着",
+        "地表与路面",
+        "植物与植被",
+        "生物与动物活动"
+      ],
+      "annual": [
+        {
+          "id": "material::ev.calendar",
+          "text": "年中行事\n分类词条\n共含 1 段正文\n明确适用全国\n全组\n13\n›"
+        },
+        {
+          "id": "material::%40T5R7JF31B",
+          "text": "年中行事\n分类词条\n共含 97 段正文\n全组\n5\n›"
+        }
+      ],
+      "weatherRootRows": 13
+    }
+  ],
+  "warnings": [],
+  "errors": [],
+  "fixture": {
+    "groups": 237,
+    "packages": 237,
+    "staleReceipts": false
+  },
+  "onOpen": {
+    "groupCount": 52,
+    "orphans": 0,
+    "firstText": true,
+    "secondText": true
+  }
+}

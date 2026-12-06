@@ -1,0 +1,457 @@
+{
+  "method": "8964临时酒馆会话及浏览器内存档，在同一正式地点逐步保存专属状态、实际发送、查看诊断与故事日历。",
+  "id": "00XXL",
+  "authorId": "pex_00xxl_02",
+  "personalId": "r3011-private",
+  "input": "2021年11月20日下午5点，大雪。今天来到埼玉县 饭能市 宫泽湖周边 姆明谷公园。",
+  "cases": [
+    {
+      "mode": "mixed",
+      "authorTitle": "冬季彩灯与湖上烟花",
+      "authorHash": "cbedc9314947fe938fdbcbbeb7689d8e7d1d72e7a37057f036389ca4511c1855",
+      "effectiveHash": "cbedc9314947fe938fdbcbbeb7689d8e7d1d72e7a37057f036389ca4511c1855",
+      "userTextUnchanged": true,
+      "formalUnchanged": true,
+      "enabled": true,
+      "personalEnabled": true,
+      "selected": [
+        "pex_00xxl_02",
+        "r3011-private"
+      ],
+      "chars": 1728,
+      "preview": "6aa23fcc0138137dddbbc0ef9210082d7f331a7ab37115972c91d9889fe6ef2c",
+      "actual": "6aa23fcc0138137dddbbc0ef9210082d7f331a7ab37115972c91d9889fe6ef2c",
+      "calendar": "6aa23fcc0138137dddbbc0ef9210082d7f331a7ab37115972c91d9889fe6ef2c",
+      "visibleListed": [
+        {
+          "name": "冬季彩灯与湖上烟花",
+          "id": "00XXL",
+          "layer": "EX"
+        },
+        {
+          "name": "个人专属测试",
+          "id": "00XXL",
+          "layer": "EX"
+        }
+      ],
+      "assertions": {
+        "officialAndPersonalIds": true,
+        "privateAppearance": true,
+        "personalEditAppearance": true,
+        "preservesFormalText": true,
+        "restoresOrKeepsContent": true,
+        "sameBackground": true
+      }
+    },
+    {
+      "mode": "custom",
+      "authorTitle": "冬季彩灯与湖上烟花",
+      "authorHash": "cbedc9314947fe938fdbcbbeb7689d8e7d1d72e7a37057f036389ca4511c1855",
+      "effectiveHash": "7669c0068a27ac8b3a0c282c9cae08c48049720b774d05259dba4cc4f1dbd38e",
+      "userTextUnchanged": true,
+      "formalUnchanged": true,
+      "enabled": true,
+      "personalEnabled": true,
+      "selected": [
+        "pex_00xxl_02",
+        "r3011-private"
+      ],
+      "chars": 1628,
+      "preview": "943fdbe0ea8cce68df078192384957a00e4bd9e8c57992c993ca46d766551c60",
+      "actual": "943fdbe0ea8cce68df078192384957a00e4bd9e8c57992c993ca46d766551c60",
+      "calendar": "943fdbe0ea8cce68df078192384957a00e4bd9e8c57992c993ca46d766551c60",
+      "visibleListed": [
+        {
+          "name": "冬季彩灯与湖上烟花",
+          "id": "00XXL",
+          "layer": "EX"
+        },
+        {
+          "name": "个人专属测试",
+          "id": "00XXL",
+          "layer": "EX"
+        }
+      ],
+      "assertions": {
+        "officialAndPersonalIds": true,
+        "privateAppearance": true,
+        "personalEditAppearance": true,
+        "preservesFormalText": true,
+        "restoresOrKeepsContent": true,
+        "sameBackground": true
+      }
+    },
+    {
+      "mode": "pause-author",
+      "authorTitle": "冬季彩灯与湖上烟花",
+      "authorHash": "cbedc9314947fe938fdbcbbeb7689d8e7d1d72e7a37057f036389ca4511c1855",
+      "effectiveHash": "7669c0068a27ac8b3a0c282c9cae08c48049720b774d05259dba4cc4f1dbd38e",
+      "userTextUnchanged": true,
+      "formalUnchanged": true,
+      "enabled": false,
+      "personalEnabled": true,
+      "selected": [
+        "r3011-private"
+      ],
+      "chars": 1574,
+      "preview": "8999248adac16f32152fd980d1025684ddc30e837dcee38b4b125970fcc1c8e8",
+      "actual": "8999248adac16f32152fd980d1025684ddc30e837dcee38b4b125970fcc1c8e8",
+      "calendar": "8999248adac16f32152fd980d1025684ddc30e837dcee38b4b125970fcc1c8e8",
+      "visibleListed": [
+        {
+          "name": "个人专属测试",
+          "id": "00XXL",
+          "layer": "EX"
+        }
+      ],
+      "assertions": {
+        "officialAndPersonalIds": true,
+        "privateAppearance": true,
+        "personalEditAppearance": true,
+        "preservesFormalText": true,
+        "restoresOrKeepsContent": true,
+        "sameBackground": true
+      }
+    },
+    {
+      "mode": "resume-author",
+      "authorTitle": "冬季彩灯与湖上烟花",
+      "authorHash": "cbedc9314947fe938fdbcbbeb7689d8e7d1d72e7a37057f036389ca4511c1855",
+      "effectiveHash": "7669c0068a27ac8b3a0c282c9cae08c48049720b774d05259dba4cc4f1dbd38e",
+      "userTextUnchanged": true,
+      "formalUnchanged": true,
+      "enabled": true,
+      "personalEnabled": true,
+      "selected": [
+        "pex_00xxl_02",
+        "r3011-private"
+      ],
+      "chars": 1628,
+      "preview": "943fdbe0ea8cce68df078192384957a00e4bd9e8c57992c993ca46d766551c60",
+      "actual": "943fdbe0ea8cce68df078192384957a00e4bd9e8c57992c993ca46d766551c60",
+      "calendar": "943fdbe0ea8cce68df078192384957a00e4bd9e8c57992c993ca46d766551c60",
+      "visibleListed": [
+        {
+          "name": "冬季彩灯与湖上烟花",
+          "id": "00XXL",
+          "layer": "EX"
+        },
+        {
+          "name": "个人专属测试",
+          "id": "00XXL",
+          "layer": "EX"
+        }
+      ],
+      "assertions": {
+        "officialAndPersonalIds": true,
+        "privateAppearance": true,
+        "personalEditAppearance": true,
+        "preservesFormalText": true,
+        "restoresOrKeepsContent": true,
+        "sameBackground": true
+      }
+    },
+    {
+      "mode": "withdraw",
+      "authorTitle": "冬季彩灯与湖上烟花",
+      "authorHash": "cbedc9314947fe938fdbcbbeb7689d8e7d1d72e7a37057f036389ca4511c1855",
+      "effectiveHash": null,
+      "userTextUnchanged": true,
+      "formalUnchanged": true,
+      "enabled": null,
+      "personalEnabled": true,
+      "selected": [
+        "r3011-private"
+      ],
+      "chars": 1574,
+      "preview": "8999248adac16f32152fd980d1025684ddc30e837dcee38b4b125970fcc1c8e8",
+      "actual": "8999248adac16f32152fd980d1025684ddc30e837dcee38b4b125970fcc1c8e8",
+      "calendar": "8999248adac16f32152fd980d1025684ddc30e837dcee38b4b125970fcc1c8e8",
+      "visibleListed": [
+        {
+          "name": "个人专属测试",
+          "id": "00XXL",
+          "layer": "EX"
+        }
+      ],
+      "assertions": {
+        "officialAndPersonalIds": true,
+        "privateAppearance": true,
+        "personalEditAppearance": true,
+        "preservesFormalText": true,
+        "restoresOrKeepsContent": true,
+        "sameBackground": true
+      }
+    },
+    {
+      "mode": "restore",
+      "authorTitle": "冬季彩灯与湖上烟花",
+      "authorHash": "cbedc9314947fe938fdbcbbeb7689d8e7d1d72e7a37057f036389ca4511c1855",
+      "effectiveHash": "cbedc9314947fe938fdbcbbeb7689d8e7d1d72e7a37057f036389ca4511c1855",
+      "userTextUnchanged": true,
+      "formalUnchanged": true,
+      "enabled": true,
+      "personalEnabled": true,
+      "selected": [
+        "pex_00xxl_02",
+        "r3011-private"
+      ],
+      "chars": 1728,
+      "preview": "6aa23fcc0138137dddbbc0ef9210082d7f331a7ab37115972c91d9889fe6ef2c",
+      "actual": "6aa23fcc0138137dddbbc0ef9210082d7f331a7ab37115972c91d9889fe6ef2c",
+      "calendar": "6aa23fcc0138137dddbbc0ef9210082d7f331a7ab37115972c91d9889fe6ef2c",
+      "visibleListed": [
+        {
+          "name": "冬季彩灯与湖上烟花",
+          "id": "00XXL",
+          "layer": "EX"
+        },
+        {
+          "name": "个人专属测试",
+          "id": "00XXL",
+          "layer": "EX"
+        }
+      ],
+      "assertions": {
+        "officialAndPersonalIds": true,
+        "privateAppearance": true,
+        "personalEditAppearance": true,
+        "preservesFormalText": true,
+        "restoresOrKeepsContent": true,
+        "sameBackground": true
+      }
+    },
+    {
+      "mode": "pause-private",
+      "authorTitle": "冬季彩灯与湖上烟花",
+      "authorHash": "cbedc9314947fe938fdbcbbeb7689d8e7d1d72e7a37057f036389ca4511c1855",
+      "effectiveHash": "cbedc9314947fe938fdbcbbeb7689d8e7d1d72e7a37057f036389ca4511c1855",
+      "userTextUnchanged": true,
+      "formalUnchanged": true,
+      "enabled": true,
+      "personalEnabled": false,
+      "selected": [
+        "pex_00xxl_02"
+      ],
+      "chars": 1705,
+      "preview": "311bf875b5febe48a8e452189d37a8525bdd2b215cd1b1d086792656bf8edb57",
+      "actual": "311bf875b5febe48a8e452189d37a8525bdd2b215cd1b1d086792656bf8edb57",
+      "calendar": "311bf875b5febe48a8e452189d37a8525bdd2b215cd1b1d086792656bf8edb57",
+      "visibleListed": [
+        {
+          "name": "冬季彩灯与湖上烟花",
+          "id": "00XXL",
+          "layer": "EX"
+        }
+      ],
+      "assertions": {
+        "officialAndPersonalIds": true,
+        "privateAppearance": true,
+        "personalEditAppearance": true,
+        "preservesFormalText": true,
+        "restoresOrKeepsContent": true,
+        "sameBackground": true
+      }
+    }
+  ],
+  "transport": {
+    "before": "690811dcad564f645af3344da4a0bb6290b8fdd5d0f214b6caf19b9b0bc193ee",
+    "after": "690811dcad564f645af3344da4a0bb6290b8fdd5d0f214b6caf19b9b0bc193ee",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  },
+  "coverageReview": {
+    "historical": {
+      "source": "../多地区追加与出发.json",
+      "version": ".10",
+      "appendCount": 22,
+      "routeCount": 22,
+      "note": "此前版本的地图实点与路线，有独立时间及背景档案。"
+    },
+    "current": {
+      "version": ".11",
+      "sameInputLocalSendCases": 32,
+      "checks": 345,
+      "uniqueArchivedTexts": 37,
+      "archivedHashesVerified": true,
+      "prefectures": [
+        "千叶县",
+        "东京都",
+        "埼玉县",
+        "神奈川县"
+      ],
+      "officialDepthCases": 14,
+      "officialFocusDepth": "成田逐层1至7",
+      "personalMaps": {
+        "maps": 2,
+        "layouts": 3,
+        "eachCreated": 18,
+        "sendReceipts": 18
+      },
+      "samePlaceAuthorPlusPersonal": 7,
+      "quotas": {
+        "fieldTests": 8,
+        "individualSummaryEdits": 5,
+        "listTotals": "下辖60 / 焦点附近12 / 附近片区7 / 附近区域9 达限的独立样本。",
+        "summaries": "正式地点实际出现3/4/2/0；独立空地图0→1逐栏只影响对应简介，名单ID不变；外圈随上级。"
+      },
+      "dates": {
+        "ordinary": {
+          "TN时令气候": {
+            "regionalExamples": 5,
+            "conditionalExamples": 0
+          },
+          "LC生活文化": {
+            "regionalExamples": 5,
+            "conditionalExamples": 0
+          },
+          "SE节庆活动": {
+            "regionalExamples": 1,
+            "conditionalExamples": 3
+          },
+          "EX室外": {
+            "regionalExamples": 0,
+            "conditionalExamples": 1
+          },
+          "IN室内": {
+            "regionalExamples": 0,
+            "conditionalExamples": 2
+          }
+        },
+        "before": {
+          "TN时令气候": {
+            "regionalExamples": 5,
+            "conditionalExamples": 0
+          },
+          "LC生活文化": {
+            "regionalExamples": 5,
+            "conditionalExamples": 0
+          },
+          "SE节庆活动": {
+            "regionalExamples": 3,
+            "conditionalExamples": 1
+          },
+          "EX室外": {
+            "regionalExamples": 0,
+            "conditionalExamples": 1
+          },
+          "IN室内": {
+            "regionalExamples": 0,
+            "conditionalExamples": 1
+          }
+        },
+        "during": {
+          "TN时令气候": {
+            "regionalExamples": 5,
+            "conditionalExamples": 0
+          },
+          "LC生活文化": {
+            "regionalExamples": 5,
+            "conditionalExamples": 0
+          },
+          "SE节庆活动": {
+            "regionalExamples": 5,
+            "conditionalExamples": 5
+          },
+          "EX室外": {
+            "regionalExamples": 0,
+            "conditionalExamples": 1
+          },
+          "IN室内": {
+            "regionalExamples": 0,
+            "conditionalExamples": 1
+          }
+        }
+      },
+      "officialEntryConstraints": {
+        "TN与LC全加载目录中的限定入口": {
+          "TN": {
+            "keywords": 0,
+            "bindings": 0
+          },
+          "LC": {
+            "keywords": 0,
+            "bindings": 0
+          }
+        }
+      },
+      "administrativeDisable": [
+        {
+          "id": "LJ_ADMIN_PLACE_0481I",
+          "kind": "",
+          "layer": "IN",
+          "name": "中央区（全组）",
+          "state": "被关掉",
+          "source": "开关设置",
+          "reason": "「中央区」全组地点开关已关闭，拦下了「博品馆TOY PARK银座本店」的资料"
+        }
+      ],
+      "history": [
+        {
+          "id": "history",
+          "confirmed": [
+            "天气、时刻、地点、日期来自倒数1/2/3/4个AI楼",
+            "实际读优先标签并排除幕后干扰"
+          ]
+        },
+        {
+          "id": "limited-history",
+          "confirmed": [
+            "超过深度的日期和地点未入选"
+          ]
+        },
+        {
+          "id": "turn",
+          "confirmed": []
+        },
+        {
+          "id": "key-excluded",
+          "confirmed": [
+            "被排除和优先标签外的词没有命中"
+          ]
+        },
+        {
+          "id": "key-history",
+          "confirmed": [
+            "聊天实读场外节庆关键词",
+            "沙盘仅按当前选定的四项条件，场外口语不混入"
+          ]
+        }
+      ]
+    },
+    "limits": [
+      "各地区为东京、千叶、埼玉、神奈川的实际样例；未遍历每一处地点或全部作者条目。",
+      "三日段为普通日、节前、正日；EX/IN按地点与类别，正式TN/LC无关键词或手工绑定入口。",
+      "口语节庆关键词属于聊天内容，日历只比较自己接收的日期、时刻、天气及地点。",
+      "多次追加检验两行地址及最后所在地点；这一组实际命中为04CL6。",
+      "模型请求由本机记录器接收。"
+    ]
+  }
+}

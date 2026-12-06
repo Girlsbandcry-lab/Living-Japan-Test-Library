@@ -1,0 +1,2414 @@
+{
+  "units": "毫秒。等待从末次输入到最终整绘起点。两组次序为先旧后新、先新后旧。B组逐次地点、数据读取及绘图记录见同目录滚轮拖动JSON。",
+  "pairs": {
+    "A": {
+      "before": {
+        "wheel": {
+          "n": 24,
+          "paints": 24,
+          "held": 0,
+          "worker": {
+            "viewportRequests": 12,
+            "viewportRecalculations": 12,
+            "viewportExactHits": 0,
+            "viewportEnvelopeHits": 2,
+            "viewportSpatialFileReads": 44,
+            "viewportMediumTileReads": 0,
+            "streetAlternateRequests": 4
+          },
+          "transferred": 12815,
+          "lastPaintMedianMax": [
+            15.2,
+            51.7
+          ],
+          "waitToLastPaintStartMedianMax": [
+            213.3,
+            704.7
+          ],
+          "releaseToPaintEndMedianMax": [
+            233.3,
+            719
+          ],
+          "sampledRaf": {
+            "frames": 96,
+            "worst": 7.1
+          }
+        },
+        "drag": {
+          "n": 6,
+          "paints": 6,
+          "held": 0,
+          "worker": {
+            "viewportRequests": 2,
+            "viewportRecalculations": 2,
+            "viewportExactHits": 0,
+            "viewportEnvelopeHits": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportMediumTileReads": 0,
+            "streetAlternateRequests": 0
+          },
+          "transferred": 3067,
+          "lastPaintMedianMax": [
+            16.1,
+            29
+          ],
+          "waitToLastPaintStartMedianMax": [
+            5.5,
+            31.2
+          ],
+          "releaseToPaintEndMedianMax": [
+            21.8,
+            60.2
+          ],
+          "sampledRaf": {
+            "frames": 30,
+            "worst": 7.2
+          }
+        }
+      },
+      "after": {
+        "wheel": {
+          "n": 24,
+          "paints": 24,
+          "held": 0,
+          "worker": {
+            "viewportRequests": 12,
+            "viewportRecalculations": 12,
+            "viewportExactHits": 0,
+            "viewportEnvelopeHits": 2,
+            "viewportSpatialFileReads": 44,
+            "viewportMediumTileReads": 0,
+            "streetAlternateRequests": 4
+          },
+          "transferred": 12615,
+          "lastPaintMedianMax": [
+            17.6,
+            60.3
+          ],
+          "waitToLastPaintStartMedianMax": [
+            213.4,
+            611.5
+          ],
+          "releaseToPaintEndMedianMax": [
+            230.9,
+            625.2
+          ],
+          "sampledRaf": {
+            "frames": 98,
+            "worst": 7.4
+          }
+        },
+        "drag": {
+          "n": 6,
+          "paints": 6,
+          "held": 0,
+          "worker": {
+            "viewportRequests": 2,
+            "viewportRecalculations": 2,
+            "viewportExactHits": 0,
+            "viewportEnvelopeHits": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportMediumTileReads": 0,
+            "streetAlternateRequests": 0
+          },
+          "transferred": 3038,
+          "lastPaintMedianMax": [
+            17.9,
+            26.9
+          ],
+          "waitToLastPaintStartMedianMax": [
+            5.3,
+            34.4
+          ],
+          "releaseToPaintEndMedianMax": [
+            24.8,
+            61.3
+          ],
+          "sampledRaf": {
+            "frames": 32,
+            "worst": 7.4
+          }
+        }
+      }
+    },
+    "B": {
+      "before": {
+        "wheel": {
+          "n": 24,
+          "paints": 24,
+          "held": 0,
+          "worker": {
+            "viewportRequests": 12,
+            "viewportRecalculations": 12,
+            "viewportExactHits": 0,
+            "viewportEnvelopeHits": 2,
+            "viewportSpatialFileReads": 44,
+            "viewportMediumTileReads": 0,
+            "streetAlternateRequests": 4
+          },
+          "transferred": 12815,
+          "lastPaintMedianMax": [
+            13.2,
+            46.4
+          ],
+          "waitToLastPaintStartMedianMax": [
+            213.8,
+            569.3
+          ],
+          "releaseToPaintEndMedianMax": [
+            229.2,
+            582.2
+          ],
+          "sampledRaf": {
+            "frames": 93,
+            "worst": 7.1
+          }
+        },
+        "drag": {
+          "n": 6,
+          "paints": 6,
+          "held": 0,
+          "worker": {
+            "viewportRequests": 2,
+            "viewportRecalculations": 2,
+            "viewportExactHits": 0,
+            "viewportEnvelopeHits": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportMediumTileReads": 0,
+            "streetAlternateRequests": 0
+          },
+          "transferred": 3067,
+          "lastPaintMedianMax": [
+            18.1,
+            28
+          ],
+          "waitToLastPaintStartMedianMax": [
+            5.4,
+            30.1
+          ],
+          "releaseToPaintEndMedianMax": [
+            27.8,
+            54.6
+          ],
+          "sampledRaf": {
+            "frames": 30,
+            "worst": 7.1
+          }
+        }
+      },
+      "after": {
+        "wheel": {
+          "n": 24,
+          "paints": 24,
+          "held": 0,
+          "worker": {
+            "viewportRequests": 12,
+            "viewportRecalculations": 12,
+            "viewportExactHits": 0,
+            "viewportEnvelopeHits": 2,
+            "viewportSpatialFileReads": 44,
+            "viewportMediumTileReads": 0,
+            "streetAlternateRequests": 4
+          },
+          "transferred": 12615,
+          "lastPaintMedianMax": [
+            13.4,
+            47.7
+          ],
+          "waitToLastPaintStartMedianMax": [
+            213.4,
+            559.0
+          ],
+          "releaseToPaintEndMedianMax": [
+            225.4,
+            572.1
+          ],
+          "sampledRaf": {
+            "frames": 94,
+            "worst": 7.2
+          }
+        },
+        "drag": {
+          "n": 6,
+          "paints": 6,
+          "held": 0,
+          "worker": {
+            "viewportRequests": 2,
+            "viewportRecalculations": 2,
+            "viewportExactHits": 0,
+            "viewportEnvelopeHits": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportMediumTileReads": 0,
+            "streetAlternateRequests": 0
+          },
+          "transferred": 3038,
+          "lastPaintMedianMax": [
+            14.6,
+            22.6
+          ],
+          "waitToLastPaintStartMedianMax": [
+            5.8,
+            32.7
+          ],
+          "releaseToPaintEndMedianMax": [
+            22.4,
+            55.3
+          ],
+          "sampledRaf": {
+            "frames": 30,
+            "worst": 7
+          }
+        }
+      }
+    }
+  },
+  "postFocusAnimationCheck": {
+    "wheel": {
+      "n": 24,
+      "paints": 24,
+      "held": 0,
+      "recalculations": 12,
+      "shardReads": 44,
+      "medianRelease": 230.1,
+      "maxRelease": 650.6
+    },
+    "drag": {
+      "n": 6,
+      "paints": 6,
+      "held": 0,
+      "recalculations": 2,
+      "shardReads": 0,
+      "medianRelease": 21.5,
+      "maxRelease": 54
+    }
+  },
+  "finalDirectoryRuns": {
+    "method": "三地点、24次滚轮、6次拖动。先记有并行功能巡检的候选现场，再候选/旧版/候选顺序连续复测。耗时从末次输入到整幅最终画完。",
+    "runs": [
+      {
+        "run": "并行窗口用例期间",
+        "version": "候选",
+        "wheel": {
+          "count": 24,
+          "fullPaints": 24,
+          "duringDrag": 0,
+          "recomputes": 12,
+          "spatialReads": 44,
+          "transferred": 12615,
+          "releaseMsMedianMax": [
+            234.8,
+            852.8
+          ],
+          "finalPaintMsMedianMax": [
+            17.9,
+            89.1
+          ],
+          "worst": "07TJH"
+        },
+        "drag": {
+          "count": 6,
+          "fullPaints": 6,
+          "duringDrag": 0,
+          "recomputes": 2,
+          "spatialReads": 0,
+          "transferred": 3038,
+          "releaseMsMedianMax": [
+            31.8,
+            112.3
+          ],
+          "finalPaintMsMedianMax": [
+            21.1,
+            47
+          ],
+          "worst": "04DV7"
+        },
+        "stops": [
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 804.8,
+            "paintMs": 22.1,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 24,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 852.8,
+            "paintMs": 18.3,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 383.1,
+            "paintMs": 89.1,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 155,
+            "releaseMs": 361.5,
+            "paintMs": 31.3,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 320,
+            "releaseMs": 240.7,
+            "paintMs": 17.5,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 620,
+            "releaseMs": 230.2,
+            "paintMs": 7.8,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 1,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 320,
+            "releaseMs": 225.5,
+            "paintMs": 13.6,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 155,
+            "releaseMs": 234.5,
+            "paintMs": 23.3,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 251.5,
+            "paintMs": 45.4,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 230.4,
+            "paintMs": 17.8,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 235.1,
+            "paintMs": 23.1,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 9.5,
+            "releaseMs": 221.4,
+            "paintMs": 17,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 53.4,
+            "paintMs": 23,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 24.4,
+            "paintMs": 19.2,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 680.8,
+            "paintMs": 25.2,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 20,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 429.5,
+            "paintMs": 17.9,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 328.2,
+            "paintMs": 54.3,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 218.8,
+            "paintMs": 14.4,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 227.6,
+            "paintMs": 22.1,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 9.5,
+            "releaseMs": 227.1,
+            "paintMs": 21,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 112.3,
+            "paintMs": 47,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 39.3,
+            "paintMs": 34.3,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 237.7,
+            "paintMs": 11.2,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 412.6,
+            "paintMs": 11.8,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 230.5,
+            "paintMs": 11.7,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 1,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 221.8,
+            "paintMs": 9.2,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 221.4,
+            "paintMs": 8.8,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 9.5,
+            "releaseMs": 218.7,
+            "paintMs": 5.6,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 8.7,
+            "paintMs": 3.8,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 9.3,
+            "paintMs": 3.9,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          }
+        ]
+      },
+      {
+        "run": "候选先测",
+        "version": "候选",
+        "wheel": {
+          "count": 24,
+          "fullPaints": 24,
+          "duringDrag": 0,
+          "recomputes": 12,
+          "spatialReads": 44,
+          "transferred": 12615,
+          "releaseMsMedianMax": [
+            228.2,
+            586.1
+          ],
+          "finalPaintMsMedianMax": [
+            13.2,
+            59.9
+          ],
+          "worst": "07TJH"
+        },
+        "drag": {
+          "count": 6,
+          "fullPaints": 6,
+          "duringDrag": 0,
+          "recomputes": 2,
+          "spatialReads": 0,
+          "transferred": 3038,
+          "releaseMsMedianMax": [
+            21.3,
+            55.4
+          ],
+          "finalPaintMsMedianMax": [
+            14.2,
+            22.2
+          ],
+          "worst": "04DV7"
+        },
+        "stops": [
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 557.3,
+            "paintMs": 12.1,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 24,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 586.1,
+            "paintMs": 12.5,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 295.2,
+            "paintMs": 45.4,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 155,
+            "releaseMs": 326.1,
+            "paintMs": 22.8,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 320,
+            "releaseMs": 229.6,
+            "paintMs": 11.4,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 620,
+            "releaseMs": 218.9,
+            "paintMs": 5.9,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 1,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 320,
+            "releaseMs": 216.2,
+            "paintMs": 10.6,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 155,
+            "releaseMs": 231.9,
+            "paintMs": 18.2,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 235.9,
+            "paintMs": 29.3,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 226,
+            "paintMs": 13.3,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 221.2,
+            "paintMs": 15.4,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 9.5,
+            "releaseMs": 226.6,
+            "paintMs": 13,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 38.5,
+            "paintMs": 15,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 18.9,
+            "paintMs": 13.4,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 559.3,
+            "paintMs": 21.7,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 20,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 463.4,
+            "paintMs": 15.2,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 327,
+            "paintMs": 59.9,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 227.4,
+            "paintMs": 15.5,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 224.7,
+            "paintMs": 18.1,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 9.5,
+            "releaseMs": 228.2,
+            "paintMs": 22.5,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 55.4,
+            "paintMs": 22.2,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 23.7,
+            "paintMs": 18.2,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 228.2,
+            "paintMs": 5.8,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 267.8,
+            "paintMs": 8.4,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 223.6,
+            "paintMs": 10.3,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 1,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 214.1,
+            "paintMs": 8.1,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 221.9,
+            "paintMs": 8.8,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 9.5,
+            "releaseMs": 218.4,
+            "paintMs": 5.5,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 10,
+            "paintMs": 4.5,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 9.4,
+            "paintMs": 3.9,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          }
+        ]
+      },
+      {
+        "run": "对照复跑",
+        "version": "工程 .8",
+        "wheel": {
+          "count": 24,
+          "fullPaints": 24,
+          "duringDrag": 0,
+          "recomputes": 12,
+          "spatialReads": 44,
+          "transferred": 12815,
+          "releaseMsMedianMax": [
+            228.4,
+            626.7
+          ],
+          "finalPaintMsMedianMax": [
+            14.0,
+            45.6
+          ],
+          "worst": "07TJH"
+        },
+        "drag": {
+          "count": 6,
+          "fullPaints": 6,
+          "duringDrag": 0,
+          "recomputes": 2,
+          "spatialReads": 0,
+          "transferred": 3067,
+          "releaseMsMedianMax": [
+            21.4,
+            54.3
+          ],
+          "finalPaintMsMedianMax": [
+            14.2,
+            24.5
+          ],
+          "worst": "04DV7"
+        },
+        "stops": [
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 626.7,
+            "paintMs": 14,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 24,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 513.8,
+            "paintMs": 12.5,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 291.4,
+            "paintMs": 41.8,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 155,
+            "releaseMs": 537.7,
+            "paintMs": 19.1,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 320,
+            "releaseMs": 230.2,
+            "paintMs": 9.4,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 620,
+            "releaseMs": 217.5,
+            "paintMs": 5.7,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 1,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 320,
+            "releaseMs": 215.4,
+            "paintMs": 9.1,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 155,
+            "releaseMs": 227.3,
+            "paintMs": 14,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 233.3,
+            "paintMs": 26.4,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 218.4,
+            "paintMs": 12.3,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 227.5,
+            "paintMs": 14.3,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 9.5,
+            "releaseMs": 222.5,
+            "paintMs": 15,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 36.4,
+            "paintMs": 15.8,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 18.1,
+            "paintMs": 12.5,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 573,
+            "paintMs": 16.3,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 20,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 411.6,
+            "paintMs": 14.5,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 309.4,
+            "paintMs": 45.6,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 228.6,
+            "paintMs": 15.2,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 225.6,
+            "paintMs": 19.1,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 9.5,
+            "releaseMs": 234,
+            "paintMs": 20.5,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 54.3,
+            "paintMs": 24.5,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 24.6,
+            "paintMs": 18.6,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 228.2,
+            "paintMs": 6.1,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 263.1,
+            "paintMs": 8.4,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 228.1,
+            "paintMs": 9.2,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 1,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 219.8,
+            "paintMs": 13.4,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 214,
+            "paintMs": 8.8,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 9.5,
+            "releaseMs": 222,
+            "paintMs": 8.5,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 10.1,
+            "paintMs": 4.4,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 10.1,
+            "paintMs": 4.2,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          }
+        ]
+      },
+      {
+        "run": "候选再测",
+        "version": "候选",
+        "wheel": {
+          "count": 24,
+          "fullPaints": 24,
+          "duringDrag": 0,
+          "recomputes": 12,
+          "spatialReads": 44,
+          "transferred": 12615,
+          "releaseMsMedianMax": [
+            227.9,
+            653.8
+          ],
+          "finalPaintMsMedianMax": [
+            13.6,
+            48.5
+          ],
+          "worst": "07TJH"
+        },
+        "drag": {
+          "count": 6,
+          "fullPaints": 6,
+          "duringDrag": 0,
+          "recomputes": 2,
+          "spatialReads": 0,
+          "transferred": 3038,
+          "releaseMsMedianMax": [
+            21.1,
+            55.1
+          ],
+          "finalPaintMsMedianMax": [
+            14.2,
+            23.2
+          ],
+          "worst": "04DV7"
+        },
+        "stops": [
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 653.8,
+            "paintMs": 13.5,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 24,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 535.3,
+            "paintMs": 12.8,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 300.2,
+            "paintMs": 48.5,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 155,
+            "releaseMs": 325.7,
+            "paintMs": 21.9,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 320,
+            "releaseMs": 228.1,
+            "paintMs": 11.1,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 620,
+            "releaseMs": 219.1,
+            "paintMs": 5.8,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 1,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 320,
+            "releaseMs": 224,
+            "paintMs": 10.9,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 155,
+            "releaseMs": 231,
+            "paintMs": 17.7,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 242.8,
+            "paintMs": 29.7,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 226.3,
+            "paintMs": 13.7,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 221.4,
+            "paintMs": 15.6,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "wheel",
+            "scale": 9.5,
+            "releaseMs": 220.6,
+            "paintMs": 13.7,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 37.5,
+            "paintMs": 15.3,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "07TJH",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 18.1,
+            "paintMs": 13.2,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 557.8,
+            "paintMs": 18.5,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 20,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 420.4,
+            "paintMs": 13.6,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 1
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 308,
+            "paintMs": 47.5,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 219.7,
+            "paintMs": 13.6,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 231.1,
+            "paintMs": 18.6,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "wheel",
+            "scale": 9.5,
+            "releaseMs": 224.4,
+            "paintMs": 19.6,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 55.1,
+            "paintMs": 23.2,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "04DV7",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 24.2,
+            "paintMs": 18.7,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 227.8,
+            "paintMs": 6,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 261.6,
+            "paintMs": 8,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 72,
+            "releaseMs": 224.5,
+            "paintMs": 9.7,
+            "work": {
+              "viewportRequests": 1,
+              "viewportRecalculations": 1,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 1,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 35,
+            "releaseMs": 221.5,
+            "paintMs": 8.2,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 18,
+            "releaseMs": 221.5,
+            "paintMs": 8.2,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "wheel",
+            "scale": 9.5,
+            "releaseMs": 218,
+            "paintMs": 5.3,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 9.4,
+            "paintMs": 3.6,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          },
+          {
+            "site": "00XAW",
+            "action": "drag",
+            "scale": 9.5,
+            "releaseMs": 9.3,
+            "paintMs": 3.7,
+            "work": {
+              "viewportRequests": 0,
+              "viewportRecalculations": 0,
+              "viewportExactHits": 0,
+              "viewportEnvelopeHits": 0,
+              "viewportSpatialFileReads": 0,
+              "viewportMediumTileReads": 0,
+              "streetAlternateRequests": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "cleanMapUnderList": {
+    "wheel": {
+      "stops": 24,
+      "paints": 24,
+      "held": 0,
+      "recomputations": 12,
+      "reads": 44,
+      "waitMedian": 225.4,
+      "waitMax": 582.9,
+      "inputRows": 12615
+    },
+    "drag": {
+      "stops": 6,
+      "paints": 6,
+      "held": 0,
+      "recomputations": 2,
+      "reads": 0,
+      "waitMedian": 21.1,
+      "waitMax": 58.3,
+      "inputRows": 3038
+    }
+  },
+  "afterCanvasSearchAndNames": {
+    "wheel": {
+      "stops": 24,
+      "wholePaints": 24,
+      "duringGesture": 0,
+      "worker": 12,
+      "spatialReads": 44,
+      "rows": 12615,
+      "medianMs": 230.9,
+      "maxMs": 549.6
+    },
+    "drag": {
+      "stops": 6,
+      "wholePaints": 6,
+      "duringGesture": 0,
+      "worker": 2,
+      "spatialReads": 0,
+      "rows": 3038,
+      "medianMs": 21.3,
+      "maxMs": 54.1
+    }
+  }
+}

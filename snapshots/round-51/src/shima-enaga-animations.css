@@ -1,0 +1,76 @@
+@keyframes shima-awake-breathe {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    50% { transform: translateY(-0.8px) scale(1.012, 0.99); }
+  }
+  @keyframes shima-loaf-breathe {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    50% { transform: translateY(0.7px) scale(1.018, 0.978); }
+  }
+  @keyframes shima-blink {
+    0%, 91%, 100% { transform: scaleY(1); }
+    95.5% { transform: scaleY(0.10); }
+  }
+  @keyframes crown-breeze {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-3.5deg); }
+  }
+  @keyframes crown-gale {
+    0%, 100% { transform: rotate(-2deg); }
+    50% { transform: rotate(8.5deg); }
+  }
+  @keyframes rain-fall {
+    0% { transform: translate(2px, -8px); opacity: 0; }
+    25% { opacity: 0.82; }
+    85% { opacity: 0.72; }
+    100% { transform: translate(-4px, 12px); opacity: 0; }
+  }
+  @keyframes snow-drift {
+    0% { transform: translate(-1.5px, -7px); opacity: 0; }
+    25% { opacity: 0.92; }
+    80% { opacity: 0.85; }
+    100% { transform: translate(2.5px, 11px); opacity: 0; }
+  }
+  @keyframes cloud-glide {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(2.4px); }
+  }
+  @keyframes wind-curl-flow {
+    0% { stroke-dashoffset: 38; opacity: 0; transform: translateX(3px); }
+    22% { opacity: 0.92; }
+    80% { opacity: 0.78; }
+    100% { stroke-dashoffset: 0; opacity: 0; transform: translateX(-4px); }
+  }
+  @keyframes wind-leaf-fly {
+    0% { opacity: 0; transform: translate(5px, -2px) rotate(0deg) scale(0.85); }
+    25% { opacity: 0.95; }
+    80% { opacity: 0.85; }
+    100% { opacity: 0; transform: translate(-8px, 3px) rotate(-38deg) scale(1); }
+  }
+  @keyframes sun-gentle-spin {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(8deg) scale(1.04); }
+  }
+  @keyframes sleep-z-drift {
+    0% { opacity: 0; transform: translate(0, 2px) scale(0.74); }
+    28% { opacity: 0.88; }
+    82% { opacity: 0.50; }
+    100% { opacity: 0; transform: translate(2.5px, -6.5px) scale(1.05); }
+  }
+  .shima-awake-wrap { transform-origin: 32px 44px; animation: shima-awake-breathe 3.4s ease-in-out infinite; }
+  .shima-loaf-wrap { transform-origin: 32px 46px; animation: shima-loaf-breathe 4.2s ease-in-out infinite; }
+  .shima-eyes-open { transform-origin: 29px 24px; animation: shima-blink 4.7s ease-in-out infinite; }
+  .shima-crown-anim { transform-origin: 25px 14px; animation: crown-breeze 3.6s ease-in-out infinite; }
+  .shima-crown-gale .shima-crown-anim { animation: crown-gale 1.15s ease-in-out infinite; }
+  .wx-rain-1 { animation: rain-fall 1.1s linear infinite; }
+  .wx-rain-2 { animation: rain-fall 1.1s linear 0.42s infinite; }
+  .wx-rain-3 { animation: rain-fall 1.1s linear 0.78s infinite; }
+  .wx-snow-1 { animation: snow-drift 2.6s ease-in-out infinite; }
+  .wx-snow-2 { animation: snow-drift 2.6s ease-in-out 0.9s infinite; }
+  .wx-snow-3 { animation: snow-drift 2.6s ease-in-out 1.8s infinite; }
+  .wx-cloud { animation: cloud-glide 4.5s ease-in-out infinite; }
+  .wx-wind-1 { stroke-dasharray: 38; animation: wind-curl-flow 1.75s ease-out infinite; }
+  .wx-wind-2 { stroke-dasharray: 28; animation: wind-curl-flow 1.75s ease-out 0.65s infinite; }
+  .wx-wind-leaf { transform-box: fill-box; transform-origin: center; animation: wind-leaf-fly 1.75s ease-in-out 0.25s infinite; }
+  .wx-kinder-sun { transform-origin: 0px 0px; animation: sun-gentle-spin 6s ease-in-out infinite; }
+  .shima-zzz-a { animation: sleep-z-drift 3.4s ease-out infinite; }
+  .shima-zzz-b { animation: sleep-z-drift 3.4s ease-out 1.6s infinite; }

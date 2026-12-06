@@ -1,0 +1,936 @@
+{
+  "officialWorkOnlyPlaces": 35,
+  "directAdministrativeParents": 6,
+  "directPlaceParents": 29,
+  "allParentChainsResolvable": true,
+  "allCoordinatesRetained": true,
+  "workbookLabelsDifferentOrBroader": 32,
+  "note": "本轮保留已发布作品的父级编号、区划与坐标。交付表的 region 属于审校标签，不参与写入。",
+  "places": [
+    {
+      "id": "0F0F9",
+      "name": "吉祥寺口琴横丁",
+      "parentId": "0A8VT",
+      "parentName": "吉祥寺·井之头",
+      "directMunicipality": false,
+      "adminId": "0A8VS",
+      "authoringRegion": "东京都台东区",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "武藏野市"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "武藏野市",
+        "吉祥寺·井之头"
+      ],
+      "coordinates": {
+        "latitude": 35.70405,
+        "longitude": 139.57955
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FA",
+      "name": "东京新大谷酒店日本庭园",
+      "parentId": "047JB",
+      "parentName": "东京新大谷酒店",
+      "directMunicipality": false,
+      "adminId": "03UXG",
+      "authoringRegion": "东京都新宿区",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "千代田区"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "千代田区",
+        "曲町·番町",
+        "曲町站周边",
+        "纪尾井町通",
+        "东京新大谷酒店"
+      ],
+      "coordinates": {
+        "latitude": 35.68085,
+        "longitude": 139.73465
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FB",
+      "name": "御茶之水乐器店街",
+      "parentId": "043KS",
+      "parentName": "御茶之水站南侧",
+      "directMunicipality": false,
+      "adminId": "03UXG",
+      "authoringRegion": "东京都港区",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "千代田区"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "千代田区",
+        "神保町·御茶之水",
+        "御茶之水站南侧"
+      ],
+      "coordinates": {
+        "latitude": 35.69855,
+        "longitude": 139.76365
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FC",
+      "name": "SHIBUYA SKY",
+      "parentId": "07R7S",
+      "parentName": "涩谷Scramble Square",
+      "directMunicipality": false,
+      "adminId": "07NU7",
+      "authoringRegion": "东京都千代田区",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "涩谷区"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "涩谷区",
+        "涩谷站·松涛周边",
+        "涩谷站东口一带",
+        "涩谷Scramble Square"
+      ],
+      "coordinates": {
+        "latitude": 35.65844,
+        "longitude": 139.70225
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FD",
+      "name": "友都八喜新宿西口本店",
+      "parentId": "05BEP",
+      "parentName": "新宿副都心",
+      "directMunicipality": false,
+      "adminId": "057V6",
+      "authoringRegion": "东京都港区",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "新宿区"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "新宿区",
+        "新宿副都心"
+      ],
+      "coordinates": {
+        "latitude": 35.69005,
+        "longitude": 139.69675
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FE",
+      "name": "Disk Union新宿",
+      "parentId": "057V6",
+      "parentName": "新宿区",
+      "directMunicipality": true,
+      "adminId": "057V6",
+      "authoringRegion": "东京都新宿区",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "新宿区"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "新宿区"
+      ],
+      "coordinates": {
+        "latitude": 35.69012,
+        "longitude": 139.70422
+      },
+      "sameMunicipality": true
+    },
+    {
+      "id": "0F0FF",
+      "name": "明治神宫外苑冰场",
+      "parentId": "05RDQ",
+      "parentName": "明治神宫外苑",
+      "directMunicipality": false,
+      "adminId": "057V6",
+      "authoringRegion": "东京都丰岛区",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "新宿区"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "新宿区",
+        "明治神宫外苑"
+      ],
+      "coordinates": {
+        "latitude": 35.67765,
+        "longitude": 139.71455
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FG",
+      "name": "丰岛区立常盘庄漫画博物馆",
+      "parentId": "08SWU",
+      "parentName": "常盘庄公园",
+      "directMunicipality": false,
+      "adminId": "08LX6",
+      "authoringRegion": "东京都千代田区",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "丰岛区"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "丰岛区",
+        "南长崎",
+        "常盘庄通周边",
+        "常盘庄公园"
+      ],
+      "coordinates": {
+        "latitude": 35.72472,
+        "longitude": 139.68652
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FH",
+      "name": "星之卡比咖啡厅东京店",
+      "parentId": "069QN",
+      "parentName": "东京晴空塔城",
+      "directMunicipality": false,
+      "adminId": "0662W",
+      "authoringRegion": "东京都墨田区",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "墨田区"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "墨田区",
+        "向岛·京岛·押上",
+        "押上站周边",
+        "东京晴空塔城"
+      ],
+      "coordinates": {
+        "latitude": 35.71015,
+        "longitude": 139.81175
+      },
+      "sameMunicipality": true
+    },
+    {
+      "id": "0F0FI",
+      "name": "东京晴空塔展望台",
+      "parentId": "069RF",
+      "parentName": "东京晴空塔",
+      "directMunicipality": false,
+      "adminId": "0662W",
+      "authoringRegion": "神奈川县川崎市多摩区",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "墨田区"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "墨田区",
+        "向岛·京岛·押上",
+        "押上站周边",
+        "东京晴空塔城",
+        "东京晴空塔"
+      ],
+      "coordinates": {
+        "latitude": 35.71006,
+        "longitude": 139.8107
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FJ",
+      "name": "荒川游园",
+      "parentId": "091ZF",
+      "parentName": "荒川游乐园一带",
+      "directMunicipality": false,
+      "adminId": "08ZTT",
+      "authoringRegion": "埼玉县秩父市",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "荒川区"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "荒川区",
+        "西尾久",
+        "荒川游乐园一带"
+      ],
+      "coordinates": {
+        "latitude": 35.75182,
+        "longitude": 139.75442
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FK",
+      "name": "拂泽瀑布",
+      "parentId": "0BD3P",
+      "parentName": "拂泽瀑布·时坂一带",
+      "directMunicipality": false,
+      "adminId": "0BD2Z",
+      "authoringRegion": "东京都青梅市",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "桧原村"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "桧原村",
+        "元乡·本宿一带",
+        "拂泽瀑布·时坂一带"
+      ],
+      "coordinates": {
+        "latitude": 35.72681,
+        "longitude": 139.14112
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FL",
+      "name": "青梅宿",
+      "parentId": "0AF4J",
+      "parentName": "青梅市",
+      "directMunicipality": true,
+      "adminId": "0AF4J",
+      "authoringRegion": "神奈川县足柄下郡箱根町",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "青梅市"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "青梅市"
+      ],
+      "coordinates": {
+        "latitude": 35.79015,
+        "longitude": 139.25845
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FM",
+      "name": "青梅御岳山",
+      "parentId": "0AF4L",
+      "parentName": "御岳山",
+      "directMunicipality": false,
+      "adminId": "0AF4J",
+      "authoringRegion": "神奈川县川崎市川崎区",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "青梅市"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "青梅市",
+        "泽井·御岳",
+        "御岳山"
+      ],
+      "coordinates": {
+        "latitude": 35.78285,
+        "longitude": 139.14955
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FN",
+      "name": "市尾雕塑步道",
+      "parentId": "0D4TY",
+      "parentName": "市尾",
+      "directMunicipality": false,
+      "adminId": "0D3RH",
+      "authoringRegion": "东京都大田区",
+      "adminTrail": [
+        "日本",
+        "神奈川县",
+        "横滨市",
+        "青叶区"
+      ],
+      "hierarchy": [
+        "日本",
+        "神奈川县",
+        "横滨市",
+        "青叶区",
+        "市尾"
+      ],
+      "coordinates": {
+        "latitude": 35.55152,
+        "longitude": 139.54162
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FO",
+      "name": "横滨地标塔Sky Garden",
+      "parentId": "0C7E2",
+      "parentName": "横滨地标大厦",
+      "directMunicipality": false,
+      "adminId": "0C70P",
+      "authoringRegion": "东京都足立区",
+      "adminTrail": [
+        "日本",
+        "神奈川县",
+        "横滨市",
+        "西区"
+      ],
+      "hierarchy": [
+        "日本",
+        "神奈川县",
+        "横滨市",
+        "西区",
+        "港未来",
+        "地标塔·皇后广场周边",
+        "横滨地标大厦"
+      ],
+      "coordinates": {
+        "latitude": 35.45456,
+        "longitude": 139.63139
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FP",
+      "name": "二领潺潺馆",
+      "parentId": "0BPBG",
+      "parentName": "多摩区",
+      "directMunicipality": true,
+      "adminId": "0BPBG",
+      "authoringRegion": "东京都葛饰区",
+      "adminTrail": [
+        "日本",
+        "神奈川县",
+        "川崎市",
+        "多摩区"
+      ],
+      "hierarchy": [
+        "日本",
+        "神奈川县",
+        "川崎市",
+        "多摩区"
+      ],
+      "coordinates": {
+        "latitude": 35.62032,
+        "longitude": 139.56982
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FQ",
+      "name": "川崎工厂夜景",
+      "parentId": "0BH4Z",
+      "parentName": "千鸟町·水江町",
+      "directMunicipality": false,
+      "adminId": "0BEIR",
+      "authoringRegion": "神奈川县足柄下郡箱根町",
+      "adminTrail": [
+        "日本",
+        "神奈川县",
+        "川崎市",
+        "川崎区"
+      ],
+      "hierarchy": [
+        "日本",
+        "神奈川县",
+        "川崎市",
+        "川崎区",
+        "川崎临海部",
+        "千鸟町·水江町"
+      ],
+      "coordinates": {
+        "latitude": 35.5135,
+        "longitude": 139.7565
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FR",
+      "name": "大岛家庭钓场",
+      "parentId": "0BV5Z",
+      "parentName": "大岛周边",
+      "directMunicipality": false,
+      "adminId": "0BU8L",
+      "authoringRegion": "东京都港区",
+      "adminTrail": [
+        "日本",
+        "神奈川县",
+        "相模原市",
+        "绿区"
+      ],
+      "hierarchy": [
+        "日本",
+        "神奈川县",
+        "相模原市",
+        "绿区",
+        "大泽一带",
+        "大岛周边"
+      ],
+      "coordinates": {
+        "latitude": 35.5682,
+        "longitude": 139.3182
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FS",
+      "name": "大岛鲫鱼钓场",
+      "parentId": "0BV5Z",
+      "parentName": "大岛周边",
+      "directMunicipality": false,
+      "adminId": "0BU8L",
+      "authoringRegion": "千叶县船桥市",
+      "adminTrail": [
+        "日本",
+        "神奈川县",
+        "相模原市",
+        "绿区"
+      ],
+      "hierarchy": [
+        "日本",
+        "神奈川县",
+        "相模原市",
+        "绿区",
+        "大泽一带",
+        "大岛周边"
+      ],
+      "coordinates": {
+        "latitude": 35.5678,
+        "longitude": 139.3178
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FT",
+      "name": "甲州道中小原宿",
+      "parentId": "0BVX6",
+      "parentName": "相模湖一带",
+      "directMunicipality": false,
+      "adminId": "0BU8L",
+      "authoringRegion": "埼玉县日高市",
+      "adminTrail": [
+        "日本",
+        "神奈川县",
+        "相模原市",
+        "绿区"
+      ],
+      "hierarchy": [
+        "日本",
+        "神奈川县",
+        "相模原市",
+        "绿区",
+        "相模湖一带"
+      ],
+      "coordinates": {
+        "latitude": 35.6215,
+        "longitude": 139.1985
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FU",
+      "name": "芦之湖",
+      "parentId": "0EEDP",
+      "parentName": "芦之湖",
+      "directMunicipality": false,
+      "adminId": "0EE7W",
+      "authoringRegion": "千叶县鸭川市",
+      "adminTrail": [
+        "日本",
+        "神奈川县",
+        "箱根町"
+      ],
+      "hierarchy": [
+        "日本",
+        "神奈川县",
+        "箱根町",
+        "芦之湖南岸",
+        "芦之湖"
+      ],
+      "coordinates": {
+        "latitude": 35.204,
+        "longitude": 139.0255
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FV",
+      "name": "千叶市美术馆",
+      "parentId": "020WD",
+      "parentName": "中央区",
+      "directMunicipality": true,
+      "adminId": "020WD",
+      "authoringRegion": "东京都江东区",
+      "adminTrail": [
+        "日本",
+        "千叶县",
+        "千叶市",
+        "中央区"
+      ],
+      "hierarchy": [
+        "日本",
+        "千叶县",
+        "千叶市",
+        "中央区"
+      ],
+      "coordinates": {
+        "latitude": 35.60893,
+        "longitude": 140.12462
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FW",
+      "name": "盘洲干潟",
+      "parentId": "02P9M",
+      "parentName": "江川海岸",
+      "directMunicipality": false,
+      "adminId": "02OKD",
+      "authoringRegion": "埼玉县川口市",
+      "adminTrail": [
+        "日本",
+        "千叶县",
+        "木更津市"
+      ],
+      "hierarchy": [
+        "日本",
+        "千叶县",
+        "木更津市",
+        "岩根",
+        "江川海岸"
+      ],
+      "coordinates": {
+        "latitude": 35.4148,
+        "longitude": 139.898
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FX",
+      "name": "铫子电铁",
+      "parentId": "02C9B",
+      "parentName": "铫子市",
+      "directMunicipality": true,
+      "adminId": "02C9B",
+      "authoringRegion": "东京都西多摩郡奥多摩町",
+      "adminTrail": [
+        "日本",
+        "千叶县",
+        "铫子市"
+      ],
+      "hierarchy": [
+        "日本",
+        "千叶县",
+        "铫子市"
+      ],
+      "coordinates": {
+        "latitude": 35.72889,
+        "longitude": 140.83361
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FY",
+      "name": "菜花田之路",
+      "parentId": "03GL7",
+      "parentName": "鸭川市街",
+      "directMunicipality": false,
+      "adminId": "03GGW",
+      "authoringRegion": "神奈川县足柄下郡箱根町",
+      "adminTrail": [
+        "日本",
+        "千叶县",
+        "鸭川市"
+      ],
+      "hierarchy": [
+        "日本",
+        "千叶县",
+        "鸭川市",
+        "鸭川市街"
+      ],
+      "coordinates": {
+        "latitude": 35.107,
+        "longitude": 140.097
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0FZ",
+      "name": "大宫市场",
+      "parentId": "001QU",
+      "parentName": "吉野原·大宫市场周边",
+      "directMunicipality": false,
+      "adminId": "0017V",
+      "authoringRegion": "千叶县木更津市",
+      "adminTrail": [
+        "日本",
+        "埼玉县",
+        "埼玉市",
+        "北区"
+      ],
+      "hierarchy": [
+        "日本",
+        "埼玉县",
+        "埼玉市",
+        "北区",
+        "宫原一带",
+        "吉野原·大宫市场周边"
+      ],
+      "coordinates": {
+        "latitude": 35.9595,
+        "longitude": 139.6095
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0G0",
+      "name": "造币埼玉博物馆",
+      "parentId": "004PM",
+      "parentName": "北袋町周边",
+      "directMunicipality": false,
+      "adminId": "002I9",
+      "authoringRegion": "东京都港区",
+      "adminTrail": [
+        "日本",
+        "埼玉县",
+        "埼玉市",
+        "大宫区"
+      ],
+      "hierarchy": [
+        "日本",
+        "埼玉县",
+        "埼玉市",
+        "大宫区",
+        "埼玉新都心东侧",
+        "北袋町周边"
+      ],
+      "coordinates": {
+        "latitude": 35.89393,
+        "longitude": 139.64044
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0G1",
+      "name": "YOKOHAMA AIR CABIN",
+      "parentId": "0CFMD",
+      "parentName": "运河公园",
+      "directMunicipality": false,
+      "adminId": "0CB71",
+      "authoringRegion": "神奈川县逗子市",
+      "adminTrail": [
+        "日本",
+        "神奈川县",
+        "横滨市",
+        "中区"
+      ],
+      "hierarchy": [
+        "日本",
+        "神奈川县",
+        "横滨市",
+        "中区",
+        "横滨港内港",
+        "新港",
+        "运河公园"
+      ],
+      "coordinates": {
+        "latitude": 35.4518,
+        "longitude": 139.6335
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0G2",
+      "name": "海萤停车区",
+      "parentId": "02OKD",
+      "parentName": "木更津市",
+      "directMunicipality": true,
+      "adminId": "02OKD",
+      "authoringRegion": "东京都文京区",
+      "adminTrail": [
+        "日本",
+        "千叶县",
+        "木更津市"
+      ],
+      "hierarchy": [
+        "日本",
+        "千叶县",
+        "木更津市"
+      ],
+      "coordinates": {
+        "latitude": 35.4646,
+        "longitude": 139.8744
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0G3",
+      "name": "Karaoke Pasela新宿本店",
+      "parentId": "0EHHB",
+      "parentName": "歌舞伎町区政府周边",
+      "directMunicipality": false,
+      "adminId": "057V6",
+      "authoringRegion": "东京都千代田区",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "新宿区"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "新宿区",
+        "歌舞伎町",
+        "歌舞伎町区政府周边"
+      ],
+      "coordinates": {
+        "latitude": 35.6943222,
+        "longitude": 139.7038617
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0G4",
+      "name": "丸子桥河滩",
+      "parentId": "0BMH2",
+      "parentName": "新丸子站东口周边",
+      "directMunicipality": false,
+      "adminId": "0BJXM",
+      "authoringRegion": "东京都",
+      "adminTrail": [
+        "日本",
+        "神奈川县",
+        "川崎市",
+        "中原区"
+      ],
+      "hierarchy": [
+        "日本",
+        "神奈川县",
+        "川崎市",
+        "中原区",
+        "新丸子一带",
+        "新丸子站东口周边"
+      ],
+      "coordinates": {
+        "latitude": 35.5855,
+        "longitude": 139.6665
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0G5",
+      "name": "猿岛",
+      "parentId": "0DCCV",
+      "parentName": "三笠公园·新港",
+      "directMunicipality": false,
+      "adminId": "0D9UG",
+      "authoringRegion": "东京都",
+      "adminTrail": [
+        "日本",
+        "神奈川县",
+        "横须贺市"
+      ],
+      "hierarchy": [
+        "日本",
+        "神奈川县",
+        "横须贺市",
+        "本厅地区",
+        "三笠公园·新港"
+      ],
+      "coordinates": {
+        "latitude": 35.2867,
+        "longitude": 139.6942
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0G6",
+      "name": "船桥安徒生公园",
+      "parentId": "02JQ7",
+      "parentName": "丰富",
+      "directMunicipality": false,
+      "adminId": "02HK3",
+      "authoringRegion": "东京都",
+      "adminTrail": [
+        "日本",
+        "千叶县",
+        "船桥市"
+      ],
+      "hierarchy": [
+        "日本",
+        "千叶县",
+        "船桥市",
+        "船桥北部",
+        "丰富"
+      ],
+      "coordinates": {
+        "latitude": 35.7596,
+        "longitude": 140.0619
+      },
+      "sameMunicipality": false
+    },
+    {
+      "id": "0F0G7",
+      "name": "中银胶囊塔",
+      "parentId": "04CK4",
+      "parentName": "银座八丁目",
+      "directMunicipality": false,
+      "adminId": "0481I",
+      "authoringRegion": "东京都中央区",
+      "adminTrail": [
+        "日本",
+        "东京都",
+        "中央区"
+      ],
+      "hierarchy": [
+        "日本",
+        "东京都",
+        "中央区",
+        "京桥地域",
+        "银座八丁目"
+      ],
+      "coordinates": {
+        "latitude": 35.6656,
+        "longitude": 139.7634
+      },
+      "sameMunicipality": true
+    }
+  ]
+}

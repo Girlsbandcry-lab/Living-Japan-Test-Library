@@ -1,0 +1,1964 @@
+{
+ "layout": "mobile",
+ "phase": "after",
+ "viewport": {
+  "width": 390,
+  "height": 844
+ },
+ "modules": {
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/map.js": "9d90eaaebbb9515f3bdab44d27ef748f4dffbfcea767855fb6519b2843f430d2",
+  "src/national-map.js": "826b82f612b92b43788a10eb64bfea7c9ed54ef3e9f6d2f128789c786461affe"
+ },
+ "fullMap": {
+  "visibleHandle": 0,
+  "dockPresent": 1
+ },
+ "runs": [
+  {
+   "mode": "map",
+   "selected": false,
+   "direction": "down",
+   "steps": 6,
+   "geometry": {
+    "min": 167,
+    "max": 620,
+    "now": 319,
+    "height": 760,
+    "screenHeight": 760
+   },
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": null,
+    "height": 319,
+    "width": 388,
+    "barHeight": 319,
+    "previews": 0,
+    "draws": 0,
+    "work": {
+     "viewportRequests": 3,
+     "viewportRecalculations": 3,
+     "viewportExactHits": 0,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 0,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "done": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": null,
+    "height": 383,
+    "width": 388,
+    "barHeight": 383,
+    "previews": 0,
+    "draws": 9,
+    "work": {
+     "viewportRequests": 5,
+     "viewportRecalculations": 3,
+     "viewportExactHits": 2,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 0,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "phases": {
+    "down": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "move": {
+     "height": [
+      319,
+      383
+     ],
+     "draws": 7,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "up": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "settled": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 2,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    }
+   },
+   "heldFullPaints": 7,
+   "latestPaintFromUpMs": 86.1,
+   "lastPaintMs": 3.8,
+   "paintTimes": [
+    {
+     "held": true,
+     "ms": 3.4
+    },
+    {
+     "held": true,
+     "ms": 3.5
+    },
+    {
+     "held": true,
+     "ms": 3.6
+    },
+    {
+     "held": true,
+     "ms": 3.8
+    },
+    {
+     "held": true,
+     "ms": 3.8
+    },
+    {
+     "held": true,
+     "ms": 3.6
+    },
+    {
+     "held": true,
+     "ms": 3.7
+    },
+    {
+     "held": false,
+     "ms": 3.6
+    },
+    {
+     "held": false,
+     "ms": 3.8
+    }
+   ]
+  },
+  {
+   "mode": "map",
+   "selected": false,
+   "direction": "up",
+   "steps": 6,
+   "geometry": {
+    "min": 167,
+    "max": 620,
+    "now": 383,
+    "height": 760,
+    "screenHeight": 760
+   },
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": null,
+    "height": 383,
+    "width": 388,
+    "barHeight": 383,
+    "previews": 0,
+    "draws": 0,
+    "work": {
+     "viewportRequests": 5,
+     "viewportRecalculations": 3,
+     "viewportExactHits": 2,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 0,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "done": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": null,
+    "height": 319,
+    "width": 388,
+    "barHeight": 319,
+    "previews": 0,
+    "draws": 9,
+    "work": {
+     "viewportRequests": 5,
+     "viewportRecalculations": 3,
+     "viewportExactHits": 2,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 0,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "phases": {
+    "down": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "move": {
+     "height": [
+      383,
+      319
+     ],
+     "draws": 7,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "up": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "settled": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 2,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    }
+   },
+   "heldFullPaints": 7,
+   "latestPaintFromUpMs": 87.5,
+   "lastPaintMs": 3,
+   "paintTimes": [
+    {
+     "held": true,
+     "ms": 3.5
+    },
+    {
+     "held": true,
+     "ms": 3.4
+    },
+    {
+     "held": true,
+     "ms": 3.1
+    },
+    {
+     "held": true,
+     "ms": 3.4
+    },
+    {
+     "held": true,
+     "ms": 3.1
+    },
+    {
+     "held": true,
+     "ms": 3.2
+    },
+    {
+     "held": true,
+     "ms": 3.3
+    },
+    {
+     "held": false,
+     "ms": 4.8
+    },
+    {
+     "held": false,
+     "ms": 3
+    }
+   ]
+  },
+  {
+   "mode": "map",
+   "selected": true,
+   "direction": "down",
+   "steps": 6,
+   "geometry": {
+    "min": 167,
+    "max": 620,
+    "now": 319,
+    "height": 760,
+    "screenHeight": 760
+   },
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": "04B85",
+    "height": 319,
+    "width": 388,
+    "barHeight": 319,
+    "previews": 0,
+    "draws": 0,
+    "work": {
+     "viewportRequests": 5,
+     "viewportRecalculations": 3,
+     "viewportExactHits": 2,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 0,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "done": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": "04B85",
+    "height": 383,
+    "width": 388,
+    "barHeight": 383,
+    "previews": 0,
+    "draws": 9,
+    "work": {
+     "viewportRequests": 7,
+     "viewportRecalculations": 3,
+     "viewportExactHits": 4,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 0,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "phases": {
+    "down": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "move": {
+     "height": [
+      319,
+      383
+     ],
+     "draws": 7,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "up": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "settled": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 2,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    }
+   },
+   "heldFullPaints": 7,
+   "latestPaintFromUpMs": 92.4,
+   "lastPaintMs": 4,
+   "paintTimes": [
+    {
+     "held": true,
+     "ms": 3.8
+    },
+    {
+     "held": true,
+     "ms": 3.5
+    },
+    {
+     "held": true,
+     "ms": 3.6
+    },
+    {
+     "held": true,
+     "ms": 4.6
+    },
+    {
+     "held": true,
+     "ms": 3.8
+    },
+    {
+     "held": true,
+     "ms": 3.6
+    },
+    {
+     "held": true,
+     "ms": 3.9
+    },
+    {
+     "held": false,
+     "ms": 3.5
+    },
+    {
+     "held": false,
+     "ms": 4
+    }
+   ]
+  },
+  {
+   "mode": "map",
+   "selected": true,
+   "direction": "up",
+   "steps": 6,
+   "geometry": {
+    "min": 167,
+    "max": 620,
+    "now": 383,
+    "height": 760,
+    "screenHeight": 760
+   },
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": "04B85",
+    "height": 383,
+    "width": 388,
+    "barHeight": 383,
+    "previews": 0,
+    "draws": 0,
+    "work": {
+     "viewportRequests": 7,
+     "viewportRecalculations": 3,
+     "viewportExactHits": 4,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 0,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "done": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": "04B85",
+    "height": 319,
+    "width": 388,
+    "barHeight": 319,
+    "previews": 0,
+    "draws": 9,
+    "work": {
+     "viewportRequests": 8,
+     "viewportRecalculations": 3,
+     "viewportExactHits": 5,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 0,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "phases": {
+    "down": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "move": {
+     "height": [
+      383,
+      319
+     ],
+     "draws": 7,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "up": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "settled": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 2,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    }
+   },
+   "heldFullPaints": 7,
+   "latestPaintFromUpMs": 86.5,
+   "lastPaintMs": 4.4,
+   "paintTimes": [
+    {
+     "held": true,
+     "ms": 4
+    },
+    {
+     "held": true,
+     "ms": 3.6
+    },
+    {
+     "held": true,
+     "ms": 3.5
+    },
+    {
+     "held": true,
+     "ms": 3.3
+    },
+    {
+     "held": true,
+     "ms": 3.9
+    },
+    {
+     "held": true,
+     "ms": 3.7
+    },
+    {
+     "held": true,
+     "ms": 3.3
+    },
+    {
+     "held": false,
+     "ms": 3.4
+    },
+    {
+     "held": false,
+     "ms": 4.4
+    }
+   ]
+  },
+  {
+   "mode": "detail",
+   "selected": false,
+   "direction": "down",
+   "steps": 6,
+   "geometry": {
+    "min": 167,
+    "max": 620,
+    "now": 319,
+    "height": 760,
+    "screenHeight": 760
+   },
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": null,
+    "height": 319,
+    "width": 388,
+    "barHeight": 319,
+    "previews": 0,
+    "draws": 0,
+    "work": {
+     "viewportRequests": 9,
+     "viewportRecalculations": 4,
+     "viewportExactHits": 5,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "done": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": null,
+    "height": 383,
+    "width": 388,
+    "barHeight": 383,
+    "previews": 0,
+    "draws": 9,
+    "work": {
+     "viewportRequests": 11,
+     "viewportRecalculations": 4,
+     "viewportExactHits": 7,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "phases": {
+    "down": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "move": {
+     "height": [
+      319,
+      383
+     ],
+     "draws": 7,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "up": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "settled": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 2,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    }
+   },
+   "heldFullPaints": 7,
+   "latestPaintFromUpMs": 95.2,
+   "lastPaintMs": 4.9,
+   "paintTimes": [
+    {
+     "held": true,
+     "ms": 4.2
+    },
+    {
+     "held": true,
+     "ms": 4.5
+    },
+    {
+     "held": true,
+     "ms": 4.3
+    },
+    {
+     "held": true,
+     "ms": 4.6
+    },
+    {
+     "held": true,
+     "ms": 4.4
+    },
+    {
+     "held": true,
+     "ms": 4.1
+    },
+    {
+     "held": true,
+     "ms": 4
+    },
+    {
+     "held": false,
+     "ms": 3.9
+    },
+    {
+     "held": false,
+     "ms": 4.9
+    }
+   ]
+  },
+  {
+   "mode": "detail",
+   "selected": false,
+   "direction": "up",
+   "steps": 6,
+   "geometry": {
+    "min": 167,
+    "max": 620,
+    "now": 383,
+    "height": 760,
+    "screenHeight": 760
+   },
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": null,
+    "height": 383,
+    "width": 388,
+    "barHeight": 383,
+    "previews": 0,
+    "draws": 0,
+    "work": {
+     "viewportRequests": 11,
+     "viewportRecalculations": 4,
+     "viewportExactHits": 7,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "done": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": null,
+    "height": 319,
+    "width": 388,
+    "barHeight": 319,
+    "previews": 0,
+    "draws": 9,
+    "work": {
+     "viewportRequests": 12,
+     "viewportRecalculations": 4,
+     "viewportExactHits": 8,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "phases": {
+    "down": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "move": {
+     "height": [
+      383,
+      319
+     ],
+     "draws": 7,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "up": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "settled": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 2,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    }
+   },
+   "heldFullPaints": 7,
+   "latestPaintFromUpMs": 85.9,
+   "lastPaintMs": 4.6,
+   "paintTimes": [
+    {
+     "held": true,
+     "ms": 4
+    },
+    {
+     "held": true,
+     "ms": 3.9
+    },
+    {
+     "held": true,
+     "ms": 4.1
+    },
+    {
+     "held": true,
+     "ms": 7.2
+    },
+    {
+     "held": true,
+     "ms": 7.5
+    },
+    {
+     "held": true,
+     "ms": 4
+    },
+    {
+     "held": true,
+     "ms": 3.6
+    },
+    {
+     "held": false,
+     "ms": 3.6
+    },
+    {
+     "held": false,
+     "ms": 4.6
+    }
+   ]
+  },
+  {
+   "mode": "detail",
+   "selected": true,
+   "direction": "down",
+   "steps": 6,
+   "geometry": {
+    "min": 167,
+    "max": 620,
+    "now": 319,
+    "height": 760,
+    "screenHeight": 760
+   },
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": "04B85",
+    "height": 319,
+    "width": 388,
+    "barHeight": 319,
+    "previews": 0,
+    "draws": 0,
+    "work": {
+     "viewportRequests": 12,
+     "viewportRecalculations": 4,
+     "viewportExactHits": 8,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "done": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": "04B85",
+    "height": 383,
+    "width": 388,
+    "barHeight": 383,
+    "previews": 0,
+    "draws": 9,
+    "work": {
+     "viewportRequests": 14,
+     "viewportRecalculations": 4,
+     "viewportExactHits": 10,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "phases": {
+    "down": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "move": {
+     "height": [
+      319,
+      383
+     ],
+     "draws": 7,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "up": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "settled": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 2,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    }
+   },
+   "heldFullPaints": 7,
+   "latestPaintFromUpMs": 83,
+   "lastPaintMs": 4.6,
+   "paintTimes": [
+    {
+     "held": true,
+     "ms": 4
+    },
+    {
+     "held": true,
+     "ms": 4
+    },
+    {
+     "held": true,
+     "ms": 3.8
+    },
+    {
+     "held": true,
+     "ms": 4.6
+    },
+    {
+     "held": true,
+     "ms": 4.3
+    },
+    {
+     "held": true,
+     "ms": 4.5
+    },
+    {
+     "held": true,
+     "ms": 4.4
+    },
+    {
+     "held": false,
+     "ms": 5.2
+    },
+    {
+     "held": false,
+     "ms": 4.6
+    }
+   ]
+  },
+  {
+   "mode": "detail",
+   "selected": true,
+   "direction": "up",
+   "steps": 6,
+   "geometry": {
+    "min": 167,
+    "max": 620,
+    "now": 383,
+    "height": 760,
+    "screenHeight": 760
+   },
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": "04B85",
+    "height": 383,
+    "width": 388,
+    "barHeight": 383,
+    "previews": 0,
+    "draws": 0,
+    "work": {
+     "viewportRequests": 14,
+     "viewportRecalculations": 4,
+     "viewportExactHits": 10,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "done": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": "04B85",
+    "height": 319,
+    "width": 388,
+    "barHeight": 319,
+    "previews": 0,
+    "draws": 9,
+    "work": {
+     "viewportRequests": 14,
+     "viewportRecalculations": 4,
+     "viewportExactHits": 10,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "phases": {
+    "down": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "move": {
+     "height": [
+      383,
+      319
+     ],
+     "draws": 7,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "up": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "settled": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 2,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    }
+   },
+   "heldFullPaints": 7,
+   "latestPaintFromUpMs": 85.3,
+   "lastPaintMs": 3.5,
+   "paintTimes": [
+    {
+     "held": true,
+     "ms": 4.2
+    },
+    {
+     "held": true,
+     "ms": 3.8
+    },
+    {
+     "held": true,
+     "ms": 4
+    },
+    {
+     "held": true,
+     "ms": 4
+    },
+    {
+     "held": true,
+     "ms": 3.7
+    },
+    {
+     "held": true,
+     "ms": 3.8
+    },
+    {
+     "held": true,
+     "ms": 3.6
+    },
+    {
+     "held": false,
+     "ms": 3.6
+    },
+    {
+     "held": false,
+     "ms": 3.5
+    }
+   ]
+  },
+  {
+   "mode": "ultra",
+   "selected": false,
+   "direction": "down",
+   "steps": 6,
+   "geometry": {
+    "min": 167,
+    "max": 620,
+    "now": 319,
+    "height": 760,
+    "screenHeight": 760
+   },
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": null,
+    "height": 319,
+    "width": 388,
+    "barHeight": 319,
+    "previews": 0,
+    "draws": 0,
+    "work": {
+     "viewportRequests": 15,
+     "viewportRecalculations": 5,
+     "viewportExactHits": 10,
+     "viewportEnvelopeHits": 0,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "done": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": null,
+    "height": 383,
+    "width": 388,
+    "barHeight": 383,
+    "previews": 0,
+    "draws": 9,
+    "work": {
+     "viewportRequests": 17,
+     "viewportRecalculations": 6,
+     "viewportExactHits": 11,
+     "viewportEnvelopeHits": 1,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "phases": {
+    "down": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "move": {
+     "height": [
+      319,
+      383
+     ],
+     "draws": 7,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 1,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 1,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "up": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "settled": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 2,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    }
+   },
+   "heldFullPaints": 7,
+   "latestPaintFromUpMs": 88.9,
+   "lastPaintMs": 4.7,
+   "paintTimes": [
+    {
+     "held": true,
+     "ms": 5.8
+    },
+    {
+     "held": true,
+     "ms": 5
+    },
+    {
+     "held": true,
+     "ms": 4.9
+    },
+    {
+     "held": true,
+     "ms": 4.8
+    },
+    {
+     "held": true,
+     "ms": 4.8
+    },
+    {
+     "held": true,
+     "ms": 4.9
+    },
+    {
+     "held": true,
+     "ms": 4.9
+    },
+    {
+     "held": false,
+     "ms": 6.1
+    },
+    {
+     "held": false,
+     "ms": 4.7
+    }
+   ]
+  },
+  {
+   "mode": "ultra",
+   "selected": false,
+   "direction": "up",
+   "steps": 6,
+   "geometry": {
+    "min": 167,
+    "max": 620,
+    "now": 383,
+    "height": 760,
+    "screenHeight": 760
+   },
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": null,
+    "height": 383,
+    "width": 388,
+    "barHeight": 383,
+    "previews": 0,
+    "draws": 0,
+    "work": {
+     "viewportRequests": 17,
+     "viewportRecalculations": 6,
+     "viewportExactHits": 11,
+     "viewportEnvelopeHits": 1,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "done": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": null,
+    "height": 319,
+    "width": 388,
+    "barHeight": 319,
+    "previews": 0,
+    "draws": 9,
+    "work": {
+     "viewportRequests": 18,
+     "viewportRecalculations": 6,
+     "viewportExactHits": 12,
+     "viewportEnvelopeHits": 1,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "phases": {
+    "down": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "move": {
+     "height": [
+      383,
+      319
+     ],
+     "draws": 7,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "up": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "settled": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 2,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    }
+   },
+   "heldFullPaints": 7,
+   "latestPaintFromUpMs": 99.7,
+   "lastPaintMs": 5,
+   "paintTimes": [
+    {
+     "held": true,
+     "ms": 5.3
+    },
+    {
+     "held": true,
+     "ms": 5.6
+    },
+    {
+     "held": true,
+     "ms": 4.8
+    },
+    {
+     "held": true,
+     "ms": 5.7
+    },
+    {
+     "held": true,
+     "ms": 4.9
+    },
+    {
+     "held": true,
+     "ms": 4.7
+    },
+    {
+     "held": true,
+     "ms": 4.4
+    },
+    {
+     "held": false,
+     "ms": 4.8
+    },
+    {
+     "held": false,
+     "ms": 5
+    }
+   ]
+  },
+  {
+   "mode": "ultra",
+   "selected": true,
+   "direction": "down",
+   "steps": 6,
+   "geometry": {
+    "min": 167,
+    "max": 620,
+    "now": 319,
+    "height": 760,
+    "screenHeight": 760
+   },
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": "04B85",
+    "height": 319,
+    "width": 388,
+    "barHeight": 319,
+    "previews": 0,
+    "draws": 0,
+    "work": {
+     "viewportRequests": 18,
+     "viewportRecalculations": 6,
+     "viewportExactHits": 12,
+     "viewportEnvelopeHits": 1,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "done": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": "04B85",
+    "height": 383,
+    "width": 388,
+    "barHeight": 383,
+    "previews": 0,
+    "draws": 9,
+    "work": {
+     "viewportRequests": 20,
+     "viewportRecalculations": 6,
+     "viewportExactHits": 14,
+     "viewportEnvelopeHits": 1,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "phases": {
+    "down": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "move": {
+     "height": [
+      319,
+      383
+     ],
+     "draws": 7,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "up": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "settled": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 2,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 1,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 1,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    }
+   },
+   "heldFullPaints": 7,
+   "latestPaintFromUpMs": 101.2,
+   "lastPaintMs": 4.6,
+   "paintTimes": [
+    {
+     "held": true,
+     "ms": 4.7
+    },
+    {
+     "held": true,
+     "ms": 4.5
+    },
+    {
+     "held": true,
+     "ms": 4.5
+    },
+    {
+     "held": true,
+     "ms": 4.6
+    },
+    {
+     "held": true,
+     "ms": 5.1
+    },
+    {
+     "held": true,
+     "ms": 4.8
+    },
+    {
+     "held": true,
+     "ms": 4.8
+    },
+    {
+     "held": false,
+     "ms": 5.7
+    },
+    {
+     "held": false,
+     "ms": 4.6
+    }
+   ]
+  },
+  {
+   "mode": "ultra",
+   "selected": true,
+   "direction": "up",
+   "steps": 6,
+   "geometry": {
+    "min": 167,
+    "max": 620,
+    "now": 383,
+    "height": 760,
+    "screenHeight": 760
+   },
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": "04B85",
+    "height": 383,
+    "width": 388,
+    "barHeight": 383,
+    "previews": 0,
+    "draws": 0,
+    "work": {
+     "viewportRequests": 20,
+     "viewportRecalculations": 6,
+     "viewportExactHits": 14,
+     "viewportEnvelopeHits": 1,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "done": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "selected": "04B85",
+    "height": 319,
+    "width": 388,
+    "barHeight": 319,
+    "previews": 0,
+    "draws": 9,
+    "work": {
+     "viewportRequests": 20,
+     "viewportRecalculations": 6,
+     "viewportExactHits": 14,
+     "viewportEnvelopeHits": 1,
+     "viewportSpatialFileReads": 23,
+     "viewportMediumTileReads": 0
+    }
+   },
+   "phases": {
+    "down": {
+     "height": [
+      383,
+      383
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "move": {
+     "height": [
+      383,
+      319
+     ],
+     "draws": 7,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "up": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 0,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    },
+    "settled": {
+     "height": [
+      319,
+      319
+     ],
+     "draws": 2,
+     "previews": 0,
+     "work": {
+      "viewportRequests": 0,
+      "viewportRecalculations": 0,
+      "viewportExactHits": 0,
+      "viewportEnvelopeHits": 0,
+      "viewportSpatialFileReads": 0,
+      "viewportMediumTileReads": 0
+     }
+    }
+   },
+   "heldFullPaints": 7,
+   "latestPaintFromUpMs": 79.3,
+   "lastPaintMs": 4.3,
+   "paintTimes": [
+    {
+     "held": true,
+     "ms": 5.2
+    },
+    {
+     "held": true,
+     "ms": 4.9
+    },
+    {
+     "held": true,
+     "ms": 4.8
+    },
+    {
+     "held": true,
+     "ms": 4.7
+    },
+    {
+     "held": true,
+     "ms": 4.9
+    },
+    {
+     "held": true,
+     "ms": 4.7
+    },
+    {
+     "held": true,
+     "ms": 4.6
+    },
+    {
+     "held": false,
+     "ms": 4.6
+    },
+    {
+     "held": false,
+     "ms": 4.3
+    }
+   ]
+  }
+ ],
+ "errors": []
+}

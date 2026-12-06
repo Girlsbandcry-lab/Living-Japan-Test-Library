@@ -1,0 +1,134 @@
+import { evaluateConditionWindow } from '../src/material-conditions.js';
+import { exclusiveEntryConditionText } from '../src/place-exclusive-entries.js';
+
+// LJ-R11-DIAGNOSTIC-WORDING: describe what this record actually matched or missed.
+const conditionFields = {
+  month_mismatch: ['months'], month_part_mismatch: ['monthParts'], day_mismatch: ['daysOfMonth'], weekday_mismatch: ['weekdays'],
+  date_window_mismatch: ['startDate','endDate'], time_window_mismatch: ['startTime','endTime'], weather_mismatch: ['weatherTypes'],
+};
+const conditionLabels = {
+  month_mismatch:'月份', month_part_mismatch:'上中下旬', day_mismatch:'每月日期', weekday_mismatch:'星期',
+  date_window_mismatch:'日期', time_window_mismatch:'时段', weather_mismatch:'天气',
+};
+
+export function ambiguousAreaMessage(match) {
+  const info = match?.ambiguousAdministrativeContext;
+  if (!info?.trigger || !info.candidates?.length) return '';
+  const examples = info.candidates.slice(0, 3).join('、');
+  return '文中提到的「'+info.trigger+'」在多处同名行政区出现（如'+examples+'）。请补充都道府县或城市名，例如「'+info.candidates[0]+'」。';
+}
+
+function unmetCondition(reason, conditions) {
+  const fields = conditionFields[reason];
+  if (!fields) return '';
+  if (!fields.every(key => conditions[key] != null && conditions[key].length > 0)) {
+    return '本轮' + conditionLabels[reason] + '未满足这篇的要求';
+  }
+  const selected = Object.fromEntries(fields.map(key => [key, conditions[key]]));
+  if (reason === 'date_window_mismatch') {
+    const monthDay = value => value.split('-').map(Number).join('月') + '日';
+    return '需要在' + monthDay(selected.startDate) + '至' + monthDay(selected.endDate) + '之间才会触发';
+  }
+  const value = exclusiveEntryConditionText({conditions:selected});
+  if (reason === 'weather_mismatch') return '需要' + value + '才会触发';
+  return '需要在' + value + '才会触发';
+}
+
+function sourceLabel({kind, detail, evidence, fragment, selected, originName, recordKind, previewInput}, trigger) {
+  const source = evidence.source || detail.source;
+  const position = typeof source === 'string' ? source : source?.source;
+  const mention = trigger ? '提到「' + trigger + '」' : '提到';
+  const linked = detail.kind === 'linked' || detail.linkedFromId || String(detail.reason || '').startsWith('linked_from:');
+  const attached = linked || evidence.attached || kind === 'exclusive';
+  if (!linked && (evidence.keyword || trigger || (!attached && kind === 'place'))) {
+    if (position === 'assistant_history') {
+      return Number(source?.historyIndex)>0 ? '往前第 '+source.historyIndex+' 条 AI 回复'+mention : '前面的 AI 回复'+mention;
+    }
+    if (position === 'current_user') return (recordKind === 'preview' && previewInput === 'draft' ? '草稿' : '本轮输入') + mention;
+    if (evidence.keyword || trigger) return '聊天'+mention;
+  }
+  if (attached) return originName ? '跟着「'+originName+'」带出' : '按本轮命中的地点查找';
+  if (evidence.calendar || selected.calendar || selected.phase || fragment.calendar) return '按当前故事日期匹配';
+  if (evidence.regional || selected.regional) return '按当前月份与时间自动匹配';
+  if (kind === 'place') return originName ? '跟着「'+originName+'」带出' : '按本轮地点匹配';
+  return '按本轮读取范围匹配';
+}
+
+function unmetReason(code, input, conditions) {
+  const {evidence, fragment, storyState, originName, conditionReason, layer, kind} = input;
+  if (code === 'region_mismatch' || code === 'outside_legacy_metro_scope') {
+    return evidence.keyword ? '聊天提到了这个词，但所在地域不符' : '当前地点不在这篇资料适用的地域内';
+  }
+  if (code === 'generic_venue_limit') return '本轮同类场所参考的名额已满';
+  if (code === 'alternate_version') return '同组已有更贴合当前地区的版本，这篇不再重复附上';
+  if (code === 'duplicate' || code === 'duplicate_body' || code === 'deduplicated') return '相同正文已经带出，这篇不再重复附上';
+  if (code === 'pending_condition' || code === 'invalid_condition') return '这篇的触发条件还有待核实，本轮暂不采用';
+  if (code === 'no_phase_text') return '活动已匹配，但这篇没有适合当前阶段的段落';
+  if (code === 'keyword_mismatch') return '已经读到该地点，本轮没有提到这篇所需的有效词';
+  let cause = conditionReason || evidence.conditionReason || code;
+  if (cause === 'calendar_mismatch') return '本轮日期或时段不符合这项活动的会期或预告安排';
+  // Older material records combined calendar and weather into a single reason.
+  // A fragment calendar can itself reject the date independently of its ordinary conditions.
+  if (cause === 'time_or_weather_mismatch' && storyState && !fragment.calendar) {
+    const result = evaluateConditionWindow(conditions,storyState,{
+      allowPartialDate:kind === 'material',
+    });
+    if (!result.matched) cause = result.reason;
+  }
+  const mismatch = unmetCondition(cause, conditions);
+  if (mismatch) return (originName && (evidence.attached || kind==='exclusive') ? '挂在「'+originName+'」下，' : '') + mismatch;
+  if (code === 'time_or_weather_mismatch') return fragment.calendar ? '当前故事日期、时段或天气未满足这项活动的安排' : '当前故事时间或天气未满足这篇的条件';
+  return '本轮已识别到这篇资料，但没有满足带出条件';
+}
+
+export function diagnosticWording({status, kind, detail={}, evidence={}, fragment={}, storyState, originName='',
+  recordKind, previewInput, selected={}, conditionReason, layer} = {}) {
+  // Callers may pass null when an old record has no material or selected-phase metadata.
+  detail ||= {}; evidence ||= {}; fragment ||= {}; selected ||= {};
+  const trigger = [evidence.trigger,detail.trigger].find(value => typeof value === 'string' && value.length) || '';
+  const input = {kind, detail, evidence, fragment, selected, storyState, originName, recordKind, previewInput, conditionReason, layer};
+  const source = sourceLabel(input, trigger);
+  const code = evidence.reason || detail.reason || '';
+  const conditions = evidence.conditions || detail.conditions || fragment.conditions || {};
+  const will = recordKind === 'actual' ? '已附上' : '会附上';
+  let reason;
+  if (status === 'empty') {
+    const name = detail.displayName || detail.name || detail.title || evidence.title || fragment.title;
+    reason = (name ? '已识别到「'+name+'」' : '已识别到这篇资料')+'，但这篇目前还没有填写正文';
+  } else if (status === 'closed') {
+    const blocker = evidence.blocker || detail.blocker || code;
+    if (blocker === 'binding_off') reason = '此地点的词条挂接已被暂停';
+    else if (kind === 'place') reason = '这个地点的正文开关已单独关闭';
+    else if (kind === 'exclusive' && blocker === 'disabled') reason = '这个地点的这条专属词条已被暂停';
+    else reason = '这篇内容已被单独关掉' + (evidence.conditionsMatched === true ? '，原本符合本轮条件' : '');
+  } else if (status === 'unmet') {
+    reason = unmetReason(code, input, conditions);
+  } else if (kind === 'place') {
+    reason = (source.startsWith('跟着') ? '由本轮地点关联到这里' : trigger ? '聊天提到了这里' : '本轮已识别到这里')+'，'+will+'地点描写与周边参考';
+  } else if (layer === 'EV' && (evidence.calendar || selected.phase || selected.phaseStage || selected.eventStage || selected.daysUntil > 0)) {
+    const stage = selected.phaseStage || selected.eventStage || selected.phase;
+    if (selected.daysUntil > 0) reason = '距活动开始还有 '+selected.daysUntil+' 天，'+will+'活动预告';
+    else if (stage === 'before' || stage === '节前准备') reason = '当前处于活动开始前，'+will+'准备阶段的参考';
+    else if (stage === 'after' || stage === '节后回顾') reason = '活动已经结束，'+will+'活动结束后的参考';
+    else if (stage === 'planning' || stage === '会期参考') reason = '当前日期符合会期参考的条件，'+will+'活动安排';
+    else if (stage === 'during' || stage === '活动期间') reason = '正值活动期间，'+will+'活动参考';
+    else reason = '当前故事日期符合活动安排，'+will+'活动参考';
+  } else if (evidence.genericFallback && trigger) {
+    reason = '按「'+trigger+'」的场所类型，'+will+'这篇通用参考';
+  } else if ((evidence.keyword || kind==='exclusive') && trigger) {
+    reason = '聊天提到「'+trigger+'」，并且符合这篇的触发条件';
+  } else if (evidence.attached || kind === 'exclusive') {
+    if (evidence.overnightFromPreviousDay || selected.overnightFromPreviousDay) reason = '现在仍在前一晚开始的跨夜时段内';
+    else {
+      const parts = [];
+      if (conditions.months?.length || conditions.monthParts?.length || conditions.daysOfMonth?.length || conditions.weekdays?.length || conditions.startDate) parts.push('日期');
+      if (conditions.startTime) parts.push('时段');
+      if (conditions.weatherTypes?.length) parts.push('天气');
+      const description = parts.length ? parts.join('与')+'条件' : '触发条件';
+      reason = originName ? '符合「'+originName+'」当前的'+description : '本轮地点和这篇的'+description+'相符';
+    }
+  } else if (evidence.regional || selected.regional) {
+    reason = '符合当前地域与时令，'+will+'这段描写';
+  } else reason = '符合本轮读取条件，'+will+'这段资料';
+  return {source,reason,trigger};
+}

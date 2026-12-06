@@ -1,0 +1,36 @@
+{
+  "host": 8964,
+  "version": "v20261130.10",
+  "search": {
+    "layout": "desktop",
+    "query": "24小时连锁便利店",
+    "markers": 40,
+    "symbols": 3,
+    "rows": 40,
+    "recenterVisible": false
+  },
+  "other": {
+    "layout": "portrait",
+    "query": "24小时连锁便利店",
+    "markers": 40,
+    "symbols": 1,
+    "rows": 40,
+    "recenterVisible": false
+  },
+  "cleared": {
+    "layout": "portrait",
+    "query": "",
+    "markers": 0,
+    "symbols": 0,
+    "rows": 0,
+    "recenterVisible": false
+  },
+  "resumed": {
+    "layout": "desktop",
+    "query": "",
+    "markers": 0,
+    "symbols": 0,
+    "rows": 0,
+    "recenterVisible": false
+  }
+}

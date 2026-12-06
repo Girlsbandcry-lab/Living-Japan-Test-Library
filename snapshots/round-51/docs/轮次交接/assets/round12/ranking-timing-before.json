@@ -1,0 +1,195 @@
+{
+  "host": 8964,
+  "version": "v20261130.11",
+  "rankModuleSha256": "bcb039a2b2393efe400ce3089075ec068efdba8fa6f749a11ae5ba6035d18771",
+  "units": "milliseconds",
+  "source": "真实正式全国线程使用实际比较器的 Array.sort 起止时间；隔离标签页临时包裹原生 sort，不改比较器、资料字节或检索结果。准备键与冷热对照另从8964载入同版模块，在该页面重放真实排序输入。",
+  "sampling": "首次为新建排序器首次调用。微测预热12次，51次独立计时；每次都从相同的排序前顺序出发。prepare/sort 二者分计，不包括网络、查询、分页或渲染。",
+  "native": [
+    {
+      "source": "三鹰地图",
+      "query": "三鹰",
+      "total": 643,
+      "near": 0,
+      "rows": 643,
+      "nativeCompleteSortMs": 0.9000000357627869,
+      "nativeSorts": [
+        {
+          "n": 643,
+          "type": "map-final",
+          "ms": 0.9000000357627869
+        }
+      ]
+    },
+    {
+      "source": "咖啡地图",
+      "query": "咖啡",
+      "total": 43228,
+      "near": 0,
+      "rows": 43228,
+      "nativeCompleteSortMs": 81.10000002384186,
+      "nativeSorts": [
+        {
+          "n": 43228,
+          "type": "map-final",
+          "ms": 81.10000002384186
+        }
+      ]
+    },
+    {
+      "source": "川崎目录",
+      "root": "0BEUO",
+      "name": "川崎LA CITTADELLA",
+      "total": 65,
+      "count": 65,
+      "nativeSortMs": null
+    }
+  ],
+  "benchmarks": [
+    {
+      "source": "三鹰地图",
+      "n": 40,
+      "sortedInput": "现场排序前原序（分页完成后根据实际索引还原）",
+      "uniqueIds": 40,
+      "prepareFirstMs": 0.19999998807907104,
+      "pureSortFirstMs": 0,
+      "firstFullMs": 0.699999988079071,
+      "prepareFresh": {
+        "median": 0.19999998807907104,
+        "p95": 0.30000001192092896,
+        "max": 0.3999999761581421
+      },
+      "purePreparedSort": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.10000002384185791
+      },
+      "freshRankAndSort": {
+        "median": 0.30000001192092896,
+        "p95": 0.5,
+        "max": 0.5999999642372131
+      },
+      "hotReuseRankAndSort": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.10000002384185791
+      }
+    },
+    {
+      "source": "川崎目录",
+      "n": 48,
+      "sortedInput": "目录全排序结果倒序（隔离对照）",
+      "uniqueIds": 48,
+      "prepareFirstMs": 0.10000002384185791,
+      "pureSortFirstMs": 0,
+      "firstFullMs": 0.19999998807907104,
+      "prepareFresh": {
+        "median": 0.09999996423721313,
+        "p95": 0.19999998807907104,
+        "max": 0.30000001192092896
+      },
+      "purePreparedSort": {
+        "median": 0,
+        "p95": 0,
+        "max": 0.10000002384185791
+      },
+      "freshRankAndSort": {
+        "median": 0.10000002384185791,
+        "p95": 0.5,
+        "max": 0.6000000238418579
+      },
+      "hotReuseRankAndSort": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.20000004768371582
+      }
+    },
+    {
+      "source": "川崎目录",
+      "n": 65,
+      "sortedInput": "目录全排序结果倒序（隔离对照）",
+      "uniqueIds": 65,
+      "prepareFirstMs": 0.19999998807907104,
+      "pureSortFirstMs": 0,
+      "firstFullMs": 0.10000002384185791,
+      "prepareFresh": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.20000004768371582
+      },
+      "purePreparedSort": {
+        "median": 0,
+        "p95": 0,
+        "max": 0.10000002384185791
+      },
+      "freshRankAndSort": {
+        "median": 0.10000002384185791,
+        "p95": 0.20000004768371582,
+        "max": 0.30000001192092896
+      },
+      "hotReuseRankAndSort": {
+        "median": 0,
+        "p95": 0.10000002384185791,
+        "max": 0.10000002384185791
+      }
+    },
+    {
+      "source": "三鹰地图",
+      "n": 643,
+      "sortedInput": "现场排序前原序（分页完成后根据实际索引还原）",
+      "uniqueIds": 643,
+      "prepareFirstMs": 1.899999976158142,
+      "pureSortFirstMs": 0.40000003576278687,
+      "firstFullMs": 3.100000023841858,
+      "prepareFresh": {
+        "median": 3,
+        "p95": 10.100000023841858,
+        "max": 10.800000011920929
+      },
+      "purePreparedSort": {
+        "median": 0.5,
+        "p95": 2.300000011920929,
+        "max": 3.199999988079071
+      },
+      "freshRankAndSort": {
+        "median": 3.400000035762787,
+        "p95": 8.800000011920929,
+        "max": 15.699999988079071
+      },
+      "hotReuseRankAndSort": {
+        "median": 0.5,
+        "p95": 1.600000023841858,
+        "max": 1.7000000476837158
+      }
+    },
+    {
+      "source": "咖啡地图",
+      "n": 1200,
+      "sortedInput": "现场排序前原序（分页完成后根据实际索引还原）",
+      "uniqueIds": 1200,
+      "prepareFirstMs": 3.600000023841858,
+      "pureSortFirstMs": 1.0999999642372131,
+      "firstFullMs": 7.199999988079071,
+      "prepareFresh": {
+        "median": 4,
+        "p95": 6.600000023841858,
+        "max": 8.300000011920929
+      },
+      "purePreparedSort": {
+        "median": 1,
+        "p95": 2.5,
+        "max": 5.399999976158142
+      },
+      "freshRankAndSort": {
+        "median": 5.5,
+        "p95": 9.800000011920929,
+        "max": 12.399999976158142
+      },
+      "hotReuseRankAndSort": {
+        "median": 1,
+        "p95": 2.5,
+        "max": 4.900000035762787
+      }
+    }
+  ]
+}

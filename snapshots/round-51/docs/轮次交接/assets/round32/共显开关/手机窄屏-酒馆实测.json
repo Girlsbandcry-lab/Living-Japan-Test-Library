@@ -1,0 +1,254 @@
+{
+  "layout": "mobile",
+  "host": "8964",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "touchSimulated": true,
+  "themes": {
+    "day": {
+      "geometry": {
+        "sameRow": true,
+        "name": "打开面板时同时保留小山雀",
+        "visibleWording": "打开面板时同时保留小山雀",
+        "completeTextInRow": true,
+        "lines": 2,
+        "width": 388,
+        "switchRect": [
+          333,
+          201.7,
+          32,
+          18
+        ],
+        "selectRect": [
+          23,
+          195.2,
+          163,
+          31
+        ],
+        "overlap": 0,
+        "centerOffsetY": 0,
+        "visibleInFrame": true,
+        "rowFits": true
+      },
+      "hit": {
+        "topIsBird": true,
+        "panelUnder": true
+      },
+      "recompute": {
+        "state": {
+          "tn": 0,
+          "svg": 0
+        },
+        "mapDelta": {
+          "viewportRequests": 0,
+          "viewportRecalculations": 0,
+          "viewportSpatialFileReads": 0,
+          "revision": 0
+        }
+      },
+      "unPinnedPanelStayedOpen": true,
+      "singleKeptSettingsOpen": true,
+      "shortcutToggledInjection": true
+    },
+    "night": {
+      "geometry": {
+        "sameRow": true,
+        "name": "打开面板时同时保留小山雀",
+        "visibleWording": "打开面板时同时保留小山雀",
+        "completeTextInRow": true,
+        "lines": 2,
+        "width": 388,
+        "switchRect": [
+          333,
+          201.7,
+          32,
+          18
+        ],
+        "selectRect": [
+          23,
+          195.2,
+          163,
+          31
+        ],
+        "overlap": 0,
+        "centerOffsetY": 0,
+        "visibleInFrame": true,
+        "rowFits": true
+      },
+      "hit": {
+        "topIsBird": true,
+        "panelUnder": true
+      },
+      "recompute": {
+        "state": {
+          "tn": 0,
+          "svg": 0
+        },
+        "mapDelta": {
+          "viewportRequests": 0,
+          "viewportRecalculations": 0,
+          "viewportSpatialFileReads": 0,
+          "revision": 0
+        }
+      },
+      "unPinnedPanelStayedOpen": true,
+      "singleKeptSettingsOpen": true,
+      "shortcutToggledInjection": true
+    }
+  },
+  "screens": [
+    "手机窄屏-夜间-常用设置.png"
+  ],
+  "defaultPanelHidesBird": true,
+  "narrowWidths": [
+    {
+      "sameRow": true,
+      "name": "打开面板时同时保留小山雀",
+      "visibleWording": "打开面板时同时保留小山雀",
+      "completeTextInRow": true,
+      "lines": 2,
+      "width": 340,
+      "switchRect": [
+        285,
+        200.4,
+        32,
+        18
+      ],
+      "selectRect": [
+        23,
+        194.4,
+        145,
+        30
+      ],
+      "overlap": 0,
+      "centerOffsetY": 0,
+      "visibleInFrame": true,
+      "rowFits": true,
+      "hostViewportWidth": 320,
+      "visibleFrameWidth": 318
+    },
+    {
+      "sameRow": true,
+      "name": "打开面板时同时保留小山雀",
+      "visibleWording": "打开面板时同时保留小山雀",
+      "completeTextInRow": true,
+      "lines": 2,
+      "width": 358,
+      "switchRect": [
+        303,
+        201.7,
+        32,
+        18
+      ],
+      "selectRect": [
+        23,
+        195.2,
+        163,
+        31
+      ],
+      "overlap": 0,
+      "centerOffsetY": 0,
+      "visibleInFrame": true,
+      "rowFits": true,
+      "hostViewportWidth": 360,
+      "visibleFrameWidth": 358
+    },
+    {
+      "sameRow": true,
+      "name": "打开面板时同时保留小山雀",
+      "visibleWording": "打开面板时同时保留小山雀",
+      "completeTextInRow": true,
+      "lines": 2,
+      "width": 388,
+      "switchRect": [
+        333,
+        201.7,
+        32,
+        18
+      ],
+      "selectRect": [
+        23,
+        195.2,
+        163,
+        31
+      ],
+      "overlap": 0,
+      "centerOffsetY": 0,
+      "visibleInFrame": true,
+      "rowFits": true,
+      "hostViewportWidth": 390,
+      "visibleFrameWidth": 388
+    }
+  ],
+  "reopened": true,
+  "enabledSurvivesReload": true,
+  "disabledSurvivesReload": true,
+  "modelCalls": 0,
+  "personalMapPreferencesUnchanged": true,
+  "transport": {
+    "before": "703e7c088a265873a636d9001d81a7bd5e0ca8f658780ed2db91b6e1ceb0af45",
+    "after": "703e7c088a265873a636d9001d81a7bd5e0ca8f658780ed2db91b6e1ceb0af45",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ],
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ],
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent"
+    ]
+  }
+}

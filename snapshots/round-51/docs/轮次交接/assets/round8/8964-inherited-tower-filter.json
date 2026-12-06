@@ -1,0 +1,182 @@
+{
+  "host": 8964,
+  "manifest": "v20261130.7",
+  "metro": "SDQ20261130.1",
+  "selected": "0BEUO",
+  "readingFilter": "true",
+  "members": [
+    {
+      "id": "051X1",
+      "favorite": false,
+      "written": false
+    },
+    {
+      "id": "051XQ",
+      "favorite": true,
+      "written": true
+    }
+  ],
+  "at": [
+    625,
+    367.5
+  ],
+  "inheritedRing": {
+    "x": 625,
+    "y": 367.5,
+    "r": 2,
+    "ink": "#459153",
+    "alpha": 1
+  },
+  "inheritedStar": {
+    "kind": "star",
+    "ink": "#f6b728",
+    "alpha": 1,
+    "x": 623.5600000000001,
+    "y": 366.06000000000006
+  },
+  "inheritedBook": {
+    "kind": "book",
+    "ink": "#2b847e",
+    "alpha": 1,
+    "x": 618.0324999999999,
+    "y": 366.07675
+  },
+  "nightDetail": {
+    "filename": "8964-tower-night-marker-detail.webp",
+    "pixels": [
+      360,
+      220
+    ],
+    "dpr": 2,
+    "bytes": 23126,
+    "method": "actual-map-canvas-raster-crop",
+    "topViewport": [
+      1510,
+      928
+    ],
+    "point": {
+      "x": 625,
+      "y": 367.5,
+      "expected": {
+        "x": 625,
+        "y": 367.5
+      },
+      "ring": null,
+      "marks": [
+        {
+          "kind": "book",
+          "ink": "#4fd6ca",
+          "alpha": 1,
+          "x": 619.2674313795566,
+          "y": 365.60837302207204
+        },
+        {
+          "kind": "star",
+          "ink": "#ffd147",
+          "alpha": 1,
+          "x": 624.7949313795567,
+          "y": 365.59162302207204
+        },
+        {
+          "kind": "book",
+          "ink": "#4fd6ca",
+          "alpha": 1,
+          "x": 606.93625,
+          "y": 358.166375
+        },
+        {
+          "kind": "star",
+          "ink": "#ffd147",
+          "alpha": 1,
+          "x": 615.64,
+          "y": 358.14
+        }
+      ]
+    },
+    "source": [
+      2500,
+      1470
+    ],
+    "clip": [
+      1070,
+      625,
+      360,
+      220
+    ],
+    "ratio": 2,
+    "gold": 153,
+    "teal": 197
+  },
+  "highDPI": {
+    "dpr": 2,
+    "css": [
+      26,
+      26
+    ],
+    "canvas": [
+      52,
+      52
+    ]
+  },
+  "customBoard": [
+    {
+      "name": "singleStar",
+      "kind": "favorite",
+      "opacity": 1,
+      "star": [
+        0.13494318181818182,
+        0.13494318181818182
+      ],
+      "book": null,
+      "medalBox": [
+        -4.015625,
+        -4.015625,
+        11,
+        11
+      ]
+    },
+    {
+      "name": "singleBook",
+      "kind": "content",
+      "opacity": 1,
+      "star": null,
+      "book": [
+        0.13494318181818182,
+        0.13494318181818182
+      ],
+      "medalBox": [
+        -4.015625,
+        -4.015625,
+        11,
+        11
+      ]
+    },
+    {
+      "name": "both",
+      "kind": "both",
+      "opacity": 1,
+      "star": [
+        0.12888255920073147,
+        0.13494318181818182
+      ],
+      "book": [
+        -0.558617453216902,
+        0.13494318181818182
+      ],
+      "medalBox": [
+        -10.015625,
+        -4.015625,
+        17,
+        11
+      ]
+    },
+    {
+      "name": "plain",
+      "kind": null,
+      "opacity": 0.24,
+      "star": null,
+      "book": null,
+      "medalBox": null
+    }
+  ]
+}

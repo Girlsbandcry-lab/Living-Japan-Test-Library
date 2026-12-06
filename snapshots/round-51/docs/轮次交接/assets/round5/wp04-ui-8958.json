@@ -1,0 +1,148 @@
+{
+  "scenes": [
+    {
+      "id": "daily",
+      "title": "日常街景",
+      "visible_id": "带",
+      "visible_value": 3
+    },
+    {
+      "id": "shopping",
+      "title": "逛街与美食",
+      "visible_id": "带",
+      "visible_value": 1
+    },
+    {
+      "id": "band",
+      "title": "乐队与二次元",
+      "visible_id": "带",
+      "visible_value": 1
+    },
+    {
+      "id": "night",
+      "title": "深夜横丁与酒馆",
+      "visible_id": "带",
+      "visible_value": 1
+    },
+    {
+      "id": "walk",
+      "title": "古街社寺与散步",
+      "visible_id": "带",
+      "visible_value": 1
+    },
+    {
+      "id": "school",
+      "title": "校园与放学路",
+      "visible_id": "带",
+      "visible_value": 1
+    },
+    {
+      "id": "minimal",
+      "title": "极简省字数",
+      "visible_id": "带",
+      "visible_value": 0
+    },
+    {
+      "id": "uniform",
+      "title": "全部统一",
+      "visible_id": "带",
+      "visible_value": 5
+    }
+  ],
+  "checks": {
+    "group": {
+      "count": 6,
+      "scroll": [
+        233,
+        233
+      ],
+      "focus": true,
+      "gap": "5px",
+      "position_before": [
+        1146,
+        458.8125,
+        52,
+        30
+      ],
+      "position_after": [
+        1146,
+        458.8125,
+        52,
+        30
+      ]
+    },
+    "copper": {
+      "size": [
+        "6px",
+        "6px"
+      ],
+      "color": "rgb(196, 75, 18)",
+      "gap": 5,
+      "position_before": [
+        652.5,
+        460.3125,
+        56,
+        28
+      ],
+      "position_after": [
+        652.5,
+        460.3125,
+        56,
+        28
+      ],
+      "focus": true,
+      "enter_focus": true,
+      "themes": [
+        {
+          "theme": "day",
+          "paint": "rgb(196, 75, 18)",
+          "token": "#c44b12",
+          "width": "6px"
+        },
+        {
+          "theme": "night",
+          "paint": "rgb(239, 163, 92)",
+          "token": "#efa35c",
+          "width": "6px"
+        }
+      ]
+    },
+    "adult": [
+      {
+        "mode": "hidden",
+        "raw": 0,
+        "effective": 0
+      },
+      {
+        "mode": "preset",
+        "raw": 0,
+        "effective": 0
+      },
+      {
+        "mode": "night_open",
+        "raw": 0,
+        "effective": 2
+      },
+      {
+        "night_unlocked": 2
+      },
+      {
+        "night_hidden": 0,
+        "stored": 2
+      }
+    ],
+    "profile": {
+      "create": true,
+      "rename": true,
+      "overwrite": true,
+      "use": true,
+      "delete": true,
+      "export": true,
+      "import": true,
+      "imported_active": true,
+      "imported_quota": 6,
+      "saved_name": "本轮界面验收改名"
+    }
+  },
+  "upload_redirected": 86
+}

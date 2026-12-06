@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living Japan · 全量交互预览</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/Living-Japan/style.css">
+<style>
+body{margin:0;background:#f2f3ed;color:#263e39;font:16px/1.6 system-ui,sans-serif}main{max-width:720px;margin:7vh auto;padding:16px 24px}h1{font-size:28px}details{margin:12px 0}button,textarea{font:inherit}button{cursor:pointer}textarea{width:100%;box-sizing:border-box;padding:8px}#previewStatus{min-height:1.5em}#extensions_settings .inline-drawer-content{display:none}#extensions_settings .inline-drawer.open .inline-drawer-content{display:block}#extensions_settings .inline-drawer-toggle{cursor:pointer}#extensionsMenu button,#extensions_settings button{margin:4px}
+</style>
+<main><h1>Living Japan 全量预览</h1>
+<p>点击达摩打开地图，右键达摩打开快捷菜单。进入地图后可在顶部切换横竖版。竖版窗口可从顶部空白处拖到屏幕左边或右边。</p>
+<nav aria-label="预览入口"><a href="/desktop.html">桌面横版</a> · <a href="/portrait.html">桌面竖版</a> · <a href="/mobile.html">手机布局</a> · <a href="/validator">作品文件校验</a></nav><p id="previewStatus" role="status">正在载入全量地区包…</p>
+<details><summary>模拟酒馆的扩展入口</summary><div id="extensionsMenu"></div><div id="extensions_settings"></div></details>
+<label for="send_textarea">测试聊天输入框</label>
+<textarea id="send_textarea" rows="3" placeholder="可从地图追加地点，也可在这里输入测试对话。"></textarea>
+<button id="simulate" disabled>用这段文字运行一轮诊断</button>
+</main>
+<script type="module" src="/preview/host.js"></script>
+</html>

@@ -1,0 +1,64 @@
+{
+  "version": "v20261130.5",
+  "method": "Fresh tabs connected to live SillyTavern. Passive CDP requests from the page and attached worker, without Fetch interception or request blocking. Supplied a synthetic date before the first open. Previous real and trial results were both empty.",
+  "phases": {
+    "firstOpenAutomaticPreview": "First open, including the automatic ordinary chat preview.",
+    "open": "Open again with a previous result.",
+    "trial": "Choose a date, switch to 02:00 and select stopped rain.",
+    "return": "Return to the live result and close the calendar."
+  },
+  "hosts": [
+    {
+      "host": "8964",
+      "stats": {
+        "firstOpenAutomaticPreview": {
+          "external": 0,
+          "local": 2,
+          "posts": 0
+        },
+        "open": {
+          "external": 0,
+          "local": 0,
+          "posts": 0
+        },
+        "trial": {
+          "external": 0,
+          "local": 0,
+          "posts": 0
+        },
+        "return": {
+          "external": 0,
+          "local": 0,
+          "posts": 0
+        }
+      },
+      "workerTargets": 1
+    },
+    {
+      "host": "8958",
+      "stats": {
+        "firstOpenAutomaticPreview": {
+          "external": 0,
+          "local": 2,
+          "posts": 0
+        },
+        "open": {
+          "external": 0,
+          "local": 0,
+          "posts": 0
+        },
+        "trial": {
+          "external": 0,
+          "local": 0,
+          "posts": 0
+        },
+        "return": {
+          "external": 0,
+          "local": 0,
+          "posts": 0
+        }
+      },
+      "workerTargets": 1
+    }
+  ]
+}

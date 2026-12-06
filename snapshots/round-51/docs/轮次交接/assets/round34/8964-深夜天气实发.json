@@ -1,0 +1,153 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "method": "隔离酒馆多楼连续实发，模型由本机提供，实际送出的宏与诊断页文本逐字对照",
+  "cases": [
+    {
+      "label": "周六25:30成为周日01:30",
+      "input": "<time_loc>\nTime: 2017-04-08 (土) 25:30\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 大雨\n</time_loc>",
+      "localReply": "<time_loc>\nTime: 2017-04-09 (日) 01:30\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 大雨\n</time_loc>",
+      "calendar": "2017-04-09",
+      "weekday": 0,
+      "minutes": 90,
+      "dayOffset": 1,
+      "weather": "heavy_rain",
+      "sendMs": 1489,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "promptMatched": true
+    },
+    {
+      "label": "明确普通天气之前的旧记录是大雨",
+      "input": "他们往前走。",
+      "localReply": "<time_loc>\n「暴雪纷飞的旧梦」\nTime: 2017-04-09 (日) 01:30\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 初春夜晚微凉\n</time_loc>",
+      "calendar": "2017-04-09",
+      "weekday": 0,
+      "minutes": 90,
+      "dayOffset": 0,
+      "weather": "heavy_rain",
+      "sendMs": 1422,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "promptMatched": true
+    },
+    {
+      "label": "题词暴雪与旧楼大雨都未进入天气",
+      "input": "我们去买杯热饮吧。",
+      "localReply": "<time_loc>\n「暴雪纷飞的旧梦」\nTime: 2017-04-09 (日) 01:30\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 初春夜晚微凉\n</time_loc>",
+      "calendar": "2017-04-09",
+      "weekday": 0,
+      "minutes": 90,
+      "dayOffset": 0,
+      "weather": null,
+      "sendMs": 704,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "promptMatched": true
+    },
+    {
+      "label": "玩家新写的暴雨覆盖角色普通天气",
+      "input": "突然下起了暴雨。",
+      "localReply": "<time_loc>\n「暴雪纷飞的旧梦」\nTime: 2017-04-09 (日) 01:30\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 初春夜晚微凉\n</time_loc>",
+      "calendar": "2017-04-09",
+      "weekday": 0,
+      "minutes": 90,
+      "dayOffset": 0,
+      "weather": "rainstorm",
+      "sendMs": 693,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "promptMatched": true
+    },
+    {
+      "label": "玩家写了普通天气字段仍可补入小雨",
+      "input": "Weather: 微凉\n转眼下起小雨。",
+      "localReply": "<time_loc>\n「暴雪纷飞的旧梦」\nTime: 2017-04-09 (日) 01:30\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 初春夜晚微凉\n</time_loc>",
+      "calendar": "2017-04-09",
+      "weekday": 0,
+      "minutes": 90,
+      "dayOffset": 0,
+      "weather": "light_rain",
+      "sendMs": 706,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "promptMatched": true
+    },
+    {
+      "label": "开启跳过后玩家新写的暴雨被忽略",
+      "input": "突然下起了暴雨。",
+      "localReply": "<time_loc>\n「暴雪纷飞的旧梦」\nTime: 2017-04-09 (日) 01:30\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 初春夜晚微凉\n</time_loc>",
+      "calendar": "2017-04-09",
+      "weekday": 0,
+      "minutes": 90,
+      "dayOffset": 0,
+      "weather": null,
+      "sendMs": 679,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "promptMatched": true
+    }
+  ],
+  "transport": {
+    "before": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "after": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  }
+}

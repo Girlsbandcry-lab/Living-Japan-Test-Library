@@ -1,0 +1,86 @@
+{
+  "collapsed": {
+    "map": [
+      0,
+      44,
+      430,
+      167
+    ],
+    "pressed": "true",
+    "title": "只看有稿：淡化无独立文稿且未收藏的普通点位",
+    "label": "只看有稿",
+    "buttons": [
+      "有稿",
+      "＋",
+      "−",
+      "◎"
+    ],
+    "button_rect": [
+      395,
+      82,
+      36,
+      32
+    ],
+    "zoom": [
+      394,
+      81,
+      36,
+      129
+    ],
+    "density": [
+      389,
+      44,
+      41,
+      33
+    ],
+    "back_or_dock": null,
+    "edge_px": 0,
+    "first_gap": 4,
+    "next_gap": null,
+    "toggle_hit": true,
+    "collision": false,
+    "floating_host": 0
+  },
+  "expanded": {
+    "map": [
+      0,
+      44,
+      430,
+      263
+    ],
+    "pressed": "true",
+    "title": "只看有稿：淡化无独立文稿且未收藏的普通点位",
+    "label": "只看有稿",
+    "buttons": [
+      "有稿",
+      "＋",
+      "−",
+      "◎"
+    ],
+    "button_rect": [
+      395,
+      178,
+      36,
+      32
+    ],
+    "zoom": [
+      394,
+      177,
+      36,
+      129
+    ],
+    "density": [
+      389,
+      44,
+      41,
+      129
+    ],
+    "back_or_dock": null,
+    "edge_px": 0,
+    "first_gap": 4,
+    "next_gap": null,
+    "toggle_hit": true,
+    "collision": false,
+    "floating_host": 0
+  }
+}

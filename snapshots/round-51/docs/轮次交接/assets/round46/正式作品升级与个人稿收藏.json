@@ -1,0 +1,34 @@
+{
+  "environment": "8964 原生酒馆，桌面 Chrome，独立内存存档，无外部模型请求",
+  "previousOfficial": {
+    "input": "旧版官方正式作品",
+    "baselineVersion": 4,
+    "installedHash": "9394f36a328e4a41616f697af719fa4ceed6ec041b2eead6fc7e54cfcb662301",
+    "verified": {
+      "oldReleaseReadByApp": true,
+      "places": 605,
+      "matchedSummaries": 605,
+      "preservedPersonalBody": true,
+      "defaultFavorites": 580,
+      "manualFavoriteAdded": true,
+      "manualFavoriteRemoved": true,
+      "metroContentSha256": "f73bb46b02c92ea6e2e8b9948e3f7f98f833f58ccef3a0d73362b30bbae966ca"
+    }
+  },
+  "sameVersionCustom": {
+    "input": "同版本号的个人手改正式作品",
+    "baselineVersion": 4,
+    "installedHash": "e259e2803456227d9fda27495bf7b9aec029cb15100b6439f796fb57416c7f7e",
+    "verified": {
+      "oldReleaseReadByApp": true,
+      "places": 605,
+      "matchedSummaries": 605,
+      "preservedPersonalBody": true,
+      "defaultFavorites": 580,
+      "manualFavoriteAdded": true,
+      "manualFavoriteRemoved": true,
+      "customTitleAndSummaryPreserved": true,
+      "metroContentSha256": "f73bb46b02c92ea6e2e8b9948e3f7f98f833f58ccef3a0d73362b30bbae966ca"
+    }
+  }
+}

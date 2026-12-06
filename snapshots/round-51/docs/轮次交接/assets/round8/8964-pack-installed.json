@@ -1,0 +1,13 @@
+{
+  "phase": "ready",
+  "cleanup": null,
+  "error": null,
+  "installed": "SDQ20261130.1",
+  "usable": true,
+  "received": 298759075,
+  "reused": 48874505,
+  "blocks": 585,
+  "total": 585,
+  "catalog": "v20261130.1",
+  "source": "https://raw.githubusercontent.com/Girlsbandcry-lab/Living-Japan/region-data/region-packs/catalog.json"
+}

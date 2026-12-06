@@ -1,0 +1,17 @@
+{
+  "format": "living-japan-author-places",
+  "schemaVersion": 1,
+  "mapId": "example-harbour",
+  "authorId": "example-writer",
+  "workId": "harbour-stories",
+  "title": "示例港湾地点稿",
+  "version": 1,
+  "places": [
+    {
+      "id": "00005",
+      "summary": "沿港街走到尽头便是钟楼。",
+      "body": "钟楼下有一排面向港街的木凳。",
+      "defaultEnabled": true
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+import { isOfficialPlaceNumber } from './place-numbers.js';
+
+const fields = ['id','placeId','entityId','parentId','mapStationId','livingAreaSourceAdminId'];
+const lists = ['favoritePlaceIds','unfavoritedPlaceIds','hiddenPlaceIds'];
+const entries = table=>Object.entries(table || {});
+
+export function savedNumberReferences(state) {
+  const ids = new Set(), settings=state.livingJapanSettings || {}, library=state.materialLibrary || {};
+  const add=id=>{if(isOfficialPlaceNumber(id)) ids.add(id);};
+  for (const table of [state.personalPlaces,state.placeEdits?.overrides,state.placeEdits?.created,
+    state.placeBodyOverrides,state.placeExclusiveEntries,state.placeExclusiveOrder,library.places,settings.placeSwitches])
+    for (const [id,row] of entries(table)) {
+      add(id);
+      for (const key of fields) add(row?.[key]);
+    }
+  for (const table of [state.customSlots,library.bindings,state.livingJapanTextOverrides?.records,state.livingJapanTextOverrides?.orphans])
+    for (const row of Object.values(table || {})) for (const key of fields) add(row?.[key]);
+  for (const key of lists) for (const id of settings[key] || []) add(id);
+  return [...ids];
+}
+
+export function projectSavedNumbers(state,aliases) {
+  if (!state || !Object.keys(aliases).length) return state;
+  const target=id=>Object.hasOwn(state.placeEdits?.created || {},id) ? id : aliases[id] || id;
+  function record(row) {
+    if (!row || typeof row!=='object') return row;
+    const changes=fields.filter(key=>row[key]!==undefined && target(row[key])!==row[key]);
+    return changes.length ? {...row,...Object.fromEntries(changes.map(key=>[key,target(row[key])]))} : row;
+  }
+  const values=(rows,project)=>Array.isArray(rows) ? rows.map(project) : Object.fromEntries(entries(rows).map(([key,value])=>[key,project(value)]));
+  function keyed(rows,project=record) {
+    const result={};
+    for (const [id,row] of entries(rows).sort(([a],[b])=>Number(target(b)!==b)-Number(target(a)!==a))) {
+      const key=target(id),value=project(row),old=result[key];
+      if (Array.isArray(value) && old)
+        result[key]=[...new Map([...old,...value].map(entry=>[entry.id,entry])).values()];
+      else result[key]=old && value && typeof value==='object' ? {...old,...value} : value;
+    }
+    return result;
+  }
+  const out={...state}, settings=state.livingJapanSettings, library=state.materialLibrary;
+  if (state.placeEdits) out.placeEdits={...state.placeEdits,overrides:keyed(state.placeEdits.overrides),created:keyed(state.placeEdits.created)};
+  if (state.personalPlaces) out.personalPlaces=keyed(state.personalPlaces);
+  if (state.placeBodyOverrides) out.placeBodyOverrides=keyed(state.placeBodyOverrides,branches=>values(branches,record));
+  if (state.placeExclusiveEntries) out.placeExclusiveEntries=keyed(state.placeExclusiveEntries,rows=>Object.values(rows || {}).map(record));
+  if (state.placeExclusiveOrder) {
+    const order = entries(state.placeExclusiveOrder).map(([id,value]) => [target(id),value]);
+    const current = entries(state.placeExclusiveOrder).filter(([id]) => target(id) === id);
+    out.placeExclusiveOrder=Object.fromEntries([...order,...current]);
+  }
+  if (library) out.materialLibrary={...library,places:keyed(library.places),bindings:values(library.bindings,record)};
+  if (state.customSlots) out.customSlots=values(state.customSlots,record);
+  if (settings) {
+    out.livingJapanSettings={...settings};
+    for (const key of lists) if (settings[key]) out.livingJapanSettings[key]=[...new Set(settings[key].map(target))];
+    if (settings.placeSwitches) out.livingJapanSettings.placeSwitches=keyed(settings.placeSwitches);
+  }
+  const texts=state.livingJapanTextOverrides;
+  if (texts) out.livingJapanTextOverrides={...texts,records:values(texts.records,record),orphans:values(texts.orphans,record)};
+  return out;
+}

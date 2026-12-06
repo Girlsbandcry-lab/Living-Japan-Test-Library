@@ -1,0 +1,174 @@
+{
+  "host": "8964",
+  "layout": "desktop",
+  "theme": "night",
+  "version": "v20261130.6",
+  "place": "中野百老汇",
+  "placeId": "08AKP",
+  "gridPaint": {
+    "rect": [
+      988.5625,
+      293.9375,
+      54.859375,
+      23
+    ],
+    "ink": "rgb(126, 194, 250)",
+    "opacity": "1",
+    "vis": "visible",
+    "display": "block",
+    "bg": "rgba(126, 194, 250, 0.14)",
+    "anim": "none",
+    "transform": "none",
+    "z": "auto",
+    "text": "1",
+    "shadow": "rgb(126, 194, 250) 0px 0px 0px 1px inset",
+    "el": "<button type=\"button\" data-cal-day=\"1\" aria-label=\"1月1日，有活动\" aria-pressed=\"true\" class=\"has-event\">1</button>",
+    "dot": "rgb(126, 194, 250)",
+    "debug": [],
+    "preScrollTop": 2340
+  },
+  "imageBytes": 142694,
+  "imagePixels": [
+    1472,
+    920
+  ],
+  "shell": [
+    19,
+    4,
+    1472,
+    920
+  ],
+  "viewport": [
+    1510,
+    928
+  ],
+  "iframeCSS": [
+    1470,
+    918
+  ],
+  "rendered": [
+    1470,
+    918
+  ],
+  "popup": [
+    807,
+    42,
+    418,
+    693.9375
+  ],
+  "popupOverflow": 0,
+  "docOverflow": 0,
+  "preVisible": true,
+  "days": 31,
+  "marked": 12,
+  "agenda": [
+    {
+      "date": "1/1–1/7",
+      "title": "新年正午活动（验收样例）",
+      "kind": "本地点活动"
+    },
+    {
+      "date": "1/1–1/8",
+      "title": "成人式（全国）",
+      "kind": "节前预告"
+    },
+    {
+      "date": "1/1",
+      "title": "元日（全国）",
+      "kind": "节庆活动"
+    },
+    {
+      "date": "1/1–1/3",
+      "title": "正月三贺日（全国）",
+      "kind": "节庆活动"
+    },
+    {
+      "date": "1/5–1/6",
+      "title": "七草之节句（全国）",
+      "kind": "节前预告"
+    },
+    {
+      "date": "1/7",
+      "title": "七草之节句（全国）",
+      "kind": "节庆活动"
+    }
+  ],
+  "summary": "这次试算带出 35 项资料（中野百老汇、新年正午活动（验收样例）、干燥地面·冬季干晴期的城市道路与步道等） · 点击展开全文",
+  "collapsed": true,
+  "weather": "clear",
+  "bodyExtractionCalls": {
+    "openAndPaging": 0,
+    "collapsed": 0,
+    "expand": 1
+  },
+  "localBodyShardReads": {
+    "openAndPaging": 0,
+    "collapsed": 0,
+    "expand": 0
+  },
+  "savedBodyPackageCounts": {
+    "before": 4,
+    "afterOpenAndPages": 4,
+    "afterCollapsedChoices": 4,
+    "afterExpand": 4
+  },
+  "collapsedTrialTimesMs": [
+    209
+  ],
+  "plannedCount": 35,
+  "fullCount": 35,
+  "plannedTitles": [
+    "中野百老汇",
+    "新年正午活动（验收样例）",
+    "干燥地面·冬季干晴期的城市道路与步道",
+    "冬季取暖·冬季居家的取暖设备与起居（晴阴）",
+    "冬季取暖·冬季干晴期的室内加湿与防燥日常",
+    "冬季取暖·冬季街头的热饮与便利店热食消费（晴阴）",
+    "季节家务与居家用品·严冬的门窗防寒与浴室保暖家务",
+    "季节家务与居家用品·严冬的厚重织物洗涤与晾晒（晴阴）",
+    "季节性街边停留·严冬的街面与户外区域停留状态（晴阴与强风）",
+    "进出室内时的衣着调整·冬季进入暖气室内与车厢时的衣着调整",
+    "进出室内时的衣着调整·冬季离开温暖室内返回室外时的衣着调整",
+    "围巾手套等冬季配件·严冬晴阴日常的围巾手套与保暖配件",
+    "严寒防寒衣着·严冬白天的防寒衣着（晴阴）",
+    "鸟类·日间的都市留鸟",
+    "鸟类·秋冬的水岸与海湾冬候鸟",
+    "鸟类·冬季的都市雀鸟（晴阴）",
+    "1月正午至十五点·晴朗",
+    "1月昼夜长短基准",
+    "风·冬季日常北风（11月下旬—2月下旬）",
+    "干燥空气·严冬至早春（12月中旬—3月中旬）",
+    "晴朗·初冬至晚冬（11月下旬—2月下旬）",
+    "旬期气候与空气·1月上旬—1月下旬",
+    "风中寒意·秋冬至初春临海与开阔处（晴阴）",
+    "寒冷·深冬白天（晴阴）",
+    "暖意·严冬晴日午间",
+    "室内外温差·冬季室外进入暖气室内与车厢",
+    "室内外温差·冬季暖气室内返回室外",
+    "草地与野草·冬季枯黄休眠期（晴阴与降雨）",
+    "枫与槭·初冬落叶与冬季休眠期",
+    "行道树·冬季落叶休眠期（白天）",
+    "银杏·冬季落叶休眠期",
+    "樱花·冬季休眠期（晴阴）",
+    "成人式",
+    "元日",
+    "正月三贺日"
+  ],
+  "plannedIdsSha256": "0c0fc5f36a4a4a376a2e61bdf9c27fa12f8b8d0dece0c4862198af712958f4ac",
+  "expandedIdsSha256": "0c0fc5f36a4a4a376a2e61bdf9c27fa12f8b8d0dece0c4862198af712958f4ac",
+  "promptChars": 6078,
+  "promptSha256": "bf256118ebaf7c96a6ccce7ca06dce4da4dc00f83bbe3601d3d03c5719789283",
+  "spatial": {
+    "direct": [
+      "08AKP"
+    ],
+    "contexts": 3,
+    "peerGroups": 1
+  },
+  "ownPackageIncluded": true,
+  "ordinarySessionUnchanged": true,
+  "closedPreCount": 0,
+  "ordinaryPreviewIdsMatch": true,
+  "ordinaryPreviewPromptEqual": true,
+  "normalGenerationMacroPromptEqual": true
+}

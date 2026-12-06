@@ -1,0 +1,813 @@
+{
+  "host": 8964,
+  "layout": "desktop",
+  "size": [
+    1510,
+    928
+  ],
+  "isolatedWrites": true,
+  "immutableSnapshot": true,
+  "foreignSnapshot": true,
+  "officialGetterClone": true,
+  "version": "v20261130.10",
+  "real": {
+    "day": {
+      "defaultFilter": "all",
+      "visible": 9,
+      "counts": "显示 9 / 9 条",
+      "filters": [
+        [
+          "all",
+          "全部 (9)"
+        ],
+        [
+          "injected",
+          "会带出 (7)"
+        ],
+        [
+          "closed",
+          "被关掉 (0)"
+        ],
+        [
+          "empty",
+          "没写正文 (2)"
+        ],
+        [
+          "unmet",
+          "条件未到 (0)"
+        ]
+      ],
+      "labels": [
+        {
+          "name": "御茶之水乐器店街",
+          "source": "草稿提到「御茶之水乐器店街」",
+          "reason": "这轮会附上地点正文、地点介绍"
+        },
+        {
+          "name": "11月昼夜长短基准",
+          "source": "按当前月份与时间自动匹配",
+          "reason": "符合当前地域与时令，会附上这段描写"
+        },
+        {
+          "name": "旬期气候与空气·10月下旬—11月中旬",
+          "source": "按当前月份与时间自动匹配",
+          "reason": "符合当前地域与时令，会附上这段描写"
+        },
+        {
+          "name": "草地与野草·仲秋至深秋转黄期",
+          "source": "按当前月份与时间自动匹配",
+          "reason": "符合当前地域与时令，会附上这段描写"
+        },
+        {
+          "name": "枫与槭·深秋初染变色期",
+          "source": "按当前月份与时间自动匹配",
+          "reason": "符合当前地域与时令，会附上这段描写"
+        },
+        {
+          "name": "行道树·秋季转色与落叶期",
+          "source": "按当前月份与时间自动匹配",
+          "reason": "符合当前地域与时令，会附上这段描写"
+        },
+        {
+          "name": "樱花·秋季转色与落叶期",
+          "source": "按当前月份与时间自动匹配",
+          "reason": "符合当前地域与时令，会附上这段描写"
+        },
+        {
+          "name": "跨站连片的大片区",
+          "source": "跟着「神保町·御茶之水」带出",
+          "reason": "已识别到「跨站连片的大片区」，但这篇目前还没有填写正文"
+        }
+      ],
+      "heading": "这轮从聊天里读到了什么",
+      "status": "按输入框草稿试算 · 所在地点：御茶之水乐器店街 · 18:24 更新",
+      "columns": [
+        "内容名称",
+        "状态",
+        "怎么找来的",
+        "具体说明",
+        "快捷操作"
+      ],
+      "oldMachineStrings": false,
+      "warning": false,
+      "literalNull": false,
+      "promptCharacters": 1732,
+      "rawCharacters": 1025734,
+      "rawInitiallyGated": true,
+      "promptFont": "\"LJ Sans\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei UI\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "promptSize": "14px",
+      "promptWeight": "400",
+      "color": "rgb(27, 44, 61)",
+      "bodyInk": "#1b2c3d",
+      "capture": {
+        "file": "8964-desktop-day-diagnostic-results.webp",
+        "bytes": 61788
+      }
+    },
+    "night": {
+      "defaultFilter": "all",
+      "visible": 9,
+      "counts": "显示 9 / 9 条",
+      "filters": [
+        [
+          "all",
+          "全部 (9)"
+        ],
+        [
+          "injected",
+          "会带出 (7)"
+        ],
+        [
+          "closed",
+          "被关掉 (0)"
+        ],
+        [
+          "empty",
+          "没写正文 (2)"
+        ],
+        [
+          "unmet",
+          "条件未到 (0)"
+        ]
+      ],
+      "labels": [
+        {
+          "name": "御茶之水乐器店街",
+          "source": "草稿提到「御茶之水乐器店街」",
+          "reason": "这轮会附上地点正文、地点介绍"
+        },
+        {
+          "name": "11月昼夜长短基准",
+          "source": "按当前月份与时间自动匹配",
+          "reason": "符合当前地域与时令，会附上这段描写"
+        },
+        {
+          "name": "旬期气候与空气·10月下旬—11月中旬",
+          "source": "按当前月份与时间自动匹配",
+          "reason": "符合当前地域与时令，会附上这段描写"
+        },
+        {
+          "name": "草地与野草·仲秋至深秋转黄期",
+          "source": "按当前月份与时间自动匹配",
+          "reason": "符合当前地域与时令，会附上这段描写"
+        },
+        {
+          "name": "枫与槭·深秋初染变色期",
+          "source": "按当前月份与时间自动匹配",
+          "reason": "符合当前地域与时令，会附上这段描写"
+        },
+        {
+          "name": "行道树·秋季转色与落叶期",
+          "source": "按当前月份与时间自动匹配",
+          "reason": "符合当前地域与时令，会附上这段描写"
+        },
+        {
+          "name": "樱花·秋季转色与落叶期",
+          "source": "按当前月份与时间自动匹配",
+          "reason": "符合当前地域与时令，会附上这段描写"
+        },
+        {
+          "name": "跨站连片的大片区",
+          "source": "跟着「神保町·御茶之水」带出",
+          "reason": "已识别到「跨站连片的大片区」，但这篇目前还没有填写正文"
+        }
+      ],
+      "heading": "这轮从聊天里读到了什么",
+      "status": "按输入框草稿试算 · 所在地点：御茶之水乐器店街 · 18:24 更新",
+      "columns": [
+        "内容名称",
+        "状态",
+        "怎么找来的",
+        "具体说明",
+        "快捷操作"
+      ],
+      "oldMachineStrings": false,
+      "warning": false,
+      "literalNull": false,
+      "promptCharacters": 1732,
+      "rawCharacters": 1025734,
+      "rawInitiallyGated": true,
+      "promptFont": "\"LJ Sans\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei UI\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "promptSize": "14px",
+      "promptWeight": "400",
+      "color": "rgb(235, 229, 217)",
+      "bodyInk": "#ebe5d9",
+      "capture": {
+        "file": "8964-desktop-night-diagnostic-results.webp",
+        "bytes": 60086
+      }
+    },
+    "december": {
+      "defaultFilter": "all",
+      "visible": 2,
+      "counts": "显示 2 / 2 条",
+      "filters": [
+        [
+          "all",
+          "全部 (2)"
+        ],
+        [
+          "injected",
+          "会带出 (2)"
+        ],
+        [
+          "closed",
+          "被关掉 (0)"
+        ],
+        [
+          "empty",
+          "没写正文 (0)"
+        ],
+        [
+          "unmet",
+          "条件未到 (0)"
+        ]
+      ],
+      "labels": [
+        {
+          "name": "成人式",
+          "source": "按当前故事日期匹配",
+          "reason": "距活动开始还有 17 天，会附上活动预告"
+        },
+        {
+          "name": "圣诞节",
+          "source": "按当前故事日期匹配",
+          "reason": "正值活动期间，会附上活动参考"
+        }
+      ],
+      "heading": "这轮从聊天里读到了什么",
+      "status": "按输入框草稿试算 · 行政区有重名。请补上所属城市或都道府县。 · 18:24 更新",
+      "columns": [
+        "内容名称",
+        "状态",
+        "怎么找来的",
+        "具体说明",
+        "快捷操作"
+      ],
+      "oldMachineStrings": false,
+      "warning": false,
+      "literalNull": false,
+      "promptCharacters": 1769,
+      "rawCharacters": 52234,
+      "rawInitiallyGated": true,
+      "promptFont": "\"LJ Sans\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei UI\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+      "promptSize": "14px",
+      "promptWeight": "400",
+      "color": "rgb(235, 229, 217)",
+      "bodyInk": "#ebe5d9",
+      "capture": {
+        "file": "8964-desktop-dec25-diagnostic-results.webp",
+        "bytes": 32842
+      }
+    }
+  },
+  "controlled": {
+    "day": {
+      "recordCharacters": 700000,
+      "all": {
+        "count": 60,
+        "chosen": "all",
+        "filterCounts": {
+          "all": 238,
+          "injected": 232,
+          "closed": 1,
+          "empty": 1,
+          "unmet": 4
+        },
+        "ids": [
+          "R11_INJECT",
+          "R11_VALID_0",
+          "R11_VALID_1",
+          "R11_VALID_2",
+          "R11_VALID_3",
+          "R11_VALID_4",
+          "R11_VALID_5",
+          "R11_VALID_6",
+          "R11_VALID_7"
+        ],
+        "first": "R11_INJECT",
+        "last": "R11_VALID_58",
+        "fold": null,
+        "banner": null,
+        "footer": "显示 60 / 238 条",
+        "more": "显示更多（已显示 60 / 238 条，再展开 100 条）"
+      },
+      "more": {
+        "count": 160,
+        "chosen": "all",
+        "filterCounts": {
+          "all": 238,
+          "injected": 232,
+          "closed": 1,
+          "empty": 1,
+          "unmet": 4
+        },
+        "ids": [
+          "R11_INJECT",
+          "R11_VALID_0",
+          "R11_VALID_1",
+          "R11_VALID_2",
+          "R11_VALID_3",
+          "R11_VALID_4",
+          "R11_VALID_5",
+          "R11_VALID_6",
+          "R11_VALID_7"
+        ],
+        "first": "R11_INJECT",
+        "last": "R11_VALID_158",
+        "fold": null,
+        "banner": null,
+        "footer": "显示 160 / 238 条",
+        "more": "显示更多（已显示 160 / 238 条，再展开 100 条）"
+      },
+      "unmet": {
+        "count": 4,
+        "chosen": "unmet",
+        "filterCounts": {
+          "all": 238,
+          "injected": 232,
+          "closed": 1,
+          "empty": 1,
+          "unmet": 4
+        },
+        "ids": [
+          "R11_ATTACHED",
+          "R11_WORD",
+          "R11_MERGED",
+          "R11_TRIGGER"
+        ],
+        "first": "R11_ATTACHED",
+        "last": "R11_TRIGGER",
+        "fold": null,
+        "banner": null,
+        "footer": "显示 4 / 238 条",
+        "more": null
+      },
+      "search": {
+        "count": 60,
+        "chosen": "all",
+        "filterCounts": {
+          "all": 238,
+          "injected": 232,
+          "closed": 1,
+          "empty": 1,
+          "unmet": 4
+        },
+        "ids": [
+          "R11_VALID_0",
+          "R11_VALID_1",
+          "R11_VALID_2",
+          "R11_VALID_3",
+          "R11_VALID_4",
+          "R11_VALID_5",
+          "R11_VALID_6",
+          "R11_VALID_7",
+          "R11_VALID_8"
+        ],
+        "first": "R11_VALID_0",
+        "last": "R11_VALID_59",
+        "fold": null,
+        "banner": null,
+        "footer": "显示 60 / 238 条",
+        "more": "显示更多（已显示 60 / 231 条，再展开 100 条）"
+      },
+      "queryReset": {
+        "count": 60,
+        "chosen": "all",
+        "filterCounts": {
+          "all": 238,
+          "injected": 232,
+          "closed": 1,
+          "empty": 1,
+          "unmet": 4
+        },
+        "ids": [
+          "R11_INJECT",
+          "R11_VALID_0",
+          "R11_VALID_1",
+          "R11_VALID_2",
+          "R11_VALID_3",
+          "R11_VALID_4",
+          "R11_VALID_5",
+          "R11_VALID_6",
+          "R11_VALID_7"
+        ],
+        "first": "R11_INJECT",
+        "last": "R11_VALID_58",
+        "fold": null,
+        "banner": null,
+        "footer": "显示 60 / 238 条",
+        "more": "显示更多（已显示 60 / 232 条，再展开 100 条）"
+      },
+      "recordReset": {
+        "count": 60,
+        "chosen": "all",
+        "filterCounts": {
+          "all": 238,
+          "injected": 232,
+          "closed": 1,
+          "empty": 1,
+          "unmet": 4
+        },
+        "ids": [
+          "R11_INJECT",
+          "R11_VALID_0",
+          "R11_VALID_1",
+          "R11_VALID_2",
+          "R11_VALID_3",
+          "R11_VALID_4",
+          "R11_VALID_5",
+          "R11_VALID_6",
+          "R11_VALID_7"
+        ],
+        "first": "R11_INJECT",
+        "last": "R11_VALID_58",
+        "fold": null,
+        "banner": null,
+        "footer": "显示 60 / 238 条",
+        "more": "显示更多（已显示 60 / 232 条，再展开 100 条）"
+      },
+      "prompt": {
+        "full": true,
+        "length": 12880,
+        "font": "\"LJ Sans\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei UI\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+        "size": "14px",
+        "line": "24.92px",
+        "color": "rgb(27, 44, 61)",
+        "weight": "400",
+        "padding": "18px 22px"
+      },
+      "promptCapture": {
+        "file": "8964-desktop-day-diagnostic-prompt.webp",
+        "bytes": 54980
+      },
+      "promptClipboard": {
+        "argumentExact": true,
+        "length": 13340,
+        "expectedLength": 12880,
+        "exact": false,
+        "windowsNewlinesOnly": true,
+        "firstDiff": 27,
+        "validJSON": null,
+        "sha256": "6b74adf415713c96295729270d541accf13fe282ff819f6eafacc282e6c2c39a",
+        "normalizedSHA256": "d08bb27dba47835383ca4e2194263703861786a16ea25de60d47ea9cf1d72ecd",
+        "sourceSHA256": "d08bb27dba47835383ca4e2194263703861786a16ea25de60d47ea9cf1d72ecd"
+      },
+      "gate": {
+        "gate": true,
+        "pre": false,
+        "length": 0,
+        "claimed": "原始诊断 JSON 较长（共 700,000 字符，约 684 KB）",
+        "serializations": {
+          "actual": 1,
+          "preview": 0
+        },
+        "size": null,
+        "timing": {
+          "domMs": 6.4,
+          "presentedMs": 10.2
+        }
+      },
+      "rawCapture": {
+        "file": "8964-desktop-day-diagnostic-raw-gate.webp",
+        "bytes": 25050
+      },
+      "gateClipboard": {
+        "argumentExact": true,
+        "length": 701682,
+        "expectedLength": 700000,
+        "exact": false,
+        "windowsNewlinesOnly": true,
+        "firstDiff": 1,
+        "validJSON": true,
+        "sha256": "0e0deae00769de212a3e625e0dc6588bde240e2bd01c2ce13fd8eb57fcc3a9d4",
+        "normalizedSHA256": "3f7af3a7387f6bb146fb30d9a590c897ecddf26ed2ae3e9d5493e6d08ba368ad",
+        "sourceSHA256": "3f7af3a7387f6bb146fb30d9a590c897ecddf26ed2ae3e9d5493e6d08ba368ad"
+      },
+      "footerClipboard": {
+        "argumentExact": true,
+        "length": 701682,
+        "expectedLength": 700000,
+        "exact": false,
+        "windowsNewlinesOnly": true,
+        "firstDiff": 1,
+        "validJSON": true,
+        "sha256": "0e0deae00769de212a3e625e0dc6588bde240e2bd01c2ce13fd8eb57fcc3a9d4",
+        "normalizedSHA256": "3f7af3a7387f6bb146fb30d9a590c897ecddf26ed2ae3e9d5493e6d08ba368ad",
+        "sourceSHA256": "3f7af3a7387f6bb146fb30d9a590c897ecddf26ed2ae3e9d5493e6d08ba368ad"
+      },
+      "expanded": {
+        "gate": false,
+        "pre": true,
+        "length": 700000,
+        "claimed": null,
+        "serializations": {
+          "actual": 1,
+          "preview": 0
+        },
+        "size": "12.5px"
+      },
+      "other": {
+        "gate": true,
+        "pre": false,
+        "length": 0,
+        "claimed": "原始诊断 JSON 较长（共 700,000 字符，约 684 KB）",
+        "serializations": {
+          "actual": 1,
+          "preview": 1
+        },
+        "size": null
+      },
+      "returnGate": {
+        "gate": true,
+        "pre": false,
+        "length": 0,
+        "claimed": "原始诊断 JSON 较长（共 700,000 字符，约 684 KB）",
+        "serializations": {
+          "actual": 1,
+          "preview": 1
+        },
+        "size": null
+      }
+    },
+    "night": {
+      "recordCharacters": 700000,
+      "all": {
+        "count": 60,
+        "chosen": "all",
+        "filterCounts": {
+          "all": 238,
+          "injected": 232,
+          "closed": 1,
+          "empty": 1,
+          "unmet": 4
+        },
+        "ids": [
+          "R11_INJECT",
+          "R11_VALID_0",
+          "R11_VALID_1",
+          "R11_VALID_2",
+          "R11_VALID_3",
+          "R11_VALID_4",
+          "R11_VALID_5",
+          "R11_VALID_6",
+          "R11_VALID_7"
+        ],
+        "first": "R11_INJECT",
+        "last": "R11_VALID_58",
+        "fold": null,
+        "banner": null,
+        "footer": "显示 60 / 238 条",
+        "more": "显示更多（已显示 60 / 238 条，再展开 100 条）"
+      },
+      "more": {
+        "count": 160,
+        "chosen": "all",
+        "filterCounts": {
+          "all": 238,
+          "injected": 232,
+          "closed": 1,
+          "empty": 1,
+          "unmet": 4
+        },
+        "ids": [
+          "R11_INJECT",
+          "R11_VALID_0",
+          "R11_VALID_1",
+          "R11_VALID_2",
+          "R11_VALID_3",
+          "R11_VALID_4",
+          "R11_VALID_5",
+          "R11_VALID_6",
+          "R11_VALID_7"
+        ],
+        "first": "R11_INJECT",
+        "last": "R11_VALID_158",
+        "fold": null,
+        "banner": null,
+        "footer": "显示 160 / 238 条",
+        "more": "显示更多（已显示 160 / 238 条，再展开 100 条）"
+      },
+      "unmet": {
+        "count": 4,
+        "chosen": "unmet",
+        "filterCounts": {
+          "all": 238,
+          "injected": 232,
+          "closed": 1,
+          "empty": 1,
+          "unmet": 4
+        },
+        "ids": [
+          "R11_ATTACHED",
+          "R11_WORD",
+          "R11_MERGED",
+          "R11_TRIGGER"
+        ],
+        "first": "R11_ATTACHED",
+        "last": "R11_TRIGGER",
+        "fold": null,
+        "banner": null,
+        "footer": "显示 4 / 238 条",
+        "more": null
+      },
+      "search": {
+        "count": 60,
+        "chosen": "all",
+        "filterCounts": {
+          "all": 238,
+          "injected": 232,
+          "closed": 1,
+          "empty": 1,
+          "unmet": 4
+        },
+        "ids": [
+          "R11_VALID_0",
+          "R11_VALID_1",
+          "R11_VALID_2",
+          "R11_VALID_3",
+          "R11_VALID_4",
+          "R11_VALID_5",
+          "R11_VALID_6",
+          "R11_VALID_7",
+          "R11_VALID_8"
+        ],
+        "first": "R11_VALID_0",
+        "last": "R11_VALID_59",
+        "fold": null,
+        "banner": null,
+        "footer": "显示 60 / 238 条",
+        "more": "显示更多（已显示 60 / 231 条，再展开 100 条）"
+      },
+      "queryReset": {
+        "count": 60,
+        "chosen": "all",
+        "filterCounts": {
+          "all": 238,
+          "injected": 232,
+          "closed": 1,
+          "empty": 1,
+          "unmet": 4
+        },
+        "ids": [
+          "R11_INJECT",
+          "R11_VALID_0",
+          "R11_VALID_1",
+          "R11_VALID_2",
+          "R11_VALID_3",
+          "R11_VALID_4",
+          "R11_VALID_5",
+          "R11_VALID_6",
+          "R11_VALID_7"
+        ],
+        "first": "R11_INJECT",
+        "last": "R11_VALID_58",
+        "fold": null,
+        "banner": null,
+        "footer": "显示 60 / 238 条",
+        "more": "显示更多（已显示 60 / 232 条，再展开 100 条）"
+      },
+      "recordReset": {
+        "count": 60,
+        "chosen": "all",
+        "filterCounts": {
+          "all": 238,
+          "injected": 232,
+          "closed": 1,
+          "empty": 1,
+          "unmet": 4
+        },
+        "ids": [
+          "R11_INJECT",
+          "R11_VALID_0",
+          "R11_VALID_1",
+          "R11_VALID_2",
+          "R11_VALID_3",
+          "R11_VALID_4",
+          "R11_VALID_5",
+          "R11_VALID_6",
+          "R11_VALID_7"
+        ],
+        "first": "R11_INJECT",
+        "last": "R11_VALID_58",
+        "fold": null,
+        "banner": null,
+        "footer": "显示 60 / 238 条",
+        "more": "显示更多（已显示 60 / 232 条，再展开 100 条）"
+      },
+      "prompt": {
+        "full": true,
+        "length": 12880,
+        "font": "\"LJ Sans\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei UI\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+        "size": "14px",
+        "line": "24.92px",
+        "color": "rgb(235, 229, 217)",
+        "weight": "400",
+        "padding": "18px 22px"
+      },
+      "promptCapture": {
+        "file": "8964-desktop-night-diagnostic-prompt.webp",
+        "bytes": 57026
+      },
+      "promptClipboard": {
+        "argumentExact": true,
+        "length": 13340,
+        "expectedLength": 12880,
+        "exact": false,
+        "windowsNewlinesOnly": true,
+        "firstDiff": 27,
+        "validJSON": null,
+        "sha256": "6b74adf415713c96295729270d541accf13fe282ff819f6eafacc282e6c2c39a",
+        "normalizedSHA256": "d08bb27dba47835383ca4e2194263703861786a16ea25de60d47ea9cf1d72ecd",
+        "sourceSHA256": "d08bb27dba47835383ca4e2194263703861786a16ea25de60d47ea9cf1d72ecd"
+      },
+      "gate": {
+        "gate": true,
+        "pre": false,
+        "length": 0,
+        "claimed": "原始诊断 JSON 较长（共 700,000 字符，约 684 KB）",
+        "serializations": {
+          "actual": 1,
+          "preview": 1
+        },
+        "size": null,
+        "timing": {
+          "domMs": 5.4,
+          "presentedMs": 9.7
+        }
+      },
+      "rawCapture": {
+        "file": "8964-desktop-night-diagnostic-raw-gate.webp",
+        "bytes": 24180
+      },
+      "gateClipboard": {
+        "argumentExact": true,
+        "length": 701682,
+        "expectedLength": 700000,
+        "exact": false,
+        "windowsNewlinesOnly": true,
+        "firstDiff": 1,
+        "validJSON": true,
+        "sha256": "0e0deae00769de212a3e625e0dc6588bde240e2bd01c2ce13fd8eb57fcc3a9d4",
+        "normalizedSHA256": "3f7af3a7387f6bb146fb30d9a590c897ecddf26ed2ae3e9d5493e6d08ba368ad",
+        "sourceSHA256": "3f7af3a7387f6bb146fb30d9a590c897ecddf26ed2ae3e9d5493e6d08ba368ad"
+      },
+      "footerClipboard": {
+        "argumentExact": true,
+        "length": 701682,
+        "expectedLength": 700000,
+        "exact": false,
+        "windowsNewlinesOnly": true,
+        "firstDiff": 1,
+        "validJSON": true,
+        "sha256": "0e0deae00769de212a3e625e0dc6588bde240e2bd01c2ce13fd8eb57fcc3a9d4",
+        "normalizedSHA256": "3f7af3a7387f6bb146fb30d9a590c897ecddf26ed2ae3e9d5493e6d08ba368ad",
+        "sourceSHA256": "3f7af3a7387f6bb146fb30d9a590c897ecddf26ed2ae3e9d5493e6d08ba368ad"
+      },
+      "expanded": {
+        "gate": false,
+        "pre": true,
+        "length": 700000,
+        "claimed": null,
+        "serializations": {
+          "actual": 1,
+          "preview": 1
+        },
+        "size": "12.5px"
+      },
+      "other": {
+        "gate": true,
+        "pre": false,
+        "length": 0,
+        "claimed": "原始诊断 JSON 较长（共 700,000 字符，约 684 KB）",
+        "serializations": {
+          "actual": 1,
+          "preview": 1
+        },
+        "size": null
+      },
+      "returnGate": {
+        "gate": true,
+        "pre": false,
+        "length": 0,
+        "claimed": "原始诊断 JSON 较长（共 700,000 字符，约 684 KB）",
+        "serializations": {
+          "actual": 1,
+          "preview": 1
+        },
+        "size": null
+      },
+      "newRecord": {
+        "gate": true,
+        "pre": false,
+        "length": 0,
+        "claimed": "原始诊断 JSON 较长（共 700,020 字符，约 684 KB）",
+        "serializations": {
+          "actual": 2,
+          "preview": 1
+        },
+        "size": null
+      }
+    }
+  }
+}

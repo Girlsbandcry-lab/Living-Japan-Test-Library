@@ -1,0 +1,7791 @@
+{
+ "host": "8964 模拟酒馆；独立 Chrome 新窗口，手机为 Chromium 触摸输入模拟。所有写入在只读代理拦截。修前通过相同页面隔离加载 source 9854e2e 的原始运行文件。",
+ "method": "每个操作使用真实鼠标或指触。净区中心独立从可见画布宽高及常驻右栏边缘计算，生活圈有轮廓时测包围框中心。宽窗 1360×850，手机触屏 390×844。手势组与末次纯排字修改分别复核，逐组记录安装文件摘要。",
+ "summary": {
+  "layouts": 3,
+  "beforeTargets": 18,
+  "candidateTargets": 63,
+  "diveOrAreaReturn": 63,
+  "areaRetainsMode": 21,
+  "locate": 42,
+  "largestCenterErrorPx": 0.0000705116907736,
+  "controls": 12,
+  "edgeIconCenterPicks": 9
+ },
+ "before": {
+  "desktop": {
+   "modules": {
+    "src/catalog.js": "b2d82816be02156e1d55d21e8238ccdf1d034c26f42c51de98ba69840143175e",
+    "src/map-levels.js": "06feae430245c09498e10eb57bbb0786db113a428f99d89e5955f2f4eb214414",
+    "src/capital-medium-map.js": "80ee1a3f20f4202d0e4e55a8222dacbe9cbc069bb72bd3dbcbe59689f23d222e",
+    "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+    "ui/runtime.css": "52d7ab48a70fd57993867e679cc32088ab9c3fcc383b95febceb364d3b876185",
+    "ui/map.js": "cca7c51c370e0eaa949e1a6702a964fd117ec709968938462564655453d81339",
+    "src/national-map.js": "595b7a7a67e83e0b69a67fb599ea1771024f5a11fe97489931a5228de2ccaa93",
+    "src/favorite-star.js": "0825f3f96c5f5497b3f606c92d37d61321be7135465c9e05aaf6321b61c81751"
+   },
+   "rows": [
+    {
+     "id": "04BVC",
+     "name": "ビヤホールライオン 銀座七丁目店",
+     "type": "啤酒大厅与精酿啤酒屋",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.242035231553,
+       464.5910829597997
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04BVC",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      630,
+      370.5
+     ],
+     "errorPx": 245.6953125,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       384.3046875,
+       370.5
+      ],
+      "projected": [
+       422.7351562500003,
+       370.5
+      ],
+      "errorPx": 38.43046875000027,
+      "selected": "04BVC",
+      "history": 0
+     }
+    },
+    {
+     "id": "04B85",
+     "name": "GINZA SIX",
+     "type": "综合购物中心",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       610.3960862559165,
+       463.1816364994986
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04B85",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      372.3046874999932,
+      331.5000000000002
+     ],
+     "errorPx": 40.80441152620812,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       384.3046875,
+       370.5
+      ],
+      "projected": [
+       422.7351562500003,
+       370.5
+      ],
+      "errorPx": 38.43046875000027,
+      "selected": "04B85",
+      "history": 0
+     }
+    },
+    {
+     "id": "05FW5",
+     "name": "神乐坂一带",
+     "type": "市区町村大片区",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "after": [
+      [
+       550.5500383623748,
+       354.2406287407944
+      ],
+      25.14609520343186,
+      "ultra"
+     ],
+     "history": [],
+     "selected": "05FW5",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      372.3046874999989,
+      331.49999999999983
+     ],
+     "errorPx": 40.80441152620681,
+     "outline": [
+      528.2175203130771,
+      341.3349501663825,
+      552.3867052335675,
+      364.04443406733304
+     ],
+     "exactReturn": false
+    },
+    {
+     "id": "04BVC",
+     "name": "ビヤホールライオン 銀座七丁目店",
+     "type": "啤酒大厅与精酿啤酒屋",
+     "kind": "poi",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.242035231553,
+       464.5910829597997
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04BVC",
+     "expected": [
+      630,
+      370.5
+     ],
+     "projected": [
+      630,
+      370.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       630,
+       370.5
+      ],
+      "projected": [
+       630,
+       370.5
+      ],
+      "errorPx": 0,
+      "selected": "04BVC",
+      "history": 0
+     }
+    },
+    {
+     "id": "04B85",
+     "name": "GINZA SIX",
+     "type": "综合购物中心",
+     "kind": "facility",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       609.5396346430133,
+       463.19776553175666
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04B85",
+     "expected": [
+      630,
+      370.5
+     ],
+     "projected": [
+      505.0546874999958,
+      329.0000000000025
+     ],
+     "errorPx": 131.6570587386924,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       630,
+       370.5
+      ],
+      "projected": [
+       630,
+       370.5
+      ],
+      "errorPx": 0,
+      "selected": "04B85",
+      "history": 0
+     }
+    },
+    {
+     "id": "05FW5",
+     "name": "神乐坂一带",
+     "type": "市区町村大片区",
+     "kind": "area",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "after": [
+      [
+       544.989313055333,
+       354.2465237243136
+      ],
+      26.656704425355155,
+      "ultra"
+     ],
+     "history": [],
+     "selected": "05FW5",
+     "expected": [
+      630,
+      370.5
+     ],
+     "projected": [
+      505.0546874999985,
+      328.99999999999966
+     ],
+     "errorPx": 131.6570587386907,
+     "outline": [
+      528.2175203130771,
+      341.3349501663825,
+      552.3867052335675,
+      364.04443406733304
+     ],
+     "exactReturn": false
+    }
+   ]
+  },
+  "portrait": {
+   "modules": {
+    "src/catalog.js": "b2d82816be02156e1d55d21e8238ccdf1d034c26f42c51de98ba69840143175e",
+    "src/map-levels.js": "06feae430245c09498e10eb57bbb0786db113a428f99d89e5955f2f4eb214414",
+    "src/capital-medium-map.js": "80ee1a3f20f4202d0e4e55a8222dacbe9cbc069bb72bd3dbcbe59689f23d222e",
+    "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+    "ui/runtime.css": "52d7ab48a70fd57993867e679cc32088ab9c3fcc383b95febceb364d3b876185",
+    "ui/map.js": "cca7c51c370e0eaa949e1a6702a964fd117ec709968938462564655453d81339",
+    "src/national-map.js": "595b7a7a67e83e0b69a67fb599ea1771024f5a11fe97489931a5228de2ccaa93",
+    "src/favorite-star.js": "0825f3f96c5f5497b3f606c92d37d61321be7135465c9e05aaf6321b61c81751"
+   },
+   "rows": [
+    {
+     "id": "04BVC",
+     "name": "ビヤホールライオン 銀座七丁目店",
+     "type": "啤酒大厅与精酿啤酒屋",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.242035231553,
+       464.5910829597997
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04BVC",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       237.5
+      ],
+      "projected": [
+       215,
+       237.5
+      ],
+      "errorPx": 0,
+      "selected": "04BVC",
+      "history": 0
+     }
+    },
+    {
+     "id": "04A35",
+     "name": "松屋银座 主馆",
+     "type": "设施",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       615.7070504152625,
+       453.6124649443102
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04A35",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      214.00003063430972,
+      272.99996863191893
+     ],
+     "errorPx": 35.514049495932554,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       237.5
+      ],
+      "projected": [
+       215.00000355753264,
+       237.49999635725476
+      ],
+      "errorPx": 0.000005091721845673803,
+      "selected": "04A35",
+      "history": 0
+     }
+    },
+    {
+     "id": "051WW",
+     "name": "芝公园周边",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "after": [
+      [
+       564.7115144856249,
+       501.4343972302929
+      ],
+      12.53037873639272,
+      "ultra"
+     ],
+     "history": [],
+     "selected": "051WW",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      213.99999999999974,
+      272.9999999999999
+     ],
+     "errorPx": 35.51408171415942,
+     "outline": [
+      551.544546272872,
+      489.43635605669624,
+      577.7188706034781,
+      519.0986677728224
+     ],
+     "exactReturn": false
+    },
+    {
+     "id": "04BVC",
+     "name": "ビヤホールライオン 銀座七丁目店",
+     "type": "啤酒大厅与精酿啤酒屋",
+     "kind": "poi",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.242035231553,
+       464.5910829597997
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04BVC",
+     "expected": [
+      215,
+      408
+     ],
+     "projected": [
+      215,
+      408
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       408
+      ],
+      "projected": [
+       215,
+       408
+      ],
+      "errorPx": 0,
+      "selected": "04BVC",
+      "history": 0
+     }
+    },
+    {
+     "id": "04A35",
+     "name": "松屋银座 主馆",
+     "type": "设施",
+     "kind": "facility",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       615.7005988023593,
+       453.3654891378586
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04A35",
+     "expected": [
+      215,
+      408
+     ],
+     "projected": [
+      215.0000306343088,
+      481.78121863191495
+     ],
+     "errorPx": 73.7812186319213,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       408
+      ],
+      "projected": [
+       215.00000355753264,
+       407.99999635725476
+      ],
+      "errorPx": 0.000005091721845673803,
+      "selected": "04A35",
+      "history": 0
+     }
+    },
+    {
+     "id": "051WW",
+     "name": "芝公园周边",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "after": [
+      [
+       564.710737195212,
+       505.928350636862
+      ],
+      12.653621763703851,
+      "ultra"
+     ],
+     "history": [],
+     "selected": "051WW",
+     "expected": [
+      215,
+      408
+     ],
+     "projected": [
+      213.9999999999995,
+      386.9843749999998
+     ],
+     "errorPx": 21.039403369407502,
+     "outline": [
+      551.544546272872,
+      489.43635605669624,
+      577.7188706034781,
+      519.0986677728224
+     ],
+     "exactReturn": false
+    }
+   ]
+  },
+  "mobile": {
+   "modules": {
+    "src/catalog.js": "b2d82816be02156e1d55d21e8238ccdf1d034c26f42c51de98ba69840143175e",
+    "src/map-levels.js": "06feae430245c09498e10eb57bbb0786db113a428f99d89e5955f2f4eb214414",
+    "src/capital-medium-map.js": "80ee1a3f20f4202d0e4e55a8222dacbe9cbc069bb72bd3dbcbe59689f23d222e",
+    "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+    "ui/runtime.css": "52d7ab48a70fd57993867e679cc32088ab9c3fcc383b95febceb364d3b876185",
+    "ui/map.js": "cca7c51c370e0eaa949e1a6702a964fd117ec709968938462564655453d81339",
+    "src/national-map.js": "595b7a7a67e83e0b69a67fb599ea1771024f5a11fe97489931a5228de2ccaa93",
+    "src/favorite-star.js": "0825f3f96c5f5497b3f606c92d37d61321be7135465c9e05aaf6321b61c81751"
+   },
+   "rows": [
+    {
+     "id": "04BVC",
+     "name": "ビヤホールライオン 銀座七丁目店",
+     "type": "啤酒大厅与精酿啤酒屋",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.242035231553,
+       464.5910829597997
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04BVC",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       159.5
+      ],
+      "projected": [
+       194,
+       159.5
+      ],
+      "errorPx": 0,
+      "selected": "04BVC",
+      "history": 0
+     }
+    },
+    {
+     "id": "04A35",
+     "name": "松屋银座 主馆",
+     "type": "设施",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       615.7070504152625,
+       453.6124649443102
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04A35",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      193.00003063430972,
+      194.99996863191893
+     ],
+     "errorPx": 35.514049495932554,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       159.5
+      ],
+      "projected": [
+       194.00000355753264,
+       159.49999635725476
+      ],
+      "errorPx": 0.000005091721845673803,
+      "selected": "04A35",
+      "history": 0
+     }
+    },
+    {
+     "id": "052PL",
+     "name": "新桥站西侧",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      5.2,
+      "map"
+     ],
+     "after": [
+      [
+       589.076490858505,
+       467.80899024852675
+      ],
+      17.8562061943359,
+      "ultra"
+     ],
+     "history": [],
+     "selected": "052PL",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      192.99999999999972,
+      194.9999999999995
+     ],
+     "errorPx": 35.51408171415902,
+     "outline": [
+      581.2658586776521,
+      463.4082794175258,
+      596.7751171643008,
+      476.1859096440615
+     ],
+     "exactReturn": false
+    },
+    {
+     "id": "04BVC",
+     "name": "ビヤホールライオン 銀座七丁目店",
+     "type": "啤酒大厅与精酿啤酒屋",
+     "kind": "poi",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.242035231553,
+       464.5910829597997
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04BVC",
+     "expected": [
+      194,
+      380
+     ],
+     "projected": [
+      194,
+      380
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       380
+      ],
+      "projected": [
+       194,
+       380
+      ],
+      "errorPx": 0,
+      "selected": "04BVC",
+      "history": 0
+     }
+    },
+    {
+     "id": "04BG8",
+     "name": "交询大厦",
+     "type": "办公大楼与商务写字楼",
+     "kind": "facility",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       605.7269380682264,
+       460.66774336975266
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04BG8",
+     "expected": [
+      194,
+      380
+     ],
+     "projected": [
+      193.9999894249038,
+      453.7811826883396
+     ],
+     "errorPx": 73.78118268834034,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       380
+      ],
+      "projected": [
+       193.9999987719243,
+       379.99999218316214
+      ],
+      "errorPx": 0.000007912719134776313,
+      "selected": "04BG8",
+      "history": 0
+     }
+    },
+    {
+     "id": "052PL",
+     "name": "新桥站西侧",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "after": [
+      [
+       588.2109282480673,
+       467.3929701712631
+      ],
+      20.99906970280781,
+      "ultra"
+     ],
+     "history": [],
+     "selected": "052PL",
+     "expected": [
+      194,
+      380
+     ],
+     "projected": [
+      211.00000000000114,
+      430.48437500000034
+     ],
+     "errorPx": 53.269804947462475,
+     "outline": [
+      581.2658586776521,
+      463.4082794175258,
+      596.7751171643008,
+      476.1859096440615
+     ],
+     "exactReturn": false
+    }
+   ]
+  }
+ },
+ "after": {
+  "desktop": {
+   "modules": {
+    "src/map-levels.js": "6ad5a5fa3ca4b5a9a0e72eaed9c2722debe8bb1970d7c1905efb43bc17872d66",
+    "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+    "ui/runtime.css": "df225f7f86d829c163dc55e2b472336b4afe92830627a254eae37798e72201f6",
+    "ui/map.js": "43479d48a22d9fe65167bcb3147d93bf97dd0e83dbc810522d549f9ee19f9aab",
+    "src/national-map.js": "926524b244b4c9c514bd161556c1f0b1abae23087079c2b8e0e48e4f1fffe6b5"
+   },
+   "rows": [
+    {
+     "id": "04BVC",
+     "name": "ビヤホールライオン 銀座七丁目店",
+     "type": "啤酒大厅与精酿啤酒屋",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       609.6544701273864,
+       464.5910829597997
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04BVC",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.30468749999727,
+      370.5
+     ],
+     "errorPx": 2.7284841053187847e-12,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       384.3046875,
+       370.5
+      ],
+      "projected": [
+       384.3046874999993,
+       370.5
+      ],
+      "errorPx": 6.821210263296962e-13,
+      "selected": "04BVC",
+      "history": 0
+     }
+    },
+    {
+     "id": "04A5R",
+     "name": "炼瓦亭",
+     "type": "日式猪排与炸物专门店",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       617.2036100659947,
+       452.10265848199197
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04A5R",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.30468749999727,
+      370.5
+     ],
+     "errorPx": 2.7284841053187847e-12,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       384.3046875,
+       370.5
+      ],
+      "projected": [
+       384.3046874999993,
+       370.5
+      ],
+      "errorPx": 6.821210263296962e-13,
+      "selected": "04A5R",
+      "history": 0
+     }
+    },
+    {
+     "id": "0541O",
+     "name": "新桥亭",
+     "type": "大众食堂与街角定食屋",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       588.6267826570742,
+       468.3633646721719
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "0541O",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.30468749999727,
+      370.5
+     ],
+     "errorPx": 2.7284841053187847e-12,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       384.3046875,
+       370.5
+      ],
+      "projected": [
+       384.3046874999993,
+       370.5
+      ],
+      "errorPx": 6.821210263296962e-13,
+      "selected": "0541O",
+      "history": 0
+     }
+    },
+    {
+     "id": "03ZTZ",
+     "name": "领土·主权展示馆 日比谷旧馆",
+     "type": "国立与公立综合历史民俗博物馆",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       588.2232427789326,
+       456.15913734897913
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "03ZTZ",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.30468749999727,
+      370.5
+     ],
+     "errorPx": 2.7284841053187847e-12,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       384.3046875,
+       370.5
+      ],
+      "projected": [
+       384.3046874999993,
+       370.5
+      ],
+      "errorPx": 6.821210263296962e-13,
+      "selected": "03ZTZ",
+      "history": 0
+     }
+    },
+    {
+     "id": "05460",
+     "name": "自遊空間 新橋店",
+     "type": "包厢式漫画吃茶与24小时网吧",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       599.2410506961945,
+       472.3726103948429
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "05460",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.30468749999727,
+      370.5
+     ],
+     "errorPx": 2.7284841053187847e-12,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       384.3046875,
+       370.5
+      ],
+      "projected": [
+       384.3046874999993,
+       370.5
+      ],
+      "errorPx": 6.821210263296962e-13,
+      "selected": "05460",
+      "history": 0
+     }
+    },
+    {
+     "id": "04B85",
+     "name": "GINZA SIX",
+     "type": "综合购物中心",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       610.3186669010778,
+       462.9300235962728
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04B85",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.3046874999999,
+      370.5
+     ],
+     "errorPx": 1.1368683772161603e-13,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       384.3046875,
+       370.5
+      ],
+      "projected": [
+       384.3046874999993,
+       370.5
+      ],
+      "errorPx": 6.821210263296962e-13,
+      "selected": "04B85",
+      "history": 0
+     }
+    },
+    {
+     "id": "03ZTW",
+     "name": "日比谷公园",
+     "type": "综合公园与城市绿地",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       588.938066610763,
+       444.77878329831583
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "03ZTW",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.3046874999999,
+      370.5
+     ],
+     "errorPx": 1.1368683772161603e-13,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       384.3046875,
+       370.5
+      ],
+      "projected": [
+       384.3046874999993,
+       370.5
+      ],
+      "errorPx": 6.821210263296962e-13,
+      "selected": "03ZTW",
+      "history": 0
+     }
+    },
+    {
+     "id": "03X22",
+     "name": "东京国际论坛",
+     "type": "大型国际展示场展厅与会议中心",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       608.528325304202,
+       437.81484704600007
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "03X22",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.3046874999999,
+      370.5
+     ],
+     "errorPx": 1.1368683772161603e-13,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       384.3046875,
+       370.5
+      ],
+      "projected": [
+       384.3046874999993,
+       370.5
+      ],
+      "errorPx": 6.821210263296962e-13,
+      "selected": "03X22",
+      "history": 0
+     }
+    },
+    {
+     "id": "040CP",
+     "name": "有乐町产直横丁",
+     "type": "繁华街商业杂居大楼",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       600.3630254149197,
+       453.13878208128153
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "040CP",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.3046874999999,
+      370.5
+     ],
+     "errorPx": 1.1368683772161603e-13,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       384.3046875,
+       370.5
+      ],
+      "projected": [
+       384.3046874999993,
+       370.5
+      ],
+      "errorPx": 6.821210263296962e-13,
+      "selected": "040CP",
+      "history": 0
+     }
+    },
+    {
+     "id": "03ZU0",
+     "name": "千代田区立日比谷图书文化馆",
+     "type": "市区立公共图书馆",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       584.0171112728298,
+       455.0099995544588
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "03ZU0",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.3046874999999,
+      370.5
+     ],
+     "errorPx": 1.1368683772161603e-13,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       384.3046875,
+       370.5
+      ],
+      "projected": [
+       384.3046874999993,
+       370.5
+      ],
+      "errorPx": 6.821210263296962e-13,
+      "selected": "03ZU0",
+      "history": 0
+     }
+    },
+    {
+     "id": "05FW5",
+     "name": "神乐坂一带",
+     "type": "市区町村大片区",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "after": [
+      [
+       548.6999097431252,
+       352.68969211685777
+      ],
+      29.25711509619472,
+      "map"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "map"
+      }
+     ],
+     "selected": "05FW5",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.30468750000057,
+      370.5
+     ],
+     "errorPx": 5.684341886080801e-13,
+     "outline": [
+      528.2175203130771,
+      341.3349501663825,
+      552.3867052335675,
+      364.04443406733304
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "058PG",
+     "name": "歌舞伎町剧场街",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "after": [
+      [
+       439.1826394188908,
+       377.4416216591261
+      ],
+      58.3188392654216,
+      "detail"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "detail"
+      }
+     ],
+     "selected": "058PG",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.30468750000114,
+      370.5
+     ],
+     "errorPx": 1.1368683772161603e-12,
+     "outline": [
+      428.9071326950231,
+      371.9061001136797,
+      441.03221326773036,
+      382.9771432045725
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "052PL",
+     "name": "新桥站西侧",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "after": [
+      [
+       594.4093168927242,
+       469.79709453079363
+      ],
+      45.593451525018494,
+      "map"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "map"
+      }
+     ],
+     "selected": "052PL",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.30468750000216,
+      370.5
+     ],
+     "errorPx": 2.1600499167107046e-12,
+     "outline": [
+      581.2658586776521,
+      463.4082794175258,
+      596.7751171643008,
+      476.1859096440615
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "04WFX",
+     "name": "元麻布一带",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "after": [
+      [
+       522.3599319455927,
+       512.7742798004926
+      ],
+      29.427108270303698,
+      "detail"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "detail"
+      }
+     ],
+     "selected": "04WFX",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.3046875000001,
+      370.5
+     ],
+     "errorPx": 1.1368683772161603e-13,
+     "outline": [
+      502.9047803713228,
+      501.191082536629,
+      525.1165135996954,
+      524.3574770643562
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "07TC9",
+     "name": "松涛一带",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "after": [
+      [
+       415.41841309090137,
+       494.4851472107699
+      ],
+      33.42962763311048,
+      "map"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "map"
+      }
+     ],
+     "selected": "07TC9",
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.30468750000034,
+      370.5
+     ],
+     "errorPx": 3.410605131648481e-13,
+     "outline": [
+      397.49252915414866,
+      485.8675245442888,
+      418.6450419120123,
+      503.102769877251
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "04BVC",
+     "name": "ビヤホールライオン 銀座七丁目店",
+     "type": "啤酒大厅与精酿啤酒屋",
+     "kind": "poi",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.242035231553,
+       464.5910829597997
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04BVC",
+     "expected": [
+      630,
+      370.5
+     ],
+     "projected": [
+      630,
+      370.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       630,
+       370.5
+      ],
+      "projected": [
+       630,
+       370.5
+      ],
+      "errorPx": 0,
+      "selected": "04BVC",
+      "history": 0
+     }
+    },
+    {
+     "id": "04A5R",
+     "name": "炼瓦亭",
+     "type": "日式猪排与炸物专门店",
+     "kind": "poi",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       613.7911751701613,
+       452.10265848199197
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04A5R",
+     "expected": [
+      630,
+      370.5
+     ],
+     "projected": [
+      630,
+      370.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       630,
+       370.5
+      ],
+      "projected": [
+       630,
+       370.5
+      ],
+      "errorPx": 0,
+      "selected": "04A5R",
+      "history": 0
+     }
+    },
+    {
+     "id": "04B85",
+     "name": "GINZA SIX",
+     "type": "综合购物中心",
+     "kind": "facility",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       608.7335358526907,
+       462.9300235962728
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04B85",
+     "expected": [
+      630,
+      370.5
+     ],
+     "projected": [
+      630,
+      370.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       630,
+       370.5
+      ],
+      "projected": [
+       630,
+       370.5
+      ],
+      "errorPx": 0,
+      "selected": "04B85",
+      "history": 0
+     }
+    },
+    {
+     "id": "03ZTW",
+     "name": "日比谷公园",
+     "type": "综合公园与城市绿地",
+     "kind": "facility",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       587.3529355623759,
+       444.77878329831583
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "03ZTW",
+     "expected": [
+      630,
+      370.5
+     ],
+     "projected": [
+      630,
+      370.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       630,
+       370.5
+      ],
+      "projected": [
+       630,
+       370.5
+      ],
+      "errorPx": 0,
+      "selected": "03ZTW",
+      "history": 0
+     }
+    },
+    {
+     "id": "05FW5",
+     "name": "神乐坂一带",
+     "type": "市区町村大片区",
+     "kind": "area",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "after": [
+      [
+       540.3021127733223,
+       352.68969211685777
+      ],
+      30.01917626016439,
+      "map"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "map"
+      }
+     ],
+     "selected": "05FW5",
+     "expected": [
+      630,
+      370.5
+     ],
+     "projected": [
+      630,
+      370.5
+     ],
+     "errorPx": 0,
+     "outline": [
+      528.2175203130771,
+      341.3349501663825,
+      552.3867052335675,
+      364.04443406733304
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "058PG",
+     "name": "歌舞伎町剧场街",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "after": [
+      [
+       434.96967298137673,
+       377.4416216591261
+      ],
+      61.576853635480326,
+      "detail"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "detail"
+      }
+     ],
+     "selected": "058PG",
+     "expected": [
+      630,
+      370.5
+     ],
+     "projected": [
+      630,
+      370.5
+     ],
+     "errorPx": 0,
+     "outline": [
+      428.9071326950231,
+      371.9061001136797,
+      441.03221326773036,
+      382.9771432045725
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "exactReturn": true
+    }
+   ]
+  },
+  "portrait": {
+   "modules": {
+    "src/map-levels.js": "6ad5a5fa3ca4b5a9a0e72eaed9c2722debe8bb1970d7c1905efb43bc17872d66",
+    "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+    "ui/runtime.css": "df225f7f86d829c163dc55e2b472336b4afe92830627a254eae37798e72201f6",
+    "ui/map.js": "43479d48a22d9fe65167bcb3147d93bf97dd0e83dbc810522d549f9ee19f9aab",
+    "src/national-map.js": "926524b244b4c9c514bd161556c1f0b1abae23087079c2b8e0e48e4f1fffe6b5"
+   },
+   "rows": [
+    {
+     "id": "04BVC",
+     "name": "ビヤホールライオン 銀座七丁目店",
+     "type": "啤酒大厅与精酿啤酒屋",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.242035231553,
+       464.5910829597997
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04BVC",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       237.5
+      ],
+      "projected": [
+       215,
+       237.5
+      ],
+      "errorPx": 0,
+      "selected": "04BVC",
+      "history": 0
+     }
+    },
+    {
+     "id": "048DF",
+     "name": "ナカジマアート",
+     "type": "街区商业画廊与租赁小展厅",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.6369475937681,
+       458.1184729216184
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "048DF",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       237.5
+      ],
+      "projected": [
+       215,
+       237.5
+      ],
+      "errorPx": 0,
+      "selected": "048DF",
+      "history": 0
+     }
+    },
+    {
+     "id": "048N4",
+     "name": "銀座ソレイユ",
+     "type": "布匹毛线与手工艺材料店",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       618.2204661751166,
+       459.50950253687915
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "048N4",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      214.999987391604,
+      237.50003334470057
+     ],
+     "errorPx": 0.000035648852793450875,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       237.5
+      ],
+      "projected": [
+       214.999996847901,
+       237.50000833617514
+      ],
+      "errorPx": 0.000008912213198362719,
+      "selected": "048N4",
+      "history": 0
+     }
+    },
+    {
+     "id": "049QE",
+     "name": "靖山画廊",
+     "type": "街区商业画廊与租赁小展厅",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       617.1351942767506,
+       465.7630725652998
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "049QE",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       237.5
+      ],
+      "projected": [
+       215,
+       237.5
+      ],
+      "errorPx": 0,
+      "selected": "049QE",
+      "history": 0
+     }
+    },
+    {
+     "id": "04BKJ",
+     "name": "うしお画廊",
+     "type": "街区商业画廊与租赁小展厅",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.6487252432271,
+       467.6421192603593
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04BKJ",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       237.5
+      ],
+      "projected": [
+       215,
+       237.5
+      ],
+      "errorPx": 0,
+      "selected": "04BKJ",
+      "history": 0
+     }
+    },
+    {
+     "id": "04B85",
+     "name": "GINZA SIX",
+     "type": "综合购物中心",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       608.7335358526907,
+       462.9300235962728
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04B85",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       237.5
+      ],
+      "projected": [
+       215,
+       237.5
+      ],
+      "errorPx": 0,
+      "selected": "04B85",
+      "history": 0
+     }
+    },
+    {
+     "id": "048L9",
+     "name": "纸浆会馆",
+     "type": "交响音乐厅与公立文化大礼堂",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       618.164516390767,
+       457.5766157670878
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "048L9",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      214.99993943113054,
+      237.50003610139316
+     ],
+     "errorPx": 0.0000705116907736,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       237.5
+      ],
+      "projected": [
+       214.9999929661958,
+       237.50000419241985
+      ],
+      "errorPx": 0.000008188454412418064,
+      "selected": "048L9",
+      "history": 0
+     }
+    },
+    {
+     "id": "04DL1",
+     "name": "银座索尼公园",
+     "type": "综合公园与城市绿地",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.0954257185222,
+       454.3260882370232
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04DL1",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215.00004362906054,
+      237.49996326140604
+     ],
+     "errorPx": 0.00005703699860735237,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       237.5
+      ],
+      "projected": [
+       215.00000506660058,
+       237.49999573358264
+      ],
+      "errorPx": 0.000006623651451176404,
+      "selected": "04DL1",
+      "history": 0
+     }
+    },
+    {
+     "id": "048KP",
+     "name": "美术家会馆",
+     "type": "交响音乐厅与公立文化大礼堂",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       620.2949931691401,
+       455.9782927199558
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "048KP",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      214.99997378328544,
+      237.50004340685393
+     ],
+     "errorPx": 0.00005070967452746872,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       237.5
+      ],
+      "projected": [
+       214.9999969554783,
+       237.50000504079594
+      ],
+      "errorPx": 0.000005888865428996368,
+      "selected": "048KP",
+      "history": 0
+     }
+    },
+    {
+     "id": "048BE",
+     "name": "日本基督教团 银座教会",
+     "type": "天主教与新教街区礼拜教堂",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       609.1716421885067,
+       451.2691372864938
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "048BE",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      214.99997078146976,
+      237.49995559346303
+     ],
+     "errorPx": 0.000053156966010837556,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       237.5
+      ],
+      "projected": [
+       214.99999660688036,
+       237.49999484311184
+      ],
+      "errorPx": 0.000006173067020613394,
+      "selected": "048BE",
+      "history": 0
+     }
+    },
+    {
+     "id": "051WW",
+     "name": "芝公园周边",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "after": [
+      [
+       564.6317084381751,
+       504.2675119147593
+      ],
+      14.732499751946888,
+      "map"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "map"
+      }
+     ],
+     "selected": "051WW",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "outline": [
+      551.544546272872,
+      489.43635605669624,
+      577.7188706034781,
+      519.0986677728224
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "04ME1",
+     "name": "佃",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "after": [
+      [
+       666.4394176348851,
+       472.0640016277896
+      ],
+      13.431749463467005,
+      "detail"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "detail"
+      }
+     ],
+     "selected": "04ME1",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "outline": [
+      658.2646937399186,
+      455.7965749166007,
+      674.6141415298515,
+      488.33142833897847
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "052PL",
+     "name": "新桥站西侧",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      5.2,
+      "map"
+     ],
+     "after": [
+      [
+       589.0204879209764,
+       469.79709453079363
+      ],
+      25.507344554258072,
+      "map"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 5.2,
+       "mode": "map"
+      }
+     ],
+     "selected": "052PL",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "outline": [
+      581.2658586776521,
+      463.4082794175258,
+      596.7751171643008,
+      476.1859096440615
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      5.2,
+      "map"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "03X1F",
+     "name": "丸之内仲通周边",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      5.2,
+      "detail"
+     ],
+     "after": [
+      [
+       606.1146901370917,
+       430.51286236578284
+      ],
+      17.57877423078848,
+      "detail"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 5.2,
+       "mode": "detail"
+      }
+     ],
+     "selected": "03X1F",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "outline": [
+      596.2848600879169,
+      418.08309922465855,
+      615.9445201862663,
+      442.9426255069071
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      5.2,
+      "detail"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "0484Y",
+     "name": "银座四丁目交叉口周边",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      9.5,
+      "map"
+     ],
+     "after": [
+      [
+       611.1767716911584,
+       455.55336018563395
+      ],
+      36.57239024076432,
+      "map"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 9.5,
+       "mode": "map"
+      }
+     ],
+     "selected": "0484Y",
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "outline": [
+      605.7683201598848,
+      451.115832568448,
+      616.5852232224321,
+      459.9908878028199
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      9.5,
+      "map"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "04BVC",
+     "name": "ビヤホールライオン 銀座七丁目店",
+     "type": "啤酒大厅与精酿啤酒屋",
+     "kind": "poi",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.242035231553,
+       464.5910829597997
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04BVC",
+     "expected": [
+      215,
+      408
+     ],
+     "projected": [
+      215,
+      408
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       408
+      ],
+      "projected": [
+       215,
+       408
+      ],
+      "errorPx": 0,
+      "selected": "04BVC",
+      "history": 0
+     }
+    },
+    {
+     "id": "048N4",
+     "name": "銀座ソレイユ",
+     "type": "布匹毛线与手工艺材料店",
+     "kind": "poi",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       618.2204661751166,
+       459.50950253687915
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "048N4",
+     "expected": [
+      215,
+      408
+     ],
+     "projected": [
+      214.999987391604,
+      408.00003334470057
+     ],
+     "errorPx": 0.000035648852793450875,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       408
+      ],
+      "projected": [
+       214.999996847901,
+       408.00000833617514
+      ],
+      "errorPx": 0.000008912213198362719,
+      "selected": "048N4",
+      "history": 0
+     }
+    },
+    {
+     "id": "04B85",
+     "name": "GINZA SIX",
+     "type": "综合购物中心",
+     "kind": "facility",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       608.7335358526907,
+       462.9300235962728
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04B85",
+     "expected": [
+      215,
+      408
+     ],
+     "projected": [
+      215,
+      408
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       408
+      ],
+      "projected": [
+       215,
+       408
+      ],
+      "errorPx": 0,
+      "selected": "04B85",
+      "history": 0
+     }
+    },
+    {
+     "id": "048L9",
+     "name": "纸浆会馆",
+     "type": "交响音乐厅与公立文化大礼堂",
+     "kind": "facility",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       618.164516390767,
+       457.5766157670878
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "048L9",
+     "expected": [
+      215,
+      408
+     ],
+     "projected": [
+      214.99993943113054,
+      408.00003610139316
+     ],
+     "errorPx": 0.0000705116907736,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       215,
+       408
+      ],
+      "projected": [
+       214.9999929661958,
+       408.00000419241985
+      ],
+      "errorPx": 0.000008188454412418064,
+      "selected": "048L9",
+      "history": 0
+     }
+    },
+    {
+     "id": "051WW",
+     "name": "芝公园周边",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "after": [
+      [
+       564.6317084381751,
+       504.2675119147593
+      ],
+      15.114048217757377,
+      "map"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "map"
+      }
+     ],
+     "selected": "051WW",
+     "expected": [
+      215,
+      408
+     ],
+     "projected": [
+      215,
+      408
+     ],
+     "errorPx": 0,
+     "outline": [
+      551.544546272872,
+      489.43635605669624,
+      577.7188706034781,
+      519.0986677728224
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "04ME1",
+     "name": "佃",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "after": [
+      [
+       666.4394176348851,
+       472.0640016277896
+      ],
+      23.07433170987174,
+      "detail"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "detail"
+      }
+     ],
+     "selected": "04ME1",
+     "expected": [
+      215,
+      408
+     ],
+     "projected": [
+      215,
+      408
+     ],
+     "errorPx": 0,
+     "outline": [
+      658.2646937399186,
+      455.7965749166007,
+      674.6141415298515,
+      488.33142833897847
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "exactReturn": true
+    }
+   ]
+  },
+  "mobile": {
+   "modules": {
+    "src/map-levels.js": "6ad5a5fa3ca4b5a9a0e72eaed9c2722debe8bb1970d7c1905efb43bc17872d66",
+    "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+    "ui/runtime.css": "df225f7f86d829c163dc55e2b472336b4afe92830627a254eae37798e72201f6",
+    "ui/map.js": "43479d48a22d9fe65167bcb3147d93bf97dd0e83dbc810522d549f9ee19f9aab",
+    "src/national-map.js": "926524b244b4c9c514bd161556c1f0b1abae23087079c2b8e0e48e4f1fffe6b5"
+   },
+   "rows": [
+    {
+     "id": "048FO",
+     "name": "AC Gallery",
+     "type": "街区商业画廊与租赁小展厅",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.4461996729369,
+       458.18787604002864
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "048FO",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       159.5
+      ],
+      "projected": [
+       194,
+       159.5
+      ],
+      "errorPx": 0,
+      "selected": "048FO",
+      "history": 0
+     }
+    },
+    {
+     "id": "048WA",
+     "name": "Ginza Blue Chip Gallery Modern Art",
+     "type": "街区商业画廊与租赁小展厅",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       620.200355311681,
+       454.56028102574055
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "048WA",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       159.5
+      ],
+      "projected": [
+       194,
+       159.5
+      ],
+      "errorPx": 0,
+      "selected": "048WA",
+      "history": 0
+     }
+    },
+    {
+     "id": "048RU",
+     "name": "名和美容室",
+     "type": "现代美发沙龙与美容室",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       621.7766436861712,
+       464.3758649152878
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "048RU",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       159.5
+      ],
+      "projected": [
+       194,
+       159.5
+      ],
+      "errorPx": 0,
+      "selected": "048RU",
+      "history": 0
+     }
+    },
+    {
+     "id": "0491A",
+     "name": "アートスペース画空間",
+     "type": "街区商业画廊与租赁小展厅",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       622.4981913769734,
+       452.9719068985287
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "0491A",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       159.5
+      ],
+      "projected": [
+       194,
+       159.5
+      ],
+      "errorPx": 0,
+      "selected": "0491A",
+      "history": 0
+     }
+    },
+    {
+     "id": "04EEK",
+     "name": "清月堂画廊",
+     "type": "街区商业画廊与租赁小展厅",
+     "kind": "poi",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      35,
+      "ultra"
+     ],
+     "after": [
+      [
+       610.950415741303,
+       460.7054187139729
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 35,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04EEK",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      35,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       159.5
+      ],
+      "projected": [
+       194,
+       159.5
+      ],
+      "errorPx": 0,
+      "selected": "04EEK",
+      "history": 0
+     }
+    },
+    {
+     "id": "04B85",
+     "name": "GINZA SIX",
+     "type": "综合购物中心",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       608.7335358526907,
+       462.9300235962728
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04B85",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       159.5
+      ],
+      "projected": [
+       194,
+       159.5
+      ],
+      "errorPx": 0,
+      "selected": "04B85",
+      "history": 0
+     }
+    },
+    {
+     "id": "048L9",
+     "name": "纸浆会馆",
+     "type": "交响音乐厅与公立文化大礼堂",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       618.164516390767,
+       457.5766157670878
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "048L9",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      193.99993943113054,
+      159.50003610139316
+     ],
+     "errorPx": 0.0000705116907736,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       159.5
+      ],
+      "projected": [
+       193.9999929661958,
+       159.50000419241985
+      ],
+      "errorPx": 0.000008188454412418064,
+      "selected": "048L9",
+      "history": 0
+     }
+    },
+    {
+     "id": "048KP",
+     "name": "美术家会馆",
+     "type": "交响音乐厅与公立文化大礼堂",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       620.2949931691401,
+       455.9782927199558
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "048KP",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      193.99997378328544,
+      159.50004340685393
+     ],
+     "errorPx": 0.00005070967452746872,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       159.5
+      ],
+      "projected": [
+       193.9999969554783,
+       159.50000504079594
+      ],
+      "errorPx": 0.000005888865428996368,
+      "selected": "048KP",
+      "history": 0
+     }
+    },
+    {
+     "id": "04DL3",
+     "name": "教文館",
+     "type": "站前与社区中小型书店",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       612.8117414012668,
+       454.63125682566897
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04DL3",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      193.99993780364775,
+      159.50002702131042
+     ],
+     "errorPx": 0.00006781251690750231,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       159.5
+      ],
+      "projected": [
+       193.9999927771978,
+       159.50000313795863
+      ],
+      "errorPx": 0.00000787500196345188,
+      "selected": "04DL3",
+      "history": 0
+     }
+    },
+    {
+     "id": "0484Z",
+     "name": "银座三越",
+     "type": "老字号与都市百货商场",
+     "kind": "facility",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      35,
+      "ultra"
+     ],
+     "after": [
+      [
+       612.764916911663,
+       456.1663102122402
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 35,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "0484Z",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194.00001369222673,
+      159.49996710276974
+     ],
+     "errorPx": 0.00003563291780519508,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      35,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       159.5
+      ],
+      "projected": [
+       194.00000309179313,
+       159.49999257159317
+      ],
+      "errorPx": 0.000008046142730205339,
+      "selected": "0484Z",
+      "history": 0
+     }
+    },
+    {
+     "id": "052PL",
+     "name": "新桥站西侧",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      5.2,
+      "map"
+     ],
+     "after": [
+      [
+       589.0204879209764,
+       469.79709453079363
+      ],
+      22.96826522577884,
+      "map"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 5.2,
+       "mode": "map"
+      }
+     ],
+     "selected": "052PL",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "outline": [
+      581.2658586776521,
+      463.4082794175258,
+      596.7751171643008,
+      476.1859096440615
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      5.2,
+      "map"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "04ME1",
+     "name": "佃",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "after": [
+      [
+       666.4394176348851,
+       472.0640016277896
+      ],
+      9.020480165991525,
+      "detail"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "detail"
+      }
+     ],
+     "selected": "04ME1",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "outline": [
+      658.2646937399186,
+      455.7965749166007,
+      674.6141415298515,
+      488.33142833897847
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "0484Y",
+     "name": "银座四丁目交叉口周边",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      9.5,
+      "map"
+     ],
+     "after": [
+      [
+       611.1767716911584,
+       455.55336018563395
+      ],
+      33.000203287015246,
+      "map"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 9.5,
+       "mode": "map"
+      }
+     ],
+     "selected": "0484Y",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "outline": [
+      605.7683201598848,
+      451.115832568448,
+      616.5852232224321,
+      459.9908878028199
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      9.5,
+      "map"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "04WFX",
+     "name": "元麻布一带",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      0.85,
+      "detail"
+     ],
+     "after": [
+      [
+       514.0106469855091,
+       512.7742798004926
+      ],
+      12.668350254017382,
+      "detail"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 0.85,
+       "mode": "detail"
+      }
+     ],
+     "selected": "04WFX",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "outline": [
+      502.9047803713228,
+      501.191082536629,
+      525.1165135996954,
+      524.3574770643562
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      0.85,
+      "detail"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "06I38",
+     "name": "东云",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": false,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      0.85,
+      "map"
+     ],
+     "after": [
+      [
+       713.5321533863967,
+       549.6895534483322
+      ],
+      5.714094100104369,
+      "map"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 0.85,
+       "mode": "map"
+      }
+     ],
+     "selected": "06I38",
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "outline": [
+      696.8796133070086,
+      524.0091923220917,
+      730.1846934657848,
+      575.3699145745726
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      0.85,
+      "map"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "04BVC",
+     "name": "ビヤホールライオン 銀座七丁目店",
+     "type": "啤酒大厅与精酿啤酒屋",
+     "kind": "poi",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.242035231553,
+       464.5910829597997
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04BVC",
+     "expected": [
+      194,
+      380
+     ],
+     "projected": [
+      194,
+      380
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       380
+      ],
+      "projected": [
+       194,
+       380
+      ],
+      "errorPx": 0,
+      "selected": "04BVC",
+      "history": 0
+     }
+    },
+    {
+     "id": "040AA",
+     "name": "元有楽町そごう",
+     "type": "史迹旧址、石碑与纪念碑像",
+     "kind": "poi",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       606.4365965831093,
+       441.52549112068664
+      ],
+      72,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "040AA",
+     "expected": [
+      194,
+      380
+     ],
+     "projected": [
+      194,
+      380
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       380
+      ],
+      "projected": [
+       194,
+       380
+      ],
+      "errorPx": 0,
+      "selected": "040AA",
+      "history": 0
+     }
+    },
+    {
+     "id": "04B85",
+     "name": "GINZA SIX",
+     "type": "综合购物中心",
+     "kind": "facility",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       608.7335358526907,
+       462.9300235962728
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "04B85",
+     "expected": [
+      194,
+      380
+     ],
+     "projected": [
+      194,
+      380
+     ],
+     "errorPx": 0,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       380
+      ],
+      "projected": [
+       194,
+       380
+      ],
+      "errorPx": 0,
+      "selected": "04B85",
+      "history": 0
+     }
+    },
+    {
+     "id": "048L9",
+     "name": "纸浆会馆",
+     "type": "交响音乐厅与公立文化大礼堂",
+     "kind": "facility",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "after": [
+      [
+       618.164516390767,
+       457.5766157670878
+      ],
+      155,
+      "ultra"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 18,
+       "mode": "ultra"
+      }
+     ],
+     "selected": "048L9",
+     "expected": [
+      194,
+      380
+     ],
+     "projected": [
+      193.99993943113054,
+      380.00003610139316
+     ],
+     "errorPx": 0.0000705116907736,
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      18,
+      "ultra"
+     ],
+     "exactReturn": true,
+     "locate": {
+      "expected": [
+       194,
+       380
+      ],
+      "projected": [
+       193.9999929661958,
+       380.00000419241985
+      ],
+      "errorPx": 0.000008188454412418064,
+      "selected": "048L9",
+      "history": 0
+     }
+    },
+    {
+     "id": "051WW",
+     "name": "芝公园周边",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "after": [
+      [
+       564.6317084381751,
+       504.2675119147593
+      ],
+      13.637792345325263,
+      "map"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "map"
+      }
+     ],
+     "selected": "051WW",
+     "expected": [
+      194,
+      380
+     ],
+     "projected": [
+      194,
+      380
+     ],
+     "errorPx": 0,
+     "outline": [
+      551.544546272872,
+      489.43635605669624,
+      577.7188706034781,
+      519.0986677728224
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "map"
+     ],
+     "exactReturn": true
+    },
+    {
+     "id": "04ME1",
+     "name": "佃",
+     "type": "地标与站点扩散周边",
+     "kind": "area",
+     "full": true,
+     "from": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "after": [
+      [
+       666.4394176348851,
+       472.0640016277896
+      ],
+      21.490799141547207,
+      "detail"
+     ],
+     "history": [
+      {
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "scale": 2.9,
+       "mode": "detail"
+      }
+     ],
+     "selected": "04ME1",
+     "expected": [
+      194,
+      380
+     ],
+     "projected": [
+      194,
+      380
+     ],
+     "errorPx": 0,
+     "outline": [
+      658.2646937399186,
+      455.7965749166007,
+      674.6141415298515,
+      488.33142833897847
+     ],
+     "returned": [
+      [
+       613.5365,
+       457.1977
+      ],
+      2.9,
+      "detail"
+     ],
+     "exactReturn": true
+    }
+   ]
+  }
+ },
+ "controls": {
+  "desktop": [
+   {
+    "theme": "day",
+    "full": false,
+    "caption": "↶ 回上一视野",
+    "rect": {
+     "left": 735.609375,
+     "right": 768.609375,
+     "top": 282,
+     "bottom": 327
+    },
+    "foreground": "rgb(21, 72, 128)",
+    "background": "rgb(251, 252, 254)",
+    "visibleNames": 24,
+    "overlaps": [],
+    "controlOverlaps": 0,
+    "contained": true,
+    "textContained": true,
+    "aligned": true,
+    "hit": true,
+    "restored": true,
+    "trustedClicks": 1
+   },
+   {
+    "theme": "day",
+    "full": true,
+    "caption": "↶ 回上一视野",
+    "rect": {
+     "left": 1227,
+     "right": 1260,
+     "top": 282,
+     "bottom": 327
+    },
+    "foreground": "rgb(21, 72, 128)",
+    "background": "rgb(251, 252, 254)",
+    "visibleNames": 33,
+    "overlaps": [],
+    "controlOverlaps": 0,
+    "contained": true,
+    "textContained": true,
+    "aligned": true,
+    "hit": true,
+    "restored": true,
+    "trustedClicks": 1
+   },
+   {
+    "theme": "night",
+    "full": false,
+    "caption": "↶ 回上一视野",
+    "rect": {
+     "left": 735.609375,
+     "right": 768.609375,
+     "top": 282,
+     "bottom": 327
+    },
+    "foreground": "rgb(191, 224, 255)",
+    "background": "rgb(19, 36, 56)",
+    "visibleNames": 24,
+    "overlaps": [],
+    "controlOverlaps": 0,
+    "contained": true,
+    "textContained": true,
+    "aligned": true,
+    "hit": true,
+    "restored": true,
+    "trustedClicks": 1
+   },
+   {
+    "theme": "night",
+    "full": true,
+    "caption": "↶ 回上一视野",
+    "rect": {
+     "left": 1227,
+     "right": 1260,
+     "top": 282,
+     "bottom": 327
+    },
+    "foreground": "rgb(191, 224, 255)",
+    "background": "rgb(19, 36, 56)",
+    "visibleNames": 33,
+    "overlaps": [],
+    "controlOverlaps": 0,
+    "contained": true,
+    "textContained": true,
+    "aligned": true,
+    "hit": true,
+    "restored": true,
+    "trustedClicks": 1
+   }
+  ],
+  "portrait": [
+   {
+    "theme": "day",
+    "full": false,
+    "caption": "↶ 回上一视野",
+    "rect": {
+     "left": 395,
+     "right": 430,
+     "top": 473,
+     "bottom": 518
+    },
+    "foreground": "rgb(21, 72, 128)",
+    "background": "rgb(251, 252, 254)",
+    "visibleNames": 11,
+    "overlaps": [],
+    "controlOverlaps": 0,
+    "contained": true,
+    "textContained": true,
+    "aligned": true,
+    "hit": true,
+    "restored": true,
+    "trustedClicks": 1
+   },
+   {
+    "theme": "day",
+    "full": true,
+    "caption": "↶ 回上一视野",
+    "rect": {
+     "left": 395,
+     "right": 430,
+     "top": 315,
+     "bottom": 360
+    },
+    "foreground": "rgb(21, 72, 128)",
+    "background": "rgb(251, 252, 254)",
+    "visibleNames": 21,
+    "overlaps": [],
+    "controlOverlaps": 0,
+    "contained": true,
+    "textContained": true,
+    "aligned": true,
+    "hit": true,
+    "restored": true,
+    "trustedClicks": 1
+   },
+   {
+    "theme": "night",
+    "full": false,
+    "caption": "↶ 回上一视野",
+    "rect": {
+     "left": 395,
+     "right": 430,
+     "top": 473,
+     "bottom": 518
+    },
+    "foreground": "rgb(191, 224, 255)",
+    "background": "rgb(19, 36, 56)",
+    "visibleNames": 11,
+    "overlaps": [],
+    "controlOverlaps": 0,
+    "contained": true,
+    "textContained": true,
+    "aligned": true,
+    "hit": true,
+    "restored": true,
+    "trustedClicks": 1
+   },
+   {
+    "theme": "night",
+    "full": true,
+    "caption": "↶ 回上一视野",
+    "rect": {
+     "left": 395,
+     "right": 430,
+     "top": 315,
+     "bottom": 360
+    },
+    "foreground": "rgb(191, 224, 255)",
+    "background": "rgb(19, 36, 56)",
+    "visibleNames": 21,
+    "overlaps": [],
+    "controlOverlaps": 0,
+    "contained": true,
+    "textContained": true,
+    "aligned": true,
+    "hit": true,
+    "restored": true,
+    "trustedClicks": 1
+   }
+  ],
+  "mobile": [
+   {
+    "theme": "day",
+    "full": false,
+    "caption": "↶ 回上一视野",
+    "rect": {
+     "left": 353,
+     "right": 388,
+     "top": 317,
+     "bottom": 362
+    },
+    "foreground": "rgb(21, 72, 128)",
+    "background": "rgb(251, 252, 254)",
+    "visibleNames": 7,
+    "overlaps": [],
+    "controlOverlaps": 0,
+    "contained": true,
+    "textContained": true,
+    "aligned": true,
+    "hit": true,
+    "restored": true,
+    "trustedClicks": 1
+   },
+   {
+    "theme": "day",
+    "full": true,
+    "caption": "↶ 回上一视野",
+    "rect": {
+     "left": 353,
+     "right": 388,
+     "top": 315,
+     "bottom": 360
+    },
+    "foreground": "rgb(21, 72, 128)",
+    "background": "rgb(251, 252, 254)",
+    "visibleNames": 15,
+    "overlaps": [],
+    "controlOverlaps": 0,
+    "contained": true,
+    "textContained": true,
+    "aligned": true,
+    "hit": true,
+    "restored": true,
+    "trustedClicks": 1
+   },
+   {
+    "theme": "night",
+    "full": false,
+    "caption": "↶ 回上一视野",
+    "rect": {
+     "left": 353,
+     "right": 388,
+     "top": 317,
+     "bottom": 362
+    },
+    "foreground": "rgb(191, 224, 255)",
+    "background": "rgb(19, 36, 56)",
+    "visibleNames": 7,
+    "overlaps": [],
+    "controlOverlaps": 0,
+    "contained": true,
+    "textContained": true,
+    "aligned": true,
+    "hit": true,
+    "restored": true,
+    "trustedClicks": 1
+   },
+   {
+    "theme": "night",
+    "full": true,
+    "caption": "↶ 回上一视野",
+    "rect": {
+     "left": 353,
+     "right": 388,
+     "top": 315,
+     "bottom": 360
+    },
+    "foreground": "rgb(191, 224, 255)",
+    "background": "rgb(19, 36, 56)",
+    "visibleNames": 15,
+    "overlaps": [],
+    "controlOverlaps": 0,
+    "contained": true,
+    "textContained": true,
+    "aligned": true,
+    "hit": true,
+    "restored": true,
+    "trustedClicks": 1
+   }
+  ]
+ },
+ "controlModules": {
+  "desktop": {
+   "src/map-levels.js": "052504d0a6b44f3149c747af063d7f86a17afc553318b28e59c06b644653e91c",
+   "src/capital-map-quota.js": "2987c2d59601e87f4945eaa517e986ef9b2880d3175eeac7030daa1045a9cd4b",
+   "ui/runtime.css": "e8dccad7de2d631d67e8d072b60ad9a05dc35225ad641d01dd78008a844eee2d",
+   "ui/map.js": "831910453f17075e56030babbfb2dd406aca0f6e56cc21c06aef133f7416c8ee",
+   "src/national-map.js": "81ec4be19fe53b35c080cf19f1a0eaa25f6f781cd996795082e8ed7587e57abf"
+  },
+  "portrait": {
+   "src/map-levels.js": "052504d0a6b44f3149c747af063d7f86a17afc553318b28e59c06b644653e91c",
+   "src/capital-map-quota.js": "2987c2d59601e87f4945eaa517e986ef9b2880d3175eeac7030daa1045a9cd4b",
+   "ui/runtime.css": "e8dccad7de2d631d67e8d072b60ad9a05dc35225ad641d01dd78008a844eee2d",
+   "ui/map.js": "831910453f17075e56030babbfb2dd406aca0f6e56cc21c06aef133f7416c8ee",
+   "src/national-map.js": "81ec4be19fe53b35c080cf19f1a0eaa25f6f781cd996795082e8ed7587e57abf"
+  },
+  "mobile": {
+   "src/map-levels.js": "052504d0a6b44f3149c747af063d7f86a17afc553318b28e59c06b644653e91c",
+   "src/capital-map-quota.js": "2987c2d59601e87f4945eaa517e986ef9b2880d3175eeac7030daa1045a9cd4b",
+   "ui/runtime.css": "e8dccad7de2d631d67e8d072b60ad9a05dc35225ad641d01dd78008a844eee2d",
+   "ui/map.js": "831910453f17075e56030babbfb2dd406aca0f6e56cc21c06aef133f7416c8ee",
+   "src/national-map.js": "81ec4be19fe53b35c080cf19f1a0eaa25f6f781cd996795082e8ed7587e57abf"
+  }
+ },
+ "firstHistory": {
+  "dual": {
+   "modules": {
+    "src/map-levels.js": "6ad5a5fa3ca4b5a9a0e72eaed9c2722debe8bb1970d7c1905efb43bc17872d66",
+    "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+    "ui/runtime.css": "df225f7f86d829c163dc55e2b472336b4afe92830627a254eae37798e72201f6",
+    "ui/map.js": "9b76ebff4ef70ae6d787859a4d2ba3d16299afe73a7e387fd9488fa45ddb9e7c",
+    "src/national-map.js": "d33354f56f056607b5eeda4ee3d53ee203d1fb89fd66de065ddedfe87580b2a7"
+   },
+   "target": "ブルガリ イル バー",
+   "id": "049V4",
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 35,
+    "depth": 0,
+    "shown": false,
+    "buttons": 0,
+    "at": 16230.5
+   },
+   "immediate": {
+    "center": [
+     617.1331442990922,
+     451.9534930605005
+    ],
+    "scale": 155,
+    "depth": 1,
+    "selected": "049V4",
+    "shown": false,
+    "buttons": 1,
+    "at": 16634.299999952316
+   },
+   "settled": {
+    "center": [
+     617.1331442990922,
+     451.9534930605005
+    ],
+    "scale": 155,
+    "depth": 1,
+    "selected": "049V4",
+    "shown": true,
+    "buttons": 1,
+    "at": 17347.799999952316
+   },
+   "afterButtons": {
+    "center": [
+     617.1331442990922,
+     451.9534930605005
+    ],
+    "scale": 155,
+    "depth": 1,
+    "selected": "049V4",
+    "shown": true,
+    "buttons": 1,
+    "at": 17939.799999952316
+   },
+   "actualInputs": [
+    {
+     "event": "pointerdown",
+     "target": "CANVAS",
+     "detail": 0,
+     "at": 16234,
+     "trusted": true
+    },
+    {
+     "event": "pointerup",
+     "target": "CANVAS",
+     "detail": 0,
+     "at": 16292.600000023842,
+     "trusted": true
+    },
+    {
+     "event": "click",
+     "target": "CANVAS",
+     "detail": 1,
+     "at": 16293.600000023842,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "pointerdown",
+     "target": "CANVAS",
+     "detail": 0,
+     "at": 16359.199999928474,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "pointerup",
+     "target": "CANVAS",
+     "detail": 0,
+     "at": 16418.600000023842,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "click",
+     "target": "CANVAS",
+     "detail": 2,
+     "at": 16419.5,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "dblclick",
+     "target": "CANVAS",
+     "detail": 2,
+     "at": 16419.600000023842,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "keydown",
+     "target": "BUTTON",
+     "action": "history",
+     "detail": 0,
+     "at": 17358.699999928474,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "click",
+     "target": "BUTTON",
+     "action": "history",
+     "detail": 0,
+     "at": 17359.5,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "pointerdown",
+     "target": "SPAN",
+     "action": "history",
+     "detail": 0,
+     "at": 17611.600000023842,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "pointerup",
+     "target": "SPAN",
+     "action": "history",
+     "detail": 0,
+     "at": 17611.799999952316,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "click",
+     "target": "SPAN",
+     "action": "history",
+     "detail": 1,
+     "at": 17611.799999952316,
+     "selected": "049V4",
+     "trusted": true
+    }
+   ]
+  },
+  "outside": {
+   "modules": {
+    "src/map-levels.js": "052504d0a6b44f3149c747af063d7f86a17afc553318b28e59c06b644653e91c",
+    "src/capital-map-quota.js": "2987c2d59601e87f4945eaa517e986ef9b2880d3175eeac7030daa1045a9cd4b",
+    "ui/runtime.css": "df225f7f86d829c163dc55e2b472336b4afe92830627a254eae37798e72201f6",
+    "ui/map.js": "9b76ebff4ef70ae6d787859a4d2ba3d16299afe73a7e387fd9488fa45ddb9e7c",
+    "src/national-map.js": "81ec4be19fe53b35c080cf19f1a0eaa25f6f781cd996795082e8ed7587e57abf"
+   },
+   "target": "Cine Switch银座",
+   "id": "048IE",
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 35,
+    "depth": 0,
+    "shown": false,
+    "buttons": 0,
+    "at": 16769.900000095367
+   },
+   "immediate": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 35,
+    "depth": 0,
+    "selected": "048IE",
+    "shown": true,
+    "buttons": 1,
+    "at": 16888.300000071526
+   },
+   "settled": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 35,
+    "depth": 0,
+    "selected": "048IE",
+    "shown": true,
+    "buttons": 1,
+    "at": 17596.900000095367
+   },
+   "afterButtons": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 35,
+    "depth": 0,
+    "selected": "048IE",
+    "shown": true,
+    "buttons": 1,
+    "at": 18238.900000095367
+   },
+   "actualInputs": [
+    {
+     "event": "pointerdown",
+     "target": "CANVAS",
+     "detail": 0,
+     "at": 16772.900000095367,
+     "trusted": true
+    },
+    {
+     "event": "pointerup",
+     "target": "CANVAS",
+     "detail": 0,
+     "at": 16773.400000095367,
+     "trusted": true
+    },
+    {
+     "event": "click",
+     "target": "CANVAS",
+     "detail": 1,
+     "at": 16774,
+     "selected": "048IE",
+     "trusted": true
+    },
+    {
+     "event": "keydown",
+     "target": "BUTTON",
+     "action": "history",
+     "detail": 0,
+     "at": 17608.600000023842,
+     "selected": "048IE",
+     "trusted": true
+    },
+    {
+     "event": "click",
+     "target": "BUTTON",
+     "action": "history",
+     "detail": 0,
+     "at": 17609.300000071526,
+     "selected": "048IE",
+     "trusted": true
+    },
+    {
+     "event": "pointerdown",
+     "target": "SPAN",
+     "action": "history",
+     "detail": 0,
+     "at": 17879.900000095367,
+     "selected": "048IE",
+     "trusted": true
+    },
+    {
+     "event": "pointerup",
+     "target": "SPAN",
+     "action": "history",
+     "detail": 0,
+     "at": 17880.200000047684,
+     "selected": "048IE",
+     "trusted": true
+    },
+    {
+     "event": "click",
+     "target": "SPAN",
+     "action": "history",
+     "detail": 1,
+     "at": 17880.300000071526,
+     "selected": "048IE",
+     "trusted": true
+    }
+   ]
+  },
+  "single": {
+   "modules": {
+    "src/map-levels.js": "052504d0a6b44f3149c747af063d7f86a17afc553318b28e59c06b644653e91c",
+    "src/capital-map-quota.js": "2987c2d59601e87f4945eaa517e986ef9b2880d3175eeac7030daa1045a9cd4b",
+    "ui/runtime.css": "df225f7f86d829c163dc55e2b472336b4afe92830627a254eae37798e72201f6",
+    "ui/map.js": "9b76ebff4ef70ae6d787859a4d2ba3d16299afe73a7e387fd9488fa45ddb9e7c",
+    "src/national-map.js": "81ec4be19fe53b35c080cf19f1a0eaa25f6f781cd996795082e8ed7587e57abf"
+   },
+   "target": "ブルガリ イル バー",
+   "id": "049V4",
+   "start": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 35,
+    "depth": 0,
+    "shown": false,
+    "buttons": 0,
+    "at": 16734.5
+   },
+   "immediate": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 35,
+    "depth": 0,
+    "selected": "049V4",
+    "shown": false,
+    "buttons": 1,
+    "at": 16824.699999928474
+   },
+   "settled": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 35,
+    "depth": 0,
+    "selected": "049V4",
+    "shown": true,
+    "buttons": 1,
+    "at": 17530.199999928474
+   },
+   "afterButtons": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 35,
+    "depth": 0,
+    "selected": "049V4",
+    "shown": true,
+    "buttons": 1,
+    "at": 18109.199999928474
+   },
+   "actualInputs": [
+    {
+     "event": "pointerdown",
+     "target": "CANVAS",
+     "detail": 0,
+     "at": 16737.799999952316,
+     "trusted": true
+    },
+    {
+     "event": "pointerup",
+     "target": "CANVAS",
+     "detail": 0,
+     "at": 16738.399999976158,
+     "trusted": true
+    },
+    {
+     "event": "click",
+     "target": "CANVAS",
+     "detail": 1,
+     "at": 16739.199999928474,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "keydown",
+     "target": "BUTTON",
+     "action": "history",
+     "detail": 0,
+     "at": 17539.899999976158,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "click",
+     "target": "BUTTON",
+     "action": "history",
+     "detail": 0,
+     "at": 17540.299999952316,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "pointerdown",
+     "target": "SPAN",
+     "action": "history",
+     "detail": 0,
+     "at": 17781.299999952316,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "pointerup",
+     "target": "SPAN",
+     "action": "history",
+     "detail": 0,
+     "at": 17781.699999928474,
+     "selected": "049V4",
+     "trusted": true
+    },
+    {
+     "event": "click",
+     "target": "SPAN",
+     "action": "history",
+     "detail": 1,
+     "at": 17781.699999928474,
+     "selected": "049V4",
+     "trusted": true
+    }
+   ]
+  },
+  "before": {
+   "name": "ブルガリ イル バー",
+   "id": "049V4",
+   "events": [
+    {
+     "id": "049V4",
+     "chain": [
+      [
+       "CANVAS",
+       ""
+      ],
+      [
+       "DIV",
+       "lj-map-surface"
+      ],
+      [
+       "SECTION",
+       "page active"
+      ],
+      [
+       "MAIN",
+       "body"
+      ]
+     ],
+     "p": [
+      340.8825378417969,
+      53.952972412109375
+     ]
+    },
+    {
+     "chain": [
+      [
+       "SPAN",
+       ""
+      ],
+      [
+       "DIV",
+       "search-history"
+      ],
+      [
+       "DIV",
+       "search-float"
+      ],
+      [
+       "DIV",
+       "map map-a"
+      ]
+     ],
+     "p": [
+      340.8825378417969,
+      53.952972412109375
+     ]
+    }
+   ],
+   "scale": 35
+  }
+ },
+ "repeatableFirstHistoryChecks": {
+  "portrait-single": {
+   "layout": "portrait",
+   "action": "single",
+   "modules": {
+    "src/map-levels.js": "052504d0a6b44f3149c747af063d7f86a17afc553318b28e59c06b644653e91c",
+    "src/capital-map-quota.js": "2987c2d59601e87f4945eaa517e986ef9b2880d3175eeac7030daa1045a9cd4b",
+    "ui/runtime.css": "df225f7f86d829c163dc55e2b472336b4afe92830627a254eae37798e72201f6",
+    "ui/map.js": "9b76ebff4ef70ae6d787859a4d2ba3d16299afe73a7e387fd9488fa45ddb9e7c",
+    "src/national-map.js": "81ec4be19fe53b35c080cf19f1a0eaa25f6f781cd996795082e8ed7587e57abf"
+   },
+   "target": {
+    "id": "04A5R",
+    "name": "炼瓦亭",
+    "at": [
+     223.91363095564373,
+     59.173546869718905
+    ],
+    "w": 430,
+    "h": 816
+   },
+   "immediatelyVisible": false,
+   "settled": {
+    "regionCode": "metro",
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 35,
+    "detail": "standard",
+    "mode": "ultra",
+    "canReturnView": false,
+    "viewHistory": [],
+    "selectedId": "04A5R",
+    "outlineId": null
+   },
+   "inputs": [
+    0,
+    1
+   ]
+  },
+  "portrait-double": {
+   "layout": "portrait",
+   "action": "double",
+   "modules": {
+    "src/map-levels.js": "052504d0a6b44f3149c747af063d7f86a17afc553318b28e59c06b644653e91c",
+    "src/capital-map-quota.js": "2987c2d59601e87f4945eaa517e986ef9b2880d3175eeac7030daa1045a9cd4b",
+    "ui/runtime.css": "df225f7f86d829c163dc55e2b472336b4afe92830627a254eae37798e72201f6",
+    "ui/map.js": "9b76ebff4ef70ae6d787859a4d2ba3d16299afe73a7e387fd9488fa45ddb9e7c",
+    "src/national-map.js": "81ec4be19fe53b35c080cf19f1a0eaa25f6f781cd996795082e8ed7587e57abf"
+   },
+   "target": {
+    "id": "04A5R",
+    "name": "炼瓦亭",
+    "at": [
+     223.91363095564373,
+     59.173546869718905
+    ],
+    "w": 430,
+    "h": 816
+   },
+   "immediatelyVisible": false,
+   "settled": {
+    "regionCode": "metro",
+    "center": [
+     613.7911751701613,
+     452.10265848199197
+    ],
+    "scale": 155,
+    "detail": "standard",
+    "mode": "ultra",
+    "canReturnView": true,
+    "viewHistory": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 35,
+      "mode": "ultra"
+     }
+    ],
+    "selectedId": "04A5R",
+    "outlineId": null
+   },
+   "inputs": [
+    0,
+    1
+   ]
+  },
+  "portrait-outside": {
+   "layout": "portrait",
+   "action": "outside",
+   "modules": {
+    "src/map-levels.js": "052504d0a6b44f3149c747af063d7f86a17afc553318b28e59c06b644653e91c",
+    "src/capital-map-quota.js": "2987c2d59601e87f4945eaa517e986ef9b2880d3175eeac7030daa1045a9cd4b",
+    "ui/runtime.css": "df225f7f86d829c163dc55e2b472336b4afe92830627a254eae37798e72201f6",
+    "ui/map.js": "9b76ebff4ef70ae6d787859a4d2ba3d16299afe73a7e387fd9488fa45ddb9e7c",
+    "src/national-map.js": "81ec4be19fe53b35c080cf19f1a0eaa25f6f781cd996795082e8ed7587e57abf"
+   },
+   "target": {
+    "id": "048IE",
+    "name": "Cine Switch银座",
+    "at": [
+     135.60764902139852,
+     140.60614026908667
+    ],
+    "w": 430,
+    "h": 816
+   },
+   "immediatelyVisible": true,
+   "settled": {
+    "regionCode": "metro",
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 35,
+    "detail": "standard",
+    "mode": "ultra",
+    "canReturnView": false,
+    "viewHistory": [],
+    "selectedId": "048IE",
+    "outlineId": null
+   },
+   "inputs": [
+    0,
+    1
+   ]
+  },
+  "mobile-double": {
+   "layout": "mobile",
+   "action": "double",
+   "modules": {
+    "src/map-levels.js": "052504d0a6b44f3149c747af063d7f86a17afc553318b28e59c06b644653e91c",
+    "src/capital-map-quota.js": "2987c2d59601e87f4945eaa517e986ef9b2880d3175eeac7030daa1045a9cd4b",
+    "ui/runtime.css": "e8dccad7de2d631d67e8d072b60ad9a05dc35225ad641d01dd78008a844eee2d",
+    "ui/map.js": "831910453f17075e56030babbfb2dd406aca0f6e56cc21c06aef133f7416c8ee",
+    "src/national-map.js": "81ec4be19fe53b35c080cf19f1a0eaa25f6f781cd996795082e8ed7587e57abf"
+   },
+   "target": {
+    "id": "048IE",
+    "name": "Cine Switch银座",
+    "at": [
+     114.60764902139852,
+     62.606140269086666
+    ],
+    "w": 388,
+    "h": 760
+   },
+   "immediatelyVisible": false,
+   "settled": {
+    "regionCode": "metro",
+    "center": [
+     611.2681471148971,
+     454.4293040076882
+    ],
+    "scale": 155,
+    "detail": "standard",
+    "mode": "ultra",
+    "canReturnView": true,
+    "viewHistory": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 35,
+      "mode": "ultra"
+     }
+    ],
+    "selectedId": "048IE",
+    "outlineId": null
+   },
+   "inputs": [
+    0,
+    1
+   ]
+  }
+ },
+ "splitter": {
+  "before": {
+   "centerTap": {
+    "id": "048VH",
+    "name": "銀座ひこひこギャラリー",
+    "point": [
+     314.3973907275415,
+     303.81312131097764
+    ],
+    "result": "04908",
+    "scale": 18,
+    "restored": false,
+    "events": [
+     {
+      "hit": "048VH",
+      "actualTarget": "<div class=\"lj-map-splitter\" tabindex=\"0\"",
+      "at": [
+       314.39739990234375,
+       303.8131103515625
+      ]
+     },
+     {
+      "hit": "048VH",
+      "actualTarget": "<div class=\"lj-map-splitter\" tabindex=\"0\"",
+      "at": [
+       314.39739990234375,
+       303.8131103515625
+      ]
+     }
+    ]
+   },
+   "upperRimTap": {
+    "id": "048VH",
+    "name": "銀座ひこひこギャラリー",
+    "point": [
+     314.3973907275415,
+     294.81312131097764
+    ],
+    "result": "048VH",
+    "scale": 72,
+    "restored": true,
+    "events": [
+     {
+      "hit": "048VH",
+      "actualTarget": "<canvas aria-label=\"Living Japan 地图，可拖动、缩放和选择地点\"",
+      "at": [
+       314.39739990234375,
+       294.8131103515625
+      ]
+     },
+     {
+      "hit": "048VH",
+      "actualTarget": "<canvas aria-label=\"Living Japan 地图，可拖动、缩放和选择地点\"",
+      "at": [
+       314.39739990234375,
+       294.8131103515625
+      ]
+     }
+    ]
+   },
+   "bounds": {
+    "x": 1,
+    "y": 352,
+    "width": 388,
+    "height": 24
+   },
+   "samples": [
+    {
+     "distance": 18,
+     "down": {
+      "target": "CANVAS",
+      "x": 155.1999969482422,
+      "y": 333
+     }
+    },
+    {
+     "distance": 16,
+     "down": {
+      "target": "CANVAS",
+      "x": 225.0399932861328,
+      "y": 335
+     }
+    },
+    {
+     "distance": 14,
+     "down": {
+      "target": "CANVAS",
+      "x": 155.1999969482422,
+      "y": 337
+     }
+    },
+    {
+     "distance": 12,
+     "down": {
+      "target": "CANVAS",
+      "x": 225.0399932861328,
+      "y": 339
+     }
+    },
+    {
+     "distance": 10,
+     "down": {
+      "target": "CANVAS",
+      "x": 155.1999969482422,
+      "y": 341
+     }
+    },
+    {
+     "distance": 8,
+     "down": {
+      "target": "divider",
+      "x": 225.0399932861328,
+      "y": 343
+     }
+    },
+    {
+     "distance": 7,
+     "down": {
+      "target": "divider",
+      "x": 155.1999969482422,
+      "y": 344
+     }
+    },
+    {
+     "distance": 6,
+     "down": {
+      "target": "divider",
+      "x": 225.0399932861328,
+      "y": 345
+     }
+    },
+    {
+     "distance": 5,
+     "down": {
+      "target": "divider",
+      "x": 155.1999969482422,
+      "y": 346
+     }
+    },
+    {
+     "distance": 4,
+     "down": {
+      "target": "divider",
+      "x": 225.0399932861328,
+      "y": 347
+     }
+    },
+    {
+     "distance": 3,
+     "down": {
+      "target": "divider",
+      "x": 155.1999969482422,
+      "y": 348
+     }
+    },
+    {
+     "distance": 2,
+     "down": {
+      "target": "divider",
+      "x": 225.0399932861328,
+      "y": 349
+     }
+    },
+    {
+     "distance": 1,
+     "down": {
+      "target": "divider",
+      "x": 155.1999969482422,
+      "y": 350
+     }
+    },
+    {
+     "distance": 0,
+     "down": {
+      "target": "divider",
+      "x": 225.0399932861328,
+      "y": 351
+     }
+    },
+    {
+     "distance": -2,
+     "down": {
+      "target": "divider",
+      "x": 155.1999969482422,
+      "y": 353
+     }
+    },
+    {
+     "distance": -6,
+     "down": {
+      "target": "divider",
+      "x": 225.0399932861328,
+      "y": 357
+     }
+    }
+   ]
+  },
+  "after": {
+   "portrait": {
+    "modules": {
+     "src/map-levels.js": "6ad5a5fa3ca4b5a9a0e72eaed9c2722debe8bb1970d7c1905efb43bc17872d66",
+     "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+     "ui/runtime.css": "df225f7f86d829c163dc55e2b472336b4afe92830627a254eae37798e72201f6",
+     "ui/map.js": "43479d48a22d9fe65167bcb3147d93bf97dd0e83dbc810522d549f9ee19f9aab",
+     "src/national-map.js": "926524b244b4c9c514bd161556c1f0b1abae23087079c2b8e0e48e4f1fffe6b5"
+    },
+    "rect": {
+     "x": 266.625,
+     "y": 516.921875,
+     "width": 399,
+     "height": 22.265625
+    },
+    "picked": [
+     {
+      "id": "048W2",
+      "name": "Oasis 銀座店",
+      "at": [
+       165.78364547435763,
+       505.77057960177297
+      ],
+      "clearance": 22.229420398227035,
+      "w": 430,
+      "h": 816,
+      "actual": {
+       "target": "CANVAS",
+       "x": 165.7836151123047,
+       "y": 549.7706909179688
+      },
+      "selected": "048W2"
+     },
+     {
+      "id": "048I9",
+      "name": "旧札幌银座大楼",
+      "at": [
+       333.85290756333256,
+       500.7327219397597
+      ],
+      "clearance": 27.2672780602403,
+      "w": 430,
+      "h": 816,
+      "actual": {
+       "target": "CANVAS",
+       "x": 333.8528747558594,
+       "y": 544.7327880859375
+      },
+      "selected": "048I9"
+     },
+     {
+      "id": "04BKJ",
+      "name": "うしお画廊",
+      "at": [
+       91.0200543780868,
+       457.99954668646785
+      ],
+      "clearance": 70.00045331353215,
+      "w": 430,
+      "h": 816,
+      "actual": {
+       "target": "CANVAS",
+       "x": 91.02003479003906,
+       "y": 501.9996032714844
+      },
+      "selected": "04BKJ"
+     },
+     {
+      "id": "04BVC",
+      "name": "ビヤホールライオン 銀座七丁目店",
+      "at": [
+       83.69963416795349,
+       403.08089327639425
+      ],
+      "clearance": 124.91910672360575,
+      "w": 430,
+      "h": 816,
+      "actual": {
+       "target": "CANVAS",
+       "x": 83.69961547851562,
+       "y": 447.0809631347656
+      },
+      "selected": "04BVC"
+     },
+     {
+      "id": "048N4",
+      "name": "銀座ソレイユ",
+      "at": [
+       299.31138799999894,
+       311.61245399999996
+      ],
+      "clearance": 216.38754600000004,
+      "w": 430,
+      "h": 816,
+      "actual": {
+       "target": "CANVAS",
+       "x": 299.3114013671875,
+       "y": 355.6125793457031
+      },
+      "selected": "048N4"
+     },
+     {
+      "id": "048DF",
+      "name": "ナカジマアート",
+      "at": [
+       90.80805668782546,
+       286.5739125891308
+      ],
+      "clearance": 241.42608741086917,
+      "w": 430,
+      "h": 816,
+      "actual": {
+       "target": "CANVAS",
+       "x": 90.80806732177734,
+       "y": 330.57403564453125
+      },
+      "selected": "048DF"
+     }
+    ],
+    "samples": [
+     {
+      "distance": 18,
+      "down": {
+       "target": "CANVAS",
+       "x": 172,
+       "y": 487.6060791015625
+      }
+     },
+     {
+      "distance": 16,
+      "down": {
+       "target": "CANVAS",
+       "x": 249.39999389648438,
+       "y": 489.761474609375
+      }
+     },
+     {
+      "distance": 14,
+      "down": {
+       "target": "CANVAS",
+       "x": 172,
+       "y": 491.9168701171875
+      }
+     },
+     {
+      "distance": 12,
+      "down": {
+       "target": "CANVAS",
+       "x": 249.39999389648438,
+       "y": 494.072265625
+      }
+     },
+     {
+      "distance": 10,
+      "down": {
+       "target": "CANVAS",
+       "x": 172,
+       "y": 496.2276611328125
+      }
+     },
+     {
+      "distance": 8,
+      "down": {
+       "target": "CANVAS",
+       "x": 249.39999389648438,
+       "y": 498.3830261230469
+      }
+     },
+     {
+      "distance": 7,
+      "down": {
+       "target": "CANVAS",
+       "x": 172,
+       "y": 499.4607238769531
+      }
+     },
+     {
+      "distance": 6,
+      "down": {
+       "target": "CANVAS",
+       "x": 249.39999389648438,
+       "y": 500.5384216308594
+      }
+     },
+     {
+      "distance": 5,
+      "down": {
+       "target": "CANVAS",
+       "x": 172,
+       "y": 501.6161193847656
+      }
+     },
+     {
+      "distance": 4,
+      "down": {
+       "target": "CANVAS",
+       "x": 249.39999389648438,
+       "y": 502.6938171386719
+      }
+     },
+     {
+      "distance": 3,
+      "down": {
+       "target": "CANVAS",
+       "x": 172,
+       "y": 503.7715148925781
+      }
+     },
+     {
+      "distance": 2,
+      "down": {
+       "target": "CANVAS",
+       "x": 249.39999389648438,
+       "y": 504.8492126464844
+      }
+     },
+     {
+      "distance": 1,
+      "down": {
+       "target": "CANVAS",
+       "x": 172,
+       "y": 505.9268798828125
+      }
+     },
+     {
+      "distance": 0,
+      "down": {
+       "target": "divider",
+       "x": 249.39999389648438,
+       "y": 507.00457763671875
+      }
+     },
+     {
+      "distance": -2,
+      "down": {
+       "target": "divider",
+       "x": 172,
+       "y": 509.15997314453125
+      }
+     },
+     {
+      "distance": -6,
+      "down": {
+       "target": "divider",
+       "x": 249.39999389648438,
+       "y": 513.4707641601562
+      }
+     }
+    ],
+    "drag": {
+     "start": {
+      "selected": null,
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 18,
+      "viewportHeight": 475,
+      "mask": [
+       {
+        "left": 0,
+        "right": 361,
+        "top": 0,
+        "bottom": 42
+       },
+       {
+        "left": 0,
+        "right": 34,
+        "top": 82,
+        "bottom": 298
+       },
+       {
+        "left": 366,
+        "right": 430,
+        "top": 0,
+        "bottom": 33
+       },
+       {
+        "left": 394,
+        "right": 430,
+        "top": 345,
+        "bottom": 474
+       },
+       {
+        "left": 10,
+        "right": 420,
+        "top": 618.6875,
+        "bottom": 646.6875
+       },
+       {
+        "left": 0,
+        "right": 430,
+        "top": 463,
+        "bottom": 487
+       }
+      ]
+     },
+     "finish": {
+      "selected": null,
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 18,
+      "viewportHeight": 540,
+      "mask": [
+       {
+        "left": 0,
+        "right": 361,
+        "top": 0,
+        "bottom": 42
+       },
+       {
+        "left": 0,
+        "right": 34,
+        "top": 82,
+        "bottom": 298
+       },
+       {
+        "left": 366,
+        "right": 430,
+        "top": 0,
+        "bottom": 33
+       },
+       {
+        "left": 394,
+        "right": 430,
+        "top": 410,
+        "bottom": 539
+       },
+       {
+        "left": 10,
+        "right": 420,
+        "top": 683.6875,
+        "bottom": 711.6875
+       },
+       {
+        "left": 0,
+        "right": 430,
+        "top": 528,
+        "bottom": 552
+       }
+      ]
+     }
+    },
+    "formerUnclickable": {
+     "label": null,
+     "canvasHit": false,
+     "masks": [
+      {
+       "left": 0,
+       "right": 361,
+       "top": 0,
+       "bottom": 42
+      },
+      {
+       "left": 0,
+       "right": 34,
+       "top": 82,
+       "bottom": 298
+      },
+      {
+       "left": 366,
+       "right": 430,
+       "top": 0,
+       "bottom": 33
+      },
+      {
+       "left": 394,
+       "right": 430,
+       "top": 345,
+       "bottom": 474
+      },
+      {
+       "left": 10,
+       "right": 420,
+       "top": 618.6875,
+       "bottom": 646.6875
+      },
+      {
+       "left": 0,
+       "right": 430,
+       "top": 463,
+       "bottom": 487
+      }
+     ]
+    }
+   },
+   "mobile": {
+    "modules": {
+     "src/map-levels.js": "6ad5a5fa3ca4b5a9a0e72eaed9c2722debe8bb1970d7c1905efb43bc17872d66",
+     "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+     "ui/runtime.css": "df225f7f86d829c163dc55e2b472336b4afe92830627a254eae37798e72201f6",
+     "ui/map.js": "43479d48a22d9fe65167bcb3147d93bf97dd0e83dbc810522d549f9ee19f9aab",
+     "src/national-map.js": "926524b244b4c9c514bd161556c1f0b1abae23087079c2b8e0e48e4f1fffe6b5"
+    },
+    "rect": {
+     "x": 1,
+     "y": 352,
+     "width": 388,
+     "height": 24
+    },
+    "picked": [
+     {
+      "id": "049QE",
+      "name": "靖山画廊",
+      "at": [
+       258.7764969815091,
+       343.6767061753966
+      ],
+      "clearance": 23.32329382460341,
+      "w": 388,
+      "h": 760,
+      "actual": {
+       "target": "CANVAS",
+       "x": 258.7764892578125,
+       "y": 387.67669677734375
+      },
+      "selected": "049QE"
+     },
+     {
+      "id": "04BVC",
+      "name": "ビヤホールライオン 銀座七丁目店",
+      "at": [
+       62.69963416795349,
+       322.58089327639425
+      ],
+      "clearance": 44.41910672360575,
+      "w": 388,
+      "h": 760,
+      "actual": {
+       "target": "CANVAS",
+       "x": 62.69963455200195,
+       "y": 366.5809020996094
+      },
+      "selected": "04BVC"
+     },
+     {
+      "id": "048FO",
+      "name": "AC Gallery",
+      "at": [
+       66.37459411286386,
+       207.32316872051558
+      ],
+      "clearance": 159.67683127948442,
+      "w": 388,
+      "h": 760,
+      "actual": {
+       "target": "CANVAS",
+       "x": 66.37459564208984,
+       "y": 251.3231658935547
+      },
+      "selected": "048FO"
+     }
+    ],
+    "samples": [
+     {
+      "distance": 18,
+      "down": {
+       "target": "CANVAS",
+       "x": 155.1999969482422,
+       "y": 333
+      }
+     },
+     {
+      "distance": 16,
+      "down": {
+       "target": "CANVAS",
+       "x": 225.0399932861328,
+       "y": 335
+      }
+     },
+     {
+      "distance": 14,
+      "down": {
+       "target": "CANVAS",
+       "x": 155.1999969482422,
+       "y": 337
+      }
+     },
+     {
+      "distance": 12,
+      "down": {
+       "target": "CANVAS",
+       "x": 225.0399932861328,
+       "y": 339
+      }
+     },
+     {
+      "distance": 10,
+      "down": {
+       "target": "CANVAS",
+       "x": 155.1999969482422,
+       "y": 341
+      }
+     },
+     {
+      "distance": 8,
+      "down": {
+       "target": "divider",
+       "x": 225.0399932861328,
+       "y": 343
+      }
+     },
+     {
+      "distance": 7,
+      "down": {
+       "target": "divider",
+       "x": 155.1999969482422,
+       "y": 344
+      }
+     },
+     {
+      "distance": 6,
+      "down": {
+       "target": "divider",
+       "x": 225.0399932861328,
+       "y": 345
+      }
+     },
+     {
+      "distance": 5,
+      "down": {
+       "target": "divider",
+       "x": 155.1999969482422,
+       "y": 346
+      }
+     },
+     {
+      "distance": 4,
+      "down": {
+       "target": "divider",
+       "x": 225.0399932861328,
+       "y": 347
+      }
+     },
+     {
+      "distance": 3,
+      "down": {
+       "target": "divider",
+       "x": 155.1999969482422,
+       "y": 348
+      }
+     },
+     {
+      "distance": 2,
+      "down": {
+       "target": "divider",
+       "x": 225.0399932861328,
+       "y": 349
+      }
+     },
+     {
+      "distance": 1,
+      "down": {
+       "target": "divider",
+       "x": 155.1999969482422,
+       "y": 350
+      }
+     },
+     {
+      "distance": 0,
+      "down": {
+       "target": "divider",
+       "x": 225.0399932861328,
+       "y": 351
+      }
+     },
+     {
+      "distance": -2,
+      "down": {
+       "target": "divider",
+       "x": 155.1999969482422,
+       "y": 353
+      }
+     },
+     {
+      "distance": -6,
+      "down": {
+       "target": "divider",
+       "x": 225.0399932861328,
+       "y": 357
+      }
+     }
+    ],
+    "drag": {
+     "start": {
+      "selected": null,
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 18,
+      "viewportHeight": 319,
+      "mask": [
+       {
+        "left": 0,
+        "right": 319,
+        "top": 0,
+        "bottom": 42
+       },
+       {
+        "left": 0,
+        "right": 34,
+        "top": 82,
+        "bottom": 298
+       },
+       {
+        "left": 324,
+        "right": 388,
+        "top": 0,
+        "bottom": 33
+       },
+       {
+        "left": 352,
+        "right": 388,
+        "top": 189,
+        "bottom": 318
+       },
+       {
+        "left": 10,
+        "right": 378,
+        "top": 462.6875,
+        "bottom": 490.6875
+       },
+       {
+        "left": 0,
+        "right": 388,
+        "top": 298,
+        "bottom": 340
+       }
+      ]
+     },
+     "finish": {
+      "selected": null,
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 18,
+      "viewportHeight": 379,
+      "mask": [
+       {
+        "left": 0,
+        "right": 319,
+        "top": 0,
+        "bottom": 42
+       },
+       {
+        "left": 0,
+        "right": 34,
+        "top": 82,
+        "bottom": 298
+       },
+       {
+        "left": 324,
+        "right": 388,
+        "top": 0,
+        "bottom": 33
+       },
+       {
+        "left": 352,
+        "right": 388,
+        "top": 249,
+        "bottom": 378
+       },
+       {
+        "left": 10,
+        "right": 378,
+        "top": 522.6875,
+        "bottom": 550.6875
+       },
+       {
+        "left": 0,
+        "right": 388,
+        "top": 358,
+        "bottom": 400
+       }
+      ]
+     }
+    },
+    "formerUnclickable": {
+     "label": null,
+     "canvasHit": false,
+     "masks": [
+      {
+       "left": 0,
+       "right": 319,
+       "top": 0,
+       "bottom": 42
+      },
+      {
+       "left": 0,
+       "right": 34,
+       "top": 82,
+       "bottom": 298
+      },
+      {
+       "left": 324,
+       "right": 388,
+       "top": 0,
+       "bottom": 33
+      },
+      {
+       "left": 352,
+       "right": 388,
+       "top": 189,
+       "bottom": 318
+      },
+      {
+       "left": 10,
+       "right": 378,
+       "top": 462.6875,
+       "bottom": 490.6875
+      },
+      {
+       "left": 0,
+       "right": 388,
+       "top": 298,
+       "bottom": 340
+      }
+     ]
+    }
+   }
+  }
+ },
+ "additionalCommercialPlaces": {
+  "desktop": [
+   {
+    "id": "04CT4",
+    "name": "サン ホセ",
+    "type": "大众食堂与街角定食屋",
+    "kind": "poi",
+    "full": false,
+    "from": [
+     [
+      613.5365,
+      457.1977
+     ],
+     35,
+     "ultra"
+    ],
+    "after": [
+     [
+      597.4276129657977,
+      463.0656160926301
+     ],
+     155,
+     "ultra"
+    ],
+    "history": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 35,
+      "mode": "ultra"
+     }
+    ],
+    "selected": "04CT4",
+    "expected": [
+     384.3046875,
+     370.5
+    ],
+    "projected": [
+     384.3046874999999,
+     370.5
+    ],
+    "errorPx": 1.1368683772161603e-13,
+    "returned": [
+     [
+      613.5365,
+      457.1977
+     ],
+     35,
+     "ultra"
+    ],
+    "exactReturn": true,
+    "locate": {
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.3046874999982,
+      370.5
+     ],
+     "errorPx": 1.8189894035458565e-12,
+     "selected": "04CT4",
+     "history": 0
+    }
+   },
+   {
+    "id": "048J0",
+    "name": "Tully's Coffee 银座店",
+    "type": "连锁自助咖啡馆",
+    "kind": "poi",
+    "full": false,
+    "from": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "after": [
+     [
+      614.665277418599,
+      458.7991021242342
+     ],
+     320,
+     "ultra"
+    ],
+    "history": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 72,
+      "mode": "ultra"
+     }
+    ],
+    "selected": "048J0",
+    "expected": [
+     384.3046875,
+     370.5
+    ],
+    "projected": [
+     384.3046875000073,
+     370.5
+    ],
+    "errorPx": 7.275957614183426e-12,
+    "returned": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "exactReturn": true,
+    "locate": {
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.30468749999727,
+      370.5
+     ],
+     "errorPx": 2.7284841053187847e-12,
+     "selected": "048J0",
+     "history": 0
+    }
+   },
+   {
+    "id": "04B6B",
+    "name": "銀座しゃぶ輝 本店",
+    "type": "大众食堂与街角定食屋",
+    "kind": "poi",
+    "full": false,
+    "from": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "after": [
+     [
+      613.646205192816,
+      461.1510473088856
+     ],
+     320,
+     "ultra"
+    ],
+    "history": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 72,
+      "mode": "ultra"
+     }
+    ],
+    "selected": "04B6B",
+    "expected": [
+     384.3046875,
+     370.5
+    ],
+    "projected": [
+     384.3046875000073,
+     370.5
+    ],
+    "errorPx": 7.275957614183426e-12,
+    "returned": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "exactReturn": true,
+    "locate": {
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.30468749999727,
+      370.5
+     ],
+     "errorPx": 2.7284841053187847e-12,
+     "selected": "04B6B",
+     "history": 0
+    }
+   },
+   {
+    "id": "04BJK",
+    "name": "Bouchon d'Or",
+    "type": "休闲意大利与法式西餐厅",
+    "kind": "poi",
+    "full": false,
+    "from": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "after": [
+     [
+      614.8934742727782,
+      459.93219749258424
+     ],
+     320,
+     "ultra"
+    ],
+    "history": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 72,
+      "mode": "ultra"
+     }
+    ],
+    "selected": "04BJK",
+    "expected": [
+     384.3046875,
+     370.5
+    ],
+    "projected": [
+     384.3046875000073,
+     370.5
+    ],
+    "errorPx": 7.275957614183426e-12,
+    "returned": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "exactReturn": true,
+    "locate": {
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.30468749999727,
+      370.5
+     ],
+     "errorPx": 2.7284841053187847e-12,
+     "selected": "04BJK",
+     "history": 0
+    }
+   },
+   {
+    "id": "04BJV",
+    "name": "銀座 奥田",
+    "type": "大众食堂与街角定食屋",
+    "kind": "poi",
+    "full": false,
+    "from": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "after": [
+     [
+      606.70620305927,
+      456.68515835264407
+     ],
+     320,
+     "ultra"
+    ],
+    "history": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 72,
+      "mode": "ultra"
+     }
+    ],
+    "selected": "04BJV",
+    "expected": [
+     384.3046875,
+     370.5
+    ],
+    "projected": [
+     384.3046875000073,
+     370.5
+    ],
+    "errorPx": 7.275957614183426e-12,
+    "returned": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "exactReturn": true,
+    "locate": {
+     "expected": [
+      384.3046875,
+      370.5
+     ],
+     "projected": [
+      384.30468749999727,
+      370.5
+     ],
+     "errorPx": 2.7284841053187847e-12,
+     "selected": "04BJV",
+     "history": 0
+    }
+   }
+  ],
+  "portrait": [
+   {
+    "id": "048J0",
+    "name": "Tully's Coffee 银座店",
+    "type": "连锁自助咖啡馆",
+    "kind": "poi",
+    "full": false,
+    "from": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "after": [
+     [
+      613.8974795670365,
+      458.7991021242342
+     ],
+     320,
+     "ultra"
+    ],
+    "history": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 72,
+      "mode": "ultra"
+     }
+    ],
+    "selected": "048J0",
+    "expected": [
+     215,
+     237.5
+    ],
+    "projected": [
+     215,
+     237.5
+    ],
+    "errorPx": 0,
+    "returned": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "exactReturn": true,
+    "locate": {
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "selected": "048J0",
+     "history": 0
+    }
+   },
+   {
+    "id": "04APO",
+    "name": "香嵐",
+    "type": "大众食堂与街角定食屋",
+    "kind": "poi",
+    "full": false,
+    "from": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "after": [
+     [
+      616.0156208687113,
+      456.6665360429615
+     ],
+     320,
+     "ultra"
+    ],
+    "history": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 72,
+      "mode": "ultra"
+     }
+    ],
+    "selected": "04APO",
+    "expected": [
+     215,
+     237.5
+    ],
+    "projected": [
+     215,
+     237.5
+    ],
+    "errorPx": 0,
+    "returned": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "exactReturn": true,
+    "locate": {
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "selected": "04APO",
+     "history": 0
+    }
+   },
+   {
+    "id": "04BJK",
+    "name": "Bouchon d'Or",
+    "type": "休闲意大利与法式西餐厅",
+    "kind": "poi",
+    "full": false,
+    "from": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "after": [
+     [
+      614.1256764212158,
+      459.93219749258424
+     ],
+     320,
+     "ultra"
+    ],
+    "history": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 72,
+      "mode": "ultra"
+     }
+    ],
+    "selected": "04BJK",
+    "expected": [
+     215,
+     237.5
+    ],
+    "projected": [
+     215,
+     237.5
+    ],
+    "errorPx": 0,
+    "returned": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "exactReturn": true,
+    "locate": {
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "selected": "04BJK",
+     "history": 0
+    }
+   },
+   {
+    "id": "04BPD",
+    "name": "Wailea Ginza",
+    "type": "街区日用与综合专门小店",
+    "kind": "poi",
+    "full": false,
+    "from": [
+     [
+      613.5365,
+      457.1977
+     ],
+     35,
+     "ultra"
+    ],
+    "after": [
+     [
+      607.6952416141867,
+      459.3075910799671
+     ],
+     155,
+     "ultra"
+    ],
+    "history": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 35,
+      "mode": "ultra"
+     }
+    ],
+    "selected": "04BPD",
+    "expected": [
+     215,
+     237.5
+    ],
+    "projected": [
+     215,
+     237.5
+    ],
+    "errorPx": 0,
+    "returned": [
+     [
+      613.5365,
+      457.1977
+     ],
+     35,
+     "ultra"
+    ],
+    "exactReturn": true,
+    "locate": {
+     "expected": [
+      215,
+      237.5
+     ],
+     "projected": [
+      215,
+      237.5
+     ],
+     "errorPx": 0,
+     "selected": "04BPD",
+     "history": 0
+    }
+   }
+  ],
+  "mobile": [
+   {
+    "id": "048J0",
+    "name": "Tully's Coffee 银座店",
+    "type": "连锁自助咖啡馆",
+    "kind": "poi",
+    "full": false,
+    "from": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "after": [
+     [
+      613.8974795670365,
+      458.7991021242342
+     ],
+     320,
+     "ultra"
+    ],
+    "history": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 72,
+      "mode": "ultra"
+     }
+    ],
+    "selected": "048J0",
+    "expected": [
+     194,
+     159.5
+    ],
+    "projected": [
+     194,
+     159.5
+    ],
+    "errorPx": 0,
+    "returned": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "exactReturn": true,
+    "locate": {
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "selected": "048J0",
+     "history": 0
+    }
+   },
+   {
+    "id": "04APO",
+    "name": "香嵐",
+    "type": "大众食堂与街角定食屋",
+    "kind": "poi",
+    "full": false,
+    "from": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "after": [
+     [
+      616.0156208687113,
+      456.6665360429615
+     ],
+     320,
+     "ultra"
+    ],
+    "history": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 72,
+      "mode": "ultra"
+     }
+    ],
+    "selected": "04APO",
+    "expected": [
+     194,
+     159.5
+    ],
+    "projected": [
+     194,
+     159.5
+    ],
+    "errorPx": 0,
+    "returned": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "exactReturn": true,
+    "locate": {
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "selected": "04APO",
+     "history": 0
+    }
+   },
+   {
+    "id": "04EE4",
+    "name": "NAPA",
+    "type": "大众食堂与街角定食屋",
+    "kind": "poi",
+    "full": false,
+    "from": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "after": [
+     [
+      613.5728442166001,
+      458.82279491293593
+     ],
+     320,
+     "ultra"
+    ],
+    "history": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 72,
+      "mode": "ultra"
+     }
+    ],
+    "selected": "04EE4",
+    "expected": [
+     194,
+     159.5
+    ],
+    "projected": [
+     194,
+     159.5
+    ],
+    "errorPx": 0,
+    "returned": [
+     [
+      613.5365,
+      457.1977
+     ],
+     72,
+     "ultra"
+    ],
+    "exactReturn": true,
+    "locate": {
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "selected": "04EE4",
+     "history": 0
+    }
+   },
+   {
+    "id": "0497X",
+    "name": "鮨 石岛",
+    "type": "板前握寿司店",
+    "kind": "poi",
+    "full": false,
+    "from": [
+     [
+      613.5365,
+      457.1977
+     ],
+     9.5,
+     "ultra"
+    ],
+    "after": [
+     [
+      629.6692243257421,
+      452.7860911603202
+     ],
+     35,
+     "ultra"
+    ],
+    "history": [
+     {
+      "center": [
+       613.5365,
+       457.1977
+      ],
+      "scale": 9.5,
+      "mode": "ultra"
+     }
+    ],
+    "selected": "0497X",
+    "expected": [
+     194,
+     159.5
+    ],
+    "projected": [
+     194,
+     159.5
+    ],
+    "errorPx": 0,
+    "returned": [
+     [
+      613.5365,
+      457.1977
+     ],
+     9.5,
+     "ultra"
+    ],
+    "exactReturn": true,
+    "locate": {
+     "expected": [
+      194,
+      159.5
+     ],
+     "projected": [
+      194,
+      159.5
+     ],
+     "errorPx": 0,
+     "selected": "0497X",
+     "history": 0
+    }
+   }
+  ]
+ },
+ "screenshot": "回上一视野-横版普通-日.png"
+}

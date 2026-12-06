@@ -1,0 +1,98 @@
+{
+  "version": "20261205.1",
+  "host": "http://127.0.0.1:8964",
+  "method": "浏览器访问 8964 的已部署程序和公共地图，使用独立空酒馆账号，导入定稿世界书，原生发送按钮与本机模型接收端；逐个点开山雀小抄并检查落地界面。",
+  "externalRequests": 0,
+  "warnings": [],
+  "rows": [
+    {
+      "worldbook": true,
+      "frontSlot": true,
+      "userInput": "在中央区逛街",
+      "actualEndpointReceivedBackground": false,
+      "status": "expanded",
+      "placeIds": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 0,
+      "guard": "ambiguous-place"
+    },
+    {
+      "worldbook": true,
+      "frontSlot": true,
+      "userInput": "2021-11-20 在中央区逛街",
+      "actualEndpointReceivedBackground": false,
+      "status": "expanded",
+      "placeIds": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 0,
+      "guard": "ambiguous-place"
+    }
+  ],
+  "interactions": [
+    {
+      "input": "在中央区逛街",
+      "guard": "ambiguous-place",
+      "window": {
+        "width": 1360,
+        "height": 850
+      },
+      "labels": [
+        "拨一下故事小日历",
+        "去地图选个地点",
+        "查看诊断"
+      ],
+      "clicked": "calendar",
+      "visible": {
+        "calendarToggle": "true",
+        "heading": []
+      }
+    },
+    {
+      "input": "在中央区逛街",
+      "guard": "ambiguous-place",
+      "window": {
+        "width": 1360,
+        "height": 850
+      },
+      "labels": [
+        "拨一下故事小日历",
+        "去地图选个地点",
+        "查看诊断"
+      ],
+      "clicked": "map",
+      "visible": {
+        "page": "map",
+        "canvas": 1
+      }
+    },
+    {
+      "input": "2021-11-20 在中央区逛街",
+      "guard": "ambiguous-place",
+      "window": {
+        "width": 1360,
+        "height": 850
+      },
+      "labels": [
+        "去地图选个地点",
+        "查看诊断"
+      ],
+      "clicked": "map",
+      "visible": {
+        "page": "map",
+        "canvas": 1
+      }
+    }
+  ]
+}

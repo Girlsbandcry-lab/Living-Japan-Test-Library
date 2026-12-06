@@ -1,0 +1,84 @@
+{
+  "host": "SillyTavern 1.19.0, localhost:53060",
+  "phase": "candidate",
+  "method": "原生扩展管理按钮，实际 POST 与本机 Git pull，隔离用户文件，无外部模型请求",
+  "scenarios": [
+    {
+      "name": "原生按钮遇到未保存设置，选择留在设置",
+      "topReloads": 0,
+      "updates": 0,
+      "saved": 1,
+      "retainedDraft": 2
+    },
+    {
+      "name": "原生单项更新拉到新提交",
+      "topReloads": 1,
+      "updates": [
+        {
+          "at": 1796406661960,
+          "extension": "/Living-Japan",
+          "status": 200,
+          "isUpToDate": false,
+          "commit": "ef274db"
+        }
+      ],
+      "checkout": "ef274db8aa5bb81f37d304090a7a740189cd2b0c",
+      "otherCheckout": "5e12d8bf993ee51f188316b261d92d493fc4eec4",
+      "savedDraftAfterFullReload": 2,
+      "completeCardClickableAfter650Ms": true
+    },
+    {
+      "name": "按钮已经显示，另一个窗口已更新至相同提交",
+      "topReloads": 0,
+      "updates": [
+        {
+          "at": 1796406668965,
+          "extension": "/Living-Japan",
+          "status": 200,
+          "isUpToDate": true,
+          "commit": "d359aa0"
+        }
+      ],
+      "checkout": "d359aa0e6713eb82acb968bfbcbb004d1aeacbbf",
+      "otherCheckout": "5e12d8bf993ee51f188316b261d92d493fc4eec4"
+    },
+    {
+      "name": "原生单项下载失败",
+      "topReloads": 0,
+      "updates": [
+        {
+          "at": 1796406675376,
+          "extension": "/Living-Japan",
+          "status": 500
+        }
+      ],
+      "checkout": "d359aa0e6713eb82acb968bfbcbb004d1aeacbbf",
+      "otherCheckout": "5e12d8bf993ee51f188316b261d92d493fc4eec4"
+    },
+    {
+      "name": "原生更新全部；另一扩展延后 2.4 秒返回",
+      "topReloads": 1,
+      "updates": [
+        {
+          "at": 1796406682827,
+          "extension": "/Living-Japan",
+          "status": 200,
+          "isUpToDate": false,
+          "commit": "01410af"
+        },
+        {
+          "at": 1796406685200,
+          "extension": "/refresh-audit-peer",
+          "status": 200,
+          "isUpToDate": false,
+          "commit": "99f319d"
+        }
+      ],
+      "checkout": "01410af645988d0cd03c0afe497f0bdb9eb44f29",
+      "otherCheckout": "99f319ddbeda9cf2eea3e80c9e7874c73eb012fa",
+      "peerFinishedBeforeReloadMs": 153
+    }
+  ],
+  "pageErrors": [],
+  "startCommit": "3a54e2aab1f287ab1f26308bcc4712a220dda9f9"
+}

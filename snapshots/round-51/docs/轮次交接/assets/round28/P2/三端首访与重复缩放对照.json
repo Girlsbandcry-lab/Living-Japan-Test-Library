@@ -1,0 +1,2450 @@
+{
+  "方法": "三种布局分别挑出完整矩阵耗时最高的一次需要后台计算的动作。使用 8964 同一地点、相同起始镜头、目标档位与输入，对每个版本分别新开浏览器，首次后重复四次。正式 .7 在该测试窗口内加载指定 Git 版本的业务模块，安装目录始终保留 .8。两版依次运行，计时含浏览器与电脑即时负载。",
+  "对照版本": {
+    "工程候选": "8964 Round 28-P2",
+    "已发布安装版": "da50b815d879fcd614363786d55fa53f34a61532"
+  },
+  "复测入口": "node scripts/audit-capital-paint.cjs 加 --matrix=<布局> 和 --focus；旧版以 before 和 LJ_PAINT_BASELINE_REF 指定，对照目录均使用相同的三端交互输入。",
+  "三端逐次": [
+    {
+      "布局": "mobile",
+      "较早独立复测": {
+        "候选模式": "detail",
+        "全图": false,
+        "首访后台实际重算": 1,
+        "四次再访后台实际重算": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "首访毫秒": 521.2,
+        "四次再访毫秒": {
+          "中位数": 190.7,
+          "P95": 212.9,
+          "最大值": 212.9
+        },
+        "逐次": [
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 2,
+            "fullPaints": 1,
+            "work": {
+              "requests": 1,
+              "recalculations": 1,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 283.39999997615814,
+            "finalPaint": 221.70000004768372,
+            "nextFrameAfterInput": 521.1999999284744,
+            "calls": [
+              {
+                "method": "viewport",
+                "afterInput": 6.499804615974426,
+                "roundTrip": 151.199951171875,
+                "points": 14161,
+                "untilPaint": 125.7001953125
+              }
+            ],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "39a6790fedbce59031a4aab359857f093b6d91c5dd560d327150c94c190c5b47",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          },
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 7.899999976158142,
+            "finalPaint": 185.30000007152557,
+            "nextFrameAfterInput": 194.60000002384186,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "c431e5ceb171ca981563e709471f4cd60d0fac8d9491187080c05738f0455f16",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          },
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 7.799999952316284,
+            "finalPaint": 188.40000009536743,
+            "nextFrameAfterInput": 212.89999997615814,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "4fc361aca6fca28b1fb42f9c9f93e07721fd1aff53ad73fa042090d1fe558331",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          },
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 8.600000023841858,
+            "finalPaint": 135.80000007152557,
+            "nextFrameAfterInput": 154.80000007152557,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "4fc361aca6fca28b1fb42f9c9f93e07721fd1aff53ad73fa042090d1fe558331",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          },
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 8.399999976158142,
+            "finalPaint": 163.80000007152557,
+            "nextFrameAfterInput": 186.79999995231628,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "4fc361aca6fca28b1fb42f9c9f93e07721fd1aff53ad73fa042090d1fe558331",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          }
+        ],
+        "被观测的模块": {
+          "src/catalog.js": "2b057e3ca64cfe3746af0c8a47385dceda84d71dc4a78ce2189ae619e3b2f785",
+          "src/map-levels.js": "06feae430245c09498e10eb57bbb0786db113a428f99d89e5955f2f4eb214414",
+          "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+          "ui/map.js": "410204b64cdc80a1e83bb393acba501ed714288a1a336c8144e099d1a9b7f204",
+          "src/national-map.js": "4b6cdd8193f778a0fc50df0882a045a0ddebe6c003b050a032a9b2e15524beda"
+        }
+      },
+      "正式.7": {
+        "候选模式": "detail",
+        "全图": false,
+        "首访后台实际重算": 1,
+        "四次再访后台实际重算": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "首访毫秒": 256,
+        "四次再访毫秒": {
+          "中位数": 94.8,
+          "P95": 98.9,
+          "最大值": 98.9
+        },
+        "逐次": [
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 2,
+            "fullPaints": 1,
+            "work": {
+              "requests": 1,
+              "recalculations": 1,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 136.20000004768372,
+            "finalPaint": 108.10000002384186,
+            "nextFrameAfterInput": 256,
+            "calls": [
+              {
+                "method": "viewport",
+                "afterInput": 6.999804735183716,
+                "roundTrip": 77.60009765625,
+                "points": 14161,
+                "untilPaint": 51.60009765625
+              }
+            ],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "39a6790fedbce59031a4aab359857f093b6d91c5dd560d327150c94c190c5b47",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          },
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 11.100000023841858,
+            "finalPaint": 76.89999997615814,
+            "nextFrameAfterInput": 89,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "39a6790fedbce59031a4aab359857f093b6d91c5dd560d327150c94c190c5b47",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          },
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 11,
+            "finalPaint": 76.30000007152557,
+            "nextFrameAfterInput": 98.89999997615814,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "4fc361aca6fca28b1fb42f9c9f93e07721fd1aff53ad73fa042090d1fe558331",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          },
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 11,
+            "finalPaint": 75.20000004768372,
+            "nextFrameAfterInput": 95.30000007152557,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "4fc361aca6fca28b1fb42f9c9f93e07721fd1aff53ad73fa042090d1fe558331",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          },
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 11.200000047683716,
+            "finalPaint": 74.5,
+            "nextFrameAfterInput": 94.30000007152557,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "4fc361aca6fca28b1fb42f9c9f93e07721fd1aff53ad73fa042090d1fe558331",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          }
+        ],
+        "被观测的模块": {
+          "src/bootstrap.js": "70a2f8df143ea8985fbc89a4bfb9a2dabfb57ac335f873622ddcca52fcf3407e",
+          "src/floating-entry.js": "c8bc8bcda03854afdaa4d759b3a13de859e5393421a2db19d4fffd483a5200ba",
+          "src/region-pack-manager.js": "bed1342c5d931502fa9379c6727a2a0ace2ef83b995dc447c5ca370949bf7a31",
+          "src/region-pack-panel.js": "00dc875ba6e681c31b97db0ae57ffd002c969b618652386f55c8b52b59b41e58",
+          "src/catalog.js": "750468adb97b057423e43091410a62b0fe688dfbdd5304a2e33d61c14fcf11c2",
+          "src/place-surface-names.js": "26c9c80fb50d5fcefd1fe7e8d20cd95aa0ba8d811683043a556df572adde587b",
+          "src/map-levels.js": "47825b4660cbd7312f1beb69c80a049f35f5d7bc2c4280bc568c365526e2f5fd",
+          "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+          "src/floating-entry.css": "d78ffce2ae1359341d2d3d7a9d89359e18bc89c83c3a599cb7b1d1b5278effee",
+          "src/session.js": "bec25958e21c6a74a4624e342b704ed04abc2885bf44cb933f421417f06a4691",
+          "src/place-reading.js": "d0a434a2597017d08b8f2defb11339e9415a98988ed02a10ebcfeabaccf53636",
+          "ui/runtime.css": "19cee1caf4e366dce06ee1d923eea375b4d352b0e0d369f946550c14768d9ed7",
+          "ui/browse.js": "58b30dbd7f4315ee02eaeba378174020ddd7711e9a3c5297bc92a1cd13e8241b",
+          "ui/settings.js": "c8d929fb6bad1154001aef1b7e2f50e17c3c4ca98f470fcf5dcf9a0f9a87136b",
+          "ui/map.js": "aa325dcd337822a2d599cefa358ce739241ed84927b3b23dc54540ca797f4daa",
+          "ui/material-editor.js": "e8e7f969807fbd40f693a1e084d01da7bb1c7e4c432d10153cfe473a7b98672c",
+          "src/injection-names.js": "cefba57c7dec7d8f9c53e153f8a638150bbf0237f742195013e996a75e1de32a",
+          "ui/peer-quota-controls.js": "280d176d4d26f4e185fad61be8b112b1b6deb9d2e50494ded044f83f59e83ba2",
+          "src/national-map.js": "671157993e57d63cbc52cfffb61aa6b3af427fa56b7533fb72155d77086aad1f",
+          "src/transit-service.js": "df1cbf1c83b07ed1e94bb6196b18eef9357f92f73d12c9ef9b086ed38b2c9be6",
+          "src/board-map.js": "3a661a8938dfcc50ba8cc6b18c18f0ea0d437c901759bd96d931084a116bd5d3"
+        }
+      },
+      "候选.8": {
+        "候选模式": "detail",
+        "全图": false,
+        "首访后台实际重算": 1,
+        "四次再访后台实际重算": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "首访毫秒": 240.9,
+        "四次再访毫秒": {
+          "中位数": 93.8,
+          "P95": 94.9,
+          "最大值": 94.9
+        },
+        "逐次": [
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 2,
+            "fullPaints": 1,
+            "work": {
+              "requests": 1,
+              "recalculations": 1,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 136.19999992847443,
+            "finalPaint": 95,
+            "nextFrameAfterInput": 240.89999997615814,
+            "calls": [
+              {
+                "method": "viewport",
+                "afterInput": 7.199951171875,
+                "roundTrip": 75.300048828125,
+                "points": 14161,
+                "untilPaint": 53.699951171875
+              }
+            ],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "39a6790fedbce59031a4aab359857f093b6d91c5dd560d327150c94c190c5b47",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          },
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 11.100000023841858,
+            "finalPaint": 75.20000004768372,
+            "nextFrameAfterInput": 87.20000004768372,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "39a6790fedbce59031a4aab359857f093b6d91c5dd560d327150c94c190c5b47",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          },
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 12.300000071525574,
+            "finalPaint": 72.39999997615814,
+            "nextFrameAfterInput": 94.89999997615814,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "4fc361aca6fca28b1fb42f9c9f93e07721fd1aff53ad73fa042090d1fe558331",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          },
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 11.700000047683716,
+            "finalPaint": 73.69999992847443,
+            "nextFrameAfterInput": 94.39999997615814,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "4fc361aca6fca28b1fb42f9c9f93e07721fd1aff53ad73fa042090d1fe558331",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          },
+          {
+            "kind": "discrete",
+            "dir": -1,
+            "input": "click",
+            "from": 0.7729667663574218,
+            "to": 0.45,
+            "fromCenter": [
+              604.8499496952439,
+              859.8574894660311
+            ],
+            "toCenter": [
+              605.7784552358131,
+              840.3588731140782
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 10.700000047683716,
+            "finalPaint": 73.70000004768372,
+            "nextFrameAfterInput": 93.20000004768372,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "4fc361aca6fca28b1fb42f9c9f93e07721fd1aff53ad73fa042090d1fe558331",
+            "实绘地点标数": 4,
+            "带名实体数": 7
+          }
+        ],
+        "被观测的模块": {
+          "src/catalog.js": "2b057e3ca64cfe3746af0c8a47385dceda84d71dc4a78ce2189ae619e3b2f785",
+          "src/map-levels.js": "06feae430245c09498e10eb57bbb0786db113a428f99d89e5955f2f4eb214414",
+          "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+          "ui/map.js": "410204b64cdc80a1e83bb393acba501ed714288a1a336c8144e099d1a9b7f204",
+          "src/national-map.js": "4b6cdd8193f778a0fc50df0882a045a0ddebe6c003b050a032a9b2e15524beda"
+        }
+      }
+    },
+    {
+      "布局": "desktop",
+      "较早独立复测": {
+        "候选模式": "ultra",
+        "全图": true,
+        "首访后台实际重算": 1,
+        "四次再访后台实际重算": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "首访毫秒": 671.9,
+        "四次再访毫秒": {
+          "中位数": 298.6,
+          "P95": 335.3,
+          "最大值": 335.3
+        },
+        "逐次": [
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 1,
+              "recalculations": 1,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 314,
+            "finalPaint": 331.6999999284744,
+            "nextFrameAfterInput": 671.8999999761581,
+            "calls": [
+              {
+                "method": "viewport",
+                "afterInput": 5.700048804283142,
+                "roundTrip": 143.7001953125,
+                "points": 17279,
+                "untilPaint": 164.599853515625
+              }
+            ],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "4e22a0c5c06bd9c8a736861df3c571880aa6f8dc1b6a4139b92fb776ec410b26",
+            "实绘地点标数": 70,
+            "带名实体数": 86
+          },
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 2.100000023841858,
+            "finalPaint": 232.19999992847443,
+            "nextFrameAfterInput": 237.70000004768372,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "4e22a0c5c06bd9c8a736861df3c571880aa6f8dc1b6a4139b92fb776ec410b26",
+            "实绘地点标数": 70,
+            "带名实体数": 86
+          },
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 2.299999952316284,
+            "finalPaint": 252.70000004768372,
+            "nextFrameAfterInput": 335.2999999523163,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "047baf8a1cd2d684df720662ee8efe7a9912e1ed3d81af5c980d8090e83f001b",
+            "实绘地点标数": 70,
+            "带名实体数": 86
+          },
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 3.100000023841858,
+            "finalPaint": 249.70000004768372,
+            "nextFrameAfterInput": 292.2000000476837,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "047baf8a1cd2d684df720662ee8efe7a9912e1ed3d81af5c980d8090e83f001b",
+            "实绘地点标数": 70,
+            "带名实体数": 86
+          },
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 1.600000023841858,
+            "finalPaint": 250,
+            "nextFrameAfterInput": 304.90000009536743,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "047baf8a1cd2d684df720662ee8efe7a9912e1ed3d81af5c980d8090e83f001b",
+            "实绘地点标数": 70,
+            "带名实体数": 86
+          }
+        ],
+        "被观测的模块": {
+          "src/catalog.js": "2b057e3ca64cfe3746af0c8a47385dceda84d71dc4a78ce2189ae619e3b2f785",
+          "src/map-levels.js": "06feae430245c09498e10eb57bbb0786db113a428f99d89e5955f2f4eb214414",
+          "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+          "ui/map.js": "410204b64cdc80a1e83bb393acba501ed714288a1a336c8144e099d1a9b7f204",
+          "src/national-map.js": "4b6cdd8193f778a0fc50df0882a045a0ddebe6c003b050a032a9b2e15524beda"
+        }
+      },
+      "正式.7": {
+        "候选模式": "ultra",
+        "全图": true,
+        "首访后台实际重算": 1,
+        "四次再访后台实际重算": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "首访毫秒": 356.6,
+        "四次再访毫秒": {
+          "中位数": 174.1,
+          "P95": 186.1,
+          "最大值": 186.1
+        },
+        "逐次": [
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 1,
+              "recalculations": 1,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 178.29999995231628,
+            "finalPaint": 164.39999997615814,
+            "nextFrameAfterInput": 356.60000002384186,
+            "calls": [
+              {
+                "method": "viewport",
+                "afterInput": 2.600244164466858,
+                "roundTrip": 80.099853515625,
+                "points": 17279,
+                "untilPaint": 95.599853515625
+              }
+            ],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "10bd35932344e3b238b0969a51d5fd59665a0f32dc1c080e270558a3dfcea839",
+            "实绘地点标数": 71,
+            "带名实体数": 87
+          },
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 2.8000000715255737,
+            "finalPaint": 130.69999992847443,
+            "nextFrameAfterInput": 135.5,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "10bd35932344e3b238b0969a51d5fd59665a0f32dc1c080e270558a3dfcea839",
+            "实绘地点标数": 71,
+            "带名实体数": 87
+          },
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 4,
+            "finalPaint": 130.79999995231628,
+            "nextFrameAfterInput": 186.09999990463257,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "957aa24bdefd7e76b575c0ab1b261699400a0a3c884f11d55295eff5983de515",
+            "实绘地点标数": 71,
+            "带名实体数": 87
+          },
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 4.200000047683716,
+            "finalPaint": 130.60000002384186,
+            "nextFrameAfterInput": 169.30000007152557,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "957aa24bdefd7e76b575c0ab1b261699400a0a3c884f11d55295eff5983de515",
+            "实绘地点标数": 71,
+            "带名实体数": 87
+          },
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 3.899999976158142,
+            "finalPaint": 138.29999995231628,
+            "nextFrameAfterInput": 178.89999997615814,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "957aa24bdefd7e76b575c0ab1b261699400a0a3c884f11d55295eff5983de515",
+            "实绘地点标数": 71,
+            "带名实体数": 87
+          }
+        ],
+        "被观测的模块": {
+          "src/bootstrap.js": "70a2f8df143ea8985fbc89a4bfb9a2dabfb57ac335f873622ddcca52fcf3407e",
+          "src/floating-entry.js": "c8bc8bcda03854afdaa4d759b3a13de859e5393421a2db19d4fffd483a5200ba",
+          "src/region-pack-manager.js": "bed1342c5d931502fa9379c6727a2a0ace2ef83b995dc447c5ca370949bf7a31",
+          "src/region-pack-panel.js": "00dc875ba6e681c31b97db0ae57ffd002c969b618652386f55c8b52b59b41e58",
+          "src/catalog.js": "750468adb97b057423e43091410a62b0fe688dfbdd5304a2e33d61c14fcf11c2",
+          "src/place-surface-names.js": "26c9c80fb50d5fcefd1fe7e8d20cd95aa0ba8d811683043a556df572adde587b",
+          "src/map-levels.js": "47825b4660cbd7312f1beb69c80a049f35f5d7bc2c4280bc568c365526e2f5fd",
+          "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+          "src/floating-entry.css": "d78ffce2ae1359341d2d3d7a9d89359e18bc89c83c3a599cb7b1d1b5278effee",
+          "src/session.js": "bec25958e21c6a74a4624e342b704ed04abc2885bf44cb933f421417f06a4691",
+          "src/place-reading.js": "d0a434a2597017d08b8f2defb11339e9415a98988ed02a10ebcfeabaccf53636",
+          "ui/runtime.css": "19cee1caf4e366dce06ee1d923eea375b4d352b0e0d369f946550c14768d9ed7",
+          "ui/browse.js": "58b30dbd7f4315ee02eaeba378174020ddd7711e9a3c5297bc92a1cd13e8241b",
+          "ui/settings.js": "c8d929fb6bad1154001aef1b7e2f50e17c3c4ca98f470fcf5dcf9a0f9a87136b",
+          "ui/map.js": "aa325dcd337822a2d599cefa358ce739241ed84927b3b23dc54540ca797f4daa",
+          "ui/material-editor.js": "e8e7f969807fbd40f693a1e084d01da7bb1c7e4c432d10153cfe473a7b98672c",
+          "src/injection-names.js": "cefba57c7dec7d8f9c53e153f8a638150bbf0237f742195013e996a75e1de32a",
+          "ui/peer-quota-controls.js": "280d176d4d26f4e185fad61be8b112b1b6deb9d2e50494ded044f83f59e83ba2",
+          "src/national-map.js": "671157993e57d63cbc52cfffb61aa6b3af427fa56b7533fb72155d77086aad1f",
+          "src/transit-service.js": "df1cbf1c83b07ed1e94bb6196b18eef9357f92f73d12c9ef9b086ed38b2c9be6",
+          "src/board-map.js": "3a661a8938dfcc50ba8cc6b18c18f0ea0d437c901759bd96d931084a116bd5d3"
+        }
+      },
+      "候选.8": {
+        "候选模式": "ultra",
+        "全图": true,
+        "首访后台实际重算": 1,
+        "四次再访后台实际重算": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "首访毫秒": 370.5,
+        "四次再访毫秒": {
+          "中位数": 171.5,
+          "P95": 191.8,
+          "最大值": 191.8
+        },
+        "逐次": [
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 1,
+              "recalculations": 1,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 191.69999992847443,
+            "finalPaint": 165.10000002384186,
+            "nextFrameAfterInput": 370.5,
+            "calls": [
+              {
+                "method": "viewport",
+                "afterInput": 2.0999999046325684,
+                "roundTrip": 85.300048828125,
+                "points": 17279,
+                "untilPaint": 104.300048828125
+              }
+            ],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "4e22a0c5c06bd9c8a736861df3c571880aa6f8dc1b6a4139b92fb776ec410b26",
+            "实绘地点标数": 70,
+            "带名实体数": 86
+          },
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 4,
+            "finalPaint": 138.5,
+            "nextFrameAfterInput": 145.10000002384186,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "4e22a0c5c06bd9c8a736861df3c571880aa6f8dc1b6a4139b92fb776ec410b26",
+            "实绘地点标数": 70,
+            "带名实体数": 86
+          },
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 4,
+            "finalPaint": 135.09999990463257,
+            "nextFrameAfterInput": 191.79999995231628,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "047baf8a1cd2d684df720662ee8efe7a9912e1ed3d81af5c980d8090e83f001b",
+            "实绘地点标数": 70,
+            "带名实体数": 86
+          },
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 4.100000023841858,
+            "finalPaint": 132.29999995231628,
+            "nextFrameAfterInput": 171.5,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "047baf8a1cd2d684df720662ee8efe7a9912e1ed3d81af5c980d8090e83f001b",
+            "实绘地点标数": 70,
+            "带名实体数": 86
+          },
+          {
+            "kind": "discrete",
+            "dir": 1,
+            "input": "click",
+            "from": 0.2749147137815257,
+            "to": 0.45,
+            "fromCenter": [
+              91.84046532000315,
+              359.5813850584911
+            ],
+            "toCenter": [
+              -84.99082658469769,
+              324.9072819250489
+            ],
+            "whileHeld": 0,
+            "previews": 0,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 4,
+            "finalPaint": 133.5,
+            "nextFrameAfterInput": 171.5,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "047baf8a1cd2d684df720662ee8efe7a9912e1ed3d81af5c980d8090e83f001b",
+            "实绘地点标数": 70,
+            "带名实体数": 86
+          }
+        ],
+        "被观测的模块": {
+          "src/catalog.js": "2b057e3ca64cfe3746af0c8a47385dceda84d71dc4a78ce2189ae619e3b2f785",
+          "src/map-levels.js": "06feae430245c09498e10eb57bbb0786db113a428f99d89e5955f2f4eb214414",
+          "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+          "ui/map.js": "410204b64cdc80a1e83bb393acba501ed714288a1a336c8144e099d1a9b7f204",
+          "src/national-map.js": "4b6cdd8193f778a0fc50df0882a045a0ddebe6c003b050a032a9b2e15524beda"
+        }
+      }
+    },
+    {
+      "布局": "portrait",
+      "较早独立复测": {
+        "候选模式": "ultra",
+        "全图": false,
+        "首访后台实际重算": 1,
+        "四次再访后台实际重算": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "首访毫秒": 535.2,
+        "四次再访毫秒": {
+          "中位数": 288.8,
+          "P95": 289.3,
+          "最大值": 289.3
+        },
+        "逐次": [
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 2,
+            "fullPaints": 1,
+            "work": {
+              "requests": 1,
+              "recalculations": 1,
+              "exactHits": 0,
+              "envelopeHits": 1,
+              "pointReuses": 1,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 430.2999999523163,
+            "finalPaint": 100.79999995231628,
+            "nextFrameAfterInput": 535.1999999284744,
+            "calls": [
+              {
+                "method": "viewport",
+                "afterInput": 312,
+                "roundTrip": 65.5,
+                "points": 13110,
+                "untilPaint": 52.800048828125
+              }
+            ],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "7c338305eeb312aae8170849ec9c98c8dec033f795d1e34f3c36e5eda4f511f2",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          },
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 202.60000002384186,
+            "finalPaint": 78.79999995231628,
+            "nextFrameAfterInput": 282.39999997615814,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "202a1d449d3b638a327ed8c16525ccb0a2371be62bc3231bc9ed91be8c1b1de9",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          },
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 214.39999997615814,
+            "finalPaint": 73.60000002384186,
+            "nextFrameAfterInput": 288.89999997615814,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "6baab476a8b444380e706882ea49219123e5f88c7b6633c84c0554e447ed44c2",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          },
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 210.29999995231628,
+            "finalPaint": 78.20000004768372,
+            "nextFrameAfterInput": 289.2999999523163,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "6baab476a8b444380e706882ea49219123e5f88c7b6633c84c0554e447ed44c2",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          },
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 214.60000002384186,
+            "finalPaint": 73.29999995231628,
+            "nextFrameAfterInput": 288.7999999523163,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "6baab476a8b444380e706882ea49219123e5f88c7b6633c84c0554e447ed44c2",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          }
+        ],
+        "被观测的模块": {
+          "src/catalog.js": "2b057e3ca64cfe3746af0c8a47385dceda84d71dc4a78ce2189ae619e3b2f785",
+          "src/map-levels.js": "06feae430245c09498e10eb57bbb0786db113a428f99d89e5955f2f4eb214414",
+          "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+          "ui/map.js": "410204b64cdc80a1e83bb393acba501ed714288a1a336c8144e099d1a9b7f204",
+          "src/national-map.js": "4b6cdd8193f778a0fc50df0882a045a0ddebe6c003b050a032a9b2e15524beda"
+        }
+      },
+      "正式.7": {
+        "候选模式": "ultra",
+        "全图": false,
+        "首访后台实际重算": 1,
+        "四次再访后台实际重算": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "首访毫秒": 622.8,
+        "四次再访毫秒": {
+          "中位数": 288.0,
+          "P95": 290,
+          "最大值": 290
+        },
+        "逐次": [
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 2,
+            "fullPaints": 1,
+            "work": {
+              "requests": 1,
+              "recalculations": 1,
+              "exactHits": 0,
+              "envelopeHits": 1,
+              "pointReuses": 1,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 522.3999999761581,
+            "finalPaint": 95.60000002384186,
+            "nextFrameAfterInput": 622.8000000715256,
+            "calls": [
+              {
+                "method": "viewport",
+                "afterInput": 421.20004880428314,
+                "roundTrip": 51.599853515625,
+                "points": 13110,
+                "untilPaint": 49.60009765625
+              }
+            ],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "7c338305eeb312aae8170849ec9c98c8dec033f795d1e34f3c36e5eda4f511f2",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          },
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 206.29999995231628,
+            "finalPaint": 75.70000004768372,
+            "nextFrameAfterInput": 283.09999990463257,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "202a1d449d3b638a327ed8c16525ccb0a2371be62bc3231bc9ed91be8c1b1de9",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          },
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 214.60000002384186,
+            "finalPaint": 74.20000004768372,
+            "nextFrameAfterInput": 289.7000000476837,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "6baab476a8b444380e706882ea49219123e5f88c7b6633c84c0554e447ed44c2",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          },
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 215.29999995231628,
+            "finalPaint": 73.5,
+            "nextFrameAfterInput": 290,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "6baab476a8b444380e706882ea49219123e5f88c7b6633c84c0554e447ed44c2",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          },
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 213.89999997615814,
+            "finalPaint": 71.40000009536743,
+            "nextFrameAfterInput": 286.2000000476837,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "6baab476a8b444380e706882ea49219123e5f88c7b6633c84c0554e447ed44c2",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          }
+        ],
+        "被观测的模块": {
+          "src/bootstrap.js": "70a2f8df143ea8985fbc89a4bfb9a2dabfb57ac335f873622ddcca52fcf3407e",
+          "src/floating-entry.js": "c8bc8bcda03854afdaa4d759b3a13de859e5393421a2db19d4fffd483a5200ba",
+          "src/region-pack-manager.js": "bed1342c5d931502fa9379c6727a2a0ace2ef83b995dc447c5ca370949bf7a31",
+          "src/region-pack-panel.js": "00dc875ba6e681c31b97db0ae57ffd002c969b618652386f55c8b52b59b41e58",
+          "src/catalog.js": "750468adb97b057423e43091410a62b0fe688dfbdd5304a2e33d61c14fcf11c2",
+          "src/place-surface-names.js": "26c9c80fb50d5fcefd1fe7e8d20cd95aa0ba8d811683043a556df572adde587b",
+          "src/map-levels.js": "47825b4660cbd7312f1beb69c80a049f35f5d7bc2c4280bc568c365526e2f5fd",
+          "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+          "src/floating-entry.css": "d78ffce2ae1359341d2d3d7a9d89359e18bc89c83c3a599cb7b1d1b5278effee",
+          "src/session.js": "bec25958e21c6a74a4624e342b704ed04abc2885bf44cb933f421417f06a4691",
+          "src/place-reading.js": "d0a434a2597017d08b8f2defb11339e9415a98988ed02a10ebcfeabaccf53636",
+          "ui/runtime.css": "19cee1caf4e366dce06ee1d923eea375b4d352b0e0d369f946550c14768d9ed7",
+          "ui/browse.js": "58b30dbd7f4315ee02eaeba378174020ddd7711e9a3c5297bc92a1cd13e8241b",
+          "ui/settings.js": "c8d929fb6bad1154001aef1b7e2f50e17c3c4ca98f470fcf5dcf9a0f9a87136b",
+          "ui/map.js": "aa325dcd337822a2d599cefa358ce739241ed84927b3b23dc54540ca797f4daa",
+          "ui/material-editor.js": "e8e7f969807fbd40f693a1e084d01da7bb1c7e4c432d10153cfe473a7b98672c",
+          "src/injection-names.js": "cefba57c7dec7d8f9c53e153f8a638150bbf0237f742195013e996a75e1de32a",
+          "ui/peer-quota-controls.js": "280d176d4d26f4e185fad61be8b112b1b6deb9d2e50494ded044f83f59e83ba2",
+          "src/national-map.js": "671157993e57d63cbc52cfffb61aa6b3af427fa56b7533fb72155d77086aad1f",
+          "src/transit-service.js": "df1cbf1c83b07ed1e94bb6196b18eef9357f92f73d12c9ef9b086ed38b2c9be6",
+          "src/board-map.js": "3a661a8938dfcc50ba8cc6b18c18f0ea0d437c901759bd96d931084a116bd5d3"
+        }
+      },
+      "候选.8": {
+        "候选模式": "ultra",
+        "全图": false,
+        "首访后台实际重算": 1,
+        "四次再访后台实际重算": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "首访毫秒": 617.5,
+        "四次再访毫秒": {
+          "中位数": 320.5,
+          "P95": 336.6,
+          "最大值": 336.6
+        },
+        "逐次": [
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 2,
+            "fullPaints": 1,
+            "work": {
+              "requests": 1,
+              "recalculations": 1,
+              "exactHits": 0,
+              "envelopeHits": 1,
+              "pointReuses": 1,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 464.89999997615814,
+            "finalPaint": 147.79999995231628,
+            "nextFrameAfterInput": 617.5,
+            "calls": [
+              {
+                "method": "viewport",
+                "afterInput": 330,
+                "roundTrip": 59.5,
+                "points": 13110,
+                "untilPaint": 75.39990234375
+              }
+            ],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "7c338305eeb312aae8170849ec9c98c8dec033f795d1e34f3c36e5eda4f511f2",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          },
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 209.5,
+            "finalPaint": 94.89999997615814,
+            "nextFrameAfterInput": 305.89999997615814,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "202a1d449d3b638a327ed8c16525ccb0a2371be62bc3231bc9ed91be8c1b1de9",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          },
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 212.30000007152557,
+            "finalPaint": 123,
+            "nextFrameAfterInput": 336.60000002384186,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "6baab476a8b444380e706882ea49219123e5f88c7b6633c84c0554e447ed44c2",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          },
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 210.39999997615814,
+            "finalPaint": 100.39999997615814,
+            "nextFrameAfterInput": 312.39999997615814,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "6baab476a8b444380e706882ea49219123e5f88c7b6633c84c0554e447ed44c2",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          },
+          {
+            "kind": "continuous",
+            "dir": 1,
+            "input": "wheel",
+            "from": 0.45,
+            "to": 0.4948464848067463,
+            "fromCenter": [
+              883.6400189197863,
+              -230.26959791966294
+            ],
+            "toCenter": [
+              887.265101541057,
+              -239.03021425440056
+            ],
+            "whileHeld": 0,
+            "previews": 1,
+            "fullPaints": 1,
+            "work": {
+              "requests": 0,
+              "recalculations": 0,
+              "exactHits": 0,
+              "envelopeHits": 0,
+              "pointReuses": 0,
+              "canonicalScans": 0,
+              "spatialReads": 0,
+              "mediumReads": 0
+            },
+            "postInputWait": 202,
+            "finalPaint": 125.5,
+            "nextFrameAfterInput": 328.59999990463257,
+            "calls": [],
+            "coveredDots": 0,
+            "coveredIcons": 0,
+            "coveredTrials": 0,
+            "画布SHA256": "6baab476a8b444380e706882ea49219123e5f88c7b6633c84c0554e447ed44c2",
+            "实绘地点标数": 16,
+            "带名实体数": 21
+          }
+        ],
+        "被观测的模块": {
+          "src/catalog.js": "2b057e3ca64cfe3746af0c8a47385dceda84d71dc4a78ce2189ae619e3b2f785",
+          "src/map-levels.js": "06feae430245c09498e10eb57bbb0786db113a428f99d89e5955f2f4eb214414",
+          "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+          "ui/map.js": "410204b64cdc80a1e83bb393acba501ed714288a1a336c8144e099d1a9b7f204",
+          "src/national-map.js": "4b6cdd8193f778a0fc50df0882a045a0ddebe6c003b050a032a9b2e15524beda"
+        }
+      }
+    }
+  ],
+  "电脑竖版交错复测": {
+    "方法": "为复核首组热访差异，另以候选／正式、正式／候选交错启动干净的浏览器，每窗五次相同滚轮动作。连同首组共三组。",
+    "正式.7": {
+      "逐次": [
+        [
+          {
+            "是否首次": true,
+            "倍率": 0.4948464848067463,
+            "后台请求": 1,
+            "后台重算": 1,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 522.4,
+            "绘制毫秒": 95.6,
+            "输完到能显示毫秒": 622.8
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 206.3,
+            "绘制毫秒": 75.7,
+            "输完到能显示毫秒": 283.1
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 214.6,
+            "绘制毫秒": 74.2,
+            "输完到能显示毫秒": 289.7
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 215.3,
+            "绘制毫秒": 73.5,
+            "输完到能显示毫秒": 290
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 213.9,
+            "绘制毫秒": 71.4,
+            "输完到能显示毫秒": 286.2
+          }
+        ],
+        [
+          {
+            "是否首次": true,
+            "倍率": 0.4948464848067463,
+            "后台请求": 1,
+            "后台重算": 1,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 374.8,
+            "绘制毫秒": 123.9,
+            "输完到能显示毫秒": 502.3
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 206.2,
+            "绘制毫秒": 131.7,
+            "输完到能显示毫秒": 340.4
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 212.1,
+            "绘制毫秒": 123.4,
+            "输完到能显示毫秒": 337.5
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 215.7,
+            "绘制毫秒": 88.9,
+            "输完到能显示毫秒": 305.8
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 207.3,
+            "绘制毫秒": 82.8,
+            "输完到能显示毫秒": 291.4
+          }
+        ],
+        [
+          {
+            "是否首次": true,
+            "倍率": 0.4948464848067463,
+            "后台请求": 1,
+            "后台重算": 1,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 375.6,
+            "绘制毫秒": 184.3,
+            "输完到能显示毫秒": 568.5
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 212.6,
+            "绘制毫秒": 113.5,
+            "输完到能显示毫秒": 328.2
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 212.1,
+            "绘制毫秒": 80.8,
+            "输完到能显示毫秒": 294.1
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 204.1,
+            "绘制毫秒": 76.1,
+            "输完到能显示毫秒": 281.6
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 213.3,
+            "绘制毫秒": 95,
+            "输完到能显示毫秒": 309.2
+          }
+        ]
+      ],
+      "首次三次中位数": 568.5,
+      "热访共12次中位数": 292.8,
+      "热访三个单窗的中位数": [
+        287.9,
+        321.6,
+        301.6
+      ]
+    },
+    "候选.8": {
+      "逐次": [
+        [
+          {
+            "是否首次": true,
+            "倍率": 0.4948464848067463,
+            "后台请求": 1,
+            "后台重算": 1,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 464.9,
+            "绘制毫秒": 147.8,
+            "输完到能显示毫秒": 617.5
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 209.5,
+            "绘制毫秒": 94.9,
+            "输完到能显示毫秒": 305.9
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 212.3,
+            "绘制毫秒": 123,
+            "输完到能显示毫秒": 336.6
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 210.4,
+            "绘制毫秒": 100.4,
+            "输完到能显示毫秒": 312.4
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 202,
+            "绘制毫秒": 125.5,
+            "输完到能显示毫秒": 328.6
+          }
+        ],
+        [
+          {
+            "是否首次": true,
+            "倍率": 0.4948464848067463,
+            "后台请求": 1,
+            "后台重算": 1,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 383.9,
+            "绘制毫秒": 180.5,
+            "输完到能显示毫秒": 574
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 209.3,
+            "绘制毫秒": 147.8,
+            "输完到能显示毫秒": 358.5
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 213.2,
+            "绘制毫秒": 188.3,
+            "输完到能显示毫秒": 403.1
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 212.2,
+            "绘制毫秒": 128.9,
+            "输完到能显示毫秒": 342.5
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 213.6,
+            "绘制毫秒": 125.9,
+            "输完到能显示毫秒": 340.9
+          }
+        ],
+        [
+          {
+            "是否首次": true,
+            "倍率": 0.4948464848067463,
+            "后台请求": 1,
+            "后台重算": 1,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 343.4,
+            "绘制毫秒": 103.8,
+            "输完到能显示毫秒": 450.8
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 215.8,
+            "绘制毫秒": 74.8,
+            "输完到能显示毫秒": 291.7
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 211.8,
+            "绘制毫秒": 74.7,
+            "输完到能显示毫秒": 287.6
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 214.1,
+            "绘制毫秒": 77.8,
+            "输完到能显示毫秒": 292.9
+          },
+          {
+            "是否首次": false,
+            "倍率": 0.4948464848067463,
+            "后台请求": 0,
+            "后台重算": 0,
+            "过程中完整重画": 0,
+            "整绘": 1,
+            "输完到开画毫秒": 202.6,
+            "绘制毫秒": 75.2,
+            "输完到能显示毫秒": 278.7
+          }
+        ]
+      ],
+      "首次三次中位数": 574,
+      "热访共12次中位数": 320.5,
+      "热访三个单窗的中位数": [
+        320.5,
+        350.5,
+        289.6
+      ]
+    }
+  }
+}

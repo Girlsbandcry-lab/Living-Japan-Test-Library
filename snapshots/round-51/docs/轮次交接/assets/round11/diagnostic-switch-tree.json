@@ -1,0 +1,281 @@
+{
+  "host": 8964,
+  "version": "v20261130.10",
+  "level": "8964 installed extension, actual composer preview and rendered diagnosis; public built-in records and dates; settings and writes isolated to this tab, no model request",
+  "scenes": {
+    "november": {
+      "place": "御茶之水乐器店街",
+      "id": "0F0FB",
+      "date": "2026-11-16",
+      "wrongSeason": {
+        "id": "LJ_FRAGMENT_%40F2LTR0CE0",
+        "title": "愚人节"
+      }
+    },
+    "newyear": {
+      "place": "中野百老汇",
+      "id": "08AKP",
+      "date": "2026-01-01",
+      "wrongSeason": {
+        "id": "LJ_FRAGMENT_%40F2LTR0CE0",
+        "title": "愚人节"
+      }
+    }
+  },
+  "checks": {
+    "master": {
+      "places": [],
+      "closedCount": 1,
+      "rows": [
+        {
+          "name": "自动提示注入（总开关）",
+          "source": "开关设置",
+          "reason": "顶栏「提示注入」总开关已关闭，本轮未自动带出资料",
+          "verb": "去开启 ›",
+          "action": {
+            "ljDiagSettings": "common",
+            "diagControl": "masterEnabled"
+          }
+        }
+      ],
+      "closedLeaves": 0,
+      "blockedPlaces": [],
+      "evaluated": 0,
+      "injected": 0,
+      "failedUnrelated": 0,
+      "visit": {
+        "button": "去开启 ›",
+        "destination": "settings",
+        "control": "提示注入",
+        "pressed": "false",
+        "focused": true,
+        "back": "← 返回诊断并重跑预览",
+        "reranPreview": true
+      }
+    },
+    "layerOverGroupAndLeaf": {
+      "places": [
+        "0F0FB"
+      ],
+      "closedCount": 1,
+      "rows": [
+        {
+          "name": "天气与四季（整支）",
+          "source": "开关设置",
+          "reason": "整个「天气与四季」分支已关闭，拦下了本轮原本符合的 6 段内容",
+          "verb": "去开启整支 ›",
+          "action": {
+            "ljDiagSettings": "common",
+            "diagControl": "layer:TN"
+          }
+        }
+      ],
+      "closedLeaves": 0,
+      "blockedPlaces": [],
+      "evaluated": 992,
+      "injected": 1,
+      "failedUnrelated": 948,
+      "visit": {
+        "button": "去开启整支 ›",
+        "destination": "settings",
+        "control": "天气与四季",
+        "pressed": "false",
+        "focused": true,
+        "back": "← 返回诊断并重跑预览",
+        "reranPreview": true
+      }
+    },
+    "parentOverChildAndLeaf": {
+      "places": [
+        "0F0FB"
+      ],
+      "closedCount": 1,
+      "rows": [
+        {
+          "name": "天光与昼夜（整支）",
+          "source": "开关设置",
+          "reason": "整个「天光与昼夜」分支已关闭，拦下了本轮原本符合的 1 段内容",
+          "verb": "去开启整支 ›",
+          "action": {
+            "ljDiagGroup": "LJ_MATERIAL_metro/tn.light"
+          }
+        }
+      ],
+      "closedLeaves": 0,
+      "blockedPlaces": [],
+      "evaluated": 992,
+      "injected": 6,
+      "failedUnrelated": 635,
+      "visit": {
+        "button": "去开启整支 ›",
+        "destination": "package",
+        "control": "天光与昼夜整支开关",
+        "pressed": "false",
+        "focused": false,
+        "back": "← 返回诊断并重跑预览",
+        "reranPreview": true
+      }
+    },
+    "parentOnChildOff": {
+      "places": [
+        "0F0FB"
+      ],
+      "closedCount": 1,
+      "rows": [
+        {
+          "name": "昼夜长短（整支）",
+          "source": "开关设置",
+          "reason": "整个「昼夜长短」分支已关闭，拦下了本轮原本符合的 1 段内容",
+          "verb": "去开启整支 ›",
+          "action": {
+            "ljDiagGroup": "LJ_MATERIAL_metro/tn.light.daylength"
+          }
+        }
+      ],
+      "closedLeaves": 0,
+      "blockedPlaces": [],
+      "evaluated": 992,
+      "injected": 6,
+      "failedUnrelated": 11
+    },
+    "singleMaterial": {
+      "places": [
+        "0F0FB"
+      ],
+      "closedCount": 1,
+      "rows": [
+        {
+          "name": "11月昼夜长短基准",
+          "source": "按当前月份与时间自动匹配",
+          "reason": "这篇内容已被单独关掉，原本符合本轮条件",
+          "verb": "去开启 ›",
+          "action": {
+            "ljDiagFix": "material",
+            "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11"
+          }
+        }
+      ],
+      "closedLeaves": 0,
+      "blockedPlaces": [],
+      "evaluated": 992,
+      "injected": 6,
+      "failedUnrelated": 0
+    },
+    "namedOverAdminAndPoint": {
+      "places": [
+        "08AKP"
+      ],
+      "closedCount": 1,
+      "rows": [
+        {
+          "name": "具名地点正文（整支）",
+          "source": "开关设置",
+          "reason": "「具名地点正文」整支地点开关已关闭，拦下了「中野百老汇」的资料",
+          "verb": "去开启整支 ›",
+          "action": {
+            "ljDiagSettings": "common",
+            "diagControl": "namedPlaceBodiesEnabled"
+          }
+        }
+      ],
+      "closedLeaves": 1,
+      "blockedPlaces": [
+        {
+          "id": "08AKP",
+          "blocker": "named_places_off",
+          "name": "中野百老汇"
+        }
+      ],
+      "evaluated": 993,
+      "injected": 12,
+      "failedUnrelated": 0
+    },
+    "adminOverPoint": {
+      "places": [
+        "08AKP"
+      ],
+      "closedCount": 1,
+      "rows": [
+        {
+          "name": "中野区（整支）",
+          "source": "开关设置",
+          "reason": "「中野区」整支地点开关已关闭，拦下了「中野百老汇」的资料",
+          "verb": "去开启该区 ›",
+          "action": {
+            "ljDiagPlace": "0881R",
+            "diagDestination": "admin",
+            "diagEntry": "",
+            "diagCategory": ""
+          }
+        }
+      ],
+      "closedLeaves": 1,
+      "blockedPlaces": [
+        {
+          "id": "08AKP",
+          "blocker": "control_group_off:LJ_ADMIN_PLACE_0881R",
+          "name": "中野百老汇"
+        }
+      ],
+      "evaluated": 993,
+      "injected": 12,
+      "failedUnrelated": 0
+    },
+    "singlePlace": {
+      "places": [
+        "08AKP"
+      ],
+      "closedCount": 1,
+      "rows": [
+        {
+          "name": "中野百老汇",
+          "source": "开关设置",
+          "reason": "「中野百老汇」的地点正文已被单独关掉",
+          "verb": "去开启 ›",
+          "action": {
+            "ljDiagPlace": "08AKP",
+            "diagDestination": "switch",
+            "diagEntry": "",
+            "diagCategory": ""
+          }
+        }
+      ],
+      "closedLeaves": 1,
+      "blockedPlaces": [
+        {
+          "id": "08AKP",
+          "blocker": "package_off",
+          "name": "中野百老汇"
+        }
+      ],
+      "evaluated": 993,
+      "injected": 12,
+      "failedUnrelated": 0
+    },
+    "wrongSeasonClosed": {
+      "places": [
+        "0F0FB"
+      ],
+      "closedCount": 0,
+      "rows": [],
+      "closedLeaves": 0,
+      "blockedPlaces": [],
+      "evaluated": 992,
+      "injected": 7,
+      "failedUnrelated": 1
+    }
+  },
+  "topic": {
+    "name": "11月昼夜长短基准",
+    "packageId": "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+    "layer": "TN",
+    "parent": {
+      "id": "LJ_MATERIAL_metro/tn.light",
+      "name": "天光与昼夜"
+    },
+    "child": {
+      "id": "LJ_MATERIAL_metro/tn.light.daylength",
+      "name": "昼夜长短"
+    }
+  }
+}

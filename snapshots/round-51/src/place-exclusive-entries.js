@@ -1,0 +1,744 @@
+import { placeStorageId } from './place-identities.js';
+import { isPlaceEntityId, legacyOfficialExclusiveId } from './place-numbers.js';
+import { clock, monthDay, evaluateConditionWindow, validateConditions, formatWeekdaysLabel, normalizeWeekdays, WEEKDAY_ORDER, WEEKDAY_SHORT_LABELS } from './material-conditions.js';
+import { createSmartTextScanner } from './smart-name-folding.js';
+
+// LJ-PLACE-EXCLUSIVE-ENTRIES-HOOK-V1
+// Reserved adapter & data contract for Place-Exclusive Conditional Entries
+// (点位专属条件词条：非常驻、仅命中本地点且满足前置时段/季节/天气/触发词时生效，与公共词条库隔离).
+// Stays read-safe and non-destructive until backend engine & session persistence hooks are wired.
+
+export const PLACE_EXCLUSIVE_CONTRACT_VERSION = 1;
+export const PLACE_EXCLUSIVE_STORAGE_KEY = 'placeExclusiveEntries';
+export const PLACE_EXCLUSIVE_ORDER_KEY = 'placeExclusiveOrder';
+export const stablePlaceExclusiveEntryId = entry => legacyOfficialExclusiveId(entry.legacyOfficialEntry) || entry.id;
+
+// LJ-R51-EXCLUSIVE-ORDER: one optional sequence overlays the winning entries; unlisted entries retain their relative order.
+export function orderPlaceExclusiveEntries(entries, order) {
+  if (!Array.isArray(order) || !order.length || entries.length < 2) return entries;
+  const byId = new Map(entries.flatMap(entry => [[entry.id,entry],[stablePlaceExclusiveEntryId(entry),entry]]));
+  const picked = new Set(order.map(ref => byId.get(typeof ref === 'string' ? ref : legacyOfficialExclusiveId(ref))).filter(Boolean));
+  return [...picked, ...entries.filter(entry => !picked.has(entry))];
+}
+
+export function normalizePlaceExclusiveOrderMap(value) {
+  return Object.fromEntries(Object.entries(value || {}).flatMap(([id,order]) => {
+    if (!isPlaceEntityId(id) || !Array.isArray(order)) return [];
+    const ids = [...new Set(order.filter(ref => typeof ref === 'string' && ref.trim()).map(ref => ref.trim()))];
+    return ids.length ? [[id,ids]] : [];
+  }));
+}
+
+const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+})[ch]);
+
+const WEATHER_LABELS = {
+  clear: '晴朗', cloudy: '阴天／多云', rain: '下雨', light_rain: '小雨',
+  steady_rain: '持续降雨', heavy_rain: '大雨／雷雨', snow: '降雪',
+  light_snow: '小雪', heavy_snow: '大雪', snow_cover: '积雪',
+  typhoon_approach: '台风前夕', typhoon: '台风天气', post_typhoon: '台风过后',
+  strong_wind: '强风', not_raining: '停雨后',
+};
+
+export function normalizePlaceExclusiveEntry(raw = {}, fallbackPlaceId = '', { allowWithdrawn = false, defaultSource = '' } = {}) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const id = String(raw.id || '').trim();
+  const placeId = String(raw.placeId || fallbackPlaceId || '').trim();
+  if (!id) return null;
+  if (raw.withdrawn === true) {
+    if (!allowWithdrawn) return null;
+    return {
+      id,
+      placeId,
+      title: String(raw.title || raw.name || id).trim(),
+      withdrawn: true,
+      ...(raw.updatedAt ? { updatedAt: String(raw.updatedAt) } : {}),
+    };
+  }
+  if (allowWithdrawn && (raw.stateOnly === true || (raw.source === 'author' && raw.enabled === false && raw.customized !== true))) {
+    return { id, stateOnly: true, enabled: raw.enabled !== false };
+  }
+  const title = String(raw.title || raw.name || '').trim();
+  if (!title) return null;
+  const cond = raw.conditions && typeof raw.conditions === 'object' && !Array.isArray(raw.conditions) ? raw.conditions : {};
+  const months = Array.isArray(cond.months)
+    ? [...new Set(cond.months.map(Number).filter(m => Number.isInteger(m) && m >= 1 && m <= 12))]
+    : [];
+  const monthParts = Array.isArray(cond.monthParts)
+    ? [...new Set(cond.monthParts.map(Number).filter(p => [0, 1, 2].includes(p)))]
+    : [];
+  const weekdays = normalizeWeekdays(cond.weekdays);
+  const weatherTypes = Array.isArray(cond.weatherTypes)
+    ? [...new Set(cond.weatherTypes.map(v => String(v || '').trim()).filter(Boolean))]
+    : [];
+  const activationKeywords = Array.isArray(raw.activationKeywords)
+    ? [...new Set(raw.activationKeywords.map(v => String(v || '').trim()).filter(Boolean))]
+    : [];
+  const source = raw.source === 'author' || defaultSource === 'author' ? 'author' : '';
+  return {
+    id,
+    placeId,
+    ...(legacyOfficialExclusiveId(raw.legacyOfficialEntry) ? { legacyOfficialEntry:raw.legacyOfficialEntry } : {}),
+    title,
+    enabled: raw.enabled !== false,
+    conditions: {
+      ...(months.length ? { months } : {}),
+      ...(monthParts.length ? { monthParts } : {}),
+      ...(cond.daysOfMonth?.length ? { daysOfMonth:[...new Set(cond.daysOfMonth)].sort((a,b)=>a-b) } : {}),
+      ...(weekdays.length ? { weekdays } : {}),
+      ...(cond.startDate ? { startDate: String(cond.startDate).trim() } : {}),
+      ...(cond.endDate ? { endDate: String(cond.endDate).trim() } : {}),
+      ...(cond.startTime ? { startTime: String(cond.startTime).trim() } : {}),
+      ...(cond.endTime ? { endTime: String(cond.endTime).trim() } : {}),
+      ...(weatherTypes.length ? { weatherTypes } : {}),
+    },
+    activationKeywords,
+    ...(Array.isArray(raw.supersededEventIds) ? {supersededEventIds:[...new Set(raw.supersededEventIds.filter(id=>typeof id==='string' && id.trim()))]} : {}),
+    body: typeof raw.body === 'string' ? raw.body : '',
+    ...(source ? { source } : {}),
+    ...(raw.customized === true ? { customized: true } : {}),
+    ...(raw.updatedAt ? { updatedAt: String(raw.updatedAt) } : {}),
+  };
+}
+
+export function normalizePlaceExclusiveMap(rawMap = {}, options = {}) {
+  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return {};
+  const output = {};
+  for (const [placeId, list] of Object.entries(rawMap)) {
+    if (!isPlaceEntityId(placeId)) continue;
+    const items = Array.isArray(list) ? list : Object.values(list || {});
+    const normalized = items.map(item => normalizePlaceExclusiveEntry(item, placeId, options)).filter(Boolean);
+    if (normalized.length) output[placeId] = normalized;
+  }
+  return output;
+}
+
+export function normalizePlaceExclusiveOverlayMap(rawMap = {}) {
+  return normalizePlaceExclusiveMap(rawMap, { allowWithdrawn: true });
+}
+
+export function sameExclusiveEntryContent(left, right, { ignoreEnabled = false } = {}) {
+  if (!left || !right) return false;
+  const a = normalizePlaceExclusiveEntry(left, left.placeId || '');
+  const b = normalizePlaceExclusiveEntry(right, right.placeId || '');
+  if (!a || !b) return false;
+  return a.title === b.title &&
+    (ignoreEnabled || a.enabled === b.enabled) &&
+    a.body === b.body &&
+    JSON.stringify(a.conditions) === JSON.stringify(b.conditions) &&
+    JSON.stringify(a.supersededEventIds || []) === JSON.stringify(b.supersededEventIds || []) &&
+    JSON.stringify(a.activationKeywords) === JSON.stringify(b.activationKeywords);
+}
+
+export function mergePlaceExclusiveEntriesForPlace(placeId, authorList = [], userOverlayList = [], order) {
+  const pid = String(placeId || '').trim();
+  const authItems = (Array.isArray(authorList) ? authorList : Object.values(authorList || {}))
+    .map(item => normalizePlaceExclusiveEntry(item, pid, { defaultSource: 'author' }))
+    .filter(Boolean);
+  const userItems = (Array.isArray(userOverlayList) ? userOverlayList : Object.values(userOverlayList || {}))
+    .map(item => normalizePlaceExclusiveEntry(item, pid, { allowWithdrawn: true }))
+    .filter(Boolean);
+  if (!authItems.length) return orderPlaceExclusiveEntries(userItems.filter(item => !item.withdrawn && !item.stateOnly),order);
+  if (!userItems.length) return orderPlaceExclusiveEntries(authItems,order);
+  const authIds = new Set(authItems.flatMap(item => [item.id,legacyOfficialExclusiveId(item.legacyOfficialEntry)]).filter(Boolean));
+  const userById = new Map(userItems.map(item => [item.id, item]));
+  const merged = [];
+  for (const auth of authItems) {
+    const over = userById.get(auth.id) || userById.get(legacyOfficialExclusiveId(auth.legacyOfficialEntry));
+    if (!over) {
+      merged.push(auth);
+      continue;
+    }
+    if (over.withdrawn) continue;
+    if (over.stateOnly) {
+      merged.push({ ...auth, enabled: over.enabled });
+      continue;
+    }
+    const customized = !sameExclusiveEntryContent(auth, over, { ignoreEnabled: true });
+    const nextItem = { ...over, id:auth.id, ...(auth.legacyOfficialEntry ? {legacyOfficialEntry:auth.legacyOfficialEntry} : {}), source: 'author' };
+    if (customized) nextItem.customized = true;
+    else delete nextItem.customized;
+    merged.push(nextItem);
+  }
+  for (const userItem of userItems) {
+    if (userItem.withdrawn || userItem.stateOnly || authIds.has(userItem.id)) continue;
+    const clean = { ...userItem };
+    delete clean.source;
+    delete clean.customized;
+    merged.push(clean);
+  }
+  return orderPlaceExclusiveEntries(merged,order);
+}
+
+export function mergePlaceExclusiveMaps(authorMap = {}, userOverlayMap = {}, orderByPlace = {}) {
+  const aValid = authorMap && typeof authorMap === 'object' && !Array.isArray(authorMap) ? authorMap : {};
+  const uValid = userOverlayMap && typeof userOverlayMap === 'object' && !Array.isArray(userOverlayMap) ? userOverlayMap : {};
+  const pids = new Set([...Object.keys(aValid), ...Object.keys(uValid)].filter(isPlaceEntityId));
+  const output = {};
+  for (const pid of pids) {
+    const merged = mergePlaceExclusiveEntriesForPlace(pid, aValid[pid], uValid[pid], orderByPlace?.[pid]);
+    if (merged.length) output[pid] = merged;
+  }
+  return output;
+}
+
+export function computeUserExclusiveOverlayForPlace(placeId, authorList = [], desiredActiveList = []) {
+  const pid = String(placeId || '').trim();
+  const authItems = (Array.isArray(authorList) ? authorList : Object.values(authorList || {}))
+    .map(item => normalizePlaceExclusiveEntry(item, pid, { defaultSource: 'author' }))
+    .filter(Boolean);
+  const desiredItems = (Array.isArray(desiredActiveList) ? desiredActiveList : Object.values(desiredActiveList || {}))
+    .map(item => normalizePlaceExclusiveEntry(item, pid))
+    .filter(Boolean);
+  if (!authItems.length) {
+    return desiredItems.filter(item => !item.withdrawn).map(item => {
+      const clean = { ...item };
+      delete clean.source;
+      delete clean.customized;
+      return clean;
+    });
+  }
+  const authIds = new Set(authItems.map(item => item.id));
+  const desiredById = new Map(desiredItems.map(item => [item.id, item]));
+  const delta = [];
+  for (const auth of authItems) {
+    const target = desiredById.get(auth.id);
+    const stableId = legacyOfficialExclusiveId(auth.legacyOfficialEntry) || auth.id;
+    if (!target || target.withdrawn) {
+      delta.push({ id: stableId, placeId: pid, title: auth.title, withdrawn: true });
+      continue;
+    }
+    if (!sameExclusiveEntryContent(auth, target)) {
+      const customized = !sameExclusiveEntryContent(auth, target, { ignoreEnabled: true });
+      delta.push(customized ? { ...target, id:stableId, source: 'author', customized: true } : { id: stableId, enabled: target.enabled, stateOnly: true });
+    }
+  }
+  for (const item of desiredItems) {
+    if (item.withdrawn || authIds.has(item.id)) continue;
+    const clean = { ...item };
+    delete clean.source;
+    delete clean.customized;
+    delta.push(clean);
+  }
+  return delta;
+}
+
+export function placeExclusiveCapability(ui) {
+  const engine = ui?.engine || ui?.bridge?.session?.engine;
+  const runtime = ui?.bridge?.session?.runtime;
+  const engineReady = Boolean(
+    engine?.supportsPlaceExclusiveEntries ||
+    typeof engine?.placeExclusiveEntriesFor === 'function' ||
+    typeof engine?.evaluatePlaceExclusiveEntries === 'function'
+  );
+  const writeReady = Boolean(
+    typeof runtime?.savePlaceExclusiveEntries === 'function' ||
+    typeof runtime?.openPlaceExclusiveEditor === 'function'
+  );
+  return {
+    contractVersion: PLACE_EXCLUSIVE_CONTRACT_VERSION,
+    storageKey: PLACE_EXCLUSIVE_STORAGE_KEY,
+    engineReady,
+    writeReady,
+    ready: engineReady && writeReady,
+  };
+}
+
+export function resolveExclusivePlaceId(ui, entity) {
+  if (!entity) return '';
+  const data = (ui?.engine || ui?.bridge?.session?.engine)?.data;
+  return (data ? placeStorageId(entity, data) : '') || entity.id || '';
+}
+
+export function listPlaceExclusiveEntries(ui, entity) {
+  if (!entity || entity.browseOnly) return [];
+  const engine = ui?.engine || ui?.bridge?.session?.engine;
+  const storeData = ui?.bridge?.session?.runtime?.readPlaceData?.() || ui?.bridge?.store?.read?.() || {};
+  const placeId = resolveExclusivePlaceId(ui, entity);
+  if (typeof engine?.placeExclusiveEntriesFor === 'function') {
+    const rows = engine.placeExclusiveEntriesFor(placeId, storeData) || [];
+    return rows.map(item => normalizePlaceExclusiveEntry(item, placeId)).filter(Boolean);
+  }
+  return mergePlaceExclusiveEntriesForPlace(
+    placeId,
+    entity.exclusiveEntries || [],
+    storeData?.[PLACE_EXCLUSIVE_STORAGE_KEY]?.[placeId] || [],
+    storeData?.[PLACE_EXCLUSIVE_ORDER_KEY]?.[placeId]
+  );
+}
+
+export function exclusiveEntryConditionText(entry) {
+  if (!entry) return '';
+  const c = entry.conditions || {};
+  const parts = [];
+  if (c.months?.length) parts.push(`${c.months.join('、')}月`);
+  if (c.monthParts?.length) parts.push(c.monthParts.map(p => ['上旬', '中旬', '下旬'][p]).filter(Boolean).join('、'));
+  if (c.startDate && c.endDate) parts.push(`${c.startDate}至${c.endDate}`);
+  if (c.weekdays?.length) parts.push(formatWeekdaysLabel(c.weekdays));
+  if (c.daysOfMonth?.length) parts.push('每月'+c.daysOfMonth.join('、')+'日');
+  if (c.startTime && c.endTime) parts.push(`${c.startTime}–${c.endTime}`);
+  if (c.weatherTypes?.length) parts.push(c.weatherTypes.map(w => WEATHER_LABELS[w] || w).join('／'));
+  if (entry.activationKeywords?.length) parts.push(`触发词×${entry.activationKeywords.length}`);
+  return parts.length ? parts.join(' · ') : '命中本地点时按设定条件触发';
+}
+
+export const exclusiveBodyChars = entry => String(entry.body || '').trim().length;
+export function exclusiveCharTag(item) {
+  const label = item.source === 'author' ? (item.customized ? '自带已改' : '自带') : '个人';
+  return '<span class="lj-exclusive-char-tag">'+label+' · '+exclusiveBodyChars(item)+'字</span>';
+}
+export function exclusiveConditionPills(item) {
+  return '<div class="lj-exclusive-conditions">'+exclusiveEntryConditionText(item).split(' · ')
+    .map(text => '<span class="lj-exclusive-cond">'+esc(text)+'</span>').join('')+'</div>';
+}
+export function exclusivePausedBadge(item) {
+  return item.enabled === false ? '<span class="lj-paused-badge">⏸ 已暂停</span>' : '';
+}
+export function exclusiveCountMarkup(entries) {
+  const paused = entries.filter(entry => entry.enabled === false).length;
+  const chars = entries.reduce((sum,item) => sum + exclusiveBodyChars(item), 0);
+  return entries.length+' 条 · '+(paused ? '<span class="lj-paused-count">'+paused+' 暂停</span> · ' : '')+'共 '+chars+'字';
+}
+
+// LJ-R46-EXCLUSIVE-FOLD: keep display choices for the current location in each view.
+const proseViews = new WeakMap();
+export function exclusiveProseView(ui, entity, context, entries, compact = false) {
+  let views = ui && proseViews.get(ui);
+  if (!views) { views = new Map(); if (ui) proseViews.set(ui, views); }
+  let state = views.get(context);
+  if (!state || state.place !== entity.id) {
+    state = {place:entity.id, override:null, rows:new Map()};
+    views.set(context,state);
+  }
+  const defaultFold = compact && (entries.length >= 4 || entries.reduce((sum,e) => sum + exclusiveBodyChars(e),0) > 1200);
+  const collapsed = item => state.rows.get(item.id) ?? state.override ?? defaultFold;
+  const allCollapsed = entries.every(collapsed);
+  return {
+    rowClass: item => collapsed(item) ? ' is-prose-collapsed' : '',
+    title: item => '<button type="button" class="lj-exclusive-prose-title" data-exclusive-prose="one" aria-expanded="'+!collapsed(item)+'">'+esc(item.title)+'</button>',
+    toggleAll: entries.length < 2 ? '' : '<button type="button" class="lj-button lj-mini-act" data-exclusive-prose="all" aria-pressed="'+allCollapsed+'">'+(allCollapsed?'展开正文':'收起正文')+'</button>',
+  };
+}
+export function toggleExclusiveProse(ui, event) {
+  const button = event.target.closest('[data-exclusive-prose]');
+  if (!button) return false;
+  const section = button.closest('[data-exclusive-prose-scope]');
+  const state = proseViews.get(ui)?.get(section?.dataset.exclusiveProseScope);
+  if (!state) return false;
+  const rows = [...section.querySelectorAll('[data-exclusive-entry]')];
+  const single = button.dataset.exclusiveProse === 'one';
+  const changed = single ? [button.closest('[data-exclusive-entry]')] : rows;
+  const fold = changed.some(row => !row.classList.contains('is-prose-collapsed'));
+  if (!single) { state.override = fold; state.rows.clear(); }
+  for (const row of changed) {
+    if (single) state.rows.set(row.dataset.exclusiveEntry,fold);
+    row.classList.toggle('is-prose-collapsed',fold);
+    row.querySelector('[data-exclusive-prose="one"]').setAttribute('aria-expanded',String(!fold));
+  }
+  const all = section.querySelector('[data-exclusive-prose="all"]');
+  if (all) {
+    const allCollapsed = rows.every(row => row.classList.contains('is-prose-collapsed'));
+    all.setAttribute('aria-pressed',String(allCollapsed));
+    all.textContent = allCollapsed ? '展开正文' : '收起正文';
+  }
+  event.stopPropagation();
+  return true;
+}
+export function renderPlaceExclusiveSection(ui, entity, { context = 'detail', simple = false, entries = listPlaceExclusiveEntries(ui, entity), compact = false, heading = '<strong>点位专属条件词条</strong>', cardFolded = false } = {}) {
+  if (!entity || entity.browseOnly) return '';
+  if (simple && !entries.length) return '';
+  const cap = placeExclusiveCapability(ui);
+  const placeId = resolveExclusivePlaceId(ui, entity);
+  const view = exclusiveProseView(ui,entity,context,entries,compact);
+
+  const badgeHTML = entries.length
+    ? `<span class="lj-exclusive-badge is-count">${exclusiveCountMarkup(entries)}</span>`
+    : cap.ready
+      ? '<span class="lj-exclusive-badge">暂无</span>'
+      : '<span class="lj-exclusive-badge is-reserved" title="前端数据契约与展示槽位已就绪，待底层引擎接入点位专属条件词条判定逻辑后自动开放">接口预留 · 待引擎接入</span>';
+
+  const actionHTML = simple
+    ? ''
+    : cap.ready
+      ? `<button type="button" class="lj-button is-accent lj-mini-act" data-exclusive-action="create" data-place-id="${esc(placeId)}">＋新增专属词条</button>`
+      : `<button type="button" class="lj-button lj-mini-act is-reserved-hook" data-exclusive-action="reserved-info" data-place-id="${esc(placeId)}" title="查看点位专属条件词条预留接口说明">＋专属词条（待接入）</button>`;
+
+  const listHTML = entries.length
+    ? `<ul class="lj-exclusive-list">${entries.map((item,index) => {
+      const action = (cmd, label, title = '', disabled = false) => `<button type="button" class="lj-button lj-mini-act" data-exclusive-action="${cmd}" data-place-id="${esc(placeId)}" data-entry-id="${esc(item.id)}"${title ? ' aria-label="'+title+'" title="'+title+'"' : ''}${disabled ? ' disabled' : ''}>${label}</button>`;
+      const runtime = ui.bridge.session?.runtime;
+      const editableOrder = context === 'editor' || ui.bridge.workshop?.getTarget().type !== 'work';
+      const order = editableOrder && entries.length > 1 && runtime?.movePlaceExclusiveEntry
+        ? action('move-up','↑','上移词条',index === 0) + action('move-down','↓','下移词条',index === entries.length-1) : '';
+      const controls = !simple && cap.ready ? order + action('edit','编辑') + action('duplicate','复制') + action('toggle',item.enabled===false?'▶ 恢复':'暂停') : '';
+      const body = '<p class="lj-exclusive-prose">'+esc(item.body || '尚无正文')+'</p>';
+      return '<li class="lj-exclusive-item'+view.rowClass(item)+(item.enabled===false?' is-paused':'')+'" data-exclusive-entry="'+esc(item.id)+'" tabindex="-1"><div class="lj-exclusive-item-main"><span class="lj-exclusive-item-caption"><strong>'+view.title(item)+'</strong>'+exclusiveCharTag(item)+exclusivePausedBadge(item)+'</span><span class="lj-exclusive-tools">'+controls+'</span></div>'+exclusiveConditionPills(item)+body+'</li>';
+    }).join('')}</ul>`
+    : `<p class="lj-exclusive-note">非常驻 · 仅命中本地点且满足前置时段／天气／触发词时生效，留在本地点名下，不混入公共「词条」库${cap.ready ? '。' : '（前端接口已预留，待引擎接入判定后启用）。'}</p>`;
+
+  const withdrawn = simple || ui.bridge.workshop?.getTarget().type === 'work' ? []
+    : (ui.bridge.store?.read?.()?.[PLACE_EXCLUSIVE_STORAGE_KEY]?.[placeId] || []).filter(item => item.withdrawn);
+  const restoreRows = withdrawn.length ? '<details class="lj-withdrawn"><summary>已撤下 ' + withdrawn.length + ' 条自带词条 · 展开恢复</summary>' +
+    withdrawn.map(item => '<div class="lj-withdrawn-row"><span>' + esc(item.title || item.id) + '</span><button type="button" data-exclusive-action="restore" data-entry-id="' + esc(item.id) + '" data-place-id="' + esc(placeId) + '">恢复</button></div>').join('') + '</details>' : '';
+  return `<section class="lj-exclusive-card${cardFolded ? ' is-browse-folded' : ''}" data-exclusive-section="${esc(context)}" data-exclusive-prose-scope="${esc(context)}" data-exclusive-ready="${cap.ready}">` +
+    `<header class="lj-exclusive-head"><div class="lj-exclusive-title">${heading}${badgeHTML}</div><div class="lj-exclusive-head-actions">${view.toggleAll}${actionHTML}</div></header>` +
+    `${listHTML}${restoreRows}</section>`;
+}
+
+export async function handlePlaceExclusiveAction(ui, buttonNode, entity, {onAfterSave} = {}) {
+  if (!buttonNode) return false;
+  const cmd = buttonNode.dataset.exclusiveAction;
+  if (!cmd) return false;
+  const cap = placeExclusiveCapability(ui);
+  const runtime = ui?.bridge?.session?.runtime;
+  if (cmd === 'reserved-info' || !cap.ready) {
+    ui?.notify?.('点位专属条件词条前端接口已预留（独立归属本地点、不入公共词条库），待引擎接入条件判定后开放编辑。');
+    return true;
+  }
+  if (['create','edit','duplicate'].includes(cmd) && typeof runtime?.openPlaceExclusiveEditor === 'function') {
+    const id = buttonNode.dataset.entryId;
+    const args = [entity, cmd === 'edit' ? id : null, buttonNode.ownerDocument];
+    if (ui.ask || onAfterSave || cmd === 'duplicate' || ui.writeTargetBadge) args.push({ask:ui.ask, onAfterSave,
+      duplicateFromId:cmd === 'duplicate' ? id : null,
+      renderWriteTarget:(target,options) => ui.writeTargetBadge?.(target,{...options,id:resolveExclusivePlaceId(ui,entity)}),
+      onPersonal:() => ui.authorDrafts?.usePersonal(), onCompare:() => ui.authorDrafts?.comparePersonal(resolveExclusivePlaceId(ui,entity))});
+    return runtime.openPlaceExclusiveEditor(...args);
+  }
+  if (cmd === 'move-up' || cmd === 'move-down') {
+    if (typeof runtime?.movePlaceExclusiveEntry !== 'function') return false;
+    await runtime.movePlaceExclusiveEntry(resolveExclusivePlaceId(ui, entity), buttonNode.dataset.entryId, cmd === 'move-up' ? -1 : 1);
+    return true;
+  }
+  if (cmd === 'toggle') {
+    const placeId = resolveExclusivePlaceId(ui, entity);
+    if (runtime.togglePlaceExclusive) await runtime.togglePlaceExclusive(placeId,buttonNode.dataset.entryId);
+    else {
+      const rows = listPlaceExclusiveEntries(ui, entity).map(item => item.id === buttonNode.dataset.entryId ? {...item,enabled:item.enabled===false} : item);
+      await runtime.savePlaceExclusiveEntries(placeId,rows);
+    }
+    return true;
+  }
+  if (cmd === 'restore') {
+    return runtime.restoreWithdrawnExclusive(buttonNode.dataset.placeId, buttonNode.dataset.entryId);
+  }
+  return false;
+}
+
+
+export function matchPlaceExclusiveEntry(entry, storyState = {}, messageTexts = [], options = {}) {
+  if (!entry || entry.enabled === false) return { matched: false, reason: 'disabled' };
+  const body = String(entry.body || '').trim();
+  if (!body) return { matched: false, reason: 'empty_body' };
+  const c = entry.conditions || {};
+  try { validateConditions(c); } catch { return { matched: false, reason: 'invalid_condition' }; }
+
+  const dated=['months','monthParts','weekdays','daysOfMonth','startDate','endDate'].some(key=>c[key]?.length);
+  const window = evaluateConditionWindow(c, storyState, {...options,allowUnknownWeather:dated});
+  if (!window.matched) return window;
+  if (Array.isArray(entry.activationKeywords) && entry.activationKeywords.length) {
+    const records = (messageTexts || []).map(item =>
+      typeof item === 'string' ? { text: item, entry: null } : { text: String(item?.text ?? ''), entry: item }
+    ).filter(r => r.text.trim().length > 0);
+    for (const rec of records) {
+      const scanner = createSmartTextScanner([rec.text]);
+      const hit = entry.activationKeywords.find(kw => kw && scanner.hasMatch(kw));
+      if (hit) return { ...window, trigger: hit, entry: rec.entry };
+    }
+    return { matched: false, reason: 'keyword_mismatch' };
+  }
+  return { ...window, trigger: null, entry: null };
+}
+
+// LJ-R12-EXCLUSIVE: keep the form in the window that owns the place and its theme.
+const exclusiveTimePresets = {
+  '白天':['09:00','17:00'],'傍晚':['17:00','20:00'],'夜间':['18:00','23:00'],'跨夜':['22:00','05:00'],'清空':['','']
+};
+const exclusiveOptions = {
+  months: Array.from({length:12}, (_,i) => [i+1, (i+1)+'月']),
+  monthParts: ['上旬','中旬','下旬'].map((label,i) => [i,label]),
+  weekdays: WEEKDAY_ORDER.map(day => [day,WEEKDAY_SHORT_LABELS[day]]),
+  weatherTypes: Object.entries(WEATHER_LABELS),
+};
+const exclusivePresets = {
+  months: {'春':[3,4,5],'夏':[6,7,8],'秋':[9,10,11],'冬':[12,1,2],'清空':[]},
+  monthParts:{'清空':[]}, weekdays:{'平日':[1,2,3,4,5],'周末':[6,0],'清空':[]}, weatherTypes:{'清空':[]},
+};
+
+function exclusivePicker(key,label,conditions) {
+  const presets=Object.keys(exclusivePresets[key]).map(name => '<button type="button" class="lj-button" data-ex-preset="'+name+'">'+name+'</button>').join('');
+  const pills=exclusiveOptions[key].map(([value,name]) => '<button type="button" class="lj-button" data-ex-choice="'+value+'" aria-pressed="'+Boolean(conditions[key]?.includes(value))+'">'+esc(name)+'</button>').join('');
+  return '<fieldset class="lj-ex-choices" data-ex-group="'+key+'"><legend>'+label+'</legend><div class="lj-ex-presets">'+presets+'</div><div class="lj-ex-pills">'+pills+'</div></fieldset>';
+}
+
+// LJ-R45-EXCLUSIVE-EDITOR: the owning iframe also uses this guard when its shell closes.
+export async function requestLeavePlaceExclusiveModal(doc, ask) {
+  const editor = doc?.querySelector?.('[data-lj-exclusive-modal]');
+  return editor?.requestExclusiveLeave ? editor.requestExclusiveLeave(ask) : true;
+}
+
+function confirmExclusiveDraft(doc, ask, switching) {
+  const title = '还有未保存的修改';
+  const message = '离开前可保存或放弃本次专属词条修改。';
+  const choices = [
+    {id:'cancel', label:'继续编辑'}, {id:'discard', label:'放弃草稿'},
+    {id:'save', label:switching ? '保存并切换' : '保存并关闭', primary:true},
+  ];
+  if (ask) return ask({title, message, choices});
+  const dialog = doc.createElement('dialog');
+  if (typeof dialog.showModal !== 'function') return 'discard';
+  dialog.className = 'lj-dialog';
+  dialog.setAttribute('aria-label',title);
+  dialog.innerHTML = '<h3>'+title+'</h3><p>'+message+'</p><div class="lj-dialog-actions">'+choices.map(c =>
+    '<button type="button" class="lj-button'+(c.primary?' primary':'')+'" data-choice="'+c.id+'">'+c.label+'</button>').join('')+'</div>';
+  return new Promise(resolve => {
+    const finish = choice => { dialog.close(); dialog.remove(); resolve(choice); };
+    dialog.addEventListener('click', event => {
+      const target = event.target.closest('[data-choice]');
+      if (target) finish(target.dataset.choice);
+    });
+    dialog.addEventListener('cancel', event => { event.preventDefault(); finish('cancel'); });
+    doc.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
+export async function openPlaceExclusiveModal({doc, entity, entryId = null, duplicateFromId, existingEntries = [], authorEntries = [], publicEvents = [], ask, onSave, onAfterSave, writeTargetMarkup = '', onPersonal, onCompare}) {
+  if (!doc?.body || !entity) return false;
+  if (doc.querySelector?.('[data-lj-exclusive-modal]') && !await requestLeavePlaceExclusiveModal(doc, ask)) return false;
+  let liveEntries = [...existingEntries];
+  let activeEntryId = entryId;
+  let current = liveEntries.find(item => item.id === activeEntryId);
+  if (duplicateFromId) {
+    const source = liveEntries.find(item => item.id === duplicateFromId);
+    if (!source) return false;
+    activeEntryId = null;
+    current = {...source, title: source.title.endsWith('（副本）') ? source.title : source.title+'（副本）', enabled:true};
+  }
+  const opener = doc.activeElement;
+  const wrap = doc.createElement('div');
+  wrap.id = 'lj-place-exclusive-editor';
+  wrap.setAttribute('data-lj-exclusive-modal','');
+  const get = key => wrap.querySelector('[data-ex-'+key+']');
+  const field = (label,key,type,value='',extra='') => '<label>'+label+'<input data-ex-'+key+' type="'+type+'" value="'+esc(value)+'" '+extra+'></label>';
+  const eventLabels = new Map(publicEvents.map(row => [row.officialEventSourceId || row.id, row.title]));
+  const timeShortcuts = Object.keys(exclusiveTimePresets).map(name => '<button type="button" class="lj-button" data-ex-time="'+name+'">'+name+'</button>').join('');
+  let replacements;
+  let initialSnapshot, savedAny = false, saving = false, confirming = false;
+  const baseEntry = () => authorEntries.find(item => item.id === activeEntryId);
+  const selectedEvents = () => [...replacements].map(id =>
+    '<button type="button" class="lj-button" data-ex-remove-event="'+esc(id)+'" aria-label="移除 '+esc(eventLabels.get(id)||id)+'">'+esc(eventLabels.get(id)||id)+' ×</button>').join('');
+  const heading = () => (activeEntryId ? '编辑' : '新增')+'专属条件词条';
+  function navigation() {
+    if (!activeEntryId && liveEntries.length < 2) return '';
+    const index = liveEntries.findIndex(item => item.id === activeEntryId);
+    const disabled = index >= 0 && liveEntries.length === 1 ? ' disabled' : '';
+    const nav = (key,label,disabled='') => '<button type="button" class="lj-button" data-ex-nav="'+key+'"'+disabled+'>'+label+'</button>';
+    return nav('prev','‹ 上一条',disabled)+'<span>'+(index < 0 ? '新建' : index+1)+'/'+liveEntries.length+'</span>'+
+      nav('next','下一条 ›',disabled)+(activeEntryId ? nav('create','＋新建') : '');
+  }
+  function leftActions() {
+    if (!activeEntryId) return '';
+    return '<button class="lj-button" type="button" data-ex-delete>'+(baseEntry()?'撤下':'删除')+'</button>'+
+      (current?.customized && baseEntry() ? '<button class="lj-button" type="button" data-ex-restore>恢复原稿</button>' : '');
+  }
+  function loadForm() {
+    const c = current?.conditions || {};
+    replacements = new Set(current?.supersededEventIds || []);
+    wrap.innerHTML = '<section class="lj-ex-dialog" role="dialog" aria-modal="true" aria-labelledby="lj-ex-heading">'+
+      '<header><div class="lj-ex-head-title"><h2 id="lj-ex-heading">'+heading()+'</h2><span>'+esc(entity.name||entity.id)+'</span></div>'+
+      '<button type="button" class="lj-button lj-ex-head-close" data-ex-cancel aria-label="关闭">×</button>'+
+      '<nav data-ex-navigation aria-label="同地点专属词条">'+navigation()+'</nav></header>'+
+      writeTargetMarkup+
+      '<div class="lj-ex-scroll">'+field('标题','title','text',current?.title)+
+      '<label>正文<textarea data-ex-body rows="4">'+esc(current?.body||'')+'</textarea></label>'+
+      '<label>有效触发词（每行一个）<textarea data-ex-kw rows="2">'+esc((current?.activationKeywords||[]).join('\n'))+'</textarea></label>'+
+      exclusivePicker('months','限定月份',c)+exclusivePicker('monthParts','限定旬',c)+
+      '<div class="lj-ex-pair">'+field('开始月日','start-date','text',c.startDate,'placeholder="MM-DD"')+field('结束月日','end-date','text',c.endDate,'placeholder="MM-DD"')+'</div>'+
+      exclusivePicker('weekdays','限定星期',c)+field('每月固定日期','month-days','text',(c.daysOfMonth || []).join('、'),'placeholder="例如 1、15、28"')+
+      '<fieldset><legend>限定时段</legend><div class="lj-ex-pair">'+field('开始时刻','start','time',c.startTime)+field('结束时刻','end','time',c.endTime)+'</div>'+
+      '<div class="lj-ex-presets">'+timeShortcuts+'</div></fieldset>'+exclusivePicker('weatherTypes','限定天气（不选即不限）',c)+
+      '<fieldset class="lj-ex-replacements"><legend>本条激活时自动替代的同题公共节庆</legend><div data-ex-selected-events>'+selectedEvents()+'</div>'+
+      '<input type="search" data-ex-event-query placeholder="搜索节庆名称" aria-label="搜索节庆名称"><div data-ex-event-results></div></fieldset>'+
+      '<label class="lj-ex-enabled"><input type="checkbox" data-ex-enabled '+(current?.enabled===false?'':'checked')+'>启用这条词条</label></div>'+
+      '<div class="lj-exclusive-status" data-ex-status role="status"></div><footer><div data-ex-left>'+leftActions()+'</div>'+
+      '<div class="lj-ex-save-actions"><button class="lj-button" type="button" data-ex-cancel>取消</button>'+
+      '<button class="lj-button" type="button" data-ex-save-stay>保存</button>'+
+      '<button class="lj-button is-accent" type="button" data-ex-save>保存并关闭</button></div></footer></section>';
+    initialSnapshot = readFormSnapshot();
+    get('title').focus();
+  }
+  function status(message, error=false) {
+    const node = get('status');
+    node.classList.toggle('is-error',error);
+    node.textContent = message;
+  }
+  function formValues() {
+    const conditions = {startDate:get('start-date').value, endDate:get('end-date').value, startTime:get('start').value, endTime:get('end').value};
+    for (const [name,options] of Object.entries(exclusiveOptions)) {
+      const pills = wrap.querySelectorAll('[data-ex-group="'+name+'"] [aria-pressed="true"]');
+      const selected = new Set([...pills].map(pill => pill.dataset.exChoice));
+      conditions[name] = options.filter(([id]) => selected.has(String(id))).map(([id]) => id);
+    }
+    for (const id of current?.conditions?.weatherTypes || []) if (!Object.hasOwn(WEATHER_LABELS,id)) conditions.weatherTypes.push(id);
+    return {title:get('title').value, body:get('body').value, enabled:get('enabled').checked, conditions,
+      monthDays:get('month-days').value, activationKeywords:get('kw').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
+      supersededEventIds:[...replacements].sort()};
+  }
+  function readFormSnapshot() {
+    return typeof wrap.querySelectorAll === 'function' ? JSON.stringify(formValues()) : '';
+  }
+  const isDirty = () => readFormSnapshot() !== initialSnapshot;
+  function collectItem() {
+    const {monthDays, ...values} = formValues();
+    const fail = (message, key) => { status(message,true); get(key).focus(); return null; };
+    if (!values.title.trim()) return fail('请填写词条标题','title');
+    const c = values.conditions;
+    c.startDate = c.startDate.trim();
+    c.endDate = c.endDate.trim();
+    if (monthDays.trim()) c.daysOfMonth = monthDays.trim().split(/[，,、\s]+/u).map(Number);
+    try { validateConditions(c); } catch(error) {
+      let target = 'month-days';
+      if (error.message.includes('月日')) target = monthDay(c.startDate) === null ? 'start-date' : 'end-date';
+      if (error.message.includes('时刻')) target = clock(c.startTime) === null ? 'start' : 'end';
+      return fail(error.message,target);
+    }
+    return normalizePlaceExclusiveEntry({...(activeEntryId ? current : {}), ...values,
+      id:activeEntryId || 'pex_'+(doc.defaultView?.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2,8)),
+      placeId:entity.id, updatedAt:new Date().toISOString()},entity.id);
+  }
+  return new Promise(resolve => {
+    function close() {
+      doc.removeEventListener('keydown',onKey,true);
+      wrap.remove();
+      if (opener?.isConnected) opener.focus({preventScroll:true});
+      resolve(savedAny);
+    }
+    async function persist(list, item, stay) {
+      if (saving) return false;
+      const snapshot = readFormSnapshot();
+      const focused = doc.activeElement;
+      saving = true;
+      try {
+        const saved = await onSave(list,item);
+        liveEntries = Array.isArray(saved) ? [...saved] : saved?.entries || list;
+        savedAny = true;
+        if (item) {
+          activeEntryId = saved?.id || item.id;
+          current = liveEntries.find(row => row.id === activeEntryId) || item;
+          initialSnapshot = snapshot;
+          wrap.querySelector('#lj-ex-heading').textContent = heading();
+          get('navigation').innerHTML = navigation();
+          get('left').innerHTML = leftActions();
+        }
+        if (stay) status('✓ 已保存，可继续编辑');
+        try { await onAfterSave?.(liveEntries, item); }
+        catch (error) { status('已保存，页面刷新失败：'+error.message,true); }
+        if (focused?.isConnected && wrap.contains(focused) && !wrap.contains(doc.activeElement)) focused.focus({preventScroll:true});
+        return true;
+      } catch(error) {
+        status('保存失败：'+error.message,true);
+        return false;
+      } finally { saving = false; }
+    }
+    async function saveForm(stay) {
+      if (saving) return false;
+      if (stay && activeEntryId && !isDirty()) {
+        status('已是最新保存状态');
+        return true;
+      }
+      const item = collectItem();
+      if (!item) return false;
+      const list = activeEntryId ? liveEntries.map(row => row.id === activeEntryId ? item : row) : [...liveEntries,item];
+      return await persist(list,item,stay) && !isDirty();
+    }
+    async function allowLeave(switching, askOverride) {
+      if (saving || confirming) return false;
+      if (!isDirty()) return true;
+      const focus = doc.activeElement;
+      confirming = true;
+      try {
+        const choice = await confirmExclusiveDraft(doc,askOverride || ask,switching);
+        if (choice === 'discard') return true;
+        if (choice === 'save') return saveForm(false);
+        if (focus?.isConnected) focus.focus({preventScroll:true});
+        return false;
+      } finally { confirming = false; }
+    }
+    wrap.requestExclusiveLeave = async override => {
+      if (!await allowLeave(false,override)) return false;
+      close();
+      return true;
+    };
+    async function navigate(direction) {
+      let targetId = null;
+      if (direction !== 'create') {
+        const index = liveEntries.findIndex(row => row.id === activeEntryId);
+        const offset = direction === 'prev' ? -1 : 1;
+        const targetIndex = index < 0 ? (offset < 0 ? liveEntries.length-1 : 0) : (index + offset + liveEntries.length) % liveEntries.length;
+        targetId = liveEntries[targetIndex]?.id;
+        if (!targetId || targetId === activeEntryId) return;
+      }
+      if (!await allowLeave(true)) return;
+      activeEntryId = targetId;
+      current = liveEntries.find(row => row.id === targetId);
+      loadForm();
+    }
+    function onKey(ev) {
+      if (confirming || doc.querySelector?.('dialog[open]')) return;
+      if (ev.key === 'Escape') {
+        ev.preventDefault(); ev.stopPropagation();
+        void wrap.requestExclusiveLeave();
+      } else if ((ev.ctrlKey || ev.metaKey) && ev.key?.toLowerCase() === 's' && !ev.isComposing) {
+        ev.preventDefault(); ev.stopPropagation();
+        void saveForm(true);
+      }
+    }
+    function filterEvents() {
+      const query = get('event-query').value.trim().toLocaleLowerCase();
+      get('event-results').innerHTML = query ? [...eventLabels].filter(([id,name]) =>
+        !replacements.has(id) && (id+' '+name).toLocaleLowerCase().includes(query)).slice(0,15)
+        .map(([id,name]) => '<button type="button" class="lj-button" data-ex-add-event="'+esc(id)+'">'+esc(name)+'</button>').join('') : '';
+    }
+    wrap.addEventListener('input',ev => { if(ev.target.hasAttribute('data-ex-event-query')) filterEvents(); });
+    wrap.addEventListener('click',async ev => {
+      if (ev.target === wrap) {
+        if (isDirty()) status('有未保存修改，请点击「保存」或「取消」');
+        return;
+      }
+      const btn = ev.target.closest('button');
+      if (!btn || saving || confirming) return;
+      if (btn.hasAttribute('data-workshop-personal') || btn.hasAttribute('data-workshop-compare')) {
+        ev.stopPropagation();
+        try { await (btn.hasAttribute('data-workshop-personal') ? onPersonal?.() : onCompare?.()); }
+        catch (error) { if (wrap.isConnected) status(error.message,true); }
+        return;
+      }
+      if (btn.hasAttribute('data-ex-cancel')) { await wrap.requestExclusiveLeave(); return; }
+      if (btn.dataset.exNav) { await navigate(btn.dataset.exNav); return; }
+      if (btn.hasAttribute('data-ex-add-event') || btn.hasAttribute('data-ex-remove-event')) {
+        if (btn.dataset.exAddEvent) replacements.add(btn.dataset.exAddEvent); else replacements.delete(btn.dataset.exRemoveEvent);
+        get('selected-events').innerHTML = selectedEvents(); filterEvents(); return;
+      }
+      const group = btn.closest('[data-ex-group]');
+      if (btn.hasAttribute('data-ex-choice')) { btn.setAttribute('aria-pressed',String(btn.getAttribute('aria-pressed') !== 'true')); return; }
+      if (btn.hasAttribute('data-ex-preset')) {
+        const active = exclusivePresets[group.dataset.exGroup][btn.dataset.exPreset].map(String);
+        for (const option of group.querySelectorAll('[data-ex-choice]')) option.setAttribute('aria-pressed',String(active.includes(option.dataset.exChoice)));
+        return;
+      }
+      if (btn.hasAttribute('data-ex-time')) { [get('start').value,get('end').value] = exclusiveTimePresets[btn.dataset.exTime]; return; }
+      if (btn.hasAttribute('data-ex-delete')) { if (await persist(liveEntries.filter(row => row.id !== activeEntryId),null,false)) close(); return; }
+      if (btn.hasAttribute('data-ex-restore')) {
+        const base = baseEntry();
+        if (base && await persist(liveEntries.map(row => row.id === activeEntryId ? base : row),base,false)) close();
+        return;
+      }
+      if (btn.hasAttribute('data-ex-save-stay')) await saveForm(true);
+      if (btn.hasAttribute('data-ex-save') && await saveForm(false)) close();
+    });
+    doc.addEventListener('keydown',onKey,true);
+    doc.body.append(wrap);
+    loadForm();
+  });
+}

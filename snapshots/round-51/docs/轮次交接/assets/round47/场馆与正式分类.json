@@ -1,0 +1,61 @@
+{
+  "sourceVersion": "SDQ20261206.1",
+  "explicitTypeLabelAndFullPath": 150,
+  "workOnly": 35,
+  "places": 26235,
+  "indoor": 5638,
+  "redirects": 8,
+  "parents": [
+    {
+      "id": "04B85",
+      "name": "GINZA SIX",
+      "direct": 150,
+      "inheritedVenue": 150
+    },
+    {
+      "id": "04MIH",
+      "name": "东京中城",
+      "direct": 108,
+      "inheritedVenue": 108
+    },
+    {
+      "id": "04Y41",
+      "name": "六本木之丘",
+      "direct": 182,
+      "inheritedVenue": 182
+    },
+    {
+      "id": "05TOG",
+      "name": "东京巨蛋城",
+      "direct": 65,
+      "inheritedVenue": 65
+    }
+  ],
+  "tenants": [
+    {
+      "id": "05TSJ",
+      "name": "黄色いビルB館",
+      "kind": "venue"
+    },
+    {
+      "id": "05TSK",
+      "name": "东京巨蛋保龄球中心",
+      "kind": "venue"
+    },
+    {
+      "id": "05TSM",
+      "name": "WINS后乐园",
+      "kind": "venue"
+    },
+    {
+      "id": "0F0FH",
+      "name": "星之卡比咖啡厅东京店",
+      "kind": "venue"
+    }
+  ],
+  "verifiedPositions": 71293,
+  "ownerDistricts": 252,
+  "mediumTiles": 22,
+  "sameTiles": 22,
+  "tests": 18
+}

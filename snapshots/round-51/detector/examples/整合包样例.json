@@ -1,0 +1,42 @@
+{
+  "mapId": "example-harbour",
+  "authorId": "example-writer",
+  "schemaVersion": 1,
+  "version": 1,
+  "format": "living-japan-collection",
+  "workId": "harbour-set",
+  "title": "港湾整合包",
+  "components": [
+    {
+      "type": "map",
+      "mapId": "example-harbour",
+      "authorId": "example-writer",
+      "version": 1,
+      "use": "required"
+    },
+    {
+      "type": "places",
+      "mapId": "example-harbour",
+      "authorId": "example-writer",
+      "workId": "harbour-stories",
+      "version": 1,
+      "use": "required"
+    },
+    {
+      "type": "materials",
+      "mapId": "example-harbour",
+      "authorId": "example-writer",
+      "workId": "harbour-weather",
+      "version": 1,
+      "use": "recommended"
+    },
+    {
+      "type": "config",
+      "mapId": "example-harbour",
+      "authorId": "example-writer",
+      "workId": "concise",
+      "version": 1,
+      "use": "optional"
+    }
+  ]
+}

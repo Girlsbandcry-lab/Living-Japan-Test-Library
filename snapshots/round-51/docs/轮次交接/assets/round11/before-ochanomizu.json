@@ -1,0 +1,37 @@
+{
+  "fixedRandom": 0.25,
+  "version": "v20261130.9",
+  "host": 8964,
+  "sample": "2026年11月16日下午，东京都千代田区，沿御茶之水乐器店街走到附近的乐器店。",
+  "visibleRows": 993,
+  "tally": "显示 993 / 993 条",
+  "shownNames": [
+    "御茶之水乐器店街",
+    "11月昼夜长短基准",
+    "旬期气候与空气·10月下旬—11月中旬",
+    "草地与野草·仲秋至深秋转黄期",
+    "枫与槭·深秋初染变色期",
+    "行道树·秋季转色与落叶期",
+    "樱花·秋季转色与落叶期",
+    "跨站连片的大片区",
+    "地标与站点扩散周边",
+    "浮沙与尘土·冬春强风日的街角、操场与河滩地面",
+    "浮沙与尘土·春季晴阴与强风日的室外表面与路面",
+    "浮沙与尘土·春季降雨与停雨后的室外表面与路面"
+  ],
+  "allEvaluated": 992,
+  "placeIds": [
+    "0F0FB"
+  ],
+  "packages": [
+    "AUTHOR_PLACE_0F0FB",
+    "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+    "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+    "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+    "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+    "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+    "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+  ],
+  "characters": 1716,
+  "promptSHA256": "8c9ffb7e6a203cb3fffe2e3389f4300bb1f2c0e6607364a68865f2841525d63b"
+}

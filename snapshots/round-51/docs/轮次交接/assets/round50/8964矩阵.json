@@ -1,0 +1,756 @@
+{
+  "total": 48,
+  "automaticTests": {
+    "tests": 738,
+    "pass": 738,
+    "fail": 0,
+    "skipped": 0
+  },
+  "matrix": [
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261206.4",
+      "regionPacks": [
+        {
+          "id": "common",
+          "version": "GG20261118.1-v2"
+        },
+        {
+          "id": "metro",
+          "version": "SDQ20261206.4"
+        }
+      ],
+      "layout": "desktop",
+      "theme": "day",
+      "viewport": {
+        "width": 1360,
+        "height": 850
+      },
+      "touchSimulated": false,
+      "originalProfileUnchanged": true,
+      "pageErrors": [],
+      "failedRequests": [
+        {
+          "path": "/Girlsbandcry-lab/Living-Japan/region-data/region-packs-v2/catalog-reserve-delta.json",
+          "error": "net::ERR_FAILED"
+        }
+      ],
+      "scenes": [
+        {
+          "name": "A 默认包的 0BIGL 与合成旧存档 ZZZZV 自动归位",
+          "ok": true,
+          "milliseconds": 258,
+          "result": {
+            "parent": "0BIGL",
+            "entry": "ZZZZV",
+            "status": "found",
+            "special": null,
+            "reserve": false,
+            "district": "幸区"
+          }
+        },
+        {
+          "name": "B 带真实落点与幸区的失联点进专槽，并穿透幸区目录查询",
+          "ok": true,
+          "milliseconds": 954,
+          "result": {
+            "slot": "00003",
+            "entry": "ZZZZU",
+            "upper": "@work:round50-audit/upper/p0001",
+            "admin": "0BI6G",
+            "tree": true,
+            "opened": true
+          }
+        },
+        {
+          "name": "B 用户模式可直接编辑；保存仍保留原上级号和真实落点",
+          "ok": true,
+          "milliseconds": 1521,
+          "result": {
+            "parent": "@work:round50-audit/upper/p0001",
+            "hasCoordinates": true
+          }
+        },
+        {
+          "name": "B 上游作品装入自动归位，停用后返回专槽，恢复启用仍无重复",
+          "ok": true,
+          "milliseconds": 22711,
+          "result": {
+            "active": "@work:round50-audit/upper/p0001",
+            "suspended": "00003",
+            "ready": "@work:round50-audit/upper/p0001",
+            "stored": "@work:round50-audit/upper/p0001"
+          }
+        },
+        {
+          "name": "C 从专槽新增无父无坐标的个人点，存为 00 且可直接打开",
+          "ok": true,
+          "milliseconds": 10839,
+          "result": {
+            "parentId": null,
+            "coordinates": null,
+            "regionCode": "00",
+            "parent": "00003"
+          }
+        },
+        {
+          "name": "C 地图同名搜索一击打开无坐标点详情，原视口坐标不跳",
+          "ok": true,
+          "milliseconds": 5505,
+          "result": {
+            "stationary": true,
+            "showDetails": true
+          }
+        },
+        {
+          "name": "C 词条搜索中的独立地点可直达地区管理",
+          "ok": true,
+          "milliseconds": 1244,
+          "result": {
+            "found": true,
+            "editorAvailable": true
+          }
+        },
+        {
+          "name": "C 真实标准作者导出再导入，聊天现名与登记别名识别",
+          "ok": true,
+          "milliseconds": 7796,
+          "result": {
+            "id": "@work:round50-audit/isolated-place/p0001",
+            "region": "00",
+            "parent": null,
+            "coordinates": null,
+            "recalled": [
+              "@work:round50-audit/isolated-place/p0001",
+              "@work:round50-audit/isolated-place/p0001"
+            ]
+          }
+        }
+      ],
+      "nativeWrites": 38,
+      "nativeReads": 79,
+      "cleanedFiles": 8
+    },
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261206.4",
+      "regionPacks": [
+        {
+          "id": "common",
+          "version": "GG20261118.1-v2"
+        },
+        {
+          "id": "metro",
+          "version": "SDQ20261206.4"
+        }
+      ],
+      "layout": "desktop",
+      "theme": "night",
+      "viewport": {
+        "width": 1360,
+        "height": 850
+      },
+      "touchSimulated": false,
+      "originalProfileUnchanged": true,
+      "pageErrors": [],
+      "failedRequests": [
+        {
+          "path": "/Girlsbandcry-lab/Living-Japan/region-data/region-packs-v2/catalog-reserve-delta.json",
+          "error": "net::ERR_FAILED"
+        }
+      ],
+      "scenes": [
+        {
+          "name": "A 默认包的 0BIGL 与合成旧存档 ZZZZV 自动归位",
+          "ok": true,
+          "milliseconds": 317,
+          "result": {
+            "parent": "0BIGL",
+            "entry": "ZZZZV",
+            "status": "found",
+            "special": null,
+            "reserve": false,
+            "district": "幸区"
+          }
+        },
+        {
+          "name": "B 带真实落点与幸区的失联点进专槽，并穿透幸区目录查询",
+          "ok": true,
+          "milliseconds": 969,
+          "result": {
+            "slot": "00003",
+            "entry": "ZZZZU",
+            "upper": "@work:round50-audit/upper/p0001",
+            "admin": "0BI6G",
+            "tree": true,
+            "opened": true
+          }
+        },
+        {
+          "name": "B 用户模式可直接编辑；保存仍保留原上级号和真实落点",
+          "ok": true,
+          "milliseconds": 1403,
+          "result": {
+            "parent": "@work:round50-audit/upper/p0001",
+            "hasCoordinates": true
+          }
+        },
+        {
+          "name": "B 上游作品装入自动归位，停用后返回专槽，恢复启用仍无重复",
+          "ok": true,
+          "milliseconds": 23829,
+          "result": {
+            "active": "@work:round50-audit/upper/p0001",
+            "suspended": "00003",
+            "ready": "@work:round50-audit/upper/p0001",
+            "stored": "@work:round50-audit/upper/p0001"
+          }
+        },
+        {
+          "name": "C 从专槽新增无父无坐标的个人点，存为 00 且可直接打开",
+          "ok": true,
+          "milliseconds": 10057,
+          "result": {
+            "parentId": null,
+            "coordinates": null,
+            "regionCode": "00",
+            "parent": "00003"
+          }
+        },
+        {
+          "name": "C 地图同名搜索一击打开无坐标点详情，原视口坐标不跳",
+          "ok": true,
+          "milliseconds": 5431,
+          "result": {
+            "stationary": true,
+            "showDetails": true
+          }
+        },
+        {
+          "name": "C 词条搜索中的独立地点可直达地区管理",
+          "ok": true,
+          "milliseconds": 1369,
+          "result": {
+            "found": true,
+            "editorAvailable": true
+          }
+        },
+        {
+          "name": "C 真实标准作者导出再导入，聊天现名与登记别名识别",
+          "ok": true,
+          "milliseconds": 7527,
+          "result": {
+            "id": "@work:round50-audit/isolated-place/p0001",
+            "region": "00",
+            "parent": null,
+            "coordinates": null,
+            "recalled": [
+              "@work:round50-audit/isolated-place/p0001",
+              "@work:round50-audit/isolated-place/p0001"
+            ]
+          }
+        }
+      ],
+      "nativeWrites": 39,
+      "nativeReads": 81,
+      "cleanedFiles": 8
+    },
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261206.4",
+      "regionPacks": [
+        {
+          "id": "common",
+          "version": "GG20261118.1-v2"
+        },
+        {
+          "id": "metro",
+          "version": "SDQ20261206.4"
+        }
+      ],
+      "layout": "portrait",
+      "theme": "day",
+      "viewport": {
+        "width": 760,
+        "height": 1000
+      },
+      "touchSimulated": false,
+      "originalProfileUnchanged": true,
+      "pageErrors": [],
+      "failedRequests": [
+        {
+          "path": "/Girlsbandcry-lab/Living-Japan/region-data/region-packs-v2/catalog-reserve-delta.json",
+          "error": "net::ERR_FAILED"
+        }
+      ],
+      "scenes": [
+        {
+          "name": "A 默认包的 0BIGL 与合成旧存档 ZZZZV 自动归位",
+          "ok": true,
+          "milliseconds": 268,
+          "result": {
+            "parent": "0BIGL",
+            "entry": "ZZZZV",
+            "status": "found",
+            "special": null,
+            "reserve": false,
+            "district": "幸区"
+          }
+        },
+        {
+          "name": "B 带真实落点与幸区的失联点进专槽，并穿透幸区目录查询",
+          "ok": true,
+          "milliseconds": 967,
+          "result": {
+            "slot": "00003",
+            "entry": "ZZZZU",
+            "upper": "@work:round50-audit/upper/p0001",
+            "admin": "0BI6G",
+            "tree": true,
+            "opened": true
+          }
+        },
+        {
+          "name": "B 用户模式可直接编辑；保存仍保留原上级号和真实落点",
+          "ok": true,
+          "milliseconds": 1385,
+          "result": {
+            "parent": "@work:round50-audit/upper/p0001",
+            "hasCoordinates": true
+          }
+        },
+        {
+          "name": "B 上游作品装入自动归位，停用后返回专槽，恢复启用仍无重复",
+          "ok": true,
+          "milliseconds": 21531,
+          "result": {
+            "active": "@work:round50-audit/upper/p0001",
+            "suspended": "00003",
+            "ready": "@work:round50-audit/upper/p0001",
+            "stored": "@work:round50-audit/upper/p0001"
+          }
+        },
+        {
+          "name": "C 从专槽新增无父无坐标的个人点，存为 00 且可直接打开",
+          "ok": true,
+          "milliseconds": 10464,
+          "result": {
+            "parentId": null,
+            "coordinates": null,
+            "regionCode": "00",
+            "parent": "00003"
+          }
+        },
+        {
+          "name": "C 地图同名搜索一击打开无坐标点详情，原视口坐标不跳",
+          "ok": true,
+          "milliseconds": 5141,
+          "result": {
+            "stationary": true,
+            "showDetails": true
+          }
+        },
+        {
+          "name": "C 词条搜索中的独立地点可直达地区管理",
+          "ok": true,
+          "milliseconds": 1364,
+          "result": {
+            "found": true,
+            "editorAvailable": true
+          }
+        },
+        {
+          "name": "C 真实标准作者导出再导入，聊天现名与登记别名识别",
+          "ok": true,
+          "milliseconds": 7837,
+          "result": {
+            "id": "@work:round50-audit/isolated-place/p0001",
+            "region": "00",
+            "parent": null,
+            "coordinates": null,
+            "recalled": [
+              "@work:round50-audit/isolated-place/p0001",
+              "@work:round50-audit/isolated-place/p0001"
+            ]
+          }
+        }
+      ],
+      "nativeWrites": 37,
+      "nativeReads": 77,
+      "cleanedFiles": 8
+    },
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261206.4",
+      "regionPacks": [
+        {
+          "id": "common",
+          "version": "GG20261118.1-v2"
+        },
+        {
+          "id": "metro",
+          "version": "SDQ20261206.4"
+        }
+      ],
+      "layout": "portrait",
+      "theme": "night",
+      "viewport": {
+        "width": 760,
+        "height": 1000
+      },
+      "touchSimulated": false,
+      "originalProfileUnchanged": true,
+      "pageErrors": [],
+      "failedRequests": [
+        {
+          "path": "/Girlsbandcry-lab/Living-Japan/region-data/region-packs-v2/catalog-reserve-delta.json",
+          "error": "net::ERR_FAILED"
+        }
+      ],
+      "scenes": [
+        {
+          "name": "A 默认包的 0BIGL 与合成旧存档 ZZZZV 自动归位",
+          "ok": true,
+          "milliseconds": 65,
+          "result": {
+            "parent": "0BIGL",
+            "entry": "ZZZZV",
+            "status": "found",
+            "special": null,
+            "reserve": false,
+            "district": "幸区"
+          }
+        },
+        {
+          "name": "B 带真实落点与幸区的失联点进专槽，并穿透幸区目录查询",
+          "ok": true,
+          "milliseconds": 973,
+          "result": {
+            "slot": "00003",
+            "entry": "ZZZZU",
+            "upper": "@work:round50-audit/upper/p0001",
+            "admin": "0BI6G",
+            "tree": true,
+            "opened": true
+          }
+        },
+        {
+          "name": "B 用户模式可直接编辑；保存仍保留原上级号和真实落点",
+          "ok": true,
+          "milliseconds": 1482,
+          "result": {
+            "parent": "@work:round50-audit/upper/p0001",
+            "hasCoordinates": true
+          }
+        },
+        {
+          "name": "B 上游作品装入自动归位，停用后返回专槽，恢复启用仍无重复",
+          "ok": true,
+          "milliseconds": 23127,
+          "result": {
+            "active": "@work:round50-audit/upper/p0001",
+            "suspended": "00003",
+            "ready": "@work:round50-audit/upper/p0001",
+            "stored": "@work:round50-audit/upper/p0001"
+          }
+        },
+        {
+          "name": "C 从专槽新增无父无坐标的个人点，存为 00 且可直接打开",
+          "ok": true,
+          "milliseconds": 9705,
+          "result": {
+            "parentId": null,
+            "coordinates": null,
+            "regionCode": "00",
+            "parent": "00003"
+          }
+        },
+        {
+          "name": "C 地图同名搜索一击打开无坐标点详情，原视口坐标不跳",
+          "ok": true,
+          "milliseconds": 5175,
+          "result": {
+            "stationary": true,
+            "showDetails": true
+          }
+        },
+        {
+          "name": "C 词条搜索中的独立地点可直达地区管理",
+          "ok": true,
+          "milliseconds": 1334,
+          "result": {
+            "found": true,
+            "editorAvailable": true
+          }
+        },
+        {
+          "name": "C 真实标准作者导出再导入，聊天现名与登记别名识别",
+          "ok": true,
+          "milliseconds": 7088,
+          "result": {
+            "id": "@work:round50-audit/isolated-place/p0001",
+            "region": "00",
+            "parent": null,
+            "coordinates": null,
+            "recalled": [
+              "@work:round50-audit/isolated-place/p0001",
+              "@work:round50-audit/isolated-place/p0001"
+            ]
+          }
+        }
+      ],
+      "nativeWrites": 38,
+      "nativeReads": 79,
+      "cleanedFiles": 8
+    },
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261206.4",
+      "regionPacks": [
+        {
+          "id": "common",
+          "version": "GG20261118.1-v2"
+        },
+        {
+          "id": "metro",
+          "version": "SDQ20261206.4"
+        }
+      ],
+      "layout": "mobile",
+      "theme": "day",
+      "viewport": {
+        "width": 360,
+        "height": 844
+      },
+      "touchSimulated": true,
+      "originalProfileUnchanged": true,
+      "pageErrors": [],
+      "failedRequests": [
+        {
+          "path": "/Girlsbandcry-lab/Living-Japan/region-data/region-packs-v2/catalog-reserve-delta.json",
+          "error": "net::ERR_FAILED"
+        }
+      ],
+      "scenes": [
+        {
+          "name": "A 默认包的 0BIGL 与合成旧存档 ZZZZV 自动归位",
+          "ok": true,
+          "milliseconds": 214,
+          "result": {
+            "parent": "0BIGL",
+            "entry": "ZZZZV",
+            "status": "found",
+            "special": null,
+            "reserve": false,
+            "district": "幸区"
+          }
+        },
+        {
+          "name": "B 带真实落点与幸区的失联点进专槽，并穿透幸区目录查询",
+          "ok": true,
+          "milliseconds": 944,
+          "result": {
+            "slot": "00003",
+            "entry": "ZZZZU",
+            "upper": "@work:round50-audit/upper/p0001",
+            "admin": "0BI6G",
+            "tree": true,
+            "opened": true
+          }
+        },
+        {
+          "name": "B 用户模式可直接编辑；保存仍保留原上级号和真实落点",
+          "ok": true,
+          "milliseconds": 1366,
+          "result": {
+            "parent": "@work:round50-audit/upper/p0001",
+            "hasCoordinates": true
+          }
+        },
+        {
+          "name": "B 上游作品装入自动归位，停用后返回专槽，恢复启用仍无重复",
+          "ok": true,
+          "milliseconds": 21928,
+          "result": {
+            "active": "@work:round50-audit/upper/p0001",
+            "suspended": "00003",
+            "ready": "@work:round50-audit/upper/p0001",
+            "stored": "@work:round50-audit/upper/p0001"
+          }
+        },
+        {
+          "name": "C 从专槽新增无父无坐标的个人点，存为 00 且可直接打开",
+          "ok": true,
+          "milliseconds": 9407,
+          "result": {
+            "parentId": null,
+            "coordinates": null,
+            "regionCode": "00",
+            "parent": "00003"
+          }
+        },
+        {
+          "name": "C 地图同名搜索一击打开无坐标点详情，原视口坐标不跳",
+          "ok": true,
+          "milliseconds": 5185,
+          "result": {
+            "stationary": true,
+            "showDetails": true
+          }
+        },
+        {
+          "name": "C 词条搜索中的独立地点可直达地区管理",
+          "ok": true,
+          "milliseconds": 1375,
+          "result": {
+            "found": true,
+            "editorAvailable": true
+          }
+        },
+        {
+          "name": "C 真实标准作者导出再导入，聊天现名与登记别名识别",
+          "ok": true,
+          "milliseconds": 6914,
+          "result": {
+            "id": "@work:round50-audit/isolated-place/p0001",
+            "region": "00",
+            "parent": null,
+            "coordinates": null,
+            "recalled": [
+              "@work:round50-audit/isolated-place/p0001",
+              "@work:round50-audit/isolated-place/p0001"
+            ]
+          }
+        }
+      ],
+      "nativeWrites": 36,
+      "nativeReads": 75,
+      "cleanedFiles": 8
+    },
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261206.4",
+      "regionPacks": [
+        {
+          "id": "common",
+          "version": "GG20261118.1-v2"
+        },
+        {
+          "id": "metro",
+          "version": "SDQ20261206.4"
+        }
+      ],
+      "layout": "mobile",
+      "theme": "night",
+      "viewport": {
+        "width": 360,
+        "height": 844
+      },
+      "touchSimulated": true,
+      "originalProfileUnchanged": true,
+      "pageErrors": [],
+      "failedRequests": [
+        {
+          "path": "/Girlsbandcry-lab/Living-Japan/region-data/region-packs-v2/catalog-reserve-delta.json",
+          "error": "net::ERR_FAILED"
+        }
+      ],
+      "scenes": [
+        {
+          "name": "A 默认包的 0BIGL 与合成旧存档 ZZZZV 自动归位",
+          "ok": true,
+          "milliseconds": 265,
+          "result": {
+            "parent": "0BIGL",
+            "entry": "ZZZZV",
+            "status": "found",
+            "special": null,
+            "reserve": false,
+            "district": "幸区"
+          }
+        },
+        {
+          "name": "B 带真实落点与幸区的失联点进专槽，并穿透幸区目录查询",
+          "ok": true,
+          "milliseconds": 974,
+          "result": {
+            "slot": "00003",
+            "entry": "ZZZZU",
+            "upper": "@work:round50-audit/upper/p0001",
+            "admin": "0BI6G",
+            "tree": true,
+            "opened": true
+          }
+        },
+        {
+          "name": "B 用户模式可直接编辑；保存仍保留原上级号和真实落点",
+          "ok": true,
+          "milliseconds": 1442,
+          "result": {
+            "parent": "@work:round50-audit/upper/p0001",
+            "hasCoordinates": true
+          }
+        },
+        {
+          "name": "B 上游作品装入自动归位，停用后返回专槽，恢复启用仍无重复",
+          "ok": true,
+          "milliseconds": 21865,
+          "result": {
+            "active": "@work:round50-audit/upper/p0001",
+            "suspended": "00003",
+            "ready": "@work:round50-audit/upper/p0001",
+            "stored": "@work:round50-audit/upper/p0001"
+          }
+        },
+        {
+          "name": "C 从专槽新增无父无坐标的个人点，存为 00 且可直接打开",
+          "ok": true,
+          "milliseconds": 9160,
+          "result": {
+            "parentId": null,
+            "coordinates": null,
+            "regionCode": "00",
+            "parent": "00003"
+          }
+        },
+        {
+          "name": "C 地图同名搜索一击打开无坐标点详情，原视口坐标不跳",
+          "ok": true,
+          "milliseconds": 5200,
+          "result": {
+            "stationary": true,
+            "showDetails": true
+          }
+        },
+        {
+          "name": "C 词条搜索中的独立地点可直达地区管理",
+          "ok": true,
+          "milliseconds": 1346,
+          "result": {
+            "found": true,
+            "editorAvailable": true
+          }
+        },
+        {
+          "name": "C 真实标准作者导出再导入，聊天现名与登记别名识别",
+          "ok": true,
+          "milliseconds": 6699,
+          "result": {
+            "id": "@work:round50-audit/isolated-place/p0001",
+            "region": "00",
+            "parent": null,
+            "coordinates": null,
+            "recalled": [
+              "@work:round50-audit/isolated-place/p0001",
+              "@work:round50-audit/isolated-place/p0001"
+            ]
+          }
+        }
+      ],
+      "nativeWrites": 37,
+      "nativeReads": 77,
+      "cleanedFiles": 8
+    }
+  ],
+  "networkNote": "隔离脚本按设计拦截外部请求，使用同一候选地区包在本地预装，并调用实际 8964 的文件读写。"
+}

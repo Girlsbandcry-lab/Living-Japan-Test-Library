@@ -1,0 +1,1504 @@
+{
+  "host": 8964,
+  "labels": {
+    "members": "列出下辖地点",
+    "peers": "列出附近",
+    "containerPeers": "街区、车站和商场也列附近"
+  },
+  "results": [
+    {
+      "place": {
+        "id": "06HNJ",
+        "name": "有隣堂 ららぽーと豊洲店",
+        "kind": "poi",
+        "type": "in.specialty.books-craft-music.large-bookstore",
+        "children": [],
+        "address": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3 有隣堂 ららぽーと豊洲店",
+        "admin": [
+          "日本",
+          "东京都",
+          "江东区"
+        ]
+      },
+      "containerPeers": false,
+      "sections": [
+        {
+          "layer": "in",
+          "ids": [],
+          "reason": "no_candidates",
+          "enabled": false
+        },
+        {
+          "layer": "out",
+          "ids": [
+            "06HOB",
+            "06HO2",
+            "06HO3"
+          ],
+          "reason": null,
+          "enabled": true
+        }
+      ],
+      "direct": [
+        "06HNJ"
+      ],
+      "promptHash": "3234774c708dc3060a52a92af7d64b36000948c7614513af467e5afabd07689d",
+      "actualPrompt": "<background_element>\n\n> 下面是相关的时令、地点与周边环境资料，只作客观背景参考，不代表人物此刻就在某个具体地点或时间。请只挑选和当前上下文一致的细节自然带入描写，用不上的部分直接忽略。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【有隣堂 ららぽーと豊洲店】（江东区 › 临海部 › 丰洲 › 丰洲站·LaLaport周边 › 丰洲Bayside Cross › Urban Dock LaLaport丰洲3）\n- [同类参考 · 大型多层综合书店]：主要车站周边与商业干道旁，分布着整栋经营或占据商场多个楼层的大型综合书店。各层由自动扶梯与电梯连通，梯口墙面贴着标明书架分类与当前位置的导览图。一楼多陈列新书与杂志，楼上按小开本文库本、童书、教辅、专业书及外文书分层。不少门店还在部分楼层附设钢笔、记事本与日常文具杂货卖场。\n卖场内成排立着到顶的高书架，过道矮台平铺叠放新书并插着店员手写推荐卡。漫画单行本与部分杂志常裹着透明塑封膜，书架旁有时挂着拆封样书供读者翻看。许多大型书店在书架旁或窗边放着长凳，方便读者坐下翻阅辞典或厚重专业书。\n扶梯口与立柱旁安放着触控式藏书检索机，读者输入书名或作者即可查询库存。读者点按打印键可取出标明楼层与书架编号的纸条，对照书架顶部的号码牌找书。服务柜台的店员负责办理缺货书籍调货预订，并交付读者提前在线预留的存书。\n收银区并排设置人工柜台与自助结账机，漫画区有时另设拆塑封和取防盗扣的窗口。人工结账时店员会询问是否包免费牛皮纸或彩纸书皮，按开本折边包好并夹入书签。自助结账机旁的打包台摆着各尺寸折痕书皮与书签，供顾客结账后自行包书。顾客除用现金、银行卡与电子支付外，也可刷全国通用的预付图书卡，或找店员购卡。\n- 附近场所：\n  - 越南泰缅与东南亚民族风味餐馆：コム フォー アーバンドック ららぽーと豊洲店；综合会员制健身房与瑜伽普拉提馆：LAVA LaLaport丰洲3店；高级进口食品超市：成城石井 LaLaport丰洲店\n\n</material>\n\n> 这些资料只是背景备查：不要照搬资料里的短句腔调或罗列店名清单，不要把其他空间或时段的细节串进当前画面，也不要为了用上资料而拖慢剧情节奏或替人物决定行动。\n\n</background_element>"
+    },
+    {
+      "place": {
+        "id": "06HNJ",
+        "name": "有隣堂 ららぽーと豊洲店",
+        "kind": "poi",
+        "type": "in.specialty.books-craft-music.large-bookstore",
+        "children": [],
+        "address": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3 有隣堂 ららぽーと豊洲店",
+        "admin": [
+          "日本",
+          "东京都",
+          "江东区"
+        ]
+      },
+      "containerPeers": true,
+      "sections": [
+        {
+          "layer": "in",
+          "ids": [],
+          "reason": "no_candidates",
+          "enabled": false
+        },
+        {
+          "layer": "out",
+          "ids": [
+            "06HOB",
+            "06HO2",
+            "06HO3"
+          ],
+          "reason": null,
+          "enabled": true
+        }
+      ],
+      "direct": [
+        "06HNJ"
+      ],
+      "promptHash": "3234774c708dc3060a52a92af7d64b36000948c7614513af467e5afabd07689d",
+      "actualPrompt": "<background_element>\n\n> 下面是相关的时令、地点与周边环境资料，只作客观背景参考，不代表人物此刻就在某个具体地点或时间。请只挑选和当前上下文一致的细节自然带入描写，用不上的部分直接忽略。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【有隣堂 ららぽーと豊洲店】（江东区 › 临海部 › 丰洲 › 丰洲站·LaLaport周边 › 丰洲Bayside Cross › Urban Dock LaLaport丰洲3）\n- [同类参考 · 大型多层综合书店]：主要车站周边与商业干道旁，分布着整栋经营或占据商场多个楼层的大型综合书店。各层由自动扶梯与电梯连通，梯口墙面贴着标明书架分类与当前位置的导览图。一楼多陈列新书与杂志，楼上按小开本文库本、童书、教辅、专业书及外文书分层。不少门店还在部分楼层附设钢笔、记事本与日常文具杂货卖场。\n卖场内成排立着到顶的高书架，过道矮台平铺叠放新书并插着店员手写推荐卡。漫画单行本与部分杂志常裹着透明塑封膜，书架旁有时挂着拆封样书供读者翻看。许多大型书店在书架旁或窗边放着长凳，方便读者坐下翻阅辞典或厚重专业书。\n扶梯口与立柱旁安放着触控式藏书检索机，读者输入书名或作者即可查询库存。读者点按打印键可取出标明楼层与书架编号的纸条，对照书架顶部的号码牌找书。服务柜台的店员负责办理缺货书籍调货预订，并交付读者提前在线预留的存书。\n收银区并排设置人工柜台与自助结账机，漫画区有时另设拆塑封和取防盗扣的窗口。人工结账时店员会询问是否包免费牛皮纸或彩纸书皮，按开本折边包好并夹入书签。自助结账机旁的打包台摆着各尺寸折痕书皮与书签，供顾客结账后自行包书。顾客除用现金、银行卡与电子支付外，也可刷全国通用的预付图书卡，或找店员购卡。\n- 附近场所：\n  - 越南泰缅与东南亚民族风味餐馆：コム フォー アーバンドック ららぽーと豊洲店；综合会员制健身房与瑜伽普拉提馆：LAVA LaLaport丰洲3店；高级进口食品超市：成城石井 LaLaport丰洲店\n\n</material>\n\n> 这些资料只是背景备查：不要照搬资料里的短句腔调或罗列店名清单，不要把其他空间或时段的细节串进当前画面，也不要为了用上资料而拖慢剧情节奏或替人物决定行动。\n\n</background_element>"
+    },
+    {
+      "place": {
+        "id": "0053S",
+        "name": "大宫OPA",
+        "kind": "poi",
+        "type": "in.complex-amenities.mall-building.fashion-building",
+        "children": [],
+        "address": "埼玉县 埼玉市 大宫区 大宫站西口广场周边 大宫OPA",
+        "admin": [
+          "日本",
+          "埼玉县",
+          "埼玉市",
+          "大宫区"
+        ]
+      },
+      "containerPeers": false,
+      "sections": [
+        {
+          "layer": "in",
+          "ids": [],
+          "reason": "no_candidates",
+          "enabled": false
+        },
+        {
+          "layer": "out",
+          "ids": [
+            "0052T",
+            "0056T",
+            "0054V"
+          ],
+          "reason": null,
+          "enabled": true
+        }
+      ],
+      "direct": [
+        "0053S"
+      ],
+      "promptHash": "061afd2d0eccf3ff74406180ef52db2c3b4748e94ceff756bb7765a22d020539",
+      "actualPrompt": "<background_element>\n\n> 下面是相关的时令、地点与周边环境资料，只作客观背景参考，不代表人物此刻就在某个具体地点或时间。请只挑选和当前上下文一致的细节自然带入描写，用不上的部分直接忽略。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【大宫OPA】（埼玉市大宫区 › 大宫站西侧 › 大宫站西口广场周边）\n- [同类参考 · 青年潮流时尚商厦]：开在繁华街区路口或站前商圈的多层时尚商业大楼，门面十分醒目。大楼外墙挂着大幅模特海报、发光招牌与大型电子屏幕。一层入口处往往做成宽阔的遮雨门廊，常聚着等朋友逛街或约见面的年轻人。入口旁摆着纸质楼层指南、大型广告展板和活动预告架。\n单层面积通常比老牌百货紧凑。楼内由多间风格各异的独立小铺或开放式专柜紧密排开，少见封闭隔墙。扶梯装在中央或侧边显眼位置，上下楼时能一眼望见各层商品陈列。墙面与柱体贴满促销海报与新品广告。地下层与低楼层集中分布平价女装、流行美妆、饰品杂货与甜品饮品店。中高楼层则聚集街头潮牌、个性买手店、鞋包专门店以及动漫或游戏周边专门店。\n门厅空地、中庭或专门楼层经常隔出短期快闪活动区。这里用来举办品牌联名、偶像合作周边贩售与小型展览。热门限定活动期间，楼前与楼梯间会拉起排队围栏，用编号券分批放人进场。现场配有引导员核对预约画面。高楼层或地下常配有咖啡简餐、小型画廊和迷你影厅。有的还带屋顶露台，提供逛街中途歇脚与聚会的地方。\n时尚商厦普遍上午十一点左右开门、晚上九点左右关门，比传统百货开得稍晚。馆内背景音乐节奏明快，播报内容主要是新品快讯、限定活动与营业结束提示。店员少见列队鞠躬迎送客人的礼仪。放学后的学生、年轻职员与结伴逛街的朋友是主要客群。周末与假日午后，电梯和扶梯口经常挤满拎着纸袋的人。\n- 附近场所：\n  - 大众食堂与街角定食屋：ふくまる；连锁自助咖啡馆：罗多伦咖啡 大宫樱木町2丁目店；连锁综合居酒屋：银だこハイボール酒场 大宮西口タワー店\n\n</material>\n\n> 这些资料只是背景备查：不要照搬资料里的短句腔调或罗列店名清单，不要把其他空间或时段的细节串进当前画面，也不要为了用上资料而拖慢剧情节奏或替人物决定行动。\n\n</background_element>"
+    },
+    {
+      "place": {
+        "id": "0053S",
+        "name": "大宫OPA",
+        "kind": "poi",
+        "type": "in.complex-amenities.mall-building.fashion-building",
+        "children": [],
+        "address": "埼玉县 埼玉市 大宫区 大宫站西口广场周边 大宫OPA",
+        "admin": [
+          "日本",
+          "埼玉县",
+          "埼玉市",
+          "大宫区"
+        ]
+      },
+      "containerPeers": true,
+      "sections": [
+        {
+          "layer": "in",
+          "ids": [],
+          "reason": "no_candidates",
+          "enabled": false
+        },
+        {
+          "layer": "out",
+          "ids": [
+            "0052T",
+            "0056T",
+            "0054V"
+          ],
+          "reason": null,
+          "enabled": true
+        }
+      ],
+      "direct": [
+        "0053S"
+      ],
+      "promptHash": "061afd2d0eccf3ff74406180ef52db2c3b4748e94ceff756bb7765a22d020539",
+      "actualPrompt": "<background_element>\n\n> 下面是相关的时令、地点与周边环境资料，只作客观背景参考，不代表人物此刻就在某个具体地点或时间。请只挑选和当前上下文一致的细节自然带入描写，用不上的部分直接忽略。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【大宫OPA】（埼玉市大宫区 › 大宫站西侧 › 大宫站西口广场周边）\n- [同类参考 · 青年潮流时尚商厦]：开在繁华街区路口或站前商圈的多层时尚商业大楼，门面十分醒目。大楼外墙挂着大幅模特海报、发光招牌与大型电子屏幕。一层入口处往往做成宽阔的遮雨门廊，常聚着等朋友逛街或约见面的年轻人。入口旁摆着纸质楼层指南、大型广告展板和活动预告架。\n单层面积通常比老牌百货紧凑。楼内由多间风格各异的独立小铺或开放式专柜紧密排开，少见封闭隔墙。扶梯装在中央或侧边显眼位置，上下楼时能一眼望见各层商品陈列。墙面与柱体贴满促销海报与新品广告。地下层与低楼层集中分布平价女装、流行美妆、饰品杂货与甜品饮品店。中高楼层则聚集街头潮牌、个性买手店、鞋包专门店以及动漫或游戏周边专门店。\n门厅空地、中庭或专门楼层经常隔出短期快闪活动区。这里用来举办品牌联名、偶像合作周边贩售与小型展览。热门限定活动期间，楼前与楼梯间会拉起排队围栏，用编号券分批放人进场。现场配有引导员核对预约画面。高楼层或地下常配有咖啡简餐、小型画廊和迷你影厅。有的还带屋顶露台，提供逛街中途歇脚与聚会的地方。\n时尚商厦普遍上午十一点左右开门、晚上九点左右关门，比传统百货开得稍晚。馆内背景音乐节奏明快，播报内容主要是新品快讯、限定活动与营业结束提示。店员少见列队鞠躬迎送客人的礼仪。放学后的学生、年轻职员与结伴逛街的朋友是主要客群。周末与假日午后，电梯和扶梯口经常挤满拎着纸袋的人。\n- 附近场所：\n  - 大众食堂与街角定食屋：ふくまる；连锁自助咖啡馆：罗多伦咖啡 大宫樱木町2丁目店；连锁综合居酒屋：银だこハイボール酒场 大宮西口タワー店\n\n</material>\n\n> 这些资料只是背景备查：不要照搬资料里的短句腔调或罗列店名清单，不要把其他空间或时段的细节串进当前画面，也不要为了用上资料而拖慢剧情节奏或替人物决定行动。\n\n</background_element>"
+    },
+    {
+      "place": {
+        "id": "004I7",
+        "name": "Cocoon City",
+        "kind": "poi",
+        "type": "in.complex-amenities.mall-building.shopping-mall",
+        "children": [],
+        "address": "埼玉县 埼玉市 大宫区 COCOON CITY购物中心周边 Cocoon City",
+        "admin": [
+          "日本",
+          "埼玉县",
+          "埼玉市",
+          "大宫区"
+        ]
+      },
+      "containerPeers": false,
+      "sections": [
+        {
+          "layer": "in",
+          "ids": [],
+          "reason": "no_candidates",
+          "enabled": false
+        },
+        {
+          "layer": "out",
+          "ids": [
+            "004EH",
+            "004KP",
+            "004MP"
+          ],
+          "reason": null,
+          "enabled": true
+        }
+      ],
+      "direct": [
+        "004I7"
+      ],
+      "promptHash": "61fc51a027a04d845b7351968759b32ebb0540a6f7644953693ae6c66e852a94",
+      "actualPrompt": "<background_element>\n\n> 下面是相关的时令、地点与周边环境资料，只作客观背景参考，不代表人物此刻就在某个具体地点或时间。请只挑选和当前上下文一致的细节自然带入描写，用不上的部分直接忽略。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【Cocoon City】（埼玉市大宫区 › 埼玉新都心东侧 › COCOON CITY购物中心周边）\n埼玉新都心站东口与旧中山道之间，坐落着大型商业街区Cocoon City。街区由片仓工业大宫缫丝厂旧址改建，名称取英文「蚕茧」之意以留存制丝渊源。全区包含Cocoon 1至3三座商馆与Park Side大楼。四栋建筑共容纳约两百七十家商铺，通过二层连廊与地面绿荫步道彼此连通。\n紧邻车站东口的Cocoon 1在二层直通出站天桥，分西馆、北馆与连车库的东馆。馆体结合了半开放双层街区与室内商场，入口花园与露天中庭散布着豆荚形草坡及彩椅。\nCocoon 1二层挑空廊道内设有十二厅规模的MOVIX埼玉影院与纪伊国屋书店。半露天连廊架有透光顶棚，两侧排开服饰杂货铺与甜品咖啡座。一层汇集了Life大型生鲜超市、熟食集市与药妆店。超市与影院自清晨九点前后营业至深夜，其余零售店多在早十点至晚九点开门。\nCocoon 1南端二层架着天桥Cocoon Bridge，跨街直通南侧主馆。主馆门外的迎宾广场铺着宽阔木甲板与环形长椅，栽有五米高的紫薇与流苏树。场地四周摆满每周换花的陶盆花钵，约三十处树丛下立着带花期照片的植物说明牌。\n三层高的主馆Cocoon 2体量最大，环形室内走廊串联起一百六十多家专卖店。馆体西侧各层与伊藤洋华堂大宫店贯通，南端三层通高中庭装有交错自动扶梯。二层设有综合问讯处，一层南侧为多国餐饮街，三层美食广场配有数百座席与儿童矮桌。\n广场北侧的Cocoon 3由旧商场翻新，地下一层至二层为友都八喜家电卖场。三层入驻石井Sports户外店、家居杂货店、大创百元店与西松屋童装店。一层沿街外侧另设单车店COGGEY与咖啡烘焙铺。同层的绿植宠物店Mulberry Garden兼营宠物付费寄养。\nCocoon 3北侧独立坐落着两层高的Park Side大楼。楼内分布着日高屋等简餐店、保育园、文化教室与牙科诊所。\n全区外围配套立体车库P1、P3与屋顶车场P2，另设全天开放的平面车场P4。四处车场合计提供约三千个汽车泊位，外围还配有约三千个单车停放位。各馆室内走廊日常禁止宠物落地同行，仅外围指定绿道允许牵绳通过。\nCocoon 2与Cocoon 3之间的开阔场地是露天核心区Cocoon广场。广场中央设常设露天舞台，台前地面嵌有约十处圆形旱喷泉孔。除冬季防冻停水期与舞台占用时段外，喷泉按整点随音乐喷水并在夜间打亮水柱。台旁大樟树树荫宽广，四周环绕着面包房与咖啡馆的遮阳伞露台。\n连接各馆与车场的地面回游区铺着细纹浅色地砖，按树种分为三条主题步道。东侧榉树步道留着旧厂区大榉树群，树荫间安有儿童游具与看护长椅。中段樱花步道栽有河津樱、桉树与心形叶连香树，北侧延伸出微弯的四照花步道。\n商业区南端隔路相望的是成排独栋样板房组成的住宅展示场。西馆旧中山道出口斜对面，立着武藏一宫冰川神社表参道起点的一之鸟居。手提购物袋的采买客流与前往两公里榉树参道散步的人群常在路口交汇。\n- [冬季彩灯展 · 10月30日—2月22日 16:15–22:30]：冬季每日下午五点至深夜十一点，全区同步点亮约四十五万颗香槟金色LED彩灯。东口天桥架起金色光廊，Cocoon 1立起光树，迎宾广场摆出蚕茧灯框与发光阶梯。\n主会场Cocoon广场的大樟树缠满金灯，半空拉起星幕灯网。晚间十点半前每逢整点与半点，广场上演配合音乐变幻色彩的灯光秀。各条步道的树冠也披上暖金色灯串，冬夜里的户外过道一片明亮。\n- [圣诞市集 · 10月30日—12月25日 11:40–22:20]：圣诞季每日正午至晚十点，户外广场与步道搭起圣诞拱门及十余米高的装饰圣诞树。场地内排开近十座欧式木屋摊亭与杂货推车，售卖热可可、热红酒、烤香肠及节日饰品。入夜亮灯后木屋暖光映着金色灯串，四周飘散着热饮与烤肉香气。\n- 附近场所：\n  - 埼玉新都心站：架着波浪形大顶棚的跨线桥车站，连通西口竞技场街区与东口商业城\n  - 现代美发沙龙与美容室：エムツー美容室；社区精品与自家烘焙咖啡馆：Yocco's Kitchen Bake & Cafe さいたま新都心店\n\n</material>\n\n> 这些资料只是背景备查：不要照搬资料里的短句腔调或罗列店名清单，不要把其他空间或时段的细节串进当前画面，也不要为了用上资料而拖慢剧情节奏或替人物决定行动。\n\n</background_element>"
+    },
+    {
+      "place": {
+        "id": "004I7",
+        "name": "Cocoon City",
+        "kind": "poi",
+        "type": "in.complex-amenities.mall-building.shopping-mall",
+        "children": [],
+        "address": "埼玉县 埼玉市 大宫区 COCOON CITY购物中心周边 Cocoon City",
+        "admin": [
+          "日本",
+          "埼玉县",
+          "埼玉市",
+          "大宫区"
+        ]
+      },
+      "containerPeers": true,
+      "sections": [
+        {
+          "layer": "in",
+          "ids": [],
+          "reason": "no_candidates",
+          "enabled": false
+        },
+        {
+          "layer": "out",
+          "ids": [
+            "004EH",
+            "004KP",
+            "004MP"
+          ],
+          "reason": null,
+          "enabled": true
+        }
+      ],
+      "direct": [
+        "004I7"
+      ],
+      "promptHash": "61fc51a027a04d845b7351968759b32ebb0540a6f7644953693ae6c66e852a94",
+      "actualPrompt": "<background_element>\n\n> 下面是相关的时令、地点与周边环境资料，只作客观背景参考，不代表人物此刻就在某个具体地点或时间。请只挑选和当前上下文一致的细节自然带入描写，用不上的部分直接忽略。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【Cocoon City】（埼玉市大宫区 › 埼玉新都心东侧 › COCOON CITY购物中心周边）\n埼玉新都心站东口与旧中山道之间，坐落着大型商业街区Cocoon City。街区由片仓工业大宫缫丝厂旧址改建，名称取英文「蚕茧」之意以留存制丝渊源。全区包含Cocoon 1至3三座商馆与Park Side大楼。四栋建筑共容纳约两百七十家商铺，通过二层连廊与地面绿荫步道彼此连通。\n紧邻车站东口的Cocoon 1在二层直通出站天桥，分西馆、北馆与连车库的东馆。馆体结合了半开放双层街区与室内商场，入口花园与露天中庭散布着豆荚形草坡及彩椅。\nCocoon 1二层挑空廊道内设有十二厅规模的MOVIX埼玉影院与纪伊国屋书店。半露天连廊架有透光顶棚，两侧排开服饰杂货铺与甜品咖啡座。一层汇集了Life大型生鲜超市、熟食集市与药妆店。超市与影院自清晨九点前后营业至深夜，其余零售店多在早十点至晚九点开门。\nCocoon 1南端二层架着天桥Cocoon Bridge，跨街直通南侧主馆。主馆门外的迎宾广场铺着宽阔木甲板与环形长椅，栽有五米高的紫薇与流苏树。场地四周摆满每周换花的陶盆花钵，约三十处树丛下立着带花期照片的植物说明牌。\n三层高的主馆Cocoon 2体量最大，环形室内走廊串联起一百六十多家专卖店。馆体西侧各层与伊藤洋华堂大宫店贯通，南端三层通高中庭装有交错自动扶梯。二层设有综合问讯处，一层南侧为多国餐饮街，三层美食广场配有数百座席与儿童矮桌。\n广场北侧的Cocoon 3由旧商场翻新，地下一层至二层为友都八喜家电卖场。三层入驻石井Sports户外店、家居杂货店、大创百元店与西松屋童装店。一层沿街外侧另设单车店COGGEY与咖啡烘焙铺。同层的绿植宠物店Mulberry Garden兼营宠物付费寄养。\nCocoon 3北侧独立坐落着两层高的Park Side大楼。楼内分布着日高屋等简餐店、保育园、文化教室与牙科诊所。\n全区外围配套立体车库P1、P3与屋顶车场P2，另设全天开放的平面车场P4。四处车场合计提供约三千个汽车泊位，外围还配有约三千个单车停放位。各馆室内走廊日常禁止宠物落地同行，仅外围指定绿道允许牵绳通过。\nCocoon 2与Cocoon 3之间的开阔场地是露天核心区Cocoon广场。广场中央设常设露天舞台，台前地面嵌有约十处圆形旱喷泉孔。除冬季防冻停水期与舞台占用时段外，喷泉按整点随音乐喷水并在夜间打亮水柱。台旁大樟树树荫宽广，四周环绕着面包房与咖啡馆的遮阳伞露台。\n连接各馆与车场的地面回游区铺着细纹浅色地砖，按树种分为三条主题步道。东侧榉树步道留着旧厂区大榉树群，树荫间安有儿童游具与看护长椅。中段樱花步道栽有河津樱、桉树与心形叶连香树，北侧延伸出微弯的四照花步道。\n商业区南端隔路相望的是成排独栋样板房组成的住宅展示场。西馆旧中山道出口斜对面，立着武藏一宫冰川神社表参道起点的一之鸟居。手提购物袋的采买客流与前往两公里榉树参道散步的人群常在路口交汇。\n- [冬季彩灯展 · 10月30日—2月22日 16:15–22:30]：冬季每日下午五点至深夜十一点，全区同步点亮约四十五万颗香槟金色LED彩灯。东口天桥架起金色光廊，Cocoon 1立起光树，迎宾广场摆出蚕茧灯框与发光阶梯。\n主会场Cocoon广场的大樟树缠满金灯，半空拉起星幕灯网。晚间十点半前每逢整点与半点，广场上演配合音乐变幻色彩的灯光秀。各条步道的树冠也披上暖金色灯串，冬夜里的户外过道一片明亮。\n- [圣诞市集 · 10月30日—12月25日 11:40–22:20]：圣诞季每日正午至晚十点，户外广场与步道搭起圣诞拱门及十余米高的装饰圣诞树。场地内排开近十座欧式木屋摊亭与杂货推车，售卖热可可、热红酒、烤香肠及节日饰品。入夜亮灯后木屋暖光映着金色灯串，四周飘散着热饮与烤肉香气。\n- 附近场所：\n  - 埼玉新都心站：架着波浪形大顶棚的跨线桥车站，连通西口竞技场街区与东口商业城\n  - 现代美发沙龙与美容室：エムツー美容室；社区精品与自家烘焙咖啡馆：Yocco's Kitchen Bake & Cafe さいたま新都心店\n\n</material>\n\n> 这些资料只是背景备查：不要照搬资料里的短句腔调或罗列店名清单，不要把其他空间或时段的细节串进当前画面，也不要为了用上资料而拖慢剧情节奏或替人物决定行动。\n\n</background_element>"
+    }
+  ],
+  "transport": {
+    "before": "690811dcad564f645af3344da4a0bb6290b8fdd5d0f214b6caf19b9b0bc193ee",
+    "after": "eadb8a5ee96cedd142fd01ec9989a2c7588d4d0fdfad5f44ffb95fa949bd3ff8",
+    "unchanged": false,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  },
+  "officialClasses": {
+    "totalRows": 536034,
+    "classes": [
+      "in.complex-amenities.mall-building.shopping-mall",
+      "in.complex-amenities.mall-building.department-store"
+    ],
+    "rows": 808,
+    "withoutContainsOrCount": 343,
+    "registry": "8964 已装正式资料；扫描正式行内的包含关系与成员数。"
+  },
+  "facilityControls": [
+    {
+      "evidence": "limits.json",
+      "id": "04CL6",
+      "label": "数字异值全开 04CL6",
+      "peers": true,
+      "containerPeers": true,
+      "members": "all",
+      "memberLimit": 60,
+      "peerLimit": 12,
+      "sections": [
+        {
+          "layer": "in",
+          "selected": 10,
+          "reason": null
+        },
+        {
+          "layer": "out",
+          "selected": 12,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "evidence": "limits.json",
+      "id": "04CL6",
+      "label": "独立切换 peers",
+      "peers": false,
+      "containerPeers": true,
+      "members": "all",
+      "memberLimit": 60,
+      "peerLimit": 12,
+      "sections": [
+        {
+          "layer": "in",
+          "selected": 10,
+          "reason": null
+        },
+        {
+          "layer": "out",
+          "selected": 0,
+          "reason": "disabled"
+        }
+      ]
+    },
+    {
+      "evidence": "limits.json",
+      "id": "04CL6",
+      "label": "独立切换 containerPeers",
+      "peers": true,
+      "containerPeers": false,
+      "members": "all",
+      "memberLimit": 60,
+      "peerLimit": 12,
+      "sections": [
+        {
+          "layer": "in",
+          "selected": 10,
+          "reason": null
+        },
+        {
+          "layer": "out",
+          "selected": 0,
+          "reason": "disabled"
+        }
+      ]
+    },
+    {
+      "evidence": "limits.json",
+      "id": "04CL6",
+      "label": "独立切换 members",
+      "peers": true,
+      "containerPeers": true,
+      "members": "areas",
+      "memberLimit": 60,
+      "peerLimit": 12,
+      "sections": [
+        {
+          "layer": "in",
+          "selected": 0,
+          "reason": "disabled"
+        },
+        {
+          "layer": "out",
+          "selected": 12,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "evidence": "limits.json",
+      "id": "04CL6",
+      "label": "全部关闭",
+      "peers": false,
+      "containerPeers": false,
+      "members": "off",
+      "memberLimit": 60,
+      "peerLimit": 12,
+      "sections": [
+        {
+          "layer": "in",
+          "selected": 0,
+          "reason": "disabled"
+        },
+        {
+          "layer": "out",
+          "selected": 0,
+          "reason": "disabled"
+        }
+      ]
+    },
+    {
+      "evidence": "boundaries.json",
+      "id": "04CL6",
+      "label": "名额归零 peerLimit",
+      "peers": true,
+      "containerPeers": true,
+      "members": "all",
+      "memberLimit": 60,
+      "peerLimit": 0,
+      "sections": [
+        {
+          "layer": "in",
+          "selected": 10,
+          "reason": null
+        },
+        {
+          "layer": "out",
+          "selected": 0,
+          "reason": "zero_limit"
+        }
+      ]
+    },
+    {
+      "evidence": "boundaries.json",
+      "id": "04CL6",
+      "label": "名额归零 memberLimit",
+      "peers": true,
+      "containerPeers": true,
+      "members": "all",
+      "memberLimit": 0,
+      "peerLimit": 12,
+      "sections": [
+        {
+          "layer": "in",
+          "selected": 0,
+          "reason": "zero_limit"
+        },
+        {
+          "layer": "out",
+          "selected": 12,
+          "reason": null
+        }
+      ]
+    }
+  ],
+  "storeCheck": "此组六次真实收件齐全。网关最后的宿主文件校验检测到并发变化，守卫以非零退出。通过测试代理的实际放行路径见 transport；存档最终场景是 shopping，与六次试验的 uniform、3处和统一名额10不同。尚无法凭此确认具体改写者。",
+  "originalTransportEvidence": {
+    "endpointCalls": [
+      {
+        "characters": 1660,
+        "background": 1
+      },
+      {
+        "characters": 1660,
+        "background": 1
+      },
+      {
+        "characters": 1592,
+        "background": 1
+      },
+      {
+        "characters": 1592,
+        "background": 1
+      },
+      {
+        "characters": 2622,
+        "background": 1
+      },
+      {
+        "characters": 2622,
+        "background": 1
+      }
+    ],
+    "inMemoryPaths": [
+      "/__lj28_audit__/api/files/upload"
+    ],
+    "inMemoryFiles": 1,
+    "laterIndependentWrite": {
+      "revision": 944,
+      "bytes": 5584,
+      "mtime": "2026-12-04T14:21:17.7042526+09:00"
+    },
+    "limits": "首轮守卫于14:18:36留下两次摘要，未保存前后完整字节。随后14:18:45看到的939版本在守卫退出后另有写入，没有当时同刻校验值，不能把它当作首轮结束瞬间的原件，也不能识别实际写入者。",
+    "guardLogWritten": "2026-12-04T05:18:36.987Z",
+    "firstSubsequentDiskObservation": {
+      "revision": 939,
+      "bytes": 5593,
+      "mtime": "2026-12-04T14:18:45+09:00",
+      "scene": "shopping",
+      "testScene": "uniform",
+      "testPeerLimit": 3,
+      "testUniformQuota": 10
+    },
+    "rawGuardLog": {
+      "layout": "desktop",
+      "part": "round30-host",
+      "checks": [],
+      "errors": [],
+      "endpointCalls": [
+        {
+          "characters": 1660,
+          "background": 1
+        },
+        {
+          "characters": 1660,
+          "background": 1
+        },
+        {
+          "characters": 1592,
+          "background": 1
+        },
+        {
+          "characters": 1592,
+          "background": 1
+        },
+        {
+          "characters": 2622,
+          "background": 1
+        },
+        {
+          "characters": 2622,
+          "background": 1
+        }
+      ],
+      "injectedRoutes": [
+        "/__lj28_audit__/api/files/upload"
+      ],
+      "memoryWrites": 1,
+      "transport": {
+        "before": "690811dcad564f645af3344da4a0bb6290b8fdd5d0f214b6caf19b9b0bc193ee",
+        "after": "eadb8a5ee96cedd142fd01ec9989a2c7588d4d0fdfad5f44ffb95fa949bd3ff8",
+        "unchanged": false,
+        "blocked": [
+          [
+            "POST",
+            "/api/sd/comfy/workflows"
+          ],
+          [
+            "POST",
+            "/api/quick-replies/save"
+          ],
+          [
+            "POST",
+            "/api/backgrounds/folders"
+          ],
+          [
+            "POST",
+            "/api/image-metadata/all"
+          ]
+        ],
+        "allowedReadPosts": [
+          "/api/secrets/read",
+          "/api/settings/get",
+          "/api/avatars/get",
+          "/api/characters/all",
+          "/api/groups/all",
+          "/api/backgrounds/all",
+          "/api/chats/recent",
+          "/api/tokenizers/llama/encode"
+        ]
+      },
+      "fatal": "宿主文件在测试期间变化\n+ actual - expected\n\n+ 'eadb8a5ee96cedd142fd01ec9989a2c7588d4d0fdfad5f44ffb95fa949bd3ff8'\n- '690811dcad564f645af3344da4a0bb6290b8fdd5d0f214b6caf19b9b0bc193ee'\n"
+    }
+  },
+  "isolatedRepeat": {
+    "disk": {
+      "before": {
+        "bytes": 5584,
+        "hash": "478C74745E712280C42CF709272BFFE43864B04A76AFAD27F033E957DFCD3E88",
+        "revision": 944,
+        "modified": "2026-12-04T14:21:17.7042526+09:00"
+      },
+      "after": {
+        "bytes": 5584,
+        "hash": "478C74745E712280C42CF709272BFFE43864B04A76AFAD27F033E957DFCD3E88",
+        "revision": 944,
+        "modified": "2026-12-04T14:21:17.7042526+09:00"
+      },
+      "exit": 0
+    },
+    "browserTransport": {
+      "before": "478c74745e712280c42cf709272bffe43864b04a76afad27f033e957dfcd3e88",
+      "after": "478c74745e712280c42cf709272bffe43864b04a76afad27f033e957dfcd3e88",
+      "unchanged": true,
+      "blocked": [
+        [
+          "POST",
+          "/api/sd/comfy/workflows"
+        ],
+        [
+          "POST",
+          "/api/quick-replies/save"
+        ],
+        [
+          "POST",
+          "/api/backgrounds/folders"
+        ],
+        [
+          "POST",
+          "/api/image-metadata/all"
+        ]
+      ],
+      "allowedReadPosts": [
+        "/api/secrets/read",
+        "/api/settings/get",
+        "/api/avatars/get",
+        "/api/characters/all",
+        "/api/groups/all",
+        "/api/backgrounds/all",
+        "/api/chats/recent",
+        "/api/tokenizers/llama/encode"
+      ]
+    },
+    "requestCounts": {
+      "POST /__lj28_audit__/api/files/upload": 9,
+      "POST /api/ping": 6,
+      "POST /api/horde/text-workers": 6,
+      "POST /api/tokenizers/llama/encode": 9,
+      "POST /api/horde/generate-text": 6,
+      "POST /api/horde/task-status": 6,
+      "POST /api/settings/save": 1
+    },
+    "fileWrites": [
+      {
+        "url": "/__lj28_audit__/api/files/upload",
+        "name": "living-japan-user-data.json",
+        "bytes": 5584
+      },
+      {
+        "url": "/__lj28_audit__/api/files/upload",
+        "name": "living-japan-user-data.json",
+        "bytes": 5584
+      },
+      {
+        "url": "/__lj28_audit__/api/files/upload",
+        "name": "living-japan-user-data.json",
+        "bytes": 5584
+      },
+      {
+        "url": "/__lj28_audit__/api/files/upload",
+        "name": "living-japan-user-data.json",
+        "bytes": 19953
+      },
+      {
+        "url": "/__lj28_audit__/api/files/upload",
+        "name": "living-japan-user-data.json",
+        "bytes": 19952
+      },
+      {
+        "url": "/__lj28_audit__/api/files/upload",
+        "name": "living-japan-user-data.json",
+        "bytes": 19953
+      },
+      {
+        "url": "/__lj28_audit__/api/files/upload",
+        "name": "living-japan-user-data.json",
+        "bytes": 19952
+      },
+      {
+        "url": "/__lj28_audit__/api/files/upload",
+        "name": "living-japan-user-data.json",
+        "bytes": 19953
+      },
+      {
+        "url": "/__lj28_audit__/api/files/upload",
+        "name": "living-japan-user-data.json",
+        "bytes": 19952
+      }
+    ],
+    "modelPosts": 6,
+    "forwardedStorageWrites": 0,
+    "visited": [
+      {
+        "place": "06HNJ",
+        "condition": false,
+        "nearby": [
+          "06HNX",
+          "06HO6",
+          "06HNR"
+        ],
+        "own": [],
+        "output": "ebd442eeeb1dccd88a990868677c495867b5b9bfb0ec24d64633fbd6ad322308"
+      },
+      {
+        "place": "06HNJ",
+        "condition": true,
+        "nearby": [
+          "06HNX",
+          "06HO6",
+          "06HNR"
+        ],
+        "own": [],
+        "output": "ebd442eeeb1dccd88a990868677c495867b5b9bfb0ec24d64633fbd6ad322308"
+      },
+      {
+        "place": "0053S",
+        "condition": false,
+        "nearby": [
+          "005BW",
+          "00546",
+          "0057K"
+        ],
+        "own": [],
+        "output": "16588986ab73d3066c6f935773fd22a4dc92f570a94d08d47c0de498305a1638"
+      },
+      {
+        "place": "0053S",
+        "condition": true,
+        "nearby": [
+          "005BW",
+          "00546",
+          "0057K"
+        ],
+        "own": [],
+        "output": "16588986ab73d3066c6f935773fd22a4dc92f570a94d08d47c0de498305a1638"
+      },
+      {
+        "place": "004I7",
+        "condition": false,
+        "nearby": [
+          "004EH",
+          "004HG",
+          "004KW"
+        ],
+        "own": [],
+        "output": "bf0a7881b4dacfebbd32564d89c80228800923861efa15f7e60e8204c964a7b9"
+      },
+      {
+        "place": "004I7",
+        "condition": true,
+        "nearby": [
+          "004EH",
+          "004HG",
+          "004KW"
+        ],
+        "own": [],
+        "output": "bf0a7881b4dacfebbd32564d89c80228800923861efa15f7e60e8204c964a7b9"
+      }
+    ],
+    "selection": "同一会话中开关各两次的结果逐ID相同。另开会话后随机有人选变化，未将跨会话的选人当作固定预期。"
+  },
+  "independentSettings": {
+    "sample": "博品馆普通聊天、相同日期时间天气、地区与附近名额的作用。",
+    "records": [
+      {
+        "label": "全开",
+        "length": 1708,
+        "macroPresent": true,
+        "packageIds": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "place": [
+          {
+            "placeId": "04CL6",
+            "displayName": "博品馆TOY PARK银座本店",
+            "hasBody": true,
+            "hasIntroduction": false,
+            "hasReferences": true
+          }
+        ],
+        "sections": [
+          {
+            "layer": "in",
+            "chosen": [
+              "04CLC",
+              "04CLA"
+            ],
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "chosen": [
+              "04CT2",
+              "04DHX"
+            ],
+            "reason": null
+          }
+        ],
+        "proseTitle": true,
+        "entryIds": []
+      },
+      {
+        "label": "单点暂停",
+        "length": 1805,
+        "macroPresent": true,
+        "packageIds": [
+          "LJ_FRAGMENT_%40FJOYLPGLF",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "place": [
+          {
+            "placeId": "04CL6",
+            "displayName": "博品馆TOY PARK银座本店",
+            "hasBody": false,
+            "hasIntroduction": true,
+            "hasReferences": true
+          }
+        ],
+        "sections": [
+          {
+            "layer": "in",
+            "chosen": [
+              "04CLC",
+              "04CLA"
+            ],
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "chosen": [
+              "04CT2",
+              "04DHX"
+            ],
+            "reason": null
+          }
+        ],
+        "proseTitle": true,
+        "entryIds": []
+      },
+      {
+        "label": "具名地点总控关闭",
+        "length": 818,
+        "macroPresent": true,
+        "packageIds": [
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "place": [],
+        "sections": [
+          {
+            "layer": "in",
+            "chosen": [],
+            "reason": "blocked"
+          },
+          {
+            "layer": "out",
+            "chosen": [],
+            "reason": "blocked"
+          }
+        ],
+        "proseTitle": false,
+        "entryIds": []
+      },
+      {
+        "label": "关闭宏注入",
+        "length": 0,
+        "macroPresent": false,
+        "reason": "master_off",
+        "packageIds": [],
+        "place": [],
+        "proseTitle": false
+      },
+      {
+        "label": "关闭设施附近",
+        "length": 1664,
+        "macroPresent": true,
+        "packageIds": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "place": [
+          {
+            "placeId": "04CL6",
+            "displayName": "博品馆TOY PARK银座本店",
+            "hasBody": true,
+            "hasIntroduction": false,
+            "hasReferences": true
+          }
+        ],
+        "sections": [
+          {
+            "layer": "in",
+            "chosen": [
+              "04CLC",
+              "04CLA"
+            ],
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "chosen": [],
+            "reason": "disabled"
+          }
+        ],
+        "proseTitle": true,
+        "entryIds": []
+      }
+    ],
+    "transport": {
+      "before": "478c74745e712280c42cf709272bffe43864b04a76afad27f033e957dfcd3e88",
+      "after": "478c74745e712280c42cf709272bffe43864b04a76afad27f033e957dfcd3e88",
+      "unchanged": true,
+      "blocked": [
+        [
+          "POST",
+          "/api/sd/comfy/workflows"
+        ],
+        [
+          "POST",
+          "/api/quick-replies/save"
+        ],
+        [
+          "POST",
+          "/api/backgrounds/folders"
+        ],
+        [
+          "POST",
+          "/api/image-metadata/all"
+        ]
+      ],
+      "allowedReadPosts": [
+        "/api/secrets/read",
+        "/api/settings/get",
+        "/api/avatars/get",
+        "/api/characters/all",
+        "/api/groups/all",
+        "/api/backgrounds/all",
+        "/api/chats/recent",
+        "/api/tokenizers/llama/encode"
+      ]
+    },
+    "finalHost": {
+      "evidence": "materials.json",
+      "profileUnchanged": true,
+      "manual": {
+        "id": "04CL6",
+        "chars": 869,
+        "exclusive": [
+          {
+            "id": "r3011-own",
+            "matched": false,
+            "blocker": "named_places_off"
+          }
+        ],
+        "ids": [
+          "LJ_FRAGMENT_r3011-manual",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ]
+      },
+      "formalType": {
+        "id": "02XG0",
+        "chars": 1787,
+        "types": [
+          {
+            "id": "@FICJPBO8Z",
+            "bindings": [
+              "auto:02XG0:in.dining.teishoku-fast.diner"
+            ]
+          },
+          {
+            "id": "@FN1P2KYET",
+            "bindings": [
+              "auto:02XG0:in.dining.teishoku-fast.diner"
+            ]
+          }
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FICJPBO8Z",
+          "LJ_FRAGMENT_%40FN1P2KYET",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "applied": [
+          {
+            "layer": "in",
+            "output": 0,
+            "reason": "blocked"
+          },
+          {
+            "layer": "out",
+            "output": 0,
+            "reason": "blocked"
+          },
+          {
+            "layer": "p1",
+            "output": 0,
+            "reason": "blocked"
+          },
+          {
+            "layer": "p2",
+            "output": 0,
+            "reason": "blocked"
+          },
+          {
+            "layer": "outer",
+            "output": 0,
+            "reason": "blocked"
+          }
+        ]
+      }
+    }
+  },
+  "effectiveTypeSample": {
+    "source": "原始文件与实际目录的类型可能不同。0053S 旧分片为百货，当前目录修正成青年时尚商厦。验收展示每个对象的实际类型，邻店判断用该类型。",
+    "finalSource": "nearby-types.json",
+    "fullyReceived": 28,
+    "realProfileUnchanged": true,
+    "cases": [
+      {
+        "place": "06HNJ",
+        "label": "有隣堂 ららぽーと豊洲店",
+        "resolvedType": "in.specialty.books-craft-music.large-bookstore",
+        "controlsNearby": false,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 0,
+            "reason": "no_candidates"
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 0,
+            "reason": "no_candidates"
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ]
+      },
+      {
+        "place": "04CL6",
+        "label": "博品馆TOY PARK银座本店",
+        "resolvedType": "in.subculture.anime-figure.figure-plamo",
+        "controlsNearby": false,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ]
+      },
+      {
+        "place": "05WC1",
+        "label": "浅草寺",
+        "resolvedType": "in.religion.temple.buddhist-temple",
+        "controlsNearby": false,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ]
+      },
+      {
+        "place": "04CK4",
+        "label": "银座八丁目",
+        "resolvedType": "ex.living-belt.small-belt.landmark-shuhen",
+        "controlsNearby": true,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 0,
+            "reason": "disabled"
+          }
+        ]
+      },
+      {
+        "place": "048BJ",
+        "label": "银座站",
+        "resolvedType": "in.transport.rail-station.commuter-station",
+        "controlsNearby": true,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 0,
+            "reason": "disabled"
+          }
+        ]
+      },
+      {
+        "place": "004I7",
+        "label": "Cocoon City",
+        "resolvedType": "in.complex-amenities.mall-building.shopping-mall",
+        "controlsNearby": true,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 0,
+            "reason": "no_candidates"
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 0,
+            "reason": "no_candidates"
+          },
+          {
+            "layer": "out",
+            "count": 0,
+            "reason": "disabled"
+          }
+        ]
+      },
+      {
+        "place": "0053S",
+        "label": "大宫OPA",
+        "resolvedType": "in.complex-amenities.mall-building.fashion-building",
+        "controlsNearby": true,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 0,
+            "reason": "no_candidates"
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 0,
+            "reason": "no_candidates"
+          },
+          {
+            "layer": "out",
+            "count": 0,
+            "reason": "disabled"
+          }
+        ]
+      },
+      {
+        "place": "03Y4P",
+        "label": "大丸东京店",
+        "resolvedType": "in.complex-amenities.mall-building.department-store",
+        "controlsNearby": true,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 0,
+            "reason": "disabled"
+          }
+        ]
+      },
+      {
+        "place": "01CZH",
+        "label": "Lake Town Outlet",
+        "resolvedType": "in.complex-amenities.mall-building.outlet-mall",
+        "controlsNearby": true,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 0,
+            "reason": "disabled"
+          }
+        ]
+      },
+      {
+        "place": "03X1G",
+        "label": "新国际大厦",
+        "resolvedType": "in.living-work.office-mice.highrise-office",
+        "controlsNearby": false,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ]
+      },
+      {
+        "place": "03VIE",
+        "label": "Atre秋叶原1",
+        "resolvedType": "in.complex-amenities.mall-building.ekibiru",
+        "controlsNearby": true,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 0,
+            "reason": "disabled"
+          }
+        ]
+      },
+      {
+        "place": "040EW",
+        "label": "日比谷chanter",
+        "resolvedType": "in.complex-amenities.mall-building.zakkyo-biru",
+        "controlsNearby": false,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ]
+      },
+      {
+        "place": "04GRT",
+        "label": "八重洲地下街",
+        "resolvedType": "in.complex-amenities.mall-building.chikagai",
+        "controlsNearby": false,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ]
+      },
+      {
+        "place": "0429D",
+        "label": "mAAch ecute神田万世桥",
+        "resolvedType": "in.complex-amenities.mall-building.under-viaduct-mall",
+        "controlsNearby": false,
+        "switchOn": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ],
+        "switchOff": [
+          {
+            "layer": "in",
+            "count": 3,
+            "reason": null
+          },
+          {
+            "layer": "out",
+            "count": 3,
+            "reason": null
+          }
+        ]
+      }
+    ],
+    "projectedCounts": {
+      "basis": "仅对旧分片原属 mall-building 的正式行使用当前目录分类纠正，再计行数/无下辖；类别若转去街区分支另列。",
+      "sorted": {
+        "shopping-mall": [
+          677,
+          298
+        ],
+        "department-store": [
+          109,
+          35
+        ],
+        "fashion-building": [
+          51,
+          5
+        ],
+        "ekibiru": [
+          80,
+          4
+        ],
+        "outlet-mall": [
+          9,
+          0
+        ],
+        "zakkyo-biru": [
+          2463,
+          231
+        ],
+        "chikagai": [
+          6,
+          0
+        ],
+        "under-viaduct-mall": [
+          6,
+          0
+        ],
+        "ex.commercial-street.arcade-shotengai.local-shotengai": [
+          7,
+          7
+        ]
+      }
+    }
+  }
+}

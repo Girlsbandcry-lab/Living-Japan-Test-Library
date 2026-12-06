@@ -1,0 +1,178 @@
+{
+  "isolation": "单独浏览器内存，未写入酒馆存档",
+  "cases": [
+    {
+      "name": "有正文的单个地点（旧记录，无当轮开关快照）",
+      "label": "去开启 ›",
+      "target": {
+        "ljDiagPlace": "051XQ",
+        "diagDestination": "switch",
+        "diagEntry": "",
+        "diagCategory": ""
+      },
+      "destination": {
+        "page": "region",
+        "control": "本级正文开关"
+      },
+      "physicalToggle": {
+        "before": false,
+        "after": true,
+        "packageIdsBefore": [
+          "AUTHOR_PLACE_051XQ"
+        ],
+        "packageIdsAfter": [
+          "AUTHOR_PLACE_051XQ"
+        ]
+      }
+    },
+    {
+      "name": "无正文包的北品川站 · 旧暂停开关",
+      "label": "去开启 ›",
+      "target": {
+        "ljDiagPlace": "06J4Z",
+        "diagDestination": "switch",
+        "diagEntry": "",
+        "diagCategory": ""
+      },
+      "destination": {
+        "page": "region",
+        "control": "本级正文开关"
+      },
+      "physicalToggle": {
+        "before": false,
+        "after": true,
+        "packageIdsBefore": [],
+        "packageIdsAfter": []
+      }
+    },
+    {
+      "name": "无正文旧记录 · 去补写",
+      "label": "去补写 ›",
+      "target": {
+        "ljDiagPlace": "06J4Z",
+        "diagDestination": "edit",
+        "diagEntry": "",
+        "diagCategory": ""
+      },
+      "destination": {
+        "page": "region",
+        "place": "06J4Z",
+        "tab": "text"
+      }
+    },
+    {
+      "name": "关掉的通用词条 · 本级开关",
+      "label": "去开启 ›",
+      "target": {
+        "ljDiagFix": "material-switch",
+        "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.sand-dust%3A01"
+      },
+      "destination": {
+        "page": "package",
+        "control": "浮沙与尘土·冬春强风日的街角、操场与河滩地面本级开关"
+      }
+    },
+    {
+      "name": "通用词条缺正文 · 去补写",
+      "label": "去补写 ›",
+      "target": {
+        "ljDiagFix": "material-edit",
+        "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.sand-dust%3A01"
+      },
+      "destination": {
+        "page": "package",
+        "mode": "edit"
+      }
+    },
+    {
+      "name": "已带出的通用词条 · 直接读该篇",
+      "label": "去查看 ›",
+      "target": {
+        "ljDiagFix": "material-read",
+        "packageId": "LJ_FRAGMENT_builtin%3Atn.surface.sand-dust%3A01"
+      },
+      "destination": {
+        "page": "package",
+        "title": "浮沙与尘土·冬春强风日的街角、操场与河滩地面",
+        "mode": "read"
+      }
+    },
+    {
+      "name": "地点局部挂接 · 对准本处恢复按钮",
+      "label": "恢复挂接 ›",
+      "target": {
+        "ljDiagPlace": "051XQ",
+        "diagDestination": "binding",
+        "diagEntry": "",
+        "diagCategory": "tn.surface.sand-dust"
+      },
+      "destination": {
+        "place": "051XQ",
+        "category": "tn.surface.sand-dust",
+        "button": "启用"
+      }
+    },
+    {
+      "name": "单个地点专属词条 · 该篇启用项",
+      "label": "去开启 ›",
+      "target": {
+        "ljDiagPlace": "051XQ",
+        "diagDestination": "exclusive-edit",
+        "diagEntry": "R11_EX_PAUSED",
+        "diagCategory": ""
+      },
+      "destination": {
+        "owner": "东京铁塔展望台",
+        "title": "独立验证项",
+        "enabled": false
+      }
+    },
+    {
+      "name": "用户模式 · 查看原地点与绑定",
+      "label": "去查看 ›",
+      "target": {
+        "ljDiagPlace": "051XQ",
+        "diagDestination": "binding",
+        "diagEntry": "",
+        "diagCategory": "tn.surface.sand-dust"
+      },
+      "destination": {
+        "page": "region",
+        "category": "tn.surface.sand-dust",
+        "tag": "本处暂停"
+      }
+    },
+    {
+      "name": "用户模式 · 同名专属词条定位到正确一篇",
+      "label": "去查看 ›",
+      "target": {
+        "ljDiagPlace": "051XQ",
+        "diagDestination": "exclusive",
+        "diagEntry": "R11_EX_PAUSED",
+        "diagCategory": ""
+      },
+      "destination": {
+        "page": "region",
+        "entry": "独立验证项",
+        "id": "R11_EX_PAUSED"
+      }
+    },
+    {
+      "name": "用户模式 · 去查看没有正文的地点",
+      "label": "去查看 ›",
+      "target": {
+        "ljDiagPackage": "OLD_EMPTY_NO_PACKAGE"
+      },
+      "destination": {
+        "page": "region",
+        "section": "常驻正文"
+      }
+    }
+  ],
+  "place": "东京铁塔展望台",
+  "blankPlace": "北品川站",
+  "blankPackages": 0,
+  "group": "tn.surface.sand-dust",
+  "material": "浮沙与尘土·冬春强风日的街角、操场与河滩地面",
+  "mode": "simple"
+}

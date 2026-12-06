@@ -1,0 +1,192 @@
+{
+  "host": 8964,
+  "layout": "mobile",
+  "theme": "night",
+  "viewport": [
+    390,
+    844
+  ],
+  "before": {
+    "layout": "mobile",
+    "query": "7-Eleven",
+    "category": "",
+    "selected": null,
+    "complete": true,
+    "total": 7497,
+    "rows": 40,
+    "markers": 40,
+    "graphics": 12,
+    "recenter": false,
+    "canvas": true,
+    "input": "7-Eleven",
+    "frame": [
+      430,
+      891
+    ]
+  },
+  "beforeImage": {
+    "file": "8964-mobile-night-search-cleanup-before.webp",
+    "bytes": 40554
+  },
+  "sister": {
+    "layout": "desktop",
+    "query": "7-Eleven",
+    "category": "",
+    "selected": null,
+    "complete": true,
+    "total": 7497,
+    "rows": 40,
+    "markers": 40,
+    "graphics": 14,
+    "recenter": false,
+    "canvas": true,
+    "input": "7-Eleven",
+    "frame": [
+      1419,
+      886
+    ]
+  },
+  "sharedObject": true,
+  "sisterCleared": {
+    "layout": "desktop",
+    "query": "",
+    "category": "",
+    "selected": null,
+    "complete": false,
+    "total": null,
+    "rows": 0,
+    "markers": 0,
+    "graphics": 0,
+    "recenter": false,
+    "canvas": true,
+    "input": "",
+    "frame": [
+      1419,
+      886
+    ]
+  },
+  "sameOriginal": false,
+  "restored": {
+    "layout": "mobile",
+    "query": "",
+    "category": "",
+    "selected": null,
+    "complete": false,
+    "total": null,
+    "rows": 0,
+    "markers": 0,
+    "graphics": 0,
+    "recenter": false,
+    "canvas": true,
+    "input": "",
+    "frame": [
+      430,
+      891
+    ]
+  },
+  "afterImage": {
+    "file": "8964-mobile-night-search-cleanup-restored.webp",
+    "bytes": 21720
+  },
+  "realPinRetained": {
+    "id": "09GYE",
+    "n": 1,
+    "state": {
+      "layout": "mobile",
+      "query": "7-Eleven",
+      "category": "",
+      "selected": "09GYE",
+      "complete": true,
+      "total": 7497,
+      "rows": 40,
+      "markers": 40,
+      "graphics": 40,
+      "recenter": false,
+      "canvas": true,
+      "input": "7-Eleven",
+      "frame": [
+        430,
+        891
+      ]
+    }
+  },
+  "resultClickRetained": {
+    "layout": "mobile",
+    "query": "7-Eleven",
+    "category": "",
+    "selected": "09GYE",
+    "complete": true,
+    "total": 7497,
+    "rows": 40,
+    "markers": 40,
+    "graphics": 40,
+    "recenter": false,
+    "canvas": true,
+    "input": "7-Eleven",
+    "frame": [
+      430,
+      891
+    ]
+  },
+  "actions": {
+    "origin": {
+      "query": "7-Eleven",
+      "rows": 40,
+      "markers": 40
+    },
+    "destination": {
+      "query": "7-Eleven",
+      "rows": 40,
+      "markers": 40
+    },
+    "append": {
+      "query": "7-Eleven",
+      "rows": 40,
+      "markers": 40
+    },
+    "locate": {
+      "query": "7-Eleven",
+      "rows": 40,
+      "markers": 40
+    }
+  },
+  "external": {
+    "layout": "mobile",
+    "query": "",
+    "category": "",
+    "selected": "051X1",
+    "complete": false,
+    "total": null,
+    "rows": 0,
+    "markers": 0,
+    "graphics": 0,
+    "recenter": false,
+    "canvas": true,
+    "input": "",
+    "frame": [
+      430,
+      891
+    ]
+  },
+  "favorite": {
+    "layout": "mobile",
+    "query": "",
+    "category": "",
+    "selected": "051X1",
+    "complete": false,
+    "total": null,
+    "rows": 0,
+    "markers": 0,
+    "graphics": 0,
+    "recenter": false,
+    "canvas": true,
+    "input": "",
+    "frame": [
+      430,
+      891
+    ]
+  },
+  "history": {
+    "visibleDuringSearch": false
+  }
+}

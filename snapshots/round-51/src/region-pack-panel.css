@@ -1,0 +1,312 @@
+@import url("./update-colors.css");
+@font-face{font-family:"LJ Serif";src:url("../ui/fonts/lj-serif-400.woff2") format("woff2");font-weight:300 560;font-style:normal;font-display:swap}
+@font-face{font-family:"LJ Serif";src:url("../ui/fonts/lj-serif-700.woff2") format("woff2");font-weight:561 900;font-style:normal;font-display:swap}
+@font-face{font-family:"LJ Sans";src:url("../ui/fonts/lj-sans-400.woff2") format("woff2");font-weight:300 560;font-style:normal;font-display:swap}
+@font-face{font-family:"LJ Sans";src:url("../ui/fonts/lj-sans-700.woff2") format("woff2");font-weight:561 900;font-style:normal;font-display:swap}
+
+#living-japan-region-pack-panel{
+  --lj-pack-font-display:"LJ Serif","Noto Serif CJK SC","Source Han Serif SC","Noto Serif SC","Songti SC",Georgia,serif;
+  --lj-pack-font-ui:"LJ Sans","Noto Sans CJK SC","Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
+  --lj-pack-bg:#f0ede4;
+  --lj-pack-surface:#f5f2ea;
+  --lj-pack-paper:#fbf9f4;
+  --lj-pack-card-bg:#fffefb;
+  --lj-pack-ink:#1b2c3d;
+  --lj-pack-muted:#586a7b;
+  --lj-pack-line:#d7d3c8;
+  --lj-pack-control:#a3b2c1;
+  --lj-pack-accent:#1b5c9e;
+  --lj-pack-accent-dark:#13467a;
+  --lj-pack-on-accent:#ffffff;
+  --lj-pack-soft:#e4eef8;
+  --lj-pack-hover:#ecf3fa;
+  --lj-pack-ok:#128765;
+  --lj-pack-warm:#fdf0e4;
+  --lj-pack-warn:#b45309;
+  --lj-pack-copper:#c44b12;
+  --lj-pack-danger:#bf3b2e;
+  box-sizing:border-box;
+  position:fixed;
+  --pack-margin:12px;
+  --pack-top:max(var(--pack-margin),env(safe-area-inset-top,0px));
+  --pack-right:max(var(--pack-margin),env(safe-area-inset-right,0px));
+  --pack-bottom:max(var(--pack-margin),env(safe-area-inset-bottom,0px));
+  --pack-left:max(var(--pack-margin),env(safe-area-inset-left,0px));
+  --pack-width:calc(100vw - var(--pack-left) - var(--pack-right));
+  --pack-height:calc(100dvh - var(--pack-top) - var(--pack-bottom));
+  inset:var(--pack-top) var(--pack-right) var(--pack-bottom) var(--pack-left);
+  margin:auto;
+  width:min(820px,var(--pack-width));
+  height:min(740px,var(--pack-height));
+  max-width:none;
+  max-height:none;
+  padding:0;
+  border:1px solid var(--lj-pack-control);
+  border-radius:11px;
+  background:var(--lj-pack-paper);
+  color:var(--lj-pack-ink);
+  box-shadow:0 20px 56px rgba(15,34,54,.24);
+  font:400 13.5px/1.5 var(--lj-pack-font-ui);
+  font-synthesis-weight:none;
+  -webkit-font-smoothing:antialiased;
+  z-index:30005;
+  overflow:hidden;
+  color-scheme:light;
+}
+#living-japan-region-pack-panel[data-theme=night]{
+  --lj-pack-bg:#0b1421;
+  --lj-pack-surface:#132134;
+  --lj-pack-paper:#101b2a;
+  --lj-pack-card-bg:#15253a;
+  --lj-pack-ink:#ebe5d9;
+  --lj-pack-muted:#8ea3bb;
+  --lj-pack-line:#21354c;
+  --lj-pack-control:#365270;
+  --lj-pack-accent:#7ec2fa;
+  --lj-pack-accent-dark:#58acef;
+  --lj-pack-on-accent:#071525;
+  --lj-pack-soft:rgba(126,194,250,.14);
+  --lj-pack-hover:rgba(126,194,250,.09);
+  --lj-pack-ok:#5cdbb3;
+  --lj-pack-warm:rgba(239,163,92,.16);
+  --lj-pack-warn:#f0b265;
+  --lj-pack-copper:#efa35c;
+  --lj-pack-danger:#f49368;
+  box-shadow:0 22px 64px rgba(0,0,0,.62),0 0 0 1px rgba(2,6,12,.68);
+  color-scheme:dark;
+}
+#living-japan-region-pack-panel::backdrop{background:rgba(8,16,27,.52);backdrop-filter:blur(2.5px)}
+#living-japan-region-pack-panel[open]{display:flex;flex-direction:column}
+#living-japan-region-pack-panel[hidden],#living-japan-region-pack-panel [hidden]{display:none!important}
+#living-japan-region-pack-panel *{box-sizing:border-box}
+#living-japan-region-pack-panel h2,#living-japan-region-pack-panel h3,#living-japan-region-pack-panel p{margin:0;color:inherit}
+#living-japan-region-pack-panel .lj-pack-header{
+  display:flex;justify-content:space-between;align-items:center;gap:14px;
+  padding:13px 20px 11px;
+  border-bottom:1px solid var(--lj-pack-line);
+  background:linear-gradient(180deg,var(--lj-pack-card-bg) 0%,var(--lj-pack-surface) 100%);
+  flex:none;
+}
+#living-japan-region-pack-panel[data-theme=night] .lj-pack-header{
+  background:#132134;
+}
+#living-japan-region-pack-panel h2{font-family:var(--lj-pack-font-display);font-size:18px;font-weight:720;letter-spacing:.02em;line-height:1.3}
+#living-japan-region-pack-panel[data-theme=night] h2{color:var(--lj-pack-ink)}
+#living-japan-region-pack-panel .lj-pack-header-note{font-size:12px;color:var(--lj-pack-muted);margin-top:2px}
+#living-japan-region-pack-panel button{
+  font:inherit;color:var(--lj-pack-ink);cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--lj-pack-control) 80%,var(--lj-pack-line));
+  border-bottom-color:var(--lj-pack-control);
+  border-radius:5px;
+  min-height:30px;
+  padding:4px 11px;
+  background:var(--lj-pack-card-bg);
+  font-size:12.5px;
+  font-weight:560;
+  text-align:center;
+  white-space:nowrap;
+  line-height:1.3;
+  box-shadow:0 1px 1px rgba(15,34,54,.05);
+  touch-action:manipulation;
+  transition:background .12s ease,border-color .12s ease,color .12s ease;
+}
+#living-japan-region-pack-panel[data-theme=night] button:not(.lj-pack-primary):not(.lj-pack-close):not(.lj-pack-text-button):not(.lj-pack-danger){
+  background:rgba(22,38,58,.78);
+  border-color:rgba(86,128,170,.38);
+}
+#living-japan-region-pack-panel button:hover:not(:disabled){
+  background:var(--lj-pack-hover);
+  border-color:var(--lj-pack-accent);
+  color:var(--lj-pack-accent);
+}
+#living-japan-region-pack-panel button:focus-visible{outline:2px solid var(--lj-pack-accent);outline-offset:2px}
+#living-japan-region-pack-panel button:disabled{opacity:.72;cursor:not-allowed;box-shadow:none}
+#living-japan-region-pack-panel .lj-pack-close{
+  border:1px solid transparent;border-bottom-color:transparent;box-shadow:none;
+  width:30px;height:30px;min-height:30px;padding:0;font-size:21px;line-height:1;
+  background:transparent;color:var(--lj-pack-muted);flex:none;
+}
+#living-japan-region-pack-panel .lj-pack-close:hover:not(:disabled){background:var(--lj-pack-soft);border-color:var(--lj-pack-line);color:var(--lj-pack-ink)}
+#living-japan-region-pack-panel .lj-pack-content{
+  overflow:auto;overscroll-behavior:contain;padding:15px 20px 18px;flex:1;min-height:0;
+  background:var(--lj-pack-bg);
+}
+#living-japan-region-pack-panel .lj-pack-intro{
+  border:1px solid color-mix(in srgb,var(--lj-pack-warn) 38%,var(--lj-pack-line));
+  border-left:3.5px solid var(--lj-pack-copper);
+  border-radius:7px;
+  background:color-mix(in srgb,var(--lj-pack-warm) 72%,var(--lj-pack-paper));
+  padding:11px 14px;
+  margin-bottom:12px;
+}
+#living-japan-region-pack-panel .lj-pack-intro strong{display:block;font-size:15px;font-weight:700}
+#living-japan-region-pack-panel .lj-pack-intro p{margin-top:3px;font-size:12.5px;color:var(--lj-pack-muted)}
+#living-japan-region-pack-panel .lj-pack-notice,#living-japan-region-pack-panel .lj-pack-error{
+  font-size:12.5px;border:1px solid var(--lj-pack-line);border-radius:7px;
+  padding:9px 12px;margin-bottom:12px;background:var(--lj-pack-paper);
+}
+#living-japan-region-pack-panel .lj-pack-error{
+  color:var(--lj-pack-danger);
+  border-color:color-mix(in srgb,var(--lj-pack-danger) 48%,var(--lj-pack-line));
+  background:color-mix(in srgb,var(--lj-pack-danger) 10%,var(--lj-pack-paper));
+  overflow-wrap:anywhere;
+}
+#living-japan-region-pack-panel .lj-pack-toolbar{
+  display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:6px 8px;
+  margin-bottom:10px;color:var(--lj-pack-muted);font-size:12px;
+}
+#living-japan-region-pack-panel .lj-pack-toolbar>span{margin-right:auto;font-weight:650;color:var(--lj-pack-ink)}
+#living-japan-region-pack-panel .lj-pack-toolbar button{font-size:12px;min-height:28px;padding:3px 10px}
+#living-japan-region-pack-panel .lj-pack-select{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 4px;cursor:pointer;color:var(--lj-pack-muted);font-size:12px;user-select:none}
+#living-japan-region-pack-panel .lj-pack-select input{width:15px;height:15px;min-height:0;margin:0;accent-color:var(--lj-pack-accent);cursor:pointer}
+#living-japan-region-pack-panel .lj-pack-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#living-japan-region-pack-panel .lj-pack-card{
+  display:flex;flex-direction:column;
+  padding:12px 14px;
+  border:1px solid var(--lj-pack-line);
+  border-radius:8px;
+  background:var(--lj-pack-paper);
+  min-width:0;
+  box-shadow:0 1px 3px rgba(15,34,54,.05);
+}
+#living-japan-region-pack-panel .lj-pack-card[data-featured=true]{
+  grid-column:1/-1;
+  border-color:var(--lj-pack-accent);
+  border-left-width:3.5px;
+  background:color-mix(in srgb,var(--lj-pack-soft) 45%,var(--lj-pack-paper));
+}
+#living-japan-region-pack-panel .lj-pack-card[data-focus=true]{scroll-margin:8px}
+#living-japan-region-pack-panel .lj-pack-card:focus-visible{outline:2px solid var(--lj-pack-accent);outline-offset:2px}
+#living-japan-region-pack-panel .lj-pack-component{min-width:0;margin-top:10px;padding-top:9px;border-top:1px solid var(--lj-pack-line)}
+#living-japan-region-pack-panel .lj-pack-component h4{margin:0;font-size:13px;color:var(--lj-pack-ink);line-height:1.4}
+#living-japan-region-pack-panel .lj-pack-component .lj-pack-details{margin:5px 0}
+#living-japan-region-pack-panel .lj-pack-component:focus-visible{outline:2px solid var(--lj-pack-accent);outline-offset:2px}
+@media(min-width:601px){
+  #living-japan-region-pack-panel .lj-pack-card[data-has-components=true]{grid-column:1/-1}
+  #living-japan-region-pack-panel .lj-pack-component{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px}
+  #living-japan-region-pack-panel .lj-pack-component>.lj-pack-card-top{grid-column:1;grid-row:1}
+  #living-japan-region-pack-panel .lj-pack-component>.lj-pack-details{grid-column:1;grid-row:2}
+  #living-japan-region-pack-panel .lj-pack-component>.lj-pack-actions{grid-column:2;grid-row:1/3;margin:0}
+  #living-japan-region-pack-panel .lj-pack-component>.lj-pack-confirm,
+  #living-japan-region-pack-panel .lj-pack-component>.lj-pack-progress-box{grid-column:1/-1}
+}
+#living-japan-region-pack-panel .lj-pack-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#living-japan-region-pack-panel h3{font-size:15px;font-weight:700;line-height:1.3}
+#living-japan-region-pack-panel .lj-pack-description{font-size:11.5px;color:var(--lj-pack-muted);margin-top:2px;line-height:1.4}
+#living-japan-region-pack-panel .lj-pack-badge{
+  font-size:11px;font-weight:650;white-space:nowrap;border-radius:99px;
+  border:1px solid var(--lj-pack-line);
+  background:var(--lj-pack-surface);
+  padding:2px 8px;
+  color:var(--lj-pack-muted);
+  line-height:1.4;
+}
+#living-japan-region-pack-panel .lj-pack-badge[data-status=ready]{
+  color:var(--lj-pack-ok);
+  border-color:color-mix(in srgb,var(--lj-pack-ok) 38%,var(--lj-pack-line));
+  background:color-mix(in srgb,var(--lj-pack-ok) 12%,var(--lj-pack-paper));
+}
+#living-japan-region-pack-panel .lj-pack-badge[data-status=working]{
+  color:var(--lj-pack-warn);
+  border-color:color-mix(in srgb,var(--lj-pack-warn) 42%,var(--lj-pack-line));
+  background:var(--lj-pack-warm);
+}
+#living-japan-region-pack-panel .lj-pack-details{font-size:11.5px;color:var(--lj-pack-muted);margin:8px 0;min-height:16px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#living-japan-region-pack-panel .lj-pack-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto}
+#living-japan-region-pack-panel .lj-pack-actions button{font-size:12px;padding:4px 10px;min-height:28px}
+#living-japan-region-pack-panel .lj-pack-actions button[data-staged=true]{
+  color:var(--lj-pack-warn);border-color:var(--lj-pack-warn);background:var(--lj-pack-warm)
+}
+#living-japan-region-pack-panel .lj-pack-primary{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--lj-pack-accent) 90%,#fff) 0%,var(--lj-pack-accent-dark) 100%);
+  border-color:var(--lj-pack-accent-dark);
+  color:var(--lj-pack-on-accent);
+  font-weight:680;
+}
+#living-japan-region-pack-panel .lj-pack-primary:hover:not(:disabled){
+  background:linear-gradient(180deg,color-mix(in srgb,var(--lj-pack-accent) 95%,#fff) 0%,var(--lj-pack-accent) 100%);
+  border-color:var(--lj-pack-accent);
+  color:var(--lj-pack-on-accent);
+  filter:brightness(1.04);
+}
+#living-japan-region-pack-panel[data-theme=night] .lj-pack-primary:not(:disabled){
+  background:linear-gradient(180deg,#244d79 0%,#1a3b5e 100%);
+  border-color:rgba(136,196,250,.46);
+  color:#f0f6fc;
+  box-shadow:inset 0 1px 0 rgba(205,230,255,.16),0 2px 8px rgba(0,0,0,.28);
+}
+#living-japan-region-pack-panel[data-theme=night] .lj-pack-primary:hover:not(:disabled){
+  background:linear-gradient(180deg,#2b5b8e 0%,#20466f 100%);
+  border-color:var(--lj-pack-accent);
+  color:#ffffff;
+}
+#living-japan-region-pack-panel .lj-pack-text-button{background:transparent;border-color:transparent;box-shadow:none;color:var(--lj-pack-muted)}
+#living-japan-region-pack-panel .lj-pack-text-button:hover:not(:disabled){background:var(--lj-pack-soft);border-color:transparent;color:var(--lj-pack-danger)}
+#living-japan-region-pack-panel .lj-pack-progress-box{margin:6px 0 10px;padding:7px 9px;border-radius:6px;background:var(--lj-pack-surface);border:1px solid var(--lj-pack-line)}
+#living-japan-region-pack-panel .lj-pack-phase{font-size:11.5px;font-weight:600;overflow-wrap:anywhere}
+#living-japan-region-pack-panel progress{display:block;width:100%;height:6px;border:0;border-radius:99px;overflow:hidden;accent-color:var(--lj-pack-accent);margin:6px 0 5px;background:var(--lj-pack-line)}
+#living-japan-region-pack-panel progress::-webkit-progress-bar{background:var(--lj-pack-line);border-radius:99px}
+#living-japan-region-pack-panel progress::-webkit-progress-value{background:var(--lj-pack-accent);border-radius:99px}
+#living-japan-region-pack-panel progress::-moz-progress-bar{background:var(--lj-pack-accent);border-radius:99px}
+#living-japan-region-pack-panel .lj-pack-count{font-size:11px;color:var(--lj-pack-muted);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#living-japan-region-pack-panel .lj-pack-confirm{border-top:1px dashed var(--lj-pack-line);margin-top:9px;padding-top:9px;font-size:12px}
+#living-japan-region-pack-panel .lj-pack-confirm p{margin-bottom:7px;color:var(--lj-pack-muted)}
+#living-japan-region-pack-panel .lj-pack-confirm button{font-size:12px;margin-right:6px;min-height:28px}
+#living-japan-region-pack-panel .lj-pack-danger{
+  color:var(--lj-pack-danger);
+  border-color:color-mix(in srgb,var(--lj-pack-danger) 50%,var(--lj-pack-line));
+  background:color-mix(in srgb,var(--lj-pack-danger) 9%,var(--lj-pack-paper));
+}
+#living-japan-region-pack-panel .lj-pack-footer{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  border-top:1px solid var(--lj-pack-line);
+  padding:11px 20px;
+  background:var(--lj-pack-surface);
+  flex:none;
+}
+#living-japan-region-pack-panel .lj-pack-footer p{font-size:11.5px;color:var(--lj-pack-muted);max-width:560px;line-height:1.45}
+#living-japan-region-pack-panel .lj-pack-footer-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}
+#living-japan-region-pack-panel .lj-pack-footer button{min-width:104px;max-width:100%}
+#living-japan-region-pack-panel .lj-pack-boards{
+  display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:9px;
+  border:1px solid var(--lj-pack-line);border-radius:7px;background:var(--lj-pack-paper);
+  padding:9px 12px;margin:0 0 12px;
+}
+#living-japan-region-pack-panel .lj-pack-boards label{font-weight:650;font-size:12.5px;color:var(--lj-pack-ink)}
+#living-japan-region-pack-panel .lj-pack-boards select{
+  font:inherit;font-size:13px;color:var(--lj-pack-ink);background:var(--lj-pack-card-bg);
+  border:1px solid var(--lj-pack-control);border-radius:5px;max-width:100%;min-width:0;min-height:30px;padding:4px 8px;
+}
+#living-japan-region-pack-panel .lj-pack-board-note{color:var(--lj-pack-muted);font-size:12.5px;padding:4px 2px}
+#living-japan-region-pack-panel[data-local-board=true]{width:min(540px,var(--pack-width));height:fit-content;max-height:var(--pack-height)}
+#living-japan-region-pack-panel[data-local-board=true] .lj-pack-content{flex:0 1 auto}
+#living-japan-region-pack-panel[data-local-board=true] .lj-pack-footer{justify-content:flex-end}
+@media(max-width:600px),(max-height:450px){
+  #living-japan-region-pack-panel{--pack-margin:6px;border-radius:8px}
+  #living-japan-region-pack-panel .lj-pack-header{padding:6px 10px}
+  #living-japan-region-pack-panel .lj-pack-content{padding:8px 10px}
+  #living-japan-region-pack-panel .lj-pack-footer{padding:6px 10px;gap:6px}
+  #living-japan-region-pack-panel .lj-pack-footer{flex-wrap:wrap}
+  #living-japan-region-pack-panel .lj-pack-footer p{min-width:0;overflow-wrap:anywhere}
+  #living-japan-region-pack-panel .lj-pack-footer-actions{margin-inline-start:auto}
+}
+@media(max-width:600px){
+  #living-japan-region-pack-panel .lj-pack-list{grid-template-columns:minmax(0,1fr)}
+  #living-japan-region-pack-panel .lj-pack-boards,
+  #living-japan-region-pack-panel .lj-pack-toolbar,
+  #living-japan-region-pack-panel .lj-pack-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #living-japan-region-pack-panel .lj-pack-boards label,
+  #living-japan-region-pack-panel .lj-pack-toolbar>span{grid-column:1/-1}
+  #living-japan-region-pack-panel .lj-pack-card{padding:8px 10px}
+  #living-japan-region-pack-panel .lj-pack-card-top>div{min-width:0;overflow-wrap:anywhere}
+  #living-japan-region-pack-panel .lj-pack-select{justify-content:center}
+  #living-japan-region-pack-panel .lj-pack-actions button,
+  #living-japan-region-pack-panel .lj-pack-toolbar button{min-width:0;white-space:normal}
+}
+
+#living-japan-region-pack-panel .lj-pack-update-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--lj-update-border);border-left:3.5px solid var(--lj-pack-copper);border-radius:7px;background:var(--lj-update-bg);color:var(--lj-update-ink)}
+#living-japan-region-pack-panel .lj-pack-update-banner p{font-size:12px;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+#living-japan-region-pack-panel .lj-pack-update-banner button{flex:none;background:var(--lj-update-packs-ink);color:var(--lj-pack-paper);border-color:transparent}
+#living-japan-region-pack-panel .lj-pack-card[data-has-update="true"]{border-color:var(--lj-update-packs-border)}
+#living-japan-region-pack-panel [data-has-update="true"]>.lj-pack-card-top>.lj-pack-badge{background:var(--lj-update-packs-bg);border-color:var(--lj-update-packs-border);color:var(--lj-update-packs-ink)}
+@media(max-width:480px){#living-japan-region-pack-panel .lj-pack-update-banner{flex-wrap:wrap;gap:6px}}

@@ -1,0 +1,3467 @@
+{
+ "host": "http://127.0.0.1:8964/",
+ "method": "每种模式使用独立的测试存储，在银座同一个中心、620倍保持五步，实际点击角牌及第二家。移动端由触控输入，末步使用实际键盘Esc。地图名称由已绘字形与当前可操作图层交叉核对，卡片与行标题按真实元素可见性记录。视口为扩展内框CSS像素。",
+ "roles": "全图焦点栏是悬浮卡，普通图固定详情属于分栏。各入口 loc 为 [左、上、宽、高] 内框像素，hit 为原窗中心命中。清单两行保留目录顺序，current 为实际 aria-current。",
+ "comparison": "修前手机触屏重新开单后直接按 Esc 的两镜停在已打开清单。修后五个时刻重新实测，软件版本按每个用例所列。",
+ "summary": {
+  "afterConfigurations": 9,
+  "afterEsc": 9,
+  "afterCameraShift": 0,
+  "fullPickerOccludedFocus": 0,
+  "normalKeepsDetails": true,
+  "selectionAndHistoryReturned": true
+ },
+ "css": "f4ddeef8021db506ddfee16b74b48de9935bfcb06b56419c739156f069200d11",
+ "ordinaryRecentGeometry": {
+  "desktop": [
+   {
+    "at": "选中第二家",
+    "historyBoxes": [
+     {
+      "rect": [
+       10,
+       709,
+       432,
+       29
+      ],
+      "visibility": "visible"
+     }
+    ]
+   },
+   {
+    "at": "重开清单",
+    "historyBoxes": [
+     {
+      "rect": [
+       10,
+       709,
+       432,
+       29
+      ],
+      "visibility": "hidden"
+     }
+    ]
+   },
+   {
+    "at": "按Esc",
+    "historyBoxes": [
+     {
+      "rect": [
+       10,
+       709,
+       432,
+       29
+      ],
+      "visibility": "visible"
+     }
+    ]
+   }
+  ],
+  "portrait": [
+   {
+    "at": "选中第二家",
+    "historyBoxes": [
+     {
+      "rect": [
+       0,
+       86,
+       361,
+       29
+      ],
+      "visibility": "visible"
+     }
+    ]
+   },
+   {
+    "at": "重开清单",
+    "historyBoxes": [
+     {
+      "rect": [
+       0,
+       86,
+       361,
+       29
+      ],
+      "visibility": "hidden"
+     }
+    ]
+   },
+   {
+    "at": "按Esc",
+    "historyBoxes": [
+     {
+      "rect": [
+       0,
+       86,
+       361,
+       29
+      ],
+      "visibility": "visible"
+     }
+    ]
+   }
+  ],
+  "mobile": [
+   {
+    "at": "选中第二家",
+    "historyBoxes": [
+     {
+      "rect": [
+       0,
+       86,
+       319,
+       29
+      ],
+      "visibility": "visible"
+     }
+    ]
+   },
+   {
+    "at": "重开清单",
+    "historyBoxes": [
+     {
+      "rect": [
+       0,
+       86,
+       319,
+       29
+      ],
+      "visibility": "hidden"
+     }
+    ]
+   },
+   {
+    "at": "按Esc",
+    "historyBoxes": [
+     {
+      "rect": [
+       0,
+       86,
+       319,
+       29
+      ],
+      "visibility": "visible"
+     }
+    ]
+   }
+  ]
+ },
+ "before": [
+  {
+   "layout": "desktop",
+   "full": false,
+   "observedMap": "012310101657ed6814a980398e743d43287e0b3f98e8d18bd78a2ba941856ff7",
+   "codeViewport": [
+    1260,
+    787
+   ],
+   "camera": {
+    "center": [
+     601.0526788757239,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "steps": [
+    {
+     "at": "未选",
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "未选地点"
+      ]
+     ],
+     "recent": []
+    },
+    {
+     "at": "首次开清单",
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [
+      [
+       "普通图固定详情",
+       "未选地点"
+      ]
+     ],
+     "recent": []
+    },
+    {
+     "at": "选中第二家",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR 伊勢…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    },
+    {
+     "at": "重开清单",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR 伊勢…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    },
+    {
+     "at": "按Esc",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR 伊勢…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    }
+   ]
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "observedMap": "012310101657ed6814a980398e743d43287e0b3f98e8d18bd78a2ba941856ff7",
+   "codeViewport": [
+    1260,
+    787
+   ],
+   "camera": {
+    "center": [
+     600.6563961136271,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "steps": [
+    {
+     "at": "未选",
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "未选地点"
+      ]
+     ],
+     "recent": []
+    },
+    {
+     "at": "首次开清单",
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "未选地点"
+      ]
+     ],
+     "recent": []
+    },
+    {
+     "at": "选中第二家",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR 伊勢…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    },
+    {
+     "at": "重开清单",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR 伊勢…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    },
+    {
+     "at": "按Esc",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR 伊勢…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    }
+   ]
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "observedMap": "012310101657ed6814a980398e743d43287e0b3f98e8d18bd78a2ba941856ff7",
+   "codeViewport": [
+    430,
+    860
+   ],
+   "camera": {
+    "center": [
+     600.6563961136271,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "steps": [
+    {
+     "at": "未选",
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "未选地点"
+      ]
+     ],
+     "recent": []
+    },
+    {
+     "at": "首次开清单",
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [
+      [
+       "普通图固定详情",
+       "未选地点"
+      ]
+     ],
+     "recent": []
+    },
+    {
+     "at": "选中第二家",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    },
+    {
+     "at": "重开清单",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    },
+    {
+     "at": "按Esc",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    }
+   ]
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "observedMap": "012310101657ed6814a980398e743d43287e0b3f98e8d18bd78a2ba941856ff7",
+   "codeViewport": [
+    430,
+    860
+   ],
+   "camera": {
+    "center": [
+     600.6563961136271,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "steps": [
+    {
+     "at": "未选",
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "未选地点"
+      ]
+     ],
+     "recent": []
+    },
+    {
+     "at": "首次开清单",
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "未选地点"
+      ]
+     ],
+     "recent": []
+    },
+    {
+     "at": "选中第二家",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    },
+    {
+     "at": "重开清单",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    },
+    {
+     "at": "按Esc",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    }
+   ]
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "observedMap": "012310101657ed6814a980398e743d43287e0b3f98e8d18bd78a2ba941856ff7",
+   "codeViewport": [
+    388,
+    804
+   ],
+   "camera": {
+    "center": [
+     600.6563961136271,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "steps": [
+    {
+     "at": "未选",
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "未选地点"
+      ]
+     ],
+     "recent": []
+    },
+    {
+     "at": "首次开清单",
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [
+      [
+       "普通图固定详情",
+       "未选地点"
+      ]
+     ],
+     "recent": []
+    },
+    {
+     "at": "选中第二家",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    },
+    {
+     "at": "重开清单",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    }
+   ]
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "observedMap": "012310101657ed6814a980398e743d43287e0b3f98e8d18bd78a2ba941856ff7",
+   "codeViewport": [
+    388,
+    804
+   ],
+   "camera": {
+    "center": [
+     600.6563961136271,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "steps": [
+    {
+     "at": "未选",
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "未选地点"
+      ]
+     ],
+     "recent": []
+    },
+    {
+     "at": "首次开清单",
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "未选地点"
+      ]
+     ],
+     "recent": []
+    },
+    {
+     "at": "选中第二家",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    },
+    {
+     "at": "重开清单",
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ]
+    }
+   ]
+  }
+ ],
+ "after": [
+  {
+   "layout": "desktop",
+   "full": false,
+   "form": "default",
+   "observedMap": "822c9e519daded8d47a91b7d462341b1e1ce506e53d99e53784ed004673546eb",
+   "codeViewport": [
+    1260,
+    787
+   ],
+   "camera": {
+    "center": [
+     601.0526788757239,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "escClosed": true,
+   "steps": [
+    {
+     "at": "未选",
+     "focusRow": null,
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "未选地点"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "false"
+    },
+    {
+     "at": "首次开清单",
+     "focusRow": "04DV7",
+     "selected": null,
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [
+      [
+       "普通图固定详情",
+       "未选地点"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "false"
+    },
+    {
+     "at": "选中第二家",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR 伊勢…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "false"
+    },
+    {
+     "at": "重开清单",
+     "focusRow": "04H1C",
+     "selected": "04H1C",
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "false"
+    },
+    {
+     "at": "按Esc",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR 伊勢…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "false"
+    }
+   ],
+   "historyRetained": true,
+   "controlsAfterSelection": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       784,
+       76,
+       392,
+       25
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [],
+    "directory": [],
+    "fixedList": [
+     {
+      "text": "同级地点 · 34",
+      "purpose": null,
+      "loc": [
+       778,
+       196,
+       474,
+       17
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "firstChildAction": [
+     {
+      "text": "249›",
+      "purpose": "查看下级（249 处）",
+      "loc": [
+       1147,
+       230,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     },
+     {
+      "text": "360›",
+      "purpose": "查看下级（360 处）",
+      "loc": [
+       1147,
+       272,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       11,
+       710,
+       108,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   },
+   "controlsAfterEscape": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       784,
+       76,
+       392,
+       25
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [],
+    "directory": [],
+    "fixedList": [
+     {
+      "text": "同级地点 · 34",
+      "purpose": null,
+      "loc": [
+       778,
+       196,
+       474,
+       17
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "firstChildAction": [
+     {
+      "text": "249›",
+      "purpose": "查看下级（249 处）",
+      "loc": [
+       1147,
+       230,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     },
+     {
+      "text": "360›",
+      "purpose": "查看下级（360 处）",
+      "loc": [
+       1147,
+       272,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       11,
+       710,
+       108,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   }
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "form": "collapsed",
+   "observedMap": "822c9e519daded8d47a91b7d462341b1e1ce506e53d99e53784ed004673546eb",
+   "codeViewport": [
+    1260,
+    787
+   ],
+   "camera": {
+    "center": [
+     600.6563961136271,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "escClosed": true,
+   "steps": [
+    {
+     "at": "未选",
+     "focusRow": null,
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "未选地点"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "首次开清单",
+     "focusRow": "04DV7",
+     "selected": null,
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "选中第二家",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR 伊勢…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "true"
+    },
+    {
+     "at": "重开清单",
+     "focusRow": "04H1C",
+     "selected": "04H1C",
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "按Esc",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR 伊勢…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "true"
+    }
+   ],
+   "historyRetained": true,
+   "reselect": {
+    "selected": "04DV7",
+    "focus": [
+     "和酒バー庫裏 銀座店"
+    ],
+    "history": [
+     "和酒バー庫裏 銀座店",
+     "ISE-UDON BAR 伊勢物語"
+    ]
+   },
+   "controlsAfterSelection": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       770,
+       748,
+       235,
+       21
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [
+     {
+      "text": "展开 ▴",
+      "purpose": "展开地点卡片",
+      "loc": [
+       1142,
+       746,
+       56,
+       26
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "directory": [
+     {
+      "text": "同级 34",
+      "purpose": null,
+      "loc": [
+       1079,
+       746,
+       57,
+       26
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "fixedList": [],
+    "firstChildAction": [],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       51,
+       705,
+       105,
+       33
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   },
+   "controlsAfterEscape": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       770,
+       748,
+       235,
+       21
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [
+     {
+      "text": "展开 ▴",
+      "purpose": "展开地点卡片",
+      "loc": [
+       1142,
+       746,
+       56,
+       26
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "directory": [
+     {
+      "text": "同级 34",
+      "purpose": null,
+      "loc": [
+       1079,
+       746,
+       57,
+       26
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "fixedList": [],
+    "firstChildAction": [],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       51,
+       705,
+       105,
+       33
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   }
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "form": "expanded",
+   "observedMap": "822c9e519daded8d47a91b7d462341b1e1ce506e53d99e53784ed004673546eb",
+   "codeViewport": [
+    1260,
+    787
+   ],
+   "camera": {
+    "center": [
+     600.6563961136271,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "escClosed": true,
+   "steps": [
+    {
+     "at": "未选",
+     "focusRow": null,
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "未选地点"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "首次开清单",
+     "focusRow": "04DV7",
+     "selected": null,
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "选中第二家",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR 伊勢…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "true"
+    },
+    {
+     "at": "重开清单",
+     "focusRow": "04H1C",
+     "selected": "04H1C",
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [],
+     "recent": [],
+     "collapsed": "false"
+    },
+    {
+     "at": "按Esc",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR 伊勢…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "false"
+    }
+   ],
+   "historyRetained": true,
+   "controlsAfterSelection": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       770,
+       748,
+       235,
+       21
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [
+     {
+      "text": "展开 ▴",
+      "purpose": "展开地点卡片",
+      "loc": [
+       1142,
+       746,
+       56,
+       26
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "directory": [
+     {
+      "text": "同级 34",
+      "purpose": null,
+      "loc": [
+       1079,
+       746,
+       57,
+       26
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "fixedList": [],
+    "firstChildAction": [],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       51,
+       705,
+       105,
+       33
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   },
+   "controlsAfterEscape": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       771,
+       633,
+       233,
+       21
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [
+     {
+      "text": "收起 ▾",
+      "purpose": "收起地点卡片",
+      "loc": [
+       1141,
+       630,
+       56,
+       26
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "directory": [
+     {
+      "text": "同级 34",
+      "purpose": null,
+      "loc": [
+       1078,
+       630,
+       57,
+       26
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "fixedList": [],
+    "firstChildAction": [],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       51,
+       705,
+       105,
+       33
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   }
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "form": "default",
+   "observedMap": "822c9e519daded8d47a91b7d462341b1e1ce506e53d99e53784ed004673546eb",
+   "codeViewport": [
+    430,
+    860
+   ],
+   "camera": {
+    "center": [
+     600.6563961136271,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "escClosed": true,
+   "steps": [
+    {
+     "at": "未选",
+     "focusRow": null,
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "未选地点"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "首次开清单",
+     "focusRow": "04DV7",
+     "selected": null,
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [
+      [
+       "普通图固定详情",
+       "未选地点"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "选中第二家",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "true"
+    },
+    {
+     "at": "重开清单",
+     "focusRow": "04H1C",
+     "selected": "04H1C",
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "按Esc",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "true"
+    }
+   ],
+   "historyRetained": true,
+   "controlsAfterSelection": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       10,
+       523,
+       342,
+       26
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [],
+    "directory": [],
+    "fixedList": [
+     {
+      "text": "同级地点 · 34",
+      "purpose": null,
+      "loc": [
+       7,
+       685,
+       416,
+       17
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "firstChildAction": [
+     {
+      "text": "249›",
+      "purpose": "查看下级（249 处）",
+      "loc": [
+       319,
+       718,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     },
+     {
+      "text": "360›",
+      "purpose": "查看下级（360 处）",
+      "loc": [
+       319,
+       760,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "splitter": [
+     {
+      "text": "",
+      "purpose": "调整地图与详情栏高度（双击恢复默认比例）",
+      "loc": [
+       0,
+       507,
+       430,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       0,
+       86,
+       90,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   },
+   "controlsAfterEscape": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       10,
+       523,
+       342,
+       26
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [],
+    "directory": [],
+    "fixedList": [
+     {
+      "text": "同级地点 · 34",
+      "purpose": null,
+      "loc": [
+       7,
+       685,
+       416,
+       17
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "firstChildAction": [
+     {
+      "text": "249›",
+      "purpose": "查看下级（249 处）",
+      "loc": [
+       319,
+       718,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     },
+     {
+      "text": "360›",
+      "purpose": "查看下级（360 处）",
+      "loc": [
+       319,
+       760,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "splitter": [
+     {
+      "text": "",
+      "purpose": "调整地图与详情栏高度（双击恢复默认比例）",
+      "loc": [
+       0,
+       507,
+       430,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       0,
+       86,
+       90,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   }
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "form": "collapsed",
+   "observedMap": "822c9e519daded8d47a91b7d462341b1e1ce506e53d99e53784ed004673546eb",
+   "codeViewport": [
+    430,
+    860
+   ],
+   "camera": {
+    "center": [
+     600.6563961136271,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "escClosed": true,
+   "steps": [
+    {
+     "at": "未选",
+     "focusRow": null,
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "未选地点"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "首次开清单",
+     "focusRow": "04DV7",
+     "selected": null,
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "选中第二家",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "true"
+    },
+    {
+     "at": "重开清单",
+     "focusRow": "04H1C",
+     "selected": "04H1C",
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "按Esc",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "true"
+    }
+   ],
+   "historyRetained": true,
+   "reselect": {
+    "selected": "04DV7",
+    "focus": [
+     "和酒バー庫裏 銀座店"
+    ],
+    "history": [
+     "和酒バー庫裏 銀座店",
+     "ISE-UDON BAR 伊勢物語"
+    ]
+   },
+   "controlsAfterSelection": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       15,
+       798,
+       288,
+       18
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [
+     {
+      "text": "展",
+      "purpose": "展开地点卡片",
+      "loc": [
+       391,
+       795,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "directory": [],
+    "fixedList": [],
+    "firstChildAction": [],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       0,
+       86,
+       90,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   },
+   "controlsAfterEscape": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       15,
+       798,
+       288,
+       18
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [
+     {
+      "text": "展",
+      "purpose": "展开地点卡片",
+      "loc": [
+       391,
+       795,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "directory": [],
+    "fixedList": [],
+    "firstChildAction": [],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       0,
+       86,
+       90,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   }
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "form": "expanded",
+   "observedMap": "822c9e519daded8d47a91b7d462341b1e1ce506e53d99e53784ed004673546eb",
+   "codeViewport": [
+    430,
+    860
+   ],
+   "camera": {
+    "center": [
+     600.6563961136271,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "escClosed": true,
+   "steps": [
+    {
+     "at": "未选",
+     "focusRow": null,
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "未选地点"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "首次开清单",
+     "focusRow": "04DV7",
+     "selected": null,
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "选中第二家",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "true"
+    },
+    {
+     "at": "重开清单",
+     "focusRow": "04H1C",
+     "selected": "04H1C",
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [],
+     "recent": [],
+     "collapsed": "false"
+    },
+    {
+     "at": "按Esc",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "false"
+    }
+   ],
+   "historyRetained": true,
+   "controlsAfterSelection": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       15,
+       798,
+       288,
+       18
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [
+     {
+      "text": "展",
+      "purpose": "展开地点卡片",
+      "loc": [
+       391,
+       795,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "directory": [],
+    "fixedList": [],
+    "firstChildAction": [],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       0,
+       86,
+       90,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   },
+   "controlsAfterEscape": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       15,
+       736,
+       242,
+       21
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [
+     {
+      "text": "▾",
+      "purpose": "收起地点卡片",
+      "loc": [
+       391,
+       733,
+       24,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "directory": [
+     {
+      "text": "同级 34 ▾",
+      "purpose": null,
+      "loc": [
+       322,
+       733,
+       67,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "fixedList": [],
+    "firstChildAction": [],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       0,
+       86,
+       90,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   }
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "form": "default",
+   "observedMap": "822c9e519daded8d47a91b7d462341b1e1ce506e53d99e53784ed004673546eb",
+   "codeViewport": [
+    388,
+    804
+   ],
+   "camera": {
+    "center": [
+     600.6563961136271,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "escClosed": true,
+   "steps": [
+    {
+     "at": "未选",
+     "focusRow": null,
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "未选地点"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "false"
+    },
+    {
+     "at": "首次开清单",
+     "focusRow": "04DV7",
+     "selected": null,
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [
+      [
+       "普通图固定详情",
+       "未选地点"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "false"
+    },
+    {
+     "at": "选中第二家",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "false"
+    },
+    {
+     "at": "重开清单",
+     "focusRow": "04H1C",
+     "selected": "04H1C",
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "false"
+    },
+    {
+     "at": "按Esc",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "普通图固定详情",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "false"
+    }
+   ],
+   "historyRetained": true,
+   "controlsAfterSelection": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       10,
+       367,
+       300,
+       26
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [],
+    "directory": [],
+    "fixedList": [],
+    "firstChildAction": [],
+    "splitter": [
+     {
+      "text": "",
+      "purpose": "调整地图与详情栏高度（双击恢复默认比例）",
+      "loc": [
+       0,
+       351,
+       388,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       0,
+       86,
+       80,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   },
+   "controlsAfterEscape": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       10,
+       367,
+       300,
+       26
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [],
+    "directory": [],
+    "fixedList": [
+     {
+      "text": "同级地点 · 34",
+      "purpose": null,
+      "loc": [
+       7,
+       529,
+       374,
+       17
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "firstChildAction": [
+     {
+      "text": "249›",
+      "purpose": "查看下级（249 处）",
+      "loc": [
+       277,
+       562,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     },
+     {
+      "text": "360›",
+      "purpose": "查看下级（360 处）",
+      "loc": [
+       277,
+       604,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "splitter": [
+     {
+      "text": "",
+      "purpose": "调整地图与详情栏高度（双击恢复默认比例）",
+      "loc": [
+       0,
+       351,
+       388,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       0,
+       86,
+       80,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   }
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "form": "collapsed",
+   "observedMap": "822c9e519daded8d47a91b7d462341b1e1ce506e53d99e53784ed004673546eb",
+   "codeViewport": [
+    388,
+    804
+   ],
+   "camera": {
+    "center": [
+     600.6563961136271,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "escClosed": true,
+   "steps": [
+    {
+     "at": "未选",
+     "focusRow": null,
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "未选地点"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "false"
+    },
+    {
+     "at": "首次开清单",
+     "focusRow": "04DV7",
+     "selected": null,
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [],
+     "recent": [],
+     "collapsed": "false"
+    },
+    {
+     "at": "选中第二家",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "false"
+    },
+    {
+     "at": "重开清单",
+     "focusRow": "04H1C",
+     "selected": "04H1C",
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [],
+     "recent": [],
+     "collapsed": "true"
+    },
+    {
+     "at": "按Esc",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "true"
+    }
+   ],
+   "historyRetained": true,
+   "reselect": {
+    "selected": "04DV7",
+    "focus": [
+     "和酒バー庫裏 銀座店"
+    ],
+    "history": [
+     "和酒バー庫裏 銀座店",
+     "ISE-UDON BAR 伊勢物語"
+    ]
+   },
+   "controlsAfterSelection": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       15,
+       680,
+       200,
+       21
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [
+     {
+      "text": "▾",
+      "purpose": "收起地点卡片",
+      "loc": [
+       349,
+       677,
+       24,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "directory": [
+     {
+      "text": "同级 34 ▾",
+      "purpose": null,
+      "loc": [
+       280,
+       677,
+       67,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "fixedList": [],
+    "firstChildAction": [],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       0,
+       86,
+       80,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   },
+   "controlsAfterEscape": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       15,
+       742,
+       246,
+       18
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [
+     {
+      "text": "展",
+      "purpose": "展开地点卡片",
+      "loc": [
+       349,
+       739,
+       24,
+       24
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "directory": [],
+    "fixedList": [],
+    "firstChildAction": [],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       0,
+       86,
+       80,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   }
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "form": "expanded",
+   "observedMap": "822c9e519daded8d47a91b7d462341b1e1ce506e53d99e53784ed004673546eb",
+   "codeViewport": [
+    388,
+    804
+   ],
+   "camera": {
+    "center": [
+     600.6563961136271,
+     456.82664840464713
+    ],
+    "scale": 620
+   },
+   "escClosed": true,
+   "steps": [
+    {
+     "at": "未选",
+     "focusRow": null,
+     "selected": null,
+     "mapLabels": [
+      [
+       "04DV7",
+       "和酒バー庫裏 銀座店",
+       false
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "未选地点"
+      ]
+     ],
+     "recent": [],
+     "collapsed": "false"
+    },
+    {
+     "at": "首次开清单",
+     "focusRow": "04DV7",
+     "selected": null,
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": false
+      }
+     ],
+     "focus": [],
+     "recent": [],
+     "collapsed": "false"
+    },
+    {
+     "at": "选中第二家",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "false"
+    },
+    {
+     "at": "重开清单",
+     "focusRow": "04H1C",
+     "selected": "04H1C",
+     "mapLabels": [],
+     "groupCount": 2,
+     "list": [
+      {
+       "id": "04DV7",
+       "text": "和酒バー庫裏 銀座店",
+       "current": false
+      },
+      {
+       "id": "04H1C",
+       "text": "ISE-UDON BAR 伊勢物語",
+       "current": true
+      }
+     ],
+     "focus": [],
+     "recent": [],
+     "collapsed": "false"
+    },
+    {
+     "at": "按Esc",
+     "focusRow": null,
+     "selected": "04H1C",
+     "mapLabels": [
+      [
+       "04H1C",
+       "ISE-UDON BAR…",
+       true
+      ]
+     ],
+     "groupCount": 2,
+     "list": [],
+     "focus": [
+      [
+       "全图紧凑焦点栏",
+       "ISE-UDON BAR 伊勢物語"
+      ]
+     ],
+     "recent": [
+      "ISE-UDON BAR 伊勢物語"
+     ],
+     "collapsed": "false"
+    }
+   ],
+   "historyRetained": true,
+   "controlsAfterSelection": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       15,
+       680,
+       200,
+       21
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [
+     {
+      "text": "▾",
+      "purpose": "收起地点卡片",
+      "loc": [
+       349,
+       677,
+       24,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "directory": [
+     {
+      "text": "同级 34 ▾",
+      "purpose": null,
+      "loc": [
+       280,
+       677,
+       67,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "fixedList": [],
+    "firstChildAction": [],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       0,
+       86,
+       80,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   },
+   "controlsAfterEscape": {
+    "card": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語 · 双击追加名称",
+      "loc": [
+       15,
+       680,
+       200,
+       21
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "toggle": [
+     {
+      "text": "▾",
+      "purpose": "收起地点卡片",
+      "loc": [
+       349,
+       677,
+       24,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "directory": [
+     {
+      "text": "同级 34 ▾",
+      "purpose": null,
+      "loc": [
+       280,
+       677,
+       67,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ],
+    "fixedList": [],
+    "firstChildAction": [],
+    "splitter": [],
+    "recent": [
+     {
+      "text": "ISE-UDON BAR 伊勢物語",
+      "purpose": "ISE-UDON BAR 伊勢物語",
+      "loc": [
+       0,
+       86,
+       80,
+       28
+      ],
+      "v": "可见",
+      "hit": true,
+      "disabled": false
+     }
+    ]
+   }
+  }
+ ]
+}

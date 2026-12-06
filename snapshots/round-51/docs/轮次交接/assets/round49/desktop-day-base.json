@@ -1,0 +1,153 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "extension": "候选原始文件在隔离浏览器加载",
+  "layout": "desktop",
+  "theme": "day",
+  "kind": "base",
+  "viewport": {
+    "width": 1360,
+    "height": 850
+  },
+  "touchSimulated": false,
+  "scenes": [
+    {
+      "name": "只装首都圈正式包时保留楼内正式地点且标出储备未安装",
+      "ok": true,
+      "milliseconds": 2,
+      "result": {
+        "size": 6,
+        "contains": false,
+        "shop": null,
+        "status": "uninstalled"
+      }
+    },
+    {
+      "name": "旧格式稀疏作者稿能安装和读回，点位随储备可用",
+      "ok": true,
+      "milliseconds": 1046,
+      "result": {
+        "version": 1,
+        "rowCount": 1,
+        "missing": [
+          "04BAI"
+        ],
+        "effective": null
+      }
+    }
+  ],
+  "pageErrors": [],
+  "nativeWrites": [
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 544,
+      "sha256": "190704c749c3b86728b383315cf2536c843f6a3bfff2eeb914ddcebb0fba4e58"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 596,
+      "sha256": "8d09f4a242ae2b62dbcb4a76f7b1fed62edd9fd6a12cb728e24b152e65b0526d"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 615,
+      "sha256": "2f71641356f79b8cdd0b42be8cc20d6a67f91b7860595aa7bce60518ce15deb0"
+    },
+    {
+      "name": "living-japan-author-release-94e3a6570da0a69c7273531e9497978960c6359559bdaddb7561743238f79328.json",
+      "bytes": 315,
+      "sha256": "0cb6ca84b86eb0f42a101564eab941037b41c8e2687b9853dd0d0a857410534c"
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 537,
+      "sha256": "915d168d8debf024f808a8db61611a4fad53b43227d102b920447d1631b2fe46"
+    }
+  ],
+  "nativeReads": [
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 544
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 544
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 596
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 596
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 615
+    },
+    {
+      "name": "living-japan-author-release-94e3a6570da0a69c7273531e9497978960c6359559bdaddb7561743238f79328.json",
+      "bytes": 315
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 537
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 537
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 537
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 537
+    },
+    {
+      "name": "living-japan-author-release-94e3a6570da0a69c7273531e9497978960c6359559bdaddb7561743238f79328.json",
+      "bytes": 315
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 537
+    }
+  ],
+  "failedRequests": [
+    {
+      "path": "/Girlsbandcry-lab/Living-Japan/region-data/region-packs-v2/catalog.json",
+      "error": "net::ERR_FAILED"
+    }
+  ],
+  "version": "20261206.3",
+  "regionPacks": [
+    {
+      "id": "common",
+      "version": "GG20261118.1-v2"
+    },
+    {
+      "id": "metro",
+      "version": "SDQ20261206.3"
+    }
+  ],
+  "frame": [
+    1345,
+    840,
+    "desktop"
+  ],
+  "cleanedFiles": [
+    {
+      "name": "living-japan-user-data.json",
+      "status": 200
+    },
+    {
+      "name": "living-japan-author-release-94e3a6570da0a69c7273531e9497978960c6359559bdaddb7561743238f79328.json",
+      "status": 200
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "status": 200
+    }
+  ],
+  "originalProfileUnchanged": true
+}

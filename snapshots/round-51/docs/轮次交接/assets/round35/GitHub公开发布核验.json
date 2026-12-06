@@ -1,0 +1,24 @@
+{
+  "url": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/tag/v20261204.2",
+  "releaseId": 469173488,
+  "latest": true,
+  "draft": false,
+  "prerelease": false,
+  "tag": "v20261204.2",
+  "mainCommit": "8ae7fd7c814a127f1023bd2739ce5bd488eebdb4",
+  "githubPublishedAt": "2026-12-04T13:06:23Z",
+  "publicAssets": [
+    {
+      "name": "Living-Japan-v20261204.2-tour-guide-update.zip",
+      "size": 105935,
+      "sha256": "f156f7450646e11fac96fe31af4f3d8657b6d3f6bd52814043b8ae0d22fd53ff",
+      "publicURL": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261204.2/Living-Japan-v20261204.2-tour-guide-update.zip"
+    },
+    {
+      "name": "Living-Japan-v20261204.2.zip",
+      "size": 68139268,
+      "sha256": "a041216f274370a7ad5a7a0e3179c4f52f322aad8c5ef8278ce7b4e88f9629d4",
+      "publicURL": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261204.2/Living-Japan-v20261204.2.zip"
+    }
+  ]
+}

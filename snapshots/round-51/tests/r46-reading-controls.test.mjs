@@ -1,0 +1,67 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
+import {exclusiveProseView} from '../src/place-exclusive-entries.js';
+import {runLayoutCheck, systemBrowser} from './helpers/browser-layouts.mjs';
+
+test('窄详情以四条或超过一千二百字为界，编辑页和独立阅读器默认全文', () => {
+  const ui = {}, entity = {id:'08AKP'};
+  const view = (entries,context,compact) => exclusiveProseView(ui,entity,context,entries,compact);
+  const one = [{id:'a',body:'文'.repeat(1200)}];
+  assert.equal(view(one,'detail',true).rowClass(one[0]),'');
+  assert.equal(view(one,'detail',true).toggleAll,'');
+  one[0].body += '字';
+  assert.match(view(one,'detail',true).rowClass(one[0]),/collapsed/);
+  const four = Array.from({length:4},(_,i)=>({id:String(i),body:'短文'}));
+  assert.match(view(four,'detail',true).rowClass(four[0]),/collapsed/);
+  for(const context of ['detail','editor','reader']) assert.equal(view(four,context,false).rowClass(four[0]),'');
+});
+
+test('点击收展只切换正文显示，条件、暂停提示与编辑操作留在原位', systemBrowser, async t=>{
+  const imports="import {renderPlaceExclusiveSection,toggleExclusiveProse} from '/src/place-exclusive-entries.js'; import {placeReaderSections} from '/ui/place-reader-sections.js';";
+  const layouts=['desktop','portrait','mobile'];
+  const results=await runLayoutCheck(t,layouts,imports,async()=>{
+    const check=(ok,message)=>{if(!ok) throw Error(message)};
+    const ui={engine:{placeExclusiveEntriesFor:()=>entries},bridge:{store:{read:()=>({})},session:{runtime:{savePlaceExclusiveEntries(){}}}}};
+    const entries=Array.from({length:4},(_,i)=>({id:'r'+i,title:'章节'+i,body:'正文'+i,enabled:i!==1,conditions:{weekdays:[5]}}));
+    const entity={id:'08AKP'}, layout=new URL(location.href).searchParams.get('layout');
+    const container=document.createElement('div');document.body.append(container);
+    container.addEventListener('click',e=>toggleExclusiveProse(ui,e));
+    for (const context of ['detail','editor','reader']) {
+      const render=()=>{container.innerHTML=context==='reader'?placeReaderSections(entity,{entries,fragments:[]},'常驻',true,ui):renderPlaceExclusiveSection(ui,entity,{context,compact:context==='detail'&&layout!=='desktop',entries})};
+      render();
+      const sections=()=>[...container.querySelectorAll('[data-exclusive-entry]')];
+      const hasBody=row=>getComputedStyle(row.querySelector('.lj-exclusive-prose')).display!=='none';
+      const toggle=()=>container.querySelector('[data-exclusive-prose="all"]');
+      if (context!=='detail'||layout==='desktop') toggle().click();
+      check(sections().every(row=>!hasBody(row)),context+' all folded');
+      check(sections().every(row=>row.querySelector('.lj-exclusive-prose').textContent && row.querySelector('.lj-exclusive-cond') && row.querySelector('.lj-exclusive-char-tag')),context+' content remains in DOM');
+      sections()[1].querySelector('[data-exclusive-prose="one"]').click();
+      check(sections().filter(hasBody).length===1 && hasBody(sections()[1]),context+' individual choice');
+      render();check(sections().filter(hasBody).length===1 && hasBody(sections()[1]),context+' preserve choice on repaint');
+      const paused=sections()[1];
+      for(const [theme, fill] of [['day','rgb(212, 80, 26)'],['night','rgb(245, 158, 11)']]){
+        document.body.dataset.theme=theme;
+        check(getComputedStyle(paused.querySelector('.lj-paused-badge')).backgroundColor===fill,context+' '+theme+' badge');
+        check(getComputedStyle(paused.querySelector('.lj-exclusive-prose')).opacity==='0.58',context+' paused prose');
+        check(container.querySelector('.lj-paused-count').textContent==='1 暂停',context+' paused count');
+      }
+      toggle().click();toggle().click();check(sections().every(hasBody),context+' expand all');
+    }
+  });
+  assert.deepEqual(results,layouts.map(()=>'ok'));
+});
+
+test('只看更改保留个人迁入片段，徽标按修改稿、个人、收稿、内置的顺序显示',async()=>{
+  const source=await readFile(new URL('../ui/materials.js',import.meta.url),'utf8');
+  const definitions=source.slice(source.indexOf('  function personalFragment('),source.indexOf('  // LJ-MATERIAL-ROW-FOCUS'));
+  const list=source.slice(source.indexOf('  function rows('),source.indexOf('  const button = (text, action, attributes'));
+  const frag=(id,shared=false)=>({id,fragmentId:id,packageId:id,canOwnBody:true,children:[],package:{body:'稿件',sharedBodyRef:shared?{hasText:true}:undefined}});
+  const nodes=[frag('tower',true),frag('override'),frag('receipt',true),frag('built'),{...frag('user-slot'),package:{body:'稿件',userSlotId:'personal'}}];
+  const model={packageNodes:new Map(nodes.map(n=>[n.id,n])),termNodes:new Set(nodes.map(n=>n.id))};
+  const saved=new Set(['override']),personal={tower:{},override:{}};
+  const api=runInNewContext(definitions+list+'\n;({rows,nodeProseBadge})',{ui:{engine:{editableVariantsForPackage:()=>[]}},model,mode:()=>'modified',esc:String});
+  assert.deepEqual(Array.from(api.rows(saved,personal),n=>n.id),['tower','override','user-slot']);
+  assert.deepEqual(nodes.map(n=>api.nodeProseBadge(n,true,saved,{},personal).match(/data-prose-src="([^"]+)"/)[1]),['personal','override','shared','builtin','personal']);
+});

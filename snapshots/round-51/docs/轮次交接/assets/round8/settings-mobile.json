@@ -1,0 +1,43 @@
+{
+  "layout": "mobile",
+  "viewport": [
+    390,
+    844
+  ],
+  "day-expansion": {
+    "width": 425,
+    "overflow": [],
+    "layoutOverflow": 0,
+    "padding": "12px 16px",
+    "bytes": 33186
+  },
+  "day-quotas": {
+    "width": 425,
+    "overflow": [],
+    "layoutOverflow": 0,
+    "bytes": 33248
+  },
+  "night-expansion": {
+    "width": 425,
+    "overflow": [],
+    "layoutOverflow": 0,
+    "padding": "12px 16px",
+    "bytes": 32888
+  },
+  "night-quotas": {
+    "width": 425,
+    "overflow": [],
+    "layoutOverflow": 0,
+    "bytes": 32788
+  },
+  "memberLimit": [
+    "2",
+    "2",
+    "2"
+  ],
+  "peerLimit": [
+    "2",
+    "2",
+    "2"
+  ]
+}

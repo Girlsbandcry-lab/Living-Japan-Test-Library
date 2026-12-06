@@ -1,0 +1,251 @@
+[
+  {
+    "file": "lucide-cake-slice.svg",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/cake-slice.svg",
+    "sha256": "c390127e7b3297f0f2340f8ff8dbb9d410094abdd10388b2dd0eff3bd998c0e4",
+    "conversion": "Original path data; SVG circle elements converted to equivalent circular arcs."
+  },
+  {
+    "file": "lucide-guitar.svg",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/guitar.svg",
+    "sha256": "ca2026598763ff4c8991912524f8050326e24307ea241ea2a0735af529f7e67f",
+    "conversion": "Original path data; SVG circle elements converted to equivalent circular arcs."
+  },
+  {
+    "file": "lucide-watch.svg",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/watch.svg",
+    "sha256": "2a5b263eb6a1d45e5f2b99e07a31950fcbf16c6003c9c3f831db9fc4703afc7a",
+    "conversion": "Original path data; SVG circle elements converted to equivalent circular arcs."
+  },
+  {
+    "file": "lucide-mic-vocal.svg",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/mic-vocal.svg",
+    "sha256": "571cafe82376ae0950eab5a709c3c9195aa466c9043462ea83f26e125e027d47",
+    "conversion": "Original path data; SVG circle elements converted to equivalent circular arcs."
+  },
+  {
+    "file": "tabler-bowling.svg",
+    "url": "https://raw.githubusercontent.com/tabler/tabler-icons/main/icons/outline/bowling.svg",
+    "sha256": "2dd6ef0c2c9c4584d1e926746039948bc77108228f23253e20d472f79968f42f",
+    "conversion": "Original path data; SVG circle elements converted to equivalent circular arcs."
+  },
+  {
+    "file": "maki-playground.svg",
+    "url": "https://raw.githubusercontent.com/mapbox/maki/main/icons/playground.svg",
+    "sha256": "7e161c0e9fe7fed13220beb4194ed77cddc8b498304b923ba805dd16527a9e4c",
+    "conversion": "Original path data; SVG circle elements converted to equivalent circular arcs."
+  },
+  {
+    "file": "lucide-book-open-text.svg",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/book-open-text.svg",
+    "sha256": "a73c44b3e7586317a1766b529e345a2c94cdd70d838a61c7b05432737b81eb7f",
+    "conversion": "Original path data; SVG circle elements converted to equivalent circular arcs."
+  },
+  {
+    "file": "lucide-atom.svg",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/atom.svg",
+    "sha256": "9ac2f48402368cb4e4db5c59371698a86f35598c8b8076411bfdfdd63550ffd8",
+    "conversion": "Original path data; SVG circle elements converted to equivalent circular arcs."
+  },
+  {
+    "file": "lucide-telescope.svg",
+    "url": "https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/telescope.svg",
+    "sha256": "ef9c953964649dd84764478de5396aaab3c924927e522a74f4ccfdeef381b023",
+    "conversion": "Original path data; SVG circle elements converted to equivalent circular arcs."
+  },
+  {
+    "file": "mdi-elephant.svg",
+    "url": "https://raw.githubusercontent.com/Templarian/MaterialDesign-SVG/master/svg/elephant.svg",
+    "sha256": "522f0437f26903a30f74172f96b7fec78c8aebbf1f75dd51474256dfb1637e52",
+    "conversion": "Original path data; SVG circle elements converted to equivalent circular arcs."
+  },
+  {
+    "file": "lucide-drumstick.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/drumstick.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "c912310d2400b1fd606ff9204f5e8ccea9e0cd207bf61be2c45c753e3d25ee2f",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-shrimp.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/shrimp.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "709446f7a43169e9b72219648bede2de42a0108ab35299bce88af9d72c3d0d57",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-soup.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/soup.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "a967a0ef8576528da78b39dfeef9c681dc1289613f708b07d86a23ed8f5904cd",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-pizza.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/pizza.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "50a52d41e7368142d0434956ef036d118f278633fa39eaa6a4986df8fb615544",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "tabler-bread.svg",
+    "url": "https://github.com/tabler/tabler-icons/blob/main/icons/outline/bread.svg",
+    "license": "MIT (Tabler)",
+    "sha256": "6a428d79db3adde8812d0b8d42ef557b82b7a69bfbe67a5c74fef2f50d7d7075",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "tabler-grill.svg",
+    "url": "https://github.com/tabler/tabler-icons/blob/main/icons/outline/grill.svg",
+    "license": "MIT (Tabler)",
+    "sha256": "333ad063cefbd2906f0168d35e44ef95fbe75b2fb7185401a597bb7c0ba6832f",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "tabler-grill-spatula.svg",
+    "url": "https://github.com/tabler/tabler-icons/blob/main/icons/outline/grill-spatula.svg",
+    "license": "MIT (Tabler)",
+    "sha256": "05b41480e7a308f53b029c4defe96aeb36900b3e43bdd27b528ba9bb864107e6",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-cup-soda.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/cup-soda.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "e54d5bd57392d2d5d0354959972ffaac7265cd4de5e57c98d4f3807d999c4b6d",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-croissant.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/croissant.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "b114a85e90f696085d06d062f4e92af6d44508d0fcad9b4ecb717040dea1cf72",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-ice-cream-cone.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/ice-cream-cone.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "5c2ee022372e5be000bc7b23ebbdcee815e673408b8427c11cf3940a1666b807",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-headphones.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/headphones.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "a518b603b604804706e562df3e0eebe3397a30bd18480faa854884fdf93a971e",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-sparkles.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/sparkles.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "cb832d5f1e7838275fbfbed9c08773fa15d1faea17605a78e3ffa3549d6f9a1a",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-dices.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/dices.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "f599c1797a2cdcbf327b5fbb43f8dc6ecbdcb6ba3eb6e10f8c24da7f30ef3de1",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-clapperboard.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/clapperboard.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "836ffafcca727278f07a0ef36d36587eaa23a12da2deeeff6962889a4fd974ba",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-piano.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/piano.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "35db8d9f9b2010af1fe420038157212e30f3f34de1195840d6276bb79790562a",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-drama.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/drama.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "4a51fc7ed16bc687be935e6147d213a2094b180575d0f9060c79e8b5127a9d86",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-ferris-wheel.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/ferris-wheel.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "9e0ade9da130fd477c25e10b2040a3c824b6d5146837d179d8da21fa4e68e14b",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-cable-car.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/cable-car.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "7241a5674904ccf7c19a86b10b5d0646e0017847fa630410c1faad4cc3b91296",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-dog.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/dog.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "707d7d7522b84917f9f532424439c8b4b71a9ca57b7df90bb277f3deee390e0e",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "lucide-binoculars.svg",
+    "url": "https://github.com/lucide-icons/lucide/blob/main/icons/binoculars.svg",
+    "license": "ISC (Lucide)",
+    "sha256": "99d8074eaddb8b3a2acf9f1a410857f23aae553f129f8414c512aa4573cde310",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "noto-hot-pepper.svg",
+    "url": "https://github.com/notofonts/noto-fonts (U+1F336)",
+    "license": "OFL-1.1 (Google Noto)",
+    "sha256": "e54ef7ac72bd3046af10706e6649d24caf93b0676e79c11b677b6770c382b173",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "noto-teapot.svg",
+    "url": "https://github.com/notofonts/noto-fonts (U+1FAD6)",
+    "license": "OFL-1.1 (Google Noto)",
+    "sha256": "2a880d465285ea42f2644940c637abb234529f97f68e2c4cc14ca0d3410e9bf5",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "noto-studio-mic.svg",
+    "url": "https://github.com/notofonts/noto-fonts (U+1F399)",
+    "license": "OFL-1.1 (Google Noto)",
+    "sha256": "a5ecbe6d935e992efa980de8ee900211a3ebfd530f3abbdc20e69a9fe24ad9d0",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "noto-joystick.svg",
+    "url": "https://github.com/notofonts/noto-fonts (U+1F579)",
+    "license": "OFL-1.1 (Google Noto)",
+    "sha256": "95eccb657977b8e4ce48626e045f99f43ec94e1c5a043129cebf434563b9102d",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "noto-star-crescent.svg",
+    "url": "https://github.com/notofonts/noto-fonts (U+262A)",
+    "license": "OFL-1.1 (Google Noto)",
+    "sha256": "d8cb2a3334975b700e751f4f89e2069d4afaa6ee63cc5d9979c6af2f8cccfe4f",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "noto-blood-drop.svg",
+    "url": "https://github.com/notofonts/noto-fonts (U+1FA78)",
+    "license": "OFL-1.1 (Google Noto)",
+    "sha256": "eb365ffbf57fc2bd3ca98d629e3e0a5fcdf1444cbb40538d4cf0b8b2a4343f82",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  },
+  {
+    "file": "noto-fountain.svg",
+    "url": "https://github.com/notofonts/noto-fonts (U+26F2)",
+    "license": "OFL-1.1 (Google Noto)",
+    "sha256": "31b9537888044ff8957b6cd93ccd2081d9e6fdebc17cba35db93205ff2f43355",
+    "conversion": "Normalized with browser SVG getBBox centering for 24x24 pin canvas."
+  }
+]

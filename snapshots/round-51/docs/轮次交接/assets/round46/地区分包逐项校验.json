@@ -1,0 +1,116 @@
+{
+  "version": "SDQ20261206.1",
+  "base": "802ff6af1214efbd84c577acf1a71d5b4bc243a0",
+  "regionsVerified": 10,
+  "unchangedPacks": 9,
+  "chunks": 943,
+  "filesWithinChunks": 54588,
+  "canonicalCount": 536034,
+  "v42Targets": 16597,
+  "regionalTargets": 16562,
+  "regionalClasses": 4962,
+  "worksOnly": [
+    "0F0F9",
+    "0F0FA",
+    "0F0FB",
+    "0F0FC",
+    "0F0FD",
+    "0F0FE",
+    "0F0FF",
+    "0F0FG",
+    "0F0FH",
+    "0F0FI",
+    "0F0FJ",
+    "0F0FK",
+    "0F0FL",
+    "0F0FM",
+    "0F0FN",
+    "0F0FO",
+    "0F0FP",
+    "0F0FQ",
+    "0F0FR",
+    "0F0FS",
+    "0F0FT",
+    "0F0FU",
+    "0F0FV",
+    "0F0FW",
+    "0F0FX",
+    "0F0FY",
+    "0F0FZ",
+    "0F0G0",
+    "0F0G1",
+    "0F0G2",
+    "0F0G3",
+    "0F0G4",
+    "0F0G5",
+    "0F0G6",
+    "0F0G7"
+  ],
+  "workOnlyShopIds": [
+    "0F0FE",
+    "0F0FH"
+  ],
+  "workOnlyClassIds": [
+    "0F0FH"
+  ],
+  "regionalNamesChanged": 4375,
+  "bridgeIds": [
+    "01JNE",
+    "01QK7",
+    "02ZU8",
+    "052OW",
+    "05C0G",
+    "05CZ5",
+    "05D0E",
+    "0689T",
+    "068U3",
+    "068WI",
+    "06DJF",
+    "06FKT",
+    "06RNU",
+    "06UJC",
+    "09HYV",
+    "09NFC",
+    "0A7TE",
+    "0ANTX",
+    "0AS6Y",
+    "0B3AS",
+    "0BZ1B",
+    "0D0B5",
+    "0D8N8"
+  ],
+  "views": {
+    "catalog": 16562,
+    "spatial": 14805,
+    "stations": 1533,
+    "livingAreas": 1786,
+    "geographic": 16562,
+    "anchorsAndStations": 10390,
+    "geometry": 1848
+  },
+  "spatialUniqueIds": 14805,
+  "activationTermSetsCompared": 16562,
+  "activationPublishedIds": 16562,
+  "categoryLookupIds": 16562,
+  "searchRecompiledWithoutArchivesAndMatched": true,
+  "activationArchiveMetadataFields": 0,
+  "coincidentActivationKeys": {
+    "counts": {
+      "surface": 447,
+      "brand": 939
+    },
+    "examples": {
+      "surface": {
+        "id": "0581D",
+        "surface": "爱 本店",
+        "archived": "愛 本店"
+      },
+      "brand": {
+        "id": "014WD",
+        "surface": "拉面魁力屋",
+        "archived": "ラーメン魁力屋"
+      }
+    }
+  },
+  "contentSha256": "f73bb46b02c92ea6e2e8b9948e3f7f98f833f58ccef3a0d73362b30bbae966ca"
+}

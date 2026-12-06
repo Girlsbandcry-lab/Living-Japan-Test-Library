@@ -1,0 +1,37 @@
+{
+ "phase": "after",
+ "camera": {
+  "mode": "ultra",
+  "scale": 0.45,
+  "center": [
+   613.5365,
+   457.1977
+  ]
+ },
+ "dx": 292,
+ "mode": "single pointer held, original/magenta capture/original, unchanged background",
+ "delta": {
+  "inside": {
+   "rect": {
+    "left": 715,
+    "top": 196,
+    "width": 357,
+    "height": 399
+   },
+   "compared": 142443,
+   "changed": 0,
+   "restored": 0
+  },
+  "outside": {
+   "rect": {
+    "left": 138,
+    "top": 196,
+    "width": 556,
+    "height": 399
+   },
+   "compared": 221844,
+   "changed": 106514,
+   "restored": 0
+  }
+ }
+}

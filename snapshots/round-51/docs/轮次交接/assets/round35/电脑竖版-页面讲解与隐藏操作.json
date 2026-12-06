@@ -1,0 +1,186 @@
+{
+  "errors": [],
+  "host": "127.0.0.1:8964",
+  "layout": "portrait",
+  "viewport": {
+    "width": 760,
+    "height": 1000
+  },
+  "pageGuide": [
+    {
+      "color": "day",
+      "before": {
+        "title": "小日历 · 去诊断详查 ›",
+        "calendarVisible": true
+      },
+      "after": {
+        "title": "按住顶栏空白处拖动窗口",
+        "calendarVisible": false
+      },
+      "topbarClick": {
+        "from": "day",
+        "to": "night"
+      }
+    },
+    {
+      "color": "night",
+      "before": {
+        "title": "小日历 · 去诊断详查 ›",
+        "calendarVisible": true
+      },
+      "after": {
+        "title": "按住顶栏空白处拖动窗口",
+        "calendarVisible": false
+      },
+      "topbarClick": {
+        "from": "night",
+        "to": "day"
+      }
+    }
+  ],
+  "shortcuts": [
+    {
+      "theme": "day",
+      "position": "第 1 / 1 章 · 1 / 8",
+      "title": "暗门 1：小山雀能双击秒睡、贴四边探头，还能秒切周边倾向"
+    },
+    {
+      "theme": "day",
+      "position": "第 1 / 1 章 · 2 / 8",
+      "title": "暗门 2：开面板也能留着小山雀，拉乱窗口双击边框秒复原"
+    },
+    {
+      "theme": "day",
+      "position": "第 1 / 1 章 · 3 / 8",
+      "title": "暗门 3：不用找追加键，直接双击店名大标题就能塞进聊天框",
+      "doubleClickedTitles": [
+        "木窗咖啡店"
+      ],
+      "appended": "示例县 示例市 林荫庭院 庭院会馆 木窗咖啡店"
+    },
+    {
+      "theme": "day",
+      "position": "第 1 / 1 章 · 4 / 8",
+      "title": "暗门 4：点亮「有稿」筛掉纯背景点，跳远了还能连退 5 步视野",
+      "readingFilter": true
+    },
+    {
+      "theme": "day",
+      "position": "第 1 / 1 章 · 5 / 8",
+      "title": "暗门 5：一句写好几处或连按追加？自动认最后一处防串景",
+      "multiPlaceDraft": "4月12日，傍晚18:00，小雨。我们先路过示例县示例市林荫庭院，最后走进示例县示例市木窗咖啡店坐下。"
+    },
+    {
+      "theme": "day",
+      "position": "第 1 / 1 章 · 6 / 8",
+      "title": "去诊断看证据：「先写林荫庭院，后写木窗咖啡店，采用后者」",
+      "focus": [
+        "U0001"
+      ]
+    },
+    {
+      "theme": "day",
+      "position": "第 1 / 1 章 · 7 / 8",
+      "title": "暗门 6：不用改聊天原文，点顶栏「日历」原地拨表换天气试戏",
+      "trial": {
+        "minutes": 1380,
+        "calendarText": "4月12日 23:00 小雨 木窗咖啡店",
+        "returnVisible": true,
+        "composerUnchanged": true
+      }
+    },
+    {
+      "theme": "day",
+      "position": "第 1 / 1 章 · 8 / 8",
+      "title": "收好这张速查卡，全部顺手暗门都在这儿了"
+    },
+    {
+      "theme": "night",
+      "position": "第 1 / 1 章 · 1 / 8",
+      "title": "暗门 1：小山雀能双击秒睡、贴四边探头，还能秒切周边倾向"
+    },
+    {
+      "theme": "night",
+      "position": "第 1 / 1 章 · 2 / 8",
+      "title": "暗门 2：开面板也能留着小山雀，拉乱窗口双击边框秒复原"
+    },
+    {
+      "theme": "night",
+      "position": "第 1 / 1 章 · 3 / 8",
+      "title": "暗门 3：不用找追加键，直接双击店名大标题就能塞进聊天框",
+      "doubleClickedTitles": [
+        "木窗咖啡店"
+      ],
+      "appended": "示例县 示例市 林荫庭院 庭院会馆 木窗咖啡店"
+    },
+    {
+      "theme": "night",
+      "position": "第 1 / 1 章 · 4 / 8",
+      "title": "暗门 4：点亮「有稿」筛掉纯背景点，跳远了还能连退 5 步视野",
+      "readingFilter": true
+    },
+    {
+      "theme": "night",
+      "position": "第 1 / 1 章 · 5 / 8",
+      "title": "暗门 5：一句写好几处或连按追加？自动认最后一处防串景",
+      "multiPlaceDraft": "4月12日，傍晚18:00，小雨。我们先路过示例县示例市林荫庭院，最后走进示例县示例市木窗咖啡店坐下。"
+    },
+    {
+      "theme": "night",
+      "position": "第 1 / 1 章 · 6 / 8",
+      "title": "去诊断看证据：「先写林荫庭院，后写木窗咖啡店，采用后者」",
+      "focus": [
+        "U0001"
+      ]
+    },
+    {
+      "theme": "night",
+      "position": "第 1 / 1 章 · 7 / 8",
+      "title": "暗门 6：不用改聊天原文，点顶栏「日历」原地拨表换天气试戏",
+      "trial": {
+        "minutes": 1380,
+        "calendarText": "4月12日 23:00 小雨 木窗咖啡店",
+        "returnVisible": true,
+        "composerUnchanged": true
+      }
+    },
+    {
+      "theme": "night",
+      "position": "第 1 / 1 章 · 8 / 8",
+      "title": "收好这张速查卡，全部顺手暗门都在这儿了"
+    }
+  ],
+  "hostDraftUnchanged": true,
+  "transport": {
+    "before": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "after": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent"
+    ]
+  }
+}

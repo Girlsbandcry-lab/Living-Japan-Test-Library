@@ -1,0 +1,49 @@
+@import url("./ui/scrollbars.css");
+.lj-program-update-dialog{
+  --lj-reload-ink:#23364a;--lj-reload-paper:#fbf9f4;--lj-reload-line:#c4cdd4;
+  --lj-reload-action:#1b5c9e;--lj-reload-accent:var(--lj-update-ok,#128765);
+  position:fixed;inset:0;z-index:30020;margin:auto;box-sizing:border-box;
+  width:min(390px,calc(100vw - 28px));max-height:calc(100dvh - 28px);height:fit-content;
+  color:var(--lj-reload-ink);background:var(--lj-reload-paper);border:1px solid var(--lj-reload-line);
+  padding:20px;border-radius:12px;box-shadow:0 16px 48px rgba(12,29,44,.26);
+  font:14px/1.5 "LJ Sans",sans-serif;text-align:start;
+}
+.lj-program-update-dialog[data-theme="night"]{
+  color-scheme:dark;--lj-reload-ink:#e2edf8;--lj-reload-paper:#132438;
+  --lj-reload-line:#496079;--lj-reload-action:#94cbff;--lj-reload-accent:var(--lj-update-ok,#5cdbb3);
+}
+.lj-program-update-dialog::backdrop{background:rgba(18,32,45,.34);backdrop-filter:blur(3px)}
+.lj-program-update-dialog h2{font:700 17px/1.4 "LJ Sans",sans-serif;margin:0;color:var(--lj-reload-ink)}
+.lj-program-update-dialog p{margin:8px 0 16px;overflow-wrap:anywhere}
+.lj-program-update-dialog footer{display:flex;justify-content:flex-end;gap:8px}
+.lj-program-update-dialog button{
+  color:var(--lj-reload-ink);background:transparent;border:1px solid var(--lj-reload-line);
+  border-radius:6px;padding:5px 12px;min-height:34px;cursor:pointer;font:inherit;
+}
+.lj-program-update-dialog button:last-child{font-weight:700;color:var(--lj-reload-action);border-color:currentColor}
+.lj-program-update-dialog[data-phase="reloading"] h2,.lj-program-update-dialog[data-phase="reloading"] button{color:var(--lj-reload-accent)}
+.lj-program-reload-progress{height:4px;margin:0 0 14px;background:var(--lj-reload-line);border-radius:4px;overflow:hidden}
+.lj-program-reload-progress::before{display:block;content:"";height:100%;background:var(--lj-reload-accent);transform-origin:left;animation:lj-program-reload 1.2s linear both}
+@keyframes lj-program-reload{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.lj-program-reload-progress::before{animation:none}}
+#living-japan-viewport{position:fixed;z-index:30001;box-sizing:border-box;padding:4px;overflow:hidden}
+#living-japan-scroll{overflow:auto;overscroll-behavior:contain}
+#living-japan-shell{position:relative;box-sizing:border-box;background:#fbf9f4;box-shadow:0 12px 34px rgba(15,32,52,.22);border:1px solid #a3b2c1;border-radius:9px;overflow:hidden;transition:background-color .15s ease,border-color .15s ease}
+#living-japan-viewport[data-theme="night"] #living-japan-shell{background:#0b1421;border-color:#365270;box-shadow:0 16px 42px rgba(0,0,0,.58)}
+#living-japan-viewport[hidden],#living-japan-shell[hidden]{display:none}
+#living-japan-shell iframe{display:block;width:100%;height:100%;border:0;background:#fbf9f4}
+#living-japan-shell > iframe[hidden]{display:none!important}
+#living-japan-viewport[data-theme="night"] #living-japan-shell iframe{background:#0b1421}
+#living-japan-viewport[data-layout="mobile"]{padding:0;overflow:hidden}
+#living-japan-viewport[data-layout="mobile"] #living-japan-scroll{width:100%!important;height:100%!important;overflow:hidden}
+#living-japan-shell[data-layout="mobile"]{width:100%!important;height:100%!important;border-radius:0}
+#living-japan-viewport [data-resize-edge]{position:absolute;z-index:2;box-sizing:border-box;padding:0;margin:0;min-width:0;min-height:0;border:0;border-radius:0;background:transparent;box-shadow:none;touch-action:none}
+#living-japan-viewport [data-resize-edge="right"]{top:40px;right:0;bottom:14px;width:6px;cursor:ew-resize}
+#living-japan-viewport [data-resize-edge="bottom"]{left:0;right:14px;bottom:0;height:6px;cursor:ns-resize}
+#living-japan-viewport [data-resize-edge="corner"]{right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize}
+#living-japan-viewport [data-resize-edge]:focus-visible{outline:2px solid #1b5c9e;outline-offset:-2px}
+#living-japan-viewport[data-theme="night"] [data-resize-edge]:focus-visible{outline-color:#7ec2fa}
+#living-japan-viewport [data-resize-edge][hidden]{display:none}
+@media(max-width:600px){#living-japan-open{right:6px}}
+
+#living-japan-retry{position:fixed;right:1rem;bottom:3rem;z-index:10000;padding:.5rem .8rem}

@@ -1,0 +1,1786 @@
+{
+  "source": "本机已安装的common和metro正式资料，605处作者资料与正式目录真实读取，在隔离Node引擎运行。",
+  "input": "2021年 11月20日 下午5点 大雪\n<!--traffic info： 从 东京都 港区 虎之门之丘周边 虎之门 升本处出发 驾车（或出租），至 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店（目的地），所需时间约7分钟 -->",
+  "cases": [
+    {
+      "label": "路线终点及完整展开",
+      "id": "04CL6",
+      "kind": "facility",
+      "name": "博品馆TOY PARK银座本店",
+      "directPlaceIds": [
+        "04CL6"
+      ],
+      "officialChildren": 10,
+      "settings": {},
+      "elapsedMs": 576.7,
+      "resourceReads": 58,
+      "uniqueResources": 58,
+      "directoryReads": 1,
+      "detailReads": 13,
+      "rawContains": 10,
+      "parents": [
+        {
+          "id": "04CK4",
+          "name": "银座八丁目",
+          "kind": "life_area",
+          "contains": 146
+        }
+      ],
+      "path": [
+        [
+          "04CK4",
+          "银座八丁目",
+          "small"
+        ],
+        [
+          "0481J",
+          "京桥地域",
+          "large"
+        ]
+      ],
+      "sections": [
+        {
+          "sourceId": "04CL6",
+          "layer": "in",
+          "ownerId": "04CL6",
+          "linkedCount": 10,
+          "totalCandidateCount": 10,
+          "filteredByIntroducedOnly": 0,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "04CLG",
+            "04CLD",
+            "04CLH",
+            "04CLC",
+            "04CL9",
+            "04CLE",
+            "04CL8",
+            "04CLF",
+            "04CL7",
+            "04CLA"
+          ],
+          "directChildCount": 10,
+          "outputIds": [
+            "04CLG",
+            "04CLD",
+            "04CLH",
+            "04CLC",
+            "04CL9",
+            "04CLE",
+            "04CL8",
+            "04CLF",
+            "04CL7",
+            "04CLA"
+          ],
+          "introductionIds": [],
+          "owner": "博品馆TOY PARK银座本店"
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "out",
+          "ownerId": "04CK4",
+          "linkedCount": 146,
+          "totalCandidateCount": 145,
+          "filteredByIntroducedOnly": 0,
+          "truncatedByLimit": 130,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "04COP",
+            "04CYV",
+            "04D00",
+            "04CW1",
+            "04D77",
+            "04DJ5",
+            "04CP4",
+            "04DFQ",
+            "04DCG",
+            "04CX2",
+            "04CTL",
+            "04CO4",
+            "04CRZ",
+            "04CQS",
+            "04D5T"
+          ],
+          "directChildCount": 146,
+          "outputIds": [
+            "04COP",
+            "04CYV",
+            "04D00",
+            "04CW1",
+            "04D77",
+            "04DJ5",
+            "04CP4",
+            "04DFQ",
+            "04DCG",
+            "04CX2",
+            "04CTL",
+            "04CO4",
+            "04CRZ",
+            "04CQS",
+            "04D5T"
+          ],
+          "introductionIds": [],
+          "owner": "银座八丁目"
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "p1",
+          "ownerId": "04CK4",
+          "linkedCount": 35,
+          "totalCandidateCount": 34,
+          "filteredByIntroducedOnly": 0,
+          "truncatedByLimit": 26,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "0484Y",
+            "0481K",
+            "04H2K",
+            "04H1D",
+            "04H18",
+            "04828",
+            "04H1P",
+            "04H26"
+          ],
+          "outputIds": [
+            "0484Y",
+            "0481K",
+            "04H2K",
+            "04H1D",
+            "04H18",
+            "04828",
+            "04H1P",
+            "04H26"
+          ],
+          "introductionIds": [
+            "0484Y",
+            "0481K"
+          ],
+          "owner": "银座八丁目"
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "p2",
+          "ownerId": "0481J",
+          "linkedCount": 3,
+          "totalCandidateCount": 2,
+          "filteredByIntroducedOnly": 0,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "04H2N",
+            "04LI2"
+          ],
+          "outputIds": [
+            "04H2N",
+            "04LI2"
+          ],
+          "introductionIds": [],
+          "owner": "京桥地域"
+        }
+      ],
+      "outputContexts": [
+        {
+          "id": "04CL6",
+          "name": "博品馆TOY PARK银座本店",
+          "role": "中央区 › 京桥地域 › 银座八丁目",
+          "hasIntroduction": false
+        },
+        {
+          "id": "04CK4",
+          "name": "银座八丁目",
+          "role": "所属片区",
+          "hasIntroduction": false
+        },
+        {
+          "id": "0481J",
+          "name": "京桥地域",
+          "role": "上级区域",
+          "hasIntroduction": false
+        }
+      ],
+      "outputHeadings": [
+        "### 【博品馆TOY PARK银座本店】（中央区 › 京桥地域 › 银座八丁目）",
+        "- 下辖地点：",
+        "### 【银座八丁目】（所属片区）",
+        "- 附近场所：",
+        "### 【京桥地域】（上级区域）",
+        "- 附近片区与场所："
+      ],
+      "omittedLines": 1
+    },
+    {
+      "label": "同路线开启仅有介绍或收藏",
+      "id": "04CL6",
+      "kind": "facility",
+      "name": "博品馆TOY PARK银座本店",
+      "directPlaceIds": [
+        "04CL6"
+      ],
+      "officialChildren": 10,
+      "settings": {
+        "onlyIntroducedOrFavorite": true
+      },
+      "elapsedMs": 162.6,
+      "resourceReads": 0,
+      "uniqueResources": 0,
+      "directoryReads": 0,
+      "detailReads": 0,
+      "rawContains": 10,
+      "parents": [
+        {
+          "id": "04CK4",
+          "name": "银座八丁目",
+          "kind": "life_area",
+          "contains": 146
+        }
+      ],
+      "path": [
+        [
+          "04CK4",
+          "银座八丁目",
+          "small"
+        ],
+        [
+          "0481J",
+          "京桥地域",
+          "large"
+        ]
+      ],
+      "sections": [
+        {
+          "sourceId": "04CL6",
+          "layer": "in",
+          "ownerId": "04CL6",
+          "linkedCount": 10,
+          "totalCandidateCount": 10,
+          "filteredByIntroducedOnly": 10,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "directChildCount": 10,
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "博品馆TOY PARK银座本店"
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "out",
+          "ownerId": "04CK4",
+          "linkedCount": 174,
+          "totalCandidateCount": 173,
+          "filteredByIntroducedOnly": 173,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "directChildCount": 146,
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "银座八丁目"
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "p1",
+          "ownerId": "04CK4",
+          "linkedCount": 35,
+          "totalCandidateCount": 34,
+          "filteredByIntroducedOnly": 32,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "0481K",
+            "0484Y"
+          ],
+          "outputIds": [
+            "0481K",
+            "0484Y"
+          ],
+          "introductionIds": [
+            "0481K",
+            "0484Y"
+          ],
+          "owner": "银座八丁目"
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "p2",
+          "ownerId": "0481J",
+          "linkedCount": 3,
+          "totalCandidateCount": 2,
+          "filteredByIntroducedOnly": 2,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "京桥地域"
+        }
+      ],
+      "outputContexts": [
+        {
+          "id": "04CL6",
+          "name": "博品馆TOY PARK银座本店",
+          "role": "中央区 › 京桥地域 › 银座八丁目",
+          "hasIntroduction": false
+        },
+        {
+          "id": "04CK4",
+          "name": "银座八丁目",
+          "role": "所属片区",
+          "hasIntroduction": false
+        },
+        {
+          "id": "0481J",
+          "name": "京桥地域",
+          "role": "上级区域",
+          "hasIntroduction": false
+        }
+      ],
+      "outputHeadings": [
+        "### 【博品馆TOY PARK银座本店】（中央区 › 京桥地域 › 银座八丁目）",
+        "- 下辖地点：",
+        "### 【银座八丁目】（所属片区）",
+        "- 附近场所：",
+        "### 【京桥地域】（上级区域）",
+        "- 附近片区与场所："
+      ],
+      "omittedLines": 3
+    },
+    {
+      "label": "丰洲3的商业容器对照",
+      "id": "06HNI",
+      "kind": "facility",
+      "name": "Urban Dock LaLaport丰洲3",
+      "directPlaceIds": [
+        "06HNI"
+      ],
+      "officialChildren": 27,
+      "settings": {
+        "onlyIntroducedOrFavorite": true
+      },
+      "elapsedMs": 455.6,
+      "resourceReads": 47,
+      "uniqueResources": 47,
+      "directoryReads": 1,
+      "detailReads": 7,
+      "rawContains": 27,
+      "parents": [
+        {
+          "id": "06HNE",
+          "name": "丰洲Bayside Cross",
+          "kind": "facility",
+          "contains": 2
+        }
+      ],
+      "path": [
+        [
+          "06HNE",
+          "丰洲Bayside Cross",
+          "facility"
+        ],
+        [
+          "06HGE",
+          "丰洲站·LaLaport周边",
+          "small"
+        ],
+        [
+          "06HFQ",
+          "丰洲",
+          "small"
+        ],
+        [
+          "06H9P",
+          "临海部",
+          "large"
+        ]
+      ],
+      "sections": [
+        {
+          "sourceId": "06HNI",
+          "layer": "in",
+          "ownerId": "06HNI",
+          "linkedCount": 27,
+          "totalCandidateCount": 27,
+          "filteredByIntroducedOnly": 27,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "directChildCount": 27,
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "Urban Dock LaLaport丰洲3"
+        },
+        {
+          "sourceId": "06HNI",
+          "layer": "out",
+          "ownerId": "06HNE",
+          "linkedCount": 4,
+          "totalCandidateCount": 3,
+          "filteredByIntroducedOnly": 3,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "directChildCount": 2,
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "丰洲Bayside Cross"
+        },
+        {
+          "sourceId": "06HNI",
+          "layer": "p1",
+          "ownerId": "06HNE",
+          "linkedCount": 356,
+          "totalCandidateCount": 355,
+          "filteredByIntroducedOnly": 355,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "丰洲Bayside Cross"
+        },
+        {
+          "sourceId": "06HNI",
+          "layer": "p2",
+          "ownerId": "06HGE",
+          "linkedCount": 4,
+          "totalCandidateCount": 3,
+          "filteredByIntroducedOnly": 3,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "丰洲站·LaLaport周边"
+        }
+      ],
+      "outputContexts": [
+        {
+          "id": "06HNI",
+          "name": "Urban Dock LaLaport丰洲3",
+          "role": "江东区 › 临海部 › 丰洲 › 丰洲站·LaLaport周边 › 丰洲Bayside Cross",
+          "hasIntroduction": false
+        },
+        {
+          "id": "06HNE",
+          "name": "丰洲Bayside Cross",
+          "role": "所在场所",
+          "hasIntroduction": false
+        },
+        {
+          "id": "06HGE",
+          "name": "丰洲站·LaLaport周边",
+          "role": "所属片区",
+          "hasIntroduction": false
+        },
+        {
+          "id": "06H9P",
+          "name": "临海部",
+          "role": "周边大圈",
+          "hasIntroduction": false
+        }
+      ],
+      "outputHeadings": [
+        "### 【Urban Dock LaLaport丰洲3】（江东区 › 临海部 › 丰洲 › 丰洲站·LaLaport周边 › 丰洲Bayside Cross）",
+        "- 下辖地点：",
+        "### 【丰洲Bayside Cross】（所在场所）",
+        "- 附近场所：",
+        "### 【丰洲站·LaLaport周边】（所属片区）",
+        "- 附近场所：",
+        "### 【临海部】（周边大圈）"
+      ],
+      "omittedLines": 3
+    },
+    {
+      "label": "白板母楼按直接下辖列出",
+      "id": "06HNE",
+      "kind": "facility",
+      "name": "丰洲Bayside Cross",
+      "directPlaceIds": [
+        "06HNE"
+      ],
+      "officialChildren": 2,
+      "settings": {
+        "onlyIntroducedOrFavorite": false,
+        "favoritePlaceIds": [
+          "06HNJ"
+        ]
+      },
+      "elapsedMs": 222.9,
+      "resourceReads": 17,
+      "uniqueResources": 17,
+      "directoryReads": 0,
+      "detailReads": 0,
+      "rawContains": 2,
+      "parents": [
+        {
+          "id": "06HGE",
+          "name": "丰洲站·LaLaport周边",
+          "kind": "life_area",
+          "contains": 61
+        }
+      ],
+      "path": [
+        [
+          "06HGE",
+          "丰洲站·LaLaport周边",
+          "small"
+        ],
+        [
+          "06HFQ",
+          "丰洲",
+          "small"
+        ],
+        [
+          "06H9P",
+          "临海部",
+          "large"
+        ]
+      ],
+      "sections": [
+        {
+          "sourceId": "06HNE",
+          "layer": "in",
+          "ownerId": "06HNE",
+          "linkedCount": 2,
+          "totalCandidateCount": 2,
+          "filteredByIntroducedOnly": 0,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "06HNF",
+            "06HNI"
+          ],
+          "directChildCount": 2,
+          "outputIds": [
+            "06HNF",
+            "06HNI"
+          ],
+          "introductionIds": [],
+          "owner": "丰洲Bayside Cross"
+        },
+        {
+          "sourceId": "06HNE",
+          "layer": "out",
+          "ownerId": "06HGE",
+          "linkedCount": 61,
+          "totalCandidateCount": 60,
+          "filteredByIntroducedOnly": 0,
+          "truncatedByLimit": 45,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "06HRF",
+            "06HRH",
+            "06HS3",
+            "06HRJ",
+            "06HQY",
+            "06HS0",
+            "06HRA",
+            "06HR3",
+            "06HN9",
+            "06HM0",
+            "06HRK",
+            "06HRQ",
+            "06HRX",
+            "06HS2",
+            "06HS5"
+          ],
+          "directChildCount": 61,
+          "outputIds": [
+            "06HRF",
+            "06HRH",
+            "06HS3",
+            "06HRJ",
+            "06HQY",
+            "06HS0",
+            "06HRA",
+            "06HR3",
+            "06HN9",
+            "06HM0",
+            "06HRK",
+            "06HRQ",
+            "06HRX",
+            "06HS2",
+            "06HS5"
+          ],
+          "introductionIds": [],
+          "owner": "丰洲站·LaLaport周边"
+        },
+        {
+          "sourceId": "06HNE",
+          "layer": "p1",
+          "ownerId": "06HGE",
+          "linkedCount": 4,
+          "totalCandidateCount": 3,
+          "filteredByIntroducedOnly": 0,
+          "truncatedByLimit": 1,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "06HS8",
+            "06HY5"
+          ],
+          "outputIds": [
+            "06HS8",
+            "06HY5"
+          ],
+          "introductionIds": [],
+          "owner": "丰洲站·LaLaport周边"
+        },
+        {
+          "sourceId": "06HNE",
+          "layer": "p2",
+          "ownerId": "06HFQ",
+          "linkedCount": 11,
+          "totalCandidateCount": 10,
+          "filteredByIntroducedOnly": 0,
+          "truncatedByLimit": 8,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "06I38",
+            "06H9Q"
+          ],
+          "outputIds": [
+            "06I38",
+            "06H9Q"
+          ],
+          "introductionIds": [
+            "06I38"
+          ],
+          "owner": "丰洲"
+        }
+      ],
+      "outputContexts": [
+        {
+          "id": "06HNE",
+          "name": "丰洲Bayside Cross",
+          "role": "江东区 › 临海部 › 丰洲 › 丰洲站·LaLaport周边",
+          "hasIntroduction": false
+        },
+        {
+          "id": "06HGE",
+          "name": "丰洲站·LaLaport周边",
+          "role": "所属片区",
+          "hasIntroduction": false
+        },
+        {
+          "id": "06HFQ",
+          "name": "丰洲",
+          "role": "上级区域",
+          "hasIntroduction": false
+        },
+        {
+          "id": "06H9P",
+          "name": "临海部",
+          "role": "周边大圈",
+          "hasIntroduction": false
+        }
+      ],
+      "outputHeadings": [
+        "### 【丰洲Bayside Cross】（江东区 › 临海部 › 丰洲 › 丰洲站·LaLaport周边）",
+        "- 下辖地点：",
+        "### 【丰洲站·LaLaport周边】（所属片区）",
+        "- 附近场所：",
+        "### 【丰洲】（上级区域）",
+        "- 附近片区与场所：",
+        "### 【临海部】（周边大圈）"
+      ],
+      "omittedLines": 2
+    },
+    {
+      "label": "丰洲3未入选时递补收藏书店",
+      "id": "06HNE",
+      "kind": "facility",
+      "name": "丰洲Bayside Cross",
+      "directPlaceIds": [
+        "06HNE"
+      ],
+      "officialChildren": 2,
+      "settings": {
+        "onlyIntroducedOrFavorite": true,
+        "favoritePlaceIds": [
+          "06HNJ"
+        ]
+      },
+      "elapsedMs": 177.2,
+      "resourceReads": 0,
+      "uniqueResources": 0,
+      "directoryReads": 0,
+      "detailReads": 0,
+      "rawContains": 2,
+      "parents": [
+        {
+          "id": "06HGE",
+          "name": "丰洲站·LaLaport周边",
+          "kind": "life_area",
+          "contains": 61
+        }
+      ],
+      "path": [
+        [
+          "06HGE",
+          "丰洲站·LaLaport周边",
+          "small"
+        ],
+        [
+          "06HFQ",
+          "丰洲",
+          "small"
+        ],
+        [
+          "06H9P",
+          "临海部",
+          "large"
+        ]
+      ],
+      "sections": [
+        {
+          "sourceId": "06HNE",
+          "layer": "in",
+          "ownerId": "06HNE",
+          "linkedCount": 31,
+          "totalCandidateCount": 31,
+          "filteredByIntroducedOnly": 30,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "06HNJ"
+          ],
+          "directChildCount": 2,
+          "outputIds": [
+            "06HNJ"
+          ],
+          "introductionIds": [],
+          "owner": "丰洲Bayside Cross"
+        },
+        {
+          "sourceId": "06HNE",
+          "layer": "out",
+          "ownerId": "06HGE",
+          "linkedCount": 356,
+          "totalCandidateCount": 355,
+          "filteredByIntroducedOnly": 355,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "directChildCount": 61,
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "丰洲站·LaLaport周边"
+        },
+        {
+          "sourceId": "06HNE",
+          "layer": "p1",
+          "ownerId": "06HGE",
+          "linkedCount": 4,
+          "totalCandidateCount": 3,
+          "filteredByIntroducedOnly": 3,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "丰洲站·LaLaport周边"
+        },
+        {
+          "sourceId": "06HNE",
+          "layer": "p2",
+          "ownerId": "06HFQ",
+          "linkedCount": 11,
+          "totalCandidateCount": 10,
+          "filteredByIntroducedOnly": 9,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "06I38"
+          ],
+          "outputIds": [
+            "06I38"
+          ],
+          "introductionIds": [
+            "06I38"
+          ],
+          "owner": "丰洲"
+        }
+      ],
+      "outputContexts": [
+        {
+          "id": "06HNE",
+          "name": "丰洲Bayside Cross",
+          "role": "江东区 › 临海部 › 丰洲 › 丰洲站·LaLaport周边",
+          "hasIntroduction": false
+        },
+        {
+          "id": "06HGE",
+          "name": "丰洲站·LaLaport周边",
+          "role": "所属片区",
+          "hasIntroduction": false
+        },
+        {
+          "id": "06HFQ",
+          "name": "丰洲",
+          "role": "上级区域",
+          "hasIntroduction": false
+        },
+        {
+          "id": "06H9P",
+          "name": "临海部",
+          "role": "周边大圈",
+          "hasIntroduction": false
+        }
+      ],
+      "outputHeadings": [
+        "### 【丰洲Bayside Cross】（江东区 › 临海部 › 丰洲 › 丰洲站·LaLaport周边）",
+        "- 下辖地点：",
+        "### 【丰洲站·LaLaport周边】（所属片区）",
+        "- 附近场所：",
+        "### 【丰洲】（上级区域）",
+        "- 附近片区与场所：",
+        "### 【临海部】（周边大圈）"
+      ],
+      "omittedLines": 3
+    },
+    {
+      "label": "深层场馆的实际行政与空间路径",
+      "id": "02XG0",
+      "kind": "poi",
+      "name": "BlueSky Miso Kitchen",
+      "directPlaceIds": [
+        "02XG0"
+      ],
+      "officialChildren": 0,
+      "settings": {
+        "onlyIntroducedOrFavorite": true
+      },
+      "elapsedMs": 330.7,
+      "resourceReads": 43,
+      "uniqueResources": 43,
+      "directoryReads": 1,
+      "detailReads": 0,
+      "rawContains": 0,
+      "parents": [
+        {
+          "id": "02XFZ",
+          "name": "成田国际机场第2航站楼卫星楼 3F",
+          "kind": "facility",
+          "contains": 3
+        }
+      ],
+      "path": [
+        [
+          "02XFZ",
+          "成田国际机场第2航站楼卫星楼 3F",
+          "facility"
+        ],
+        [
+          "02XFY",
+          "成田国际机场卫星楼",
+          "facility"
+        ],
+        [
+          "02XEM",
+          "成田国际机场第2航站楼",
+          "facility"
+        ],
+        [
+          "02X8Z",
+          "成田国际空港",
+          "facility"
+        ],
+        [
+          "02X8Y",
+          "成田机场场区",
+          "small"
+        ],
+        [
+          "02Z05",
+          "远山地区",
+          "large"
+        ]
+      ],
+      "sections": [
+        {
+          "sourceId": "02XG0",
+          "layer": "out",
+          "ownerId": "02XFZ",
+          "linkedCount": 3,
+          "totalCandidateCount": 2,
+          "filteredByIntroducedOnly": 2,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "directChildCount": 3,
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "成田国际机场第2航站楼卫星楼 3F"
+        },
+        {
+          "sourceId": "02XG0",
+          "layer": "p1",
+          "ownerId": "02XFZ",
+          "linkedCount": 9,
+          "totalCandidateCount": 8,
+          "filteredByIntroducedOnly": 8,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "成田国际机场第2航站楼卫星楼 3F"
+        },
+        {
+          "sourceId": "02XG0",
+          "layer": "p2",
+          "ownerId": "02XFY",
+          "linkedCount": 108,
+          "totalCandidateCount": 107,
+          "filteredByIntroducedOnly": 107,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "成田国际机场卫星楼"
+        }
+      ],
+      "outputContexts": [
+        {
+          "id": "02XG0",
+          "name": "BlueSky Miso Kitchen",
+          "role": "成田市 › 远山地区 › 成田机场场区 › 成田国际空港 › 成田国际机场第2航站楼 › 成田国际机场卫星楼 › 成田国际机场第2航站楼卫星楼 3F",
+          "hasIntroduction": false
+        },
+        {
+          "id": "02XFZ",
+          "name": "成田国际机场第2航站楼卫星楼 3F",
+          "role": "所在场所",
+          "hasIntroduction": false
+        },
+        {
+          "id": "02XFY",
+          "name": "成田国际机场卫星楼",
+          "role": "所在场所",
+          "hasIntroduction": false
+        },
+        {
+          "id": "02Z05",
+          "name": "远山地区",
+          "role": "周边大圈",
+          "hasIntroduction": false
+        }
+      ],
+      "outputHeadings": [
+        "### 【BlueSky Miso Kitchen】（成田市 › 远山地区 › 成田机场场区 › 成田国际空港 › 成田国际机场第2航站楼 › 成田国际机场卫星楼 › 成田国际机场第2航站楼卫星楼 3F）",
+        "### 【成田国际机场第2航站楼卫星楼 3F】（所在场所）",
+        "- 附近场所：",
+        "### 【成田国际机场卫星楼】（所在场所）",
+        "- 附近场所：",
+        "### 【远山地区】（周边大圈）"
+      ],
+      "omittedLines": 2
+    },
+    {
+      "label": "深层场馆的实际行政与空间路径",
+      "id": "03XAM",
+      "kind": "poi",
+      "name": "東京スタイルみそらーめん ど・みそ",
+      "directPlaceIds": [
+        "03XAM"
+      ],
+      "officialChildren": 0,
+      "settings": {
+        "onlyIntroducedOrFavorite": true
+      },
+      "elapsedMs": 552.8,
+      "resourceReads": 47,
+      "uniqueResources": 47,
+      "directoryReads": 2,
+      "detailReads": 8,
+      "rawContains": 0,
+      "parents": [
+        {
+          "id": "03XAL",
+          "name": "拉面激战区",
+          "kind": "facility",
+          "contains": 7
+        }
+      ],
+      "path": [
+        [
+          "03XAL",
+          "拉面激战区",
+          "facility"
+        ],
+        [
+          "03XAK",
+          "KITTE GRANCHE",
+          "facility"
+        ],
+        [
+          "03XAJ",
+          "KITTE丸之内",
+          "facility"
+        ],
+        [
+          "03XAI",
+          "JP Tower",
+          "facility"
+        ],
+        [
+          "03X1F",
+          "丸之内仲通周边",
+          "small"
+        ],
+        [
+          "03X1E",
+          "丸之内·大手町",
+          "large"
+        ]
+      ],
+      "sections": [
+        {
+          "sourceId": "03XAM",
+          "layer": "out",
+          "ownerId": "03XAL",
+          "linkedCount": 7,
+          "totalCandidateCount": 6,
+          "filteredByIntroducedOnly": 6,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "directChildCount": 7,
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "拉面激战区"
+        },
+        {
+          "sourceId": "03XAM",
+          "layer": "p1",
+          "ownerId": "03XAL",
+          "linkedCount": 13,
+          "totalCandidateCount": 12,
+          "filteredByIntroducedOnly": 12,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "拉面激战区"
+        },
+        {
+          "sourceId": "03XAM",
+          "layer": "p2",
+          "ownerId": "03XAK",
+          "linkedCount": 21,
+          "totalCandidateCount": 20,
+          "filteredByIntroducedOnly": 20,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "KITTE GRANCHE"
+        }
+      ],
+      "outputContexts": [
+        {
+          "id": "03XAM",
+          "name": "東京スタイルみそらーめん ど・みそ",
+          "role": "千代田区 › 丸之内·大手町 › 丸之内仲通周边 › JP Tower › KITTE丸之内 › KITTE GRANCHE › 拉面激战区",
+          "hasIntroduction": false
+        },
+        {
+          "id": "03XAL",
+          "name": "拉面激战区",
+          "role": "所在场所",
+          "hasIntroduction": false
+        },
+        {
+          "id": "03XAK",
+          "name": "KITTE GRANCHE",
+          "role": "所在场所",
+          "hasIntroduction": false
+        },
+        {
+          "id": "03X1E",
+          "name": "丸之内·大手町",
+          "role": "周边大圈",
+          "hasIntroduction": false
+        }
+      ],
+      "outputHeadings": [
+        "### 【東京スタイルみそらーめん ど・みそ】（千代田区 › 丸之内·大手町 › 丸之内仲通周边 › JP Tower › KITTE丸之内 › KITTE GRANCHE › 拉面激战区）",
+        "### 【拉面激战区】（所在场所）",
+        "- 附近场所：",
+        "### 【KITTE GRANCHE】（所在场所）",
+        "- 附近场所：",
+        "### 【丸之内·大手町】（周边大圈）"
+      ],
+      "omittedLines": 2
+    },
+    {
+      "label": "深层场馆的实际行政与空间路径",
+      "id": "03JLX",
+      "kind": "poi",
+      "name": "河豚气球竞赛",
+      "directPlaceIds": [
+        "03JLX"
+      ],
+      "officialChildren": 0,
+      "settings": {
+        "onlyIntroducedOrFavorite": true
+      },
+      "elapsedMs": 177.2,
+      "resourceReads": 19,
+      "uniqueResources": 19,
+      "directoryReads": 1,
+      "detailReads": 1,
+      "rawContains": 0,
+      "parents": [
+        {
+          "id": "03JLW",
+          "name": "川顿王海底王国",
+          "kind": "facility",
+          "contains": 5
+        }
+      ],
+      "path": [
+        [
+          "03JLW",
+          "川顿王海底王国",
+          "facility"
+        ],
+        [
+          "03JLV",
+          "美人鱼礁湖",
+          "facility"
+        ],
+        [
+          "03JLN",
+          "东京迪士尼海洋园内设施",
+          "facility"
+        ],
+        [
+          "03JLM",
+          "东京迪士尼海洋",
+          "facility"
+        ],
+        [
+          "03JLB",
+          "舞滨度假区",
+          "large"
+        ]
+      ],
+      "sections": [
+        {
+          "sourceId": "03JLX",
+          "layer": "out",
+          "ownerId": "03JLW",
+          "linkedCount": 5,
+          "totalCandidateCount": 4,
+          "filteredByIntroducedOnly": 4,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "directChildCount": 5,
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "川顿王海底王国"
+        },
+        {
+          "sourceId": "03JLX",
+          "layer": "p1",
+          "ownerId": "03JLW",
+          "linkedCount": 3,
+          "totalCandidateCount": 2,
+          "filteredByIntroducedOnly": 2,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "川顿王海底王国"
+        },
+        {
+          "sourceId": "03JLX",
+          "layer": "p2",
+          "ownerId": "03JLV",
+          "linkedCount": 108,
+          "totalCandidateCount": 107,
+          "filteredByIntroducedOnly": 107,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "outputIds": [],
+          "introductionIds": [],
+          "owner": "美人鱼礁湖"
+        }
+      ],
+      "outputContexts": [
+        {
+          "id": "03JLX",
+          "name": "河豚气球竞赛",
+          "role": "浦安市 › 舞滨度假区 › 东京迪士尼海洋 › 东京迪士尼海洋园内设施 › 美人鱼礁湖 › 川顿王海底王国",
+          "hasIntroduction": false
+        },
+        {
+          "id": "03JLW",
+          "name": "川顿王海底王国",
+          "role": "所在场所",
+          "hasIntroduction": false
+        },
+        {
+          "id": "03JLV",
+          "name": "美人鱼礁湖",
+          "role": "所在场所",
+          "hasIntroduction": false
+        },
+        {
+          "id": "03JLB",
+          "name": "舞滨度假区",
+          "role": "周边大圈",
+          "hasIntroduction": false
+        }
+      ],
+      "outputHeadings": [
+        "### 【河豚气球竞赛】（浦安市 › 舞滨度假区 › 东京迪士尼海洋 › 东京迪士尼海洋园内设施 › 美人鱼礁湖 › 川顿王海底王国）",
+        "### 【川顿王海底王国】（所在场所）",
+        "- 附近场所：",
+        "### 【美人鱼礁湖】（所在场所）",
+        "- 附近场所：",
+        "### 【舞滨度假区】（周边大圈）"
+      ],
+      "omittedLines": 2
+    }
+  ],
+  "shellScope": {
+    "counts": {
+      "rows": 536034,
+      "parents": 17935,
+      "emptyParents": 0,
+      "bareFloors": 0,
+      "namedFacilityWithoutSummary": 10061,
+      "floorLabel": 0,
+      "floor": 0
+    },
+    "examples": {
+      "namedFacilityWithoutSummary": {
+        "id": "000N4",
+        "name": "大宫货车服务站",
+        "kind": "facility",
+        "shell": false,
+        "childId": "000N5",
+        "childAddress": "埼玉县 埼玉市 西区 西部文化中心·三桥综合公园周边 大宫货车服务站 ゆにろーず 大宮T・S店",
+        "childName": "ゆにろーず 大宮T・S店"
+      }
+    },
+    "multiParent": {
+      "id": "009N3",
+      "name": "北浦和駅西口",
+      "directParents": [
+        {
+          "id": "0093Q",
+          "name": "北浦和站"
+        },
+        {
+          "id": "009EL",
+          "name": "北浦和站西口·公园周边"
+        }
+      ],
+      "selectedChain": [
+        {
+          "id": "0093Q",
+          "name": "北浦和站"
+        },
+        {
+          "id": "0093M",
+          "name": "北浦和站东口·元町周边"
+        },
+        {
+          "id": "0093L",
+          "name": "北浦和周边"
+        }
+      ]
+    }
+  },
+  "freshVsWarm": {
+    "environment": "两个新Node进程分别首次查询丰洲Bayside Cross，再在本进程立即重复。请求数为实际资料资源读，不含程序启动；首轮计时含读取、解压和提示词组装。",
+    "off": [
+      {
+        "label": "首次",
+        "elapsedMs": 681.1,
+        "resourceReads": 60,
+        "uniqueResources": 60,
+        "directoryReads": 1,
+        "detailReads": 7,
+        "lists": [
+          {
+            "layer": "in",
+            "total": 2,
+            "shown": 2
+          },
+          {
+            "layer": "out",
+            "total": 60,
+            "shown": 15
+          },
+          {
+            "layer": "p1",
+            "total": 3,
+            "shown": 2
+          },
+          {
+            "layer": "p2",
+            "total": 10,
+            "shown": 2
+          }
+        ]
+      },
+      {
+        "label": "重复",
+        "elapsedMs": 264.4,
+        "resourceReads": 0,
+        "uniqueResources": 0,
+        "directoryReads": 0,
+        "detailReads": 0,
+        "lists": [
+          {
+            "layer": "in",
+            "total": 2,
+            "shown": 2
+          },
+          {
+            "layer": "out",
+            "total": 60,
+            "shown": 15
+          },
+          {
+            "layer": "p1",
+            "total": 3,
+            "shown": 2
+          },
+          {
+            "layer": "p2",
+            "total": 10,
+            "shown": 2
+          }
+        ]
+      }
+    ],
+    "on": [
+      {
+        "label": "首次",
+        "elapsedMs": 836.3,
+        "resourceReads": 60,
+        "uniqueResources": 60,
+        "directoryReads": 1,
+        "detailReads": 7,
+        "lists": [
+          {
+            "layer": "in",
+            "total": 31,
+            "shown": 1
+          },
+          {
+            "layer": "out",
+            "total": 355,
+            "shown": 0
+          },
+          {
+            "layer": "p1",
+            "total": 3,
+            "shown": 0
+          },
+          {
+            "layer": "p2",
+            "total": 10,
+            "shown": 1
+          }
+        ]
+      },
+      {
+        "label": "重复",
+        "elapsedMs": 260.4,
+        "resourceReads": 0,
+        "uniqueResources": 0,
+        "directoryReads": 0,
+        "detailReads": 0,
+        "lists": [
+          {
+            "layer": "in",
+            "total": 31,
+            "shown": 1
+          },
+          {
+            "layer": "out",
+            "total": 355,
+            "shown": 0
+          },
+          {
+            "layer": "p1",
+            "total": 3,
+            "shown": 0
+          },
+          {
+            "layer": "p2",
+            "total": 10,
+            "shown": 1
+          }
+        ]
+      }
+    ]
+  },
+  "browser8964": [
+    {
+      "name": "冷窗直接在宿主输入完整交通草稿",
+      "ms": 1414.3,
+      "ids": [
+        "04CL6"
+      ],
+      "wrapped": true,
+      "sections": [
+        {
+          "sourceId": "04CL6",
+          "layer": "in",
+          "ownerId": "04CL6",
+          "linkedCount": 10,
+          "totalCandidateCount": 10,
+          "filteredByIntroducedOnly": 10,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "directChildCount": 10,
+          "outputIds": [],
+          "introductionIds": []
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "out",
+          "ownerId": "04CK4",
+          "linkedCount": 174,
+          "totalCandidateCount": 173,
+          "filteredByIntroducedOnly": 173,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "directChildCount": 146,
+          "outputIds": [],
+          "introductionIds": []
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "p1",
+          "ownerId": "04CK4",
+          "linkedCount": 35,
+          "totalCandidateCount": 34,
+          "filteredByIntroducedOnly": 32,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "0481K",
+            "0484Y"
+          ],
+          "outputIds": [
+            "0481K",
+            "0484Y"
+          ],
+          "introductionIds": [
+            "0481K",
+            "0484Y"
+          ]
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "p2",
+          "ownerId": "0481J",
+          "linkedCount": 3,
+          "totalCandidateCount": 2,
+          "filteredByIntroducedOnly": 2,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "outputIds": [],
+          "introductionIds": []
+        }
+      ],
+      "contexts": [
+        {
+          "id": "04CL6",
+          "name": "博品馆TOY PARK银座本店",
+          "role": "中央区 › 京桥地域 › 银座八丁目",
+          "hasIntroduction": false
+        },
+        {
+          "id": "04CK4",
+          "name": "银座八丁目",
+          "role": "所属片区",
+          "hasIntroduction": false
+        },
+        {
+          "id": "0481J",
+          "name": "京桥地域",
+          "role": "上级区域",
+          "hasIntroduction": false
+        }
+      ],
+      "omitted": 3
+    },
+    {
+      "name": "设置页实际关闭仅有介绍或收藏",
+      "ms": 302.3,
+      "ids": [
+        "04CL6"
+      ],
+      "wrapped": true,
+      "sections": [
+        {
+          "sourceId": "04CL6",
+          "layer": "in",
+          "ownerId": "04CL6",
+          "linkedCount": 10,
+          "totalCandidateCount": 10,
+          "filteredByIntroducedOnly": 0,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "04CLG",
+            "04CLD",
+            "04CLH",
+            "04CLC",
+            "04CL9",
+            "04CLE",
+            "04CL8",
+            "04CLF",
+            "04CL7",
+            "04CLA"
+          ],
+          "directChildCount": 10,
+          "outputIds": [
+            "04CLG",
+            "04CLD",
+            "04CLH",
+            "04CLC",
+            "04CL9",
+            "04CLE",
+            "04CL8",
+            "04CLF",
+            "04CL7",
+            "04CLA"
+          ],
+          "introductionIds": []
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "out",
+          "ownerId": "04CK4",
+          "linkedCount": 146,
+          "totalCandidateCount": 145,
+          "filteredByIntroducedOnly": 0,
+          "truncatedByLimit": 130,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "04CWE",
+            "04D9L",
+            "04CYU",
+            "04CVW",
+            "04CYV",
+            "04DJ3",
+            "04DAH",
+            "04DHH",
+            "04DCH",
+            "04D77",
+            "04CK5",
+            "04DHL",
+            "0EHJN",
+            "04CMB",
+            "04D5T"
+          ],
+          "directChildCount": 146,
+          "outputIds": [
+            "04CWE",
+            "04D9L",
+            "04CYU",
+            "04CVW",
+            "04CYV",
+            "04DJ3",
+            "04DAH",
+            "04DHH",
+            "04DCH",
+            "04D77",
+            "04CK5",
+            "04DHL",
+            "0EHJN",
+            "04CMB",
+            "04D5T"
+          ],
+          "introductionIds": []
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "p1",
+          "ownerId": "04CK4",
+          "linkedCount": 35,
+          "totalCandidateCount": 34,
+          "filteredByIntroducedOnly": 0,
+          "truncatedByLimit": 26,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "0484Y",
+            "0481K",
+            "04H18",
+            "04H1U",
+            "04H27",
+            "04H2E",
+            "04H1C",
+            "04H1L"
+          ],
+          "outputIds": [
+            "0484Y",
+            "0481K",
+            "04H18",
+            "04H1U",
+            "04H27",
+            "04H2E",
+            "04H1C",
+            "04H1L"
+          ],
+          "introductionIds": [
+            "0484Y",
+            "0481K"
+          ]
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "p2",
+          "ownerId": "0481J",
+          "linkedCount": 3,
+          "totalCandidateCount": 2,
+          "filteredByIntroducedOnly": 0,
+          "truncatedByLimit": 1,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "04LI2"
+          ],
+          "outputIds": [
+            "04LI2"
+          ],
+          "introductionIds": []
+        }
+      ],
+      "contexts": [
+        {
+          "id": "04CL6",
+          "name": "博品馆TOY PARK银座本店",
+          "role": "中央区 › 京桥地域 › 银座八丁目",
+          "hasIntroduction": false
+        },
+        {
+          "id": "04CK4",
+          "name": "银座八丁目",
+          "role": "所属片区",
+          "hasIntroduction": false
+        },
+        {
+          "id": "0481J",
+          "name": "京桥地域",
+          "role": "上级区域",
+          "hasIntroduction": false
+        }
+      ],
+      "omitted": 2
+    },
+    {
+      "name": "设置页实勾仅有介绍或收藏、显示省略、显示外层、附近及其相邻片区",
+      "ms": 224.3,
+      "ids": [
+        "04CL6"
+      ],
+      "wrapped": true,
+      "sections": [
+        {
+          "sourceId": "04CL6",
+          "layer": "in",
+          "ownerId": "04CL6",
+          "linkedCount": 10,
+          "totalCandidateCount": 10,
+          "filteredByIntroducedOnly": 10,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "directChildCount": 10,
+          "outputIds": [],
+          "introductionIds": []
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "out",
+          "ownerId": "04CK4",
+          "linkedCount": 174,
+          "totalCandidateCount": 173,
+          "filteredByIntroducedOnly": 173,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "directChildCount": 146,
+          "outputIds": [],
+          "introductionIds": []
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "p1",
+          "ownerId": "04CK4",
+          "linkedCount": 35,
+          "totalCandidateCount": 34,
+          "filteredByIntroducedOnly": 32,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [
+            "0481K",
+            "0484Y"
+          ],
+          "outputIds": [
+            "0481K",
+            "0484Y"
+          ],
+          "introductionIds": [
+            "0481K",
+            "0484Y"
+          ]
+        },
+        {
+          "sourceId": "04CL6",
+          "layer": "p2",
+          "ownerId": "0481J",
+          "linkedCount": 3,
+          "totalCandidateCount": 2,
+          "filteredByIntroducedOnly": 2,
+          "truncatedByLimit": 0,
+          "adultFiltered": 0,
+          "selectedIds": [],
+          "outputIds": [],
+          "introductionIds": []
+        }
+      ],
+      "contexts": [
+        {
+          "id": "04CL6",
+          "name": "博品馆TOY PARK银座本店",
+          "role": "中央区 › 京桥地域 › 银座八丁目",
+          "hasIntroduction": false
+        },
+        {
+          "id": "04CK4",
+          "name": "银座八丁目",
+          "role": "所属片区",
+          "hasIntroduction": false
+        },
+        {
+          "id": "0481J",
+          "name": "京桥地域",
+          "role": "上级区域",
+          "hasIntroduction": false
+        }
+      ],
+      "omitted": 3
+    }
+  ]
+}

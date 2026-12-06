@@ -1,0 +1,44 @@
+{
+  "scope": "真实酒馆原生点击，HTTP 成功响应受控，个人写入隔离。另见真实 Git 拉取记录。",
+  "cases": [
+    {
+      "w": 1360,
+      "h": 850,
+      "theme": "day",
+      "posts": 1,
+      "nav": 1,
+      "warmed": [
+        "index.js",
+        "manifest.json",
+        "style.css"
+      ],
+      "buttonReachable": true
+    },
+    {
+      "w": 760,
+      "h": 1000,
+      "theme": "night",
+      "posts": 1,
+      "nav": 1,
+      "warmed": [
+        "index.js",
+        "manifest.json",
+        "style.css"
+      ],
+      "buttonReachable": true
+    },
+    {
+      "w": 390,
+      "h": 844,
+      "theme": "day",
+      "posts": 1,
+      "nav": 1,
+      "warmed": [
+        "index.js",
+        "manifest.json",
+        "style.css"
+      ],
+      "buttonReachable": true
+    }
+  ]
+}

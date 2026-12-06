@@ -1,0 +1,74 @@
+{
+  "pass": true,
+  "host": "http://127.0.0.1:8964",
+  "method": "同一隔离浏览器。首次打开以正式 .2 发布提交提供程序，再用同一页刷新读取 8964 实际 .4。宿主只读代理。",
+  "previousReleaseCommit": "8ae7fd7c814a127f1023bd2739ce5bd488eebdb4",
+  "before": {
+    "registrySHA256": "723db2f66dc19c50be8702fc03e546042affd28dcff74624e455b192b8c26bb2",
+    "saveSHA256": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "chunks": 585,
+    "packages": {
+      "common": "GG20261118.1",
+      "metro": "SDQ20261130.1"
+    }
+  },
+  "stages": [
+    {
+      "version": "20261204.2",
+      "settingsVersion": "通过酒馆检查程序更新 · 当前版本 v20261204.2",
+      "catalogLookup": {
+        "id": "0BL0X",
+        "name": "元住吉一带"
+      },
+      "sourceFilesFromRelease": 191,
+      "successfulLocalChunkReads": 588,
+      "distinctLocalChunks": 165,
+      "externalRequests": [],
+      "packageWrites": 0,
+      "packageDeletes": 0,
+      "registry": {
+        "registrySHA256": "723db2f66dc19c50be8702fc03e546042affd28dcff74624e455b192b8c26bb2",
+        "saveSHA256": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+        "chunks": 585,
+        "packages": {
+          "common": "GG20261118.1",
+          "metro": "SDQ20261130.1"
+        }
+      }
+    },
+    {
+      "version": "20261204.4",
+      "settingsVersion": "通过酒馆检查程序更新 · 当前版本 v20261204.4",
+      "catalogLookup": {
+        "id": "0BL0X",
+        "name": "元住吉一带"
+      },
+      "sourceFilesFromRelease": 0,
+      "successfulLocalChunkReads": 85,
+      "distinctLocalChunks": 55,
+      "externalRequests": [],
+      "packageWrites": 0,
+      "packageDeletes": 0,
+      "registry": {
+        "registrySHA256": "723db2f66dc19c50be8702fc03e546042affd28dcff74624e455b192b8c26bb2",
+        "saveSHA256": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+        "chunks": 585,
+        "packages": {
+          "common": "GG20261118.1",
+          "metro": "SDQ20261130.1"
+        }
+      }
+    }
+  ],
+  "after": {
+    "registrySHA256": "723db2f66dc19c50be8702fc03e546042affd28dcff74624e455b192b8c26bb2",
+    "saveSHA256": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "chunks": 585,
+    "packages": {
+      "common": "GG20261118.1",
+      "metro": "SDQ20261130.1"
+    }
+  },
+  "externalDownloadCount": 0,
+  "errors": []
+}

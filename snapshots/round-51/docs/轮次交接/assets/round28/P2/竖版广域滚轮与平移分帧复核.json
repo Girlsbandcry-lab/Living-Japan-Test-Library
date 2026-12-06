@@ -1,0 +1,2195 @@
+{
+ "scope": "8964电脑竖版普通图：全览档0.45倍滚入0.494846倍的热绘，及电车档0.45倍左拖28px",
+ "environment": "1360×850桌面 Chromium，同一标签及相同竖版布局。只读宿主代理的哨点先验证，写入定向到浏览器隔离存储。开跑时同机另有三端巡检等作业，未锁CPU、未模拟固定负载。",
+ "zoom": {
+  "originating": "三端首访与重复缩放对照.json 中的独立浏览器热访，输入至下一个呈现机会 .7 为292.8ms、候选320.5ms，相差27.7ms，包含约210ms等待。此处另拆已就绪的纯绘制。",
+  "method": "同一页依次重新载入真实8964，before用签发.7的工程源码，after用实际安装候选。四个旧/新配对各含一次每版，交错顺序洗牌。每块都先用实际鼠标滚轮从原始相机与0.45倍到相同目标。等字体与初始画面稳定后，固定后台数据、镜头和控件，连续10次用实际画布的完整绘制入口。80帧是程序绘制，不作80次人手滚轮或浏览器端到端延迟。",
+  "keys": [
+   "整绘",
+   "底图到候选",
+   "道路（计入底图）",
+   "显示候选整理",
+   "锚点和配额",
+   "普通点排布",
+   "落墨",
+   "候选准备含设施折叠",
+   "实体映射与资格判断",
+   "按实体去重",
+   "遮挡裁剪",
+   "优先级排序"
+  ],
+  "unit": "毫秒；display内部五段另外列出，不重复加到总数上。",
+  "fixedViewRGBA": "3bf5a53d877939b0728d25aca2e6a1d7533f2e77c6b9095c808e4d3c59c6dad8",
+  "renderedIconIDs": [
+   "00PJR",
+   "00RBM",
+   "019ST",
+   "01CSG",
+   "02GWN",
+   "02RK5",
+   "02VLL",
+   "02VUE",
+   "02W42",
+   "036K1",
+   "03COK",
+   "09PNK",
+   "0F0EV",
+   "0F0EY",
+   "0F0EZ",
+   "0F0FJ"
+  ],
+  "pureDrawMedian": {
+   "before": {
+    "整绘": 69.9,
+    "底图到候选": 0.3,
+    "道路（计入底图）": 0,
+    "显示候选整理": 42.65,
+    "锚点和配额": 25.7,
+    "普通点排布": 0,
+    "落墨": 1.2,
+    "候选准备含设施折叠": 15.45,
+    "实体映射与资格判断": 21.6,
+    "按实体去重": 2.1,
+    "遮挡裁剪": 1.2,
+    "优先级排序": 2.1
+   },
+   "after": {
+    "整绘": 74,
+    "底图到候选": 0.4,
+    "道路（计入底图）": 0,
+    "显示候选整理": 46.3,
+    "锚点和配额": 26.95,
+    "普通点排布": 0,
+    "落墨": 1.2,
+    "候选准备含设施折叠": 15.95,
+    "实体映射与资格判断": 23.3,
+    "按实体去重": 2.2,
+    "遮挡裁剪": 1.3,
+    "优先级排序": 2.2
+   }
+  },
+  "pairedBlockMedianDeltaMs": [
+   32.75,
+   -1.55,
+   -1.6,
+   16.9
+  ],
+  "results": "80帧后台各项新增均为0，早晚8块落图的16个分类标ID与RGBA完全相同。旧/新整绘中位69.9/74.0ms。配对间有快有慢；两个偏慢候选块的数据准备、筛选和排布一起上升。此结果没有定位到能解释原27.7ms的新增热点，不作性能收益或退化保证。",
+  "ablation": {
+   "method": "同一候选、同一已热镜头，12对中按固定种子随机开关普通图标对楼宇索引的分类判断。无激活点时跳过该判断的反事实只在隔离页内测试。两种最后画布RGBA相同；每个正常整绘会测82个非选中候选的设施类别，其中47个为设施查表。",
+   "orderAndMs": [
+    [
+     1,
+     77.3,
+     27
+    ],
+    [
+     0,
+     79.1,
+     33.3
+    ],
+    [
+     1,
+     78.4,
+     31.2
+    ],
+    [
+     0,
+     71.1,
+     25.2
+    ],
+    [
+     1,
+     70.4,
+     26.6
+    ],
+    [
+     0,
+     66.3,
+     23.9
+    ],
+    [
+     0,
+     66.9,
+     22.9
+    ],
+    [
+     1,
+     69.2,
+     25.5
+    ],
+    [
+     0,
+     66.3,
+     23.5
+    ],
+    [
+     1,
+     66.7,
+     24.1
+    ],
+    [
+     0,
+     64.5,
+     22.4
+    ],
+    [
+     1,
+     70.1,
+     22.5
+    ],
+    [
+     0,
+     72.5,
+     23.5
+    ],
+    [
+     1,
+     69.6,
+     24.2
+    ],
+    [
+     0,
+     70.3,
+     25.2
+    ],
+    [
+     1,
+     68.9,
+     24.9
+    ],
+    [
+     0,
+     69,
+     24.7
+    ],
+    [
+     1,
+     65.9,
+     22.7
+    ],
+    [
+     1,
+     67.1,
+     24.5
+    ],
+    [
+     0,
+     71.6,
+     24.2
+    ],
+    [
+     1,
+     72.6,
+     31.2
+    ],
+    [
+     0,
+     72.1,
+     23.6
+    ],
+    [
+     1,
+     72,
+     26.2
+    ],
+    [
+     0,
+     79.4,
+     23.9
+    ]
+   ],
+   "keys": [
+    "跳过该判断（0为保留，1为跳过）",
+    "整绘毫秒",
+    "锚点排布毫秒"
+   ],
+   "skipMinusEnabledMs": [
+    -1.8,
+    7.3,
+    4.1,
+    2.3,
+    0.4,
+    5.6,
+    -2.9,
+    -1.4,
+    -3.1,
+    -4.5,
+    0.5,
+    -7.4
+   ],
+   "medianPairedMs": -0.5,
+   "conclusion": "成对差中位−0.5ms，12对中6次变快、6次变慢。候选的附近楼宇全扫为0；同址分组从72倍启用。没有据此改业务或增加缓存。"
+  },
+  "blocks": [
+   {
+    "version": "after",
+    "rawMapSha256": "dea0d8d594cab16c824c4079e62415d839dd091ba6f9f799011b5c20932ed93c",
+    "wheel": {
+     "from": 0.45,
+     "to": 0.4948464848067463,
+     "toCenter": [
+      887.265101541057,
+      -239.03021425440056
+     ],
+     "work": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "complete": 1
+    },
+    "settledRGBA": "3bf5a53d877939b0728d25aca2e6a1d7533f2e77c6b9095c808e4d3c59c6dad8",
+    "settlingHashes": [
+     "7c338305ee",
+     "7c338305ee",
+     "3bf5a53d87",
+     "3bf5a53d87",
+     "3bf5a53d87"
+    ],
+    "workerDeltas": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "rows": [
+     [
+      119.3,
+      0.4,
+      0,
+      63.2,
+      53.9,
+      0,
+      1.8,
+      20.3,
+      26.8,
+      6.5,
+      3.6,
+      5.6
+     ],
+     [
+      82.8,
+      0.4,
+      0,
+      47.7,
+      32.3,
+      0,
+      2.4,
+      15.2,
+      24.3,
+      2,
+      2.3,
+      3.8
+     ],
+     [
+      110.9,
+      0.7,
+      0,
+      66.8,
+      42,
+      0,
+      1.4,
+      30.6,
+      29.1,
+      2.2,
+      1.2,
+      3.3
+     ],
+     [
+      97.7,
+      0.3,
+      0,
+      60.5,
+      35.6,
+      0,
+      1.3,
+      17.2,
+      33,
+      4.7,
+      1.4,
+      3.9
+     ],
+     [
+      106,
+      0.3,
+      0,
+      63.1,
+      41.4,
+      0,
+      1.2,
+      22.2,
+      29.3,
+      4.4,
+      2.8,
+      4.1
+     ],
+     [
+      108.6,
+      0.3,
+      0,
+      55.2,
+      50.8,
+      0,
+      2.3,
+      16.2,
+      26.7,
+      4.4,
+      3,
+      4.7
+     ],
+     [
+      112.8,
+      0.3,
+      0,
+      86.1,
+      25.1,
+      0.1,
+      1.2,
+      28.5,
+      52.2,
+      2,
+      1.2,
+      2.1
+     ],
+     [
+      79.3,
+      0.3,
+      0,
+      48.1,
+      29.5,
+      0,
+      1.4,
+      16.9,
+      25.2,
+      2.3,
+      1.3,
+      2.2
+     ],
+     [
+      101.5,
+      0.5,
+      0,
+      58.8,
+      39.8,
+      0,
+      2.4,
+      22.3,
+      29.6,
+      3.3,
+      1.3,
+      2.1
+     ],
+     [
+      81.7,
+      0.5,
+      0,
+      50.4,
+      29.6,
+      0,
+      1.2,
+      18,
+      25.5,
+      3.1,
+      1.4,
+      2.1
+     ]
+    ],
+    "narrow": {
+     "points": 3969,
+     "namedIconTrials": 94,
+     "textTrials": 76,
+     "facilityChecks": 82,
+     "possibleVenueReads": 47,
+     "activeFacilityIterations": 0,
+     "measureText": 0
+    }
+   },
+   {
+    "version": "before",
+    "rawMapSha256": "671157993e57d63cbc52cfffb61aa6b3af427fa56b7533fb72155d77086aad1f",
+    "wheel": {
+     "from": 0.45,
+     "to": 0.4948464848067463,
+     "toCenter": [
+      887.265101541057,
+      -239.03021425440056
+     ],
+     "work": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "complete": 1
+    },
+    "settledRGBA": "3bf5a53d877939b0728d25aca2e6a1d7533f2e77c6b9095c808e4d3c59c6dad8",
+    "settlingHashes": [
+     "7c338305ee",
+     "7c338305ee",
+     "3bf5a53d87",
+     "3bf5a53d87",
+     "3bf5a53d87"
+    ],
+    "workerDeltas": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "rows": [
+     [
+      66.8,
+      0.4,
+      0,
+      40.9,
+      24.4,
+      0,
+      1.1,
+      13.9,
+      21.6,
+      2,
+      1.2,
+      2.1
+     ],
+     [
+      70.1,
+      0.4,
+      0,
+      42.6,
+      26,
+      0,
+      1.1,
+      15.3,
+      21.9,
+      2.1,
+      1.2,
+      2
+     ],
+     [
+      71,
+      0.4,
+      0,
+      43.1,
+      25.7,
+      0.1,
+      1.7,
+      15.4,
+      22.2,
+      2.1,
+      1.1,
+      2.1
+     ],
+     [
+      67.9,
+      0.4,
+      0,
+      40.6,
+      25.7,
+      0,
+      1.2,
+      15.1,
+      20.2,
+      2.1,
+      1,
+      2.1
+     ],
+     [
+      74.3,
+      0.3,
+      0,
+      45.3,
+      27.3,
+      0,
+      1.4,
+      16,
+      21.6,
+      3.6,
+      1.3,
+      2.8
+     ],
+     [
+      71,
+      0.4,
+      0,
+      43.5,
+      25.9,
+      0,
+      1.2,
+      16.1,
+      21.7,
+      2,
+      1,
+      2.4
+     ],
+     [
+      77.4,
+      0.3,
+      0,
+      48.5,
+      27.3,
+      0,
+      1.3,
+      18.6,
+      24.9,
+      1.9,
+      1,
+      2.1
+     ],
+     [
+      72.9,
+      0.4,
+      0,
+      45.3,
+      25.8,
+      0,
+      1.4,
+      14.9,
+      24.6,
+      2.1,
+      1.4,
+      2.3
+     ],
+     [
+      70.6,
+      0.3,
+      0,
+      43.1,
+      26,
+      0,
+      1.2,
+      15.9,
+      21.7,
+      2.1,
+      1.2,
+      2.1
+     ],
+     [
+      71.5,
+      0.5,
+      0,
+      42.6,
+      27.2,
+      0.1,
+      1.1,
+      14.9,
+      21.2,
+      2,
+      1,
+      3.3
+     ]
+    ],
+    "narrow": {
+     "points": 3974,
+     "namedIconTrials": 94,
+     "textTrials": 76,
+     "facilityChecks": 0,
+     "possibleVenueReads": 0,
+     "activeFacilityIterations": 0,
+     "measureText": 0
+    }
+   },
+   {
+    "version": "before",
+    "rawMapSha256": "671157993e57d63cbc52cfffb61aa6b3af427fa56b7533fb72155d77086aad1f",
+    "wheel": {
+     "from": 0.45,
+     "to": 0.4948464848067463,
+     "toCenter": [
+      887.265101541057,
+      -239.03021425440056
+     ],
+     "work": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "complete": 1
+    },
+    "settledRGBA": "3bf5a53d877939b0728d25aca2e6a1d7533f2e77c6b9095c808e4d3c59c6dad8",
+    "settlingHashes": [
+     "7c338305ee",
+     "202a1d449d",
+     "3bf5a53d87",
+     "3bf5a53d87",
+     "3bf5a53d87"
+    ],
+    "workerDeltas": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "rows": [
+     [
+      68.3,
+      0.3,
+      0,
+      42,
+      24.6,
+      0,
+      1.4,
+      15.7,
+      20.4,
+      2.1,
+      1.2,
+      2.5
+     ],
+     [
+      90.1,
+      0.3,
+      0,
+      59.9,
+      28.6,
+      0,
+      1.3,
+      20.8,
+      31.4,
+      2.5,
+      3,
+      2.1
+     ],
+     [
+      69,
+      0.3,
+      0,
+      41.4,
+      26.1,
+      0,
+      1.2,
+      15,
+      20.7,
+      2.1,
+      1.1,
+      2.4
+     ],
+     [
+      72.2,
+      0.3,
+      0,
+      45,
+      25.8,
+      0,
+      1.1,
+      15.9,
+      23.4,
+      2.3,
+      1.1,
+      2.1
+     ],
+     [
+      75.3,
+      0.4,
+      0,
+      47.3,
+      26.6,
+      0,
+      1,
+      15.8,
+      25.8,
+      2.3,
+      1.2,
+      2.1
+     ],
+     [
+      73.6,
+      0.3,
+      0,
+      45.1,
+      27.1,
+      0,
+      1.1,
+      15.5,
+      24.1,
+      2.1,
+      1.2,
+      2
+     ],
+     [
+      74.2,
+      0.3,
+      0,
+      46.5,
+      26.2,
+      0,
+      1.2,
+      16.7,
+      22.7,
+      3.7,
+      1.2,
+      2.1
+     ],
+     [
+      72.5,
+      0.3,
+      0,
+      41.4,
+      28.7,
+      0,
+      2.1,
+      14.2,
+      21.2,
+      2.1,
+      1.2,
+      2.6
+     ],
+     [
+      81.1,
+      0.3,
+      0,
+      52.7,
+      26.9,
+      0,
+      1.2,
+      18.3,
+      26.7,
+      4.1,
+      1.4,
+      2.1
+     ],
+     [
+      71.2,
+      0.3,
+      0,
+      44.5,
+      25.4,
+      0,
+      1,
+      15.9,
+      23,
+      2.1,
+      1.3,
+      2.1
+     ]
+    ],
+    "narrow": {
+     "points": 3974,
+     "namedIconTrials": 94,
+     "textTrials": 76,
+     "facilityChecks": 0,
+     "possibleVenueReads": 0,
+     "activeFacilityIterations": 0,
+     "measureText": 0
+    }
+   },
+   {
+    "version": "after",
+    "rawMapSha256": "dea0d8d594cab16c824c4079e62415d839dd091ba6f9f799011b5c20932ed93c",
+    "wheel": {
+     "from": 0.45,
+     "to": 0.4948464848067463,
+     "toCenter": [
+      887.265101541057,
+      -239.03021425440056
+     ],
+     "work": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "complete": 1
+    },
+    "settledRGBA": "3bf5a53d877939b0728d25aca2e6a1d7533f2e77c6b9095c808e4d3c59c6dad8",
+    "settlingHashes": [
+     "7c338305ee",
+     "202a1d449d",
+     "3bf5a53d87",
+     "3bf5a53d87",
+     "3bf5a53d87"
+    ],
+    "workerDeltas": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "rows": [
+     [
+      72.9,
+      0.4,
+      0,
+      41.6,
+      29.8,
+      0,
+      1.1,
+      16.4,
+      19.8,
+      2.1,
+      1.1,
+      2.1
+     ],
+     [
+      72.9,
+      0.4,
+      0,
+      46.4,
+      25,
+      0,
+      1.1,
+      15.5,
+      24.1,
+      3.1,
+      1.4,
+      2.2
+     ],
+     [
+      71.7,
+      0.4,
+      0,
+      41.7,
+      28.4,
+      0,
+      1.2,
+      14.4,
+      21.4,
+      2.3,
+      1.3,
+      2.2
+     ],
+     [
+      73.2,
+      0.4,
+      0,
+      44.9,
+      26.8,
+      0,
+      1.1,
+      17.6,
+      20.5,
+      1.9,
+      2.6,
+      2.2
+     ],
+     [
+      67.2,
+      0.3,
+      0,
+      41.2,
+      24.6,
+      0,
+      1.1,
+      14.6,
+      21.4,
+      1.9,
+      1.2,
+      2
+     ],
+     [
+      113.1,
+      0.5,
+      0,
+      65.8,
+      44.3,
+      0,
+      2.5,
+      23.7,
+      36,
+      2.2,
+      1.5,
+      2.3
+     ],
+     [
+      69.7,
+      0.3,
+      0,
+      44,
+      24.4,
+      0,
+      1,
+      14.4,
+      23.5,
+      2.2,
+      1.3,
+      2.4
+     ],
+     [
+      65.7,
+      0.4,
+      0,
+      40.2,
+      23.9,
+      0,
+      1.2,
+      15.3,
+      19.4,
+      2,
+      1.3,
+      2
+     ],
+     [
+      71.3,
+      0.4,
+      0,
+      43.3,
+      26.3,
+      0,
+      1.3,
+      15.7,
+      20.3,
+      3.8,
+      1.1,
+      2.3
+     ],
+     [
+      68.8,
+      0.4,
+      0,
+      42,
+      25.3,
+      0,
+      1.1,
+      15.2,
+      21.3,
+      2.1,
+      1.2,
+      2.1
+     ]
+    ],
+    "narrow": {
+     "points": 3969,
+     "namedIconTrials": 94,
+     "textTrials": 76,
+     "facilityChecks": 82,
+     "possibleVenueReads": 47,
+     "activeFacilityIterations": 0,
+     "measureText": 0
+    }
+   },
+   {
+    "version": "after",
+    "rawMapSha256": "dea0d8d594cab16c824c4079e62415d839dd091ba6f9f799011b5c20932ed93c",
+    "wheel": {
+     "from": 0.45,
+     "to": 0.4948464848067463,
+     "toCenter": [
+      887.265101541057,
+      -239.03021425440056
+     ],
+     "work": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "complete": 1
+    },
+    "settledRGBA": "3bf5a53d877939b0728d25aca2e6a1d7533f2e77c6b9095c808e4d3c59c6dad8",
+    "settlingHashes": [
+     "7c338305ee",
+     "202a1d449d",
+     "3bf5a53d87",
+     "3bf5a53d87",
+     "3bf5a53d87"
+    ],
+    "workerDeltas": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "rows": [
+     [
+      66,
+      0.3,
+      0,
+      41.8,
+      22.9,
+      0,
+      1,
+      14.7,
+      21.8,
+      2.1,
+      1,
+      2
+     ],
+     [
+      67.4,
+      0.5,
+      0,
+      40.2,
+      25.5,
+      0,
+      1.2,
+      15.2,
+      19.5,
+      2.3,
+      1.1,
+      2
+     ],
+     [
+      67.2,
+      0.3,
+      0,
+      43.1,
+      22.7,
+      0,
+      1.1,
+      16.1,
+      21.6,
+      2.1,
+      1.2,
+      2
+     ],
+     [
+      64.5,
+      0.3,
+      0,
+      40.3,
+      22.9,
+      0,
+      1,
+      14.2,
+      20.7,
+      1.9,
+      1.3,
+      2.1
+     ],
+     [
+      68,
+      0.3,
+      0,
+      41.3,
+      25.2,
+      0,
+      1.2,
+      15.2,
+      20.7,
+      2,
+      1,
+      2.1
+     ],
+     [
+      65.9,
+      0.3,
+      0,
+      40.8,
+      23.7,
+      0,
+      1.1,
+      14.2,
+      21.3,
+      2.1,
+      1,
+      1.9
+     ],
+     [
+      79.8,
+      0.4,
+      0,
+      49.5,
+      28.6,
+      0,
+      1.3,
+      15.7,
+      26.1,
+      2.7,
+      1.5,
+      3.4
+     ],
+     [
+      67.9,
+      0.4,
+      0,
+      40.6,
+      25.8,
+      0,
+      1.1,
+      14.5,
+      20.7,
+      2,
+      1.2,
+      2.2
+     ],
+     [
+      68.9,
+      0.3,
+      0,
+      41.7,
+      25.8,
+      0,
+      1.1,
+      15.4,
+      21.1,
+      1.9,
+      1.1,
+      2
+     ],
+     [
+      66.2,
+      0.3,
+      0,
+      41.9,
+      23,
+      0,
+      1,
+      14.8,
+      20.3,
+      1.9,
+      2.6,
+      2.3
+     ]
+    ],
+    "narrow": {
+     "points": 3969,
+     "namedIconTrials": 94,
+     "textTrials": 76,
+     "facilityChecks": 82,
+     "possibleVenueReads": 47,
+     "activeFacilityIterations": 0,
+     "measureText": 0
+    }
+   },
+   {
+    "version": "before",
+    "rawMapSha256": "671157993e57d63cbc52cfffb61aa6b3af427fa56b7533fb72155d77086aad1f",
+    "wheel": {
+     "from": 0.45,
+     "to": 0.4948464848067463,
+     "toCenter": [
+      887.265101541057,
+      -239.03021425440056
+     ],
+     "work": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "complete": 1
+    },
+    "settledRGBA": "3bf5a53d877939b0728d25aca2e6a1d7533f2e77c6b9095c808e4d3c59c6dad8",
+    "settlingHashes": [
+     "7c338305ee",
+     "202a1d449d",
+     "3bf5a53d87",
+     "3bf5a53d87",
+     "3bf5a53d87"
+    ],
+    "workerDeltas": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "rows": [
+     [
+      68.4,
+      0.3,
+      0,
+      41.8,
+      25,
+      0,
+      1.3,
+      14.9,
+      21.8,
+      1.9,
+      1.2,
+      2
+     ],
+     [
+      64.5,
+      0.3,
+      0,
+      40.6,
+      22.6,
+      0,
+      1,
+      15.4,
+      20,
+      1.9,
+      1,
+      2
+     ],
+     [
+      69,
+      0.3,
+      0,
+      44.6,
+      23,
+      0,
+      1.1,
+      15.9,
+      21.6,
+      3.4,
+      1.3,
+      2.2
+     ],
+     [
+      67.4,
+      0.3,
+      0,
+      42.4,
+      23.3,
+      0,
+      1.4,
+      15.3,
+      21.6,
+      1.9,
+      1.2,
+      2.2
+     ],
+     [
+      91.2,
+      0.3,
+      0,
+      64.8,
+      24.9,
+      0,
+      1.2,
+      16.9,
+      39,
+      4.4,
+      1.9,
+      2.5
+     ],
+     [
+      67.1,
+      0.3,
+      0,
+      41.1,
+      24.5,
+      0,
+      1.2,
+      14.7,
+      21.1,
+      1.9,
+      1.1,
+      2.2
+     ],
+     [
+      68.8,
+      0.4,
+      0,
+      42.2,
+      25.2,
+      0,
+      1,
+      15.8,
+      21,
+      2.1,
+      1.1,
+      2.2
+     ],
+     [
+      69.7,
+      0.2,
+      0,
+      42.7,
+      25.7,
+      0,
+      1.1,
+      15,
+      22.3,
+      2.1,
+      1.2,
+      2.1
+     ],
+     [
+      76.4,
+      0.4,
+      0,
+      46.1,
+      28.8,
+      0,
+      1.1,
+      16.1,
+      22.9,
+      3.4,
+      1.5,
+      2.1
+     ],
+     [
+      76.9,
+      0.3,
+      0,
+      48,
+      27,
+      0,
+      1.6,
+      17.1,
+      25.6,
+      2.1,
+      1,
+      2.1
+     ]
+    ],
+    "narrow": {
+     "points": 3974,
+     "namedIconTrials": 94,
+     "textTrials": 76,
+     "facilityChecks": 0,
+     "possibleVenueReads": 0,
+     "activeFacilityIterations": 0,
+     "measureText": 0
+    }
+   },
+   {
+    "version": "before",
+    "rawMapSha256": "671157993e57d63cbc52cfffb61aa6b3af427fa56b7533fb72155d77086aad1f",
+    "wheel": {
+     "from": 0.45,
+     "to": 0.4948464848067463,
+     "toCenter": [
+      887.265101541057,
+      -239.03021425440056
+     ],
+     "work": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "complete": 1
+    },
+    "settledRGBA": "3bf5a53d877939b0728d25aca2e6a1d7533f2e77c6b9095c808e4d3c59c6dad8",
+    "settlingHashes": [
+     "7c338305ee",
+     "202a1d449d",
+     "3bf5a53d87",
+     "3bf5a53d87",
+     "3bf5a53d87"
+    ],
+    "workerDeltas": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "rows": [
+     [
+      67.3,
+      0.3,
+      0,
+      41.9,
+      24.1,
+      0,
+      1,
+      15.1,
+      21.2,
+      1.9,
+      1.6,
+      2.1
+     ],
+     [
+      66.3,
+      0.3,
+      0,
+      41.3,
+      23.5,
+      0,
+      1.2,
+      15.6,
+      19.6,
+      2,
+      1.1,
+      2.8
+     ],
+     [
+      69.7,
+      0.2,
+      0,
+      43.1,
+      25.3,
+      0,
+      1.1,
+      15,
+      20.9,
+      2.1,
+      2.6,
+      2.4
+     ],
+     [
+      64.6,
+      0.3,
+      0,
+      40.7,
+      22.5,
+      0,
+      1.1,
+      14.6,
+      20.9,
+      1.9,
+      1.2,
+      2
+     ],
+     [
+      70.4,
+      0.4,
+      0,
+      42.5,
+      26.3,
+      0,
+      1.2,
+      16.2,
+      21,
+      1.9,
+      1.3,
+      2
+     ],
+     [
+      66.3,
+      0.4,
+      0,
+      41.7,
+      23,
+      0,
+      1.2,
+      14.9,
+      21.4,
+      2,
+      1.2,
+      2
+     ],
+     [
+      65.6,
+      0.3,
+      0,
+      40,
+      24.1,
+      0,
+      1.2,
+      14.9,
+      19.8,
+      2,
+      1.1,
+      2.1
+     ],
+     [
+      68.8,
+      0.4,
+      0,
+      42.9,
+      24.4,
+      0,
+      1.1,
+      15.2,
+      20.4,
+      3.5,
+      1.4,
+      2.2
+     ],
+     [
+      66,
+      0.3,
+      0,
+      40.4,
+      23.7,
+      0,
+      1.6,
+      14.4,
+      20.6,
+      1.9,
+      1.3,
+      2.2
+     ],
+     [
+      67.8,
+      0.3,
+      0,
+      41.9,
+      24.4,
+      0,
+      1.2,
+      15.5,
+      20.8,
+      2.2,
+      1.3,
+      2.1
+     ]
+    ],
+    "narrow": {
+     "points": 3974,
+     "namedIconTrials": 94,
+     "textTrials": 76,
+     "facilityChecks": 0,
+     "possibleVenueReads": 0,
+     "activeFacilityIterations": 0,
+     "measureText": 0
+    }
+   },
+   {
+    "version": "after",
+    "rawMapSha256": "dea0d8d594cab16c824c4079e62415d839dd091ba6f9f799011b5c20932ed93c",
+    "wheel": {
+     "from": 0.45,
+     "to": 0.4948464848067463,
+     "toCenter": [
+      887.265101541057,
+      -239.03021425440056
+     ],
+     "work": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "complete": 1
+    },
+    "settledRGBA": "3bf5a53d877939b0728d25aca2e6a1d7533f2e77c6b9095c808e4d3c59c6dad8",
+    "settlingHashes": [
+     "7c338305ee",
+     "202a1d449d",
+     "3bf5a53d87",
+     "3bf5a53d87",
+     "3bf5a53d87"
+    ],
+    "workerDeltas": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "rows": [
+     [
+      102.2,
+      0.4,
+      0,
+      61.1,
+      38.6,
+      0,
+      2.1,
+      24.4,
+      28.5,
+      2.1,
+      1.8,
+      4
+     ],
+     [
+      90.5,
+      0.3,
+      0,
+      52.2,
+      36.2,
+      0,
+      1.8,
+      17.1,
+      25.8,
+      3,
+      2.1,
+      4
+     ],
+     [
+      87.8,
+      0.3,
+      0,
+      58.4,
+      27.1,
+      0,
+      2,
+      17.8,
+      29.8,
+      3.8,
+      2.4,
+      4.5
+     ],
+     [
+      82.8,
+      0.4,
+      0,
+      46.2,
+      34.1,
+      0,
+      2.1,
+      15.1,
+      23.6,
+      2.4,
+      1.3,
+      3.6
+     ],
+     [
+      77.7,
+      0.4,
+      0,
+      46.9,
+      29.2,
+      0,
+      1.2,
+      18.3,
+      23.1,
+      2.1,
+      1.2,
+      2.1
+     ],
+     [
+      74.8,
+      0.3,
+      0,
+      49.5,
+      24,
+      0,
+      1,
+      16.2,
+      25.9,
+      2.4,
+      2,
+      2.9
+     ],
+     [
+      84.6,
+      0.4,
+      0,
+      47.8,
+      35.3,
+      0,
+      1.1,
+      17.4,
+      21.1,
+      2.5,
+      2,
+      4.6
+     ],
+     [
+      69.3,
+      0.3,
+      0,
+      42.8,
+      25,
+      0,
+      1.2,
+      15.3,
+      22.2,
+      2,
+      1.1,
+      2.1
+     ],
+     [
+      72.3,
+      0.4,
+      0,
+      44.6,
+      26.2,
+      0,
+      1.1,
+      15.8,
+      22.9,
+      2.4,
+      1.3,
+      2
+     ],
+     [
+      85.1,
+      0.3,
+      0,
+      56.2,
+      27.3,
+      0,
+      1.3,
+      16.8,
+      27.3,
+      3.2,
+      5,
+      3.8
+     ]
+    ],
+    "narrow": {
+     "points": 3969,
+     "namedIconTrials": 94,
+     "textTrials": 76,
+     "facilityChecks": 82,
+     "possibleVenueReads": 47,
+     "activeFacilityIterations": 0,
+     "measureText": 0
+    }
+   }
+  ]
+ },
+ "drag": {
+  "source": "正式与回退修后地图手势逐次记录.json.gz 中 早退修后/portrait/standard/schem/actions[24]，索引从0开始",
+  "original": {
+   "kind": "drag",
+   "dir": -1,
+   "travel": [
+    -28,
+    0
+   ],
+   "input": "pointerup",
+   "selected": null,
+   "from": 0.45,
+   "to": 0.45,
+   "fromCenter": [
+    883.6400528282064,
+    -230.26969964492338
+   ],
+   "toCenter": [
+    950.6965646012098,
+    -230.26969964492338
+   ],
+   "selectionChanged": false,
+   "calls": [
+    {
+     "method": "viewport",
+     "afterInput": 1.8998535871505737,
+     "roundTrip": 18.099853515625,
+     "points": 64,
+     "untilPaint": 0.100341796875
+    }
+   ],
+   "fullPaints": 2,
+   "whileHeld": 0,
+   "previews": 2,
+   "postInputWait": 20.100000023841858,
+   "finalPaint": 17.800000071525574,
+   "nextFrameAfterInput": 39.700000047683716,
+   "postInputRaster": 37.90000009536743,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "work": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   }
+  },
+  "method": "第一次从原0.25倍镜头按原顺序实际四向拖动、滚轮和加号，随后真实鼠标拖−28px。第二次重走此顺序，第三次直接恢复原0.45倍镜头后实拖。均记录完整绘制、原生指针、后台查询、最终图像及调度，另等150ms收取迟到回调。",
+  "replays": [
+   {
+    "replay": "原序0.25倍四向拖动及滚轮、加号进入0.45倍",
+    "record": {
+     "from": 0.45,
+     "to": 0.45,
+     "calls": [
+      {
+       "method": "viewport",
+       "afterInput": 2.1001464128494263,
+       "roundTrip": 14.39990234375,
+       "points": 64,
+       "untilPaint": 0
+      }
+     ],
+     "previews": 2,
+     "fullPaints": 1,
+     "whileHeld": 0,
+     "worker": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 0,
+      "pointReuses": 0,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     }
+    },
+    "frames": [
+     {
+      "tag": "beforeInput",
+      "w": 430,
+      "h": 816,
+      "scale": 0.45,
+      "center": [
+       883.6400528282064,
+       -230.26969964492338
+      ],
+      "wheelActive": false,
+      "verifyWheelView": false,
+      "points": 1021,
+      "anchorCount": 348,
+      "roadCount": 0,
+      "placeIDs": [
+       "08N0D",
+       "0921I",
+       "09I8W",
+       "09LBM",
+       "09R1A"
+      ],
+      "shownGroups": 1,
+      "groupMembers": 95,
+      "msFromInput": -118.9,
+      "rgbaSHA256": "bd63951610bf8f59f3a1855609da1615667c3a22425dba8bc579c0ffd6eb050c"
+     },
+     {
+      "tag": "vector",
+      "w": 430,
+      "h": 816,
+      "scale": 0.45,
+      "center": [
+       950.6965646012098,
+       -230.26969964492338
+      ],
+      "wheelActive": false,
+      "verifyWheelView": false,
+      "points": 808,
+      "anchorCount": 273,
+      "roadCount": 0,
+      "placeIDs": [
+       "0921I",
+       "09I8W",
+       "09LBM",
+       "09R1A"
+      ],
+      "shownGroups": 1,
+      "groupMembers": 95,
+      "latestAtOpportunity": 1,
+      "msFromInput": 29.5,
+      "opportunityMs": 42.7,
+      "rgbaSHA256": "4daad5ea723c82bdd2529962ac2300f3f22cc6cea0dd23460c1fd5139638f878",
+      "vsPrevious": {
+       "changedPixels": 80041,
+       "bounds": [
+        0,
+        0,
+        429,
+        815
+       ]
+      },
+      "vsBeforeInput": {
+       "changedPixels": 80041,
+       "bounds": [
+        0,
+        0,
+        429,
+        815
+       ]
+      }
+     }
+    ],
+    "events": [
+     {
+      "event": "schedule",
+      "cause": [
+       "changed",
+       "HTMLCanvasElement.<anonymous>"
+      ],
+      "msFromInput": -48.1
+     },
+     {
+      "event": "schedule",
+      "cause": [
+       "changed",
+       "HTMLCanvasElement.<anonymous>"
+      ],
+      "msFromInput": -41.2
+     },
+     {
+      "event": "allMemberReadsDone",
+      "owners": 1,
+      "groups": 1,
+      "msFromInput": 16.1
+     },
+     {
+      "event": "schedule",
+      "cause": [
+       "refresh"
+      ],
+      "msFromInput": 16.1
+     }
+    ]
+   },
+   {
+    "replay": "原序0.25倍四向拖动及滚轮、加号进入0.45倍",
+    "record": {
+     "from": 0.45,
+     "to": 0.45,
+     "calls": [],
+     "previews": 2,
+     "fullPaints": 1,
+     "whileHeld": 0,
+     "worker": {
+      "requests": 0,
+      "recalculations": 0,
+      "exactHits": 0,
+      "envelopeHits": 0,
+      "pointReuses": 0,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     }
+    },
+    "frames": [
+     {
+      "tag": "beforeInput",
+      "w": 430,
+      "h": 816,
+      "scale": 0.45,
+      "center": [
+       883.6400528282064,
+       -230.26969964492338
+      ],
+      "wheelActive": false,
+      "verifyWheelView": false,
+      "points": 1021,
+      "anchorCount": 348,
+      "roadCount": 0,
+      "placeIDs": [
+       "08N0D",
+       "0921I",
+       "09I8W",
+       "09LBM",
+       "09R1A"
+      ],
+      "shownGroups": 1,
+      "groupMembers": 95,
+      "msFromInput": -94.8,
+      "rgbaSHA256": "bd63951610bf8f59f3a1855609da1615667c3a22425dba8bc579c0ffd6eb050c"
+     },
+     {
+      "tag": "vector",
+      "w": 430,
+      "h": 816,
+      "scale": 0.45,
+      "center": [
+       950.6965646012098,
+       -230.26969964492338
+      ],
+      "wheelActive": false,
+      "verifyWheelView": false,
+      "points": 808,
+      "anchorCount": 273,
+      "roadCount": 0,
+      "placeIDs": [
+       "0921I",
+       "09I8W",
+       "09LBM",
+       "09R1A"
+      ],
+      "shownGroups": 1,
+      "groupMembers": 95,
+      "latestAtOpportunity": 1,
+      "msFromInput": 18.5,
+      "opportunityMs": 27.1,
+      "rgbaSHA256": "4daad5ea723c82bdd2529962ac2300f3f22cc6cea0dd23460c1fd5139638f878",
+      "vsPrevious": {
+       "changedPixels": 80041,
+       "bounds": [
+        0,
+        0,
+        429,
+        815
+       ]
+      },
+      "vsBeforeInput": {
+       "changedPixels": 80041,
+       "bounds": [
+        0,
+        0,
+        429,
+        815
+       ]
+      }
+     }
+    ],
+    "events": [
+     {
+      "event": "schedule",
+      "cause": [
+       "changed",
+       "HTMLCanvasElement.<anonymous>"
+      ],
+      "msFromInput": -43
+     },
+     {
+      "event": "schedule",
+      "cause": [
+       "changed",
+       "HTMLCanvasElement.<anonymous>"
+      ],
+      "msFromInput": -29.1
+     },
+     {
+      "event": "schedule",
+      "cause": [
+       "refresh",
+       "changed",
+       "HTMLCanvasElement.pointerEnd"
+      ],
+      "msFromInput": 0.7
+     }
+    ]
+   },
+   {
+    "replay": "直接恢复0.45倍镜头",
+    "record": {
+     "from": 0.45,
+     "to": 0.45,
+     "calls": [],
+     "previews": 2,
+     "fullPaints": 1,
+     "whileHeld": 0,
+     "worker": {
+      "requests": 0,
+      "recalculations": 0,
+      "exactHits": 0,
+      "envelopeHits": 0,
+      "pointReuses": 0,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     }
+    },
+    "frames": [
+     {
+      "tag": "beforeInput",
+      "w": 430,
+      "h": 816,
+      "scale": 0.45,
+      "center": [
+       883.6400528282064,
+       -230.26969964492338
+      ],
+      "wheelActive": false,
+      "verifyWheelView": false,
+      "points": 1021,
+      "anchorCount": 348,
+      "roadCount": 0,
+      "placeIDs": [
+       "08N0D",
+       "0921I",
+       "09I8W",
+       "09LBM",
+       "09R1A"
+      ],
+      "shownGroups": 1,
+      "groupMembers": 95,
+      "msFromInput": -91.4,
+      "rgbaSHA256": "efe698ec75c0b5c8be6460dd1cd1cb2a561845e011b46312200ad0c3b4447237"
+     },
+     {
+      "tag": "vector",
+      "w": 430,
+      "h": 816,
+      "scale": 0.45,
+      "center": [
+       950.6965646012098,
+       -230.26969964492338
+      ],
+      "wheelActive": false,
+      "verifyWheelView": false,
+      "points": 808,
+      "anchorCount": 273,
+      "roadCount": 0,
+      "placeIDs": [
+       "0921I",
+       "09I8W",
+       "09LBM",
+       "09R1A"
+      ],
+      "shownGroups": 1,
+      "groupMembers": 95,
+      "latestAtOpportunity": 1,
+      "msFromInput": 11.7,
+      "opportunityMs": 20.1,
+      "rgbaSHA256": "4daad5ea723c82bdd2529962ac2300f3f22cc6cea0dd23460c1fd5139638f878",
+      "vsPrevious": {
+       "changedPixels": 87109,
+       "bounds": [
+        0,
+        0,
+        429,
+        815
+       ]
+      },
+      "vsBeforeInput": {
+       "changedPixels": 87109,
+       "bounds": [
+        0,
+        0,
+        429,
+        815
+       ]
+      }
+     }
+    ],
+    "events": [
+     {
+      "event": "schedule",
+      "cause": [
+       "changed",
+       "HTMLCanvasElement.<anonymous>"
+      ],
+      "msFromInput": -35.8
+     },
+     {
+      "event": "schedule",
+      "cause": [
+       "changed",
+       "HTMLCanvasElement.<anonymous>"
+      ],
+      "msFromInput": -28.8
+     },
+     {
+      "event": "schedule",
+      "cause": [
+       "refresh",
+       "changed",
+       "HTMLCanvasElement.pointerEnd"
+      ],
+      "msFromInput": 0.4
+     }
+    ]
+   }
+  ],
+  "conclusion": "三次均仅在松手后整绘一次，首次有一次后台查询返回64个实体，另两次为零查询；最后4个地点名称热区一致。三次均未捕获额外异步陆面或字体回调。原矩阵的偶发第二帧尚未复现和归因。"
+ }
+}

@@ -1,0 +1,429 @@
+{
+  "host": 8964,
+  "layout": "mobile",
+  "theme": "night",
+  "mode": "normal",
+  "browserViewport": [
+    390,
+    844
+  ],
+  "search": {
+    "category": "按分类找：24小时连锁便利店",
+    "total": 40
+  },
+  "fan": {
+    "scale": 2.936466170630943,
+    "pins": [
+      {
+        "x": 263.24694561159464,
+        "y": 274.2852219357013,
+        "r": 10.8,
+        "tipX": 272.9999439083405,
+        "tipY": 292.66893791350407,
+        "color": "#d4713b",
+        "n": 29,
+        "baseline": 278.7852219357013
+      },
+      {
+        "x": 290.7048874894642,
+        "y": 275.2213662779248,
+        "r": 10.8,
+        "tipX": 280.95188919271834,
+        "tipY": 293.60508225572755,
+        "color": "#d4713b",
+        "n": 3,
+        "baseline": 279.7213662779248
+      }
+    ],
+    "memberCount": 40,
+    "visualCount": 24
+  },
+  "near": {
+    "scale": 4.8414142362105865,
+    "pins": [
+      {
+        "x": 413.03303561893915,
+        "y": 76.41730748088712,
+        "r": 10.8,
+        "tipX": 413.03303561893915,
+        "tipY": 93.91730748088712,
+        "color": "#d4713b",
+        "n": 1,
+        "baseline": 80.91730748088712
+      }
+    ],
+    "memberCount": 28,
+    "visualCount": 25
+  },
+  "far": {
+    "text": "#1 · 40处",
+    "x": 219.52108171178912,
+    "y": 175.90819892409905,
+    "memberCount": 40,
+    "visualCount": 1,
+    "scale": 0.8413116437034386
+  },
+  "frame": [
+    430,
+    891
+  ],
+  "canvas": {
+    "x": 0,
+    "y": 44,
+    "width": 430,
+    "height": 380.140625
+  },
+  "hover": {
+    "id": "044J8",
+    "name": "NewDays 神田站内店",
+    "pin": {
+      "x": 253.7210817117891,
+      "y": 172.40819892409905,
+      "r": 12,
+      "tipX": 252.73080325621905,
+      "tipY": 171.44786221164918,
+      "color": "#4a8fe7",
+      "n": 2,
+      "baseline": 176.90819892409905
+    },
+    "pill": {
+      "text": "#1 · 40处",
+      "x": 207.52108171178912,
+      "y": 175.90819892409905
+    },
+    "visualCount": 2,
+    "memberCount": 40
+  },
+  "hit": {
+    "x": 199.07948768412598,
+    "y": 199.4322766928237,
+    "onCanvas": true,
+    "over": ""
+  },
+  "popup": {
+    "title": "搜索结果 · 40 处",
+    "spread": "放大散开",
+    "pages": "1 / 2",
+    "first": "罗森 内神田三丁目店",
+    "last": "#30",
+    "firstPage": [
+      {
+        "number": "#1",
+        "id": "044KC",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#2",
+        "id": "044J8",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#3",
+        "id": "040GL",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#4",
+        "id": "03Y98",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#5",
+        "id": "044LG",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#6",
+        "id": "0472A",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#7",
+        "id": "0472B",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#8",
+        "id": "041Z2",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#9",
+        "id": "03XGM",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#10",
+        "id": "044MK",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#11",
+        "id": "03YYY",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#12",
+        "id": "03YYZ",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#13",
+        "id": "03ZVF",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#14",
+        "id": "0472U",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#15",
+        "id": "045U7",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#16",
+        "id": "041HF",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#17",
+        "id": "03ZVI",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#18",
+        "id": "046P4",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#19",
+        "id": "047M7",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#20",
+        "id": "03XJ0",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#21",
+        "id": "044OM",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#22",
+        "id": "03YA3",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#23",
+        "id": "03YZC",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#24",
+        "id": "03XWD",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#25",
+        "id": "03Z86",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#26",
+        "id": "03YIF",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#27",
+        "id": "03ZJ9",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#28",
+        "id": "03XZP",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#29",
+        "id": "040E2",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      },
+      {
+        "number": "#30",
+        "id": "03XB8",
+        "icon": true,
+        "type": true,
+        "append": "＋追加"
+      }
+    ],
+    "secondPage": [
+      "#31",
+      "#32",
+      "#33",
+      "#34",
+      "#35",
+      "#36",
+      "#37",
+      "#38",
+      "#39",
+      "#40"
+    ]
+  },
+  "choseMember": {
+    "id": "044J8",
+    "keptRows": 40,
+    "closed": true
+  },
+  "spread": {
+    "scale": 2.9848265894407673,
+    "memberCount": 40,
+    "visualCount": 40,
+    "drawnNeedles": 40,
+    "remainingPills": 0,
+    "closed": true,
+    "minimumHeadDistance": 27.314062499999977
+  },
+  "selected": {
+    "idsMatchedToPageNumbers": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40
+    ],
+    "keptRows": 40
+  },
+  "ordinaryAfterZoomOut": {
+    "scale": 2.3245852851888205,
+    "pills": 3,
+    "visualCount": 17
+  },
+  "images": {
+    "mapDetails": "8964-mobile-night-pins-details.webp",
+    "popup": "8964-mobile-night-pins-popup.webp",
+    "mapDetailOrder": [
+      "near",
+      "fan",
+      "far",
+      "hover"
+    ],
+    "mapDetailPixels": [
+      160,
+      104
+    ],
+    "spread": "8964-mobile-night-pins-spread.webp",
+    "detailSheetPixels": [
+      320,
+      248
+    ],
+    "popupPixels": [
+      388,
+      804
+    ],
+    "source": "四图为同一实装地图Canvas的原尺寸局部；浮窗图与散开图为同次真实浏览器可见扩展窗口截图。"
+  },
+  "searchDistrictSample": {
+    "repeatSearch": true,
+    "first30IdsChecked": true,
+    "wards": {
+      "千代田区": 40
+    }
+  }
+}

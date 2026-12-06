@@ -1,0 +1,392 @@
+{
+  "map": "日本·首都圈",
+  "pack": "SDQ20261130.1",
+  "definitions": {
+    "places": "每个实际场所计一层，生活大带、小带、设施、楼层、独立店都可计入。",
+    "country": "从「日本」起计一层，按官方行政父级进入市区，再接场所层级。界面虚拟的「地区」根按钮不计。",
+    "administrativeNote": "政令市下的区另有一层。各地行政层数不同，不能把所有地方的空间最大值机械加上最长行政链。"
+  },
+  "counts": {
+    "heavy": 562,
+    "heavyRecords": 536034,
+    "lean": 562,
+    "leanRows": 536034,
+    "leanUnique": 536034,
+    "leanRowsWithoutWithin": 536034,
+    "leanNameOrAdminMismatch": 0,
+    "geographic": 251,
+    "geographicNodes": 536034,
+    "rawParentDiffs": 0,
+    "parentDiffExamples": [],
+    "adminRowsAlsoAmongPlaces": 0
+  },
+  "placeOnly": {
+    "max": 7,
+    "deepestObjects": 36,
+    "deepestNamesPresentOnWholeChain": 36,
+    "distribution": {
+      "1": 1663,
+      "2": 57670,
+      "3": 375530,
+      "4": 85728,
+      "5": 13871,
+      "6": 1536,
+      "7": 36
+    }
+  },
+  "countryThroughLeaf": {
+    "max": 10,
+    "deepestObjects": 120,
+    "deepestNamesPresentOnWholeChain": 120,
+    "distribution": {
+      "4": 1329,
+      "5": 46857,
+      "6": 324502,
+      "7": 131814,
+      "8": 27428,
+      "9": 3984,
+      "10": 120
+    }
+  },
+  "allDirectParentsOfSevenLayerLeaves": [
+    {
+      "id": "02XFZ",
+      "name": "成田国际机场第2航站楼卫星楼 3F",
+      "leafCount": 3
+    },
+    {
+      "id": "047GQ",
+      "name": "The Prince Gallery 东京纪尾井町",
+      "leafCount": 8
+    },
+    {
+      "id": "03XAL",
+      "name": "拉面激战区",
+      "leafCount": 7
+    },
+    {
+      "id": "047KC",
+      "name": "GOLDEN SPA NEW OTANI",
+      "leafCount": 2
+    },
+    {
+      "id": "04IXT",
+      "name": "诚品生活日本桥",
+      "leafCount": 5
+    },
+    {
+      "id": "06HYL",
+      "name": "鱼河岸横丁",
+      "leafCount": 5
+    },
+    {
+      "id": "08ON6",
+      "name": "ナンジャ餃子スタジアム",
+      "leafCount": 6
+    }
+  ],
+  "examples": {
+    "airport": [
+      {
+        "id": "00001",
+        "name": "日本",
+        "role": "country"
+      },
+      {
+        "id": "020WB",
+        "name": "千叶县",
+        "role": "prefecture"
+      },
+      {
+        "id": "02X8X",
+        "name": "成田市",
+        "role": "city"
+      },
+      {
+        "id": "02Z05",
+        "name": "远山地区",
+        "role": "life_area",
+        "livingAreaRole": "large",
+        "type": "市区町村大片区"
+      },
+      {
+        "id": "02X8Y",
+        "name": "成田机场场区",
+        "role": "life_area",
+        "livingAreaRole": "small",
+        "type": "地标与站点扩散周边"
+      },
+      {
+        "id": "02X8Z",
+        "name": "成田国际空港",
+        "role": "facility",
+        "type": "国内与国际机场航站楼"
+      },
+      {
+        "id": "02XEM",
+        "name": "成田国际机场第2航站楼",
+        "role": "facility",
+        "type": "国内与国际机场航站楼"
+      },
+      {
+        "id": "02XFY",
+        "name": "成田国际机场卫星楼",
+        "role": "facility",
+        "type": "繁华街商业杂居大楼"
+      },
+      {
+        "id": "02XFZ",
+        "name": "成田国际机场第2航站楼卫星楼 3F",
+        "role": "facility",
+        "type": "繁华街商业杂居大楼"
+      },
+      {
+        "id": "02XG0",
+        "name": "BlueSky Miso Kitchen",
+        "role": "poi",
+        "type": "大众食堂与街角定食屋"
+      }
+    ],
+    "chibaCity": [
+      {
+        "id": "00001",
+        "name": "日本",
+        "role": "country"
+      },
+      {
+        "id": "020WB",
+        "name": "千叶县",
+        "role": "prefecture"
+      },
+      {
+        "id": "020WC",
+        "name": "千叶市",
+        "role": "city"
+      },
+      {
+        "id": "02AHX",
+        "name": "美滨区",
+        "role": "ward"
+      },
+      {
+        "id": "02BVX",
+        "name": "丰砂一带",
+        "role": "life_area",
+        "livingAreaRole": "large",
+        "type": "市区町村大片区"
+      },
+      {
+        "id": "02BVY",
+        "name": "幕张丰砂站·商场周边",
+        "role": "life_area",
+        "livingAreaRole": "small",
+        "type": "地标与站点扩散周边"
+      },
+      {
+        "id": "02BW1",
+        "name": "永旺梦乐城 幕张新都心",
+        "role": "facility",
+        "type": "综合购物中心"
+      },
+      {
+        "id": "02BYZ",
+        "name": "Active Mall",
+        "role": "facility",
+        "type": "综合购物中心"
+      },
+      {
+        "id": "02BZ0",
+        "name": "スポーツオーソリティ 幕張新都心店",
+        "role": "facility",
+        "type": "综合体育用品与球鞋专门店"
+      },
+      {
+        "id": "02BZ1",
+        "name": "Snow Peak Store 幕張新都心店",
+        "role": "poi",
+        "type": "登山露营与钓具专门店"
+      }
+    ],
+    "tokyoMarunouchi": [
+      {
+        "id": "03X1E",
+        "name": "丸之内·大手町",
+        "role": "life_area",
+        "livingAreaRole": "large",
+        "type": "跨站连片的大片区"
+      },
+      {
+        "id": "03X1F",
+        "name": "丸之内仲通周边",
+        "role": "life_area",
+        "livingAreaRole": "small",
+        "type": "地标与站点扩散周边"
+      },
+      {
+        "id": "03XAI",
+        "name": "JP Tower",
+        "role": "facility",
+        "type": "办公大楼与商务写字楼"
+      },
+      {
+        "id": "03XAJ",
+        "name": "KITTE丸之内",
+        "role": "facility",
+        "type": "繁华街商业杂居大楼"
+      },
+      {
+        "id": "03XAK",
+        "name": "KITTE GRANCHE",
+        "role": "facility",
+        "type": "繁华街商业杂居大楼"
+      },
+      {
+        "id": "03XAL",
+        "name": "拉面激战区",
+        "role": "facility",
+        "type": "购物中心公共美食广场"
+      },
+      {
+        "id": "03XAM",
+        "name": "東京スタイルみそらーめん ど・みそ",
+        "role": "poi",
+        "type": "日式拉面店"
+      }
+    ]
+  },
+  "names": {
+    "authority": "正式名用运行时 surfaceNameOf 检查（空串、无、無、暂无、暫無均为空）；另查直接拿本编号作名称及未命名/unknown等字样的中间节点。",
+    "totalBlank": 0,
+    "blankAncestors": 0,
+    "idAsName": 0,
+    "unnamedAncestorSpellings": [],
+    "pureGenericAncestorLabels": [],
+    "deepest36FullyNamed": 36,
+    "structuralParents": 17935,
+    "actualFacilityParents": 10067,
+    "bodyInventory": {
+      "scope": "仅按正式地点档bodyStatus及本仓605份作者资料的body核对。无独立正文与没有正式名称分开计，不包含个人后加正文、停用或其它外部包。",
+      "base": {
+        "empty": 10067
+      },
+      "authorProvided": 253,
+      "baseEmptyAndNoShippedAuthorBody": 9814,
+      "examples": [
+        [
+          "000PW",
+          "永旺 大宫西店"
+        ],
+        [
+          "000WN",
+          "特别养护老人院 扇之森 West"
+        ],
+        [
+          "000OS",
+          "西大宫时尚购物中心"
+        ]
+      ]
+    }
+  },
+  "author": {
+    "recordCount": 605,
+    "matched": 570,
+    "authoredBlank": 0,
+    "emptyEffectiveName": 0,
+    "changedNonemptyToEmpty": 0,
+    "addedOrChangedWithin": 0,
+    "additional": {
+      "count": 35,
+      "blankEffectiveNames": 0,
+      "danglingParentIds": [],
+      "maxSpatial": 5,
+      "maxWithCountry": 8,
+      "examples": [
+        {
+          "id": "0F0F9",
+          "name": "吉祥寺口琴横丁",
+          "parent": "0A8VT",
+          "spatial": 2,
+          "withCountry": 5
+        },
+        {
+          "id": "0F0FA",
+          "name": "东京新大谷酒店日本庭园",
+          "parent": "047JB",
+          "spatial": 5,
+          "withCountry": 8
+        }
+      ]
+    }
+  },
+  "ordinaryProgramClicks": {
+    "method": "在8964主页进入地图，逐一在搜索框输入以下三项正式名称，再实际点击搜索行，核对当前地点ID。直属成员用同一已安装目录读取。三种布局在独立只读网络会话中完成；手机为390×844触控模拟。",
+    "layouts": {
+      "desktop": [
+        {
+          "query": "成田国际机场卫星楼",
+          "id": "02XFY",
+          "selected": "02XFY",
+          "officialChildCount": 9
+        },
+        {
+          "query": "成田国际机场第2航站楼卫星楼 3F",
+          "id": "02XFZ",
+          "selected": "02XFZ",
+          "officialChildCount": 3
+        },
+        {
+          "query": "BlueSky Miso Kitchen",
+          "id": "02XG0",
+          "selected": "02XG0",
+          "officialChildCount": 0
+        }
+      ],
+      "portrait": [
+        {
+          "query": "成田国际机场卫星楼",
+          "id": "02XFY",
+          "selected": "02XFY",
+          "officialChildCount": 9
+        },
+        {
+          "query": "成田国际机场第2航站楼卫星楼 3F",
+          "id": "02XFZ",
+          "selected": "02XFZ",
+          "officialChildCount": 3
+        },
+        {
+          "query": "BlueSky Miso Kitchen",
+          "id": "02XG0",
+          "selected": "02XG0",
+          "officialChildCount": 0
+        }
+      ],
+      "mobile": [
+        {
+          "query": "成田国际机场卫星楼",
+          "id": "02XFY",
+          "selected": "02XFY",
+          "officialChildCount": 9
+        },
+        {
+          "query": "成田国际机场第2航站楼卫星楼 3F",
+          "id": "02XFZ",
+          "selected": "02XFZ",
+          "officialChildCount": 3
+        },
+        {
+          "query": "BlueSky Miso Kitchen",
+          "id": "02XG0",
+          "selected": "02XG0",
+          "officialChildCount": 0
+        }
+      ]
+    }
+  },
+  "reproduce": [
+    "读取8964本机 living-japan-region-packs.json 的 packages.metro.installed.manifest。每个索引相对路径通过 manifest.files 定位相应 living-japan-pack-*.json.gz 文件，并解码包内 base64。",
+    "读取 canonicalPlaces.parts 全部分片，每地点只抽 related.kind 等于 within 的直接父编号。逐编号与 catalogIndex 的名/行政区、geographicIndex.nodes 的直接父编号比对。轻分片不含 within 关系，不能靠 activationParentIds 推出完整深度。",
+    "深度(无父地点)=1；深度(有父地点)=1+全部直接父深度的最大值。行政合计时只在没有直属场所时接 adminNodeId，继续沿 adminNodes.parentId 到日本为止。逐节点记忆化遍历，每一正式ID计一次；环或重复正式ID视为错误。两条来源所得完整深度分布一致。",
+    "另用当前的 mergePlaceTopology 合并同ID作者资料，用 surfaceNameOf 复核有效名称。35个作者新增地点按其 parentId 继续走正式链。国层与纯场所层最大值均不因这35处改变。"
+  ]
+}

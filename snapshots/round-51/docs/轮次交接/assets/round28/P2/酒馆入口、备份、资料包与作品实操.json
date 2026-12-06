@@ -1,0 +1,690 @@
+{
+  "环境": "Windows Chrome 驱动已安装于 8964 的 SillyTavern 1.19 和 Living Japan；触控使用 390×844 模拟，软键盘用可见高度缩小模拟。检查程序更新连接其实际安装目录；执行更新使用经真正酒馆更新接口读取和更新的临时 Git 副本。",
+  "测试前后使用相同个人文件名的隔离测试区域": "按每个会话单独设置前缀。备份和作品实际经酒馆文件接口写入及重新读取。",
+  "手机新入口修前": {
+    "入口顶部像素": -76
+  },
+  "记录": {
+    "focus": [
+      {
+        "step": "方向键 ArrowUp",
+        "from": "layer:EV",
+        "to": "layer:IN"
+      },
+      {
+        "step": "方向键 ArrowDown",
+        "from": "layer:IN",
+        "to": "layer:EV"
+      },
+      {
+        "step": "方向键 ArrowRight",
+        "from": "brief",
+        "to": "standard"
+      },
+      {
+        "step": "方向键 ArrowLeft",
+        "from": "brief",
+        "to": "background"
+      },
+      {
+        "step": "十三种快捷项在正在保存和完成后保住焦点及单笔保存",
+        "timing": [
+          {
+            "id": "simple",
+            "way": "鼠标",
+            "writes": 1,
+            "ms": 649
+          },
+          {
+            "id": "author",
+            "way": "Enter",
+            "writes": 1,
+            "ms": 123
+          },
+          {
+            "id": "masterEnabled",
+            "way": "Space",
+            "writes": 1,
+            "ms": 122
+          },
+          {
+            "id": "background",
+            "way": "鼠标",
+            "writes": 1,
+            "ms": 124
+          },
+          {
+            "id": "brief",
+            "way": "Enter",
+            "writes": 1,
+            "ms": 110
+          },
+          {
+            "id": "standard",
+            "way": "Space",
+            "writes": 1,
+            "ms": 112
+          },
+          {
+            "id": "detailed",
+            "way": "鼠标",
+            "writes": 1,
+            "ms": 133
+          },
+          {
+            "id": "skipUserLocationInput",
+            "way": "Enter",
+            "writes": 1,
+            "ms": 113
+          },
+          {
+            "id": "namedPlaceBodiesEnabled",
+            "way": "Space",
+            "writes": 1,
+            "ms": 123
+          },
+          {
+            "id": "layer:TN",
+            "way": "鼠标",
+            "writes": 1,
+            "ms": 124
+          },
+          {
+            "id": "layer:EX",
+            "way": "Enter",
+            "writes": 1,
+            "ms": 124
+          },
+          {
+            "id": "layer:IN",
+            "way": "Space",
+            "writes": 1,
+            "ms": 124
+          },
+          {
+            "id": "layer:EV",
+            "way": "鼠标",
+            "writes": 1,
+            "ms": 120
+          }
+        ]
+      },
+      {
+        "step": "保存进行中点酒馆输入框，菜单关闭且完成后焦点仍在输入框",
+        "focus": "send_textarea"
+      }
+    ],
+    "shell-desktop": [
+      {
+        "step": "达摩手拖四边停靠，各自收边并可再次展开",
+        "edges": [
+          [
+            "left",
+            {
+              "x": 0,
+              "y": 351,
+              "width": 58,
+              "height": 58
+            },
+            null
+          ],
+          [
+            "top",
+            {
+              "x": 621,
+              "y": 0,
+              "width": 58,
+              "height": 58
+            },
+            null
+          ],
+          [
+            "right",
+            {
+              "x": 1302,
+              "y": 351,
+              "width": 58,
+              "height": 58
+            },
+            null
+          ],
+          [
+            "bottom",
+            {
+              "x": 611,
+              "y": 792,
+              "width": 58,
+              "height": 58
+            },
+            null
+          ]
+        ]
+      },
+      {
+        "step": "酒馆魔杖菜单实际打开扩展",
+        "layout": "desktop"
+      },
+      {
+        "step": "横版右缘、下缘和右下角拖动缩放并双击还原",
+        "boxes": [
+          {
+            "edge": "right",
+            "before": 850,
+            "after": 790
+          },
+          {
+            "edge": "bottom",
+            "before": 850,
+            "after": 775
+          },
+          {
+            "edge": "corner",
+            "before": 850,
+            "after": 786
+          }
+        ]
+      },
+      {
+        "step": "锁定窗口、切换日夜并在横竖界面往返"
+      },
+      {
+        "step": "酒馆扩展设置折叠栏两个入口由用户按钮分别打开资料包和工作台",
+        "settingsVisible": true
+      }
+    ],
+    "shell-mobile": [
+      {
+        "step": "新手机窗口、旋转及软键盘占位等高的缩屏都能点到默认入口",
+        "sizes": [
+          {
+            "width": 390,
+            "height": 844,
+            "top": 771,
+            "bottom": 823
+          },
+          {
+            "width": 844,
+            "height": 390,
+            "top": 317,
+            "bottom": 369
+          },
+          {
+            "width": 390,
+            "height": 484,
+            "top": 411,
+            "bottom": 463
+          },
+          {
+            "width": 390,
+            "height": 844,
+            "top": 771,
+            "bottom": 823
+          }
+        ]
+      },
+      {
+        "step": "390×844 触控窗口手指长按打开快捷面板",
+        "choices": 14
+      },
+      {
+        "step": "触屏切换两种外围提示词，再点外面关闭"
+      },
+      {
+        "step": "酒馆魔杖菜单实际打开扩展",
+        "layout": "portrait"
+      },
+      {
+        "step": "酒馆扩展设置折叠栏两个入口由用户按钮分别打开资料包和工作台",
+        "settingsVisible": true
+      }
+    ],
+    "header": [
+      {
+        "step": "缩小浮窗后拖动顶部保留的空位",
+        "before": {
+          "x": 2.390625,
+          "y": 0,
+          "width": 1074.65625,
+          "height": 674.65625
+        },
+        "after": {
+          "x": 49.375,
+          "y": 30.984375,
+          "width": 1074.65625,
+          "height": 674.65625
+        },
+        "desired": [
+          47,
+          31
+        ],
+        "moved": 56.28110685017886,
+        "selection": null
+      }
+    ],
+    "works": [
+      {
+        "step": "不能解析的本地作品显示可重选文件的提示",
+        "msg": "broken.json 不是有效的 JSON，请重新选择。"
+      },
+      {
+        "step": "取消载入空地图后选择清单未收录测试地图",
+        "mapId": "r28-empty-map"
+      },
+      {
+        "step": "载入整合包中的空白地图，在选择作品里核对原名",
+        "mapName": "逐页验收空白地图",
+        "choices": [
+          "逐页验收空白地图 · 只用地图",
+          "逐页验收空白地图 · 地图 r28qa"
+        ]
+      },
+      {
+        "step": "相同地图原文件再次载入，未添加重复版本"
+      },
+      {
+        "step": "同版本校订取消并检查原名",
+        "has": false
+      },
+      {
+        "step": "确认覆盖同版本并检查新名",
+        "has": true
+      },
+      {
+        "step": "从空地图切换到地点作者作品，重新打开显示已采用",
+        "selected": "逐页验收空白地图校订 · 地面访查测试作品 · r28qa · 第 1 版"
+      },
+      {
+        "step": "整页刷新读回作者作品，再切为只用地图",
+        "afterReload": "逐页验收空白地图校订 · 地面访查测试作品 · r28qa · 第 1 版",
+        "only": "逐页验收空白地图校订 · 只用地图"
+      }
+    ],
+    "race": [
+      {
+        "step": "首次载入后立刻打开选择器，看到刚载入地图"
+      },
+      {
+        "step": "覆盖中立即选择或失败后重试",
+        "target": "核对同窗新稿",
+        "committed": true,
+        "shown": [
+          "核对同窗新稿 · 只用地图",
+          "核对同窗新稿 · 地图 r28qa"
+        ],
+        "openedBefore": false,
+        "elapsedMs": 296
+      },
+      {
+        "step": "覆盖中在另一布局立即选择",
+        "target": "核对跨窗新稿",
+        "committed": true,
+        "shown": [
+          "核对跨窗新稿 · 只用地图",
+          "核对跨窗新稿 · 地图 r28qa"
+        ],
+        "openedBefore": false,
+        "elapsedMs": 322
+      },
+      {
+        "step": "覆盖写失败后选择器读回有效版本",
+        "target": "核对未写入的稿",
+        "committed": false,
+        "shown": [
+          "核对跨窗新稿 · 只用地图",
+          "核对跨窗新稿 · 地图 r28qa"
+        ],
+        "openedBefore": false,
+        "elapsedMs": 222
+      },
+      {
+        "step": "覆盖中立即选择或失败后重试",
+        "target": "核对失败后重试",
+        "committed": true,
+        "shown": [
+          "核对失败后重试 · 只用地图",
+          "核对失败后重试 · 地图 r28qa"
+        ],
+        "openedBefore": false,
+        "elapsedMs": 240
+      }
+    ],
+    "packs": [
+      {
+        "step": "设置进入资料包并实际检查九个地区的可下载状态",
+        "ids": [
+          "metro",
+          "hokkaido",
+          "tohoku",
+          "kanto",
+          "chubu",
+          "kinki",
+          "chugoku",
+          "shikoku",
+          "kyushu-okinawa"
+        ],
+        "required": "必需 · 已启用"
+      },
+      {
+        "step": "勾选两个地区开始批量，再移出等候项并取消当前下载",
+        "queued": "等待下载",
+        "downloading": "正在准备下载",
+        "resumeLabel": "继续下载"
+      },
+      {
+        "step": "关闭资料包窗口后继续下载，重开读到实际完成",
+        "ms": 11419,
+        "state": "已下载 · 未启用"
+      },
+      {
+        "step": "启用四国并读回",
+        "usableMs": 10074,
+        "status": "已启用"
+      },
+      {
+        "step": "停用四国并读回",
+        "usableMs": 11234,
+        "status": "已下载 · 未启用"
+      },
+      {
+        "step": "保留和确认移除测试包，首都圈仍可用",
+        "state": "未下载",
+        "required": "必需 · 已启用"
+      },
+      {
+        "step": "切换历史或地区板块，独立资料说明出现",
+        "boards": 20,
+        "board": "modern-korea",
+        "description": "底图已就绪。此板块的地点、词条与个人修改单独保存。"
+      },
+      {
+        "step": "切回日本，资料包清单与关闭正常",
+        "board": "japan"
+      }
+    ],
+    "unused-before": [
+      {
+        "step": "移除从未启用的四国包，实测当前设置页与工作区是否保留",
+        "from": "下载未完成",
+        "ms": 4914,
+        "writes": 2,
+        "removedWorkspace": true,
+        "reopenedSettings": false
+      }
+    ],
+    "unused-after": [
+      {
+        "step": "移除从未启用的四国包，实测当前设置页与工作区是否保留",
+        "from": "下载未完成",
+        "ms": 2867,
+        "writes": 2,
+        "removedWorkspace": false,
+        "reopenedSettings": true
+      }
+    ],
+    "settings": [
+      {
+        "step": "悬浮开关逐项关开、四种外围提示词、用户和作者模式",
+        "switches": [
+          "masterEnabled",
+          "skipUserLocationInput",
+          "namedPlaceBodiesEnabled",
+          "layer:TN",
+          "layer:EX",
+          "layer:IN",
+          "layer:EV"
+        ],
+        "wrappers": [
+          "background",
+          "brief",
+          "standard",
+          "detailed"
+        ]
+      },
+      {
+        "step": "切换模式后按 Escape",
+        "focus": "BODY",
+        "hid": false,
+        "版本": "修前；修后的同操作见 focus"
+      },
+      {
+        "step": "从酒馆生成并再次下载同一份用户备份",
+        "filename": "Living-Japan-用户备份-2026-12-03.json",
+        "bytes": 1289,
+        "fields": [
+          "format",
+          "formatVersion",
+          "boardId",
+          "mapId",
+          "productId",
+          "exportedAt",
+          "data"
+        ],
+        "sameFile": true
+      },
+      {
+        "step": "导入备份取消保留当前值",
+        "skip": "false"
+      },
+      {
+        "step": "导入备份确认恢复原值",
+        "skip": "true"
+      },
+      {
+        "step": "导入无效文件，当前保存可继续使用",
+        "feedback": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+      },
+      {
+        "step": "打开更新记录并查看版本说明",
+        "visibleText": "更新记录\n关闭\n\n暂无更新记录"
+      },
+      {
+        "step": "检查 8964 实际安装的程序更新",
+        "status": 200,
+        "current": true
+      },
+      {
+        "step": "测试安装副本实际更新，取消后再确认并再次检查",
+        "before": false,
+        "after": true,
+        "confirmedHead": "28b6498",
+        "message": "扩展已更新；请刷新页面应用"
+      },
+      {
+        "step": "刷新整个酒馆后重新打开，导入的设置仍生效",
+        "skip": true
+      }
+    ],
+    "archive-and-guide": [
+      {
+        "step": "导入未对应的旧稿，设置页可见，并可用备份再导出全文",
+        "name": "R28_ARCHIVED_TEST · P/R28_ARCHIVED_TEST",
+        "bodyRecovered": true
+      },
+      {
+        "step": "逐页点完作者模式顺读全部按钮讲解",
+        "count": 152,
+        "首项": "窗口与故事小日历 从达摩入口打开 1/152",
+        "末项": "作品、备份与更新 页面讲解 · 查按钮用途 152/152"
+      }
+    ]
+  },
+  "更新测试": [
+    {
+      "at": 1796309889461,
+      "api": "version",
+      "target": "installed",
+      "status": 200,
+      "isUpToDate": true,
+      "head": "da50b815d879fcd614363786d55fa53f34a61532"
+    },
+    {
+      "at": 1796309890325,
+      "api": "version",
+      "target": "fixture",
+      "status": 200,
+      "isUpToDate": false,
+      "head": "ed48acc3a5c003ab55597bd5483311c0ea0a898f"
+    },
+    {
+      "at": 1796309891547,
+      "api": "update",
+      "target": "fixture",
+      "status": 200,
+      "isUpToDate": false,
+      "head": "28b6498"
+    },
+    {
+      "at": 1796309892614,
+      "api": "version",
+      "target": "fixture",
+      "status": 200,
+      "isUpToDate": true,
+      "head": "28b64984275460e8e8bd60effc7cfc6ff9123527"
+    }
+  ],
+  "源文件复核": {
+    "开工前与收尾前文件一致": true,
+    "原存档字节数": 5545,
+    "修正经过": "另一次设置走查在销毁浏览器时写入了默认测试用户文件。以旧窗口与早期只读副本恢复，逐字节比对开工前的 SHA-256 相符。保留测试工具的独立只读入口，保护普通宿主。"
+  },
+  "诊断受理端与原始记录补验": {
+    "背景全文文件": "真实出站背景-浅草与上野.txt",
+    "方法": "每次从模拟酒馆首页重开横版，用独立写入网关；宿主发送和诊断展开/复制均用实际控件。一次额外导出背景时，原始记录按钮超时。之后五次同样复走，保留逐次结果。",
+    "各次": [
+      {
+        "完整用例": 4,
+        "本地接收正文": {
+          "length": 2953,
+          "hash": "104bd5177c551f95b25dad6f4dd28971bbfb64a5bf4acfa47ca8c3214da3de56",
+          "localReceiver": true,
+          "packages": 25
+        },
+        "展开原始记录、收起、复制": false,
+        "其余控件全部正常": true,
+        "关闭后存档一致": true,
+        "首轮记录的错误": "locator.click: Timeout 6000ms exceeded. Call log: \u001b[2m  - waiting for locator('[data-lj-diag-action=\"expand-raw\"]').filter({ visible: true }).first()\u001b[22m \u001b[2m    - locator resolved to <button type=\"button\" class=\"check11-action\" data-lj-diag-action=\"expand-raw\">确认展开查看</button>\u001b[22m"
+      },
+      {
+        "完整用例": 4,
+        "本地接收正文": {
+          "length": 2953,
+          "hash": "104bd5177c551f95b25dad6f4dd28971bbfb64a5bf4acfa47ca8c3214da3de56",
+          "localReceiver": true,
+          "packages": 25
+        },
+        "展开原始记录、收起、复制": true,
+        "其余控件全部正常": true,
+        "关闭后存档一致": true,
+        "展开与复制回读": {
+          "prompt": "预览注入提示词全文\n2953 字符\n复制注入提示词\n<background_element>\n\n> 以下为相关时令、地点与周边的客观背景资料（不预设人物当前身处某处或某时刻）；仅在与上下文相符时择取契合立地的细节融入叙述，不合处略过。\n\n<material>\n\n## 时令与气候（",
+          "channels": "天象四季\n天气与四季\n标签设置 ›\n\n回看 1 层 · 0 项识别 · 0 项受限\n\n有效日期：2026年12月18日（具体日期） · 输入框草稿 · 旧日历查表：十二月中旬\n\n优先\ntime_format、title\n排除\nthinking、think、think_fox~、P",
+          "raw": "原始诊断 JSON\n1017429 字符\n原始诊断 JSON 较长（共 1,017,429 字符，约 994 KB）\n\n里面包含这轮全部内部评估快照，直接展开几万行文字容易让页面顿卡，已默认收起。你可以直接一键复制，或者点确认在页内展开。\n\n复制诊断 JSON\n确认展开查看",
+          "rawExpanded": true,
+          "results": "会带出 (25)\n被关掉 (0)\n没写正文 (0)\n全部 (29)\n这轮从聊天里读到了什么\n读取范围设置 ›\n故事日期\n2026年12月18日（周五）\n输入框草稿\n当前时刻\n18:00\n输入框草稿\n天气状态\n下雨\n输入框草稿\n所在地点\n上野恩赐公园\n词「上野恩赐公园」\n输入框草稿",
+          "copy": [
+            "preview",
+            "preview",
+            25
+          ]
+        }
+      },
+      {
+        "完整用例": 4,
+        "本地接收正文": {
+          "length": 2953,
+          "hash": "104bd5177c551f95b25dad6f4dd28971bbfb64a5bf4acfa47ca8c3214da3de56",
+          "localReceiver": true,
+          "packages": 25
+        },
+        "展开原始记录、收起、复制": true,
+        "其余控件全部正常": true,
+        "关闭后存档一致": true,
+        "展开与复制回读": {
+          "prompt": "预览注入提示词全文\n2953 字符\n复制注入提示词\n<background_element>\n\n> 以下为相关时令、地点与周边的客观背景资料（不预设人物当前身处某处或某时刻）；仅在与上下文相符时择取契合立地的细节融入叙述，不合处略过。\n\n<material>\n\n## 时令与气候（",
+          "channels": "天象四季\n天气与四季\n标签设置 ›\n\n回看 1 层 · 0 项识别 · 0 项受限\n\n有效日期：2026年12月18日（具体日期） · 输入框草稿 · 旧日历查表：十二月中旬\n\n优先\ntime_format、title\n排除\nthinking、think、think_fox~、P",
+          "raw": "原始诊断 JSON\n1017429 字符\n原始诊断 JSON 较长（共 1,017,429 字符，约 994 KB）\n\n里面包含这轮全部内部评估快照，直接展开几万行文字容易让页面顿卡，已默认收起。你可以直接一键复制，或者点确认在页内展开。\n\n复制诊断 JSON\n确认展开查看",
+          "rawExpanded": true,
+          "results": "会带出 (25)\n被关掉 (0)\n没写正文 (0)\n全部 (29)\n这轮从聊天里读到了什么\n读取范围设置 ›\n故事日期\n2026年12月18日（周五）\n输入框草稿\n当前时刻\n18:00\n输入框草稿\n天气状态\n下雨\n输入框草稿\n所在地点\n上野恩赐公园\n词「上野恩赐公园」\n输入框草稿",
+          "copy": [
+            "preview",
+            "preview",
+            25
+          ]
+        }
+      },
+      {
+        "完整用例": 4,
+        "本地接收正文": {
+          "length": 2953,
+          "hash": "104bd5177c551f95b25dad6f4dd28971bbfb64a5bf4acfa47ca8c3214da3de56",
+          "localReceiver": true,
+          "packages": 25
+        },
+        "展开原始记录、收起、复制": true,
+        "其余控件全部正常": true,
+        "关闭后存档一致": true,
+        "展开与复制回读": {
+          "prompt": "预览注入提示词全文\n2953 字符\n复制注入提示词\n<background_element>\n\n> 以下为相关时令、地点与周边的客观背景资料（不预设人物当前身处某处或某时刻）；仅在与上下文相符时择取契合立地的细节融入叙述，不合处略过。\n\n<material>\n\n## 时令与气候（",
+          "channels": "天象四季\n天气与四季\n标签设置 ›\n\n回看 1 层 · 0 项识别 · 0 项受限\n\n有效日期：2026年12月18日（具体日期） · 输入框草稿 · 旧日历查表：十二月中旬\n\n优先\ntime_format、title\n排除\nthinking、think、think_fox~、P",
+          "raw": "原始诊断 JSON\n1017429 字符\n原始诊断 JSON 较长（共 1,017,429 字符，约 994 KB）\n\n里面包含这轮全部内部评估快照，直接展开几万行文字容易让页面顿卡，已默认收起。你可以直接一键复制，或者点确认在页内展开。\n\n复制诊断 JSON\n确认展开查看",
+          "rawExpanded": true,
+          "results": "会带出 (25)\n被关掉 (0)\n没写正文 (0)\n全部 (29)\n这轮从聊天里读到了什么\n读取范围设置 ›\n故事日期\n2026年12月18日（周五）\n输入框草稿\n当前时刻\n18:00\n输入框草稿\n天气状态\n下雨\n输入框草稿\n所在地点\n上野恩赐公园\n词「上野恩赐公园」\n输入框草稿",
+          "copy": [
+            "preview",
+            "preview",
+            25
+          ]
+        }
+      },
+      {
+        "完整用例": 4,
+        "本地接收正文": {
+          "length": 2953,
+          "hash": "104bd5177c551f95b25dad6f4dd28971bbfb64a5bf4acfa47ca8c3214da3de56",
+          "localReceiver": true,
+          "packages": 25
+        },
+        "展开原始记录、收起、复制": true,
+        "其余控件全部正常": true,
+        "关闭后存档一致": true,
+        "展开与复制回读": {
+          "prompt": "预览注入提示词全文\n2953 字符\n复制注入提示词\n<background_element>\n\n> 以下为相关时令、地点与周边的客观背景资料（不预设人物当前身处某处或某时刻）；仅在与上下文相符时择取契合立地的细节融入叙述，不合处略过。\n\n<material>\n\n## 时令与气候（",
+          "channels": "天象四季\n天气与四季\n标签设置 ›\n\n回看 1 层 · 0 项识别 · 0 项受限\n\n有效日期：2026年12月18日（具体日期） · 输入框草稿 · 旧日历查表：十二月中旬\n\n优先\ntime_format、title\n排除\nthinking、think、think_fox~、P",
+          "raw": "原始诊断 JSON\n1017429 字符\n原始诊断 JSON 较长（共 1,017,429 字符，约 994 KB）\n\n里面包含这轮全部内部评估快照，直接展开几万行文字容易让页面顿卡，已默认收起。你可以直接一键复制，或者点确认在页内展开。\n\n复制诊断 JSON\n确认展开查看",
+          "rawExpanded": true,
+          "results": "会带出 (25)\n被关掉 (0)\n没写正文 (0)\n全部 (29)\n这轮从聊天里读到了什么\n读取范围设置 ›\n故事日期\n2026年12月18日（周五）\n输入框草稿\n当前时刻\n18:00\n输入框草稿\n天气状态\n下雨\n输入框草稿\n所在地点\n上野恩赐公园\n词「上野恩赐公园」\n输入框草稿",
+          "copy": [
+            "preview",
+            "preview",
+            25
+          ]
+        }
+      },
+      {
+        "完整用例": 4,
+        "本地接收正文": {
+          "length": 2953,
+          "hash": "104bd5177c551f95b25dad6f4dd28971bbfb64a5bf4acfa47ca8c3214da3de56",
+          "localReceiver": true,
+          "packages": 25
+        },
+        "展开原始记录、收起、复制": true,
+        "其余控件全部正常": true,
+        "关闭后存档一致": true,
+        "展开与复制回读": {
+          "prompt": "预览注入提示词全文\n2953 字符\n复制注入提示词\n<background_element>\n\n> 以下为相关时令、地点与周边的客观背景资料（不预设人物当前身处某处或某时刻）；仅在与上下文相符时择取契合立地的细节融入叙述，不合处略过。\n\n<material>\n\n## 时令与气候（",
+          "channels": "天象四季\n天气与四季\n标签设置 ›\n\n回看 1 层 · 0 项识别 · 0 项受限\n\n有效日期：2026年12月18日（具体日期） · 输入框草稿 · 旧日历查表：十二月中旬\n\n优先\ntime_format、title\n排除\nthinking、think、think_fox~、P",
+          "raw": "原始诊断 JSON\n1017429 字符\n原始诊断 JSON 较长（共 1,017,429 字符，约 994 KB）\n\n里面包含这轮全部内部评估快照，直接展开几万行文字容易让页面顿卡，已默认收起。你可以直接一键复制，或者点确认在页内展开。\n\n复制诊断 JSON\n确认展开查看",
+          "rawExpanded": true,
+          "results": "会带出 (25)\n被关掉 (0)\n没写正文 (0)\n全部 (29)\n这轮从聊天里读到了什么\n读取范围设置 ›\n故事日期\n2026年12月18日（周五）\n输入框草稿\n当前时刻\n18:00\n输入框草稿\n天气状态\n下雨\n输入框草稿\n所在地点\n上野恩赐公园\n词「上野恩赐公园」\n输入框草稿",
+          "copy": [
+            "preview",
+            "preview",
+            25
+          ]
+        }
+      }
+    ],
+    "异常记录器": "每项失败仍继续运行同组后续步骤，关浏览器并核对宿主数据后以非零退出；错误日志保留完整点击经过。"
+  }
+}

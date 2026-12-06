@@ -1,0 +1,1040 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "extension": "候选原始文件在隔离浏览器加载",
+  "layout": "mobile",
+  "theme": "night",
+  "kind": "features",
+  "viewport": {
+    "width": 360,
+    "height": 844
+  },
+  "touchSimulated": true,
+  "scenes": [
+    {
+      "name": "已装作品同族互斥、异族并存、重合与顺序",
+      "ok": true,
+      "milliseconds": 62937,
+      "result": {
+        "stockCount": 605,
+        "order": [
+          "银座异族附录",
+          "银座同源改版"
+        ],
+        "confirmation": "同源改版 · 已自动替代《银座上游原版》\n检测到与已启用的《银座异族附录》在「中央区」点位重合较多，同时开启可能出现重复场所，建议择一启用"
+      }
+    },
+    {
+      "name": "作品新名、别名与激活名即搜，屏蔽被覆盖旧名",
+      "ok": true,
+      "milliseconds": 15309,
+      "result": {
+        "newMatches": [
+          {
+            "word": "青澄拐角庭",
+            "present": true
+          },
+          {
+            "word": "青澄侧门",
+            "present": true
+          },
+          {
+            "word": "银座青澄拐角正院",
+            "present": true
+          },
+          {
+            "word": "银座六层街坊正名",
+            "present": true
+          }
+        ],
+        "oldGhost": false,
+        "endToEndMs": 14969.800000071526,
+        "early": [
+          {
+            "method": "startMapSearch",
+            "first": true,
+            "ms": 324.7999999523163
+          },
+          {
+            "method": "startTextSearch",
+            "first": true,
+            "ms": 17.200000047683716
+          }
+        ]
+      }
+    },
+    {
+      "name": "原生存档建成个人父子点及继承编号的个人手改",
+      "ok": true,
+      "milliseconds": 10670,
+      "result": {
+        "parent": "ZZZZZ",
+        "child": "ZZZZY"
+      }
+    },
+    {
+      "name": "从个人档切入草稿箱，建点、改常驻正文、加专属词条",
+      "ok": true,
+      "milliseconds": 13884,
+      "result": {
+        "id": "@work:audit-r48/ginza-stage/p0001",
+        "exclusiveId": "@work:audit-r48/ginza-stage/ex_0001",
+        "personalWrite": false
+      }
+    },
+    {
+      "name": "救生艇复制与正式移交，子点跟随新父号",
+      "ok": true,
+      "milliseconds": 2232,
+      "result": {
+        "parent": "@work:audit-r48/ginza-stage/p0002",
+        "child": "@work:audit-r48/ginza-stage/p0003",
+        "personalRowsRemoved": true
+      }
+    },
+    {
+      "name": "草稿校验导出，原生文件选择安装并重新读取",
+      "ok": true,
+      "milliseconds": 3670,
+      "result": {
+        "filename": "audit-r48__ginza-stage_v1.json",
+        "places": 3,
+        "nextPlaceSeq": 4
+      }
+    },
+    {
+      "name": "已装作品导入衍生，旧编号与血统保留",
+      "ok": true,
+      "milliseconds": 585,
+      "result": {
+        "lineage": "round48-upstream/ginza-sources",
+        "id": "@work:round48-upstream/ginza-sources/p0001",
+        "source": "银座上游原版"
+      }
+    },
+    {
+      "name": "地区入口拖拉框收编，保留复合体 150 子店并排除邻区",
+      "ok": true,
+      "milliseconds": 5887,
+      "result": {
+        "area": "ZZZZU",
+        "ledger": "圈中本区可收编散点 15 处 · 已选 2 处",
+        "entryMs": 2760,
+        "projected": {
+          "x": 93.05460000886798,
+          "y": 394.0752614810655,
+          "hud": 81,
+          "confirmationMs": 76
+        },
+        "eligible": 15,
+        "facilityMembers": 150,
+        "foreignExcluded": true
+      }
+    },
+    {
+      "name": "随手套索将另一直属点归入已有生活带",
+      "ok": true,
+      "milliseconds": 5422,
+      "result": {
+        "member": "ZZZZW",
+        "area": "ZZZZU",
+        "entryMs": 2330,
+        "confirmationMs": 66
+      }
+    },
+    {
+      "name": "选择生活带与聊天子点触发红圈，切走即收起",
+      "ok": true,
+      "milliseconds": 2618,
+      "result": {
+        "selected": true,
+        "byChild": true,
+        "removedOnLeave": true
+      }
+    },
+    {
+      "name": "缩圈选中退出散点，恢复原市区町村",
+      "ok": true,
+      "milliseconds": 2553,
+      "result": {
+        "returned": "ZZZZW",
+        "parent": "0481I",
+        "entryMs": 289,
+        "confirmationMs": 45
+      }
+    },
+    {
+      "name": "删除生活带后其余收编点无损退回，复合体子店完整",
+      "ok": true,
+      "milliseconds": 898,
+      "result": {
+        "deleted": "ZZZZU",
+        "returned": [
+          "04B85",
+          "ZZZZX"
+        ],
+        "childCount": 150
+      }
+    }
+  ],
+  "pageErrors": [],
+  "nativeWrites": [
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 544,
+      "sha256": "190704c749c3b86728b383315cf2536c843f6a3bfff2eeb914ddcebb0fba4e58"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 596,
+      "sha256": "8d09f4a242ae2b62dbcb4a76f7b1fed62edd9fd6a12cb728e24b152e65b0526d"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 612,
+      "sha256": "f5e948b51a02a88616ca30d662feeb99adf94fe45333be19d47639e4f736b6df"
+    },
+    {
+      "name": "living-japan-author-release-fa456af4134eb39222eebbc5f712e904e28bb2f48199a805dcc2c446e97a539d.json",
+      "bytes": 1421,
+      "sha256": "e38c43c2cbd41112efede9dabc3bcaf763f9de8a505ef8b23d025a712a19bdad"
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 761,
+      "sha256": "2f7ec8c1ca38d32a60633fb1c2c5cfbac921f2b0fac21c9f2e17c90d056817ef"
+    },
+    {
+      "name": "living-japan-author-release-2fb9317523fb4aa5bd5e5b1858830940b31740007b056e6f74b169b3e35488e4.json",
+      "bytes": 1296,
+      "sha256": "fe49434f2bc5fab2218e8b219a9c3eee71b4a4f8ff06e6b370b6de3a85c95d9b"
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1274,
+      "sha256": "78237e268f7c60caa8cde03aef4c0476565ef3600b77d9f36e44a39cf8285b32"
+    },
+    {
+      "name": "living-japan-author-release-2954ffa0a4f65230bc3f65d2ccf6acc6bdca3c2d8109bbf46651ebac1a687290.json",
+      "bytes": 1662,
+      "sha256": "7241453443dd5b80b5d59fb11dfdb6800ea07432d792916901ab4f8d11c2f8f6"
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1932,
+      "sha256": "2ea5586385ceee19627389cce56299ca76662005422640bf7e40ea369865c595"
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1974,
+      "sha256": "2eee6200685882920f22b2b15a496acc351a41f071dd3e48d1f06827c68aa2bf"
+    },
+    {
+      "name": "living-japan-board-selection.json",
+      "bytes": 37,
+      "sha256": "14f9a894d898fa6c537e3e9059695dd388ac2e7338d14da946520c65616a5fb4"
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2011,
+      "sha256": "3eb2ac3ee984da7955c1f9843d775ba3011a71cee22fd942c39c665b6e5931c6"
+    },
+    {
+      "name": "living-japan-board-selection.json",
+      "bytes": 37,
+      "sha256": "14f9a894d898fa6c537e3e9059695dd388ac2e7338d14da946520c65616a5fb4"
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2010,
+      "sha256": "d951156ab14782752ca60161a51fae952a0a327e7360cd5c86773f400400b606"
+    },
+    {
+      "name": "living-japan-board-selection.json",
+      "bytes": 37,
+      "sha256": "14f9a894d898fa6c537e3e9059695dd388ac2e7338d14da946520c65616a5fb4"
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2010,
+      "sha256": "77c4a41b47acbe3c975e8bcbe9495326829c4aaef1f823468cec5d5268d2df5f"
+    },
+    {
+      "name": "living-japan-board-selection.json",
+      "bytes": 37,
+      "sha256": "14f9a894d898fa6c537e3e9059695dd388ac2e7338d14da946520c65616a5fb4"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 641,
+      "sha256": "1da0a71fe3cdb348dc93f06493bcc2c27745e205f9195c2733cbf7eb70251eea"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 2082,
+      "sha256": "e69edc5cc1768da83d8f2532b9a9ba242f3de0dad735c51dd44c15054b13c60b"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 2082,
+      "sha256": "569e4d51c382f1258f7117a98b987b8b08de83c574e82bb34a802f3774d58a89"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 3526,
+      "sha256": "9fdcf4b4b672cc9b995027f267bde7b716fd5bbb1c7d97a9096d5de446d94168"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 5252,
+      "sha256": "0dc3a49dcc3ddbfb2cae58079f82febe90d17565623f5a5a16487292795b0254"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 5475,
+      "sha256": "74fb24a9651fff82583137a2571ef67f68a0b2ada22c9eb67d4dff1278c58400"
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 178,
+      "sha256": "1c863fc8f732ed35415394fb9f58ba22c4761662f73512faa02972fe42694313"
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 236,
+      "sha256": "b6113ebfb89d79bb7bb6a2a2ad6776d9f0dba6fac1229c19598566c78c4469cf"
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 268,
+      "sha256": "466cc4458ea9520f6202415162ec70a9240bb2baf5f344206c02f2c1535459f9"
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 195,
+      "sha256": "cbd8c262be1ec9d8768a10da3bf9e37266bdb9fb553a7f01168f06a932fff401"
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 536,
+      "sha256": "89006ad81c456cf75ab00580888656aad968e2cf6b7b25705e173b7cf4680403"
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 792,
+      "sha256": "2892930f59ad78a0ca32066a0cf88c579156a3cc2619ebffd2ba290875a1db6d"
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594,
+      "sha256": "fbe00ed517c40288a084848fa00c706f0ef392e39f7162f9e0cef660d7e3990f"
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594,
+      "sha256": "fbe00ed517c40288a084848fa00c706f0ef392e39f7162f9e0cef660d7e3990f"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 2589,
+      "sha256": "9fa4845c84ee8f10ed3e4832b8e3ec87b6a3e75b0bf17599df5355ae53b75c33"
+    },
+    {
+      "name": "living-japan-content-block-fa2e99b580ffb47ac67025f56ec56d0fd1688c0ed1d044d6bb7ab4bbd95bd83f.json",
+      "bytes": 62,
+      "sha256": "fa2e99b580ffb47ac67025f56ec56d0fd1688c0ed1d044d6bb7ab4bbd95bd83f"
+    },
+    {
+      "name": "living-japan-content-block-5bdcd627acfc6fa8f82c7ee75035e69f0112dcb2a27b086afae3cbfcd7e78d08.json",
+      "bytes": 38,
+      "sha256": "5bdcd627acfc6fa8f82c7ee75035e69f0112dcb2a27b086afae3cbfcd7e78d08"
+    },
+    {
+      "name": "living-japan-author-release-286c872f88dcd82f720a29bff48779c057047699cfbeff8d9c82b75de571804a.json",
+      "bytes": 1701,
+      "sha256": "1281d356a3a0d1c1ce8b8e70645409900724bf12f7e2ac0f505118aa8ae45ea0"
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2436,
+      "sha256": "6404d01ef7b21dbaa6b71634f80d24cee15f6454cb2d3f24f333c217f4dcab02"
+    },
+    {
+      "name": "living-japan-author-draft-f6298f1d1bbbb3aef085c0d06156fe94105078fd49aacd0c782d88e5260594b7.json",
+      "bytes": 1482,
+      "sha256": "3386d5a9ce01fdcad8f1421d133d3c50b22e31dbc131f8957ea9f4f49847b2fe"
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 420,
+      "sha256": "1029947c517b0ad5ff7e1bfcffaa820e0c1e67cd307bd35d6df5fc122d608a4b"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 2589,
+      "sha256": "1ebebccf7e2b79f532a66da5868ad748f08d2b7eaef7ff9844c572ca754085e0"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 3828,
+      "sha256": "3801fecfd42a7988d854588087eb367346580e814c55866b72029a6c000f93d4"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 3828,
+      "sha256": "6233d36324e1c41ec733ddf70776a8342b58256f08ab7f12d47db707be1e9ff3"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 5068,
+      "sha256": "0e3e33e73ea2dc365df9ada00916fded569ea23b380a2600f27d37a532bd8c5f"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 5068,
+      "sha256": "f6987f47f6f7089923ab6b44d4020d4d1b82a4f5d82ab0e9a335c607f6b645f6"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 6320,
+      "sha256": "9735d76a062243e038e1fb38386fdce942e28f346af6619e1fb255b03a259e65"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 6320,
+      "sha256": "726694126e89f3802f2410c6ce128491b0eff4c8bb717483528ec71764f3a116"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 9476,
+      "sha256": "20cd6c32f501f92dfb7cfe4e6d5031f8ac74dd7cd0bdd2f0f16f5af38122bd4f"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 9510,
+      "sha256": "db8582f8b445c7848b97a1e00bd7934247da9349e4b308a35b1f363ee4f00c37"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 9452,
+      "sha256": "77912e734e24e0d8974a93c4ec911f4f38be2b940719e2c7ea131f63768f3a26"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 6382,
+      "sha256": "7d744074e434649f14a0755c193d8ed358b12cc08f9e2b9e62acb0c2472b6ac7"
+    }
+  ],
+  "nativeReads": [
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 544
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 544
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 596
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 596
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 612
+    },
+    {
+      "name": "living-japan-author-release-fa456af4134eb39222eebbc5f712e904e28bb2f48199a805dcc2c446e97a539d.json",
+      "bytes": 1421
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 761
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 761
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 761
+    },
+    {
+      "name": "living-japan-author-release-2fb9317523fb4aa5bd5e5b1858830940b31740007b056e6f74b169b3e35488e4.json",
+      "bytes": 1296
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1274
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1274
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1274
+    },
+    {
+      "name": "living-japan-author-release-2954ffa0a4f65230bc3f65d2ccf6acc6bdca3c2d8109bbf46651ebac1a687290.json",
+      "bytes": 1662
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1932
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1932
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1932
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1932
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1974
+    },
+    {
+      "name": "living-japan-board-selection.json",
+      "bytes": 37
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1974
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1974
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 1974
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2011
+    },
+    {
+      "name": "living-japan-board-selection.json",
+      "bytes": 37
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2011
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2011
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2011
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2010
+    },
+    {
+      "name": "living-japan-board-selection.json",
+      "bytes": 37
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2010
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2010
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2010
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2010
+    },
+    {
+      "name": "living-japan-board-selection.json",
+      "bytes": 37
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2010
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2010
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 612
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 641
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 641
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 2082
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 2082
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 2082
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 2082
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 3526
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 3526
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 5252
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 5252
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 5475
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 178
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 236
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 178
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 178
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 236
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 268
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 178
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 178
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 268
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 178
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 195
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 195
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 195
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 195
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 268
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 195
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 536
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 536
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 536
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 536
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 268
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 536
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 792
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 792
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 792
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 268
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 792
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 792
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 792
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 268
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 792
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 268
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 5475
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 2589
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2010
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2010
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2010
+    },
+    {
+      "name": "living-japan-content-block-fa2e99b580ffb47ac67025f56ec56d0fd1688c0ed1d044d6bb7ab4bbd95bd83f.json",
+      "bytes": 62
+    },
+    {
+      "name": "living-japan-content-block-5bdcd627acfc6fa8f82c7ee75035e69f0112dcb2a27b086afae3cbfcd7e78d08.json",
+      "bytes": 38
+    },
+    {
+      "name": "living-japan-author-release-286c872f88dcd82f720a29bff48779c057047699cfbeff8d9c82b75de571804a.json",
+      "bytes": 1701
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2436
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2436
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2436
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 268
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "bytes": 1594
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2436
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "bytes": 2436
+    },
+    {
+      "name": "living-japan-author-release-fa456af4134eb39222eebbc5f712e904e28bb2f48199a805dcc2c446e97a539d.json",
+      "bytes": 1421
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 268
+    },
+    {
+      "name": "living-japan-author-draft-f6298f1d1bbbb3aef085c0d06156fe94105078fd49aacd0c782d88e5260594b7.json",
+      "bytes": 1482
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "bytes": 420
+    },
+    {
+      "name": "living-japan-author-draft-f6298f1d1bbbb3aef085c0d06156fe94105078fd49aacd0c782d88e5260594b7.json",
+      "bytes": 1482
+    },
+    {
+      "name": "living-japan-author-draft-f6298f1d1bbbb3aef085c0d06156fe94105078fd49aacd0c782d88e5260594b7.json",
+      "bytes": 1482
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 2589
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 2589
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 2589
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 3828
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 3828
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 3828
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 3828
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 5068
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 5068
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 5068
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 5068
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 6320
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 6320
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 6320
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 6320
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 9476
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 9476
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 9510
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 9510
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 9452
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 9452
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 6382
+    }
+  ],
+  "version": "20261206.3",
+  "regionPacks": [
+    {
+      "id": "common",
+      "version": "GG20261118.1"
+    },
+    {
+      "id": "metro",
+      "version": "SDQ20261206.1"
+    }
+  ],
+  "frame": [
+    358,
+    804,
+    "portrait"
+  ],
+  "cleanedFiles": [
+    {
+      "name": "living-japan-user-data.json",
+      "status": 200
+    },
+    {
+      "name": "living-japan-author-release-fa456af4134eb39222eebbc5f712e904e28bb2f48199a805dcc2c446e97a539d.json",
+      "status": 200
+    },
+    {
+      "name": "living-japan-author-catalog.json",
+      "status": 200
+    },
+    {
+      "name": "living-japan-author-release-2fb9317523fb4aa5bd5e5b1858830940b31740007b056e6f74b169b3e35488e4.json",
+      "status": 200
+    },
+    {
+      "name": "living-japan-author-release-2954ffa0a4f65230bc3f65d2ccf6acc6bdca3c2d8109bbf46651ebac1a687290.json",
+      "status": 200
+    },
+    {
+      "name": "living-japan-board-selection.json",
+      "status": 200
+    },
+    {
+      "name": "living-japan-author-draft-dbbb699d783a00d849aec65eb988f3c060669ad519e7495a87fc982a87daa64d.json",
+      "status": 200
+    },
+    {
+      "name": "living-japan-author-drafts-japan.json",
+      "status": 200
+    },
+    {
+      "name": "living-japan-content-block-fa2e99b580ffb47ac67025f56ec56d0fd1688c0ed1d044d6bb7ab4bbd95bd83f.json",
+      "status": 200
+    },
+    {
+      "name": "living-japan-content-block-5bdcd627acfc6fa8f82c7ee75035e69f0112dcb2a27b086afae3cbfcd7e78d08.json",
+      "status": 200
+    },
+    {
+      "name": "living-japan-author-release-286c872f88dcd82f720a29bff48779c057047699cfbeff8d9c82b75de571804a.json",
+      "status": 200
+    },
+    {
+      "name": "living-japan-author-draft-f6298f1d1bbbb3aef085c0d06156fe94105078fd49aacd0c782d88e5260594b7.json",
+      "status": 200
+    }
+  ],
+  "originalProfileUnchanged": true
+}

@@ -1,0 +1,61 @@
+{
+  "pass": true,
+  "host": "http://127.0.0.1:63331",
+  "server": "SillyTavern 1.19.0",
+  "isolation": "独立空白资料与扩展目录，未下载地区包",
+  "installation": {
+    "version": "20261204.4",
+    "branch": "main",
+    "commit": "152a0d4efd4c0ffad94ef5612e650967dc931506",
+    "isUpToDate": true,
+    "remoteUrl": "https://github.com/Girlsbandcry-lab/Living-Japan.git",
+    "installEndpoint": "SillyTavern POST /api/extensions/install",
+    "installedWith": "main",
+    "sourceTag": "v20261204.4"
+  },
+  "preRelease": {
+    "before": {
+      "currentBranchName": "main",
+      "currentCommitHash": "152a0d4efd4c0ffad94ef5612e650967dc931506",
+      "isUpToDate": true,
+      "remoteUrl": "https://github.com/Girlsbandcry-lab/Living-Japan.git"
+    },
+    "ui": {
+      "extensionName": "Living Japan",
+      "buttonVisible": false
+    },
+    "disk": {
+      "version": "20261204.4",
+      "branch": "main",
+      "commit": "152a0d4efd4c0ffad94ef5612e650967dc931506"
+    }
+  },
+  "releaseDetected": {
+    "installedCommit": "152a0d4efd4c0ffad94ef5612e650967dc931506",
+    "observedVersionCheckIsUpToDate": false,
+    "updateButtonVisible": true,
+    "clickedControl": "扩展 > 管理扩展 > Living Japan 更新",
+    "nativeUpdateReturnedShortCommit": "c9c3256"
+  },
+  "afterRefresh": {
+    "manifestVersion": "20261204.5",
+    "installedCommit": "c9c3256034e08ef58fdc581d804446e92b3e395f",
+    "versionApi": {
+      "currentBranchName": "main",
+      "currentCommitHash": "c9c3256034e08ef58fdc581d804446e92b3e395f",
+      "isUpToDate": true,
+      "remoteUrl": "https://github.com/Girlsbandcry-lab/Living-Japan.git"
+    },
+    "managerText": "Living Japan\nGirlsbandcry-lab\n20261204.5 (main-c9c3256)",
+    "updateButtonVisible": false
+  },
+  "serverLog": [
+    "Extension has been cloned to data\\default-user\\extensions\\Living-Japan from https://github.com/Girlsbandcry-lab/Living-Japan.git at main branch",
+    "Extension has been updated at data\\default-user\\extensions\\Living-Japan"
+  ],
+  "localReflog": [
+    "c9c3256034e08ef58fdc581d804446e92b3e395f pull origin main: Fast-forward",
+    "152a0d4efd4c0ffad94ef5612e650967dc931506 clone: from https://github.com/Girlsbandcry-lab/Living-Japan.git"
+  ],
+  "installedMapPacks": false
+}

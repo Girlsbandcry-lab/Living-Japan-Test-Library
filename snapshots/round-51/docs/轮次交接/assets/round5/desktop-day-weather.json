@@ -1,0 +1,37 @@
+{
+  "page": "package",
+  "layout": "desktop",
+  "theme": "day",
+  "subject": "weather",
+  "outer_hits_extension": true,
+  "control_hits_element": true,
+  "viewport": [
+    1510,
+    928
+  ],
+  "frame": [
+    1470,
+    918
+  ],
+  "clip": {
+    "x": 19,
+    "y": 4,
+    "width": 1472,
+    "height": 920
+  },
+  "control_rect": [
+    87,
+    165,
+    131,
+    26
+  ],
+  "overflow_document_px": 0,
+  "overflow_card_px": 0,
+  "option_count": 5,
+  "selected_label": "城市日常（默认）",
+  "current_mode": "urban_daily",
+  "image_bytes": 212990,
+  "version": "v20261130.4",
+  "captured_jpeg_bytes": 104743,
+  "image_format": "webp"
+}

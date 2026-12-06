@@ -1,0 +1,19 @@
+{
+  "mapId": "example-harbour",
+  "authorId": "example-writer",
+  "schemaVersion": 1,
+  "version": 1,
+  "format": "living-japan-config",
+  "workId": "concise",
+  "title": "港湾简写",
+  "settings": {
+    "historyDepth": 3,
+    "wrapperMode": "brief"
+  },
+  "wrappers": {
+    "brief": {
+      "top": "选用与场景相合的资料。",
+      "bottom": "按正文需要取舍。"
+    }
+  }
+}

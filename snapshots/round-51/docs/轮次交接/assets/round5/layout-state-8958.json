@@ -1,0 +1,99 @@
+{
+  "desktop": {
+    "layout": "desktop",
+    "selected": "06I2O",
+    "view": {
+      "regionCode": "metro",
+      "center": [
+        668.7889090423705,
+        544.4006006735435
+      ],
+      "scale": 1.246081252914248,
+      "detail": "standard",
+      "mode": "detail",
+      "selectedId": "06I2O",
+      "outlineId": null
+    },
+    "endpoints": [
+      "03YE5",
+      "06I2O"
+    ],
+    "route_label": "东京站 → 市场前站",
+    "visible_selection": "市场前站",
+    "focus": "切换横版／竖版",
+    "live_count": 2
+  },
+  "portrait": {
+    "layout": "portrait",
+    "selected": "06I2O",
+    "view": {
+      "regionCode": "metro",
+      "center": [
+        668.7889090423705,
+        544.4006006735435
+      ],
+      "scale": 1.246081252914248,
+      "detail": "standard",
+      "mode": "detail",
+      "selectedId": "06I2O",
+      "outlineId": null
+    },
+    "endpoints": [
+      "03YE5",
+      "06I2O"
+    ],
+    "route_label": "东京站 → 市场前站",
+    "visible_selection": "市场前站",
+    "focus": "切换到横版",
+    "live_count": 2
+  },
+  "reverse": {
+    "layout": "portrait",
+    "selected": "06I2O",
+    "view": {
+      "regionCode": "metro",
+      "center": [
+        668.7889090423705,
+        544.4006006735435
+      ],
+      "scale": 0.9704490555402137,
+      "detail": "standard",
+      "mode": "detail",
+      "selectedId": "06I2O",
+      "outlineId": null
+    },
+    "endpoints": [
+      "06I2O",
+      "03YE5"
+    ],
+    "route_label": "市场前站 → 东京站",
+    "visible_selection": "市场前站",
+    "focus": "切换到横版",
+    "live_count": 2
+  },
+  "returned": {
+    "layout": "desktop",
+    "selected": "06I2O",
+    "view": {
+      "regionCode": "metro",
+      "center": [
+        668.7889090423705,
+        544.4006006735435
+      ],
+      "scale": 0.9704490555402137,
+      "detail": "standard",
+      "mode": "detail",
+      "selectedId": "06I2O",
+      "outlineId": null
+    },
+    "endpoints": [
+      "06I2O",
+      "03YE5"
+    ],
+    "route_label": "市场前站 → 东京站",
+    "visible_selection": "市场前站",
+    "focus": "切换横版／竖版",
+    "live_count": 2
+  },
+  "upload_redirected": 2
+}

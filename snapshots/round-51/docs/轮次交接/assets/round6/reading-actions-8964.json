@@ -1,0 +1,34 @@
+{
+  "host": "8964",
+  "sandbox": true,
+  "generic_only": {
+    "simple": {
+      "place": "06ZW4",
+      "label": "查看通用词条 (3)",
+      "full_generic_chars": 63,
+      "empty_body_section": false,
+      "can_write": false
+    },
+    "author": {
+      "place": "06ZW4",
+      "label": "查看通用词条 (3)",
+      "full_generic_chars": 63,
+      "empty_body_section": true,
+      "can_write": true
+    }
+  },
+  "exclusive": {
+    "created": true,
+    "edited": true,
+    "paused_retains_count": 2,
+    "resumed": true
+  },
+  "bindings": {
+    "paused": true,
+    "restored": true,
+    "unlinked": true,
+    "relinked": true
+  },
+  "stayed_on_same_page": true,
+  "isolated_uploads": 15
+}

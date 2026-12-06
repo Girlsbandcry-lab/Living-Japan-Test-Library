@@ -1,0 +1,141 @@
+{
+  "host": 8964,
+  "q": "井之头·玉川上水一带",
+  "theme": "night",
+  "firstPage": [
+    {
+      "id": "0AD8U",
+      "name": "井之头·玉川上水一带"
+    },
+    {
+      "id": "0ADB9",
+      "name": "井之头公园南侧一带"
+    },
+    {
+      "id": "0ADBA",
+      "name": "井之头恩赐公园"
+    },
+    {
+      "id": "0ADBB",
+      "name": "井之头恩赐公园 西园"
+    },
+    {
+      "id": "0ADC5",
+      "name": "井之头公园站"
+    },
+    {
+      "id": "0ADA7",
+      "name": "7-Eleven 井之头1丁目店"
+    },
+    {
+      "id": "0ADGA",
+      "name": "PIZZA-LA 井之头店"
+    },
+    {
+      "id": "0ADCU",
+      "name": "7-Eleven 井之头公园站前店"
+    },
+    {
+      "id": "0ADC4",
+      "name": "罗森 井之头五丁目店"
+    },
+    {
+      "id": "0ADEB",
+      "name": "全家 井之头四丁目店"
+    },
+    {
+      "id": "0ADI7",
+      "name": "井之头桥"
+    },
+    {
+      "id": "0ADBX",
+      "name": "井之头自然文化园水生物园"
+    },
+    {
+      "id": "0ADEG",
+      "name": "井之头池遗迹群"
+    },
+    {
+      "id": "0ADDX",
+      "name": "井之头野草儿童游园"
+    },
+    {
+      "id": "0ADF0",
+      "name": "井之头恩赐公园第二公园"
+    },
+    {
+      "id": "0ADC0",
+      "name": "井之头恩赐公园 梅林"
+    },
+    {
+      "id": "0ADBG",
+      "name": "井之头恩赐公园野球场"
+    },
+    {
+      "id": "0ADBF",
+      "name": "井之头恩赐公园西园网球场"
+    },
+    {
+      "id": "0ADDO",
+      "name": "三鹰井之头邮局"
+    },
+    {
+      "id": "0ADBH",
+      "name": "井之头辨财天"
+    },
+    {
+      "id": "0ADBT",
+      "name": "井之头钱洗弁天"
+    },
+    {
+      "id": "0ADBM",
+      "name": "井之头恩赐公园文化交流广场"
+    },
+    {
+      "id": "0ADAW",
+      "name": "井之头社区中心"
+    },
+    {
+      "id": "0ADD2",
+      "name": "井之头地区公会堂"
+    }
+  ],
+  "chosen": {
+    "id": "0AD8U",
+    "name": "井之头·玉川上水一带"
+  },
+  "boundary": {
+    "source": null,
+    "id": "0AD8U",
+    "bounds": [
+      70.31408456125861,
+      356.075498978398,
+      134.12937093913774,
+      422.83192332417013
+    ],
+    "pathChars": 5202,
+    "entity": {
+      "id": "0AD8U",
+      "name": "井之头·玉川上水一带",
+      "hasReferenceBounds": false
+    }
+  },
+  "current": {
+    "id": "0AD8U",
+    "view": {
+      "regionCode": "metro",
+      "center": [
+        105.39066163565896,
+        382.85176555657415
+      ],
+      "scale": 5.680143748844003,
+      "detail": "standard",
+      "mode": "ultra",
+      "selectedId": "0AD8U",
+      "outlineId": "0AD8U",
+      "outlineKind": "livingArea"
+    },
+    "query": "井之头·玉川上水一带",
+    "rows": 24
+  }
+}

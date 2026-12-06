@@ -1,0 +1,308 @@
+{
+  "环境": "8964 真实酒馆界面，Chrome 新的隔离上下文；公共下载以本机同版本官方文件提供，所有上传和删除只在内存中执行；无对外生成请求。",
+  "结果": {
+    "旧测试版": {
+      "steps": [
+        {
+          "step": "旧测试首都圈首次加载",
+          "ready": false,
+          "migrated": true,
+          "cacheMigration": true,
+          "updateRequired": true,
+          "cleanupError": false,
+          "selected": "metro-places",
+          "officialRows": 605,
+          "mountedRows": 0,
+          "stars": 580,
+          "elapsedMs": 6105,
+          "registryWrites": 2,
+          "deleted": 137
+        },
+        {
+          "step": "点击入口进入地域资料",
+          "offered": false
+        },
+        {
+          "step": "更新前第1次刷新",
+          "ready": false,
+          "migrated": true,
+          "cacheMigration": true,
+          "updateRequired": true,
+          "cleanupError": false,
+          "selected": "metro-places",
+          "officialRows": 605,
+          "mountedRows": 0,
+          "stars": 580,
+          "elapsedMs": 3961,
+          "registryWrites": 2,
+          "deleted": 137
+        },
+        {
+          "step": "更新前第2次刷新",
+          "ready": false,
+          "migrated": true,
+          "cacheMigration": true,
+          "updateRequired": true,
+          "cleanupError": false,
+          "selected": "metro-places",
+          "officialRows": 605,
+          "mountedRows": 0,
+          "stars": 580,
+          "elapsedMs": 3529,
+          "registryWrites": 2,
+          "deleted": 137
+        },
+        {
+          "step": "两库旧结果首次清空，后来写入的记录两次刷新均保留",
+          "个人存档写入次数": 0,
+          "原有个人收藏及笔记": "文件字节未变",
+          "deleted": 137,
+          "regularWrites": 2,
+          "提示": "旧测试版地图资料已清理。请在下方「首都圈」一栏下载正式版，完成后即可开始使用。"
+        },
+        {
+          "step": "点击入口进入地域资料",
+          "offered": false
+        },
+        {
+          "step": "点击下载，首块返回503，显示重试",
+          "message": "下载未完成：地区内容块下载失败（503）"
+        },
+        {
+          "step": "实点地图页并读取涩谷展望台与母楼",
+          "leaf": "SHIBUYA SKY",
+          "parent": "涩谷Scramble Square",
+          "stars": 580,
+          "mountedRows": 605,
+          "canvas": {
+            "x": 7.390625,
+            "y": 51,
+            "width": 1345,
+            "height": 794
+          }
+        },
+        {
+          "step": "成功更新、重新载入",
+          "ready": true,
+          "migrated": true,
+          "cacheMigration": true,
+          "updateRequired": false,
+          "cleanupError": false,
+          "selected": "metro-places",
+          "officialRows": 605,
+          "mountedRows": 605,
+          "stars": 580,
+          "metro": "SDQ20261130.1",
+          "elapsedMs": 4944,
+          "registryWrites": 5,
+          "deleted": 137
+        },
+        {
+          "step": "正式资料恢复后个人笔记和收藏仍有效",
+          "note": "迁移演练个人笔记",
+          "favorite": true
+        },
+        {
+          "step": "点击入口进入工作台",
+          "offered": false
+        },
+        {
+          "step": "实点地图页并读取涩谷展望台与母楼",
+          "leaf": "SHIBUYA SKY",
+          "parent": "涩谷Scramble Square",
+          "stars": 580,
+          "mountedRows": 605,
+          "canvas": {
+            "x": 7.390625,
+            "y": 51,
+            "width": 1345,
+            "height": 794
+          }
+        }
+      ],
+      "errors": [],
+      "deletions": 137,
+      "chunkRequests": 586,
+      "uniqueUserFilesWritten": [
+        "living-japan-user-data.json"
+      ],
+      "pass": true
+    },
+    "正式版升级": {
+      "steps": [
+        {
+          "step": ".2 原版与正式首都圈",
+          "ready": true,
+          "migrated": false,
+          "cacheMigration": false,
+          "updateRequired": false,
+          "cleanupError": false,
+          "selected": "metro-places",
+          "officialRows": 605,
+          "mountedRows": 605,
+          "stars": 580,
+          "metro": "SDQ20261130.1",
+          "elapsedMs": 13049,
+          "registryWrites": 0,
+          "deleted": 0
+        },
+        {
+          "step": ".2 直接升级 .3",
+          "ready": true,
+          "migrated": false,
+          "cacheMigration": false,
+          "updateRequired": false,
+          "cleanupError": false,
+          "selected": "metro-places",
+          "officialRows": 605,
+          "mountedRows": 605,
+          "stars": 580,
+          "metro": "SDQ20261130.1",
+          "elapsedMs": 7471,
+          "registryWrites": 0,
+          "deleted": 0
+        },
+        {
+          "step": "正式资料及 .2 实际合成/查询结果直接复用",
+          "mapKeys": 1,
+          "workerKeys": 1,
+          "derivedWrites": 0
+        },
+        {
+          "step": "点击入口进入工作台",
+          "offered": true
+        },
+        {
+          "step": "实点地图页并读取涩谷展望台与母楼",
+          "leaf": "SHIBUYA SKY",
+          "parent": "涩谷Scramble Square",
+          "stars": 580,
+          "mountedRows": 605,
+          "canvas": {
+            "x": 7.390625,
+            "y": 51,
+            "width": 1345,
+            "height": 794
+          }
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    "新装": {
+      "steps": [
+        {
+          "step": "从未安装任何地区",
+          "ready": false,
+          "migrated": false,
+          "cacheMigration": false,
+          "updateRequired": false,
+          "cleanupError": false,
+          "selected": "metro-places",
+          "officialRows": 605,
+          "mountedRows": 0,
+          "stars": 580,
+          "elapsedMs": 4670,
+          "registryWrites": 0,
+          "deleted": 0
+        },
+        {
+          "step": "点击入口进入地域资料",
+          "offered": true
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    "清理失败后刷新恢复": {
+      "steps": [
+        {
+          "step": "旧分块首次清理返回503",
+          "ready": false,
+          "migrated": true,
+          "cacheMigration": true,
+          "updateRequired": true,
+          "cleanupError": true,
+          "selected": "metro-places",
+          "officialRows": 605,
+          "mountedRows": 0,
+          "stars": 580,
+          "elapsedMs": 3316,
+          "registryWrites": 1,
+          "deleted": 0
+        },
+        {
+          "step": "点击入口进入地域资料",
+          "offered": false
+        },
+        {
+          "step": "部分清理失败的可见提示",
+          "hint": "旧测试版资料未清理完，请刷新酒馆页面重试。"
+        },
+        {
+          "step": "模拟网络恢复后刷新",
+          "ready": false,
+          "migrated": true,
+          "cacheMigration": true,
+          "updateRequired": true,
+          "cleanupError": false,
+          "selected": "metro-places",
+          "officialRows": 605,
+          "mountedRows": 0,
+          "stars": 580,
+          "elapsedMs": 4383,
+          "registryWrites": 2,
+          "deleted": 137
+        }
+      ],
+      "errors": [],
+      "pass": true
+    },
+    "个人日本地点作品": {
+      "steps": [
+        {
+          "step": "旧底图、已选个人作者作品、未叠加官方收藏",
+          "ready": false,
+          "migrated": true,
+          "cacheMigration": true,
+          "updateRequired": true,
+          "cleanupError": false,
+          "selected": "personal-test",
+          "officialRows": 1,
+          "mountedRows": 0,
+          "stars": 0,
+          "elapsedMs": 2585,
+          "registryWrites": 2,
+          "deleted": 137
+        },
+        {
+          "step": "点击入口进入地域资料",
+          "offered": false
+        },
+        {
+          "step": "换入现行完整首都圈后恢复个人作品",
+          "ready": true,
+          "migrated": false,
+          "cacheMigration": false,
+          "updateRequired": false,
+          "cleanupError": false,
+          "selected": "personal-test",
+          "officialRows": 1,
+          "mountedRows": 1,
+          "stars": 0,
+          "metro": "SDQ20261130.1",
+          "elapsedMs": 4340,
+          "registryWrites": 2,
+          "deleted": 137
+        },
+        {
+          "step": "个人作者所选作品及目录字节不变，母楼按正式地图正常校验",
+          "leaf": "SHIBUYA SKY",
+          "parent": "涩谷Scramble Square"
+        }
+      ],
+      "errors": [],
+      "pass": true
+    }
+  }
+}

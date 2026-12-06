@@ -1,0 +1,540 @@
+{
+ "layout": "mobile",
+ "mode": "detail",
+ "full": false,
+ "source": {
+  "kind": "discrete",
+  "dir": 1,
+  "input": "click",
+  "selected": null,
+  "from": 0.2749146854176241,
+  "to": 0.45,
+  "fromCenter": [
+   606.5520664242167,
+   810.5491118044888
+  ],
+  "toCenter": [
+   605.1367965332734,
+   840.269779514299
+  ],
+  "selectionChanged": false,
+  "calls": [
+   {
+    "method": "viewport",
+    "afterInput": 6.300146460533142,
+    "roundTrip": 65.300048828125,
+    "points": 14161,
+    "untilPaint": 675.7998046875
+   }
+  ],
+  "fullPaints": 1,
+  "whileHeld": 0,
+  "previews": 1,
+  "postInputWait": 747.3999999761581,
+  "finalPaint": 102.89999997615814,
+  "nextFrameAfterInput": 851.5999999046326,
+  "postInputRaster": 850.2999999523163,
+  "coveredDots": 0,
+  "coveredIcons": 0,
+  "coveredTrials": 0,
+  "work": {
+   "requests": 1,
+   "recalculations": 1,
+   "exactHits": 0,
+   "envelopeHits": 0,
+   "pointReuses": 0,
+   "canonicalScans": 0,
+   "spatialReads": 0,
+   "mediumReads": 0
+  }
+ },
+ "samples": [
+  {
+   "kind": "discrete",
+   "dir": 1,
+   "input": "click",
+   "selected": null,
+   "from": 0.2749146854176241,
+   "to": 0.45,
+   "fromCenter": [
+    606.5520664242167,
+    810.5491118044888
+   ],
+   "toCenter": [
+    605.1367965332734,
+    840.269779514299
+   ],
+   "selectionChanged": false,
+   "calls": [
+    {
+     "method": "viewport",
+     "afterInput": 4.10009765625,
+     "roundTrip": 126,
+     "points": 14161,
+     "untilPaint": 102.699951171875
+    }
+   ],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 1,
+   "postInputWait": 232.80000007152557,
+   "finalPaint": 112.19999992847443,
+   "nextFrameAfterInput": 347.10000002384186,
+   "postInputRaster": 345,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [
+    {
+     "scale": 0.45,
+     "mode": "detail",
+     "t": 30852.199999928474,
+     "parts": [
+      [
+       "region-and-stations",
+       10.600000023841858
+      ],
+      [
+       "map-anchors",
+       13.299999952316284
+      ],
+      [
+       "spatial-and-roads",
+       4.300000071525574
+      ],
+      [
+       "overlays",
+       0.09999990463256836
+      ],
+      [
+       "dedupe-and-owners",
+       14.900000095367432
+      ],
+      [
+       "read-members",
+       0.2999999523162842
+      ],
+      [
+       "finish",
+       5.299999952316284
+      ]
+     ],
+     "ownerCount": 556,
+     "count": 14161
+    }
+   ],
+   "work": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "251c44c37a0d0edb624b2943dd6e2fd005eb15f7fb4158e23d484c4752e3a147",
+    "destinations": [
+     "03JLM",
+     "06RK9",
+     "070H5",
+     "0BHN5",
+     "0C5RJ"
+    ],
+    "hitLabels": [
+     [
+      "05641",
+      null
+     ],
+     [
+      "05641",
+      "品川站"
+     ],
+     [
+      "06SPM",
+      "自由之丘站前"
+     ],
+     [
+      "0BH2A",
+      "东扇岛"
+     ],
+     [
+      "06RK9",
+      "大井竞马场 ·15处"
+     ],
+     [
+      "0BHN5",
+      "金刚山 金乘院 平间寺 ·16处"
+     ],
+     [
+      "070H5",
+      "浅野屋本铺"
+     ],
+     [
+      "0C5RJ",
+      "寺尾屋"
+     ],
+     [
+      "03JLM",
+      "东京迪士尼海洋"
+     ]
+    ]
+   }
+  },
+  {
+   "kind": "discrete",
+   "dir": 1,
+   "input": "click",
+   "selected": null,
+   "from": 0.2749146854176241,
+   "to": 0.45,
+   "fromCenter": [
+    606.5520664242167,
+    810.5491118044888
+   ],
+   "toCenter": [
+    605.1367965332734,
+    840.269779514299
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 0,
+   "postInputWait": 11.200000047683716,
+   "finalPaint": 95.39999997615814,
+   "nextFrameAfterInput": 107.39999997615814,
+   "postInputRaster": 106.60000002384186,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "251c44c37a0d0edb624b2943dd6e2fd005eb15f7fb4158e23d484c4752e3a147",
+    "destinations": [
+     "03JLM",
+     "06RK9",
+     "070H5",
+     "0BHN5",
+     "0C5RJ"
+    ],
+    "hitLabels": [
+     [
+      "05641",
+      null
+     ],
+     [
+      "05641",
+      "品川站"
+     ],
+     [
+      "06SPM",
+      "自由之丘站前"
+     ],
+     [
+      "0BH2A",
+      "东扇岛"
+     ],
+     [
+      "06RK9",
+      "大井竞马场 ·15处"
+     ],
+     [
+      "0BHN5",
+      "金刚山 金乘院 平间寺 ·16处"
+     ],
+     [
+      "070H5",
+      "浅野屋本铺"
+     ],
+     [
+      "0C5RJ",
+      "寺尾屋"
+     ],
+     [
+      "03JLM",
+      "东京迪士尼海洋"
+     ]
+    ]
+   }
+  },
+  {
+   "kind": "discrete",
+   "dir": 1,
+   "input": "click",
+   "selected": null,
+   "from": 0.2749146854176241,
+   "to": 0.45,
+   "fromCenter": [
+    606.5520664242167,
+    810.5491118044888
+   ],
+   "toCenter": [
+    605.1367965332734,
+    840.269779514299
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 0,
+   "postInputWait": 11.299999952316284,
+   "finalPaint": 98.39999997615814,
+   "nextFrameAfterInput": 120.69999992847443,
+   "postInputRaster": 109.69999992847443,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "ce68a28f1dbb7e89e76a317512e61e1a53215f1d8b0efae25886fb951d234988",
+    "destinations": [
+     "03JLM",
+     "06RK9",
+     "070H5",
+     "0BHN5",
+     "0C5RJ"
+    ],
+    "hitLabels": [
+     [
+      "05641",
+      null
+     ],
+     [
+      "05641",
+      "品川站"
+     ],
+     [
+      "06SPM",
+      "自由之丘站前"
+     ],
+     [
+      "0BH2A",
+      "东扇岛"
+     ],
+     [
+      "06RK9",
+      "大井竞马场 ·15处"
+     ],
+     [
+      "0BHN5",
+      "金刚山 金乘院 平间寺 ·16处"
+     ],
+     [
+      "070H5",
+      "浅野屋本铺"
+     ],
+     [
+      "0C5RJ",
+      "寺尾屋"
+     ],
+     [
+      "03JLM",
+      "东京迪士尼海洋"
+     ]
+    ]
+   }
+  },
+  {
+   "kind": "discrete",
+   "dir": 1,
+   "input": "click",
+   "selected": null,
+   "from": 0.2749146854176241,
+   "to": 0.45,
+   "fromCenter": [
+    606.5520664242167,
+    810.5491118044888
+   ],
+   "toCenter": [
+    605.1367965332734,
+    840.269779514299
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 0,
+   "postInputWait": 10.300000071525574,
+   "finalPaint": 106.5,
+   "nextFrameAfterInput": 128.5,
+   "postInputRaster": 116.80000007152557,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "ce68a28f1dbb7e89e76a317512e61e1a53215f1d8b0efae25886fb951d234988",
+    "destinations": [
+     "03JLM",
+     "06RK9",
+     "070H5",
+     "0BHN5",
+     "0C5RJ"
+    ],
+    "hitLabels": [
+     [
+      "05641",
+      null
+     ],
+     [
+      "05641",
+      "品川站"
+     ],
+     [
+      "06SPM",
+      "自由之丘站前"
+     ],
+     [
+      "0BH2A",
+      "东扇岛"
+     ],
+     [
+      "06RK9",
+      "大井竞马场 ·15处"
+     ],
+     [
+      "0BHN5",
+      "金刚山 金乘院 平间寺 ·16处"
+     ],
+     [
+      "070H5",
+      "浅野屋本铺"
+     ],
+     [
+      "0C5RJ",
+      "寺尾屋"
+     ],
+     [
+      "03JLM",
+      "东京迪士尼海洋"
+     ]
+    ]
+   }
+  },
+  {
+   "kind": "discrete",
+   "dir": 1,
+   "input": "click",
+   "selected": null,
+   "from": 0.2749146854176241,
+   "to": 0.45,
+   "fromCenter": [
+    606.5520664242167,
+    810.5491118044888
+   ],
+   "toCenter": [
+    605.1367965332734,
+    840.269779514299
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 0,
+   "postInputWait": 12.099999904632568,
+   "finalPaint": 95.90000009536743,
+   "nextFrameAfterInput": 116.5,
+   "postInputRaster": 108,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "ce68a28f1dbb7e89e76a317512e61e1a53215f1d8b0efae25886fb951d234988",
+    "destinations": [
+     "03JLM",
+     "06RK9",
+     "070H5",
+     "0BHN5",
+     "0C5RJ"
+    ],
+    "hitLabels": [
+     [
+      "05641",
+      null
+     ],
+     [
+      "05641",
+      "品川站"
+     ],
+     [
+      "06SPM",
+      "自由之丘站前"
+     ],
+     [
+      "0BH2A",
+      "东扇岛"
+     ],
+     [
+      "06RK9",
+      "大井竞马场 ·15处"
+     ],
+     [
+      "0BHN5",
+      "金刚山 金乘院 平间寺 ·16处"
+     ],
+     [
+      "070H5",
+      "浅野屋本铺"
+     ],
+     [
+      "0C5RJ",
+      "寺尾屋"
+     ],
+     [
+      "03JLM",
+      "东京迪士尼海洋"
+     ]
+    ]
+   }
+  }
+ ],
+ "modules": {
+  "src/catalog.js": "4d589a516b2d3256be10b7054de46c328f95277057861bcd08882a39d217a1b5",
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/map.js": "a02a2df6e1c7615cc4478ae49073173714e5692e1ad4a42d5b57bd4f249aaaad",
+  "src/national-map.js": "59c20db1304c446de3764c519c242d1f5627bc54b85076ea74243158f8278025"
+ }
+}

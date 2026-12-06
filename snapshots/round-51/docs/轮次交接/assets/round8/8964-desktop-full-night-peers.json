@@ -1,0 +1,237 @@
+{
+  "host": "8964",
+  "layout": "desktop",
+  "theme": "night",
+  "viewport": [
+    1510,
+    928
+  ],
+  "frame": [
+    1250,
+    781
+  ],
+  "shell_rect": [
+    120.64,
+    5,
+    1250.36,
+    780.72
+  ],
+  "overflow": 0,
+  "installed_metro": "SDQ20261130.1",
+  "official_type": "高塔与摩天楼展望台",
+  "sandbox": true,
+  "sandbox_favorites": [
+    "051X1",
+    "0BEUO",
+    "051XQ",
+    "06ZNF",
+    "06ZW4",
+    "051X2",
+    "051XV",
+    "0BEUR",
+    "0BEUP"
+  ],
+  "sandbox_unfavorites": [
+    "06ZRS",
+    "0BEWU"
+  ],
+  "scene": "peers",
+  "mode": "full",
+  "controls": {
+    "pressed": "true",
+    "title": "只看有稿：淡化无独立文稿且未收藏的普通点位",
+    "label": "只看有稿",
+    "buttons": [
+      "示意",
+      "地图",
+      "精细",
+      "超精细",
+      "有稿"
+    ],
+    "button_rect": [
+      1207,
+      167,
+      44,
+      28
+    ],
+    "zoom": [
+      1216,
+      200,
+      34,
+      83
+    ],
+    "density": [
+      1206,
+      54,
+      44,
+      142
+    ],
+    "back_or_dock": [
+      1218,
+      287,
+      32,
+      76
+    ],
+    "edge_px": 0,
+    "first_gap": 4,
+    "next_gap": 4,
+    "toggle_hit": true,
+    "collision": false,
+    "floating_host": 0
+  },
+  "rows": [
+    {
+      "type": "大型多层街机游戏中心",
+      "name": "Warehouse川崎店",
+      "mark": "both",
+      "medal": [
+        881,
+        703.09,
+        19,
+        13.5
+      ],
+      "margin": 19,
+      "gap": 4,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        869,
+        705.59,
+        11,
+        16
+      ],
+      "anchor": [
+        869,
+        705.59,
+        11,
+        16
+      ],
+      "clamp": false
+    },
+    {
+      "type": "办公大楼与商务写字楼",
+      "name": "NTT DOCOMO川崎大楼",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        869,
+        757.88,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "办公大楼与商务写字楼",
+      "name": "unico",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        869,
+        794.88,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "市区立公民馆与地区活动中心",
+      "name": "ふれあい Plaza かわさき",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        902,
+        831.88,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "综合购物中心",
+      "name": "八丁畷购物中心",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        825,
+        868.88,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "大型国际展示场展厅与会议中心",
+      "name": "川崎住宅公园",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        913,
+        905.88,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    }
+  ],
+  "filter_toggle": {
+    "on": {
+      "pressed": "true",
+      "background": "rgb(239, 163, 92)",
+      "color": "rgb(16, 27, 42)",
+      "rect": [
+        1207,
+        167,
+        44,
+        28
+      ]
+    },
+    "off": {
+      "pressed": "false",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(142, 163, 187)",
+      "rect": [
+        1207,
+        167,
+        44,
+        28
+      ]
+    }
+  },
+  "screenshot": {
+    "width": 1251,
+    "height": 781,
+    "bytes": 73356
+  }
+}

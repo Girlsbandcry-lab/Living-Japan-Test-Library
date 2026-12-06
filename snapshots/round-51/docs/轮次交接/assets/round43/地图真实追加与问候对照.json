@@ -1,0 +1,270 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "version": "20261205.1",
+  "method": "8964 原生 SillyTavern，内存空存档及配套世界书，点击发送，本机收取模型输入。",
+  "cases": [
+    {
+      "id": "点击地图搜索结果的追加后原样发送",
+      "input": "2021-11-20 18:00 神奈川县 横滨市 中区 横滨中华街 你好",
+      "focus": [
+        "0CF3R"
+      ],
+      "firstShopMention": 35,
+      "modelEqualsDiagnostic": true,
+      "rejections": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "id": "散文实发",
+      "input": "2021-11-20 18:00 我们走进「你好」。",
+      "focus": [
+        "0CF3R"
+      ],
+      "forbid": null,
+      "firstShopMention": 22,
+      "modelEqualsDiagnostic": true,
+      "rejections": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "id": "散文实发",
+      "input": "2021-11-20 18:00 到“你好”排队",
+      "focus": [
+        "0CF3R"
+      ],
+      "forbid": null,
+      "firstShopMention": 19,
+      "modelEqualsDiagnostic": true,
+      "rejections": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "id": "散文实发",
+      "input": "2021-11-20 18:00 去“你好”呀",
+      "focus": [
+        "0CF3R"
+      ],
+      "forbid": null,
+      "firstShopMention": 19,
+      "modelEqualsDiagnostic": true,
+      "rejections": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "id": "散文实发",
+      "input": "2021-11-20 18:00 神奈川县 横滨市 中区 山下公园。到啦，老师你好呀",
+      "focus": [
+        "0CFYY"
+      ],
+      "forbid": null,
+      "modelEqualsDiagnostic": true,
+      "rejections": [
+        [
+          "01MZV",
+          "administrative_context_mismatch"
+        ],
+        [
+          "07H4K",
+          "administrative_context_mismatch"
+        ]
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "id": "散文实发",
+      "input": "2021-11-20 18:00 神奈川县 横滨市 中区 山下公园。一到你好呀",
+      "focus": [
+        "0CFYY"
+      ],
+      "forbid": null,
+      "modelEqualsDiagnostic": true,
+      "rejections": [
+        [
+          "01MZV",
+          "administrative_context_mismatch"
+        ],
+        [
+          "07H4K",
+          "administrative_context_mismatch"
+        ]
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "id": "散文实发",
+      "input": "2021-11-20 18:00 这家「你好」",
+      "focus": [
+        "0CF3R"
+      ],
+      "forbid": null,
+      "firstShopMention": 20,
+      "modelEqualsDiagnostic": true,
+      "rejections": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "id": "散文实发",
+      "input": "2021-11-20 18:00 在「你好」店内吃生煎",
+      "focus": [
+        "0CF3R"
+      ],
+      "forbid": null,
+      "firstShopMention": 19,
+      "modelEqualsDiagnostic": true,
+      "rejections": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "id": "散文实发",
+      "input": "2021-11-20 18:00 在横滨中华街 你好先生",
+      "focus": [],
+      "forbid": "0CF3R",
+      "modelEqualsDiagnostic": true,
+      "rejections": [
+        [
+          "0CEY1",
+          "administrative_context_missing"
+        ]
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "id": "散文实发",
+      "input": "2021-11-20 18:00 在横滨中华街 你好，请问海边在哪？",
+      "focus": [],
+      "forbid": "0CF3R",
+      "modelEqualsDiagnostic": true,
+      "rejections": [
+        [
+          "0DDXU",
+          "administrative_context_missing"
+        ],
+        [
+          "0CEY1",
+          "administrative_context_missing"
+        ]
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "id": "散文实发",
+      "input": "2021-11-20 18:00 神奈川县 横滨市 中区 山下公园，去你好买饺子，店里对老板说了声“你好”。",
+      "focus": [
+        "0CF3R"
+      ],
+      "forbid": null,
+      "firstShopMention": 35,
+      "modelEqualsDiagnostic": true,
+      "rejections": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "id": "先仅指明中区",
+      "input": "2021-11-20 18:00 神奈川县 横滨市 中区。",
+      "focus": [],
+      "forbid": "0CF3R",
+      "modelEqualsDiagnostic": true,
+      "rejections": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "id": "下一层裸问候",
+      "input": "你好",
+      "focus": [],
+      "forbid": "0CF3R",
+      "modelEqualsDiagnostic": true,
+      "rejections": [],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    }
+  ],
+  "screens": [],
+  "warnings": [],
+  "errors": [],
+  "servedGuardSHA256": "c36e26075e3c3c5f03f3f05f5a1f0e1101332c23215fc3fa53cec998f1215b7f",
+  "mapAction": {
+    "query": "你好",
+    "rowId": "0CF3R",
+    "buttonLabel": "追加地点名称",
+    "composerBefore": "2021-11-20 18:00 ",
+    "composerAfter": "2021-11-20 18:00 神奈川县 横滨市 中区 横滨中华街 你好"
+  },
+  "externalModels": 0
+}

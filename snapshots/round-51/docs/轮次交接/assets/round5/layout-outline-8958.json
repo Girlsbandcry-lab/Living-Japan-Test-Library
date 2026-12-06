@@ -1,0 +1,58 @@
+{
+  "area": {
+    "id": "003IX",
+    "name": "南银座周边"
+  },
+  "original": {
+    "regionCode": "metro",
+    "center": [
+      239.21179837682362,
+      -338.1207425010722
+    ],
+    "scale": 27.332619084796068,
+    "detail": "standard",
+    "mode": "ultra",
+    "selectedId": "003IX",
+    "outlineId": "003IX",
+    "outlineKind": "livingArea"
+  },
+  "moved": {
+    "regionCode": "metro",
+    "center": [
+      238.07762239815776,
+      -338.6878304904051
+    ],
+    "scale": 27.332619084796068,
+    "detail": "standard",
+    "mode": "ultra",
+    "selectedId": "003IX",
+    "outlineId": "003IX",
+    "outlineKind": "livingArea"
+  },
+  "portrait": {
+    "regionCode": "metro",
+    "center": [
+      238.07762239815776,
+      -338.6878304904051
+    ],
+    "scale": 27.332619084796068,
+    "detail": "standard",
+    "mode": "ultra",
+    "selectedId": "003IX",
+    "outlineId": "003IX",
+    "outlineKind": "livingArea"
+  },
+  "returned": {
+    "regionCode": "metro",
+    "center": [
+      238.07762239815776,
+      -338.6878304904051
+    ],
+    "scale": 27.332619084796068,
+    "detail": "standard",
+    "mode": "ultra",
+    "selectedId": "003IX",
+    "outlineId": "003IX",
+    "outlineKind": "livingArea"
+  }
+}

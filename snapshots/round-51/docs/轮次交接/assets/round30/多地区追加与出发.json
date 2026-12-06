@@ -1,0 +1,1897 @@
+{
+  "host": "8964",
+  "date": "2021年11月20日 下午5点 大雪",
+  "places": [
+    {
+      "id": "0F081",
+      "name": "虎之门 升本",
+      "kind": "poi",
+      "admin": [
+        "日本",
+        "东京都",
+        "港区"
+      ],
+      "ancestors": [
+        {
+          "id": "0EHBP",
+          "name": "虎之门之丘周边"
+        }
+      ],
+      "children": 0,
+      "region": "东京·港区",
+      "level": "独立街店",
+      "append": "东京都 港区 虎之门之丘周边 虎之门 升本",
+      "activation": {
+        "direct": [
+          "0F081"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40F0YA7T5BI",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "755720caa8de739cc8364d81c374daef45924c5ea818db60b13506a6c12c9122",
+        "characters": 2050,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 1217
+      }
+    },
+    {
+      "id": "04CL6",
+      "name": "博品馆TOY PARK银座本店",
+      "kind": "facility",
+      "admin": [
+        "日本",
+        "东京都",
+        "中央区"
+      ],
+      "ancestors": [
+        {
+          "id": "04CK4",
+          "name": "银座八丁目"
+        }
+      ],
+      "children": 10,
+      "region": "东京·中央区",
+      "level": "有稿母楼",
+      "append": "东京都 中央区 银座八丁目 博品馆TOY PARK银座本店",
+      "activation": {
+        "direct": [
+          "04CL6"
+        ],
+        "packageIds": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "characters": 1802,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 618
+      }
+    },
+    {
+      "id": "04CK4",
+      "name": "银座八丁目",
+      "kind": "life_area",
+      "admin": [
+        "日本",
+        "东京都",
+        "中央区"
+      ],
+      "ancestors": [
+        {
+          "id": "0481J",
+          "name": "京桥地域"
+        }
+      ],
+      "children": 146,
+      "region": "东京·中央区",
+      "level": "小生活带",
+      "append": "东京都 中央区 京桥地域 银座八丁目",
+      "activation": {
+        "direct": [
+          "04CK4"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "30c08fd7e80ee6f380d6e1949fd93d331617a098ca1dd5fcbf56ae873043ef63",
+        "characters": 1064,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 345
+      }
+    },
+    {
+      "id": "0481J",
+      "name": "京桥地域",
+      "kind": "life_area",
+      "admin": [
+        "日本",
+        "东京都",
+        "中央区"
+      ],
+      "ancestors": [],
+      "children": 35,
+      "region": "东京·中央区",
+      "level": "大生活带",
+      "append": "东京都 中央区 京桥地域",
+      "activation": {
+        "direct": [
+          "0481J"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "fe2c6ec2d115f4243b82bb36635e15d03a79a102cda3091cfa3c58a1537d4f6f",
+        "characters": 951,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情"
+        ],
+        "elapsedMs": 270
+      }
+    },
+    {
+      "id": "0EHVW",
+      "name": "银座八丁目",
+      "kind": "neighborhood",
+      "admin": [
+        "日本",
+        "东京都",
+        "中央区"
+      ],
+      "ancestors": [
+        {
+          "id": "04CK4",
+          "name": "银座八丁目"
+        }
+      ],
+      "children": 407,
+      "region": "东京·中央区",
+      "level": "与上层生活带同名的街坊",
+      "append": "东京都 中央区 银座八丁目",
+      "activation": {
+        "direct": [
+          "0EHVW"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FKGCCH7XV",
+          "LJ_FRAGMENT_%40F60LV3XFE",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "46c10b1411492b63364132f62233368990d20ee355f10a48b0bcbe8d737a61c6",
+        "characters": 1883,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 339
+      }
+    },
+    {
+      "id": "06HNE",
+      "name": "丰洲Bayside Cross",
+      "kind": "facility",
+      "admin": [
+        "日本",
+        "东京都",
+        "江东区"
+      ],
+      "ancestors": [
+        {
+          "id": "06HGE",
+          "name": "丰洲站·LaLaport周边"
+        }
+      ],
+      "children": 2,
+      "region": "东京·江东区",
+      "level": "综合体",
+      "append": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross",
+      "activation": {
+        "direct": [
+          "06HNE"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FZSR6U1M3",
+          "LJ_FRAGMENT_%40FL10ECZUH",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "0fb0cbd1c95316adb5104218d41cbef0f9b601b2d1a128e5fcd8af1d7f25327e",
+        "characters": 1642,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 1123
+      }
+    },
+    {
+      "id": "06HNI",
+      "name": "Urban Dock LaLaport丰洲3",
+      "kind": "facility",
+      "admin": [
+        "日本",
+        "东京都",
+        "江东区"
+      ],
+      "ancestors": [
+        {
+          "id": "06HGE",
+          "name": "丰洲站·LaLaport周边"
+        },
+        {
+          "id": "06HNE",
+          "name": "丰洲Bayside Cross"
+        }
+      ],
+      "children": 27,
+      "region": "东京·江东区",
+      "level": "综合体内的母楼",
+      "append": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3",
+      "activation": {
+        "direct": [
+          "06HNI"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FPSD6HZG5",
+          "LJ_FRAGMENT_%40FMTT3D5UX",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "cee702fe5780e5e7131dae385dcb2aa68ebbb6ab3d8d7ff3a6bed6f468f6e58c",
+        "characters": 1624,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 724
+      }
+    },
+    {
+      "id": "06HNJ",
+      "name": "有隣堂 ららぽーと豊洲店",
+      "kind": "poi",
+      "admin": [
+        "日本",
+        "东京都",
+        "江东区"
+      ],
+      "ancestors": [
+        {
+          "id": "06HGE",
+          "name": "丰洲站·LaLaport周边"
+        },
+        {
+          "id": "06HNE",
+          "name": "丰洲Bayside Cross"
+        },
+        {
+          "id": "06HNI",
+          "name": "Urban Dock LaLaport丰洲3"
+        }
+      ],
+      "children": 0,
+      "region": "东京·江东区",
+      "level": "两层母楼内的书店",
+      "append": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3 有隣堂 ららぽーと豊洲店",
+      "activation": {
+        "direct": [
+          "06HNJ"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FVBMBOSUR",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "b30d1dc7cdd040176eff60ab817bc1041f822394f0c122dcae0d3800e44ede89",
+        "characters": 1570,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 491
+      }
+    },
+    {
+      "id": "07TL8",
+      "name": "Nintendo TOKYO",
+      "kind": "poi",
+      "admin": [
+        "日本",
+        "东京都",
+        "涩谷区"
+      ],
+      "ancestors": [
+        {
+          "id": "07TGX",
+          "name": "宇田川町一带"
+        },
+        {
+          "id": "07TJH",
+          "name": "涩谷PARCO"
+        }
+      ],
+      "children": 0,
+      "region": "东京·涩谷区",
+      "level": "百货内的专门店",
+      "append": "东京都 涩谷区 宇田川町一带 涩谷PARCO Nintendo TOKYO",
+      "activation": {
+        "direct": [
+          "07TL8"
+        ],
+        "packageIds": [
+          "AUTHOR_PLACE_07TL8",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "ebdc14492ea3d66157f4f26377e86bf7e0773ef0304e3aced6b59a8d84bfa56c",
+        "characters": 2203,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 1327
+      }
+    },
+    {
+      "id": "03MD4",
+      "name": "东京德国村",
+      "kind": "facility",
+      "admin": [
+        "日本",
+        "千叶县",
+        "袖浦市"
+      ],
+      "ancestors": [
+        {
+          "id": "03MD3",
+          "name": "平冈"
+        }
+      ],
+      "children": 6,
+      "region": "千叶·袖浦市",
+      "level": "郊外景区",
+      "append": "千叶县 袖浦市 平冈 东京德国村",
+      "activation": {
+        "direct": [
+          "03MD4"
+        ],
+        "packageIds": [
+          "AUTHOR_PLACE_03MD4",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "d53bfe2de86243bac38c635223f55547d7e21c6beb5a760fa95520f7f7601b8b",
+        "characters": 1488,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 429
+      }
+    },
+    {
+      "id": "03MD5",
+      "name": "プララおばさんのパン工房",
+      "kind": "poi",
+      "admin": [
+        "日本",
+        "千叶县",
+        "袖浦市"
+      ],
+      "ancestors": [
+        {
+          "id": "03MD3",
+          "name": "平冈"
+        },
+        {
+          "id": "03MD4",
+          "name": "东京德国村"
+        }
+      ],
+      "children": 0,
+      "region": "千叶·袖浦市",
+      "level": "景区内的面包店",
+      "append": "千叶县 袖浦市 平冈 东京德国村 プララおばさんのパン工房",
+      "activation": {
+        "direct": [
+          "03MD5"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FFCOTWS7Q",
+          "LJ_FRAGMENT_%40FOKTY6THC",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "159e54ed1b64c35fdc7c7152aeb6d17806bfac1fbb9f748cc8b193ee57621661",
+        "characters": 1705,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 359
+      }
+    },
+    {
+      "id": "02Y5Y",
+      "name": "成田山新胜寺",
+      "kind": "facility",
+      "admin": [
+        "日本",
+        "千叶县",
+        "成田市"
+      ],
+      "ancestors": [
+        {
+          "id": "02Y5X",
+          "name": "成田山表参道一带"
+        }
+      ],
+      "children": 30,
+      "region": "千叶·成田市",
+      "level": "寺院",
+      "append": "千叶县 成田市 成田山表参道一带 成田山新胜寺",
+      "activation": {
+        "direct": [
+          "02Y5Y"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40F7K7M7HXF",
+          "LJ_FRAGMENT_%40FQRXZQ55J",
+          "LJ_FRAGMENT_%40FYB20KW43",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "982a21b22604fb1cfadfcc70e82e1d064872d9f24aecaa1e25c7952d42f1d604",
+        "characters": 2302,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 1052
+      }
+    },
+    {
+      "id": "02Y66",
+      "name": "成田山新胜寺 总门",
+      "kind": "poi",
+      "admin": [
+        "日本",
+        "千叶县",
+        "成田市"
+      ],
+      "ancestors": [
+        {
+          "id": "02Y5X",
+          "name": "成田山表参道一带"
+        },
+        {
+          "id": "02Y5Y",
+          "name": "成田山新胜寺"
+        }
+      ],
+      "children": 0,
+      "region": "千叶·成田市",
+      "level": "表面名自带寺院名称的总门",
+      "append": "千叶县 成田市 成田山表参道一带 成田山新胜寺 总门",
+      "activation": {
+        "direct": [
+          "02Y66"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40F7K7M7HXF",
+          "LJ_FRAGMENT_%40FQRXZQ55J",
+          "LJ_FRAGMENT_%40FYB20KW43",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "67439f1a6fe6c76b032fc03f2d84cfcdcaef575abee83e3cc2c27d2b5d640871",
+        "characters": 2313,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 343
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "kind": "facility",
+      "admin": [
+        "日本",
+        "埼玉县",
+        "饭能市"
+      ],
+      "ancestors": [
+        {
+          "id": "00XX8",
+          "name": "宫泽湖周边"
+        }
+      ],
+      "children": 12,
+      "region": "埼玉·饭能市",
+      "level": "主题公园",
+      "append": "埼玉县 饭能市 宫泽湖周边 姆明谷公园",
+      "activation": {
+        "direct": [
+          "00XXL"
+        ],
+        "packageIds": [
+          "AUTHOR_PLACE_00XXL",
+          "LJ_PEX_00XXL_pex_00xxl_02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "8ca2d36bb9f4636af4fd90582ecd54e737816978e77d351e5eb7ee2d87550da0",
+        "characters": 1757,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 805
+      }
+    },
+    {
+      "id": "00XXM",
+      "name": "POSTI",
+      "kind": "poi",
+      "admin": [
+        "日本",
+        "埼玉县",
+        "饭能市"
+      ],
+      "ancestors": [
+        {
+          "id": "00XX8",
+          "name": "宫泽湖周边"
+        },
+        {
+          "id": "00XXL",
+          "name": "姆明谷公园"
+        }
+      ],
+      "children": 0,
+      "region": "埼玉·饭能市",
+      "level": "园内小店",
+      "append": "埼玉县 饭能市 宫泽湖周边 姆明谷公园 POSTI",
+      "activation": {
+        "direct": [
+          "00XXM"
+        ],
+        "packageIds": [
+          "LJ_PEX_00XXL_pex_00xxl_02",
+          "LJ_FRAGMENT_%40FN5X6YCHN",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "33dfaa72b4515858d4bdf9e189d25ff53455ef7685ebf08e7b97dc40fb488a46",
+        "characters": 2077,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 347
+      }
+    },
+    {
+      "id": "0F0DL",
+      "name": "古久や",
+      "kind": "poi",
+      "admin": [
+        "日本",
+        "埼玉县",
+        "饭能市"
+      ],
+      "ancestors": [
+        {
+          "id": "00XFM",
+          "name": "天览山·饭能河原周边"
+        }
+      ],
+      "children": 0,
+      "region": "埼玉·饭能市",
+      "level": "独立街店",
+      "append": "埼玉县 饭能市 天览山·饭能河原周边 古久や",
+      "activation": {
+        "direct": [
+          "0F0DL"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FAPK99XVE",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "d5f13e03b12629e9640e1a0293e70cc66c807503f984b9ee32928dd17127ffd4",
+        "characters": 1807,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 436
+      }
+    },
+    {
+      "id": "0CEY1",
+      "name": "横滨中华街",
+      "kind": "life_area",
+      "admin": [
+        "日本",
+        "神奈川县",
+        "横滨市",
+        "中区"
+      ],
+      "ancestors": [
+        {
+          "id": "0CEY0",
+          "name": "横滨港内港"
+        }
+      ],
+      "children": 708,
+      "region": "神奈川·横滨市",
+      "level": "小生活带",
+      "append": "神奈川县 横滨市 中区 横滨港内港 横滨中华街",
+      "activation": {
+        "direct": [
+          "0CEY1"
+        ],
+        "packageIds": [
+          "AUTHOR_PLACE_0CEY1",
+          "LJ_PEX_0CEY1_pex_0cey1_01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "13ecdb9bd2699fb8b43c38b471d944a719d4536c50b2a1f2b22002984fa0f4f2",
+        "characters": 2377,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 631
+      }
+    },
+    {
+      "id": "0DUAX",
+      "name": "DYNACITY WEST",
+      "kind": "facility",
+      "admin": [
+        "日本",
+        "神奈川县",
+        "小田原市"
+      ],
+      "ancestors": [
+        {
+          "id": "0DU82",
+          "name": "中里购物商圈"
+        },
+        {
+          "id": "0DU9R",
+          "name": "小田原DYNACITY"
+        }
+      ],
+      "children": 66,
+      "region": "神奈川·小田原市",
+      "level": "商业母楼",
+      "append": "神奈川县 小田原市 中里购物商圈 小田原DYNACITY DYNACITY WEST",
+      "activation": {
+        "direct": [
+          "0DUAX"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40F1BL8NCPY",
+          "LJ_FRAGMENT_%40FVHNP9PQ9",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "623d8491d87f2af3ff11d9cec9f934461fe091d86a9bd5c90200b511662b08e1",
+        "characters": 1822,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 887
+      }
+    },
+    {
+      "id": "0DUB0",
+      "name": "庄和丸",
+      "kind": "poi",
+      "admin": [
+        "日本",
+        "神奈川县",
+        "小田原市"
+      ],
+      "ancestors": [
+        {
+          "id": "0DU82",
+          "name": "中里购物商圈"
+        },
+        {
+          "id": "0DU9R",
+          "name": "小田原DYNACITY"
+        },
+        {
+          "id": "0DUAX",
+          "name": "DYNACITY WEST"
+        }
+      ],
+      "children": 0,
+      "region": "神奈川·小田原市",
+      "level": "综合体嵌套子店",
+      "append": "神奈川县 小田原市 中里购物商圈 小田原DYNACITY DYNACITY WEST 庄和丸",
+      "activation": {
+        "direct": [
+          "0DUB0"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FULM6X321",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "5764d5d03c0034ad481257a6904177180fee06cddc23195be0a1877f97c77ac5",
+        "characters": 1605,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 400
+      }
+    },
+    {
+      "id": "02XG0",
+      "name": "BlueSky Miso Kitchen",
+      "kind": "poi",
+      "admin": [
+        "日本",
+        "千叶县",
+        "成田市"
+      ],
+      "ancestors": [
+        {
+          "id": "02X8Y",
+          "name": "成田机场场区"
+        },
+        {
+          "id": "02X8Z",
+          "name": "成田国际空港"
+        },
+        {
+          "id": "02XEM",
+          "name": "成田国际机场第2航站楼"
+        },
+        {
+          "id": "02XFY",
+          "name": "成田国际机场卫星楼"
+        },
+        {
+          "id": "02XFZ",
+          "name": "成田国际机场第2航站楼卫星楼 3F"
+        }
+      ],
+      "children": 0,
+      "region": "千叶·成田市",
+      "level": "机场、航站楼、卫星楼与楼层内餐馆",
+      "append": "千叶县 成田市 成田机场场区 成田国际空港 成田国际机场第2航站楼 成田国际机场卫星楼 成田国际机场第2航站楼卫星楼 3F BlueSky Miso Kitchen",
+      "activation": {
+        "direct": [
+          "02XG0"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FICJPBO8Z",
+          "LJ_FRAGMENT_%40FN1P2KYET",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "6aa798ebb8939af11b63fb2c1a9ad666043531d39de269629e1ae92782f6bf6c",
+        "characters": 1982,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 744
+      }
+    },
+    {
+      "id": "03XAM",
+      "name": "東京スタイルみそらーめん ど・みそ",
+      "kind": "poi",
+      "admin": [
+        "日本",
+        "东京都",
+        "千代田区"
+      ],
+      "ancestors": [
+        {
+          "id": "03X1F",
+          "name": "丸之内仲通周边"
+        },
+        {
+          "id": "03XAI",
+          "name": "JP Tower"
+        },
+        {
+          "id": "03XAJ",
+          "name": "KITTE丸之内"
+        },
+        {
+          "id": "03XAK",
+          "name": "KITTE GRANCHE"
+        },
+        {
+          "id": "03XAL",
+          "name": "拉面激战区"
+        }
+      ],
+      "children": 0,
+      "region": "东京·千代田区",
+      "level": "塔楼、商场与美食区内的拉面店",
+      "append": "东京都 千代田区 丸之内仲通周边 JP Tower KITTE丸之内 KITTE GRANCHE 拉面激战区 東京スタイルみそらーめん ど・みそ",
+      "activation": {
+        "direct": [
+          "03XAM"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40F80KUH4UA",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "fdf32be4da5cf18c309116b3ac47e174df658083ce670535e172d70ac311e30f",
+        "characters": 1579,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 1056
+      }
+    },
+    {
+      "id": "03JLX",
+      "name": "河豚气球竞赛",
+      "kind": "poi",
+      "admin": [
+        "日本",
+        "千叶县",
+        "浦安市"
+      ],
+      "ancestors": [
+        {
+          "id": "03JLB",
+          "name": "舞滨度假区"
+        },
+        {
+          "id": "03JLM",
+          "name": "东京迪士尼海洋"
+        },
+        {
+          "id": "03JLN",
+          "name": "东京迪士尼海洋园内设施"
+        },
+        {
+          "id": "03JLV",
+          "name": "美人鱼礁湖"
+        },
+        {
+          "id": "03JLW",
+          "name": "川顿王海底王国"
+        }
+      ],
+      "children": 0,
+      "region": "千叶·浦安市",
+      "level": "海洋乐园深层游乐设施",
+      "append": "千叶县 浦安市 舞滨度假区 东京迪士尼海洋 东京迪士尼海洋园内设施 美人鱼礁湖 川顿王海底王国 河豚气球竞赛",
+      "activation": {
+        "direct": [
+          "03JLX"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40F8HQZ2U7V",
+          "LJ_FRAGMENT_%40FSSY93IHM",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "652142d94e53a35b5e7a0db48dc0cbcdeb1479409b1108b4b7d00cece6b25de1",
+        "characters": 2796,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 445
+      }
+    }
+  ],
+  "routes": [
+    {
+      "from": "0F081",
+      "to": "04CL6",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约12分",
+        "driving": "驾车 约7分",
+        "walking": "步行 约17分",
+        "bicycle": "自行车 约9分"
+      },
+      "draft": "<!--traffic info： 从 东京都 港区 虎之门之丘周边 虎之门 升本处出发 驾车（或出租），至 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店（目的地），所需时间约7分钟 -->",
+      "minutes": 7,
+      "activation": {
+        "direct": [
+          "04CL6"
+        ],
+        "packageIds": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "characters": 1802,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 421
+      }
+    },
+    {
+      "from": "04CL6",
+      "to": "04CK4",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约13分",
+        "driving": "驾车 约4分",
+        "walking": "步行 约5分",
+        "bicycle": "自行车 约5分"
+      },
+      "draft": "<!--traffic info： 从 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店处出发 驾车（或出租），至 东京都 中央区 京桥地域 银座八丁目（目的地），所需时间约4分钟 -->",
+      "minutes": 4,
+      "activation": {
+        "direct": [
+          "04CK4"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "30c08fd7e80ee6f380d6e1949fd93d331617a098ca1dd5fcbf56ae873043ef63",
+        "characters": 1064,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 274
+      }
+    },
+    {
+      "from": "04CK4",
+      "to": "0481J",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约13分",
+        "driving": "驾车 约6分",
+        "walking": "步行 约11分",
+        "bicycle": "自行车 约7分"
+      },
+      "draft": "<!--traffic info： 从 东京都 中央区 京桥地域 银座八丁目处出发 驾车（或出租），至 东京都 中央区 京桥地域（目的地），所需时间约6分钟 -->",
+      "minutes": 6,
+      "activation": {
+        "direct": [
+          "0481J"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "fe2c6ec2d115f4243b82bb36635e15d03a79a102cda3091cfa3c58a1537d4f6f",
+        "characters": 951,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情"
+        ],
+        "elapsedMs": 308
+      }
+    },
+    {
+      "from": "0481J",
+      "to": "0EHVW",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约13分",
+        "driving": "驾车 约6分",
+        "walking": "步行 约11分",
+        "bicycle": "自行车 约7分"
+      },
+      "draft": "<!--traffic info： 从 东京都 中央区 京桥地域处出发 驾车（或出租），至 东京都 中央区 银座八丁目（目的地），所需时间约6分钟 -->",
+      "minutes": 6,
+      "activation": {
+        "direct": [
+          "0EHVW"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FKGCCH7XV",
+          "LJ_FRAGMENT_%40F60LV3XFE",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "46c10b1411492b63364132f62233368990d20ee355f10a48b0bcbe8d737a61c6",
+        "characters": 1883,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 260
+      }
+    },
+    {
+      "from": "0EHVW",
+      "to": "06HNE",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约27分",
+        "driving": "驾车 约19分",
+        "walking": "步行 约57分",
+        "bicycle": "自行车 约19分"
+      },
+      "draft": "<!--traffic info： 从 东京都 中央区 银座八丁目处出发 驾车（或出租），至 东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross（目的地），所需时间约19分钟 -->",
+      "minutes": 19,
+      "activation": {
+        "direct": [
+          "06HNE"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FZSR6U1M3",
+          "LJ_FRAGMENT_%40FL10ECZUH",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "0fb0cbd1c95316adb5104218d41cbef0f9b601b2d1a128e5fcd8af1d7f25327e",
+        "characters": 1642,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 520
+      }
+    },
+    {
+      "from": "06HNE",
+      "to": "06HNI",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约6分",
+        "driving": "驾车 约4分",
+        "walking": "步行 约5分",
+        "bicycle": "自行车 约5分"
+      },
+      "draft": "<!--traffic info： 从 东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross处出发 驾车（或出租），至 东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3（目的地），所需时间约4分钟 -->",
+      "minutes": 4,
+      "activation": {
+        "direct": [
+          "06HNI"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FPSD6HZG5",
+          "LJ_FRAGMENT_%40FMTT3D5UX",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "cee702fe5780e5e7131dae385dcb2aa68ebbb6ab3d8d7ff3a6bed6f468f6e58c",
+        "characters": 1624,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 629
+      }
+    },
+    {
+      "from": "06HNI",
+      "to": "06HNJ",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约6分",
+        "driving": "驾车 约4分",
+        "walking": "步行 约5分",
+        "bicycle": "自行车 约5分"
+      },
+      "draft": "<!--traffic info： 从 东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3处出发 驾车（或出租），至 东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3 有隣堂 ららぽーと豊洲店（目的地），所需时间约4分钟 -->",
+      "minutes": 4,
+      "activation": {
+        "direct": [
+          "06HNJ"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FVBMBOSUR",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "b30d1dc7cdd040176eff60ab817bc1041f822394f0c122dcae0d3800e44ede89",
+        "characters": 1570,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 322
+      }
+    },
+    {
+      "from": "06HNJ",
+      "to": "07TL8",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约38分",
+        "driving": "驾车 约38分",
+        "walking": "步行 约141分",
+        "bicycle": "自行车 约41分"
+      },
+      "draft": "<!--traffic info： 从 东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3 有隣堂 ららぽーと豊洲店处出发 驾车（或出租），至 东京都 涩谷区 宇田川町一带 涩谷PARCO Nintendo TOKYO（目的地），所需时间约38分钟 -->",
+      "minutes": 38,
+      "activation": {
+        "direct": [
+          "07TL8"
+        ],
+        "packageIds": [
+          "AUTHOR_PLACE_07TL8",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "ebdc14492ea3d66157f4f26377e86bf7e0773ef0304e3aced6b59a8d84bfa56c",
+        "characters": 2203,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 531
+      }
+    },
+    {
+      "from": "07TL8",
+      "to": "03MD4",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约239分",
+        "driving": "驾车 约92分",
+        "walking": "步行 约1073分",
+        "bicycle": "自行车 约287分"
+      },
+      "draft": "<!--traffic info： 从 东京都 涩谷区 宇田川町一带 涩谷PARCO Nintendo TOKYO处出发 驾车（或出租），至 千叶县 袖浦市 平冈 东京德国村（目的地），所需时间约92分钟 -->",
+      "minutes": 92,
+      "activation": {
+        "direct": [
+          "03MD4"
+        ],
+        "packageIds": [
+          "AUTHOR_PLACE_03MD4",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "d53bfe2de86243bac38c635223f55547d7e21c6beb5a760fa95520f7f7601b8b",
+        "characters": 1488,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 278
+      }
+    },
+    {
+      "from": "03MD4",
+      "to": "03MD5",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约118分",
+        "driving": "驾车 约4分",
+        "walking": "步行 约5分",
+        "bicycle": "自行车 约5分"
+      },
+      "draft": "<!--traffic info： 从 千叶县 袖浦市 平冈 东京德国村处出发 驾车（或出租），至 千叶县 袖浦市 平冈 东京德国村 プララおばさんのパン工房（目的地），所需时间约4分钟 -->",
+      "minutes": 4,
+      "activation": {
+        "direct": [
+          "03MD5"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FFCOTWS7Q",
+          "LJ_FRAGMENT_%40FOKTY6THC",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "159e54ed1b64c35fdc7c7152aeb6d17806bfac1fbb9f748cc8b193ee57621661",
+        "characters": 1705,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 271
+      }
+    },
+    {
+      "from": "03MD5",
+      "to": "02Y5Y",
+      "mode": "public_transit",
+      "alternatives": {
+        "public_transit": "公共交通 约218分",
+        "driving": "驾车 暂无",
+        "walking": "步行 暂无",
+        "bicycle": "自行车 暂无"
+      },
+      "draft": "<!--traffic info： 从 千叶县 袖浦市 平冈 东京德国村 プララおばさんのパン工房处出发 乘坐（久留里线→内房线→外房线→総武线→成田线），至 千叶县 成田市 成田山表参道一带 成田山新胜寺（目的地），所需时间约218分钟 -->",
+      "minutes": 218,
+      "activation": {
+        "direct": [
+          "02Y5Y"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40F7K7M7HXF",
+          "LJ_FRAGMENT_%40FQRXZQ55J",
+          "LJ_FRAGMENT_%40FYB20KW43",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "982a21b22604fb1cfadfcc70e82e1d064872d9f24aecaa1e25c7952d42f1d604",
+        "characters": 2302,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 271
+      }
+    },
+    {
+      "from": "02Y5Y",
+      "to": "02Y66",
+      "mode": "public_transit",
+      "alternatives": {
+        "public_transit": "公共交通 约36分",
+        "driving": "驾车 暂无",
+        "walking": "步行 暂无",
+        "bicycle": "自行车 暂无"
+      },
+      "draft": "<!--traffic info： 从 千叶县 成田市 成田山表参道一带 成田山新胜寺处出发 步行，至 千叶县 成田市 成田山表参道一带 成田山新胜寺 总门（目的地），所需时间约36分钟 -->",
+      "minutes": 36,
+      "activation": {
+        "direct": [
+          "02Y66"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40F7K7M7HXF",
+          "LJ_FRAGMENT_%40FQRXZQ55J",
+          "LJ_FRAGMENT_%40FYB20KW43",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "67439f1a6fe6c76b032fc03f2d84cfcdcaef575abee83e3cc2c27d2b5d640871",
+        "characters": 2313,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 211
+      }
+    },
+    {
+      "from": "02Y66",
+      "to": "00XXL",
+      "mode": "public_transit",
+      "alternatives": {
+        "public_transit": "公共交通 约265分",
+        "driving": "驾车 暂无",
+        "walking": "步行 暂无",
+        "bicycle": "自行车 暂无"
+      },
+      "draft": "<!--traffic info： 从 千叶县 成田市 成田山表参道一带 成田山新胜寺 总门处出发 乘坐（本线→东北线→山手线→池袋线），至 埼玉县 饭能市 宫泽湖周边 姆明谷公园（目的地），所需时间约265分钟 -->",
+      "minutes": 265,
+      "activation": {
+        "direct": [
+          "00XXL"
+        ],
+        "packageIds": [
+          "AUTHOR_PLACE_00XXL",
+          "LJ_PEX_00XXL_pex_00xxl_02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "8ca2d36bb9f4636af4fd90582ecd54e737816978e77d351e5eb7ee2d87550da0",
+        "characters": 1757,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 263
+      }
+    },
+    {
+      "from": "00XXL",
+      "to": "00XXM",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约77分",
+        "driving": "驾车 约4分",
+        "walking": "步行 约5分",
+        "bicycle": "自行车 约5分"
+      },
+      "draft": "<!--traffic info： 从 埼玉县 饭能市 宫泽湖周边 姆明谷公园处出发 驾车（或出租），至 埼玉县 饭能市 宫泽湖周边 姆明谷公园 POSTI（目的地），所需时间约4分钟 -->",
+      "minutes": 4,
+      "activation": {
+        "direct": [
+          "00XXM"
+        ],
+        "packageIds": [
+          "LJ_PEX_00XXL_pex_00xxl_02",
+          "LJ_FRAGMENT_%40FN5X6YCHN",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "33dfaa72b4515858d4bdf9e189d25ff53455ef7685ebf08e7b97dc40fb488a46",
+        "characters": 2077,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 232
+      }
+    },
+    {
+      "from": "00XXM",
+      "to": "0F0DL",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约67分",
+        "driving": "驾车 约10分",
+        "walking": "步行 约35分",
+        "bicycle": "自行车 约13分"
+      },
+      "draft": "<!--traffic info： 从 埼玉县 饭能市 宫泽湖周边 姆明谷公园 POSTI处出发 驾车（或出租），至 埼玉县 饭能市 天览山·饭能河原周边 古久や（目的地），所需时间约10分钟 -->",
+      "minutes": 10,
+      "activation": {
+        "direct": [
+          "0F0DL"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FAPK99XVE",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "d5f13e03b12629e9640e1a0293e70cc66c807503f984b9ee32928dd17127ffd4",
+        "characters": 1807,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 255
+      }
+    },
+    {
+      "from": "0F0DL",
+      "to": "0CEY1",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约175分",
+        "driving": "驾车 约136分",
+        "walking": "步行 约1052分",
+        "bicycle": "自行车 约292分"
+      },
+      "draft": "<!--traffic info： 从 埼玉县 饭能市 天览山·饭能河原周边 古久や处出发 驾车（或出租），至 神奈川县 横滨市 中区 横滨港内港 横滨中华街（目的地），所需时间约136分钟 -->",
+      "minutes": 136,
+      "activation": {
+        "direct": [
+          "0CEY1"
+        ],
+        "packageIds": [
+          "AUTHOR_PLACE_0CEY1",
+          "LJ_PEX_0CEY1_pex_0cey1_01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "13ecdb9bd2699fb8b43c38b471d944a719d4536c50b2a1f2b22002984fa0f4f2",
+        "characters": 2377,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 350
+      }
+    },
+    {
+      "from": "0CEY1",
+      "to": "0DUAX",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约121分",
+        "driving": "驾车 约71分",
+        "walking": "步行 约581分",
+        "bicycle": "自行车 约162分"
+      },
+      "draft": "<!--traffic info： 从 神奈川县 横滨市 中区 横滨港内港 横滨中华街处出发 驾车（或出租），至 神奈川县 小田原市 中里购物商圈 小田原DYNACITY DYNACITY WEST（目的地），所需时间约71分钟 -->",
+      "minutes": 71,
+      "activation": {
+        "direct": [
+          "0DUAX"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40F1BL8NCPY",
+          "LJ_FRAGMENT_%40FVHNP9PQ9",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "623d8491d87f2af3ff11d9cec9f934461fe091d86a9bd5c90200b511662b08e1",
+        "characters": 1822,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 420
+      }
+    },
+    {
+      "from": "0DUAX",
+      "to": "0DUB0",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 约38分",
+        "driving": "驾车 约4分",
+        "walking": "步行 约5分",
+        "bicycle": "自行车 约5分"
+      },
+      "draft": "<!--traffic info： 从 神奈川县 小田原市 中里购物商圈 小田原DYNACITY DYNACITY WEST处出发 驾车（或出租），至 神奈川县 小田原市 中里购物商圈 小田原DYNACITY DYNACITY WEST 庄和丸（目的地），所需时间约4分钟 -->",
+      "minutes": 4,
+      "activation": {
+        "direct": [
+          "0DUB0"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FULM6X321",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "5764d5d03c0034ad481257a6904177180fee06cddc23195be0a1877f97c77ac5",
+        "characters": 1605,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 244
+      }
+    },
+    {
+      "from": "0DUB0",
+      "to": "02XG0",
+      "mode": "public_transit",
+      "alternatives": {
+        "public_transit": "公共交通 约272分",
+        "driving": "驾车 暂无",
+        "walking": "步行 暂无",
+        "bicycle": "自行车 暂无"
+      },
+      "draft": "<!--traffic info： 从 神奈川县 小田原市 中里购物商圈 小田原DYNACITY DYNACITY WEST 庄和丸处出发 乘坐（东海道线→东海道新干线→东北线→本线→成田空港线），至 千叶县 成田市 成田机场场区 成田国际空港 成田国际机场第2航站楼 成田国际机场卫星楼 成田国际机场第2航站楼卫星楼 3F BlueSky Miso Kitchen（目的地），所需时间约272分钟 -->",
+      "minutes": 272,
+      "activation": {
+        "direct": [
+          "02XG0"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40FICJPBO8Z",
+          "LJ_FRAGMENT_%40FN1P2KYET",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "6aa798ebb8939af11b63fb2c1a9ad666043531d39de269629e1ae92782f6bf6c",
+        "characters": 1982,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 513
+      }
+    },
+    {
+      "from": "02XG0",
+      "to": "03XAM",
+      "mode": "public_transit",
+      "alternatives": {
+        "public_transit": "公共交通 约131分",
+        "driving": "驾车 暂无",
+        "walking": "步行 暂无",
+        "bicycle": "自行车 暂无"
+      },
+      "draft": "<!--traffic info： 从 千叶县 成田市 成田机场场区 成田国际空港 成田国际机场第2航站楼 成田国际机场卫星楼 成田国际机场第2航站楼卫星楼 3F BlueSky Miso Kitchen处出发 乘坐（成田空港线→本线→东北线），至 东京都 千代田区 丸之内仲通周边 JP Tower KITTE丸之内 KITTE GRANCHE 拉面激战区 東京スタイルみそらーめん ど・みそ（目的地），所需时间约131分钟 -->",
+      "minutes": 131,
+      "activation": {
+        "direct": [
+          "03XAM"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40F80KUH4UA",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "fdf32be4da5cf18c309116b3ac47e174df658083ce670535e172d70ac311e30f",
+        "characters": 1579,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 677
+      }
+    },
+    {
+      "from": "03XAM",
+      "to": "03JLX",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 暂无",
+        "driving": "驾车 约44分",
+        "walking": "步行 约288分",
+        "bicycle": "自行车 约82分"
+      },
+      "draft": "<!--traffic info： 从 东京都 千代田区 丸之内仲通周边 JP Tower KITTE丸之内 KITTE GRANCHE 拉面激战区 東京スタイルみそらーめん ど・みそ处出发 驾车（或出租），至 千叶县 浦安市 舞滨度假区 东京迪士尼海洋 东京迪士尼海洋园内设施 美人鱼礁湖 川顿王海底王国 河豚气球竞赛（目的地），所需时间约44分钟 -->",
+      "minutes": 44,
+      "activation": {
+        "direct": [
+          "03JLX"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40F8HQZ2U7V",
+          "LJ_FRAGMENT_%40FSSY93IHM",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "652142d94e53a35b5e7a0db48dc0cbcdeb1479409b1108b4b7d00cece6b25de1",
+        "characters": 2796,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 311
+      }
+    },
+    {
+      "from": "03JLX",
+      "to": "0F081",
+      "mode": "driving",
+      "alternatives": {
+        "public_transit": "公共交通 暂无",
+        "driving": "驾车 约44分",
+        "walking": "步行 约288分",
+        "bicycle": "自行车 约82分"
+      },
+      "draft": "<!--traffic info： 从 千叶县 浦安市 舞滨度假区 东京迪士尼海洋 东京迪士尼海洋园内设施 美人鱼礁湖 川顿王海底王国 河豚气球竞赛处出发 驾车（或出租），至 东京都 港区 虎之门之丘周边 虎之门 升本（目的地），所需时间约44分钟 -->",
+      "minutes": 44,
+      "activation": {
+        "direct": [
+          "0F081"
+        ],
+        "packageIds": [
+          "LJ_FRAGMENT_%40F0YA7T5BI",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "promptHash": "755720caa8de739cc8364d81c374daef45924c5ea818db60b13506a6c12c9122",
+        "characters": 2050,
+        "layerNames": [
+          "## 时令与气候（首都城市圈）",
+          "## 地点详情",
+          "## 关联街区与周边"
+        ],
+        "elapsedMs": 431
+      }
+    }
+  ],
+  "failures": []
+}

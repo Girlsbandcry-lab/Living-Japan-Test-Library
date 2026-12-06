@@ -1,0 +1,126 @@
+{
+  "host": 8964,
+  "mode": "mobile",
+  "theme": "day",
+  "realHost": true,
+  "scenario": "真实中野百老汇，两个专属词条为临时写入内存的验收样例",
+  "screens": {
+    "reader": "exclusive-mobile-day-reader.jpg",
+    "region": "exclusive-mobile-day-region.jpg",
+    "form": "exclusive-mobile-day-form.jpg"
+  },
+  "geometry": {
+    "layout": "mobile",
+    "window": [
+      430,
+      869
+    ],
+    "rect": [
+      428,
+      864.9891967773438
+    ],
+    "template": "mobile.html",
+    "canvasOverFeed": 453.75
+  },
+  "place": {
+    "id": "08AKP",
+    "name": "中野百老汇",
+    "originalEntries": 0
+  },
+  "reader": {
+    "modes": "阅读\n原文\n编辑修改稿\n定位地区 ↗",
+    "actions": "下属 ↗\n简介\n挂词条 ↗\n点位资料 ↗",
+    "twoRows": true,
+    "horizontal": 0,
+    "allLabelsFit": true,
+    "prosePadding": 10,
+    "scrollbar": "thin"
+  },
+  "author": [
+    {
+      "name": "窗边夜雨",
+      "body": "这是隔离测试用的完整正文。\n第二段末尾用于核对正文完整显示。",
+      "buttons": [
+        "编辑",
+        "暂停"
+      ],
+      "pills": 6
+    },
+    {
+      "name": "晴天开门",
+      "body": "这段隔离样例只用于确认同一点位的第二条正文。",
+      "buttons": [
+        "编辑",
+        "暂停"
+      ],
+      "pills": 1
+    }
+  ],
+  "proseUsesRow": true,
+  "form": {
+    "outside": false,
+    "background": "rgb(251, 249, 244)",
+    "accent": "#1b5c9e",
+    "width": 410,
+    "horizontal": 0,
+    "scrollHorizontal": 0,
+    "months": 12,
+    "weather": [
+      "晴朗",
+      "阴天／多云",
+      "下雨",
+      "小雨",
+      "持续降雨",
+      "大雨／雷雨",
+      "降雪",
+      "小雪",
+      "大雪",
+      "积雪",
+      "台风前夕",
+      "台风天气",
+      "台风过后",
+      "强风",
+      "停雨后"
+    ],
+    "weekdays": 7
+  },
+  "weatherPaint": {
+    "snow": "rgb(27, 92, 158)",
+    "clear": "rgb(255, 254, 251)"
+  },
+  "saved": {
+    "months": [
+      3,
+      4,
+      5
+    ],
+    "monthParts": [
+      1,
+      2
+    ],
+    "weekdays": [
+      6,
+      0
+    ],
+    "startTime": "22:00",
+    "endTime": "05:00",
+    "weatherTypes": [
+      "rain",
+      "snow"
+    ]
+  },
+  "simple": [
+    {
+      "name": "窗边夜雨",
+      "body": "这是隔离测试用的完整正文。\n第二段末尾用于核对正文完整显示。",
+      "buttons": [],
+      "pills": 6
+    },
+    {
+      "name": "晴天开门",
+      "body": "这段隔离样例只用于确认同一点位的第二条正文。",
+      "buttons": [],
+      "pills": 1
+    }
+  ]
+}

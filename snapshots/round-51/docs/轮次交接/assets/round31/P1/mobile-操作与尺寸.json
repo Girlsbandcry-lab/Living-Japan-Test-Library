@@ -1,0 +1,409 @@
+{
+  "layout": "mobile",
+  "sizes": [
+    {
+      "label": "宿主视窗 360",
+      "innerWidth": 358,
+      "header": {
+        "left": 0,
+        "right": 358,
+        "top": 0,
+        "bottom": 44,
+        "height": 44,
+        "width": 358
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 29,
+          "right": 60.75,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 31.75
+        },
+        {
+          "label": "地区",
+          "left": 60.75,
+          "right": 92.5,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 31.75
+        },
+        {
+          "label": "词条",
+          "left": 92.5,
+          "right": 124.25,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 31.75
+        },
+        {
+          "label": "诊断",
+          "left": 124.25,
+          "right": 156,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 31.75
+        }
+      ],
+      "controls": [
+        {
+          "label": "标\n▾",
+          "left": 157,
+          "right": 199,
+          "top": 9.5,
+          "bottom": 33.5,
+          "height": 24,
+          "width": 42
+        },
+        {
+          "label": "日历",
+          "left": 199,
+          "right": 233,
+          "top": 9.5,
+          "bottom": 33.5,
+          "height": 24,
+          "width": 34
+        },
+        {
+          "label": "用户",
+          "left": 233,
+          "right": 267,
+          "top": 9.5,
+          "bottom": 33.5,
+          "height": 24,
+          "width": 34
+        }
+      ],
+      "pair": null,
+      "tools": {
+        "left": 156,
+        "right": 358,
+        "top": 0,
+        "bottom": 43,
+        "height": 43,
+        "width": 202
+      }
+    },
+    {
+      "label": "宿主视窗 390",
+      "innerWidth": 388,
+      "header": {
+        "left": 0,
+        "right": 388,
+        "top": 0,
+        "bottom": 44,
+        "height": 44,
+        "width": 388
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 29,
+          "right": 68.25,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 39.25
+        },
+        {
+          "label": "地区",
+          "left": 68.25,
+          "right": 107.5,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 39.25
+        },
+        {
+          "label": "词条",
+          "left": 107.5,
+          "right": 146.75,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 39.25
+        },
+        {
+          "label": "诊断",
+          "left": 146.75,
+          "right": 186,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 39.25
+        }
+      ],
+      "controls": [
+        {
+          "label": "标\n▾",
+          "left": 187,
+          "right": 229,
+          "top": 9.5,
+          "bottom": 33.5,
+          "height": 24,
+          "width": 42
+        },
+        {
+          "label": "日历",
+          "left": 229,
+          "right": 263,
+          "top": 9.5,
+          "bottom": 33.5,
+          "height": 24,
+          "width": 34
+        },
+        {
+          "label": "用户",
+          "left": 263,
+          "right": 297,
+          "top": 9.5,
+          "bottom": 33.5,
+          "height": 24,
+          "width": 34
+        }
+      ],
+      "pair": null,
+      "tools": {
+        "left": 186,
+        "right": 388,
+        "top": 0,
+        "bottom": 43,
+        "height": 43,
+        "width": 202
+      }
+    },
+    {
+      "label": "宿主视窗 430",
+      "innerWidth": 428,
+      "header": {
+        "left": 0,
+        "right": 428,
+        "top": 0,
+        "bottom": 44,
+        "height": 44,
+        "width": 428
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 29,
+          "right": 78.25,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 49.25
+        },
+        {
+          "label": "地区",
+          "left": 78.25,
+          "right": 127.5,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 49.25
+        },
+        {
+          "label": "词条",
+          "left": 127.5,
+          "right": 176.75,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 49.25
+        },
+        {
+          "label": "诊断",
+          "left": 176.75,
+          "right": 226,
+          "top": 0,
+          "bottom": 43,
+          "height": 43,
+          "width": 49.25
+        }
+      ],
+      "controls": [
+        {
+          "label": "标\n▾",
+          "left": 227,
+          "right": 269,
+          "top": 9.5,
+          "bottom": 33.5,
+          "height": 24,
+          "width": 42
+        },
+        {
+          "label": "日历",
+          "left": 269,
+          "right": 303,
+          "top": 9.5,
+          "bottom": 33.5,
+          "height": 24,
+          "width": 34
+        },
+        {
+          "label": "用户",
+          "left": 303,
+          "right": 337,
+          "top": 9.5,
+          "bottom": 33.5,
+          "height": 24,
+          "width": 34
+        }
+      ],
+      "pair": null,
+      "tools": {
+        "left": 226,
+        "right": 428,
+        "top": 0,
+        "bottom": 43,
+        "height": 43,
+        "width": 202
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "锁定时可开快捷浮层；日历双向互斥，Esc 和点外可收起",
+      "passed": true,
+      "data": {
+        "singleOpens": true,
+        "mutuallyExclusive": true,
+        "escapeRestoresFocus": true
+      }
+    },
+    {
+      "name": "一击开档位与暂停动作分开，右键可直接拉出菜单",
+      "passed": true,
+      "data": {
+        "before": true,
+        "after": true,
+        "paused": "停\n▾"
+      }
+    },
+    {
+      "name": "读取设置无草稿即时跟随；已手改的草稿留在输入框",
+      "passed": true,
+      "data": {
+        "saved": "detailed",
+        "inProgress": "brief",
+        "afterDiscard": "detailed"
+      }
+    },
+    {
+      "name": "在设置页改名额后从快捷层切走，再切回仍留在原方案",
+      "passed": true,
+      "data": {
+        "category": "in.drinking.izakaya-kushi.chain-izakaya",
+        "originalScene": "shopping",
+        "nextScene": "daily",
+        "original": 2,
+        "edited": 19,
+        "restored": 19
+      }
+    },
+    {
+      "name": "连续点选期间落盘延迟 250 毫秒，最后的档位和场景有效",
+      "passed": true,
+      "data": {
+        "delayMs": 250,
+        "inputIntervalsMs": [
+          21,
+          19,
+          10,
+          18
+        ],
+        "writes": [
+          [
+            "brief",
+            "shopping"
+          ],
+          [
+            "guided",
+            "shopping"
+          ],
+          [
+            "guided",
+            "night"
+          ],
+          [
+            "guided",
+            "uniform"
+          ],
+          [
+            "guided",
+            "daily"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "只开关快捷面板的显示耗时与地图重算",
+      "passed": true,
+      "data": {
+        "samplesMs": [
+          337,
+          340,
+          331
+        ],
+        "before": {
+          "revision": 1004,
+          "queries": 1,
+          "layouts": 1,
+          "reads": 0
+        },
+        "after": {
+          "revision": 1004,
+          "queries": 1,
+          "layouts": 1,
+          "reads": 0
+        }
+      }
+    },
+    {
+      "name": "宿主浮球菜单与工作台设置共用档位；方向键可走完整五格",
+      "passed": true,
+      "data": {
+        "method": "触控长按",
+        "saved": "standard",
+        "reading": "standard"
+      }
+    }
+  ],
+  "transport": {
+    "before": "a19922c1578d9e477628990b0f3fbe5f7f60e4a3ce1b9d97a8bc4bbe9ca6b675",
+    "after": "a19922c1578d9e477628990b0f3fbe5f7f60e4a3ce1b9d97a8bc4bbe9ca6b675",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent"
+    ]
+  }
+}

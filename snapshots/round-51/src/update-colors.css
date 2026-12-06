@@ -1,0 +1,41 @@
+/* Shared by the host document and the workspace frame. */
+:root, [data-theme="day"] {
+  --lj-update-program-color: #1b5c9e;
+  --lj-update-program-bg: #e8f1fb;
+  --lj-update-program-border: rgba(27,92,158,.38);
+  --lj-update-program-ink: #123e6b;
+  --lj-update-packs-color: #c44b12;
+  --lj-update-packs-bg: #fdf0e4;
+  --lj-update-packs-border: rgba(196,75,18,.36);
+  --lj-update-packs-ink: #8c3208;
+  --lj-update-ok: #128765;
+}
+[data-theme="night"] {
+  --lj-update-program-color: #7ec2fa;
+  --lj-update-program-bg: rgba(126,194,250,.14);
+  --lj-update-program-border: rgba(126,194,250,.42);
+  --lj-update-program-ink: #d8ecff;
+  --lj-update-packs-color: #efa35c;
+  --lj-update-packs-bg: rgba(239,163,92,.15);
+  --lj-update-packs-border: rgba(239,163,92,.42);
+  --lj-update-packs-ink: #fbe0c2;
+  --lj-update-ok: #5cdbb3;
+}
+[data-update-track="program"] {
+  --lj-update-color: var(--lj-update-program-color);
+  --lj-update-bg: var(--lj-update-program-bg);
+  --lj-update-border: var(--lj-update-program-border);
+  --lj-update-ink: var(--lj-update-program-ink);
+  --lj-update-stripe: linear-gradient(var(--lj-update-color),var(--lj-update-color));
+}
+:is([data-update-track="packs"],[data-update-track="both"]) {
+  --lj-update-color: var(--lj-update-packs-color);
+  --lj-update-bg: var(--lj-update-packs-bg);
+  --lj-update-border: var(--lj-update-packs-border);
+  --lj-update-ink: var(--lj-update-packs-ink);
+  --lj-update-stripe: linear-gradient(var(--lj-update-color),var(--lj-update-color));
+}
+[data-update-track="both"] {
+  --lj-update-stripe: linear-gradient(180deg,var(--lj-update-program-color),var(--lj-update-packs-color));
+}
+[data-update-track="reloading"] { --lj-update-color: var(--lj-update-ok); }

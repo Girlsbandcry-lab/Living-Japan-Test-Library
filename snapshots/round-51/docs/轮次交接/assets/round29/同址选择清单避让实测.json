@@ -1,0 +1,670 @@
+{
+  "host": "http://127.0.0.1:8964/",
+  "context": "独立浏览器访问实际安装的地图并使用只读测试存储。相机预置到银座后，通过真实角牌或店名打开名单，移动端使用触屏手势。",
+  "frames": {
+    "desktop": [
+      1360,
+      850
+    ],
+    "portrait": [
+      850,
+      1110
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "oldComparison": "在隔离浏览器复用 9854e2e 的弹窗摆位，保留当前地图名称与测试入口。修前列用于比较弹窗几何，不代表整版回滚。",
+  "sources": {
+    "desktop": "4427c2075724d4647c7612d8a2b46133e7fbeba66d92eed3cbcd9f0f56d8ce49",
+    "portrait": "4427c2075724d4647c7612d8a2b46133e7fbeba66d92eed3cbcd9f0f56d8ce49",
+    "mobile": "012310101657ed6814a980398e743d43287e0b3f98e8d18bd78a2ba941856ff7"
+  },
+  "css": "5d7ea3c38a066672f16ec3a46ef0badeb3c269217f892a815ac1ecbf5364c8ec",
+  "subject": {
+    "ids": [
+      "04DV7",
+      "04H1C"
+    ],
+    "selected": "04H1C ISE-UDON BAR 伊势物语",
+    "other": "04DV7 和酒バー庫裏 銀座店"
+  },
+  "geometry": "矩形以地图 CSS 像素 [左,上,右,下] 记录。交叠面积包含红框和外沿。手机向下拖56像素的一组刻意给名单留位。",
+  "summary": {
+    "newChecks": 14,
+    "freeText": 14,
+    "fullContentsWithoutScrolling": 12
+  },
+  "checks": [
+    {
+      "layout": "desktop",
+      "full": false,
+      "source": "角牌",
+      "dragCSSPixels": 0,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.80581074525253
+      ],
+      "oldLabelOverlapArea": 1419.27,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 0,
+      "labelRect": [
+        491.49,
+        372.42,
+        626.49,
+        394.42
+      ],
+      "listRect": [
+        448.61,
+        407.41,
+        764.61,
+        544.39
+      ],
+      "listContentAndViewportHeight": [
+        101,
+        101
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "layout": "desktop",
+      "full": false,
+      "source": "名称",
+      "dragCSSPixels": 0,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.80581074525253
+      ],
+      "oldLabelOverlapArea": 406.77,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 0,
+      "labelRect": [
+        491.49,
+        372.42,
+        626.49,
+        394.42
+      ],
+      "listRect": [
+        448.61,
+        407.41,
+        764.61,
+        544.39
+      ],
+      "listContentAndViewportHeight": [
+        101,
+        101
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "layout": "desktop",
+      "full": true,
+      "source": "角牌",
+      "dragCSSPixels": 0,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.80581074525253
+      ],
+      "oldLabelOverlapArea": 1382.55,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 0,
+      "labelRect": [
+        649.49,
+        372.42,
+        784.49,
+        394.42
+      ],
+      "listRect": [
+        792.48,
+        407.41,
+        1108.48,
+        544.39
+      ],
+      "listContentAndViewportHeight": [
+        101,
+        101
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "layout": "desktop",
+      "full": true,
+      "source": "名称",
+      "dragCSSPixels": 0,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.80581074525253
+      ],
+      "oldLabelOverlapArea": 0.02,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 0,
+      "labelRect": [
+        649.49,
+        372.42,
+        784.49,
+        394.42
+      ],
+      "listRect": [
+        792.48,
+        407.41,
+        1108.48,
+        544.39
+      ],
+      "listContentAndViewportHeight": [
+        101,
+        101
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "layout": "portrait",
+      "full": false,
+      "source": "角牌",
+      "dragCSSPixels": 0,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.80581074525253
+      ],
+      "oldLabelOverlapArea": 0,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 0,
+      "labelRect": [
+        234.49,
+        239.42,
+        342.49,
+        261.42
+      ],
+      "listRect": [
+        40,
+        337,
+        380,
+        455
+      ],
+      "listContentAndViewportHeight": [
+        84,
+        84
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "layout": "portrait",
+      "full": false,
+      "source": "名称",
+      "dragCSSPixels": 0,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.80581074525253
+      ],
+      "oldLabelOverlapArea": 0,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 0,
+      "labelRect": [
+        234.49,
+        239.42,
+        342.49,
+        261.42
+      ],
+      "listRect": [
+        40,
+        337,
+        380,
+        455
+      ],
+      "listContentAndViewportHeight": [
+        84,
+        84
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "layout": "portrait",
+      "full": true,
+      "source": "角牌",
+      "dragCSSPixels": 0,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.80581074525253
+      ],
+      "oldLabelOverlapArea": 0,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 0,
+      "labelRect": [
+        234.49,
+        409.92,
+        342.49,
+        431.92
+      ],
+      "listRect": [
+        40,
+        75,
+        380,
+        193
+      ],
+      "listContentAndViewportHeight": [
+        84,
+        84
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "layout": "portrait",
+      "full": true,
+      "source": "名称",
+      "dragCSSPixels": 0,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.80581074525253
+      ],
+      "oldLabelOverlapArea": 0,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 0,
+      "labelRect": [
+        234.49,
+        409.92,
+        342.49,
+        431.92
+      ],
+      "listRect": [
+        40,
+        75,
+        380,
+        193
+      ],
+      "listContentAndViewportHeight": [
+        84,
+        84
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "layout": "mobile",
+      "full": false,
+      "source": "角牌",
+      "dragCSSPixels": 0,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.80581074525253
+      ],
+      "oldLabelOverlapArea": 1233.29,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 57.03,
+      "labelRect": [
+        213.49,
+        161.42,
+        321.49,
+        183.42
+      ],
+      "listRect": [
+        40,
+        188,
+        338,
+        290
+      ],
+      "listContentAndViewportHeight": [
+        101,
+        68
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": false
+        }
+      ],
+      "swipe": {
+        "cameraAfterSwipe": {
+          "center": [
+            600.6443131910637,
+            456.80581074525253
+          ],
+          "scale": 620
+        },
+        "scrolled": 33,
+        "secondFullyVisible": true,
+        "secondClickable": true
+      },
+      "clickedAfterSwipe": "04H1C"
+    },
+    {
+      "layout": "mobile",
+      "full": false,
+      "source": "名称",
+      "dragCSSPixels": 0,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.80581074525253
+      ],
+      "oldLabelOverlapArea": 1233.29,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 57.03,
+      "labelRect": [
+        213.49,
+        161.42,
+        321.49,
+        183.42
+      ],
+      "listRect": [
+        40,
+        188,
+        338,
+        290
+      ],
+      "listContentAndViewportHeight": [
+        101,
+        68
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": false
+        }
+      ],
+      "swipe": {
+        "cameraAfterSwipe": {
+          "center": [
+            600.6443131910637,
+            456.80581074525253
+          ],
+          "scale": 620
+        },
+        "scrolled": 33,
+        "secondFullyVisible": true,
+        "secondClickable": true
+      }
+    },
+    {
+      "layout": "mobile",
+      "full": true,
+      "source": "角牌",
+      "dragCSSPixels": 0,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.80581074525253
+      ],
+      "oldLabelOverlapArea": 0,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 0,
+      "labelRect": [
+        213.49,
+        381.92,
+        321.49,
+        403.92
+      ],
+      "listRect": [
+        40,
+        75,
+        338,
+        209.98
+      ],
+      "listContentAndViewportHeight": [
+        101,
+        101
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "layout": "mobile",
+      "full": true,
+      "source": "名称",
+      "dragCSSPixels": 0,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.80581074525253
+      ],
+      "oldLabelOverlapArea": 0,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 0,
+      "labelRect": [
+        213.49,
+        381.92,
+        321.49,
+        403.92
+      ],
+      "listRect": [
+        40,
+        75,
+        338,
+        209.98
+      ],
+      "listContentAndViewportHeight": [
+        101,
+        101
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "layout": "mobile",
+      "full": false,
+      "source": "角牌",
+      "dragCSSPixels": 56,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.71548816460745
+      ],
+      "oldLabelOverlapArea": null,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 214.97,
+      "labelRect": [
+        213.49,
+        217.42,
+        321.49,
+        239.42
+      ],
+      "listRect": [
+        40,
+        79.02,
+        338,
+        214
+      ],
+      "listContentAndViewportHeight": [
+        101,
+        101
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "layout": "mobile",
+      "full": false,
+      "source": "名称",
+      "dragCSSPixels": 56,
+      "scale": 620,
+      "center": [
+        600.6443131910637,
+        456.71548816460745
+      ],
+      "oldLabelOverlapArea": null,
+      "labelOverlapArea": 0,
+      "allAnchorOverlapArea": 214.97,
+      "labelRect": [
+        213.49,
+        217.42,
+        321.49,
+        239.42
+      ],
+      "listRect": [
+        40,
+        79.02,
+        338,
+        214
+      ],
+      "listContentAndViewportHeight": [
+        101,
+        101
+      ],
+      "rows": [
+        {
+          "id": "04DV7",
+          "clickable": true
+        },
+        {
+          "id": "04H1C",
+          "clickable": true
+        }
+      ]
+    }
+  ],
+  "physicalTapOutside": [
+    {
+      "action": "缩小",
+      "before": {
+        "text": "−",
+        "clickable": false,
+        "hit": "<div class=\"lj-map-pick-backdrop\" style=\"position: absolute; inset: 0px; z-index: 7;\"></div>",
+        "selected": "04H1C",
+        "scale": 620
+      },
+      "firstTap": {
+        "scale": 620,
+        "selected": "04H1C",
+        "open": false
+      },
+      "after": {
+        "scale": 320,
+        "selected": "04H1C",
+        "open": false
+      }
+    },
+    {
+      "action": "左侧第1常用槽",
+      "before": {
+        "text": "上野恩赐公园",
+        "clickable": false,
+        "hit": "<div class=\"lj-map-pick-backdrop\" style=\"position: absolute; inset: 0px; z-index: 7;\"></div>",
+        "selected": "04H1C",
+        "scale": 620
+      },
+      "firstTap": {
+        "scale": 620,
+        "selected": "04H1C",
+        "open": false
+      },
+      "after": {
+        "scale": 620,
+        "selected": "064DS",
+        "open": false
+      }
+    }
+  ],
+  "phoneNote": "手机普通图原视角中，热键与分隔条之间放不下整幅双行清单同时露出选中红字。保留一整行及第二行入口，手指上滑后第二行能完整显示和点选。向下平移56像素后两条均可直接看到。",
+  "image": "银座620倍-手机普通图名单避字.png"
+}

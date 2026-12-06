@@ -1,0 +1,176 @@
+{
+  "version": "v20261130.7",
+  "metro": "SDQ20261130.1",
+  "layout": "desktop-full",
+  "theme": "night",
+  "place": {
+    "id": "0BEUO",
+    "name": "川崎LA CITTADELLA",
+    "flags": "综合购物中心"
+  },
+  "id": "0BEUO",
+  "visibleMarker": {
+    "x": 625,
+    "y": 367.5,
+    "expected": {
+      "x": 625,
+      "y": 367.5
+    },
+    "ring": null,
+    "marks": [
+      {
+        "kind": "book",
+        "ink": "#4fd6ca",
+        "alpha": 1,
+        "x": 616.0418546308576,
+        "y": 369.4966876456207
+      },
+      {
+        "kind": "star",
+        "ink": "#ffd147",
+        "alpha": 1,
+        "x": 621.5693546308577,
+        "y": 369.4799376456207
+      },
+      {
+        "kind": "book",
+        "ink": "#4fd6ca",
+        "alpha": 1,
+        "x": 613.8177010957896,
+        "y": 361.26694107967614
+      },
+      {
+        "kind": "star",
+        "ink": "#ffd147",
+        "alpha": 1,
+        "x": 619.3452010957897,
+        "y": 361.25019107967614
+      },
+      {
+        "kind": "book",
+        "ink": "#4fd6ca",
+        "alpha": 1,
+        "x": 616.3926508072576,
+        "y": 353.3822545105517
+      },
+      {
+        "kind": "star",
+        "ink": "#ffd147",
+        "alpha": 1,
+        "x": 621.9201508072576,
+        "y": 353.3655045105517
+      },
+      {
+        "kind": "book",
+        "ink": "#4fd6ca",
+        "alpha": 1,
+        "x": 604.2015392427146,
+        "y": 351.2769399739495
+      },
+      {
+        "kind": "star",
+        "ink": "#ffd147",
+        "alpha": 1,
+        "x": 609.7290392427146,
+        "y": 351.2601899739495
+      },
+      {
+        "kind": "book",
+        "ink": "#4fd6ca",
+        "alpha": 1,
+        "x": 606.93625,
+        "y": 358.166375
+      },
+      {
+        "kind": "star",
+        "ink": "#ffd147",
+        "alpha": 1,
+        "x": 615.64,
+        "y": 358.14
+      }
+    ]
+  },
+  "filename": "8964-desktop-full-night-kawasaki-members.webp",
+  "imageBytes": 105304,
+  "imagePixels": [
+    1252,
+    783
+  ],
+  "host": 8964,
+  "shell": [
+    119.640625,
+    4,
+    1252.359375,
+    782.71875
+  ],
+  "iframeCSS": [
+    1250,
+    781
+  ],
+  "dpr": 1,
+  "title": "川崎LA CITTADELLA · 65 处",
+  "titleFits": true,
+  "popupPx": [
+    430,
+    54,
+    316,
+    640
+  ],
+  "rowsOnPage": 30,
+  "renderedRow": {
+    "id": "0BEUP",
+    "name": "Cinecitta",
+    "type": "商业综合体多厅影院",
+    "mark": "both",
+    "cssPx": [
+      26,
+      26
+    ],
+    "raster": [
+      26,
+      26
+    ],
+    "nameContainsMedal": false,
+    "badgeAtUpperLeft": true,
+    "badgeRect": [
+      -8.75,
+      -2.359375,
+      18.390625,
+      12
+    ],
+    "computedMedal": [
+      "absolute",
+      "16.3594px",
+      "-2.35938px",
+      "0px"
+    ],
+    "iconRect": [
+      443,
+      138.578125,
+      26,
+      26
+    ],
+    "wrap": "lj-map-pick-icon-wrap",
+    "typeWrap": "normal"
+  },
+  "allRowsCorrect": true,
+  "horizontalOverflow": 0,
+  "renderedMode": "detail",
+  "readingFilter": "true",
+  "topViewport": [
+    1510,
+    928
+  ],
+  "toolbarOverlap": [
+    {
+      "selector": ".density7",
+      "overlapPx": 0,
+      "gapX": 460
+    },
+    {
+      "selector": ".zoom7",
+      "overlapPx": 0,
+      "gapX": 470
+    }
+  ]
+}

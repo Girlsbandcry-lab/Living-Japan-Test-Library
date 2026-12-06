@@ -1,0 +1,37 @@
+{
+  "version": "20261204.8",
+  "layout": "desktop",
+  "viewport": [
+    1360,
+    850
+  ],
+  "test": "8964 浏览器地址；同一候选公开程序，独立空白酒馆账号，公共地图来自 8964。扩展个人读写全部由内存代答。",
+  "shop": "勇寿司本店",
+  "authored": "名曲喫茶Lion",
+  "publicSummary": "浦和仲町历史悠久的江户前寿司老铺，丰洲精选本金枪鱼与星鳗握寿司手",
+  "states": [
+    {
+      "effective": 580,
+      "target": false,
+      "author": true,
+      "manual": false
+    },
+    {
+      "effective": 581,
+      "target": true,
+      "author": true,
+      "manual": true
+    },
+    {
+      "effective": 580,
+      "target": false,
+      "author": true,
+      "manual": false
+    }
+  ],
+  "personalRequestsToRealHost": 0,
+  "personalWritesToDisk": 0,
+  "isolatedExtensionReads": 21,
+  "isolatedExtensionWrites": 3,
+  "publicChunks": 184
+}

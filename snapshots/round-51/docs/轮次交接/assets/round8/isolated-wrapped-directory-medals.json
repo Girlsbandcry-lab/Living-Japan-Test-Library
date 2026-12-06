@@ -1,0 +1,141 @@
+{
+  "level": "isolated DOM reflow of an actual directory row at specified widths",
+  "viewport": [
+    390,
+    844
+  ],
+  "rows": [
+    {
+      "type": "大型多层街机游戏中心",
+      "name": "Warehouse川崎店",
+      "mark": "both",
+      "medal": [
+        -283,
+        488.64,
+        19,
+        13.5
+      ],
+      "margin": 19,
+      "gap": null,
+      "name_lines": 2,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        -295,
+        491.14,
+        11,
+        16
+      ],
+      "anchor": [
+        -295,
+        491.14,
+        11,
+        16
+      ],
+      "clamp": false,
+      "width": 62,
+      "chip_lines": 3,
+      "anchor_at_last_glyph": true,
+      "mark_in_line": true
+    },
+    {
+      "type": "大型多层街机游戏中心",
+      "name": "Warehouse川崎店",
+      "mark": "both",
+      "medal": [
+        -250,
+        467.09,
+        19,
+        13.5
+      ],
+      "margin": 19,
+      "gap": null,
+      "name_lines": 2,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        -262,
+        469.59,
+        11,
+        16
+      ],
+      "anchor": [
+        -262,
+        469.59,
+        11,
+        16
+      ],
+      "clamp": false,
+      "width": 73,
+      "chip_lines": 2,
+      "anchor_at_last_glyph": true,
+      "mark_in_line": true
+    },
+    {
+      "type": "大型多层街机游戏中心",
+      "name": "Warehouse川崎店",
+      "mark": "both",
+      "medal": [
+        -261,
+        467.09,
+        19,
+        13.5
+      ],
+      "margin": 19,
+      "gap": null,
+      "name_lines": 2,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        -273,
+        469.59,
+        11,
+        16
+      ],
+      "anchor": [
+        -273,
+        469.59,
+        11,
+        16
+      ],
+      "clamp": false,
+      "width": 82,
+      "chip_lines": 2,
+      "anchor_at_last_glyph": true,
+      "mark_in_line": true
+    },
+    {
+      "type": "大型多层街机游戏中心",
+      "name": "Warehouse川崎店",
+      "mark": "both",
+      "medal": [
+        -261,
+        467.09,
+        19,
+        13.5
+      ],
+      "margin": 19,
+      "gap": null,
+      "name_lines": 2,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        -273,
+        469.59,
+        11,
+        16
+      ],
+      "anchor": [
+        -273,
+        469.59,
+        11,
+        16
+      ],
+      "clamp": false,
+      "width": 88,
+      "chip_lines": 2,
+      "anchor_at_last_glyph": true,
+      "mark_in_line": true
+    }
+  ]
+}

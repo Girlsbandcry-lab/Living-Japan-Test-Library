@@ -1,0 +1,22 @@
+{
+  "command": "npm test",
+  "os": "Windows",
+  "results": {
+    "v20.20.2": {
+      "tests": 97,
+      "pass": 97,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "v22.23.5": {
+      "tests": 97,
+      "pass": 97,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  }
+}

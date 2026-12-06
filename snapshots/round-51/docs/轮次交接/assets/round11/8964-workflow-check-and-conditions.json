@@ -1,0 +1,51 @@
+{
+  "environment": "8964 Chromium, desktop, isolated built-in workflow sample",
+  "chapters": {
+    "check": {
+      "steps": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "woodRow": "LJ_FRAGMENT_%40own%2Fdemo.wood%2F",
+      "woodOpened": true
+    },
+    "conditions": {
+      "steps": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "april": {
+        "status": "会带出",
+        "reason": "聊天提到「雨天檐下」，并且符合这篇的触发条件",
+        "id": "LJ_FRAGMENT_%40own%2Fdemo.rain%2F"
+      },
+      "july": {
+        "status": "条件未到",
+        "reason": "需要在4月才会触发",
+        "id": "LJ_FRAGMENT_%40own%2Fdemo.rain%2F"
+      },
+      "trustedClickAndMacro": {
+        "method": "same 8964 application, copied fixture and July input, memory store; macro expanded, no message sent to model",
+        "status": "expanded",
+        "woodInMacro": true,
+        "rainInMacro": false,
+        "rainIdInMacro": false,
+        "clickedRainInActual": true
+      }
+    }
+  }
+}

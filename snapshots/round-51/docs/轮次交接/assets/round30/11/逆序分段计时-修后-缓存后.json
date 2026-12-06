@@ -1,0 +1,2744 @@
+{
+  "layout": "desktop",
+  "spans": "分段含各自子调用，不能直接相加。Worker资源读取为已安装地区包的资源访问及解析，可能并行，其毫秒数为各项累计；未直接测物理磁盘I/O。",
+  "basis": "8964 单独浏览器会话，每处实点追加后连续诊断4次；第1次单列，后3次为热读。",
+  "revision": ".11",
+  "samples": [
+    {
+      "id": "0F081",
+      "name": "虎之门 升本",
+      "appended": "东京都 港区 虎之门之丘周边 虎之门 升本",
+      "values": [
+        {
+          "ms": 1114,
+          "engineRuns": 2,
+          "chars": 1968,
+          "matched": [
+            "0F081"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 90,
+            "workerResourceReadMs": 3339.9
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 52.6,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 71.8,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 6.6,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 360.3,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 361.6,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 5,
+              "ms": 170.1,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 5,
+              "ms": 170.1,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 1.2,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 4,
+              "ms": 1.2,
+              "rows": 504
+            },
+            "dispatch.canonicalPeerRows": {
+              "calls": 4,
+              "ms": 92.8,
+              "rows": 0
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 8,
+              "ms": 311.5,
+              "rows": 1031
+            },
+            "catalog.requestPeerRows": {
+              "calls": 8,
+              "ms": 311.6,
+              "rows": 1031
+            },
+            "dispatch.canonicalResolveLights": {
+              "calls": 4,
+              "ms": 218.1,
+              "rows": 0
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 4,
+              "ms": 219.4,
+              "rows": 1013
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 2,
+              "ms": 403.7,
+              "rows": 0
+            },
+            "dispatch.canonicalPeerAreaRows": {
+              "calls": 1,
+              "ms": 20.8,
+              "rows": 0
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 21.1,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 3.4,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 519.3,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 927.8,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 12.9,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 75.8,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 2.6,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 78.6,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.9,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 57.6,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1813
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 606
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1814
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1155
+            }
+          }
+        },
+        {
+          "ms": 231,
+          "engineRuns": 2,
+          "chars": 1968,
+          "matched": [
+            "0F081"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 22,
+            "workerResourceReadMs": 239.5
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 49.7,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 68.3,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 6.7,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 24.4,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 25.1,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 5,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 5,
+              "ms": 0,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 1,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 4,
+              "ms": 0.9,
+              "rows": 504
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 8,
+              "ms": 0.3,
+              "rows": 1031
+            },
+            "catalog.requestPeerRows": {
+              "calls": 8,
+              "ms": 0.3,
+              "rows": 1031
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 4,
+              "ms": 0.4,
+              "rows": 1013
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 2,
+              "ms": 1.3,
+              "rows": 0
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 1.8,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 12.4,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 73.2,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 6.2,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 57.8,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 57.9,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 50.5,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1814
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1155
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1814
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1155
+            }
+          }
+        },
+        {
+          "ms": 217,
+          "engineRuns": 2,
+          "chars": 1968,
+          "matched": [
+            "0F081"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 23,
+            "workerResourceReadMs": 236.8
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 47.8,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 66.3,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 6.6,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 25.9,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 26.8,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 5,
+              "ms": 0.2,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 5,
+              "ms": 0.2,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.4,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 4,
+              "ms": 0.6,
+              "rows": 504
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 8,
+              "ms": 1.3,
+              "rows": 1031
+            },
+            "catalog.requestPeerRows": {
+              "calls": 8,
+              "ms": 1.3,
+              "rows": 1031
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 4,
+              "ms": 0.5,
+              "rows": 1013
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 2,
+              "ms": 2.1,
+              "rows": 0
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 1.3,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 12.7,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 69.6,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 6.7,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 50,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 50.1,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.2,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 50.3,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1814
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1155
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1814
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1155
+            }
+          }
+        },
+        {
+          "ms": 225,
+          "engineRuns": 2,
+          "chars": 1968,
+          "matched": [
+            "0F081"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 25,
+            "workerResourceReadMs": 237.5
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 51.7,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 69.9,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 9.7,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 30.4,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 31,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 5,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 5,
+              "ms": 0,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.4,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 4,
+              "ms": 0.9,
+              "rows": 504
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 8,
+              "ms": 0.7,
+              "rows": 1031
+            },
+            "catalog.requestPeerRows": {
+              "calls": 8,
+              "ms": 0.7,
+              "rows": 1031
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 4,
+              "ms": 0.8,
+              "rows": 1013
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 2,
+              "ms": 1.2,
+              "rows": 0
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 1.5,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 11.2,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 73.9,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 5.7,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 51.5,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 51.6,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.2,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 49.4,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1814
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1155
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1814
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1155
+            }
+          }
+        }
+      ],
+      "equivalence": {
+        "chars": 1968,
+        "fullTextEqual": true,
+        "hashes": [
+          "a76acc5d8a094127b089699a2523e4784b12c3eee30bceeddf21655a878d4c31",
+          "a76acc5d8a094127b089699a2523e4784b12c3eee30bceeddf21655a878d4c31"
+        ],
+        "idsEqual": true,
+        "sectionsEqual": true
+      }
+    },
+    {
+      "id": "04CL6",
+      "name": "博品馆TOY PARK银座本店",
+      "appended": "东京都 中央区 银座八丁目 博品馆TOY PARK银座本店",
+      "values": [
+        {
+          "ms": 677,
+          "engineRuns": 2,
+          "chars": 1695,
+          "matched": [
+            "04CL6"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 48,
+            "workerResourceReadMs": 1671.7
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 51.1,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 68.7,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 6.9,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 239,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 239.9,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 78.6,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 78.7,
+              "rows": 0
+            },
+            "dispatch.canonicalPeerRows": {
+              "calls": 5,
+              "ms": 79.2,
+              "rows": 0
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 10,
+              "ms": 137.4,
+              "rows": 434
+            },
+            "catalog.requestPeerRows": {
+              "calls": 10,
+              "ms": 137.4,
+              "rows": 434
+            },
+            "dispatch.canonicalResolveLights": {
+              "calls": 5,
+              "ms": 57.5,
+              "rows": 0
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 5,
+              "ms": 58.1,
+              "rows": 406
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 3,
+              "ms": 137.6,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.6,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 5,
+              "ms": 0.7,
+              "rows": 197
+            },
+            "dispatch.canonicalPeerAreaRows": {
+              "calls": 1,
+              "ms": 23.3,
+              "rows": 0
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 23.4,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 1.2,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 252.2,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 529.9,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 6.1,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 49.8,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0.3,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 50.1,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 49.7,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1814
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1155
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1839
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1514
+            }
+          }
+        },
+        {
+          "ms": 229,
+          "engineRuns": 2,
+          "chars": 1695,
+          "matched": [
+            "04CL6"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 32,
+            "workerResourceReadMs": 239.9
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 47.8,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 63.7,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 7.3,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 43.9,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 44.7,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 10,
+              "ms": 0.5,
+              "rows": 434
+            },
+            "catalog.requestPeerRows": {
+              "calls": 10,
+              "ms": 0.5,
+              "rows": 434
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 5,
+              "ms": 0.4,
+              "rows": 406
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 3,
+              "ms": 0.7,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.7,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 5,
+              "ms": 0.4,
+              "rows": 197
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.8,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 9.1,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 84.4,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 6.4,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 49.9,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 50,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 47.5,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1839
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1514
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1839
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1514
+            }
+          }
+        },
+        {
+          "ms": 246,
+          "engineRuns": 2,
+          "chars": 1695,
+          "matched": [
+            "04CL6"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 34,
+            "workerResourceReadMs": 233.1
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 52.5,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 68.7,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 6.6,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 48,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 48.8,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 10,
+              "ms": 0.3,
+              "rows": 434
+            },
+            "catalog.requestPeerRows": {
+              "calls": 10,
+              "ms": 0.3,
+              "rows": 434
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 5,
+              "ms": 0.1,
+              "rows": 406
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 3,
+              "ms": 0.6,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.5,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 5,
+              "ms": 0.2,
+              "rows": 197
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.8,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 9.2,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 89.4,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 7.3,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 51.5,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 51.6,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.2,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 55.8,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1839
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1514
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1839
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1514
+            }
+          }
+        },
+        {
+          "ms": 238,
+          "engineRuns": 2,
+          "chars": 1695,
+          "matched": [
+            "04CL6"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 46,
+            "workerResourceReadMs": 256.2
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 54.5,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 73.1,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 6.7,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 43.1,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 43.9,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 10,
+              "ms": 0.3,
+              "rows": 434
+            },
+            "catalog.requestPeerRows": {
+              "calls": 10,
+              "ms": 0.3,
+              "rows": 434
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 5,
+              "ms": 0.1,
+              "rows": 406
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 3,
+              "ms": 0.7,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.4,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 5,
+              "ms": 0.4,
+              "rows": 197
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.8,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 9.7,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 86.9,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 7.2,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 48.6,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 48.6,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 49.3,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1839
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1514
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1839
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1514
+            }
+          }
+        }
+      ],
+      "equivalence": {
+        "chars": 1695,
+        "fullTextEqual": true,
+        "hashes": [
+          "74f82225340dbd9bfdcbe6e6041db4c83692e178d29553370066dead6a225628",
+          "74f82225340dbd9bfdcbe6e6041db4c83692e178d29553370066dead6a225628"
+        ],
+        "idsEqual": true,
+        "sectionsEqual": true
+      }
+    },
+    {
+      "id": "06HNJ",
+      "name": "有隣堂 ららぽーと豊洲店",
+      "appended": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3 有隣堂 ららぽーと豊洲店",
+      "values": [
+        {
+          "ms": 853,
+          "engineRuns": 2,
+          "chars": 1517,
+          "matched": [
+            "06HNJ"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 103,
+            "workerResourceReadMs": 2857
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 52,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 68.9,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 7.2,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 451.3,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 452.3,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 6,
+              "ms": 59.9,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 6,
+              "ms": 59.9,
+              "rows": 0
+            },
+            "dispatch.canonicalPeerRows": {
+              "calls": 6,
+              "ms": 50.5,
+              "rows": 0
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 11,
+              "ms": 66.7,
+              "rows": 789
+            },
+            "catalog.requestPeerRows": {
+              "calls": 11,
+              "ms": 66.7,
+              "rows": 789
+            },
+            "dispatch.canonicalResolveLights": {
+              "calls": 5,
+              "ms": 15.1,
+              "rows": 0
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 5,
+              "ms": 16.1,
+              "rows": 785
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 4,
+              "ms": 67.2,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.6,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 6,
+              "ms": 0.9,
+              "rows": 422
+            },
+            "dispatch.canonicalPeerAreaRows": {
+              "calls": 1,
+              "ms": 76.4,
+              "rows": 0
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 76.5,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 1.6,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 214.9,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 702.2,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 7.1,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 50.4,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 50.6,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 51.5,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1839
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1514
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1759
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 2263
+            }
+          }
+        },
+        {
+          "ms": 301,
+          "engineRuns": 2,
+          "chars": 1517,
+          "matched": [
+            "06HNJ"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 19,
+            "workerResourceReadMs": 267.5
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 52.1,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 69.1,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 7.2,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 96.4,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 97.3,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 6,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 6,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 11,
+              "ms": 0.3,
+              "rows": 789
+            },
+            "catalog.requestPeerRows": {
+              "calls": 11,
+              "ms": 0.3,
+              "rows": 789
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 5,
+              "ms": 0.3,
+              "rows": 785
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 4,
+              "ms": 0.8,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.4,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 6,
+              "ms": 0.7,
+              "rows": 422
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 1.2,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 10.7,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 145.7,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 7.8,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 52.9,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 53,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 53.7,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1759
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 2263
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1759
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 2263
+            }
+          }
+        },
+        {
+          "ms": 291,
+          "engineRuns": 2,
+          "chars": 1517,
+          "matched": [
+            "06HNJ"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 11,
+            "workerResourceReadMs": 266.3
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 52.3,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 69.7,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 6.6,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 95,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 95.8,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 6,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 6,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 11,
+              "ms": 0.3,
+              "rows": 789
+            },
+            "catalog.requestPeerRows": {
+              "calls": 11,
+              "ms": 0.3,
+              "rows": 789
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 5,
+              "ms": 0.4,
+              "rows": 785
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 4,
+              "ms": 0.9,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.4,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 6,
+              "ms": 0.8,
+              "rows": 422
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 1.2,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 10,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 139.3,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 5.9,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 49,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 49.2,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 51.3,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1759
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 2263
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1759
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 2263
+            }
+          }
+        },
+        {
+          "ms": 286,
+          "engineRuns": 2,
+          "chars": 1517,
+          "matched": [
+            "06HNJ"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 15,
+            "workerResourceReadMs": 332.3
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 49.7,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 66.7,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 7.1,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 92.4,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 93.1,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 6,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 6,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 11,
+              "ms": 0.3,
+              "rows": 789
+            },
+            "catalog.requestPeerRows": {
+              "calls": 11,
+              "ms": 0.3,
+              "rows": 789
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 5,
+              "ms": 1.2,
+              "rows": 785
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 4,
+              "ms": 1.1,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.5,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 6,
+              "ms": 0.9,
+              "rows": 422
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 1.4,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 11.6,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 139,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 6.6,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 49.3,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 49.4,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 49.1,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1759
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 2263
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1759
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 2263
+            }
+          }
+        }
+      ],
+      "equivalence": {
+        "chars": 1517,
+        "fullTextEqual": true,
+        "hashes": [
+          "729c43ed9450205aacb1bd177c71041a3e77d892ea6cf471332f8b9f26c1bed0",
+          "729c43ed9450205aacb1bd177c71041a3e77d892ea6cf471332f8b9f26c1bed0"
+        ],
+        "idsEqual": true,
+        "sectionsEqual": true
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "appended": "埼玉县 饭能市 宫泽湖周边 姆明谷公园",
+      "values": [
+        {
+          "ms": 413,
+          "engineRuns": 2,
+          "chars": 1662,
+          "matched": [
+            "00XXL"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 33,
+            "workerResourceReadMs": 844.5
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 53.8,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 70.9,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 6.7,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 121.7,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 122.1,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 56.7,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 56.7,
+              "rows": 0
+            },
+            "dispatch.canonicalPeerRows": {
+              "calls": 4,
+              "ms": 19.1,
+              "rows": 0
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 8,
+              "ms": 27.7,
+              "rows": 202
+            },
+            "catalog.requestPeerRows": {
+              "calls": 8,
+              "ms": 27.8,
+              "rows": 202
+            },
+            "dispatch.canonicalResolveLights": {
+              "calls": 4,
+              "ms": 8.4,
+              "rows": 0
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 4,
+              "ms": 8.8,
+              "rows": 132
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 3,
+              "ms": 25.1,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.7,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 5,
+              "ms": 0.6,
+              "rows": 32
+            },
+            "dispatch.canonicalPeerAreaRows": {
+              "calls": 1,
+              "ms": 14.3,
+              "rows": 0
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 14.4,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.7,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 110,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 266.2,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 6.7,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 47.9,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0.3,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 48.3,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.2,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 48.3,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1759
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 2263
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1827
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1498
+            }
+          }
+        },
+        {
+          "ms": 196,
+          "engineRuns": 2,
+          "chars": 1662,
+          "matched": [
+            "00XXL"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 16,
+            "workerResourceReadMs": 209.2
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 46.7,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 62.5,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 6.7,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 14.3,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 14.7,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 8,
+              "ms": 0.2,
+              "rows": 202
+            },
+            "catalog.requestPeerRows": {
+              "calls": 8,
+              "ms": 0.2,
+              "rows": 202
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 4,
+              "ms": 0.2,
+              "rows": 132
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 3,
+              "ms": 0.3,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.4,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 5,
+              "ms": 0.2,
+              "rows": 32
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.5,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 8.3,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 54.2,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 5.6,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 51,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 51.1,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 46.7,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1827
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1498
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1827
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1498
+            }
+          }
+        },
+        {
+          "ms": 195,
+          "engineRuns": 2,
+          "chars": 1662,
+          "matched": [
+            "00XXL"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 14,
+            "workerResourceReadMs": 210.1
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 47.3,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 63.5,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 7.1,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 18.1,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 18.5,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 8,
+              "ms": 0.2,
+              "rows": 202
+            },
+            "catalog.requestPeerRows": {
+              "calls": 8,
+              "ms": 0.2,
+              "rows": 202
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 4,
+              "ms": 0.1,
+              "rows": 132
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 3,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.3,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 5,
+              "ms": 0.4,
+              "rows": 32
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.4,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 8,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 58.1,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 5.7,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 45.7,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 45.8,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 46.5,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1827
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1498
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1827
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1498
+            }
+          }
+        },
+        {
+          "ms": 194,
+          "engineRuns": 2,
+          "chars": 1662,
+          "matched": [
+            "00XXL"
+          ],
+          "worker": {
+            "viewportRequests": 0,
+            "viewportRecalculations": 0,
+            "viewportSpatialFileReads": 0,
+            "viewportCanonicalScans": 0,
+            "workerResourceReadCalls": 19,
+            "workerResourceReadMs": 210
+          },
+          "spans": {
+            "engine.js.clone": {
+              "calls": 25,
+              "ms": 49.9,
+              "rows": 0
+            },
+            "engine.js.normalizeSettings": {
+              "calls": 10,
+              "ms": 66.3,
+              "rows": 0
+            },
+            "session.js.refreshCaches": {
+              "calls": 1,
+              "ms": 7.1,
+              "rows": 0
+            },
+            "session.js.clone": {
+              "calls": 2,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "dispatch.activationCandidates": {
+              "calls": 1,
+              "ms": 14.4,
+              "rows": 0
+            },
+            "catalog.activationCandidates": {
+              "calls": 1,
+              "ms": 14.8,
+              "rows": 2
+            },
+            "living-area-expansion.js.placeListPolicy": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "catalog.js.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "catalog.resolveRequestPlace": {
+              "calls": 3,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "catalog.js.requestPeerRows": {
+              "calls": 8,
+              "ms": 0,
+              "rows": 202
+            },
+            "catalog.requestPeerRows": {
+              "calls": 8,
+              "ms": 0,
+              "rows": 202
+            },
+            "place-identities.js.hydrateIntros": {
+              "calls": 4,
+              "ms": 0.2,
+              "rows": 132
+            },
+            "place-identities.js.retainChildren": {
+              "calls": 3,
+              "ms": 0.2,
+              "rows": 0
+            },
+            "peer-place-selection.js.introducedPlaceIds": {
+              "calls": 1,
+              "ms": 0.3,
+              "rows": 0
+            },
+            "peer-place-selection.js.selectPeerPlaces": {
+              "calls": 5,
+              "ms": 0.5,
+              "rows": 32
+            },
+            "catalog.requestPeerAreaRows": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "living-area-expansion.js.createLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.5,
+              "rows": 0
+            },
+            "place-identities.js.prepareLivingRequest": {
+              "calls": 1,
+              "ms": 8.2,
+              "rows": 0
+            },
+            "session.js.preparePlaceRequest": {
+              "calls": 1,
+              "ms": 53.4,
+              "rows": 0
+            },
+            "material-library.js.selectMaterialFragments": {
+              "calls": 2,
+              "ms": 5.6,
+              "rows": 0
+            },
+            "engine.plan": {
+              "calls": 1,
+              "ms": 47.5,
+              "rows": 0
+            },
+            "session.js.ensureBodies": {
+              "calls": 1,
+              "ms": 0,
+              "rows": 0
+            },
+            "session.js.prepareGenerationBodies": {
+              "calls": 1,
+              "ms": 47.6,
+              "rows": 0
+            },
+            "living-area-expansion.js.renderLivingAreaExpansion": {
+              "calls": 1,
+              "ms": 0.1,
+              "rows": 0
+            },
+            "engine.final": {
+              "calls": 1,
+              "ms": 46.1,
+              "rows": 0
+            }
+          },
+          "beforeCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1827
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1498
+            }
+          },
+          "afterCache": {
+            "details": {
+              "entries": 64,
+              "rows": 1827
+            },
+            "peers": {
+              "entries": 32,
+              "rows": 1498
+            }
+          }
+        }
+      ],
+      "equivalence": {
+        "chars": 1662,
+        "fullTextEqual": true,
+        "hashes": [
+          "a05995bf4d6b3d3c8a03460d2cf6ba348604c304ff5e6e4aa21a3a68328d8b0b",
+          "a05995bf4d6b3d3c8a03460d2cf6ba348604c304ff5e6e4aa21a3a68328d8b0b"
+        ],
+        "idsEqual": true,
+        "sectionsEqual": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,317 @@
+{
+  "host": "8964",
+  "version": "v20261130.8",
+  "pack": "SDQ20261130.1",
+  "viewport": [
+    390,
+    844
+  ],
+  "iframe": [
+    430,
+    891
+  ],
+  "layout": "mobile",
+  "mode": "normal",
+  "theme": "night",
+  "near": [
+    {
+      "id": "0561X",
+      "name": "Maxell Aqua Park 品川",
+      "theme": "night",
+      "mode": "detail",
+      "scale": 41.26454386750886,
+      "point": {
+        "x": 215,
+        "y": 190.0703125
+      },
+      "ring": {
+        "x": 215,
+        "y": 190.0703125,
+        "r": 12,
+        "method": "stroke",
+        "color": "#f29d52",
+        "alpha": 1
+      },
+      "near": [
+        {
+          "kind": "book",
+          "state": "both",
+          "micro": false,
+          "r": 6.05,
+          "x": 205.38,
+          "y": 180.45,
+          "color": "#ff5a4e",
+          "alpha": 1
+        },
+        {
+          "kind": "star",
+          "state": "both",
+          "micro": false,
+          "r": 6.05,
+          "x": 205.38,
+          "y": 180.45,
+          "color": "#ffd84d",
+          "alpha": 1
+        }
+      ],
+      "all": [
+        {
+          "kind": "book",
+          "state": "both",
+          "micro": false,
+          "r": 6.05,
+          "x": 205.38,
+          "y": 180.45,
+          "color": "#ff5a4e",
+          "alpha": 1
+        },
+        {
+          "kind": "star",
+          "state": "both",
+          "micro": false,
+          "r": 6.05,
+          "x": 205.38,
+          "y": 180.45,
+          "color": "#ffd84d",
+          "alpha": 1
+        }
+      ]
+    },
+    {
+      "id": "055M0",
+      "name": "东京都庭园美术馆",
+      "theme": "night",
+      "mode": "detail",
+      "scale": 41.26454386750886,
+      "point": {
+        "x": 215,
+        "y": 190.0703125
+      },
+      "ring": {
+        "x": 215,
+        "y": 190.0703125,
+        "r": 12,
+        "method": "stroke",
+        "color": "#f29d52",
+        "alpha": 1
+      },
+      "near": [
+        {
+          "kind": "book",
+          "state": "content",
+          "micro": false,
+          "r": 6.05,
+          "x": 205.38,
+          "y": 180.45,
+          "color": "#ff5a4e",
+          "alpha": 1
+        }
+      ],
+      "all": [
+        {
+          "kind": "book",
+          "state": "content",
+          "micro": false,
+          "r": 6.05,
+          "x": 205.38,
+          "y": 180.45,
+          "color": "#ff5a4e",
+          "alpha": 1
+        }
+      ]
+    },
+    {
+      "id": "051X1",
+      "name": "东京铁塔",
+      "theme": "night",
+      "mode": "detail",
+      "scale": 41.26454386750886,
+      "point": {
+        "x": 215,
+        "y": 190.0703125
+      },
+      "ring": {
+        "x": 215,
+        "y": 190.0703125,
+        "r": 12,
+        "method": "stroke",
+        "color": "#f29d52",
+        "alpha": 1
+      },
+      "near": [
+        {
+          "kind": "book",
+          "state": "both",
+          "micro": false,
+          "r": 6.05,
+          "x": 205.38,
+          "y": 180.45,
+          "color": "#ff5a4e",
+          "alpha": 1
+        },
+        {
+          "kind": "star",
+          "state": "both",
+          "micro": false,
+          "r": 6.05,
+          "x": 205.38,
+          "y": 180.45,
+          "color": "#ffd84d",
+          "alpha": 1
+        }
+      ],
+      "all": [
+        {
+          "kind": "book",
+          "state": "both",
+          "micro": false,
+          "r": 6.05,
+          "x": 205.38,
+          "y": 180.45,
+          "color": "#ff5a4e",
+          "alpha": 1
+        },
+        {
+          "kind": "star",
+          "state": "both",
+          "micro": false,
+          "r": 6.05,
+          "x": 205.38,
+          "y": 180.45,
+          "color": "#ffd84d",
+          "alpha": 1
+        }
+      ]
+    }
+  ],
+  "far": {
+    "scale": 0.755786484385623,
+    "mode": "detail",
+    "centeredCount": 48,
+    "allCentered": 48,
+    "example": {
+      "kind": "book",
+      "state": "both",
+      "micro": true,
+      "r": 4.35,
+      "x": 207.563,
+      "y": 174.215,
+      "color": "#ff5a4e",
+      "alpha": 1
+    },
+    "stationRings": 1,
+    "exampleStation": {
+      "ring": {
+        "x": 217.55652366823594,
+        "y": 155.20538559073057,
+        "r": 4,
+        "method": "stroke",
+        "color": "#e5e0d5",
+        "alpha": 1
+      },
+      "mark": {
+        "kind": "book",
+        "state": "both",
+        "micro": true,
+        "r": 4.5237,
+        "x": 214.042,
+        "y": 151.69,
+        "color": "#ff5a4e",
+        "alpha": 1
+      }
+    }
+  },
+  "image": "8964-mobile-normal-night-map-marks.webp",
+  "imageDescription": "真实画布原像素裁图：前三排为 Maxell、庭园美术馆、东京铁塔，末排从左至右是远景居中微章与小车站微章",
+  "imagePixels": [
+    215,
+    340
+  ],
+  "building": {
+    "title": "川崎LA CITTADELLA · 65 处",
+    "requested": [
+      {
+        "id": "0BEUP",
+        "name": "Cinecitta"
+      },
+      {
+        "id": "0BEWU",
+        "name": "CLUB CITTA'"
+      },
+      {
+        "id": "0BEW4",
+        "name": "Cielo Grande"
+      }
+    ],
+    "cases": [
+      {
+        "id": "0BEW4",
+        "page": 1,
+        "name": "Cielo Grande",
+        "state": "favorite",
+        "icon": [
+          26,
+          26
+        ],
+        "badge": [
+          15.5,
+          15.5
+        ],
+        "relative": [
+          -4.359375,
+          -3.859375
+        ],
+        "fold": false,
+        "halo": "none"
+      },
+      {
+        "id": "0BEUP",
+        "page": 1,
+        "name": "Cinecitta",
+        "state": "both",
+        "icon": [
+          26,
+          26
+        ],
+        "badge": [
+          15.5,
+          15.5
+        ],
+        "relative": [
+          -4.359375,
+          -3.859375
+        ],
+        "fold": true,
+        "halo": "none"
+      },
+      {
+        "id": "0BEWU",
+        "page": 2,
+        "name": "CLUB CITTA'",
+        "state": "content",
+        "icon": [
+          26,
+          26
+        ],
+        "badge": [
+          15.5,
+          15.5
+        ],
+        "relative": [
+          -4.359375,
+          -3.859375
+        ],
+        "fold": true,
+        "halo": "none"
+      }
+    ]
+  },
+  "buildingImage": "8964-mobile-normal-night-map-marks-building.jpg",
+  "threeRowsImage": "8964-mobile-normal-night-map-marks-rows.webp",
+  "isolatedFavorites": [
+    "0561X",
+    "06J4Z",
+    "051XS"
+  ],
+  "isolatedUnfavorite": "055M0"
+}

@@ -1,0 +1,501 @@
+{
+  "environment": "8964本机酒馆主页，独立Chromium会话与仅内存个人/作品文件，无外部网络。",
+  "cases": [
+    {
+      "layout": "desktop",
+      "test": "载入并采用0地点两幅本地自制PNG",
+      "result": {
+        "mapId": "round28-harbor",
+        "sourceItemCount": 0,
+        "first": [
+          "北图",
+          900,
+          600
+        ],
+        "sheetNames": [
+          "北图",
+          "南图"
+        ]
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "新建雾港市",
+      "result": {
+        "id": "ZZZZZ",
+        "typeId": "board-admin:city",
+        "actualType": "市",
+        "parentId": null,
+        "sheet": "north",
+        "click": {
+          "requested": [
+            0.32,
+            0.42
+          ],
+          "pixels": [
+            492.12,
+            385.47999999999996
+          ],
+          "box": [
+            159,
+            94,
+            1041,
+            694
+          ],
+          "label": "图内位置 32.0%，42.0%\n📍 选点",
+          "draft": {
+            "mapId": "north",
+            "mapX": 0.31999940899675794,
+            "mapY": 0.4199855925370362
+          }
+        },
+        "stored": {
+          "mapId": "north",
+          "mapX": 0.31999940899675794,
+          "mapY": 0.4199855925370362
+        },
+        "maxNormalizedError": 0.000014407462963772488
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "新建三桥大生活带",
+      "result": {
+        "id": "ZZZZY",
+        "typeId": "ex.living-belt.large-belt.multi-station-belt",
+        "actualType": "跨站连片的大片区",
+        "parentId": "ZZZZZ",
+        "sheet": "north",
+        "click": {
+          "requested": [
+            0.46,
+            0.51
+          ],
+          "pixels": [
+            637.86,
+            447.94
+          ],
+          "box": [
+            159,
+            94,
+            1041,
+            694
+          ],
+          "label": "图内位置 46.0%，51.0%\n📍 选点",
+          "draft": {
+            "mapId": "north",
+            "mapX": 0.4599993996157541,
+            "mapY": 0.5100000035178764
+          }
+        },
+        "stored": {
+          "mapId": "north",
+          "mapX": 0.4599993996157541,
+          "mapY": 0.5100000035178764
+        },
+        "maxNormalizedError": 6.00384245930119e-7
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "新建渡口小生活带",
+      "result": {
+        "id": "ZZZZX",
+        "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+        "actualType": "地标与站点扩散周边",
+        "parentId": "ZZZZY",
+        "sheet": "south",
+        "click": {
+          "requested": [
+            0.33,
+            0.47
+          ],
+          "pixels": [
+            502.53000000000003,
+            420.18
+          ],
+          "box": [
+            159,
+            94,
+            1041,
+            694
+          ],
+          "label": "图内位置 33.0%，47.0%\n📍 选点",
+          "draft": {
+            "mapId": "south",
+            "mapX": 0.3299994125146344,
+            "mapY": 0.46999998944637067
+          }
+        },
+        "stored": {
+          "mapId": "south",
+          "mapX": 0.3299994125146344,
+          "mapY": 0.46999998944637067
+        },
+        "maxNormalizedError": 5.874853656329115e-7
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "新建纸灯咖啡",
+      "result": {
+        "id": "ZZZZW",
+        "typeId": "in.dining.cafe-sweets.boutique-cafe",
+        "actualType": "社区精品与自家烘焙咖啡馆",
+        "parentId": "ZZZZX",
+        "sheet": "south",
+        "click": {
+          "requested": [
+            0.69,
+            0.52
+          ],
+          "pixels": [
+            877.29,
+            454.88
+          ],
+          "box": [
+            159,
+            94,
+            1041,
+            694
+          ],
+          "label": "图内位置 69.0%，52.0%\n📍 选点",
+          "draft": {
+            "mapId": "south",
+            "mapX": 0.6899993925800012,
+            "mapY": 0.5200000070357529
+          }
+        },
+        "stored": {
+          "mapId": "south",
+          "mapX": 0.6899993925800012,
+          "mapY": 0.5200000070357529
+        },
+        "maxNormalizedError": 6.074199987438078e-7
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "四个新点依图幅显示，一去一回",
+      "result": [
+        {
+          "sheet": "north",
+          "pins": [
+            "雾港市",
+            "三桥大生活带"
+          ]
+        },
+        {
+          "sheet": "south",
+          "pins": [
+            "渡口小生活带",
+            "纸灯咖啡"
+          ]
+        },
+        {
+          "sheet": "north",
+          "pins": [
+            "雾港市",
+            "三桥大生活带"
+          ]
+        }
+      ]
+    },
+    {
+      "layout": "desktop",
+      "test": "自建地点新写正文",
+      "result": {
+        "place": "ZZZZW",
+        "body": "杯底压着一片木刻船票。"
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "新地图自建公共与跟随地域的全局词条",
+      "result": {
+        "common": "5a930e2e-6f09-4084-b9fa-9ad53d2a78d8",
+        "global": "699a3988-0c0e-40ad-b915-04632bb0ac5a"
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "作者文件/词条收稿的真实入口与实际下载的备份 author",
+      "result": {
+        "mode": "author",
+        "mapId": "round28-harbor",
+        "format": "living-japan-user-backup",
+        "filename": "Living-Japan-用户备份-2026-12-03.json",
+        "list": [
+          "载入文件",
+          "选择作品"
+        ],
+        "coords": [
+          [
+            "ZZZZZ",
+            "雾港市",
+            null,
+            "north"
+          ],
+          [
+            "ZZZZY",
+            "三桥大生活带",
+            "ZZZZZ",
+            "north"
+          ],
+          [
+            "ZZZZX",
+            "渡口小生活带",
+            "ZZZZY",
+            "south"
+          ],
+          [
+            "ZZZZW",
+            "纸灯咖啡",
+            "ZZZZX",
+            "south"
+          ]
+        ],
+        "hasPlaceProse": true,
+        "publicTerms": [
+          "孤岛共用词条",
+          "孤岛全局词条"
+        ],
+        "containsImages": false,
+        "includesCommonDraft": true,
+        "includesGlobalDraft": true,
+        "materialImport": true,
+        "materialNew": true,
+        "materialOptions": [
+          "关闭",
+          "选词条 JSON",
+          "选单篇/多篇 .md",
+          "选叶稿文件夹"
+        ]
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "作者文件/词条收稿的真实入口与实际下载的备份 simple",
+      "result": {
+        "mode": "simple",
+        "mapId": "round28-harbor",
+        "format": "living-japan-user-backup",
+        "filename": "Living-Japan-用户备份-2026-12-03.json",
+        "list": [
+          "载入文件",
+          "选择作品"
+        ],
+        "coords": [
+          [
+            "ZZZZZ",
+            "雾港市",
+            null,
+            "north"
+          ],
+          [
+            "ZZZZY",
+            "三桥大生活带",
+            "ZZZZZ",
+            "north"
+          ],
+          [
+            "ZZZZX",
+            "渡口小生活带",
+            "ZZZZY",
+            "south"
+          ],
+          [
+            "ZZZZW",
+            "纸灯咖啡",
+            "ZZZZX",
+            "south"
+          ]
+        ],
+        "hasPlaceProse": true,
+        "publicTerms": [
+          "孤岛共用词条",
+          "孤岛全局词条"
+        ],
+        "containsImages": false,
+        "includesCommonDraft": true,
+        "includesGlobalDraft": true,
+        "materialImport": false,
+        "materialNew": false
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "刷新宿主后北南仍各留自己的两点",
+      "result": [
+        {
+          "sheet": "north",
+          "pins": [
+            "雾港市",
+            "三桥大生活带"
+          ]
+        },
+        {
+          "sheet": "south",
+          "pins": [
+            "渡口小生活带",
+            "纸灯咖啡"
+          ]
+        },
+        {
+          "sheet": "north",
+          "pins": [
+            "雾港市",
+            "三桥大生活带"
+          ]
+        }
+      ]
+    },
+    {
+      "layout": "desktop",
+      "test": "独立第二用户模式从原双幅文件载入并采用，初始0个个人地点",
+      "result": {
+        "mapId": "round28-harbor",
+        "initialPersonalPlaces": 0,
+        "firstSheet": "北图"
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "第二用户在新图恢复后刷新，按图幅核验",
+      "result": [
+        {
+          "sheet": "north",
+          "pins": [
+            "雾港市",
+            "三桥大生活带"
+          ]
+        },
+        {
+          "sheet": "south",
+          "pins": [
+            "渡口小生活带",
+            "纸灯咖啡"
+          ]
+        },
+        {
+          "sheet": "north",
+          "pins": [
+            "雾港市",
+            "三桥大生活带"
+          ]
+        }
+      ]
+    },
+    {
+      "layout": "desktop",
+      "test": "用户备份经真实预览确认导入",
+      "result": {
+        "preview": [
+          "没有会被覆盖的地点、正文或词条登记。新增 15 项，内容相同 0 项。备份中的开关、收藏及界面偏好也会合并。"
+        ],
+        "ids": [
+          "ZZZZZ",
+          "ZZZZY",
+          "ZZZZX",
+          "ZZZZW"
+        ],
+        "terms": [
+          [
+            "孤岛共用词条",
+            false
+          ],
+          [
+            "孤岛全局词条",
+            true
+          ]
+        ],
+        "placeBody": true,
+        "commonBody": true,
+        "globalBody": true
+      }
+    },
+    {
+      "layout": "desktop",
+      "test": "独立地图作者模式收取并采用含公共与全局两类正文的正式格式词条作品",
+      "result": {
+        "intro": "shadow-receipts / combined\n新增 2（a、b）\n更新 0\n撤下 0\n可按编号查看当前条件及变动，也可继续逐篇补入新叶稿。",
+        "terms": [
+          [
+            "孤岛试刊门牌",
+            "IN",
+            false
+          ],
+          [
+            "孤岛试刊天光",
+            "TN",
+            true
+          ]
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "base": "standalone",
+    "sheetCount": 2,
+    "dimensions": [
+      900,
+      600
+    ],
+    "originalPlaceCount": 0,
+    "createdPlaces": 4,
+    "completeAncestry": true,
+    "maxClickErrorOriginalPixels": 0.00866082656407113,
+    "twoIndependentClients": true,
+    "cases": 15
+  },
+  "share": {
+    "mapPlaceImport": "两种模式设置中均有载入文件与选择作品。作者能用词条收稿选择词条JSON、MD或文件夹。用户模式未提供词条收稿。",
+    "export": "两种模式的设置→备份与说明均实下个人备份，其中有本图新点和个人改稿及词条；无底图图片。另一个客户端依次载入原双图、采用、恢复这份备份，15项新增，原ID、父子、点位和三类正文俱在。",
+    "publishedComponents": "检查程序普通/作者界面、map-content-library.js、publication-copy.js、shared-materials.js、detector/作品文件校验.html。当前目录没有把个人改动连底图导出成独立可分发地图或地点/词条作品的GUI。工程内公共文件副本逻辑、格式与样例及外部校验网页与个人备份各自独立。",
+    "scope": "本次在桌面真实8964、两个独立本地浏览器会话实操，文件存储写入被隔离于内存；无新增正式底图或作品，无远程模型请求。"
+  },
+  "originalImageLinkRecheck": {
+    "runtime": "http://127.0.0.1:8964/",
+    "context": "隔离个人文件，经设置载入双图、采用、可视地图下拉实际切换",
+    "sheets": [
+      {
+        "sheet": "北图",
+        "width": 900,
+        "height": 600,
+        "sourceHidden": true,
+        "sourceHitBox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "visibleSourceLinks": 0,
+        "sourceHref": null,
+        "sourceLabel": ""
+      },
+      {
+        "sheet": "南图",
+        "width": 900,
+        "height": 600,
+        "sourceHidden": true,
+        "sourceHitBox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "visibleSourceLinks": 0,
+        "sourceHref": null,
+        "sourceLabel": ""
+      }
+    ]
+  }
+}

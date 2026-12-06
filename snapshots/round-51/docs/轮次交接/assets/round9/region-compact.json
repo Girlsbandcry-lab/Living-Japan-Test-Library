@@ -1,0 +1,283 @@
+{
+  "host": 8964,
+  "layout": "desktop",
+  "viewport": [
+    1050,
+    868
+  ],
+  "sample": {
+    "id": "08AKP",
+    "name": "中野百老汇",
+    "located": true,
+    "version": "SDQ20261130.1"
+  },
+  "environment": "Playwright Chrome 实际扩展页面；模拟酒馆。当前浏览器的收藏变更保存在内存。",
+  "results": [
+    {
+      "theme": "day",
+      "frame": [
+        1040,
+        649
+      ],
+      "page_overflow": 0,
+      "document_overflow": 0,
+      "row_overflow": 0,
+      "detail_overflow": 0,
+      "toolbar_field": [
+        797,
+        36
+      ],
+      "toolbar_filter": [
+        92,
+        36
+      ],
+      "toolbar_add": [
+        61,
+        36
+      ],
+      "drawer": null,
+      "toolbar_fits": true,
+      "head_height": 48,
+      "panels": "204px 389.016px 446.984px",
+      "admin_lines": 1,
+      "admin_box": [
+        203,
+        42
+      ],
+      "list_head": [
+        388.02,
+        42
+      ],
+      "admin_text_fits": true,
+      "tree_row": [
+        203,
+        57
+      ],
+      "tree_font": "14px",
+      "tree_count_font": "12px",
+      "crumbs_font": "13.5px",
+      "search_font": "13px",
+      "bulk": [
+        111.55,
+        30
+      ],
+      "row": [
+        388.02,
+        111.05
+      ],
+      "row_name_font": "15px",
+      "chip_font": "12px",
+      "star_button": [
+        34,
+        34
+      ],
+      "star": [
+        20,
+        20
+      ],
+      "star_state": "true",
+      "star_border": "color(srgb 0.744902 0.611765 0.385882)",
+      "star_background": "color(srgb 0.981804 0.936314 0.828863)",
+      "drill": [
+        92.92,
+        34
+      ],
+      "row_buttons_center_difference": 0,
+      "medal": [
+        14.5,
+        14.5
+      ],
+      "medal_clearance": "15px",
+      "actions": [
+        [
+          "browse-append",
+          133.66,
+          34
+        ],
+        [
+          "browse-map",
+          133.66,
+          34
+        ],
+        [
+          "children",
+          133.66,
+          34
+        ],
+        [
+          "browse-edit",
+          133.66,
+          34
+        ],
+        [
+          "browse-favorite",
+          133.66,
+          34
+        ],
+        [
+          "browse-hidden",
+          133.66,
+          34
+        ]
+      ],
+      "action_star": [
+        17,
+        17
+      ],
+      "head_font": "20px",
+      "detail_padding": "12px 16px 20px",
+      "detail_gap": "11px",
+      "detail_mini": [
+        72,
+        28
+      ],
+      "row_min": "56px",
+      "row_padding": "9px 12px",
+      "row_gap": "9px",
+      "row_subtitle": "13px",
+      "detail_meta": "12.5px",
+      "detail_summary": "13.5px",
+      "detail_card_heading": "13.5px",
+      "detail_card_body": "13px",
+      "detail_path": "13px",
+      "unchecked": {
+        "border": "color(srgb 0.737098 0.760157 0.770039)",
+        "background": "color(srgb 0.960784 0.94902 0.917647 / 0.42)"
+      },
+      "screenshot": "region-compact-day.jpg"
+    },
+    {
+      "theme": "night",
+      "frame": [
+        1040,
+        649
+      ],
+      "page_overflow": 0,
+      "document_overflow": 0,
+      "row_overflow": 0,
+      "detail_overflow": 0,
+      "toolbar_field": [
+        797,
+        36
+      ],
+      "toolbar_filter": [
+        92,
+        36
+      ],
+      "toolbar_add": [
+        61,
+        36
+      ],
+      "drawer": null,
+      "toolbar_fits": true,
+      "head_height": 48,
+      "panels": "204px 389.016px 446.984px",
+      "admin_lines": 1,
+      "admin_box": [
+        203,
+        42
+      ],
+      "list_head": [
+        388.02,
+        42
+      ],
+      "admin_text_fits": true,
+      "tree_row": [
+        203,
+        57
+      ],
+      "tree_font": "14px",
+      "tree_count_font": "12px",
+      "crumbs_font": "13.5px",
+      "search_font": "13px",
+      "bulk": [
+        111.55,
+        30
+      ],
+      "row": [
+        388.02,
+        111.05
+      ],
+      "row_name_font": "15px",
+      "chip_font": "12px",
+      "star_button": [
+        34,
+        34
+      ],
+      "star": [
+        20,
+        20
+      ],
+      "star_state": "true",
+      "star_border": "color(srgb 0.552549 0.442353 0.242941)",
+      "star_background": "color(srgb 0.207686 0.20502 0.163451)",
+      "drill": [
+        92.92,
+        34
+      ],
+      "row_buttons_center_difference": 0,
+      "medal": [
+        14.5,
+        14.5
+      ],
+      "medal_clearance": "15px",
+      "actions": [
+        [
+          "browse-append",
+          133.66,
+          34
+        ],
+        [
+          "browse-map",
+          133.66,
+          34
+        ],
+        [
+          "children",
+          133.66,
+          34
+        ],
+        [
+          "browse-edit",
+          133.66,
+          34
+        ],
+        [
+          "browse-favorite",
+          133.66,
+          34
+        ],
+        [
+          "browse-hidden",
+          133.66,
+          34
+        ]
+      ],
+      "action_star": [
+        17,
+        17
+      ],
+      "head_font": "20px",
+      "detail_padding": "12px 16px 20px",
+      "detail_gap": "11px",
+      "detail_mini": [
+        72,
+        28
+      ],
+      "row_min": "56px",
+      "row_padding": "9px 12px",
+      "row_gap": "9px",
+      "row_subtitle": "13px",
+      "detail_meta": "12.5px",
+      "detail_summary": "13.5px",
+      "detail_card_heading": "13.5px",
+      "detail_card_body": "13px",
+      "detail_path": "13px",
+      "unchecked": {
+        "border": "rgba(86, 128, 170, 0.38)",
+        "background": "color(srgb 0.0745098 0.129412 0.203922 / 0.42)"
+      },
+      "screenshot": "region-compact-night.jpg"
+    }
+  ]
+}

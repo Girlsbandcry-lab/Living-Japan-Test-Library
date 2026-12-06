@@ -1,0 +1,1994 @@
+{
+  "textEditingAndReading": {
+    "desktop": {
+      "layout": "desktop",
+      "width": 1360,
+      "height": 850,
+      "checks": [
+        {
+          "name": "日间：地区内联字数标，经实际正文框右下角拖动，尺寸、横向锁、翻页和重开逐项通过",
+          "data": {
+            "source": "自带 · 139字",
+            "first": {
+              "height": 180,
+              "width": 602,
+              "resize": "vertical",
+              "font": "15px",
+              "line": "27px",
+              "style": ""
+            },
+            "title": {
+              "height": 34,
+              "width": 602,
+              "resize": "none",
+              "font": "14px",
+              "line": "21.7px",
+              "style": ""
+            },
+            "box": {
+              "width": 640,
+              "frame": 1197,
+              "overflow": 0
+            },
+            "expand": {
+              "before": {
+                "height": 180,
+                "width": 602,
+                "resize": "vertical",
+                "font": "15px",
+                "line": "27px",
+                "style": ""
+              },
+              "changed": {
+                "height": 255,
+                "width": 602,
+                "resize": "vertical",
+                "font": "15px",
+                "line": "27px",
+                "style": "255px"
+              }
+            },
+            "kwExpand": {
+              "before": {
+                "height": 55,
+                "width": 602,
+                "resize": "vertical",
+                "font": "14px",
+                "line": "21.7px",
+                "style": ""
+              },
+              "changed": {
+                "height": 92,
+                "width": 602,
+                "resize": "vertical",
+                "font": "14px",
+                "line": "21.7px",
+                "style": "92px"
+              }
+            }
+          }
+        },
+        {
+          "name": "条件高级框真实手柄拖动，横向锁定，关闭重开高度恢复",
+          "data": {
+            "before": {
+              "height": 51,
+              "width": 530,
+              "resize": "vertical",
+              "font": "13px",
+              "line": "19.5px",
+              "style": ""
+            },
+            "changed": {
+              "height": 88,
+              "width": 530,
+              "resize": "vertical",
+              "font": "13px",
+              "line": "19.5px",
+              "style": "88px"
+            }
+          }
+        },
+        {
+          "name": "地图上点击查看正文（日间）",
+          "data": {
+            "origin": "自带 · 139字",
+            "cond": "03-18至06-02",
+            "count": "4 条 · 共 525字",
+            "header": [
+              "rgb(132, 62, 89)",
+              "rgb(27, 92, 158)"
+            ],
+            "radius": "7px",
+            "edge": "1px",
+            "colors": [
+              "rgb(132, 62, 89)",
+              "rgb(228, 238, 248)"
+            ],
+            "theme": "day"
+          }
+        },
+        {
+          "name": "整页重新加载后，正文、触发词和条件三项高度均恢复",
+          "data": {
+            "layout": "desktop",
+            "theme": "day",
+            "frame": [
+              1197,
+              747
+            ],
+            "stored": {
+              "exclusiveBody": 255,
+              "exclusiveKw": 92,
+              "condition:activationKeywords": 88
+            }
+          }
+        },
+        {
+          "name": "地图上点击查看正文（夜间）",
+          "data": {
+            "origin": "自带 · 139字",
+            "cond": "03-18至06-02",
+            "count": "4 条 · 共 525字",
+            "header": [
+              "rgb(239, 178, 201)",
+              "rgb(126, 194, 250)"
+            ],
+            "radius": "7px",
+            "edge": "1px",
+            "colors": [
+              "rgb(239, 178, 201)",
+              "rgba(126, 194, 250, 0.14)"
+            ],
+            "theme": "night"
+          }
+        },
+        {
+          "name": "夜间：恢复已记忆的正文高度，底栏仍可达",
+          "data": {
+            "night": {
+              "height": 255,
+              "width": 602,
+              "resize": "vertical",
+              "font": "15px",
+              "line": "27px",
+              "style": "255px"
+            },
+            "footer": {
+              "left": 294.5,
+              "right": 902.5,
+              "bottom": 721,
+              "frame": 1197,
+              "height": 747
+            }
+          }
+        },
+        {
+          "name": "诊断页面调用它自己的独立阅读器入口",
+          "data": {
+            "origin": "自带 · 139字",
+            "cond": "03-18至06-02",
+            "count": "4 条 · 共 525字",
+            "header": [
+              "rgb(239, 178, 201)",
+              "rgb(126, 194, 250)"
+            ],
+            "radius": "7px",
+            "edge": "1px",
+            "colors": [
+              "rgb(239, 178, 201)",
+              "rgba(126, 194, 250, 0.14)"
+            ],
+            "theme": "night"
+          }
+        }
+      ],
+      "errors": []
+    },
+    "portrait": {
+      "layout": "portrait",
+      "width": 760,
+      "height": 1000,
+      "checks": [
+        {
+          "name": "日间：地区内联字数标，经实际正文框右下角拖动，尺寸、横向锁、翻页和重开逐项通过",
+          "data": {
+            "source": "自带 · 139字",
+            "first": {
+              "height": 180,
+              "width": 411,
+              "resize": "vertical",
+              "font": "15px",
+              "line": "27px",
+              "style": ""
+            },
+            "title": {
+              "height": 34,
+              "width": 411,
+              "resize": "none",
+              "font": "14px",
+              "line": "21.7px",
+              "style": ""
+            },
+            "box": {
+              "width": 449,
+              "frame": 469,
+              "overflow": 0
+            },
+            "expand": {
+              "before": {
+                "height": 180,
+                "width": 411,
+                "resize": "vertical",
+                "font": "15px",
+                "line": "27px",
+                "style": ""
+              },
+              "changed": {
+                "height": 255,
+                "width": 411,
+                "resize": "vertical",
+                "font": "15px",
+                "line": "27px",
+                "style": "255px"
+              }
+            },
+            "kwExpand": {
+              "before": {
+                "height": 55,
+                "width": 411,
+                "resize": "vertical",
+                "font": "14px",
+                "line": "21.7px",
+                "style": ""
+              },
+              "changed": {
+                "height": 92,
+                "width": 411,
+                "resize": "vertical",
+                "font": "14px",
+                "line": "21.7px",
+                "style": "92px"
+              }
+            }
+          }
+        },
+        {
+          "name": "条件高级框真实手柄拖动，横向锁定，关闭重开高度恢复",
+          "data": {
+            "before": {
+              "height": 51,
+              "width": 421,
+              "resize": "vertical",
+              "font": "13px",
+              "line": "19.5px",
+              "style": ""
+            },
+            "changed": {
+              "height": 88,
+              "width": 421,
+              "resize": "vertical",
+              "font": "13px",
+              "line": "19.5px",
+              "style": "88px"
+            }
+          }
+        },
+        {
+          "name": "地图上点击查看正文（日间）",
+          "data": {
+            "origin": "自带 · 139字",
+            "cond": "03-18至06-02",
+            "count": "4 条 · 共 525字",
+            "header": [
+              "rgb(132, 62, 89)",
+              "rgb(27, 92, 158)"
+            ],
+            "radius": "7px",
+            "edge": "1px",
+            "colors": [
+              "rgb(132, 62, 89)",
+              "rgb(228, 238, 248)"
+            ],
+            "theme": "day"
+          }
+        },
+        {
+          "name": "整页重新加载后，正文、触发词和条件三项高度均恢复",
+          "data": {
+            "layout": "portrait",
+            "theme": "day",
+            "frame": [
+              469,
+              938
+            ],
+            "stored": {
+              "exclusiveBody": 255,
+              "exclusiveKw": 92,
+              "condition:activationKeywords": 88
+            }
+          }
+        },
+        {
+          "name": "地图上点击查看正文（夜间）",
+          "data": {
+            "origin": "自带 · 139字",
+            "cond": "03-18至06-02",
+            "count": "4 条 · 共 525字",
+            "header": [
+              "rgb(239, 178, 201)",
+              "rgb(126, 194, 250)"
+            ],
+            "radius": "7px",
+            "edge": "1px",
+            "colors": [
+              "rgb(239, 178, 201)",
+              "rgba(126, 194, 250, 0.14)"
+            ],
+            "theme": "night"
+          }
+        },
+        {
+          "name": "夜间：恢复已记忆的正文高度，底栏仍可达",
+          "data": {
+            "night": {
+              "height": 255,
+              "width": 411,
+              "resize": "vertical",
+              "font": "15px",
+              "line": "27px",
+              "style": "255px"
+            },
+            "footer": {
+              "left": 26,
+              "right": 443,
+              "bottom": 912,
+              "frame": 469,
+              "height": 938
+            }
+          }
+        },
+        {
+          "name": "诊断页面调用它自己的独立阅读器入口",
+          "data": {
+            "origin": "自带 · 139字",
+            "cond": "03-18至06-02",
+            "count": "4 条 · 共 525字",
+            "header": [
+              "rgb(239, 178, 201)",
+              "rgb(126, 194, 250)"
+            ],
+            "radius": "7px",
+            "edge": "1px",
+            "colors": [
+              "rgb(239, 178, 201)",
+              "rgba(126, 194, 250, 0.14)"
+            ],
+            "theme": "night"
+          }
+        }
+      ],
+      "errors": []
+    },
+    "mobile": {
+      "layout": "mobile",
+      "width": 360,
+      "height": 844,
+      "checks": [
+        {
+          "name": "日间：地区内联字数标，经实际正文框右下角拖动，尺寸、横向锁、翻页和重开逐项通过",
+          "data": {
+            "source": "自带 · 139字",
+            "first": {
+              "height": 180,
+              "width": 308,
+              "resize": "vertical",
+              "font": "15px",
+              "line": "27px",
+              "style": ""
+            },
+            "title": {
+              "height": 34,
+              "width": 308,
+              "resize": "none",
+              "font": "14px",
+              "line": "21.7px",
+              "style": ""
+            },
+            "box": {
+              "width": 338,
+              "frame": 358,
+              "overflow": 0
+            },
+            "expand": {
+              "before": {
+                "height": 180,
+                "width": 308,
+                "resize": "vertical",
+                "font": "15px",
+                "line": "27px",
+                "style": ""
+              },
+              "changed": {
+                "height": 255,
+                "width": 308,
+                "resize": "vertical",
+                "font": "15px",
+                "line": "27px",
+                "style": "255px"
+              }
+            },
+            "kwExpand": {
+              "before": {
+                "height": 55,
+                "width": 308,
+                "resize": "vertical",
+                "font": "14px",
+                "line": "21.7px",
+                "style": ""
+              },
+              "changed": {
+                "height": 92,
+                "width": 308,
+                "resize": "vertical",
+                "font": "14px",
+                "line": "21.7px",
+                "style": "92px"
+              }
+            }
+          }
+        },
+        {
+          "name": "条件高级框真实手柄拖动，横向锁定，关闭重开高度恢复",
+          "data": {
+            "before": {
+              "height": 51,
+              "width": 318,
+              "resize": "vertical",
+              "font": "13px",
+              "line": "19.5px",
+              "style": ""
+            },
+            "changed": {
+              "height": 88,
+              "width": 318,
+              "resize": "vertical",
+              "font": "13px",
+              "line": "19.5px",
+              "style": "88px"
+            }
+          }
+        },
+        {
+          "name": "地图上点击查看正文（日间）",
+          "data": {
+            "origin": "自带 · 139字",
+            "cond": "03-18至06-02",
+            "count": "4 条 · 共 525字",
+            "header": [
+              "rgb(132, 62, 89)",
+              "rgb(27, 92, 158)"
+            ],
+            "radius": "7px",
+            "edge": "1px",
+            "colors": [
+              "rgb(132, 62, 89)",
+              "rgb(228, 238, 248)"
+            ],
+            "theme": "day"
+          }
+        },
+        {
+          "name": "整页重新加载后，正文、触发词和条件三项高度均恢复",
+          "data": {
+            "layout": "mobile",
+            "theme": "day",
+            "frame": [
+              358,
+              804
+            ],
+            "stored": {
+              "exclusiveBody": 255,
+              "exclusiveKw": 92,
+              "condition:activationKeywords": 88
+            }
+          }
+        },
+        {
+          "name": "地图上点击查看正文（夜间）",
+          "data": {
+            "origin": "自带 · 139字",
+            "cond": "03-18至06-02",
+            "count": "4 条 · 共 525字",
+            "header": [
+              "rgb(239, 178, 201)",
+              "rgb(126, 194, 250)"
+            ],
+            "radius": "7px",
+            "edge": "1px",
+            "colors": [
+              "rgb(239, 178, 201)",
+              "rgba(126, 194, 250, 0.14)"
+            ],
+            "theme": "night"
+          }
+        },
+        {
+          "name": "夜间：恢复已记忆的正文高度，底栏仍可达",
+          "data": {
+            "night": {
+              "height": 255,
+              "width": 308,
+              "resize": "vertical",
+              "font": "15px",
+              "line": "27px",
+              "style": "255px"
+            },
+            "footer": {
+              "left": 22,
+              "right": 336,
+              "bottom": 782,
+              "frame": 358,
+              "height": 804
+            }
+          }
+        },
+        {
+          "name": "诊断页面调用它自己的独立阅读器入口",
+          "data": {
+            "origin": "自带 · 139字",
+            "cond": "03-18至06-02",
+            "count": "4 条 · 共 525字",
+            "header": [
+              "rgb(239, 178, 201)",
+              "rgb(126, 194, 250)"
+            ],
+            "radius": "7px",
+            "edge": "1px",
+            "colors": [
+              "rgb(239, 178, 201)",
+              "rgba(126, 194, 250, 0.14)"
+            ],
+            "theme": "night"
+          }
+        }
+      ],
+      "errors": []
+    },
+    "cross-layout": {
+      "layout": "portrait",
+      "width": 760,
+      "height": 1000,
+      "checks": [
+        {
+          "name": "电脑竖窗实拖至大高度",
+          "data": {
+            "before": {
+              "height": 180,
+              "width": 411,
+              "resize": "vertical",
+              "font": "15px",
+              "line": "27px",
+              "style": ""
+            },
+            "changed": {
+              "height": 525,
+              "width": 411,
+              "resize": "vertical",
+              "font": "15px",
+              "line": "27px",
+              "style": "525px"
+            }
+          }
+        },
+        {
+          "name": "切到360×844手机布局后依窗高钳制，原始大屏记忆和保存栏仍在",
+          "data": {
+            "before": {
+              "layout": "portrait",
+              "theme": "day",
+              "frame": [
+                469,
+                938
+              ],
+              "stored": {
+                "exclusiveBody": 525
+              }
+            },
+            "after": {
+              "layout": "mobile",
+              "theme": "day",
+              "frame": [
+                358,
+                804
+              ],
+              "stored": {
+                "exclusiveBody": 525
+              }
+            },
+            "actual": {
+              "height": 498,
+              "width": 308,
+              "resize": "vertical",
+              "font": "15px",
+              "line": "27px",
+              "style": "498px"
+            },
+            "maximum": 498,
+            "footer": 782
+          }
+        }
+      ],
+      "errors": []
+    },
+    "diagnostic-desktop": {
+      "layout": "desktop",
+      "width": 1360,
+      "height": 850,
+      "checks": [
+        {
+          "name": "诊断真实预览的地点行与按钮",
+          "data": [
+            {
+              "text": "大宫花之丘农林公苑街区户外会带出焦点地点地点正文 · 下辖 0 处 · 附近 0 处去查看 ›",
+              "id": "AUTHOR_PLACE_00120",
+              "actions": [
+                {
+                  "ljDiagPackage": "AUTHOR_PLACE_00120",
+                  "title": ""
+                },
+                {
+                  "ljDiagPackage": "AUTHOR_PLACE_00120",
+                  "title": ""
+                }
+              ]
+            },
+            {
+              "text": "春季樱花与郁金香花海季街区户外会带出地点专属 · 跟着「大宫花之丘农林公苑」带出符合「大宫花之丘农林公苑」当前的日期与时段与天气条件去查看 ›",
+              "id": "LJ_PEX_00120_pex_00120_01",
+              "actions": [
+                {
+                  "ljDiagPlace": "00120",
+                  "diagDestination": "exclusive",
+                  "diagEntry": "pex_00120_01",
+                  "diagCategory": "",
+                  "title": ""
+                },
+                {
+                  "ljDiagPlace": "00120",
+                  "diagDestination": "exclusive",
+                  "diagEntry": "pex_00120_01",
+                  "diagCategory": "",
+                  "title": ""
+                }
+              ]
+            },
+            {
+              "text": "盛夏亲水戏水池开放季街区户外条件未到跟着「大宫花之丘农林公苑」带出挂在「大宫花之丘农林公苑」下，需要在7月18日至8月31日之间才会触发去查看 ›",
+              "id": "LJ_PEX_00120_pex_00120_02",
+              "actions": [
+                {
+                  "ljDiagPlace": "00120",
+                  "diagDestination": "exclusive",
+                  "diagEntry": "pex_00120_02",
+                  "diagCategory": "",
+                  "title": ""
+                },
+                {
+                  "ljDiagPlace": "00120",
+                  "diagDestination": "exclusive",
+                  "diagEntry": "pex_00120_02",
+                  "diagCategory": "",
+                  "title": ""
+                }
+              ]
+            },
+            {
+              "text": "仲秋一串红与大波斯菊花季街区户外条件未到跟着「大宫花之丘农林公苑」带出挂在「大宫花之丘农林公苑」下，需要在9月9日至11月2日之间才会触发去查看 ›",
+              "id": "LJ_PEX_00120_pex_00120_03",
+              "actions": [
+                {
+                  "ljDiagPlace": "00120",
+                  "diagDestination": "exclusive",
+                  "diagEntry": "pex_00120_03",
+                  "diagCategory": "",
+                  "title": ""
+                },
+                {
+                  "ljDiagPlace": "00120",
+                  "diagDestination": "exclusive",
+                  "diagEntry": "pex_00120_03",
+                  "diagCategory": "",
+                  "title": ""
+                }
+              ]
+            },
+            {
+              "text": "寒冬蜡梅梅花与农食讲习季街区户外条件未到跟着「大宫花之丘农林公苑」带出挂在「大宫花之丘农林公苑」下，需要在1月9日至3月12日之间才会触发去查看 ›",
+              "id": "LJ_PEX_00120_pex_00120_04",
+              "actions": [
+                {
+                  "ljDiagPlace": "00120",
+                  "diagDestination": "exclusive",
+                  "diagEntry": "pex_00120_04",
+                  "diagCategory": "",
+                  "title": ""
+                },
+                {
+                  "ljDiagPlace": "00120",
+                  "diagDestination": "exclusive",
+                  "diagEntry": "pex_00120_04",
+                  "diagCategory": "",
+                  "title": ""
+                }
+              ]
+            },
+            {
+              "text": "大宫花之丘农林公苑 · 下辖地点资料筛选后收起周边与下辖地点展开「只列有介绍或已收藏」筛除 2 处；实际 0 处，此名录已收起去看设置 ›",
+              "id": "expansion:00120:in:00120",
+              "actions": [
+                {
+                  "ljDiagSettings": "expansion",
+                  "diagControl": "onlyIntroducedOrFavorite",
+                  "title": ""
+                },
+                {
+                  "ljDiagSettings": "expansion",
+                  "diagControl": "onlyIntroducedOrFavorite",
+                  "title": ""
+                }
+              ]
+            },
+            {
+              "text": "大宫花之丘农林公苑 · 附近场所资料筛选后收起周边与下辖地点展开「只列有介绍或已收藏」筛除 20 处；实际 0 处，此名录已收起去看设置 ›",
+              "id": "expansion:00120:out:00120",
+              "actions": [
+                {
+                  "ljDiagSettings": "expansion",
+                  "diagControl": "onlyIntroducedOrFavorite",
+                  "title": ""
+                },
+                {
+                  "ljDiagSettings": "expansion",
+                  "diagControl": "onlyIntroducedOrFavorite",
+                  "title": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "诊断结果行点击查看进入独立阅读器",
+          "data": {
+            "origin": "自带 · 139字",
+            "cond": "03-18至06-02",
+            "count": "4 条 · 共 525字",
+            "header": [
+              "rgb(132, 62, 89)",
+              "rgb(27, 92, 158)"
+            ],
+            "radius": "7px",
+            "edge": "1px",
+            "colors": [
+              "rgb(132, 62, 89)",
+              "rgb(228, 238, 248)"
+            ],
+            "theme": "day"
+          }
+        }
+      ],
+      "errors": []
+    },
+    "flex-reader": {
+      "layout": "desktop",
+      "width": 1360,
+      "height": 850,
+      "checks": [
+        {
+          "name": "原生阅读器编辑框能向上拖短，保留正文并记住高度",
+          "data": {
+            "before": {
+              "height": 536,
+              "width": 434,
+              "resize": "vertical",
+              "font": "15px",
+              "line": "27.75px",
+              "style": ""
+            },
+            "changed": {
+              "height": 456,
+              "width": 434,
+              "resize": "vertical",
+              "font": "15px",
+              "line": "27.75px",
+              "style": "456px"
+            }
+          }
+        }
+      ],
+      "errors": []
+    }
+  },
+  "collapseAndSourceBadges": {
+    "host": "http://127.0.0.1:8964/",
+    "environment": "原生 SillyTavern 8964；隔离浏览器/个人测试档；未使用实体手机",
+    "version": "v20261206.1",
+    "fixture": "0F0G3，专用个人记录含12条长专属稿，旧分类铁塔个人稿15字",
+    "scenarios": [
+      {
+        "layout": "desktop",
+        "theme": "day",
+        "viewport": [
+          1360,
+          850
+        ],
+        "checks": [
+          {
+            "name": "详情按布局初始收展，全部收展和单条抽读",
+            "evidence": {
+              "id": "0F0G3",
+              "entryCount": 12
+            }
+          },
+          {
+            "name": "暂停字数门牌、彩条、正文与恢复，常驻正文同步",
+            "evidence": {
+              "badge": "rgb(212, 80, 26)",
+              "ink": "rgb(255, 255, 255)",
+              "left": "3px",
+              "opacity": "0.58",
+              "restore": "▶ 恢复"
+            }
+          },
+          {
+            "name": "地点编辑正文页单独收展",
+            "evidence": {
+              "entryCount": 12,
+              "oneVisible": 1
+            }
+          },
+          {
+            "name": "独立阅读器单独收展",
+            "evidence": {
+              "entryCount": 12,
+              "oneVisible": 1
+            }
+          },
+          {
+            "name": "旧铁塔个人稿迁入现行分类，在只看更改中读到个人角标",
+            "evidence": {
+              "origin": "ex.architecture.tower",
+              "newCat": "ex.streets-bridges.deck-tunnel-landmark.outdoor-tower-monument",
+              "personalBadge": "个人 · 15字"
+            }
+          }
+        ],
+        "status": "passed"
+      },
+      {
+        "layout": "desktop",
+        "theme": "night",
+        "viewport": [
+          1360,
+          850
+        ],
+        "checks": [
+          {
+            "name": "详情按布局初始收展，全部收展和单条抽读",
+            "evidence": {
+              "id": "0F0G3",
+              "entryCount": 12
+            }
+          },
+          {
+            "name": "暂停字数门牌、彩条、正文与恢复，常驻正文同步",
+            "evidence": {
+              "badge": "rgb(245, 158, 11)",
+              "ink": "rgb(20, 16, 11)",
+              "left": "3px",
+              "opacity": "0.58",
+              "restore": "▶ 恢复"
+            }
+          },
+          {
+            "name": "地点编辑正文页单独收展",
+            "evidence": {
+              "entryCount": 12,
+              "oneVisible": 1
+            }
+          },
+          {
+            "name": "独立阅读器单独收展",
+            "evidence": {
+              "entryCount": 12,
+              "oneVisible": 1
+            }
+          },
+          {
+            "name": "旧铁塔个人稿迁入现行分类，在只看更改中读到个人角标",
+            "evidence": {
+              "origin": "ex.architecture.tower",
+              "newCat": "ex.streets-bridges.deck-tunnel-landmark.outdoor-tower-monument",
+              "personalBadge": "个人 · 15字"
+            }
+          }
+        ],
+        "status": "passed"
+      },
+      {
+        "layout": "mobile",
+        "theme": "day",
+        "viewport": [
+          360,
+          844
+        ],
+        "checks": [
+          {
+            "name": "详情按布局初始收展，全部收展和单条抽读",
+            "evidence": {
+              "id": "0F0G3",
+              "entryCount": 12
+            }
+          },
+          {
+            "name": "暂停字数门牌、彩条、正文与恢复，常驻正文同步",
+            "evidence": {
+              "badge": "rgb(212, 80, 26)",
+              "ink": "rgb(255, 255, 255)",
+              "left": "3px",
+              "opacity": "0.58",
+              "restore": "▶ 恢复"
+            }
+          },
+          {
+            "name": "分区折叠、导览自动展开、吸顶及底键准确返回原行",
+            "evidence": {
+              "guide": {
+                "visible": true,
+                "open": "true"
+              },
+              "sticky": {
+                "head": 126,
+                "scrollTop": 126,
+                "delta": 0,
+                "buttonHit": true,
+                "width": 355,
+                "scrollWidth": 355
+              }
+            }
+          },
+          {
+            "name": "地点编辑正文页单独收展",
+            "evidence": {
+              "entryCount": 12,
+              "oneVisible": 1
+            }
+          },
+          {
+            "name": "独立阅读器单独收展",
+            "evidence": {
+              "entryCount": 12,
+              "oneVisible": 1
+            }
+          },
+          {
+            "name": "旧铁塔个人稿迁入现行分类，在只看更改中读到个人角标",
+            "evidence": {
+              "origin": "ex.architecture.tower",
+              "newCat": "ex.streets-bridges.deck-tunnel-landmark.outdoor-tower-monument",
+              "personalBadge": "个人 · 15字"
+            }
+          }
+        ],
+        "status": "passed"
+      },
+      {
+        "layout": "mobile",
+        "theme": "night",
+        "viewport": [
+          360,
+          844
+        ],
+        "checks": [
+          {
+            "name": "详情按布局初始收展，全部收展和单条抽读",
+            "evidence": {
+              "id": "0F0G3",
+              "entryCount": 12
+            }
+          },
+          {
+            "name": "暂停字数门牌、彩条、正文与恢复，常驻正文同步",
+            "evidence": {
+              "badge": "rgb(245, 158, 11)",
+              "ink": "rgb(20, 16, 11)",
+              "left": "3px",
+              "opacity": "0.58",
+              "restore": "▶ 恢复"
+            }
+          },
+          {
+            "name": "分区折叠、导览自动展开、吸顶及底键准确返回原行",
+            "evidence": {
+              "guide": {
+                "visible": true,
+                "open": "true"
+              },
+              "sticky": {
+                "head": 126,
+                "scrollTop": 126,
+                "delta": 0,
+                "buttonHit": true,
+                "width": 355,
+                "scrollWidth": 355
+              }
+            }
+          },
+          {
+            "name": "地点编辑正文页单独收展",
+            "evidence": {
+              "entryCount": 12,
+              "oneVisible": 1
+            }
+          },
+          {
+            "name": "独立阅读器单独收展",
+            "evidence": {
+              "entryCount": 12,
+              "oneVisible": 1
+            }
+          },
+          {
+            "name": "旧铁塔个人稿迁入现行分类，在只看更改中读到个人角标",
+            "evidence": {
+              "origin": "ex.architecture.tower",
+              "newCat": "ex.streets-bridges.deck-tunnel-landmark.outdoor-tower-monument",
+              "personalBadge": "个人 · 15字"
+            }
+          }
+        ],
+        "status": "passed"
+      },
+      {
+        "layout": "portrait",
+        "theme": "day",
+        "viewport": [
+          760,
+          1000
+        ],
+        "checks": [
+          {
+            "name": "详情按布局初始收展，全部收展和单条抽读",
+            "evidence": {
+              "id": "0F0G3",
+              "entryCount": 12
+            }
+          },
+          {
+            "name": "暂停字数门牌、彩条、正文与恢复，常驻正文同步",
+            "evidence": {
+              "badge": "rgb(212, 80, 26)",
+              "ink": "rgb(255, 255, 255)",
+              "left": "3px",
+              "opacity": "0.58",
+              "restore": "▶ 恢复"
+            }
+          },
+          {
+            "name": "分区折叠、导览自动展开、吸顶及底键准确返回原行",
+            "evidence": {
+              "guide": {
+                "visible": true,
+                "open": "true"
+              },
+              "sticky": {
+                "head": 126,
+                "scrollTop": 126,
+                "delta": 0,
+                "buttonHit": true,
+                "width": 491,
+                "scrollWidth": 491
+              }
+            }
+          },
+          {
+            "name": "地点编辑正文页单独收展",
+            "evidence": {
+              "entryCount": 12,
+              "oneVisible": 1
+            }
+          },
+          {
+            "name": "独立阅读器单独收展",
+            "evidence": {
+              "entryCount": 12,
+              "oneVisible": 1
+            }
+          },
+          {
+            "name": "旧铁塔个人稿迁入现行分类，在只看更改中读到个人角标",
+            "evidence": {
+              "origin": "ex.architecture.tower",
+              "newCat": "ex.streets-bridges.deck-tunnel-landmark.outdoor-tower-monument",
+              "personalBadge": "个人 · 15字"
+            }
+          }
+        ],
+        "status": "passed"
+      },
+      {
+        "layout": "portrait",
+        "theme": "night",
+        "viewport": [
+          760,
+          1000
+        ],
+        "checks": [
+          {
+            "name": "详情按布局初始收展，全部收展和单条抽读",
+            "evidence": {
+              "id": "0F0G3",
+              "entryCount": 12
+            }
+          },
+          {
+            "name": "暂停字数门牌、彩条、正文与恢复，常驻正文同步",
+            "evidence": {
+              "badge": "rgb(245, 158, 11)",
+              "ink": "rgb(20, 16, 11)",
+              "left": "3px",
+              "opacity": "0.58",
+              "restore": "▶ 恢复"
+            }
+          },
+          {
+            "name": "分区折叠、导览自动展开、吸顶及底键准确返回原行",
+            "evidence": {
+              "guide": {
+                "visible": true,
+                "open": "true"
+              },
+              "sticky": {
+                "head": 126,
+                "scrollTop": 126,
+                "delta": 0,
+                "buttonHit": true,
+                "width": 491,
+                "scrollWidth": 491
+              }
+            }
+          },
+          {
+            "name": "地点编辑正文页单独收展",
+            "evidence": {
+              "entryCount": 12,
+              "oneVisible": 1
+            }
+          },
+          {
+            "name": "独立阅读器单独收展",
+            "evidence": {
+              "entryCount": 12,
+              "oneVisible": 1
+            }
+          },
+          {
+            "name": "旧铁塔个人稿迁入现行分类，在只看更改中读到个人角标",
+            "evidence": {
+              "origin": "ex.architecture.tower",
+              "newCat": "ex.streets-bridges.deck-tunnel-landmark.outdoor-tower-monument",
+              "personalBadge": "个人 · 15字"
+            }
+          }
+        ],
+        "status": "passed"
+      }
+    ]
+  },
+  "workflow": {
+    "host": "原生 SillyTavern 8964；独立演示存档、三种浏览器视口和日夜主题",
+    "runs": 24,
+    "steps": 204,
+    "saves": 30,
+    "individual": [
+      {
+        "layout": "desktop",
+        "theme": "day",
+        "viewport": [
+          1360,
+          850
+        ],
+        "checks": [
+          {
+            "name": "完整导览 edit",
+            "evidence": {
+              "steps": 7,
+              "saves": 1
+            }
+          },
+          {
+            "name": "完整导览 bindings",
+            "evidence": {
+              "steps": 8,
+              "saves": 1
+            }
+          },
+          {
+            "name": "完整导览 intro-author",
+            "evidence": {
+              "steps": 10,
+              "saves": 2
+            }
+          },
+          {
+            "name": "完整导览 overnight",
+            "evidence": {
+              "steps": 9,
+              "saves": 1
+            }
+          }
+        ],
+        "runs": [
+          {
+            "scope": "edit",
+            "steps": [
+              "new",
+              "identity",
+              "pick",
+              "back",
+              "text",
+              "save",
+              "reopen"
+            ],
+            "saves": [
+              {
+                "id": "save",
+                "from": 2,
+                "to": 3,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "bindings",
+            "steps": [
+              "open",
+              "add",
+              "choose",
+              "complete",
+              "preview",
+              "save",
+              "scene",
+              "result"
+            ],
+            "saves": [
+              {
+                "id": "save",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "intro-author",
+            "steps": [
+              "author-settings",
+              "open-place",
+              "write-place",
+              "save-place",
+              "open-materials",
+              "add-material",
+              "choose-material",
+              "finish-selection",
+              "save-material",
+              "preview-author"
+            ],
+            "saves": [
+              {
+                "id": "save-place",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              },
+              {
+                "id": "save-material",
+                "from": 2,
+                "to": 3,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "overnight",
+            "steps": [
+              "overnight-entry",
+              "overnight-editor",
+              "overnight-save",
+              "overnight-late",
+              "overnight-late-result",
+              "overnight-next",
+              "overnight-next-result",
+              "overnight-early",
+              "overnight-early-result"
+            ],
+            "saves": [
+              {
+                "id": "overnight-save",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              }
+            ]
+          }
+        ],
+        "status": "passed"
+      },
+      {
+        "layout": "desktop",
+        "theme": "night",
+        "viewport": [
+          1360,
+          850
+        ],
+        "checks": [
+          {
+            "name": "完整导览 edit",
+            "evidence": {
+              "steps": 7,
+              "saves": 1
+            }
+          },
+          {
+            "name": "完整导览 bindings",
+            "evidence": {
+              "steps": 8,
+              "saves": 1
+            }
+          },
+          {
+            "name": "完整导览 intro-author",
+            "evidence": {
+              "steps": 10,
+              "saves": 2
+            }
+          },
+          {
+            "name": "完整导览 overnight",
+            "evidence": {
+              "steps": 9,
+              "saves": 1
+            }
+          }
+        ],
+        "runs": [
+          {
+            "scope": "edit",
+            "steps": [
+              "new",
+              "identity",
+              "pick",
+              "back",
+              "text",
+              "save",
+              "reopen"
+            ],
+            "saves": [
+              {
+                "id": "save",
+                "from": 2,
+                "to": 3,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "bindings",
+            "steps": [
+              "open",
+              "add",
+              "choose",
+              "complete",
+              "preview",
+              "save",
+              "scene",
+              "result"
+            ],
+            "saves": [
+              {
+                "id": "save",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "intro-author",
+            "steps": [
+              "author-settings",
+              "open-place",
+              "write-place",
+              "save-place",
+              "open-materials",
+              "add-material",
+              "choose-material",
+              "finish-selection",
+              "save-material",
+              "preview-author"
+            ],
+            "saves": [
+              {
+                "id": "save-place",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              },
+              {
+                "id": "save-material",
+                "from": 2,
+                "to": 3,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "overnight",
+            "steps": [
+              "overnight-entry",
+              "overnight-editor",
+              "overnight-save",
+              "overnight-late",
+              "overnight-late-result",
+              "overnight-next",
+              "overnight-next-result",
+              "overnight-early",
+              "overnight-early-result"
+            ],
+            "saves": [
+              {
+                "id": "overnight-save",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              }
+            ]
+          }
+        ],
+        "status": "passed"
+      },
+      {
+        "layout": "mobile",
+        "theme": "day",
+        "viewport": [
+          360,
+          844
+        ],
+        "checks": [
+          {
+            "name": "完整导览 edit",
+            "evidence": {
+              "steps": 7,
+              "saves": 1
+            }
+          },
+          {
+            "name": "完整导览 bindings",
+            "evidence": {
+              "steps": 8,
+              "saves": 1
+            }
+          },
+          {
+            "name": "完整导览 intro-author",
+            "evidence": {
+              "steps": 10,
+              "saves": 2
+            }
+          },
+          {
+            "name": "完整导览 overnight",
+            "evidence": {
+              "steps": 9,
+              "saves": 1
+            }
+          }
+        ],
+        "runs": [
+          {
+            "scope": "edit",
+            "steps": [
+              "new",
+              "identity",
+              "pick",
+              "back",
+              "text",
+              "save",
+              "reopen"
+            ],
+            "saves": [
+              {
+                "id": "save",
+                "from": 2,
+                "to": 3,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "bindings",
+            "steps": [
+              "open",
+              "add",
+              "choose",
+              "complete",
+              "preview",
+              "save",
+              "scene",
+              "result"
+            ],
+            "saves": [
+              {
+                "id": "save",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "intro-author",
+            "steps": [
+              "author-settings",
+              "open-place",
+              "write-place",
+              "save-place",
+              "open-materials",
+              "add-material",
+              "choose-material",
+              "finish-selection",
+              "save-material",
+              "preview-author"
+            ],
+            "saves": [
+              {
+                "id": "save-place",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              },
+              {
+                "id": "save-material",
+                "from": 2,
+                "to": 3,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "overnight",
+            "steps": [
+              "overnight-entry",
+              "overnight-editor",
+              "overnight-save",
+              "overnight-late",
+              "overnight-late-result",
+              "overnight-next",
+              "overnight-next-result",
+              "overnight-early",
+              "overnight-early-result"
+            ],
+            "saves": [
+              {
+                "id": "overnight-save",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              }
+            ]
+          }
+        ],
+        "status": "passed"
+      },
+      {
+        "layout": "mobile",
+        "theme": "night",
+        "viewport": [
+          360,
+          844
+        ],
+        "checks": [
+          {
+            "name": "完整导览 edit",
+            "evidence": {
+              "steps": 7,
+              "saves": 1
+            }
+          },
+          {
+            "name": "完整导览 bindings",
+            "evidence": {
+              "steps": 8,
+              "saves": 1
+            }
+          },
+          {
+            "name": "完整导览 intro-author",
+            "evidence": {
+              "steps": 10,
+              "saves": 2
+            }
+          },
+          {
+            "name": "完整导览 overnight",
+            "evidence": {
+              "steps": 9,
+              "saves": 1
+            }
+          }
+        ],
+        "runs": [
+          {
+            "scope": "edit",
+            "steps": [
+              "new",
+              "identity",
+              "pick",
+              "back",
+              "text",
+              "save",
+              "reopen"
+            ],
+            "saves": [
+              {
+                "id": "save",
+                "from": 2,
+                "to": 3,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "bindings",
+            "steps": [
+              "open",
+              "add",
+              "choose",
+              "complete",
+              "preview",
+              "save",
+              "scene",
+              "result"
+            ],
+            "saves": [
+              {
+                "id": "save",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "intro-author",
+            "steps": [
+              "author-settings",
+              "open-place",
+              "write-place",
+              "save-place",
+              "open-materials",
+              "add-material",
+              "choose-material",
+              "finish-selection",
+              "save-material",
+              "preview-author"
+            ],
+            "saves": [
+              {
+                "id": "save-place",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              },
+              {
+                "id": "save-material",
+                "from": 2,
+                "to": 3,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "overnight",
+            "steps": [
+              "overnight-entry",
+              "overnight-editor",
+              "overnight-save",
+              "overnight-late",
+              "overnight-late-result",
+              "overnight-next",
+              "overnight-next-result",
+              "overnight-early",
+              "overnight-early-result"
+            ],
+            "saves": [
+              {
+                "id": "overnight-save",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              }
+            ]
+          }
+        ],
+        "status": "passed"
+      },
+      {
+        "layout": "portrait",
+        "theme": "day",
+        "viewport": [
+          760,
+          1000
+        ],
+        "checks": [
+          {
+            "name": "完整导览 edit",
+            "evidence": {
+              "steps": 7,
+              "saves": 1
+            }
+          },
+          {
+            "name": "完整导览 bindings",
+            "evidence": {
+              "steps": 8,
+              "saves": 1
+            }
+          },
+          {
+            "name": "完整导览 intro-author",
+            "evidence": {
+              "steps": 10,
+              "saves": 2
+            }
+          },
+          {
+            "name": "完整导览 overnight",
+            "evidence": {
+              "steps": 9,
+              "saves": 1
+            }
+          }
+        ],
+        "runs": [
+          {
+            "scope": "edit",
+            "steps": [
+              "new",
+              "identity",
+              "pick",
+              "back",
+              "text",
+              "save",
+              "reopen"
+            ],
+            "saves": [
+              {
+                "id": "save",
+                "from": 2,
+                "to": 3,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "bindings",
+            "steps": [
+              "open",
+              "add",
+              "choose",
+              "complete",
+              "preview",
+              "save",
+              "scene",
+              "result"
+            ],
+            "saves": [
+              {
+                "id": "save",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "intro-author",
+            "steps": [
+              "author-settings",
+              "open-place",
+              "write-place",
+              "save-place",
+              "open-materials",
+              "add-material",
+              "choose-material",
+              "finish-selection",
+              "save-material",
+              "preview-author"
+            ],
+            "saves": [
+              {
+                "id": "save-place",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              },
+              {
+                "id": "save-material",
+                "from": 2,
+                "to": 3,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "overnight",
+            "steps": [
+              "overnight-entry",
+              "overnight-editor",
+              "overnight-save",
+              "overnight-late",
+              "overnight-late-result",
+              "overnight-next",
+              "overnight-next-result",
+              "overnight-early",
+              "overnight-early-result"
+            ],
+            "saves": [
+              {
+                "id": "overnight-save",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              }
+            ]
+          }
+        ],
+        "status": "passed"
+      },
+      {
+        "layout": "portrait",
+        "theme": "night",
+        "viewport": [
+          760,
+          1000
+        ],
+        "checks": [
+          {
+            "name": "完整导览 edit",
+            "evidence": {
+              "steps": 7,
+              "saves": 1
+            }
+          },
+          {
+            "name": "完整导览 bindings",
+            "evidence": {
+              "steps": 8,
+              "saves": 1
+            }
+          },
+          {
+            "name": "完整导览 intro-author",
+            "evidence": {
+              "steps": 10,
+              "saves": 2
+            }
+          },
+          {
+            "name": "完整导览 overnight",
+            "evidence": {
+              "steps": 9,
+              "saves": 1
+            }
+          }
+        ],
+        "runs": [
+          {
+            "scope": "edit",
+            "steps": [
+              "new",
+              "identity",
+              "pick",
+              "back",
+              "text",
+              "save",
+              "reopen"
+            ],
+            "saves": [
+              {
+                "id": "save",
+                "from": 2,
+                "to": 3,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "bindings",
+            "steps": [
+              "open",
+              "add",
+              "choose",
+              "complete",
+              "preview",
+              "save",
+              "scene",
+              "result"
+            ],
+            "saves": [
+              {
+                "id": "save",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "intro-author",
+            "steps": [
+              "author-settings",
+              "open-place",
+              "write-place",
+              "save-place",
+              "open-materials",
+              "add-material",
+              "choose-material",
+              "finish-selection",
+              "save-material",
+              "preview-author"
+            ],
+            "saves": [
+              {
+                "id": "save-place",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              },
+              {
+                "id": "save-material",
+                "from": 2,
+                "to": 3,
+                "closed": true
+              }
+            ]
+          },
+          {
+            "scope": "overnight",
+            "steps": [
+              "overnight-entry",
+              "overnight-editor",
+              "overnight-save",
+              "overnight-late",
+              "overnight-late-result",
+              "overnight-next",
+              "overnight-next-result",
+              "overnight-early",
+              "overnight-early-result"
+            ],
+            "saves": [
+              {
+                "id": "overnight-save",
+                "from": 1,
+                "to": 2,
+                "closed": true
+              }
+            ]
+          }
+        ],
+        "status": "passed"
+      }
+    ]
+  }
+}

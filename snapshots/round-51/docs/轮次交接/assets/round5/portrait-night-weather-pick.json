@@ -1,0 +1,38 @@
+{
+  "page": "package",
+  "layout": "portrait",
+  "theme": "night",
+  "subject": "weather-pick",
+  "outer_hits_extension": true,
+  "control_hits_element": true,
+  "viewport": [
+    1100,
+    868
+  ],
+  "frame": [
+    430,
+    860
+  ],
+  "clip": {
+    "x": 335,
+    "y": 4,
+    "width": 430,
+    "height": 860
+  },
+  "control_rect": [
+    37,
+    287.875,
+    82,
+    26
+  ],
+  "overflow_document_px": 0,
+  "overflow_card_px": 0,
+  "option_count": 8,
+  "selected_label": "草木景致",
+  "category": "tn.plants",
+  "scene": "daily",
+  "image_bytes": 142960,
+  "version": "v20261130.4",
+  "captured_jpeg_bytes": 50061,
+  "image_format": "webp"
+}

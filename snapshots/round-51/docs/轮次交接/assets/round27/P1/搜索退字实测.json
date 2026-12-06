@@ -1,0 +1,1057 @@
+{
+  "environment": {
+    "host": "http://127.0.0.1:8964",
+    "packs": [
+      "common",
+      "metro"
+    ],
+    "versions": [
+      [
+        "common",
+        "GG20261118.1"
+      ],
+      [
+        "metro",
+        "SDQ20261130.1"
+      ]
+    ],
+    "personal": false,
+    "includesBrowserPaint": false
+  },
+  "method": "独立 Node 进程通过 8964 HTTP 读取当前已装资料包，正式搜索接口，本地目录执行后台规则，未含浏览器绘制。启动前校验已装资料的 stationNames / placeMetadata / metroNames 与查询索引指纹。",
+  "baselineSource": "aabdfdf05a7e1241df4cade71fed542136b83e79",
+  "paging": {
+    "size": 40,
+    "check": "每页提取实际返回的编号，串接后校验总数、去重数和 SHA-256，按相同操作在两版、退字前后及移镜头与同镜头全扫之间比对。"
+  },
+  "dataPackages": [
+    [
+      "common",
+      "GG20261118.1"
+    ],
+    [
+      "metro",
+      "SDQ20261130.1"
+    ]
+  ],
+  "previous": [
+    {
+      "method": "Map",
+      "phase": "type",
+      "q": "银座",
+      "total": 4533,
+      "pages": 114,
+      "firstMs": 387.4,
+      "completeMs": 8632,
+      "reused": false,
+      "scans": 1,
+      "examined": 4660,
+      "logicalReads": 559,
+      "physicalGets": 182,
+      "orderSha256": "2f1f3cebb18b155b1ef61817cbf21258100664bc979b5763610829df16003a47"
+    },
+    {
+      "method": "Map",
+      "phase": "type",
+      "q": "银座伊",
+      "total": 3,
+      "pages": 1,
+      "firstMs": 12409.2,
+      "completeMs": 12409.2,
+      "reused": false,
+      "scans": 1,
+      "examined": 2584,
+      "logicalReads": 838,
+      "physicalGets": 300,
+      "orderSha256": "244df4f29da8b0991de565fe7207bbefb02f4173fa512f0cdd66d76c410b6cf4"
+    },
+    {
+      "method": "Map",
+      "phase": "type",
+      "q": "银座伊东屋",
+      "total": 1,
+      "pages": 1,
+      "firstMs": 8855.8,
+      "completeMs": 8855.8,
+      "reused": false,
+      "scans": 1,
+      "examined": 1955,
+      "logicalReads": 446,
+      "physicalGets": 239,
+      "orderSha256": "fd8ee5ecb5e766e2d88f075cba31b92892c1d41afe593ac450d9423c0bbabfe8"
+    },
+    {
+      "method": "Map",
+      "phase": "backspace",
+      "q": "银座",
+      "total": 4533,
+      "pages": 114,
+      "firstMs": 23.7,
+      "completeMs": 5857.3,
+      "reused": false,
+      "scans": 1,
+      "examined": 4660,
+      "logicalReads": 358,
+      "physicalGets": 117,
+      "orderSha256": "2f1f3cebb18b155b1ef61817cbf21258100664bc979b5763610829df16003a47"
+    },
+    {
+      "method": "Map",
+      "phase": "moved",
+      "q": "银座",
+      "total": 4533,
+      "pages": 114,
+      "firstMs": 253.2,
+      "completeMs": 253.2,
+      "reused": true,
+      "scans": 0,
+      "examined": 0,
+      "logicalReads": 0,
+      "physicalGets": 0,
+      "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+    },
+    {
+      "method": "Map",
+      "phase": "moved-cold-reference",
+      "q": "银座",
+      "total": 4533,
+      "pages": 114,
+      "firstMs": 6011.1,
+      "completeMs": 6036.1,
+      "reused": false,
+      "scans": 1,
+      "examined": 5332,
+      "logicalReads": 359,
+      "physicalGets": 116,
+      "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+    },
+    {
+      "method": "Text",
+      "phase": "type",
+      "q": "银座",
+      "total": 4533,
+      "pages": 114,
+      "firstMs": 243.2,
+      "completeMs": 5921.7,
+      "reused": false,
+      "scans": 1,
+      "examined": 5151,
+      "logicalReads": 356,
+      "physicalGets": 116,
+      "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+    },
+    {
+      "method": "Text",
+      "phase": "type",
+      "q": "银座伊",
+      "total": 3,
+      "pages": 1,
+      "firstMs": 8031.9,
+      "completeMs": 8672.1,
+      "reused": false,
+      "scans": 1,
+      "examined": 1399,
+      "logicalReads": 562,
+      "physicalGets": 170,
+      "orderSha256": "a0e5ae75d29710552352c340b655ab8462ff028589d64be764aa202167388414"
+    },
+    {
+      "method": "Text",
+      "phase": "type",
+      "q": "银座伊东屋",
+      "total": 1,
+      "pages": 1,
+      "firstMs": 6070.9,
+      "completeMs": 6394.2,
+      "reused": false,
+      "scans": 1,
+      "examined": 768,
+      "logicalReads": 321,
+      "physicalGets": 152,
+      "orderSha256": "fd8ee5ecb5e766e2d88f075cba31b92892c1d41afe593ac450d9423c0bbabfe8"
+    },
+    {
+      "method": "Text",
+      "phase": "backspace",
+      "q": "银座",
+      "total": 4533,
+      "pages": 114,
+      "firstMs": 332,
+      "completeMs": 6332.7,
+      "reused": false,
+      "scans": 1,
+      "examined": 5151,
+      "logicalReads": 359,
+      "physicalGets": 118,
+      "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+    }
+  ],
+  "candidate": [
+    {
+      "method": "Map",
+      "phase": "type",
+      "q": "银座",
+      "total": 4533,
+      "pages": 114,
+      "firstMs": 389.9,
+      "completeMs": 7520.3,
+      "reused": false,
+      "scans": 1,
+      "examined": 4660,
+      "logicalReads": 559,
+      "physicalGets": 182,
+      "orderSha256": "2f1f3cebb18b155b1ef61817cbf21258100664bc979b5763610829df16003a47"
+    },
+    {
+      "method": "Map",
+      "phase": "type",
+      "q": "银座伊",
+      "total": 3,
+      "pages": 1,
+      "firstMs": 10369.6,
+      "completeMs": 10369.6,
+      "reused": false,
+      "scans": 1,
+      "examined": 2584,
+      "logicalReads": 838,
+      "physicalGets": 300,
+      "orderSha256": "244df4f29da8b0991de565fe7207bbefb02f4173fa512f0cdd66d76c410b6cf4"
+    },
+    {
+      "method": "Map",
+      "phase": "type",
+      "q": "银座伊东屋",
+      "total": 1,
+      "pages": 1,
+      "firstMs": 8935.5,
+      "completeMs": 8935.6,
+      "reused": false,
+      "scans": 1,
+      "examined": 1955,
+      "logicalReads": 446,
+      "physicalGets": 239,
+      "orderSha256": "fd8ee5ecb5e766e2d88f075cba31b92892c1d41afe593ac450d9423c0bbabfe8"
+    },
+    {
+      "method": "Map",
+      "phase": "backspace",
+      "q": "银座",
+      "total": 4533,
+      "pages": 114,
+      "firstMs": 13.6,
+      "completeMs": 13.6,
+      "reused": true,
+      "scans": 0,
+      "examined": 0,
+      "logicalReads": 0,
+      "physicalGets": 0,
+      "orderSha256": "2f1f3cebb18b155b1ef61817cbf21258100664bc979b5763610829df16003a47"
+    },
+    {
+      "method": "Map",
+      "phase": "moved",
+      "q": "银座",
+      "total": 4533,
+      "pages": 114,
+      "firstMs": 160.3,
+      "completeMs": 160.3,
+      "reused": true,
+      "scans": 0,
+      "examined": 0,
+      "logicalReads": 0,
+      "physicalGets": 0,
+      "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+    },
+    {
+      "method": "Map",
+      "phase": "moved-cold-reference",
+      "q": "银座",
+      "total": 4533,
+      "pages": 114,
+      "firstMs": 7949.2,
+      "completeMs": 7998.9,
+      "reused": false,
+      "scans": 1,
+      "examined": 5332,
+      "logicalReads": 362,
+      "physicalGets": 118,
+      "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+    },
+    {
+      "method": "Text",
+      "phase": "type",
+      "q": "银座",
+      "total": 4533,
+      "pages": 114,
+      "firstMs": 256.3,
+      "completeMs": 7200.3,
+      "reused": false,
+      "scans": 1,
+      "examined": 5151,
+      "logicalReads": 356,
+      "physicalGets": 116,
+      "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+    },
+    {
+      "method": "Text",
+      "phase": "type",
+      "q": "银座伊",
+      "total": 3,
+      "pages": 1,
+      "firstMs": 9037.3,
+      "completeMs": 9884.9,
+      "reused": false,
+      "scans": 1,
+      "examined": 1399,
+      "logicalReads": 562,
+      "physicalGets": 170,
+      "orderSha256": "a0e5ae75d29710552352c340b655ab8462ff028589d64be764aa202167388414"
+    },
+    {
+      "method": "Text",
+      "phase": "type",
+      "q": "银座伊东屋",
+      "total": 1,
+      "pages": 1,
+      "firstMs": 7480.2,
+      "completeMs": 8002.1,
+      "reused": false,
+      "scans": 1,
+      "examined": 768,
+      "logicalReads": 321,
+      "physicalGets": 152,
+      "orderSha256": "fd8ee5ecb5e766e2d88f075cba31b92892c1d41afe593ac450d9423c0bbabfe8"
+    },
+    {
+      "method": "Text",
+      "phase": "backspace",
+      "q": "银座",
+      "total": 4533,
+      "pages": 114,
+      "firstMs": 14.2,
+      "completeMs": 14.2,
+      "reused": true,
+      "scans": 0,
+      "examined": 0,
+      "logicalReads": 0,
+      "physicalGets": 0,
+      "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+    }
+  ],
+  "coldInterleaved": {
+    "sequence": "ABBAAB；每个字母依次用独立进程跑地图与目录，进程间交替先后顺序，每个入口每版三次。",
+    "measurements": {
+      "Map": {
+        "previous": {
+          "trials": [
+            {
+              "method": "Map",
+              "phase": "cold-controlled",
+              "q": "银座",
+              "total": 4533,
+              "pages": 114,
+              "firstMs": 413,
+              "completeMs": 7663.4,
+              "reused": false,
+              "scans": 1,
+              "examined": 4660,
+              "logicalReads": 559,
+              "physicalGets": 182,
+              "orderSha256": "2f1f3cebb18b155b1ef61817cbf21258100664bc979b5763610829df16003a47"
+            },
+            {
+              "method": "Map",
+              "phase": "cold-controlled",
+              "q": "银座",
+              "total": 4533,
+              "pages": 114,
+              "firstMs": 399,
+              "completeMs": 7592.3,
+              "reused": false,
+              "scans": 1,
+              "examined": 4660,
+              "logicalReads": 559,
+              "physicalGets": 182,
+              "orderSha256": "2f1f3cebb18b155b1ef61817cbf21258100664bc979b5763610829df16003a47"
+            },
+            {
+              "method": "Map",
+              "phase": "cold-controlled",
+              "q": "银座",
+              "total": 4533,
+              "pages": 114,
+              "firstMs": 391.8,
+              "completeMs": 7595.6,
+              "reused": false,
+              "scans": 1,
+              "examined": 4660,
+              "logicalReads": 559,
+              "physicalGets": 182,
+              "orderSha256": "2f1f3cebb18b155b1ef61817cbf21258100664bc979b5763610829df16003a47"
+            }
+          ],
+          "median": {
+            "firstMs": 399,
+            "completeMs": 7595.6
+          }
+        },
+        "candidate": {
+          "trials": [
+            {
+              "method": "Map",
+              "phase": "cold-controlled",
+              "q": "银座",
+              "total": 4533,
+              "pages": 114,
+              "firstMs": 379.2,
+              "completeMs": 7751.1,
+              "reused": false,
+              "scans": 1,
+              "examined": 4660,
+              "logicalReads": 559,
+              "physicalGets": 182,
+              "orderSha256": "2f1f3cebb18b155b1ef61817cbf21258100664bc979b5763610829df16003a47"
+            },
+            {
+              "method": "Map",
+              "phase": "cold-controlled",
+              "q": "银座",
+              "total": 4533,
+              "pages": 114,
+              "firstMs": 355.7,
+              "completeMs": 7915.9,
+              "reused": false,
+              "scans": 1,
+              "examined": 4660,
+              "logicalReads": 559,
+              "physicalGets": 182,
+              "orderSha256": "2f1f3cebb18b155b1ef61817cbf21258100664bc979b5763610829df16003a47"
+            },
+            {
+              "method": "Map",
+              "phase": "cold-controlled",
+              "q": "银座",
+              "total": 4533,
+              "pages": 114,
+              "firstMs": 375.7,
+              "completeMs": 7689.1,
+              "reused": false,
+              "scans": 1,
+              "examined": 4660,
+              "logicalReads": 559,
+              "physicalGets": 182,
+              "orderSha256": "2f1f3cebb18b155b1ef61817cbf21258100664bc979b5763610829df16003a47"
+            }
+          ],
+          "median": {
+            "firstMs": 375.7,
+            "completeMs": 7751.1
+          }
+        }
+      },
+      "Text": {
+        "previous": {
+          "trials": [
+            {
+              "method": "Text",
+              "phase": "cold-controlled",
+              "q": "银座",
+              "total": 4533,
+              "pages": 114,
+              "firstMs": 588.4,
+              "completeMs": 7359.6,
+              "reused": false,
+              "scans": 1,
+              "examined": 5151,
+              "logicalReads": 550,
+              "physicalGets": 177,
+              "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+            },
+            {
+              "method": "Text",
+              "phase": "cold-controlled",
+              "q": "银座",
+              "total": 4533,
+              "pages": 114,
+              "firstMs": 623.2,
+              "completeMs": 7211.7,
+              "reused": false,
+              "scans": 1,
+              "examined": 5151,
+              "logicalReads": 550,
+              "physicalGets": 177,
+              "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+            },
+            {
+              "method": "Text",
+              "phase": "cold-controlled",
+              "q": "银座",
+              "total": 4533,
+              "pages": 114,
+              "firstMs": 630.4,
+              "completeMs": 7196.6,
+              "reused": false,
+              "scans": 1,
+              "examined": 5151,
+              "logicalReads": 550,
+              "physicalGets": 177,
+              "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+            }
+          ],
+          "median": {
+            "firstMs": 623.2,
+            "completeMs": 7211.7
+          }
+        },
+        "candidate": {
+          "trials": [
+            {
+              "method": "Text",
+              "phase": "cold-controlled",
+              "q": "银座",
+              "total": 4533,
+              "pages": 114,
+              "firstMs": 633.1,
+              "completeMs": 7345.8,
+              "reused": false,
+              "scans": 1,
+              "examined": 5151,
+              "logicalReads": 550,
+              "physicalGets": 177,
+              "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+            },
+            {
+              "method": "Text",
+              "phase": "cold-controlled",
+              "q": "银座",
+              "total": 4533,
+              "pages": 114,
+              "firstMs": 644.8,
+              "completeMs": 7131,
+              "reused": false,
+              "scans": 1,
+              "examined": 5151,
+              "logicalReads": 550,
+              "physicalGets": 177,
+              "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+            },
+            {
+              "method": "Text",
+              "phase": "cold-controlled",
+              "q": "银座",
+              "total": 4533,
+              "pages": 114,
+              "firstMs": 658.9,
+              "completeMs": 7136.9,
+              "reused": false,
+              "scans": 1,
+              "examined": 5151,
+              "logicalReads": 550,
+              "physicalGets": 177,
+              "orderSha256": "1a0834b45eeaa1b25c5f7d6f2f552c4be1e1ce1db846ad98607a2e0f2abe9faf"
+            }
+          ],
+          "median": {
+            "firstMs": 644.8,
+            "completeMs": 7136.9
+          }
+        }
+      }
+    }
+  },
+  "mutationAndCancel": [
+    {
+      "method": "Map",
+      "scenario": "abort",
+      "delayAfterStartMs": 40.2,
+      "oldCompletes": 0,
+      "narrowCount": 3,
+      "backspaceCount": 4533,
+      "backspaceReused": false,
+      "pass": true
+    },
+    {
+      "method": "Text",
+      "scenario": "abort",
+      "delayAfterStartMs": 51.4,
+      "oldCompletes": 0,
+      "narrowCount": 3,
+      "backspaceCount": 4533,
+      "backspaceReused": false,
+      "pass": true
+    },
+    {
+      "method": "Map",
+      "scenario": "original",
+      "term": "伊東屋",
+      "id": "049WT",
+      "total": 1,
+      "hasTarget": true,
+      "reused": false,
+      "pass": true
+    },
+    {
+      "method": "Text",
+      "scenario": "original",
+      "term": "伊東屋",
+      "id": "049WT",
+      "total": 1,
+      "hasTarget": true,
+      "reused": false,
+      "pass": true
+    },
+    {
+      "method": "Map",
+      "scenario": "warm-original",
+      "term": "伊東屋",
+      "id": "049WT",
+      "total": 1,
+      "hasTarget": true,
+      "reused": true,
+      "pass": true
+    },
+    {
+      "method": "Text",
+      "scenario": "warm-original",
+      "term": "伊東屋",
+      "id": "049WT",
+      "total": 1,
+      "hasTarget": true,
+      "reused": true,
+      "pass": true
+    },
+    {
+      "method": "Map",
+      "scenario": "renamed",
+      "term": "实测纸灯笼",
+      "id": "049WT",
+      "total": 1,
+      "hasTarget": true,
+      "reused": false,
+      "pass": true
+    },
+    {
+      "method": "Text",
+      "scenario": "renamed",
+      "term": "实测纸灯笼",
+      "id": "049WT",
+      "total": 1,
+      "hasTarget": true,
+      "reused": false,
+      "pass": true
+    },
+    {
+      "method": "Map",
+      "scenario": "hidden",
+      "term": "实测纸灯笼",
+      "id": "049WT",
+      "total": 0,
+      "hasTarget": false,
+      "reused": false,
+      "pass": true
+    },
+    {
+      "method": "Text",
+      "scenario": "hidden",
+      "term": "实测纸灯笼",
+      "id": "049WT",
+      "total": 0,
+      "hasTarget": false,
+      "reused": false,
+      "pass": true
+    },
+    {
+      "method": "Map",
+      "scenario": "unhidden",
+      "term": "实测纸灯笼",
+      "id": "049WT",
+      "total": 1,
+      "hasTarget": true,
+      "reused": false,
+      "pass": true
+    },
+    {
+      "method": "Text",
+      "scenario": "unhidden",
+      "term": "实测纸灯笼",
+      "id": "049WT",
+      "total": 1,
+      "hasTarget": true,
+      "reused": false,
+      "pass": true
+    },
+    {
+      "method": "Map",
+      "scenario": "restored-name",
+      "term": "伊東屋",
+      "id": "049WT",
+      "total": 1,
+      "hasTarget": true,
+      "reused": false,
+      "pass": true
+    },
+    {
+      "method": "Text",
+      "scenario": "restored-name",
+      "term": "伊東屋",
+      "id": "049WT",
+      "total": 1,
+      "hasTarget": true,
+      "reused": false,
+      "pass": true
+    },
+    {
+      "method": "Map",
+      "scenario": "withdrawn",
+      "term": "伊東屋",
+      "id": "049WT",
+      "total": 0,
+      "hasTarget": false,
+      "reused": false,
+      "pass": true
+    },
+    {
+      "method": "Text",
+      "scenario": "withdrawn",
+      "term": "伊東屋",
+      "id": "049WT",
+      "total": 0,
+      "hasTarget": false,
+      "reused": false,
+      "pass": true
+    },
+    {
+      "method": "Map",
+      "scenario": "restored-public",
+      "term": "伊東屋",
+      "id": "049WT",
+      "total": 1,
+      "hasTarget": true,
+      "reused": false,
+      "pass": true
+    },
+    {
+      "method": "Text",
+      "scenario": "restored-public",
+      "term": "伊東屋",
+      "id": "049WT",
+      "total": 1,
+      "hasTarget": true,
+      "reused": false,
+      "pass": true
+    }
+  ],
+  "capacityAfterSequence": {
+    "map": {
+      "scanStarts": 4,
+      "scanCompleted": 4,
+      "activeCancels": 0,
+      "cacheReuses": 2,
+      "pageRequests": 452,
+      "firstBatches": 4,
+      "rowsScanned": 14531,
+      "cachedQueries": 4,
+      "cachedRows": 9070
+    },
+    "text": {
+      "scanStarts": 3,
+      "scanCompleted": 3,
+      "activeCancels": 0,
+      "cacheReuses": 1,
+      "pageRequests": 226,
+      "rowsScanned": 7318,
+      "cachedQueries": 3,
+      "cachedRows": 4537
+    }
+  },
+  "assertions": {
+    "everyOrderedIdEqualAcrossBuilds": true,
+    "backspaceAcrossBothScopesScansZero": true,
+    "backspaceAcrossBothScopesReadsZero": true,
+    "movedRankingMatchesIndependentFullSearch": true,
+    "movedRankingDiffersFromOldView": true,
+    "cancellationAndActualEdits": true,
+    "coldFirstAndCompleteMediansWithinTenPercent": true
+  },
+  "compactWindow": {
+    "host": "http://127.0.0.1:8964/",
+    "browser": "Chrome",
+    "viewports": [
+      [
+        390,
+        844
+      ],
+      [
+        1150,
+        900
+      ]
+    ],
+    "personalWrites": "isolated in memory",
+    "records": [
+      {
+        "scene": "手机普通地图输入",
+        "q": "银座伊",
+        "total": 4,
+        "reused": false,
+        "ids": [
+          "049WT",
+          "0EHJH",
+          "0EHKT",
+          "0CCW0"
+        ],
+        "names": [
+          "银座伊东屋本店",
+          "银座伊藤大厦",
+          "伊势半大厦",
+          "銀座伊東屋・横浜元町"
+        ],
+        "layout": "mobile",
+        "starts": 1,
+        "reuses": 0,
+        "orderedIdSha": "cc4c1e981e24f278a6484ed8f489de09daa088037cc7bea31c167f4281a20cee"
+      },
+      {
+        "scene": "手机普通地图追加",
+        "q": "银座伊东屋",
+        "total": 2,
+        "reused": false,
+        "ids": [
+          "049WT",
+          "0CCW0"
+        ],
+        "names": [
+          "银座伊东屋本店",
+          "銀座伊東屋・横浜元町"
+        ],
+        "layout": "mobile",
+        "starts": 1,
+        "reuses": 0,
+        "orderedIdSha": "9001ae003deaead8fa34026f3564853c218caa8903689d252b0c7f6613f20461"
+      },
+      {
+        "scene": "手机普通地图快速退两字",
+        "q": "银座伊",
+        "total": 4,
+        "reused": true,
+        "ids": [
+          "049WT",
+          "0EHJH",
+          "0EHKT",
+          "0CCW0"
+        ],
+        "names": [
+          "银座伊东屋本店",
+          "银座伊藤大厦",
+          "伊势半大厦",
+          "銀座伊東屋・横浜元町"
+        ],
+        "layout": "mobile",
+        "starts": 0,
+        "reuses": 1,
+        "orderedIdSha": "cc4c1e981e24f278a6484ed8f489de09daa088037cc7bea31c167f4281a20cee"
+      },
+      {
+        "scene": "进入全图时保留名单",
+        "q": "银座伊",
+        "total": 4,
+        "reused": true,
+        "ids": [
+          "049WT",
+          "0EHJH",
+          "0EHKT",
+          "0CCW0"
+        ],
+        "names": [
+          "银座伊东屋本店",
+          "银座伊藤大厦",
+          "伊势半大厦",
+          "銀座伊東屋・横浜元町"
+        ],
+        "layout": "mobile",
+        "starts": 0,
+        "reuses": 0,
+        "orderedIdSha": "cc4c1e981e24f278a6484ed8f489de09daa088037cc7bea31c167f4281a20cee"
+      },
+      {
+        "scene": "全图首次另搜",
+        "q": "银座伊东屋",
+        "total": 2,
+        "reused": false,
+        "ids": [
+          "049WT",
+          "0CCW0"
+        ],
+        "names": [
+          "银座伊东屋本店",
+          "銀座伊東屋・横浜元町"
+        ],
+        "layout": "mobile",
+        "starts": 1,
+        "reuses": 0,
+        "orderedIdSha": "9001ae003deaead8fa34026f3564853c218caa8903689d252b0c7f6613f20461"
+      },
+      {
+        "scene": "全图首次独立搜回前词",
+        "q": "银座伊",
+        "total": 4,
+        "reused": false,
+        "ids": [
+          "049WT",
+          "0EHJH",
+          "0EHKT",
+          "0CCW0"
+        ],
+        "names": [
+          "银座伊东屋本店",
+          "银座伊藤大厦",
+          "伊势半大厦",
+          "銀座伊東屋・横浜元町"
+        ],
+        "layout": "mobile",
+        "starts": 1,
+        "reuses": 0,
+        "orderedIdSha": "cc4c1e981e24f278a6484ed8f489de09daa088037cc7bea31c167f4281a20cee"
+      },
+      {
+        "scene": "全图重搜",
+        "q": "银座伊东屋",
+        "total": 2,
+        "reused": true,
+        "ids": [
+          "049WT",
+          "0CCW0"
+        ],
+        "names": [
+          "银座伊东屋本店",
+          "銀座伊東屋・横浜元町"
+        ],
+        "layout": "mobile",
+        "starts": 0,
+        "reuses": 1,
+        "orderedIdSha": "9001ae003deaead8fa34026f3564853c218caa8903689d252b0c7f6613f20461"
+      },
+      {
+        "scene": "全图再次退两字",
+        "q": "银座伊",
+        "total": 4,
+        "reused": true,
+        "ids": [
+          "049WT",
+          "0EHJH",
+          "0EHKT",
+          "0CCW0"
+        ],
+        "names": [
+          "银座伊东屋本店",
+          "银座伊藤大厦",
+          "伊势半大厦",
+          "銀座伊東屋・横浜元町"
+        ],
+        "layout": "mobile",
+        "starts": 0,
+        "reuses": 1,
+        "orderedIdSha": "cc4c1e981e24f278a6484ed8f489de09daa088037cc7bea31c167f4281a20cee"
+      },
+      {
+        "scene": "全图返回普通地图",
+        "q": "银座伊",
+        "total": 4,
+        "reused": true,
+        "ids": [
+          "049WT",
+          "0EHJH",
+          "0EHKT",
+          "0CCW0"
+        ],
+        "names": [
+          "银座伊东屋本店",
+          "银座伊藤大厦",
+          "伊势半大厦",
+          "銀座伊東屋・横浜元町"
+        ],
+        "layout": "mobile",
+        "starts": 0,
+        "reuses": 0,
+        "orderedIdSha": "cc4c1e981e24f278a6484ed8f489de09daa088037cc7bea31c167f4281a20cee"
+      },
+      {
+        "scene": "手机目录初搜",
+        "q": "银座伊",
+        "summary": "地区 · 名称、分类与地理位置 · 4 项匹配\n退出搜索",
+        "ids": [
+          "049WT",
+          "0EHJH",
+          "0CCW0",
+          "0EHKT"
+        ],
+        "names": [
+          "银座伊东屋本店",
+          "银座伊藤大厦",
+          "銀座伊東屋・横浜元町",
+          "伊势半大厦"
+        ],
+        "starts": 1,
+        "reuses": 0,
+        "orderedIdSha": "f71b19485fe8393e3ed56690e420256be7e46d11509edae0fafc789a7be983c5"
+      },
+      {
+        "scene": "手机目录追加",
+        "q": "银座伊东屋",
+        "summary": "地区 · 名称、分类与地理位置 · 2 项匹配\n退出搜索",
+        "ids": [
+          "049WT",
+          "0CCW0"
+        ],
+        "names": [
+          "银座伊东屋本店",
+          "銀座伊東屋・横浜元町"
+        ],
+        "starts": 1,
+        "reuses": 0,
+        "orderedIdSha": "9001ae003deaead8fa34026f3564853c218caa8903689d252b0c7f6613f20461"
+      },
+      {
+        "scene": "手机目录退字",
+        "q": "银座伊",
+        "summary": "地区 · 名称、分类与地理位置 · 4 项匹配\n退出搜索",
+        "ids": [
+          "049WT",
+          "0EHJH",
+          "0CCW0",
+          "0EHKT"
+        ],
+        "names": [
+          "银座伊东屋本店",
+          "银座伊藤大厦",
+          "銀座伊東屋・横浜元町",
+          "伊势半大厦"
+        ],
+        "starts": 0,
+        "reuses": 1,
+        "orderedIdSha": "f71b19485fe8393e3ed56690e420256be7e46d11509edae0fafc789a7be983c5"
+      },
+      {
+        "scene": "电脑竖版同词",
+        "q": "银座伊",
+        "total": 4,
+        "reused": false,
+        "ids": [
+          "049WT",
+          "0EHJH",
+          "0EHKT",
+          "0CCW0"
+        ],
+        "names": [
+          "银座伊东屋本店",
+          "银座伊藤大厦",
+          "伊势半大厦",
+          "銀座伊東屋・横浜元町"
+        ],
+        "layout": "portrait",
+        "starts": 1,
+        "reuses": 0,
+        "orderedIdSha": "cc4c1e981e24f278a6484ed8f489de09daa088037cc7bea31c167f4281a20cee"
+      }
+    ]
+  }
+}

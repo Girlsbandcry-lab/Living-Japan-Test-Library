@@ -1,0 +1,27 @@
+{
+  "version": "v20261130.11",
+  "main": "deaa3382c803eb664b154839819c82113bfa9f22",
+  "base": "3a43707bcf4bd89e103f1e3acb5a96128a5f4c47",
+  "installerRoot": [
+    "README.md",
+    "assets",
+    "data",
+    "index.js",
+    "manifest.json",
+    "src",
+    "style.css",
+    "ui"
+  ],
+  "runtimeChanges": 35,
+  "allChangedTextLF": true,
+  "boards": {
+    "byteCount": 15002,
+    "sha256": "692cd2c76a688dd5af1de3c583a15ba87873b58a73914b1a9a36da198fc9fc6d",
+    "historicalBoards": 19,
+    "originalMaps": 27,
+    "mapFilesDifferFromRound11": 0
+  },
+  "regionData": "SDQ20261130.1",
+  "catalogUrl": "https://raw.githubusercontent.com/Girlsbandcry-lab/Living-Japan/region-data/region-packs/catalog.json",
+  "priorTestFilesChanged": 0
+}

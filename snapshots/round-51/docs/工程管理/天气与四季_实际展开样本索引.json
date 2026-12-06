@@ -1,0 +1,361 @@
+{
+  "sampleDate": "2026-11-29",
+  "source": "src/builtin-metro-tn-materials.js",
+  "sourceGitBlob": "fc622634d369156ae337c1cbbce03b05198b6398",
+  "paragraphCount": 50,
+  "nonWhitespaceSeparatedBodyChars": 3292,
+  "note": "按可见正文出现顺序逐字匹配。matchingFragmentIds 有两个编号时，原库两段正文相同；单看这次输出无法确定具体编号。",
+  "rows": [
+    {
+      "paragraph": 1,
+      "category": "tn.surface.puddles",
+      "matchingFragmentIds": [
+        "builtin:tn.surface.puddles:03"
+      ]
+    },
+    {
+      "paragraph": 2,
+      "category": "tn.surface.fallen-leaves",
+      "matchingFragmentIds": [
+        "builtin:tn.surface.fallen-leaves:07"
+      ]
+    },
+    {
+      "paragraph": 3,
+      "category": "tn.surface.mud",
+      "matchingFragmentIds": [
+        "builtin:tn.surface.mud:02"
+      ]
+    },
+    {
+      "paragraph": 4,
+      "category": "tn.surface.wet",
+      "matchingFragmentIds": [
+        "builtin:tn.surface.wet:03"
+      ]
+    },
+    {
+      "paragraph": 5,
+      "category": "tn.clothing.indoor-adjustment",
+      "matchingFragmentIds": [
+        "builtin:tn.clothing.indoor-adjustment:03"
+      ]
+    },
+    {
+      "paragraph": 6,
+      "category": "tn.clothing.indoor-adjustment",
+      "matchingFragmentIds": [
+        "builtin:tn.clothing.indoor-adjustment:04"
+      ]
+    },
+    {
+      "paragraph": 7,
+      "category": "tn.clothing.rainwear",
+      "matchingFragmentIds": [
+        "builtin:tn.clothing.rainwear:05"
+      ]
+    },
+    {
+      "paragraph": 8,
+      "category": "tn.wildlife.mammals",
+      "matchingFragmentIds": [
+        "builtin:tn.wildlife.mammals:07"
+      ]
+    },
+    {
+      "paragraph": 9,
+      "category": "tn.wildlife.freshwater",
+      "matchingFragmentIds": [
+        "builtin:tn.wildlife.freshwater:06"
+      ]
+    },
+    {
+      "paragraph": 10,
+      "category": "tn.wildlife.insects",
+      "matchingFragmentIds": [
+        "builtin:tn.wildlife.insects:18"
+      ]
+    },
+    {
+      "paragraph": 11,
+      "category": "tn.wildlife.amphibians-reptiles",
+      "matchingFragmentIds": [
+        "builtin:tn.wildlife.amphibians-reptiles:05"
+      ]
+    },
+    {
+      "paragraph": 12,
+      "category": "tn.light.slot-00-03",
+      "matchingFragmentIds": [
+        "builtin:tn.light.slot-00-03:64"
+      ]
+    },
+    {
+      "paragraph": 13,
+      "category": "tn.light.moonlight",
+      "matchingFragmentIds": [
+        "builtin:tn.light.moonlight:35"
+      ]
+    },
+    {
+      "paragraph": 14,
+      "category": "tn.light.daylength",
+      "matchingFragmentIds": [
+        "builtin:tn.light.daylength:11"
+      ]
+    },
+    {
+      "paragraph": 15,
+      "category": "tn.weather.rain",
+      "matchingFragmentIds": [
+        "builtin:tn.weather.rain:06"
+      ]
+    },
+    {
+      "paragraph": 16,
+      "category": "tn.weather.climate-baseline",
+      "matchingFragmentIds": [
+        "builtin:tn.weather.climate-baseline:13"
+      ]
+    },
+    {
+      "paragraph": 17,
+      "category": "tn.temperature.cold",
+      "matchingFragmentIds": [
+        "builtin:tn.temperature.cold:04",
+        "builtin:tn.temperature.cold:05"
+      ]
+    },
+    {
+      "paragraph": 18,
+      "category": "tn.temperature.cool",
+      "matchingFragmentIds": [
+        "builtin:tn.temperature.cool:10"
+      ]
+    },
+    {
+      "paragraph": 19,
+      "category": "tn.temperature.indoor-outdoor-difference",
+      "matchingFragmentIds": [
+        "builtin:tn.temperature.indoor-outdoor-difference:04"
+      ]
+    },
+    {
+      "paragraph": 20,
+      "category": "tn.temperature.indoor-outdoor-difference",
+      "matchingFragmentIds": [
+        "builtin:tn.temperature.indoor-outdoor-difference:05"
+      ]
+    },
+    {
+      "paragraph": 21,
+      "category": "tn.plants.red-spider-lily",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.red-spider-lily:07"
+      ]
+    },
+    {
+      "paragraph": 22,
+      "category": "tn.plants.cosmos",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.cosmos:06"
+      ]
+    },
+    {
+      "paragraph": 23,
+      "category": "tn.plants.grass",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.grass:07"
+      ]
+    },
+    {
+      "paragraph": 24,
+      "category": "tn.plants.evergreen-broadleaf",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.evergreen-broadleaf:05"
+      ]
+    },
+    {
+      "paragraph": 25,
+      "category": "tn.plants.azalea",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.azalea:07"
+      ]
+    },
+    {
+      "paragraph": 26,
+      "category": "tn.plants.maple",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.maple:06"
+      ]
+    },
+    {
+      "paragraph": 27,
+      "category": "tn.plants.osmanthus",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.osmanthus:04"
+      ]
+    },
+    {
+      "paragraph": 28,
+      "category": "tn.plants.lotus",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.lotus:09"
+      ]
+    },
+    {
+      "paragraph": 29,
+      "category": "tn.plants.garden-flowers",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.garden-flowers:02"
+      ]
+    },
+    {
+      "paragraph": 30,
+      "category": "tn.plants.garden-flowers",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.garden-flowers:09"
+      ]
+    },
+    {
+      "paragraph": 31,
+      "category": "tn.plants.reeds",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.reeds:07"
+      ]
+    },
+    {
+      "paragraph": 32,
+      "category": "tn.plants.ume",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.ume:07"
+      ]
+    },
+    {
+      "paragraph": 33,
+      "category": "tn.plants.magnolia",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.magnolia:07"
+      ]
+    },
+    {
+      "paragraph": 34,
+      "category": "tn.plants.camellia",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.camellia:02"
+      ]
+    },
+    {
+      "paragraph": 35,
+      "category": "tn.plants.cedar-cypress",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.cedar-cypress:04"
+      ]
+    },
+    {
+      "paragraph": 36,
+      "category": "tn.plants.cedar-cypress",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.cedar-cypress:05"
+      ]
+    },
+    {
+      "paragraph": 37,
+      "category": "tn.plants.pine",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.pine:05"
+      ]
+    },
+    {
+      "paragraph": 38,
+      "category": "tn.plants.moss-ferns",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.moss-ferns:06"
+      ]
+    },
+    {
+      "paragraph": 39,
+      "category": "tn.plants.peach",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.peach:06"
+      ]
+    },
+    {
+      "paragraph": 40,
+      "category": "tn.plants.street-trees",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.street-trees:07"
+      ]
+    },
+    {
+      "paragraph": 41,
+      "category": "tn.plants.street-trees",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.street-trees:09"
+      ]
+    },
+    {
+      "paragraph": 42,
+      "category": "tn.plants.hydrangea",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.hydrangea:08"
+      ]
+    },
+    {
+      "paragraph": 43,
+      "category": "tn.plants.subtropical",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.subtropical:04"
+      ]
+    },
+    {
+      "paragraph": 44,
+      "category": "tn.plants.ginkgo",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.ginkgo:05"
+      ]
+    },
+    {
+      "paragraph": 45,
+      "category": "tn.plants.ginkgo",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.ginkgo:08"
+      ]
+    },
+    {
+      "paragraph": 46,
+      "category": "tn.plants.sakura",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.sakura:22"
+      ]
+    },
+    {
+      "paragraph": 47,
+      "category": "tn.plants.iris",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.iris:07"
+      ]
+    },
+    {
+      "paragraph": 48,
+      "category": "tn.plants.bamboo",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.bamboo:03"
+      ]
+    },
+    {
+      "paragraph": 49,
+      "category": "tn.plants.bamboo",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.bamboo:05"
+      ]
+    },
+    {
+      "paragraph": 50,
+      "category": "tn.plants.wisteria",
+      "matchingFragmentIds": [
+        "builtin:tn.plants.wisteria:08"
+      ]
+    }
+  ]
+}

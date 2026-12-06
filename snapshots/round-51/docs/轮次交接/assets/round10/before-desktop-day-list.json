@@ -1,0 +1,30 @@
+{
+  "host": 8964,
+  "version": "v20261130.8",
+  "layout": "desktop",
+  "theme": "day",
+  "query": "24小时连锁便利店",
+  "total": 19972,
+  "rows": 40,
+  "first": {
+    "id": "02F5P",
+    "text": "1",
+    "selected": false,
+    "ink": "rgb(59, 73, 223)",
+    "fill": "rgb(234, 238, 252)",
+    "border": "rgb(59, 73, 223)",
+    "font": "\"LJ Sans\", \"Noto Sans CJK SC\", \"PingFang SC\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "numerals": "tabular-nums"
+  },
+  "page": 0,
+  "hover": {
+    "id": "02EMM",
+    "text": "2",
+    "selected": false,
+    "ink": "rgb(59, 73, 223)",
+    "fill": "rgb(234, 238, 252)",
+    "border": "rgb(59, 73, 223)",
+    "font": "\"LJ Sans\", \"Noto Sans CJK SC\", \"PingFang SC\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "numerals": "tabular-nums"
+  }
+}

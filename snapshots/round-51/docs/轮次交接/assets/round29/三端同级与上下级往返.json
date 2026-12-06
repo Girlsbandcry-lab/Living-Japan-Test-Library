@@ -1,0 +1,698 @@
+{
+  "environment": "8964模拟酒馆正式目录，横版、电脑竖版、手机触屏仿真使用独立浏览器存储。",
+  "method": "同一母楼在舞台(map)、选材(detail)、排摸(ultra)分别测试。相机起始35倍。搜索店名并点结果，退出搜索后，从同级列表选邻店、循可见归属链接回母楼、在下级列表选子店并再回母楼。每种目录逐页取出全部可点编号，对正式同级/下级目录校验集合和总数。静稳后检查可见题名、实际键盘焦点以及随后一次Tab到达的操作对象。未按收藏。",
+  "repositoryProbe": "scripts/capital-round29-directory.cjs，依次以 desktop、portrait、mobile 和暂存目录、--focus 运行。",
+  "modules": {
+    "before": "1f5ef466d3e67667d3fd8211568d6c12b9d0f8b2dfbf03b38a274fa518f18b6e",
+    "after": "a7c6f41f2efdd2f4b2dfc1ce82d10cfaaa6a9da3592b1e77f981573f507303f4"
+  },
+  "config": [
+    {
+      "layout": "desktop",
+      "viewport": {
+        "width": 1360,
+        "height": 850
+      },
+      "nationalMap": "822c9e519daded8d47a91b7d462341b1e1ce506e53d99e53784ed004673546eb"
+    },
+    {
+      "layout": "portrait",
+      "viewport": {
+        "width": 850,
+        "height": 1110
+      },
+      "nationalMap": "822c9e519daded8d47a91b7d462341b1e1ce506e53d99e53784ed004673546eb"
+    },
+    {
+      "layout": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "nationalMap": "822c9e519daded8d47a91b7d462341b1e1ce506e53d99e53784ed004673546eb"
+    }
+  ],
+  "summary": {
+    "runs": 36,
+    "activeTransfers": 144,
+    "matchedNextActions": 144,
+    "matchingIDLists": 72,
+    "totalIDsCompared": 4896,
+    "checkedPages": 252,
+    "actions": [
+      "toggle-favorite"
+    ]
+  },
+  "folding": "普通地图自动显示所选地点的目录。全图需分别打开子店同级和母楼下级；若初始详情收起则还要展开。点击数从退出搜索之后起算，已扣除为核查完整目录而遍历页码的额外操作。",
+  "before": [
+    {
+      "layout": "desktop",
+      "full": false,
+      "sibling": "BODY",
+      "parent": "BODY",
+      "child": "BODY"
+    },
+    {
+      "layout": "desktop",
+      "full": true,
+      "sibling": "collapse-card",
+      "parent": "BODY",
+      "child": "collapse-card"
+    },
+    {
+      "layout": "portrait",
+      "full": false,
+      "sibling": "BODY",
+      "parent": "BODY",
+      "child": "BODY"
+    },
+    {
+      "layout": "portrait",
+      "full": true,
+      "sibling": "dockToggle",
+      "parent": "BODY",
+      "child": "dockToggle"
+    },
+    {
+      "layout": "mobile",
+      "full": false,
+      "sibling": "BODY",
+      "parent": "BODY",
+      "child": "BODY"
+    },
+    {
+      "layout": "mobile",
+      "full": true,
+      "sibling": "dockToggle",
+      "parent": "BODY",
+      "child": "dockToggle"
+    }
+  ],
+  "examples": {
+    "06HNI": {
+      "name": "Urban Dock LaLaport丰洲3",
+      "start": [
+        "06HNJ",
+        "有隣堂 ららぽーと豊洲店"
+      ],
+      "neighbor": [
+        "06HNK",
+        "ストーリーテーブル 有隣堂ららぽーと豊洲店"
+      ],
+      "child": [
+        "06HNL",
+        "Trattoria CarneSio"
+      ],
+      "own": 27,
+      "siblings": 26,
+      "orderedFirstPageMatched": [
+        true,
+        true
+      ],
+      "idSetDigests": [
+        "f1e1036a26976db5",
+        "fb771f7da7a189ef"
+      ],
+      "firstPage": [
+        "06HNJ",
+        "06HNK",
+        "06HNL",
+        "06HNM",
+        "06HNN",
+        "06HNO",
+        "06HNP",
+        "06HNQ",
+        "06HNR",
+        "06HNS",
+        "06HNT",
+        "06HNU",
+        "06HNV",
+        "06HNW",
+        "06HNX",
+        "06HO1",
+        "06HO2",
+        "06HO3",
+        "06HO4",
+        "06HO5",
+        "06HO6",
+        "06HO7",
+        "06HO8",
+        "06HO9"
+      ],
+      "sampleFollowingTab": "收藏「ストーリーテーブル 有隣堂ららぽーと豊洲店」"
+    },
+    "07TJH": {
+      "name": "涩谷PARCO",
+      "start": [
+        "07TL8",
+        "Nintendo TOKYO"
+      ],
+      "neighbor": [
+        "07TJV",
+        "HUMAN MADE 渋谷PARCO店"
+      ],
+      "child": [
+        "07TJX",
+        "居酒屋真さか"
+      ],
+      "own": 110,
+      "siblings": 109,
+      "orderedFirstPageMatched": [
+        true,
+        true
+      ],
+      "idSetDigests": [
+        "dd4f3f3b3b11445f",
+        "18e56ac646f6e257"
+      ],
+      "firstPage": [
+        "07TL8",
+        "07TJI",
+        "07TJV",
+        "07TJX",
+        "07TJY",
+        "07TJZ",
+        "07TK0",
+        "07TK1",
+        "07TK2",
+        "07TK3",
+        "07TK4",
+        "07TK5",
+        "07TK6",
+        "07TK7",
+        "07TK8",
+        "07TK9",
+        "07TKA",
+        "07TKB",
+        "07TKC",
+        "07TKF",
+        "07TKG",
+        "07TKH",
+        "07TKI",
+        "07TKL"
+      ],
+      "sampleFollowingTab": "收藏「HUMAN MADE 渋谷PARCO店」"
+    }
+  },
+  "flows": {
+    "路径1": "点同母楼邻店 → 点归属路径中的母楼 → 点下属子店 → 点归属路径中的母楼",
+    "路径2": "打开地点目录 → 点同母楼邻店 → 展开归属路径 → 点归属路径中的母楼 → 打开地点目录 → 点下属子店 → 点归属路径中的母楼",
+    "路径3": "打开地点目录 → 点同母楼邻店 → 点归属路径中的母楼 → 打开地点目录 → 点下属子店 → 点归属路径中的母楼",
+    "路径4": "展开地点卡 → 打开地点目录 → 点同母楼邻店 → 点归属路径中的母楼 → 打开地点目录 → 点下属子店 → 点归属路径中的母楼"
+  },
+  "fields": "pages与ids分别为同级、下级；focus依次为换邻店、回母楼、选子店、再回母楼，匹配记录要求所获焦点为当前完整题名、下一项的操作名称含相同完整店名。",
+  "after": [
+    {"layout":"desktop","full":false,"mode":"map","owner":"06HNI","input":"鼠标","steps":4,"flow":"路径1","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["H4","H4","H4","H4"],"matchingNextActions":4},
+    {"layout":"desktop","full":false,"mode":"map","owner":"07TJH","input":"鼠标","steps":4,"flow":"路径1","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["H4","H4","H4","H4"],"matchingNextActions":4},
+    {"layout":"desktop","full":false,"mode":"detail","owner":"06HNI","input":"Enter","steps":4,"flow":"路径1","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["H4","H4","H4","H4"],"matchingNextActions":4},
+    {"layout":"desktop","full":false,"mode":"detail","owner":"07TJH","input":"Enter","steps":4,"flow":"路径1","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["H4","H4","H4","H4"],"matchingNextActions":4},
+    {"layout":"desktop","full":false,"mode":"ultra","owner":"06HNI","input":"鼠标","steps":4,"flow":"路径1","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["H4","H4","H4","H4"],"matchingNextActions":4},
+    {"layout":"desktop","full":false,"mode":"ultra","owner":"07TJH","input":"鼠标","steps":4,"flow":"路径1","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["H4","H4","H4","H4"],"matchingNextActions":4},
+    {"layout":"desktop","full":true,"mode":"map","owner":"06HNI","input":"鼠标","steps":7,"flow":"路径2","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["STRONG","STRONG","STRONG","STRONG"],"matchingNextActions":4},
+    {"layout":"desktop","full":true,"mode":"map","owner":"07TJH","input":"鼠标","steps":6,"flow":"路径3","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["STRONG","STRONG","STRONG","STRONG"],"matchingNextActions":4},
+    {"layout":"desktop","full":true,"mode":"detail","owner":"06HNI","input":"Enter","steps":6,"flow":"路径3","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["STRONG","STRONG","STRONG","STRONG"],"matchingNextActions":4},
+    {"layout":"desktop","full":true,"mode":"detail","owner":"07TJH","input":"Enter","steps":6,"flow":"路径3","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["STRONG","STRONG","STRONG","STRONG"],"matchingNextActions":4},
+    {"layout":"desktop","full":true,"mode":"ultra","owner":"06HNI","input":"鼠标","steps":6,"flow":"路径3","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["STRONG","STRONG","STRONG","STRONG"],"matchingNextActions":4},
+    {"layout":"desktop","full":true,"mode":"ultra","owner":"07TJH","input":"鼠标","steps":6,"flow":"路径3","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["STRONG","STRONG","STRONG","STRONG"],"matchingNextActions":4},
+    {"layout":"portrait","full":false,"mode":"map","owner":"06HNI","input":"鼠标","steps":4,"flow":"路径1","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["mainPlaceName","mainPlaceName","mainPlaceName","mainPlaceName"],"matchingNextActions":4},
+    {"layout":"portrait","full":false,"mode":"map","owner":"07TJH","input":"鼠标","steps":4,"flow":"路径1","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["mainPlaceName","mainPlaceName","mainPlaceName","mainPlaceName"],"matchingNextActions":4},
+    {"layout":"portrait","full":false,"mode":"detail","owner":"06HNI","input":"Enter","steps":4,"flow":"路径1","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["mainPlaceName","mainPlaceName","mainPlaceName","mainPlaceName"],"matchingNextActions":4},
+    {"layout":"portrait","full":false,"mode":"detail","owner":"07TJH","input":"Enter","steps":4,"flow":"路径1","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["mainPlaceName","mainPlaceName","mainPlaceName","mainPlaceName"],"matchingNextActions":4},
+    {"layout":"portrait","full":false,"mode":"ultra","owner":"06HNI","input":"鼠标","steps":4,"flow":"路径1","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["mainPlaceName","mainPlaceName","mainPlaceName","mainPlaceName"],"matchingNextActions":4},
+    {"layout":"portrait","full":false,"mode":"ultra","owner":"07TJH","input":"鼠标","steps":4,"flow":"路径1","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["mainPlaceName","mainPlaceName","mainPlaceName","mainPlaceName"],"matchingNextActions":4},
+    {"layout":"portrait","full":true,"mode":"map","owner":"06HNI","input":"鼠标","steps":7,"flow":"路径4","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["dockPlaceName","dockPlaceName","dockPlaceName","dockPlaceName"],"matchingNextActions":4},
+    {"layout":"portrait","full":true,"mode":"map","owner":"07TJH","input":"鼠标","steps":6,"flow":"路径3","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["dockPlaceName","dockPlaceName","dockPlaceName","dockPlaceName"],"matchingNextActions":4},
+    {"layout":"portrait","full":true,"mode":"detail","owner":"06HNI","input":"Enter","steps":6,"flow":"路径3","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["dockPlaceName","dockPlaceName","dockPlaceName","dockPlaceName"],"matchingNextActions":4},
+    {"layout":"portrait","full":true,"mode":"detail","owner":"07TJH","input":"Enter","steps":6,"flow":"路径3","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["dockPlaceName","dockPlaceName","dockPlaceName","dockPlaceName"],"matchingNextActions":4},
+    {"layout":"portrait","full":true,"mode":"ultra","owner":"06HNI","input":"鼠标","steps":6,"flow":"路径3","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["dockPlaceName","dockPlaceName","dockPlaceName","dockPlaceName"],"matchingNextActions":4},
+    {"layout":"portrait","full":true,"mode":"ultra","owner":"07TJH","input":"鼠标","steps":6,"flow":"路径3","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["dockPlaceName","dockPlaceName","dockPlaceName","dockPlaceName"],"matchingNextActions":4},
+    {"layout":"mobile","full":false,"mode":"map","owner":"06HNI","input":"触屏","steps":4,"flow":"路径1","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["mainPlaceName","mainPlaceName","mainPlaceName","mainPlaceName"],"matchingNextActions":4},
+    {"layout":"mobile","full":false,"mode":"map","owner":"07TJH","input":"触屏","steps":4,"flow":"路径1","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["mainPlaceName","mainPlaceName","mainPlaceName","mainPlaceName"],"matchingNextActions":4},
+    {"layout":"mobile","full":false,"mode":"detail","owner":"06HNI","input":"Enter","steps":4,"flow":"路径1","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["mainPlaceName","mainPlaceName","mainPlaceName","mainPlaceName"],"matchingNextActions":4},
+    {"layout":"mobile","full":false,"mode":"detail","owner":"07TJH","input":"Enter","steps":4,"flow":"路径1","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["mainPlaceName","mainPlaceName","mainPlaceName","mainPlaceName"],"matchingNextActions":4},
+    {"layout":"mobile","full":false,"mode":"ultra","owner":"06HNI","input":"触屏","steps":4,"flow":"路径1","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["mainPlaceName","mainPlaceName","mainPlaceName","mainPlaceName"],"matchingNextActions":4},
+    {"layout":"mobile","full":false,"mode":"ultra","owner":"07TJH","input":"触屏","steps":4,"flow":"路径1","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["mainPlaceName","mainPlaceName","mainPlaceName","mainPlaceName"],"matchingNextActions":4},
+    {"layout":"mobile","full":true,"mode":"map","owner":"06HNI","input":"触屏","steps":6,"flow":"路径3","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["dockPlaceName","dockPlaceName","dockPlaceName","dockPlaceName"],"matchingNextActions":4},
+    {"layout":"mobile","full":true,"mode":"map","owner":"07TJH","input":"触屏","steps":6,"flow":"路径3","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["dockPlaceName","dockPlaceName","dockPlaceName","dockPlaceName"],"matchingNextActions":4},
+    {"layout":"mobile","full":true,"mode":"detail","owner":"06HNI","input":"Enter","steps":6,"flow":"路径3","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["dockPlaceName","dockPlaceName","dockPlaceName","dockPlaceName"],"matchingNextActions":4},
+    {"layout":"mobile","full":true,"mode":"detail","owner":"07TJH","input":"Enter","steps":6,"flow":"路径3","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["dockPlaceName","dockPlaceName","dockPlaceName","dockPlaceName"],"matchingNextActions":4},
+    {"layout":"mobile","full":true,"mode":"ultra","owner":"06HNI","input":"触屏","steps":6,"flow":"路径3","pages":[2,2],"ids":[26,27],"firstPageOrder":true,"focus":["dockPlaceName","dockPlaceName","dockPlaceName","dockPlaceName"],"matchingNextActions":4},
+    {"layout":"mobile","full":true,"mode":"ultra","owner":"07TJH","input":"触屏","steps":6,"flow":"路径3","pages":[5,5],"ids":[109,110],"firstPageOrder":true,"focus":["dockPlaceName","dockPlaceName","dockPlaceName","dockPlaceName"],"matchingNextActions":4}
+  ],
+  "buildingSearchReturn": {
+    "reproduceBefore": [
+      {
+        "query": "上野恩赐公园",
+        "before": "064DS",
+        "after": "064DS",
+        "canvas": "064DS",
+        "popup": "08YXG",
+        "selectSelf": "08YXG"
+      },
+      {
+        "query": "",
+        "before": "064DS",
+        "after": "08YXG",
+        "canvas": "08YXG",
+        "popup": "08YXG",
+        "selectSelf": "08YXG"
+      }
+    ],
+    "method": "先选常用槽里的上野恩赐公园064DS，输入三鹰，点下一页并用滚轮滚到178px，然后实点155倍旧古河庭园08YXG的母楼圆心。全图关楼单再点同圆心；普通图直接再点。用返回搜索的入口重开，逐行对比原查询字符串、页号、完整ID顺序和卷动。",
+    "probe": "scripts/capital-round29-directory.cjs <layout> <存放目录> --building-search",
+    "modules": {
+      "desktop": {
+        "ui/map.js": "71cbab2a0b9d20889a3d4895a34330bf9e89031870603c73703a32f5ede5389b",
+        "src/national-map.js": "85816e1c288a837073082c00919a5de85989d763ab335252f8cb2f3537331e3a"
+      },
+      "portrait": {
+        "ui/map.js": "71cbab2a0b9d20889a3d4895a34330bf9e89031870603c73703a32f5ede5389b",
+        "src/national-map.js": "85816e1c288a837073082c00919a5de85989d763ab335252f8cb2f3537331e3a"
+      },
+      "mobile": {
+        "ui/map.js": "71cbab2a0b9d20889a3d4895a34330bf9e89031870603c73703a32f5ede5389b",
+        "src/national-map.js": "85816e1c288a837073082c00919a5de85989d763ab335252f8cb2f3537331e3a"
+      }
+    },
+    "results": [
+      {
+        "layout": "desktop",
+        "full": false,
+        "first": [
+          "08YXG",
+          "08YXG",
+          "下级地点 · 2"
+        ],
+        "second": [
+          "08YXG",
+          "08YXG",
+          "下级地点 · 2"
+        ],
+        "query": "三鹰",
+        "page": "2 / 17 页 ▴",
+        "ids": 40,
+        "idSequence": "3b40d94f00ed4088",
+        "scroll": [
+          178,
+          178
+        ]
+      },
+      {
+        "layout": "desktop",
+        "full": true,
+        "first": [
+          "08YXG",
+          "08YXG",
+          "facility"
+        ],
+        "second": [
+          "08YXG",
+          "08YXG",
+          "facility"
+        ],
+        "query": "三鹰",
+        "page": "2 / 17 页 ▴",
+        "ids": 40,
+        "idSequence": "3b40d94f00ed4088",
+        "scroll": [
+          178,
+          178
+        ]
+      },
+      {
+        "layout": "portrait",
+        "full": false,
+        "first": [
+          "08YXG",
+          "08YXG",
+          "下级地点 · 2"
+        ],
+        "second": [
+          "08YXG",
+          "08YXG",
+          "下级地点 · 2"
+        ],
+        "query": "三鹰",
+        "page": "2 / 17 页 ▴",
+        "ids": 40,
+        "idSequence": "3b40d94f00ed4088",
+        "scroll": [
+          178,
+          178
+        ]
+      },
+      {
+        "layout": "portrait",
+        "full": true,
+        "first": [
+          "08YXG",
+          "08YXG",
+          "facility"
+        ],
+        "second": [
+          "08YXG",
+          "08YXG",
+          "facility"
+        ],
+        "query": "三鹰",
+        "page": "2 / 17 页 ▴",
+        "ids": 40,
+        "idSequence": "3b40d94f00ed4088",
+        "scroll": [
+          178,
+          178
+        ]
+      },
+      {
+        "layout": "mobile",
+        "full": false,
+        "first": [
+          "08YXG",
+          "08YXG",
+          "下级地点 · 2"
+        ],
+        "second": [
+          "08YXG",
+          "08YXG",
+          "下级地点 · 2"
+        ],
+        "query": "三鹰",
+        "page": "2 / 17 页 ▴",
+        "ids": 40,
+        "idSequence": "3b40d94f00ed4088",
+        "scroll": [
+          178,
+          178
+        ]
+      },
+      {
+        "layout": "mobile",
+        "full": true,
+        "first": [
+          "08YXG",
+          "08YXG",
+          "facility"
+        ],
+        "second": [
+          "08YXG",
+          "08YXG",
+          "facility"
+        ],
+        "query": "三鹰",
+        "page": "2 / 17 页 ▴",
+        "ids": 40,
+        "idSequence": "3b40d94f00ed4088",
+        "scroll": [
+          178,
+          178
+        ]
+      }
+    ]
+  },
+  "nestedDirectory": {
+    "method": "正常点选已安装正式资料里的 A。用 A 的同级清单找到 B，点其下级数量，翻页至需要核对的一行。读取可见文字、实际按钮编号与 aria-current，验勾完整落在该行，最后按返回并复核主体及两处标题。横版大图有独立上标题，其余界面记录下标题。",
+    "probe": "scripts/capital-round29-directory.cjs <layout> <暂存目录> --nested --full / --normal",
+    "hashes": {
+      "relatedPanel": "6d6aa5e00b77c758d7aca47bb9f56b66865a800b92cecbee8f9525758503296c",
+      "map": "9465b269f883a629cdb754218be4d6b645ad0e8fdb9a84a2037214eec7cc3891"
+    },
+    "before": [
+      [
+        "西原站 · 目录"
+      ],
+      [
+        "西原站 · 目录"
+      ],
+      [
+        "旧古河庭园的下级地点 · 2"
+      ]
+    ],
+    "examples": {
+      "positive": "024KW 千叶港站西口属于024JK 千叶港站，也是同一地区目录的直接成员。从西口的同级清单可进入车站，站内3个下级中确实含西口本尊。",
+      "negative": "0CP8E 武居商店与 0CP5M 横滨南部市场是同级。市场内 0CP67 也叫武居商店，两条确系不同编号。"
+    },
+    "scenarios": 12,
+    "rowsMatching": 6,
+    "differentIDNotMarked": 6,
+    "cases": [
+      {
+        "layout": "desktop",
+        "view": "全图",
+        "selected": "024KW",
+        "drill": "024JK",
+        "visibleRow": "024KW",
+        "mark": [
+          [
+            "024KW",
+            "✓ 当前"
+          ]
+        ],
+        "markWhollyInsideRow": true,
+        "upper": [
+          "千叶港站西口 · 目录",
+          "当前 · 千叶港站西口",
+          "千叶港站西口 · 目录"
+        ],
+        "lower": [
+          "同级地点 · 43",
+          "千叶港站的下级地点 · 3",
+          "同级地点 · 43"
+        ]
+      },
+      {
+        "layout": "desktop",
+        "view": "全图",
+        "selected": "0CP8E",
+        "drill": "0CP5M",
+        "visibleRow": "0CP67",
+        "mark": [],
+        "markWhollyInsideRow": null,
+        "upper": [
+          "武居商店 · 目录",
+          "当前 · 武居商店",
+          "武居商店 · 目录"
+        ],
+        "lower": [
+          "同级地点 · 31",
+          "横滨南部市场的下级地点 · 31",
+          "同级地点 · 31"
+        ]
+      },
+      {
+        "layout": "desktop",
+        "view": "普通",
+        "selected": "024KW",
+        "drill": "024JK",
+        "visibleRow": "024KW",
+        "mark": [
+          [
+            "024KW",
+            "✓ 当前"
+          ]
+        ],
+        "markWhollyInsideRow": true,
+        "upper": [
+          null,
+          null,
+          null
+        ],
+        "lower": [
+          "同级地点 · 43",
+          "千叶港站的下级地点 · 3",
+          "同级地点 · 43"
+        ]
+      },
+      {
+        "layout": "desktop",
+        "view": "普通",
+        "selected": "0CP8E",
+        "drill": "0CP5M",
+        "visibleRow": "0CP67",
+        "mark": [],
+        "markWhollyInsideRow": null,
+        "upper": [
+          null,
+          null,
+          null
+        ],
+        "lower": [
+          "同级地点 · 31",
+          "横滨南部市场的下级地点 · 31",
+          "同级地点 · 31"
+        ]
+      },
+      {
+        "layout": "portrait",
+        "view": "全图",
+        "selected": "024KW",
+        "drill": "024JK",
+        "visibleRow": "024KW",
+        "mark": [
+          [
+            "024KW",
+            "✓ 当前"
+          ]
+        ],
+        "markWhollyInsideRow": true,
+        "upper": [
+          null,
+          null,
+          null
+        ],
+        "lower": [
+          "同级地点 · 43",
+          "千叶港站的下级地点 · 3",
+          "同级地点 · 43"
+        ]
+      },
+      {
+        "layout": "portrait",
+        "view": "全图",
+        "selected": "0CP8E",
+        "drill": "0CP5M",
+        "visibleRow": "0CP67",
+        "mark": [],
+        "markWhollyInsideRow": null,
+        "upper": [
+          null,
+          null,
+          null
+        ],
+        "lower": [
+          "同级地点 · 31",
+          "横滨南部市场的下级地点 · 31",
+          "同级地点 · 31"
+        ]
+      },
+      {
+        "layout": "portrait",
+        "view": "普通",
+        "selected": "024KW",
+        "drill": "024JK",
+        "visibleRow": "024KW",
+        "mark": [
+          [
+            "024KW",
+            "✓ 当前"
+          ]
+        ],
+        "markWhollyInsideRow": true,
+        "upper": [
+          null,
+          null,
+          null
+        ],
+        "lower": [
+          "同级地点 · 43",
+          "千叶港站的下级地点 · 3",
+          "同级地点 · 43"
+        ]
+      },
+      {
+        "layout": "portrait",
+        "view": "普通",
+        "selected": "0CP8E",
+        "drill": "0CP5M",
+        "visibleRow": "0CP67",
+        "mark": [],
+        "markWhollyInsideRow": null,
+        "upper": [
+          null,
+          null,
+          null
+        ],
+        "lower": [
+          "同级地点 · 31",
+          "横滨南部市场的下级地点 · 31",
+          "同级地点 · 31"
+        ]
+      },
+      {
+        "layout": "mobile",
+        "view": "全图",
+        "selected": "024KW",
+        "drill": "024JK",
+        "visibleRow": "024KW",
+        "mark": [
+          [
+            "024KW",
+            "✓ 当前"
+          ]
+        ],
+        "markWhollyInsideRow": true,
+        "upper": [
+          null,
+          null,
+          null
+        ],
+        "lower": [
+          "同级地点 · 43",
+          "千叶港站的下级地点 · 3",
+          "同级地点 · 43"
+        ]
+      },
+      {
+        "layout": "mobile",
+        "view": "全图",
+        "selected": "0CP8E",
+        "drill": "0CP5M",
+        "visibleRow": "0CP67",
+        "mark": [],
+        "markWhollyInsideRow": null,
+        "upper": [
+          null,
+          null,
+          null
+        ],
+        "lower": [
+          "同级地点 · 31",
+          "横滨南部市场的下级地点 · 31",
+          "同级地点 · 31"
+        ]
+      },
+      {
+        "layout": "mobile",
+        "view": "普通",
+        "selected": "024KW",
+        "drill": "024JK",
+        "visibleRow": "024KW",
+        "mark": [
+          [
+            "024KW",
+            "✓ 当前"
+          ]
+        ],
+        "markWhollyInsideRow": true,
+        "upper": [
+          null,
+          null,
+          null
+        ],
+        "lower": [
+          "同级地点 · 43",
+          "千叶港站的下级地点 · 3",
+          "同级地点 · 43"
+        ]
+      },
+      {
+        "layout": "mobile",
+        "view": "普通",
+        "selected": "0CP8E",
+        "drill": "0CP5M",
+        "visibleRow": "0CP67",
+        "mark": [],
+        "markWhollyInsideRow": null,
+        "upper": [
+          null,
+          null,
+          null
+        ],
+        "lower": [
+          "同级地点 · 31",
+          "横滨南部市场的下级地点 · 31",
+          "同级地点 · 31"
+        ]
+      }
+    ]
+  }
+}

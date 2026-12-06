@@ -1,0 +1,16 @@
+{
+  "button": "下载首都圈资料",
+  "buttonEnabled": true,
+  "buttonVisible": true,
+  "theme": "day",
+  "viewport": [
+    430,
+    860
+  ],
+  "panelOverflow": 0,
+  "documentOverflow": 0,
+  "version": "v20261130.6",
+  "host": 8964,
+  "layout": "portrait",
+  "bytes": 31820
+}

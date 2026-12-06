@@ -1,0 +1,2714 @@
+{
+  "environment": "8964 SillyTavern 1.19.0，真实 Chrome，1360×850，全地图，同视口经实际画布记录圆标与文字。选定视口后等待目标视口读取与重排完成。",
+  "baseline": "da50b815d879fcd614363786d55fa53f34a61532",
+  "scales": [
+    0.28,
+    0.45,
+    0.85,
+    1.6
+  ],
+  "modes": [
+    "map",
+    "detail",
+    "ultra"
+  ],
+  "comparedViews": 123,
+  "ruralBefore": 18,
+  "ruralAfter": 0,
+  "ruralViews": 60,
+  "summary": [
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "views": 12,
+      "before": 0,
+      "after": 0,
+      "at2p9": 0
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "views": 12,
+      "before": 3,
+      "after": 0,
+      "at2p9": 3
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "views": 12,
+      "before": 3,
+      "after": 0,
+      "at2p9": 0
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "views": 12,
+      "before": 9,
+      "after": 0,
+      "at2p9": 3
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "views": 12,
+      "before": 3,
+      "after": 0,
+      "at2p9": 0
+    },
+    {
+      "id": "047Y7",
+      "name": "皇居",
+      "views": 12,
+      "before": 0,
+      "after": 0,
+      "at2p9": null
+    },
+    {
+      "id": "02X8Z",
+      "name": "成田国际机场",
+      "views": 12,
+      "before": 9,
+      "after": 9,
+      "at2p9": null
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "views": 12,
+      "before": 9,
+      "after": 9,
+      "at2p9": null
+    },
+    {
+      "id": "01ULV",
+      "name": "巾着田",
+      "views": 12,
+      "before": 6,
+      "after": 6,
+      "at2p9": null
+    }
+  ],
+  "additionalPalaceChecks": [
+    {
+      "scale": 0.28,
+      "candidate": "047Y7",
+      "role": "landmark",
+      "src": [
+        "landmark",
+        "landmark"
+      ],
+      "type": "ex.historic-sando.castle-heritage.palace-villa-heritage",
+      "compass": true,
+      "profile": null,
+      "xy": [
+        672.5,
+        397
+      ],
+      "held": false,
+      "painted": false,
+      "named": false
+    },
+    {
+      "scale": 0.45,
+      "candidate": "047Y7",
+      "role": "landmark",
+      "src": [
+        "landmark",
+        "landmark"
+      ],
+      "type": "ex.historic-sando.castle-heritage.palace-villa-heritage",
+      "compass": true,
+      "profile": {
+        "layer": 2,
+        "rank": 400,
+        "childCount": 17
+      },
+      "xy": [
+        672.5,
+        397
+      ],
+      "held": false,
+      "painted": false,
+      "named": false
+    },
+    {
+      "scale": 1.6,
+      "candidate": "047Y7",
+      "role": "landmark",
+      "src": [
+        "landmark",
+        "landmark"
+      ],
+      "type": "ex.historic-sando.castle-heritage.palace-villa-heritage",
+      "compass": true,
+      "profile": {
+        "layer": 2,
+        "rank": 400,
+        "childCount": 17
+      },
+      "xy": [
+        672.5,
+        397
+      ],
+      "held": false,
+      "painted": false,
+      "named": false
+    },
+    {
+      "scale": 2.9,
+      "candidate": "047Y7",
+      "role": "landmark",
+      "src": [
+        "landmark",
+        "landmark"
+      ],
+      "type": "ex.historic-sando.castle-heritage.palace-villa-heritage",
+      "compass": true,
+      "profile": {
+        "layer": 2,
+        "rank": 400,
+        "childCount": 17
+      },
+      "xy": [
+        672.5,
+        397
+      ],
+      "held": false,
+      "painted": false,
+      "named": false
+    },
+    {
+      "scale": 4.5,
+      "candidate": "047Y7",
+      "role": "landmark",
+      "src": [
+        "landmark",
+        "landmark"
+      ],
+      "type": "ex.historic-sando.castle-heritage.palace-villa-heritage",
+      "compass": true,
+      "profile": {
+        "layer": 2,
+        "rank": 400,
+        "childCount": 17
+      },
+      "xy": [
+        672.5,
+        397
+      ],
+      "held": false,
+      "painted": true,
+      "named": true
+    },
+    {
+      "scale": 9.5,
+      "candidate": "047Y7",
+      "role": "landmark",
+      "src": [
+        "landmark",
+        "landmark"
+      ],
+      "type": "ex.historic-sando.castle-heritage.palace-villa-heritage",
+      "compass": true,
+      "profile": {
+        "layer": 2,
+        "rank": 400,
+        "childCount": 17
+      },
+      "xy": [
+        672.5,
+        397
+      ],
+      "held": false,
+      "painted": true,
+      "named": true
+    },
+    {
+      "scale": 18,
+      "candidate": "047Y7",
+      "role": "landmark",
+      "src": [
+        "landmark",
+        "landmark"
+      ],
+      "type": "ex.historic-sando.castle-heritage.palace-villa-heritage",
+      "compass": true,
+      "profile": {
+        "layer": 2,
+        "rank": 400,
+        "childCount": 17
+      },
+      "xy": [
+        672.5,
+        397
+      ],
+      "held": false,
+      "painted": true,
+      "named": true
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 0.28,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 4
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 0.28,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 4
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 0.28,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 4
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 0.45,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 33
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 33
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 0.45,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 55
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 55
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 0.45,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 75
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 74
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 0.85,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 28
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 28
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 0.85,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 48
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 48
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 0.85,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 64
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 64
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 1.6,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 32
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 32
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 1.6,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 48
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 48
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 1.6,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 77
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 77
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 2.9,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 36
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 36
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 2.9,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 45
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 45
+      }
+    },
+    {
+      "id": "0AQ8Z",
+      "name": "武相庄",
+      "center": [
+        -186.222448,
+        736.308202
+      ],
+      "scale": 2.9,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 61
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 61
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 0.28,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 3
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 0.28,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 3
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 0.28,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 3
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 0.45,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 21
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 21
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 0.45,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 34
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 33
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 0.45,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 48
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 48
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 0.85,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 17
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 17
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 0.85,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 22
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 21
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 0.85,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 40
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 40
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 1.6,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 17
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 17
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 1.6,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 21
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 21
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 1.6,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 37
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 37
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 2.9,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 7
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 7
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 2.9,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 8
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 8
+      }
+    },
+    {
+      "id": "0EE4B",
+      "name": "開成町役場 あしがり郷瀬戸屋敷",
+      "center": [
+        -1194.384505,
+        1579.533855
+      ],
+      "scale": 2.9,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 11
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 11
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 0.28,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 0.28,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 0.28,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 0.45,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 17
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 17
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 0.45,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 26
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 26
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 0.45,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 39
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 39
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 0.85,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 9
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 9
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 0.85,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 12
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 12
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 0.85,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 17
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 17
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 1.6,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 6
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 6
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 1.6,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 8
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 8
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 1.6,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 8
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 8
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 2.9,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 2.9,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 4
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 4
+      }
+    },
+    {
+      "id": "03QFU",
+      "name": "旧油惣商店",
+      "center": [
+        2647.174903,
+        -287.666519
+      ],
+      "scale": 2.9,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 5
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 5
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 0.28,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 0.28,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 0.28,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 0.45,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 29
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 29
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 0.45,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 42
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 42
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 0.45,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 66
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 66
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 0.85,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 23
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 23
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 0.85,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 28
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 28
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 0.85,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 50
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 49
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 1.6,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 11
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 10
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 1.6,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 15
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 14
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 1.6,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 19
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 18
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 2.9,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 4
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 4
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 2.9,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 5
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 5
+      }
+    },
+    {
+      "id": "03IZN",
+      "name": "合掌馆",
+      "center": [
+        766.510983,
+        2178.940588
+      ],
+      "scale": 2.9,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 6
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 6
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 0.28,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 1
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 0.28,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 1
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 0.28,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 1
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 0.45,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 21
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 20
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 0.45,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 33
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 32
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 0.45,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 56
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 56
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 0.85,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 21
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 21
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 0.85,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 26
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 26
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 0.85,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 42
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 42
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 1.6,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 19
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 19
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 1.6,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 20
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 20
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 1.6,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 26
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 25
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 2.9,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 9
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 9
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 2.9,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 10
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 10
+      }
+    },
+    {
+      "id": "01T9W",
+      "name": "岸本家住宅主屋",
+      "center": [
+        481.83578,
+        -915.040413
+      ],
+      "scale": 2.9,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 10
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 10
+      }
+    },
+    {
+      "id": "047Y7",
+      "name": "皇居",
+      "center": [
+        578.221285,
+        410.700929
+      ],
+      "scale": 0.28,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 4
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "047Y7",
+      "name": "皇居",
+      "center": [
+        578.221285,
+        410.700929
+      ],
+      "scale": 0.28,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 4
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "047Y7",
+      "name": "皇居",
+      "center": [
+        578.221285,
+        410.700929
+      ],
+      "scale": 0.28,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 4
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "047Y7",
+      "name": "皇居",
+      "center": [
+        578.221285,
+        410.700929
+      ],
+      "scale": 0.45,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 36
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 36
+      }
+    },
+    {
+      "id": "047Y7",
+      "name": "皇居",
+      "center": [
+        578.221285,
+        410.700929
+      ],
+      "scale": 0.45,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 64
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 64
+      }
+    },
+    {
+      "id": "047Y7",
+      "name": "皇居",
+      "center": [
+        578.221285,
+        410.700929
+      ],
+      "scale": 0.45,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 92
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 92
+      }
+    },
+    {
+      "id": "047Y7",
+      "name": "皇居",
+      "center": [
+        578.221285,
+        410.700929
+      ],
+      "scale": 0.85,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 30
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 30
+      }
+    },
+    {
+      "id": "047Y7",
+      "name": "皇居",
+      "center": [
+        578.221285,
+        410.700929
+      ],
+      "scale": 0.85,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 52
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 52
+      }
+    },
+    {
+      "id": "047Y7",
+      "name": "皇居",
+      "center": [
+        578.221285,
+        410.700929
+      ],
+      "scale": 0.85,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 76
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 76
+      }
+    },
+    {
+      "id": "047Y7",
+      "name": "皇居",
+      "center": [
+        578.221285,
+        410.700929
+      ],
+      "scale": 1.6,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 29
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 29
+      }
+    },
+    {
+      "id": "047Y7",
+      "name": "皇居",
+      "center": [
+        578.221285,
+        410.700929
+      ],
+      "scale": 1.6,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 53
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 53
+      }
+    },
+    {
+      "id": "047Y7",
+      "name": "皇居",
+      "center": [
+        578.221285,
+        410.700929
+      ],
+      "scale": 1.6,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 75
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 75
+      }
+    },
+    {
+      "id": "02X8Z",
+      "name": "成田国际机场",
+      "center": [
+        2340.028066,
+        120.444523
+      ],
+      "scale": 0.28,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "02X8Z",
+      "name": "成田国际机场",
+      "center": [
+        2340.028066,
+        120.444523
+      ],
+      "scale": 0.28,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "02X8Z",
+      "name": "成田国际机场",
+      "center": [
+        2340.028066,
+        120.444523
+      ],
+      "scale": 0.28,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "02X8Z",
+      "name": "成田国际机场",
+      "center": [
+        2340.028066,
+        120.444523
+      ],
+      "scale": 0.45,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 26
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 26
+      }
+    },
+    {
+      "id": "02X8Z",
+      "name": "成田国际机场",
+      "center": [
+        2340.028066,
+        120.444523
+      ],
+      "scale": 0.45,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 42
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 42
+      }
+    },
+    {
+      "id": "02X8Z",
+      "name": "成田国际机场",
+      "center": [
+        2340.028066,
+        120.444523
+      ],
+      "scale": 0.45,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 60
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 60
+      }
+    },
+    {
+      "id": "02X8Z",
+      "name": "成田国际机场",
+      "center": [
+        2340.028066,
+        120.444523
+      ],
+      "scale": 0.85,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 20
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 20
+      }
+    },
+    {
+      "id": "02X8Z",
+      "name": "成田国际机场",
+      "center": [
+        2340.028066,
+        120.444523
+      ],
+      "scale": 0.85,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 25
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 25
+      }
+    },
+    {
+      "id": "02X8Z",
+      "name": "成田国际机场",
+      "center": [
+        2340.028066,
+        120.444523
+      ],
+      "scale": 0.85,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 45
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 45
+      }
+    },
+    {
+      "id": "02X8Z",
+      "name": "成田国际机场",
+      "center": [
+        2340.028066,
+        120.444523
+      ],
+      "scale": 1.6,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 18
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 18
+      }
+    },
+    {
+      "id": "02X8Z",
+      "name": "成田国际机场",
+      "center": [
+        2340.028066,
+        120.444523
+      ],
+      "scale": 1.6,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 22
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 22
+      }
+    },
+    {
+      "id": "02X8Z",
+      "name": "成田国际机场",
+      "center": [
+        2340.028066,
+        120.444523
+      ],
+      "scale": 1.6,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 28
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 28
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "center": [
+        -614.587658,
+        -225.682384
+      ],
+      "scale": 0.28,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "center": [
+        -614.587658,
+        -225.682384
+      ],
+      "scale": 0.28,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "center": [
+        -614.587658,
+        -225.682384
+      ],
+      "scale": 0.28,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "center": [
+        -614.587658,
+        -225.682384
+      ],
+      "scale": 0.45,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 27
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 27
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "center": [
+        -614.587658,
+        -225.682384
+      ],
+      "scale": 0.45,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 47
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 46
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "center": [
+        -614.587658,
+        -225.682384
+      ],
+      "scale": 0.45,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 77
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 75
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "center": [
+        -614.587658,
+        -225.682384
+      ],
+      "scale": 0.85,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 29
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 29
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "center": [
+        -614.587658,
+        -225.682384
+      ],
+      "scale": 0.85,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 41
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 41
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "center": [
+        -614.587658,
+        -225.682384
+      ],
+      "scale": 0.85,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 56
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 55
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "center": [
+        -614.587658,
+        -225.682384
+      ],
+      "scale": 1.6,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 19
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 19
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "center": [
+        -614.587658,
+        -225.682384
+      ],
+      "scale": 1.6,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 25
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 25
+      }
+    },
+    {
+      "id": "00XXL",
+      "name": "姆明谷公园",
+      "center": [
+        -614.587658,
+        -225.682384
+      ],
+      "scale": 1.6,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 47
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 47
+      }
+    },
+    {
+      "id": "01ULV",
+      "name": "巾着田",
+      "center": [
+        -651.644699,
+        -261.427964
+      ],
+      "scale": 0.28,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "01ULV",
+      "name": "巾着田",
+      "center": [
+        -651.644699,
+        -261.427964
+      ],
+      "scale": 0.28,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "01ULV",
+      "name": "巾着田",
+      "center": [
+        -651.644699,
+        -261.427964
+      ],
+      "scale": 0.28,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 2
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 0
+      }
+    },
+    {
+      "id": "01ULV",
+      "name": "巾着田",
+      "center": [
+        -651.644699,
+        -261.427964
+      ],
+      "scale": 0.45,
+      "mode": "map",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 33
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 33
+      }
+    },
+    {
+      "id": "01ULV",
+      "name": "巾着田",
+      "center": [
+        -651.644699,
+        -261.427964
+      ],
+      "scale": 0.45,
+      "mode": "detail",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 53
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 53
+      }
+    },
+    {
+      "id": "01ULV",
+      "name": "巾着田",
+      "center": [
+        -651.644699,
+        -261.427964
+      ],
+      "scale": 0.45,
+      "mode": "ultra",
+      "before": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 79
+      },
+      "after": {
+        "icon": false,
+        "name": false,
+        "visibleIcons": 78
+      }
+    },
+    {
+      "id": "01ULV",
+      "name": "巾着田",
+      "center": [
+        -651.644699,
+        -261.427964
+      ],
+      "scale": 0.85,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 31
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 31
+      }
+    },
+    {
+      "id": "01ULV",
+      "name": "巾着田",
+      "center": [
+        -651.644699,
+        -261.427964
+      ],
+      "scale": 0.85,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 42
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 42
+      }
+    },
+    {
+      "id": "01ULV",
+      "name": "巾着田",
+      "center": [
+        -651.644699,
+        -261.427964
+      ],
+      "scale": 0.85,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 57
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 55
+      }
+    },
+    {
+      "id": "01ULV",
+      "name": "巾着田",
+      "center": [
+        -651.644699,
+        -261.427964
+      ],
+      "scale": 1.6,
+      "mode": "map",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 20
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 20
+      }
+    },
+    {
+      "id": "01ULV",
+      "name": "巾着田",
+      "center": [
+        -651.644699,
+        -261.427964
+      ],
+      "scale": 1.6,
+      "mode": "detail",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 26
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 26
+      }
+    },
+    {
+      "id": "01ULV",
+      "name": "巾着田",
+      "center": [
+        -651.644699,
+        -261.427964
+      ],
+      "scale": 1.6,
+      "mode": "ultra",
+      "before": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 43
+      },
+      "after": {
+        "icon": true,
+        "name": true,
+        "visibleIcons": 43
+      }
+    }
+  ]
+}

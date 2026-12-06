@@ -1,0 +1,317 @@
+{
+  "originalZipSha256": "32bc01c6ac0c79851038361dd0f803e3e5ad1edd6216afc787980a6959338141",
+  "runs": [
+    {
+      "layout": "mobile",
+      "theme": "night",
+      "role": "user",
+      "completedMainSteps": 17,
+      "ctaReceivedClick": true,
+      "retries": 2,
+      "failedEvents": [
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        }
+      ],
+      "savedProfileUnchanged": true
+    },
+    {
+      "layout": "mobile",
+      "theme": "night",
+      "role": "author",
+      "completedMainSteps": 27,
+      "ctaReceivedClick": true,
+      "retries": 2,
+      "failedEvents": [
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        }
+      ],
+      "savedProfileUnchanged": true
+    },
+    {
+      "layout": "mobile",
+      "theme": "day",
+      "role": "user",
+      "completedMainSteps": 17,
+      "ctaReceivedClick": true,
+      "retries": 2,
+      "failedEvents": [
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        }
+      ],
+      "savedProfileUnchanged": true
+    },
+    {
+      "layout": "mobile",
+      "theme": "day",
+      "role": "author",
+      "completedMainSteps": 27,
+      "ctaReceivedClick": true,
+      "retries": 2,
+      "failedEvents": [
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        }
+      ],
+      "savedProfileUnchanged": true
+    },
+    {
+      "layout": "desktop",
+      "theme": "night",
+      "role": "user",
+      "completedMainSteps": 17,
+      "ctaReceivedClick": true,
+      "retries": 2,
+      "failedEvents": [
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        }
+      ],
+      "savedProfileUnchanged": true
+    },
+    {
+      "layout": "desktop",
+      "theme": "night",
+      "role": "author",
+      "completedMainSteps": 27,
+      "ctaReceivedClick": true,
+      "retries": 2,
+      "failedEvents": [
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        }
+      ],
+      "savedProfileUnchanged": true
+    },
+    {
+      "layout": "desktop",
+      "theme": "day",
+      "role": "user",
+      "completedMainSteps": 17,
+      "ctaReceivedClick": true,
+      "retries": 2,
+      "failedEvents": [
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        }
+      ],
+      "savedProfileUnchanged": true
+    },
+    {
+      "layout": "desktop",
+      "theme": "day",
+      "role": "author",
+      "completedMainSteps": 27,
+      "ctaReceivedClick": true,
+      "retries": 2,
+      "failedEvents": [
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        }
+      ],
+      "savedProfileUnchanged": true
+    },
+    {
+      "layout": "portrait",
+      "theme": "night",
+      "role": "user",
+      "completedMainSteps": 17,
+      "ctaReceivedClick": true,
+      "retries": 2,
+      "failedEvents": [
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        }
+      ],
+      "savedProfileUnchanged": true
+    },
+    {
+      "layout": "portrait",
+      "theme": "night",
+      "role": "author",
+      "completedMainSteps": 27,
+      "ctaReceivedClick": true,
+      "retries": 2,
+      "failedEvents": [
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        }
+      ],
+      "savedProfileUnchanged": true
+    },
+    {
+      "layout": "portrait",
+      "theme": "day",
+      "role": "user",
+      "completedMainSteps": 17,
+      "ctaReceivedClick": true,
+      "retries": 2,
+      "failedEvents": [
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        }
+      ],
+      "savedProfileUnchanged": true
+    },
+    {
+      "layout": "portrait",
+      "theme": "day",
+      "role": "author",
+      "completedMainSteps": 27,
+      "ctaReceivedClick": true,
+      "retries": 2,
+      "failedEvents": [
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        },
+        {
+          "message": "切换周边倾向场景：界面未就绪",
+          "chapter": "tips",
+          "step": 0
+        }
+      ],
+      "savedProfileUnchanged": true
+    }
+  ]
+}

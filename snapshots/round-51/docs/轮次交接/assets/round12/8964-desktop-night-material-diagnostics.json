@@ -1,0 +1,243 @@
+{
+  "host": 8964,
+  "layout": "desktop",
+  "viewport": [
+    1510,
+    928
+  ],
+  "theme": "night",
+  "writes": "仅在独立浏览器内存，未改酒馆存档",
+  "single": [
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A01",
+      "title": "紫藤·春季抽芽与初花期",
+      "condition": "首都圈 · 03-21 至 04-20",
+      "length": 65,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A02",
+      "title": "紫藤·盛开期（晴阴白天）",
+      "condition": "首都圈 · 04-11 至 05-20 · 05:00 至 18:14 · 晴朗／阴天／多云",
+      "length": 66,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A03",
+      "title": "紫藤·盛开期（夜间）",
+      "condition": "首都圈 · 04-11 至 05-20 · 18:15 至 04:59 · 晴朗／阴天／多云／已经停雨",
+      "length": 63,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A04",
+      "title": "紫藤·盛开期（小雨与持续降雨）",
+      "condition": "首都圈 · 04-11 至 05-20 · 下雨／小雨／持续降雨",
+      "length": 60,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A05",
+      "title": "紫藤·盛开期（大雨与雷雨）",
+      "condition": "首都圈 · 04-11 至 05-20 · 大雨／雷雨",
+      "length": 65,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A06",
+      "title": "紫藤·盛开期（已经停雨白天）",
+      "condition": "首都圈 · 04-11 至 05-20 · 05:00 至 18:14 · 已经停雨",
+      "length": 61,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A07",
+      "title": "紫藤·夏秋绿叶与结果期",
+      "condition": "首都圈 · 05-11 至 10-20",
+      "length": 65,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A08",
+      "title": "紫藤·晚秋落叶与冬季休眠期",
+      "condition": "首都圈 · 10-11 至 03-31",
+      "length": 67,
+      "full": true,
+      "region": "metro"
+    }
+  ],
+  "singleImage": {
+    "file": "8964-desktop-night-purple-single.webp",
+    "width": 1419.46875,
+    "height": 886.421875,
+    "bytes": 91812
+  },
+  "canvas": {
+    "width": 1419,
+    "height": 886,
+    "guideContent": 65
+  },
+  "singleEdit": {
+    "slotKey": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A07",
+    "mode": "edit"
+  },
+  "bulk": [
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A01",
+      "title": "紫藤·春季抽芽与初花期",
+      "condition": "首都圈 · 03-21 至 04-20",
+      "length": 65,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A02",
+      "title": "紫藤·盛开期（晴阴白天）",
+      "condition": "首都圈 · 04-11 至 05-20 · 05:00 至 18:14 · 晴朗／阴天／多云",
+      "length": 66,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A03",
+      "title": "紫藤·盛开期（夜间）",
+      "condition": "首都圈 · 04-11 至 05-20 · 18:15 至 04:59 · 晴朗／阴天／多云／已经停雨",
+      "length": 63,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A04",
+      "title": "紫藤·盛开期（小雨与持续降雨）",
+      "condition": "首都圈 · 04-11 至 05-20 · 下雨／小雨／持续降雨",
+      "length": 60,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A05",
+      "title": "紫藤·盛开期（大雨与雷雨）",
+      "condition": "首都圈 · 04-11 至 05-20 · 大雨／雷雨",
+      "length": 65,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A06",
+      "title": "紫藤·盛开期（已经停雨白天）",
+      "condition": "首都圈 · 04-11 至 05-20 · 05:00 至 18:14 · 已经停雨",
+      "length": 61,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A07",
+      "title": "紫藤·夏秋绿叶与结果期",
+      "condition": "首都圈 · 05-11 至 10-20",
+      "length": 65,
+      "full": true,
+      "region": "metro"
+    },
+    {
+      "slot": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A08",
+      "title": "紫藤·晚秋落叶与冬季休眠期",
+      "condition": "首都圈 · 10-11 至 03-31",
+      "length": 67,
+      "full": true,
+      "region": "metro"
+    }
+  ],
+  "bulkImage": {
+    "file": "8964-desktop-night-purple-bulk.webp",
+    "width": 1419.46875,
+    "height": 886.421875,
+    "bytes": 102864
+  },
+  "bulkEdit": {
+    "slotKey": "P/LJ_FRAGMENT_builtin%3Atn.plants.wisteria%3A04",
+    "mode": "edit"
+  },
+  "restored": "✓ 已勾选",
+  "allBefore": {
+    "current": false,
+    "count": "全部 (2)"
+  },
+  "closed": {
+    "all": "全部 (2)",
+    "closed": "被关掉 (0)",
+    "metric": "0",
+    "head": "本轮被开关拦下的内容",
+    "first": "这轮聊天没有原本符合条件却被临时拦下的词条",
+    "overview": [
+      {
+        "type": "scope",
+        "title": "天气与四季当前设为「城市日常」，郊野花木（如紫藤、绣球）与鱼虫兽类默认仅在挂接地点时带出。",
+        "action": "去调整范围 ›"
+      }
+    ]
+  },
+  "closedImage": {
+    "file": "8964-desktop-night-current-scope.webp",
+    "width": 1419.46875,
+    "height": 886.421875,
+    "bytes": 28614
+  },
+  "scopeTarget": "urban_daily",
+  "scopeAfter": {
+    "all": "全部 (2)",
+    "closed": "被关掉 (0)",
+    "metric": "0",
+    "head": "本轮被开关拦下的内容",
+    "first": "这轮聊天没有原本符合条件却被临时拦下的词条",
+    "overview": []
+  },
+  "hierarchy": {
+    "all": "全部 (2)",
+    "closed": "被关掉 (0)",
+    "metric": "0",
+    "head": "本轮被开关拦下的内容",
+    "first": "这轮聊天没有原本符合条件却被临时拦下的词条",
+    "overview": [
+      {
+        "type": "admin",
+        "title": "港区的地点整支已关闭",
+        "action": "去开启 ›"
+      },
+      {
+        "type": "point",
+        "title": "北品川站的单点开关已关闭",
+        "action": "去开启 ›"
+      },
+      {
+        "type": "group",
+        "title": "首都圈 · 植物与植被整支已关闭",
+        "action": "去开启 ›"
+      }
+    ]
+  },
+  "hierarchyImage": {
+    "file": "8964-desktop-night-current-hierarchy.webp",
+    "width": 1419.46875,
+    "height": 886.421875,
+    "bytes": 29922
+  },
+  "pointTarget": {
+    "name": "北品川站",
+    "off": true
+  },
+  "adminTarget": {
+    "id": "04MIF",
+    "on": "false"
+  },
+  "groupTarget": {
+    "name": "植物与植被整支开关",
+    "on": "false"
+  }
+}

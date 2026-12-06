@@ -1,0 +1,81 @@
+{
+  "version": "20261206.3",
+  "region": "SDQ20261206.3",
+  "host": "http://127.0.0.1:8964",
+  "projections": 17183,
+  "maxErrorPx": 0,
+  "eligibleStrong": 379,
+  "adjacentModeComparisons": 98,
+  "results": [
+    {
+      "layout": "desktop",
+      "theme": "day",
+      "surface": "split",
+      "projections": 2947,
+      "maxErrorPx": 0,
+      "eligibleStrong": 67,
+      "eligibleStrongMissing": 0,
+      "adjacentModeComparisons": 14
+    },
+    {
+      "layout": "desktop",
+      "theme": "day",
+      "surface": "full",
+      "projections": 3673,
+      "maxErrorPx": 0,
+      "eligibleStrong": 79,
+      "eligibleStrongMissing": 0,
+      "adjacentModeComparisons": 14
+    },
+    {
+      "layout": "desktop",
+      "theme": "night",
+      "surface": "full",
+      "projections": 3673,
+      "maxErrorPx": 0,
+      "eligibleStrong": 79,
+      "eligibleStrongMissing": 0,
+      "adjacentModeComparisons": 14
+    },
+    {
+      "layout": "mobile",
+      "theme": "day",
+      "surface": "full",
+      "projections": 1350,
+      "maxErrorPx": 0,
+      "eligibleStrong": 29,
+      "eligibleStrongMissing": 0,
+      "adjacentModeComparisons": 14
+    },
+    {
+      "layout": "mobile",
+      "theme": "night",
+      "surface": "full",
+      "projections": 1350,
+      "maxErrorPx": 0,
+      "eligibleStrong": 29,
+      "eligibleStrongMissing": 0,
+      "adjacentModeComparisons": 14
+    },
+    {
+      "layout": "portrait",
+      "theme": "day",
+      "surface": "full",
+      "projections": 2095,
+      "maxErrorPx": 0,
+      "eligibleStrong": 48,
+      "eligibleStrongMissing": 0,
+      "adjacentModeComparisons": 14
+    },
+    {
+      "layout": "portrait",
+      "theme": "night",
+      "surface": "full",
+      "projections": 2095,
+      "maxErrorPx": 0,
+      "eligibleStrong": 48,
+      "eligibleStrongMissing": 0,
+      "adjacentModeComparisons": 14
+    }
+  ]
+}

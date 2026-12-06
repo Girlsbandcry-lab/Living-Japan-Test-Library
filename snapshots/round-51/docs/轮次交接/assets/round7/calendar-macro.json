@@ -1,0 +1,25 @@
+{
+  "host": "8964",
+  "version": "v20261130.6",
+  "place": "中野百老汇",
+  "placeId": "08AKP",
+  "trial": "2026-01-01 12:00 晴朗，中野百老汇，含本页内存的新年活动验收样例，两次固定相同抽样。",
+  "path": "在已安装的真实酒馆测试页，用相同合成聊天内容触发宿主 GENERATION_AFTER_COMMANDS（normal，非 dryRun，无新草稿），通过宿主 substituteParams 解析已注册扩展宏，再将同一宏输出放入内存请求体触发 GENERATE_AFTER_DATA。止于扩展接收该发送前事件，无模型请求。",
+  "calendar": {
+    "count": 35,
+    "promptSha256": "bf256118ebaf7c96a6ccce7ca06dce4da4dc00f83bbe3601d3d03c5719789283",
+    "orderedIdsSha256": "0c0fc5f36a4a4a376a2e61bdf9c27fa12f8b8d0dece0c4862198af712958f4ac"
+  },
+  "macro": {
+    "count": 35,
+    "promptSha256": "bf256118ebaf7c96a6ccce7ca06dce4da4dc00f83bbe3601d3d03c5719789283",
+    "outgoingRecordedSha256": "bf256118ebaf7c96a6ccce7ca06dce4da4dc00f83bbe3601d3d03c5719789283",
+    "orderedIdsSha256": "0c0fc5f36a4a4a376a2e61bdf9c27fa12f8b8d0dece0c4862198af712958f4ac",
+    "pendingBeforeExpansion": "pending",
+    "recordStatus": "expanded",
+    "route": "macro"
+  },
+  "sameText": true,
+  "sameOrderedIds": true,
+  "unexpectedModelOrSaveRequests": 0
+}

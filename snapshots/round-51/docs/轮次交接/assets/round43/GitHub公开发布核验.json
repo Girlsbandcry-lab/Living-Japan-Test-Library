@@ -1,0 +1,33 @@
+{
+  "url": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/tag/v20261205.1",
+  "releaseId": 469900424,
+  "latest": true,
+  "repositoryHomeLinksToRelease": true,
+  "repositoryHomepage": {
+    "ok": true,
+    "label": "Living Japan v20261205.1 · 精简提示词与同馆店名，修正场景识别 Latest",
+    "clickedUrl": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/tag/v20261205.1",
+    "method": "全新匿名 Chrome 窗口，实际点击仓库首页右栏的 Latest"
+  },
+  "draft": false,
+  "prerelease": false,
+  "tag": "v20261205.1",
+  "mainCommit": "105e3274351ec73b6bd85d5c7025af2032d712e1",
+  "githubPublishedAt": "2026-12-05T00:55:21Z",
+  "publicAssets": [
+    {
+      "name": "Living-Japan-v20261205.1-update-from-v20261204.10.zip",
+      "size": 1236473,
+      "sha256": "b5d24dc581ab94db410364ee22645db161f7f6264e98a08b1cacc7683f2e57e6",
+      "matchesLocalBytes": true,
+      "publicURL": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261205.1/Living-Japan-v20261205.1-update-from-v20261204.10.zip"
+    },
+    {
+      "name": "Living-Japan-v20261205.1.zip",
+      "size": 68185264,
+      "sha256": "ca7f178891cd9f9eadd840b53b96b20d7a53e7d29a042e0f5c83e773e0b7502b",
+      "matchesLocalBytes": true,
+      "publicURL": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261205.1/Living-Japan-v20261205.1.zip"
+    }
+  ]
+}

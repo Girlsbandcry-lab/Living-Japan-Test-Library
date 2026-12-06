@@ -1,0 +1,800 @@
+{
+ "layout": "portrait",
+ "mode": "detail",
+ "full": false,
+ "source": {
+  "kind": "discrete",
+  "dir": 1,
+  "input": "click",
+  "selected": null,
+  "from": 0.2749147137815257,
+  "to": 0.45,
+  "fromCenter": [
+   931.0959734565921,
+   -111.54036028722646
+  ],
+  "toCenter": [
+   955.155555222654,
+   -173.81221897585743
+  ],
+  "selectionChanged": false,
+  "calls": [
+   {
+    "method": "viewport",
+    "afterInput": 1.2001464366912842,
+    "roundTrip": 61.599853515625,
+    "points": 13110,
+    "untilPaint": 566.300048828125
+   }
+  ],
+  "fullPaints": 1,
+  "whileHeld": 0,
+  "previews": 1,
+  "postInputWait": 629.0999999046326,
+  "finalPaint": 98.90000009536743,
+  "nextFrameAfterInput": 730,
+  "postInputRaster": 728,
+  "coveredDots": 0,
+  "coveredIcons": 0,
+  "coveredTrials": 0,
+  "work": {
+   "requests": 1,
+   "recalculations": 1,
+   "exactHits": 0,
+   "envelopeHits": 0,
+   "pointReuses": 0,
+   "canonicalScans": 0,
+   "spatialReads": 0,
+   "mediumReads": 0
+  }
+ },
+ "samples": [
+  {
+   "kind": "discrete",
+   "dir": 1,
+   "input": "click",
+   "selected": null,
+   "from": 0.2749147137815257,
+   "to": 0.45,
+   "fromCenter": [
+    931.0959734565921,
+    -111.54036028722646
+   ],
+   "toCenter": [
+    955.155555222654,
+    -173.81221897585743
+   ],
+   "selectionChanged": false,
+   "calls": [
+    {
+     "method": "viewport",
+     "afterInput": 3.999853491783142,
+     "roundTrip": 301.7001953125,
+     "points": 13110,
+     "untilPaint": 2021.800048828125
+    }
+   ],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 1,
+   "postInputWait": 2327.5,
+   "finalPaint": 169.19999992847443,
+   "nextFrameAfterInput": 2504.100000023842,
+   "postInputRaster": 2496.6999999284744,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [
+    {
+     "scale": 0.45,
+     "mode": "detail",
+     "t": 24798.600000023842,
+     "parts": [
+      [
+       "region-and-stations",
+       7.300000071525574
+      ],
+      [
+       "map-anchors",
+       5
+      ],
+      [
+       "spatial-and-roads",
+       2.600000023841858
+      ],
+      [
+       "overlays",
+       8.899999976158142
+      ],
+      [
+       "dedupe-and-owners",
+       7
+      ],
+      [
+       "read-members",
+       0.10000002384185791
+      ],
+      [
+       "finish",
+       2
+      ]
+     ],
+     "ownerCount": 529,
+     "count": 13110
+    }
+   ],
+   "work": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "f44dec3ff26ae0d902c1756f97ec7bb6933aa3bc0010a98532b1d754199d7b0b",
+    "destinations": [
+     "00OQ3",
+     "01CSG",
+     "02F52",
+     "02GWN",
+     "02M9P",
+     "02RK5",
+     "02VUE",
+     "03G5D",
+     "08TK3",
+     "09PNK",
+     "0F0D5",
+     "0F0EY",
+     "0F0EZ"
+    ],
+    "hitLabels": [
+     [
+      "06214",
+      null
+     ],
+     [
+      "09I8W",
+      null
+     ],
+     [
+      "06214",
+      "上野站"
+     ],
+     [
+      "09I8W",
+      "北千住站"
+     ],
+     [
+      "0349K",
+      "柏站东口"
+     ],
+     [
+      "012OG",
+      "武里"
+     ],
+     [
+      "02S3H",
+      "常盘平团地"
+     ],
+     [
+      "02M9P",
+      "中山赛马场"
+     ],
+     [
+      "02F52",
+      "市川I-link Town"
+     ],
+     [
+      "09PNK",
+      "水元公园 ·20处"
+     ],
+     [
+      "01CSG",
+      "永旺LakeTown"
+     ],
+     [
+      "02VUE",
+      "清水公园 ·9处"
+     ],
+     [
+      "02GWN",
+      "大町公园 ·3处"
+     ],
+     [
+      "02RK5",
+      "东渐寺"
+     ],
+     [
+      "00OQ3",
+      "韩国家庭料理 釜山"
+     ],
+     [
+      "03G5D",
+      "ブンカ・ドー"
+     ],
+     [
+      "08TK3",
+      "Pi Ti Cho"
+     ],
+     [
+      "0F0D5",
+      "烧鸟居酒屋 大新"
+     ],
+     [
+      "0F0EY",
+      "柏の葉つむぎ"
+     ],
+     [
+      "0F0EZ",
+      "おが和"
+     ]
+    ]
+   }
+  },
+  {
+   "kind": "discrete",
+   "dir": 1,
+   "input": "click",
+   "selected": null,
+   "from": 0.2749147137815257,
+   "to": 0.45,
+   "fromCenter": [
+    931.0959734565921,
+    -111.54036028722646
+   ],
+   "toCenter": [
+    955.155555222654,
+    -173.81221897585743
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 0,
+   "postInputWait": 7.600000023841858,
+   "finalPaint": 78,
+   "nextFrameAfterInput": 87.79999995231628,
+   "postInputRaster": 85.60000002384186,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "1739c49cd0d9243945f2126f7a55649a4e5ab03961074de76c5d064c561babfb",
+    "destinations": [
+     "00OQ3",
+     "01CSG",
+     "02F52",
+     "02GWN",
+     "02M9P",
+     "02RK5",
+     "02VUE",
+     "03G5D",
+     "08TK3",
+     "09PNK",
+     "0F0D5",
+     "0F0EY",
+     "0F0EZ"
+    ],
+    "hitLabels": [
+     [
+      "06214",
+      null
+     ],
+     [
+      "09I8W",
+      null
+     ],
+     [
+      "06214",
+      "上野站"
+     ],
+     [
+      "09I8W",
+      "北千住站"
+     ],
+     [
+      "0349K",
+      "柏站东口"
+     ],
+     [
+      "012OG",
+      "武里"
+     ],
+     [
+      "02S3H",
+      "常盘平团地"
+     ],
+     [
+      "02M9P",
+      "中山赛马场"
+     ],
+     [
+      "02F52",
+      "市川I-link Town"
+     ],
+     [
+      "09PNK",
+      "水元公园 ·20处"
+     ],
+     [
+      "01CSG",
+      "永旺LakeTown"
+     ],
+     [
+      "02VUE",
+      "清水公园 ·9处"
+     ],
+     [
+      "02GWN",
+      "大町公园 ·3处"
+     ],
+     [
+      "02RK5",
+      "东渐寺"
+     ],
+     [
+      "00OQ3",
+      "韩国家庭料理 釜山"
+     ],
+     [
+      "03G5D",
+      "ブンカ・ドー"
+     ],
+     [
+      "08TK3",
+      "Pi Ti Cho"
+     ],
+     [
+      "0F0D5",
+      "烧鸟居酒屋 大新"
+     ],
+     [
+      "0F0EY",
+      "柏の葉つむぎ"
+     ],
+     [
+      "0F0EZ",
+      "おが和"
+     ]
+    ]
+   }
+  },
+  {
+   "kind": "discrete",
+   "dir": 1,
+   "input": "click",
+   "selected": null,
+   "from": 0.2749147137815257,
+   "to": 0.45,
+   "fromCenter": [
+    931.0959734565921,
+    -111.54036028722646
+   ],
+   "toCenter": [
+    955.155555222654,
+    -173.81221897585743
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 0,
+   "postInputWait": 11.200000047683716,
+   "finalPaint": 102.09999990463257,
+   "nextFrameAfterInput": 134.89999997615814,
+   "postInputRaster": 113.29999995231628,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "b408ca63aa5eaacc3b660bc9c02ff898ee65ebb582a413b821acc42e259fe461",
+    "destinations": [
+     "00OQ3",
+     "01CSG",
+     "02F52",
+     "02GWN",
+     "02M9P",
+     "02RK5",
+     "02VUE",
+     "03G5D",
+     "08TK3",
+     "09PNK",
+     "0F0D5",
+     "0F0EY",
+     "0F0EZ"
+    ],
+    "hitLabels": [
+     [
+      "06214",
+      null
+     ],
+     [
+      "09I8W",
+      null
+     ],
+     [
+      "06214",
+      "上野站"
+     ],
+     [
+      "09I8W",
+      "北千住站"
+     ],
+     [
+      "0349K",
+      "柏站东口"
+     ],
+     [
+      "012OG",
+      "武里"
+     ],
+     [
+      "02S3H",
+      "常盘平团地"
+     ],
+     [
+      "02M9P",
+      "中山赛马场"
+     ],
+     [
+      "02F52",
+      "市川I-link Town"
+     ],
+     [
+      "09PNK",
+      "水元公园 ·20处"
+     ],
+     [
+      "01CSG",
+      "永旺LakeTown"
+     ],
+     [
+      "02VUE",
+      "清水公园 ·9处"
+     ],
+     [
+      "02GWN",
+      "大町公园 ·3处"
+     ],
+     [
+      "02RK5",
+      "东渐寺"
+     ],
+     [
+      "00OQ3",
+      "韩国家庭料理 釜山"
+     ],
+     [
+      "03G5D",
+      "ブンカ・ドー"
+     ],
+     [
+      "08TK3",
+      "Pi Ti Cho"
+     ],
+     [
+      "0F0D5",
+      "烧鸟居酒屋 大新"
+     ],
+     [
+      "0F0EY",
+      "柏の葉つむぎ"
+     ],
+     [
+      "0F0EZ",
+      "おが和"
+     ]
+    ]
+   }
+  },
+  {
+   "kind": "discrete",
+   "dir": 1,
+   "input": "click",
+   "selected": null,
+   "from": 0.2749147137815257,
+   "to": 0.45,
+   "fromCenter": [
+    931.0959734565921,
+    -111.54036028722646
+   ],
+   "toCenter": [
+    955.155555222654,
+    -173.81221897585743
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 0,
+   "postInputWait": 9.200000047683716,
+   "finalPaint": 113.5,
+   "nextFrameAfterInput": 152.10000002384186,
+   "postInputRaster": 122.70000004768372,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "b408ca63aa5eaacc3b660bc9c02ff898ee65ebb582a413b821acc42e259fe461",
+    "destinations": [
+     "00OQ3",
+     "01CSG",
+     "02F52",
+     "02GWN",
+     "02M9P",
+     "02RK5",
+     "02VUE",
+     "03G5D",
+     "08TK3",
+     "09PNK",
+     "0F0D5",
+     "0F0EY",
+     "0F0EZ"
+    ],
+    "hitLabels": [
+     [
+      "06214",
+      null
+     ],
+     [
+      "09I8W",
+      null
+     ],
+     [
+      "06214",
+      "上野站"
+     ],
+     [
+      "09I8W",
+      "北千住站"
+     ],
+     [
+      "0349K",
+      "柏站东口"
+     ],
+     [
+      "012OG",
+      "武里"
+     ],
+     [
+      "02S3H",
+      "常盘平团地"
+     ],
+     [
+      "02M9P",
+      "中山赛马场"
+     ],
+     [
+      "02F52",
+      "市川I-link Town"
+     ],
+     [
+      "09PNK",
+      "水元公园 ·20处"
+     ],
+     [
+      "01CSG",
+      "永旺LakeTown"
+     ],
+     [
+      "02VUE",
+      "清水公园 ·9处"
+     ],
+     [
+      "02GWN",
+      "大町公园 ·3处"
+     ],
+     [
+      "02RK5",
+      "东渐寺"
+     ],
+     [
+      "00OQ3",
+      "韩国家庭料理 釜山"
+     ],
+     [
+      "03G5D",
+      "ブンカ・ドー"
+     ],
+     [
+      "08TK3",
+      "Pi Ti Cho"
+     ],
+     [
+      "0F0D5",
+      "烧鸟居酒屋 大新"
+     ],
+     [
+      "0F0EY",
+      "柏の葉つむぎ"
+     ],
+     [
+      "0F0EZ",
+      "おが和"
+     ]
+    ]
+   }
+  },
+  {
+   "kind": "discrete",
+   "dir": 1,
+   "input": "click",
+   "selected": null,
+   "from": 0.2749147137815257,
+   "to": 0.45,
+   "fromCenter": [
+    931.0959734565921,
+    -111.54036028722646
+   ],
+   "toCenter": [
+    955.155555222654,
+    -173.81221897585743
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 0,
+   "postInputWait": 2.899999976158142,
+   "finalPaint": 82,
+   "nextFrameAfterInput": 102.29999995231628,
+   "postInputRaster": 84.89999997615814,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "visual": {
+    "canvas": "b408ca63aa5eaacc3b660bc9c02ff898ee65ebb582a413b821acc42e259fe461",
+    "destinations": [
+     "00OQ3",
+     "01CSG",
+     "02F52",
+     "02GWN",
+     "02M9P",
+     "02RK5",
+     "02VUE",
+     "03G5D",
+     "08TK3",
+     "09PNK",
+     "0F0D5",
+     "0F0EY",
+     "0F0EZ"
+    ],
+    "hitLabels": [
+     [
+      "06214",
+      null
+     ],
+     [
+      "09I8W",
+      null
+     ],
+     [
+      "06214",
+      "上野站"
+     ],
+     [
+      "09I8W",
+      "北千住站"
+     ],
+     [
+      "0349K",
+      "柏站东口"
+     ],
+     [
+      "012OG",
+      "武里"
+     ],
+     [
+      "02S3H",
+      "常盘平团地"
+     ],
+     [
+      "02M9P",
+      "中山赛马场"
+     ],
+     [
+      "02F52",
+      "市川I-link Town"
+     ],
+     [
+      "09PNK",
+      "水元公园 ·20处"
+     ],
+     [
+      "01CSG",
+      "永旺LakeTown"
+     ],
+     [
+      "02VUE",
+      "清水公园 ·9处"
+     ],
+     [
+      "02GWN",
+      "大町公园 ·3处"
+     ],
+     [
+      "02RK5",
+      "东渐寺"
+     ],
+     [
+      "00OQ3",
+      "韩国家庭料理 釜山"
+     ],
+     [
+      "03G5D",
+      "ブンカ・ドー"
+     ],
+     [
+      "08TK3",
+      "Pi Ti Cho"
+     ],
+     [
+      "0F0D5",
+      "烧鸟居酒屋 大新"
+     ],
+     [
+      "0F0EY",
+      "柏の葉つむぎ"
+     ],
+     [
+      "0F0EZ",
+      "おが和"
+     ]
+    ]
+   }
+  }
+ ],
+ "modules": {
+  "src/catalog.js": "c10104424881a999c098b69627c84cf726ed0c1de99dea5ac5201a9ca13f15eb",
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/map.js": "a02a2df6e1c7615cc4478ae49073173714e5692e1ad4a42d5b57bd4f249aaaad",
+  "src/national-map.js": "59c20db1304c446de3764c519c242d1f5627bc54b85076ea74243158f8278025"
+ }
+}

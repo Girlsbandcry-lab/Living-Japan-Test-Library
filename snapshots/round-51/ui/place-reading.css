@@ -1,0 +1,143 @@
+.lj-place-medal {
+  --mark-star: #F7B928;
+  --star-line: #9A5B08;
+  --mark-book: #D4382D;
+  --book-line: #7A1710;
+  --book-fold: #FFE5E0;
+  --mark-sep: #FFFDF8;
+  --mark-halo: #FBF9F4;
+  display: inline-block;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  vertical-align: -2px;
+  overflow: visible;
+  pointer-events: none;
+}
+.lj-place-medal .lj-mark-halo { fill: var(--mark-halo); stroke: var(--mark-halo); stroke-width: 0.38; }
+.lj-place-medal .lj-mark-sep { fill: none; stroke: var(--mark-sep); stroke-width: 0.32; }
+.lj-place-medal .lj-mark-star { fill: var(--mark-star); stroke: var(--star-line); stroke-width: 0.22; paint-order: stroke fill; }
+.lj-place-medal .lj-mark-book { fill: var(--mark-book); stroke: var(--book-line); stroke-width: 0.22; paint-order: stroke fill; }
+.lj-place-medal .lj-mark-fold { fill: none; stroke: var(--book-fold); stroke-width: 0.14; stroke-linecap: round; }
+
+body[data-theme="night"] .lj-place-medal {
+  --mark-star: #FFD84D;
+  --star-line: #C87D12;
+  --mark-book: #FF5A4E;
+  --book-line: #9E1E16;
+  --book-fold: #FFF0EE;
+  --mark-sep: #5C2208;
+}
+body[data-theme="night"] .lj-place-medal .lj-mark-halo { display: none; }
+body[data-theme="night"] .lj-place-medal .lj-mark-sep { stroke-width: 0.24; }
+.lj-board-marker>.lj-place-medal{position:absolute;right:calc(86% - 5px);left:auto;top:calc(14% - 6.5px);bottom:auto;width:12.5px;height:12.5px;margin:0}
+.lj-reader-main article.lj-place-reading{min-height:0;min-width:0;overflow:auto;white-space:normal;overflow-wrap:anywhere;padding:0 2px;font:inherit}
+.lj-place-reading [data-place-reading-section]{border-bottom:1px solid var(--line);padding:7px 0}
+.lj-place-reading [data-place-reading-section]:first-child{padding-top:0}
+.lj-place-reading [data-place-reading-section]>header,.lj-reading-entry>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lj-place-reading h3{margin:0 auto 0 0;font-size:14px;color:var(--accent)}
+.lj-place-reading p{margin:5px 0;white-space:pre-wrap;line-height:1.6;font-size:14px}
+.lj-place-reading small{color:var(--muted);font-size:11px}
+/* LJ-R46-READER-SECTIONS: distinguish the standing body from each conditional entry. */
+.lj-place-reading [data-place-reading-section="body"]>header,
+.lj-place-reading [data-place-reading-section="exclusive"]>header{border-inline-start:3px solid var(--accent);padding-inline-start:7px}
+.lj-place-reading [data-place-reading-section="exclusive"]>header{border-color:var(--lj-exclusive-ink,#843e59)}
+.lj-place-reading [data-place-reading-section="exclusive"]>header h3{color:var(--lj-exclusive-ink,#843e59);margin-right:0}
+.lj-reading-entry{border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:var(--panel);margin-top:8px;min-width:0}
+.lj-reader-exclusive-actions{display:flex;flex-wrap:wrap;gap:4px;margin-inline-start:auto}
+.lj-reading-generic{margin-top:4px}
+.lj-reading-generic>summary{cursor:pointer;font-weight:600;padding:4px 0}
+
+body[data-layout] .lj-place-chip {
+  display: inline;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--lj-tag-bg);
+  color: var(--lj-tag-ink);
+  font: 500 11px/1.35 var(--lj-font-ui, sans-serif);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body[data-layout] .lj-list-chip { margin-inline-end:6px }
+body[data-layout] .lj-list-chip.is-marked { margin-inline-end:14px }
+.lj-chip-end { position:relative; font:inherit; white-space:nowrap }
+body[data-layout] .lj-chip-end>.lj-place-medal {
+  position: absolute;
+  inset-inline-start: calc(100% + 1px);
+  inset-block-start:-3px;
+  width:14px;
+  height:14px;
+  margin: 0;
+}
+body[data-layout] .lj-search-number {
+  position: relative;
+  overflow: visible;
+}
+body[data-layout] .lj-search-number > .lj-place-medal {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 13.5px;
+  height: 13.5px;
+  pointer-events: none;
+  margin: 0;
+  transform: translate(-50%, -50%);
+}
+body[data-layout] .lj-search-copy .lj-search-location { margin-inline-start:6px; font:inherit }
+.side7 .eyebrow7, #mapCompact7 .lj-full-path, #mapFeed #mainPlaceKind, #placeDock #dockPlaceMeta {
+  display:block!important;line-height:1.55!important;word-break:break-word;
+  white-space:normal!important; overflow:visible!important; text-overflow:clip!important;
+  -webkit-line-clamp:unset!important;line-clamp:unset!important;
+}
+/* LJ-R17-ANCESTORS: links follow the text flow and keep their original record IDs. */
+.lj-place-chip:has(+span[aria-hidden]+a.lj-ancestor-link){margin-inline-end:.35em}
+.lj-place-chip+span[aria-hidden]:has(+a.lj-ancestor-link){display:none}
+a.lj-ancestor-link{
+  display:inline!important;padding:0!important;border:0!important;min-height:0!important;height:auto!important;
+  background:none!important;white-space:normal!important;color:inherit;font:inherit;line-height:inherit;
+  text-decoration:underline;text-underline-offset:2px;cursor:pointer;
+}
+body[data-layout] .lj-place-heading>.lj-place-label {
+  display: inline !important;
+  font: inherit !important;
+  color: inherit;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+body[data-layout] .lj-row-head.lj-place-heading,
+body[data-layout] .lj-related-open .lj-related-titleline.lj-place-heading,
+body[data-layout] :is(#mainPlaceName,.place7h,#mapCompact7 .map-compact-title strong).lj-place-heading {
+  display: block !important;
+  height: auto !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  -webkit-line-clamp: unset !important;
+  line-clamp: unset !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+body:is([data-layout="portrait"],[data-layout="mobile"]) #placeDock #dockPlaceName.lj-place-heading{
+  display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical;overflow:hidden!important;
+}
+body:is([data-layout="portrait"],[data-layout="mobile"]) #placeDock[data-collapsed="true"] #dockPlaceName.lj-place-heading,
+body:is([data-layout="portrait"],[data-layout="mobile"]) #placeDock[data-collapsed="true"] #dockPlaceName .lj-place-label{
+  display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+body[data-layout] .lj-row-head.lj-place-heading>.lj-row-badge { margin-inline-start: 4px }
+
+.lj-browse-related > summary {
+  cursor: pointer;
+  padding: 8px 12px;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.lj-browse-related .lj-related-page-list {
+  max-block-size: min(25vh, 13rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

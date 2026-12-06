@@ -1,0 +1,1553 @@
+{
+ "peerQuotaEnter": {
+  "before": {
+   "page": "settings",
+   "shown": "2",
+   "saved": 2,
+   "rev": 868,
+   "dirty": true,
+   "dialog": "设置还有未保存修改\n\n尚未保存：同级配额。\n\n保存并离开\n放弃更改并离开\n留在设置"
+  },
+  "after": {
+   "page": "diagnostic",
+   "shown": "2",
+   "saved": 2,
+   "rev": 868,
+   "dirty": false
+  },
+  "checks": [
+   {
+    "name": "真实设置里用回车提交名额，离开后重开检查0",
+    "ok": true,
+    "result": {
+     "rows": [
+      {
+       "page": "settings",
+       "shown": "2",
+       "saved": 2,
+       "rev": 868,
+       "dirty": false
+      },
+      {
+       "page": "settings",
+       "shown": "0",
+       "saved": 0,
+       "rev": 878,
+       "dirty": false
+      },
+      {
+       "page": "settings",
+       "shown": "0",
+       "saved": 0,
+       "rev": 878,
+       "dirty": false
+      }
+     ],
+     "after": {
+      "page": "diagnostic",
+      "shown": "0",
+      "saved": 0,
+      "rev": 878,
+      "dirty": false
+     }
+    }
+   },
+   {
+    "name": "分类名额提交期间继续编辑、保留其他类别与两类跨页草稿、拒绝一次及重试",
+    "ok": true,
+    "result": {
+     "later": {
+      "saved": 3,
+      "shown": "0"
+     },
+     "failure": {
+      "saved": 0,
+      "shown": "17",
+      "status": "写入用户保存失败（503）"
+     },
+     "retriedSaved": 17,
+     "otherDraft": {
+      "other": "in.drinking.izakaya-kushi.chain-izakaya",
+      "otherStill": "9"
+     },
+     "favStill": "常用位置草稿",
+     "textStill": "《保留阅读草稿》",
+     "discardRestoredOtherDrafts": true
+    }
+   }
+  ],
+  "profileUnchanged": true
+ },
+ "regularGuide": {
+  "name": "讲解页实开正式词条的关键词表，保存关键词再打开确认原条件和正文保留",
+  "ok": true,
+  "result": {
+   "selected": "都心超长地下自由通路与地下广场·常设空间\n通用·不限地域\n收稿 · 342字\n词条片段 · 街区与户外 › 坂道石阶、桥梁踏切与立体空间 › 空中连廊、地下通路与户外铁塔地标 › 都心超长地下自由通路与地下广场\n通用",
+   "keyword": "导览现场核验有效词",
+   "realFields": 30,
+   "allOtherFieldsUnchanged": true,
+   "bodyChars": 342,
+   "bodyUnchanged": true,
+   "conditionsDialog": true
+  },
+  "profileUnchanged": true
+ },
+ "host": "http://127.0.0.1:8964/",
+ "method": "由备份与说明中的「看这一章」进入，逐次操作演示小窗内当步可用的主按钮，直到「结束演示」关闭。章节自身如为说明图，其步骤按实际产品形式核对。每次独立启动浏览器并经只读宿主网关，手机为390×844触控模拟。",
+ "counts": {
+  "chapters": 10,
+  "finished": 10,
+  "steps": 81,
+  "buttonPresses": 119
+ },
+ "rows": [
+  {
+   "layout": "desktop",
+   "input": "鼠标",
+   "role": "author",
+   "id": "interface",
+   "label": "跟着一句聊天找写作资料",
+   "steps": [
+    {
+     "title": "我们先去木窗咖啡店",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "让故事里有个地方",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "看看这句话被读懂了多少",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "看看 AI 写之前会读到什么",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "平时想找什么，就去那一页",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "下次从达摩回来",
+     "buttons": [
+      "完成并返回"
+     ],
+     "ids": [
+      "workflowFinish"
+     ]
+    }
+   ],
+   "finished": true,
+   "storage": true,
+   "profileBefore": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "profileAfter": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "errors": [],
+   "blocked": []
+  },
+  {
+   "layout": "desktop",
+   "input": "鼠标",
+   "role": "author",
+   "id": "bindings",
+   "label": "让一家店用上现成的雨天描写",
+   "steps": [
+    {
+     "title": "用会馆里的咖啡店试试公共词条",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "去找一段适合这家店的雨天描写",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "看到了，就勾「雨天檐下」",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "把选好的词条带回咖啡店",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "读读这段话，看看适不适合这家店",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "让咖啡店记住这份词条",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "写一段下小雨的咖啡店场景",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "原来只写店名也能带出这段描写",
+     "buttons": [
+      "完成并返回"
+     ],
+     "ids": [
+      "workflowFinish"
+     ]
+    }
+   ],
+   "finished": true,
+   "storage": true,
+   "profileBefore": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "profileAfter": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "errors": [],
+   "blocked": []
+  },
+  {
+   "layout": "desktop",
+   "input": "鼠标",
+   "role": "author",
+   "id": "overnight",
+   "label": "让一场夜戏跨过午夜",
+   "steps": [
+    {
+     "title": "这场夜戏只在木窗咖啡店发生",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "先打开表格，看它从几点到几点",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "只开这一晚，就把两个月日都填成 11-28",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "周六 23:10，人物到了咖啡店",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "今夜的描写已经准备好了",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "故事刚过午夜，到了周日 01:10",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "换了日期，还是同一场夜场",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "再把故事拨回周六凌晨 01:10",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "周六凌晨太早，店里只有平常的描写",
+     "buttons": [
+      "看这步示范",
+      "完成并返回"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowFinish"
+     ]
+    }
+   ],
+   "finished": true,
+   "storage": true,
+   "profileBefore": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "profileAfter": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "errors": [],
+   "blocked": []
+  },
+  {
+   "layout": "desktop",
+   "input": "鼠标",
+   "role": "author",
+   "id": "save",
+   "label": "把自己的内容留一份备份",
+   "steps": [
+    {
+     "title": "准备换设备时，先来这里",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "把备份文件存到自己找得到的地方",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "准备恢复时，先看一下会改什么",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "恢复好了，挑一处自己熟悉的地点看看",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "想换新版程序，从这里查",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "想找别处的地图和地点，就看资料包",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "下次只回来看忘了的那一章",
+     "buttons": [
+      "完成并返回"
+     ],
+     "ids": [
+      "workflowFinish"
+     ]
+    }
+   ],
+   "finished": true,
+   "storage": true,
+   "profileBefore": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "profileAfter": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "errors": [],
+   "blocked": []
+  },
+  {
+   "layout": "portrait",
+   "input": "鼠标",
+   "role": "author",
+   "id": "locations",
+   "label": "进会馆找店，再把它收藏",
+   "steps": [
+    {
+     "title": "先看店开在哪座会馆",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "打开会馆里有哪些地方",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "这家就是木窗咖啡店",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "写进门的场景前，先读读这家店",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "读完回到会馆看看",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "以后常写这家店，就收藏它",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "回地图确认这家店已收藏",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "暂时用不到，可以先把它藏起来",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "想再用时，原地打开",
+     "buttons": [
+      "完成并返回"
+     ],
+     "ids": [
+      "workflowFinish"
+     ]
+    }
+   ],
+   "finished": true,
+   "storage": true,
+   "profileBefore": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "profileAfter": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "errors": [],
+   "blocked": []
+  },
+  {
+   "layout": "portrait",
+   "input": "鼠标",
+   "role": "author",
+   "id": "conditions",
+   "label": "让雨天描写只在合适的时候出现",
+   "steps": [
+    {
+     "title": "这次给「雨天檐下」定个出现的时机",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "给这段文字一个好找的名字",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "打开「编辑适用条件」",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "这段写的是四月傍晚的小雨",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "把这几条条件保存下来",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "先写四月那场小雨",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "这一次雨天描写用上了",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "把故事挪到七月的晴天",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "到了晴天，就用别的描写",
+     "buttons": [
+      "看这步示范",
+      "完成并返回"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowFinish"
+     ]
+    }
+   ],
+   "finished": true,
+   "before": {
+    "blocked": [
+     {
+      "position": "第 1 / 1 章 · 2 / 9",
+      "title": "给这段文字一个好找的名字",
+      "id": "workflowRetry",
+      "action": "重试这步",
+      "reason": {
+       "message": "ui(...).materialEditor.editKeywords is not a function",
+       "chapter": "conditions",
+       "step": 1
+      },
+      "fixture": {
+       "focused": null,
+       "names": []
+      }
+     }
+    ],
+    "error": "演示未完成：[{\"message\":\"ui(...).materialEditor.editKeywords is not a function\",\"chapter\":\"conditions\",\"step\":1}]"
+   },
+   "normalUse": {
+    "observed": [
+     {
+      "position": "第 1 / 1 章 · 1 / 9",
+      "title": "这次给「雨天檐下」定个出现的时机",
+      "page": "package",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 2 / 9",
+      "title": "给这段文字一个好找的名字",
+      "page": "package",
+      "rainWords": [
+       "雨天檐下"
+      ],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {
+       "months": [],
+       "monthParts": [],
+       "weekdays": [],
+       "startDate": "",
+       "endDate": "",
+       "startTime": "",
+       "endTime": "",
+       "weatherTypes": []
+      },
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 3 / 9",
+      "title": "打开「编辑适用条件」",
+      "page": "package",
+      "rainWords": [
+       "雨天檐下"
+      ],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {
+       "months": [],
+       "monthParts": [],
+       "weekdays": [],
+       "startDate": "",
+       "endDate": "",
+       "startTime": "",
+       "endTime": "",
+       "weatherTypes": []
+      },
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 4 / 9",
+      "title": "这段写的是四月傍晚的小雨",
+      "page": "package",
+      "rainWords": [
+       "雨天檐下"
+      ],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {
+       "months": [],
+       "monthParts": [],
+       "weekdays": [],
+       "startDate": "",
+       "endDate": "",
+       "startTime": "",
+       "endTime": "",
+       "weatherTypes": []
+      },
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 5 / 9",
+      "title": "把这几条条件保存下来",
+      "page": "package",
+      "rainWords": [
+       "雨天檐下"
+      ],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {
+       "months": [
+        4
+       ],
+       "monthParts": [],
+       "weekdays": [],
+       "startDate": "",
+       "endDate": "",
+       "startTime": "15:00",
+       "endTime": "20:59",
+       "weatherTypes": [
+        "light_rain"
+       ]
+      },
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 6 / 9",
+      "title": "先写四月那场小雨",
+      "page": "package",
+      "rainWords": [
+       "雨天檐下"
+      ],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {
+       "months": [
+        4
+       ],
+       "monthParts": [],
+       "weekdays": [],
+       "startDate": "",
+       "endDate": "",
+       "startTime": "15:00",
+       "endTime": "20:59",
+       "weatherTypes": [
+        "light_rain"
+       ]
+      },
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 7 / 9",
+      "title": "这一次雨天描写用上了",
+      "page": "diagnostic",
+      "rainWords": [
+       "雨天檐下"
+      ],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {
+       "months": [
+        4
+       ],
+       "monthParts": [],
+       "weekdays": [],
+       "startDate": "",
+       "endDate": "",
+       "startTime": "15:00",
+       "endTime": "20:59",
+       "weatherTypes": [
+        "light_rain"
+       ]
+      },
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 8 / 9",
+      "title": "把故事挪到七月的晴天",
+      "page": "diagnostic",
+      "rainWords": [
+       "雨天檐下"
+      ],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {
+       "months": [
+        4
+       ],
+       "monthParts": [],
+       "weekdays": [],
+       "startDate": "",
+       "endDate": "",
+       "startTime": "15:00",
+       "endTime": "20:59",
+       "weatherTypes": [
+        "light_rain"
+       ]
+      },
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 9 / 9",
+      "title": "到了晴天，就用别的描写",
+      "page": "diagnostic",
+      "rainWords": [
+       "雨天檐下"
+      ],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {
+       "months": [
+        4
+       ],
+       "monthParts": [],
+       "weekdays": [],
+       "startDate": "",
+       "endDate": "",
+       "startTime": "15:00",
+       "endTime": "20:59",
+       "weatherTypes": [
+        "light_rain"
+       ]
+      },
+      "returnable": false,
+      "returnedSameDraft": false
+     }
+    ]
+   },
+   "storage": true,
+   "profileBefore": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "profileAfter": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "errors": [],
+   "blocked": []
+  },
+  {
+   "layout": "portrait",
+   "input": "鼠标",
+   "role": "author",
+   "id": "check",
+   "label": "资料没出来，先看看哪一步卡住了",
+   "steps": [
+    {
+     "title": "只提了店名，背景怎么还没出来",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "先看扩展认出的是哪里",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "想知道前文读到了哪里，就看「读取通道」",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "顺手找到它读前文的设置",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "给咖啡店补上所属地区",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "再看一次，这回认到咖啡店了",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "从结果里打开那段描写",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "最后确认这段文字真的进了全文",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "第一次用自己的酒馆，把资料接到写作里",
+     "buttons": [
+      "完成并返回"
+     ],
+     "ids": [
+      "workflowFinish"
+     ]
+    }
+   ],
+   "finished": true,
+   "storage": true,
+   "profileBefore": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "profileAfter": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "errors": [],
+   "blocked": []
+  },
+  {
+   "layout": "mobile",
+   "input": "触摸",
+   "role": "author",
+   "id": "edit",
+   "label": "给故事添一间自己的书屋",
+   "steps": [
+    {
+     "title": "我们来给会馆添一间小书屋",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "书屋叫什么，开在什么地方",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "把书屋的位置指给地图",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "把刚选的位置带回草稿",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "给自己留一句介绍，再写进门会看到什么",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "保存，书屋就进了会馆的名单",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "打开书屋，看看刚写的内容",
+     "buttons": [
+      "完成并返回"
+     ],
+     "ids": [
+      "workflowFinish"
+     ]
+    }
+   ],
+   "finished": true,
+   "storage": true,
+   "profileBefore": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "profileAfter": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "errors": [],
+   "blocked": []
+  },
+  {
+   "layout": "mobile",
+   "input": "触摸",
+   "role": "author",
+   "id": "packages",
+   "label": "改一段多处共用的描写",
+   "steps": [
+    {
+     "title": "这回想改咖啡店现成的一段文字",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "先读一遍，确认改的是哪一份",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "从这家店直接去改词条",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "把长桌朝哪儿写清楚",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "保存的是这份词条",
+     "buttons": [
+      "看这步示范",
+      "看这步示范",
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext",
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "回咖啡店接着写",
+     "buttons": [
+      "顶栏返回地点编辑",
+      "下一步"
+     ],
+     "ids": [
+      "data-context-return=back",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "在店里再读一次新文字",
+     "buttons": [
+      "完成并返回"
+     ],
+     "ids": [
+      "workflowFinish"
+     ]
+    }
+   ],
+   "finished": true,
+   "before": {
+    "blocked": [
+     {
+      "position": "第 1 / 1 章 · 6 / 7",
+      "title": "回咖啡店接着写",
+      "id": "workflowRetry",
+      "action": "重试这步",
+      "reason": {
+       "message": "等待真实可操作的演示按钮 [data-reader=\"return-place\"],[data-material-action=\"return-place\"]：界面未就绪",
+       "chapter": "packages",
+       "step": 5
+      },
+      "fixture": {
+       "page": "package",
+       "returnable": true,
+       "returnButtons": [
+        {
+         "which": "<button type=\"button\" class=\"lj-nav-back-accent\" data-material-action=\"return-place\">← 返回地点编辑</button>",
+         "box": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+         },
+         "top": "<button id=\"brandButton\" type=\"button\" data-icon=\"expand\" aria-label=\"进入无边全地图\" title=\"进入无边全地图\" data-lj-map=\"full\"><span "
+        },
+        {
+         "which": "<button type=\"button\" class=\"lj-nav-back-accent\" data-reader=\"return-place\">← 返回地点编辑</button>",
+         "box": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+         },
+         "top": "<button id=\"brandButton\" type=\"button\" data-icon=\"expand\" aria-label=\"进入无边全地图\" title=\"进入无边全地图\" data-lj-map=\"full\"><span "
+        }
+       ],
+       "focused": null,
+       "names": []
+      }
+     }
+    ],
+    "error": "演示未完成：[{\"message\":\"等待真实可操作的演示按钮 [data-reader=\\\"return-place\\\"],[data-material-action=\\\"return-place\\\"]：界面未就绪\",\"chapter\":\"packages\",\"step\":5}]"
+   },
+   "normalUse": {
+    "manualReturn": {
+     "sameDraft": true,
+     "page": "region",
+     "preview": "木框窗旁摆着一张长桌，桌面留出写字和放杯子的空处。靠窗座位朝向庭院，坐下后可以看见窗外的步道。"
+    },
+    "observed": [
+     {
+      "position": "第 1 / 1 章 · 1 / 7",
+      "title": "这回想改咖啡店现成的一段文字",
+      "page": "region",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 2 / 7",
+      "title": "先读一遍，确认改的是哪一份",
+      "page": "region",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "returnable": false,
+      "returnedSameDraft": false,
+      "preview": "木窗和长桌构成靠窗一侧的连续座位，桌面与窗框保留木纹。"
+     },
+     {
+      "position": "第 1 / 1 章 · 3 / 7",
+      "title": "从这家店直接去改词条",
+      "page": "package",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "returnable": true,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 4 / 7",
+      "title": "把长桌朝哪儿写清楚",
+      "page": "package",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "returnable": true,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 5 / 7",
+      "title": "保存的是这份词条",
+      "page": "package",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "returnable": true,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 6 / 7",
+      "title": "回咖啡店接着写",
+      "page": "region",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "returnable": false,
+      "returnedSameDraft": true,
+      "preview": "木框窗旁摆着一张长桌，桌面留出写字和放杯子的空处。靠窗座位朝向庭院，坐下后可以看见窗外的步道。"
+     },
+     {
+      "position": "第 1 / 1 章 · 7 / 7",
+      "title": "在店里再读一次新文字",
+      "page": "region",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "returnable": false,
+      "returnedSameDraft": true,
+      "preview": "木框窗旁摆着一张长桌，桌面留出写字和放杯子的空处。靠窗座位朝向庭院，坐下后可以看见窗外的步道。"
+     }
+    ]
+   },
+   "storage": true,
+   "profileBefore": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "profileAfter": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "errors": [],
+   "blocked": []
+  },
+  {
+   "layout": "mobile",
+   "input": "触摸",
+   "role": "author",
+   "id": "places",
+   "label": "想少带一些资料，想让环境写细一点",
+   "steps": [
+    {
+     "title": "还是木窗咖啡店，先看默认会带什么",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "全文里顺带提到了另一家店",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "这段剧情用不上邻店，先设成 0",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "邻店收起来了，咖啡店自己的描写还在",
+     "buttons": [
+      "下一步",
+      "下一步",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "同样一份资料，也可以请 AI 写得更细",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "给这场戏选「细写」",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "在设置里也能找到刚才选的「细写」",
+     "buttons": [
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "让它多看一点前面的故事",
+     "buttons": [
+      "看这步示范",
+      "下一步",
+      "下一步",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext",
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "把刚填的回看设置存下来",
+     "buttons": [
+      "看这步示范",
+      "下一步"
+     ],
+     "ids": [
+      "workflowNext",
+      "workflowNext"
+     ]
+    },
+    {
+     "title": "看看细写时会怎样提醒 AI",
+     "buttons": [
+      "完成并返回"
+     ],
+     "ids": [
+      "workflowFinish"
+     ]
+    }
+   ],
+   "finished": true,
+   "before": {
+    "waiting": {
+     "position": "第 1 / 1 章 · 4 / 10",
+     "status": "正在准备示例…",
+     "progress": {
+      "chapterIndex": 0,
+      "stepIndex": 3,
+      "busy": true,
+      "practice": false,
+      "pendingAction": false,
+      "completed": false,
+      "playing": false,
+      "role": "author"
+     },
+     "dialogs": [
+      "设置还有未保存修改\n\n尚未保存：同级配额。\n\n保存并离开\n放弃更改并离开\n留在设置"
+     ]
+    },
+    "blocked": [],
+    "error": "locator.waitFor: Timeout 15000ms exceeded. Call log: \u001b[2m  - waiting for locator('#workflowNote button.primary:visible:enabled').first() to be visible\u001b[22m "
+   },
+   "normalUse": {
+    "sameQuota": {
+     "shown": "0",
+     "saved": 0
+    },
+    "observed": [
+     {
+      "position": "第 1 / 1 章 · 1 / 10",
+      "title": "还是木窗咖啡店，先看默认会带什么",
+      "page": "map",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 2 / 10",
+      "title": "全文里顺带提到了另一家店",
+      "page": "diagnostic",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 3 / 10",
+      "title": "这段剧情用不上邻店，先设成 0",
+      "page": "settings",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "quota": 0,
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 4 / 10",
+      "title": "邻店收起来了，咖啡店自己的描写还在",
+      "page": "diagnostic",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "quota": 0,
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 5 / 10",
+      "title": "同样一份资料，也可以请 AI 写得更细",
+      "page": "diagnostic",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "quota": 0,
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 6 / 10",
+      "title": "给这场戏选「细写」",
+      "page": "diagnostic",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "quota": 0,
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 7 / 10",
+      "title": "在设置里也能找到刚才选的「细写」",
+      "page": "settings",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "quota": 0,
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 8 / 10",
+      "title": "让它多看一点前面的故事",
+      "page": "settings",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "quota": 0,
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 9 / 10",
+      "title": "把刚填的回看设置存下来",
+      "page": "settings",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "quota": 0,
+      "returnable": false,
+      "returnedSameDraft": false
+     },
+     {
+      "position": "第 1 / 1 章 · 10 / 10",
+      "title": "看看细写时会怎样提醒 AI",
+      "page": "diagnostic",
+      "rainWords": [],
+      "rainBody": "下小雨时，雨水顺檐口落到石板边缘，檐下留出一条可停留的窄带。",
+      "rainConditions": {},
+      "quota": 0,
+      "returnable": false,
+      "returnedSameDraft": false
+     }
+    ]
+   },
+   "storage": true,
+   "profileBefore": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "profileAfter": "6a54652ba77c5afa4c286bf4f13e4d74338076c22575124c6899ee91ae352c0e",
+   "errors": [],
+   "blocked": []
+  }
+ ]
+}

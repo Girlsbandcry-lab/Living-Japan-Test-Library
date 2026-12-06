@@ -1,0 +1,522 @@
+{
+  "host": "127.0.0.1:8964",
+  "browser": "Codex 内置浏览器",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "phase": "P2",
+  "observedEntryTypes": [
+    "element",
+    "event",
+    "first-input",
+    "interaction-contentful-paint",
+    "largest-contentful-paint",
+    "layout-shift",
+    "long-animation-frame",
+    "longtask",
+    "mark",
+    "measure",
+    "navigation",
+    "paint",
+    "resource",
+    "soft-navigation",
+    "visibility-state"
+  ],
+  "rows": [
+    {
+      "city": "银座",
+      "from": 18,
+      "to": 23.112457500379346,
+      "canvas": [
+        1138,
+        665
+      ],
+      "browserViewport": [
+        1280,
+        720
+      ],
+      "events": 1,
+      "trusted": 1,
+      "firstToTargetMs": 5.5,
+      "lastToTargetMs": 5.5,
+      "lastToFullMs": 458.9,
+      "firstToFullMs": 458.9,
+      "firstToFirstChangeMs": 5.5,
+      "activeWorstMs": 51.4,
+      "activeP50Ms": 7.5,
+      "activeP95Ms": 51.4,
+      "activeLong": 1,
+      "settleWorstMs": 305.8,
+      "receivedPoints": 768,
+      "ordinaryPoints": 226,
+      "extraQueries": [
+        [
+          431.1,
+          443.9,
+          4
+        ]
+      ],
+      "eachViewport": [
+        {
+          "scale": 23.112457500379346,
+          "start": 358.2,
+          "end": 431.3,
+          "points": 768,
+          "ordinary": 226
+        }
+      ],
+      "allPaints": [
+        {
+          "scale": 23.112457500379346,
+          "start": 1.5,
+          "end": 5.5,
+          "full": 0,
+          "blit": 2,
+          "text": 0
+        },
+        {
+          "scale": 23.112457500379346,
+          "start": 444,
+          "end": 458.9,
+          "full": true,
+          "blit": 0,
+          "text": 797
+        }
+      ],
+      "inputQueueMs": [
+        12.4
+      ],
+      "viewportMs": 73.1,
+      "viewportCount": 1,
+      "textDraws": 797,
+      "fullDrawMs": 14.9,
+      "wheelDelta": [
+        -720
+      ],
+      "wheelAtMs": [
+        0
+      ],
+      "activeFrameMs": [
+        7.5,
+        51.4
+      ],
+      "activeFrameAt": [
+        [
+          -7.3,
+          0.2
+        ],
+        [
+          0.2,
+          51.6
+        ]
+      ],
+      "longAnimationFrames": [],
+      "mainLongTasks": [
+        [
+          -0.9,
+          51.1,
+          "window"
+        ]
+      ]
+    },
+    {
+      "city": "银座",
+      "from": 23.112457500379346,
+      "to": 18,
+      "canvas": [
+        1138,
+        665
+      ],
+      "browserViewport": [
+        1280,
+        720
+      ],
+      "events": 1,
+      "trusted": 1,
+      "firstToTargetMs": 5.7,
+      "lastToTargetMs": 5.7,
+      "lastToFullMs": 211.2,
+      "firstToFullMs": 211.2,
+      "firstToFirstChangeMs": 5.7,
+      "activeWorstMs": 25.1,
+      "activeP50Ms": 7.2,
+      "activeP95Ms": 25.1,
+      "activeLong": 0,
+      "settleWorstMs": 46.9,
+      "receivedPoints": 0,
+      "ordinaryPoints": 0,
+      "extraQueries": [],
+      "eachViewport": [],
+      "allPaints": [
+        {
+          "scale": 18,
+          "start": 5.4,
+          "end": 5.7,
+          "full": 0,
+          "blit": 3,
+          "text": 0
+        },
+        {
+          "scale": 18,
+          "start": 194.2,
+          "end": 211.2,
+          "full": true,
+          "blit": 0,
+          "text": 838
+        }
+      ],
+      "inputQueueMs": [
+        12.4
+      ],
+      "viewportMs": 0,
+      "viewportCount": 0,
+      "textDraws": 838,
+      "fullDrawMs": 17,
+      "wheelDelta": [
+        720
+      ],
+      "wheelAtMs": [
+        0
+      ],
+      "activeFrameMs": [
+        7.2,
+        25.1
+      ],
+      "activeFrameAt": [
+        [
+          -7.1,
+          0.1
+        ],
+        [
+          0.1,
+          25.2
+        ]
+      ],
+      "longAnimationFrames": [],
+      "mainLongTasks": []
+    },
+    {
+      "city": "银座",
+      "from": 18,
+      "to": 23.112457500379346,
+      "canvas": [
+        1138,
+        665
+      ],
+      "browserViewport": [
+        1280,
+        720
+      ],
+      "events": 1,
+      "trusted": 1,
+      "firstToTargetMs": 5.4,
+      "lastToTargetMs": 5.4,
+      "lastToFullMs": 256.5,
+      "firstToFullMs": 256.5,
+      "firstToFirstChangeMs": 5.4,
+      "activeWorstMs": 7.6,
+      "activeP50Ms": 7.3,
+      "activeP95Ms": 7.6,
+      "activeLong": 0,
+      "settleWorstMs": 87.5,
+      "receivedPoints": 0,
+      "ordinaryPoints": 0,
+      "extraQueries": [],
+      "eachViewport": [],
+      "allPaints": [
+        {
+          "scale": 23.112457500379346,
+          "start": 1.2,
+          "end": 5.4,
+          "full": 0,
+          "blit": 2,
+          "text": 0
+        },
+        {
+          "scale": 23.112457500379346,
+          "start": 240.6,
+          "end": 256.5,
+          "full": true,
+          "blit": 0,
+          "text": 797
+        }
+      ],
+      "inputQueueMs": [
+        11.7
+      ],
+      "viewportMs": 0,
+      "viewportCount": 0,
+      "textDraws": 797,
+      "fullDrawMs": 15.9,
+      "wheelDelta": [
+        -720
+      ],
+      "wheelAtMs": [
+        0
+      ],
+      "activeFrameMs": [
+        7.3,
+        7.6
+      ],
+      "activeFrameAt": [
+        [
+          -7.1,
+          0.2
+        ],
+        [
+          0.2,
+          7.8
+        ]
+      ],
+      "longAnimationFrames": [],
+      "mainLongTasks": [
+        [
+          124.6,
+          200.6,
+          "window"
+        ]
+      ]
+    },
+    {
+      "city": "新宿",
+      "from": 18,
+      "to": 23.112457500379346,
+      "canvas": [
+        1138,
+        665
+      ],
+      "browserViewport": [
+        1280,
+        720
+      ],
+      "events": 1,
+      "trusted": 1,
+      "firstToTargetMs": 1.2,
+      "lastToTargetMs": 1.2,
+      "lastToFullMs": 333.3,
+      "firstToFullMs": 333.3,
+      "firstToFirstChangeMs": 1.2,
+      "activeWorstMs": 13.2,
+      "activeP50Ms": 7.2,
+      "activeP95Ms": 13.2,
+      "activeLong": 0,
+      "settleWorstMs": 65.1,
+      "receivedPoints": 541,
+      "ordinaryPoints": 265,
+      "extraQueries": [
+        [
+          257.9,
+          323.3,
+          12
+        ]
+      ],
+      "eachViewport": [
+        {
+          "scale": 23.112457500379346,
+          "start": 195,
+          "end": 258,
+          "points": 541,
+          "ordinary": 265
+        }
+      ],
+      "allPaints": [
+        {
+          "scale": 23.112457500379346,
+          "start": 0.6,
+          "end": 1.2,
+          "full": 0,
+          "blit": 2,
+          "text": 0
+        },
+        {
+          "scale": 23.112457500379346,
+          "start": 323.4,
+          "end": 333.3,
+          "full": true,
+          "blit": 0,
+          "text": 622
+        }
+      ],
+      "inputQueueMs": [
+        13
+      ],
+      "viewportMs": 63,
+      "viewportCount": 1,
+      "textDraws": 622,
+      "fullDrawMs": 9.9,
+      "wheelDelta": [
+        -720
+      ],
+      "wheelAtMs": [
+        0
+      ],
+      "activeFrameMs": [
+        7.2,
+        13.2
+      ],
+      "activeFrameAt": [
+        [
+          -7.1,
+          0.1
+        ],
+        [
+          0.1,
+          13.3
+        ]
+      ],
+      "longAnimationFrames": [],
+      "mainLongTasks": []
+    },
+    {
+      "city": "新宿",
+      "from": 23.112457500379346,
+      "to": 18,
+      "canvas": [
+        1138,
+        665
+      ],
+      "browserViewport": [
+        1280,
+        720
+      ],
+      "events": 1,
+      "trusted": 1,
+      "firstToTargetMs": 1,
+      "lastToTargetMs": 1,
+      "lastToFullMs": 207.6,
+      "firstToFullMs": 207.6,
+      "firstToFirstChangeMs": 1,
+      "activeWorstMs": 6.9,
+      "activeP50Ms": 6.9,
+      "activeP95Ms": 6.9,
+      "activeLong": 0,
+      "settleWorstMs": 38.4,
+      "receivedPoints": 0,
+      "ordinaryPoints": 0,
+      "extraQueries": [],
+      "eachViewport": [],
+      "allPaints": [
+        {
+          "scale": 18,
+          "start": 0.9,
+          "end": 1,
+          "full": 0,
+          "blit": 3,
+          "text": 0
+        },
+        {
+          "scale": 18,
+          "start": 194.5,
+          "end": 207.6,
+          "full": true,
+          "blit": 0,
+          "text": 710
+        }
+      ],
+      "inputQueueMs": [
+        12.4
+      ],
+      "viewportMs": 0,
+      "viewportCount": 0,
+      "textDraws": 710,
+      "fullDrawMs": 13.1,
+      "wheelDelta": [
+        720
+      ],
+      "wheelAtMs": [
+        0
+      ],
+      "activeFrameMs": [
+        6.9,
+        6.9
+      ],
+      "activeFrameAt": [
+        [
+          -6.9,
+          0
+        ],
+        [
+          0,
+          6.9
+        ]
+      ],
+      "longAnimationFrames": [],
+      "mainLongTasks": []
+    },
+    {
+      "city": "新宿",
+      "from": 18,
+      "to": 23.112457500379346,
+      "canvas": [
+        1138,
+        665
+      ],
+      "browserViewport": [
+        1280,
+        720
+      ],
+      "events": 1,
+      "trusted": 1,
+      "firstToTargetMs": 0.9,
+      "lastToTargetMs": 0.9,
+      "lastToFullMs": 202.5,
+      "firstToFullMs": 202.5,
+      "firstToFirstChangeMs": 0.9,
+      "activeWorstMs": 6.6,
+      "activeP50Ms": 4.8,
+      "activeP95Ms": 6.6,
+      "activeLong": 0,
+      "settleWorstMs": 38.5,
+      "receivedPoints": 0,
+      "ordinaryPoints": 0,
+      "extraQueries": [],
+      "eachViewport": [],
+      "allPaints": [
+        {
+          "scale": 23.112457500379346,
+          "start": 0.6,
+          "end": 0.9,
+          "full": 0,
+          "blit": 2,
+          "text": 0
+        },
+        {
+          "scale": 23.112457500379346,
+          "start": 194.1,
+          "end": 202.5,
+          "full": true,
+          "blit": 0,
+          "text": 622
+        }
+      ],
+      "inputQueueMs": [
+        40.6
+      ],
+      "viewportMs": 0,
+      "viewportCount": 0,
+      "textDraws": 622,
+      "fullDrawMs": 8.4,
+      "wheelDelta": [
+        -720
+      ],
+      "wheelAtMs": [
+        0
+      ],
+      "activeFrameMs": [
+        4.8,
+        6.6
+      ],
+      "activeFrameAt": [
+        [
+          -4.7,
+          0.1
+        ],
+        [
+          0.1,
+          6.7
+        ]
+      ],
+      "longAnimationFrames": [],
+      "mainLongTasks": []
+    }
+  ],
+  "验收批次": "Round28-P2，8964 安装候选，Codex 内置浏览器，1280×720 实际视口。沿用原有的本地滚轮计时页面，页面自带的 phase 字段指计时器版本。银座与新宿各真实滚动三次。按下“记录本段”后导出页面的原始数据。"
+}

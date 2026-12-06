@@ -1,0 +1,33 @@
+{
+  "url": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/tag/v20261205.2",
+  "releaseId": 470080085,
+  "latest": true,
+  "repositoryHomeLinksToRelease": true,
+  "repositoryHomepage": {
+    "ok": true,
+    "label": "Living Japan v20261205.2 · 清理旧存档空词条，恢复内置节庆 Latest",
+    "clickedUrl": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/tag/v20261205.2",
+    "method": "全新匿名 Chrome 窗口，实际点击仓库首页右栏的 Latest"
+  },
+  "draft": false,
+  "prerelease": false,
+  "tag": "v20261205.2",
+  "mainCommit": "deae31f95a7343f94ac680f95506c98568cb5a79",
+  "githubPublishedAt": "2026-12-05T06:26:03Z",
+  "publicAssets": [
+    {
+      "name": "Living-Japan-v20261205.2-update-from-v20261205.1.zip",
+      "size": 183805,
+      "sha256": "c477367af24b1db726ae3775ef87c2068fe7ec17c55e804111dbab1731736cdb",
+      "matchesLocalBytes": true,
+      "publicURL": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261205.2/Living-Japan-v20261205.2-update-from-v20261205.1.zip"
+    },
+    {
+      "name": "Living-Japan-v20261205.2.zip",
+      "size": 68183587,
+      "sha256": "b2b771f6b36fe2ecb2e4e8f18e34b4a0a371586f5b459f93a75ee851c0a391f6",
+      "matchesLocalBytes": true,
+      "publicURL": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261205.2/Living-Japan-v20261205.2.zip"
+    }
+  ]
+}

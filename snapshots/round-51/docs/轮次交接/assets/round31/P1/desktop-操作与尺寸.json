@@ -1,0 +1,1095 @@
+{
+  "layout": "desktop",
+  "sizes": [
+    {
+      "label": "map · 实机框内断点",
+      "innerWidth": 840,
+      "header": {
+        "left": 0,
+        "right": 840,
+        "top": 0,
+        "bottom": 46,
+        "height": 46,
+        "width": 840
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 35,
+          "right": 76.390625,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 41.390625
+        },
+        {
+          "label": "地区",
+          "left": 76.390625,
+          "right": 117.78125,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 41.390625
+        },
+        {
+          "label": "词条",
+          "left": 117.78125,
+          "right": 159.171875,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 41.390625
+        },
+        {
+          "label": "诊断",
+          "left": 159.171875,
+          "right": 200.5625,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 41.390625
+        }
+      ],
+      "controls": [
+        {
+          "label": "注入",
+          "left": 206.5625,
+          "right": 255.5625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 49
+        },
+        {
+          "label": "标准\n▾",
+          "left": 255.5625,
+          "right": 306.265625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 50.703125
+        },
+        {
+          "label": "日历 ▾",
+          "left": 310.265625,
+          "right": 384,
+          "top": 8.5,
+          "bottom": 36.5,
+          "height": 28,
+          "width": 73.734375
+        }
+      ],
+      "pair": {
+        "left": 205.5625,
+        "right": 307.265625,
+        "top": 8.5,
+        "bottom": 36.5,
+        "height": 28,
+        "width": 101.703125
+      },
+      "tools": {
+        "left": 200.5625,
+        "right": 834,
+        "top": 0,
+        "bottom": 45,
+        "height": 45,
+        "width": 633.4375
+      }
+    },
+    {
+      "label": "map · 实机框内断点",
+      "innerWidth": 1050,
+      "header": {
+        "left": 0,
+        "right": 1050,
+        "top": 0,
+        "bottom": 46,
+        "height": 46,
+        "width": 1050
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 35,
+          "right": 128.890625,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 93.890625
+        },
+        {
+          "label": "地区",
+          "left": 128.890625,
+          "right": 222.78125,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 93.890625
+        },
+        {
+          "label": "词条",
+          "left": 222.78125,
+          "right": 316.671875,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 93.890625
+        },
+        {
+          "label": "诊断",
+          "left": 316.671875,
+          "right": 410.5625,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 93.890625
+        }
+      ],
+      "controls": [
+        {
+          "label": "注入",
+          "left": 416.5625,
+          "right": 465.5625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 49
+        },
+        {
+          "label": "标准\n▾",
+          "left": 465.5625,
+          "right": 516.265625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 50.703125
+        },
+        {
+          "label": "日历 ▾",
+          "left": 520.265625,
+          "right": 594,
+          "top": 8.5,
+          "bottom": 36.5,
+          "height": 28,
+          "width": 73.734375
+        }
+      ],
+      "pair": {
+        "left": 415.5625,
+        "right": 517.265625,
+        "top": 8.5,
+        "bottom": 36.5,
+        "height": 28,
+        "width": 101.703125
+      },
+      "tools": {
+        "left": 410.5625,
+        "right": 1044,
+        "top": 0,
+        "bottom": 45,
+        "height": 45,
+        "width": 633.4375
+      }
+    },
+    {
+      "label": "region · 实机框内断点",
+      "innerWidth": 840,
+      "header": {
+        "left": 0,
+        "right": 840,
+        "top": 0,
+        "bottom": 46,
+        "height": 46,
+        "width": 840
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 35,
+          "right": 95.140625,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        },
+        {
+          "label": "地区",
+          "left": 95.140625,
+          "right": 155.28125,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        },
+        {
+          "label": "词条",
+          "left": 155.28125,
+          "right": 215.421875,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        },
+        {
+          "label": "诊断",
+          "left": 215.421875,
+          "right": 275.5625,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        }
+      ],
+      "controls": [
+        {
+          "label": "注入",
+          "left": 281.5625,
+          "right": 330.5625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 49
+        },
+        {
+          "label": "标准\n▾",
+          "left": 330.5625,
+          "right": 381.265625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 50.703125
+        },
+        {
+          "label": "日历 ▾",
+          "left": 385.265625,
+          "right": 459,
+          "top": 8.5,
+          "bottom": 36.5,
+          "height": 28,
+          "width": 73.734375
+        }
+      ],
+      "pair": {
+        "left": 280.5625,
+        "right": 382.265625,
+        "top": 8.5,
+        "bottom": 36.5,
+        "height": 28,
+        "width": 101.703125
+      },
+      "tools": {
+        "left": 275.5625,
+        "right": 834,
+        "top": 0,
+        "bottom": 45,
+        "height": 45,
+        "width": 558.4375
+      }
+    },
+    {
+      "label": "region · 实机框内断点",
+      "innerWidth": 1050,
+      "header": {
+        "left": 0,
+        "right": 1050,
+        "top": 0,
+        "bottom": 46,
+        "height": 46,
+        "width": 1050
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 35,
+          "right": 140.75,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        },
+        {
+          "label": "地区",
+          "left": 140.75,
+          "right": 246.5,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        },
+        {
+          "label": "词条",
+          "left": 246.5,
+          "right": 352.25,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        },
+        {
+          "label": "诊断",
+          "left": 352.25,
+          "right": 458,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        }
+      ],
+      "controls": [
+        {
+          "label": "注入",
+          "left": 491.5625,
+          "right": 540.5625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 49
+        },
+        {
+          "label": "标准\n▾",
+          "left": 540.5625,
+          "right": 591.265625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 50.703125
+        },
+        {
+          "label": "日历 ▾",
+          "left": 595.265625,
+          "right": 669,
+          "top": 8.5,
+          "bottom": 36.5,
+          "height": 28,
+          "width": 73.734375
+        }
+      ],
+      "pair": {
+        "left": 490.5625,
+        "right": 592.265625,
+        "top": 8.5,
+        "bottom": 36.5,
+        "height": 28,
+        "width": 101.703125
+      },
+      "tools": {
+        "left": 485.5625,
+        "right": 1044,
+        "top": 0,
+        "bottom": 45,
+        "height": 45,
+        "width": 558.4375
+      }
+    },
+    {
+      "label": "package · 实机框内断点",
+      "innerWidth": 840,
+      "header": {
+        "left": 0,
+        "right": 840,
+        "top": 0,
+        "bottom": 46,
+        "height": 46,
+        "width": 840
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 35,
+          "right": 95.140625,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        },
+        {
+          "label": "地区",
+          "left": 95.140625,
+          "right": 155.28125,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        },
+        {
+          "label": "词条",
+          "left": 155.28125,
+          "right": 215.421875,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        },
+        {
+          "label": "诊断",
+          "left": 215.421875,
+          "right": 275.5625,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        }
+      ],
+      "controls": [
+        {
+          "label": "注入",
+          "left": 281.5625,
+          "right": 330.5625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 49
+        },
+        {
+          "label": "标准\n▾",
+          "left": 330.5625,
+          "right": 381.265625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 50.703125
+        },
+        {
+          "label": "日历 ▾",
+          "left": 385.265625,
+          "right": 459,
+          "top": 8.5,
+          "bottom": 36.5,
+          "height": 28,
+          "width": 73.734375
+        }
+      ],
+      "pair": {
+        "left": 280.5625,
+        "right": 382.265625,
+        "top": 8.5,
+        "bottom": 36.5,
+        "height": 28,
+        "width": 101.703125
+      },
+      "tools": {
+        "left": 275.5625,
+        "right": 834,
+        "top": 0,
+        "bottom": 45,
+        "height": 45,
+        "width": 558.4375
+      }
+    },
+    {
+      "label": "package · 实机框内断点",
+      "innerWidth": 1050,
+      "header": {
+        "left": 0,
+        "right": 1050,
+        "top": 0,
+        "bottom": 46,
+        "height": 46,
+        "width": 1050
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 35,
+          "right": 140.75,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        },
+        {
+          "label": "地区",
+          "left": 140.75,
+          "right": 246.5,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        },
+        {
+          "label": "词条",
+          "left": 246.5,
+          "right": 352.25,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        },
+        {
+          "label": "诊断",
+          "left": 352.25,
+          "right": 458,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        }
+      ],
+      "controls": [
+        {
+          "label": "注入",
+          "left": 491.5625,
+          "right": 540.5625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 49
+        },
+        {
+          "label": "标准\n▾",
+          "left": 540.5625,
+          "right": 591.265625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 50.703125
+        },
+        {
+          "label": "日历 ▾",
+          "left": 595.265625,
+          "right": 669,
+          "top": 8.5,
+          "bottom": 36.5,
+          "height": 28,
+          "width": 73.734375
+        }
+      ],
+      "pair": {
+        "left": 490.5625,
+        "right": 592.265625,
+        "top": 8.5,
+        "bottom": 36.5,
+        "height": 28,
+        "width": 101.703125
+      },
+      "tools": {
+        "left": 485.5625,
+        "right": 1044,
+        "top": 0,
+        "bottom": 45,
+        "height": 45,
+        "width": 558.4375
+      }
+    },
+    {
+      "label": "diagnostic · 实机框内断点",
+      "innerWidth": 840,
+      "header": {
+        "left": 0,
+        "right": 840,
+        "top": 0,
+        "bottom": 46,
+        "height": 46,
+        "width": 840
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 35,
+          "right": 95.140625,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        },
+        {
+          "label": "地区",
+          "left": 95.140625,
+          "right": 155.28125,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        },
+        {
+          "label": "词条",
+          "left": 155.28125,
+          "right": 215.421875,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        },
+        {
+          "label": "诊断",
+          "left": 215.421875,
+          "right": 275.5625,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        }
+      ],
+      "controls": [
+        {
+          "label": "注入",
+          "left": 281.5625,
+          "right": 330.5625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 49
+        },
+        {
+          "label": "标准\n▾",
+          "left": 330.5625,
+          "right": 381.265625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 50.703125
+        },
+        {
+          "label": "日历 ▾",
+          "left": 385.265625,
+          "right": 459,
+          "top": 8.5,
+          "bottom": 36.5,
+          "height": 28,
+          "width": 73.734375
+        }
+      ],
+      "pair": {
+        "left": 280.5625,
+        "right": 382.265625,
+        "top": 8.5,
+        "bottom": 36.5,
+        "height": 28,
+        "width": 101.703125
+      },
+      "tools": {
+        "left": 275.5625,
+        "right": 834,
+        "top": 0,
+        "bottom": 45,
+        "height": 45,
+        "width": 558.4375
+      }
+    },
+    {
+      "label": "diagnostic · 实机框内断点",
+      "innerWidth": 1050,
+      "header": {
+        "left": 0,
+        "right": 1050,
+        "top": 0,
+        "bottom": 46,
+        "height": 46,
+        "width": 1050
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 35,
+          "right": 140.75,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        },
+        {
+          "label": "地区",
+          "left": 140.75,
+          "right": 246.5,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        },
+        {
+          "label": "词条",
+          "left": 246.5,
+          "right": 352.25,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        },
+        {
+          "label": "诊断",
+          "left": 352.25,
+          "right": 458,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        }
+      ],
+      "controls": [
+        {
+          "label": "注入",
+          "left": 491.5625,
+          "right": 540.5625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 49
+        },
+        {
+          "label": "标准\n▾",
+          "left": 540.5625,
+          "right": 591.265625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 50.703125
+        },
+        {
+          "label": "日历 ▾",
+          "left": 595.265625,
+          "right": 669,
+          "top": 8.5,
+          "bottom": 36.5,
+          "height": 28,
+          "width": 73.734375
+        }
+      ],
+      "pair": {
+        "left": 490.5625,
+        "right": 592.265625,
+        "top": 8.5,
+        "bottom": 36.5,
+        "height": 28,
+        "width": 101.703125
+      },
+      "tools": {
+        "left": 485.5625,
+        "right": 1044,
+        "top": 0,
+        "bottom": 45,
+        "height": 45,
+        "width": 558.4375
+      }
+    },
+    {
+      "label": "settings · 实机框内断点",
+      "innerWidth": 840,
+      "header": {
+        "left": 0,
+        "right": 840,
+        "top": 0,
+        "bottom": 46,
+        "height": 46,
+        "width": 840
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 35,
+          "right": 95.140625,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        },
+        {
+          "label": "地区",
+          "left": 95.140625,
+          "right": 155.28125,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        },
+        {
+          "label": "词条",
+          "left": 155.28125,
+          "right": 215.421875,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        },
+        {
+          "label": "诊断",
+          "left": 215.421875,
+          "right": 275.5625,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 60.140625
+        }
+      ],
+      "controls": [
+        {
+          "label": "注入",
+          "left": 281.5625,
+          "right": 330.5625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 49
+        },
+        {
+          "label": "标准\n▾",
+          "left": 330.5625,
+          "right": 381.265625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 50.703125
+        },
+        {
+          "label": "日历 ▾",
+          "left": 385.265625,
+          "right": 459,
+          "top": 8.5,
+          "bottom": 36.5,
+          "height": 28,
+          "width": 73.734375
+        }
+      ],
+      "pair": {
+        "left": 280.5625,
+        "right": 382.265625,
+        "top": 8.5,
+        "bottom": 36.5,
+        "height": 28,
+        "width": 101.703125
+      },
+      "tools": {
+        "left": 275.5625,
+        "right": 834,
+        "top": 0,
+        "bottom": 45,
+        "height": 45,
+        "width": 558.4375
+      }
+    },
+    {
+      "label": "settings · 实机框内断点",
+      "innerWidth": 1050,
+      "header": {
+        "left": 0,
+        "right": 1050,
+        "top": 0,
+        "bottom": 46,
+        "height": 46,
+        "width": 1050
+      },
+      "nav": [
+        {
+          "label": "地图",
+          "left": 35,
+          "right": 140.75,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        },
+        {
+          "label": "地区",
+          "left": 140.75,
+          "right": 246.5,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        },
+        {
+          "label": "词条",
+          "left": 246.5,
+          "right": 352.25,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        },
+        {
+          "label": "诊断",
+          "left": 352.25,
+          "right": 458,
+          "top": 0,
+          "bottom": 45,
+          "height": 45,
+          "width": 105.75
+        }
+      ],
+      "controls": [
+        {
+          "label": "注入",
+          "left": 491.5625,
+          "right": 540.5625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 49
+        },
+        {
+          "label": "标准\n▾",
+          "left": 540.5625,
+          "right": 591.265625,
+          "top": 9.5,
+          "bottom": 35.5,
+          "height": 26,
+          "width": 50.703125
+        },
+        {
+          "label": "日历 ▾",
+          "left": 595.265625,
+          "right": 669,
+          "top": 8.5,
+          "bottom": 36.5,
+          "height": 28,
+          "width": 73.734375
+        }
+      ],
+      "pair": {
+        "left": 490.5625,
+        "right": 592.265625,
+        "top": 8.5,
+        "bottom": 36.5,
+        "height": 28,
+        "width": 101.703125
+      },
+      "tools": {
+        "left": 485.5625,
+        "right": 1044,
+        "top": 0,
+        "bottom": 45,
+        "height": 45,
+        "width": 558.4375
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "锁定时可开快捷浮层；日历双向互斥，Esc 和点外可收起",
+      "passed": true,
+      "data": {
+        "singleOpens": true,
+        "mutuallyExclusive": true,
+        "escapeRestoresFocus": true
+      }
+    },
+    {
+      "name": "一击开档位与暂停动作分开，右键可直接拉出菜单",
+      "passed": true,
+      "data": {
+        "before": true,
+        "after": true,
+        "paused": "标准\n▾"
+      }
+    },
+    {
+      "name": "读取设置无草稿即时跟随；已手改的草稿留在输入框",
+      "passed": true,
+      "data": {
+        "saved": "detailed",
+        "inProgress": "brief",
+        "afterDiscard": "detailed"
+      }
+    },
+    {
+      "name": "在设置页改名额后从快捷层切走，再切回仍留在原方案",
+      "passed": true,
+      "data": {
+        "category": "in.drinking.izakaya-kushi.chain-izakaya",
+        "originalScene": "shopping",
+        "nextScene": "daily",
+        "original": 2,
+        "edited": 19,
+        "restored": 19
+      }
+    },
+    {
+      "name": "连续点选期间落盘延迟 250 毫秒，最后的档位和场景有效",
+      "passed": true,
+      "data": {
+        "delayMs": 250,
+        "inputIntervalsMs": [
+          36,
+          40,
+          14,
+          15
+        ],
+        "writes": [
+          [
+            "brief",
+            "shopping"
+          ],
+          [
+            "guided",
+            "shopping"
+          ],
+          [
+            "guided",
+            "night"
+          ],
+          [
+            "guided",
+            "uniform"
+          ],
+          [
+            "guided",
+            "daily"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "只开关快捷面板的显示耗时与地图重算",
+      "passed": true,
+      "data": {
+        "samplesMs": [
+          35,
+          29,
+          44
+        ],
+        "before": {
+          "revision": 1005,
+          "queries": 1,
+          "layouts": 1,
+          "reads": 0
+        },
+        "after": {
+          "revision": 1005,
+          "queries": 1,
+          "layouts": 1,
+          "reads": 0
+        }
+      }
+    },
+    {
+      "name": "宿主浮球菜单与工作台设置共用档位；方向键可走完整五格",
+      "passed": true,
+      "data": {
+        "method": "右键",
+        "saved": "standard",
+        "reading": "standard"
+      }
+    }
+  ],
+  "transport": {
+    "before": "a19922c1578d9e477628990b0f3fbe5f7f60e4a3ce1b9d97a8bc4bbe9ca6b675",
+    "after": "a19922c1578d9e477628990b0f3fbe5f7f60e4a3ce1b9d97a8bc4bbe9ca6b675",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent"
+    ]
+  }
+}

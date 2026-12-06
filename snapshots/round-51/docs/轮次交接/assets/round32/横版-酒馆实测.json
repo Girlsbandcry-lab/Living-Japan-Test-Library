@@ -1,0 +1,320 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "layout": "desktop",
+  "viewport": {
+    "width": 1360,
+    "height": 850
+  },
+  "touch": false,
+  "method": "真实酒馆、临时聊天、隔离配置、Chrome 自动化",
+  "checks": {
+    "coldInput": {
+      "beforePanel": true,
+      "debounceMs": 204,
+      "burstReplacements": 1,
+      "weather": [
+        [
+          "spring",
+          "dawn",
+          "clear"
+        ],
+        [
+          "summer",
+          "day",
+          "cloudy"
+        ],
+        [
+          "autumn",
+          "dusk",
+          "rain"
+        ],
+        [
+          "winter",
+          "night",
+          "snow"
+        ],
+        [
+          "autumn",
+          "night",
+          "wind"
+        ]
+      ],
+      "sameSignatureReplacements": 0,
+      "totalSvgReplacements": 5,
+      "dataRequests": []
+    },
+    "clockRanges": [
+      {
+        "input": "11:00~12:00",
+        "daypart": "day",
+        "afterFinalKeyMs": 198,
+        "svgReplacements": 1,
+        "dataRequests": 0
+      },
+      {
+        "input": "15:30~17:30",
+        "daypart": "dusk",
+        "afterFinalKeyMs": 196,
+        "svgReplacements": 1,
+        "dataRequests": 0
+      },
+      {
+        "input": "18:00~21:00",
+        "daypart": "night",
+        "afterFinalKeyMs": 195,
+        "svgReplacements": 1,
+        "dataRequests": 0
+      },
+      {
+        "input": "23:30~00:30",
+        "daypart": "night",
+        "afterFinalKeyMs": 195,
+        "svgReplacements": 1,
+        "dataRequests": 0
+      },
+      {
+        "input": "傍晚17:00~21:00",
+        "daypart": "night",
+        "afterFinalKeyMs": 198,
+        "svgReplacements": 1,
+        "dataRequests": 0
+      }
+    ],
+    "menu": {
+      "physical": "右键",
+      "keyboard": [
+        "Shift+F10",
+        "ContextMenu"
+      ],
+      "unrelatedReplacements": 0,
+      "skipAndRestore": true
+    },
+    "doubleClick": [
+      {
+        "pulse": "sleep",
+        "ms": 385,
+        "panelOpens": 0,
+        "saved": true,
+        "style": {
+          "width": 56,
+          "height": 56,
+          "filter": "drop-shadow(rgba(52, 36, 22, 0.18) 0px 5px 13px)",
+          "overflow": "visible",
+          "svgOverflow": "visible",
+          "sleepingLetters": true,
+          "name": "Living Japan · 提示注入已暂停；左键单击打开面板，双击切换总开关，右键或长按快捷开关"
+        },
+        "actualSvgMotion": {
+          "sampledFrames": 56,
+          "midpointPeakMs": 209,
+          "yPixels": 2,
+          "settledYPixels": 0
+        }
+      },
+      {
+        "pulse": "wake",
+        "ms": 381,
+        "panelOpens": 0,
+        "saved": true,
+        "style": {
+          "width": 56,
+          "height": 56,
+          "filter": "drop-shadow(rgba(52, 36, 22, 0.18) 0px 5px 13px)",
+          "overflow": "visible",
+          "svgOverflow": "visible",
+          "sleepingLetters": false,
+          "name": "Living Japan · 提示注入已开启；左键单击打开面板，双击切换总开关，右键或长按快捷开关"
+        },
+        "actualSvgMotion": {
+          "sampledFrames": 55,
+          "midpointPeakMs": 166,
+          "yPixels": -4,
+          "settledYPixels": 0
+        }
+      }
+    ],
+    "open": {
+      "singleClickMs": 284,
+      "actualLayout": "desktop",
+      "keyboard": [
+        {
+          "key": "Enter",
+          "afterClickMs": 20
+        },
+        {
+          "key": "Space",
+          "afterClickMs": 17
+        }
+      ]
+    },
+    "edges": [
+      {
+        "edge": "left",
+        "probes": [
+          {
+            "offset": 2,
+            "hitsEntry": true
+          },
+          {
+            "offset": 12,
+            "hitsEntry": true
+          },
+          {
+            "offset": 24,
+            "hitsEntry": true
+          },
+          {
+            "offset": 33,
+            "hitsEntry": false
+          },
+          {
+            "offset": 48,
+            "hitsEntry": false
+          }
+        ],
+        "nativePointer": {
+          "entry": false,
+          "tag": "DIV",
+          "pointer": "mouse"
+        },
+        "svgReplacementsWhileDragging": 0,
+        "msAfterRelease": 1115,
+        "reveal": true
+      },
+      {
+        "edge": "right",
+        "probes": [
+          {
+            "offset": 2,
+            "hitsEntry": true
+          },
+          {
+            "offset": 12,
+            "hitsEntry": true
+          },
+          {
+            "offset": 24,
+            "hitsEntry": true
+          },
+          {
+            "offset": 33,
+            "hitsEntry": false
+          },
+          {
+            "offset": 48,
+            "hitsEntry": false
+          }
+        ],
+        "nativePointer": {
+          "entry": false,
+          "tag": "DIV",
+          "pointer": "mouse"
+        },
+        "svgReplacementsWhileDragging": 0,
+        "msAfterRelease": 1115,
+        "reveal": true
+      },
+      {
+        "edge": "top",
+        "probes": [
+          {
+            "offset": 2,
+            "hitsEntry": true
+          },
+          {
+            "offset": 12,
+            "hitsEntry": true
+          },
+          {
+            "offset": 24,
+            "hitsEntry": true
+          },
+          {
+            "offset": 33,
+            "hitsEntry": false
+          },
+          {
+            "offset": 48,
+            "hitsEntry": false
+          }
+        ],
+        "nativePointer": {
+          "entry": false,
+          "tag": "DIV",
+          "pointer": "mouse"
+        },
+        "svgReplacementsWhileDragging": 0,
+        "msAfterRelease": 1115,
+        "reveal": true
+      },
+      {
+        "edge": "bottom",
+        "probes": [
+          {
+            "offset": 2,
+            "hitsEntry": true
+          },
+          {
+            "offset": 12,
+            "hitsEntry": true
+          },
+          {
+            "offset": 24,
+            "hitsEntry": true
+          },
+          {
+            "offset": 33,
+            "hitsEntry": false
+          },
+          {
+            "offset": 48,
+            "hitsEntry": false
+          }
+        ],
+        "nativePointer": {
+          "entry": false,
+          "tag": "DIV",
+          "pointer": "mouse"
+        },
+        "svgReplacementsWhileDragging": 0,
+        "msAfterRelease": 1118,
+        "reveal": true
+      }
+    ],
+    "isolation": {
+      "temporaryChat": true,
+      "memoryOnlyWrites": [
+        "living-japan-map-ui.json",
+        "living-japan-user-data.json"
+      ],
+      "modelRequests": 0,
+      "deniedAtProxy": [
+        [
+          "POST",
+          "/api/horde/status"
+        ],
+        [
+          "POST",
+          "/api/sd/comfy/workflows"
+        ],
+        [
+          "POST",
+          "/api/quick-replies/save"
+        ],
+        [
+          "POST",
+          "/api/backgrounds/folders"
+        ],
+        [
+          "POST",
+          "/api/image-metadata/all"
+        ]
+      ]
+    }
+  },
+  "screenshots": [
+    "横版-日间-春晨晴.png",
+    "横版-夜间-右侧探头雪夜.png"
+  ],
+  "personalProfilesUnchanged": true
+}

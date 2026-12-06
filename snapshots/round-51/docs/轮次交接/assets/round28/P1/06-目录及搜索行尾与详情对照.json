@@ -1,0 +1,613 @@
+{
+  "host": "8964 SillyTavern 1.19.0",
+  "windows": "横版桌面、电脑竖版、390×844 手机触控模拟。每次从地区根目录搜索再进入条目所在实际目录，同时检查行尾和详情。内置浏览器另手动核查两地点。",
+  "baselineTokyo": {
+    "layout": "desktop",
+    "id": "03MD4",
+    "name": "东京德国村",
+    "search": [
+      {
+        "label": "独1",
+        "title": "专属条件词条 1 条",
+        "bg": "color(srgb 0.928314 0.888471 0.883922)",
+        "width": 26.703125
+      }
+    ],
+    "directory": [
+      {
+        "label": "独1",
+        "title": "专属条件词条 1 条",
+        "bg": "color(srgb 0.928314 0.888471 0.883922)",
+        "width": 26.703125
+      }
+    ],
+    "details": [
+      {
+        "label": "常驻 578字",
+        "title": ""
+      },
+      {
+        "label": "专属 1条 · 共259字",
+        "title": ""
+      }
+    ]
+  },
+  "cases": [
+    {
+      "layout": "desktop",
+      "id": "03MD4",
+      "name": "东京德国村",
+      "search": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共578字",
+          "background": "rgb(228, 238, 248)",
+          "foreground": "rgb(27, 92, 158)",
+          "width": 26.703125
+        },
+        {
+          "label": "专1",
+          "title": "专属条件词条 1 条 · 共259字",
+          "background": "color(srgb 0.928314 0.888471 0.883922)",
+          "foreground": "rgb(132, 62, 89)",
+          "width": 26.703125
+        }
+      ],
+      "directory": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共578字",
+          "background": "rgb(228, 238, 248)",
+          "foreground": "rgb(27, 92, 158)",
+          "width": 26.703125
+        },
+        {
+          "label": "专1",
+          "title": "专属条件词条 1 条 · 共259字",
+          "background": "color(srgb 0.928314 0.888471 0.883922)",
+          "foreground": "rgb(132, 62, 89)",
+          "width": 26.703125
+        }
+      ],
+      "detail": [
+        {
+          "text": "常驻 578字",
+          "title": "独立常驻正文 1 篇 · 共578字"
+        },
+        {
+          "text": "专属 1条 · 共259字",
+          "title": "专属条件词条 1 条 · 共259字"
+        }
+      ],
+      "theme": "day"
+    },
+    {
+      "layout": "desktop",
+      "id": "0F0FW",
+      "name": "盘洲干潟",
+      "search": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共826字",
+          "background": "rgb(228, 238, 248)",
+          "foreground": "rgb(27, 92, 158)",
+          "width": 26.703125
+        },
+        {
+          "label": "专3",
+          "title": "专属条件词条 3 条 · 共444字",
+          "background": "color(srgb 0.928314 0.888471 0.883922)",
+          "foreground": "rgb(132, 62, 89)",
+          "width": 26.703125
+        }
+      ],
+      "directory": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共826字",
+          "background": "rgb(228, 238, 248)",
+          "foreground": "rgb(27, 92, 158)",
+          "width": 26.703125
+        },
+        {
+          "label": "专3",
+          "title": "专属条件词条 3 条 · 共444字",
+          "background": "color(srgb 0.928314 0.888471 0.883922)",
+          "foreground": "rgb(132, 62, 89)",
+          "width": 26.703125
+        }
+      ],
+      "detail": [
+        {
+          "text": "常驻 826字",
+          "title": "独立常驻正文 1 篇 · 共826字"
+        },
+        {
+          "text": "专属 3条 · 共444字",
+          "title": "专属条件词条 3 条 · 共444字"
+        }
+      ],
+      "theme": "day"
+    },
+    {
+      "layout": "portrait",
+      "id": "03MD4",
+      "name": "东京德国村",
+      "search": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共578字",
+          "background": "rgb(228, 238, 248)",
+          "foreground": "rgb(27, 92, 158)",
+          "width": 26.703125
+        },
+        {
+          "label": "专1",
+          "title": "专属条件词条 1 条 · 共259字",
+          "background": "color(srgb 0.928314 0.888471 0.883922)",
+          "foreground": "rgb(132, 62, 89)",
+          "width": 26.703125
+        }
+      ],
+      "directory": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共578字",
+          "background": "rgb(228, 238, 248)",
+          "foreground": "rgb(27, 92, 158)",
+          "width": 26.703125
+        },
+        {
+          "label": "专1",
+          "title": "专属条件词条 1 条 · 共259字",
+          "background": "color(srgb 0.928314 0.888471 0.883922)",
+          "foreground": "rgb(132, 62, 89)",
+          "width": 26.703125
+        }
+      ],
+      "detail": [
+        {
+          "text": "常驻 578字",
+          "title": "独立常驻正文 1 篇 · 共578字"
+        },
+        {
+          "text": "专属 1条 · 共259字",
+          "title": "专属条件词条 1 条 · 共259字"
+        }
+      ],
+      "theme": "day"
+    },
+    {
+      "layout": "portrait",
+      "id": "0F0FW",
+      "name": "盘洲干潟",
+      "search": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共826字",
+          "background": "rgb(228, 238, 248)",
+          "foreground": "rgb(27, 92, 158)",
+          "width": 26.703125
+        },
+        {
+          "label": "专3",
+          "title": "专属条件词条 3 条 · 共444字",
+          "background": "color(srgb 0.928314 0.888471 0.883922)",
+          "foreground": "rgb(132, 62, 89)",
+          "width": 26.703125
+        }
+      ],
+      "directory": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共826字",
+          "background": "rgb(228, 238, 248)",
+          "foreground": "rgb(27, 92, 158)",
+          "width": 26.703125
+        },
+        {
+          "label": "专3",
+          "title": "专属条件词条 3 条 · 共444字",
+          "background": "color(srgb 0.928314 0.888471 0.883922)",
+          "foreground": "rgb(132, 62, 89)",
+          "width": 26.703125
+        }
+      ],
+      "detail": [
+        {
+          "text": "常驻 826字",
+          "title": "独立常驻正文 1 篇 · 共826字"
+        },
+        {
+          "text": "专属 3条 · 共444字",
+          "title": "专属条件词条 3 条 · 共444字"
+        }
+      ],
+      "theme": "day"
+    },
+    {
+      "layout": "mobile",
+      "id": "03MD4",
+      "name": "东京德国村",
+      "search": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共578字",
+          "background": "rgb(228, 238, 248)",
+          "foreground": "rgb(27, 92, 158)",
+          "width": 26.703125
+        },
+        {
+          "label": "专1",
+          "title": "专属条件词条 1 条 · 共259字",
+          "background": "color(srgb 0.928314 0.888471 0.883922)",
+          "foreground": "rgb(132, 62, 89)",
+          "width": 26.703125
+        }
+      ],
+      "directory": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共578字",
+          "background": "rgb(228, 238, 248)",
+          "foreground": "rgb(27, 92, 158)",
+          "width": 26.703125
+        },
+        {
+          "label": "专1",
+          "title": "专属条件词条 1 条 · 共259字",
+          "background": "color(srgb 0.928314 0.888471 0.883922)",
+          "foreground": "rgb(132, 62, 89)",
+          "width": 26.703125
+        }
+      ],
+      "detail": [
+        {
+          "text": "常驻 578字",
+          "title": "独立常驻正文 1 篇 · 共578字"
+        },
+        {
+          "text": "专属 1条 · 共259字",
+          "title": "专属条件词条 1 条 · 共259字"
+        }
+      ],
+      "theme": "day"
+    },
+    {
+      "layout": "mobile",
+      "id": "0F0FW",
+      "name": "盘洲干潟",
+      "search": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共826字",
+          "background": "rgb(228, 238, 248)",
+          "foreground": "rgb(27, 92, 158)",
+          "width": 26.703125
+        },
+        {
+          "label": "专3",
+          "title": "专属条件词条 3 条 · 共444字",
+          "background": "color(srgb 0.928314 0.888471 0.883922)",
+          "foreground": "rgb(132, 62, 89)",
+          "width": 26.703125
+        }
+      ],
+      "directory": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共826字",
+          "background": "rgb(228, 238, 248)",
+          "foreground": "rgb(27, 92, 158)",
+          "width": 26.703125
+        },
+        {
+          "label": "专3",
+          "title": "专属条件词条 3 条 · 共444字",
+          "background": "color(srgb 0.928314 0.888471 0.883922)",
+          "foreground": "rgb(132, 62, 89)",
+          "width": 26.703125
+        }
+      ],
+      "detail": [
+        {
+          "text": "常驻 826字",
+          "title": "独立常驻正文 1 篇 · 共826字"
+        },
+        {
+          "text": "专属 3条 · 共444字",
+          "title": "专属条件词条 3 条 · 共444字"
+        }
+      ],
+      "theme": "day"
+    },
+    {
+      "layout": "desktop",
+      "id": "03MD4",
+      "name": "东京德国村",
+      "search": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共578字",
+          "background": "rgba(126, 194, 250, 0.14)",
+          "foreground": "rgb(126, 194, 250)",
+          "width": 26.703125
+        },
+        {
+          "label": "专1",
+          "title": "专属条件词条 1 条 · 共259字",
+          "background": "rgba(234, 156, 184, 0.14)",
+          "foreground": "rgb(234, 156, 184)",
+          "width": 26.703125
+        }
+      ],
+      "directory": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共578字",
+          "background": "rgba(126, 194, 250, 0.14)",
+          "foreground": "rgb(126, 194, 250)",
+          "width": 26.703125
+        },
+        {
+          "label": "专1",
+          "title": "专属条件词条 1 条 · 共259字",
+          "background": "rgba(234, 156, 184, 0.14)",
+          "foreground": "rgb(234, 156, 184)",
+          "width": 26.703125
+        }
+      ],
+      "detail": [
+        {
+          "text": "常驻 578字",
+          "title": "独立常驻正文 1 篇 · 共578字"
+        },
+        {
+          "text": "专属 1条 · 共259字",
+          "title": "专属条件词条 1 条 · 共259字"
+        }
+      ],
+      "theme": "night"
+    },
+    {
+      "layout": "desktop",
+      "id": "0F0FW",
+      "name": "盘洲干潟",
+      "search": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共826字",
+          "background": "rgba(126, 194, 250, 0.14)",
+          "foreground": "rgb(126, 194, 250)",
+          "width": 26.703125
+        },
+        {
+          "label": "专3",
+          "title": "专属条件词条 3 条 · 共444字",
+          "background": "rgba(234, 156, 184, 0.14)",
+          "foreground": "rgb(234, 156, 184)",
+          "width": 26.703125
+        }
+      ],
+      "directory": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共826字",
+          "background": "rgba(126, 194, 250, 0.14)",
+          "foreground": "rgb(126, 194, 250)",
+          "width": 26.703125
+        },
+        {
+          "label": "专3",
+          "title": "专属条件词条 3 条 · 共444字",
+          "background": "rgba(234, 156, 184, 0.14)",
+          "foreground": "rgb(234, 156, 184)",
+          "width": 26.703125
+        }
+      ],
+      "detail": [
+        {
+          "text": "常驻 826字",
+          "title": "独立常驻正文 1 篇 · 共826字"
+        },
+        {
+          "text": "专属 3条 · 共444字",
+          "title": "专属条件词条 3 条 · 共444字"
+        }
+      ],
+      "theme": "night"
+    },
+    {
+      "layout": "portrait",
+      "id": "03MD4",
+      "name": "东京德国村",
+      "search": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共578字",
+          "background": "rgba(126, 194, 250, 0.14)",
+          "foreground": "rgb(126, 194, 250)",
+          "width": 26.703125
+        },
+        {
+          "label": "专1",
+          "title": "专属条件词条 1 条 · 共259字",
+          "background": "rgba(234, 156, 184, 0.14)",
+          "foreground": "rgb(234, 156, 184)",
+          "width": 26.703125
+        }
+      ],
+      "directory": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共578字",
+          "background": "rgba(126, 194, 250, 0.14)",
+          "foreground": "rgb(126, 194, 250)",
+          "width": 26.703125
+        },
+        {
+          "label": "专1",
+          "title": "专属条件词条 1 条 · 共259字",
+          "background": "rgba(234, 156, 184, 0.14)",
+          "foreground": "rgb(234, 156, 184)",
+          "width": 26.703125
+        }
+      ],
+      "detail": [
+        {
+          "text": "常驻 578字",
+          "title": "独立常驻正文 1 篇 · 共578字"
+        },
+        {
+          "text": "专属 1条 · 共259字",
+          "title": "专属条件词条 1 条 · 共259字"
+        }
+      ],
+      "theme": "night"
+    },
+    {
+      "layout": "portrait",
+      "id": "0F0FW",
+      "name": "盘洲干潟",
+      "search": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共826字",
+          "background": "rgba(126, 194, 250, 0.14)",
+          "foreground": "rgb(126, 194, 250)",
+          "width": 26.703125
+        },
+        {
+          "label": "专3",
+          "title": "专属条件词条 3 条 · 共444字",
+          "background": "rgba(234, 156, 184, 0.14)",
+          "foreground": "rgb(234, 156, 184)",
+          "width": 26.703125
+        }
+      ],
+      "directory": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共826字",
+          "background": "rgba(126, 194, 250, 0.14)",
+          "foreground": "rgb(126, 194, 250)",
+          "width": 26.703125
+        },
+        {
+          "label": "专3",
+          "title": "专属条件词条 3 条 · 共444字",
+          "background": "rgba(234, 156, 184, 0.14)",
+          "foreground": "rgb(234, 156, 184)",
+          "width": 26.703125
+        }
+      ],
+      "detail": [
+        {
+          "text": "常驻 826字",
+          "title": "独立常驻正文 1 篇 · 共826字"
+        },
+        {
+          "text": "专属 3条 · 共444字",
+          "title": "专属条件词条 3 条 · 共444字"
+        }
+      ],
+      "theme": "night"
+    },
+    {
+      "layout": "mobile",
+      "id": "03MD4",
+      "name": "东京德国村",
+      "search": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共578字",
+          "background": "rgba(126, 194, 250, 0.14)",
+          "foreground": "rgb(126, 194, 250)",
+          "width": 26.703125
+        },
+        {
+          "label": "专1",
+          "title": "专属条件词条 1 条 · 共259字",
+          "background": "rgba(234, 156, 184, 0.14)",
+          "foreground": "rgb(234, 156, 184)",
+          "width": 26.703125
+        }
+      ],
+      "directory": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共578字",
+          "background": "rgba(126, 194, 250, 0.14)",
+          "foreground": "rgb(126, 194, 250)",
+          "width": 26.703125
+        },
+        {
+          "label": "专1",
+          "title": "专属条件词条 1 条 · 共259字",
+          "background": "rgba(234, 156, 184, 0.14)",
+          "foreground": "rgb(234, 156, 184)",
+          "width": 26.703125
+        }
+      ],
+      "detail": [
+        {
+          "text": "常驻 578字",
+          "title": "独立常驻正文 1 篇 · 共578字"
+        },
+        {
+          "text": "专属 1条 · 共259字",
+          "title": "专属条件词条 1 条 · 共259字"
+        }
+      ],
+      "theme": "night"
+    },
+    {
+      "layout": "mobile",
+      "id": "0F0FW",
+      "name": "盘洲干潟",
+      "search": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共826字",
+          "background": "rgba(126, 194, 250, 0.14)",
+          "foreground": "rgb(126, 194, 250)",
+          "width": 26.703125
+        },
+        {
+          "label": "专3",
+          "title": "专属条件词条 3 条 · 共444字",
+          "background": "rgba(234, 156, 184, 0.14)",
+          "foreground": "rgb(234, 156, 184)",
+          "width": 26.703125
+        }
+      ],
+      "directory": [
+        {
+          "label": "独1",
+          "title": "独立常驻正文 1 篇 · 共826字",
+          "background": "rgba(126, 194, 250, 0.14)",
+          "foreground": "rgb(126, 194, 250)",
+          "width": 26.703125
+        },
+        {
+          "label": "专3",
+          "title": "专属条件词条 3 条 · 共444字",
+          "background": "rgba(234, 156, 184, 0.14)",
+          "foreground": "rgb(234, 156, 184)",
+          "width": 26.703125
+        }
+      ],
+      "detail": [
+        {
+          "text": "常驻 826字",
+          "title": "独立常驻正文 1 篇 · 共826字"
+        },
+        {
+          "text": "专属 3条 · 共444字",
+          "title": "专属条件词条 3 条 · 共444字"
+        }
+      ],
+      "theme": "night"
+    }
+  ]
+}

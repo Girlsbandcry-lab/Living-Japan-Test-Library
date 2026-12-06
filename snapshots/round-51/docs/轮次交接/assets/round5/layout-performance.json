@@ -1,0 +1,586 @@
+{
+  "version": "v20261130.4",
+  "note": "同一测法在调整前曾录到 8964 首切 365 毫秒。备用版式提前解码实际使用的字体，并在进入设置或诊断页时才绘制该页；调整后两个宿主各记录三次不等预热的首次切换。表中热切来自每宿主首轮十次往返，计时止于最终地图图像和可命中控件。",
+  "hosts": {
+    "8964": {
+      "first_ms": [
+        237,
+        231,
+        275
+      ],
+      "series_ms": [
+        237,
+        32,
+        14,
+        16,
+        15,
+        15,
+        16,
+        15,
+        14,
+        15,
+        17,
+        15,
+        15,
+        20,
+        16,
+        15,
+        19,
+        15,
+        19,
+        17
+      ],
+      "all_runs": [
+        {
+          "ms": [
+            237,
+            32,
+            14,
+            16,
+            15,
+            15,
+            16,
+            15,
+            14,
+            15,
+            17,
+            15,
+            15,
+            20,
+            16,
+            15,
+            19,
+            15,
+            19,
+            17
+          ],
+          "focus": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "active": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "viewport_reads": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "facility_reads": [
+            28,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "visible_ms": [
+            117,
+            31,
+            14,
+            15,
+            15,
+            14,
+            16,
+            15,
+            14,
+            14,
+            16,
+            14,
+            14,
+            19,
+            16,
+            15,
+            15,
+            14,
+            18,
+            16
+          ],
+          "check": {
+            "active_subscription_notified": true,
+            "hidden_frame_audit": {
+              "samples": 487,
+              "whileWarming": 1,
+              "violations": 0
+            },
+            "uploads_redirected": 21
+          }
+        },
+        {
+          "ms": [
+            231,
+            36,
+            15,
+            16
+          ],
+          "focus": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "active": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "viewport_reads": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "facility_reads": [
+            28,
+            0,
+            0,
+            0
+          ],
+          "visible_ms": [
+            116,
+            33,
+            14,
+            15
+          ],
+          "check": {
+            "active_subscription_notified": true,
+            "hidden_frame_audit": {
+              "samples": 169,
+              "whileWarming": 1,
+              "violations": 0
+            },
+            "uploads_redirected": 5
+          }
+        },
+        {
+          "ms": [
+            275,
+            48,
+            19,
+            24
+          ],
+          "focus": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "active": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "viewport_reads": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "facility_reads": [
+            28,
+            0,
+            0,
+            0
+          ],
+          "visible_ms": [
+            140,
+            45,
+            19,
+            23
+          ],
+          "check": {
+            "active_subscription_notified": true,
+            "hidden_frame_audit": {
+              "samples": 167,
+              "whileWarming": 1,
+              "violations": 0
+            },
+            "uploads_redirected": 5
+          }
+        }
+      ],
+      "before_font_change_ms": [
+        365,
+        25,
+        15,
+        29,
+        22,
+        21,
+        16,
+        30,
+        15,
+        16,
+        26,
+        14,
+        10,
+        13,
+        16,
+        15,
+        15,
+        16,
+        15,
+        14
+      ]
+    },
+    "8958": {
+      "first_ms": [
+        169,
+        174,
+        212
+      ],
+      "series_ms": [
+        169,
+        19,
+        16,
+        15,
+        13,
+        15,
+        16,
+        15,
+        14,
+        15,
+        15,
+        16,
+        16,
+        14,
+        16,
+        16,
+        15,
+        16,
+        16,
+        16
+      ],
+      "all_runs": [
+        {
+          "ms": [
+            169,
+            19,
+            16,
+            15,
+            13,
+            15,
+            16,
+            15,
+            14,
+            15,
+            15,
+            16,
+            16,
+            14,
+            16,
+            16,
+            15,
+            16,
+            16,
+            16
+          ],
+          "focus": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "active": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "viewport_reads": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "facility_reads": [
+            28,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "visible_ms": [
+            77,
+            19,
+            15,
+            15,
+            13,
+            15,
+            16,
+            14,
+            13,
+            15,
+            14,
+            15,
+            16,
+            13,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "check": {
+            "active_subscription_notified": true,
+            "hidden_frame_audit": {
+              "samples": 519,
+              "whileWarming": 1,
+              "violations": 0
+            },
+            "uploads_redirected": 20
+          }
+        },
+        {
+          "ms": [
+            174,
+            31,
+            14,
+            13
+          ],
+          "focus": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "active": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "viewport_reads": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "facility_reads": [
+            28,
+            0,
+            0,
+            0
+          ],
+          "visible_ms": [
+            86,
+            30,
+            13,
+            12
+          ],
+          "check": {
+            "active_subscription_notified": true,
+            "hidden_frame_audit": {
+              "samples": 150,
+              "whileWarming": 1,
+              "violations": 0
+            },
+            "uploads_redirected": 4
+          }
+        },
+        {
+          "ms": [
+            212,
+            22,
+            16,
+            15
+          ],
+          "focus": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "active": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "viewport_reads": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "facility_reads": [
+            28,
+            0,
+            0,
+            0
+          ],
+          "visible_ms": [
+            91,
+            21,
+            15,
+            15
+          ],
+          "check": {
+            "active_subscription_notified": true,
+            "hidden_frame_audit": {
+              "samples": 149,
+              "whileWarming": 1,
+              "violations": 0
+            },
+            "uploads_redirected": 4
+          }
+        }
+      ],
+      "before_font_change_ms": [
+        295,
+        22,
+        17,
+        18,
+        16,
+        15,
+        17,
+        16,
+        13,
+        26,
+        17,
+        17,
+        19,
+        21,
+        17,
+        18,
+        15,
+        18,
+        14,
+        15
+      ]
+    }
+  }
+}

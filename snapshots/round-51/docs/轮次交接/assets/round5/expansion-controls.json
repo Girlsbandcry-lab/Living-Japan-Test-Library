@@ -1,0 +1,42 @@
+{
+  "labels": [
+    "当前地点的一句话简介",
+    "顺带介绍所属街区与建筑",
+    "提到街区、车站或商场时",
+    "提到具体单店时",
+    "无简介店铺的展示方式"
+  ],
+  "records": [
+    {
+      "key": "currentSummary",
+      "value": "withoutBody",
+      "delta": 0,
+      "focused": true
+    },
+    {
+      "key": "parentScope",
+      "value": "area",
+      "delta": 0,
+      "focused": true
+    },
+    {
+      "key": "memberLimit",
+      "value": 17,
+      "delta": 0,
+      "focused": true
+    },
+    {
+      "key": "peers",
+      "value": false,
+      "delta": 0,
+      "focused": true
+    },
+    {
+      "key": "listStyle",
+      "value": "lines",
+      "delta": 0,
+      "focused": true
+    }
+  ],
+  "page": "diagnostic"
+}

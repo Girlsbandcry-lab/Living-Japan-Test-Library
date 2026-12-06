@@ -1,0 +1,1479 @@
+{
+  "host": "8964 Living-Japan 公开包与隔离个人存档",
+  "out": [
+    {
+      "scale": 18,
+      "ms": 318,
+      "id": "06HNI",
+      "rows": 88,
+      "row": "Urban Dock LaLaport丰洲3",
+      "kind": "venue",
+      "count": 27
+    },
+    {
+      "scale": 72,
+      "ms": 3,
+      "id": "06HNI",
+      "rows": 40,
+      "row": "Urban Dock LaLaport丰洲3",
+      "kind": "venue",
+      "count": 27
+    },
+    {
+      "scale": 9.5,
+      "ms": 401,
+      "id": "047KV",
+      "rows": 299
+    },
+    {
+      "scale": 35,
+      "ms": 9,
+      "id": "047KV",
+      "rows": 127,
+      "row": "キンコーズ 四ッ谷店",
+      "owner": "ordinary"
+    },
+    {
+      "scale": 72,
+      "ms": 2,
+      "id": "047KV",
+      "rows": 64,
+      "row": "キンコーズ 四ッ谷店",
+      "owner": "ordinary"
+    },
+    {
+      "scale": 155,
+      "ms": 3,
+      "id": "047KV",
+      "rows": 18,
+      "row": "キンコーズ 四ッ谷店",
+      "owner": "ordinary"
+    },
+    {
+      "scale": 9.5,
+      "ms": 52,
+      "id": "05721",
+      "rows": 387,
+      "row": "トラピリカ",
+      "owner": "venue"
+    },
+    {
+      "scale": 35,
+      "ms": 9,
+      "id": "05721",
+      "rows": 123
+    },
+    {
+      "scale": 72,
+      "ms": 1,
+      "id": "05721",
+      "rows": 46,
+      "row": "トラピリカ",
+      "owner": "venue"
+    },
+    {
+      "scale": 155,
+      "ms": 2,
+      "id": "05721",
+      "rows": 19,
+      "row": "トラピリカ",
+      "owner": "venue"
+    },
+    {
+      "scale": 9.5,
+      "ms": 28,
+      "id": "06HFX",
+      "rows": 219,
+      "row": "全家 丰洲ON大楼店",
+      "owner": "ordinary"
+    },
+    {
+      "scale": 35,
+      "ms": 3,
+      "id": "06HFX",
+      "rows": 39,
+      "row": "全家 丰洲ON大楼店",
+      "owner": "ordinary"
+    },
+    {
+      "scale": 72,
+      "ms": 1,
+      "id": "06HFX",
+      "rows": 12,
+      "row": "全家 丰洲ON大楼店",
+      "owner": "ordinary"
+    },
+    {
+      "scale": 155,
+      "ms": 2,
+      "id": "06HFX",
+      "rows": 7,
+      "row": "全家 丰洲ON大楼店",
+      "owner": "ordinary"
+    }
+  ],
+  "shadow": {
+    "before": 27,
+    "hidden": 27,
+    "hiddenChild": "隔离市场新店",
+    "renamed": {
+      "scale": 72,
+      "ms": 4,
+      "id": "06HNI",
+      "rows": 40,
+      "row": "隔离3号新楼",
+      "kind": "venue",
+      "count": 27
+    },
+    "reparented": 26,
+    "camera": 26
+  },
+  "publishedCatalog": {
+    "pack": "SDQ20261130.1",
+    "mapAnchors": 18850,
+    "directMatches": 18603,
+    "differentFormalNames": 5543,
+    "unicodeNfkcOnly": 9,
+    "redirects": 8,
+    "unverifiedRetainedInRawSource": 239,
+    "facilitiesWithChildren": 10067,
+    "withDuplicateChildIds": 0,
+    "countNotMatchingUniqueChildren": 0
+  },
+  "sameHostTiming": {
+    "environment": "分别启动一个新的 Chrome 浏览器会话，连接 8964 的真实扩展与 SDQ20261130.1，等待宿主启动。个人覆盖只在会话内存。两版使用相同中心、矩形、倍率与 4 排摸档，关掉底图图层的读取。",
+    "timeMeasured": "宿主公开 viewport 调用起止，用网页 performance.now() 计时至 Promise 返回，毫秒取整。下列每版每场景一次。这组时间含候选计算与提取，不包含浏览器启动、首次进酒馆以及随后绘制画布的耗时。",
+    "before": "本轮首次候选。附带正式上级关系的作者记录在没有实际换上级时也会触发对母楼的目录计数。",
+    "after": "正式目录直接比较人员与地点的变更归属，仅对实际增减下级的母楼重数。",
+    "center": [
+      694.125816,
+      510.071367
+    ],
+    "viewportPx": [
+      640,
+      400
+    ],
+    "firstVisit18x": {
+      "beforeMs": 3464,
+      "afterMs": 318,
+      "facility": "06HNI",
+      "afterCount": 27
+    },
+    "afterRenameAndHide72x": {
+      "beforeMs": 2914,
+      "afterMs": 4,
+      "facility": "06HNI",
+      "afterCount": 27
+    },
+    "previous72xBeforePersonalEditMs": 3
+  },
+  "communityClassification": {
+    "method": "使用8964正式地理目录中全部公民馆类的名称、类型与子数，与仅恢复原公馆舞台条款的版本按1.6倍对照。未附用户收藏或正文等额外权重。本项独立分类测算；具名画布实绘见communityWindow。",
+    "totals": {
+      "n": 4856,
+      "before2": 4856,
+      "after2": 0,
+      "after4": 4856
+    },
+    "cases": [
+      {
+        "id": "050H3",
+        "name": "水素館",
+        "type": "in.public-welfare.civic-welfare.kominkan",
+        "kind": "poi",
+        "storedChildCount": 0,
+        "mapAnchor": false,
+        "old": {
+          "layer": 2,
+          "rank": 300,
+          "childCount": 0
+        },
+        "now": {
+          "layer": 4,
+          "rank": 45,
+          "childCount": 0,
+          "emptyDetail": true
+        }
+      },
+      {
+        "id": "06DSG",
+        "name": "江东区保健所",
+        "type": "in.complex-amenities.mall-building.zakkyo-biru",
+        "kind": "facility",
+        "storedChildCount": 1,
+        "mapAnchor": true,
+        "old": null,
+        "now": null
+      },
+      {
+        "id": "00XKD",
+        "name": "饭能市役所",
+        "type": "in.public-welfare.gov-police-fire.city-ward-hall",
+        "kind": "facility",
+        "storedChildCount": 0,
+        "mapAnchor": true,
+        "old": {
+          "layer": 4,
+          "rank": 150,
+          "childCount": 0
+        },
+        "now": {
+          "layer": 4,
+          "rank": 150,
+          "childCount": 0
+        }
+      },
+      {
+        "id": "00X4T",
+        "name": "饭能商工会议所",
+        "type": "in.public-welfare.civic-welfare.kominkan",
+        "kind": "poi",
+        "storedChildCount": 0,
+        "mapAnchor": true,
+        "old": {
+          "layer": 2,
+          "rank": 300,
+          "childCount": 0
+        },
+        "now": {
+          "layer": 4,
+          "rank": 45,
+          "childCount": 0,
+          "emptyDetail": true
+        }
+      },
+      {
+        "id": "00XXL",
+        "name": "姆明谷公园",
+        "type": "in.culture-leisure.zoo-theme-tower.theme-park",
+        "kind": "facility",
+        "storedChildCount": 12,
+        "mapAnchor": true,
+        "old": {
+          "layer": 2,
+          "rank": 300,
+          "childCount": 0
+        },
+        "now": {
+          "layer": 2,
+          "rank": 300,
+          "childCount": 0
+        }
+      },
+      {
+        "id": "01ULV",
+        "name": "巾着田",
+        "type": "ex.waterfront-coast.river-canal-greenway.kasenjiki-bank",
+        "kind": "facility",
+        "storedChildCount": 2,
+        "mapAnchor": true,
+        "old": {
+          "layer": 2,
+          "rank": 300,
+          "childCount": 0
+        },
+        "now": {
+          "layer": 2,
+          "rank": 300,
+          "childCount": 0
+        }
+      },
+      {
+        "id": "00ST4",
+        "name": "秩父市役所",
+        "type": "in.public-welfare.gov-police-fire.city-ward-hall",
+        "kind": "facility",
+        "storedChildCount": 1,
+        "mapAnchor": true,
+        "old": {
+          "layer": 4,
+          "rank": 150,
+          "childCount": 0
+        },
+        "now": {
+          "layer": 4,
+          "rank": 150,
+          "childCount": 0
+        }
+      },
+      {
+        "id": "00SBJ",
+        "name": "秩父总镇守秩父神社",
+        "type": "in.religion.shrine.grand-shrine",
+        "kind": "facility",
+        "storedChildCount": 3,
+        "mapAnchor": true,
+        "old": {
+          "layer": 2,
+          "rank": 300,
+          "childCount": 0
+        },
+        "now": {
+          "layer": 2,
+          "rank": 300,
+          "childCount": 0
+        }
+      },
+      {
+        "id": "00SIO",
+        "name": "羊山公园",
+        "type": "ex.parks-gardens.urban-forest-park.metro-forest-park",
+        "kind": "facility",
+        "storedChildCount": 4,
+        "mapAnchor": true,
+        "old": {
+          "layer": 2,
+          "rank": 300,
+          "childCount": 0
+        },
+        "now": {
+          "layer": 2,
+          "rank": 300,
+          "childCount": 0
+        }
+      }
+    ]
+  },
+  "communityWindow": {
+    "host": "8964，1360×850横版；实际等待最终相机稳定并拦截正圆名称绘图。candidates列为编号、供给档、计分档、分值、稿、收藏、简介。names仅列跟踪样本，未现名可能是视口/避让/供给档的结果。",
+    "centers": [
+      [
+        "港区",
+        541.596777,
+        473.008458
+      ],
+      [
+        "江东区",
+        747.756382,
+        476.062803
+      ],
+      [
+        "饭能",
+        -611,
+        -224
+      ],
+      [
+        "秩父",
+        -1265,
+        -654
+      ]
+    ],
+    "scenes": [
+      {
+        "loc": "港区",
+        "scale": 1.6,
+        "mode": "map",
+        "names": [],
+        "candidates": [
+          [
+            "06DSG",
+            2,
+            null,
+            null,
+            null,
+            false,
+            false
+          ],
+          [
+            "055L7",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "06BXV",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "港区",
+        "scale": 1.6,
+        "mode": "detail",
+        "names": [],
+        "candidates": [
+          [
+            "06DSG",
+            2,
+            null,
+            null,
+            null,
+            false,
+            false
+          ],
+          [
+            "055L7",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "06BXV",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "港区",
+        "scale": 1.6,
+        "mode": "ultra",
+        "names": [],
+        "candidates": [
+          [
+            "06DSG",
+            2,
+            null,
+            null,
+            null,
+            false,
+            false
+          ],
+          [
+            "055L7",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "06BXV",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "港区",
+        "scale": 9.5,
+        "mode": "map",
+        "names": [],
+        "candidates": []
+      },
+      {
+        "loc": "港区",
+        "scale": 9.5,
+        "mode": "detail",
+        "names": [],
+        "candidates": []
+      },
+      {
+        "loc": "港区",
+        "scale": 9.5,
+        "mode": "ultra",
+        "names": [],
+        "candidates": [
+          [
+            "050H3",
+            4,
+            4,
+            45,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "港区",
+        "scale": 18,
+        "mode": "map",
+        "names": [],
+        "candidates": []
+      },
+      {
+        "loc": "港区",
+        "scale": 18,
+        "mode": "detail",
+        "names": [],
+        "candidates": []
+      },
+      {
+        "loc": "港区",
+        "scale": 18,
+        "mode": "ultra",
+        "names": [],
+        "candidates": []
+      },
+      {
+        "loc": "江东区",
+        "scale": 1.6,
+        "mode": "map",
+        "names": [],
+        "candidates": [
+          [
+            "06DSG",
+            2,
+            null,
+            null,
+            null,
+            false,
+            false
+          ],
+          [
+            "055L7",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "06BXV",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "江东区",
+        "scale": 1.6,
+        "mode": "detail",
+        "names": [],
+        "candidates": [
+          [
+            "06DSG",
+            2,
+            null,
+            null,
+            null,
+            false,
+            false
+          ],
+          [
+            "055L7",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "06BXV",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "江东区",
+        "scale": 1.6,
+        "mode": "ultra",
+        "names": [],
+        "candidates": [
+          [
+            "06DSG",
+            2,
+            null,
+            null,
+            null,
+            false,
+            false
+          ],
+          [
+            "055L7",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "06BXV",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "江东区",
+        "scale": 2.9,
+        "mode": "map",
+        "names": [],
+        "candidates": [
+          [
+            "06DSG",
+            2,
+            null,
+            null,
+            null,
+            false,
+            false
+          ],
+          [
+            "055L7",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "06BXV",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "江东区",
+        "scale": 2.9,
+        "mode": "detail",
+        "names": [],
+        "candidates": [
+          [
+            "06DSG",
+            2,
+            null,
+            null,
+            null,
+            false,
+            false
+          ],
+          [
+            "055L7",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "06BXV",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "江东区",
+        "scale": 2.9,
+        "mode": "ultra",
+        "names": [],
+        "candidates": [
+          [
+            "06DSG",
+            2,
+            null,
+            null,
+            null,
+            false,
+            false
+          ],
+          [
+            "055L7",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "06BXV",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "饭能",
+        "scale": 1.6,
+        "mode": "map",
+        "names": [
+          [
+            "00XXL",
+            "姆明谷公园 · 下辖12处"
+          ],
+          [
+            "01ULV",
+            "巾着田 · 下辖2处"
+          ]
+        ],
+        "candidates": [
+          [
+            "00XKD",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "00ST4",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "00X4T",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "00XX9",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "00XXL",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "01ULV",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "00SIO",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ],
+          [
+            "00SBJ",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "饭能",
+        "scale": 1.6,
+        "mode": "detail",
+        "names": [
+          [
+            "00XXL",
+            "姆明谷公园 · 下辖12处"
+          ],
+          [
+            "01ULV",
+            "巾着田 · 下辖2处"
+          ]
+        ],
+        "candidates": [
+          [
+            "00XKD",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "00ST4",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "00X4T",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "00XX9",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "00XXL",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "01ULV",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "00SIO",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ],
+          [
+            "00SBJ",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "饭能",
+        "scale": 1.6,
+        "mode": "ultra",
+        "names": [
+          [
+            "00XXL",
+            "姆明谷公园 · 下辖12处"
+          ],
+          [
+            "01ULV",
+            "巾着田 · 下辖2处"
+          ]
+        ],
+        "candidates": [
+          [
+            "00XKD",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "00ST4",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "00X4T",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "00XX9",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "00XXL",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "01ULV",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "00SIO",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ],
+          [
+            "00SBJ",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "饭能",
+        "scale": 2.9,
+        "mode": "map",
+        "names": [
+          [
+            "00XXL",
+            "姆明谷公园 · 下辖12处"
+          ],
+          [
+            "01ULV",
+            "巾着田 · 下辖2处"
+          ]
+        ],
+        "candidates": [
+          [
+            "00XKD",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "00X4T",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "00XX9",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "00XXL",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "01ULV",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ]
+        ]
+      },
+      {
+        "loc": "饭能",
+        "scale": 2.9,
+        "mode": "detail",
+        "names": [
+          [
+            "00XXL",
+            "姆明谷公园 · 下辖12处"
+          ],
+          [
+            "01ULV",
+            "巾着田 · 下辖2处"
+          ]
+        ],
+        "candidates": [
+          [
+            "00XKD",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "00X4T",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "00XX9",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "00XXL",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "01ULV",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ]
+        ]
+      },
+      {
+        "loc": "饭能",
+        "scale": 2.9,
+        "mode": "ultra",
+        "names": [
+          [
+            "00XXL",
+            "姆明谷公园 · 下辖12处"
+          ],
+          [
+            "01ULV",
+            "巾着田 · 下辖2处"
+          ],
+          [
+            "00XKD",
+            "饭能市役所"
+          ]
+        ],
+        "candidates": [
+          [
+            "00XKD",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "00X4T",
+            2,
+            4,
+            45,
+            null,
+            false,
+            false
+          ],
+          [
+            "00XX9",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "00XXL",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "01ULV",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ]
+        ]
+      },
+      {
+        "loc": "秩父",
+        "scale": 1.6,
+        "mode": "map",
+        "names": [
+          [
+            "00SIO",
+            "羊山公园 · 下辖4处"
+          ],
+          [
+            "00SBJ",
+            "秩父总镇守秩父神社 · 下辖3处"
+          ]
+        ],
+        "candidates": [
+          [
+            "00ST4",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "01ULV",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "00SIO",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ],
+          [
+            "00SBJ",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "秩父",
+        "scale": 1.6,
+        "mode": "detail",
+        "names": [
+          [
+            "00SIO",
+            "羊山公园 · 下辖4处"
+          ],
+          [
+            "00SBJ",
+            "秩父总镇守秩父神社 · 下辖3处"
+          ]
+        ],
+        "candidates": [
+          [
+            "00ST4",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "01ULV",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "00SIO",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ],
+          [
+            "00SBJ",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "秩父",
+        "scale": 1.6,
+        "mode": "ultra",
+        "names": [
+          [
+            "00SIO",
+            "羊山公园 · 下辖4处"
+          ],
+          [
+            "00SBJ",
+            "秩父总镇守秩父神社 · 下辖3处"
+          ]
+        ],
+        "candidates": [
+          [
+            "00ST4",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "01ULV",
+            2,
+            2,
+            600,
+            true,
+            true,
+            true
+          ],
+          [
+            "00SIO",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ],
+          [
+            "00SBJ",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "秩父",
+        "scale": 2.9,
+        "mode": "map",
+        "names": [
+          [
+            "00SIO",
+            "羊山公园 · 下辖4处"
+          ],
+          [
+            "00SBJ",
+            "秩父总镇守秩父神社 · 下辖3处"
+          ]
+        ],
+        "candidates": [
+          [
+            "00ST4",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "00SIO",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ],
+          [
+            "00SBJ",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "秩父",
+        "scale": 2.9,
+        "mode": "detail",
+        "names": [
+          [
+            "00SIO",
+            "羊山公园 · 下辖4处"
+          ],
+          [
+            "00SBJ",
+            "秩父总镇守秩父神社 · 下辖3处"
+          ]
+        ],
+        "candidates": [
+          [
+            "00ST4",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "00SIO",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ],
+          [
+            "00SBJ",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "loc": "秩父",
+        "scale": 2.9,
+        "mode": "ultra",
+        "names": [
+          [
+            "00SIO",
+            "羊山公园 · 下辖4处"
+          ],
+          [
+            "00SBJ",
+            "秩父总镇守秩父神社 · 下辖3处"
+          ]
+        ],
+        "candidates": [
+          [
+            "00ST4",
+            2,
+            4,
+            150,
+            null,
+            false,
+            false
+          ],
+          [
+            "00SIO",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ],
+          [
+            "00SBJ",
+            2,
+            2,
+            300,
+            null,
+            false,
+            false
+          ]
+        ]
+      }
+    ]
+  }
+}

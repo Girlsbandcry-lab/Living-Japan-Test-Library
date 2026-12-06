@@ -1,0 +1,913 @@
+{
+  "环境": "8964 实际 SillyTavern 1.19.0 主页，独立 Chromium 会话，仅操作本机。日期为东京时间。",
+  "日期": "2026-12-03",
+  "方法": "每次打开宿主自己的临时助手会话，在原生聊天输入框填草稿并点击实际发送按钮。监听宿主产生的事件，在浏览器发出 /api/horde/generate-text 时截获请求；模拟模型回复留在浏览器内存。无手动派发生成事件，无外部模型调用。每组隔离，主站的设置保存和扩展文件写入被拦在浏览器内。",
+  "原配置": "Kobold Horde，GUI Settings，未选择模型；系统提示 Neutral - Chat 已启用且原文不含 {{livingjapan}}。",
+  "对照前置": "除原配置阻断组外，各组临时加载同一份宿主自带 Neutral 生成参数。本机接管模型列表、模型状态、生成请求与轮询结果，统一选测试模型。记录中 originalOnline 已受到本地状态接管影响，不能用来判断真实 Horde 的在线状态。",
+  "地点草稿": "东京都 台东区 上野公园周边 上野恩赐公园",
+  "历史实验": "history=user 表示地点只出现在上一条用户消息，上一条助手为“好。”。history=assistant 表示地点位于上一条助手消息。两种情形的当前输入均为“接着沿原路散步。”。",
+  "原始GUI参数对照": [
+    {
+      "withMacro": false,
+      "writesIntercepted": [
+        "/api/settings/save"
+      ],
+      "generationRequests": [],
+      "errors": [],
+      "setup": {
+        "mainApi": "koboldhorde",
+        "selectedCharacter": null,
+        "online": "Local offline test",
+        "systemPreset": "Neutral - Chat",
+        "systemEnabled": true,
+        "originalHasMacro": false,
+        "sessionRegistered": true,
+        "input": "TEXTAREA",
+        "koboldPreset": "gui",
+        "sendDisplay": "flex"
+      },
+      "runtime": {
+        "trace": [
+          {
+            "k": "GENERATION_AFTER_COMMANDS",
+            "t": 9166.600000023842,
+            "detail": "normal"
+          }
+        ],
+        "status": "pending",
+        "reason": "waiting_for_macro",
+        "error": null,
+        "characters": 0,
+        "diagnosticPackages": 0,
+        "containsDraft": false,
+        "alerts": []
+      }
+    },
+    {
+      "withMacro": true,
+      "writesIntercepted": [
+        "/api/settings/save"
+      ],
+      "generationRequests": [],
+      "errors": [],
+      "setup": {
+        "mainApi": "koboldhorde",
+        "selectedCharacter": null,
+        "online": "Local offline test",
+        "systemPreset": "Neutral - Chat",
+        "systemEnabled": true,
+        "originalHasMacro": false,
+        "sessionRegistered": true,
+        "input": "TEXTAREA",
+        "koboldPreset": "gui",
+        "sendDisplay": "flex"
+      },
+      "runtime": {
+        "trace": [
+          {
+            "k": "GENERATION_AFTER_COMMANDS",
+            "t": 9191.099999904633,
+            "detail": "normal"
+          }
+        ],
+        "status": "pending",
+        "reason": "waiting_for_macro",
+        "error": null,
+        "characters": 0,
+        "diagnosticPackages": 0,
+        "containsDraft": false,
+        "alerts": []
+      }
+    }
+  ],
+  "有效参数下的实际发送": [
+    {
+      "withMacro": false,
+      "history": false,
+      "writesIntercepted": [
+        "/api/settings/save"
+      ],
+      "generationRequests": [
+        {
+          "characters": 119,
+          "containsDraft": true,
+          "containsPlaceholder": false,
+          "backgroundBlocks": 0,
+          "backgroundCharacters": 0,
+          "backgroundHashes": [],
+          "backgroundElements": [],
+          "requestHash": "cd678f25b514755d1117cdb43684bf0d6c35b2f0493f4c50d99bf20a0440ad74"
+        }
+      ],
+      "errors": [],
+      "setup": {
+        "originalOnline": "已连接",
+        "mainApi": "koboldhorde",
+        "selectedCharacter": null,
+        "online": "Local offline test",
+        "systemPreset": "Neutral - Chat",
+        "systemEnabled": true,
+        "originalHasMacro": false,
+        "sessionRegistered": true,
+        "input": "TEXTAREA",
+        "koboldPreset": "Neutral",
+        "sendDisplay": "flex"
+      },
+      "runtime": {
+        "trace": [
+          {
+            "k": "GENERATION_AFTER_COMMANDS",
+            "t": 9043.399999976158,
+            "detail": "normal"
+          },
+          {
+            "k": "MESSAGE_SENT",
+            "t": 9535.299999952316,
+            "detail": null
+          },
+          {
+            "k": "GENERATE_AFTER_DATA",
+            "t": 9574.700000047684,
+            "detail": {
+              "type": "object",
+              "keys": [
+                "prompt",
+                "gui_settings",
+                "sampler_order",
+                "max_context_length",
+                "max_length",
+                "rep_pen",
+                "rep_pen_range",
+                "rep_pen_slope",
+                "temperature",
+                "tfs",
+                "top_a",
+                "top_k",
+                "top_p",
+                "min_p",
+                "typical",
+                "use_world_info",
+                "singleline",
+                "stop_sequence",
+                "streaming",
+                "can_abort",
+                "mirostat",
+                "mirostat_tau",
+                "mirostat_eta",
+                "use_default_badwordsids",
+                "grammar",
+                "grammar_retain_state",
+                "sampler_seed",
+                "api_server"
+              ],
+              "promptChars": 119,
+              "blocks": 0
+            }
+          },
+          {
+            "k": "GENERATION_ENDED",
+            "t": 9690.899999976158,
+            "detail": null
+          }
+        ],
+        "status": "macro_not_expanded",
+        "reason": "macro_not_expanded",
+        "channelInputs": {},
+        "error": null,
+        "characters": 0,
+        "diagnosticPackages": 0,
+        "containsDraft": true,
+        "alerts": []
+      }
+    },
+    {
+      "withMacro": true,
+      "history": false,
+      "writesIntercepted": [
+        "/api/settings/save"
+      ],
+      "generationRequests": [
+        {
+          "characters": 1547,
+          "containsDraft": true,
+          "containsPlaceholder": false,
+          "backgroundBlocks": 1,
+          "backgroundCharacters": 1427,
+          "backgroundHashes": [
+            "517f9da3d70a5833765965f5a7aff7f4c10666f2d1ab4fc517fdda472aa0fb41"
+          ],
+          "backgroundElements": [
+            "<background_element>\n\n> 以下为相关时令、地点与周边的客观背景资料（不预设人物当前身处某处或某时刻）；仅在与上下文相符时择取契合立地的细节融入叙述，不合处略过。\n\n<material>\n\n## 地点详情\n### 【上野恩赐公园】（台东区 › 上野·御徒町 › 上野公园周边）\n上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐给东京市。园区主体是高出JR铁道一截的「上野之山」台地。西南侧坡下则是天然水池「不忍池」，形成上下两层空间。\n园内免费开放，东侧紧接JR上野站公园口，平层直通高台步行广场。南侧靠近JR上野站不忍口和京成上野站，有宽阔石阶通往高台南端。高台入口处立着牵狗的「西乡隆盛铜像」，是常见的碰头地标。附近坡地上有朱红木殿「清水观音堂」、上野大佛丘以及排着红鸟居的稻荷神社。\n高台中央是一条南北贯通的宽阔林荫路「樱花大道」，两侧种满成排樱树。大道北接开阔的「竹之台广场」，中央有大喷泉池，一侧开着咖啡馆与小卖部。广场与公园口周边分布着东京国立博物馆、国立西洋美术馆和国立科学博物馆等场馆。西侧树林中挨着恩赐上野动物园，以及石灯笼排成列的上野东照宫。\n高台西南坡下的「不忍池」周长约2公里，由堤道分为莲池、划船池与鹈池三片水域。池中央岛上建有朱红八角屋顶的「不忍池辩天堂」，两条堤道连向池岸。划船池有手划船与天鹅脚踏船，4月至9月10:00至17:50营业。池岸一侧还有可坐千余人的野外水上音乐堂。\n平时白天，公园口到竹之台广场之间来往着大批逛博物馆和动物园的游客与学生团。喷泉广场边常有街头艺人表演，林间步道长椅上坐着不少休息的当地老人。高台西侧还有一座「正冈子规纪念球场」，不时传出打棒球的击球与喊声。\n- 下属地点：\n  - 国立科学博物馆：上野公园由新文艺复兴式日本馆与现代地球馆组成的国立综合科学博物馆，户外立有全尺寸蓝鲸模型\n  - 上野动物园：横跨上野山台地与不忍池北岸的日本最古老动物园，以伊索桥连接东园五重塔古迹与西园熊猫森林\n  - 东京都美术馆：上野公园林间的前川国男红砖瓷砖公立美术馆，前庭广场陈列镜面金属球雕塑并通往地下一层下沉中庭\n  - 史迹旧址、石碑与纪念碑像：小松宫彰仁亲王铜像、公园制定百年纪念植树；大众食堂与街角定食屋：上野精养轩本店、伊豆荣 梅川亭、上野グリーンサロン；文学家与历史人物纪念故居馆：格兰特将军植树碑；户外电波铁塔、纪念钟楼与街头雕塑地标：上野广小路遗迹三桥遗构、コマツオトメ原木；传统佛教寺院境内：Pagoda药师堂；具名历史坡道与学园坂道：稻荷坂；暗渠改建樱花绿道与亲水散步道：艺术之散步道；社区氏神神社：花园稻荷神社、上野东照宫；近现代与专题美术馆：国立西洋美术馆、上野之森美术馆；现代戏剧中剧场与地下小剧场：上野恩赐公园野外舞台；职业棒球巨蛋与露天球场：正冈子规纪念球场；繁华街商业杂居大楼：东京国立博物馆 构内；高原火山口观光湖畔与游船栈桥：不忍池；国立与公立综合历史民俗博物馆：台东区立下町博物馆；连锁自助咖啡馆：Starbucks Coffee 上野恩赐公园店\n\n</material>\n\n> 资料仅供背景备查：勿模仿名录短句腔或罗列店名，勿将不同空间或时段的细节错套入当前画面，亦不因资料拖慢节奏或替人物决定行动。\n\n</background_element>"
+          ],
+          "requestHash": "7c1820d5892264b627c907ae7f65dfc72637ecfd004078eeb064539e49cfc00a"
+        }
+      ],
+      "errors": [],
+      "setup": {
+        "originalOnline": "已连接",
+        "mainApi": "koboldhorde",
+        "selectedCharacter": null,
+        "online": "Local offline test",
+        "systemPreset": "Neutral - Chat",
+        "systemEnabled": true,
+        "originalHasMacro": false,
+        "sessionRegistered": true,
+        "input": "TEXTAREA",
+        "koboldPreset": "Neutral",
+        "sendDisplay": "flex"
+      },
+      "runtime": {
+        "trace": [
+          {
+            "k": "GENERATION_AFTER_COMMANDS",
+            "t": 8898.299999952316,
+            "detail": "normal"
+          },
+          {
+            "k": "MESSAGE_SENT",
+            "t": 9386.199999928474,
+            "detail": null
+          },
+          {
+            "k": "GENERATE_AFTER_DATA",
+            "t": 9476.5,
+            "detail": {
+              "type": "object",
+              "keys": [
+                "prompt",
+                "gui_settings",
+                "sampler_order",
+                "max_context_length",
+                "max_length",
+                "rep_pen",
+                "rep_pen_range",
+                "rep_pen_slope",
+                "temperature",
+                "tfs",
+                "top_a",
+                "top_k",
+                "top_p",
+                "min_p",
+                "typical",
+                "use_world_info",
+                "singleline",
+                "stop_sequence",
+                "streaming",
+                "can_abort",
+                "mirostat",
+                "mirostat_tau",
+                "mirostat_eta",
+                "use_default_badwordsids",
+                "grammar",
+                "grammar_retain_state",
+                "sampler_seed",
+                "api_server"
+              ],
+              "promptChars": 1547,
+              "blocks": 1
+            }
+          },
+          {
+            "k": "GENERATION_ENDED",
+            "t": 9594.799999952316,
+            "detail": null
+          }
+        ],
+        "status": "expanded",
+        "channelInputs": {
+          "TN": {
+            "inputs": [
+              [
+                "current_user",
+                "东京都 台东区 上野公园周边 上野恩赐公园"
+              ]
+            ],
+            "reason": "depth_exhausted",
+            "matchIds": []
+          },
+          "EX": {
+            "inputs": [
+              [
+                "current_user",
+                "东京都 台东区 上野公园周边 上野恩赐公园"
+              ]
+            ],
+            "reason": "current_match",
+            "matchIds": [
+              null
+            ]
+          },
+          "IN": {
+            "inputs": [
+              [
+                "current_user",
+                "东京都 台东区 上野公园周边 上野恩赐公园"
+              ]
+            ],
+            "reason": "no_match",
+            "matchIds": []
+          },
+          "EV": {
+            "inputs": [
+              [
+                "current_user",
+                "东京都 台东区 上野公园周边 上野恩赐公园"
+              ]
+            ],
+            "reason": "no_match",
+            "matchIds": []
+          }
+        },
+        "error": null,
+        "characters": 1427,
+        "diagnosticPackages": 1,
+        "containsDraft": true,
+        "alerts": []
+      }
+    },
+    {
+      "withMacro": true,
+      "history": "user",
+      "writesIntercepted": [
+        "/api/settings/save"
+      ],
+      "generationRequests": [
+        {
+          "characters": 144,
+          "containsDraft": true,
+          "containsPlaceholder": false,
+          "backgroundBlocks": 0,
+          "backgroundCharacters": 0,
+          "backgroundHashes": [],
+          "backgroundElements": [],
+          "requestHash": "f8aa12a432c9e2923e9d23682a93a729f052826b6cb0f00e1134d58982db53b0"
+        }
+      ],
+      "errors": [],
+      "setup": {
+        "originalOnline": "已连接",
+        "mainApi": "koboldhorde",
+        "selectedCharacter": null,
+        "online": "Local offline test",
+        "systemPreset": "Neutral - Chat",
+        "systemEnabled": true,
+        "originalHasMacro": false,
+        "sessionRegistered": true,
+        "input": "TEXTAREA",
+        "koboldPreset": "Neutral",
+        "sendDisplay": "flex"
+      },
+      "runtime": {
+        "trace": [
+          {
+            "k": "GENERATION_AFTER_COMMANDS",
+            "t": 9060.5,
+            "detail": "normal"
+          },
+          {
+            "k": "MESSAGE_SENT",
+            "t": 9368.199999928474,
+            "detail": null
+          },
+          {
+            "k": "GENERATE_AFTER_DATA",
+            "t": 9451.299999952316,
+            "detail": {
+              "type": "object",
+              "keys": [
+                "prompt",
+                "gui_settings",
+                "sampler_order",
+                "max_context_length",
+                "max_length",
+                "rep_pen",
+                "rep_pen_range",
+                "rep_pen_slope",
+                "temperature",
+                "tfs",
+                "top_a",
+                "top_k",
+                "top_p",
+                "min_p",
+                "typical",
+                "use_world_info",
+                "singleline",
+                "stop_sequence",
+                "streaming",
+                "can_abort",
+                "mirostat",
+                "mirostat_tau",
+                "mirostat_eta",
+                "use_default_badwordsids",
+                "grammar",
+                "grammar_retain_state",
+                "sampler_seed",
+                "api_server"
+              ],
+              "promptChars": 144,
+              "blocks": 0
+            }
+          },
+          {
+            "k": "GENERATION_ENDED",
+            "t": 9565,
+            "detail": null
+          }
+        ],
+        "status": "expanded",
+        "channelInputs": {
+          "TN": {
+            "inputs": [
+              [
+                "current_user",
+                "接着沿原路散步。"
+              ],
+              [
+                "assistant_history",
+                "好。"
+              ]
+            ],
+            "reason": "depth_exhausted",
+            "matchIds": []
+          },
+          "EX": {
+            "inputs": [
+              [
+                "current_user",
+                "接着沿原路散步。"
+              ],
+              [
+                "assistant_history",
+                "好。"
+              ]
+            ],
+            "reason": "no_match",
+            "matchIds": []
+          },
+          "IN": {
+            "inputs": [
+              [
+                "current_user",
+                "接着沿原路散步。"
+              ],
+              [
+                "assistant_history",
+                "好。"
+              ]
+            ],
+            "reason": "no_match",
+            "matchIds": []
+          },
+          "EV": {
+            "inputs": [
+              [
+                "current_user",
+                "接着沿原路散步。"
+              ],
+              [
+                "assistant_history",
+                "好。"
+              ]
+            ],
+            "reason": "no_match",
+            "matchIds": []
+          }
+        },
+        "error": null,
+        "characters": 0,
+        "diagnosticPackages": 0,
+        "containsDraft": true,
+        "alerts": []
+      }
+    },
+    {
+      "withMacro": true,
+      "history": "assistant",
+      "writesIntercepted": [
+        "/api/settings/save"
+      ],
+      "generationRequests": [
+        {
+          "characters": 1542,
+          "containsDraft": true,
+          "containsPlaceholder": false,
+          "backgroundBlocks": 1,
+          "backgroundCharacters": 1392,
+          "backgroundHashes": [
+            "b42e58ec944a9981ba6d9e029b986891c2cb1000fb5b32f87d78d6f471b58a8d"
+          ],
+          "backgroundElements": [
+            "<background_element>\n\n> 以下为相关时令、地点与周边的客观背景资料（不预设人物当前身处某处或某时刻）；仅在与上下文相符时择取契合立地的细节融入叙述，不合处略过。\n\n<material>\n\n## 地点详情\n### 【上野恩赐公园】（台东区 › 上野·御徒町 › 上野公园周边）\n上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐给东京市。园区主体是高出JR铁道一截的「上野之山」台地。西南侧坡下则是天然水池「不忍池」，形成上下两层空间。\n园内免费开放，东侧紧接JR上野站公园口，平层直通高台步行广场。南侧靠近JR上野站不忍口和京成上野站，有宽阔石阶通往高台南端。高台入口处立着牵狗的「西乡隆盛铜像」，是常见的碰头地标。附近坡地上有朱红木殿「清水观音堂」、上野大佛丘以及排着红鸟居的稻荷神社。\n高台中央是一条南北贯通的宽阔林荫路「樱花大道」，两侧种满成排樱树。大道北接开阔的「竹之台广场」，中央有大喷泉池，一侧开着咖啡馆与小卖部。广场与公园口周边分布着东京国立博物馆、国立西洋美术馆和国立科学博物馆等场馆。西侧树林中挨着恩赐上野动物园，以及石灯笼排成列的上野东照宫。\n高台西南坡下的「不忍池」周长约2公里，由堤道分为莲池、划船池与鹈池三片水域。池中央岛上建有朱红八角屋顶的「不忍池辩天堂」，两条堤道连向池岸。划船池有手划船与天鹅脚踏船，4月至9月10:00至17:50营业。池岸一侧还有可坐千余人的野外水上音乐堂。\n平时白天，公园口到竹之台广场之间来往着大批逛博物馆和动物园的游客与学生团。喷泉广场边常有街头艺人表演，林间步道长椅上坐着不少休息的当地老人。高台西侧还有一座「正冈子规纪念球场」，不时传出打棒球的击球与喊声。\n- 下属地点：\n  - 国立科学博物馆：上野公园由新文艺复兴式日本馆与现代地球馆组成的国立综合科学博物馆，户外立有全尺寸蓝鲸模型\n  - 上野动物园：横跨上野山台地与不忍池北岸的日本最古老动物园，以伊索桥连接东园五重塔古迹与西园熊猫森林\n  - 东京都美术馆：上野公园林间的前川国男红砖瓷砖公立美术馆，前庭广场陈列镜面金属球雕塑并通往地下一层下沉中庭\n  - 史迹旧址、石碑与纪念碑像：公园制定百年纪念植树；大众食堂与街角定食屋：上野精养轩本店、韵松亭、伊豆荣 梅川亭；户外电波铁塔、纪念钟楼与街头雕塑地标：西乡隆盛像、上野公园秋色樱、コマツオトメ原木；具名历史坡道与学园坂道：稻荷坂；社区氏神神社：五条天神社；枢纽站前环形喷泉广场与会合地标前：袴腰广场、上野恩赐公园 竹之台广场、上野恩赐公园竹之台广场；近现代与专题美术馆：国立西洋美术馆；职业棒球巨蛋与露天球场：正冈子规纪念球场；皇室离宫、近代洋馆与历史宅邸：すり钵山；繁华街商业杂居大楼：东京国立博物馆 构内；高原火山口观光湖畔与游船栈桥：不忍池；陶艺拉坯与玻璃吹制体验工坊：上野トーテムポール；跨河桥梁与高架桥：天龙桥；前方后圆坟与古坟群绿地：折钵山古坟；办公大楼与商务写字楼：パンダのポスト\n\n</material>\n\n> 资料仅供背景备查：勿模仿名录短句腔或罗列店名，勿将不同空间或时段的细节错套入当前画面，亦不因资料拖慢节奏或替人物决定行动。\n\n</background_element>"
+          ],
+          "requestHash": "f3d19bb4f56b35c632a334fcf174ada31229f906157989cc5e296cf0ce1b8c54"
+        }
+      ],
+      "errors": [],
+      "setup": {
+        "originalOnline": "已连接",
+        "mainApi": "koboldhorde",
+        "selectedCharacter": null,
+        "online": "Local offline test",
+        "systemPreset": "Neutral - Chat",
+        "systemEnabled": true,
+        "originalHasMacro": false,
+        "sessionRegistered": true,
+        "input": "TEXTAREA",
+        "koboldPreset": "Neutral",
+        "sendDisplay": "flex"
+      },
+      "runtime": {
+        "trace": [
+          {
+            "k": "GENERATION_AFTER_COMMANDS",
+            "t": 9132.5,
+            "detail": "normal"
+          },
+          {
+            "k": "MESSAGE_SENT",
+            "t": 9623.199999928474,
+            "detail": null
+          },
+          {
+            "k": "GENERATE_AFTER_DATA",
+            "t": 9723.799999952316,
+            "detail": {
+              "type": "object",
+              "keys": [
+                "prompt",
+                "gui_settings",
+                "sampler_order",
+                "max_context_length",
+                "max_length",
+                "rep_pen",
+                "rep_pen_range",
+                "rep_pen_slope",
+                "temperature",
+                "tfs",
+                "top_a",
+                "top_k",
+                "top_p",
+                "min_p",
+                "typical",
+                "use_world_info",
+                "singleline",
+                "stop_sequence",
+                "streaming",
+                "can_abort",
+                "mirostat",
+                "mirostat_tau",
+                "mirostat_eta",
+                "use_default_badwordsids",
+                "grammar",
+                "grammar_retain_state",
+                "sampler_seed",
+                "api_server"
+              ],
+              "promptChars": 1542,
+              "blocks": 1
+            }
+          },
+          {
+            "k": "GENERATION_ENDED",
+            "t": 9837.599999904633,
+            "detail": null
+          }
+        ],
+        "status": "expanded",
+        "channelInputs": {
+          "TN": {
+            "inputs": [
+              [
+                "current_user",
+                "接着沿原路散步。"
+              ],
+              [
+                "assistant_history",
+                "东京都 台东区 上野公园周边 上野恩赐公园"
+              ]
+            ],
+            "reason": "depth_exhausted",
+            "matchIds": []
+          },
+          "EX": {
+            "inputs": [
+              [
+                "current_user",
+                "接着沿原路散步。"
+              ],
+              [
+                "assistant_history",
+                "东京都 台东区 上野公园周边 上野恩赐公园"
+              ]
+            ],
+            "reason": "history_match",
+            "matchIds": [
+              null
+            ]
+          },
+          "IN": {
+            "inputs": [
+              [
+                "current_user",
+                "接着沿原路散步。"
+              ],
+              [
+                "assistant_history",
+                "东京都 台东区 上野公园周边 上野恩赐公园"
+              ]
+            ],
+            "reason": "no_match",
+            "matchIds": []
+          },
+          "EV": {
+            "inputs": [
+              [
+                "current_user",
+                "接着沿原路散步。"
+              ],
+              [
+                "assistant_history",
+                "东京都 台东区 上野公园周边 上野恩赐公园"
+              ]
+            ],
+            "reason": "no_match",
+            "matchIds": []
+          }
+        },
+        "error": null,
+        "characters": 1392,
+        "diagnosticPackages": 1,
+        "containsDraft": true,
+        "alerts": []
+      }
+    }
+  ],
+  "有效参数且有宏但未选择模型": {
+    "withMacro": true,
+    "history": false,
+    "writesIntercepted": [
+      "/api/settings/save"
+    ],
+    "generationRequests": [],
+    "errors": [],
+    "setup": {
+      "originalOnline": "已连接",
+      "mainApi": "koboldhorde",
+      "selectedCharacter": null,
+      "online": "Local offline test",
+      "systemPreset": "Neutral - Chat",
+      "systemEnabled": true,
+      "originalHasMacro": false,
+      "sessionRegistered": true,
+      "input": "TEXTAREA",
+      "koboldPreset": "Neutral",
+      "sendDisplay": "flex"
+    },
+    "runtime": {
+      "trace": [
+        {
+          "k": "GENERATION_AFTER_COMMANDS",
+          "t": 9265.299999952316,
+          "detail": "normal"
+        },
+        {
+          "k": "MESSAGE_SENT",
+          "t": 9761.899999976158,
+          "detail": null
+        },
+        {
+          "k": "GENERATION_ENDED",
+          "t": 9774.599999904633,
+          "detail": null
+        }
+      ],
+      "status": "macro_not_expanded",
+      "reason": "macro_not_expanded",
+      "channelInputs": {},
+      "error": null,
+      "characters": 0,
+      "diagnosticPackages": 0,
+      "containsDraft": true,
+      "alerts": [
+        "No Horde model selected or the selected models are no longer available. Please choose another model"
+      ]
+    }
+  },
+  "正式保存设置后新开客户端实测": {
+    "说明": "两组都新开实际酒馆网页，从磁盘载入已保存的 Neutral 生成参数和「Living Japan 模拟酒馆」系统提示。两组均未给生成参数、宏或系统提示做浏览器内补写；小组间只改是否选择本地隔离模型，后台对外网络均封堵。两组均在地图实际搜索“上野恩赐公园”，点击搜索行的“追加地点名称”按钮，并真实点击酒馆发送键。",
+    "实测": [
+      {
+        "useLocalTestModel": false,
+        "history": false,
+        "writesIntercepted": [
+          "/api/settings/save"
+        ],
+        "generationRequests": [],
+        "errors": [],
+        "setup": {
+          "hordeSelection": [],
+          "originalOnline": "已连接",
+          "mainApi": "koboldhorde",
+          "selectedCharacter": null,
+          "online": "已连接",
+          "systemPreset": "Living Japan 模拟酒馆",
+          "systemEnabled": true,
+          "originalHasMacro": true,
+          "sessionRegistered": true,
+          "input": "TEXTAREA",
+          "koboldPreset": "Neutral",
+          "sendDisplay": "flex",
+          "usedPersistentConfig": true
+        },
+        "realAppend": {
+          "id": "064DS",
+          "draft": "东京都 台东区 上野公园周边 上野恩赐公园",
+          "title": "追加地点名称"
+        },
+        "runtime": {
+          "trace": [
+            {
+              "k": "GENERATION_AFTER_COMMANDS",
+              "t": 17967.200000047684,
+              "detail": "normal"
+            },
+            {
+              "k": "MESSAGE_SENT",
+              "t": 18422.600000023842,
+              "detail": null
+            },
+            {
+              "k": "GENERATION_ENDED",
+              "t": 18440.800000071526,
+              "detail": null
+            }
+          ],
+          "status": "macro_not_expanded",
+          "reason": "macro_not_expanded",
+          "channelInputs": {},
+          "error": null,
+          "characters": 0,
+          "diagnosticPackages": 0,
+          "containsDraft": true,
+          "alerts": [
+            "No Horde model selected or the selected models are no longer available. Please choose another model"
+          ]
+        }
+      },
+      {
+        "useLocalTestModel": true,
+        "history": false,
+        "writesIntercepted": [
+          "/api/settings/save"
+        ],
+        "generationRequests": [
+          {
+            "characters": 1559,
+            "containsDraft": true,
+            "containsPlaceholder": false,
+            "backgroundBlocks": 1,
+            "backgroundCharacters": 1438,
+            "backgroundHashes": [
+              "9320795a2e2dca17dcd474b1ad640b4b36b97e363946e457f41c72f5edf99244"
+            ],
+            "backgroundElements": [
+              "<background_element>\n\n> 以下为相关时令、地点与周边的客观背景资料（不预设人物当前身处某处或某时刻）；仅在与上下文相符时择取契合立地的细节融入叙述，不合处略过。\n\n<material>\n\n## 地点详情\n### 【上野恩赐公园】（台东区 › 上野·御徒町 › 上野公园周边）\n上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐给东京市。园区主体是高出JR铁道一截的「上野之山」台地。西南侧坡下则是天然水池「不忍池」，形成上下两层空间。\n园内免费开放，东侧紧接JR上野站公园口，平层直通高台步行广场。南侧靠近JR上野站不忍口和京成上野站，有宽阔石阶通往高台南端。高台入口处立着牵狗的「西乡隆盛铜像」，是常见的碰头地标。附近坡地上有朱红木殿「清水观音堂」、上野大佛丘以及排着红鸟居的稻荷神社。\n高台中央是一条南北贯通的宽阔林荫路「樱花大道」，两侧种满成排樱树。大道北接开阔的「竹之台广场」，中央有大喷泉池，一侧开着咖啡馆与小卖部。广场与公园口周边分布着东京国立博物馆、国立西洋美术馆和国立科学博物馆等场馆。西侧树林中挨着恩赐上野动物园，以及石灯笼排成列的上野东照宫。\n高台西南坡下的「不忍池」周长约2公里，由堤道分为莲池、划船池与鹈池三片水域。池中央岛上建有朱红八角屋顶的「不忍池辩天堂」，两条堤道连向池岸。划船池有手划船与天鹅脚踏船，4月至9月10:00至17:50营业。池岸一侧还有可坐千余人的野外水上音乐堂。\n平时白天，公园口到竹之台广场之间来往着大批逛博物馆和动物园的游客与学生团。喷泉广场边常有街头艺人表演，林间步道长椅上坐着不少休息的当地老人。高台西侧还有一座「正冈子规纪念球场」，不时传出打棒球的击球与喊声。\n- 下属地点：\n  - 国立科学博物馆：上野公园由新文艺复兴式日本馆与现代地球馆组成的国立综合科学博物馆，户外立有全尺寸蓝鲸模型\n  - 上野动物园：横跨上野山台地与不忍池北岸的日本最古老动物园，以伊索桥连接东园五重塔古迹与西园熊猫森林\n  - 东京都美术馆：上野公园林间的前川国男红砖瓷砖公立美术馆，前庭广场陈列镜面金属球雕塑并通往地下一层下沉中庭\n  - 史迹旧址、石碑与纪念碑像：Soroptimist International日本发祥之地；大众食堂与街角定食屋：韵松亭；文学家与历史人物纪念故居馆：宽永寺根本中堂迹、妖怪石灯笼；户外电波铁塔、纪念钟楼与街头雕塑地标：上野广小路遗迹三桥遗构、西乡隆盛像、コマツオトメ原木；具名历史坡道与学园坂道：清水坂；社区精品与自家烘焙咖啡馆：上野不忍莲见茶屋；社区氏神神社：五条天神社；枢纽站前环形喷泉广场与会合地标前：袴腰广场、かえるの喷水、上野恩赐公园 竹之台广场；近现代与专题美术馆：国立西洋美术馆；现代戏剧中剧场与地下小剧场：上野恩赐公园野外舞台；皇室离宫、近代洋馆与历史宅邸：时忘れじの塔；高原火山口观光湖畔与游船栈桥：不忍池；跨河桥梁与高架桥：天龙桥；连锁自助咖啡馆：Starbucks Coffee 上野恩赐公园店；前方后圆坟与古坟群绿地：折钵山古坟；鳗鱼料理店：鳗割烹伊豆栄梅川亭\n\n</material>\n\n> 资料仅供背景备查：勿模仿名录短句腔或罗列店名，勿将不同空间或时段的细节错套入当前画面，亦不因资料拖慢节奏或替人物决定行动。\n\n</background_element>"
+            ],
+            "requestHash": "79225f6a35f867a7b24eb27da930d9aa4a69a4baa3e331b1b76052f478568a73"
+          }
+        ],
+        "errors": [],
+        "setup": {
+          "hordeSelection": [
+            "LivingJapanLocalAudit"
+          ],
+          "originalOnline": "已连接",
+          "mainApi": "koboldhorde",
+          "selectedCharacter": null,
+          "online": "已连接",
+          "systemPreset": "Living Japan 模拟酒馆",
+          "systemEnabled": true,
+          "originalHasMacro": true,
+          "sessionRegistered": true,
+          "input": "TEXTAREA",
+          "koboldPreset": "Neutral",
+          "sendDisplay": "flex",
+          "usedPersistentConfig": true
+        },
+        "realAppend": {
+          "id": "064DS",
+          "draft": "东京都 台东区 上野公园周边 上野恩赐公园",
+          "title": "追加地点名称"
+        },
+        "runtime": {
+          "trace": [
+            {
+              "k": "GENERATION_AFTER_COMMANDS",
+              "t": 17957.5,
+              "detail": "normal"
+            },
+            {
+              "k": "MESSAGE_SENT",
+              "t": 18403.899999976158,
+              "detail": null
+            },
+            {
+              "k": "GENERATE_AFTER_DATA",
+              "t": 18499.5,
+              "detail": {
+                "type": "object",
+                "keys": [
+                  "prompt",
+                  "gui_settings",
+                  "sampler_order",
+                  "max_context_length",
+                  "max_length",
+                  "rep_pen",
+                  "rep_pen_range",
+                  "rep_pen_slope",
+                  "temperature",
+                  "tfs",
+                  "top_a",
+                  "top_k",
+                  "top_p",
+                  "min_p",
+                  "typical",
+                  "use_world_info",
+                  "singleline",
+                  "stop_sequence",
+                  "streaming",
+                  "can_abort",
+                  "mirostat",
+                  "mirostat_tau",
+                  "mirostat_eta",
+                  "use_default_badwordsids",
+                  "grammar",
+                  "grammar_retain_state",
+                  "sampler_seed",
+                  "api_server"
+                ],
+                "promptChars": 1559,
+                "blocks": 1
+              }
+            },
+            {
+              "k": "GENERATION_ENDED",
+              "t": 18617.800000071526,
+              "detail": null
+            }
+          ],
+          "status": "expanded",
+          "channelInputs": {
+            "TN": {
+              "inputs": [
+                [
+                  "current_user",
+                  "东京都 台东区 上野公园周边 上野恩赐公园"
+                ]
+              ],
+              "reason": "depth_exhausted",
+              "matchIds": []
+            },
+            "EX": {
+              "inputs": [
+                [
+                  "current_user",
+                  "东京都 台东区 上野公园周边 上野恩赐公园"
+                ]
+              ],
+              "reason": "current_match",
+              "matchIds": [
+                null
+              ]
+            },
+            "IN": {
+              "inputs": [
+                [
+                  "current_user",
+                  "东京都 台东区 上野公园周边 上野恩赐公园"
+                ]
+              ],
+              "reason": "no_match",
+              "matchIds": []
+            },
+            "EV": {
+              "inputs": [
+                [
+                  "current_user",
+                  "东京都 台东区 上野公园周边 上野恩赐公园"
+                ]
+              ],
+              "reason": "no_match",
+              "matchIds": []
+            }
+          },
+          "error": null,
+          "characters": 1438,
+          "diagnosticPackages": 1,
+          "containsDraft": true,
+          "alerts": []
+        }
+      }
+    ]
+  }
+}

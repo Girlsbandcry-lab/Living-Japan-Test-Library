@@ -1,0 +1,94 @@
+{
+  "layout": "desktop",
+  "theme": "day",
+  "host": 8964,
+  "viewport": {
+    "width": 1500,
+    "height": 950
+  },
+  "emulatedTouch": false,
+  "selected": {
+    "name": "7-Eleven",
+    "id": "02IVT",
+    "coordinates": {
+      "crs": "japan-map-v3-local",
+      "latitude": 35.70437733333333,
+      "locationMode": "source",
+      "longitude": 140.0589864527778,
+      "method": "overture-runtime-projection",
+      "x": 1427.7207834859728,
+      "y": 344.03300008460064
+    },
+    "center": [
+      1427.7207834859728,
+      344.03300008460064
+    ],
+    "scale": 1.6,
+    "outline": null
+  },
+  "oldCenter": [
+    569.5,
+    427.5
+  ],
+  "controls": [
+    "",
+    "收起卡片 ▴",
+    "无可读正文",
+    "去地区查看",
+    "起 · 设为起点",
+    "终 · 设为终点",
+    "＋追加"
+  ],
+  "cardThenList": true,
+  "layoutDetails": {
+    "query": "7-Eleven",
+    "list": {
+      "x": 924,
+      "y": 164,
+      "width": 481,
+      "height": 675,
+      "bottom": 839
+    },
+    "rows": 40,
+    "frame": {
+      "x": 75.515625,
+      "y": 5,
+      "width": 1419.46875,
+      "height": 886.421875,
+      "bottom": 891.421875
+    },
+    "shell": {
+      "x": 74.515625,
+      "y": 4,
+      "width": 1421.46875,
+      "height": 888.421875,
+      "bottom": 892.421875
+    },
+    "send": {
+      "x": 452,
+      "y": 911.5,
+      "width": 630.5,
+      "height": 36.5,
+      "bottom": 948
+    },
+    "exposed": 36.5,
+    "canvas": {
+      "x": 0,
+      "y": 46,
+      "width": 1419,
+      "height": 840,
+      "bottom": 886
+    },
+    "feedGlass": null,
+    "feedTint": null,
+    "listHeight": 675,
+    "listScrollHeight": 1954
+  },
+  "secondSelection": "05CFY",
+  "collapse": true,
+  "screenshot": {
+    "file": "8964-desktop-day-focus.webp",
+    "bytes": 104778
+  },
+  "clear": true
+}

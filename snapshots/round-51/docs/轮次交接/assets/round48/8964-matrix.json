@@ -1,0 +1,89 @@
+{
+  "programVersion": "20261206.3",
+  "regionPackVersion": "SDQ20261206.1",
+  "host": "8964",
+  "viewports": [
+    {
+      "layout": "desktop",
+      "theme": "day",
+      "width": 1360,
+      "height": 850,
+      "files": [
+        "desktop-day-features.json",
+        "desktop-day-tour.json"
+      ]
+    },
+    {
+      "layout": "desktop",
+      "theme": "night",
+      "width": 1360,
+      "height": 850,
+      "files": [
+        "desktop-night-features.json",
+        "desktop-night-tour.json"
+      ]
+    },
+    {
+      "layout": "portrait",
+      "theme": "day",
+      "width": 760,
+      "height": 1000,
+      "files": [
+        "portrait-day-features.json",
+        "portrait-day-tour.json"
+      ]
+    },
+    {
+      "layout": "portrait",
+      "theme": "night",
+      "width": 760,
+      "height": 1000,
+      "files": [
+        "portrait-night-features.json",
+        "portrait-night-tour.json"
+      ]
+    },
+    {
+      "layout": "mobile",
+      "theme": "day",
+      "width": 360,
+      "height": 844,
+      "files": [
+        "mobile-day-features.json",
+        "mobile-day-tour.json"
+      ]
+    },
+    {
+      "layout": "mobile",
+      "theme": "night",
+      "width": 360,
+      "height": 844,
+      "files": [
+        "mobile-night-features.json",
+        "mobile-night-tour.json"
+      ]
+    }
+  ],
+  "nativeWrites": 350,
+  "cleanedFiles": 78,
+  "tourSteps": 360,
+  "featureCases": 72,
+  "earlySearchMs": {
+    "startMapSearch": [
+      377.4,
+      338,
+      373,
+      317.9,
+      309.6,
+      324.8
+    ],
+    "startTextSearch": [
+      27.2,
+      24.2,
+      27.8,
+      23.8,
+      44.4,
+      17.2
+    ]
+  }
+}

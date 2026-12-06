@@ -1,0 +1,475 @@
+{
+  "method": "8964真实发送，独立读写环境和本机收件。在「诊断 → 上一轮实际发送 → 会带出」读取所在地点，再点开「读取通道」逐项核对。",
+  "scenarios": [
+    {
+      "key": "two-places",
+      "history": null,
+      "text": "埼玉县 饭能市 宫泽湖周边 姆明谷公园。随后来到东京都 中央区 博品馆TOY PARK银座本店。",
+      "winner": "04CL6",
+      "earlier": "00XXL"
+    },
+    {
+      "key": "history",
+      "history": "<正文>今天下午在埼玉县 饭能市 宫泽湖周边 姆明谷公园散步。</正文>",
+      "text": "现在来到东京都 中央区 博品馆TOY PARK银座本店。",
+      "winner": "04CL6",
+      "earlier": "00XXL"
+    },
+    {
+      "key": "prefix",
+      "history": null,
+      "text": "今天走进埼玉县 饭能市 宫泽湖周边 姆明谷公园 POSTI。",
+      "winner": "00XXM",
+      "prefix": "00XXL"
+    },
+    {
+      "key": "excluded-history",
+      "history": "<正文>今天下午散步。</正文><幕后>今天来到埼玉县 饭能市 宫泽湖周边 姆明谷公园。</幕后>",
+      "text": "现在来到东京都 中央区 博品馆TOY PARK银座本店。",
+      "winner": "04CL6",
+      "tagExcluded": "00XXL"
+    },
+    {
+      "key": "parent-last",
+      "history": null,
+      "text": "埼玉县 饭能市 宫泽湖周边 姆明谷公园 POSTI。然后回到埼玉县 饭能市 宫泽湖周边 姆明谷公园。",
+      "winner": "00XXL",
+      "earlier": "00XXM"
+    }
+  ],
+  "before": {
+    "layout": "desktop",
+    "profileUnchanged": true,
+    "cases": [
+      {
+        "key": "two-places",
+        "actual": [
+          "04CL6"
+        ],
+        "card": "所在地点\n博品馆TOY PARK银座本店\n词「博品馆TOY PARK银座本店」\n本轮用户输入\n去地区查看 ›",
+        "disclosed": [],
+        "received": true,
+        "requestDigest": "ec3deb479c188aed3273a64ba0c4dc2e4ca66435cbba55cb4160e7401691586e",
+        "rawCandidateReasons": {
+          "covered_by_full_name": 13,
+          "later_valid_place": 2
+        }
+      },
+      {
+        "key": "history",
+        "actual": [
+          "04CL6"
+        ],
+        "card": "所在地点\n博品馆TOY PARK银座本店\n词「博品馆TOY PARK银座本店」\n本轮用户输入\n去地区查看 ›",
+        "disclosed": [],
+        "received": true,
+        "requestDigest": "ec3deb479c188aed3273a64ba0c4dc2e4ca66435cbba55cb4160e7401691586e",
+        "rawCandidateReasons": {
+          "covered_by_full_name": 11
+        }
+      },
+      {
+        "key": "prefix",
+        "actual": [
+          "00XXM"
+        ],
+        "card": "所在地点\nPOSTI\n词「POSTI」\n本轮用户输入\n去地区查看 ›",
+        "disclosed": [],
+        "received": true,
+        "requestDigest": "c2d50899d8dcecd55121acda4a046fec9998381abd73d821be5d641a385bc0e8",
+        "rawCandidateReasons": {
+          "later_valid_place": 2,
+          "covered_by_full_name": 2
+        }
+      },
+      {
+        "key": "excluded-history",
+        "actual": [
+          "04CL6"
+        ],
+        "card": "所在地点\n博品馆TOY PARK银座本店\n词「博品馆TOY PARK银座本店」\n本轮用户输入\n去地区查看 ›",
+        "disclosed": [],
+        "received": true,
+        "requestDigest": "ec3deb479c188aed3273a64ba0c4dc2e4ca66435cbba55cb4160e7401691586e",
+        "rawCandidateReasons": {
+          "covered_by_full_name": 11
+        }
+      },
+      {
+        "key": "parent-last",
+        "actual": [
+          "00XXM"
+        ],
+        "card": "所在地点\nPOSTI\n词「POSTI」\n本轮用户输入\n去地区查看 ›",
+        "disclosed": [],
+        "received": true,
+        "requestDigest": "c2d50899d8dcecd55121acda4a046fec9998381abd73d821be5d641a385bc0e8",
+        "rawCandidateReasons": {
+          "later_valid_place": 2,
+          "covered_by_full_name": 2
+        }
+      }
+    ]
+  },
+  "after": {
+    "desktop": {
+      "profileUnchanged": true,
+      "cases": [
+        {
+          "key": "two-places",
+          "actual": [
+            "04CL6"
+          ],
+          "card": "所在地点\n博品馆TOY PARK银座本店\n词「博品馆TOY PARK银座本店」\n本轮用户输入\n去地区查看 ›\n本轮用户输入先写「姆明谷公园」，后写「博品馆TOY PARK银座本店」，采用后者。\n地址中的上级地点（1）\n本轮用户输入的「宫泽湖周边」用于定位「姆明谷公园」。",
+          "disclosed": [
+            {
+              "id": "00XXL",
+              "kind": "later_valid_place",
+              "text": "本轮用户输入先写「姆明谷公园」，后写「博品馆TOY PARK银座本店」，采用后者。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「宫泽湖周边」用于定位「姆明谷公园」。"
+            }
+          ],
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "219183297f0c4a697f869afd4b44e92286bc2be800720cba4a60bfa50ebaeb80"
+        },
+        {
+          "key": "history",
+          "actual": [
+            "04CL6"
+          ],
+          "card": "所在地点\n博品馆TOY PARK银座本店\n词「博品馆TOY PARK银座本店」\n本轮用户输入\n去地区查看 ›\n向上第 1 层 AI的「姆明谷公园」已由本轮用户输入的「博品馆TOY PARK银座本店」替代。\n地址中的上级地点（1）\n向上第 1 层 AI的「宫泽湖周边」用于定位「姆明谷公园」。",
+          "disclosed": [
+            {
+              "id": "00XXL",
+              "kind": "older_floor_place",
+              "text": "向上第 1 层 AI的「姆明谷公园」已由本轮用户输入的「博品馆TOY PARK银座本店」替代。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "向上第 1 层 AI的「宫泽湖周边」用于定位「姆明谷公园」。"
+            }
+          ],
+          "screenshot": "地点退场-desktop.png",
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "219183297f0c4a697f869afd4b44e92286bc2be800720cba4a60bfa50ebaeb80"
+        },
+        {
+          "key": "prefix",
+          "actual": [
+            "00XXM"
+          ],
+          "card": "所在地点\nPOSTI\n词「POSTI」\n本轮用户输入\n去地区查看 ›\n地址中的上级地点（2）\n本轮用户输入的「姆明谷公园」用于定位「POSTI」。\n本轮用户输入的「宫泽湖周边」用于定位「POSTI」。",
+          "disclosed": [
+            {
+              "id": "00XXL",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「姆明谷公园」用于定位「POSTI」。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「宫泽湖周边」用于定位「POSTI」。"
+            }
+          ],
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "c2d50899d8dcecd55121acda4a046fec9998381abd73d821be5d641a385bc0e8"
+        },
+        {
+          "key": "excluded-history",
+          "actual": [
+            "04CL6"
+          ],
+          "card": "所在地点\n博品馆TOY PARK银座本店\n词「博品馆TOY PARK银座本店」\n本轮用户输入\n去地区查看 ›",
+          "disclosed": [],
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "219183297f0c4a697f869afd4b44e92286bc2be800720cba4a60bfa50ebaeb80"
+        },
+        {
+          "key": "parent-last",
+          "actual": [
+            "00XXL"
+          ],
+          "card": "所在地点\n姆明谷公园\n词「姆明谷公园」\n本轮用户输入\n去地区查看 ›\n本轮用户输入先写「POSTI」，后写「姆明谷公园」，采用后者。\n地址中的上级地点（3）\n本轮用户输入的「宫泽湖周边」用于定位「姆明谷公园」。\n本轮用户输入的「姆明谷公园」用于定位「POSTI」。\n本轮用户输入的「宫泽湖周边」用于定位「POSTI」。",
+          "disclosed": [
+            {
+              "id": "00XXM",
+              "kind": "later_valid_place",
+              "text": "本轮用户输入先写「POSTI」，后写「姆明谷公园」，采用后者。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「宫泽湖周边」用于定位「姆明谷公园」。"
+            },
+            {
+              "id": "00XXL",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「姆明谷公园」用于定位「POSTI」。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「宫泽湖周边」用于定位「POSTI」。"
+            }
+          ],
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "b31fedee2094423c59a2dbacc41c35072ce379c190477f805c34b0e6290bf121"
+        }
+      ]
+    },
+    "portrait": {
+      "profileUnchanged": true,
+      "cases": [
+        {
+          "key": "two-places",
+          "actual": [
+            "04CL6"
+          ],
+          "card": "所在地点\n博品馆TOY PARK银座本店\n词「博品馆TOY PARK银座本店」\n本轮用户输入\n去地区查看 ›\n本轮用户输入先写「姆明谷公园」，后写「博品馆TOY PARK银座本店」，采用后者。\n地址中的上级地点（1）\n本轮用户输入的「宫泽湖周边」用于定位「姆明谷公园」。",
+          "disclosed": [
+            {
+              "id": "00XXL",
+              "kind": "later_valid_place",
+              "text": "本轮用户输入先写「姆明谷公园」，后写「博品馆TOY PARK银座本店」，采用后者。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「宫泽湖周边」用于定位「姆明谷公园」。"
+            }
+          ],
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "d4568c50c5017a673bfab1195e646cca59f65b745d120402430cf112117ee2a9"
+        },
+        {
+          "key": "history",
+          "actual": [
+            "04CL6"
+          ],
+          "card": "所在地点\n博品馆TOY PARK银座本店\n词「博品馆TOY PARK银座本店」\n本轮用户输入\n去地区查看 ›\n向上第 1 层 AI的「姆明谷公园」已由本轮用户输入的「博品馆TOY PARK银座本店」替代。\n地址中的上级地点（1）\n向上第 1 层 AI的「宫泽湖周边」用于定位「姆明谷公园」。",
+          "disclosed": [
+            {
+              "id": "00XXL",
+              "kind": "older_floor_place",
+              "text": "向上第 1 层 AI的「姆明谷公园」已由本轮用户输入的「博品馆TOY PARK银座本店」替代。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "向上第 1 层 AI的「宫泽湖周边」用于定位「姆明谷公园」。"
+            }
+          ],
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "d4568c50c5017a673bfab1195e646cca59f65b745d120402430cf112117ee2a9"
+        },
+        {
+          "key": "prefix",
+          "actual": [
+            "00XXM"
+          ],
+          "card": "所在地点\nPOSTI\n词「POSTI」\n本轮用户输入\n去地区查看 ›\n地址中的上级地点（2）\n本轮用户输入的「姆明谷公园」用于定位「POSTI」。\n本轮用户输入的「宫泽湖周边」用于定位「POSTI」。",
+          "disclosed": [
+            {
+              "id": "00XXL",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「姆明谷公园」用于定位「POSTI」。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「宫泽湖周边」用于定位「POSTI」。"
+            }
+          ],
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "85afed9cd537f6babf3e04d8917a0089636e35cd3900519f71c18b3d8f53c7d7"
+        },
+        {
+          "key": "excluded-history",
+          "actual": [
+            "04CL6"
+          ],
+          "card": "所在地点\n博品馆TOY PARK银座本店\n词「博品馆TOY PARK银座本店」\n本轮用户输入\n去地区查看 ›",
+          "disclosed": [],
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "d4568c50c5017a673bfab1195e646cca59f65b745d120402430cf112117ee2a9"
+        },
+        {
+          "key": "parent-last",
+          "actual": [
+            "00XXL"
+          ],
+          "card": "所在地点\n姆明谷公园\n词「姆明谷公园」\n本轮用户输入\n去地区查看 ›\n本轮用户输入先写「POSTI」，后写「姆明谷公园」，采用后者。\n地址中的上级地点（3）\n本轮用户输入的「宫泽湖周边」用于定位「姆明谷公园」。\n本轮用户输入的「姆明谷公园」用于定位「POSTI」。\n本轮用户输入的「宫泽湖周边」用于定位「POSTI」。",
+          "disclosed": [
+            {
+              "id": "00XXM",
+              "kind": "later_valid_place",
+              "text": "本轮用户输入先写「POSTI」，后写「姆明谷公园」，采用后者。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「宫泽湖周边」用于定位「姆明谷公园」。"
+            },
+            {
+              "id": "00XXL",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「姆明谷公园」用于定位「POSTI」。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「宫泽湖周边」用于定位「POSTI」。"
+            }
+          ],
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "b31fedee2094423c59a2dbacc41c35072ce379c190477f805c34b0e6290bf121"
+        }
+      ]
+    },
+    "mobile": {
+      "profileUnchanged": true,
+      "cases": [
+        {
+          "key": "two-places",
+          "actual": [
+            "04CL6"
+          ],
+          "card": "所在地点\n博品馆TOY PARK银座本店\n词「博品馆TOY PARK银座本店」\n本轮用户输入\n去地区查看 ›\n本轮用户输入先写「姆明谷公园」，后写「博品馆TOY PARK银座本店」，采用后者。\n地址中的上级地点（1）\n本轮用户输入的「宫泽湖周边」用于定位「姆明谷公园」。",
+          "disclosed": [
+            {
+              "id": "00XXL",
+              "kind": "later_valid_place",
+              "text": "本轮用户输入先写「姆明谷公园」，后写「博品馆TOY PARK银座本店」，采用后者。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「宫泽湖周边」用于定位「姆明谷公园」。"
+            }
+          ],
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "2d1118625d3cc8865dbefb9bd581feea4c57439a20d4f65c20aa9e7bc9fdd51d"
+        },
+        {
+          "key": "history",
+          "actual": [
+            "04CL6"
+          ],
+          "card": "所在地点\n博品馆TOY PARK银座本店\n词「博品馆TOY PARK银座本店」\n本轮用户输入\n去地区查看 ›\n向上第 1 层 AI的「姆明谷公园」已由本轮用户输入的「博品馆TOY PARK银座本店」替代。\n地址中的上级地点（1）\n向上第 1 层 AI的「宫泽湖周边」用于定位「姆明谷公园」。",
+          "disclosed": [
+            {
+              "id": "00XXL",
+              "kind": "older_floor_place",
+              "text": "向上第 1 层 AI的「姆明谷公园」已由本轮用户输入的「博品馆TOY PARK银座本店」替代。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "向上第 1 层 AI的「宫泽湖周边」用于定位「姆明谷公园」。"
+            }
+          ],
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "2d1118625d3cc8865dbefb9bd581feea4c57439a20d4f65c20aa9e7bc9fdd51d"
+        },
+        {
+          "key": "prefix",
+          "actual": [
+            "00XXM"
+          ],
+          "card": "所在地点\nPOSTI\n词「POSTI」\n本轮用户输入\n去地区查看 ›\n地址中的上级地点（2）\n本轮用户输入的「姆明谷公园」用于定位「POSTI」。\n本轮用户输入的「宫泽湖周边」用于定位「POSTI」。",
+          "disclosed": [
+            {
+              "id": "00XXL",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「姆明谷公园」用于定位「POSTI」。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「宫泽湖周边」用于定位「POSTI」。"
+            }
+          ],
+          "screenshot": "地点退场-mobile.png",
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "b9feadbf139277c061d3b338744940dd4cd870d93529e7f456e34cf87e84b5c3"
+        },
+        {
+          "key": "excluded-history",
+          "actual": [
+            "04CL6"
+          ],
+          "card": "所在地点\n博品馆TOY PARK银座本店\n词「博品馆TOY PARK银座本店」\n本轮用户输入\n去地区查看 ›",
+          "disclosed": [],
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "2d1118625d3cc8865dbefb9bd581feea4c57439a20d4f65c20aa9e7bc9fdd51d"
+        },
+        {
+          "key": "parent-last",
+          "actual": [
+            "00XXL"
+          ],
+          "card": "所在地点\n姆明谷公园\n词「姆明谷公园」\n本轮用户输入\n去地区查看 ›\n本轮用户输入先写「POSTI」，后写「姆明谷公园」，采用后者。\n地址中的上级地点（3）\n本轮用户输入的「宫泽湖周边」用于定位「姆明谷公园」。\n本轮用户输入的「姆明谷公园」用于定位「POSTI」。\n本轮用户输入的「宫泽湖周边」用于定位「POSTI」。",
+          "disclosed": [
+            {
+              "id": "00XXM",
+              "kind": "later_valid_place",
+              "text": "本轮用户输入先写「POSTI」，后写「姆明谷公园」，采用后者。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「宫泽湖周边」用于定位「姆明谷公园」。"
+            },
+            {
+              "id": "00XXL",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「姆明谷公园」用于定位「POSTI」。"
+            },
+            {
+              "id": "00XX8",
+              "kind": "address_prefix",
+              "text": "本轮用户输入的「宫泽湖周边」用于定位「POSTI」。"
+            }
+          ],
+          "verified": true,
+          "channelSame": true,
+          "received": true,
+          "requestDigest": "b31fedee2094423c59a2dbacc41c35072ce379c190477f805c34b0e6290bf121"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,365 @@
+{
+  "layout": "mobile",
+  "theme": "night",
+  "width": 390,
+  "height": 844,
+  "rows": [
+    {
+      "scale": 1,
+      "edge": "right",
+      "windowRevisionDelta": 0,
+      "full": {
+        "x": 333,
+        "y": 419,
+        "width": 56,
+        "height": 56
+      },
+      "peek": {
+        "x": 364,
+        "y": 418,
+        "width": 26,
+        "height": 58
+      },
+      "bubble": {
+        "x": 69.7,
+        "y": 408.3,
+        "width": 250.6,
+        "height": 80.4
+      },
+      "card": {
+        "x": 86,
+        "y": 164,
+        "width": 296,
+        "height": 246.3
+      }
+    },
+    {
+      "scale": 1,
+      "edge": "bottom",
+      "windowRevisionDelta": 0,
+      "full": {
+        "x": 198,
+        "y": 787,
+        "width": 56,
+        "height": 56
+      },
+      "peek": {
+        "x": 197,
+        "y": 818,
+        "width": 58,
+        "height": 26
+      },
+      "bubble": {
+        "x": 5.3,
+        "y": 744.8,
+        "width": 180.5,
+        "height": 96.9
+      },
+      "card": {
+        "x": 8,
+        "y": 532,
+        "width": 296,
+        "height": 246.3
+      }
+    },
+    {
+      "scale": 1,
+      "edge": "left",
+      "windowRevisionDelta": 0,
+      "full": {
+        "x": 1,
+        "y": 419,
+        "width": 56,
+        "height": 56
+      },
+      "peek": {
+        "x": 0,
+        "y": 418,
+        "width": 26,
+        "height": 58
+      },
+      "bubble": {
+        "x": 70.1,
+        "y": 408.6,
+        "width": 249.7,
+        "height": 80.3
+      },
+      "card": {
+        "x": 8,
+        "y": 164,
+        "width": 296,
+        "height": 246.3
+      }
+    },
+    {
+      "scale": 1,
+      "edge": "top",
+      "windowRevisionDelta": 0,
+      "full": {
+        "x": 198,
+        "y": 1,
+        "width": 56,
+        "height": 56
+      },
+      "peek": {
+        "x": 197,
+        "y": 0,
+        "width": 58,
+        "height": 26
+      },
+      "bubble": {
+        "x": 5.3,
+        "y": 5.8,
+        "width": 180.5,
+        "height": 96.9
+      },
+      "card": {
+        "x": 8,
+        "y": 66,
+        "width": 296,
+        "height": 246.3
+      }
+    },
+    {
+      "scale": 1.4,
+      "edge": "right",
+      "windowRevisionDelta": 0,
+      "full": {
+        "x": 311,
+        "y": 409,
+        "width": 78,
+        "height": 78
+      },
+      "peek": {
+        "x": 354,
+        "y": 407,
+        "width": 36,
+        "height": 81
+      },
+      "bubble": {
+        "x": 47.4,
+        "y": 409.3,
+        "width": 249.3,
+        "height": 80.1
+      },
+      "card": {
+        "x": 86,
+        "y": 153,
+        "width": 296,
+        "height": 246.3
+      }
+    },
+    {
+      "scale": 1.4,
+      "edge": "bottom",
+      "windowRevisionDelta": 0,
+      "full": {
+        "x": 188,
+        "y": 765,
+        "width": 78,
+        "height": 78
+      },
+      "peek": {
+        "x": 186,
+        "y": 808,
+        "width": 81,
+        "height": 36
+      },
+      "bubble": {
+        "x": 101.6,
+        "y": 674.6,
+        "width": 249.7,
+        "height": 80.3
+      },
+      "card": {
+        "x": 8,
+        "y": 509,
+        "width": 296,
+        "height": 246.3
+      }
+    },
+    {
+      "scale": 1.4,
+      "edge": "left",
+      "windowRevisionDelta": 0,
+      "full": {
+        "x": 2,
+        "y": 409,
+        "width": 78,
+        "height": 78
+      },
+      "peek": {
+        "x": 0,
+        "y": 407,
+        "width": 36,
+        "height": 81
+      },
+      "bubble": {
+        "x": 93.1,
+        "y": 409.1,
+        "width": 249.7,
+        "height": 80.3
+      },
+      "card": {
+        "x": 8,
+        "y": 153,
+        "width": 296,
+        "height": 246.3
+      }
+    },
+    {
+      "scale": 1.4,
+      "edge": "top",
+      "windowRevisionDelta": 0,
+      "full": {
+        "x": 188,
+        "y": 2,
+        "width": 78,
+        "height": 78
+      },
+      "peek": {
+        "x": 186,
+        "y": 0,
+        "width": 81,
+        "height": 36
+      },
+      "bubble": {
+        "x": 101.6,
+        "y": 92.6,
+        "width": 249.7,
+        "height": 80.3
+      },
+      "card": {
+        "x": 8,
+        "y": 89,
+        "width": 296,
+        "height": 246.3
+      }
+    },
+    {
+      "scale": 3,
+      "edge": "right",
+      "windowRevisionDelta": 0,
+      "full": {
+        "x": 219,
+        "y": 363,
+        "width": 168,
+        "height": 168
+      },
+      "peek": {
+        "x": 312,
+        "y": 360,
+        "width": 78,
+        "height": 174
+      },
+      "bubble": {
+        "x": 5.5,
+        "y": 400.3,
+        "width": 199,
+        "height": 96.9
+      },
+      "card": {
+        "x": 86,
+        "y": 106,
+        "width": 296,
+        "height": 246.3
+      }
+    },
+    {
+      "scale": 3,
+      "edge": "bottom",
+      "windowRevisionDelta": 0,
+      "full": {
+        "x": 142,
+        "y": 673,
+        "width": 168,
+        "height": 168
+      },
+      "peek": {
+        "x": 139,
+        "y": 766,
+        "width": 174,
+        "height": 78
+      },
+      "bubble": {
+        "x": 101.1,
+        "y": 581.6,
+        "width": 249.7,
+        "height": 80.3
+      },
+      "card": {
+        "x": 17,
+        "y": 416,
+        "width": 296,
+        "height": 246.3
+      }
+    },
+    {
+      "scale": 3,
+      "edge": "left",
+      "windowRevisionDelta": 0,
+      "full": {
+        "x": 3,
+        "y": 363,
+        "width": 168,
+        "height": 168
+      },
+      "peek": {
+        "x": 0,
+        "y": 360,
+        "width": 78,
+        "height": 174
+      },
+      "bubble": {
+        "x": 185.7,
+        "y": 400.6,
+        "width": 198.6,
+        "height": 96.7
+      },
+      "card": {
+        "x": 8,
+        "y": 106,
+        "width": 296,
+        "height": 246.3
+      }
+    },
+    {
+      "scale": 3,
+      "edge": "top",
+      "windowRevisionDelta": 0,
+      "full": {
+        "x": 142,
+        "y": 3,
+        "width": 168,
+        "height": 168
+      },
+      "peek": {
+        "x": 139,
+        "y": 0,
+        "width": 174,
+        "height": 78
+      },
+      "bubble": {
+        "x": 101.4,
+        "y": 185.8,
+        "width": 249.3,
+        "height": 80.1
+      },
+      "card": {
+        "x": 17,
+        "y": 182,
+        "width": 296,
+        "height": 246.3
+      }
+    }
+  ],
+  "downloadMatchesAuthor": true,
+  "copy": true,
+  "diagnosticsActual": true,
+  "calendar": true,
+  "map": true,
+  "macroDeprecationWarnings": 0,
+  "screens": [
+    "mobile-night-3倍-探头.png"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "version": "v20261130.3",
+  "layout": "desktop",
+  "theme": "day",
+  "page": "region",
+  "window_px": [
+    1510,
+    928
+  ],
+  "frame_px": [
+    1470,
+    918
+  ],
+  "shell": {
+    "x": 19,
+    "y": 4,
+    "width": 1472,
+    "height": 920
+  },
+  "document_overflow_px": 0,
+  "section_overflow_px": 0,
+  "visible_star_targets": 2,
+  "star": {
+    "found": true,
+    "svg": true,
+    "fill": "rgb(242, 184, 63)",
+    "stroke": "rgb(32, 23, 15)",
+    "polygon_points": 10,
+    "pseudo_content": "none",
+    "tag": "BUTTON"
+  },
+  "uploads_redirected": 1,
+  "image_bytes": 225432
+}

@@ -1,0 +1,94 @@
+{
+  "host": 8964,
+  "viewport": {
+    "width": 360,
+    "height": 844,
+    "theme": "night",
+    "touchSimulated": true
+  },
+  "before": {
+    "installerCommit": "7c0197fb0a8e836af572a3cf1d6f15ad7bbd302c",
+    "observed": "确认按钮收到一次完整触控按下和抬起，浏览器未生成点击，候选列表未打开。",
+    "withBrowserTouchClickSuppressed": "旧候选超时，未打开列表。"
+  },
+  "after": {
+    "installerCommit": "f4b6d5f60654d45dedf5bfa36edcd5764d62b4ce",
+    "withBrowserTouchClickSuppressed": "最终候选打开列表，地图专项 6/6 完成。",
+    "hostCases": [
+      {
+        "name": "将验证用复合体提到原行政区的直属目录",
+        "ok": true,
+        "milliseconds": 2790
+      },
+      {
+        "name": "地区入口拖拉框收编，保留复合体 150 子店并排除邻区",
+        "ok": true,
+        "milliseconds": 7560
+      },
+      {
+        "name": "随手套索将另一直属点归入已有生活带",
+        "ok": true,
+        "milliseconds": 6395
+      },
+      {
+        "name": "选择生活带与聊天子点触发红圈，切走即收起",
+        "ok": true,
+        "milliseconds": 3197
+      },
+      {
+        "name": "缩圈选中退出散点，恢复原市区町村",
+        "ok": true,
+        "milliseconds": 3587
+      },
+      {
+        "name": "删除生活带后其余收编点无损退回，复合体子店完整",
+        "ok": true,
+        "milliseconds": 1254
+      }
+    ],
+    "hostPageErrors": [],
+    "originalProfileUnchanged": true,
+    "isolatedBrowserInputs": [
+      {
+        "name": "single touch",
+        "opens": 1,
+        "passed": true
+      },
+      {
+        "name": "original mouse click",
+        "opens": 1,
+        "passed": true
+      },
+      {
+        "name": "keyboard Enter",
+        "opens": 1,
+        "passed": true
+      },
+      {
+        "name": "keyboard Space",
+        "opens": 1,
+        "passed": true
+      },
+      {
+        "name": "programmatic button click",
+        "opens": 1,
+        "passed": true
+      },
+      {
+        "name": "move outside and release",
+        "opens": 0,
+        "passed": true
+      },
+      {
+        "name": "move away then return",
+        "opens": 0,
+        "passed": true
+      },
+      {
+        "name": "touch cancellation",
+        "opens": 0,
+        "passed": true
+      }
+    ]
+  }
+}

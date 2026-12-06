@@ -1,0 +1,281 @@
+{
+  "method": "8964 原生酒馆默认地图，左侧可见地图 835 像素，右侧固定栏展开。每种进入方式使用新隔离会话，以鼠标真实点击东银座站的投影圆心。",
+  "runtime": "6e4921aa2b07bf1463414ceaf30be44fe066f91d1ee36e989ed402d88c988c37",
+  "layout": "1360×850",
+  "region": "SDQ20261206.1",
+  "direct": {
+    "quotaRuntimeSha256": "2b82624f41d894c18a02d939bbd7a1ff4f08b9f22e6c48c2469a18078a59c1e4",
+    "route": "direct",
+    "scale": 2.9,
+    "center": [
+      705.6054655172414,
+      465.64597586206895
+    ],
+    "canvas": [
+      1345,
+      794
+    ],
+    "mapRuntimeSha256": "6e4921aa2b07bf1463414ceaf30be44fe066f91d1ee36e989ed402d88c988c37",
+    "stationId": "048MJ",
+    "placeId": "048JZ",
+    "place": [
+      421.25760759673256,
+      390.3845731613758
+    ],
+    "station": [
+      417.8118485142693,
+      388.8060704414886
+    ],
+    "distance": 3.7901090341927293,
+    "drawn": [
+      [
+        "048JZ",
+        "icon",
+        618.9701577919768,
+        463.36479419357784,
+        421.25760759673256,
+        390.3845731613758,
+        0
+      ]
+    ],
+    "hitTargets": [
+      {
+        "id": "048JZ",
+        "x": 421.25760759673256,
+        "y": 390.3845731613758,
+        "radius": 11
+      }
+    ],
+    "named": true,
+    "clicked": "formerStationCenter",
+    "picked": {
+      "id": "048JZ",
+      "name": "歌舞伎座"
+    },
+    "errors": []
+  },
+  "continuous": {
+    "quotaRuntimeSha256": "2b82624f41d894c18a02d939bbd7a1ff4f08b9f22e6c48c2469a18078a59c1e4",
+    "route": "continuous",
+    "scale": 2.9,
+    "center": [
+      705.6054655172414,
+      465.64597586206895
+    ],
+    "canvas": [
+      1345,
+      794
+    ],
+    "mapRuntimeSha256": "6e4921aa2b07bf1463414ceaf30be44fe066f91d1ee36e989ed402d88c988c37",
+    "stationId": "048MJ",
+    "placeId": "048JZ",
+    "place": [
+      421.25760759673256,
+      390.3845731613758
+    ],
+    "station": [
+      417.8118485142693,
+      388.8060704414886
+    ],
+    "distance": 3.7901090341927293,
+    "drawn": [
+      [
+        "048JZ",
+        "icon",
+        618.9701577919768,
+        463.36479419357784,
+        421.25760759673256,
+        390.3845731613758,
+        0
+      ]
+    ],
+    "hitTargets": [
+      {
+        "id": "048JZ",
+        "x": 421.25760759673256,
+        "y": 390.3845731613758,
+        "radius": 11
+      }
+    ],
+    "named": true,
+    "clicked": "formerStationCenter",
+    "picked": {
+      "id": "048JZ",
+      "name": "歌舞伎座"
+    },
+    "errors": []
+  },
+  "protected": {
+    "quotaRuntimeSha256": "2b82624f41d894c18a02d939bbd7a1ff4f08b9f22e6c48c2469a18078a59c1e4",
+    "route": "direct",
+    "scale": 5.2,
+    "center": [
+      664.8352400518886,
+      461.861824667273
+    ],
+    "canvas": [
+      1345,
+      794
+    ],
+    "mapRuntimeSha256": "6e4921aa2b07bf1463414ceaf30be44fe066f91d1ee36e989ed402d88c988c37",
+    "stationId": "048MJ",
+    "placeId": "048JZ",
+    "place": [
+      434.00157224845873,
+      404.815441536785
+    ],
+    "station": [
+      427.8229697557658,
+      401.98502286664245
+    ],
+    "distance": 6.796057578552612,
+    "drawn": [
+      [
+        "048MJ",
+        "station",
+        617.7819650049205,
+        462.8204829108581,
+        427.8229697557658,
+        401.98502286664245,
+        0
+      ]
+    ],
+    "hitTargets": [
+      {
+        "id": "048MJ",
+        "x": 427.8229697557658,
+        "y": 401.98502286664245,
+        "radius": 5
+      }
+    ],
+    "named": false,
+    "clicked": "formerStationCenter",
+    "picked": {
+      "id": "048MJ",
+      "name": "东银座站"
+    },
+    "errors": []
+  },
+  "otherClicks": [
+    {
+      "version": "20261206.2",
+      "runtimeSha": "6e4921aa2b07bf1463414ceaf30be44fe066f91d1ee36e989ed402d88c988c37",
+      "quotaSha": "2b82624f41d894c18a02d939bbd7a1ff4f08b9f22e6c48c2469a18078a59c1e4",
+      "layout": "mobile",
+      "surface": "full",
+      "target": "040CP",
+      "stationId": "unused",
+      "zoom": 4,
+      "enter": "progressive",
+      "cameraCenter": [
+        613.5365,
+        439.26451050982075
+      ],
+      "canvas": [
+        358,
+        760
+      ],
+      "evidence": {
+        "firstAtScaleHadPrevious": true,
+        "circle": [
+          119.96557691738212,
+          435.49708680171017
+        ],
+        "badge": {
+          "favorite": true,
+          "content": true,
+          "centered": false,
+          "micro": true,
+          "x": 112.76907691738212,
+          "y": 428.30058680171015,
+          "bookX": 112.76907691738212,
+          "radius": 4.4735,
+          "stroke": 1.15,
+          "reach": 5.936759999999999,
+          "left": 106.83231691738213,
+          "top": 422.36382680171016,
+          "right": 118.70583691738211,
+          "bottom": 434.23734680171015
+        },
+        "name": "有乐町产直横丁",
+        "named": true,
+        "physical": [
+          119.96557691738212,
+          435.49708680171017
+        ],
+        "label": [
+          79.46557691738212,
+          447.49708680171017,
+          160.46557691738212,
+          463.49708680171017
+        ],
+        "station": null
+      },
+      "selected": {
+        "id": "040CP",
+        "name": "有乐町产直横丁"
+      },
+      "errors": []
+    },
+    {
+      "version": "20261206.2",
+      "runtimeSha": "6e4921aa2b07bf1463414ceaf30be44fe066f91d1ee36e989ed402d88c988c37",
+      "quotaSha": "2b82624f41d894c18a02d939bbd7a1ff4f08b9f22e6c48c2469a18078a59c1e4",
+      "layout": "desktop",
+      "surface": "split",
+      "target": "06IV9",
+      "stationId": "unused",
+      "zoom": 1.6,
+      "enter": "progressive",
+      "cameraCenter": [
+        780.4115,
+        472.5102
+      ],
+      "canvas": [
+        1345,
+        794
+      ],
+      "evidence": {
+        "firstAtScaleHadPrevious": true,
+        "circle": [
+          453.9978005446292,
+          656.6784632825361
+        ],
+        "badge": {
+          "favorite": true,
+          "content": true,
+          "centered": false,
+          "micro": true,
+          "x": 446.80130054462916,
+          "y": 649.4819632825361,
+          "bookX": 446.80130054462916,
+          "radius": 4.4735,
+          "stroke": 1.15,
+          "reach": 5.936759999999999,
+          "left": 440.86454054462916,
+          "top": 643.545203282536,
+          "right": 452.73806054462915,
+          "bottom": 655.4187232825361
+        },
+        "name": "日本科学未来馆",
+        "named": true,
+        "physical": [
+          453.9978005446292,
+          656.6784632825361
+        ],
+        "label": [
+          465.9978005446292,
+          648.6784632825361,
+          598.9978005446292,
+          664.6784632825361
+        ],
+        "station": null
+      },
+      "selected": {
+        "id": "06IV9",
+        "name": "日本科学未来馆"
+      },
+      "errors": []
+    }
+  ]
+}

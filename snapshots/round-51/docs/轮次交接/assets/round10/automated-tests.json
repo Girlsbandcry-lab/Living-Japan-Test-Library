@@ -1,0 +1,37 @@
+{
+  "command": "npm test",
+  "mainCommit": "cd3323b41c219b5685f25e4c6b1772af031dab38",
+  "nodeVersions": {
+    "20.20.2": {
+      "tests": 108,
+      "pass": 108,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 22633.1036
+    },
+    "22.23.5": {
+      "tests": 108,
+      "pass": 108,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 22300.8978
+    }
+  },
+  "round10Cases": [
+    "all page numbers share an actual drawn baseline and use the copper and indigo palettes",
+    "isolated, transitive, exact threshold, real pin and pill hit shapes",
+    "fans keep even reverse-ordered and overlapping two-digit numbers visible at both edges",
+    "explicitly spreading one group retains 40 distinct clickable heads over identical coordinates; normal zoom restores the pill",
+    "forty nearby stores have one summary, plus only the active hovered probe at its own coordinates",
+    "39 个主体点和一个离岛，首次即使已包住主体也先看主体，再点才包含全部",
+    "同一批点换查询或页都从主体开始，平移离开后也先找回主体",
+    "四个点允许三近一远，三点或两组均势直接展示全部",
+    "总览用侧栏旁的空白画面取景，主体被面板盖住时再次点击仍先找回主体",
+    "the recenter prompt uses the new interactive viewport and requires a completed, moved search",
+    "same category and new bounds return page one from cached results, prioritising in-bounds coordinates then distance"
+  ]
+}

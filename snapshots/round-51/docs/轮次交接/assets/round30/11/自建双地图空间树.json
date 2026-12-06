@@ -1,0 +1,6330 @@
+{
+  "japan": {
+    "layout": "desktop",
+    "method": "8964原模拟酒馆。地图文件经实际载入与采用弹窗。地点在该地图的地点编辑器运行时逐条获取新编号、写入、保存和回读。实际发送由本地接收器读出，选中预演及诊断全文，与日历快读和全文取同一草稿核对。读取数按浏览器发出的正式压缩分片GET计数，包括同名重复请求。",
+    "before": {
+      "small": {
+        "id": "ZZZZN",
+        "name": "澄川藤河街区",
+        "kind": "content_object",
+        "role": null,
+        "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+        "parentId": "ZZZZQ"
+      },
+      "region": {
+        "id": "ZZZZQ",
+        "name": "澄川秋汐上区",
+        "kind": "content_object",
+        "role": null,
+        "typeId": "ex.living-belt.large-belt.multi-station-belt",
+        "parentId": "ZZZZT"
+      },
+      "recognized": [],
+      "missingScopes": [
+        "p1应列相同级别澄川松帆街区",
+        "p2应列相同级别澄川岩町上区",
+        "outer应列相同级别澄川灯台外圈"
+      ],
+      "input": "2021年11月20日 下午5点。今天来到澄川藤河街区 澄川朱雀大厦 B2F 澄川栖月书肆。"
+    },
+    "cases": [
+      {
+        "title": "有下级、个人独立正文和专属",
+        "key": "focus",
+        "mode": "all",
+        "input": "2021年11月20日 下午5点。今天来到东京都 中央区 澄川藤河街区 澄川朱雀大厦 B2F 澄川栖月书肆。",
+        "recognized": [
+          "ZZZZI"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "current_match",
+        "resourceReads": {
+          "preview": 20,
+          "throughVisibleDiagnosticAndCalendar": 46,
+          "send": 0,
+          "distinctThroughSend": 53
+        },
+        "counts": {
+          "preview": 1229,
+          "calendarQuick": 1229,
+          "calendarFull": 1229,
+          "sent": 1229
+        },
+        "hashes": {
+          "preview": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "previewVisible": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "calendarQuick": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "calendarFull": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "calendarDiagnostic": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "sent": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "sentVisible": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "澄川栖月书肆",
+            "ids": [
+              "ZZZZH"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "members",
+                "ownerIds": [
+                  "ZZZZI"
+                ],
+                "candidateCount": 1,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "out",
+            "owner": "澄川栖月书肆",
+            "ids": [
+              "ZZZZF",
+              "ZZZZE",
+              "ZZZZD"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZK"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "澄川藤河街区",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZQ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "澄川秋汐上区",
+            "ids": [
+              "ZZZZP"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZT"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川潮风外圈",
+            "ids": [
+              "ZZZZS"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZU"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川海湾总圈",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "04CK4"
+                ],
+                "candidateCount": 147,
+                "selectedCount": 0
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "京桥地域",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 3,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZI",
+            "name": "澄川栖月书肆",
+            "role": "中央区 › 京桥地域 › 银座八丁目 › 澄川海湾总圈 › 澄川潮风外圈 › 澄川秋汐上区 › 澄川藤河街区 › 澄川朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": true,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "下辖地点",
+                "count": 1
+              },
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZK",
+            "name": "澄川朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZN",
+            "name": "澄川藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZQ",
+            "name": "澄川秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZT",
+            "name": "澄川潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZU",
+            "name": "澄川海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "澄川栖月书肆",
+            "id": "LJ_USER_place-edit%3AZZZZI",
+            "layer": "EX"
+          },
+          {
+            "name": "澄川朱雀大厦",
+            "id": "ZZZZK",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川藤河街区",
+            "id": "ZZZZN",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川秋汐上区",
+            "id": "ZZZZQ",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川潮风外圈",
+            "id": "ZZZZT",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川海湾总圈",
+            "id": "ZZZZU",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川栖月书肆专属",
+            "id": "ZZZZI",
+            "layer": "EX"
+          }
+        ],
+        "contains": {
+          "body": true,
+          "exclusive": true,
+          "intro": true
+        },
+        "failures": []
+      },
+      {
+        "title": "无下级的楼内地点",
+        "key": "shop",
+        "mode": "all",
+        "input": "2021年11月20日 下午5点。今天来到东京都 中央区 澄川藤河街区 澄川朱雀大厦 B2F 澄川枫桥画坊。",
+        "recognized": [
+          "ZZZZG"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "current_match",
+        "resourceReads": {
+          "preview": 2,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 2
+        },
+        "counts": {
+          "preview": 1827,
+          "calendarQuick": 1827,
+          "calendarFull": 1827,
+          "sent": 1827
+        },
+        "hashes": {
+          "preview": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "previewVisible": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "calendarQuick": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "calendarFull": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "calendarDiagnostic": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "sent": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "sentVisible": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "澄川枫桥画坊",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": []
+          },
+          {
+            "layer": "out",
+            "owner": "澄川枫桥画坊",
+            "ids": [
+              "ZZZZI",
+              "ZZZZF",
+              "ZZZZE"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZK"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "澄川藤河街区",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZQ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "澄川秋汐上区",
+            "ids": [
+              "ZZZZP"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZT"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川潮风外圈",
+            "ids": [
+              "ZZZZS"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZU"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川海湾总圈",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "04CK4"
+                ],
+                "candidateCount": 147,
+                "selectedCount": 0
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "京桥地域",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 3,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZG",
+            "name": "澄川枫桥画坊",
+            "role": "中央区 › 京桥地域 › 银座八丁目 › 澄川海湾总圈 › 澄川潮风外圈 › 澄川秋汐上区 › 澄川藤河街区 › 澄川朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": false,
+            "hasIntroduction": false,
+            "lists": [
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZK",
+            "name": "澄川朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZN",
+            "name": "澄川藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZQ",
+            "name": "澄川秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZT",
+            "name": "澄川潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZU",
+            "name": "澄川海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "澄川枫桥画坊",
+            "id": "ZZZZG",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川朱雀大厦",
+            "id": "ZZZZK",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川藤河街区",
+            "id": "ZZZZN",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川秋汐上区",
+            "id": "ZZZZQ",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川潮风外圈",
+            "id": "ZZZZT",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川海湾总圈",
+            "id": "ZZZZU",
+            "layer": "ETC"
+          }
+        ],
+        "contains": {
+          "body": false,
+          "exclusive": false,
+          "intro": false
+        },
+        "failures": []
+      },
+      {
+        "title": "关闭个人独立正文、专属、焦点简介",
+        "key": "focus",
+        "mode": "off",
+        "input": "2021年11月20日 下午5点。今天来到东京都 中央区 澄川藤河街区 澄川朱雀大厦 B2F 澄川栖月书肆。",
+        "recognized": [
+          "ZZZZI"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "current_match",
+        "resourceReads": {
+          "preview": 0,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 0
+        },
+        "counts": {
+          "preview": 1842,
+          "calendarQuick": 1842,
+          "calendarFull": 1842,
+          "sent": 1842
+        },
+        "hashes": {
+          "preview": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "previewVisible": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "calendarQuick": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "calendarFull": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "calendarDiagnostic": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "sent": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "sentVisible": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "澄川栖月书肆",
+            "ids": [
+              "ZZZZH"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "members",
+                "ownerIds": [
+                  "ZZZZI"
+                ],
+                "candidateCount": 1,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "out",
+            "owner": "澄川栖月书肆",
+            "ids": [
+              "ZZZZF",
+              "ZZZZE",
+              "ZZZZD"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZK"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "澄川藤河街区",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZQ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "澄川秋汐上区",
+            "ids": [
+              "ZZZZP"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZT"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川潮风外圈",
+            "ids": [
+              "ZZZZS"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZU"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川海湾总圈",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "04CK4"
+                ],
+                "candidateCount": 147,
+                "selectedCount": 0
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "京桥地域",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 3,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZI",
+            "name": "澄川栖月书肆",
+            "role": "中央区 › 京桥地域 › 银座八丁目 › 澄川海湾总圈 › 澄川潮风外圈 › 澄川秋汐上区 › 澄川藤河街区 › 澄川朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": false,
+            "hasIntroduction": false,
+            "lists": [
+              {
+                "label": "下辖地点",
+                "count": 1
+              },
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZK",
+            "name": "澄川朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZN",
+            "name": "澄川藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZQ",
+            "name": "澄川秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZT",
+            "name": "澄川潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZU",
+            "name": "澄川海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "澄川栖月书肆",
+            "id": "ZZZZI",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川朱雀大厦",
+            "id": "ZZZZK",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川藤河街区",
+            "id": "ZZZZN",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川秋汐上区",
+            "id": "ZZZZQ",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川潮风外圈",
+            "id": "ZZZZT",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川海湾总圈",
+            "id": "ZZZZU",
+            "layer": "ETC"
+          }
+        ],
+        "contains": {
+          "body": false,
+          "exclusive": false,
+          "intro": false
+        },
+        "failures": []
+      }
+    ],
+    "errors": [],
+    "tree": {
+      "nodes": {
+        "world": {
+          "id": "ZZZZU",
+          "name": "澄川海湾总圈",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "04CK4"
+        },
+        "outer": {
+          "id": "ZZZZT",
+          "name": "澄川潮风外圈",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZU"
+        },
+        "outPeer": {
+          "id": "ZZZZS",
+          "name": "澄川灯台外圈",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZU"
+        },
+        "outBlank": {
+          "id": "ZZZZR",
+          "name": "澄川白浜外圈",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZU"
+        },
+        "region": {
+          "id": "ZZZZQ",
+          "name": "澄川秋汐上区",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZT"
+        },
+        "regPeer": {
+          "id": "ZZZZP",
+          "name": "澄川岩町上区",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZT"
+        },
+        "regBlank": {
+          "id": "ZZZZO",
+          "name": "澄川西亭上区",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZT"
+        },
+        "small": {
+          "id": "ZZZZN",
+          "name": "澄川藤河街区",
+          "kind": "content_object",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZQ"
+        },
+        "sPeer": {
+          "id": "ZZZZM",
+          "name": "澄川松帆街区",
+          "kind": "content_object",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZQ"
+        },
+        "sBlank": {
+          "id": "ZZZZL",
+          "name": "澄川北渡街区",
+          "kind": "content_object",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZQ"
+        },
+        "building": {
+          "id": "ZZZZK",
+          "name": "澄川朱雀大厦",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.complex-amenities.mall-building.shopping-mall",
+          "parentId": "ZZZZN"
+        },
+        "floor": {
+          "id": "ZZZZJ",
+          "name": "B2F",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.complex-amenities.mall-building.shopping-mall",
+          "parentId": "ZZZZK"
+        },
+        "focus": {
+          "id": "ZZZZI",
+          "name": "澄川栖月书肆",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZJ"
+        },
+        "tenant": {
+          "id": "ZZZZH",
+          "name": "澄川青篱文具",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZI"
+        },
+        "shop": {
+          "id": "ZZZZG",
+          "name": "澄川枫桥画坊",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZJ"
+        },
+        "neighbor": {
+          "id": "ZZZZF",
+          "name": "澄川星汀茶坊",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZJ"
+        },
+        "areaPoint": {
+          "id": "ZZZZE",
+          "name": "澄川星罗文具",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZN"
+        },
+        "exclusivePeer": {
+          "id": "ZZZZD",
+          "name": "澄川听潮墨舍",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZN"
+        }
+      },
+      "countBefore": 0,
+      "countAfter": 18,
+      "mapId": "japan"
+    },
+    "observedLayout": "desktop",
+    "restoreExclusive": {
+      "sameBody": true,
+      "sameId": true,
+      "switched": true,
+      "appears": true,
+      "individualStillOff": true
+    }
+  },
+  "transport": {
+    "before": "690811dcad564f645af3344da4a0bb6290b8fdd5d0f214b6caf19b9b0bc193ee",
+    "after": "690811dcad564f645af3344da4a0bb6290b8fdd5d0f214b6caf19b9b0bc193ee",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  },
+  "standalone": {
+    "layout": "desktop",
+    "method": "8964原模拟酒馆。地图文件经实际载入与采用弹窗。地点在该地图的地点编辑器运行时逐条获取新编号、写入、保存和回读。实际发送由本地接收器读出，选中预演及诊断全文，与日历快读和全文取同一草稿核对。读取数按浏览器发出的正式压缩分片GET计数，包括同名重复请求。",
+    "before": {
+      "small": {
+        "id": "ZZZZS",
+        "name": "雪湾藤河街区",
+        "role": null,
+        "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+        "parentId": "ZZZZV"
+      },
+      "region": {
+        "id": "ZZZZV",
+        "name": "雪湾秋汐上区",
+        "role": null,
+        "typeId": "ex.living-belt.large-belt.multi-station-belt",
+        "parentId": "ZZZZY"
+      },
+      "recognized": [
+        "ZZZZN"
+      ],
+      "missingScopes": [
+        "p1应列相同级别雪湾松帆街区",
+        "p2应列相同级别雪湾岩町上区",
+        "outer应列相同级别雪湾灯台外圈"
+      ],
+      "input": "2021年11月20日 下午5点。今天来到雪湾藤河街区 雪湾朱雀大厦 B2F 雪湾栖月书肆。"
+    },
+    "cases": [
+      {
+        "title": "有下级、个人独立正文和专属",
+        "key": "focus",
+        "mode": "all",
+        "input": "2021年11月20日 下午5点。今天来到雪湾藤河街区 雪湾朱雀大厦 B2F 雪湾栖月书肆。",
+        "recognized": [
+          "ZZZZN"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "matched",
+        "resourceReads": {
+          "preview": 0,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 0
+        },
+        "counts": {
+          "preview": 720,
+          "calendarQuick": 720,
+          "calendarFull": 720,
+          "sent": 720
+        },
+        "hashes": {
+          "preview": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "previewVisible": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "calendarQuick": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "calendarFull": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "calendarDiagnostic": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "sent": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "sentVisible": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "雪湾栖月书肆",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "members",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 1,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "out",
+            "owner": "雪湾栖月书肆",
+            "ids": [
+              "ZZZZK",
+              "ZZZZJ",
+              "ZZZZI"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZP"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZS"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "雪湾藤河街区",
+            "ids": [
+              "ZZZZR"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZV"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "雪湾秋汐上区",
+            "ids": [
+              "ZZZZU"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZY"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾潮风外圈",
+            "ids": [
+              "ZZZZX"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZZ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾海湾总圈",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 0,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZN",
+            "name": "雪湾栖月书肆",
+            "role": "雪湾海湾总圈 › 雪湾潮风外圈 › 雪湾秋汐上区 › 雪湾藤河街区 › 雪湾朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": true,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "下辖地点",
+                "count": 1
+              },
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZP",
+            "name": "雪湾朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZS",
+            "name": "雪湾藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZV",
+            "name": "雪湾秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZY",
+            "name": "雪湾潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZZ",
+            "name": "雪湾海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "雪湾栖月书肆",
+            "id": "LJ_USER_place-edit%3AZZZZN",
+            "layer": "EX"
+          },
+          {
+            "name": "雪湾朱雀大厦",
+            "id": "ZZZZP",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾藤河街区",
+            "id": "ZZZZS",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾秋汐上区",
+            "id": "ZZZZV",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾潮风外圈",
+            "id": "ZZZZY",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾海湾总圈",
+            "id": "ZZZZZ",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾栖月书肆专属",
+            "id": "ZZZZN",
+            "layer": "EX"
+          }
+        ],
+        "contains": {
+          "body": true,
+          "exclusive": true,
+          "intro": true
+        },
+        "failures": []
+      },
+      {
+        "title": "无下级的楼内地点",
+        "key": "shop",
+        "mode": "all",
+        "input": "2021年11月20日 下午5点。今天来到雪湾藤河街区 雪湾朱雀大厦 B2F 雪湾枫桥画坊。",
+        "recognized": [
+          "ZZZZL"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "matched",
+        "resourceReads": {
+          "preview": 0,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 0
+        },
+        "counts": {
+          "preview": 649,
+          "calendarQuick": 649,
+          "calendarFull": 649,
+          "sent": 649
+        },
+        "hashes": {
+          "preview": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "previewVisible": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "calendarQuick": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "calendarFull": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "calendarDiagnostic": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "sent": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "sentVisible": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "雪湾枫桥画坊",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": []
+          },
+          {
+            "layer": "out",
+            "owner": "雪湾枫桥画坊",
+            "ids": [
+              "ZZZZN",
+              "ZZZZK",
+              "ZZZZJ"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZP"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZS"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "雪湾藤河街区",
+            "ids": [
+              "ZZZZR"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZV"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "雪湾秋汐上区",
+            "ids": [
+              "ZZZZU"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZY"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾潮风外圈",
+            "ids": [
+              "ZZZZX"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZZ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾海湾总圈",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 0,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZL",
+            "name": "雪湾枫桥画坊",
+            "role": "雪湾海湾总圈 › 雪湾潮风外圈 › 雪湾秋汐上区 › 雪湾藤河街区 › 雪湾朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": false,
+            "hasIntroduction": false,
+            "lists": [
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZP",
+            "name": "雪湾朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZS",
+            "name": "雪湾藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZV",
+            "name": "雪湾秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZY",
+            "name": "雪湾潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZZ",
+            "name": "雪湾海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "雪湾枫桥画坊",
+            "id": "ZZZZL",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾朱雀大厦",
+            "id": "ZZZZP",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾藤河街区",
+            "id": "ZZZZS",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾秋汐上区",
+            "id": "ZZZZV",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾潮风外圈",
+            "id": "ZZZZY",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾海湾总圈",
+            "id": "ZZZZZ",
+            "layer": "ETC"
+          }
+        ],
+        "contains": {
+          "body": false,
+          "exclusive": false,
+          "intro": false
+        },
+        "failures": []
+      },
+      {
+        "title": "关闭个人独立正文、专属、焦点简介",
+        "key": "focus",
+        "mode": "off",
+        "input": "2021年11月20日 下午5点。今天来到雪湾藤河街区 雪湾朱雀大厦 B2F 雪湾栖月书肆。",
+        "recognized": [
+          "ZZZZN"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "matched",
+        "resourceReads": {
+          "preview": 0,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 0
+        },
+        "counts": {
+          "preview": 664,
+          "calendarQuick": 664,
+          "calendarFull": 664,
+          "sent": 664
+        },
+        "hashes": {
+          "preview": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "previewVisible": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "calendarQuick": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "calendarFull": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "calendarDiagnostic": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "sent": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "sentVisible": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "雪湾栖月书肆",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "members",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 1,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "out",
+            "owner": "雪湾栖月书肆",
+            "ids": [
+              "ZZZZK",
+              "ZZZZJ",
+              "ZZZZI"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZP"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZS"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "雪湾藤河街区",
+            "ids": [
+              "ZZZZR"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZV"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "雪湾秋汐上区",
+            "ids": [
+              "ZZZZU"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZY"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾潮风外圈",
+            "ids": [
+              "ZZZZX"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZZ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾海湾总圈",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 0,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZN",
+            "name": "雪湾栖月书肆",
+            "role": "雪湾海湾总圈 › 雪湾潮风外圈 › 雪湾秋汐上区 › 雪湾藤河街区 › 雪湾朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": false,
+            "hasIntroduction": false,
+            "lists": [
+              {
+                "label": "下辖地点",
+                "count": 1
+              },
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZP",
+            "name": "雪湾朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZS",
+            "name": "雪湾藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZV",
+            "name": "雪湾秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZY",
+            "name": "雪湾潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZZ",
+            "name": "雪湾海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "雪湾栖月书肆",
+            "id": "ZZZZN",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾朱雀大厦",
+            "id": "ZZZZP",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾藤河街区",
+            "id": "ZZZZS",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾秋汐上区",
+            "id": "ZZZZV",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾潮风外圈",
+            "id": "ZZZZY",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾海湾总圈",
+            "id": "ZZZZZ",
+            "layer": "ETC"
+          }
+        ],
+        "contains": {
+          "body": false,
+          "exclusive": false,
+          "intro": false
+        },
+        "failures": []
+      }
+    ],
+    "errors": [],
+    "observedLayout": "desktop",
+    "tree": {
+      "nodes": {
+        "world": {
+          "id": "ZZZZZ",
+          "name": "雪湾海湾总圈",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "00002"
+        },
+        "outer": {
+          "id": "ZZZZY",
+          "name": "雪湾潮风外圈",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZZ"
+        },
+        "outPeer": {
+          "id": "ZZZZX",
+          "name": "雪湾灯台外圈",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZZ"
+        },
+        "outBlank": {
+          "id": "ZZZZW",
+          "name": "雪湾白浜外圈",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZZ"
+        },
+        "region": {
+          "id": "ZZZZV",
+          "name": "雪湾秋汐上区",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZY"
+        },
+        "regPeer": {
+          "id": "ZZZZU",
+          "name": "雪湾岩町上区",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZY"
+        },
+        "regBlank": {
+          "id": "ZZZZT",
+          "name": "雪湾西亭上区",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZY"
+        },
+        "small": {
+          "id": "ZZZZS",
+          "name": "雪湾藤河街区",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZV"
+        },
+        "sPeer": {
+          "id": "ZZZZR",
+          "name": "雪湾松帆街区",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZV"
+        },
+        "sBlank": {
+          "id": "ZZZZQ",
+          "name": "雪湾北渡街区",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZV"
+        },
+        "building": {
+          "id": "ZZZZP",
+          "name": "雪湾朱雀大厦",
+          "role": null,
+          "typeId": "in.complex-amenities.mall-building.shopping-mall",
+          "parentId": "ZZZZS"
+        },
+        "floor": {
+          "id": "ZZZZO",
+          "name": "B2F",
+          "role": null,
+          "typeId": "in.complex-amenities.mall-building.shopping-mall",
+          "parentId": "ZZZZP"
+        },
+        "focus": {
+          "id": "ZZZZN",
+          "name": "雪湾栖月书肆",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZO"
+        },
+        "tenant": {
+          "id": "ZZZZM",
+          "name": "雪湾青篱文具",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZN"
+        },
+        "shop": {
+          "id": "ZZZZL",
+          "name": "雪湾枫桥画坊",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZO"
+        },
+        "neighbor": {
+          "id": "ZZZZK",
+          "name": "雪湾星汀茶坊",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZO"
+        },
+        "areaPoint": {
+          "id": "ZZZZJ",
+          "name": "雪湾星罗文具",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZS"
+        },
+        "exclusivePeer": {
+          "id": "ZZZZI",
+          "name": "雪湾听潮墨舍",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZS"
+        }
+      },
+      "countBefore": 0,
+      "countAfter": 18,
+      "mapId": "r3011-blank-harbor"
+    },
+    "restoreExclusive": {
+      "sameBody": true,
+      "sameId": true,
+      "switched": true,
+      "appears": true,
+      "individualStillOff": true
+    }
+  },
+  "standalone-portrait": {
+    "layout": "portrait",
+    "method": "8964原模拟酒馆。地图文件经实际载入与采用弹窗。地点在该地图的地点编辑器运行时逐条获取新编号、写入、保存和回读。实际发送由本地接收器读出，选中预演及诊断全文，与日历快读和全文取同一草稿核对。读取数按浏览器发出的正式压缩分片GET计数，包括同名重复请求。",
+    "before": null,
+    "cases": [
+      {
+        "title": "有下级、个人独立正文和专属",
+        "key": "focus",
+        "mode": "all",
+        "input": "2021年11月20日 下午5点。今天来到雪湾藤河街区 雪湾朱雀大厦 B2F 雪湾栖月书肆。",
+        "recognized": [
+          "ZZZZN"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "matched",
+        "resourceReads": {
+          "preview": 0,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 0
+        },
+        "counts": {
+          "preview": 720,
+          "calendarQuick": 720,
+          "calendarFull": 720,
+          "sent": 720
+        },
+        "hashes": {
+          "preview": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "previewVisible": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "calendarQuick": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "calendarFull": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "calendarDiagnostic": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "sent": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "sentVisible": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "雪湾栖月书肆",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "members",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 1,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "out",
+            "owner": "雪湾栖月书肆",
+            "ids": [
+              "ZZZZK",
+              "ZZZZJ",
+              "ZZZZI"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZP"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZS"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "雪湾藤河街区",
+            "ids": [
+              "ZZZZR"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZV"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "雪湾秋汐上区",
+            "ids": [
+              "ZZZZU"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZY"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾潮风外圈",
+            "ids": [
+              "ZZZZX"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZZ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾海湾总圈",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 0,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZN",
+            "name": "雪湾栖月书肆",
+            "role": "雪湾海湾总圈 › 雪湾潮风外圈 › 雪湾秋汐上区 › 雪湾藤河街区 › 雪湾朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": true,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "下辖地点",
+                "count": 1
+              },
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZP",
+            "name": "雪湾朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZS",
+            "name": "雪湾藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZV",
+            "name": "雪湾秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZY",
+            "name": "雪湾潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZZ",
+            "name": "雪湾海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "雪湾栖月书肆",
+            "id": "LJ_USER_place-edit%3AZZZZN",
+            "layer": "EX"
+          },
+          {
+            "name": "雪湾朱雀大厦",
+            "id": "ZZZZP",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾藤河街区",
+            "id": "ZZZZS",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾秋汐上区",
+            "id": "ZZZZV",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾潮风外圈",
+            "id": "ZZZZY",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾海湾总圈",
+            "id": "ZZZZZ",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾栖月书肆专属",
+            "id": "ZZZZN",
+            "layer": "EX"
+          }
+        ],
+        "contains": {
+          "body": true,
+          "exclusive": true,
+          "intro": true
+        },
+        "failures": []
+      },
+      {
+        "title": "无下级的楼内地点",
+        "key": "shop",
+        "mode": "all",
+        "input": "2021年11月20日 下午5点。今天来到雪湾藤河街区 雪湾朱雀大厦 B2F 雪湾枫桥画坊。",
+        "recognized": [
+          "ZZZZL"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "matched",
+        "resourceReads": {
+          "preview": 0,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 0
+        },
+        "counts": {
+          "preview": 649,
+          "calendarQuick": 649,
+          "calendarFull": 649,
+          "sent": 649
+        },
+        "hashes": {
+          "preview": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "previewVisible": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "calendarQuick": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "calendarFull": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "calendarDiagnostic": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "sent": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "sentVisible": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "雪湾枫桥画坊",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": []
+          },
+          {
+            "layer": "out",
+            "owner": "雪湾枫桥画坊",
+            "ids": [
+              "ZZZZN",
+              "ZZZZK",
+              "ZZZZJ"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZP"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZS"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "雪湾藤河街区",
+            "ids": [
+              "ZZZZR"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZV"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "雪湾秋汐上区",
+            "ids": [
+              "ZZZZU"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZY"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾潮风外圈",
+            "ids": [
+              "ZZZZX"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZZ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾海湾总圈",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 0,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZL",
+            "name": "雪湾枫桥画坊",
+            "role": "雪湾海湾总圈 › 雪湾潮风外圈 › 雪湾秋汐上区 › 雪湾藤河街区 › 雪湾朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": false,
+            "hasIntroduction": false,
+            "lists": [
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZP",
+            "name": "雪湾朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZS",
+            "name": "雪湾藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZV",
+            "name": "雪湾秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZY",
+            "name": "雪湾潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZZ",
+            "name": "雪湾海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "雪湾枫桥画坊",
+            "id": "ZZZZL",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾朱雀大厦",
+            "id": "ZZZZP",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾藤河街区",
+            "id": "ZZZZS",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾秋汐上区",
+            "id": "ZZZZV",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾潮风外圈",
+            "id": "ZZZZY",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾海湾总圈",
+            "id": "ZZZZZ",
+            "layer": "ETC"
+          }
+        ],
+        "contains": {
+          "body": false,
+          "exclusive": false,
+          "intro": false
+        },
+        "failures": []
+      },
+      {
+        "title": "关闭个人独立正文、专属、焦点简介",
+        "key": "focus",
+        "mode": "off",
+        "input": "2021年11月20日 下午5点。今天来到雪湾藤河街区 雪湾朱雀大厦 B2F 雪湾栖月书肆。",
+        "recognized": [
+          "ZZZZN"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "matched",
+        "resourceReads": {
+          "preview": 0,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 0
+        },
+        "counts": {
+          "preview": 664,
+          "calendarQuick": 664,
+          "calendarFull": 664,
+          "sent": 664
+        },
+        "hashes": {
+          "preview": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "previewVisible": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "calendarQuick": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "calendarFull": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "calendarDiagnostic": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "sent": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "sentVisible": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "雪湾栖月书肆",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "members",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 1,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "out",
+            "owner": "雪湾栖月书肆",
+            "ids": [
+              "ZZZZK",
+              "ZZZZJ",
+              "ZZZZI"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZP"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZS"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "雪湾藤河街区",
+            "ids": [
+              "ZZZZR"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZV"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "雪湾秋汐上区",
+            "ids": [
+              "ZZZZU"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZY"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾潮风外圈",
+            "ids": [
+              "ZZZZX"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZZ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾海湾总圈",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 0,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZN",
+            "name": "雪湾栖月书肆",
+            "role": "雪湾海湾总圈 › 雪湾潮风外圈 › 雪湾秋汐上区 › 雪湾藤河街区 › 雪湾朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": false,
+            "hasIntroduction": false,
+            "lists": [
+              {
+                "label": "下辖地点",
+                "count": 1
+              },
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZP",
+            "name": "雪湾朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZS",
+            "name": "雪湾藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZV",
+            "name": "雪湾秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZY",
+            "name": "雪湾潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZZ",
+            "name": "雪湾海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "雪湾栖月书肆",
+            "id": "ZZZZN",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾朱雀大厦",
+            "id": "ZZZZP",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾藤河街区",
+            "id": "ZZZZS",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾秋汐上区",
+            "id": "ZZZZV",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾潮风外圈",
+            "id": "ZZZZY",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾海湾总圈",
+            "id": "ZZZZZ",
+            "layer": "ETC"
+          }
+        ],
+        "contains": {
+          "body": false,
+          "exclusive": false,
+          "intro": false
+        },
+        "failures": []
+      }
+    ],
+    "errors": [],
+    "tree": {
+      "nodes": {
+        "world": {
+          "id": "ZZZZZ",
+          "name": "雪湾海湾总圈",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "00002"
+        },
+        "outer": {
+          "id": "ZZZZY",
+          "name": "雪湾潮风外圈",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZZ"
+        },
+        "outPeer": {
+          "id": "ZZZZX",
+          "name": "雪湾灯台外圈",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZZ"
+        },
+        "outBlank": {
+          "id": "ZZZZW",
+          "name": "雪湾白浜外圈",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZZ"
+        },
+        "region": {
+          "id": "ZZZZV",
+          "name": "雪湾秋汐上区",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZY"
+        },
+        "regPeer": {
+          "id": "ZZZZU",
+          "name": "雪湾岩町上区",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZY"
+        },
+        "regBlank": {
+          "id": "ZZZZT",
+          "name": "雪湾西亭上区",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZY"
+        },
+        "small": {
+          "id": "ZZZZS",
+          "name": "雪湾藤河街区",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZV"
+        },
+        "sPeer": {
+          "id": "ZZZZR",
+          "name": "雪湾松帆街区",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZV"
+        },
+        "sBlank": {
+          "id": "ZZZZQ",
+          "name": "雪湾北渡街区",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZV"
+        },
+        "building": {
+          "id": "ZZZZP",
+          "name": "雪湾朱雀大厦",
+          "role": null,
+          "typeId": "in.complex-amenities.mall-building.shopping-mall",
+          "parentId": "ZZZZS"
+        },
+        "floor": {
+          "id": "ZZZZO",
+          "name": "B2F",
+          "role": null,
+          "typeId": "in.complex-amenities.mall-building.shopping-mall",
+          "parentId": "ZZZZP"
+        },
+        "focus": {
+          "id": "ZZZZN",
+          "name": "雪湾栖月书肆",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZO"
+        },
+        "tenant": {
+          "id": "ZZZZM",
+          "name": "雪湾青篱文具",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZN"
+        },
+        "shop": {
+          "id": "ZZZZL",
+          "name": "雪湾枫桥画坊",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZO"
+        },
+        "neighbor": {
+          "id": "ZZZZK",
+          "name": "雪湾星汀茶坊",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZO"
+        },
+        "areaPoint": {
+          "id": "ZZZZJ",
+          "name": "雪湾星罗文具",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZS"
+        },
+        "exclusivePeer": {
+          "id": "ZZZZI",
+          "name": "雪湾听潮墨舍",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZS"
+        }
+      },
+      "countBefore": 0,
+      "countAfter": 18,
+      "mapId": "r3011-blank-harbor"
+    },
+    "restoreExclusive": {
+      "sameBody": true,
+      "sameId": true,
+      "switched": true,
+      "appears": true,
+      "individualStillOff": true
+    }
+  },
+  "japan-mobile": {
+    "layout": "mobile",
+    "method": "8964原模拟酒馆。地图文件经实际载入与采用弹窗。地点在该地图的地点编辑器运行时逐条获取新编号、写入、保存和回读。实际发送由本地接收器读出，选中预演及诊断全文，与日历快读和全文取同一草稿核对。读取数按浏览器发出的正式压缩分片GET计数，包括同名重复请求。",
+    "before": null,
+    "cases": [
+      {
+        "title": "有下级、个人独立正文和专属",
+        "key": "focus",
+        "mode": "all",
+        "input": "2021年11月20日 下午5点。今天来到东京都 中央区 澄川藤河街区 澄川朱雀大厦 B2F 澄川栖月书肆。",
+        "recognized": [
+          "ZZZZI"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "current_match",
+        "resourceReads": {
+          "preview": 21,
+          "throughVisibleDiagnosticAndCalendar": 46,
+          "send": 0,
+          "distinctThroughSend": 51
+        },
+        "counts": {
+          "preview": 1229,
+          "calendarQuick": 1229,
+          "calendarFull": 1229,
+          "sent": 1229
+        },
+        "hashes": {
+          "preview": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "previewVisible": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "calendarQuick": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "calendarFull": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "calendarDiagnostic": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "sent": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "sentVisible": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "澄川栖月书肆",
+            "ids": [
+              "ZZZZH"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "members",
+                "ownerIds": [
+                  "ZZZZI"
+                ],
+                "candidateCount": 1,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "out",
+            "owner": "澄川栖月书肆",
+            "ids": [
+              "ZZZZF",
+              "ZZZZE",
+              "ZZZZD"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZK"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "澄川藤河街区",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZQ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "澄川秋汐上区",
+            "ids": [
+              "ZZZZP"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZT"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川潮风外圈",
+            "ids": [
+              "ZZZZS"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZU"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川海湾总圈",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "04CK4"
+                ],
+                "candidateCount": 147,
+                "selectedCount": 0
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "京桥地域",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 3,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZI",
+            "name": "澄川栖月书肆",
+            "role": "中央区 › 京桥地域 › 银座八丁目 › 澄川海湾总圈 › 澄川潮风外圈 › 澄川秋汐上区 › 澄川藤河街区 › 澄川朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": true,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "下辖地点",
+                "count": 1
+              },
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZK",
+            "name": "澄川朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZN",
+            "name": "澄川藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZQ",
+            "name": "澄川秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZT",
+            "name": "澄川潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZU",
+            "name": "澄川海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "澄川栖月书肆",
+            "id": "LJ_USER_place-edit%3AZZZZI",
+            "layer": "EX"
+          },
+          {
+            "name": "澄川朱雀大厦",
+            "id": "ZZZZK",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川藤河街区",
+            "id": "ZZZZN",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川秋汐上区",
+            "id": "ZZZZQ",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川潮风外圈",
+            "id": "ZZZZT",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川海湾总圈",
+            "id": "ZZZZU",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川栖月书肆专属",
+            "id": "ZZZZI",
+            "layer": "EX"
+          }
+        ],
+        "contains": {
+          "body": true,
+          "exclusive": true,
+          "intro": true
+        },
+        "failures": []
+      },
+      {
+        "title": "无下级的楼内地点",
+        "key": "shop",
+        "mode": "all",
+        "input": "2021年11月20日 下午5点。今天来到东京都 中央区 澄川藤河街区 澄川朱雀大厦 B2F 澄川枫桥画坊。",
+        "recognized": [
+          "ZZZZG"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "current_match",
+        "resourceReads": {
+          "preview": 2,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 2
+        },
+        "counts": {
+          "preview": 1827,
+          "calendarQuick": 1827,
+          "calendarFull": 1827,
+          "sent": 1827
+        },
+        "hashes": {
+          "preview": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "previewVisible": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "calendarQuick": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "calendarFull": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "calendarDiagnostic": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "sent": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "sentVisible": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "澄川枫桥画坊",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": []
+          },
+          {
+            "layer": "out",
+            "owner": "澄川枫桥画坊",
+            "ids": [
+              "ZZZZI",
+              "ZZZZF",
+              "ZZZZE"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZK"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "澄川藤河街区",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZQ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "澄川秋汐上区",
+            "ids": [
+              "ZZZZP"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZT"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川潮风外圈",
+            "ids": [
+              "ZZZZS"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZU"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川海湾总圈",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "04CK4"
+                ],
+                "candidateCount": 147,
+                "selectedCount": 0
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "京桥地域",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 3,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZG",
+            "name": "澄川枫桥画坊",
+            "role": "中央区 › 京桥地域 › 银座八丁目 › 澄川海湾总圈 › 澄川潮风外圈 › 澄川秋汐上区 › 澄川藤河街区 › 澄川朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": false,
+            "hasIntroduction": false,
+            "lists": [
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZK",
+            "name": "澄川朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZN",
+            "name": "澄川藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZQ",
+            "name": "澄川秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZT",
+            "name": "澄川潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZU",
+            "name": "澄川海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "澄川枫桥画坊",
+            "id": "ZZZZG",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川朱雀大厦",
+            "id": "ZZZZK",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川藤河街区",
+            "id": "ZZZZN",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川秋汐上区",
+            "id": "ZZZZQ",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川潮风外圈",
+            "id": "ZZZZT",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川海湾总圈",
+            "id": "ZZZZU",
+            "layer": "ETC"
+          }
+        ],
+        "contains": {
+          "body": false,
+          "exclusive": false,
+          "intro": false
+        },
+        "failures": []
+      },
+      {
+        "title": "关闭个人独立正文、专属、焦点简介",
+        "key": "focus",
+        "mode": "off",
+        "input": "2021年11月20日 下午5点。今天来到东京都 中央区 澄川藤河街区 澄川朱雀大厦 B2F 澄川栖月书肆。",
+        "recognized": [
+          "ZZZZI"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "current_match",
+        "resourceReads": {
+          "preview": 0,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 0
+        },
+        "counts": {
+          "preview": 1842,
+          "calendarQuick": 1842,
+          "calendarFull": 1842,
+          "sent": 1842
+        },
+        "hashes": {
+          "preview": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "previewVisible": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "calendarQuick": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "calendarFull": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "calendarDiagnostic": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "sent": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "sentVisible": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "澄川栖月书肆",
+            "ids": [
+              "ZZZZH"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "members",
+                "ownerIds": [
+                  "ZZZZI"
+                ],
+                "candidateCount": 1,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "out",
+            "owner": "澄川栖月书肆",
+            "ids": [
+              "ZZZZF",
+              "ZZZZE",
+              "ZZZZD"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZK"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "澄川藤河街区",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZQ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "澄川秋汐上区",
+            "ids": [
+              "ZZZZP"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZT"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川潮风外圈",
+            "ids": [
+              "ZZZZS"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZU"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川海湾总圈",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "04CK4"
+                ],
+                "candidateCount": 147,
+                "selectedCount": 0
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "京桥地域",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 3,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZI",
+            "name": "澄川栖月书肆",
+            "role": "中央区 › 京桥地域 › 银座八丁目 › 澄川海湾总圈 › 澄川潮风外圈 › 澄川秋汐上区 › 澄川藤河街区 › 澄川朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": false,
+            "hasIntroduction": false,
+            "lists": [
+              {
+                "label": "下辖地点",
+                "count": 1
+              },
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZK",
+            "name": "澄川朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZN",
+            "name": "澄川藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZQ",
+            "name": "澄川秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZT",
+            "name": "澄川潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZU",
+            "name": "澄川海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "澄川栖月书肆",
+            "id": "ZZZZI",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川朱雀大厦",
+            "id": "ZZZZK",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川藤河街区",
+            "id": "ZZZZN",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川秋汐上区",
+            "id": "ZZZZQ",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川潮风外圈",
+            "id": "ZZZZT",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川海湾总圈",
+            "id": "ZZZZU",
+            "layer": "ETC"
+          }
+        ],
+        "contains": {
+          "body": false,
+          "exclusive": false,
+          "intro": false
+        },
+        "failures": []
+      }
+    ],
+    "errors": [],
+    "tree": {
+      "nodes": {
+        "world": {
+          "id": "ZZZZU",
+          "name": "澄川海湾总圈",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "04CK4"
+        },
+        "outer": {
+          "id": "ZZZZT",
+          "name": "澄川潮风外圈",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZU"
+        },
+        "outPeer": {
+          "id": "ZZZZS",
+          "name": "澄川灯台外圈",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZU"
+        },
+        "outBlank": {
+          "id": "ZZZZR",
+          "name": "澄川白浜外圈",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZU"
+        },
+        "region": {
+          "id": "ZZZZQ",
+          "name": "澄川秋汐上区",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZT"
+        },
+        "regPeer": {
+          "id": "ZZZZP",
+          "name": "澄川岩町上区",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZT"
+        },
+        "regBlank": {
+          "id": "ZZZZO",
+          "name": "澄川西亭上区",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZT"
+        },
+        "small": {
+          "id": "ZZZZN",
+          "name": "澄川藤河街区",
+          "kind": "content_object",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZQ"
+        },
+        "sPeer": {
+          "id": "ZZZZM",
+          "name": "澄川松帆街区",
+          "kind": "content_object",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZQ"
+        },
+        "sBlank": {
+          "id": "ZZZZL",
+          "name": "澄川北渡街区",
+          "kind": "content_object",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZQ"
+        },
+        "building": {
+          "id": "ZZZZK",
+          "name": "澄川朱雀大厦",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.complex-amenities.mall-building.shopping-mall",
+          "parentId": "ZZZZN"
+        },
+        "floor": {
+          "id": "ZZZZJ",
+          "name": "B2F",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.complex-amenities.mall-building.shopping-mall",
+          "parentId": "ZZZZK"
+        },
+        "focus": {
+          "id": "ZZZZI",
+          "name": "澄川栖月书肆",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZJ"
+        },
+        "tenant": {
+          "id": "ZZZZH",
+          "name": "澄川青篱文具",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZI"
+        },
+        "shop": {
+          "id": "ZZZZG",
+          "name": "澄川枫桥画坊",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZJ"
+        },
+        "neighbor": {
+          "id": "ZZZZF",
+          "name": "澄川星汀茶坊",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZJ"
+        },
+        "areaPoint": {
+          "id": "ZZZZE",
+          "name": "澄川星罗文具",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZN"
+        },
+        "exclusivePeer": {
+          "id": "ZZZZD",
+          "name": "澄川听潮墨舍",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZN"
+        }
+      },
+      "countBefore": 0,
+      "countAfter": 18,
+      "mapId": "japan"
+    },
+    "restoreExclusive": {
+      "sameBody": true,
+      "sameId": true,
+      "switched": true,
+      "appears": true,
+      "individualStillOff": true
+    }
+  },
+  "standalone-mobile": {
+    "layout": "mobile",
+    "method": "8964原模拟酒馆。地图文件经实际载入与采用弹窗。地点在该地图的地点编辑器运行时逐条获取新编号、写入、保存和回读。实际发送由本地接收器读出，选中预演及诊断全文，与日历快读和全文取同一草稿核对。读取数按浏览器发出的正式压缩分片GET计数，包括同名重复请求。",
+    "before": null,
+    "cases": [
+      {
+        "title": "有下级、个人独立正文和专属",
+        "key": "focus",
+        "mode": "all",
+        "input": "2021年11月20日 下午5点。今天来到雪湾藤河街区 雪湾朱雀大厦 B2F 雪湾栖月书肆。",
+        "recognized": [
+          "ZZZZN"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "matched",
+        "resourceReads": {
+          "preview": 0,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 0
+        },
+        "counts": {
+          "preview": 720,
+          "calendarQuick": 720,
+          "calendarFull": 720,
+          "sent": 720
+        },
+        "hashes": {
+          "preview": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "previewVisible": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "calendarQuick": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "calendarFull": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "calendarDiagnostic": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "sent": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae",
+          "sentVisible": "f2fe04fc7ed6af836084cb2aecff50fd0da7511222eeb8429d7e52937ad2b9ae"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "雪湾栖月书肆",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "members",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 1,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "out",
+            "owner": "雪湾栖月书肆",
+            "ids": [
+              "ZZZZK",
+              "ZZZZJ",
+              "ZZZZI"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZP"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZS"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "雪湾藤河街区",
+            "ids": [
+              "ZZZZR"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZV"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "雪湾秋汐上区",
+            "ids": [
+              "ZZZZU"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZY"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾潮风外圈",
+            "ids": [
+              "ZZZZX"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZZ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾海湾总圈",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 0,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZN",
+            "name": "雪湾栖月书肆",
+            "role": "雪湾海湾总圈 › 雪湾潮风外圈 › 雪湾秋汐上区 › 雪湾藤河街区 › 雪湾朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": true,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "下辖地点",
+                "count": 1
+              },
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZP",
+            "name": "雪湾朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZS",
+            "name": "雪湾藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZV",
+            "name": "雪湾秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZY",
+            "name": "雪湾潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZZ",
+            "name": "雪湾海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "雪湾栖月书肆",
+            "id": "LJ_USER_place-edit%3AZZZZN",
+            "layer": "EX"
+          },
+          {
+            "name": "雪湾朱雀大厦",
+            "id": "ZZZZP",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾藤河街区",
+            "id": "ZZZZS",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾秋汐上区",
+            "id": "ZZZZV",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾潮风外圈",
+            "id": "ZZZZY",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾海湾总圈",
+            "id": "ZZZZZ",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾栖月书肆专属",
+            "id": "ZZZZN",
+            "layer": "EX"
+          }
+        ],
+        "contains": {
+          "body": true,
+          "exclusive": true,
+          "intro": true
+        },
+        "failures": []
+      },
+      {
+        "title": "无下级的楼内地点",
+        "key": "shop",
+        "mode": "all",
+        "input": "2021年11月20日 下午5点。今天来到雪湾藤河街区 雪湾朱雀大厦 B2F 雪湾枫桥画坊。",
+        "recognized": [
+          "ZZZZL"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "matched",
+        "resourceReads": {
+          "preview": 0,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 0
+        },
+        "counts": {
+          "preview": 649,
+          "calendarQuick": 649,
+          "calendarFull": 649,
+          "sent": 649
+        },
+        "hashes": {
+          "preview": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "previewVisible": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "calendarQuick": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "calendarFull": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "calendarDiagnostic": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "sent": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081",
+          "sentVisible": "b8f026c5ce84e94372b7c977108599fe45f8b815733511691d7d56824204f081"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "雪湾枫桥画坊",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": []
+          },
+          {
+            "layer": "out",
+            "owner": "雪湾枫桥画坊",
+            "ids": [
+              "ZZZZN",
+              "ZZZZK",
+              "ZZZZJ"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZP"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZS"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "雪湾藤河街区",
+            "ids": [
+              "ZZZZR"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZV"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "雪湾秋汐上区",
+            "ids": [
+              "ZZZZU"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZY"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾潮风外圈",
+            "ids": [
+              "ZZZZX"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZZ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾海湾总圈",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 0,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZL",
+            "name": "雪湾枫桥画坊",
+            "role": "雪湾海湾总圈 › 雪湾潮风外圈 › 雪湾秋汐上区 › 雪湾藤河街区 › 雪湾朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": false,
+            "hasIntroduction": false,
+            "lists": [
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZP",
+            "name": "雪湾朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZS",
+            "name": "雪湾藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZV",
+            "name": "雪湾秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZY",
+            "name": "雪湾潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZZ",
+            "name": "雪湾海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "雪湾枫桥画坊",
+            "id": "ZZZZL",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾朱雀大厦",
+            "id": "ZZZZP",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾藤河街区",
+            "id": "ZZZZS",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾秋汐上区",
+            "id": "ZZZZV",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾潮风外圈",
+            "id": "ZZZZY",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾海湾总圈",
+            "id": "ZZZZZ",
+            "layer": "ETC"
+          }
+        ],
+        "contains": {
+          "body": false,
+          "exclusive": false,
+          "intro": false
+        },
+        "failures": []
+      },
+      {
+        "title": "关闭个人独立正文、专属、焦点简介",
+        "key": "focus",
+        "mode": "off",
+        "input": "2021年11月20日 下午5点。今天来到雪湾藤河街区 雪湾朱雀大厦 B2F 雪湾栖月书肆。",
+        "recognized": [
+          "ZZZZN"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "matched",
+        "resourceReads": {
+          "preview": 0,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 0
+        },
+        "counts": {
+          "preview": 664,
+          "calendarQuick": 664,
+          "calendarFull": 664,
+          "sent": 664
+        },
+        "hashes": {
+          "preview": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "previewVisible": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "calendarQuick": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "calendarFull": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "calendarDiagnostic": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "sent": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8",
+          "sentVisible": "0b1ebd6ced39cafd493ce215c7c7e2c4b35bc65855f65a24dd1f867786e781c8"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "雪湾栖月书肆",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "members",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 1,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "out",
+            "owner": "雪湾栖月书肆",
+            "ids": [
+              "ZZZZK",
+              "ZZZZJ",
+              "ZZZZI"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZP"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZS"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "雪湾藤河街区",
+            "ids": [
+              "ZZZZR"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZV"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "雪湾秋汐上区",
+            "ids": [
+              "ZZZZU"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZY"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾潮风外圈",
+            "ids": [
+              "ZZZZX"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZZ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "雪湾海湾总圈",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 0,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZN",
+            "name": "雪湾栖月书肆",
+            "role": "雪湾海湾总圈 › 雪湾潮风外圈 › 雪湾秋汐上区 › 雪湾藤河街区 › 雪湾朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": false,
+            "hasIntroduction": false,
+            "lists": [
+              {
+                "label": "下辖地点",
+                "count": 1
+              },
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZP",
+            "name": "雪湾朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZS",
+            "name": "雪湾藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZV",
+            "name": "雪湾秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZY",
+            "name": "雪湾潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZZ",
+            "name": "雪湾海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "雪湾栖月书肆",
+            "id": "ZZZZN",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾朱雀大厦",
+            "id": "ZZZZP",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾藤河街区",
+            "id": "ZZZZS",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾秋汐上区",
+            "id": "ZZZZV",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾潮风外圈",
+            "id": "ZZZZY",
+            "layer": "ETC"
+          },
+          {
+            "name": "雪湾海湾总圈",
+            "id": "ZZZZZ",
+            "layer": "ETC"
+          }
+        ],
+        "contains": {
+          "body": false,
+          "exclusive": false,
+          "intro": false
+        },
+        "failures": []
+      }
+    ],
+    "errors": [],
+    "observedLayout": "mobile",
+    "tree": {
+      "nodes": {
+        "world": {
+          "id": "ZZZZZ",
+          "name": "雪湾海湾总圈",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "00002"
+        },
+        "outer": {
+          "id": "ZZZZY",
+          "name": "雪湾潮风外圈",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZZ"
+        },
+        "outPeer": {
+          "id": "ZZZZX",
+          "name": "雪湾灯台外圈",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZZ"
+        },
+        "outBlank": {
+          "id": "ZZZZW",
+          "name": "雪湾白浜外圈",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZZ"
+        },
+        "region": {
+          "id": "ZZZZV",
+          "name": "雪湾秋汐上区",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZY"
+        },
+        "regPeer": {
+          "id": "ZZZZU",
+          "name": "雪湾岩町上区",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZY"
+        },
+        "regBlank": {
+          "id": "ZZZZT",
+          "name": "雪湾西亭上区",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZY"
+        },
+        "small": {
+          "id": "ZZZZS",
+          "name": "雪湾藤河街区",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZV"
+        },
+        "sPeer": {
+          "id": "ZZZZR",
+          "name": "雪湾松帆街区",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZV"
+        },
+        "sBlank": {
+          "id": "ZZZZQ",
+          "name": "雪湾北渡街区",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZV"
+        },
+        "building": {
+          "id": "ZZZZP",
+          "name": "雪湾朱雀大厦",
+          "role": null,
+          "typeId": "in.complex-amenities.mall-building.shopping-mall",
+          "parentId": "ZZZZS"
+        },
+        "floor": {
+          "id": "ZZZZO",
+          "name": "B2F",
+          "role": null,
+          "typeId": "in.complex-amenities.mall-building.shopping-mall",
+          "parentId": "ZZZZP"
+        },
+        "focus": {
+          "id": "ZZZZN",
+          "name": "雪湾栖月书肆",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZO"
+        },
+        "tenant": {
+          "id": "ZZZZM",
+          "name": "雪湾青篱文具",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZN"
+        },
+        "shop": {
+          "id": "ZZZZL",
+          "name": "雪湾枫桥画坊",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZO"
+        },
+        "neighbor": {
+          "id": "ZZZZK",
+          "name": "雪湾星汀茶坊",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZO"
+        },
+        "areaPoint": {
+          "id": "ZZZZJ",
+          "name": "雪湾星罗文具",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZS"
+        },
+        "exclusivePeer": {
+          "id": "ZZZZI",
+          "name": "雪湾听潮墨舍",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZS"
+        }
+      },
+      "countBefore": 0,
+      "countAfter": 18,
+      "mapId": "r3011-blank-harbor"
+    },
+    "launcherMoved": {
+      "before": {
+        "x": 369.75,
+        "y": 784.25
+      },
+      "destination": {
+        "x": 369.75,
+        "y": 329
+      },
+      "reason": "空白作品默认浮球覆盖真实发送按钮，使用实际触摸向上拖动后点击发送。"
+    },
+    "restoreExclusive": {
+      "sameBody": true,
+      "sameId": true,
+      "switched": true,
+      "appears": true,
+      "individualStillOff": true
+    }
+  },
+  "japan-portrait": {
+    "layout": "portrait",
+    "method": "8964原模拟酒馆。地图文件经实际载入与采用弹窗。地点在该地图的地点编辑器运行时逐条获取新编号、写入、保存和回读。实际发送由本地接收器读出，选中预演及诊断全文，与日历快读和全文取同一草稿核对。读取数按浏览器发出的正式压缩分片GET计数，包括同名重复请求。",
+    "before": null,
+    "cases": [
+      {
+        "title": "有下级、个人独立正文和专属",
+        "key": "focus",
+        "mode": "all",
+        "input": "2021年11月20日 下午5点。今天来到东京都 中央区 澄川藤河街区 澄川朱雀大厦 B2F 澄川栖月书肆。",
+        "recognized": [
+          "ZZZZI"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "current_match",
+        "resourceReads": {
+          "preview": 21,
+          "throughVisibleDiagnosticAndCalendar": 38,
+          "send": 0,
+          "distinctThroughSend": 47
+        },
+        "counts": {
+          "preview": 1229,
+          "calendarQuick": 1229,
+          "calendarFull": 1229,
+          "sent": 1229
+        },
+        "hashes": {
+          "preview": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "previewVisible": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "calendarQuick": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "calendarFull": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "calendarDiagnostic": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "sent": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a",
+          "sentVisible": "00933f0df286450c4a2282c08045c2ea926fbf668c02add3c53c51df47484a1a"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "澄川栖月书肆",
+            "ids": [
+              "ZZZZH"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "members",
+                "ownerIds": [
+                  "ZZZZI"
+                ],
+                "candidateCount": 1,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "out",
+            "owner": "澄川栖月书肆",
+            "ids": [
+              "ZZZZF",
+              "ZZZZE",
+              "ZZZZD"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZK"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "澄川藤河街区",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZQ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "澄川秋汐上区",
+            "ids": [
+              "ZZZZP"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZT"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川潮风外圈",
+            "ids": [
+              "ZZZZS"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZU"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川海湾总圈",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "04CK4"
+                ],
+                "candidateCount": 147,
+                "selectedCount": 0
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "京桥地域",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 3,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZI",
+            "name": "澄川栖月书肆",
+            "role": "中央区 › 京桥地域 › 银座八丁目 › 澄川海湾总圈 › 澄川潮风外圈 › 澄川秋汐上区 › 澄川藤河街区 › 澄川朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": true,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "下辖地点",
+                "count": 1
+              },
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZK",
+            "name": "澄川朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZN",
+            "name": "澄川藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZQ",
+            "name": "澄川秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZT",
+            "name": "澄川潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZU",
+            "name": "澄川海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "澄川栖月书肆",
+            "id": "LJ_USER_place-edit%3AZZZZI",
+            "layer": "EX"
+          },
+          {
+            "name": "澄川朱雀大厦",
+            "id": "ZZZZK",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川藤河街区",
+            "id": "ZZZZN",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川秋汐上区",
+            "id": "ZZZZQ",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川潮风外圈",
+            "id": "ZZZZT",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川海湾总圈",
+            "id": "ZZZZU",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川栖月书肆专属",
+            "id": "ZZZZI",
+            "layer": "EX"
+          }
+        ],
+        "contains": {
+          "body": true,
+          "exclusive": true,
+          "intro": true
+        },
+        "failures": []
+      },
+      {
+        "title": "无下级的楼内地点",
+        "key": "shop",
+        "mode": "all",
+        "input": "2021年11月20日 下午5点。今天来到东京都 中央区 澄川藤河街区 澄川朱雀大厦 B2F 澄川枫桥画坊。",
+        "recognized": [
+          "ZZZZG"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "current_match",
+        "resourceReads": {
+          "preview": 2,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 2
+        },
+        "counts": {
+          "preview": 1827,
+          "calendarQuick": 1827,
+          "calendarFull": 1827,
+          "sent": 1827
+        },
+        "hashes": {
+          "preview": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "previewVisible": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "calendarQuick": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "calendarFull": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "calendarDiagnostic": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "sent": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946",
+          "sentVisible": "dd486f9be0ecf39cd5ff18e0710d3d9e806e867c2bf11b99f5e90de876a24946"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "澄川枫桥画坊",
+            "ids": [],
+            "reason": "no_candidates",
+            "sourcePools": []
+          },
+          {
+            "layer": "out",
+            "owner": "澄川枫桥画坊",
+            "ids": [
+              "ZZZZI",
+              "ZZZZF",
+              "ZZZZE"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZK"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "澄川藤河街区",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZQ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "澄川秋汐上区",
+            "ids": [
+              "ZZZZP"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZT"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川潮风外圈",
+            "ids": [
+              "ZZZZS"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZU"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川海湾总圈",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "04CK4"
+                ],
+                "candidateCount": 147,
+                "selectedCount": 0
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "京桥地域",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 3,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZG",
+            "name": "澄川枫桥画坊",
+            "role": "中央区 › 京桥地域 › 银座八丁目 › 澄川海湾总圈 › 澄川潮风外圈 › 澄川秋汐上区 › 澄川藤河街区 › 澄川朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": false,
+            "hasIntroduction": false,
+            "lists": [
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZK",
+            "name": "澄川朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZN",
+            "name": "澄川藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZQ",
+            "name": "澄川秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZT",
+            "name": "澄川潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZU",
+            "name": "澄川海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "澄川枫桥画坊",
+            "id": "ZZZZG",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川朱雀大厦",
+            "id": "ZZZZK",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川藤河街区",
+            "id": "ZZZZN",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川秋汐上区",
+            "id": "ZZZZQ",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川潮风外圈",
+            "id": "ZZZZT",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川海湾总圈",
+            "id": "ZZZZU",
+            "layer": "ETC"
+          }
+        ],
+        "contains": {
+          "body": false,
+          "exclusive": false,
+          "intro": false
+        },
+        "failures": []
+      },
+      {
+        "title": "关闭个人独立正文、专属、焦点简介",
+        "key": "focus",
+        "mode": "off",
+        "input": "2021年11月20日 下午5点。今天来到东京都 中央区 澄川藤河街区 澄川朱雀大厦 B2F 澄川栖月书肆。",
+        "recognized": [
+          "ZZZZI"
+        ],
+        "events": [
+          "GENERATION_AFTER_COMMANDS",
+          "MESSAGE_SENT",
+          "GENERATE_AFTER_DATA",
+          "MESSAGE_RECEIVED",
+          "GENERATION_ENDED"
+        ],
+        "status": "expanded",
+        "error": null,
+        "placeReason": "current_match",
+        "resourceReads": {
+          "preview": 0,
+          "throughVisibleDiagnosticAndCalendar": 0,
+          "send": 0,
+          "distinctThroughSend": 0
+        },
+        "counts": {
+          "preview": 1842,
+          "calendarQuick": 1842,
+          "calendarFull": 1842,
+          "sent": 1842
+        },
+        "hashes": {
+          "preview": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "previewVisible": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "calendarQuick": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "calendarFull": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "calendarDiagnostic": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "sent": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f",
+          "sentVisible": "9147aa13cb6234f1df5c32c9e687434ceb52e74d5391a5fd5c5d69df3faa389f"
+        },
+        "endpointMatches": true,
+        "lists": [
+          {
+            "layer": "in",
+            "owner": "澄川栖月书肆",
+            "ids": [
+              "ZZZZH"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "members",
+                "ownerIds": [
+                  "ZZZZI"
+                ],
+                "candidateCount": 1,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "out",
+            "owner": "澄川栖月书肆",
+            "ids": [
+              "ZZZZF",
+              "ZZZZE",
+              "ZZZZD"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "building",
+                "ownerIds": [
+                  "ZZZZK"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              },
+              {
+                "kind": "area",
+                "ownerIds": [
+                  "ZZZZN"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 2
+              }
+            ]
+          },
+          {
+            "layer": "p1",
+            "owner": "澄川藤河街区",
+            "ids": [
+              "ZZZZM"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p1",
+                "ownerIds": [
+                  "ZZZZQ"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "p2",
+            "owner": "澄川秋汐上区",
+            "ids": [
+              "ZZZZP"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "p2",
+                "ownerIds": [
+                  "ZZZZT"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川潮风外圈",
+            "ids": [
+              "ZZZZS"
+            ],
+            "reason": null,
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "ZZZZU"
+                ],
+                "candidateCount": 3,
+                "selectedCount": 1
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "澄川海湾总圈",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [
+                  "04CK4"
+                ],
+                "candidateCount": 147,
+                "selectedCount": 0
+              }
+            ]
+          },
+          {
+            "layer": "outer",
+            "owner": "京桥地域",
+            "ids": [],
+            "reason": "all_filtered",
+            "sourcePools": [
+              {
+                "kind": "outer",
+                "ownerIds": [],
+                "candidateCount": 3,
+                "selectedCount": 0
+              }
+            ]
+          }
+        ],
+        "emitted": [
+          {
+            "id": "ZZZZI",
+            "name": "澄川栖月书肆",
+            "role": "中央区 › 京桥地域 › 银座八丁目 › 澄川海湾总圈 › 澄川潮风外圈 › 澄川秋汐上区 › 澄川藤河街区 › 澄川朱雀大厦 › B2F",
+            "isFocus": true,
+            "hasBody": false,
+            "hasIntroduction": false,
+            "lists": [
+              {
+                "label": "下辖地点",
+                "count": 1
+              },
+              {
+                "label": "附近场所",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "ZZZZK",
+            "name": "澄川朱雀大厦",
+            "role": "所在场所",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          },
+          {
+            "id": "ZZZZN",
+            "name": "澄川藤河街区",
+            "role": "所属片区",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近片区",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZQ",
+            "name": "澄川秋汐上区",
+            "role": "上级区域",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近区域",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZT",
+            "name": "澄川潮风外圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": [
+              {
+                "label": "附近大圈",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "id": "ZZZZU",
+            "name": "澄川海湾总圈",
+            "role": "周边大圈",
+            "isFocus": false,
+            "hasBody": false,
+            "hasIntroduction": true,
+            "lists": []
+          }
+        ],
+        "visibleRows": [
+          {
+            "name": "澄川栖月书肆",
+            "id": "ZZZZI",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川朱雀大厦",
+            "id": "ZZZZK",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川藤河街区",
+            "id": "ZZZZN",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川秋汐上区",
+            "id": "ZZZZQ",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川潮风外圈",
+            "id": "ZZZZT",
+            "layer": "ETC"
+          },
+          {
+            "name": "澄川海湾总圈",
+            "id": "ZZZZU",
+            "layer": "ETC"
+          }
+        ],
+        "contains": {
+          "body": false,
+          "exclusive": false,
+          "intro": false
+        },
+        "failures": []
+      }
+    ],
+    "errors": [],
+    "tree": {
+      "nodes": {
+        "world": {
+          "id": "ZZZZU",
+          "name": "澄川海湾总圈",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "04CK4"
+        },
+        "outer": {
+          "id": "ZZZZT",
+          "name": "澄川潮风外圈",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZU"
+        },
+        "outPeer": {
+          "id": "ZZZZS",
+          "name": "澄川灯台外圈",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZU"
+        },
+        "outBlank": {
+          "id": "ZZZZR",
+          "name": "澄川白浜外圈",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZU"
+        },
+        "region": {
+          "id": "ZZZZQ",
+          "name": "澄川秋汐上区",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZT"
+        },
+        "regPeer": {
+          "id": "ZZZZP",
+          "name": "澄川岩町上区",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZT"
+        },
+        "regBlank": {
+          "id": "ZZZZO",
+          "name": "澄川西亭上区",
+          "kind": "content_object",
+          "role": "large",
+          "typeId": "ex.living-belt.large-belt.multi-station-belt",
+          "parentId": "ZZZZT"
+        },
+        "small": {
+          "id": "ZZZZN",
+          "name": "澄川藤河街区",
+          "kind": "content_object",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZQ"
+        },
+        "sPeer": {
+          "id": "ZZZZM",
+          "name": "澄川松帆街区",
+          "kind": "content_object",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZQ"
+        },
+        "sBlank": {
+          "id": "ZZZZL",
+          "name": "澄川北渡街区",
+          "kind": "content_object",
+          "role": "small",
+          "typeId": "ex.living-belt.small-belt.landmark-shuhen",
+          "parentId": "ZZZZQ"
+        },
+        "building": {
+          "id": "ZZZZK",
+          "name": "澄川朱雀大厦",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.complex-amenities.mall-building.shopping-mall",
+          "parentId": "ZZZZN"
+        },
+        "floor": {
+          "id": "ZZZZJ",
+          "name": "B2F",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.complex-amenities.mall-building.shopping-mall",
+          "parentId": "ZZZZK"
+        },
+        "focus": {
+          "id": "ZZZZI",
+          "name": "澄川栖月书肆",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZJ"
+        },
+        "tenant": {
+          "id": "ZZZZH",
+          "name": "澄川青篱文具",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZI"
+        },
+        "shop": {
+          "id": "ZZZZG",
+          "name": "澄川枫桥画坊",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZJ"
+        },
+        "neighbor": {
+          "id": "ZZZZF",
+          "name": "澄川星汀茶坊",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZJ"
+        },
+        "areaPoint": {
+          "id": "ZZZZE",
+          "name": "澄川星罗文具",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZN"
+        },
+        "exclusivePeer": {
+          "id": "ZZZZD",
+          "name": "澄川听潮墨舍",
+          "kind": "content_object",
+          "role": null,
+          "typeId": "in.specialty.books-craft-music.local-bookstore",
+          "parentId": "ZZZZN"
+        }
+      },
+      "countBefore": 0,
+      "countAfter": 18,
+      "mapId": "japan"
+    },
+    "restoreExclusive": {
+      "sameBody": true,
+      "sameId": true,
+      "switched": true,
+      "appears": true,
+      "individualStillOff": true
+    }
+  },
+  "introductionBudgets": {
+    "method": "同一座独立作品中的自建楼内店、相同子级及邻居；仅通过设置页改动指定的简介数量，实际从酒馆发送并核对原文。",
+    "focus": {
+      "id": "ZZZZN",
+      "name": "雪湾栖月书肆",
+      "role": null,
+      "typeId": "in.specialty.books-craft-music.local-bookstore",
+      "parentId": "ZZZZO"
+    },
+    "cases": [
+      {
+        "setting": "allZero",
+        "lists": {
+          "in": {
+            "visible": [
+              "ZZZZM"
+            ],
+            "withIntroduction": []
+          },
+          "out": {
+            "visible": [
+              "ZZZZK",
+              "ZZZZJ",
+              "ZZZZI"
+            ],
+            "withIntroduction": []
+          },
+          "p1": {
+            "visible": [
+              "ZZZZR"
+            ],
+            "withIntroduction": []
+          },
+          "p2": {
+            "visible": [
+              "ZZZZU"
+            ],
+            "withIntroduction": []
+          },
+          "outer": {
+            "visible": [
+              "ZZZZX"
+            ],
+            "withIntroduction": []
+          }
+        },
+        "unchangedIds": true,
+        "extraSummaryCounts": {
+          "in": true,
+          "out": true,
+          "p1": true,
+          "p2": true
+        },
+        "outerSharesUpper": true,
+        "endpoint": true,
+        "actual": "45e985ce66ed882e2f6e8a17db486949bb06a614481b8ed511b865627d9d685d"
+      },
+      {
+        "setting": "memberSummaries",
+        "lists": {
+          "in": {
+            "visible": [
+              "ZZZZM"
+            ],
+            "withIntroduction": [
+              "ZZZZM"
+            ]
+          },
+          "out": {
+            "visible": [
+              "ZZZZK",
+              "ZZZZJ",
+              "ZZZZI"
+            ],
+            "withIntroduction": []
+          },
+          "p1": {
+            "visible": [
+              "ZZZZR"
+            ],
+            "withIntroduction": []
+          },
+          "p2": {
+            "visible": [
+              "ZZZZU"
+            ],
+            "withIntroduction": []
+          },
+          "outer": {
+            "visible": [
+              "ZZZZX"
+            ],
+            "withIntroduction": []
+          }
+        },
+        "unchangedIds": true,
+        "extraSummaryCounts": {
+          "in": true,
+          "out": true,
+          "p1": true,
+          "p2": true
+        },
+        "outerSharesUpper": true,
+        "endpoint": true,
+        "actual": "32b832d16b003e27abff10d3760041f9b0c1f373b6ccfabb41102bbfbbf06836"
+      },
+      {
+        "setting": "peerSummaries",
+        "lists": {
+          "in": {
+            "visible": [
+              "ZZZZM"
+            ],
+            "withIntroduction": []
+          },
+          "out": {
+            "visible": [
+              "ZZZZK",
+              "ZZZZJ",
+              "ZZZZI"
+            ],
+            "withIntroduction": [
+              "ZZZZJ"
+            ]
+          },
+          "p1": {
+            "visible": [
+              "ZZZZR"
+            ],
+            "withIntroduction": []
+          },
+          "p2": {
+            "visible": [
+              "ZZZZU"
+            ],
+            "withIntroduction": []
+          },
+          "outer": {
+            "visible": [
+              "ZZZZX"
+            ],
+            "withIntroduction": []
+          }
+        },
+        "unchangedIds": true,
+        "extraSummaryCounts": {
+          "in": true,
+          "out": true,
+          "p1": true,
+          "p2": true
+        },
+        "outerSharesUpper": true,
+        "endpoint": true,
+        "actual": "b58f2bfb9f63f521d55ce8c0f802a772e6324da1b8fa7e1e480d13095cfae390"
+      },
+      {
+        "setting": "parentPeerSummaries",
+        "lists": {
+          "in": {
+            "visible": [
+              "ZZZZM"
+            ],
+            "withIntroduction": []
+          },
+          "out": {
+            "visible": [
+              "ZZZZK",
+              "ZZZZJ",
+              "ZZZZI"
+            ],
+            "withIntroduction": []
+          },
+          "p1": {
+            "visible": [
+              "ZZZZR"
+            ],
+            "withIntroduction": [
+              "ZZZZR"
+            ]
+          },
+          "p2": {
+            "visible": [
+              "ZZZZU"
+            ],
+            "withIntroduction": []
+          },
+          "outer": {
+            "visible": [
+              "ZZZZX"
+            ],
+            "withIntroduction": []
+          }
+        },
+        "unchangedIds": true,
+        "extraSummaryCounts": {
+          "in": true,
+          "out": true,
+          "p1": true,
+          "p2": true
+        },
+        "outerSharesUpper": true,
+        "endpoint": true,
+        "actual": "8dc05cb286478fdbe3a5a82d2472c9e7ba55c68376a94f1a7656717054e21536"
+      },
+      {
+        "setting": "grandparentPeerSummaries",
+        "lists": {
+          "in": {
+            "visible": [
+              "ZZZZM"
+            ],
+            "withIntroduction": []
+          },
+          "out": {
+            "visible": [
+              "ZZZZK",
+              "ZZZZJ",
+              "ZZZZI"
+            ],
+            "withIntroduction": []
+          },
+          "p1": {
+            "visible": [
+              "ZZZZR"
+            ],
+            "withIntroduction": []
+          },
+          "p2": {
+            "visible": [
+              "ZZZZU"
+            ],
+            "withIntroduction": [
+              "ZZZZU"
+            ]
+          },
+          "outer": {
+            "visible": [
+              "ZZZZX"
+            ],
+            "withIntroduction": [
+              "ZZZZX"
+            ]
+          }
+        },
+        "unchangedIds": true,
+        "extraSummaryCounts": {
+          "in": true,
+          "out": true,
+          "p1": true,
+          "p2": true
+        },
+        "outerSharesUpper": true,
+        "endpoint": true,
+        "actual": "afd7529386db5f25977b65fef35ac48dd610efd92bf7dbb174e9c601fd1fd4b6"
+      }
+    ]
+  }
+}

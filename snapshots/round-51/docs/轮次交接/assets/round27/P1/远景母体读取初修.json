@@ -1,0 +1,285 @@
+{
+ "layout": "desktop",
+ "mode": "map",
+ "full": true,
+ "source": {
+  "kind": "continuous",
+  "dir": -1,
+  "input": "wheel",
+  "from": 0.45,
+  "to": 0.40921782051070416,
+  "fromCenter": [
+   -529.8884745718756,
+   192.43171627548156
+  ],
+  "toCenter": [
+   -501.54106689156185,
+   199.0756399505551
+  ],
+  "selectionChanged": false,
+  "fullPaints": 1,
+  "whileHeld": 0,
+  "previews": 1,
+  "postInputWait": 1017.5,
+  "finalPaint": 24.699999928474426,
+  "nextFrameAfterInput": 1040.0999999284686,
+  "postInputRaster": 1042.1999999284744,
+  "coveredDots": 0,
+  "coveredIcons": 0,
+  "coveredTrials": 0,
+  "work": {
+   "requests": 1,
+   "recalculations": 1,
+   "exactHits": 0,
+   "envelopeHits": 0,
+   "pointReuses": 0,
+   "canonicalScans": 0,
+   "spatialReads": 0,
+   "mediumReads": 0
+  }
+ },
+ "samples": [
+  {
+   "kind": "continuous",
+   "dir": -1,
+   "input": "wheel",
+   "from": 0.45,
+   "to": 0.40921782051070416,
+   "fromCenter": [
+    -529.8884745718756,
+    192.43171627548156
+   ],
+   "toCenter": [
+    -501.54106689156185,
+    199.0756399505551
+   ],
+   "selectionChanged": false,
+   "calls": [
+    {
+     "method": "viewport",
+     "afterInput": 207.000244140625,
+     "roundTrip": 934,
+     "points": 109,
+     "untilPaint": 0.099853515625
+    }
+   ],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 2,
+   "postInputWait": 1141.1000000238419,
+   "finalPaint": 15.299999952316284,
+   "nextFrameAfterInput": 1160.2999999523163,
+   "postInputRaster": 1156.3999999761581,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [
+    {
+     "scale": 0.40921782051070416,
+     "mode": "map",
+     "t": 29593.900000095367,
+     "parts": [
+      [
+       "region-and-stations",
+       5.5
+      ],
+      [
+       "map-anchors",
+       7.299999952316284
+      ],
+      [
+       "spatial-and-roads",
+       0.10000002384185791
+      ],
+      [
+       "overlays",
+       0
+      ],
+      [
+       "dedupe-and-owners",
+       2.3000000715255737
+      ],
+      [
+       "read-members",
+       910.1999999284744
+      ],
+      [
+       "finish",
+       0.30000007152557373
+      ]
+     ],
+     "ownerCount": 137,
+     "count": 109
+    }
+   ],
+   "work": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   }
+  },
+  {
+   "kind": "continuous",
+   "dir": -1,
+   "input": "wheel",
+   "from": 0.45,
+   "to": 0.40921782051070416,
+   "fromCenter": [
+    -529.8884745718756,
+    192.43171627548156
+   ],
+   "toCenter": [
+    -501.54106689156185,
+    199.0756399505551
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 1,
+   "postInputWait": 211.89999997615814,
+   "finalPaint": 14.200000047683716,
+   "nextFrameAfterInput": 226.79999995231628,
+   "postInputRaster": 226.10000002384186,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   }
+  },
+  {
+   "kind": "continuous",
+   "dir": -1,
+   "input": "wheel",
+   "from": 0.45,
+   "to": 0.40921782051070416,
+   "fromCenter": [
+    -529.8884745718756,
+    192.43171627548156
+   ],
+   "toCenter": [
+    -501.54106689156185,
+    199.0756399505551
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 1,
+   "postInputWait": 206.60000002384186,
+   "finalPaint": 12.799999952316284,
+   "nextFrameAfterInput": 220.10000002384186,
+   "postInputRaster": 219.39999997615814,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   }
+  },
+  {
+   "kind": "continuous",
+   "dir": -1,
+   "input": "wheel",
+   "from": 0.45,
+   "to": 0.40921782051070416,
+   "fromCenter": [
+    -529.8884745718756,
+    192.43171627548156
+   ],
+   "toCenter": [
+    -501.54106689156185,
+    199.0756399505551
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 1,
+   "postInputWait": 206.70000004768372,
+   "finalPaint": 17.5,
+   "nextFrameAfterInput": 224.90000009536743,
+   "postInputRaster": 224.20000004768372,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   }
+  },
+  {
+   "kind": "continuous",
+   "dir": -1,
+   "input": "wheel",
+   "from": 0.45,
+   "to": 0.40921782051070416,
+   "fromCenter": [
+    -529.8884745718756,
+    192.43171627548156
+   ],
+   "toCenter": [
+    -501.54106689156185,
+    199.0756399505551
+   ],
+   "selectionChanged": false,
+   "calls": [],
+   "fullPaints": 1,
+   "whileHeld": 0,
+   "previews": 1,
+   "postInputWait": 208.39999997615814,
+   "finalPaint": 15.800000071525574,
+   "nextFrameAfterInput": 225.10000002384186,
+   "postInputRaster": 224.20000004768372,
+   "coveredDots": 0,
+   "coveredIcons": 0,
+   "coveredTrials": 0,
+   "workerStages": [],
+   "work": {
+    "requests": 0,
+    "recalculations": 0,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   }
+  }
+ ],
+ "modules": {
+  "src/catalog.js": "dfa91d765b41bac38e4c54b3565a7b06b4bf35bac307dc2428b7dd4d19c2dc2f",
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/map.js": "9d90eaaebbb9515f3bdab44d27ef748f4dffbfcea767855fb6519b2843f430d2",
+  "src/national-map.js": "826b82f612b92b43788a10eb64bfea7c9ed54ef3e9f6d2f128789c786461affe"
+ }
+}

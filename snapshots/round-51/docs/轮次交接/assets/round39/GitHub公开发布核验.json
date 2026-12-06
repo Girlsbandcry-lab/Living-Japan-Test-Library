@@ -1,0 +1,34 @@
+{
+  "url": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/tag/v20261204.7",
+  "releaseId": 469516780,
+  "latest": true,
+  "repositoryHomeLinksToRelease": true,
+  "repositoryHomepage": {
+    "ok": true,
+    "anonymous": true,
+    "home": "https://github.com/Girlsbandcry-lab/Living-Japan",
+    "releaseLink": "Living Japan v20261204.7 · 酒馆原生扩展更新后自动刷新\nLatest",
+    "clickedUrl": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/tag/v20261204.7"
+  },
+  "draft": false,
+  "prerelease": false,
+  "tag": "v20261204.7",
+  "mainCommit": "ea56246d67c9832fcedee999384ded925441d147",
+  "githubPublishedAt": "2026-12-04T17:52:35Z",
+  "publicAssets": [
+    {
+      "name": "Living-Japan-v20261204.7-update-from-v20261204.6.zip",
+      "size": 98828,
+      "sha256": "84867cd14d4e499c5cbbda243c2677822d6192a031c6013a4a699a488f32fcb0",
+      "matchesLocalBytes": true,
+      "publicURL": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261204.7/Living-Japan-v20261204.7-update-from-v20261204.6.zip"
+    },
+    {
+      "name": "Living-Japan-v20261204.7.zip",
+      "size": 68170753,
+      "sha256": "49f98ba9b67017f1878dbcba458f1974bd90a1b36e28b4ac3f60a4c3f6efb607",
+      "matchesLocalBytes": true,
+      "publicURL": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261204.7/Living-Japan-v20261204.7.zip"
+    }
+  ]
+}

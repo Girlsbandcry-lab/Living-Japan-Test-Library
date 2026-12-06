@@ -1,0 +1,155 @@
+@import url("./update-colors.css");
+@import url("./shima-enaga-animations.css");
+@font-face{font-family:"LJ Sans";src:url("../ui/fonts/lj-sans-400.woff2") format("woff2");font-weight:300 560;font-style:normal;font-display:swap}
+@font-face{font-family:"LJ Sans";src:url("../ui/fonts/lj-sans-700.woff2") format("woff2");font-weight:561 900;font-style:normal;font-display:swap}
+#living-japan-floating-control{position:fixed;right:calc(100vw - var(--lj-entry-view-right,100vw) + max(8px,env(safe-area-inset-right)));top:max(var(--lj-entry-view-top,0px),calc(var(--lj-entry-view-bottom,100dvh) - var(--lj-bird-outer,58px) - var(--lj-entry-bottom-gap,max(18px,env(safe-area-inset-bottom)))));z-index:30000;width:var(--lj-bird-outer,58px);height:var(--lj-bird-outer,58px);color:#1e2b2f;font:400 13px/1.4 "LJ Sans","Noto Sans CJK SC","Source Han Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;isolation:isolate;transition:opacity .15s ease;--lj-entry-bg:#fbf9f4;--lj-entry-surface:#f5f2ea;--lj-entry-ink:#1b2c3d;--lj-entry-muted:#586a7b;--lj-entry-line:#d7d3c8;--lj-entry-control:#a3b2c1;--lj-entry-hover:#ecf3fa;--lj-entry-accent:#1b5c9e;--lj-entry-accent-dark:#13467a;--lj-entry-on-accent:#ffffff;--lj-entry-ok:#128765;--lj-entry-on-ok:#ffffff;--lj-entry-copper:#c44b12;--lj-entry-on-copper:#ffffff}
+/* LJ-R34-ENTRY-GAP: a dragged position supplies its own inline top. */
+@media (max-width:600px){#living-japan-floating-control{--lj-entry-bottom-gap:calc(72px + env(safe-area-inset-bottom))}}
+#living-japan-floating-control[data-panel-open=true]:where([data-keep-with-panel]){z-index:30002}
+#living-japan-floating-control[data-menu-open=true]{z-index:30003}
+body:not(:has([data-lj-guide],#living-japan-workflow-tour)) #living-japan-floating-control[data-panel-open=true]:not([data-keep-with-panel],[data-menu-open=true]){display:none!important}
+#living-japan-floating-control[data-theme=night]{--lj-entry-bg:#132134;--lj-entry-surface:#101b2a;--lj-entry-ink:#ebe5d9;--lj-entry-muted:#8ea3bb;--lj-entry-line:#21354c;--lj-entry-control:#365270;--lj-entry-hover:#182b42;--lj-entry-accent:#7ec2fa;--lj-entry-accent-dark:#58acef;--lj-entry-on-accent:#071525;--lj-entry-ok:#5cdbb3;--lj-entry-on-ok:#062019;--lj-entry-copper:#efa35c;--lj-entry-on-copper:#1a120b}
+#living-japan-floating-control #living-japan-open {
+  all: initial !important; display: block !important; position: relative !important;
+  box-sizing: border-box !important; width: var(--lj-bird-inner,56px) !important; height: var(--lj-bird-inner,56px) !important; margin: var(--lj-bird-margin,1px) !important;
+  background: transparent !important; border-radius: 50% !important; overflow: visible !important;
+  filter: drop-shadow(0 5px 13px rgba(52,36,22,.18)) !important;
+  cursor: pointer !important; touch-action: none !important; user-select: none !important;
+}
+#living-japan-floating-control[data-theme=night] #living-japan-open { filter: drop-shadow(0 6px 16px rgba(0,0,0,.52)) !important; }
+#living-japan-floating-control #living-japan-open .lj-shima-svg {
+  position: absolute !important; display: block !important; width: var(--lj-bird-inner,56px) !important; height: var(--lj-bird-inner,56px) !important;
+  left: 0; top: 0; overflow: visible !important; pointer-events: none !important;
+}
+#living-japan-floating-control #living-japan-open:focus-visible{outline:2px solid var(--lj-entry-accent)!important;outline-offset:2px!important}
+#living-japan-floating-control #living-japan-open[data-error=true]{outline:2px solid #ba3b31!important;outline-offset:2px!important}
+#living-japan-floating-control[data-dragging=true] #living-japan-open{cursor:grabbing!important}
+#living-japan-floating-control[data-edge-hidden] { pointer-events: none !important; }
+#living-japan-floating-control[data-edge-hidden=right]:not([data-saved-position]) { right: calc(100vw - var(--lj-entry-view-right,100vw)) !important; }
+#living-japan-floating-control[data-edge-hidden] #living-japan-open {
+  position: absolute !important; margin: 0 !important; border-radius: 0 !important; pointer-events: auto !important;
+}
+#living-japan-floating-control:is([data-edge-hidden=left],[data-edge-hidden=right]) #living-japan-open { top: 0 !important; width: var(--lj-bird-peek,26px) !important; height: var(--lj-bird-outer,58px) !important; }
+#living-japan-floating-control:is([data-edge-hidden=top],[data-edge-hidden=bottom]) #living-japan-open { left: 0 !important; width: var(--lj-bird-outer,58px) !important; height: var(--lj-bird-peek,26px) !important; }
+#living-japan-floating-control[data-edge-hidden=left] #living-japan-open { left: 0 !important; }
+#living-japan-floating-control[data-edge-hidden=right] #living-japan-open { right: 0 !important; }
+#living-japan-floating-control[data-edge-hidden=top] #living-japan-open { top: 0 !important; }
+#living-japan-floating-control[data-edge-hidden=bottom] #living-japan-open { bottom: 0 !important; }
+#living-japan-floating-control[data-edge-hidden=left] #living-japan-open .lj-shima-svg { top: var(--lj-bird-margin,1px); }
+#living-japan-floating-control[data-edge-hidden=right] #living-japan-open .lj-shima-svg { left: auto; right: 0; top: var(--lj-bird-margin,1px); }
+#living-japan-floating-control[data-edge-hidden=top] #living-japan-open .lj-shima-svg { left: var(--lj-bird-margin,1px); }
+#living-japan-floating-control[data-edge-hidden=bottom] #living-japan-open .lj-shima-svg { left: var(--lj-bird-margin,1px); top: auto; bottom: 0; }
+#living-japan-floating-control[data-weather=wind][data-enabled=true] .shima-crown-anim { animation: crown-gale 1.15s ease-in-out infinite; }
+#living-japan-floating-control[data-enabled=false] .shima-crown-anim { animation: none; }
+@keyframes lj-shima-wake { 45% { transform: translateY(-4px) rotate(-4deg); } }
+@keyframes lj-shima-sleep { 55% { transform: translateY(2px) scale(1.035,.95); } }
+#living-japan-floating-control[data-pulse=wake] #living-japan-open .lj-shima-svg { animation: lj-shima-wake .38s ease-out !important; }
+#living-japan-floating-control[data-pulse=sleep] #living-japan-open .lj-shima-svg { animation: lj-shima-sleep .38s ease-out !important; }
+#living-japan-floating-menu{position:fixed;box-sizing:border-box;display:grid;gap:2px;width:min(278px,calc(100vw - 16px));padding:8px 9px;border:1px solid var(--lj-entry-control);border-radius:9px;background:var(--lj-entry-bg);color:var(--lj-entry-ink);box-shadow:0 14px 36px rgba(14,28,34,.28);overflow:auto;overscroll-behavior:contain;color-scheme:light}
+#living-japan-floating-control[data-theme=night] #living-japan-floating-menu{box-shadow:0 16px 40px rgba(0,0,0,.52);color-scheme:dark}
+#living-japan-floating-menu[hidden],#living-japan-floating-menu [hidden]{display:none!important}
+#living-japan-floating-control[data-theme=night] #living-japan-floating-menu .lj-entry-error{color:#f08d80}
+.lj-host-entry .lj-host-button{font:inherit;color:inherit;cursor:pointer}
+.lj-host-wand .lj-host-button{width:100%;border:0;background:transparent;text-align:left}
+.lj-host-settings .lj-host-description{font-size:.85em;opacity:.75;margin:3px 0 9px}
+.lj-host-settings .lj-host-button{display:inline-flex;align-items:center;gap:7px;margin:2px 6px 2px 0}
+.lj-host-entry .lj-host-error{font-size:.85em;color:#d76f60;white-space:normal}
+.lj-host-entry [hidden]{display:none!important}
+
+#living-japan-floating-control[data-theme=night] #living-japan-floating-menu .lj-entry-open-panel{background:linear-gradient(180deg,#244d79 0%,#1a3b5e 100%);border-color:rgba(136,196,250,.46);color:#f0f6fc;box-shadow:inset 0 1px 0 rgba(205,230,255,.16),0 2px 8px rgba(0,0,0,.28)}
+
+/* All update motion is on the outer bird, leaving its weather and breathing layers intact. */
+#living-japan-floating-control :is(.lj-shima-update-dot,.lj-shima-speech-bubble)[hidden] { display:none!important; }
+.lj-shima-update-dot {
+  position:absolute; z-index:1; top:3px; right:3px; width:var(--lj-bird-dot,11px); height:var(--lj-bird-dot,11px); box-sizing:border-box;
+  border:2px solid var(--lj-entry-bg); border-radius:50%; background:var(--lj-update-color); pointer-events:none;
+  animation:lj-shima-update-glow 3.2s ease-in-out infinite;
+}
+#living-japan-floating-control:is([data-update-track="program"],[data-update-track="packs"],[data-update-track="both"]):not([data-dragging="true"],[data-menu-open="true"],[data-pulse]) .lj-shima-svg {
+  animation:lj-shima-chirp-hop 6s ease-in-out infinite; transform-origin:50% 85%;
+}
+@keyframes lj-shima-update-glow {
+  0%,100% { box-shadow:0 0 0 0 transparent; }
+  50% { box-shadow:0 0 0 3px color-mix(in srgb,var(--lj-update-color) 20%,transparent); }
+}
+@keyframes lj-shima-chirp-hop {
+  0%,15%,100% { transform:translateY(0) rotate(0); }
+  4% { transform:translateY(-4.5px) rotate(-5deg) scale(1.02,.98); }
+  8% { transform:translateY(0) rotate(1deg); }
+  11.5% { transform:translateY(-2.8px) rotate(4deg); }
+}
+.lj-shima-speech-bubble {
+  position:absolute; right:calc(100% + 9px); top:var(--lj-bubble-top,0); width:max-content;
+  max-width:min(216px,calc(100vw - 82px),var(--lj-bubble-space,216px)); box-sizing:border-box;
+  padding:6px 22px 6px 10px; border:1px solid var(--lj-entry-control); border-radius:9px;
+  background:var(--lj-update-stripe) left center / 3px 100% no-repeat,var(--lj-entry-bg);
+  color:var(--lj-entry-ink); font:600 12px/1.35 "LJ Sans",sans-serif;
+  box-shadow:0 8px 22px rgba(15,32,52,.18); animation:lj-shima-speech-in 180ms ease-out;
+}
+[data-theme="night"] .lj-shima-speech-bubble { box-shadow:0 10px 26px rgba(0,0,0,.5); }
+.lj-shima-speech-bubble[data-timed] { animation:lj-shima-speech-in 180ms ease-out,lj-shima-speech-out 160ms ease-in var(--lj-speech-fade,7840ms) forwards; }
+.lj-shima-speech-bubble::after {
+  content:""; position:absolute; width:6px; height:6px; top:var(--lj-tail-top,10px); right:-4px;
+  transform:rotate(45deg); border:solid var(--lj-entry-control); border-width:1px 1px 0 0; background:var(--lj-entry-bg);
+}
+.lj-shima-speech-bubble::before { content:""; position:absolute; top:0; bottom:0; left:100%; width:10px; }
+[data-bubble-side="right"] .lj-shima-speech-bubble { left:calc(100% + 9px); right:auto; }
+[data-bubble-side="right"] .lj-shima-speech-bubble::after { right:auto; left:-4px; border-width:0 0 1px 1px; }
+[data-bubble-side="right"] .lj-shima-speech-bubble::before { left:auto; right:100%; }
+.lj-shima-speech-bubble[data-speech-kind="guard"] {
+  --lj-speech-fade:8840ms;
+  max-width:min(256px,var(--lj-bubble-space,256px));
+  background:var(--lj-entry-bg); border-inline-start:3px solid var(--lj-entry-copper);
+}
+.lj-shima-nowrap { white-space:nowrap; }
+[data-bubble-side="above"] .lj-shima-speech-bubble,
+[data-bubble-side="below"] .lj-shima-speech-bubble { left:var(--lj-bubble-left); right:auto; }
+[data-bubble-side="above"] .lj-shima-speech-bubble::after,
+[data-bubble-side="below"] .lj-shima-speech-bubble::after { left:var(--lj-tail-left); right:auto; top:-4px; border-width:1px 0 0 1px; }
+[data-bubble-side="above"] .lj-shima-speech-bubble::after { top:auto; bottom:-4px; border-width:0 1px 1px 0; }
+[data-bubble-side="above"] .lj-shima-speech-bubble::before,
+[data-bubble-side="below"] .lj-shima-speech-bubble::before { left:0; right:0; top:auto; bottom:100%; width:auto; height:10px; }
+[data-bubble-side="above"] .lj-shima-speech-bubble::before { top:100%; bottom:auto; }
+
+#living-japan-floating-control .lj-shima-help {
+  position:fixed; width:min(296px,calc(100vw - 16px)); box-sizing:border-box; margin:0; padding:12px 14px;
+  background:var(--lj-entry-bg); color:var(--lj-entry-ink); border:1px solid var(--lj-entry-control);
+  border-inline-start:3px solid var(--lj-entry-copper); border-radius:10px; box-shadow:0 10px 30px rgba(14,28,34,.26);
+  font:400 13px/1.55 "LJ Sans",sans-serif; overflow:auto; overscroll-behavior:contain;
+}
+#living-japan-floating-control .lj-shima-help[hidden] { display:none!important; }
+.lj-shima-help strong { display:block; padding-inline-end:22px; color:var(--lj-entry-copper); font-size:12px; }
+.lj-shima-help-reason { display:block; margin-block:6px 2px; font-size:15px; }
+.lj-shima-help p { margin:0 0 10px; }
+.lj-shima-help-actions { display:flex; flex-wrap:wrap; gap:5px; }
+.lj-shima-help button {
+  appearance:none; width:auto; min-width:0; min-height:0; margin:0; padding:4px 8px; border:1px solid var(--lj-entry-control);
+  border-radius:5px; background:var(--lj-entry-bg); color:var(--lj-entry-ink); box-shadow:none; font:600 12px/1.45 "LJ Sans",sans-serif; cursor:pointer;
+}
+.lj-shima-help-actions button:first-child { background:var(--lj-entry-accent); color:var(--lj-entry-on-accent); border-color:var(--lj-entry-accent); }
+.lj-shima-help button:focus-visible { outline:2px solid var(--lj-entry-accent); outline-offset:1px; }
+.lj-shima-help button.lj-shima-help-close { position:absolute; top:6px; right:6px; border:0; background:transparent; color:var(--lj-entry-muted); font-size:18px; line-height:1; }
+#living-japan-floating-control :is(.lj-shima-speech-action,.lj-shima-speech-dismiss) {
+  appearance:none; background:none; color:inherit; box-shadow:none; border:0; margin:0; padding:0; min-height:0; min-width:0;
+  font:inherit; cursor:pointer;
+}
+#living-japan-floating-control .lj-shima-speech-action { text-align:start; white-space:pre-line; word-break:normal; overflow-wrap:break-word; line-break:strict; text-wrap:pretty; line-height:1.42; width:100%; }
+#living-japan-floating-control .lj-shima-speech-dismiss {
+  position:absolute; right:3px; top:3px; width:16px; height:16px; line-height:16px; color:var(--lj-entry-muted);
+}
+@keyframes lj-shima-speech-in { from { opacity:0; transform:translateY(2px) scale(.97); } to { opacity:1; transform:none; } }
+@keyframes lj-shima-speech-out { to { opacity:0; } }
+@media (prefers-reduced-motion: reduce) {
+  #living-japan-floating-control .lj-shima-update-dot,
+  #living-japan-floating-control[data-update-track] #living-japan-open .lj-shima-svg,
+  #living-japan-floating-control .lj-shima-speech-bubble { animation:none!important; }
+}
+
+.lj-host-settings .inline-drawer-header{gap:7px}
+.lj-host-settings .lj-host-badge,.lj-host-settings .lj-host-pack-count{display:inline-flex;align-items:center;padding:1px 7px;border:1px solid var(--lj-update-border);border-radius:999px;background:var(--lj-update-bg);color:var(--lj-update-ink);font:600 11px/1.4 "LJ Sans",sans-serif;white-space:nowrap}
+.lj-host-settings .lj-host-badge{margin-inline-end:auto}
+.lj-host-settings .lj-host-badge[data-update-track="both"]{background:var(--lj-update-stripe) left/3px 100% no-repeat,var(--lj-update-bg)}
+.lj-host-settings .lj-host-update-box{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:6px 9px;margin:6px 0;border:1px solid var(--lj-update-border);border-inline-start:3px solid var(--lj-update-color);border-radius:6px;background:var(--lj-update-bg);color:var(--lj-update-ink);font-size:12px}
+.lj-host-settings .lj-host-update-box button{width:auto;margin:0;padding:3px 8px;background:var(--lj-update-program-color);color:#fff;border:0;border-radius:4px;font-size:12px}
+.lj-host-settings[data-theme="night"] .lj-host-update-box button{color:#102536}
+.lj-host-wand .lj-host-update-dot{display:inline-block;width:7px;height:7px;flex:none;margin-inline-start:auto;border-radius:50%;background:var(--lj-update-color)}

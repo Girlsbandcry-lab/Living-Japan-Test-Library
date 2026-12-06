@@ -1,0 +1,179 @@
+{
+  "host": 8964,
+  "layout": "portrait",
+  "theme": "night",
+  "surface": "region",
+  "query": "三鹰 博物馆",
+  "viewport": {
+    "width": 1050,
+    "height": 872
+  },
+  "iframe": [
+    430,
+    860
+  ],
+  "actualLayout": "portrait",
+  "actualTheme": "night",
+  "screen": {
+    "width": 430,
+    "height": 860,
+    "bytes": 39854
+  },
+  "rows": [
+    {
+      "rank": 1,
+      "id": "0AF06",
+      "name": "大泽·天文台周边"
+    },
+    {
+      "rank": 2,
+      "id": "0AER7",
+      "name": "大泽·野川一带"
+    },
+    {
+      "rank": 3,
+      "id": "0AD8U",
+      "name": "井之头·玉川上水一带"
+    },
+    {
+      "rank": 4,
+      "id": "0ADB9",
+      "name": "井之头公园南侧一带"
+    },
+    {
+      "rank": 5,
+      "id": "0AF0B",
+      "name": "国立天文台三鹰校区"
+    },
+    {
+      "rank": 6,
+      "id": "0ADBC",
+      "name": "三鹰之森吉卜力美术馆"
+    },
+    {
+      "rank": 7,
+      "id": "0AF0A",
+      "name": "大泽之里古民家"
+    },
+    {
+      "rank": 8,
+      "id": "0ADJ8",
+      "name": "三鹰八音盒馆"
+    },
+    {
+      "rank": 9,
+      "id": "0ADUA",
+      "name": "三鹰市美术画廊"
+    },
+    {
+      "rank": 10,
+      "id": "0ADRJ",
+      "name": "三鹰市山本有三纪念馆"
+    },
+    {
+      "rank": 11,
+      "id": "0ADHP",
+      "name": "三鷹アニメーションミュージアムスタジオ"
+    },
+    {
+      "rank": 12,
+      "id": "0AEA0",
+      "name": "太宰治文学沙龙"
+    },
+    {
+      "rank": 13,
+      "id": "0ADZH",
+      "name": "天文·科学信息空间"
+    },
+    {
+      "rank": 14,
+      "id": "0AF0G",
+      "name": "天文机器资料馆"
+    },
+    {
+      "rank": 15,
+      "id": "0AF0I",
+      "name": "天文台历史馆"
+    },
+    {
+      "rank": 16,
+      "id": "0AF1E",
+      "name": "星与森与绘本之家"
+    },
+    {
+      "rank": 17,
+      "id": "0ADLZ",
+      "name": "蔵ギャラリー「シルクロード」"
+    },
+    {
+      "rank": 18,
+      "id": "0AF27",
+      "name": "中近东文化中心"
+    },
+    {
+      "rank": 19,
+      "id": "0AF0H",
+      "name": "子午仪资料馆"
+    },
+    {
+      "rank": 20,
+      "id": "0ADRC",
+      "name": "诹访锹形虫昆虫馆"
+    },
+    {
+      "rank": 21,
+      "id": "0ACBE",
+      "name": "アートサロン和錆東京店"
+    },
+    {
+      "rank": 22,
+      "id": "0ADED",
+      "name": "キチジョウジギャラリー"
+    },
+    {
+      "rank": 23,
+      "id": "0AEEC",
+      "name": "ぎゃらりー由芽"
+    },
+    {
+      "rank": 24,
+      "id": "0ADZK",
+      "name": "しろがねGallery"
+    },
+    {
+      "rank": 25,
+      "id": "0ADC8",
+      "name": "ハイモジモジ"
+    },
+    {
+      "rank": 26,
+      "id": "0ADZ8",
+      "name": "みたか市民ギャラリー みらいず M+Rise"
+    },
+    {
+      "rank": 27,
+      "id": "0ADE6",
+      "name": "between gallery"
+    },
+    {
+      "rank": 28,
+      "id": "0ADQB",
+      "name": "Gallery Photo-yell"
+    },
+    {
+      "rank": 29,
+      "id": "0ACE6",
+      "name": "Janus Creation"
+    },
+    {
+      "rank": 30,
+      "id": "0ABZQ",
+      "name": "NTT技术史料馆"
+    },
+    {
+      "rank": 31,
+      "id": "0AF0J",
+      "name": "4D2U球幕影院"
+    }
+  ]
+}

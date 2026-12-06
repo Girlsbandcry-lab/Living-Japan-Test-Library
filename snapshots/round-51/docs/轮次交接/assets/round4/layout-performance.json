@@ -1,0 +1,779 @@
+{
+  "version": "v20261130.3",
+  "condition": "真实酒馆 + 本页设置读写副本。首次图像与输入控件可用时计时；热切可复用已完整绘制的同尺寸、同视野、同地点画布。测试聊天均为预设样本。",
+  "cold_start": {
+    "ready": {
+      "workers": 1,
+      "initializations": 2,
+      "queries": 471,
+      "maxParallelQueries": 48,
+      "compilations": 1
+    },
+    "firstMap": {
+      "workers": 1,
+      "initializations": 2,
+      "queries": 1798,
+      "maxParallelQueries": 1223,
+      "additionalCompilations": 0
+    },
+    "version": "v20261130.3"
+  },
+  "hosts": {
+    "8964": {
+      "before": {
+        "check": {
+          "active_subscription_notified": true,
+          "uploads_redirected": 5
+        },
+        "version": "v20261130.2",
+        "replay": "published 203d681 app sources",
+        "runs": [
+          {
+            "layout": "portrait",
+            "visible_ms": 244,
+            "interactive_map_ready_ms": 443,
+            "viewport_reads": 1,
+            "facility_groups": 28,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": false,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 201,
+            "interactive_map_ready_ms": 475,
+            "viewport_reads": 1,
+            "facility_groups": 28,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 222,
+            "interactive_map_ready_ms": 424,
+            "viewport_reads": 1,
+            "facility_groups": 28,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 222,
+            "interactive_map_ready_ms": 502,
+            "viewport_reads": 1,
+            "facility_groups": 28,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          }
+        ]
+      },
+      "after": {
+        "check": {
+          "active_subscription_notified": true,
+          "hidden_frame_audit": {
+            "samples": 489,
+            "whileWarming": 1,
+            "violations": 0
+          },
+          "uploads_redirected": 21
+        },
+        "version": "v20261130.3",
+        "replay": "native host",
+        "runs": [
+          {
+            "layout": "portrait",
+            "visible_ms": 165,
+            "interactive_map_ready_ms": 264,
+            "viewport_reads": 0,
+            "facility_groups": 28,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": false,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 23,
+            "interactive_map_ready_ms": 24,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": false,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 19,
+            "interactive_map_ready_ms": 19,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 16,
+            "interactive_map_ready_ms": 17,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 14,
+            "interactive_map_ready_ms": 14,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 17,
+            "interactive_map_ready_ms": 17,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 24,
+            "interactive_map_ready_ms": 25,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 16,
+            "interactive_map_ready_ms": 17,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 16,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 16,
+            "interactive_map_ready_ms": 16,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 13,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 14,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 16,
+            "interactive_map_ready_ms": 16,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 14,
+            "interactive_map_ready_ms": 14,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 13,
+            "interactive_map_ready_ms": 14,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 14,
+            "interactive_map_ready_ms": 16,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          }
+        ]
+      },
+      "idle": {
+        "check": {
+          "active_subscription_notified": true,
+          "hidden_frame_audit": {
+            "samples": 387,
+            "whileWarming": 2,
+            "violations": 0
+          },
+          "uploads_redirected": 5
+        },
+        "version": "v20261130.3",
+        "replay": "native host",
+        "runs": [
+          {
+            "layout": "portrait",
+            "visible_ms": 50,
+            "interactive_map_ready_ms": 95,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": false,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 21,
+            "interactive_map_ready_ms": 22,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/427772d1/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 14,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1470/872/1470/918/714a62b4/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.6175827559661278,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          }
+        ]
+      }
+    },
+    "8958": {
+      "before": {
+        "check": {
+          "active_subscription_notified": true,
+          "uploads_redirected": 5
+        },
+        "version": "v20261130.2",
+        "replay": "published 203d681 app sources",
+        "runs": [
+          {
+            "layout": "portrait",
+            "visible_ms": 267,
+            "interactive_map_ready_ms": 460,
+            "viewport_reads": 1,
+            "facility_groups": 28,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": false,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 215,
+            "interactive_map_ready_ms": 448,
+            "viewport_reads": 1,
+            "facility_groups": 28,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 209,
+            "interactive_map_ready_ms": 383,
+            "viewport_reads": 1,
+            "facility_groups": 28,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 231,
+            "interactive_map_ready_ms": 461,
+            "viewport_reads": 1,
+            "facility_groups": 28,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          }
+        ]
+      },
+      "after": {
+        "check": {
+          "active_subscription_notified": true,
+          "hidden_frame_audit": {
+            "samples": 1134,
+            "whileWarming": 1,
+            "violations": 0
+          },
+          "uploads_redirected": 20
+        },
+        "version": "v20261130.3",
+        "replay": "native host",
+        "runs": [
+          {
+            "layout": "portrait",
+            "visible_ms": 199,
+            "interactive_map_ready_ms": 289,
+            "viewport_reads": 0,
+            "facility_groups": 28,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": false,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 24,
+            "interactive_map_ready_ms": 25,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": false,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 16,
+            "interactive_map_ready_ms": 17,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 17,
+            "interactive_map_ready_ms": 18,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 14,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 16,
+            "interactive_map_ready_ms": 16,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 16,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 14,
+            "interactive_map_ready_ms": 14,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 19,
+            "interactive_map_ready_ms": 20,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 16,
+            "interactive_map_ready_ms": 17,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 14,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 14,
+            "interactive_map_ready_ms": 16,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 16,
+            "interactive_map_ready_ms": 18,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 14,
+            "interactive_map_ready_ms": 15,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 16,
+            "interactive_map_ready_ms": 17,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          }
+        ]
+      },
+      "idle": {
+        "check": {
+          "active_subscription_notified": true,
+          "hidden_frame_audit": {
+            "samples": 400,
+            "whileWarming": 3,
+            "violations": 0
+          },
+          "uploads_redirected": 4
+        },
+        "version": "v20261130.3",
+        "replay": "native host",
+        "runs": [
+          {
+            "layout": "portrait",
+            "visible_ms": 51,
+            "interactive_map_ready_ms": 137,
+            "viewport_reads": 2,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": false,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 22,
+            "interactive_map_ready_ms": 22,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "portrait",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 16,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "458/872/458/916/8f283a3f/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          },
+          {
+            "layout": "desktop",
+            "visible_ms": 15,
+            "interactive_map_ready_ms": 16,
+            "viewport_reads": 0,
+            "facility_groups": 0,
+            "live_subscriptions": 2,
+            "all_registered_live": 2,
+            "focus_verified": true,
+            "same_as_previous_final_canvas": true,
+            "final_canvas_signature": "1278/752/1278/798/826e73c0/metro//{\"regionCode\":\"metro\",\"center\":[569.5,427.5],\"scale\":0.5325943033102386,\"detail\":\"standard\",\"mode\":\"detail\",\"selectedId\":null,\"outlineId\":null}"
+          }
+        ]
+      }
+    }
+  }
+}

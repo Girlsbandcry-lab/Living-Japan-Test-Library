@@ -1,0 +1,720 @@
+{
+ "viewport": {
+  "width": 1360,
+  "height": 850
+ },
+ "input": "mouse",
+ "modules": {
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/controller.js": "c95ffe0c86259b7f070179c91470722ab0edb4c2de4db4edac7f90c80885ab99",
+  "ui/map.js": "a02a2df6e1c7615cc4478ae49073173714e5692e1ad4a42d5b57bd4f249aaaad",
+  "src/national-map.js": "b52a27f0ec00b77270143d5f3b757d15cc57a22dfe41731702f471a988d23585",
+  "src/capital-area-colors.js": "5c14d55756e7208646ea083f42c05807f77dce105d498cab9d24997f5aa7f950",
+  "src/map-palette.js": "ab7d099be903976f84622976141075f28dddc9719865370dd1b64ace3f10cb01"
+ },
+ "scenes": [
+  {
+   "view": "full",
+   "mode": "map",
+   "scale": 0.45,
+   "before": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 0.45,
+    "icons": 15,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 78,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 10
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 54508,
+    "controlChanged": 0,
+    "outsideChanged": 442810,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     529.0920555555556,
+     426.0865888888889
+    ],
+    "scale": 0.45,
+    "icons": 18,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 79,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 1
+   }
+  },
+  {
+   "view": "full",
+   "mode": "detail",
+   "scale": 0.45,
+   "before": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 0.45,
+    "icons": 31,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 78,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 3
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 54508,
+    "controlChanged": 0,
+    "outsideChanged": 442810,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     529.0920555555556,
+     426.0865888888889
+    ],
+    "scale": 0.45,
+    "icons": 30,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 79,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 1
+   }
+  },
+  {
+   "view": "full",
+   "mode": "ultra",
+   "scale": 0.45,
+   "before": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 0.45,
+    "icons": 46,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 78,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 3
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 54508,
+    "controlChanged": 0,
+    "outsideChanged": 442810,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     529.0920555555556,
+     426.0865888888889
+    ],
+    "scale": 0.45,
+    "icons": 44,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 79,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 1
+   }
+  },
+  {
+   "view": "panel",
+   "mode": "map",
+   "scale": 0.45,
+   "before": {
+    "center": [
+     -35.35238888888887,
+     457.1977
+    ],
+    "scale": 0.45,
+    "icons": 12,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 15,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": {
+     "left": 584.390625,
+     "right": 958,
+     "top": 0,
+     "bottom": 552
+    },
+    "records": 4
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 234251,
+    "controlChanged": 0,
+    "outsideChanged": 268048,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     -119.79683333333331,
+     426.0865888888889
+    ],
+    "scale": 0.45,
+    "icons": 13,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 15,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": {
+     "left": 584.390625,
+     "right": 958,
+     "top": 0,
+     "bottom": 552
+    },
+    "records": 1
+   }
+  },
+  {
+   "view": "panel",
+   "mode": "detail",
+   "scale": 0.45,
+   "before": {
+    "center": [
+     -35.35238888888887,
+     457.1977
+    ],
+    "scale": 0.45,
+    "icons": 20,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 15,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": {
+     "left": 584.390625,
+     "right": 958,
+     "top": 0,
+     "bottom": 552
+    },
+    "records": 3
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 234251,
+    "controlChanged": 0,
+    "outsideChanged": 268048,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     -119.79683333333331,
+     426.0865888888889
+    ],
+    "scale": 0.45,
+    "icons": 21,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 15,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": {
+     "left": 584.390625,
+     "right": 958,
+     "top": 0,
+     "bottom": 552
+    },
+    "records": 1
+   }
+  },
+  {
+   "view": "panel",
+   "mode": "ultra",
+   "scale": 0.45,
+   "before": {
+    "center": [
+     -35.35238888888887,
+     457.1977
+    ],
+    "scale": 0.45,
+    "icons": 31,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 15,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": {
+     "left": 584.390625,
+     "right": 958,
+     "top": 0,
+     "bottom": 552
+    },
+    "records": 3
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 234251,
+    "controlChanged": 0,
+    "outsideChanged": 268048,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     -119.79683333333331,
+     426.0865888888889
+    ],
+    "scale": 0.45,
+    "icons": 28,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 15,
+    "placeDots": 0,
+    "dotCells": 0,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": {
+     "left": 584.390625,
+     "right": 958,
+     "top": 0,
+     "bottom": 552
+    },
+    "records": 1
+   }
+  },
+  {
+   "view": "ginza18",
+   "mode": "map",
+   "scale": 18,
+   "before": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "icons": 26,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 7,
+    "placeDots": 7,
+    "dotCells": 1,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 4
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 54508,
+    "controlChanged": 0,
+    "outsideChanged": 442810,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     611.4253888888891,
+     456.4199222222222
+    ],
+    "scale": 18,
+    "icons": 26,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 8,
+    "placeDots": 8,
+    "dotCells": 1,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 1
+   }
+  },
+  {
+   "view": "ginza18",
+   "mode": "detail",
+   "scale": 18,
+   "before": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "icons": 45,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 20,
+    "placeDots": 20,
+    "dotCells": 1,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 3
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 54508,
+    "controlChanged": 0,
+    "outsideChanged": 442810,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     611.4253888888891,
+     456.4199222222222
+    ],
+    "scale": 18,
+    "icons": 44,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 19,
+    "placeDots": 19,
+    "dotCells": 1,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 1
+   }
+  },
+  {
+   "view": "ginza18",
+   "mode": "ultra",
+   "scale": 18,
+   "before": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 18,
+    "icons": 57,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 24,
+    "placeDots": 24,
+    "dotCells": 1,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 3
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 54508,
+    "controlChanged": 0,
+    "outsideChanged": 442810,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     611.4253888888891,
+     456.4199222222222
+    ],
+    "scale": 18,
+    "icons": 57,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 20,
+    "placeDots": 20,
+    "dotCells": 1,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 1
+   }
+  },
+  {
+   "view": "ginza72",
+   "mode": "map",
+   "scale": 72,
+   "before": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 72,
+    "icons": 5,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 1,
+    "placeDots": 1,
+    "dotCells": 1,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 3
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 54508,
+    "controlChanged": 0,
+    "outsideChanged": 442810,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     613.0087222222221,
+     457.00325555555554
+    ],
+    "scale": 72,
+    "icons": 5,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 2,
+    "placeDots": 2,
+    "dotCells": 1,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 1
+   }
+  },
+  {
+   "view": "ginza72",
+   "mode": "detail",
+   "scale": 72,
+   "before": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 72,
+    "icons": 13,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 4,
+    "placeDots": 4,
+    "dotCells": 1,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 3
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 54508,
+    "controlChanged": 0,
+    "outsideChanged": 442810,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     613.0087222222221,
+     457.00325555555554
+    ],
+    "scale": 72,
+    "icons": 14,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 6,
+    "placeDots": 6,
+    "dotCells": 1,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 1
+   }
+  },
+  {
+   "view": "ginza72",
+   "mode": "ultra",
+   "scale": 72,
+   "before": {
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "scale": 72,
+    "icons": 34,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 237,
+    "placeDots": 237,
+    "dotCells": 1,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 3
+   },
+   "held": {
+    "fullPaints": 0,
+    "coveredPixels": 54508,
+    "controlChanged": 0,
+    "outsideChanged": 442810,
+    "restoreChanges": 0
+   },
+   "settled": {
+    "center": [
+     613.0087222222221,
+     457.00325555555554
+    ],
+    "scale": 72,
+    "icons": 35,
+    "missing": [],
+    "leaders": 0,
+    "maxLine": 0,
+    "dots": 229,
+    "placeDots": 229,
+    "dotCells": 1,
+    "covered": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "panel": null,
+    "records": 1
+   }
+  }
+ ],
+ "errors": []
+}

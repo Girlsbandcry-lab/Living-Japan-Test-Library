@@ -1,0 +1,77 @@
+{
+  "version": "20261204.9",
+  "environment": "8964 首都圈公开地图与部署的扩展，独立空账号运行原生 SillyTavern 1.19。使用真实世界书导入、全局挂载、前置槽位、实际发送与停止按钮。模型端在本机返回固定回复。",
+  "download": {
+    "file": "【Living Japan】世界书_自带时间地点栏和展开宏位置.json",
+    "bytes": 11561,
+    "sha256": "8df7222070291dc79e08abcdf01eaa9f30375ca0cb3fea5449952850ef8fe8a0",
+    "via": "设置 → 备份与说明 → 下载配套世界书"
+  },
+  "externalModelRequests": 0,
+  "realPersonalAccountReads": 0,
+  "rows": [
+    {
+      "worldbook": false,
+      "frontSlot": true,
+      "actualEndpointReceivedBackground": false,
+      "status": "macro_not_expanded",
+      "reason": "macro_not_expanded",
+      "gu": "missing-macro",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 0
+    },
+    {
+      "worldbook": true,
+      "frontSlot": true,
+      "actualEndpointReceivedBackground": true,
+      "status": "expanded",
+      "gu": "none",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 9
+    },
+    {
+      "worldbook": true,
+      "frontSlot": true,
+      "actualEndpointReceivedBackground": true,
+      "status": "aborted_by_user",
+      "reason": "aborted_by_user",
+      "gu": "none",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "GENERATION_STOPPED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 9
+    },
+    {
+      "worldbook": true,
+      "frontSlot": false,
+      "actualEndpointReceivedBackground": false,
+      "status": "macro_dropped",
+      "reason": "macro_expanded_but_dropped",
+      "gu": "dropped-macro",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "packageCount": 9
+    }
+  ]
+}

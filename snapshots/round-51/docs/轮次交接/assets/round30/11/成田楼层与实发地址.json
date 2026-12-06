@@ -1,0 +1,205 @@
+{
+  "host": 8964,
+  "chat": [
+    {
+      "label": "单店",
+      "input": "千叶县 成田市 成田机场场区 成田国际空港 成田国际机场第2航站楼 成田国际机场卫星楼 成田国际机场第2航站楼卫星楼 3F BlueSky Miso Kitchen",
+      "actualFocus": [
+        "02XG0"
+      ],
+      "heading": "### 【BlueSky Miso Kitchen】（成田市 › 远山地区 › 成田机场场区 › 成田国际空港 › 成田国际机场第2航站楼 › 成田国际机场卫星楼 › 3F）",
+      "members": [],
+      "sections": [
+        {
+          "layer": "in",
+          "output": [],
+          "sourcePools": []
+        },
+        {
+          "layer": "out",
+          "output": [
+            "02XGA",
+            "02XG6",
+            "02XG7",
+            "02XG8",
+            "02XG4",
+            "02XG2",
+            "02XG1"
+          ],
+          "sourcePools": [
+            {
+              "kind": "building",
+              "ownerIds": [
+                "02XFY"
+              ],
+              "candidateCount": 11,
+              "selectedCount": 7
+            }
+          ]
+        }
+      ],
+      "outgoingMatchesRecordedPrompt": true,
+      "sha256": "8f44697e7a239f421c83fca592af792108f707fcde4dbc72584dded2571ee522",
+      "ms": 2151,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "label": "卫星楼",
+      "input": "千叶县 成田市 成田机场场区 成田国际空港 成田国际机场第2航站楼 成田国际机场卫星楼",
+      "actualFocus": [
+        "02XFY"
+      ],
+      "heading": "### 【成田国际机场卫星楼】（成田市 › 远山地区 › 成田机场场区 › 成田国际空港 › 成田国际机场第2航站楼）",
+      "members": [
+        "  - 国内与国际机场航站楼：JAL Sakura Lounge 成田空港第2ターミナル サテライト、JALファーストクラスラウンジ 成田空港第2ターミナル サテライト、Qantas Business Lounge 成田空港第2ターミナル；社区精品与自家烘焙咖啡馆：DEAN & DELUCA CAFE 成田空港第2ターミナル店；都市简易宿所：Dayrooms & Showers；街区日用与综合专门小店：ラオックス (Laox)、BLUE SKY 成田空港第2ターミナル98番ゲート店；近现代与专题美术馆：SKY TRICK MUSEUM；连锁自助咖啡馆：Starbucks Coffee 成田空港第2航站楼Satellite；西式汉堡与炸鸡快餐店：Henry's Burger；大众食堂与街角定食屋：BlueSky Miso Kitchen"
+      ],
+      "sections": [
+        {
+          "layer": "in",
+          "output": [
+            "02XG5",
+            "02XGA",
+            "02XG9",
+            "02XG3",
+            "02XG6",
+            "02XG7",
+            "02XG8",
+            "02XG4",
+            "02XG2",
+            "02XG1",
+            "02XG0"
+          ],
+          "sourcePools": [
+            {
+              "kind": "members",
+              "ownerIds": [
+                "02XFY"
+              ],
+              "candidateCount": 11,
+              "selectedCount": 11
+            }
+          ]
+        },
+        {
+          "layer": "out",
+          "output": [
+            "02XH6",
+            "02XHV",
+            "02XHK",
+            "02XIA",
+            "02XHR",
+            "02XH1",
+            "02XFF"
+          ],
+          "sourcePools": [
+            {
+              "kind": "building",
+              "ownerIds": [
+                "02XEM"
+              ],
+              "candidateCount": 104,
+              "selectedCount": 7
+            }
+          ]
+        }
+      ],
+      "outgoingMatchesRecordedPrompt": true,
+      "sha256": "79fe5d92f0a4afc3efdf584fd382616207235c2638b0f0baa434ad5aa838861d",
+      "ms": 1124,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    },
+    {
+      "label": "同句两店",
+      "input": "千叶县 成田市 成田机场场区 成田国际空港 成田国际机场第2航站楼 成田国际机场卫星楼 成田国际机场第2航站楼卫星楼 3F BlueSky Miso Kitchen，再到了千叶县 成田市 成田机场场区 成田国际空港 成田国际机场第2航站楼 成田国际机场卫星楼 成田国际机场第2航站楼卫星楼 3F Henry's Burger",
+      "actualFocus": [
+        "02XG1"
+      ],
+      "heading": "### 【Henry's Burger】（成田市 › 远山地区 › 成田机场场区 › 成田国际空港 › 成田国际机场第2航站楼 › 成田国际机场卫星楼 › 3F）",
+      "members": [],
+      "sections": [
+        {
+          "layer": "in",
+          "output": [],
+          "sourcePools": []
+        },
+        {
+          "layer": "out",
+          "output": [
+            "02XG5",
+            "02XGA",
+            "02XG6",
+            "02XG7",
+            "02XG4",
+            "02XG2",
+            "02XG0"
+          ],
+          "sourcePools": [
+            {
+              "kind": "building",
+              "ownerIds": [
+                "02XFY"
+              ],
+              "candidateCount": 11,
+              "selectedCount": 7
+            }
+          ]
+        }
+      ],
+      "outgoingMatchesRecordedPrompt": true,
+      "sha256": "7078ddb4007c52518af42c9356174464b68d89b5e3838e973e15a1486137d3fe",
+      "ms": 1212,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ]
+    }
+  ],
+  "transport": {
+    "before": "478c74745e712280c42cf709272bffe43864b04a76afad27f033e957dfcd3e88",
+    "after": "478c74745e712280c42cf709272bffe43864b04a76afad27f033e957dfcd3e88",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  }
+}

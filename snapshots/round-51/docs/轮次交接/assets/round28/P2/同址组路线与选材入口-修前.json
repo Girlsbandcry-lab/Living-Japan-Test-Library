@@ -1,0 +1,347 @@
+{
+  "selected72": {
+    "scale": 72,
+    "mode": "ultra",
+    "selected": "085K2",
+    "route": [
+      null,
+      null
+    ],
+    "markers": [
+      {
+        "id": "085IB",
+        "name": "kokokara 新宿南口店",
+        "x": 630,
+        "y": 370.5,
+        "star": true,
+        "body": false,
+        "badge": {
+          "x": 620.38,
+          "y": 360.88
+        },
+        "group": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "id": "085IB",
+        "text": "kokokara 新宿南口店 ·3处",
+        "left": 456.41949999999997,
+        "top": 362.5,
+        "right": 608.4195,
+        "bottom": 378.5,
+        "kind": "label"
+      }
+    ],
+    "groups": []
+  },
+  "origin72": {
+    "scale": 72,
+    "mode": "ultra",
+    "selected": "085K2",
+    "route": [
+      "085K2",
+      null
+    ],
+    "markers": [
+      {
+        "id": "085IB",
+        "name": "kokokara 新宿南口店",
+        "x": 630,
+        "y": 370.5,
+        "star": true,
+        "body": false,
+        "badge": {
+          "x": 620.38,
+          "y": 360.88
+        },
+        "group": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "id": "085IB",
+        "text": "起点 · kokokara 新宿南口店 ·3处",
+        "left": 415.41949999999997,
+        "top": 362.5,
+        "right": 608.4195,
+        "bottom": 378.5,
+        "kind": "label"
+      }
+    ],
+    "groups": []
+  },
+  "destination72": {
+    "scale": 72,
+    "mode": "ultra",
+    "selected": "085K2",
+    "route": [
+      null,
+      "085K2"
+    ],
+    "markers": [
+      {
+        "id": "085IB",
+        "name": "kokokara 新宿南口店",
+        "x": 630,
+        "y": 370.5,
+        "star": true,
+        "body": false,
+        "badge": {
+          "x": 620.38,
+          "y": 360.88
+        },
+        "group": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "id": "085IB",
+        "text": "终点 · kokokara 新宿南口店 ·3处",
+        "left": 415.41949999999997,
+        "top": 362.5,
+        "right": 608.4195,
+        "bottom": 378.5,
+        "kind": "label"
+      }
+    ],
+    "groups": []
+  },
+  "selected155": {
+    "scale": 155,
+    "mode": "ultra",
+    "selected": "085K2",
+    "route": [
+      null,
+      "085K2"
+    ],
+    "markers": [
+      {
+        "id": "085IB",
+        "name": "kokokara 新宿南口店",
+        "x": 630,
+        "y": 370.5,
+        "star": true,
+        "body": false,
+        "badge": {
+          "x": 620.38,
+          "y": 360.88
+        },
+        "group": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "id": "085IB",
+        "text": "终点 · kokokara 新宿南口店 ·3处",
+        "left": 646,
+        "top": 362.5,
+        "right": 839,
+        "bottom": 378.5,
+        "kind": "label"
+      }
+    ],
+    "groups": []
+  },
+  "origin155": {
+    "scale": 155,
+    "mode": "ultra",
+    "selected": "085K2",
+    "route": [
+      "085K2",
+      null
+    ],
+    "markers": [
+      {
+        "id": "085IB",
+        "name": "kokokara 新宿南口店",
+        "x": 630,
+        "y": 370.5,
+        "star": true,
+        "body": false,
+        "badge": {
+          "x": 620.38,
+          "y": 360.88
+        },
+        "group": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "id": "085IB",
+        "text": "起点 · kokokara 新宿南口店 ·3处",
+        "left": 646,
+        "top": 362.5,
+        "right": 839,
+        "bottom": 378.5,
+        "kind": "label"
+      }
+    ],
+    "groups": []
+  },
+  "destination155": {
+    "scale": 155,
+    "mode": "ultra",
+    "selected": "085K2",
+    "route": [
+      null,
+      "085K2"
+    ],
+    "markers": [
+      {
+        "id": "085IB",
+        "name": "kokokara 新宿南口店",
+        "x": 630,
+        "y": 370.5,
+        "star": true,
+        "body": false,
+        "badge": {
+          "x": 620.38,
+          "y": 360.88
+        },
+        "group": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ],
+    "labels": [
+      {
+        "id": "085IB",
+        "text": "终点 · kokokara 新宿南口店 ·3处",
+        "left": 646,
+        "top": 362.5,
+        "right": 839,
+        "bottom": 378.5,
+        "kind": "label"
+      }
+    ],
+    "groups": []
+  },
+  "twoFavoritesDetail72": {
+    "baseline": {
+      "scale": 72,
+      "mode": "detail",
+      "selected": null,
+      "route": [
+        null,
+        null
+      ],
+      "markers": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店",
+          "x": 630,
+          "y": 370.5,
+          "star": true,
+          "body": false,
+          "badge": {
+            "x": 622.8035,
+            "y": 363.3035
+          }
+        }
+      ],
+      "labels": [
+        {
+          "id": "085IB",
+          "text": "kokokara 新宿南口店",
+          "left": 642,
+          "top": 362.5,
+          "right": 752,
+          "bottom": 378.5,
+          "kind": "label"
+        }
+      ],
+      "groups": []
+    },
+    "circle": [
+      "085IB",
+      "085K2"
+    ],
+    "name": []
+  },
+  "twoFavoritesDetail155": {
+    "baseline": {
+      "scale": 155,
+      "mode": "detail",
+      "selected": "085IB",
+      "route": [
+        null,
+        null
+      ],
+      "markers": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店",
+          "x": 630,
+          "y": 370.5,
+          "star": true,
+          "body": false,
+          "badge": {
+            "x": 620.38,
+            "y": 360.88
+          }
+        }
+      ],
+      "labels": [
+        {
+          "id": "085IB",
+          "text": "kokokara 新宿南口店",
+          "left": 646,
+          "top": 362.5,
+          "right": 764,
+          "bottom": 378.5,
+          "kind": "label"
+        }
+      ],
+      "groups": []
+    },
+    "circle": [],
+    "name": []
+  },
+  "neutralActive": {
+    "scale": 620,
+    "mode": "ultra",
+    "selected": "085UC",
+    "route": [
+      "085K2",
+      null
+    ],
+    "markers": [],
+    "labels": [],
+    "groups": [
+      {
+        "x": 630,
+        "y": 370.5,
+        "count": 3,
+        "chip": true,
+        "ids": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    ]
+  }
+}

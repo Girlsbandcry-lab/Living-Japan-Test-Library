@@ -1,0 +1,51 @@
+{
+  "host": "127.0.0.1:8964",
+  "build": "v20261204.2 ZIP 原件",
+  "steps": [
+    {
+      "layout": "mobile",
+      "title": "暗门 1：小山雀能双击秒睡、贴四边探头，还能秒切周边倾向",
+      "initialError": {
+        "message": "切换周边倾向场景：界面未就绪",
+        "chapter": "tips",
+        "step": 0
+      },
+      "retryCount": 1,
+      "retryError": "切换周边倾向场景：界面未就绪",
+      "displayedSelection": "daily",
+      "rawStored": null,
+      "effectiveSelection": "daily",
+      "savedDataUnchanged": true
+    },
+    {
+      "layout": "desktop",
+      "title": "暗门 1：小山雀能双击秒睡、贴四边探头，还能秒切周边倾向",
+      "initialError": {
+        "message": "切换周边倾向场景：界面未就绪",
+        "chapter": "tips",
+        "step": 0
+      },
+      "retryCount": 1,
+      "retryError": "切换周边倾向场景：界面未就绪",
+      "displayedSelection": "daily",
+      "rawStored": null,
+      "effectiveSelection": "daily",
+      "savedDataUnchanged": true
+    },
+    {
+      "layout": "portrait",
+      "title": "暗门 1：小山雀能双击秒睡、贴四边探头，还能秒切周边倾向",
+      "initialError": {
+        "message": "切换周边倾向场景：界面未就绪",
+        "chapter": "tips",
+        "step": 0
+      },
+      "retryCount": 1,
+      "retryError": "切换周边倾向场景：界面未就绪",
+      "displayedSelection": "daily",
+      "rawStored": null,
+      "effectiveSelection": "daily",
+      "savedDataUnchanged": true
+    }
+  ]
+}

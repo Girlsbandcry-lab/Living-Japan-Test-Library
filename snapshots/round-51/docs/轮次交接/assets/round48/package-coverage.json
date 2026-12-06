@@ -1,0 +1,20 @@
+{
+  "version": "20261206.3",
+  "base": "6cdefd57d34e9a4defb4d870be3766f4c43ef348",
+  "candidate": "f4b6d5f60654d45dedf5bfa36edcd5764d62b4ce",
+  "fullFiles": 755,
+  "deltaFiles": 47,
+  "overlayVerified": true,
+  "packages": [
+    {
+      "name": "Living-Japan-v20261206.3.zip",
+      "bytes": 69620792,
+      "sha256": "353e6f5dab501ef70a85b206f76cf7cbbcff6e41a8ec29da3a91e622148f2499"
+    },
+    {
+      "name": "Living-Japan-v20261206.3-update-from-v20261206.2.zip",
+      "bytes": 522820,
+      "sha256": "83d87a8937a8dc06636257541dd44fce234f2d267b32b84cdcc15d0c06a11486"
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "version": "20261205.2",
+  "scope": "原生酒馆网页；隔离账号使用内存文件服务，所有按钮与正文编辑操作来自实际扩展。仅测试“最后一篇清空”时，对已从真实界面导出的存档修改这一篇的正文，再由正常开档代码读取。未调用外部模型。",
+  "scenarios": [
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261205.2",
+      "method": "实际点击 8964 词条和备份设置；每个案例在独立 Chrome 上下文使用合成内存用户文件，官方代码从 8964 加载。",
+      "warnings": [],
+      "errors": [],
+      "scenario": "empty",
+      "fixture": "没有任何个人词条或旧稿的空档",
+      "firstOpen": {
+        "directoryRows": 13,
+        "directoryArchiveHeadings": 0,
+        "backupArchiveHeadings": 0,
+        "archiveEntries": [],
+        "archive": [],
+        "archiveControls": []
+      },
+      "completed": true
+    },
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261205.2",
+      "method": "实际点击 8964 词条和备份设置；每个案例在独立 Chrome 上下文使用合成内存用户文件，官方代码从 8964 加载。",
+      "warnings": [],
+      "errors": [],
+      "scenario": "zero",
+      "fixture": "237 对旧开关，一份全空白的旧分类片段和两份全空白的旧正文",
+      "firstOpen": {
+        "directoryRows": 13,
+        "directoryArchiveHeadings": 0,
+        "backupArchiveHeadings": 0,
+        "archiveEntries": [],
+        "archive": [],
+        "archiveControls": []
+      },
+      "completed": true
+    },
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261205.2",
+      "method": "实际点击 8964 词条和备份设置；每个案例在独立 Chrome 上下文使用合成内存用户文件，官方代码从 8964 加载。",
+      "warnings": [],
+      "errors": [],
+      "scenario": "one",
+      "fixture": "237 对旧开关，只有一篇有字的无对应旧稿",
+      "firstOpen": {
+        "directoryRows": 13,
+        "directoryArchiveHeadings": 0,
+        "backupArchiveHeadings": 1,
+        "archiveEntries": [
+          "归档测试专用最后一篇 · archived-personal/retired/@FQZ6N2KNK"
+        ],
+        "archive": [
+          {
+            "title": "归档测试专用最后一篇",
+            "body": "归档测试专用的个人句子。"
+          }
+        ],
+        "archiveControls": []
+      },
+      "backupDownload": {
+        "button": "导出用户备份",
+        "filename": "Living-Japan-用户备份-2026-12-05.json",
+        "body": "归档测试专用的个人句子。",
+        "title": "归档测试专用最后一篇"
+      },
+      "postFixtureAction": "真实界面导出最后一篇后，只把导出档中此条现有 LJ_ARCHIVE_ 个人稿的正文改为全角空格和换行。在隔离账号用该存档重新打开，测试普通重载；原始存档与本人的酒馆均未接触。",
+      "afterReload": {
+        "directoryRows": 13,
+        "directoryArchiveHeadings": 0,
+        "backupArchiveHeadings": 0,
+        "archiveEntries": [],
+        "archive": [],
+        "archiveControls": []
+      },
+      "diskAfterRealSettingsSave": {
+        "uiAction": "常用设置切换提示注入",
+        "previous": true,
+        "current": false,
+        "orphans": 0
+      },
+      "afterSavedReload": {
+        "directoryRows": 13,
+        "directoryArchiveHeadings": 0,
+        "backupArchiveHeadings": 0,
+        "archiveEntries": [],
+        "archive": [],
+        "archiveControls": []
+      },
+      "completed": true
+    },
+    {
+      "host": "http://127.0.0.1:8964",
+      "version": "20261205.2",
+      "method": "实际点击 8964 词条和备份设置；每个案例在独立 Chrome 上下文使用合成内存用户文件，官方代码从 8964 加载。",
+      "warnings": [],
+      "errors": [],
+      "scenario": "redirect",
+      "fixture": "237 对旧开关，只有一篇出自 ex.architecture.tower 的有字可迁移旧稿",
+      "firstOpen": {
+        "directoryRows": 13,
+        "directoryArchiveHeadings": 0,
+        "backupArchiveHeadings": 0,
+        "archiveEntries": [],
+        "archive": [],
+        "archiveControls": []
+      },
+      "edit": {
+        "title": "归档测试专用的铁塔片段",
+        "rowText": "归档测试专用的铁塔片段\n通用·不限地域\n内置 · 13字\n词条片段 · 街区与户外 › 坂道石阶、桥梁踏切与立体空间 › 空中连廊、地下通路与户外铁塔地标 › 户外电波铁塔、纪念钟楼与街头雕塑地标\n通用\n本篇",
+        "initial": "正式新分类下保留的个人稿。",
+        "saved": "在酒馆词条编辑器真正改写的第二版。"
+      },
+      "afterReload": {
+        "directoryRows": 13,
+        "directoryArchiveHeadings": 0,
+        "backupArchiveHeadings": 0,
+        "archiveEntries": [],
+        "archive": [],
+        "archiveControls": []
+      },
+      "reloadedEdit": {
+        "category": "ex.streets-bridges.deck-tunnel-landmark.outdoor-tower-monument",
+        "edited": true
+      },
+      "completed": true
+    }
+  ]
+}

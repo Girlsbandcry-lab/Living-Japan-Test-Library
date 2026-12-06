@@ -1,0 +1,100 @@
+/* LJ-TOUR-FRAME: keep the tutorial inside the visible tavern window. */
+#living-japan-workflow-tour {
+  --tour-paper: #faf9f5;
+  --tour-ink: #203447;
+  --tour-muted: #506373;
+  --tour-line: #c4cec9;
+  --tour-accent: #225a8e;
+  --tour-soft: #e8eff3;
+  --tour-width: 1180px;
+  --tour-height: 820px;
+  --tour-gap: clamp(18px, 3vmin, 32px);
+  --tour-left: max(var(--tour-gap), env(safe-area-inset-left));
+  --tour-right: max(var(--tour-gap), env(safe-area-inset-right));
+  --tour-top: max(var(--tour-gap), env(safe-area-inset-top));
+  --tour-bottom: max(var(--tour-gap), env(safe-area-inset-bottom));
+  position: fixed;
+  inset: var(--tour-top) var(--tour-right) var(--tour-bottom) var(--tour-left);
+  box-sizing: border-box;
+  width: min(var(--tour-width), calc(100% - var(--tour-left) - var(--tour-right)));
+  height: min(var(--tour-height), calc(100dvh - var(--tour-top) - var(--tour-bottom)));
+  max-width: none;
+  max-height: calc(100dvh - var(--tour-top) - var(--tour-bottom));
+  min-width: 0;
+  min-height: 0;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--tour-line);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 16px 54px rgb(5 14 24 / 32%);
+  background: var(--tour-paper);
+  color: var(--tour-ink);
+  color-scheme: light;
+}
+#living-japan-workflow-tour[data-layout="portrait"] { --tour-width: 520px; --tour-height: 920px; }
+#living-japan-workflow-tour[data-layout="mobile"] { --tour-width: 460px; --tour-height: 900px; }
+#living-japan-workflow-tour[data-theme="dark"] {
+  --tour-paper: #202a35;
+  --tour-ink: #e8eff1;
+  --tour-muted: #b4c4cd;
+  --tour-line: #536571;
+  --tour-accent: #a4d4ef;
+  --tour-soft: #293c4c;
+  color-scheme: dark;
+}
+#living-japan-workflow-tour::backdrop { background: rgb(12 24 30 / 56%); }
+#living-japan-workflow-tour:has(.lj-workflow-role) {
+  --tour-width: 520px;
+  height: fit-content;
+  overflow: auto;
+}
+#living-japan-workflow-tour > iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--tour-paper); }
+#living-japan-workflow-tour > [hidden] { display: none !important; }
+#living-japan-workflow-tour .lj-workflow-loading {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  background: var(--tour-paper); color: var(--tour-ink);
+  font: 14.5px/1.6 Inter, "Noto Sans CJK SC", "Microsoft YaHei UI", sans-serif;
+}
+#living-japan-workflow-tour .lj-workflow-loading button {
+  padding: 7px 16px; border: 1px solid var(--tour-line); border-radius: 6px;
+  background: var(--tour-paper); color: var(--tour-ink); font: inherit; font-weight: 560; cursor: pointer;
+}
+@media (max-width: 640px), (max-height: 480px) {
+  #living-japan-workflow-tour { --tour-gap: 10px; border-radius: 11px; }
+}
+
+.lj-workflow-role {
+  position: relative;
+  box-sizing: border-box;
+  padding: clamp(20px, 4vw, 30px);
+  color: var(--tour-ink);
+  background: var(--tour-paper);
+  text-shadow: none;
+  text-align: start;
+  font: 14px/1.55 Inter, "Noto Sans CJK SC", "Microsoft YaHei UI", system-ui, sans-serif;
+}
+.lj-workflow-role h1 { margin: 5px 0 8px; font-weight: 700; font-family: inherit; font-size: clamp(21px, 4.8vw, 26px); line-height: 1.35; color: var(--tour-ink); }
+.lj-workflow-role p { color: var(--tour-muted); margin: 0 0 12px; }
+.lj-workflow-role .lj-workflow-role-kicker { font-size: 13px; font-weight: bold; color: var(--tour-accent); }
+.lj-workflow-role-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.lj-workflow-role-option { min-width: 0; }
+.lj-workflow-role-option p { margin: 6px 1px; font-size: 13px; }
+.lj-workflow-role button { font: inherit; text-shadow: none; cursor: pointer; }
+.lj-workflow-role [data-workflow-role] {
+  width: 100%; min-height: 46px; padding: 8px 10px;
+  border-radius: 8px; border: 1px solid var(--tour-line);
+  color: var(--tour-accent); background: var(--tour-soft);
+  box-shadow: none; font-weight: 700;
+}
+.lj-workflow-role [data-workflow-role]:hover,
+.lj-workflow-role [data-workflow-role]:focus-visible { border-color: var(--tour-accent); }
+.lj-workflow-role button:focus-visible { outline: 2px solid var(--tour-accent); outline-offset: 2px; }
+.lj-workflow-role [data-workflow-role-exit] {
+  min-height: 32px; margin-top: 14px; padding: 3px 10px; border-radius: 6px;
+  color: var(--tour-muted); background: var(--tour-paper); border: 1px solid var(--tour-line);
+}
+@media (max-width: 340px) {
+  .lj-workflow-role-actions { grid-template-columns: 1fr; gap: 5px; }
+}

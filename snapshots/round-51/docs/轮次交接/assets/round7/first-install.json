@@ -1,0 +1,38 @@
+{
+  "before": {
+    "version": "v20261130.5",
+    "method": "Real 8964 launcher with the local registry response replaced only in this tab by a valid empty registry. The remote catalog request is real. The installed copy and saved data are untouched.",
+    "before": {
+      "remote": 0,
+      "catalog": 0,
+      "models": 0
+    },
+    "after": {
+      "remote": 0,
+      "catalog": 0,
+      "models": 0
+    },
+    "disabled": true,
+    "text": "下载首都圈资料",
+    "installed": false,
+    "error": ""
+  },
+  "after": {
+    "version": "v20261130.6",
+    "method": "Real 8964 launcher with the local registry response replaced only in this tab by a valid empty registry. The remote catalog request is real. The installed copy and saved data are untouched.",
+    "before": {
+      "remote": 0,
+      "catalog": 0,
+      "models": 0
+    },
+    "after": {
+      "remote": 1,
+      "catalog": 1,
+      "models": 0
+    },
+    "disabled": false,
+    "text": "下载首都圈资料",
+    "installed": false,
+    "error": ""
+  }
+}

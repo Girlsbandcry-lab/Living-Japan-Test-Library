@@ -1,0 +1,375 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "method": "隔离多楼层真实酒馆，本地拦截模型回复，逐字核对模型输入及诊断，SVG 逐节点核对",
+  "cases": [
+    {
+      "name": "当前输入四行，同日钟点范围",
+      "input": "<time_loc>\nDate: 2017/04/08(土)\nTime: 午前9時半 -> 10:30 AM\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 晴朗\n</time_loc>",
+      "reply": "<time_loc>\nTime: 04/08/2017 (土) 4:15 AM\nLocation: 东京都 中央区 银座四丁目交叉口周边 银座三越\nNext Location: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 大雪\n</time_loc>\n她回忆起昨晚十点的大雨，以及离开前的银座三越。",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "sendMs": 1638,
+      "date": {
+        "year": 2017,
+        "month": 4,
+        "day": 8,
+        "monthPart": 0,
+        "weekday": 6,
+        "weekdays": [
+          6
+        ],
+        "weekdayDerived": true,
+        "precision": "day",
+        "raw": "2017/04/08",
+        "index": 6,
+        "end": 16
+      },
+      "weekday": 6,
+      "minutes": 630,
+      "weather": "clear",
+      "bird": {
+        "season": "spring",
+        "daypart": "day",
+        "weather": "clear",
+        "actualSvgMatched": true
+      },
+      "focus": [
+        "04CL6"
+      ],
+      "source": {
+        "source": "current_user",
+        "historyIndex": 0,
+        "messageIndex": 1,
+        "path": "priority",
+        "tagNames": [
+          "time_loc"
+        ],
+        "hasPriorityTags": true,
+        "locationBoundary": "东京都 中央区 银座八丁目 博品馆TOY PARK银座本店",
+        "textPreview": "Date: 2017/04/08(土) Time: 午前9時半 -> 10:30 AM Location: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店 Weather: 晴朗"
+      },
+      "displaced": null,
+      "cascade": null,
+      "expandedFrom": [
+        "04CL6"
+      ],
+      "outgoingPromptEqualsActual": true,
+      "visiblePromptEqualsActual": true,
+      "visibleFocus": true,
+      "promptCharacters": 3221
+    },
+    {
+      "name": "上一层优先标签换楼，屏蔽同层标签外干扰",
+      "input": "他们推门走进去。",
+      "reply": "<time_loc>\nDate: 2017-04-08(土)\nTime: 04:15\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 大雪\n</time_loc>",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "sendMs": 1918,
+      "date": {
+        "year": 2017,
+        "month": 4,
+        "day": 8,
+        "monthPart": 0,
+        "weekday": 6,
+        "weekdays": [
+          6
+        ],
+        "weekdayDerived": true,
+        "precision": "day",
+        "raw": "04/08/2017",
+        "index": 6,
+        "end": 16
+      },
+      "weekday": 6,
+      "minutes": 255,
+      "weather": "heavy_snow",
+      "bird": {
+        "season": "spring",
+        "daypart": "night",
+        "weather": "snow",
+        "actualSvgMatched": true
+      },
+      "focus": [
+        "04CL6"
+      ],
+      "source": {
+        "source": "assistant_history",
+        "historyIndex": 1,
+        "messageIndex": 2,
+        "path": "priority",
+        "tagNames": [
+          "time_loc"
+        ],
+        "hasPriorityTags": true,
+        "locationBoundary": "东京都 中央区 银座八丁目 博品馆TOY PARK银座本店",
+        "textPreview": "Time: 04/08/2017 (土) 4:15 AM Location: 东京都 中央区 银座四丁目交叉口周边 银座三越 Next Location: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店 Weather: 大雪"
+      },
+      "displaced": {
+        "id": "0484Z",
+        "displayName": "银座三越",
+        "trigger": "银座三越",
+        "position": 58,
+        "triggerEnd": 62,
+        "source": {
+          "source": "assistant_history",
+          "historyIndex": 1,
+          "messageIndex": 2,
+          "path": "priority",
+          "tagNames": [
+            "time_loc"
+          ],
+          "hasPriorityTags": true,
+          "locationBoundary": "东京都 中央区 银座八丁目 博品馆TOY PARK银座本店",
+          "textPreview": "Time: 04/08/2017 (土) 4:15 AM Location: 东京都 中央区 银座四丁目交叉口周边 银座三越 Next Location: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店 Weather: 大雪"
+        },
+        "keptId": "04CL6",
+        "keptDisplayName": "博品馆TOY PARK银座本店",
+        "keptSource": {
+          "source": "assistant_history",
+          "historyIndex": 1,
+          "messageIndex": 2,
+          "path": "priority",
+          "tagNames": [
+            "time_loc"
+          ],
+          "hasPriorityTags": true,
+          "locationBoundary": "东京都 中央区 银座八丁目 博品馆TOY PARK银座本店",
+          "textPreview": "Time: 04/08/2017 (土) 4:15 AM Location: 东京都 中央区 银座四丁目交叉口周边 银座三越 Next Location: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店 Weather: 大雪"
+        },
+        "suppressionReason": "later_valid_place"
+      },
+      "cascade": null,
+      "expandedFrom": [
+        "04CL6"
+      ],
+      "outgoingPromptEqualsActual": true,
+      "visiblePromptEqualsActual": true,
+      "visibleFocus": true,
+      "promptCharacters": 2016
+    },
+    {
+      "name": "同一行跨天，锁定右端日期与星期",
+      "input": "<time_loc>\nTime: 2017-04-08 ｜ 土 23:40 -> 2017-04-09 ｜ 日 00:25\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 大雨\n</time_loc>",
+      "reply": "<time_loc>\nDate: 2017/04/09 (日)\nTime: 晚上11點三刻\nLocation: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\nWeather: 大雨\n</time_loc>",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "sendMs": 818,
+      "date": {
+        "year": 2017,
+        "month": 4,
+        "day": 9,
+        "monthPart": 0,
+        "weekday": 0,
+        "weekdays": [
+          0
+        ],
+        "weekdayDerived": true,
+        "precision": "day",
+        "raw": "2017-04-09",
+        "index": 30,
+        "end": 40
+      },
+      "weekday": 0,
+      "minutes": 25,
+      "weather": "heavy_rain",
+      "bird": {
+        "season": "spring",
+        "daypart": "night",
+        "weather": "rain",
+        "actualSvgMatched": true
+      },
+      "focus": [
+        "04CL6"
+      ],
+      "source": {
+        "source": "current_user",
+        "historyIndex": 0,
+        "messageIndex": 5,
+        "path": "priority",
+        "tagNames": [
+          "time_loc"
+        ],
+        "hasPriorityTags": true,
+        "locationBoundary": "东京都 中央区 银座八丁目 博品馆TOY PARK银座本店",
+        "textPreview": "Time: 2017-04-08 ｜ 土 23:40 -> 2017-04-09 ｜ 日 00:25 Location: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店 Weather: 大雨"
+      },
+      "displaced": null,
+      "cascade": null,
+      "expandedFrom": [
+        "04CL6"
+      ],
+      "outgoingPromptEqualsActual": true,
+      "visiblePromptEqualsActual": true,
+      "visibleFocus": true,
+      "promptCharacters": 2919
+    },
+    {
+      "name": "新日没有钟点与天气，隔离昨天夜雨",
+      "input": "<time_loc>\n日期: 2017-04-10（月）\n地点: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\n</time_loc>",
+      "reply": "他们记得先前的深夜和大雨。\n<UpdateVariable>\n{\"Time\":\"Apr 11, 2017 12:15 PM\",\"Location\":\"东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\",\"Weather\":\"晴朗\"}\n</UpdateVariable>\n回忆中的大雪吹进屋。",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "sendMs": 803,
+      "date": {
+        "year": 2017,
+        "month": 4,
+        "day": 10,
+        "monthPart": 0,
+        "weekday": 1,
+        "weekdays": [
+          1
+        ],
+        "weekdayDerived": true,
+        "precision": "day",
+        "raw": "2017-04-10",
+        "index": 4,
+        "end": 14
+      },
+      "weekday": 1,
+      "minutes": null,
+      "weather": null,
+      "bird": {
+        "season": "spring",
+        "daypart": "none",
+        "weather": "none",
+        "actualSvgMatched": true
+      },
+      "focus": [
+        "04CL6"
+      ],
+      "source": {
+        "source": "current_user",
+        "historyIndex": 0,
+        "messageIndex": 7,
+        "path": "priority",
+        "tagNames": [
+          "time_loc"
+        ],
+        "hasPriorityTags": true,
+        "locationBoundary": "东京都 中央区 银座八丁目 博品馆TOY PARK银座本店",
+        "textPreview": "日期: 2017-04-10（月） 地点: 东京都 中央区 银座八丁目 博品馆TOY PARK银座本店"
+      },
+      "displaced": null,
+      "cascade": null,
+      "expandedFrom": [
+        "04CL6"
+      ],
+      "outgoingPromptEqualsActual": true,
+      "visiblePromptEqualsActual": true,
+      "visibleFocus": true,
+      "promptCharacters": 2016
+    },
+    {
+      "name": "历史层无优先标签，读取变量区正式字段",
+      "input": "她望向玻璃窗。",
+      "reply": "他们走过街角。",
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "sendMs": 988,
+      "date": {
+        "year": 2017,
+        "month": 4,
+        "day": 11,
+        "monthPart": 1,
+        "weekday": 2,
+        "weekdays": [
+          2
+        ],
+        "weekdayDerived": true,
+        "precision": "day",
+        "raw": "apr 11, 2017",
+        "index": 40,
+        "end": 52
+      },
+      "weekday": 2,
+      "minutes": 735,
+      "weather": "clear",
+      "bird": {
+        "season": "spring",
+        "daypart": "day",
+        "weather": "clear",
+        "actualSvgMatched": true
+      },
+      "focus": [
+        "04CL6"
+      ],
+      "source": {
+        "source": "assistant_history",
+        "historyIndex": 1,
+        "messageIndex": 8,
+        "path": "visible",
+        "tagNames": [],
+        "hasPriorityTags": false,
+        "locationBoundary": "东京都 中央区 银座八丁目 博品馆TOY PARK银座本店",
+        "textPreview": "他们记得先前的深夜和大雨。 <UpdateVariable> {\"Time\":\"Apr 11, 2017 12:15 PM\",\"Location\":\"东京都 中央区 银座八丁目 博品馆TOY PARK银座本店\",\"Weather\":\"晴朗\"} </UpdateVariable> 回忆中的大雪吹进屋。"
+      },
+      "displaced": null,
+      "cascade": null,
+      "expandedFrom": [
+        "04CL6"
+      ],
+      "outgoingPromptEqualsActual": true,
+      "visiblePromptEqualsActual": true,
+      "visibleFocus": true,
+      "promptCharacters": 3093
+    }
+  ],
+  "transport": {
+    "before": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "after": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  }
+}

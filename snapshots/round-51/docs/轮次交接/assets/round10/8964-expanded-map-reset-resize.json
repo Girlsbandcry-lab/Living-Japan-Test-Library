@@ -1,0 +1,40 @@
+{
+  "host": 8964,
+  "layout": "desktop",
+  "first": {
+    "count": 40,
+    "canvas": {
+      "x": 0,
+      "y": 46,
+      "width": 1419,
+      "height": 840
+    }
+  },
+  "ordinaryReset": {
+    "members": 40,
+    "visuals": 3,
+    "pills": 2,
+    "scale": 0.5949191685912241
+  },
+  "again": {
+    "count": 40,
+    "canvas": {
+      "x": 0,
+      "y": 46,
+      "width": 1419,
+      "height": 840
+    }
+  },
+  "resized": {
+    "members": 36,
+    "visuals": 13,
+    "pills": 1,
+    "canvas": {
+      "x": 0,
+      "y": 46,
+      "width": 1233,
+      "height": 724
+    },
+    "scale": 2.363363218439678
+  }
+}

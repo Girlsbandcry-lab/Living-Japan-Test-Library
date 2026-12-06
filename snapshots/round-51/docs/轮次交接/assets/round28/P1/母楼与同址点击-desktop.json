@@ -1,0 +1,459 @@
+{
+  "layout": "desktop",
+  "viewport": {
+    "width": 1360,
+    "height": 850
+  },
+  "modules": {
+    "src/map-levels.js": "06feae430245c09498e10eb57bbb0786db113a428f99d89e5955f2f4eb214414",
+    "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+    "ui/map.js": "90930eab94e158917ca0848095202a749d3d3d933b094c0a2ac4eac231f3b3c6",
+    "src/national-map.js": "575951b97725c7af0ee91419e8eeb6e185fce47c4d726ff4e730361f470666bf"
+  },
+  "scenes": [
+    {
+      "name": "旧古河庭园",
+      "scale": 155,
+      "selected": "08YXG",
+      "circle": [
+        630,
+        370.5
+      ],
+      "via": "地图清单",
+      "members": [
+        {
+          "id": "08YXH",
+          "name": "大谷美术馆"
+        },
+        {
+          "id": "08YXI",
+          "name": "旧古河庭園 茶室"
+        }
+      ]
+    },
+    {
+      "name": "旧古河庭园",
+      "scale": 620,
+      "selected": "08YXG",
+      "circle": [
+        630,
+        370.5
+      ],
+      "via": "地图清单",
+      "members": [
+        {
+          "id": "08YXH",
+          "name": "大谷美术馆"
+        },
+        {
+          "id": "08YXI",
+          "name": "旧古河庭園 茶室"
+        }
+      ]
+    },
+    {
+      "name": "涩谷中心街",
+      "scale": 155,
+      "selected": "07TH9",
+      "circle": [
+        630,
+        370.5
+      ],
+      "via": "街区地名与地点卡",
+      "members": []
+    },
+    {
+      "name": "涩谷中心街",
+      "scale": 620,
+      "selected": "07TH9",
+      "circle": [
+        630,
+        370.5
+      ],
+      "via": "街区地名与地点卡",
+      "members": []
+    },
+    {
+      "name": "母楼原位双击",
+      "actual": {
+        "regionCode": "metro",
+        "center": [
+          560.0497600540275,
+          212.40349551029334
+        ],
+        "scale": 620,
+        "detail": "standard",
+        "mode": "ultra",
+        "canReturnView": true,
+        "viewHistory": [
+          {
+            "center": [
+              559.8482353564468,
+              212.33656002642238
+            ],
+            "scale": 155,
+            "mode": "ultra"
+          }
+        ],
+        "selectedId": "08YXG",
+        "outlineId": null
+      }
+    },
+    {
+      "name": "邻楼PARCO",
+      "part": "name",
+      "selected": "07TJH"
+    },
+    {
+      "name": "邻楼PARCO",
+      "part": "circle",
+      "selected": "07TJH"
+    },
+    {
+      "name": "同址三店",
+      "part": "circle",
+      "rows": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店"
+        },
+        {
+          "id": "085K2",
+          "name": "little 新宿"
+        },
+        {
+          "id": "085UC",
+          "name": "QB House 代代木二丁目店"
+        }
+      ],
+      "selected": "085K2"
+    },
+    {
+      "name": "同址三店",
+      "part": "name",
+      "rows": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店"
+        },
+        {
+          "id": "085K2",
+          "name": "little 新宿"
+        },
+        {
+          "id": "085UC",
+          "name": "QB House 代代木二丁目店"
+        }
+      ],
+      "selected": "085UC"
+    },
+    {
+      "name": "同址三店",
+      "part": "badge",
+      "rows": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店"
+        },
+        {
+          "id": "085K2",
+          "name": "little 新宿"
+        },
+        {
+          "id": "085UC",
+          "name": "QB House 代代木二丁目店"
+        }
+      ],
+      "selected": "085IB"
+    },
+    {
+      "name": "无焦点收藏组平移",
+      "scale": 72,
+      "dx": 40.000000000007276,
+      "part": "circle",
+      "rows": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店"
+        },
+        {
+          "id": "085K2",
+          "name": "little 新宿"
+        },
+        {
+          "id": "085UC",
+          "name": "QB House 代代木二丁目店"
+        }
+      ]
+    },
+    {
+      "name": "无焦点收藏组平移",
+      "scale": 72,
+      "dx": 40.000000000007276,
+      "part": "badge",
+      "rows": [
+        {
+          "id": "085IB",
+          "name": "kokokara 新宿南口店"
+        },
+        {
+          "id": "085K2",
+          "name": "little 新宿"
+        },
+        {
+          "id": "085UC",
+          "name": "QB House 代代木二丁目店"
+        }
+      ]
+    },
+    {
+      "name": "取消收藏",
+      "selected": "085IB",
+      "chip": {
+        "x": 630,
+        "y": 370.5,
+        "count": 3,
+        "chip": true,
+        "ids": [
+          "085IB",
+          "085K2",
+          "085UC"
+        ]
+      }
+    },
+    {
+      "name": "同址两店",
+      "before": {
+        "x": 630,
+        "y": 370.5,
+        "count": 2,
+        "chip": true,
+        "ids": [
+          "085SS",
+          "085I8"
+        ]
+      },
+      "orderedRows": [
+        {
+          "id": "085I8",
+          "name": "docomo Shop 新宿サザンテラス口店"
+        },
+        {
+          "id": "085SS",
+          "name": "歌広場新宿南口駅前店"
+        }
+      ],
+      "otherSelected": "085SS",
+      "after": {
+        "x": 630,
+        "y": 370.5,
+        "count": 2,
+        "chip": true,
+        "ids": [
+          "085SS",
+          "085I8"
+        ]
+      }
+    },
+    {
+      "name": "相邻母楼",
+      "role": "选中",
+      "scale": 9.5,
+      "activatedFrom": 18,
+      "priorVisible": true,
+      "circle": [
+        645.1737096104625,
+        370.1225906284526
+      ],
+      "label": [
+        692.6737096104625,
+        370.1225906284526
+      ],
+      "selected": "07TJH",
+      "route": [
+        null,
+        null
+      ]
+    },
+    {
+      "name": "相邻母楼",
+      "role": "选中",
+      "scale": 18,
+      "activatedFrom": 18,
+      "priorVisible": true,
+      "circle": [
+        658.7501866303501,
+        369.78490855917335
+      ],
+      "label": [
+        706.2501866303501,
+        369.78490855917335
+      ],
+      "selected": "07TJH",
+      "route": [
+        null,
+        null
+      ]
+    },
+    {
+      "name": "相邻母楼",
+      "role": "选中",
+      "scale": 35,
+      "activatedFrom": 35,
+      "priorVisible": true,
+      "circle": [
+        685.9031406701251,
+        369.10954442061484
+      ],
+      "label": [
+        733.4031406701251,
+        369.10954442061484
+      ],
+      "selected": "07TJH",
+      "route": [
+        null,
+        null
+      ]
+    },
+    {
+      "name": "相邻母楼",
+      "role": "选中",
+      "scale": 72,
+      "activatedFrom": 72,
+      "priorVisible": true,
+      "circle": [
+        745.0007465214003,
+        367.6396342366934
+      ],
+      "label": [
+        792.5007465214003,
+        367.6396342366934
+      ],
+      "selected": "07TJH",
+      "route": [
+        null,
+        null
+      ]
+    },
+    {
+      "name": "相邻母楼",
+      "role": "选中",
+      "scale": 155,
+      "activatedFrom": 155,
+      "priorVisible": true,
+      "circle": [
+        877.5710515391256,
+        364.34226814843714
+      ],
+      "label": [
+        925.0710515391256,
+        364.34226814843714
+      ],
+      "selected": "07TJH",
+      "route": [
+        null,
+        null
+      ]
+    },
+    {
+      "name": "相邻母楼",
+      "role": "起点",
+      "scale": 9.5,
+      "activatedFrom": 18,
+      "priorVisible": true,
+      "circle": [
+        645.1737096104625,
+        370.1225906284526
+      ],
+      "label": [
+        692.6737096104625,
+        370.1225906284526
+      ],
+      "selected": "07TJH",
+      "route": [
+        "07TGY",
+        null
+      ]
+    },
+    {
+      "name": "相邻母楼",
+      "role": "起点",
+      "scale": 18,
+      "activatedFrom": 18,
+      "priorVisible": true,
+      "circle": [
+        658.7501866303501,
+        369.78490855917335
+      ],
+      "label": [
+        706.2501866303501,
+        369.78490855917335
+      ],
+      "selected": "07TJH",
+      "route": [
+        "07TGY",
+        null
+      ]
+    },
+    {
+      "name": "相邻母楼",
+      "role": "起点",
+      "scale": 35,
+      "activatedFrom": 35,
+      "priorVisible": true,
+      "circle": [
+        685.9031406701251,
+        369.10954442061484
+      ],
+      "label": [
+        733.4031406701251,
+        369.10954442061484
+      ],
+      "selected": "07TJH",
+      "route": [
+        "07TGY",
+        null
+      ]
+    },
+    {
+      "name": "相邻母楼",
+      "role": "起点",
+      "scale": 72,
+      "activatedFrom": 72,
+      "priorVisible": true,
+      "circle": [
+        745.0007465214003,
+        367.6396342366934
+      ],
+      "label": [
+        792.5007465214003,
+        367.6396342366934
+      ],
+      "selected": "07TJH",
+      "route": [
+        "07TGY",
+        null
+      ]
+    },
+    {
+      "name": "相邻母楼",
+      "role": "起点",
+      "scale": 155,
+      "activatedFrom": 155,
+      "priorVisible": true,
+      "circle": [
+        877.5710515391256,
+        364.34226814843714
+      ],
+      "label": [
+        925.0710515391256,
+        364.34226814843714
+      ],
+      "selected": "07TJH",
+      "route": [
+        "07TGY",
+        null
+      ]
+    }
+  ]
+}

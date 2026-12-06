@@ -1,0 +1,1441 @@
+{
+  "layout": "desktop",
+  "address": "东京都 中央区 银座八丁目 博品馆TOY PARK银座本店",
+  "input": "2021年11月20日下午5点，大雪。今天来到东京都 中央区 银座八丁目 博品馆TOY PARK银座本店。",
+  "method": "8964临时聊天、酒馆生成前事件与宏、本地接收最终发出的文本。四次输入相同，使用固定抽选。",
+  "sends": [
+    {
+      "scenario": "内置日常",
+      "peerGroups": [
+        {
+          "category": "in.dining.teishoku-fast.diner",
+          "quota": 3,
+          "candidates": 29,
+          "selected": 2
+        },
+        {
+          "category": "in.dining.world-cuisine.machi-chuka",
+          "quota": 3,
+          "candidates": 3,
+          "selected": 1
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.commercial-gallery",
+          "quota": 2,
+          "candidates": 10,
+          "selected": 1
+        },
+        {
+          "category": "in.drinking.bar-nightclub.authentic-bar",
+          "quota": 2,
+          "candidates": 18,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.shisha",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.hair-salon",
+          "quota": 1,
+          "candidates": 13,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.dining-bar",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.italian-french",
+          "quota": 3,
+          "candidates": 4,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.casual-apparel",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.daily-service.photo-studio",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.furniture-interior",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.entertainment.arcade-karaoke.karaoke-box",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.washoku-grill.kaiseki-ryotei",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.teppan-steak",
+          "quota": 3,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.boutique-cafe",
+          "quota": 3,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.konbini",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.world-cuisine.indo-nepali",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.hospital-clinic.general-hospital",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.eyewear",
+          "quota": 2,
+          "candidates": 4,
+          "selected": 1
+        },
+        {
+          "category": "in.specialty.fashion-beauty.suit-uniform",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.office-mice.convention-expo",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.sports-sneakers",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.shabu-sukiyaki",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.noodles.ramen",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.edomae-sushi",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "ex.historic-sando.kofun-ancient-ruins.monument-stele-ruins",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.office-mice.highrise-office",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.akachochin",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.esthetic-epilation",
+          "quota": 1,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.drinking.bar-nightclub.irish-pub",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.supermarket",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.living-work.hotel-lodging.business-hotel",
+          "quota": 1,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "ex.streets-bridges.bridge-fumikiri.rail-fumikiri",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.nightclub",
+          "quota": 2,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.unagi",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "ex.commercial-street.downtown-fashion.downtown-hankagai",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.yakitori",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.watch-jewelry",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.nail-eyelash",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.general-specialty-shop",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.entertainment.cinema-stage.multiplex-cinema",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.discount-donki",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.complex-amenities.mall-building.zakkyo-biru",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.washoku-grill.yakiniku",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.education.university-vocational.vocational-art-music",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.livehouse",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.select-shop",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.daily-service.copy-binding",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        }
+      ],
+      "scene": "daily",
+      "mode": "guided",
+      "sections": [
+        {
+          "layer": "in",
+          "candidates": 10,
+          "selectedIds": [
+            "04CLG",
+            "04CLD",
+            "04CLH",
+            "04CLC",
+            "04CL9",
+            "04CLE",
+            "04CL8",
+            "04CLF",
+            "04CL7",
+            "04CLA"
+          ],
+          "reason": null
+        },
+        {
+          "layer": "out",
+          "candidates": 141,
+          "selectedIds": [
+            "04COP",
+            "04DFA",
+            "04DFP",
+            "04CTY",
+            "04D3K",
+            "04CSP",
+            "04CQM",
+            "04CW0",
+            "04CZQ",
+            "04DFS",
+            "04DF9",
+            "0EHJN"
+          ],
+          "reason": null
+        }
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "elapsedMs": 2495,
+      "intercepted": true,
+      "hash": "13a91af0c47c27d0d95d5ce0c04ee7d99d605d4795c0a51dea9160281bc3b871",
+      "background": "<background_element>\n\n> 下面是相关的时令、地点、周边场所与节庆活动资料，可直接用来辅助构思并往前推进情节。在自然带出当前环境质感的同时，允许人物结合当下的天气变化、时间段、周边可去的场所或当期活动，主动决定接下来的去向、顺势转换场景，或者由此引出符合日常逻辑的新行动与后续发展。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 又冷又湿的雨雪天人们不愿走远路买饭，多就近走进街角便利店买热食。收银台前的关东煮和肉包很受欢迎，热汤面、杯面和加热便当也卖得很快。顾客常顺手拿一瓶暖柜热饮或现磨热咖啡，装袋拎回屋里趁热吃喝。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【博品馆TOY PARK银座本店】（中央区 › 京桥地域 › 银座八丁目）\n银座八丁目中央通南端邻近新桥高架桥的街角，立着十层高的博品馆大楼。前身源于明治末期创立的博品馆劝工场，昭和后期起改为大型玩具专门店。一楼临街橱窗常年布置电动机关玩偶与当季主题布景。一至四层为陈列约二十万件商品的玩具卖场，五至六层入驻多家餐厅。八层设有博品馆剧场，常年上演中小型音乐剧、落语与舞台剧。\n一楼为面向成年顾客与游客的综合杂货礼品层。货架密集排布整蛊派对道具、趣味文具、家居小物与科学实验玩具专柜。靠外侧陈列印有浮世绘或相扑图案的伴手礼点心，并设玩具商品券柜台。傍晚常见附近下班的西装职员入内挑选桌面减压小物或礼品。\n二楼整层主营千余种毛绒玩偶与角色周边。敞开式木架按体型层叠码放布偶，涵盖巴掌大挂件与孩童等高的巨型泰迪熊。同层分区陈列仿真动物与恐龙模型、发声电动宠物及各类动漫角色杂货。一角另设和风礼品角，摆放日本人形、招财猫与八音盒，过道常有亲子客选看。\n三楼汇集婴幼儿与学龄儿童玩具，设有多国婴童用品区与大型木制轨道专区。展柜内循环行驶着铁道模型列车，旁侧排开合金小车、积木与特摄英雄玩具。另一侧设有森林家族微缩布景与换装人偶专柜，挂满娃娃礼服、小皮鞋与配件盒。多处低矮展台摆放着拆封样品，供入店孩童直接动手试玩。\n四楼为游戏与模型层，陈列电子游戏、桌面棋牌、拼装模型、遥控车与大幅拼图。同层一角设有魔术与纸牌专柜，摆满各类近景机关道具与花式扑克牌。周末等时段有专业魔术师在柜台后现场演示纸牌与机关手法。\n四楼深处设有「博品馆RACING PARK」微缩轨道赛车场。场内铺设全长约三十六米的八车道赛道，柜台提供1/32比例赛车与手柄借用。手柄接入对应车道的投币控制盒即可按五分钟计次操控。赛车沿导电凹槽在弯道与斜坡间疾驰，围栏边常聚着紧握扳机的孩童与成年车迷。\n- 下辖地点：\n  - 大众食堂与街角定食屋：博多华味鸟銀座店、Naniwaen、匠苑 にくいち；日式烤肉与内脏店：銀座焼肉 肉匠ふるさと；日式街角面包房：モンシェール 銀座店；现代戏剧中剧场与地下小剧场：博品馆剧场；日式街角中华料理店：金陵銀座本店；休闲意大利与法式西餐厅：Ginza Italian ORIGO Hakuhinkan；板前握寿司店：築地寿司清銀座博品馆店；印度尼泊尔咖喱烤饼店：カーン・ケバブ・ビリヤニ\n- 附近场所：\n  - 大众食堂与街角定食屋：和食 ゆうづつ、金茑銀座；日式街角中华料理店：中国料理銀座飞雁阁；街区商业画廊与租赁小展厅：Tokyo Gallery；大型家具与生活室内装饰卖场：盛光堂；连锁卡拉OK包厢店：イラッジ カラオケバー；24小时连锁便利店：Sunkus 银座御门通店；快速验光配镜专门店：和真眼镜 银座本店；美容护肤与全身激光脱毛沙龙：Truth 银座店；社区标准食品超市：四喜；街区日用与综合专门小店：銀座明伦馆；繁华街商业杂居大楼：ルアンビル\n\n</material>\n\n> 请让环境触发的行动与转场自然服务于故事推进，而不是生硬堆砌设定：每次只挑最契合当前人物关系与前文脉络的一两处去处、天气或活动顺势展开，不要照搬资料腔调或罗列备选店名清单，不要混入不合当前时空的内容，也不要脱离前文硬造突兀的转折。\n\n</background_element>"
+    },
+    {
+      "scenario": "个人零名额",
+      "peerGroups": [
+        {
+          "category": "in.dining.teishoku-fast.diner",
+          "quota": 0,
+          "candidates": 29,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.machi-chuka",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.commercial-gallery",
+          "quota": 0,
+          "candidates": 10,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.authentic-bar",
+          "quota": 0,
+          "candidates": 18,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.shisha",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.hair-salon",
+          "quota": 0,
+          "candidates": 13,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.dining-bar",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.italian-french",
+          "quota": 0,
+          "candidates": 4,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.casual-apparel",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.daily-service.photo-studio",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.furniture-interior",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.arcade-karaoke.karaoke-box",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.kaiseki-ryotei",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.teppan-steak",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.boutique-cafe",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.konbini",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.indo-nepali",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.hospital-clinic.general-hospital",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.eyewear",
+          "quota": 0,
+          "candidates": 4,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.suit-uniform",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.office-mice.convention-expo",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.sports-sneakers",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.shabu-sukiyaki",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.noodles.ramen",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.edomae-sushi",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "ex.historic-sando.kofun-ancient-ruins.monument-stele-ruins",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.office-mice.highrise-office",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.akachochin",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.esthetic-epilation",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.irish-pub",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.supermarket",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.hotel-lodging.business-hotel",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "ex.streets-bridges.bridge-fumikiri.rail-fumikiri",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.nightclub",
+          "quota": 0,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.unagi",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "ex.commercial-street.downtown-fashion.downtown-hankagai",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.yakitori",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.watch-jewelry",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.nail-eyelash",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.general-specialty-shop",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.multiplex-cinema",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.discount-donki",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.complex-amenities.mall-building.zakkyo-biru",
+          "quota": 0,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.yakiniku",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.education.university-vocational.vocational-art-music",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.livehouse",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.select-shop",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.daily-service.copy-binding",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        }
+      ],
+      "scene": "personal-zx464r-74tz0e-1ncezs8",
+      "mode": "guided",
+      "sections": [
+        {
+          "layer": "in",
+          "candidates": 10,
+          "selectedIds": [],
+          "reason": "quota_exhausted"
+        },
+        {
+          "layer": "out",
+          "candidates": 141,
+          "selectedIds": [],
+          "reason": "quota_exhausted"
+        }
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "elapsedMs": 781,
+      "intercepted": true,
+      "hash": "50b5d5e6e0f046b14c60e018ee6adde770d39dacf05ab19b868d2611391e8949",
+      "background": "<background_element>\n\n> 下面是相关的时令、地点、周边场所与节庆活动资料，可直接用来辅助构思并往前推进情节。在自然带出当前环境质感的同时，允许人物结合当下的天气变化、时间段、周边可去的场所或当期活动，主动决定接下来的去向、顺势转换场景，或者由此引出符合日常逻辑的新行动与后续发展。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 又冷又湿的雨雪天人们不愿走远路买饭，多就近走进街角便利店买热食。收银台前的关东煮和肉包很受欢迎，热汤面、杯面和加热便当也卖得很快。顾客常顺手拿一瓶暖柜热饮或现磨热咖啡，装袋拎回屋里趁热吃喝。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【博品馆TOY PARK银座本店】（中央区 › 京桥地域 › 银座八丁目）\n银座八丁目中央通南端邻近新桥高架桥的街角，立着十层高的博品馆大楼。前身源于明治末期创立的博品馆劝工场，昭和后期起改为大型玩具专门店。一楼临街橱窗常年布置电动机关玩偶与当季主题布景。一至四层为陈列约二十万件商品的玩具卖场，五至六层入驻多家餐厅。八层设有博品馆剧场，常年上演中小型音乐剧、落语与舞台剧。\n一楼为面向成年顾客与游客的综合杂货礼品层。货架密集排布整蛊派对道具、趣味文具、家居小物与科学实验玩具专柜。靠外侧陈列印有浮世绘或相扑图案的伴手礼点心，并设玩具商品券柜台。傍晚常见附近下班的西装职员入内挑选桌面减压小物或礼品。\n二楼整层主营千余种毛绒玩偶与角色周边。敞开式木架按体型层叠码放布偶，涵盖巴掌大挂件与孩童等高的巨型泰迪熊。同层分区陈列仿真动物与恐龙模型、发声电动宠物及各类动漫角色杂货。一角另设和风礼品角，摆放日本人形、招财猫与八音盒，过道常有亲子客选看。\n三楼汇集婴幼儿与学龄儿童玩具，设有多国婴童用品区与大型木制轨道专区。展柜内循环行驶着铁道模型列车，旁侧排开合金小车、积木与特摄英雄玩具。另一侧设有森林家族微缩布景与换装人偶专柜，挂满娃娃礼服、小皮鞋与配件盒。多处低矮展台摆放着拆封样品，供入店孩童直接动手试玩。\n四楼为游戏与模型层，陈列电子游戏、桌面棋牌、拼装模型、遥控车与大幅拼图。同层一角设有魔术与纸牌专柜，摆满各类近景机关道具与花式扑克牌。周末等时段有专业魔术师在柜台后现场演示纸牌与机关手法。\n四楼深处设有「博品馆RACING PARK」微缩轨道赛车场。场内铺设全长约三十六米的八车道赛道，柜台提供1/32比例赛车与手柄借用。手柄接入对应车道的投币控制盒即可按五分钟计次操控。赛车沿导电凹槽在弯道与斜坡间疾驰，围栏边常聚着紧握扳机的孩童与成年车迷。\n\n</material>\n\n> 请让环境触发的行动与转场自然服务于故事推进，而不是生硬堆砌设定：每次只挑最契合当前人物关系与前文脉络的一两处去处、天气或活动顺势展开，不要照搬资料腔调或罗列备选店名清单，不要混入不合当前时空的内容，也不要脱离前文硬造突兀的转折。\n\n</background_element>"
+    },
+    {
+      "scenario": "恢复内置日常",
+      "peerGroups": [
+        {
+          "category": "in.dining.teishoku-fast.diner",
+          "quota": 3,
+          "candidates": 29,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.machi-chuka",
+          "quota": 3,
+          "candidates": 3,
+          "selected": 1
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.commercial-gallery",
+          "quota": 2,
+          "candidates": 10,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.authentic-bar",
+          "quota": 2,
+          "candidates": 18,
+          "selected": 2
+        },
+        {
+          "category": "in.drinking.bar-nightclub.shisha",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.hair-salon",
+          "quota": 1,
+          "candidates": 13,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.dining-bar",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.italian-french",
+          "quota": 3,
+          "candidates": 4,
+          "selected": 2
+        },
+        {
+          "category": "in.specialty.fashion-beauty.casual-apparel",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.daily-service.photo-studio",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.furniture-interior",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.entertainment.arcade-karaoke.karaoke-box",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.washoku-grill.kaiseki-ryotei",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.teppan-steak",
+          "quota": 3,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.boutique-cafe",
+          "quota": 3,
+          "candidates": 3,
+          "selected": 1
+        },
+        {
+          "category": "in.retail.convenience-super.konbini",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.indo-nepali",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.hospital-clinic.general-hospital",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.eyewear",
+          "quota": 2,
+          "candidates": 4,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.suit-uniform",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.office-mice.convention-expo",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.sports-sneakers",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.shabu-sukiyaki",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.noodles.ramen",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.edomae-sushi",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "ex.historic-sando.kofun-ancient-ruins.monument-stele-ruins",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.office-mice.highrise-office",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.akachochin",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.esthetic-epilation",
+          "quota": 1,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.irish-pub",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.supermarket",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.hotel-lodging.business-hotel",
+          "quota": 1,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "ex.streets-bridges.bridge-fumikiri.rail-fumikiri",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.drinking.bar-nightclub.nightclub",
+          "quota": 2,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.unagi",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "ex.commercial-street.downtown-fashion.downtown-hankagai",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.yakitori",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.watch-jewelry",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.nail-eyelash",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.general-specialty-shop",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.multiplex-cinema",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.discount-donki",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.complex-amenities.mall-building.zakkyo-biru",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.yakiniku",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.education.university-vocational.vocational-art-music",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.livehouse",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.select-shop",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.daily-service.copy-binding",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        }
+      ],
+      "scene": "daily",
+      "mode": "guided",
+      "sections": [
+        {
+          "layer": "in",
+          "candidates": 10,
+          "selectedIds": [
+            "04CLG",
+            "04CLD",
+            "04CLH",
+            "04CLC",
+            "04CL9",
+            "04CLE",
+            "04CL8",
+            "04CLF",
+            "04CL7",
+            "04CLA"
+          ],
+          "reason": null
+        },
+        {
+          "layer": "out",
+          "candidates": 141,
+          "selectedIds": [
+            "04DEB",
+            "04CQB",
+            "04CR4",
+            "04CU8",
+            "04COQ",
+            "04D3K",
+            "04D00",
+            "04DHH",
+            "04DJ5",
+            "04CTL",
+            "04CRZ",
+            "04DA0"
+          ],
+          "reason": null
+        }
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "elapsedMs": 722,
+      "intercepted": true,
+      "hash": "e4e0474ef9475c182861b87bc8bd43eacda11321379d2073b48cec2479788c71",
+      "background": "<background_element>\n\n> 下面是相关的时令、地点、周边场所与节庆活动资料，可直接用来辅助构思并往前推进情节。在自然带出当前环境质感的同时，允许人物结合当下的天气变化、时间段、周边可去的场所或当期活动，主动决定接下来的去向、顺势转换场景，或者由此引出符合日常逻辑的新行动与后续发展。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 又冷又湿的雨雪天人们不愿走远路买饭，多就近走进街角便利店买热食。收银台前的关东煮和肉包很受欢迎，热汤面、杯面和加热便当也卖得很快。顾客常顺手拿一瓶暖柜热饮或现磨热咖啡，装袋拎回屋里趁热吃喝。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【博品馆TOY PARK银座本店】（中央区 › 京桥地域 › 银座八丁目）\n银座八丁目中央通南端邻近新桥高架桥的街角，立着十层高的博品馆大楼。前身源于明治末期创立的博品馆劝工场，昭和后期起改为大型玩具专门店。一楼临街橱窗常年布置电动机关玩偶与当季主题布景。一至四层为陈列约二十万件商品的玩具卖场，五至六层入驻多家餐厅。八层设有博品馆剧场，常年上演中小型音乐剧、落语与舞台剧。\n一楼为面向成年顾客与游客的综合杂货礼品层。货架密集排布整蛊派对道具、趣味文具、家居小物与科学实验玩具专柜。靠外侧陈列印有浮世绘或相扑图案的伴手礼点心，并设玩具商品券柜台。傍晚常见附近下班的西装职员入内挑选桌面减压小物或礼品。\n二楼整层主营千余种毛绒玩偶与角色周边。敞开式木架按体型层叠码放布偶，涵盖巴掌大挂件与孩童等高的巨型泰迪熊。同层分区陈列仿真动物与恐龙模型、发声电动宠物及各类动漫角色杂货。一角另设和风礼品角，摆放日本人形、招财猫与八音盒，过道常有亲子客选看。\n三楼汇集婴幼儿与学龄儿童玩具，设有多国婴童用品区与大型木制轨道专区。展柜内循环行驶着铁道模型列车，旁侧排开合金小车、积木与特摄英雄玩具。另一侧设有森林家族微缩布景与换装人偶专柜，挂满娃娃礼服、小皮鞋与配件盒。多处低矮展台摆放着拆封样品，供入店孩童直接动手试玩。\n四楼为游戏与模型层，陈列电子游戏、桌面棋牌、拼装模型、遥控车与大幅拼图。同层一角设有魔术与纸牌专柜，摆满各类近景机关道具与花式扑克牌。周末等时段有专业魔术师在柜台后现场演示纸牌与机关手法。\n四楼深处设有「博品馆RACING PARK」微缩轨道赛车场。场内铺设全长约三十六米的八车道赛道，柜台提供1/32比例赛车与手柄借用。手柄接入对应车道的投币控制盒即可按五分钟计次操控。赛车沿导电凹槽在弯道与斜坡间疾驰，围栏边常聚着紧握扳机的孩童与成年车迷。\n- 下辖地点：\n  - 大众食堂与街角定食屋：博多华味鸟銀座店、Naniwaen、匠苑 にくいち；日式烤肉与内脏店：銀座焼肉 肉匠ふるさと；日式街角面包房：モンシェール 銀座店；现代戏剧中剧场与地下小剧场：博品馆剧场；日式街角中华料理店：金陵銀座本店；休闲意大利与法式西餐厅：Ginza Italian ORIGO Hakuhinkan；板前握寿司店：築地寿司清銀座博品馆店；印度尼泊尔咖喱烤饼店：カーン・ケバブ・ビリヤニ\n- 附近场所：\n  - 日式街角中华料理店：銀座 江南春；正统调酒师酒吧：ラウンジ ゆき、RB BAR2；休闲意大利与法式西餐厅：美しょう、Le Coq Au Vin；大型家具与生活室内装饰卖场：盛光堂；连锁卡拉OK包厢店：Bagus Golka；社区精品与自家烘焙咖啡馆：Cafe Paulista；涮涮锅与寿喜烧专门店：蒙古薬膳しゃぶしゃぶ 小尾羊 銀座店；电车平交道口踏切与警报器路口：蓬莱桥交差点；鳗鱼料理店：焼鸟と鳗 ひょうたん；综合折扣卖场与量贩超市：唐吉诃德 银座本馆\n\n</material>\n\n> 请让环境触发的行动与转场自然服务于故事推进，而不是生硬堆砌设定：每次只挑最契合当前人物关系与前文脉络的一两处去处、天气或活动顺势展开，不要照搬资料腔调或罗列备选店名清单，不要混入不合当前时空的内容，也不要脱离前文硬造突兀的转折。\n\n</background_element>"
+    },
+    {
+      "scenario": "保持日常再次发送",
+      "peerGroups": [
+        {
+          "category": "in.dining.teishoku-fast.diner",
+          "quota": 3,
+          "candidates": 29,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.machi-chuka",
+          "quota": 3,
+          "candidates": 3,
+          "selected": 1
+        },
+        {
+          "category": "in.culture-leisure.museum-gallery.commercial-gallery",
+          "quota": 2,
+          "candidates": 10,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.authentic-bar",
+          "quota": 2,
+          "candidates": 18,
+          "selected": 2
+        },
+        {
+          "category": "in.drinking.bar-nightclub.shisha",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.hair-salon",
+          "quota": 1,
+          "candidates": 13,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.dining-bar",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.italian-french",
+          "quota": 3,
+          "candidates": 4,
+          "selected": 2
+        },
+        {
+          "category": "in.specialty.fashion-beauty.casual-apparel",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.daily-service.photo-studio",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.furniture-interior",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.entertainment.arcade-karaoke.karaoke-box",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.washoku-grill.kaiseki-ryotei",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.teppan-steak",
+          "quota": 3,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.cafe-sweets.boutique-cafe",
+          "quota": 3,
+          "candidates": 3,
+          "selected": 1
+        },
+        {
+          "category": "in.retail.convenience-super.konbini",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.world-cuisine.indo-nepali",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.hospital-clinic.general-hospital",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.eyewear",
+          "quota": 2,
+          "candidates": 4,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.suit-uniform",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.office-mice.convention-expo",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.outdoor-living-pet.sports-sneakers",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.shabu-sukiyaki",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.dining.noodles.ramen",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.edomae-sushi",
+          "quota": 3,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "ex.historic-sando.kofun-ancient-ruins.monument-stele-ruins",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.office-mice.highrise-office",
+          "quota": 0,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.akachochin",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.esthetic-epilation",
+          "quota": 1,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.bar-nightclub.irish-pub",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.supermarket",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.living-work.hotel-lodging.business-hotel",
+          "quota": 1,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "ex.streets-bridges.bridge-fumikiri.rail-fumikiri",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.drinking.bar-nightclub.nightclub",
+          "quota": 2,
+          "candidates": 3,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.unagi",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "ex.commercial-street.downtown-fashion.downtown-hankagai",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.drinking.izakaya-kushi.yakitori",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.watch-jewelry",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.beauty-hair.nail-eyelash",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.home-kiosk.general-specialty-shop",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.multiplex-cinema",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.retail.convenience-super.discount-donki",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 1
+        },
+        {
+          "category": "in.complex-amenities.mall-building.zakkyo-biru",
+          "quota": 2,
+          "candidates": 2,
+          "selected": 0
+        },
+        {
+          "category": "in.dining.washoku-grill.yakiniku",
+          "quota": 3,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.education.university-vocational.vocational-art-music",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.entertainment.cinema-stage.livehouse",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.specialty.fashion-beauty.select-shop",
+          "quota": 2,
+          "candidates": 1,
+          "selected": 0
+        },
+        {
+          "category": "in.medical-life.daily-service.copy-binding",
+          "quota": 1,
+          "candidates": 1,
+          "selected": 0
+        }
+      ],
+      "scene": "daily",
+      "mode": "guided",
+      "sections": [
+        {
+          "layer": "in",
+          "candidates": 10,
+          "selectedIds": [
+            "04CLG",
+            "04CLD",
+            "04CLH",
+            "04CLC",
+            "04CL9",
+            "04CLE",
+            "04CL8",
+            "04CLF",
+            "04CL7",
+            "04CLA"
+          ],
+          "reason": null
+        },
+        {
+          "layer": "out",
+          "candidates": 141,
+          "selectedIds": [
+            "04DEB",
+            "04CQB",
+            "04CR4",
+            "04CU8",
+            "04COQ",
+            "04D3K",
+            "04D00",
+            "04DHH",
+            "04DJ5",
+            "04CTL",
+            "04CRZ",
+            "04DA0"
+          ],
+          "reason": null
+        }
+      ],
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "elapsedMs": 754,
+      "intercepted": true,
+      "hash": "e4e0474ef9475c182861b87bc8bd43eacda11321379d2073b48cec2479788c71",
+      "background": "<background_element>\n\n> 下面是相关的时令、地点、周边场所与节庆活动资料，可直接用来辅助构思并往前推进情节。在自然带出当前环境质感的同时，允许人物结合当下的天气变化、时间段、周边可去的场所或当期活动，主动决定接下来的去向、顺势转换场景，或者由此引出符合日常逻辑的新行动与后续发展。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 又冷又湿的雨雪天人们不愿走远路买饭，多就近走进街角便利店买热食。收银台前的关东煮和肉包很受欢迎，热汤面、杯面和加热便当也卖得很快。顾客常顺手拿一瓶暖柜热饮或现磨热咖啡，装袋拎回屋里趁热吃喝。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【博品馆TOY PARK银座本店】（中央区 › 京桥地域 › 银座八丁目）\n银座八丁目中央通南端邻近新桥高架桥的街角，立着十层高的博品馆大楼。前身源于明治末期创立的博品馆劝工场，昭和后期起改为大型玩具专门店。一楼临街橱窗常年布置电动机关玩偶与当季主题布景。一至四层为陈列约二十万件商品的玩具卖场，五至六层入驻多家餐厅。八层设有博品馆剧场，常年上演中小型音乐剧、落语与舞台剧。\n一楼为面向成年顾客与游客的综合杂货礼品层。货架密集排布整蛊派对道具、趣味文具、家居小物与科学实验玩具专柜。靠外侧陈列印有浮世绘或相扑图案的伴手礼点心，并设玩具商品券柜台。傍晚常见附近下班的西装职员入内挑选桌面减压小物或礼品。\n二楼整层主营千余种毛绒玩偶与角色周边。敞开式木架按体型层叠码放布偶，涵盖巴掌大挂件与孩童等高的巨型泰迪熊。同层分区陈列仿真动物与恐龙模型、发声电动宠物及各类动漫角色杂货。一角另设和风礼品角，摆放日本人形、招财猫与八音盒，过道常有亲子客选看。\n三楼汇集婴幼儿与学龄儿童玩具，设有多国婴童用品区与大型木制轨道专区。展柜内循环行驶着铁道模型列车，旁侧排开合金小车、积木与特摄英雄玩具。另一侧设有森林家族微缩布景与换装人偶专柜，挂满娃娃礼服、小皮鞋与配件盒。多处低矮展台摆放着拆封样品，供入店孩童直接动手试玩。\n四楼为游戏与模型层，陈列电子游戏、桌面棋牌、拼装模型、遥控车与大幅拼图。同层一角设有魔术与纸牌专柜，摆满各类近景机关道具与花式扑克牌。周末等时段有专业魔术师在柜台后现场演示纸牌与机关手法。\n四楼深处设有「博品馆RACING PARK」微缩轨道赛车场。场内铺设全长约三十六米的八车道赛道，柜台提供1/32比例赛车与手柄借用。手柄接入对应车道的投币控制盒即可按五分钟计次操控。赛车沿导电凹槽在弯道与斜坡间疾驰，围栏边常聚着紧握扳机的孩童与成年车迷。\n- 下辖地点：\n  - 大众食堂与街角定食屋：博多华味鸟銀座店、Naniwaen、匠苑 にくいち；日式烤肉与内脏店：銀座焼肉 肉匠ふるさと；日式街角面包房：モンシェール 銀座店；现代戏剧中剧场与地下小剧场：博品馆剧场；日式街角中华料理店：金陵銀座本店；休闲意大利与法式西餐厅：Ginza Italian ORIGO Hakuhinkan；板前握寿司店：築地寿司清銀座博品馆店；印度尼泊尔咖喱烤饼店：カーン・ケバブ・ビリヤニ\n- 附近场所：\n  - 日式街角中华料理店：銀座 江南春；正统调酒师酒吧：ラウンジ ゆき、RB BAR2；休闲意大利与法式西餐厅：美しょう、Le Coq Au Vin；大型家具与生活室内装饰卖场：盛光堂；连锁卡拉OK包厢店：Bagus Golka；社区精品与自家烘焙咖啡馆：Cafe Paulista；涮涮锅与寿喜烧专门店：蒙古薬膳しゃぶしゃぶ 小尾羊 銀座店；电车平交道口踏切与警报器路口：蓬莱桥交差点；鳗鱼料理店：焼鸟と鳗 ひょうたん；综合折扣卖场与量贩超市：唐吉诃德 银座本馆\n\n</material>\n\n> 请让环境触发的行动与转场自然服务于故事推进，而不是生硬堆砌设定：每次只挑最契合当前人物关系与前文脉络的一两处去处、天气或活动顺势展开，不要照搬资料腔调或罗列备选店名清单，不要混入不合当前时空的内容，也不要脱离前文硬造突兀的转折。\n\n</background_element>"
+    }
+  ],
+  "screens": [
+    {
+      "name": "横版-快捷档位-日间.png",
+      "theme": "day",
+      "host": {
+        "width": 1360,
+        "height": 850
+      },
+      "frame": [
+        1197,
+        747
+      ],
+      "menu": {
+        "x": 692.453125,
+        "y": 120.28125,
+        "width": 288,
+        "height": 316.25
+      },
+      "header": "引导\n▾"
+    },
+    {
+      "name": "横版-快捷档位-夜间.png",
+      "theme": "night",
+      "host": {
+        "width": 1360,
+        "height": 850
+      },
+      "frame": [
+        1197,
+        747
+      ],
+      "menu": {
+        "x": 692.453125,
+        "y": 120.28125,
+        "width": 288,
+        "height": 316.25
+      },
+      "header": "引导\n▾"
+    }
+  ],
+  "readingSyncMs": 27,
+  "profile": {
+    "name": "仅写当前场所",
+    "id": "personal-zx464r-74tz0e-1ncezs8",
+    "quotasCount": 728,
+    "initialName": "行程略去附近"
+  },
+  "result": "四次酒馆实发均通过。创建、改名、切换、重开、切回及删除个人方案均已核对。",
+  "transport": {
+    "before": "a19922c1578d9e477628990b0f3fbe5f7f60e4a3ce1b9d97a8bc4bbe9ca6b675",
+    "after": "a19922c1578d9e477628990b0f3fbe5f7f60e4a3ce1b9d97a8bc4bbe9ca6b675",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  }
+}

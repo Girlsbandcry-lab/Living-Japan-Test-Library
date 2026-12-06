@@ -1,0 +1,601 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "version": "20261205.1",
+  "method": "8964 原生 SillyTavern，内存空存档及配套世界书，点击发送，本机收取模型输入。",
+  "cases": [
+    {
+      "id": "V1-周二收市",
+      "input": "<time_loc>\nTime: 2016-06-21 14:00\nLocation: 东京都 中央区 筑地市场\n</time_loc>",
+      "focus": [
+        "04G4C"
+      ],
+      "guard": "none",
+      "stop": "current_match",
+      "rejections": [],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 1583,
+      "headings": [
+        "### 【筑地市场】（中央区 › 京桥地域 › 筑地场外一带）",
+        "- [午后收市与夜间静场]：午后13时前后，约600家水产仲卸铺位与鱼河岸横丁各铺陆续拉下金属卷帘门。店员熄灭招牌灯，拉出粗胶管冲刷水泥地面与木砧台。排水沟冲走残余碎冰与鱼鳞后，木板架与空泡沫箱整齐码放在铺前。"
+      ],
+      "lists": "- 下辖地点：\n  - 商店街青果蔬果铺：高砂屋よせ物店、角山、佃林、東京铃木屋、铃富、尾寅、米金青果、堺周商店；茶叶海苔与渍物干货铺：林屋海苔店、うおがし铭茶；日式猪排与炸物专门店：とんかつ 八千代；板前握寿司店：うまい鮨勘、大和寿司、おかめ、すしまる、市场すし、鮨文、鮨やまざき、すし処やまざき；大众食堂与街角定食屋：矶野家、富士见屋、高はし、小田保、米花、つきじ丼匠、禄明轩、和食かとう；日式街角中华料理店：やじ満；外带寿司与海鲜丼专门小店：仲家、海鲜丼大江戸；街区鲜鱼铺：キタニ水产、フジタ水产；社区标准食品超市：鹫尾商店；社区精品与自家烘焙咖啡馆：珈琲店爱养；昭和复古纯吃茶：吃茶岩田；鞋靴专门店：伊藤ウロコ；社区氏神神社：鱼河岸水神社 筑地市场遥拜所；寺院墓地与郊外公营公园灵园：マグロ冢をつくる会プレート；大众连锁休闲服饰卖场：平山商店"
+    },
+    {
+      "id": "V1-周二早晨",
+      "input": "<time_loc>\nTime: 2016-06-21 09:30\nLocation: 东京都 中央区 筑地市场\n</time_loc>",
+      "focus": [
+        "04G4C"
+      ],
+      "guard": "none",
+      "stop": "current_match",
+      "rejections": [],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 888,
+      "headings": [
+        "### 【筑地市场】（中央区 › 京桥地域 › 筑地场外一带）"
+      ],
+      "lists": "- 下辖地点：\n  - 商店街青果蔬果铺：高砂屋よせ物店、角山、佃林、東京铃木屋、铃富、尾寅、米金青果、堺周商店；茶叶海苔与渍物干货铺：林屋海苔店、うおがし铭茶；日式猪排与炸物专门店：とんかつ 八千代；板前握寿司店：うまい鮨勘、大和寿司、おかめ、すしまる、市场すし、鮨文、鮨やまざき、すし処やまざき；大众食堂与街角定食屋：矶野家、富士见屋、高はし、小田保、米花、つきじ丼匠、禄明轩、和食かとう；日式街角中华料理店：やじ満；外带寿司与海鲜丼专门小店：仲家、海鲜丼大江戸；街区鲜鱼铺：キタニ水产、フジタ水产；社区标准食品超市：鹫尾商店；社区精品与自家烘焙咖啡馆：珈琲店爱养；昭和复古纯吃茶：吃茶岩田；鞋靴专门店：伊藤ウロコ；社区氏神神社：鱼河岸水神社 筑地市场遥拜所；寺院墓地与郊外公营公园灵园：マグロ冢をつくる会プレート；大众连锁休闲服饰卖场：平山商店"
+    },
+    {
+      "id": "V1-周日休市",
+      "input": "<time_loc>\nTime: 2016-06-26 14:00\nLocation: 东京都 中央区 筑地市场\n</time_loc>",
+      "focus": [
+        "04G4C"
+      ],
+      "guard": "none",
+      "stop": "current_match",
+      "rejections": [],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 819,
+      "headings": [
+        "### 【筑地市场】（中央区 › 京桥地域 › 筑地场外一带）",
+        "- [休市日歇业]：休市日全天，水产与青果竞拍场、仲卸卖场、潮待茶屋及鱼河岸横丁全部拉下卷帘门歇业。都营巴士市01路线暂停开进场内站点，各处大门不再有货运卡车与采买车流进出。场内只有保安人员定时巡查，整片弧形厂房群全天冷清安静。"
+      ],
+      "lists": "- 下辖地点：\n  - 商店街青果蔬果铺：高砂屋よせ物店、角山、佃林、東京铃木屋、铃富、尾寅、米金青果、堺周商店；茶叶海苔与渍物干货铺：林屋海苔店、うおがし铭茶；日式猪排与炸物专门店：とんかつ 八千代；板前握寿司店：うまい鮨勘、大和寿司、おかめ、すしまる、市场すし、鮨文、鮨やまざき、すし処やまざき；大众食堂与街角定食屋：矶野家、富士见屋、高はし、小田保、米花、つきじ丼匠、禄明轩、和食かとう；日式街角中华料理店：やじ満；外带寿司与海鲜丼专门小店：仲家、海鲜丼大江戸；街区鲜鱼铺：キタニ水产、フジタ水产；社区标准食品超市：鹫尾商店；社区精品与自家烘焙咖啡馆：珈琲店爱养；昭和复古纯吃茶：吃茶岩田；鞋靴专门店：伊藤ウロコ；社区氏神神社：鱼河岸水神社 筑地市场遥拜所；寺院墓地与郊外公营公园灵园：マグロ冢をつくる会プレート；大众连锁休闲服饰卖场：平山商店"
+    },
+    {
+      "id": "V2-节前",
+      "input": "2016年3月1日中午12点 东京都 中央区 筑地市场，谈起女儿节。",
+      "focus": [
+        "04G4C"
+      ],
+      "guard": "none",
+      "stop": "current_match",
+      "rejections": [],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 845,
+      "headings": [
+        "### 【筑地市场】（中央区 › 京桥地域 › 筑地场外一带）",
+        "### 【女儿节 · 节前街景参考（正日 3月3日）】"
+      ],
+      "lists": "- 下辖地点：\n  - 商店街青果蔬果铺：高砂屋よせ物店、角山、佃林、東京铃木屋、铃富、尾寅、米金青果、堺周商店；茶叶海苔与渍物干货铺：林屋海苔店、うおがし铭茶；日式猪排与炸物专门店：とんかつ 八千代；板前握寿司店：うまい鮨勘、大和寿司、おかめ、すしまる、市场すし、鮨文、鮨やまざき、すし処やまざき；大众食堂与街角定食屋：矶野家、富士见屋、高はし、小田保、米花、つきじ丼匠、禄明轩、和食かとう；日式街角中华料理店：やじ満；外带寿司与海鲜丼专门小店：仲家、海鲜丼大江戸；街区鲜鱼铺：キタニ水产、フジタ水产；社区标准食品超市：鹫尾商店；社区精品与自家烘焙咖啡馆：珈琲店爱养；昭和复古纯吃茶：吃茶岩田；鞋靴专门店：伊藤ウロコ；社区氏神神社：鱼河岸水神社 筑地市场遥拜所；寺院墓地与郊外公营公园灵园：マグロ冢をつくる会プレート；大众连锁休闲服饰卖场：平山商店",
+      "body": "俗与活动参考\n### 【女儿节 · 节前街景参考（正日 3月3日）】\n立春过后，家有女童的父母便会挑选晴朗吉日，从储物间搬出收纳人偶的木盒。宽敞住宅常在客厅架起铺着红毡的多层阶梯台，公寓家庭则多摆出双人坐像。父母在台座最上层并排摆好「内里雏」（身穿平安时代宫廷礼服的男雏与女雏人偶）。关东家庭习惯将男雏摆在观者左侧，京都等地的人家则沿袭古礼把男雏安置在右侧。\n家人会在人偶台两侧插上桃花，并供上红、白、绿三色叠合的「菱饼」（菱形年糕）。这三种颜色分别寄托着桃花驱邪、白雪净心与新芽祈愿健壮成长的心意。父母还会在小盘里盛满四色「雏霰」（女儿节甜脆米果），供孩子们随时抓食。\n\n</material>\n\n> 这些资料只是背景备查：不要照搬资料里的短句腔调或罗列店名清单，不要把其他空间或时段的细节串进当前画面，也不要为了用上资料而拖慢剧情节奏或替人物决定行动。\n\n</background_element>"
+    },
+    {
+      "id": "V2-正日",
+      "input": "2016年3月3日中午12点 东京都 中央区 筑地市场，谈起女儿节。",
+      "focus": [
+        "04G4C"
+      ],
+      "guard": "none",
+      "stop": "current_match",
+      "rejections": [],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 824,
+      "headings": [
+        "### 【筑地市场】（中央区 › 京桥地域 › 筑地场外一带）",
+        "### 【女儿节】"
+      ],
+      "lists": "- 下辖地点：\n  - 商店街青果蔬果铺：高砂屋よせ物店、角山、佃林、東京铃木屋、铃富、尾寅、米金青果、堺周商店；茶叶海苔与渍物干货铺：林屋海苔店、うおがし铭茶；日式猪排与炸物专门店：とんかつ 八千代；板前握寿司店：うまい鮨勘、大和寿司、おかめ、すしまる、市场すし、鮨文、鮨やまざき、すし処やまざき；大众食堂与街角定食屋：矶野家、富士见屋、高はし、小田保、米花、つきじ丼匠、禄明轩、和食かとう；日式街角中华料理店：やじ満；外带寿司与海鲜丼专门小店：仲家、海鲜丼大江戸；街区鲜鱼铺：キタニ水产、フジタ水产；社区标准食品超市：鹫尾商店；社区精品与自家烘焙咖啡馆：珈琲店爱养；昭和复古纯吃茶：吃茶岩田；鞋靴专门店：伊藤ウロコ；社区氏神神社：鱼河岸水神社 筑地市场遥拜所；寺院墓地与郊外公营公园灵园：マグロ冢をつくる会プレート；大众连锁休闲服饰卖场：平山商店",
+      "body": "俗与活动参考\n### 【女儿节】\n立春过后，家有女童的父母便会挑选晴朗吉日，从储物间搬出收纳人偶的木盒。宽敞住宅常在客厅架起铺着红毡的多层阶梯台，公寓家庭则多摆出双人坐像。父母在台座最上层并排摆好「内里雏」（身穿平安时代宫廷礼服的男雏与女雏人偶）。关东家庭习惯将男雏摆在观者左侧，京都等地的人家则沿袭古礼把男雏安置在右侧。\n家人会在人偶台两侧插上桃花，并供上红、白、绿三色叠合的「菱饼」（菱形年糕）。这三种颜色分别寄托着桃花驱邪、白雪净心与新芽祈愿健壮成长的心意。父母还会在小盘里盛满四色「雏霰」（女儿节甜脆米果），供孩子们随时抓食。\n3月3日原是五节句中的「上巳之节句」，因正值桃花初绽而又得名「桃之节句」。这项习俗源于古人把身上灾厄转移到纸人偶上、顺河水漂走的消灾旧俗。后来它与贵族女孩的人偶游艺合流，演变为在家陈设人偶替女童挡灾祈福的节日。\n到了3月3日傍晚，母亲与外婆会在厨房备好铺满虾仁、鲑鱼籽与蛋丝的五彩散寿司。餐桌上还会端出「蛤蜊吸物」（带壳蛤蜊清汤），搭配温热无酒精的甜米酒。同一枚蛤蜊的两扇壳严丝合缝、换别的壳便合不上，长辈借此祝愿女孩觅得良缘。\n节庆刚过，各家便会趁着3月上旬天气晴好、空气干燥的日子把人偶逐件包好收回箱中。民间流传着人偶太晚收起会导致女孩将来晚婚的说法，以此督促孩子养成利落收纳的习惯。为防丝绸衣饰受潮生霉，大人们收纳时会避开阴雨天，并在木箱内放好防虫香包。\n\n</material>\n\n> 这些资料只是背景备查：不要照搬资料里的短句腔调或罗列店名清单，不要把其他空间或时段的细节串进当前画面，也不要为了用上资料而拖慢剧情节奏或替人物决定行动。\n\n</background_element>"
+    },
+    {
+      "id": "V2-夜祭",
+      "input": "2016年8月5日 19:00 山形县 山形市 山形花笠祭",
+      "focus": [],
+      "guard": "ambiguous-place",
+      "stop": "administrative_context_mismatch",
+      "rejections": [
+        [
+          "09JCQ",
+          "administrative_context_mismatch"
+        ],
+        [
+          "0BDLF",
+          "administrative_context_mismatch"
+        ]
+      ],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 792,
+      "headings": [
+        "### 【山形花笠祭】"
+      ],
+      "lists": "",
+      "body": "俗与活动参考\n### 【山形花笠祭】\n当地自昭和年间创办这场夏夜群舞，采用早年尾花泽筑堤劳作传唱的「花笠音头」伴奏。工匠在舞者所持的菅笠边沿，密密麻麻缀满模仿山形县花「红花」的鲜红人造花朵。每逢八月上旬傍晚，上万名盛装舞者便集结在市中心长街，随着鼓点挥动手中花笠。\n主办方仅在终点文翔馆前设置少量收费看台，将十日町至七日町两侧人行道全部免费开放。晚间六点整，工作人员推着供奉祭神「藏王大权现」的彩饰山车在队首庄重开道。随后上百个企业、学校与市民方阵身穿各式齐整浴衣，沿着一公里多的封路干道依次行进。伴随三味线与大太鼓奏响的欢快民谣，舞者们边走边挥动红艳的花笠。全场方阵齐声高喊「ヤッショ、マカショ」（源自早年夯土劳作的传统助威号子）。\n巡游方阵在统一曲调下呈现出风格各异的几大传统流派舞步。跳正调女舞「薰风最上川」的舞者用花笠半遮面庞，以柔美动作模拟江风拂过稻穗。跳正调男舞「藏王晓光」的队伍则迈开大步挥臂，展现藏王连峰破晓的刚健气势。发祥地尾花泽流派的舞者更会亮出「笠回」绝活，单手转动帽托让斗笠在身侧飞速旋转。\n未加入正规注册团体的散客与外地游人，每天都有免费下场共舞的机会。正规方阵行进期间，观众均留在人行道上观赏，不在队伍中途横穿车道或插队。待巡游尾声工作人员举着「自由加入专区」横幅走近，引导员便会朝路边招手示意。等候在路边的游人无需预约或换装，便可依次迈下路缘石汇入队尾。哪怕手里没拿花笠，大家也能跟着领舞老师比划手势，一路欢跳到终点。\n白天游人可先去文翔馆前参加「昼之花笠」活动，向舞者请教转笠手势并挑选纪念品。因八月初的山形盆地夜晚依旧闷热，沿街店主纷纷在门前摆出冰镇冷肉荞麦面与毛豆泥点心。人们还爱买一串大锅酱油汤炖煮的「玉蒟蒻」（竹签串起的当地特色球形魔芋丸子）。散场后游人拿着涂了少许黄芥末的魔芋丸子边吃边聊，沿着热闹的商业街慢步散去。\n\n</material>\n\n> 这些资料只是背景备查：不要照搬资料里的短句腔调或罗列店名清单，不要把其他空间或时段的细节串进当前画面，也不要为了用上资料而拖慢剧情节奏或替人物决定行动。\n\n</background_element>"
+    },
+    {
+      "id": "V2-日间",
+      "input": "2016年8月5日 10:00 山形县 山形市 山形花笠祭",
+      "focus": [],
+      "guard": "ambiguous-place",
+      "stop": "administrative_context_mismatch",
+      "rejections": [
+        [
+          "09JCQ",
+          "administrative_context_mismatch"
+        ],
+        [
+          "0BDLF",
+          "administrative_context_mismatch"
+        ]
+      ],
+      "received": false,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 758,
+      "headings": [],
+      "lists": "",
+      "body": ""
+    },
+    {
+      "id": "V3-银座三越",
+      "input": "<time_loc>\nTime: 2016-06-21 14:00\nLocation: 东京都 中央区 银座三越\n</time_loc>",
+      "focus": [
+        "0484Z"
+      ],
+      "guard": "none",
+      "stop": "current_match",
+      "rejections": [],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 964,
+      "headings": [
+        "### 【银座三越】（中央区 › 京桥地域 › 银座四丁目交叉口周边）",
+        "- [同类参考 · 老字号与都市百货商场]：多层独栋的传统百货大厦，从地下到地上各层按清晰品类划分楼层。地下层以生鲜食品与点心礼盒卖场为主。一层铺着大理石或抛光地砖，集中摆放化妆品专柜、香水、丝巾配件与国际名品。中间楼层依次分布女装、男装、童装与家居日用品。顶层与高楼层通常留给特卖催事厅、餐厅街和室外屋顶庭园。",
+        "### 【银座四丁目交叉口周边】（所属片区）"
+      ],
+      "lists": "- 下辖地点：\n  - 休闲意大利与法式西餐厅：Italiana Tavola D'Oro、フレンチ&デセール ボン ボヌール、トラットリア ガルガ；鞋靴专门店：TOD'S 三越銀座店 ウィメンズシューズ、Sergio Rossi；法式西点蛋糕店：YOKU MOKU、Ruru Mary's Chocolate Mitsukoshi Ginza、パティスリー モンシェール、西洋菓子舗 不二家；西班牙海鲜饭与欧陆小盘菜酒馆：びいどろ；日式街角面包房：アンテノール、Johan、鎌倉五郎、Café Ohzan；商店街青果蔬果铺：亀戸升本、沈菜馆、匠古市庵；日式街角中华料理店：中国菜老四川飘香、中国料理 桃谷楼；大众连锁休闲服饰卖场：BOSS Menswear、kate spade new york、Marc by Marc Jacobs、MAX&Co.；潮流买手精选服饰店：トゥモローランド、Festaria Bijou Sophia、DUE DONNE 銀座三越ポップアップ；街区日用与综合专门小店：MDNA SKIN、Vendome Aoyama、Ponte Vecchio、シェルマン 銀座・三越店；社区精品与自家烘焙咖啡馆：デンマーク・ザ・ロイヤルカフェ、Bon Bonheur；国际奢侈品牌旗舰店与名品路面店：CHANEL、COACH 銀座三越ポップアップストア、BVLGARI、Tiffany & Co.；大众食堂与街角定食屋：あんず、みのる食堂、碧、备长、三笠会馆 GINZA 1925、三越銀座店8阶特别食堂；板前握寿司店：築地青空三代目、鮨鲁山；新式茶饮与外带饮品店：一保堂茶舗；钟表珠宝与婚戒专门店：ブランパン ブティック；鳗鱼料理店：ひつまぶし名古屋备长；专柜美妆与香氛护肤品店：M·A·C、Jo Malone London；现代美发沙龙与美容室：Clinique クリニーク、COVERMARK、ALBION、HACCI 1912、Celvoke；日式烤肉与内脏店：焼肉番手十番、叙叙苑；天妇罗专门店：天ぷらひさご；昭和与街区传统理容店：Ginza ジェントルマンズ バーバー；日式猪排与炸物专门店：和心とんかつ あんず；铁板烧与牛排汉堡排店：鉄板焼ステーキレストラン 碧"
+    },
+    {
+      "id": "V3-街面",
+      "input": "<time_loc>\nTime: 2016-06-21 14:00\nLocation: 东京都 中央区 银座三丁目\n</time_loc>",
+      "focus": [],
+      "guard": "ambiguous-place",
+      "stop": "ambiguous_named_place",
+      "rejections": [],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 810,
+      "headings": [],
+      "lists": ""
+    },
+    {
+      "id": "V3-原全名",
+      "input": "<time_loc>\nTime: 2016-06-21 14:00\nLocation: 东京都 中央区 寿司大 旧築地市場店\n</time_loc>",
+      "focus": [
+        "04G4K"
+      ],
+      "guard": "none",
+      "stop": "current_match",
+      "rejections": [],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 896,
+      "headings": [
+        "### 【寿司大 旧築地市場店】（中央区 › 京桥地域 › 筑地场外一带 › 筑地市场）",
+        "- [同类参考 · 板前握寿司店]：板前握寿司店门外挂布质暖帘，营业时挂出、打烊后收起，配木格或磨砂玻璃推拉门。高档专门店多开在商业楼宇或僻静小巷内，室内通常只有十席上下的素面桧木吧台。社区街角寿司店除吧台外还配有木桌与榻榻米座敷，墙面常挂当日鱼获木牌菜单。",
+        "### 【筑地市场】（所在场所）",
+        "- [午后收市与夜间静场]：午后13时前后，约600家水产仲卸铺位与鱼河岸横丁各铺陆续拉下金属卷帘门。店员熄灭招牌灯，拉出粗胶管冲刷水泥地面与木砧台。排水沟冲走残余碎冰与鱼鳞后，木板架与空泡沫箱整齐码放在铺前。"
+      ],
+      "lists": ""
+    },
+    {
+      "id": "V6-分号",
+      "input": "<time_loc>Time: 2021-11-20 17:00; Location: 东京都·世田谷区·TIME</time_loc>",
+      "focus": [
+        "07C46"
+      ],
+      "guard": "none",
+      "stop": "current_match",
+      "rejections": [],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 1232,
+      "headings": [
+        "### 【TIME】（世田谷区 › 北泽·小田急沿线 › 池之上站南侧·代泽一带）"
+      ],
+      "lists": ""
+    },
+    {
+      "id": "V6-加粗",
+      "input": "<time_loc>**Time**: 2021-11-20 17:00\n**Weather**: 小雨</time_loc>",
+      "focus": [],
+      "guard": "missing-place",
+      "stop": "no_match",
+      "rejections": [],
+      "received": false,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 563,
+      "headings": [],
+      "lists": ""
+    },
+    {
+      "id": "V6-括号",
+      "input": "<time_loc>[Time: 2021-11-20 17:00 | Weather: 小雨]</time_loc>",
+      "focus": [],
+      "guard": "missing-place",
+      "stop": "no_match",
+      "rejections": [],
+      "received": false,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 541,
+      "headings": [],
+      "lists": ""
+    },
+    {
+      "id": "V7-单独问候",
+      "input": "你好呀，今天下午打算做点什么呢？",
+      "focus": [],
+      "guard": "missing-both",
+      "stop": "no_match",
+      "rejections": [],
+      "received": false,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 513,
+      "headings": [],
+      "lists": ""
+    },
+    {
+      "id": "V7-已知日期问候",
+      "input": "2021-11-20 14:00 你好呀，下午去哪玩？",
+      "focus": [],
+      "guard": "missing-place",
+      "stop": "no_match",
+      "rejections": [],
+      "received": false,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 499,
+      "headings": [],
+      "lists": ""
+    },
+    {
+      "id": "V7-区名",
+      "input": "在中央区逛街",
+      "focus": [],
+      "guard": "ambiguous-place",
+      "stop": "administrative_context_ambiguous",
+      "rejections": [],
+      "received": false,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 470,
+      "headings": [],
+      "lists": ""
+    },
+    {
+      "id": "V7-缺区真店",
+      "input": "2021-11-20 17:00 去了趟 TIME",
+      "focus": [],
+      "guard": "ambiguous-place",
+      "stop": "administrative_context_missing",
+      "rejections": [
+        [
+          "07C46",
+          "administrative_context_missing"
+        ]
+      ],
+      "received": false,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 503,
+      "headings": [],
+      "lists": ""
+    },
+    {
+      "id": "V7-蒲田不串台",
+      "input": "2021-11-20 18:00 东京都大田区蒲田 你好",
+      "focus": [
+        "07103"
+      ],
+      "guard": "none",
+      "stop": "current_match",
+      "rejections": [],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 968,
+      "headings": [
+        "### 【蒲田】（大田区）"
+      ],
+      "lists": "- 下辖地点：\n  - 蒲田站西口：背靠屋顶摩天轮车站楼，延伸出两条平行拱廊街与高架酒场街的平民商圈\n  - 鸟万 本店：1965年创业的四层楼大众酒场，满墙短册菜单主打炸鸡与海鲜\n  - 丸一：蒲田炸猪排御三家名店，选用林SPF猪低温慢炸出粉嫩厚切猪排\n  - スズコウ：前力士二代主厨掌勺的老牌洋食屋，招牌是整块厚切猪里脊姜汁烧肉\n  - 金春本馆：蒲田羽根付煎饺御三家代表店，冰花脆底煎饺皮厚汁足且中华菜丰富\n  - CIVITAS：1968年开在蒲田车站大楼的老牌纯吃茶，铜板现烤双层厚松饼\n  - 跨河桥梁与高架桥：日莲桥；24小时连锁便利店：LAWSON+Three F 大田区政府前店；正统调酒师酒吧：ひでぼう、不二味 ととちゃんの店；传统佛教寺院境内：妙典寺；社区宠物动物医院与宠物美容室：吉村动物病院、吉村动物病院分室サテライトルーム；社区精品与自家烘焙咖啡馆：Cafe ig、Hidamariカフェ；赤提灯大众酒场：すずめのおやど 蒲田店；综合公园与城市绿地：圣迹蒲田梅屋敷公园；社区标准食品超市：マルヤス；昭和与街区传统理容店：Barber Salon Room；布匹毛线与手工艺材料店：Urushi Dojo、むげん、Kick Box；外送披萨专门店与美式三明治快餐店：PIZZA-LA 蒲田店；日式烤肉与内脏店：俺の焼肉屋；中高层分让与租赁公寓：东京学生会馆；日式拉面店：ラーメン タロー 蒲田の阵；食券式十分钟千元快剪店：QB House WingKitchen京急蒲田店；商店街青果蔬果铺：ニュー八百长 蒲田西口店、ハローランチ東京山六给食；西班牙海鲜饭与欧陆小盘菜酒馆：ワイン&パエリア ブランコ 蒲田；宠物活体与宠物用品店：ペット田岛；繁华街商业杂居大楼：ソシオミューズK5；烧鸟专门店：焼鸟 沙和；传统社区钱汤：大正汤；街区商业画廊与租赁小展厅：Tamisolla；御好烧与文字烧店：もんじゃ风月、広岛风お好み焼やたい；近邻买菜生活商店街：蒲田西口铃兰通商店街；水烟休闲吧：Arguila Cafe Tokyo；综合会员制健身房与瑜伽普拉提馆：LUAANA GYM；法式西点蛋糕店：和菓子処清野；路旁微型口袋绿地与吸烟休憩角：南蒲田三丁目さくら公園；独立音乐Livehouse：Catfish Tokyo；铁板烧与牛排汉堡排店：東京トンテキ 蒲田店；汽车展厅与摩托机车行：ボルボ・カーズ 大田・川崎；商务自助复印装订店：プルームクリエイト；快速验光配镜专门店：メガネのフジタ 蒲田本店；站前环形广场公交换乘岛与街边巴士站亭：蒲田站东口巴士乘车处；家庭餐厅：Jonathan's 梅屋敷店；连锁综合居酒屋：鱼民 蒲田东口站前店；越南泰缅与东南亚民族风味餐馆：マニラヴィーナス、ミ・レイ；街区日用与综合专门小店：三晃堂三井印店；章鱼烧与鲷鱼烧街角小铺：鸣门鲷焼本舗蒲田店；爵士现场与黑胶音乐酒廊：Music Bar Rush；飞镖与运动转播酒吧：DartsBar T's；室内大型游乐与蹦床攀岩馆：POOL&DARTS JACK 蒲田店；天主教与新教街区礼拜教堂：Utsaha Nepali Church Tokyo Japan；音像唱片店与二手黑胶店：フレンズ蒲田店\n  - 其余片区：吞川蒲田段\n\n"
+    },
+    {
+      "id": "V7-横滨真店",
+      "input": "2021-11-20 18:00 神奈川县横滨市中区横滨中华街 你好",
+      "focus": [
+        "0CF3R"
+      ],
+      "guard": "none",
+      "stop": "current_match",
+      "rejections": [],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 1070,
+      "headings": [
+        "### 【你好】（横滨市中区 › 横滨港内港 › 横滨中华街）",
+        "- [同类参考 · 日式街角中华料理店]：门店多设在商店街、住宅街角或车站旁，涵盖个人夫妻老铺与平价连锁店。门外常见黄色塑料雨棚与红暖帘，老铺门旁多设摆着菜品模型的玻璃橱窗。夏季门前常贴出「冷中华面上市」手写纸条。个人店多靠口头点单与现金结账，连锁店普遍配食券机或桌面点餐平板。",
+        "### 【横滨中华街】（所属片区）",
+        "- [春节灯花夜间彩灯]：「春节灯花」举办期间，每日十六时至二十三时全街点亮红黄交织的节庆灯阵。中华街大通上空悬起百节巨型龙灯，各条街巷头顶连缀起成排的大红宫灯与提灯线带。「山下町公园」内同步摆出天马与桃树等大型发光花灯，将冬夜街巷映成一片红光。"
+      ],
+      "lists": ""
+    },
+    {
+      "id": "V7-蒲田本店",
+      "input": "2021-11-20 18:00 东京都大田区蒲田 你好 ニーハオ 本店",
+      "focus": [
+        "072WH"
+      ],
+      "guard": "none",
+      "stop": "current_match",
+      "rejections": [],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 792,
+      "headings": [
+        "### 【你好 ニーハオ 本店】（大田区 › 蒲田 › 京急蒲田站两侧）",
+        "- [同类参考 · 日式街角中华料理店]：门店多设在商店街、住宅街角或车站旁，涵盖个人夫妻老铺与平价连锁店。门外常见黄色塑料雨棚与红暖帘，老铺门旁多设摆着菜品模型的玻璃橱窗。夏季门前常贴出「冷中华面上市」手写纸条。个人店多靠口头点单与现金结账，连锁店普遍配食券机或桌面点餐平板。"
+      ],
+      "lists": ""
+    },
+    {
+      "id": "V7-蒲田别馆",
+      "input": "2021-11-20 18:00 东京都大田区蒲田 你好 蒲田別館",
+      "focus": [
+        "072YR"
+      ],
+      "guard": "none",
+      "stop": "current_match",
+      "rejections": [],
+      "received": true,
+      "same": true,
+      "events": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "ms": 727,
+      "headings": [
+        "### 【你好 蒲田别馆】（大田区 › 蒲田 › 京急蒲田站两侧）",
+        "- [同类参考 · 日式街角中华料理店]：门店多设在商店街、住宅街角或车站旁，涵盖个人夫妻老铺与平价连锁店。门外常见黄色塑料雨棚与红暖帘，老铺门旁多设摆着菜品模型的玻璃橱窗。夏季门前常贴出「冷中华面上市」手写纸条。个人店多靠口头点单与现金结账，连锁店普遍配食券机或桌面点餐平板。"
+      ],
+      "lists": ""
+    }
+  ],
+  "screens": [
+    {
+      "width": 1360,
+      "height": 850,
+      "layout": "desktop",
+      "theme": "day",
+      "pages": [
+        "map",
+        "region",
+        "package",
+        "diagnostic",
+        "settings"
+      ]
+    },
+    {
+      "width": 1360,
+      "height": 850,
+      "layout": "desktop",
+      "theme": "night",
+      "pages": [
+        "map",
+        "region",
+        "package",
+        "diagnostic",
+        "settings"
+      ]
+    },
+    {
+      "width": 760,
+      "height": 1000,
+      "layout": "portrait",
+      "theme": "day",
+      "pages": [
+        "map",
+        "region",
+        "package",
+        "diagnostic",
+        "settings"
+      ]
+    },
+    {
+      "width": 760,
+      "height": 1000,
+      "layout": "portrait",
+      "theme": "night",
+      "pages": [
+        "map",
+        "region",
+        "package",
+        "diagnostic",
+        "settings"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "layout": "mobile",
+      "theme": "day",
+      "pages": [
+        "map",
+        "region",
+        "package",
+        "diagnostic",
+        "settings"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "layout": "mobile",
+      "theme": "night",
+      "pages": [
+        "map",
+        "region",
+        "package",
+        "diagnostic",
+        "settings"
+      ]
+    }
+  ],
+  "warnings": [],
+  "errors": [],
+  "worldbookReads": 1
+}

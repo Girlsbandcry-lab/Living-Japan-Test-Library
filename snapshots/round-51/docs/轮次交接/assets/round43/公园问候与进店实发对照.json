@@ -1,0 +1,244 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "method": "8964 原生 SillyTavern，内存空存档及配套世界书，点击发送，本机收取模型输入。",
+  "places": {
+    "0CFYY": "山下公园",
+    "0CF3R": "横滨中华街 你好"
+  },
+  "cases": [
+    {
+      "scenario": "V17-向老师问候",
+      "input": "2021-11-20 18:00 神奈川县 横滨市 中区 山下公园，对老师说你好。",
+      "before": [
+        "0CF3R"
+      ],
+      "after": [
+        "0CFYY"
+      ],
+      "beforeGuard": "none",
+      "afterGuard": "none",
+      "modelEqualsDiagnostics": true,
+      "nativeEvents": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "beforeHasBackground": true,
+      "afterHasBackground": true,
+      "beforeMS": 1555,
+      "afterMS": 1535
+    },
+    {
+      "scenario": "V17-老师与引号",
+      "input": "2021-11-20 18:00 神奈川县 横滨市 中区 山下公园，她挥手说：“你好！”",
+      "before": [
+        "0CF3R"
+      ],
+      "after": [
+        "0CFYY"
+      ],
+      "beforeGuard": "none",
+      "afterGuard": "none",
+      "modelEqualsDiagnostics": true,
+      "nativeEvents": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "beforeHasBackground": true,
+      "afterHasBackground": true,
+      "beforeMS": 820,
+      "afterMS": 863
+    },
+    {
+      "scenario": "V17-有地区仍是问候",
+      "input": "2021-11-20 18:00 神奈川县，老师你好呀！",
+      "before": [
+        "0CF3R"
+      ],
+      "after": [],
+      "beforeGuard": "none",
+      "afterGuard": "missing-place",
+      "modelEqualsDiagnostics": true,
+      "nativeEvents": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "beforeHasBackground": true,
+      "afterHasBackground": true,
+      "beforeMS": 770,
+      "afterMS": 781
+    },
+    {
+      "scenario": "V17-明确去店",
+      "input": "2021-11-20 18:00 神奈川县 横滨市 中区 山下公园，然后去你好买饺子。",
+      "before": [
+        "0CF3R"
+      ],
+      "after": [
+        "0CF3R"
+      ],
+      "beforeGuard": "none",
+      "afterGuard": "none",
+      "modelEqualsDiagnostics": true,
+      "nativeEvents": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "beforeHasBackground": true,
+      "afterHasBackground": true,
+      "beforeMS": 766,
+      "afterMS": 975
+    },
+    {
+      "scenario": "V17-结构化终点",
+      "input": "<time_loc>Time: 2021-11-20 18:00\nLocation: 神奈川县 横滨市 中区 山下公园\nNext Location: 神奈川县 横滨市 中区 横滨中华街 你好</time_loc>",
+      "before": [
+        "0CF3R"
+      ],
+      "after": [
+        "0CF3R"
+      ],
+      "beforeGuard": "none",
+      "afterGuard": "none",
+      "modelEqualsDiagnostics": true,
+      "nativeEvents": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "beforeHasBackground": true,
+      "afterHasBackground": true,
+      "beforeMS": 798,
+      "afterMS": 891
+    },
+    {
+      "scenario": "V17-上一楼公园本楼招呼",
+      "input": "「你好呀，请问往海边怎么走？」",
+      "before": [
+        "0CF3R"
+      ],
+      "after": [
+        "0CFYY"
+      ],
+      "beforeGuard": "none",
+      "afterGuard": "none",
+      "modelEqualsDiagnostics": true,
+      "nativeEvents": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "beforeHasBackground": true,
+      "afterHasBackground": true,
+      "beforeMS": 720,
+      "afterMS": 848
+    },
+    {
+      "scenario": "V17-上一楼公园本楼裸词",
+      "input": "你好",
+      "before": [
+        "0CF3R"
+      ],
+      "after": [
+        "0CFYY"
+      ],
+      "beforeGuard": "none",
+      "afterGuard": "none",
+      "modelEqualsDiagnostics": true,
+      "nativeEvents": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "beforeHasBackground": true,
+      "afterHasBackground": true,
+      "beforeMS": 675,
+      "afterMS": 811
+    },
+    {
+      "scenario": "V17-同市问路",
+      "input": "在横滨市街头问路：「你好，请问邮局在哪？」",
+      "before": [
+        "0CF3R"
+      ],
+      "after": [],
+      "beforeGuard": "missing-time",
+      "afterGuard": "missing-time",
+      "modelEqualsDiagnostics": true,
+      "nativeEvents": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "beforeHasBackground": true,
+      "afterHasBackground": true,
+      "beforeMS": 642,
+      "afterMS": 634
+    },
+    {
+      "scenario": "V17-同片区问候",
+      "input": "在横滨中华街边走边向摊主说：「你好！」",
+      "before": [
+        "0CF3R"
+      ],
+      "after": [],
+      "beforeGuard": "missing-time",
+      "afterGuard": "missing-both",
+      "modelEqualsDiagnostics": true,
+      "nativeEvents": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "beforeHasBackground": true,
+      "afterHasBackground": false,
+      "beforeMS": 732,
+      "afterMS": 635
+    },
+    {
+      "scenario": "V17-地图追加地址",
+      "input": "2021-11-20 18:00 神奈川县 横滨市 中区 横滨中华街 你好",
+      "before": [
+        "0CF3R"
+      ],
+      "after": [
+        "0CF3R"
+      ],
+      "beforeGuard": "none",
+      "afterGuard": "none",
+      "modelEqualsDiagnostics": true,
+      "nativeEvents": [
+        "GENERATION_AFTER_COMMANDS",
+        "MESSAGE_SENT",
+        "GENERATE_AFTER_DATA",
+        "MESSAGE_RECEIVED",
+        "GENERATION_ENDED"
+      ],
+      "beforeHasBackground": true,
+      "afterHasBackground": true,
+      "beforeMS": 702,
+      "afterMS": 824
+    }
+  ]
+}

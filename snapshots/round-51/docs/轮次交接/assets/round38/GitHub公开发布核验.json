@@ -1,0 +1,34 @@
+{
+  "url": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/tag/v20261204.6",
+  "releaseId": 469481897,
+  "latest": true,
+  "repositoryHomeLinksToRelease": true,
+  "repositoryHomepage": {
+    "ok": true,
+    "anonymous": true,
+    "home": "https://github.com/Girlsbandcry-lab/Living-Japan",
+    "releaseLink": "Living Japan v20261204.6 · 程序与资料更新提醒\nLatest",
+    "clickedUrl": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/tag/v20261204.6"
+  },
+  "draft": false,
+  "prerelease": false,
+  "tag": "v20261204.6",
+  "mainCommit": "5ecf6835c0ec9dab6122f37ef46037ee86b3c68a",
+  "githubPublishedAt": "2026-12-04T17:21:42Z",
+  "publicAssets": [
+    {
+      "name": "Living-Japan-v20261204.6-update-from-v20261204.5.zip",
+      "size": 173620,
+      "sha256": "73602ec7f6644c7fc2725e82c0d60dd6c6f951bbf8267101055ce998d9db8fcc",
+      "matchesLocalBytes": true,
+      "publicURL": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261204.6/Living-Japan-v20261204.6-update-from-v20261204.5.zip"
+    },
+    {
+      "name": "Living-Japan-v20261204.6.zip",
+      "size": 68168722,
+      "sha256": "1fb015466f70547efc194a64aeac635d0f6d3a5b3daccc24b81e31529261fa2d",
+      "matchesLocalBytes": true,
+      "publicURL": "https://github.com/Girlsbandcry-lab/Living-Japan/releases/download/v20261204.6/Living-Japan-v20261204.6.zip"
+    }
+  ]
+}

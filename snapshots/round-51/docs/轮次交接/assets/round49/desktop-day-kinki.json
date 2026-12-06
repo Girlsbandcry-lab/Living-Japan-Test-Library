@@ -1,0 +1,99 @@
+{
+  "host": "http://127.0.0.1:8964",
+  "extension": "候选原始文件在隔离浏览器加载",
+  "layout": "desktop",
+  "theme": "day",
+  "kind": "kinki",
+  "viewport": {
+    "width": 1360,
+    "height": 850
+  },
+  "touchSimulated": false,
+  "scenes": [
+    {
+      "name": "只装公共与近畿时直接进图，首都圈内置作品暂停挂载",
+      "ok": true,
+      "milliseconds": 9,
+      "result": {
+        "initial": "24",
+        "stateRegion": "24",
+        "available": [
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30"
+        ],
+        "first": "24",
+        "metro": false,
+        "metroBuiltinVisible": false
+      }
+    }
+  ],
+  "pageErrors": [],
+  "nativeWrites": [
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 544,
+      "sha256": "190704c749c3b86728b383315cf2536c843f6a3bfff2eeb914ddcebb0fba4e58"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 596,
+      "sha256": "8d09f4a242ae2b62dbcb4a76f7b1fed62edd9fd6a12cb728e24b152e65b0526d"
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 615,
+      "sha256": "2f71641356f79b8cdd0b42be8cc20d6a67f91b7860595aa7bce60518ce15deb0"
+    }
+  ],
+  "nativeReads": [
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 544
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 544
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 596
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 596
+    },
+    {
+      "name": "living-japan-user-data.json",
+      "bytes": 615
+    }
+  ],
+  "failedRequests": [],
+  "version": "20261206.3",
+  "regionPacks": [
+    {
+      "id": "common",
+      "version": "GG20261118.1-v2"
+    },
+    {
+      "id": "kinki",
+      "version": "JJ20261118.1-v2"
+    }
+  ],
+  "frame": [
+    1345,
+    840,
+    "desktop"
+  ],
+  "cleanedFiles": [
+    {
+      "name": "living-japan-user-data.json",
+      "status": 200
+    }
+  ],
+  "originalProfileUnchanged": true
+}

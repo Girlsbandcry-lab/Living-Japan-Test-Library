@@ -1,0 +1,239 @@
+{
+  "layout": "portrait",
+  "theme": "day",
+  "viewport": {
+    "width": 760,
+    "height": 1000
+  },
+  "sessionHash": "500a123c2fd2090fc3f0b7a6d494ff3125b0ae76aa79b98cd0fcf6d09912ed31",
+  "scenes": [
+    {
+      "key": "元住吉原报",
+      "focus": [
+        "0BL0X"
+      ],
+      "clock": {
+        "hour": 18,
+        "minute": 20,
+        "minutes": 1100
+      },
+      "selected": [
+        {
+          "id": "@FTUNF8VGQ",
+          "fallback": true,
+          "attached": false
+        },
+        {
+          "id": "@F00V2GGWG",
+          "fallback": true,
+          "attached": false
+        }
+      ],
+      "macroMatches": true
+    },
+    {
+      "key": "完整车站",
+      "focus": [
+        "0BL0Y"
+      ],
+      "clock": {
+        "hour": 18,
+        "minute": 20,
+        "minutes": 1100
+      },
+      "selected": [],
+      "macroMatches": true
+    },
+    {
+      "key": "银座画廊",
+      "focus": [
+        "048BJ"
+      ],
+      "clock": {
+        "hour": 18,
+        "minute": 20,
+        "minutes": 1100
+      },
+      "selected": [
+        {
+          "id": "@F6GSDNCNO",
+          "fallback": true,
+          "attached": false
+        }
+      ],
+      "macroMatches": true
+    }
+  ],
+  "routes": [
+    {
+      "which": "editor",
+      "id": "ZZZZU",
+      "name": "越桥庭院",
+      "child": "ZZZZT",
+      "mapBefore": 2,
+      "simpleDelete": 0,
+      "beforeDelete": {
+        "starred": true,
+        "body": true,
+        "bindings": 1
+      },
+      "exclusive": {
+        "title": "越桥庭院的条件词条改",
+        "count": 1,
+        "activeTab": "text",
+        "visible": [
+          "点位专属条件词条",
+          "点位专属条件词条",
+          "越桥庭院的条件词条改"
+        ]
+      },
+      "confirmText": "删除自建点位「越桥庭院」？\n\n将永久删除个人自建点位「越桥庭院」（#ZZZZU），并一并清理其常驻正文、专属条件词条、附加公共词条挂接与收藏记录。\n该点位下现有的 1 处下属点位将自动上移归属至上一级。\n删除后不可撤销。\n\n取消\n确认删除",
+      "returnState": {
+        "current": "0BLE3",
+        "search": "",
+        "selected": null,
+        "editing": null
+      },
+      "childAfter": {
+        "known": true,
+        "directParent": "0BLE3",
+        "raw": "0BLE3",
+        "manual": 0
+      },
+      "targetAfter": {
+        "known": false,
+        "manual": 0
+      },
+      "directoryRows": 0,
+      "modifiedRows": 0,
+      "search": 0,
+      "mapAfter": 0,
+      "exportKeys": [
+        "format",
+        "formatVersion",
+        "boardId",
+        "mapId",
+        "productId",
+        "exportedAt",
+        "data"
+      ],
+      "exportHasId": false
+    },
+    {
+      "which": "detail",
+      "id": "ZZZZS",
+      "name": "流川庭院",
+      "child": "ZZZZR",
+      "mapBefore": 2,
+      "simpleDelete": 0,
+      "beforeDelete": {
+        "starred": true,
+        "body": true,
+        "bindings": 1
+      },
+      "exclusive": {
+        "title": "流川庭院的条件词条改",
+        "count": 1,
+        "activeTab": "text",
+        "visible": [
+          "点位专属条件词条",
+          "点位专属条件词条",
+          "流川庭院的条件词条改"
+        ]
+      },
+      "confirmText": "删除自建点位「流川庭院」？\n\n将永久删除个人自建点位「流川庭院」（#ZZZZS），并一并清理其常驻正文、专属条件词条、附加公共词条挂接与收藏记录。\n该点位下现有的 1 处下属点位将自动上移归属至上一级。\n删除后不可撤销。\n\n取消\n确认删除",
+      "returnState": {
+        "current": "0BLE3",
+        "search": "",
+        "selected": null,
+        "editing": null
+      },
+      "childAfter": {
+        "known": true,
+        "directParent": "0BLE3",
+        "raw": "0BLE3",
+        "manual": 0
+      },
+      "targetAfter": {
+        "known": false,
+        "manual": 0
+      },
+      "directoryRows": 0,
+      "modifiedRows": 0,
+      "search": 0,
+      "mapAfter": 0,
+      "exportKeys": [
+        "format",
+        "formatVersion",
+        "boardId",
+        "mapId",
+        "productId",
+        "exportedAt",
+        "data"
+      ],
+      "exportHasId": false
+    }
+  ],
+  "steps": [
+    "建母点editor",
+    "专属原位新增及改名editor",
+    "删除并复查完成editor",
+    "建母点detail",
+    "专属原位新增及改名detail",
+    "删除并复查完成detail"
+  ],
+  "rendered": {
+    "layout": "portrait",
+    "theme": "day"
+  },
+  "protected": [
+    {
+      "id": "0BLE3",
+      "kind": "内置",
+      "detail": 0,
+      "editor": 0,
+      "refused": "只能删除个人自建点位"
+    },
+    {
+      "id": "07DF2",
+      "kind": "作者点位",
+      "detail": 0,
+      "editor": 0,
+      "refused": "只能删除个人自建点位"
+    }
+  ],
+  "ok": true,
+  "transport": {
+    "before": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "after": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  }
+}

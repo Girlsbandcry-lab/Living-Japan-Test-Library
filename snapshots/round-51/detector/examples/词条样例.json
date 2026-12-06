@@ -1,0 +1,38 @@
+{
+  "mapId": "example-harbour",
+  "authorId": "example-writer",
+  "schemaVersion": 1,
+  "version": 1,
+  "format": "living-japan-materials",
+  "workId": "harbour-weather",
+  "title": "港湾通用资料",
+  "categories": [
+    {
+      "id": "rain",
+      "name": "雨后街道",
+      "layer": "TN"
+    }
+  ],
+  "fragments": [
+    {
+      "id": "pavement",
+      "title": "石铺路",
+      "categoryId": "rain",
+      "regionId": "@any",
+      "conditions": {
+        "months": [
+          6,
+          7
+        ]
+      },
+      "body": "雨后水珠沿石板缝汇成细线。"
+    }
+  ],
+  "bindings": [
+    {
+      "entityId": "00005",
+      "categoryId": "rain",
+      "enabled": true
+    }
+  ]
+}

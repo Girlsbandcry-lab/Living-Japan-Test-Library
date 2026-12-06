@@ -1,0 +1,566 @@
+{
+  "packageUpgrade": {
+    "before": "SDQ20261130.1",
+    "available": [
+      {
+        "id": "metro",
+        "version": "SDQ20261206.1",
+        "downloadBytes": 334850260
+      }
+    ],
+    "after": "SDQ20261206.1",
+    "reopened": "SDQ20261206.1"
+  },
+  "directories": {
+    "desktop-day": {
+      "searches": [
+        {
+          "id": "07NY8",
+          "q": "名曲喫茶Lion",
+          "found": true,
+          "name": "名曲吃茶Lion"
+        },
+        {
+          "id": "07NY8",
+          "q": "名曲吃茶Lion",
+          "found": true,
+          "name": "名曲吃茶Lion"
+        },
+        {
+          "id": "0BDW7",
+          "q": "UMEYA洋菓子店",
+          "found": true,
+          "name": "UMEYA洋果子店"
+        },
+        {
+          "id": "0BDW7",
+          "q": "UMEYA洋果子店",
+          "found": true,
+          "name": "UMEYA洋果子店"
+        },
+        {
+          "id": "02X8Z",
+          "q": "成田国际机场",
+          "found": true,
+          "name": "成田国际机场"
+        },
+        {
+          "id": "00TDS",
+          "q": "荒幡一带",
+          "found": true,
+          "name": "荒幡一带"
+        }
+      ],
+      "locationIds": [
+        "0F0F9",
+        "0F0FA",
+        "0F0FB",
+        "0F0FC",
+        "0F0FD",
+        "0F0FE",
+        "0F0FF",
+        "0F0FG",
+        "0F0FH",
+        "0F0FI",
+        "0F0FJ",
+        "0F0FK",
+        "0F0FL",
+        "0F0FM",
+        "0F0FN",
+        "0F0FO",
+        "0F0FP",
+        "0F0FQ",
+        "0F0FR",
+        "0F0FS",
+        "0F0FT",
+        "0F0FU",
+        "0F0FV",
+        "0F0FW",
+        "0F0FX",
+        "0F0FY",
+        "0F0FZ",
+        "0F0G0",
+        "0F0G1",
+        "0F0G2",
+        "0F0G3",
+        "0F0G4",
+        "0F0G5",
+        "0F0G6",
+        "0F0G7",
+        "0BDW7",
+        "07NY8",
+        "00TDS",
+        "02X8Z"
+      ]
+    },
+    "desktop-night": {
+      "searches": [
+        {
+          "id": "07NY8",
+          "q": "名曲喫茶Lion",
+          "found": true,
+          "name": "名曲吃茶Lion"
+        },
+        {
+          "id": "07NY8",
+          "q": "名曲吃茶Lion",
+          "found": true,
+          "name": "名曲吃茶Lion"
+        },
+        {
+          "id": "0BDW7",
+          "q": "UMEYA洋菓子店",
+          "found": true,
+          "name": "UMEYA洋果子店"
+        },
+        {
+          "id": "0BDW7",
+          "q": "UMEYA洋果子店",
+          "found": true,
+          "name": "UMEYA洋果子店"
+        },
+        {
+          "id": "02X8Z",
+          "q": "成田国际机场",
+          "found": true,
+          "name": "成田国际机场"
+        },
+        {
+          "id": "00TDS",
+          "q": "荒幡一带",
+          "found": true,
+          "name": "荒幡一带"
+        }
+      ],
+      "locationIds": [
+        "0F0FH",
+        "0BDW7",
+        "07NY8",
+        "00TDS",
+        "02X8Z"
+      ]
+    },
+    "portrait-day": {
+      "searches": [
+        {
+          "id": "07NY8",
+          "q": "名曲喫茶Lion",
+          "found": true,
+          "name": "名曲吃茶Lion"
+        },
+        {
+          "id": "07NY8",
+          "q": "名曲吃茶Lion",
+          "found": true,
+          "name": "名曲吃茶Lion"
+        },
+        {
+          "id": "0BDW7",
+          "q": "UMEYA洋菓子店",
+          "found": true,
+          "name": "UMEYA洋果子店"
+        },
+        {
+          "id": "0BDW7",
+          "q": "UMEYA洋果子店",
+          "found": true,
+          "name": "UMEYA洋果子店"
+        },
+        {
+          "id": "02X8Z",
+          "q": "成田国际机场",
+          "found": true,
+          "name": "成田国际机场"
+        },
+        {
+          "id": "00TDS",
+          "q": "荒幡一带",
+          "found": true,
+          "name": "荒幡一带"
+        }
+      ],
+      "locationIds": [
+        "0F0FH",
+        "0BDW7",
+        "07NY8",
+        "00TDS",
+        "02X8Z"
+      ]
+    },
+    "portrait-night": {
+      "searches": [
+        {
+          "id": "07NY8",
+          "q": "名曲喫茶Lion",
+          "found": true,
+          "name": "名曲吃茶Lion"
+        },
+        {
+          "id": "07NY8",
+          "q": "名曲吃茶Lion",
+          "found": true,
+          "name": "名曲吃茶Lion"
+        },
+        {
+          "id": "0BDW7",
+          "q": "UMEYA洋菓子店",
+          "found": true,
+          "name": "UMEYA洋果子店"
+        },
+        {
+          "id": "0BDW7",
+          "q": "UMEYA洋果子店",
+          "found": true,
+          "name": "UMEYA洋果子店"
+        },
+        {
+          "id": "02X8Z",
+          "q": "成田国际机场",
+          "found": true,
+          "name": "成田国际机场"
+        },
+        {
+          "id": "00TDS",
+          "q": "荒幡一带",
+          "found": true,
+          "name": "荒幡一带"
+        }
+      ],
+      "locationIds": [
+        "0F0FH",
+        "0BDW7",
+        "07NY8",
+        "00TDS",
+        "02X8Z"
+      ]
+    },
+    "mobile-day": {
+      "searches": [
+        {
+          "id": "07NY8",
+          "q": "名曲喫茶Lion",
+          "found": true,
+          "name": "名曲吃茶Lion"
+        },
+        {
+          "id": "07NY8",
+          "q": "名曲吃茶Lion",
+          "found": true,
+          "name": "名曲吃茶Lion"
+        },
+        {
+          "id": "0BDW7",
+          "q": "UMEYA洋菓子店",
+          "found": true,
+          "name": "UMEYA洋果子店"
+        },
+        {
+          "id": "0BDW7",
+          "q": "UMEYA洋果子店",
+          "found": true,
+          "name": "UMEYA洋果子店"
+        },
+        {
+          "id": "02X8Z",
+          "q": "成田国际机场",
+          "found": true,
+          "name": "成田国际机场"
+        },
+        {
+          "id": "00TDS",
+          "q": "荒幡一带",
+          "found": true,
+          "name": "荒幡一带"
+        }
+      ],
+      "locationIds": [
+        "0F0FH",
+        "0BDW7",
+        "07NY8",
+        "00TDS",
+        "02X8Z"
+      ]
+    },
+    "mobile-night": {
+      "searches": [
+        {
+          "id": "07NY8",
+          "q": "名曲喫茶Lion",
+          "found": true,
+          "name": "名曲吃茶Lion"
+        },
+        {
+          "id": "07NY8",
+          "q": "名曲吃茶Lion",
+          "found": true,
+          "name": "名曲吃茶Lion"
+        },
+        {
+          "id": "0BDW7",
+          "q": "UMEYA洋菓子店",
+          "found": true,
+          "name": "UMEYA洋果子店"
+        },
+        {
+          "id": "0BDW7",
+          "q": "UMEYA洋果子店",
+          "found": true,
+          "name": "UMEYA洋果子店"
+        },
+        {
+          "id": "02X8Z",
+          "q": "成田国际机场",
+          "found": true,
+          "name": "成田国际机场"
+        },
+        {
+          "id": "00TDS",
+          "q": "荒幡一带",
+          "found": true,
+          "name": "荒幡一带"
+        }
+      ],
+      "locationIds": [
+        "0F0FH",
+        "0BDW7",
+        "07NY8",
+        "00TDS",
+        "02X8Z"
+      ]
+    }
+  },
+  "nativeGenerations": {
+    "host": "原生 SillyTavern，8964 扩展静态文件；隔离原生账户和本机模型接收端",
+    "states": [
+      {
+        "layout": "desktop",
+        "theme": "day",
+        "viewport": {
+          "width": 1360,
+          "height": 850
+        },
+        "source": "复用横窗日间原生发送三地点的 native-send.json",
+        "samples": [
+          {
+            "id": "07NY8",
+            "name": "名曲吃茶Lion",
+            "matched": [
+              "07NY8"
+            ],
+            "promptCharacters": 2212,
+            "exactModelInput": true,
+            "events": [
+              "GENERATION_AFTER_COMMANDS",
+              "MESSAGE_SENT",
+              "GENERATE_AFTER_DATA",
+              "MESSAGE_RECEIVED",
+              "GENERATION_ENDED"
+            ]
+          },
+          {
+            "id": "0BDW7",
+            "name": "UMEYA洋果子店",
+            "matched": [
+              "0BDW7"
+            ],
+            "promptCharacters": 2287,
+            "exactModelInput": true,
+            "events": [
+              "GENERATION_AFTER_COMMANDS",
+              "MESSAGE_SENT",
+              "GENERATE_AFTER_DATA",
+              "MESSAGE_RECEIVED",
+              "GENERATION_ENDED"
+            ]
+          },
+          {
+            "id": "0F0FH",
+            "name": "星之卡比咖啡厅东京店",
+            "matched": [
+              "0F0FH"
+            ],
+            "promptCharacters": 2407,
+            "exactModelInput": true,
+            "events": [
+              "GENERATION_AFTER_COMMANDS",
+              "MESSAGE_SENT",
+              "GENERATE_AFTER_DATA",
+              "MESSAGE_RECEIVED",
+              "GENERATION_ENDED"
+            ]
+          }
+        ]
+      },
+      {
+        "layout": "desktop",
+        "theme": "night",
+        "viewport": {
+          "width": 1360,
+          "height": 850
+        },
+        "runtimeView": {
+          "layout": "desktop",
+          "theme": "night",
+          "width": 1360,
+          "height": 850
+        },
+        "samples": [
+          {
+            "id": "0BDW7",
+            "name": "UMEYA洋果子店",
+            "matched": [
+              "0BDW7"
+            ],
+            "promptCharacters": 2024,
+            "exactModelInput": true,
+            "uniqueTurnMatched": true,
+            "diagnosticSha256": "de2a70d80fcde0249760fb57d01954ffa8f135a732663e05538df09663d0cfa4",
+            "events": [
+              "GENERATION_AFTER_COMMANDS",
+              "MESSAGE_SENT",
+              "GENERATE_AFTER_DATA",
+              "MESSAGE_RECEIVED",
+              "GENERATION_ENDED"
+            ]
+          }
+        ]
+      },
+      {
+        "layout": "portrait",
+        "theme": "day",
+        "viewport": {
+          "width": 760,
+          "height": 1000
+        },
+        "runtimeView": {
+          "layout": "portrait",
+          "theme": "day",
+          "width": 760,
+          "height": 1000
+        },
+        "samples": [
+          {
+            "id": "0F0FH",
+            "name": "星之卡比咖啡厅东京店",
+            "matched": [
+              "0F0FH"
+            ],
+            "promptCharacters": 2501,
+            "exactModelInput": true,
+            "uniqueTurnMatched": true,
+            "diagnosticSha256": "e8492547612ec9257d9255ca236f93ab8bf68bdaa71424b956d85a13b7011ef7",
+            "events": [
+              "GENERATION_AFTER_COMMANDS",
+              "MESSAGE_SENT",
+              "GENERATE_AFTER_DATA",
+              "MESSAGE_RECEIVED",
+              "GENERATION_ENDED"
+            ]
+          }
+        ]
+      },
+      {
+        "layout": "portrait",
+        "theme": "night",
+        "viewport": {
+          "width": 760,
+          "height": 1000
+        },
+        "runtimeView": {
+          "layout": "portrait",
+          "theme": "night",
+          "width": 760,
+          "height": 1000
+        },
+        "samples": [
+          {
+            "id": "07NY8",
+            "name": "名曲吃茶Lion",
+            "matched": [
+              "07NY8"
+            ],
+            "promptCharacters": 2227,
+            "exactModelInput": true,
+            "uniqueTurnMatched": true,
+            "diagnosticSha256": "d19ef0cc8a54e02819438979832509882e0b109d6f1726c4d7314d851ceb1c3a",
+            "events": [
+              "GENERATION_AFTER_COMMANDS",
+              "MESSAGE_SENT",
+              "GENERATE_AFTER_DATA",
+              "MESSAGE_RECEIVED",
+              "GENERATION_ENDED"
+            ]
+          }
+        ]
+      },
+      {
+        "layout": "mobile",
+        "theme": "day",
+        "viewport": {
+          "width": 360,
+          "height": 844
+        },
+        "runtimeView": {
+          "layout": "mobile",
+          "theme": "day",
+          "width": 360,
+          "height": 844
+        },
+        "samples": [
+          {
+            "id": "0BDW7",
+            "name": "UMEYA洋果子店",
+            "matched": [
+              "0BDW7"
+            ],
+            "promptCharacters": 2024,
+            "exactModelInput": true,
+            "uniqueTurnMatched": true,
+            "diagnosticSha256": "de2a70d80fcde0249760fb57d01954ffa8f135a732663e05538df09663d0cfa4",
+            "events": [
+              "GENERATION_AFTER_COMMANDS",
+              "MESSAGE_SENT",
+              "GENERATE_AFTER_DATA",
+              "MESSAGE_RECEIVED",
+              "GENERATION_ENDED"
+            ]
+          }
+        ]
+      },
+      {
+        "layout": "mobile",
+        "theme": "night",
+        "viewport": {
+          "width": 360,
+          "height": 844
+        },
+        "runtimeView": {
+          "layout": "mobile",
+          "theme": "night",
+          "width": 360,
+          "height": 844
+        },
+        "samples": [
+          {
+            "id": "0F0FH",
+            "name": "星之卡比咖啡厅东京店",
+            "matched": [
+              "0F0FH"
+            ],
+            "promptCharacters": 2499,
+            "exactModelInput": true,
+            "uniqueTurnMatched": true,
+            "diagnosticSha256": "61731763fa1222b37c41e90456bbaa03434753806a464e8af15f565d663beb00",
+            "events": [
+              "GENERATION_AFTER_COMMANDS",
+              "MESSAGE_SENT",
+              "GENERATE_AFTER_DATA",
+              "MESSAGE_RECEIVED",
+              "GENERATION_ENDED"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

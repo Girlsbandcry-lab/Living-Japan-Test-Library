@@ -1,0 +1,2755 @@
+{
+ "scope": "8964 首都圈地图高倍滚轮回退逐帧检查",
+ "entry": "字段均取自模拟酒馆在隔离桌面 Chromium 的实绘。使用 scripts/host-readonly-gate.cjs 代理，浏览器启动先验证隔离哨点。正式存档与站点模块无写入。两次按键/滚轮之间的测试镜头按原记录复位。",
+ "matrix": {
+  "source": "三端各档地图手势逐次记录.json.gz",
+  "actions": 2912,
+  "oneFullPaint": 2879,
+  "twoFullPaints": 33,
+  "heldPointerFullPaints": 0,
+  "highWheelOriginalRows": [
+   {
+    "key": "desktop/standard/schem",
+    "index": 76,
+    "scale": 155,
+    "returnedPoints": 0
+   },
+   {
+    "key": "desktop/standard/schem",
+    "index": 82,
+    "scale": 320,
+    "returnedPoints": 0
+   },
+   {
+    "key": "desktop/standard/map",
+    "index": 76,
+    "scale": 155,
+    "returnedPoints": 0
+   },
+   {
+    "key": "desktop/standard/map",
+    "index": 82,
+    "scale": 320,
+    "returnedPoints": 0
+   },
+   {
+    "key": "desktop/standard/detail",
+    "index": 76,
+    "scale": 155,
+    "returnedPoints": 0
+   },
+   {
+    "key": "desktop/standard/detail",
+    "index": 82,
+    "scale": 320,
+    "returnedPoints": 0
+   },
+   {
+    "key": "desktop/standard/ultra",
+    "index": 76,
+    "scale": 155,
+    "returnedPoints": 0
+   },
+   {
+    "key": "desktop/standard/ultra",
+    "index": 82,
+    "scale": 320,
+    "returnedPoints": 0
+   },
+   {
+    "key": "desktop/full/schem",
+    "index": 76,
+    "scale": 155,
+    "returnedPoints": 0
+   },
+   {
+    "key": "desktop/full/schem",
+    "index": 82,
+    "scale": 320,
+    "returnedPoints": 0
+   },
+   {
+    "key": "desktop/full/map",
+    "index": 76,
+    "scale": 155,
+    "returnedPoints": 3
+   },
+   {
+    "key": "desktop/full/map",
+    "index": 82,
+    "scale": 320,
+    "returnedPoints": 3
+   },
+   {
+    "key": "desktop/full/detail",
+    "index": 76,
+    "scale": 155,
+    "returnedPoints": 3
+   },
+   {
+    "key": "desktop/full/detail",
+    "index": 82,
+    "scale": 320,
+    "returnedPoints": 3
+   },
+   {
+    "key": "desktop/full/ultra",
+    "index": 76,
+    "scale": 155,
+    "returnedPoints": 4
+   },
+   {
+    "key": "desktop/full/ultra",
+    "index": 82,
+    "scale": 320,
+    "returnedPoints": 3
+   },
+   {
+    "key": "portrait/standard/schem",
+    "index": 82,
+    "scale": 155,
+    "returnedPoints": 0
+   },
+   {
+    "key": "portrait/standard/schem",
+    "index": 88,
+    "scale": 320,
+    "returnedPoints": 0
+   },
+   {
+    "key": "portrait/standard/map",
+    "index": 82,
+    "scale": 155,
+    "returnedPoints": 1
+   },
+   {
+    "key": "portrait/standard/map",
+    "index": 88,
+    "scale": 320,
+    "returnedPoints": 1
+   },
+   {
+    "key": "portrait/standard/detail",
+    "index": 82,
+    "scale": 155,
+    "returnedPoints": 1
+   },
+   {
+    "key": "portrait/standard/detail",
+    "index": 88,
+    "scale": 320,
+    "returnedPoints": 1
+   },
+   {
+    "key": "portrait/standard/ultra",
+    "index": 82,
+    "scale": 155,
+    "returnedPoints": 1
+   },
+   {
+    "key": "portrait/standard/ultra",
+    "index": 88,
+    "scale": 320,
+    "returnedPoints": 1
+   },
+   {
+    "key": "portrait/full/schem",
+    "index": 82,
+    "scale": 155,
+    "returnedPoints": 0
+   },
+   {
+    "key": "portrait/full/schem",
+    "index": 88,
+    "scale": 320,
+    "returnedPoints": 0
+   },
+   {
+    "key": "portrait/full/map",
+    "index": 82,
+    "scale": 155,
+    "returnedPoints": 0
+   },
+   {
+    "key": "portrait/full/map",
+    "index": 88,
+    "scale": 320,
+    "returnedPoints": 0
+   },
+   {
+    "key": "portrait/full/detail",
+    "index": 82,
+    "scale": 155,
+    "returnedPoints": 0
+   },
+   {
+    "key": "portrait/full/detail",
+    "index": 88,
+    "scale": 320,
+    "returnedPoints": 0
+   },
+   {
+    "key": "portrait/full/ultra",
+    "index": 82,
+    "scale": 155,
+    "returnedPoints": 0
+   },
+   {
+    "key": "portrait/full/ultra",
+    "index": 88,
+    "scale": 320,
+    "returnedPoints": 0
+   }
+  ],
+  "remainingDiscreteRows": [
+   {
+    "key": "portrait/standard/schem",
+    "index": 5
+   }
+  ],
+  "highWheelConclusion": "32次均从155或320向上试滚，结尾精确回到原中心和原倍率；全部只有一次视口查询。该次轮廓遍历没有从最高620倍继续放大。按住计数覆盖 pointerdown/up；滚轮活跃与完整绘制的关系另见帧内 wheelActive。"
+ },
+ "measurement": {
+  "fullPaints": "scripts/audit-capital-paint.cjs 进入实际首都圈排布后、完整画布绘完并更新 paintedView 时记1；滚动位图变换单记 previews，后台视口查询独立计数。",
+  "pixels": "每帧拷贝真实 canvas.getImageData 的完整RGBA，用SHA-256比对全部字节；差异数包含任一通道不同的像素，bounds为包含首末像素的包围框。输入前画面另作基准。",
+  "opportunity": "逐帧记录下一次 requestAnimationFrame 和当时最新矢量帧索引，代表浏览器合成机会。未测物理屏幕扫描。读取像素会影响测量耗时，因此各毫秒仅作事件先后证明。",
+  "labels": "placeIDs 是本帧最终通过可见判断的实体文字热区ID，possibleNameCenters 为候选实体中心落在原相机可读范围的数量。shownGroups/groupMembers 是本帧已显示建筑成员组数及成员总数。"
+ },
+ "conclusions": [
+  "两处高倍样本均先读完成员，再发现未来镜头内部没有可读的地点名、路口或铁路。修前实际尝试放大后再回退。修后继续呈现现有预览，最终只绘回退镜头。",
+  "横版回退样本原画面有立川双叶幼稚园。修前两幅之间相差1,991像素，修后最终与滚前逐像素相同，名称仍可点。竖版样本修前三张图（含滚前）本已逐像素相同，修后省了一次空绘。",
+  "银座有道路及可读地名，原有精确判定接受155→170.447放大。修前后最终地名、成员及画布逐像素一致。修后真实平移再点银座四丁目交叉口周边命中0484Y。",
+  "另1次是最小倍率上方的0.08加号。第二幅由本地陆面数据到达触发，地名集合与成员不变，补画24,946像素，保留。"
+ ],
+ "comparisons": [
+  {
+   "key": "desktop/full/ultra",
+   "fullPaints": [
+    2,
+    2,
+    1
+   ],
+   "cameraScale": [
+    155,
+    155,
+    155
+   ],
+   "sameFinalCenterAsP2Before": true,
+   "sameFinalPlaceIDsAsP2Before": true,
+   "sameFinalRGBAAsP2Before": false,
+   "candidateFinalRGBASameAsBeforeInput": true
+  },
+  {
+   "key": "portrait/standard/map",
+   "fullPaints": [
+    2,
+    2,
+    1
+   ],
+   "cameraScale": [
+    320,
+    320,
+    320
+   ],
+   "sameFinalCenterAsP2Before": true,
+   "sameFinalPlaceIDsAsP2Before": true,
+   "sameFinalRGBAAsP2Before": true,
+   "candidateFinalRGBASameAsBeforeInput": true
+  },
+  {
+   "key": "portrait/standard/schem",
+   "fullPaints": [
+    2,
+    2,
+    2
+   ],
+   "cameraScale": [
+    0.08,
+    0.08,
+    0.08
+   ],
+   "sameFinalCenterAsP2Before": true,
+   "sameFinalPlaceIDsAsP2Before": true,
+   "sameFinalRGBAAsP2Before": true,
+   "candidateFinalRGBASameAsBeforeInput": false
+  },
+  {
+   "key": "desktop/full/ultra/Ginza",
+   "fullPaints": [
+    1,
+    1,
+    1
+   ],
+   "cameraScale": [
+    170.44712254454595,
+    170.44712254454595,
+    170.44712254454595
+   ],
+   "sameFinalCenterAsP2Before": true,
+   "sameFinalPlaceIDsAsP2Before": true,
+   "sameFinalRGBAAsP2Before": true,
+   "candidateFinalRGBASameAsBeforeInput": false
+  }
+ ],
+ "versions": [
+  {
+   "name": "v20261202.7",
+   "sha256": "671157993e57d63cbc52cfffb61aa6b3af427fa56b7533fb72155d77086aad1f",
+   "data": [
+    {
+     "key": "desktop/full/ultra",
+     "index": 76,
+     "input": "真实鼠标滚轮 -38",
+     "fullPaints": 2,
+     "previews": 1,
+     "viewport": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "calls": [
+      {
+       "method": "viewport",
+       "afterInput": 207.50009763240814,
+       "roundTrip": 4.599853515625,
+       "points": 4,
+       "untilPaint": 19.10009765625
+      }
+     ],
+     "frames": [
+      {
+       "tag": "beforeInput",
+       "w": 1260,
+       "h": 741,
+       "scale": 155,
+       "center": [
+        -361.001075411638,
+        272.34793018934937
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 6,
+       "anchorCount": 3,
+       "roadCount": 7,
+       "placeIDs": [
+        "0A6ZG"
+       ],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "msFromInput": -165.5,
+       "rgbaSHA256": "57510ed4421e2af2d78c2e7ebfbc55638a9009c8992af27302c381f418f126d1",
+       "possibleNameCenters": 0
+      },
+      {
+       "tag": "vector",
+       "w": 1260,
+       "h": 741,
+       "scale": 170.44712254454595,
+       "center": [
+        -361.0729923733181,
+        272.33594402906937
+       ],
+       "wheelActive": false,
+       "verifyWheelView": true,
+       "points": 4,
+       "anchorCount": 3,
+       "roadCount": 7,
+       "placeIDs": [
+        "0A6ZG"
+       ],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "latestAtOpportunity": 1,
+       "msFromInput": 217.5,
+       "opportunityMs": 231.2,
+       "rgbaSHA256": "b68d941023c1ac4af4c813612061002671e76402f69c3db2636e1620b422e89c",
+       "vsPrevious": {
+        "changedPixels": 1939,
+        "bounds": [
+         1012,
+         390,
+         1204,
+         414
+        ]
+       },
+       "vsBeforeInput": {
+        "changedPixels": 1939,
+        "bounds": [
+         1012,
+         390,
+         1204,
+         414
+        ]
+       },
+       "possibleNameCenters": 0
+      },
+      {
+       "tag": "vector",
+       "w": 1260,
+       "h": 741,
+       "scale": 155,
+       "center": [
+        -361.001075411638,
+        272.34793018934937
+       ],
+       "wheelActive": false,
+       "verifyWheelView": true,
+       "points": 6,
+       "anchorCount": 3,
+       "roadCount": 7,
+       "placeIDs": [
+        "0A6ZG"
+       ],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "latestAtOpportunity": 2,
+       "msFromInput": 234.4,
+       "opportunityMs": 240.2,
+       "rgbaSHA256": "2f7f270b1bfae15d98681a515e59497f998398f184456b4fb4eb1f818c58f4a9",
+       "vsPrevious": {
+        "changedPixels": 1991,
+        "bounds": [
+         1012,
+         390,
+         1205,
+         414
+        ]
+       },
+       "vsBeforeInput": {
+        "changedPixels": 934,
+        "bounds": [
+         1070,
+         390,
+         1205,
+         409
+        ]
+       },
+       "possibleNameCenters": 0
+      }
+     ],
+     "events": [
+      {
+       "event": "allMemberReadsDone",
+       "owners": 0,
+       "groups": 0,
+       "msFromInput": 212
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh"
+       ],
+       "msFromInput": 212.4
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 170.44712254454595,
+       "target": null,
+       "previous": {
+        "center": [
+         -361.001075411638,
+         272.34793018934937
+        ],
+        "scale": 155
+       },
+       "rolledBack": false,
+       "msFromInput": 226.9
+      },
+      {
+       "event": "readableReference",
+       "anchor": false,
+       "msFromInput": 229.1
+      },
+      {
+       "event": "returnToReadableScale",
+       "previousScale": 155,
+       "msFromInput": 229.1
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "changed",
+        "verifyWheelReference",
+        "render"
+       ],
+       "msFromInput": 229.2
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh",
+        "changed",
+        "verifyWheelReference"
+       ],
+       "msFromInput": 229.5
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 155,
+       "target": null,
+       "rolledBack": true,
+       "msFromInput": 238.8
+      },
+      {
+       "event": "readableReference",
+       "anchor": false,
+       "msFromInput": 239.4
+      }
+     ]
+    },
+    {
+     "key": "desktop/full/ultra/Ginza",
+     "index": null,
+     "input": "真实鼠标滚轮 -38",
+     "fullPaints": 1,
+     "previews": 1,
+     "viewport": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "calls": [
+      {
+       "method": "viewport",
+       "afterInput": 204.70000004768372,
+       "roundTrip": 15.5,
+       "points": 901,
+       "untilPaint": 0.199951171875
+      }
+     ],
+     "frames": [
+      {
+       "tag": "beforeInput",
+       "w": 1260,
+       "h": 741,
+       "scale": 155,
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1056,
+       "anchorCount": 63,
+       "roadCount": 16,
+       "placeIDs": [
+        "0484Y",
+        "04851",
+        "04854",
+        "04857",
+        "04858",
+        "048AQ",
+        "048AW",
+        "048AX",
+        "048B0",
+        "048B3",
+        "048B4",
+        "048B5",
+        "048B6",
+        "048B8",
+        "048DO",
+        "048DS",
+        "048DV",
+        "048EN",
+        "048FR",
+        "048FV",
+        "048GT",
+        "048H7",
+        "048HF",
+        "048OH",
+        "048Q9",
+        "048QT",
+        "048UL",
+        "0495E",
+        "0499E",
+        "049AD",
+        "04A3B",
+        "04A4K",
+        "04AC4",
+        "04AGW",
+        "04AIB",
+        "04AIK",
+        "04AIR",
+        "04AJG",
+        "04AM5",
+        "04ANK",
+        "04AQT",
+        "04AUU",
+        "04B1V",
+        "04C15",
+        "04CDF",
+        "04D9V",
+        "04DJV",
+        "04DJW",
+        "04DV6",
+        "04E0D",
+        "04E5S",
+        "04E6E",
+        "04E6U",
+        "04ECK",
+        "04EE4",
+        "04H1S",
+        "0EHK6",
+        "0F07J"
+       ],
+       "shownGroups": 39,
+       "groupMembers": 440,
+       "msFromInput": -134.6,
+       "rgbaSHA256": "a875b4c798fc905f39eb532285af8013e8ed444f4faa32dc6072afe6c244a1ff",
+       "possibleNameCenters": 289
+      },
+      {
+       "tag": "vector",
+       "w": 1260,
+       "h": 741,
+       "scale": 170.44712254454595,
+       "center": [
+        613.46458303832,
+        457.18571383972
+       ],
+       "wheelActive": false,
+       "verifyWheelView": true,
+       "points": 901,
+       "anchorCount": 59,
+       "roadCount": 16,
+       "placeIDs": [
+        "0484Y",
+        "0484Z",
+        "04851",
+        "04854",
+        "04857",
+        "048AQ",
+        "048AW",
+        "048AX",
+        "048B0",
+        "048B3",
+        "048B4",
+        "048B5",
+        "048B6",
+        "048B8",
+        "048DO",
+        "048DS",
+        "048DV",
+        "048E0",
+        "048EN",
+        "048FV",
+        "048GT",
+        "048HF",
+        "048OH",
+        "048QT",
+        "0492O",
+        "0499E",
+        "049AD",
+        "04A4K",
+        "04AC4",
+        "04AJG",
+        "04AK7",
+        "04AM5",
+        "04ANK",
+        "04APO",
+        "04AQT",
+        "04AXI",
+        "04B1V",
+        "04C15",
+        "04CDF",
+        "04D9V",
+        "04DJV",
+        "04DJW",
+        "04E0D",
+        "04E5S",
+        "04E6E",
+        "04E6U",
+        "04ECK",
+        "04EE4",
+        "04H1S",
+        "0EHJR",
+        "0EHK6",
+        "0F07J"
+       ],
+       "shownGroups": 36,
+       "groupMembers": 347,
+       "latestAtOpportunity": 1,
+       "msFromInput": 236.4,
+       "opportunityMs": 261.3,
+       "rgbaSHA256": "41e29eeba5b2f897303790badcbe394f133ca2483c9f66a2b4a9d443af5a3b06",
+       "vsPrevious": {
+        "changedPixels": 218483,
+        "bounds": [
+         0,
+         0,
+         1259,
+         740
+        ]
+       },
+       "vsBeforeInput": {
+        "changedPixels": 218483,
+        "bounds": [
+         0,
+         0,
+         1259,
+         740
+        ]
+       },
+       "possibleNameCenters": 269
+      }
+     ],
+     "events": [
+      {
+       "event": "allMemberReadsDone",
+       "owners": 36,
+       "groups": 36,
+       "msFromInput": 220.1
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh"
+       ],
+       "msFromInput": 220.1
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 170.44712254454595,
+       "target": [
+        612.7457976756268,
+        457.27978922815237
+       ],
+       "previous": {
+        "center": [
+         613.5365,
+         457.1977
+        ],
+        "scale": 155
+       },
+       "rolledBack": false,
+       "msFromInput": 259.1
+      },
+      {
+       "event": "readableReference",
+       "anchor": [
+        612.7457976756268,
+        457.27978922815237
+       ],
+       "msFromInput": 259.2
+      }
+     ]
+    },
+    {
+     "key": "portrait/standard/map",
+     "index": 88,
+     "input": "真实鼠标滚轮 -38",
+     "fullPaints": 2,
+     "previews": 1,
+     "viewport": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "calls": [
+      {
+       "method": "viewport",
+       "afterInput": 203.599853515625,
+       "roundTrip": 8.699951171875,
+       "points": 1,
+       "untilPaint": 19.30029296875
+      }
+     ],
+     "frames": [
+      {
+       "tag": "beforeInput",
+       "w": 430,
+       "h": 816,
+       "scale": 320,
+       "center": [
+        921.7963584292679,
+        -327.69389173158373
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1,
+       "anchorCount": 1,
+       "roadCount": 2,
+       "placeIDs": [],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "msFromInput": -110.2,
+       "rgbaSHA256": "c89a7b4bdd5f46047bc7c02cbbcafdb446fe80acc1f808d0de3453c7e978e464",
+       "possibleNameCenters": 0
+      },
+      {
+       "tag": "vector",
+       "w": 430,
+       "h": 816,
+       "scale": 351.8908336403529,
+       "center": [
+        921.801456201704,
+        -327.70621134830446
+       ],
+       "wheelActive": false,
+       "verifyWheelView": true,
+       "points": 1,
+       "anchorCount": 1,
+       "roadCount": 2,
+       "placeIDs": [],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "latestAtOpportunity": 1,
+       "msFromInput": 217.9,
+       "opportunityMs": 231.5,
+       "rgbaSHA256": "c89a7b4bdd5f46047bc7c02cbbcafdb446fe80acc1f808d0de3453c7e978e464",
+       "vsPrevious": {
+        "changedPixels": 0,
+        "bounds": null
+       },
+       "vsBeforeInput": {
+        "changedPixels": 0,
+        "bounds": null
+       },
+       "possibleNameCenters": 0
+      },
+      {
+       "tag": "vector",
+       "w": 430,
+       "h": 816,
+       "scale": 320,
+       "center": [
+        921.7963584292679,
+        -327.69389173158373
+       ],
+       "wheelActive": false,
+       "verifyWheelView": true,
+       "points": 1,
+       "anchorCount": 1,
+       "roadCount": 2,
+       "placeIDs": [],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "latestAtOpportunity": 2,
+       "msFromInput": 236.4,
+       "opportunityMs": 241,
+       "rgbaSHA256": "c89a7b4bdd5f46047bc7c02cbbcafdb446fe80acc1f808d0de3453c7e978e464",
+       "vsPrevious": {
+        "changedPixels": 0,
+        "bounds": null
+       },
+       "vsBeforeInput": {
+        "changedPixels": 0,
+        "bounds": null
+       },
+       "possibleNameCenters": 0
+      }
+     ],
+     "events": [
+      {
+       "event": "allMemberReadsDone",
+       "owners": 0,
+       "groups": 0,
+       "msFromInput": 211.9
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh"
+       ],
+       "msFromInput": 211.9
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 351.8908336403529,
+       "target": null,
+       "previous": {
+        "center": [
+         921.7963584292679,
+         -327.69389173158373
+        ],
+        "scale": 320
+       },
+       "rolledBack": false,
+       "msFromInput": 225.8
+      },
+      {
+       "event": "readableReference",
+       "anchor": false,
+       "msFromInput": 227.2
+      },
+      {
+       "event": "returnToReadableScale",
+       "previousScale": 320,
+       "msFromInput": 227.3
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "changed",
+        "verifyWheelReference",
+        "render"
+       ],
+       "msFromInput": 227.4
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh",
+        "changed",
+        "verifyWheelReference"
+       ],
+       "msFromInput": 227.9
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 320,
+       "target": null,
+       "rolledBack": true,
+       "msFromInput": 239.4
+      },
+      {
+       "event": "readableReference",
+       "anchor": false,
+       "msFromInput": 239.9
+      }
+     ]
+    },
+    {
+     "key": "portrait/standard/schem",
+     "index": 5,
+     "input": "可见加号的真实点击",
+     "fullPaints": 2,
+     "previews": 1,
+     "viewport": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 0,
+      "pointReuses": 0,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "calls": [
+      {
+       "method": "viewport",
+       "afterInput": 6.799951195716858,
+       "roundTrip": 40.800048828125,
+       "points": 16,
+       "untilPaint": 47.10009765625
+      }
+     ],
+     "frames": [
+      {
+       "tag": "beforeInput",
+       "w": 430,
+       "h": 816,
+       "scale": 0.061470238392206306,
+       "center": [
+        642.7190676813594,
+        386.67370737448755
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1935,
+       "anchorCount": 562,
+       "roadCount": 0,
+       "placeIDs": [
+        "003XN",
+        "00JNA",
+        "00SEA",
+        "02CNG",
+        "02NTX",
+        "02OKG",
+        "02YLO",
+        "03YE5",
+        "0A3ZR",
+        "0DKUO",
+        "0DT99",
+        "0EF8R"
+       ],
+       "shownGroups": 1,
+       "groupMembers": 95,
+       "msFromInput": -101.4,
+       "rgbaSHA256": "ea6164e01ab7d4d049b8abbc17d5e28a6c1c8027a13e25f7757711ec568929df",
+       "possibleNameCenters": 1897
+      },
+      {
+       "tag": "vector",
+       "w": 430,
+       "h": 816,
+       "scale": 0.08,
+       "center": [
+        706.7756655512547,
+        220.88015994652324
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1921,
+       "anchorCount": 557,
+       "roadCount": 0,
+       "placeIDs": [
+        "003XN",
+        "00JNA",
+        "00SEA",
+        "02NTX",
+        "02OKG",
+        "02YLO",
+        "03YE5",
+        "0A3ZR",
+        "0DKUO",
+        "0DT99"
+       ],
+       "shownGroups": 1,
+       "groupMembers": 95,
+       "latestAtOpportunity": 1,
+       "msFromInput": 60.8,
+       "opportunityMs": 77.2,
+       "rgbaSHA256": "5c1f394c844cd20ed5f8af3eceee4b1e649887808d95b7b1fc56867535b1bb28",
+       "vsPrevious": {
+        "changedPixels": 74228,
+        "bounds": [
+         0,
+         0,
+         429,
+         794
+        ]
+       },
+       "vsBeforeInput": {
+        "changedPixels": 74228,
+        "bounds": [
+         0,
+         0,
+         429,
+         794
+        ]
+       },
+       "possibleNameCenters": 1782
+      },
+      {
+       "tag": "vector",
+       "w": 430,
+       "h": 816,
+       "scale": 0.08,
+       "center": [
+        706.7756655512547,
+        220.88015994652324
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1921,
+       "anchorCount": 557,
+       "roadCount": 0,
+       "placeIDs": [
+        "003XN",
+        "00JNA",
+        "00SEA",
+        "02NTX",
+        "02OKG",
+        "02YLO",
+        "03YE5",
+        "0A3ZR",
+        "0DKUO",
+        "0DT99"
+       ],
+       "shownGroups": 1,
+       "groupMembers": 95,
+       "latestAtOpportunity": 2,
+       "msFromInput": 106.2,
+       "opportunityMs": 139.5,
+       "rgbaSHA256": "620354abfe8cd5c2a18adcc9ea5660953ab010fcd58f95a38a0de1e16c7ddd70",
+       "vsPrevious": {
+        "changedPixels": 24946,
+        "bounds": [
+         0,
+         0,
+         429,
+         808
+        ]
+       },
+       "vsBeforeInput": {
+        "changedPixels": 78523,
+        "bounds": [
+         0,
+         0,
+         429,
+         808
+        ]
+       },
+       "possibleNameCenters": 1782
+      }
+     ],
+     "events": [
+      {
+       "event": "schedule",
+       "cause": [
+        "changed",
+        "Object.zoom",
+        "click"
+       ],
+       "msFromInput": 3.3
+      },
+      {
+       "event": "allMemberReadsDone",
+       "owners": 1,
+       "groups": 1,
+       "msFromInput": 47.7
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh"
+       ],
+       "msFromInput": 47.7
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "national-map land-redraw callback",
+        "japan-land-seams acquire() fulfillment"
+       ],
+       "msFromInput": 89.3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "round28BeforeWheelChange",
+   "sha256": "4b6cdd8193f778a0fc50df0882a045a0ddebe6c003b050a032a9b2e15524beda",
+   "data": [
+    {
+     "key": "desktop/full/ultra",
+     "index": 76,
+     "input": "真实鼠标滚轮 -38",
+     "fullPaints": 2,
+     "previews": 1,
+     "viewport": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "calls": [
+      {
+       "method": "viewport",
+       "afterInput": 203.40004885196686,
+       "roundTrip": 4.800048828125,
+       "points": 4,
+       "untilPaint": 20.099853515625
+      }
+     ],
+     "frames": [
+      {
+       "tag": "beforeInput",
+       "w": 1260,
+       "h": 741,
+       "scale": 155,
+       "center": [
+        -361.001075411638,
+        272.34793018934937
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 6,
+       "anchorCount": 3,
+       "roadCount": 7,
+       "placeIDs": [
+        "0A6ZG"
+       ],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "msFromInput": -169.1,
+       "rgbaSHA256": "57510ed4421e2af2d78c2e7ebfbc55638a9009c8992af27302c381f418f126d1",
+       "possibleNameCenters": 0
+      },
+      {
+       "tag": "vector",
+       "w": 1260,
+       "h": 741,
+       "scale": 170.44712254454595,
+       "center": [
+        -361.0729923733181,
+        272.33594402906937
+       ],
+       "wheelActive": false,
+       "verifyWheelView": true,
+       "points": 4,
+       "anchorCount": 3,
+       "roadCount": 7,
+       "placeIDs": [
+        "0A6ZG"
+       ],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "latestAtOpportunity": 1,
+       "msFromInput": 215.8,
+       "opportunityMs": 228.3,
+       "rgbaSHA256": "b68d941023c1ac4af4c813612061002671e76402f69c3db2636e1620b422e89c",
+       "vsPrevious": {
+        "changedPixels": 1939,
+        "bounds": [
+         1012,
+         390,
+         1204,
+         414
+        ]
+       },
+       "vsBeforeInput": {
+        "changedPixels": 1939,
+        "bounds": [
+         1012,
+         390,
+         1204,
+         414
+        ]
+       },
+       "possibleNameCenters": 0
+      },
+      {
+       "tag": "vector",
+       "w": 1260,
+       "h": 741,
+       "scale": 155,
+       "center": [
+        -361.001075411638,
+        272.34793018934937
+       ],
+       "wheelActive": false,
+       "verifyWheelView": true,
+       "points": 6,
+       "anchorCount": 3,
+       "roadCount": 7,
+       "placeIDs": [
+        "0A6ZG"
+       ],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "latestAtOpportunity": 2,
+       "msFromInput": 231.9,
+       "opportunityMs": 239.4,
+       "rgbaSHA256": "2f7f270b1bfae15d98681a515e59497f998398f184456b4fb4eb1f818c58f4a9",
+       "vsPrevious": {
+        "changedPixels": 1991,
+        "bounds": [
+         1012,
+         390,
+         1205,
+         414
+        ]
+       },
+       "vsBeforeInput": {
+        "changedPixels": 934,
+        "bounds": [
+         1070,
+         390,
+         1205,
+         409
+        ]
+       },
+       "possibleNameCenters": 0
+      }
+     ],
+     "events": [
+      {
+       "event": "allMemberReadsDone",
+       "owners": 0,
+       "groups": 0,
+       "msFromInput": 208.3
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh"
+       ],
+       "msFromInput": 208.7
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 170.44712254454595,
+       "target": null,
+       "previous": {
+        "center": [
+         -361.001075411638,
+         272.34793018934937
+        ],
+        "scale": 155
+       },
+       "rolledBack": false,
+       "msFromInput": 224.2
+      },
+      {
+       "event": "readableReference",
+       "anchor": false,
+       "msFromInput": 226
+      },
+      {
+       "event": "returnToReadableScale",
+       "previousScale": 155,
+       "msFromInput": 226.1
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "changed",
+        "verifyWheelReference",
+        "render"
+       ],
+       "msFromInput": 226.3
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh",
+        "changed",
+        "verifyWheelReference"
+       ],
+       "msFromInput": 226.5
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 155,
+       "target": null,
+       "rolledBack": true,
+       "msFromInput": 237.9
+      },
+      {
+       "event": "readableReference",
+       "anchor": false,
+       "msFromInput": 238.6
+      }
+     ],
+     "picked": {
+      "input": "pointerup",
+      "name": "立川双叶幼稚园 柏町三丁目",
+      "at": [
+       1148.8399966930892,
+       400.0366535325499
+      ],
+      "expected": "0A6ZG",
+      "selected": "0A6ZG",
+      "passed": true
+     }
+    },
+    {
+     "key": "desktop/full/ultra/Ginza",
+     "index": null,
+     "input": "真实鼠标滚轮 -38",
+     "fullPaints": 1,
+     "previews": 1,
+     "viewport": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "calls": [
+      {
+       "method": "viewport",
+       "afterInput": 206.79995119571686,
+       "roundTrip": 15.5,
+       "points": 901,
+       "untilPaint": 0.5
+      }
+     ],
+     "frames": [
+      {
+       "tag": "beforeInput",
+       "w": 1260,
+       "h": 741,
+       "scale": 155,
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1056,
+       "anchorCount": 63,
+       "roadCount": 16,
+       "placeIDs": [
+        "0484Y",
+        "04851",
+        "04854",
+        "04857",
+        "04858",
+        "048AQ",
+        "048AW",
+        "048AX",
+        "048B0",
+        "048B3",
+        "048B4",
+        "048B5",
+        "048B6",
+        "048B8",
+        "048DL",
+        "048DO",
+        "048DS",
+        "048DV",
+        "048E0",
+        "048EN",
+        "048FR",
+        "048FV",
+        "048GT",
+        "048H7",
+        "048HF",
+        "048OH",
+        "048Q9",
+        "048QT",
+        "048UL",
+        "0495E",
+        "0499E",
+        "049AD",
+        "04A3B",
+        "04A4K",
+        "04AC4",
+        "04AGW",
+        "04AIB",
+        "04AIK",
+        "04AIR",
+        "04AJG",
+        "04AM5",
+        "04ANK",
+        "04AQT",
+        "04AUU",
+        "04B1V",
+        "04D9V",
+        "04DJV",
+        "04DJW",
+        "04DV6",
+        "04E0D",
+        "04E5S",
+        "04E6E",
+        "04E6U",
+        "04ECK",
+        "04EE4",
+        "04H1S",
+        "0EHK6",
+        "0F07J"
+       ],
+       "shownGroups": 39,
+       "groupMembers": 440,
+       "msFromInput": -150.5,
+       "rgbaSHA256": "268bc9b6752a9492a29b6206a05b99f85c4b75554ce8b0e75c3264e742b07334",
+       "possibleNameCenters": 286
+      },
+      {
+       "tag": "vector",
+       "w": 1260,
+       "h": 741,
+       "scale": 170.44712254454595,
+       "center": [
+        613.46458303832,
+        457.1705118803404
+       ],
+       "wheelActive": false,
+       "verifyWheelView": true,
+       "points": 901,
+       "anchorCount": 59,
+       "roadCount": 16,
+       "placeIDs": [
+        "0484Y",
+        "0484Z",
+        "04851",
+        "04854",
+        "04857",
+        "048AQ",
+        "048AW",
+        "048AX",
+        "048B0",
+        "048B3",
+        "048B4",
+        "048B5",
+        "048B6",
+        "048B8",
+        "048DO",
+        "048DS",
+        "048DV",
+        "048E0",
+        "048EN",
+        "048FV",
+        "048GT",
+        "048HF",
+        "048OH",
+        "048QT",
+        "0492O",
+        "0499E",
+        "049AD",
+        "04A4K",
+        "04AC4",
+        "04AJG",
+        "04AK7",
+        "04AM5",
+        "04ANK",
+        "04APO",
+        "04AQT",
+        "04AXI",
+        "04B1V",
+        "04D9V",
+        "04DJV",
+        "04DJW",
+        "04E0D",
+        "04E5S",
+        "04E6E",
+        "04E6U",
+        "04ECK",
+        "04EE4",
+        "04H1S",
+        "0EHJR",
+        "0EHK6",
+        "0F07J"
+       ],
+       "shownGroups": 36,
+       "groupMembers": 347,
+       "latestAtOpportunity": 1,
+       "msFromInput": 238.3,
+       "opportunityMs": 261.7,
+       "rgbaSHA256": "b1f7f05516edbbfacbba7a925dba891c4a4ce4abafa3232aea245563e2ff3e7a",
+       "vsPrevious": {
+        "changedPixels": 215538,
+        "bounds": [
+         0,
+         0,
+         1259,
+         740
+        ]
+       },
+       "vsBeforeInput": {
+        "changedPixels": 215538,
+        "bounds": [
+         0,
+         0,
+         1259,
+         740
+        ]
+       },
+       "possibleNameCenters": 260
+      }
+     ],
+     "events": [
+      {
+       "event": "allMemberReadsDone",
+       "owners": 36,
+       "groups": 36,
+       "msFromInput": 222.4
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh"
+       ],
+       "msFromInput": 222.4
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 170.44712254454595,
+       "target": [
+        612.7457976756268,
+        457.27978922815237
+       ],
+       "previous": {
+        "center": [
+         613.5365,
+         457.1977
+        ],
+        "scale": 155
+       },
+       "rolledBack": false,
+       "msFromInput": 259.7
+      },
+      {
+       "event": "readableReference",
+       "anchor": [
+        612.7457976756268,
+        457.27978922815237
+       ],
+       "msFromInput": 259.8
+      }
+     ],
+     "pan": {
+      "from": [
+       613.46458303832,
+       457.1705118803404
+      ],
+      "to": [
+       613.3120430622156,
+       457.0825080479725
+      ],
+      "fullPaints": 1
+     },
+     "picked": {
+      "input": "pointerup",
+      "name": "银座四丁目交叉口周边",
+      "at": [
+       645.4676421234387,
+       351.027010782177
+      ],
+      "expected": "0484Y",
+      "selected": "0484Y",
+      "passed": true
+     }
+    },
+    {
+     "key": "portrait/standard/map",
+     "index": 88,
+     "input": "真实鼠标滚轮 -38",
+     "fullPaints": 2,
+     "previews": 1,
+     "viewport": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "calls": [
+      {
+       "method": "viewport",
+       "afterInput": 201.10000002384186,
+       "roundTrip": 4.199951171875,
+       "points": 1,
+       "untilPaint": 9.800048828125
+      }
+     ],
+     "frames": [
+      {
+       "tag": "beforeInput",
+       "w": 430,
+       "h": 816,
+       "scale": 320,
+       "center": [
+        921.7963584292679,
+        -327.69389173158373
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1,
+       "anchorCount": 1,
+       "roadCount": 2,
+       "placeIDs": [],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "msFromInput": -63.8,
+       "rgbaSHA256": "c89a7b4bdd5f46047bc7c02cbbcafdb446fe80acc1f808d0de3453c7e978e464",
+       "possibleNameCenters": 0
+      },
+      {
+       "tag": "vector",
+       "w": 430,
+       "h": 816,
+       "scale": 351.8908336403529,
+       "center": [
+        921.801456201704,
+        -327.70621134830446
+       ],
+       "wheelActive": false,
+       "verifyWheelView": true,
+       "points": 1,
+       "anchorCount": 1,
+       "roadCount": 2,
+       "placeIDs": [],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "latestAtOpportunity": 1,
+       "msFromInput": 208,
+       "opportunityMs": 215.1,
+       "rgbaSHA256": "c89a7b4bdd5f46047bc7c02cbbcafdb446fe80acc1f808d0de3453c7e978e464",
+       "vsPrevious": {
+        "changedPixels": 0,
+        "bounds": null
+       },
+       "vsBeforeInput": {
+        "changedPixels": 0,
+        "bounds": null
+       },
+       "possibleNameCenters": 0
+      },
+      {
+       "tag": "vector",
+       "w": 430,
+       "h": 816,
+       "scale": 320,
+       "center": [
+        921.7963584292679,
+        -327.69389173158373
+       ],
+       "wheelActive": false,
+       "verifyWheelView": true,
+       "points": 1,
+       "anchorCount": 1,
+       "roadCount": 2,
+       "placeIDs": [],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "latestAtOpportunity": 2,
+       "msFromInput": 217.3,
+       "opportunityMs": 219.6,
+       "rgbaSHA256": "c89a7b4bdd5f46047bc7c02cbbcafdb446fe80acc1f808d0de3453c7e978e464",
+       "vsPrevious": {
+        "changedPixels": 0,
+        "bounds": null
+       },
+       "vsBeforeInput": {
+        "changedPixels": 0,
+        "bounds": null
+       },
+       "possibleNameCenters": 0
+      }
+     ],
+     "events": [
+      {
+       "event": "allMemberReadsDone",
+       "owners": 0,
+       "groups": 0,
+       "msFromInput": 205
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh"
+       ],
+       "msFromInput": 205
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 351.8908336403529,
+       "target": null,
+       "previous": {
+        "center": [
+         921.7963584292679,
+         -327.69389173158373
+        ],
+        "scale": 320
+       },
+       "rolledBack": false,
+       "msFromInput": 212.6
+      },
+      {
+       "event": "readableReference",
+       "anchor": false,
+       "msFromInput": 213.1
+      },
+      {
+       "event": "returnToReadableScale",
+       "previousScale": 320,
+       "msFromInput": 213.1
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "changed",
+        "verifyWheelReference",
+        "render"
+       ],
+       "msFromInput": 213.3
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh",
+        "changed",
+        "verifyWheelReference"
+       ],
+       "msFromInput": 213.4
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 320,
+       "target": null,
+       "rolledBack": true,
+       "msFromInput": 218.8
+      },
+      {
+       "event": "readableReference",
+       "anchor": false,
+       "msFromInput": 219.1
+      }
+     ]
+    },
+    {
+     "key": "portrait/standard/schem",
+     "index": 5,
+     "input": "可见加号的真实点击",
+     "fullPaints": 2,
+     "previews": 1,
+     "viewport": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 0,
+      "pointReuses": 0,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "calls": [
+      {
+       "method": "viewport",
+       "afterInput": 3.199853539466858,
+       "roundTrip": 19.2001953125,
+       "points": 16,
+       "untilPaint": 22.699951171875
+      }
+     ],
+     "frames": [
+      {
+       "tag": "beforeInput",
+       "w": 430,
+       "h": 816,
+       "scale": 0.061470238392206306,
+       "center": [
+        642.7190676813594,
+        386.67370737448755
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1935,
+       "anchorCount": 562,
+       "roadCount": 0,
+       "placeIDs": [
+        "003XN",
+        "00JNA",
+        "00SEA",
+        "02CNG",
+        "02NTX",
+        "02OKG",
+        "02YLO",
+        "03YE5",
+        "0A3ZR",
+        "0DKUO",
+        "0DT99",
+        "0EF8R"
+       ],
+       "shownGroups": 1,
+       "groupMembers": 95,
+       "msFromInput": -44.2,
+       "rgbaSHA256": "ea6164e01ab7d4d049b8abbc17d5e28a6c1c8027a13e25f7757711ec568929df",
+       "possibleNameCenters": 1897
+      },
+      {
+       "tag": "vector",
+       "w": 430,
+       "h": 816,
+       "scale": 0.08,
+       "center": [
+        706.7756655512547,
+        220.88015994652324
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1921,
+       "anchorCount": 557,
+       "roadCount": 0,
+       "placeIDs": [
+        "003XN",
+        "00JNA",
+        "00SEA",
+        "02NTX",
+        "02OKG",
+        "02YLO",
+        "03YE5",
+        "0A3ZR",
+        "0DKUO",
+        "0DT99"
+       ],
+       "shownGroups": 1,
+       "groupMembers": 95,
+       "latestAtOpportunity": 1,
+       "msFromInput": 28.8,
+       "opportunityMs": 38.6,
+       "rgbaSHA256": "5c1f394c844cd20ed5f8af3eceee4b1e649887808d95b7b1fc56867535b1bb28",
+       "vsPrevious": {
+        "changedPixels": 74228,
+        "bounds": [
+         0,
+         0,
+         429,
+         794
+        ]
+       },
+       "vsBeforeInput": {
+        "changedPixels": 74228,
+        "bounds": [
+         0,
+         0,
+         429,
+         794
+        ]
+       },
+       "possibleNameCenters": 1782
+      },
+      {
+       "tag": "vector",
+       "w": 430,
+       "h": 816,
+       "scale": 0.08,
+       "center": [
+        706.7756655512547,
+        220.88015994652324
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1921,
+       "anchorCount": 557,
+       "roadCount": 0,
+       "placeIDs": [
+        "003XN",
+        "00JNA",
+        "00SEA",
+        "02NTX",
+        "02OKG",
+        "02YLO",
+        "03YE5",
+        "0A3ZR",
+        "0DKUO",
+        "0DT99"
+       ],
+       "shownGroups": 1,
+       "groupMembers": 95,
+       "latestAtOpportunity": 2,
+       "msFromInput": 50,
+       "opportunityMs": 69.1,
+       "rgbaSHA256": "620354abfe8cd5c2a18adcc9ea5660953ab010fcd58f95a38a0de1e16c7ddd70",
+       "vsPrevious": {
+        "changedPixels": 24946,
+        "bounds": [
+         0,
+         0,
+         429,
+         808
+        ]
+       },
+       "vsBeforeInput": {
+        "changedPixels": 78523,
+        "bounds": [
+         0,
+         0,
+         429,
+         808
+        ]
+       },
+       "possibleNameCenters": 1782
+      }
+     ],
+     "events": [
+      {
+       "event": "schedule",
+       "cause": [
+        "changed",
+        "Object.zoom",
+        "click"
+       ],
+       "msFromInput": 1.5
+      },
+      {
+       "event": "allMemberReadsDone",
+       "owners": 1,
+       "groups": 1,
+       "msFromInput": 22.4
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh"
+       ],
+       "msFromInput": 22.4
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "national-map land-redraw callback",
+        "japan-land-seams acquire() fulfillment"
+       ],
+       "msFromInput": 38.8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "round28AfterWheelChange",
+   "sha256": "dea0d8d594cab16c824c4079e62415d839dd091ba6f9f799011b5c20932ed93c",
+   "data": [
+    {
+     "key": "desktop/full/ultra",
+     "index": 76,
+     "input": "真实鼠标滚轮 -38",
+     "fullPaints": 1,
+     "previews": 1,
+     "viewport": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "calls": [
+      {
+       "method": "viewport",
+       "afterInput": 207.20000004768372,
+       "roundTrip": 4.2001953125,
+       "points": 4,
+       "untilPaint": 2.999755859375
+      }
+     ],
+     "frames": [
+      {
+       "tag": "beforeInput",
+       "w": 1260,
+       "h": 741,
+       "scale": 155,
+       "center": [
+        -361.001075411638,
+        272.34793018934937
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 6,
+       "anchorCount": 3,
+       "roadCount": 7,
+       "placeIDs": [
+        "0A6ZG"
+       ],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "msFromInput": -160.7,
+       "rgbaSHA256": "57510ed4421e2af2d78c2e7ebfbc55638a9009c8992af27302c381f418f126d1",
+       "possibleNameCenters": 0
+      },
+      {
+       "tag": "vector",
+       "w": 1260,
+       "h": 741,
+       "scale": 155,
+       "center": [
+        -361.001075411638,
+        272.34793018934937
+       ],
+       "wheelActive": false,
+       "verifyWheelView": true,
+       "points": 6,
+       "anchorCount": 3,
+       "roadCount": 7,
+       "placeIDs": [
+        "0A6ZG"
+       ],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "latestAtOpportunity": 1,
+       "msFromInput": 217.7,
+       "opportunityMs": 226.4,
+       "rgbaSHA256": "57510ed4421e2af2d78c2e7ebfbc55638a9009c8992af27302c381f418f126d1",
+       "vsPrevious": {
+        "changedPixels": 0,
+        "bounds": null
+       },
+       "vsBeforeInput": {
+        "changedPixels": 0,
+        "bounds": null
+       },
+       "possibleNameCenters": 0
+      }
+     ],
+     "events": [
+      {
+       "event": "allMemberReadsDone",
+       "owners": 0,
+       "groups": 0,
+       "msFromInput": 211.4
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 170.44712254454595,
+       "target": null,
+       "previous": {
+        "center": [
+         -361.001075411638,
+         272.34793018934937
+        ],
+        "scale": 155
+       },
+       "rolledBack": false,
+       "msFromInput": 211.8
+      },
+      {
+       "event": "readableReference",
+       "anchor": false,
+       "msFromInput": 213.4
+      },
+      {
+       "event": "returnToReadableScale",
+       "previousScale": 155,
+       "msFromInput": 213.4
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh",
+        "changed",
+        "verifyWheelReference"
+       ],
+       "msFromInput": 213.7
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 155,
+       "target": null,
+       "rolledBack": true,
+       "msFromInput": 224.2
+      },
+      {
+       "event": "readableReference",
+       "anchor": false,
+       "msFromInput": 224.8
+      }
+     ],
+     "picked": {
+      "input": "pointerup",
+      "name": "立川双叶幼稚园 柏町三丁目",
+      "at": [
+       1148.8399966930892,
+       400.0366535325499
+      ],
+      "expected": "0A6ZG",
+      "selected": "0A6ZG",
+      "passed": true
+     }
+    },
+    {
+     "key": "desktop/full/ultra/Ginza",
+     "index": null,
+     "input": "真实鼠标滚轮 -38",
+     "fullPaints": 1,
+     "previews": 1,
+     "viewport": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "calls": [
+      {
+       "method": "viewport",
+       "afterInput": 214.00009763240814,
+       "roundTrip": 14.89990234375,
+       "points": 901,
+       "untilPaint": 0.199951171875
+      }
+     ],
+     "frames": [
+      {
+       "tag": "beforeInput",
+       "w": 1260,
+       "h": 741,
+       "scale": 155,
+       "center": [
+        613.5365,
+        457.1977
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1056,
+       "anchorCount": 63,
+       "roadCount": 16,
+       "placeIDs": [
+        "0484Y",
+        "04851",
+        "04854",
+        "04857",
+        "04858",
+        "048AQ",
+        "048AW",
+        "048AX",
+        "048B0",
+        "048B3",
+        "048B4",
+        "048B5",
+        "048B6",
+        "048B8",
+        "048DL",
+        "048DO",
+        "048DS",
+        "048DV",
+        "048E0",
+        "048EN",
+        "048FR",
+        "048FV",
+        "048GT",
+        "048H7",
+        "048HF",
+        "048OH",
+        "048Q9",
+        "048QT",
+        "048UL",
+        "0495E",
+        "0499E",
+        "049AD",
+        "04A3B",
+        "04A4K",
+        "04AC4",
+        "04AGW",
+        "04AIB",
+        "04AIK",
+        "04AIR",
+        "04AJG",
+        "04AM5",
+        "04ANK",
+        "04AQT",
+        "04AUU",
+        "04B1V",
+        "04D9V",
+        "04DJV",
+        "04DJW",
+        "04DV6",
+        "04E0D",
+        "04E5S",
+        "04E6E",
+        "04E6U",
+        "04ECK",
+        "04EE4",
+        "04H1S",
+        "0EHK6",
+        "0F07J"
+       ],
+       "shownGroups": 39,
+       "groupMembers": 440,
+       "msFromInput": -138.3,
+       "rgbaSHA256": "268bc9b6752a9492a29b6206a05b99f85c4b75554ce8b0e75c3264e742b07334",
+       "possibleNameCenters": 286
+      },
+      {
+       "tag": "vector",
+       "w": 1260,
+       "h": 741,
+       "scale": 170.44712254454595,
+       "center": [
+        613.46458303832,
+        457.1705118803404
+       ],
+       "wheelActive": false,
+       "verifyWheelView": true,
+       "points": 901,
+       "anchorCount": 59,
+       "roadCount": 16,
+       "placeIDs": [
+        "0484Y",
+        "0484Z",
+        "04851",
+        "04854",
+        "04857",
+        "048AQ",
+        "048AW",
+        "048AX",
+        "048B0",
+        "048B3",
+        "048B4",
+        "048B5",
+        "048B6",
+        "048B8",
+        "048DO",
+        "048DS",
+        "048DV",
+        "048E0",
+        "048EN",
+        "048FV",
+        "048GT",
+        "048HF",
+        "048OH",
+        "048QT",
+        "0492O",
+        "0499E",
+        "049AD",
+        "04A4K",
+        "04AC4",
+        "04AJG",
+        "04AK7",
+        "04AM5",
+        "04ANK",
+        "04APO",
+        "04AQT",
+        "04AXI",
+        "04B1V",
+        "04D9V",
+        "04DJV",
+        "04DJW",
+        "04E0D",
+        "04E5S",
+        "04E6E",
+        "04E6U",
+        "04ECK",
+        "04EE4",
+        "04H1S",
+        "0EHJR",
+        "0EHK6",
+        "0F07J"
+       ],
+       "shownGroups": 36,
+       "groupMembers": 347,
+       "latestAtOpportunity": 1,
+       "msFromInput": 243.2,
+       "opportunityMs": 264.7,
+       "rgbaSHA256": "b1f7f05516edbbfacbba7a925dba891c4a4ce4abafa3232aea245563e2ff3e7a",
+       "vsPrevious": {
+        "changedPixels": 215538,
+        "bounds": [
+         0,
+         0,
+         1259,
+         740
+        ]
+       },
+       "vsBeforeInput": {
+        "changedPixels": 215538,
+        "bounds": [
+         0,
+         0,
+         1259,
+         740
+        ]
+       },
+       "possibleNameCenters": 260
+      }
+     ],
+     "events": [
+      {
+       "event": "allMemberReadsDone",
+       "owners": 36,
+       "groups": 36,
+       "msFromInput": 228.7
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 170.44712254454595,
+       "target": [
+        612.7457976756268,
+        457.27978922815237
+       ],
+       "previous": {
+        "center": [
+         613.5365,
+         457.1977
+        ],
+        "scale": 155
+       },
+       "rolledBack": false,
+       "msFromInput": 228.7
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh"
+       ],
+       "msFromInput": 228.8
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 170.44712254454595,
+       "target": [
+        612.7457976756268,
+        457.27978922815237
+       ],
+       "previous": {
+        "center": [
+         613.5365,
+         457.1977
+        ],
+        "scale": 155
+       },
+       "rolledBack": false,
+       "msFromInput": 262.8
+      },
+      {
+       "event": "readableReference",
+       "anchor": [
+        612.7457976756268,
+        457.27978922815237
+       ],
+       "msFromInput": 263
+      }
+     ],
+     "pan": {
+      "from": [
+       613.46458303832,
+       457.1705118803404
+      ],
+      "to": [
+       613.3120430622156,
+       457.0825080479725
+      ],
+      "fullPaints": 1
+     },
+     "picked": {
+      "input": "pointerup",
+      "name": "银座四丁目交叉口周边",
+      "at": [
+       645.4676421234387,
+       351.027010782177
+      ],
+      "expected": "0484Y",
+      "selected": "0484Y",
+      "passed": true
+     }
+    },
+    {
+     "key": "portrait/standard/map",
+     "index": 88,
+     "input": "真实鼠标滚轮 -38",
+     "fullPaints": 1,
+     "previews": 1,
+     "viewport": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 1,
+      "pointReuses": 1,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "calls": [
+      {
+       "method": "viewport",
+       "afterInput": 204.49995112419128,
+       "roundTrip": 5.800048828125,
+       "points": 1,
+       "untilPaint": 3.39990234375
+      }
+     ],
+     "frames": [
+      {
+       "tag": "beforeInput",
+       "w": 430,
+       "h": 816,
+       "scale": 320,
+       "center": [
+        921.7963584292679,
+        -327.69389173158373
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1,
+       "anchorCount": 1,
+       "roadCount": 2,
+       "placeIDs": [],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "msFromInput": -58.7,
+       "rgbaSHA256": "c89a7b4bdd5f46047bc7c02cbbcafdb446fe80acc1f808d0de3453c7e978e464",
+       "possibleNameCenters": 0
+      },
+      {
+       "tag": "vector",
+       "w": 430,
+       "h": 816,
+       "scale": 320,
+       "center": [
+        921.7963584292679,
+        -327.69389173158373
+       ],
+       "wheelActive": false,
+       "verifyWheelView": true,
+       "points": 1,
+       "anchorCount": 1,
+       "roadCount": 2,
+       "placeIDs": [],
+       "shownGroups": 0,
+       "groupMembers": 0,
+       "latestAtOpportunity": 1,
+       "msFromInput": 216,
+       "opportunityMs": 221.6,
+       "rgbaSHA256": "c89a7b4bdd5f46047bc7c02cbbcafdb446fe80acc1f808d0de3453c7e978e464",
+       "vsPrevious": {
+        "changedPixels": 0,
+        "bounds": null
+       },
+       "vsBeforeInput": {
+        "changedPixels": 0,
+        "bounds": null
+       },
+       "possibleNameCenters": 0
+      }
+     ],
+     "events": [
+      {
+       "event": "allMemberReadsDone",
+       "owners": 0,
+       "groups": 0,
+       "msFromInput": 209
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 351.8908336403529,
+       "target": null,
+       "previous": {
+        "center": [
+         921.7963584292679,
+         -327.69389173158373
+        ],
+        "scale": 320
+       },
+       "rolledBack": false,
+       "msFromInput": 209
+      },
+      {
+       "event": "readableReference",
+       "anchor": false,
+       "msFromInput": 209.7
+      },
+      {
+       "event": "returnToReadableScale",
+       "previousScale": 320,
+       "msFromInput": 209.7
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh",
+        "changed",
+        "verifyWheelReference"
+       ],
+       "msFromInput": 209.9
+      },
+      {
+       "event": "wheelGuard",
+       "scale": 320,
+       "target": null,
+       "rolledBack": true,
+       "msFromInput": 219.6
+      },
+      {
+       "event": "readableReference",
+       "anchor": false,
+       "msFromInput": 219.8
+      }
+     ]
+    },
+    {
+     "key": "portrait/standard/schem",
+     "index": 5,
+     "input": "可见加号的真实点击",
+     "fullPaints": 2,
+     "previews": 1,
+     "viewport": {
+      "requests": 1,
+      "recalculations": 1,
+      "exactHits": 0,
+      "envelopeHits": 0,
+      "pointReuses": 0,
+      "canonicalScans": 0,
+      "spatialReads": 0,
+      "mediumReads": 0
+     },
+     "calls": [
+      {
+       "method": "viewport",
+       "afterInput": 3.299999952316284,
+       "roundTrip": 21.199951171875,
+       "points": 16,
+       "untilPaint": 26
+      }
+     ],
+     "frames": [
+      {
+       "tag": "beforeInput",
+       "w": 430,
+       "h": 816,
+       "scale": 0.061470238392206306,
+       "center": [
+        642.7190676813594,
+        386.67370737448755
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1935,
+       "anchorCount": 562,
+       "roadCount": 0,
+       "placeIDs": [
+        "003XN",
+        "00JNA",
+        "00SEA",
+        "02CNG",
+        "02NTX",
+        "02OKG",
+        "02YLO",
+        "03YE5",
+        "0A3ZR",
+        "0DKUO",
+        "0DT99",
+        "0EF8R"
+       ],
+       "shownGroups": 1,
+       "groupMembers": 95,
+       "msFromInput": -47.8,
+       "rgbaSHA256": "ea6164e01ab7d4d049b8abbc17d5e28a6c1c8027a13e25f7757711ec568929df",
+       "possibleNameCenters": 1897
+      },
+      {
+       "tag": "vector",
+       "w": 430,
+       "h": 816,
+       "scale": 0.08,
+       "center": [
+        706.7756655512547,
+        220.88015994652324
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1921,
+       "anchorCount": 557,
+       "roadCount": 0,
+       "placeIDs": [
+        "003XN",
+        "00JNA",
+        "00SEA",
+        "02NTX",
+        "02OKG",
+        "02YLO",
+        "03YE5",
+        "0A3ZR",
+        "0DKUO",
+        "0DT99"
+       ],
+       "shownGroups": 1,
+       "groupMembers": 95,
+       "latestAtOpportunity": 1,
+       "msFromInput": 34.7,
+       "opportunityMs": 49.6,
+       "rgbaSHA256": "5c1f394c844cd20ed5f8af3eceee4b1e649887808d95b7b1fc56867535b1bb28",
+       "vsPrevious": {
+        "changedPixels": 74228,
+        "bounds": [
+         0,
+         0,
+         429,
+         794
+        ]
+       },
+       "vsBeforeInput": {
+        "changedPixels": 74228,
+        "bounds": [
+         0,
+         0,
+         429,
+         794
+        ]
+       },
+       "possibleNameCenters": 1782
+      },
+      {
+       "tag": "vector",
+       "w": 430,
+       "h": 816,
+       "scale": 0.08,
+       "center": [
+        706.7756655512547,
+        220.88015994652324
+       ],
+       "wheelActive": false,
+       "verifyWheelView": false,
+       "points": 1921,
+       "anchorCount": 557,
+       "roadCount": 0,
+       "placeIDs": [
+        "003XN",
+        "00JNA",
+        "00SEA",
+        "02NTX",
+        "02OKG",
+        "02YLO",
+        "03YE5",
+        "0A3ZR",
+        "0DKUO",
+        "0DT99"
+       ],
+       "shownGroups": 1,
+       "groupMembers": 95,
+       "latestAtOpportunity": 2,
+       "msFromInput": 56.5,
+       "opportunityMs": 75.4,
+       "rgbaSHA256": "620354abfe8cd5c2a18adcc9ea5660953ab010fcd58f95a38a0de1e16c7ddd70",
+       "vsPrevious": {
+        "changedPixels": 24946,
+        "bounds": [
+         0,
+         0,
+         429,
+         808
+        ]
+       },
+       "vsBeforeInput": {
+        "changedPixels": 78523,
+        "bounds": [
+         0,
+         0,
+         429,
+         808
+        ]
+       },
+       "possibleNameCenters": 1782
+      }
+     ],
+     "events": [
+      {
+       "event": "schedule",
+       "cause": [
+        "changed",
+        "Object.zoom",
+        "click"
+       ],
+       "msFromInput": 1.9
+      },
+      {
+       "event": "allMemberReadsDone",
+       "owners": 1,
+       "groups": 1,
+       "msFromInput": 24.4
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "refresh"
+       ],
+       "msFromInput": 24.5
+      },
+      {
+       "event": "schedule",
+       "cause": [
+        "national-map land-redraw callback",
+        "japan-land-seams acquire() fulfillment"
+       ],
+       "msFromInput": 49.7
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

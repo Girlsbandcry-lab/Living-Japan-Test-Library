@@ -1,0 +1,2832 @@
+{
+  "host": "8964",
+  "layout": {
+    "width": 1360,
+    "height": 850
+  },
+  "method": "实际开启日历、选日、展开快览、跳转诊断，与同一临时聊天楼层和输入比较。所有宿主写入隔离。",
+  "cases": [
+    {
+      "name": "广域普通日",
+      "floor": "2021年11月16日 17:00 大雪",
+      "input": "东京都 中央区 博品馆TOY PARK银座本店",
+      "params": "2021年11月16日 17:00 大雪 博品馆TOY PARK银座本店",
+      "grid": {
+        "label": "11月16日",
+        "ids": [],
+        "tones": []
+      },
+      "seven": "年中行事\n勤劳感谢日（全国）\n11月23日",
+      "nearby": [
+        {
+          "id": "@FT8RZ7OQ1",
+          "tone": "annual",
+          "display": "年中行事勤劳感谢日（全国）11月23日"
+        }
+      ],
+      "focus": [
+        [
+          "04CL6"
+        ],
+        [
+          "04CL6"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "full": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ]
+      },
+      "events": [
+        [],
+        []
+      ],
+      "hashes": [
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9"
+      ],
+      "lengths": [
+        1802,
+        1802,
+        1802,
+        1802
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "工单指定日期",
+      "floor": "2021年11月20日 17:00 大雪",
+      "input": "东京都 中央区 博品馆TOY PARK银座本店",
+      "params": "2021年11月20日 17:00 大雪 博品馆TOY PARK银座本店",
+      "grid": {
+        "label": "11月20日",
+        "ids": [],
+        "tones": []
+      },
+      "seven": "年中行事\n勤劳感谢日（全国）\n11月23日",
+      "nearby": [
+        {
+          "id": "@FT8RZ7OQ1",
+          "tone": "annual",
+          "display": "年中行事勤劳感谢日（全国）11月23日"
+        }
+      ],
+      "focus": [
+        [
+          "04CL6"
+        ],
+        [
+          "04CL6"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "full": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ]
+      },
+      "events": [
+        [],
+        []
+      ],
+      "hashes": [
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9"
+      ],
+      "lengths": [
+        1802,
+        1802,
+        1802,
+        1802
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true,
+      "prompt": "<background_element>\n\n> 下面是相关的时令、地点与周边环境资料，只作客观背景参考，不代表人物此刻就在某个具体地点或时间。请只挑选和当前上下文一致的细节自然带入描写，用不上的部分直接忽略。\n\n<material>\n\n## 时令与气候（首都城市圈）\n- 十月下旬到十一月中旬雨水少了很多，常是云少风轻的大晴天，空气干净干爽。这段时间常刮起秋冬头一场大北风，雨后放晴的清晨河边和树林里偶有薄雾。\n- 全月黑夜漫长，白天缩短到10个小时出头，傍晚天黑得比入秋更早。早上约06:15前后日出，下午约16:35早早日落，五点出头已进入黑夜。\n- 又冷又湿的雨雪天人们不愿走远路买饭，多就近走进街角便利店买热食。收银台前的关东煮和肉包很受欢迎，热汤面、杯面和加热便当也卖得很快。顾客常顺手拿一瓶暖柜热饮或现磨热咖啡，装袋拎回屋里趁热吃喝。\n- 四照花10月中旬先变成深红色并结出红亮小果，鹅掌楸大叶慢慢变金黄。11月起榉树树冠变成橙褐与黄红等深浅秋色，悬铃木枯黄大叶随风飘落。\n- 榉树细密的扇形光枝与悬铃木分叉枝干在路灯下映出清晰树影。部分热闹街区的行道树枝干上缠着暖色灯串，照亮灰褐色的树皮。\n- 公园草坪10月上旬起草叶从绿色慢慢变成浅褐色，并带点暗紫红。路边秋狗尾草垂下黄褐色毛穗，秋马唐长出紫褐细穗后慢慢枯黄。\n- 樱树入秋变色较早，10月中旬起向阳外叶变成橙红，背阴内叶透出浅黄。红黄秋叶在11月中下旬陆续落光，光枝上有时能看到十月樱开出淡粉小花。\n- 10月下旬起，向阳枝头与路边三角枫、色木槭的叶片先变成明黄与橙红。内侧还留着绿叶，整棵树绿黄红交错，熟透的带翅膀小果随风打转飘落。\n\n## 地点详情\n### 【博品馆TOY PARK银座本店】（中央区 › 京桥地域 › 银座八丁目）\n银座八丁目中央通南端邻近新桥高架桥的街角，立着十层高的博品馆大楼。前身源于明治末期创立的博品馆劝工场，昭和后期起改为大型玩具专门店。一楼临街橱窗常年布置电动机关玩偶与当季主题布景。一至四层为陈列约二十万件商品的玩具卖场，五至六层入驻多家餐厅。八层设有博品馆剧场，常年上演中小型音乐剧、落语与舞台剧。\n一楼为面向成年顾客与游客的综合杂货礼品层。货架密集排布整蛊派对道具、趣味文具、家居小物与科学实验玩具专柜。靠外侧陈列印有浮世绘或相扑图案的伴手礼点心，并设玩具商品券柜台。傍晚常见附近下班的西装职员入内挑选桌面减压小物或礼品。\n二楼整层主营千余种毛绒玩偶与角色周边。敞开式木架按体型层叠码放布偶，涵盖巴掌大挂件与孩童等高的巨型泰迪熊。同层分区陈列仿真动物与恐龙模型、发声电动宠物及各类动漫角色杂货。一角另设和风礼品角，摆放日本人形、招财猫与八音盒，过道常有亲子客选看。\n三楼汇集婴幼儿与学龄儿童玩具，设有多国婴童用品区与大型木制轨道专区。展柜内循环行驶着铁道模型列车，旁侧排开合金小车、积木与特摄英雄玩具。另一侧设有森林家族微缩布景与换装人偶专柜，挂满娃娃礼服、小皮鞋与配件盒。多处低矮展台摆放着拆封样品，供入店孩童直接动手试玩。\n四楼为游戏与模型层，陈列电子游戏、桌面棋牌、拼装模型、遥控车与大幅拼图。同层一角设有魔术与纸牌专柜，摆满各类近景机关道具与花式扑克牌。周末等时段有专业魔术师在柜台后现场演示纸牌与机关手法。\n四楼深处设有「博品馆RACING PARK」微缩轨道赛车场。场内铺设全长约三十六米的八车道赛道，柜台提供1/32比例赛车与手柄借用。手柄接入对应车道的投币控制盒即可按五分钟计次操控。赛车沿导电凹槽在弯道与斜坡间疾驰，围栏边常聚着紧握扳机的孩童与成年车迷。\n- 下辖地点：\n还有未列出的地点。\n\n## 关联街区与周边\n### 【银座八丁目】（所属片区）\n- 附近场所：\n  - 银座走廊街：银座六至八丁目高架下的长条饮食酒吧街，夜间社交聚餐人流密集\n  - 银座四丁目交叉口周边：中央通与晴海通交汇的日本高级商业中心，路口四角立着和光钟塔与老牌百货\n还有未列出的地点。\n\n### 【京桥地域】（上级区域）\n- 附近片区与场所：\n还有未列出的地点。\n\n</material>\n\n> 这些资料只是背景备查：不要照搬资料里的短句腔调或罗列店名清单，不要把其他空间或时段的细节串进当前画面，也不要为了用上资料而拖慢剧情节奏或替人物决定行动。\n\n</background_element>"
+    },
+    {
+      "name": "一般日期变化",
+      "floor": "2021年11月22日 17:00 大雪",
+      "input": "东京都 中央区 博品馆TOY PARK银座本店",
+      "params": "2021年11月22日 17:00 大雪 博品馆TOY PARK银座本店",
+      "grid": {
+        "label": "11月22日",
+        "ids": [],
+        "tones": []
+      },
+      "seven": "年中行事\n勤劳感谢日（全国）\n11月23日",
+      "nearby": [
+        {
+          "id": "@FT8RZ7OQ1",
+          "tone": "annual",
+          "display": "年中行事勤劳感谢日（全国）11月23日"
+        }
+      ],
+      "focus": [
+        [
+          "04CL6"
+        ],
+        [
+          "04CL6"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "full": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ]
+      },
+      "events": [
+        [],
+        []
+      ],
+      "hashes": [
+        "dc4ff676ca8c987df18ad9593519b6b7f5930f2293ad67000e1faa810b3738b7",
+        "dc4ff676ca8c987df18ad9593519b6b7f5930f2293ad67000e1faa810b3738b7",
+        "dc4ff676ca8c987df18ad9593519b6b7f5930f2293ad67000e1faa810b3738b7",
+        "dc4ff676ca8c987df18ad9593519b6b7f5930f2293ad67000e1faa810b3738b7"
+      ],
+      "lengths": [
+        1988,
+        1988,
+        1988,
+        1988
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "有节前段的女儿节提前一天",
+      "floor": "2021年3月2日 15:00 晴朗",
+      "input": "东京都 中央区 博品馆TOY PARK银座本店",
+      "params": "2021年3月2日 15:00 晴朗 博品馆TOY PARK银座本店",
+      "grid": {
+        "label": "3月2日，节前预告",
+        "ids": [
+          "@FPM7WUH1V"
+        ],
+        "tones": [
+          "notice"
+        ]
+      },
+      "seven": "节前预告\n女儿节（全国）\n3月3日",
+      "nearby": [
+        {
+          "id": "@FPM7WUH1V",
+          "tone": "notice",
+          "display": "节前预告女儿节（全国）3月3日"
+        }
+      ],
+      "focus": [
+        [
+          "04CL6"
+        ],
+        [
+          "04CL6"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.surface.sand-dust%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.warm%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A05",
+          "LJ_FRAGMENT_%40FPM7WUH1V"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.surface.sand-dust%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.warm%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A05",
+          "LJ_FRAGMENT_%40FPM7WUH1V"
+        ],
+        "full": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.surface.sand-dust%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.warm%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A05",
+          "LJ_FRAGMENT_%40FPM7WUH1V"
+        ]
+      },
+      "events": [
+        [
+          [
+            "@FPM7WUH1V",
+            "before"
+          ]
+        ],
+        [
+          [
+            "@FPM7WUH1V",
+            "before"
+          ]
+        ]
+      ],
+      "hashes": [
+        "afda8626e42ab75b63bbba7f3760e0f6166ff2f53ca8e6c7ca12d625eab9aca3",
+        "afda8626e42ab75b63bbba7f3760e0f6166ff2f53ca8e6c7ca12d625eab9aca3",
+        "afda8626e42ab75b63bbba7f3760e0f6166ff2f53ca8e6c7ca12d625eab9aca3",
+        "afda8626e42ab75b63bbba7f3760e0f6166ff2f53ca8e6c7ca12d625eab9aca3"
+      ],
+      "lengths": [
+        3303,
+        3303,
+        3303,
+        3303
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "全国女儿节正日",
+      "floor": "2021年3月3日 15:00 晴朗",
+      "input": "东京都 中央区 博品馆TOY PARK银座本店",
+      "params": "2021年3月3日 15:00 晴朗 博品馆TOY PARK银座本店",
+      "grid": {
+        "label": "3月3日，年中行事",
+        "ids": [
+          "@FPM7WUH1V"
+        ],
+        "tones": [
+          "annual"
+        ]
+      },
+      "seven": "年中行事\n女儿节（全国）\n3月3日",
+      "nearby": [
+        {
+          "id": "@FPM7WUH1V",
+          "tone": "annual",
+          "display": "年中行事女儿节（全国）3月3日"
+        }
+      ],
+      "focus": [
+        [
+          "04CL6"
+        ],
+        [
+          "04CL6"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.surface.sand-dust%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.warm%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A05",
+          "LJ_FRAGMENT_%40FPM7WUH1V"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.surface.sand-dust%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.warm%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A05",
+          "LJ_FRAGMENT_%40FPM7WUH1V"
+        ],
+        "full": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.surface.sand-dust%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.warm%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A05",
+          "LJ_FRAGMENT_%40FPM7WUH1V"
+        ]
+      },
+      "events": [
+        [
+          [
+            "@FPM7WUH1V",
+            "during"
+          ]
+        ],
+        [
+          [
+            "@FPM7WUH1V",
+            "during"
+          ]
+        ]
+      ],
+      "hashes": [
+        "f9fb0fe1aca4ff0156fbeb8b2fb0fe5ff7d6171e711eda9be88a70d9fd6619e0",
+        "f9fb0fe1aca4ff0156fbeb8b2fb0fe5ff7d6171e711eda9be88a70d9fd6619e0",
+        "f9fb0fe1aca4ff0156fbeb8b2fb0fe5ff7d6171e711eda9be88a70d9fd6619e0",
+        "f9fb0fe1aca4ff0156fbeb8b2fb0fe5ff7d6171e711eda9be88a70d9fd6619e0"
+      ],
+      "lengths": [
+        3623,
+        3623,
+        3623,
+        3623
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "没有节前段的羽子板市提前两天",
+      "floor": "2021年12月15日 15:00 晴朗",
+      "input": "东京都 台东区 浅草寺",
+      "params": "2021年12月15日 15:00 晴朗 浅草寺",
+      "grid": {
+        "label": "12月15日",
+        "ids": [],
+        "tones": []
+      },
+      "seven": "本地点活动\n岁之市羽子板市\n12月17日–19日\n年中行事\n冬至（全国）\n12月22日",
+      "nearby": [
+        {
+          "id": "pex_05wc1_04",
+          "tone": "local",
+          "display": "本地点活动岁之市羽子板市12月17日–19日"
+        },
+        {
+          "id": "@F3BECH0A9",
+          "tone": "annual",
+          "display": "年中行事冬至（全国）12月22日"
+        }
+      ],
+      "focus": [
+        [
+          "05WC1"
+        ],
+        [
+          "05WC1"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.winter-accessories%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.heavy-winter%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.warm%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.winter-accessories%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.heavy-winter%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.warm%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01"
+        ],
+        "full": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.winter-accessories%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.heavy-winter%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.warm%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01"
+        ]
+      },
+      "events": [
+        [],
+        []
+      ],
+      "hashes": [
+        "0e81208ba951a462f97ad1d6fb059438118b4c464b1363bb1b98791abee9b67b",
+        "0e81208ba951a462f97ad1d6fb059438118b4c464b1363bb1b98791abee9b67b",
+        "0e81208ba951a462f97ad1d6fb059438118b4c464b1363bb1b98791abee9b67b",
+        "0e81208ba951a462f97ad1d6fb059438118b4c464b1363bb1b98791abee9b67b"
+      ],
+      "lengths": [
+        3377,
+        3377,
+        3377,
+        3377
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "会场时段天气匹配",
+      "floor": "2021年12月18日 15:00 晴朗",
+      "input": "东京都 台东区 浅草寺",
+      "params": "2021年12月18日 15:00 晴朗 浅草寺",
+      "grid": {
+        "label": "12月18日，本地点活动",
+        "ids": [
+          "pex_05wc1_04"
+        ],
+        "tones": [
+          "local"
+        ]
+      },
+      "seven": "本地点活动\n岁之市羽子板市\n12月18日–19日\n年中行事\n冬至（全国）\n12月22日\n年中行事\n圣诞节（全国）\n12月25日",
+      "nearby": [
+        {
+          "id": "pex_05wc1_04",
+          "tone": "local",
+          "display": "本地点活动岁之市羽子板市12月18日–19日"
+        },
+        {
+          "id": "@F3BECH0A9",
+          "tone": "annual",
+          "display": "年中行事冬至（全国）12月22日"
+        },
+        {
+          "id": "@FL9VTQSUI",
+          "tone": "annual",
+          "display": "年中行事圣诞节（全国）12月25日"
+        }
+      ],
+      "focus": [
+        [
+          "05WC1"
+        ],
+        [
+          "05WC1"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_PEX_05WC1_pex_05wc1_04",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.winter-accessories%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.heavy-winter%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.warm%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_PEX_05WC1_pex_05wc1_04",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.winter-accessories%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.heavy-winter%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.warm%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01"
+        ],
+        "full": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_PEX_05WC1_pex_05wc1_04",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.winter-accessories%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.heavy-winter%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.warm%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01"
+        ]
+      },
+      "events": [
+        [],
+        []
+      ],
+      "hashes": [
+        "efa4ac76a0e6126f76348836b27ca90c712762fbde9a4e8b6d10c785b407102d",
+        "efa4ac76a0e6126f76348836b27ca90c712762fbde9a4e8b6d10c785b407102d",
+        "efa4ac76a0e6126f76348836b27ca90c712762fbde9a4e8b6d10c785b407102d",
+        "efa4ac76a0e6126f76348836b27ca90c712762fbde9a4e8b6d10c785b407102d"
+      ],
+      "lengths": [
+        3584,
+        3584,
+        3584,
+        3584
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "会场时段不符",
+      "floor": "2021年12月18日 06:00 晴朗",
+      "input": "东京都 台东区 浅草寺",
+      "params": "2021年12月18日 06:00 晴朗 浅草寺",
+      "grid": {
+        "label": "12月18日",
+        "ids": [],
+        "tones": []
+      },
+      "seven": "年中行事\n冬至（全国）\n12月22日\n年中行事\n圣诞节（全国）\n12月25日",
+      "nearby": [
+        {
+          "id": "@F3BECH0A9",
+          "tone": "annual",
+          "display": "年中行事冬至（全国）12月22日"
+        },
+        {
+          "id": "@FL9VTQSUI",
+          "tone": "annual",
+          "display": "年中行事圣诞节（全国）12月25日"
+        }
+      ],
+      "focus": [
+        [
+          "05WC1"
+        ],
+        [
+          "05WC1"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.surface.frost%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.winter-accessories%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.heavy-winter%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-06-09%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.light.moonlight%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.surface.frost%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.winter-accessories%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.heavy-winter%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-06-09%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.light.moonlight%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01"
+        ],
+        "full": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.surface.frost%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.winter-accessories%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.heavy-winter%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-06-09%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.light.moonlight%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.wind-chill%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A01"
+        ]
+      },
+      "events": [
+        [],
+        []
+      ],
+      "hashes": [
+        "2bae4ba4fc944a42915ff39630c2c41b1758c338279ef03c992a72249194506a",
+        "2bae4ba4fc944a42915ff39630c2c41b1758c338279ef03c992a72249194506a",
+        "2bae4ba4fc944a42915ff39630c2c41b1758c338279ef03c992a72249194506a",
+        "2bae4ba4fc944a42915ff39630c2c41b1758c338279ef03c992a72249194506a"
+      ],
+      "lengths": [
+        3586,
+        3586,
+        3586,
+        3586
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "会场天气不符",
+      "floor": "2021年12月18日 15:00 下雨",
+      "input": "东京都 台东区 浅草寺",
+      "params": "2021年12月18日 15:00 下雨 浅草寺",
+      "grid": {
+        "label": "12月18日，本地点活动",
+        "ids": [
+          "pex_05wc1_04"
+        ],
+        "tones": [
+          "local"
+        ]
+      },
+      "seven": "本地点活动\n岁之市羽子板市\n12月18日–19日\n年中行事\n冬至（全国）\n12月22日\n年中行事\n圣诞节（全国）\n12月25日",
+      "nearby": [
+        {
+          "id": "pex_05wc1_04",
+          "tone": "local",
+          "display": "本地点活动岁之市羽子板市12月18日–19日"
+        },
+        {
+          "id": "@F3BECH0A9",
+          "tone": "annual",
+          "display": "年中行事冬至（全国）12月22日"
+        },
+        {
+          "id": "@FL9VTQSUI",
+          "tone": "annual",
+          "display": "年中行事圣诞节（全国）12月25日"
+        }
+      ],
+      "focus": [
+        [
+          "05WC1"
+        ],
+        [
+          "05WC1"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_PEX_05WC1_pex_05wc1_04",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.surface.wet%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.rainwear%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A36",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.rain%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A02"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_PEX_05WC1_pex_05wc1_04",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.surface.wet%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.rainwear%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A36",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.rain%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A02"
+        ],
+        "full": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_PEX_05WC1_pex_05wc1_04",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.surface.wet%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.rainwear%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A36",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.rain%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cold%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A02"
+        ]
+      },
+      "events": [
+        [],
+        []
+      ],
+      "hashes": [
+        "349fafdedd1cc8124152548d8bc594be3b73cf2b7004389f47f5d8d4d9a57fc2",
+        "349fafdedd1cc8124152548d8bc594be3b73cf2b7004389f47f5d8d4d9a57fc2",
+        "349fafdedd1cc8124152548d8bc594be3b73cf2b7004389f47f5d8d4d9a57fc2",
+        "349fafdedd1cc8124152548d8bc594be3b73cf2b7004389f47f5d8d4d9a57fc2"
+      ],
+      "lengths": [
+        2920,
+        2920,
+        2920,
+        2920
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "会场未指定天气",
+      "floor": "2021年12月18日 15:00 ",
+      "input": "东京都 台东区 浅草寺",
+      "params": "2021年12月18日 15:00  浅草寺",
+      "grid": {
+        "label": "12月18日，本地点活动",
+        "ids": [
+          "pex_05wc1_04"
+        ],
+        "tones": [
+          "local"
+        ]
+      },
+      "seven": "本地点活动\n岁之市羽子板市\n12月18日–19日\n年中行事\n冬至（全国）\n12月22日\n年中行事\n圣诞节（全国）\n12月25日",
+      "nearby": [
+        {
+          "id": "pex_05wc1_04",
+          "tone": "local",
+          "display": "本地点活动岁之市羽子板市12月18日–19日"
+        },
+        {
+          "id": "@F3BECH0A9",
+          "tone": "annual",
+          "display": "年中行事冬至（全国）12月22日"
+        },
+        {
+          "id": "@FL9VTQSUI",
+          "tone": "annual",
+          "display": "年中行事圣诞节（全国）12月25日"
+        }
+      ],
+      "focus": [
+        [
+          "05WC1"
+        ],
+        [
+          "05WC1"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_PEX_05WC1_pex_05wc1_04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_PEX_05WC1_pex_05wc1_04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09"
+        ],
+        "full": [
+          "AUTHOR_PLACE_05WC1",
+          "LJ_PEX_05WC1_pex_05wc1_04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.indoor-adjustment%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A13",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.indoor-outdoor-difference%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A08",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A09"
+        ]
+      },
+      "events": [
+        [],
+        []
+      ],
+      "hashes": [
+        "ac5c281f2f20e63e5263ee1132e0fc25132fe84375ebb50c5b61758cf3722347",
+        "ac5c281f2f20e63e5263ee1132e0fc25132fe84375ebb50c5b61758cf3722347",
+        "ac5c281f2f20e63e5263ee1132e0fc25132fe84375ebb50c5b61758cf3722347",
+        "ac5c281f2f20e63e5263ee1132e0fc25132fe84375ebb50c5b61758cf3722347"
+      ],
+      "lengths": [
+        1984,
+        1984,
+        1984,
+        1984
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "川越祭会场晴天时段",
+      "floor": "2021年10月16日 15:00 晴朗",
+      "input": "埼玉县 川越市 川越冰川神社",
+      "params": "2021年10月16日 15:00 晴朗 川越冰川神社",
+      "grid": {
+        "label": "10月16日，本地点活动",
+        "ids": [
+          "pex_00fhd_02"
+        ],
+        "tones": [
+          "local"
+        ]
+      },
+      "seven": "本地点活动\n川越祭与神幸祭\n10月16日、10月17日、10月23日",
+      "nearby": [
+        {
+          "id": "pex_00fhd_02",
+          "tone": "local",
+          "display": "本地点活动川越祭与神幸祭10月16日、10月17日、10月23日"
+        }
+      ],
+      "focus": [
+        [
+          "00FHD"
+        ],
+        [
+          "00FHD"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_00FHD",
+          "LJ_PEX_00FHD_pex_00fhd_02",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.autumn-transition%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A10",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A10",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cool%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.mild%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.day-night-difference%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_00FHD",
+          "LJ_PEX_00FHD_pex_00fhd_02",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.autumn-transition%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A10",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A10",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cool%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.mild%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.day-night-difference%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "full": [
+          "AUTHOR_PLACE_00FHD",
+          "LJ_PEX_00FHD_pex_00fhd_02",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-household%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.autumn-transition%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.coat%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A10",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A10",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.weather.dry-air%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cool%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.mild%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.day-night-difference%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ]
+      },
+      "events": [
+        [],
+        []
+      ],
+      "hashes": [
+        "44a0ad6e0f6d363a0432e66b87c04526ba117ccdc73068c12d21e7210aef76cc",
+        "44a0ad6e0f6d363a0432e66b87c04526ba117ccdc73068c12d21e7210aef76cc",
+        "44a0ad6e0f6d363a0432e66b87c04526ba117ccdc73068c12d21e7210aef76cc",
+        "44a0ad6e0f6d363a0432e66b87c04526ba117ccdc73068c12d21e7210aef76cc"
+      ],
+      "lengths": [
+        2583,
+        2583,
+        2583,
+        2583
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "川越祭会场不符天气",
+      "floor": "2021年10月16日 15:00 大雪",
+      "input": "埼玉县 川越市 川越冰川神社",
+      "params": "2021年10月16日 15:00 大雪 川越冰川神社",
+      "grid": {
+        "label": "10月16日，本地点活动",
+        "ids": [
+          "pex_00fhd_02"
+        ],
+        "tones": [
+          "local"
+        ]
+      },
+      "seven": "本地点活动\n川越祭与神幸祭\n10月16日、10月17日、10月23日",
+      "nearby": [
+        {
+          "id": "pex_00fhd_02",
+          "tone": "local",
+          "display": "本地点活动川越祭与神幸祭10月16日、10月17日、10月23日"
+        }
+      ],
+      "focus": [
+        [
+          "00FHD"
+        ],
+        [
+          "00FHD"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_00FHD",
+          "LJ_PEX_00FHD_pex_00fhd_02",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A10",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_00FHD",
+          "LJ_PEX_00FHD_pex_00fhd_02",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A10",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "full": [
+          "AUTHOR_PLACE_00FHD",
+          "LJ_PEX_00FHD_pex_00fhd_02",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A10",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ]
+      },
+      "events": [
+        [],
+        []
+      ],
+      "hashes": [
+        "00499a24c72d167b07f9360af8d7e9fc64d56650bb4a70247ab8896655da693b",
+        "00499a24c72d167b07f9360af8d7e9fc64d56650bb4a70247ab8896655da693b",
+        "00499a24c72d167b07f9360af8d7e9fc64d56650bb4a70247ab8896655da693b",
+        "00499a24c72d167b07f9360af8d7e9fc64d56650bb4a70247ab8896655da693b"
+      ],
+      "lengths": [
+        1694,
+        1694,
+        1694,
+        1694
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "横滨游行正日·晴朗15时",
+      "floor": "2021年5月3日 15:00 晴朗",
+      "input": "神奈川县 横滨市 中区 山下公园",
+      "params": "2021年5月3日 15:00 晴朗 山下公园",
+      "grid": {
+        "label": "5月3日，节前预告、年中行事、节庆活动",
+        "ids": [
+          "@F5CUQ3E1C",
+          "@FHNJNVSIX",
+          "@F433G399H",
+          "pex_0cfyy_01"
+        ],
+        "tones": [
+          "notice",
+          "annual",
+          "festival"
+        ]
+      },
+      "seven": "节庆活动\n横滨开港纪念国际假装游行（山下公园）\n5月3日\n节前预告\n端午节句（全国）\n5月5日\n年中行事\n宪法纪念日（全国）\n5月3日\n年中行事\n绿之日（全国）\n5月4日\n年中行事\n儿童之日（全国）\n5月5日\n年中行事\n母亲节（全国）\n5月9日",
+      "nearby": [
+        {
+          "id": "pex_0cfyy_01",
+          "display": "春秋玫瑰盛放期 · 07:00–17:30"
+        },
+        {
+          "id": "@F433G399H",
+          "tone": "festival",
+          "display": "节庆活动横滨开港纪念国际假装游行（山下公园）5月3日"
+        },
+        {
+          "id": "@F5CUQ3E1C",
+          "tone": "notice",
+          "display": "节前预告端午节句（全国）5月5日"
+        },
+        {
+          "id": "@FHNJNVSIX",
+          "tone": "annual",
+          "display": "年中行事宪法纪念日（全国）5月3日"
+        },
+        {
+          "id": "@FJ3OUB850",
+          "tone": "annual",
+          "display": "年中行事绿之日（全国）5月4日"
+        },
+        {
+          "id": "@FLKVU8ZFW",
+          "tone": "annual",
+          "display": "年中行事儿童之日（全国）5月5日"
+        },
+        {
+          "id": "@FT2C3Z21T",
+          "tone": "annual",
+          "display": "年中行事母亲节（全国）5月9日"
+        }
+      ],
+      "focus": [
+        [
+          "0CFYY"
+        ],
+        [
+          "0CFYY"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_PEX_0CFYY_pex_0cfyy_01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.sun-protection%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.mild%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.hot%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.day-night-difference%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FHNJNVSIX",
+          "LJ_FRAGMENT_%40F433G399H"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_PEX_0CFYY_pex_0cfyy_01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.sun-protection%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.mild%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.hot%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.day-night-difference%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FHNJNVSIX",
+          "LJ_FRAGMENT_%40F433G399H"
+        ],
+        "full": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_PEX_0CFYY_pex_0cfyy_01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.sun-protection%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.mild%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.hot%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.day-night-difference%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FHNJNVSIX",
+          "LJ_FRAGMENT_%40F433G399H"
+        ]
+      },
+      "events": [
+        [
+          [
+            "@F5CUQ3E1C",
+            "before"
+          ],
+          [
+            "@FHNJNVSIX",
+            "during"
+          ],
+          [
+            "@F433G399H",
+            "during"
+          ]
+        ],
+        [
+          [
+            "@F5CUQ3E1C",
+            "before"
+          ],
+          [
+            "@FHNJNVSIX",
+            "during"
+          ],
+          [
+            "@F433G399H",
+            "during"
+          ]
+        ]
+      ],
+      "hashes": [
+        "b4e8872d6031a3b758cd825d94b43c329bbee19c6fd8a1eb79f7b3d7f15e2e08",
+        "b4e8872d6031a3b758cd825d94b43c329bbee19c6fd8a1eb79f7b3d7f15e2e08",
+        "b4e8872d6031a3b758cd825d94b43c329bbee19c6fd8a1eb79f7b3d7f15e2e08",
+        "b4e8872d6031a3b758cd825d94b43c329bbee19c6fd8a1eb79f7b3d7f15e2e08"
+      ],
+      "lengths": [
+        4883,
+        4883,
+        4883,
+        4883
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "横滨游行正日·晴朗清晨",
+      "floor": "2021年5月3日 06:00 晴朗",
+      "input": "神奈川县 横滨市 中区 山下公园",
+      "params": "2021年5月3日 06:00 晴朗 山下公园",
+      "grid": {
+        "label": "5月3日，节前预告、年中行事",
+        "ids": [
+          "@F5CUQ3E1C",
+          "@FHNJNVSIX"
+        ],
+        "tones": [
+          "notice",
+          "annual"
+        ]
+      },
+      "seven": "节前预告\n端午节句（全国）\n5月5日\n年中行事\n宪法纪念日（全国）\n5月3日\n年中行事\n绿之日（全国）\n5月4日\n年中行事\n儿童之日（全国）\n5月5日\n年中行事\n母亲节（全国）\n5月9日",
+      "nearby": [
+        {
+          "id": "@F5CUQ3E1C",
+          "tone": "notice",
+          "display": "节前预告端午节句（全国）5月5日"
+        },
+        {
+          "id": "@FHNJNVSIX",
+          "tone": "annual",
+          "display": "年中行事宪法纪念日（全国）5月3日"
+        },
+        {
+          "id": "@FJ3OUB850",
+          "tone": "annual",
+          "display": "年中行事绿之日（全国）5月4日"
+        },
+        {
+          "id": "@FLKVU8ZFW",
+          "tone": "annual",
+          "display": "年中行事儿童之日（全国）5月5日"
+        },
+        {
+          "id": "@FT2C3Z21T",
+          "tone": "annual",
+          "display": "年中行事母亲节（全国）5月9日"
+        }
+      ],
+      "focus": [
+        [
+          "0CFYY"
+        ],
+        [
+          "0CFYY"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.sun-protection%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-06-09%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.fog%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cool%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.mild%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.day-night-difference%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FHNJNVSIX"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.sun-protection%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-06-09%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.fog%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cool%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.mild%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.day-night-difference%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FHNJNVSIX"
+        ],
+        "full": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.sun-protection%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-06-09%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.fog%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.cool%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.mild%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.day-night-difference%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FHNJNVSIX"
+        ]
+      },
+      "events": [
+        [
+          [
+            "@F5CUQ3E1C",
+            "before"
+          ],
+          [
+            "@FHNJNVSIX",
+            "during"
+          ]
+        ],
+        [
+          [
+            "@F5CUQ3E1C",
+            "before"
+          ],
+          [
+            "@FHNJNVSIX",
+            "during"
+          ]
+        ]
+      ],
+      "hashes": [
+        "02612fa102f39a8ee9d40ed1ea537c5a43a5f99b0d045b545127a74b45209dae",
+        "02612fa102f39a8ee9d40ed1ea537c5a43a5f99b0d045b545127a74b45209dae",
+        "02612fa102f39a8ee9d40ed1ea537c5a43a5f99b0d045b545127a74b45209dae",
+        "02612fa102f39a8ee9d40ed1ea537c5a43a5f99b0d045b545127a74b45209dae"
+      ],
+      "lengths": [
+        4209,
+        4209,
+        4209,
+        4209
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "横滨游行正日·大雪15时",
+      "floor": "2021年5月3日 15:00 大雪",
+      "input": "神奈川县 横滨市 中区 山下公园",
+      "params": "2021年5月3日 15:00 大雪 山下公园",
+      "grid": {
+        "label": "5月3日，节前预告、年中行事",
+        "ids": [
+          "@F5CUQ3E1C",
+          "@FHNJNVSIX"
+        ],
+        "tones": [
+          "notice",
+          "annual"
+        ]
+      },
+      "seven": "节前预告\n端午节句（全国）\n5月5日\n年中行事\n宪法纪念日（全国）\n5月3日\n年中行事\n绿之日（全国）\n5月4日\n年中行事\n儿童之日（全国）\n5月5日\n年中行事\n母亲节（全国）\n5月9日",
+      "nearby": [
+        {
+          "id": "@F5CUQ3E1C",
+          "tone": "notice",
+          "display": "节前预告端午节句（全国）5月5日"
+        },
+        {
+          "id": "@FHNJNVSIX",
+          "tone": "annual",
+          "display": "年中行事宪法纪念日（全国）5月3日"
+        },
+        {
+          "id": "@FJ3OUB850",
+          "tone": "annual",
+          "display": "年中行事绿之日（全国）5月4日"
+        },
+        {
+          "id": "@FLKVU8ZFW",
+          "tone": "annual",
+          "display": "年中行事儿童之日（全国）5月5日"
+        },
+        {
+          "id": "@FT2C3Z21T",
+          "tone": "annual",
+          "display": "年中行事母亲节（全国）5月9日"
+        }
+      ],
+      "focus": [
+        [
+          "0CFYY"
+        ],
+        [
+          "0CFYY"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FHNJNVSIX"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FHNJNVSIX"
+        ],
+        "full": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FHNJNVSIX"
+        ]
+      },
+      "events": [
+        [
+          [
+            "@F5CUQ3E1C",
+            "before"
+          ],
+          [
+            "@FHNJNVSIX",
+            "during"
+          ]
+        ],
+        [
+          [
+            "@F5CUQ3E1C",
+            "before"
+          ],
+          [
+            "@FHNJNVSIX",
+            "during"
+          ]
+        ]
+      ],
+      "hashes": [
+        "5914c4eb1481728ed925796f91516a5c7077bf2730fa3da3df7424f488849930",
+        "5914c4eb1481728ed925796f91516a5c7077bf2730fa3da3df7424f488849930",
+        "5914c4eb1481728ed925796f91516a5c7077bf2730fa3da3df7424f488849930",
+        "5914c4eb1481728ed925796f91516a5c7077bf2730fa3da3df7424f488849930"
+      ],
+      "lengths": [
+        3035,
+        3035,
+        3035,
+        3035
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "横滨游行正日·未指定天气",
+      "floor": "2021年5月3日 15:00 ",
+      "input": "神奈川县 横滨市 中区 山下公园",
+      "params": "2021年5月3日 15:00  山下公园",
+      "grid": {
+        "label": "5月3日，节前预告、年中行事、节庆活动",
+        "ids": [
+          "@F5CUQ3E1C",
+          "@FHNJNVSIX",
+          "@F433G399H",
+          "pex_0cfyy_01"
+        ],
+        "tones": [
+          "notice",
+          "annual",
+          "festival"
+        ]
+      },
+      "seven": "节庆活动\n横滨开港纪念国际假装游行（山下公园）\n5月3日\n节前预告\n端午节句（全国）\n5月5日\n年中行事\n宪法纪念日（全国）\n5月3日\n年中行事\n绿之日（全国）\n5月4日\n年中行事\n儿童之日（全国）\n5月5日\n年中行事\n母亲节（全国）\n5月9日",
+      "nearby": [
+        {
+          "id": "pex_0cfyy_01",
+          "display": "春秋玫瑰盛放期 · 07:00–17:30"
+        },
+        {
+          "id": "@F433G399H",
+          "tone": "festival",
+          "display": "节庆活动横滨开港纪念国际假装游行（山下公园）5月3日"
+        },
+        {
+          "id": "@F5CUQ3E1C",
+          "tone": "notice",
+          "display": "节前预告端午节句（全国）5月5日"
+        },
+        {
+          "id": "@FHNJNVSIX",
+          "tone": "annual",
+          "display": "年中行事宪法纪念日（全国）5月3日"
+        },
+        {
+          "id": "@FJ3OUB850",
+          "tone": "annual",
+          "display": "年中行事绿之日（全国）5月4日"
+        },
+        {
+          "id": "@FLKVU8ZFW",
+          "tone": "annual",
+          "display": "年中行事儿童之日（全国）5月5日"
+        },
+        {
+          "id": "@FT2C3Z21T",
+          "tone": "annual",
+          "display": "年中行事母亲节（全国）5月9日"
+        }
+      ],
+      "focus": [
+        [
+          "0CFYY"
+        ],
+        [
+          "0CFYY"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_PEX_0CFYY_pex_0cfyy_01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FHNJNVSIX",
+          "LJ_FRAGMENT_%40F433G399H"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_PEX_0CFYY_pex_0cfyy_01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FHNJNVSIX",
+          "LJ_FRAGMENT_%40F433G399H"
+        ],
+        "full": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_PEX_0CFYY_pex_0cfyy_01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FHNJNVSIX",
+          "LJ_FRAGMENT_%40F433G399H"
+        ]
+      },
+      "events": [
+        [
+          [
+            "@F5CUQ3E1C",
+            "before"
+          ],
+          [
+            "@FHNJNVSIX",
+            "during"
+          ],
+          [
+            "@F433G399H",
+            "during"
+          ]
+        ],
+        [
+          [
+            "@F5CUQ3E1C",
+            "before"
+          ],
+          [
+            "@FHNJNVSIX",
+            "during"
+          ],
+          [
+            "@F433G399H",
+            "during"
+          ]
+        ]
+      ],
+      "hashes": [
+        "d281aa2e5a665f536edf681905a69c530832c3f946372dfd0d9e4ae675bd07b2",
+        "d281aa2e5a665f536edf681905a69c530832c3f946372dfd0d9e4ae675bd07b2",
+        "d281aa2e5a665f536edf681905a69c530832c3f946372dfd0d9e4ae675bd07b2",
+        "d281aa2e5a665f536edf681905a69c530832c3f946372dfd0d9e4ae675bd07b2"
+      ],
+      "lengths": [
+        3935,
+        3935,
+        3935,
+        3935
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "同日存在真实端午预告、无节前段的横滨游行",
+      "floor": "2021年5月2日 15:00 晴朗",
+      "input": "神奈川县 横滨市 中区 山下公园",
+      "params": "2021年5月2日 15:00 晴朗 山下公园",
+      "grid": {
+        "label": "5月2日，节前预告、年中行事",
+        "ids": [
+          "@F5CUQ3E1C",
+          "@FANYV04MO",
+          "pex_0cfyy_01"
+        ],
+        "tones": [
+          "notice",
+          "annual"
+        ]
+      },
+      "seven": "节庆活动\n横滨开港纪念国际假装游行（山下公园）\n5月3日\n节前预告\n端午节句（全国）\n5月5日\n年中行事\n黄金周（全国）\n4月29日–5月5日\n年中行事\n宪法纪念日（全国）\n5月3日\n年中行事\n绿之日（全国）\n5月4日\n年中行事\n儿童之日（全国）\n5月5日\n年中行事\n母亲节（全国）\n5月9日",
+      "nearby": [
+        {
+          "id": "pex_0cfyy_01",
+          "display": "春秋玫瑰盛放期 · 07:00–17:30"
+        },
+        {
+          "id": "@F433G399H",
+          "tone": "festival",
+          "display": "节庆活动横滨开港纪念国际假装游行（山下公园）5月3日"
+        },
+        {
+          "id": "@F5CUQ3E1C",
+          "tone": "notice",
+          "display": "节前预告端午节句（全国）5月5日"
+        },
+        {
+          "id": "@FANYV04MO",
+          "tone": "annual",
+          "display": "年中行事黄金周（全国）4月29日–5月5日"
+        },
+        {
+          "id": "@FHNJNVSIX",
+          "tone": "annual",
+          "display": "年中行事宪法纪念日（全国）5月3日"
+        },
+        {
+          "id": "@FJ3OUB850",
+          "tone": "annual",
+          "display": "年中行事绿之日（全国）5月4日"
+        },
+        {
+          "id": "@FLKVU8ZFW",
+          "tone": "annual",
+          "display": "年中行事儿童之日（全国）5月5日"
+        },
+        {
+          "id": "@FT2C3Z21T",
+          "tone": "annual",
+          "display": "年中行事母亲节（全国）5月9日"
+        }
+      ],
+      "focus": [
+        [
+          "0CFYY"
+        ],
+        [
+          "0CFYY"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_PEX_0CFYY_pex_0cfyy_01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.sun-protection%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.mild%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.hot%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.day-night-difference%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FANYV04MO"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_PEX_0CFYY_pex_0cfyy_01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.sun-protection%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.mild%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.hot%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.day-night-difference%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FANYV04MO"
+        ],
+        "full": [
+          "AUTHOR_PLACE_0CFYY",
+          "LJ_PEX_0CFYY_pex_0cfyy_01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.dry%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.surface.fallen-leaves%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.spring-transition%3A04",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.seasonal-street-use%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.sun-protection%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.clothing.layers%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.wildlife.birds%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.light.slot-15-18%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.weather.wind%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.weather.clear%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A05",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.mild%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.hot%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.temperature.day-night-difference%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A02",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.ginkgo%3A01",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A16",
+          "LJ_FRAGMENT_%40F5CUQ3E1C",
+          "LJ_FRAGMENT_%40FANYV04MO"
+        ]
+      },
+      "events": [
+        [
+          [
+            "@F5CUQ3E1C",
+            "before"
+          ],
+          [
+            "@FANYV04MO",
+            "during"
+          ]
+        ],
+        [
+          [
+            "@F5CUQ3E1C",
+            "before"
+          ],
+          [
+            "@FANYV04MO",
+            "during"
+          ]
+        ]
+      ],
+      "hashes": [
+        "b58e7856a2ef38602ae056f05ffb75cd59b5d93833abaaff35d43e9c0e20bda3",
+        "b58e7856a2ef38602ae056f05ffb75cd59b5d93833abaaff35d43e9c0e20bda3",
+        "b58e7856a2ef38602ae056f05ffb75cd59b5d93833abaaff35d43e9c0e20bda3",
+        "b58e7856a2ef38602ae056f05ffb75cd59b5d93833abaaff35d43e9c0e20bda3"
+      ],
+      "lengths": [
+        4481,
+        4481,
+        4481,
+        4481
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "前楼已落定地区，用户只重复店名",
+      "floor": "2021年11月20日 17:00 大雪 东京都 中央区 博品馆TOY PARK银座本店",
+      "input": "博品馆TOY PARK银座本店",
+      "params": "2021年11月20日 17:00 大雪 博品馆TOY PARK银座本店",
+      "grid": {
+        "label": "11月20日",
+        "ids": [],
+        "tones": []
+      },
+      "seven": "年中行事\n勤劳感谢日（全国）\n11月23日",
+      "nearby": [
+        {
+          "id": "@FT8RZ7OQ1",
+          "tone": "annual",
+          "display": "年中行事勤劳感谢日（全国）11月23日"
+        }
+      ],
+      "focus": [
+        [
+          "04CL6"
+        ],
+        [
+          "04CL6"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "full": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ]
+      },
+      "events": [
+        [],
+        []
+      ],
+      "hashes": [
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9"
+      ],
+      "lengths": [
+        1802,
+        1802,
+        1802,
+        1802
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    },
+    {
+      "name": "前楼已落定地点，用户只续写动作",
+      "floor": "2021年11月20日 17:00 大雪 东京都 中央区 博品馆TOY PARK银座本店",
+      "input": "我们继续走吧。",
+      "params": "2021年11月20日 17:00 大雪 博品馆TOY PARK银座本店",
+      "grid": {
+        "label": "11月20日",
+        "ids": [],
+        "tones": []
+      },
+      "seven": "年中行事\n勤劳感谢日（全国）\n11月23日",
+      "nearby": [
+        {
+          "id": "@FT8RZ7OQ1",
+          "tone": "annual",
+          "display": "年中行事勤劳感谢日（全国）11月23日"
+        }
+      ],
+      "focus": [
+        [
+          "04CL6"
+        ],
+        [
+          "04CL6"
+        ]
+      ],
+      "ids": {
+        "daily": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "plan": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ],
+        "full": [
+          "AUTHOR_PLACE_04CL6",
+          "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+          "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+          "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+          "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+          "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+          "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+        ]
+      },
+      "events": [
+        [],
+        []
+      ],
+      "hashes": [
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+        "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9"
+      ],
+      "lengths": [
+        1802,
+        1802,
+        1802,
+        1802
+      ],
+      "expansionEqual": true,
+      "idsEqual": true,
+      "fullTextExact": true,
+      "selectedDayAgreement": true,
+      "nearbyContainsSelected": true,
+      "equal": true
+    }
+  ],
+  "servedSHA256": {
+    "ui/story-calendar.js": "687bcab84b34a4476549a1cbb61846edb763a3314d43f02b128680f4f8d74946",
+    "src/legacy/engine.js": "6607784526826cbe6ea48e588eaf5354f280fa6da5ffc8cf1b4ce7a9837d5619",
+    "src/material-library.js": "627287c755eccf091987f5ad03fbb31adf7757f813089f0467d3bfbd4d1b45a6",
+    "src/material-leaf-import.js": "426a074bdb4fd5da67af094dba8cde070b1d4c2e1a85819deaf21b1bc5d9eb61",
+    "src/place-identities.js": "7894c87252956965c051ee1369a163fc11deea36494da20318c8d9ca4d492872"
+  },
+  "outbound": {
+    "case": "前楼已落定地点，用户只续写动作",
+    "ids": [
+      "AUTHOR_PLACE_04CL6",
+      "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+      "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+      "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+      "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+      "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+      "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+    ],
+    "promptHash": "942095798a676dec32e1a673de384726023154ba2adb0a8917e7b3b09046fce9",
+    "characters": 1802,
+    "receiverIncludesActual": true,
+    "sameAsCalendar": true
+  },
+  "hostSaveUnchanged": true,
+  "filteredBookstore": {
+    "host": "8964",
+    "layout": {
+      "width": 1360,
+      "height": 850
+    },
+    "method": "实际开启日历、选日、展开快览、跳转诊断，与同一临时聊天楼层和输入比较。所有宿主写入隔离。",
+    "cases": [
+      {
+        "name": "丰洲未署名子楼内递补个人收藏书店",
+        "floor": "2021年11月20日 17:00 大雪",
+        "input": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross",
+        "params": "2021年11月20日 17:00 大雪 丰洲Bayside Cross",
+        "grid": {
+          "label": "11月20日",
+          "ids": [],
+          "tones": []
+        },
+        "seven": "年中行事\n勤劳感谢日（全国）\n11月23日",
+        "nearby": [
+          {
+            "id": "@FT8RZ7OQ1",
+            "tone": "annual",
+            "display": "年中行事勤劳感谢日（全国）11月23日"
+          }
+        ],
+        "focus": [
+          [
+            "06HNE"
+          ],
+          [
+            "06HNE"
+          ]
+        ],
+        "ids": {
+          "daily": [
+            "LJ_FRAGMENT_%40FZSR6U1M3",
+            "LJ_FRAGMENT_%40FL10ECZUH",
+            "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+            "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+            "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+            "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+          ],
+          "plan": [
+            "LJ_FRAGMENT_%40FZSR6U1M3",
+            "LJ_FRAGMENT_%40FL10ECZUH",
+            "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+            "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+            "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+            "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+          ],
+          "full": [
+            "LJ_FRAGMENT_%40FZSR6U1M3",
+            "LJ_FRAGMENT_%40FL10ECZUH",
+            "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+            "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+            "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+            "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+            "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+            "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+          ]
+        },
+        "events": [
+          [],
+          []
+        ],
+        "hashes": [
+          "5f6ba884e269d21c0a3e742f4f76336e502a20acb939435be283d0d87552c95c",
+          "5f6ba884e269d21c0a3e742f4f76336e502a20acb939435be283d0d87552c95c",
+          "5f6ba884e269d21c0a3e742f4f76336e502a20acb939435be283d0d87552c95c",
+          "5f6ba884e269d21c0a3e742f4f76336e502a20acb939435be283d0d87552c95c"
+        ],
+        "lengths": [
+          1543,
+          1543,
+          1543,
+          1543
+        ],
+        "expansionEqual": true,
+        "idsEqual": true,
+        "fullTextExact": true,
+        "selectedDayAgreement": true,
+        "nearbyContainsSelected": true,
+        "equal": true,
+        "filteredBookstore": {
+          "settings": {
+            "favoritePlaceIds": [
+              "06HNJ"
+            ],
+            "onlyIntroducedOrFavorite": true,
+            "members": "all",
+            "showOmitted": true
+          },
+          "names": [
+            [
+              "06HNE",
+              "丰洲Bayside Cross"
+            ],
+            [
+              "06HNI",
+              "Urban Dock LaLaport丰洲3"
+            ],
+            [
+              "06HNJ",
+              "有隣堂 ららぽーと豊洲店"
+            ]
+          ],
+          "daily": {
+            "sourceId": "06HNE",
+            "layer": "in",
+            "ownerId": "06HNE",
+            "linkedCount": 31,
+            "totalCandidateCount": 31,
+            "filteredByIntroducedOnly": 30,
+            "truncatedByLimit": 0,
+            "adultFiltered": 0,
+            "selectedIds": [
+              "06HNJ"
+            ],
+            "directChildCount": 2,
+            "outputIds": [
+              "06HNJ"
+            ],
+            "introductionIds": []
+          },
+          "calendar": {
+            "sourceId": "06HNE",
+            "layer": "in",
+            "ownerId": "06HNE",
+            "linkedCount": 31,
+            "totalCandidateCount": 31,
+            "filteredByIntroducedOnly": 30,
+            "truncatedByLimit": 0,
+            "adultFiltered": 0,
+            "selectedIds": [
+              "06HNJ"
+            ],
+            "directChildCount": 2,
+            "outputIds": [
+              "06HNJ"
+            ],
+            "introductionIds": []
+          },
+          "promptContainsBookstore": true
+        }
+      }
+    ],
+    "servedSHA256": {
+      "ui/story-calendar.js": "687bcab84b34a4476549a1cbb61846edb763a3314d43f02b128680f4f8d74946",
+      "src/legacy/engine.js": "6607784526826cbe6ea48e588eaf5354f280fa6da5ffc8cf1b4ce7a9837d5619",
+      "src/material-library.js": "627287c755eccf091987f5ad03fbb31adf7757f813089f0467d3bfbd4d1b45a6",
+      "src/material-leaf-import.js": "426a074bdb4fd5da67af094dba8cde070b1d4c2e1a85819deaf21b1bc5d9eb61",
+      "src/place-identities.js": "243eeebd214a30f3242dc1fb8363565676634f2bee4a931bf86abadd67c6a474"
+    },
+    "outbound": {
+      "case": "丰洲未署名子楼内递补个人收藏书店",
+      "ids": [
+        "LJ_FRAGMENT_%40FZSR6U1M3",
+        "LJ_FRAGMENT_%40FL10ECZUH",
+        "LJ_FRAGMENT_builtin%3Atn.seasonal.winter-heating%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.light.daylength%3A11",
+        "LJ_FRAGMENT_builtin%3Atn.weather.climate-baseline%3A12",
+        "LJ_FRAGMENT_builtin%3Atn.plants.grass%3A06",
+        "LJ_FRAGMENT_builtin%3Atn.plants.maple%3A03",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A07",
+        "LJ_FRAGMENT_builtin%3Atn.plants.street-trees%3A09",
+        "LJ_FRAGMENT_builtin%3Atn.plants.sakura%3A22"
+      ],
+      "promptHash": "5f6ba884e269d21c0a3e742f4f76336e502a20acb939435be283d0d87552c95c",
+      "characters": 1543,
+      "receiverIncludesActual": true,
+      "sameAsCalendar": true
+    },
+    "hostSaveUnchanged": true
+  }
+}

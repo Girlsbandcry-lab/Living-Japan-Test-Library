@@ -1,0 +1,1328 @@
+{
+  "layout": "desktop",
+  "viewport": {
+    "width": 1360,
+    "height": 850
+  },
+  "modules": {
+    "src/map-levels.js": "06feae430245c09498e10eb57bbb0786db113a428f99d89e5955f2f4eb214414",
+    "src/capital-map-quota.js": "1297c869e5b8938600093b280a727a268b02635f0c5d262e9cff0c9db3a17fa6",
+    "ui/runtime.css": "2676c544756158a1af123d12eaf56de649abcda48639304da2041a4f026c5b14",
+    "ui/map.js": "90930eab94e158917ca0848095202a749d3d3d933b094c0a2ac4eac231f3b3c6",
+    "src/national-map.js": "575951b97725c7af0ee91419e8eeb6e185fce47c4d726ff4e730361f470666bf"
+  },
+  "runs": [
+    {
+      "theme": "day",
+      "full": false,
+      "file": "回上一视野-横版普通-日.png",
+      "tap": {
+        "x": 585,
+        "y": 255,
+        "width": 1260,
+        "height": 741,
+        "d": 6.934154598795692
+      },
+      "prior": {
+        "view": {
+          "center": [
+            613.5365,
+            457.1977
+          ],
+          "scale": 2.9,
+          "mode": "detail",
+          "history": []
+        },
+        "canvas": {
+          "width": 1260,
+          "height": 741
+        },
+        "frame": {
+          "scale": 2.9,
+          "mode": "detail",
+          "center": [
+            613.5365,
+            457.1977
+          ]
+        },
+        "masks": [
+          {
+            "left": 10,
+            "right": 442,
+            "top": 692,
+            "bottom": 731
+          },
+          {
+            "left": 702.609375,
+            "right": 768.609375,
+            "top": 8,
+            "bottom": 150
+          },
+          {
+            "left": 0,
+            "right": 42,
+            "top": 10,
+            "bottom": 348
+          },
+          {
+            "left": 734.609375,
+            "right": 768.609375,
+            "top": 154,
+            "bottom": 237
+          },
+          {
+            "left": 768.609375,
+            "right": 1260,
+            "top": 0,
+            "bottom": 741
+          }
+        ],
+        "visible": false
+      },
+      "open": {
+        "view": {
+          "center": [
+            598.0192586206897,
+            417.3701137931034
+          ],
+          "scale": 18,
+          "mode": "detail",
+          "history": [
+            {
+              "center": [
+                613.5365,
+                457.1977
+              ],
+              "scale": 2.9,
+              "mode": "detail"
+            }
+          ]
+        },
+        "canvas": {
+          "width": 1260,
+          "height": 741
+        },
+        "frame": {
+          "scale": 18,
+          "mode": "detail",
+          "center": [
+            598.0192586206897,
+            417.3701137931034
+          ]
+        },
+        "masks": [
+          {
+            "left": 10,
+            "right": 442,
+            "top": 692,
+            "bottom": 731
+          },
+          {
+            "left": 702.609375,
+            "right": 768.609375,
+            "top": 8,
+            "bottom": 150
+          },
+          {
+            "left": 0,
+            "right": 42,
+            "top": 10,
+            "bottom": 348
+          },
+          {
+            "left": 734.609375,
+            "right": 768.609375,
+            "top": 154,
+            "bottom": 237
+          },
+          {
+            "left": 639.875,
+            "right": 731.609375,
+            "top": 155,
+            "bottom": 184
+          },
+          {
+            "left": 768.609375,
+            "right": 1260,
+            "top": 0,
+            "bottom": 741
+          }
+        ],
+        "visible": true,
+        "text": "↶ 回上一视野",
+        "bounds": {
+          "left": 639.875,
+          "right": 731.609375,
+          "top": 155,
+          "bottom": 184
+        },
+        "visibleNames": 13,
+        "overlappingNames": [],
+        "css": {
+          "background": "rgb(251, 252, 254)",
+          "ink": "rgb(21, 72, 128)",
+          "line": "rgb(91, 130, 173)",
+          "physicalCssWidth": "1px",
+          "shadow": "rgba(15, 34, 54, 0.14) 0px 3px 10px 0px"
+        },
+        "hit": true,
+        "viewportContained": true,
+        "levelOverlap": 0,
+        "controls": [
+          {
+            "type": "density7 glass7",
+            "left": 702.609375,
+            "right": 768.609375,
+            "top": 54,
+            "bottom": 196
+          },
+          {
+            "type": "zoom7 glass7",
+            "left": 734.609375,
+            "right": 768.609375,
+            "top": 200,
+            "bottom": 283
+          }
+        ],
+        "raw": {
+          "left": 639.875,
+          "right": 731.609375,
+          "top": 201,
+          "bottom": 230
+        },
+        "dpr": 1
+      },
+      "returned": {
+        "view": {
+          "center": [
+            613.5365,
+            457.1977
+          ],
+          "scale": 2.9,
+          "mode": "detail",
+          "history": []
+        },
+        "canvas": {
+          "width": 1260,
+          "height": 741
+        },
+        "frame": {
+          "scale": 2.9,
+          "mode": "detail",
+          "center": [
+            613.5365,
+            457.1977
+          ]
+        },
+        "masks": [
+          {
+            "left": 10,
+            "right": 442,
+            "top": 692,
+            "bottom": 731
+          },
+          {
+            "left": 702.609375,
+            "right": 768.609375,
+            "top": 8,
+            "bottom": 150
+          },
+          {
+            "left": 0,
+            "right": 42,
+            "top": 10,
+            "bottom": 348
+          },
+          {
+            "left": 734.609375,
+            "right": 768.609375,
+            "top": 154,
+            "bottom": 237
+          },
+          {
+            "left": 768.609375,
+            "right": 1260,
+            "top": 0,
+            "bottom": 741
+          }
+        ],
+        "visible": false
+      },
+      "events": [
+        {
+          "type": "pointerdown",
+          "t": 11465,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerup",
+          "t": 11510.699999928474,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "click",
+          "t": 11511.5,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 1,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerdown",
+          "t": 11558.5,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerup",
+          "t": 11604.599999904633,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "click",
+          "t": 11604.899999976158,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 2,
+          "target": "CANVAS"
+        },
+        {
+          "type": "dblclick",
+          "t": 11605,
+          "pointer": null,
+          "trusted": true,
+          "detail": 2,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerdown",
+          "t": 12388.799999952316,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "previous-view"
+        },
+        {
+          "type": "pointerup",
+          "t": 12389.299999952316,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "previous-view"
+        },
+        {
+          "type": "click",
+          "t": 12389.299999952316,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 1,
+          "target": "previous-view"
+        }
+      ]
+    },
+    {
+      "theme": "day",
+      "full": true,
+      "file": "回上一视野-横版全图-日.png",
+      "tap": {
+        "x": 585,
+        "y": 255,
+        "width": 1260,
+        "height": 741,
+        "d": 6.934154598795692
+      },
+      "prior": {
+        "view": {
+          "center": [
+            613.5365,
+            457.1977
+          ],
+          "scale": 2.9,
+          "mode": "detail",
+          "history": []
+        },
+        "canvas": {
+          "width": 1260,
+          "height": 741
+        },
+        "frame": {
+          "scale": 2.9,
+          "mode": "detail",
+          "center": [
+            613.5365,
+            457.1977
+          ]
+        },
+        "masks": [
+          {
+            "left": 50,
+            "right": 470,
+            "top": 692,
+            "bottom": 731
+          },
+          {
+            "left": 1194,
+            "right": 1260,
+            "top": 8,
+            "bottom": 150
+          },
+          {
+            "left": 0,
+            "right": 42,
+            "top": 10,
+            "bottom": 348
+          },
+          {
+            "left": 1226,
+            "right": 1260,
+            "top": 154,
+            "bottom": 237
+          },
+          {
+            "left": 968.109375,
+            "right": 1208,
+            "top": 655,
+            "bottom": 687
+          },
+          {
+            "left": 760,
+            "right": 1208,
+            "top": 693,
+            "bottom": 733
+          }
+        ],
+        "visible": false
+      },
+      "open": {
+        "view": {
+          "center": [
+            598.0192586206897,
+            417.3701137931034
+          ],
+          "scale": 18,
+          "mode": "detail",
+          "history": [
+            {
+              "center": [
+                613.5365,
+                457.1977
+              ],
+              "scale": 2.9,
+              "mode": "detail"
+            }
+          ]
+        },
+        "canvas": {
+          "width": 1260,
+          "height": 741
+        },
+        "frame": {
+          "scale": 18,
+          "mode": "detail",
+          "center": [
+            598.0192586206897,
+            417.3701137931034
+          ]
+        },
+        "masks": [
+          {
+            "left": 50,
+            "right": 470,
+            "top": 692,
+            "bottom": 731
+          },
+          {
+            "left": 1194,
+            "right": 1260,
+            "top": 8,
+            "bottom": 150
+          },
+          {
+            "left": 0,
+            "right": 42,
+            "top": 10,
+            "bottom": 348
+          },
+          {
+            "left": 1226,
+            "right": 1260,
+            "top": 154,
+            "bottom": 237
+          },
+          {
+            "left": 1131.265625,
+            "right": 1223,
+            "top": 155,
+            "bottom": 184
+          },
+          {
+            "left": 968.109375,
+            "right": 1208,
+            "top": 655,
+            "bottom": 687
+          },
+          {
+            "left": 760,
+            "right": 1208,
+            "top": 693,
+            "bottom": 733
+          }
+        ],
+        "visible": true,
+        "text": "↶ 回上一视野",
+        "bounds": {
+          "left": 1131.265625,
+          "right": 1223,
+          "top": 155,
+          "bottom": 184
+        },
+        "visibleNames": 49,
+        "overlappingNames": [],
+        "css": {
+          "background": "rgb(251, 252, 254)",
+          "ink": "rgb(21, 72, 128)",
+          "line": "rgb(91, 130, 173)",
+          "physicalCssWidth": "1px",
+          "shadow": "rgba(15, 34, 54, 0.14) 0px 3px 10px 0px"
+        },
+        "hit": true,
+        "viewportContained": true,
+        "levelOverlap": 0,
+        "controls": [
+          {
+            "type": "density7 glass7",
+            "left": 1194,
+            "right": 1260,
+            "top": 54,
+            "bottom": 196
+          },
+          {
+            "type": "zoom7 glass7",
+            "left": 1226,
+            "right": 1260,
+            "top": 200,
+            "bottom": 283
+          }
+        ],
+        "raw": {
+          "left": 1131.265625,
+          "right": 1223,
+          "top": 201,
+          "bottom": 230
+        },
+        "dpr": 1
+      },
+      "returned": {
+        "view": {
+          "center": [
+            613.5365,
+            457.1977
+          ],
+          "scale": 2.9,
+          "mode": "detail",
+          "history": []
+        },
+        "canvas": {
+          "width": 1260,
+          "height": 741
+        },
+        "frame": {
+          "scale": 2.9,
+          "mode": "detail",
+          "center": [
+            613.5365,
+            457.1977
+          ]
+        },
+        "masks": [
+          {
+            "left": 50,
+            "right": 470,
+            "top": 692,
+            "bottom": 731
+          },
+          {
+            "left": 1194,
+            "right": 1260,
+            "top": 8,
+            "bottom": 150
+          },
+          {
+            "left": 0,
+            "right": 42,
+            "top": 10,
+            "bottom": 348
+          },
+          {
+            "left": 1226,
+            "right": 1260,
+            "top": 154,
+            "bottom": 237
+          },
+          {
+            "left": 968.109375,
+            "right": 1208,
+            "top": 655,
+            "bottom": 687
+          },
+          {
+            "left": 760,
+            "right": 1208,
+            "top": 693,
+            "bottom": 733
+          }
+        ],
+        "visible": false
+      },
+      "events": [
+        {
+          "type": "pointerdown",
+          "t": 14915.699999928474,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerup",
+          "t": 14973.699999928474,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "click",
+          "t": 14973.899999976158,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 1,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerdown",
+          "t": 15020,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerup",
+          "t": 15065.199999928474,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "click",
+          "t": 15065.699999928474,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 2,
+          "target": "CANVAS"
+        },
+        {
+          "type": "dblclick",
+          "t": 15065.699999928474,
+          "pointer": null,
+          "trusted": true,
+          "detail": 2,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerdown",
+          "t": 15390.399999976158,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "previous-view"
+        },
+        {
+          "type": "pointerup",
+          "t": 15390.5,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "previous-view"
+        },
+        {
+          "type": "click",
+          "t": 15390.5,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 1,
+          "target": "previous-view"
+        }
+      ]
+    },
+    {
+      "theme": "night",
+      "full": false,
+      "file": "回上一视野-横版普通-夜.png",
+      "tap": {
+        "x": 585,
+        "y": 255,
+        "width": 1260,
+        "height": 741,
+        "d": 6.934154598795692
+      },
+      "prior": {
+        "view": {
+          "center": [
+            613.5365,
+            457.1977
+          ],
+          "scale": 2.9,
+          "mode": "detail",
+          "history": []
+        },
+        "canvas": {
+          "width": 1260,
+          "height": 741
+        },
+        "frame": {
+          "scale": 2.9,
+          "mode": "detail",
+          "center": [
+            613.5365,
+            457.1977
+          ]
+        },
+        "masks": [
+          {
+            "left": 10,
+            "right": 442,
+            "top": 692,
+            "bottom": 731
+          },
+          {
+            "left": 702.609375,
+            "right": 768.609375,
+            "top": 8,
+            "bottom": 150
+          },
+          {
+            "left": 0,
+            "right": 42,
+            "top": 10,
+            "bottom": 348
+          },
+          {
+            "left": 734.609375,
+            "right": 768.609375,
+            "top": 154,
+            "bottom": 237
+          },
+          {
+            "left": 768.609375,
+            "right": 1260,
+            "top": 0,
+            "bottom": 741
+          }
+        ],
+        "visible": false
+      },
+      "open": {
+        "view": {
+          "center": [
+            598.0192586206897,
+            417.3701137931034
+          ],
+          "scale": 18,
+          "mode": "detail",
+          "history": [
+            {
+              "center": [
+                613.5365,
+                457.1977
+              ],
+              "scale": 2.9,
+              "mode": "detail"
+            }
+          ]
+        },
+        "canvas": {
+          "width": 1260,
+          "height": 741
+        },
+        "frame": {
+          "scale": 18,
+          "mode": "detail",
+          "center": [
+            598.0192586206897,
+            417.3701137931034
+          ]
+        },
+        "masks": [
+          {
+            "left": 10,
+            "right": 442,
+            "top": 692,
+            "bottom": 731
+          },
+          {
+            "left": 702.609375,
+            "right": 768.609375,
+            "top": 8,
+            "bottom": 150
+          },
+          {
+            "left": 0,
+            "right": 42,
+            "top": 10,
+            "bottom": 348
+          },
+          {
+            "left": 734.609375,
+            "right": 768.609375,
+            "top": 154,
+            "bottom": 237
+          },
+          {
+            "left": 639.875,
+            "right": 731.609375,
+            "top": 155,
+            "bottom": 184
+          },
+          {
+            "left": 768.609375,
+            "right": 1260,
+            "top": 0,
+            "bottom": 741
+          }
+        ],
+        "visible": true,
+        "text": "↶ 回上一视野",
+        "bounds": {
+          "left": 639.875,
+          "right": 731.609375,
+          "top": 155,
+          "bottom": 184
+        },
+        "visibleNames": 13,
+        "overlappingNames": [],
+        "css": {
+          "background": "rgb(19, 36, 56)",
+          "ink": "rgb(191, 224, 255)",
+          "line": "rgb(88, 153, 214)",
+          "physicalCssWidth": "1px",
+          "shadow": "rgba(0, 8, 18, 0.48) 0px 3px 10px 0px"
+        },
+        "hit": true,
+        "viewportContained": true,
+        "levelOverlap": 0,
+        "controls": [
+          {
+            "type": "density7 glass7",
+            "left": 702.609375,
+            "right": 768.609375,
+            "top": 54,
+            "bottom": 196
+          },
+          {
+            "type": "zoom7 glass7",
+            "left": 734.609375,
+            "right": 768.609375,
+            "top": 200,
+            "bottom": 283
+          }
+        ],
+        "raw": {
+          "left": 639.875,
+          "right": 731.609375,
+          "top": 201,
+          "bottom": 230
+        },
+        "dpr": 1
+      },
+      "returned": {
+        "view": {
+          "center": [
+            613.5365,
+            457.1977
+          ],
+          "scale": 2.9,
+          "mode": "detail",
+          "history": []
+        },
+        "canvas": {
+          "width": 1260,
+          "height": 741
+        },
+        "frame": {
+          "scale": 2.9,
+          "mode": "detail",
+          "center": [
+            613.5365,
+            457.1977
+          ]
+        },
+        "masks": [
+          {
+            "left": 10,
+            "right": 442,
+            "top": 692,
+            "bottom": 731
+          },
+          {
+            "left": 702.609375,
+            "right": 768.609375,
+            "top": 8,
+            "bottom": 150
+          },
+          {
+            "left": 0,
+            "right": 42,
+            "top": 10,
+            "bottom": 348
+          },
+          {
+            "left": 734.609375,
+            "right": 768.609375,
+            "top": 154,
+            "bottom": 237
+          },
+          {
+            "left": 768.609375,
+            "right": 1260,
+            "top": 0,
+            "bottom": 741
+          }
+        ],
+        "visible": false
+      },
+      "events": [
+        {
+          "type": "pointerdown",
+          "t": 17038.299999952316,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerup",
+          "t": 17081.099999904633,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "click",
+          "t": 17081.299999952316,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 1,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerdown",
+          "t": 17128.799999952316,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerup",
+          "t": 17174.699999928474,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "click",
+          "t": 17175.099999904633,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 2,
+          "target": "CANVAS"
+        },
+        {
+          "type": "dblclick",
+          "t": 17175.099999904633,
+          "pointer": null,
+          "trusted": true,
+          "detail": 2,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerdown",
+          "t": 17479.899999976158,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "previous-view"
+        },
+        {
+          "type": "pointerup",
+          "t": 17480.099999904633,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "previous-view"
+        },
+        {
+          "type": "click",
+          "t": 17480.099999904633,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 1,
+          "target": "previous-view"
+        }
+      ]
+    },
+    {
+      "theme": "night",
+      "full": true,
+      "file": "回上一视野-横版全图-夜.png",
+      "tap": {
+        "x": 585,
+        "y": 255,
+        "width": 1260,
+        "height": 741,
+        "d": 6.934154598795692
+      },
+      "prior": {
+        "view": {
+          "center": [
+            613.5365,
+            457.1977
+          ],
+          "scale": 2.9,
+          "mode": "detail",
+          "history": []
+        },
+        "canvas": {
+          "width": 1260,
+          "height": 741
+        },
+        "frame": {
+          "scale": 2.9,
+          "mode": "detail",
+          "center": [
+            613.5365,
+            457.1977
+          ]
+        },
+        "masks": [
+          {
+            "left": 50,
+            "right": 470,
+            "top": 692,
+            "bottom": 731
+          },
+          {
+            "left": 1194,
+            "right": 1260,
+            "top": 8,
+            "bottom": 150
+          },
+          {
+            "left": 0,
+            "right": 42,
+            "top": 10,
+            "bottom": 348
+          },
+          {
+            "left": 1226,
+            "right": 1260,
+            "top": 154,
+            "bottom": 237
+          },
+          {
+            "left": 968.109375,
+            "right": 1208,
+            "top": 655,
+            "bottom": 687
+          },
+          {
+            "left": 760,
+            "right": 1208,
+            "top": 693,
+            "bottom": 733
+          }
+        ],
+        "visible": false
+      },
+      "open": {
+        "view": {
+          "center": [
+            598.0192586206897,
+            417.3701137931034
+          ],
+          "scale": 18,
+          "mode": "detail",
+          "history": [
+            {
+              "center": [
+                613.5365,
+                457.1977
+              ],
+              "scale": 2.9,
+              "mode": "detail"
+            }
+          ]
+        },
+        "canvas": {
+          "width": 1260,
+          "height": 741
+        },
+        "frame": {
+          "scale": 18,
+          "mode": "detail",
+          "center": [
+            598.0192586206897,
+            417.3701137931034
+          ]
+        },
+        "masks": [
+          {
+            "left": 50,
+            "right": 470,
+            "top": 692,
+            "bottom": 731
+          },
+          {
+            "left": 1194,
+            "right": 1260,
+            "top": 8,
+            "bottom": 150
+          },
+          {
+            "left": 0,
+            "right": 42,
+            "top": 10,
+            "bottom": 348
+          },
+          {
+            "left": 1226,
+            "right": 1260,
+            "top": 154,
+            "bottom": 237
+          },
+          {
+            "left": 1131.265625,
+            "right": 1223,
+            "top": 155,
+            "bottom": 184
+          },
+          {
+            "left": 968.109375,
+            "right": 1208,
+            "top": 655,
+            "bottom": 687
+          },
+          {
+            "left": 760,
+            "right": 1208,
+            "top": 693,
+            "bottom": 733
+          }
+        ],
+        "visible": true,
+        "text": "↶ 回上一视野",
+        "bounds": {
+          "left": 1131.265625,
+          "right": 1223,
+          "top": 155,
+          "bottom": 184
+        },
+        "visibleNames": 49,
+        "overlappingNames": [],
+        "css": {
+          "background": "rgb(19, 36, 56)",
+          "ink": "rgb(191, 224, 255)",
+          "line": "rgb(88, 153, 214)",
+          "physicalCssWidth": "1px",
+          "shadow": "rgba(0, 8, 18, 0.48) 0px 3px 10px 0px"
+        },
+        "hit": true,
+        "viewportContained": true,
+        "levelOverlap": 0,
+        "controls": [
+          {
+            "type": "density7 glass7",
+            "left": 1194,
+            "right": 1260,
+            "top": 54,
+            "bottom": 196
+          },
+          {
+            "type": "zoom7 glass7",
+            "left": 1226,
+            "right": 1260,
+            "top": 200,
+            "bottom": 283
+          }
+        ],
+        "raw": {
+          "left": 1131.265625,
+          "right": 1223,
+          "top": 201,
+          "bottom": 230
+        },
+        "dpr": 1
+      },
+      "returned": {
+        "view": {
+          "center": [
+            613.5365,
+            457.1977
+          ],
+          "scale": 2.9,
+          "mode": "detail",
+          "history": []
+        },
+        "canvas": {
+          "width": 1260,
+          "height": 741
+        },
+        "frame": {
+          "scale": 2.9,
+          "mode": "detail",
+          "center": [
+            613.5365,
+            457.1977
+          ]
+        },
+        "masks": [
+          {
+            "left": 50,
+            "right": 470,
+            "top": 692,
+            "bottom": 731
+          },
+          {
+            "left": 1194,
+            "right": 1260,
+            "top": 8,
+            "bottom": 150
+          },
+          {
+            "left": 0,
+            "right": 42,
+            "top": 10,
+            "bottom": 348
+          },
+          {
+            "left": 1226,
+            "right": 1260,
+            "top": 154,
+            "bottom": 237
+          },
+          {
+            "left": 968.109375,
+            "right": 1208,
+            "top": 655,
+            "bottom": 687
+          },
+          {
+            "left": 760,
+            "right": 1208,
+            "top": 693,
+            "bottom": 733
+          }
+        ],
+        "visible": false
+      },
+      "events": [
+        {
+          "type": "pointerdown",
+          "t": 19496.099999904633,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerup",
+          "t": 19549.899999976158,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "click",
+          "t": 19550.199999928474,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 1,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerdown",
+          "t": 19596.299999952316,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerup",
+          "t": 19642.299999952316,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "CANVAS"
+        },
+        {
+          "type": "click",
+          "t": 19642.699999928474,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 2,
+          "target": "CANVAS"
+        },
+        {
+          "type": "dblclick",
+          "t": 19642.699999928474,
+          "pointer": null,
+          "trusted": true,
+          "detail": 2,
+          "target": "CANVAS"
+        },
+        {
+          "type": "pointerdown",
+          "t": 19999.299999952316,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "previous-view"
+        },
+        {
+          "type": "pointerup",
+          "t": 19999.5,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 0,
+          "target": "previous-view"
+        },
+        {
+          "type": "click",
+          "t": 19999.5,
+          "pointer": "mouse",
+          "trusted": true,
+          "detail": 1,
+          "target": "previous-view"
+        }
+      ]
+    }
+  ]
+}

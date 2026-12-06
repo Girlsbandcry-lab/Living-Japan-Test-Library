@@ -1,0 +1,4260 @@
+{
+ "host": "http://127.0.0.1:8964/",
+ "afterUI": "71cbab2a0b9d20889a3d4895a34330bf9e89031870603c73703a32f5ede5389b",
+ "method": "独立 Chromium 通过只读宿主网关加载安装版扩展。预置相机到 155×，逐次比对画布实际命中对象与 DOM 最上层，再用鼠标或触摸操作；手机版为 390×844 的 Chromium 触控模拟。记录地图所选、画布当前、界面当前三者一致。四组地点共 48 个修前和 48 个修后动作序列。",
+ "summary": {
+  "beforeDirectFellBack": 8,
+  "afterDirectCorrect": 48,
+  "afterExistingQueriesPreserved": 24,
+  "normalUsesFixed": 24,
+  "fullMapSelfChecked": 24,
+  "chosenChildren": 48,
+  "browseWithoutReplacingCurrent": 24,
+  "nestedPopupFullMaps": 3,
+  "ordinaryGroups": 6
+ },
+ "roles": {
+  "direct": "从画布点一栋具名楼就是选择该楼，普通图在常驻栏展示下级，大图打开本楼弹单。弹单标题和顶部追加属于本楼，普通成员行没有已选标。",
+  "browse": "在 A 的目录中点 B 的数字箭头只翻看 B 的内容，外侧常驻标题和当前仍是 A；固定目录没有本楼入口。嵌套弹单的「本楼」及可点的楼名选 B，直接选店则选那家店。",
+  "ordinaryGroup": "两家各自独立、地图因重叠显示同一个角牌。单击只开始挑选，点名字才改变当前。外部 A 不在名单内时，屏内两行均无已选标。",
+  "actions": "nativeActions 是屏上可见控制的文字及标题，空数组表示该层没有显示该组外侧操作。未在这项验证中发送追加文字或改路线。"
+ },
+ "fixtures": {
+  "08YXG": {
+   "name": "旧古河庭园",
+   "officialDirectCount": 2,
+   "exampleChild": "08YXH",
+   "childName": "大谷美术馆"
+  },
+  "06HNI": {
+   "name": "Urban Dock LaLaport丰洲3",
+   "officialDirectCount": 27,
+   "exampleChild": "06HNJ",
+   "childName": "有隣堂 ららぽーと豊洲店"
+  },
+  "07TJH": {
+   "name": "涩谷PARCO",
+   "officialDirectCount": 110,
+   "exampleChild": "07TL8",
+   "childName": "Nintendo TOKYO"
+  },
+  "0DUAX": {
+   "name": "DYNACITY WEST",
+   "officialDirectCount": 66,
+   "exampleChild": "0DUB0",
+   "childName": "庄和丸"
+  }
+ },
+ "direct": [
+  {
+   "layout": "desktop",
+   "full": false,
+   "query": true,
+   "building": "08YXG",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "08YXG",
+   "oldOutsideTitle": [
+    "旧古河庭园"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "08YXG",
+   "oldSelf": "08YXG",
+   "newAfterFirstClick": "08YXG",
+   "newSearch": "上野恩赐公园",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 2",
+   "visibleCurrentName": "旧古河庭园",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：旧古河庭园"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：旧古河庭园"
+    ]
+   ],
+   "firstMembers": [
+    "08YXH",
+    "08YXI"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "08YXH"
+  },
+  {
+   "layout": "desktop",
+   "full": false,
+   "query": false,
+   "building": "08YXG",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "08YXG",
+   "oldOutsideTitle": [
+    "旧古河庭园"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "08YXG",
+   "oldSelf": "08YXG",
+   "newAfterFirstClick": "08YXG",
+   "newSearch": "",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 2",
+   "visibleCurrentName": "旧古河庭园",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：旧古河庭园"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：旧古河庭园"
+    ]
+   ],
+   "firstMembers": [
+    "08YXH",
+    "08YXI"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "08YXH"
+  },
+  {
+   "layout": "desktop",
+   "full": false,
+   "query": true,
+   "building": "06HNI",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "06HNI",
+   "oldOutsideTitle": [
+    "Urban Dock LaLaport丰洲3"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "06HNI",
+   "oldSelf": "06HNI",
+   "newAfterFirstClick": "06HNI",
+   "newSearch": "上野恩赐公园",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 27",
+   "visibleCurrentName": "Urban Dock LaLaport丰洲3",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：Urban Dock LaLaport丰洲3"
+    ]
+   ],
+   "firstMembers": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "06HNJ"
+  },
+  {
+   "layout": "desktop",
+   "full": false,
+   "query": false,
+   "building": "06HNI",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "06HNI",
+   "oldOutsideTitle": [
+    "Urban Dock LaLaport丰洲3"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "06HNI",
+   "oldSelf": "06HNI",
+   "newAfterFirstClick": "06HNI",
+   "newSearch": "",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 27",
+   "visibleCurrentName": "Urban Dock LaLaport丰洲3",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：Urban Dock LaLaport丰洲3"
+    ]
+   ],
+   "firstMembers": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "06HNJ"
+  },
+  {
+   "layout": "desktop",
+   "full": false,
+   "query": true,
+   "building": "07TJH",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "07TJH",
+   "oldOutsideTitle": [
+    "涩谷PARCO"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "07TJH",
+   "oldSelf": "07TJH",
+   "newAfterFirstClick": "07TJH",
+   "newSearch": "上野恩赐公园",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 110",
+   "visibleCurrentName": "涩谷PARCO",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：涩谷PARCO"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：涩谷PARCO"
+    ]
+   ],
+   "firstMembers": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "07TL8"
+  },
+  {
+   "layout": "desktop",
+   "full": false,
+   "query": false,
+   "building": "07TJH",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "07TJH",
+   "oldOutsideTitle": [
+    "涩谷PARCO"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "07TJH",
+   "oldSelf": "07TJH",
+   "newAfterFirstClick": "07TJH",
+   "newSearch": "",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 110",
+   "visibleCurrentName": "涩谷PARCO",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：涩谷PARCO"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：涩谷PARCO"
+    ]
+   ],
+   "firstMembers": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "07TL8"
+  },
+  {
+   "layout": "desktop",
+   "full": false,
+   "query": true,
+   "building": "0DUAX",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "0DUAX",
+   "oldOutsideTitle": [
+    "DYNACITY WEST"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "0DUAX",
+   "oldSelf": "0DUAX",
+   "newAfterFirstClick": "0DUAX",
+   "newSearch": "上野恩赐公园",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 66",
+   "visibleCurrentName": "DYNACITY WEST",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：DYNACITY WEST"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：DYNACITY WEST"
+    ]
+   ],
+   "firstMembers": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "0DUB0"
+  },
+  {
+   "layout": "desktop",
+   "full": false,
+   "query": false,
+   "building": "0DUAX",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "0DUAX",
+   "oldOutsideTitle": [
+    "DYNACITY WEST"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "0DUAX",
+   "oldSelf": "0DUAX",
+   "newAfterFirstClick": "0DUAX",
+   "newSearch": "",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 66",
+   "visibleCurrentName": "DYNACITY WEST",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：DYNACITY WEST"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：DYNACITY WEST"
+    ]
+   ],
+   "firstMembers": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "0DUB0"
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "query": true,
+   "building": "08YXG",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "08YXG",
+   "oldOutsideTitle": [
+    "旧古河庭园"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "08YXG",
+   "oldSelf": "08YXG",
+   "newAfterFirstClick": "08YXG",
+   "newSearch": "上野恩赐公园",
+   "where": "母楼弹单",
+   "list": "旧古河庭园 · 2 处",
+   "visibleCurrentName": "旧古河庭园",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点"
+    ],
+    [
+     "终",
+     "设为终点"
+    ],
+    [
+     "＋",
+     "追加地点名称"
+    ]
+   ],
+   "firstMembers": [
+    "08YXH",
+    "08YXI"
+   ],
+   "currentMember": [],
+   "afterSelf": "08YXG",
+   "afterChild": "08YXH"
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "query": false,
+   "building": "08YXG",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "08YXG",
+   "oldOutsideTitle": [
+    "旧古河庭园"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "08YXG",
+   "oldSelf": "08YXG",
+   "newAfterFirstClick": "08YXG",
+   "newSearch": "",
+   "where": "母楼弹单",
+   "list": "旧古河庭园 · 2 处",
+   "visibleCurrentName": "旧古河庭园",
+   "nativeActions": [],
+   "firstMembers": [
+    "08YXH",
+    "08YXI"
+   ],
+   "currentMember": [],
+   "afterSelf": "08YXG",
+   "afterChild": "08YXH"
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "query": true,
+   "building": "06HNI",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "06HNI",
+   "oldOutsideTitle": [
+    "Urban Dock LaLaport丰洲3"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "06HNI",
+   "oldSelf": "06HNI",
+   "newAfterFirstClick": "06HNI",
+   "newSearch": "上野恩赐公园",
+   "where": "母楼弹单",
+   "list": "Urban Dock LaLaport丰洲3 · 27 处",
+   "visibleCurrentName": "Urban Dock LaLaport丰洲3",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点"
+    ],
+    [
+     "终",
+     "设为终点"
+    ],
+    [
+     "＋",
+     "追加地点名称"
+    ]
+   ],
+   "firstMembers": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "currentMember": [],
+   "afterSelf": "06HNI",
+   "afterChild": "06HNJ"
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "query": false,
+   "building": "06HNI",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "06HNI",
+   "oldOutsideTitle": [
+    "Urban Dock LaLaport丰洲3"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "06HNI",
+   "oldSelf": "06HNI",
+   "newAfterFirstClick": "06HNI",
+   "newSearch": "",
+   "where": "母楼弹单",
+   "list": "Urban Dock LaLaport丰洲3 · 27 处",
+   "visibleCurrentName": "Urban Dock LaLaport丰洲3",
+   "nativeActions": [],
+   "firstMembers": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "currentMember": [],
+   "afterSelf": "06HNI",
+   "afterChild": "06HNJ"
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "query": true,
+   "building": "07TJH",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "07TJH",
+   "oldOutsideTitle": [
+    "涩谷PARCO"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "07TJH",
+   "oldSelf": "07TJH",
+   "newAfterFirstClick": "07TJH",
+   "newSearch": "上野恩赐公园",
+   "where": "母楼弹单",
+   "list": "涩谷PARCO · 110 处",
+   "visibleCurrentName": "涩谷PARCO",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点"
+    ],
+    [
+     "终",
+     "设为终点"
+    ],
+    [
+     "＋",
+     "追加地点名称"
+    ]
+   ],
+   "firstMembers": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "currentMember": [],
+   "afterSelf": "07TJH",
+   "afterChild": "07TL8"
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "query": false,
+   "building": "07TJH",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "07TJH",
+   "oldOutsideTitle": [
+    "涩谷PARCO"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "07TJH",
+   "oldSelf": "07TJH",
+   "newAfterFirstClick": "07TJH",
+   "newSearch": "",
+   "where": "母楼弹单",
+   "list": "涩谷PARCO · 110 处",
+   "visibleCurrentName": "涩谷PARCO",
+   "nativeActions": [],
+   "firstMembers": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "currentMember": [],
+   "afterSelf": "07TJH",
+   "afterChild": "07TL8"
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "query": true,
+   "building": "0DUAX",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "0DUAX",
+   "oldOutsideTitle": [
+    "DYNACITY WEST"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "0DUAX",
+   "oldSelf": "0DUAX",
+   "newAfterFirstClick": "0DUAX",
+   "newSearch": "上野恩赐公园",
+   "where": "母楼弹单",
+   "list": "DYNACITY WEST · 66 处",
+   "visibleCurrentName": "DYNACITY WEST",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点"
+    ],
+    [
+     "终",
+     "设为终点"
+    ],
+    [
+     "＋",
+     "追加地点名称"
+    ]
+   ],
+   "firstMembers": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "currentMember": [],
+   "afterSelf": "0DUAX",
+   "afterChild": "0DUB0"
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "query": false,
+   "building": "0DUAX",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "0DUAX",
+   "oldOutsideTitle": [
+    "DYNACITY WEST"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "0DUAX",
+   "oldSelf": "0DUAX",
+   "newAfterFirstClick": "0DUAX",
+   "newSearch": "",
+   "where": "母楼弹单",
+   "list": "DYNACITY WEST · 66 处",
+   "visibleCurrentName": "DYNACITY WEST",
+   "nativeActions": [],
+   "firstMembers": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "currentMember": [],
+   "afterSelf": "0DUAX",
+   "afterChild": "0DUB0"
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "query": true,
+   "building": "08YXG",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "08YXG",
+   "oldOutsideTitle": [
+    "旧古河庭园"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "08YXG",
+   "oldSelf": "08YXG",
+   "newAfterFirstClick": "08YXG",
+   "newSearch": "上野恩赐公园",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 2",
+   "visibleCurrentName": "旧古河庭园",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：旧古河庭园"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：旧古河庭园"
+    ]
+   ],
+   "firstMembers": [
+    "08YXH",
+    "08YXI"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "08YXH"
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "query": false,
+   "building": "08YXG",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "08YXG",
+   "oldOutsideTitle": [
+    "旧古河庭园"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "08YXG",
+   "oldSelf": "08YXG",
+   "newAfterFirstClick": "08YXG",
+   "newSearch": "",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 2",
+   "visibleCurrentName": "旧古河庭园",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：旧古河庭园"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：旧古河庭园"
+    ]
+   ],
+   "firstMembers": [
+    "08YXH",
+    "08YXI"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "08YXH"
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "query": true,
+   "building": "06HNI",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "06HNI",
+   "oldOutsideTitle": [
+    "Urban Dock LaLaport丰洲3"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "06HNI",
+   "oldSelf": "06HNI",
+   "newAfterFirstClick": "06HNI",
+   "newSearch": "上野恩赐公园",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 27",
+   "visibleCurrentName": "Urban Dock LaLaport丰洲3",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：Urban Dock LaLaport丰洲3"
+    ]
+   ],
+   "firstMembers": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "06HNJ"
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "query": false,
+   "building": "06HNI",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "06HNI",
+   "oldOutsideTitle": [
+    "Urban Dock LaLaport丰洲3"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "06HNI",
+   "oldSelf": "06HNI",
+   "newAfterFirstClick": "06HNI",
+   "newSearch": "",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 27",
+   "visibleCurrentName": "Urban Dock LaLaport丰洲3",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：Urban Dock LaLaport丰洲3"
+    ]
+   ],
+   "firstMembers": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "06HNJ"
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "query": true,
+   "building": "07TJH",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "07TJH",
+   "oldOutsideTitle": [
+    "涩谷PARCO"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "07TJH",
+   "oldSelf": "07TJH",
+   "newAfterFirstClick": "07TJH",
+   "newSearch": "上野恩赐公园",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 110",
+   "visibleCurrentName": "涩谷PARCO",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：涩谷PARCO"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：涩谷PARCO"
+    ]
+   ],
+   "firstMembers": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "07TL8"
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "query": false,
+   "building": "07TJH",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "07TJH",
+   "oldOutsideTitle": [
+    "涩谷PARCO"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "07TJH",
+   "oldSelf": "07TJH",
+   "newAfterFirstClick": "07TJH",
+   "newSearch": "",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 110",
+   "visibleCurrentName": "涩谷PARCO",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：涩谷PARCO"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：涩谷PARCO"
+    ]
+   ],
+   "firstMembers": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "07TL8"
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "query": true,
+   "building": "0DUAX",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "0DUAX",
+   "oldOutsideTitle": [
+    "DYNACITY WEST"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "0DUAX",
+   "oldSelf": "0DUAX",
+   "newAfterFirstClick": "0DUAX",
+   "newSearch": "上野恩赐公园",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 66",
+   "visibleCurrentName": "DYNACITY WEST",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：DYNACITY WEST"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：DYNACITY WEST"
+    ]
+   ],
+   "firstMembers": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "0DUB0"
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "query": false,
+   "building": "0DUAX",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "0DUAX",
+   "oldOutsideTitle": [
+    "DYNACITY WEST"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "0DUAX",
+   "oldSelf": "0DUAX",
+   "newAfterFirstClick": "0DUAX",
+   "newSearch": "",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 66",
+   "visibleCurrentName": "DYNACITY WEST",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：DYNACITY WEST"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：DYNACITY WEST"
+    ]
+   ],
+   "firstMembers": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "0DUB0"
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "query": true,
+   "building": "08YXG",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "064DS",
+   "oldOutsideTitle": [
+    "上野恩赐公园"
+   ],
+   "oldSearch": "上野恩赐公园",
+   "oldListOwner": "08YXG",
+   "oldSelf": "08YXG",
+   "newAfterFirstClick": "08YXG",
+   "newSearch": "上野恩赐公园",
+   "where": "母楼弹单",
+   "list": "旧古河庭园 · 2 处",
+   "visibleCurrentName": "旧古河庭园",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：旧古河庭园"
+    ],
+    [
+     "终",
+     "设为终点：旧古河庭园"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "08YXH",
+    "08YXI"
+   ],
+   "currentMember": [],
+   "afterSelf": "08YXG",
+   "afterChild": "08YXH"
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "query": false,
+   "building": "08YXG",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "08YXG",
+   "oldOutsideTitle": [
+    "旧古河庭园"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "08YXG",
+   "oldSelf": "08YXG",
+   "newAfterFirstClick": "08YXG",
+   "newSearch": "",
+   "where": "母楼弹单",
+   "list": "旧古河庭园 · 2 处",
+   "visibleCurrentName": "旧古河庭园",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：旧古河庭园"
+    ],
+    [
+     "终",
+     "设为终点：旧古河庭园"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "08YXH",
+    "08YXI"
+   ],
+   "currentMember": [],
+   "afterSelf": "08YXG",
+   "afterChild": "08YXH"
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "query": true,
+   "building": "06HNI",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "064DS",
+   "oldOutsideTitle": [
+    "上野恩赐公园"
+   ],
+   "oldSearch": "上野恩赐公园",
+   "oldListOwner": "06HNI",
+   "oldSelf": "06HNI",
+   "newAfterFirstClick": "06HNI",
+   "newSearch": "上野恩赐公园",
+   "where": "母楼弹单",
+   "list": "Urban Dock LaLaport丰洲3 · 27 处",
+   "visibleCurrentName": "Urban Dock LaLaport丰洲3",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "终",
+     "设为终点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "currentMember": [],
+   "afterSelf": "06HNI",
+   "afterChild": "06HNJ"
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "query": false,
+   "building": "06HNI",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "06HNI",
+   "oldOutsideTitle": [
+    "Urban Dock LaLaport丰洲3"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "06HNI",
+   "oldSelf": "06HNI",
+   "newAfterFirstClick": "06HNI",
+   "newSearch": "",
+   "where": "母楼弹单",
+   "list": "Urban Dock LaLaport丰洲3 · 27 处",
+   "visibleCurrentName": "Urban Dock LaLaport丰洲3",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "终",
+     "设为终点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "currentMember": [],
+   "afterSelf": "06HNI",
+   "afterChild": "06HNJ"
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "query": true,
+   "building": "07TJH",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "064DS",
+   "oldOutsideTitle": [
+    "上野恩赐公园"
+   ],
+   "oldSearch": "上野恩赐公园",
+   "oldListOwner": "07TJH",
+   "oldSelf": "07TJH",
+   "newAfterFirstClick": "07TJH",
+   "newSearch": "上野恩赐公园",
+   "where": "母楼弹单",
+   "list": "涩谷PARCO · 110 处",
+   "visibleCurrentName": "涩谷PARCO",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：涩谷PARCO"
+    ],
+    [
+     "终",
+     "设为终点：涩谷PARCO"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "currentMember": [],
+   "afterSelf": "07TJH",
+   "afterChild": "07TL8"
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "query": false,
+   "building": "07TJH",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "07TJH",
+   "oldOutsideTitle": [
+    "涩谷PARCO"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "07TJH",
+   "oldSelf": "07TJH",
+   "newAfterFirstClick": "07TJH",
+   "newSearch": "",
+   "where": "母楼弹单",
+   "list": "涩谷PARCO · 110 处",
+   "visibleCurrentName": "涩谷PARCO",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：涩谷PARCO"
+    ],
+    [
+     "终",
+     "设为终点：涩谷PARCO"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "currentMember": [],
+   "afterSelf": "07TJH",
+   "afterChild": "07TL8"
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "query": true,
+   "building": "0DUAX",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "064DS",
+   "oldOutsideTitle": [
+    "上野恩赐公园"
+   ],
+   "oldSearch": "上野恩赐公园",
+   "oldListOwner": "0DUAX",
+   "oldSelf": "0DUAX",
+   "newAfterFirstClick": "0DUAX",
+   "newSearch": "上野恩赐公园",
+   "where": "母楼弹单",
+   "list": "DYNACITY WEST · 66 处",
+   "visibleCurrentName": "DYNACITY WEST",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：DYNACITY WEST"
+    ],
+    [
+     "终",
+     "设为终点：DYNACITY WEST"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "currentMember": [],
+   "afterSelf": "0DUAX",
+   "afterChild": "0DUB0"
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "query": false,
+   "building": "0DUAX",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "0DUAX",
+   "oldOutsideTitle": [
+    "DYNACITY WEST"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "0DUAX",
+   "oldSelf": "0DUAX",
+   "newAfterFirstClick": "0DUAX",
+   "newSearch": "",
+   "where": "母楼弹单",
+   "list": "DYNACITY WEST · 66 处",
+   "visibleCurrentName": "DYNACITY WEST",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：DYNACITY WEST"
+    ],
+    [
+     "终",
+     "设为终点：DYNACITY WEST"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "currentMember": [],
+   "afterSelf": "0DUAX",
+   "afterChild": "0DUB0"
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "query": true,
+   "building": "08YXG",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "08YXG",
+   "oldOutsideTitle": [
+    "旧古河庭园"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "08YXG",
+   "oldSelf": "08YXG",
+   "newAfterFirstClick": "08YXG",
+   "newSearch": "上野恩赐公园",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 2",
+   "visibleCurrentName": "旧古河庭园",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：旧古河庭园"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：旧古河庭园"
+    ]
+   ],
+   "firstMembers": [
+    "08YXH",
+    "08YXI"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "08YXH"
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "query": false,
+   "building": "08YXG",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "08YXG",
+   "oldOutsideTitle": [
+    "旧古河庭园"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "08YXG",
+   "oldSelf": "08YXG",
+   "newAfterFirstClick": "08YXG",
+   "newSearch": "",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 2",
+   "visibleCurrentName": "旧古河庭园",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：旧古河庭园"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：旧古河庭园"
+    ]
+   ],
+   "firstMembers": [
+    "08YXH",
+    "08YXI"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "08YXH"
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "query": true,
+   "building": "06HNI",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "06HNI",
+   "oldOutsideTitle": [
+    "Urban Dock LaLaport丰洲3"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "06HNI",
+   "oldSelf": "06HNI",
+   "newAfterFirstClick": "06HNI",
+   "newSearch": "上野恩赐公园",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 27",
+   "visibleCurrentName": "Urban Dock LaLaport丰洲3",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：Urban Dock LaLaport丰洲3"
+    ]
+   ],
+   "firstMembers": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "06HNJ"
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "query": false,
+   "building": "06HNI",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "06HNI",
+   "oldOutsideTitle": [
+    "Urban Dock LaLaport丰洲3"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "06HNI",
+   "oldSelf": "06HNI",
+   "newAfterFirstClick": "06HNI",
+   "newSearch": "",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 27",
+   "visibleCurrentName": "Urban Dock LaLaport丰洲3",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：Urban Dock LaLaport丰洲3"
+    ]
+   ],
+   "firstMembers": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "06HNJ"
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "query": true,
+   "building": "07TJH",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "07TJH",
+   "oldOutsideTitle": [
+    "涩谷PARCO"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "07TJH",
+   "oldSelf": "07TJH",
+   "newAfterFirstClick": "07TJH",
+   "newSearch": "上野恩赐公园",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 110",
+   "visibleCurrentName": "涩谷PARCO",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：涩谷PARCO"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：涩谷PARCO"
+    ]
+   ],
+   "firstMembers": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "07TL8"
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "query": false,
+   "building": "07TJH",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "07TJH",
+   "oldOutsideTitle": [
+    "涩谷PARCO"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "07TJH",
+   "oldSelf": "07TJH",
+   "newAfterFirstClick": "07TJH",
+   "newSearch": "",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 110",
+   "visibleCurrentName": "涩谷PARCO",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：涩谷PARCO"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：涩谷PARCO"
+    ]
+   ],
+   "firstMembers": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "07TL8"
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "query": true,
+   "building": "0DUAX",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "0DUAX",
+   "oldOutsideTitle": [
+    "DYNACITY WEST"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "0DUAX",
+   "oldSelf": "0DUAX",
+   "newAfterFirstClick": "0DUAX",
+   "newSearch": "上野恩赐公园",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 66",
+   "visibleCurrentName": "DYNACITY WEST",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：DYNACITY WEST"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：DYNACITY WEST"
+    ]
+   ],
+   "firstMembers": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "0DUB0"
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "query": false,
+   "building": "0DUAX",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "0DUAX",
+   "oldOutsideTitle": [
+    "DYNACITY WEST"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "0DUAX",
+   "oldSelf": "0DUAX",
+   "newAfterFirstClick": "0DUAX",
+   "newSearch": "",
+   "where": "常驻下级目录",
+   "list": "下级地点 · 66",
+   "visibleCurrentName": "DYNACITY WEST",
+   "nativeActions": [
+    [
+     "＋追加",
+     null
+    ],
+    [
+     "起 · 设为起点",
+     "设为起点：DYNACITY WEST"
+    ],
+    [
+     "终 · 设为终点",
+     "设为终点：DYNACITY WEST"
+    ]
+   ],
+   "firstMembers": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "currentMember": null,
+   "afterSelf": null,
+   "afterChild": "0DUB0"
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "query": true,
+   "building": "08YXG",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "064DS",
+   "oldOutsideTitle": [
+    "上野恩赐公园"
+   ],
+   "oldSearch": "上野恩赐公园",
+   "oldListOwner": "08YXG",
+   "oldSelf": "08YXG",
+   "newAfterFirstClick": "08YXG",
+   "newSearch": "上野恩赐公园",
+   "where": "母楼弹单",
+   "list": "旧古河庭园 · 2 处",
+   "visibleCurrentName": "旧古河庭园",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：旧古河庭园"
+    ],
+    [
+     "终",
+     "设为终点：旧古河庭园"
+    ],
+    [
+     "＋追加",
+     null
+    ]
+   ],
+   "firstMembers": [
+    "08YXH",
+    "08YXI"
+   ],
+   "currentMember": [],
+   "afterSelf": "08YXG",
+   "afterChild": "08YXH"
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "query": false,
+   "building": "08YXG",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "08YXG",
+   "oldOutsideTitle": [
+    "旧古河庭园"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "08YXG",
+   "oldSelf": "08YXG",
+   "newAfterFirstClick": "08YXG",
+   "newSearch": "",
+   "where": "母楼弹单",
+   "list": "旧古河庭园 · 2 处",
+   "visibleCurrentName": "旧古河庭园",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：旧古河庭园"
+    ],
+    [
+     "终",
+     "设为终点：旧古河庭园"
+    ],
+    [
+     "＋追加",
+     null
+    ]
+   ],
+   "firstMembers": [
+    "08YXH",
+    "08YXI"
+   ],
+   "currentMember": [],
+   "afterSelf": "08YXG",
+   "afterChild": "08YXH"
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "query": true,
+   "building": "06HNI",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "064DS",
+   "oldOutsideTitle": [
+    "上野恩赐公园"
+   ],
+   "oldSearch": "上野恩赐公园",
+   "oldListOwner": "06HNI",
+   "oldSelf": "06HNI",
+   "newAfterFirstClick": "06HNI",
+   "newSearch": "上野恩赐公园",
+   "where": "母楼弹单",
+   "list": "Urban Dock LaLaport丰洲3 · 27 处",
+   "visibleCurrentName": "Urban Dock LaLaport丰洲3",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "终",
+     "设为终点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "currentMember": [],
+   "afterSelf": "06HNI",
+   "afterChild": "06HNJ"
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "query": false,
+   "building": "06HNI",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "06HNI",
+   "oldOutsideTitle": [
+    "Urban Dock LaLaport丰洲3"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "06HNI",
+   "oldSelf": "06HNI",
+   "newAfterFirstClick": "06HNI",
+   "newSearch": "",
+   "where": "母楼弹单",
+   "list": "Urban Dock LaLaport丰洲3 · 27 处",
+   "visibleCurrentName": "Urban Dock LaLaport丰洲3",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "终",
+     "设为终点：Urban Dock LaLaport丰洲3"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "currentMember": [],
+   "afterSelf": "06HNI",
+   "afterChild": "06HNJ"
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "query": true,
+   "building": "07TJH",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "064DS",
+   "oldOutsideTitle": [
+    "上野恩赐公园"
+   ],
+   "oldSearch": "上野恩赐公园",
+   "oldListOwner": "07TJH",
+   "oldSelf": "07TJH",
+   "newAfterFirstClick": "07TJH",
+   "newSearch": "上野恩赐公园",
+   "where": "母楼弹单",
+   "list": "涩谷PARCO · 110 处",
+   "visibleCurrentName": "涩谷PARCO",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：涩谷PARCO"
+    ],
+    [
+     "终",
+     "设为终点：涩谷PARCO"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "currentMember": [],
+   "afterSelf": "07TJH",
+   "afterChild": "07TL8"
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "query": false,
+   "building": "07TJH",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "07TJH",
+   "oldOutsideTitle": [
+    "涩谷PARCO"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "07TJH",
+   "oldSelf": "07TJH",
+   "newAfterFirstClick": "07TJH",
+   "newSearch": "",
+   "where": "母楼弹单",
+   "list": "涩谷PARCO · 110 处",
+   "visibleCurrentName": "涩谷PARCO",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：涩谷PARCO"
+    ],
+    [
+     "终",
+     "设为终点：涩谷PARCO"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "currentMember": [],
+   "afterSelf": "07TJH",
+   "afterChild": "07TL8"
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "query": true,
+   "building": "0DUAX",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "064DS",
+   "oldOutsideTitle": [
+    "上野恩赐公园"
+   ],
+   "oldSearch": "上野恩赐公园",
+   "oldListOwner": "0DUAX",
+   "oldSelf": "0DUAX",
+   "newAfterFirstClick": "0DUAX",
+   "newSearch": "上野恩赐公园",
+   "where": "母楼弹单",
+   "list": "DYNACITY WEST · 66 处",
+   "visibleCurrentName": "DYNACITY WEST",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：DYNACITY WEST"
+    ],
+    [
+     "终",
+     "设为终点：DYNACITY WEST"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "currentMember": [],
+   "afterSelf": "0DUAX",
+   "afterChild": "0DUB0"
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "query": false,
+   "building": "0DUAX",
+   "previousCurrent": "064DS",
+   "previousName": "上野恩赐公园",
+   "oldAfterFirstClick": "0DUAX",
+   "oldOutsideTitle": [
+    "DYNACITY WEST"
+   ],
+   "oldSearch": "",
+   "oldListOwner": "0DUAX",
+   "oldSelf": "0DUAX",
+   "newAfterFirstClick": "0DUAX",
+   "newSearch": "",
+   "where": "母楼弹单",
+   "list": "DYNACITY WEST · 66 处",
+   "visibleCurrentName": "DYNACITY WEST",
+   "nativeActions": [
+    [
+     "起",
+     "设为起点：DYNACITY WEST"
+    ],
+    [
+     "终",
+     "设为终点：DYNACITY WEST"
+    ],
+    [
+     "＋",
+     "追加当前地点"
+    ]
+   ],
+   "firstMembers": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "currentMember": [],
+   "afterSelf": "0DUAX",
+   "afterChild": "0DUB0"
+  }
+ ],
+ "fixedDirectory": [
+  {
+   "layout": "desktop",
+   "full": false,
+   "previous": "08Z0E",
+   "previousName": "西原站",
+   "drilled": "08YXG",
+   "actualButton": "查看下级（2 处）",
+   "afterDrill": "08Z0E",
+   "outsideTitle": [
+    "西原站"
+   ],
+   "directory": [
+    "旧古河庭园的下级地点 · 2"
+   ],
+   "firstChildren": [
+    "08YXH",
+    "08YXI"
+   ],
+   "afterChoose": "08YXH"
+  },
+  {
+   "layout": "desktop",
+   "full": false,
+   "previous": "06HNF",
+   "previousName": "丰洲Bayside Cross Tower",
+   "drilled": "06HNI",
+   "actualButton": "查看下级（27 处）",
+   "afterDrill": "06HNF",
+   "outsideTitle": [
+    "丰洲Bayside Cross Tower"
+   ],
+   "directory": [
+    "Urban Dock LaLaport丰洲3的下级地点 · 27"
+   ],
+   "visibleUpper": [],
+   "firstChildren": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "afterChoose": "06HNJ"
+  },
+  {
+   "layout": "desktop",
+   "full": false,
+   "previous": "07UC0",
+   "previousName": "MEGA唐吉诃德 涩谷本店",
+   "drilled": "07TJH",
+   "actualButton": "查看下级（110 处）",
+   "afterDrill": "07UC0",
+   "outsideTitle": [
+    "MEGA唐吉诃德 涩谷本店"
+   ],
+   "directory": [
+    "涩谷PARCO的下级地点 · 110"
+   ],
+   "firstChildren": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "afterChoose": "07TL8"
+  },
+  {
+   "layout": "desktop",
+   "full": false,
+   "previous": "0DUCZ",
+   "previousName": "ダイナシティギャラリーnew新九郎",
+   "drilled": "0DUAX",
+   "actualButton": "查看下级（66 处）",
+   "afterDrill": "0DUCZ",
+   "outsideTitle": [
+    "ダイナシティギャラリーnew新九郎"
+   ],
+   "directory": [
+    "DYNACITY WEST的下级地点 · 66"
+   ],
+   "firstChildren": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "afterChoose": "0DUB0"
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "previous": "08Z0E",
+   "previousName": "西原站",
+   "drilled": "08YXG",
+   "actualButton": "查看下级（2 处）",
+   "afterDrill": "08Z0E",
+   "outsideTitle": [
+    "西原站"
+   ],
+   "directory": [
+    "旧古河庭园的下级地点 · 2"
+   ],
+   "visibleUpper": [
+    "西原站 · 目录"
+   ],
+   "firstChildren": [
+    "08YXH",
+    "08YXI"
+   ],
+   "afterChoose": "08YXH"
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "previous": "06HNF",
+   "previousName": "丰洲Bayside Cross Tower",
+   "drilled": "06HNI",
+   "actualButton": "查看下级（27 处）",
+   "afterDrill": "06HNF",
+   "outsideTitle": [
+    "丰洲Bayside Cross Tower"
+   ],
+   "directory": [
+    "Urban Dock LaLaport丰洲3的下级地点 · 27"
+   ],
+   "visibleUpper": [
+    "丰洲Bayside Cross Tower · 目录"
+   ],
+   "firstChildren": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "afterChoose": "06HNJ"
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "previous": "07UC0",
+   "previousName": "MEGA唐吉诃德 涩谷本店",
+   "drilled": "07TJH",
+   "actualButton": "查看下级（110 处）",
+   "afterDrill": "07UC0",
+   "outsideTitle": [
+    "MEGA唐吉诃德 涩谷本店"
+   ],
+   "directory": [
+    "涩谷PARCO的下级地点 · 110"
+   ],
+   "firstChildren": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "afterChoose": "07TL8"
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "previous": "0DUCZ",
+   "previousName": "ダイナシティギャラリーnew新九郎",
+   "drilled": "0DUAX",
+   "actualButton": "查看下级（66 处）",
+   "afterDrill": "0DUCZ",
+   "outsideTitle": [
+    "ダイナシティギャラリーnew新九郎"
+   ],
+   "directory": [
+    "DYNACITY WEST的下级地点 · 66"
+   ],
+   "visibleUpper": [
+    "ダイナシティギャラリーnew新九郎 · 目录"
+   ],
+   "firstChildren": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "afterChoose": "0DUB0"
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "previous": "08Z0E",
+   "previousName": "西原站",
+   "drilled": "08YXG",
+   "actualButton": "查看下级（2 处）",
+   "afterDrill": "08Z0E",
+   "outsideTitle": [
+    "西原站"
+   ],
+   "directory": [
+    "旧古河庭园的下级地点 · 2"
+   ],
+   "firstChildren": [
+    "08YXH",
+    "08YXI"
+   ],
+   "afterChoose": "08YXH"
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "previous": "06HNF",
+   "previousName": "丰洲Bayside Cross Tower",
+   "drilled": "06HNI",
+   "actualButton": "查看下级（27 处）",
+   "afterDrill": "06HNF",
+   "outsideTitle": [
+    "丰洲Bayside Cross Tower"
+   ],
+   "directory": [
+    "Urban Dock LaLaport丰洲3的下级地点 · 27"
+   ],
+   "visibleUpper": [],
+   "firstChildren": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "afterChoose": "06HNJ"
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "previous": "07UC0",
+   "previousName": "MEGA唐吉诃德 涩谷本店",
+   "drilled": "07TJH",
+   "actualButton": "查看下级（110 处）",
+   "afterDrill": "07UC0",
+   "outsideTitle": [
+    "MEGA唐吉诃德 涩谷本店"
+   ],
+   "directory": [
+    "涩谷PARCO的下级地点 · 110"
+   ],
+   "firstChildren": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "afterChoose": "07TL8"
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "previous": "0DUCZ",
+   "previousName": "ダイナシティギャラリーnew新九郎",
+   "drilled": "0DUAX",
+   "actualButton": "查看下级（66 处）",
+   "afterDrill": "0DUCZ",
+   "outsideTitle": [
+    "ダイナシティギャラリーnew新九郎"
+   ],
+   "directory": [
+    "DYNACITY WEST的下级地点 · 66"
+   ],
+   "firstChildren": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "afterChoose": "0DUB0"
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "previous": "08Z0E",
+   "previousName": "西原站",
+   "drilled": "08YXG",
+   "actualButton": "查看下级（2 处）",
+   "afterDrill": "08Z0E",
+   "outsideTitle": [
+    "西原站"
+   ],
+   "directory": [
+    "旧古河庭园的下级地点 · 2"
+   ],
+   "firstChildren": [
+    "08YXH",
+    "08YXI"
+   ],
+   "afterChoose": "08YXH"
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "previous": "06HNF",
+   "previousName": "丰洲Bayside Cross Tower",
+   "drilled": "06HNI",
+   "actualButton": "查看下级（27 处）",
+   "afterDrill": "06HNF",
+   "outsideTitle": [
+    "丰洲Bayside Cross Tower"
+   ],
+   "directory": [
+    "Urban Dock LaLaport丰洲3的下级地点 · 27"
+   ],
+   "visibleUpper": [],
+   "firstChildren": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "afterChoose": "06HNJ"
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "previous": "07UC0",
+   "previousName": "MEGA唐吉诃德 涩谷本店",
+   "drilled": "07TJH",
+   "actualButton": "查看下级（110 处）",
+   "afterDrill": "07UC0",
+   "outsideTitle": [
+    "MEGA唐吉诃德 涩谷本店"
+   ],
+   "directory": [
+    "涩谷PARCO的下级地点 · 110"
+   ],
+   "firstChildren": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "afterChoose": "07TL8"
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "previous": "0DUCZ",
+   "previousName": "ダイナシティギャラリーnew新九郎",
+   "drilled": "0DUAX",
+   "actualButton": "查看下级（66 处）",
+   "afterDrill": "0DUCZ",
+   "outsideTitle": [
+    "ダイナシティギャラリーnew新九郎"
+   ],
+   "directory": [
+    "DYNACITY WEST的下级地点 · 66"
+   ],
+   "firstChildren": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "afterChoose": "0DUB0"
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "previous": "08Z0E",
+   "previousName": "西原站",
+   "drilled": "08YXG",
+   "actualButton": "查看下级（2 处）",
+   "afterDrill": "08Z0E",
+   "outsideTitle": [
+    "西原站"
+   ],
+   "directory": [
+    "旧古河庭园的下级地点 · 2"
+   ],
+   "firstChildren": [
+    "08YXH",
+    "08YXI"
+   ],
+   "afterChoose": "08YXH"
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "previous": "06HNF",
+   "previousName": "丰洲Bayside Cross Tower",
+   "drilled": "06HNI",
+   "actualButton": "查看下级（27 处）",
+   "afterDrill": "06HNF",
+   "outsideTitle": [
+    "丰洲Bayside Cross Tower"
+   ],
+   "directory": [
+    "Urban Dock LaLaport丰洲3的下级地点 · 27"
+   ],
+   "visibleUpper": [],
+   "firstChildren": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "afterChoose": "06HNJ"
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "previous": "07UC0",
+   "previousName": "MEGA唐吉诃德 涩谷本店",
+   "drilled": "07TJH",
+   "actualButton": "查看下级（110 处）",
+   "afterDrill": "07UC0",
+   "outsideTitle": [
+    "MEGA唐吉诃德 涩谷本店"
+   ],
+   "directory": [
+    "涩谷PARCO的下级地点 · 110"
+   ],
+   "firstChildren": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "afterChoose": "07TL8"
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "previous": "0DUCZ",
+   "previousName": "ダイナシティギャラリーnew新九郎",
+   "drilled": "0DUAX",
+   "actualButton": "查看下级（66 处）",
+   "afterDrill": "0DUCZ",
+   "outsideTitle": [
+    "ダイナシティギャラリーnew新九郎"
+   ],
+   "directory": [
+    "DYNACITY WEST的下级地点 · 66"
+   ],
+   "firstChildren": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "afterChoose": "0DUB0"
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "previous": "08Z0E",
+   "previousName": "西原站",
+   "drilled": "08YXG",
+   "actualButton": "查看下级（2 处）",
+   "afterDrill": "08Z0E",
+   "outsideTitle": [
+    "西原站"
+   ],
+   "directory": [
+    "旧古河庭园的下级地点 · 2"
+   ],
+   "firstChildren": [
+    "08YXH",
+    "08YXI"
+   ],
+   "afterChoose": "08YXH"
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "previous": "06HNF",
+   "previousName": "丰洲Bayside Cross Tower",
+   "drilled": "06HNI",
+   "actualButton": "查看下级（27 处）",
+   "afterDrill": "06HNF",
+   "outsideTitle": [
+    "丰洲Bayside Cross Tower"
+   ],
+   "directory": [
+    "Urban Dock LaLaport丰洲3的下级地点 · 27"
+   ],
+   "visibleUpper": [],
+   "firstChildren": [
+    "06HNJ",
+    "06HNK",
+    "06HNL",
+    "06HNM"
+   ],
+   "afterChoose": "06HNJ"
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "previous": "07UC0",
+   "previousName": "MEGA唐吉诃德 涩谷本店",
+   "drilled": "07TJH",
+   "actualButton": "查看下级（110 处）",
+   "afterDrill": "07UC0",
+   "outsideTitle": [
+    "MEGA唐吉诃德 涩谷本店"
+   ],
+   "directory": [
+    "涩谷PARCO的下级地点 · 110"
+   ],
+   "firstChildren": [
+    "07TL8",
+    "07TJI",
+    "07TJV",
+    "07TJX"
+   ],
+   "afterChoose": "07TL8"
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "previous": "0DUCZ",
+   "previousName": "ダイナシティギャラリーnew新九郎",
+   "drilled": "0DUAX",
+   "actualButton": "查看下级（66 处）",
+   "afterDrill": "0DUCZ",
+   "outsideTitle": [
+    "ダイナシティギャラリーnew新九郎"
+   ],
+   "directory": [
+    "DYNACITY WEST的下级地点 · 66"
+   ],
+   "visibleUpper": [],
+   "firstChildren": [
+    "0DUB0",
+    "0DUB1",
+    "0DUB2",
+    "0DUB4"
+   ],
+   "afterChoose": "0DUB0"
+  }
+ ],
+ "embeddedFacilityPopup": [
+  {
+   "layout": "desktop",
+   "from": "丰洲Bayside Cross",
+   "opening": {
+    "current": "06HNE",
+    "outsideTitle": [
+     "丰洲Bayside Cross"
+    ],
+    "visibleOutsideActions": [],
+    "buildingList": "丰洲Bayside Cross · 2 处",
+    "topAppend": "直接追加本楼名称到输入框",
+    "selfEntry": "本楼",
+    "exampleMembers": [
+     [
+      "06HNF",
+      "丰洲Bayside Cross Tower",
+      false
+     ],
+     [
+      "06HNI",
+      "Urban Dock LaLaport丰洲3",
+      false
+     ]
+    ],
+    "currentRow": [],
+    "focusKey": null,
+    "directory": [],
+    "firstFixedIds": [],
+    "visibleDesktopDrawerHeading": []
+   },
+   "actualArrow": "查看下级（27 处）",
+   "afterDrill": {
+    "current": "06HNE",
+    "outsideTitle": [
+     "丰洲Bayside Cross"
+    ],
+    "visibleOutsideActions": [],
+    "buildingList": "Urban Dock LaLaport丰洲3 · 27 处",
+    "topAppend": "直接追加本楼名称到输入框",
+    "selfEntry": "本楼",
+    "exampleMembers": [
+     [
+      "06HNJ",
+      "有隣堂 ららぽーと豊洲店",
+      false
+     ],
+     [
+      "06HNK",
+      "ストーリーテーブル 有隣堂ららぽーと豊洲店",
+      false
+     ],
+     [
+      "06HNL",
+      "Trattoria CarneSio",
+      false
+     ],
+     [
+      "06HNM",
+      "酒場シナトラ 豊洲店",
+      false
+     ]
+    ],
+    "currentRow": [],
+    "focusKey": null,
+    "directory": [],
+    "firstFixedIds": [],
+    "visibleDesktopDrawerHeading": []
+   },
+   "afterSelf": "06HNI",
+   "afterOpeningAgainAndSelectingChild": "06HNJ"
+  },
+  {
+   "layout": "portrait",
+   "from": "丰洲Bayside Cross",
+   "opening": {
+    "current": "06HNE",
+    "outsideTitle": [
+     "丰洲Bayside Cross"
+    ],
+    "visibleOutsideActions": [
+     [
+      "起",
+      "设为起点：丰洲Bayside Cross"
+     ],
+     [
+      "终",
+      "设为终点：丰洲Bayside Cross"
+     ],
+     [
+      "＋",
+      "追加当前地点"
+     ]
+    ],
+    "buildingList": "丰洲Bayside Cross · 2 处",
+    "topAppend": "直接追加本楼名称到输入框",
+    "selfEntry": "本楼",
+    "exampleMembers": [
+     [
+      "06HNF",
+      "丰洲Bayside Cross Tower",
+      false
+     ],
+     [
+      "06HNI",
+      "Urban Dock LaLaport丰洲3",
+      false
+     ]
+    ],
+    "currentRow": [],
+    "focusKey": null,
+    "directory": [],
+    "firstFixedIds": [],
+    "visibleDesktopDrawerHeading": []
+   },
+   "actualArrow": "查看下级（27 处）",
+   "afterDrill": {
+    "current": "06HNE",
+    "outsideTitle": [
+     "丰洲Bayside Cross"
+    ],
+    "visibleOutsideActions": [
+     [
+      "起",
+      "设为起点：丰洲Bayside Cross"
+     ],
+     [
+      "终",
+      "设为终点：丰洲Bayside Cross"
+     ],
+     [
+      "＋",
+      "追加当前地点"
+     ]
+    ],
+    "buildingList": "Urban Dock LaLaport丰洲3 · 27 处",
+    "topAppend": "直接追加本楼名称到输入框",
+    "selfEntry": "本楼",
+    "exampleMembers": [
+     [
+      "06HNJ",
+      "有隣堂 ららぽーと豊洲店",
+      false
+     ],
+     [
+      "06HNK",
+      "ストーリーテーブル 有隣堂ららぽーと豊洲店",
+      false
+     ],
+     [
+      "06HNL",
+      "Trattoria CarneSio",
+      false
+     ],
+     [
+      "06HNM",
+      "酒場シナトラ 豊洲店",
+      false
+     ]
+    ],
+    "currentRow": [],
+    "focusKey": null,
+    "directory": [],
+    "firstFixedIds": [],
+    "visibleDesktopDrawerHeading": []
+   },
+   "afterSelf": "06HNI",
+   "afterOpeningAgainAndSelectingChild": "06HNJ"
+  },
+  {
+   "layout": "mobile",
+   "from": "丰洲Bayside Cross",
+   "opening": {
+    "current": "06HNE",
+    "outsideTitle": [
+     "丰洲Bayside Cross"
+    ],
+    "visibleOutsideActions": [
+     [
+      "起",
+      "设为起点：丰洲Bayside Cross"
+     ],
+     [
+      "终",
+      "设为终点：丰洲Bayside Cross"
+     ],
+     [
+      "＋追加",
+      null
+     ]
+    ],
+    "buildingList": "丰洲Bayside Cross · 2 处",
+    "topAppend": "直接追加本楼名称到输入框",
+    "selfEntry": "本楼",
+    "exampleMembers": [
+     [
+      "06HNF",
+      "丰洲Bayside Cross Tower",
+      false
+     ],
+     [
+      "06HNI",
+      "Urban Dock LaLaport丰洲3",
+      false
+     ]
+    ],
+    "currentRow": [],
+    "focusKey": null,
+    "directory": [],
+    "firstFixedIds": [],
+    "visibleDesktopDrawerHeading": []
+   },
+   "actualArrow": "查看下级（27 处）",
+   "afterDrill": {
+    "current": "06HNE",
+    "outsideTitle": [
+     "丰洲Bayside Cross"
+    ],
+    "visibleOutsideActions": [
+     [
+      "起",
+      "设为起点：丰洲Bayside Cross"
+     ],
+     [
+      "终",
+      "设为终点：丰洲Bayside Cross"
+     ],
+     [
+      "＋",
+      "追加当前地点"
+     ]
+    ],
+    "buildingList": "Urban Dock LaLaport丰洲3 · 27 处",
+    "topAppend": "直接追加本楼名称到输入框",
+    "selfEntry": "本楼",
+    "exampleMembers": [
+     [
+      "06HNJ",
+      "有隣堂 ららぽーと豊洲店",
+      false
+     ],
+     [
+      "06HNK",
+      "ストーリーテーブル 有隣堂ららぽーと豊洲店",
+      false
+     ],
+     [
+      "06HNL",
+      "Trattoria CarneSio",
+      false
+     ],
+     [
+      "06HNM",
+      "酒場シナトラ 豊洲店",
+      false
+     ]
+    ],
+    "currentRow": [],
+    "focusKey": null,
+    "directory": [],
+    "firstFixedIds": [],
+    "visibleDesktopDrawerHeading": []
+   },
+   "afterSelf": "06HNI",
+   "afterOpeningAgainAndSelectingChild": "06HNJ"
+  }
+ ],
+ "ordinaryGroup": [
+  {
+   "layout": "desktop",
+   "full": false,
+   "before": "064DS",
+   "afterOpen": "064DS",
+   "list": [
+    "此处可选 · 2处"
+   ],
+   "exampleMembers": [
+    [
+     "04DV7",
+     "和酒バー庫裏 銀座店",
+     false
+    ],
+    [
+     "04H1C",
+     "ISE-UDON BAR 伊勢物語",
+     false
+    ]
+   ],
+   "currentRow": [],
+   "focusedRow": "entity-04DV7",
+   "outerTitle": [
+    "上野恩赐公园"
+   ],
+   "afterSecond": "04H1C"
+  },
+  {
+   "layout": "desktop",
+   "full": true,
+   "before": "064DS",
+   "afterOpen": "064DS",
+   "list": [
+    "此处可选 · 2处"
+   ],
+   "exampleMembers": [
+    [
+     "04DV7",
+     "和酒バー庫裏 銀座店",
+     false
+    ],
+    [
+     "04H1C",
+     "ISE-UDON BAR 伊勢物語",
+     false
+    ]
+   ],
+   "currentRow": [],
+   "focusedRow": "entity-04DV7",
+   "outerTitle": [],
+   "afterSecond": "04H1C"
+  },
+  {
+   "layout": "portrait",
+   "full": false,
+   "before": "064DS",
+   "afterOpen": "064DS",
+   "list": [
+    "此处可选 · 2处"
+   ],
+   "exampleMembers": [
+    [
+     "04DV7",
+     "和酒バー庫裏 銀座店",
+     false
+    ],
+    [
+     "04H1C",
+     "ISE-UDON BAR 伊勢物語",
+     false
+    ]
+   ],
+   "currentRow": [],
+   "focusedRow": "entity-04DV7",
+   "outerTitle": [
+    "上野恩赐公园"
+   ],
+   "afterSecond": "04H1C"
+  },
+  {
+   "layout": "portrait",
+   "full": true,
+   "before": "064DS",
+   "afterOpen": "064DS",
+   "list": [
+    "此处可选 · 2处"
+   ],
+   "exampleMembers": [
+    [
+     "04DV7",
+     "和酒バー庫裏 銀座店",
+     false
+    ],
+    [
+     "04H1C",
+     "ISE-UDON BAR 伊勢物語",
+     false
+    ]
+   ],
+   "currentRow": [],
+   "focusedRow": "entity-04DV7",
+   "outerTitle": [],
+   "afterSecond": "04H1C"
+  },
+  {
+   "layout": "mobile",
+   "full": false,
+   "before": "064DS",
+   "afterOpen": "064DS",
+   "list": [
+    "此处可选 · 2处"
+   ],
+   "exampleMembers": [
+    [
+     "04DV7",
+     "和酒バー庫裏 銀座店",
+     false
+    ],
+    [
+     "04H1C",
+     "ISE-UDON BAR 伊勢物語",
+     false
+    ]
+   ],
+   "currentRow": [],
+   "focusedRow": "entity-04DV7",
+   "outerTitle": [
+    "上野恩赐公园"
+   ],
+   "afterSecond": "04H1C"
+  },
+  {
+   "layout": "mobile",
+   "full": true,
+   "before": "064DS",
+   "afterOpen": "064DS",
+   "list": [
+    "此处可选 · 2处"
+   ],
+   "exampleMembers": [
+    [
+     "04DV7",
+     "和酒バー庫裏 銀座店",
+     false
+    ],
+    [
+     "04H1C",
+     "ISE-UDON BAR 伊勢物語",
+     false
+    ]
+   ],
+   "currentRow": [],
+   "focusedRow": "entity-04DV7",
+   "outerTitle": [],
+   "afterSecond": "04H1C"
+  }
+ ],
+ "otherFiveStates": "同址清单五时刻与焦点栏.json",
+ "readingOrder": "direct、fixedDirectory、embeddedFacilityPopup、ordinaryGroup 记录首次提交母楼焦点修正时的交互。楼目录标题与「本楼」文字随后更新，最终手机原窗及实际文字见 finalNarrowFacilityHeader。",
+ "finalNarrowFacilityHeader": {
+  "map": "f37ae93100bf5054e6a49df7ccd372a365bb98b39826e7f17f02dca3e313403c",
+  "ui": "9465b269f883a629cdb754218be4d6b645ad0e8fdb9a84a2037214eec7cc3891",
+  "viewport": [
+   390,
+   844
+  ],
+  "iframe": [
+   388,
+   804
+  ],
+  "canvas": {
+   "scale": 155,
+   "center": [
+    692.775397595833,
+    513.4786395683768
+   ]
+  },
+  "png": [
+   {
+    "name": "手机大图-直接点母楼已是当前.png",
+    "width": 390,
+    "height": 844
+   },
+   {
+    "name": "手机大图-浏览丰洲3尚未选中.png",
+    "width": 390,
+    "height": 844
+   }
+  ],
+  "direct": {
+   "selected": "06HNE",
+   "outer": [
+    "丰洲Bayside Cross"
+   ],
+   "title": "丰洲Bayside Cross· 下辖 2 处✓ 当前",
+   "actualCheck": [
+    [
+     "✓ 当前",
+     "title"
+    ]
+   ],
+   "selfButton": null,
+   "firstChoice": {
+    "name": "丰洲Bayside Cross Tower",
+    "id": "entity-06HNF",
+    "ariaCurrent": null,
+    "focusVisible": false,
+    "outline": "rgb(27, 44, 61) none 3px"
+   },
+   "firstChoiceWithKeyboard": {
+    "name": "丰洲Bayside Cross Tower",
+    "id": "entity-06HNF",
+    "ariaCurrent": null,
+    "focusVisible": true,
+    "outline": "rgb(27, 92, 158) solid 2px"
+   },
+   "keyboardFocusedElement": "entity-06HNF",
+   "markAfterKeyboard": [
+    [
+     "✓ 当前",
+     "title"
+    ]
+   ],
+   "popup": {
+    "x": 40,
+    "y": 119,
+    "w": 298,
+    "h": 189.21875,
+    "right": 338,
+    "bottom": 308.21875
+   },
+   "headerWidth": 201.5,
+   "visibleNameLines": [
+    {
+     "x": 48,
+     "y": 122,
+     "w": 126.421875,
+     "h": 20
+    }
+   ],
+   "allNameTextFits": true
+  },
+  "browsing": {
+   "selected": "06HNE",
+   "outer": [
+    "丰洲Bayside Cross"
+   ],
+   "title": "Urban Dock LaLaport丰洲3· 下辖 27 处",
+   "actualCheck": [],
+   "selfButton": "选本楼",
+   "appendAction": "追加Urban Dock LaLaport丰洲3到输入框",
+   "firstChoice": {
+    "name": "有隣堂 ららぽーと豊洲店",
+    "id": "entity-06HNJ",
+    "ariaCurrent": null,
+    "focusVisible": false,
+    "outline": "rgb(27, 44, 61) none 3px"
+   },
+   "popup": {
+    "x": 40,
+    "y": 119,
+    "w": 298,
+    "h": 607,
+    "right": 338,
+    "bottom": 726
+   },
+   "headerWidth": 99.65625,
+   "visibleNameLines": [
+    {
+     "x": 96.34375,
+     "y": 122,
+     "w": 84.9375,
+     "h": 20
+    },
+    {
+     "x": 96.34375,
+     "y": 140.625,
+     "w": 93.28125,
+     "h": 20
+    },
+    {
+     "x": 96.34375,
+     "y": 159.25,
+     "w": 8.125,
+     "h": 20
+    }
+   ],
+   "allNameTextFits": true,
+   "confirmedAfterTap": "06HNI"
+  },
+  "confirmedMember": {
+   "id": "04H1C",
+   "heading": "此处可选\n· 2处",
+   "active": "entity-04H1C",
+   "rows": [
+    {
+     "id": "04DV7",
+     "name": "和酒バー庫裏 銀座店",
+     "ariaCurrent": null,
+     "mark": null,
+     "focusVisible": false,
+     "style": {
+      "outline": "rgb(27, 44, 61) none 3px",
+      "color": "rgb(27, 44, 61)"
+     }
+    },
+    {
+     "id": "04H1C",
+     "name": "ISE-UDON BAR 伊勢物語",
+     "ariaCurrent": "true",
+     "mark": "✓ 当前",
+     "focusVisible": false,
+     "style": {
+      "outline": "rgb(27, 44, 61) none 3px",
+      "color": "rgb(27, 92, 158)"
+     }
+    }
+   ]
+  },
+  "observation": "手机模拟触屏实点并逐张查看原窗。同一个全图视野从直接选母楼到按下 27› 浏览丰洲3，地图中心和155倍均相同。首张图的蓝框是实际键盘焦点，点名只在母楼标题旁打勾。第二张图浏览丰洲3时标题完整折成三行、未打勾，外层仍是丰洲Bayside Cross，按「选本楼」才会切换。另在同一模拟窗重走这两步后选一组的第二家并再次打开，只有已选第二行显示「✓ 当前」，当时两行都没有键盘焦点框。",
+  "css": "5c7ed5936ac0b2533a30c0fe4baacb73d0463b78fd3d179d7ae6633945c0db80",
+  "finalCandidateRows": [
+   {
+    "id": "06HNF",
+    "name": "丰洲Bayside Cross Tower",
+    "visualLineCount": 2,
+    "actualVisibleSuffix": "Tower",
+    "suffixInsideAllContainers": true,
+    "domAtSuffixMatchesRow": true,
+    "linePositions": [
+     [
+      82,
+      191.25,
+      126.421875,
+      20
+     ],
+     [
+      82,
+      209.421875,
+      43.796875,
+      20
+     ]
+    ],
+    "rowHeight": 58.984375,
+    "suffixPositions": [
+     [
+      82,
+      209.421875,
+      43.796875,
+      20
+     ]
+    ]
+   },
+   {
+    "id": "06HNI",
+    "name": "Urban Dock LaLaport丰洲3",
+    "visualLineCount": 2,
+    "actualVisibleSuffix": "3",
+    "suffixInsideAllContainers": true,
+    "domAtSuffixMatchesRow": true,
+    "linePositions": [
+     [
+      82,
+      250.234375,
+      84.9375,
+      20
+     ],
+     [
+      82,
+      268.40625,
+      101.40625,
+      20
+     ]
+    ],
+    "rowHeight": 58.984375,
+    "suffixPositions": [
+     [
+      175.265625,
+      268.40625,
+      8.140625,
+      20
+     ]
+    ]
+   }
+  ],
+  "memberButtons": [
+   {
+    "number": "2›",
+    "name": "查看下级（2 处）",
+    "opened": "丰洲Bayside Cross Tower",
+    "ownerCurrent": "06HNE"
+   },
+   {
+    "number": "27›",
+    "name": "查看下级（27 处）",
+    "opened": "Urban Dock LaLaport丰洲3",
+    "ownerCurrent": "06HNE"
+   }
+  ],
+  "nestedListScroll": {
+   "originalCapture": {
+    "start": {
+     "top": 0,
+     "scrollHeight": 1355,
+     "clientHeight": 515,
+     "center": [
+      692.775397595833,
+      513.4786395683768
+     ],
+     "scale": 155,
+     "owner": "06HNI"
+    },
+    "after": {
+     "top": 439,
+     "scrollHeight": 1355,
+     "clientHeight": 515,
+     "center": [
+      692.775397595833,
+      513.4786395683768
+     ],
+     "scale": 155,
+     "owner": "06HNI"
+    }
+   },
+   "secondRun": {
+    "start": {
+     "top": 0,
+     "scrollHeight": 1355,
+     "clientHeight": 515,
+     "center": [
+      692.775397595833,
+      513.4786395683768
+     ],
+     "scale": 155,
+     "owner": "06HNI"
+    },
+    "after": {
+     "top": 243,
+     "scrollHeight": 1355,
+     "clientHeight": 515,
+     "center": [
+      692.775397595833,
+      513.4786395683768
+     ],
+     "scale": 155,
+     "owner": "06HNI"
+    }
+   },
+   "deliberateFastSwipe": {
+    "start": {
+     "top": 0,
+     "scrollHeight": 1355,
+     "clientHeight": 515,
+     "center": [
+      692.775397595833,
+      513.4786395683768
+     ],
+     "scale": 155,
+     "owner": "06HNI"
+    },
+    "after": {
+     "top": 350,
+     "scrollHeight": 1355,
+     "clientHeight": 515,
+     "center": [
+      692.775397595833,
+      513.4786395683768
+     ],
+     "scale": 155,
+     "owner": "06HNI"
+    }
+   },
+   "normalFollowUp": {
+    "start": {
+     "events": [],
+     "current": "06HNE",
+     "open": "facility",
+     "scrollTop": 243,
+     "hit": "self"
+    },
+    "first": {
+     "events": [
+      [
+       "pointerdown",
+       "self",
+       12207
+      ],
+      [
+       "touchstart",
+       "self",
+       12207
+      ],
+      [
+       "pointerup",
+       "self",
+       12207
+      ],
+      [
+       "touchend",
+       "self",
+       12207
+      ],
+      [
+       "click",
+       "self",
+       12207
+      ]
+     ],
+     "current": "06HNI",
+     "open": null
+    },
+    "confirmed": "06HNI"
+   },
+   "fastFollowUp": {
+    "previousScrollTop": 350,
+    "start": {
+     "events": [],
+     "current": "06HNE",
+     "open": "facility",
+     "scrollTop": 411,
+     "hit": "self"
+    },
+    "first": {
+     "events": [
+      [
+       "pointerdown",
+       "self",
+       12196
+      ],
+      [
+       "touchstart",
+       "self",
+       12196
+      ],
+      [
+       "pointerup",
+       "self",
+       12196
+      ],
+      [
+       "touchend",
+       "self",
+       12196
+      ]
+     ],
+     "current": "06HNE",
+     "open": "facility",
+     "scrollTop": 438,
+     "hit": "self"
+    },
+    "retry": {
+     "events": [
+      [
+       "pointerdown",
+       "self",
+       12196
+      ],
+      [
+       "touchstart",
+       "self",
+       12196
+      ],
+      [
+       "pointerup",
+       "self",
+       12196
+      ],
+      [
+       "touchend",
+       "self",
+       12196
+      ],
+      [
+       "pointerdown",
+       "self",
+       13243
+      ],
+      [
+       "touchstart",
+       "self",
+       13243
+      ],
+      [
+       "pointerup",
+       "self",
+       13243
+      ],
+      [
+       "touchend",
+       "self",
+       13243
+      ],
+      [
+       "click",
+       "self",
+       13243
+      ]
+     ],
+     "current": "06HNI",
+     "open": null
+    },
+    "confirmed": "06HNI"
+   },
+   "firstAttempt": "截图场次滑动后等待330ms，再点「选本楼」，在60秒内未观察到选中改变。本次没有记录指针事件。随后两次在同窗实测同时捕获浏览器原生触摸和 click。",
+   "conclusion": "快甩后40ms内卷动位置350→411px。实际触点仍落在选本楼，但首触只有pointerdown/touchstart/pointerup/touchend，未生成click，列表停在438px。下次触摸由浏览器产生click并选中丰洲3。慢滑后位置已稳时，首触便能选中。"
+  },
+  "finalVisual": "重新逐张打开两张390×844原窗。第一张两行的最后一个词 Tower 和馆号 3 均完整出现在对应行。两个进入按钮保留数字，右方另有起点、终点和追加。第二张长楼名在标题区自然折成三行。滑动列表期间中心和倍率保持。",
+  "finalImages": {
+   "map": "46b9b6e5a6dde3f4a7665e73f6497e632d3b89eae422738c90f0ede7b5115f51",
+   "ui": "9465b269f883a629cdb754218be4d6b645ad0e8fdb9a84a2037214eec7cc3891",
+   "hostWindow": [
+    390,
+    844
+   ],
+   "camera": [
+    692.775397595833,
+    513.4786395683768
+   ],
+   "scale": 155,
+   "selected": "06HNE",
+   "rows": [
+    {
+     "id": "06HNF",
+     "name": "丰洲Bayside Cross Tower",
+     "suffix": "Tower",
+     "inside": true
+    },
+    {
+     "id": "06HNI",
+     "name": "Urban Dock LaLaport丰洲3",
+     "suffix": "3",
+     "inside": true
+    }
+   ],
+   "observation": "46B9 安装版同一相机重拍。两张原窗均已重新打开核视，名单纸面内的底图点名与图标已清除，当前勾、首行键盘框、两行名称与右侧操作完整。",
+   "browsed": "Urban Dock LaLaport丰洲3"
+  }
+ },
+ "hostChatAppendFromNestedList": {
+  "host": "8964 主页真实酒馆输入框，隔离浏览器会话；未发送聊天消息。",
+  "sequence": "选丰洲Bayside Cross，点击丰洲3行的27›，保留当前选择，然后先点名单标题的＋追加，再点有隣堂行的＋。每次从主页面的聊天输入框读取新增字串与其原生input事件。",
+  "cases": [
+   {
+    "layout": "desktop",
+    "viewport": [
+     1360,
+     850
+    ],
+    "physicalInput": "鼠标",
+    "appMap": "f37ae93100bf5054e6a49df7ccd372a365bb98b39826e7f17f02dca3e313403c",
+    "appUI": "9465b269f883a629cdb754218be4d6b645ad0e8fdb9a84a2037214eec7cc3891",
+    "hostInput": "#send_textarea",
+    "initialLength": 0,
+    "selected": "06HNE",
+    "browsing": "06HNI",
+    "title": [
+     "Urban Dock LaLaport丰洲3 · 下辖 27 处"
+    ],
+    "initialVisibleSelection": [
+     "丰洲Bayside Cross"
+    ],
+    "buildingAction": {
+     "target": "06HNI",
+     "display": "Urban Dock LaLaport丰洲3",
+     "title": "追加Urban Dock LaLaport丰洲3到输入框",
+     "text": "＋追加",
+     "physical": {
+      "x": 1042.75,
+      "y": 84.9375,
+      "hit": "head-append"
+     },
+     "delta": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3",
+     "completeDisplayIncluded": true,
+     "afterAppend": {
+      "persisted": "06HNE",
+      "layerOwner": "06HNI",
+      "outer": [
+       "丰洲Bayside Cross"
+      ],
+      "heading": [
+       "Urban Dock LaLaport丰洲3 · 下辖 27 处"
+      ],
+      "hasSelfButton": [
+       "选本楼"
+      ]
+     },
+     "realInputEvents": [
+      61
+     ]
+    },
+    "memberAction": {
+     "target": "06HNJ",
+     "display": "有隣堂 ららぽーと豊洲店",
+     "title": "追加「有隣堂 ららぽーと豊洲店」到聊天输入框",
+     "text": "＋",
+     "physical": {
+      "x": 1083,
+      "y": 172.859375,
+      "hit": "append-06HNJ"
+     },
+     "delta": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3 有隣堂 ららぽーと豊洲店",
+     "completeDisplayIncluded": true,
+     "afterAppend": {
+      "persisted": "06HNE",
+      "layerOwner": "06HNI",
+      "outer": [
+       "丰洲Bayside Cross"
+      ],
+      "heading": [
+       "Urban Dock LaLaport丰洲3 · 下辖 27 处"
+      ],
+      "hasSelfButton": [
+       "选本楼"
+      ]
+     },
+     "realInputEvents": [
+      61,
+      135
+     ]
+    },
+    "finalAdded": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3 有隣堂 ららぽーと豊洲店"
+   },
+   {
+    "layout": "mobile",
+    "viewport": [
+     390,
+     844
+    ],
+    "physicalInput": "触屏",
+    "appMap": "f37ae93100bf5054e6a49df7ccd372a365bb98b39826e7f17f02dca3e313403c",
+    "appUI": "9465b269f883a629cdb754218be4d6b645ad0e8fdb9a84a2037214eec7cc3891",
+    "hostInput": "#send_textarea",
+    "initialLength": 0,
+    "selected": "06HNE",
+    "browsing": "06HNI",
+    "title": [
+     "Urban Dock LaLaport丰洲3 · 下辖 27 处"
+    ],
+    "initialVisibleSelection": [
+     "丰洲Bayside Cross"
+    ],
+    "buildingAction": {
+     "target": "06HNI",
+     "display": "Urban Dock LaLaport丰洲3",
+     "title": "追加Urban Dock LaLaport丰洲3到输入框",
+     "text": "＋追加",
+     "physical": {
+      "x": 277.75,
+      "y": 150.9375,
+      "hit": "head-append"
+     },
+     "delta": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3",
+     "completeDisplayIncluded": true,
+     "afterAppend": {
+      "persisted": "06HNE",
+      "layerOwner": "06HNI",
+      "outer": [
+       "丰洲Bayside Cross"
+      ],
+      "heading": [
+       "Urban Dock LaLaport丰洲3 · 下辖 27 处"
+      ],
+      "hasSelfButton": [
+       "选本楼"
+      ]
+     },
+     "realInputEvents": [
+      61
+     ]
+    },
+    "memberAction": {
+     "target": "06HNJ",
+     "display": "有隣堂 ららぽーと豊洲店",
+     "title": "追加「有隣堂 ららぽーと豊洲店」到聊天输入框",
+     "text": "＋",
+     "physical": {
+      "x": 319,
+      "y": 231.375,
+      "hit": "append-06HNJ"
+     },
+     "delta": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3 有隣堂 ららぽーと豊洲店",
+     "completeDisplayIncluded": true,
+     "afterAppend": {
+      "persisted": "06HNE",
+      "layerOwner": "06HNI",
+      "outer": [
+       "丰洲Bayside Cross"
+      ],
+      "heading": [
+       "Urban Dock LaLaport丰洲3 · 下辖 27 处"
+      ],
+      "hasSelfButton": [
+       "选本楼"
+      ]
+     },
+     "realInputEvents": [
+      61,
+      135
+     ]
+    },
+    "finalAdded": "东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3东京都 江东区 丰洲站·LaLaport周边 丰洲Bayside Cross Urban Dock LaLaport丰洲3 有隣堂 ららぽーと豊洲店"
+   }
+  ]
+ },
+ "yoshikawaMapNames": {
+  "host": "8964 桌面大图 全览档",
+  "map": "46b9b6e5a6dde3f4a7665e73f6497e632d3b89eae422738c90f0ede7b5115f51",
+  "ui": "9465b269f883a629cdb754218be4d6b645ad0e8fdb9a84a2037214eec7cc3891",
+  "method": "读取正式目录名称与坐标。在同一安装版上为画布文字实绘函数增加只读记录，记录文字、文字位置及同帧的画布图标/角牌。三组共65次相机设置，含重复中点对照。",
+  "facilities": [
+   {
+    "id": "01V3E",
+    "formal": "AEON TOWN 吉川美南",
+    "count": 4,
+    "longitude": 139.85910529999998,
+    "latitude": 35.8659247,
+    "short10": "AEON TOWN 吉川美南",
+    "short12": "AEON TOWN 吉川美南",
+    "short14": "AEON TOWN 吉川美南"
+   },
+   {
+    "id": "01V3F",
+    "formal": "AEON TOWN 吉川美南ANNEX",
+    "count": 5,
+    "longitude": 139.856395,
+    "latitude": 35.86523,
+    "short10": "AEON TOWN 吉川美南…",
+    "short12": "AEON TOWN 吉川美南ANNE…",
+    "short14": "AEON TOWN 吉川美南ANNEX"
+   },
+   {
+    "id": "01V3M",
+    "formal": "AEON TOWN 吉川美南 东街区",
+    "count": 18,
+    "longitude": 139.858866,
+    "latitude": 35.865989,
+    "short10": "AEON TOWN 吉川美南…",
+    "short12": "AEON TOWN 吉川美南 东…",
+    "short14": "AEON TOWN 吉川美南 东街区"
+   },
+   {
+    "id": "01V40",
+    "formal": "AEON TOWN 吉川美南 西街区",
+    "count": 11,
+    "longitude": 139.85780990844322,
+    "latitude": 35.866548291295935,
+    "short10": "AEON TOWN 吉川美南…",
+    "short12": "AEON TOWN 吉川美南 西…",
+    "short14": "AEON TOWN 吉川美南 西街区"
+   }
+  ],
+  "straightLineMeters": [
+   [
+    "01V3E",
+    "01V3F",
+    256
+   ],
+   [
+    "01V3E",
+    "01V3M",
+    23
+   ],
+   [
+    "01V3E",
+    "01V40",
+    136
+   ],
+   [
+    "01V3F",
+    "01V3M",
+    238
+   ],
+   [
+    "01V3F",
+    "01V40",
+    194
+   ],
+   [
+    "01V3M",
+    "01V40",
+    114
+   ]
+  ],
+  "observed": [
+   {
+    "center": [
+     872.1690533624496,
+     -208.3868190275025
+    ],
+    "scale": 310,
+    "mapCSSSize": [
+     1260,
+     741
+    ],
+    "labels": [
+     {
+      "id": "01V3M",
+      "text": "AEON TOWN 吉川美南…",
+      "position": [
+       390.9691785785835,
+       328.92580395888945,
+       512.9691785785835,
+       343.92580395888945
+      ]
+     },
+     {
+      "id": "01V3E",
+      "text": "AEON TOWN 吉川美南",
+      "position": [
+       750.7808214394609,
+       397.07419604111055,
+       861.7808214394609,
+       412.07419604111055
+      ]
+     }
+    ],
+    "namedObjectCircles": [
+     [
+      "01V3M",
+      526.9691785785835,
+      336.42580395888945
+     ],
+     [
+      "01V3E",
+      733.0308214394609,
+      404.57419604111055
+     ]
+    ],
+    "groupBadges": [
+     {
+      "count": 2,
+      "ids": [
+       "01V3M",
+       "01V3R"
+      ],
+      "x": 535.2191785785835,
+      "y": 328.17580395888945
+     },
+     {
+      "count": 2,
+      "ids": [
+       "01V3E",
+       "01V3Z"
+      ],
+      "x": 741.2808214394609,
+      "y": 396.32419604111055
+     }
+    ]
+   },
+   {
+    "center": [
+     872.1690533624496,
+     -208.3868190275025
+    ],
+    "scale": 620,
+    "mapCSSSize": [
+     1260,
+     741
+    ],
+    "labels": [
+     {
+      "id": "01V3M",
+      "text": "AEON TOWN 吉川美南…",
+      "position": [
+       441.68835715716705,
+       294.8516079177789,
+       563.688357157167,
+       309.8516079177789
+      ]
+     },
+     {
+      "id": "01V3E",
+      "text": "AEON TOWN 吉川美南",
+      "position": [
+       853.8116428789217,
+       431.1483920822211,
+       964.8116428789217,
+       446.1483920822211
+      ]
+     }
+    ],
+    "namedObjectCircles": [
+     [
+      "01V3M",
+      423.93835715716705,
+      302.3516079177789
+     ],
+     [
+      "01V3E",
+      836.0616428789217,
+      438.6483920822211
+     ]
+    ],
+    "groupBadges": [
+     {
+      "count": 2,
+      "ids": [
+       "01V3M",
+       "01V3R"
+      ],
+      "x": 432.18835715716705,
+      "y": 294.1016079177789
+     },
+     {
+      "count": 2,
+      "ids": [
+       "01V3E",
+       "01V3Z"
+      ],
+      "x": 844.3116428789217,
+      "y": 430.3983920822211
+     }
+    ]
+   },
+   {
+    "center": [
+     870.3699180326075,
+     -209.4528086962673
+    ],
+    "scale": 250,
+    "mapCSSSize": [
+     1260,
+     741
+    ],
+    "labels": [
+     {
+      "id": "01V3M",
+      "text": "AEON TOWN 吉川美南…",
+      "position": [
+       860.6944603464799,
+       602.0182268354692,
+       982.6944603464799,
+       617.0182268354692
+      ]
+     },
+     {
+      "id": "01V40",
+      "text": "AEON TOWN 吉川美南… · 下辖11处",
+      "position": [
+       277.3054918481196,
+       123.98167406682649,
+       460.3054918481196,
+       138.98167406682649
+      ]
+     }
+    ],
+    "namedObjectCircles": [
+     [
+      "01V3M",
+      996.6944603464799,
+      609.5182268354692
+     ],
+     [
+      "01V40",
+      263.3054918481196,
+      131.48167406682649
+     ]
+    ],
+    "groupBadges": [
+     {
+      "count": 2,
+      "ids": [
+       "01V3M",
+       "01V3R"
+      ],
+      "x": 1004.9444603464799,
+      "y": 601.2682268354692
+     }
+    ]
+   },
+   {
+    "center": [
+     864.9728817988653,
+     -205.90181131237478
+    ],
+    "scale": 310,
+    "mapCSSSize": [
+     1260,
+     741
+    ],
+    "labels": [
+     {
+      "id": "01V3F",
+      "text": "AEON TOWN 吉川美南ANNEX · 下辖5处",
+      "position": [
+       642.0000623517735,
+       362.5000968361775,
+       852.0000623517735,
+       378.5000968361775
+      ]
+     }
+    ],
+    "namedObjectCircles": [
+     [
+      "01V3F",
+      630.0000623517735,
+      370.5000968361775
+     ],
+     [
+      "01V3G",
+      616.3086023517678,
+      394.028786836184
+     ]
+    ],
+    "groupBadges": []
+   },
+   {
+    "center": [
+     866.9380109950434,
+     -208.15534645799198
+    ],
+    "scale": 155,
+    "mapCSSSize": [
+     1260,
+     741
+    ],
+    "labels": [
+     {
+      "id": "01V40",
+      "text": "AEON TOWN 吉川美南…",
+      "position": [
+       800.5949957682677,
+       13.701990988756336,
+       922.5949957682677,
+       28.701990988756336
+      ]
+     }
+    ],
+    "namedObjectCircles": [
+     [
+      "01V40",
+      934.5949957682677,
+      21.201990988756336
+     ]
+    ],
+    "groupBadges": []
+   }
+  ],
+  "conclusion": "东/西街区间约114m，在两者中点250×同时显示的楼名都只剩「AEON TOWN 吉川美南…」。东侧带2处角牌，西侧带下辖11处，均无法从字面知道东/西。东街区与基础名称楼相距约23m，在310×和620×同时显示时只差省略号，两个角牌还都为2。ANNEX在310×的独立视口显示全称。",
+  "suggestion": "在既有画布短名规则内为被截掉的方位街区和末尾馆别保留区别文字，在原字符预算内从公共前段让出宽度。沿用现有馆号保留方法，以名称结构判断，无需地点名单、另加图标或改变配额。",
+  "status": "已修改共用截名规则，并在8964复验。上面的 observed 是修前原始记录，after 是实际新画面。",
+  "after": {
+   "host": "8964 安装候选",
+   "module": "d30265f06458fea8cc6d6521dfdea3a0877eeb089dcb99b9bbb290c954eaf144",
+   "previousModule": "052504d0a6b44f3149c747af063d7f86a17afc553318b28e59c06b644653e91c",
+   "map": "46b9b6e5a6dde3f4a7665e73f6497e632d3b89eae422738c90f0ede7b5115f51",
+   "ui": "d12b51412cc6ed9290c7cbb8f45dddba43211997c59ea5002967743a959d86a4",
+   "method": "同一宿主、资料、画面尺寸、输入状态、相机。对照窗口仅在隔离浏览器恢复 Git 保存的旧版 map-levels.js；两窗读每一次画布实际排出的文字与矩形，按地点ID比较整窗。",
+   "frames": [
+    {
+     "lens": "east-west midpoint",
+     "center": [
+      870.3699180326075,
+      -209.4528086962673
+     ],
+     "scale": 250,
+     "oldNames": 12,
+     "newNames": 12,
+     "lost": [],
+     "added": [],
+     "newBoxes": [
+      {
+       "id": "01V3M",
+       "old": "AEON TOWN 吉川美南…",
+       "now": "AEON TOWN…东街区",
+       "oldWidth": 122,
+       "newWidth": 108,
+       "overlaps": []
+      },
+      {
+       "id": "01V40",
+       "old": "AEON TOWN 吉川美南… · 下辖11处",
+       "now": "AEON TOWN…西街区 · 下辖11处",
+       "oldWidth": 183,
+       "newWidth": 169,
+       "overlaps": []
+      }
+     ]
+    },
+    {
+     "lens": "east-west midpoint",
+     "center": [
+      870.3699180326075,
+      -209.4528086962673
+     ],
+     "scale": 310,
+     "oldNames": 7,
+     "newNames": 7,
+     "lost": [],
+     "added": [],
+     "newBoxes": [
+      {
+       "id": "01V40",
+       "old": "AEON TOWN 吉川美南… · 下辖11处",
+       "now": "AEON TOWN…西街区 · 下辖11处",
+       "oldWidth": 183,
+       "newWidth": 169,
+       "overlaps": []
+      }
+     ]
+    },
+    {
+     "lens": "main-east midpoint",
+     "center": [
+      872.1690533624496,
+      -208.3868190275025
+     ],
+     "scale": 310,
+     "oldNames": 9,
+     "newNames": 9,
+     "lost": [],
+     "added": [],
+     "newBoxes": [
+      {
+       "id": "01V3M",
+       "old": "AEON TOWN 吉川美南…",
+       "now": "AEON TOWN…东街区",
+       "oldWidth": 122,
+       "newWidth": 108,
+       "overlaps": []
+      },
+      {
+       "id": "01V3E",
+       "old": "AEON TOWN 吉川美南",
+       "now": "AEON TOWN 吉川美南",
+       "oldWidth": 111,
+       "newWidth": 111,
+       "overlaps": []
+      }
+     ]
+    },
+    {
+     "lens": "main-east midpoint",
+     "center": [
+      872.1690533624496,
+      -208.3868190275025
+     ],
+     "scale": 620,
+     "oldNames": 6,
+     "newNames": 6,
+     "lost": [],
+     "added": [],
+     "newBoxes": [
+      {
+       "id": "01V3M",
+       "old": "AEON TOWN 吉川美南…",
+       "now": "AEON TOWN…东街区",
+       "oldWidth": 122,
+       "newWidth": 108,
+       "overlaps": []
+      },
+      {
+       "id": "01V3E",
+       "old": "AEON TOWN 吉川美南",
+       "now": "AEON TOWN 吉川美南",
+       "oldWidth": 111,
+       "newWidth": 111,
+       "overlaps": []
+      }
+     ]
+    },
+    {
+     "lens": "01V3F",
+     "center": [
+      864.9728817988653,
+      -205.90181131237478
+     ],
+     "scale": 310,
+     "oldNames": 2,
+     "newNames": 2,
+     "lost": [],
+     "added": [],
+     "newBoxes": [
+      {
+       "id": "01V3F",
+       "old": "AEON TOWN 吉川美南ANNEX · 下辖5处",
+       "now": "AEON TOWN 吉川美南ANNEX · 下辖5处",
+       "oldWidth": 210,
+       "newWidth": 210,
+       "overlaps": []
+      },
+      {
+       "id": "01V3G",
+       "old": "Welcia AEON TOWN吉…",
+       "now": "Welcia AEON…ANNEX",
+       "oldWidth": 122,
+       "newWidth": 112,
+       "overlaps": []
+      }
+     ]
+    },
+    {
+     "lens": "01V3F",
+     "center": [
+      864.9728817988653,
+      -205.90181131237478
+     ],
+     "scale": 620,
+     "oldNames": 2,
+     "newNames": 2,
+     "lost": [],
+     "added": [],
+     "newBoxes": [
+      {
+       "id": "01V3F",
+       "old": "AEON TOWN 吉川美南ANNEX · 下辖5处",
+       "now": "AEON TOWN 吉川美南ANNEX · 下辖5处",
+       "oldWidth": 210,
+       "newWidth": 210,
+       "overlaps": []
+      },
+      {
+       "id": "01V3G",
+       "old": "Welcia AEON TOWN吉…",
+       "now": "Welcia AEON…ANNEX",
+       "oldWidth": 122,
+       "newWidth": 112,
+       "overlaps": []
+      }
+     ]
+    },
+    {
+     "lens": "1-3",
+     "center": [
+      866.9380109950434,
+      -208.15534645799198
+     ],
+     "scale": 155,
+     "oldNames": 4,
+     "newNames": 4,
+     "lost": [],
+     "added": [],
+     "newBoxes": [
+      {
+       "id": "01V40",
+       "old": "AEON TOWN 吉川美南…",
+       "now": "AEON TOWN…西街区",
+       "oldWidth": 122,
+       "newWidth": 108,
+       "overlaps": []
+      }
+     ]
+    },
+    {
+     "lens": "01V40",
+     "center": [
+      868.9031401912216,
+      -210.4088816036092
+     ],
+     "scale": 155,
+     "oldNames": 15,
+     "newNames": 15,
+     "lost": [],
+     "added": [],
+     "newBoxes": [
+      {
+       "id": "01V40",
+       "old": "AEON TOWN 吉川美南… · 下辖11处",
+       "now": "AEON TOWN…西街区 · 下辖11处",
+       "oldWidth": 183,
+       "newWidth": 169,
+       "overlaps": []
+      }
+     ]
+    },
+    {
+     "lens": "01V40",
+     "center": [
+      868.9031401912216,
+      -210.4088816036092
+     ],
+     "scale": 310,
+     "oldNames": 9,
+     "newNames": 9,
+     "lost": [],
+     "added": [],
+     "newBoxes": [
+      {
+       "id": "01V40",
+       "old": "AEON TOWN 吉川美南… · 下辖11处",
+       "now": "AEON TOWN…西街区 · 下辖11处",
+       "oldWidth": 183,
+       "newWidth": 169,
+       "overlaps": []
+      }
+     ]
+    },
+    {
+     "lens": "01V40",
+     "center": [
+      868.9031401912216,
+      -210.4088816036092
+     ],
+     "scale": 620,
+     "oldNames": 7,
+     "newNames": 7,
+     "lost": [],
+     "added": [],
+     "newBoxes": [
+      {
+       "id": "01V40",
+       "old": "AEON TOWN 吉川美南… · 下辖11处",
+       "now": "AEON TOWN…西街区 · 下辖11处",
+       "oldWidth": 183,
+       "newWidth": 169,
+       "overlaps": []
+      }
+     ]
+    }
+   ],
+   "totals": {
+    "frames": 10,
+    "oldAppearances": 73,
+    "newAppearances": 73,
+    "lost": 0,
+    "added": 0,
+    "changedNameOverlaps": 0
+   },
+   "summary": "250×两楼保留不同东西街区；310×/620×主楼及东街区各可直接辨读。全名已能放下的ANNEX母楼原样显示，旁边药店较短的画布标签也保留ANNEX。"
+  }
+ }
+}

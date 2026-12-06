@@ -1,0 +1,65 @@
+/* LJ-R19-SCROLLBARS: the map canvases, panels and host overlays share the same scrollbar. */
+:root,
+:is(#living-japan-viewport, #living-japan-floating-control, #living-japan-region-pack-panel, #living-japan-workflow-tour, .lj-guide-layer) {
+  --lj-scroll-size: 5px;
+  --lj-scroll-thumb: rgba(58, 82, 106, 0.40);
+  --lj-scroll-thumb-hover: rgba(27, 92, 158, 0.62);
+  --lj-scroll-thumb-active: rgba(21, 76, 136, 0.78);
+}
+
+body[data-theme="night"], .v7[data-theme="night"], .device.night,
+:is(#living-japan-viewport, #living-japan-floating-control, #living-japan-region-pack-panel, .lj-guide-layer)[data-theme="night"],
+#living-japan-workflow-tour[data-theme="dark"], :root[data-theme="dark"]:has(#workflowChrome) {
+  --lj-scroll-thumb: rgba(142, 174, 208, 0.40);
+  --lj-scroll-thumb-hover: rgba(126, 194, 250, 0.64);
+  --lj-scroll-thumb-active: rgba(150, 208, 255, 0.80);
+}
+
+body[data-layout] :is(
+  .check11-list, .check11-channel, .lj-diagnostic-channel, .check11-reading pre, .lj-diagnostic-reading pre, .diag-scroll,
+  #mapFeed, .related-list7, .lj-related-page-list, .lj-map-pick-items, .lj-map-page-drawer, .lj-dock-scroll, .lj-full-detail,
+  .lj-search-list, .map-search-list7, .result-list7, .search-results, .lj-route-detail-pop, .lj-map-menu, .lj-map-pick-pages,
+  [data-page-root="map"] > .routebar,
+  .loc10-admin, .loc10-listpane, .loc10-detailpane, .loc10-tree, #loc10List, #loc10DetailBody,
+  .region-list-scroll, .region-tree, #regionCrumb, #regionDrawerCrumb, .lj-crumb-strip,
+  .pkg10-list, .package-scroll, #packageList, .pkg10-upstream, .pkg10-siblingmenu, .set12-scroll, .settings-scroll,
+  .lj-settings-content, .lj-cal-list, .lj-cal-output pre, .lj-story-peek-pop,
+  .lj-reader-main article, .text-view, .text-editor, .lj-reader-bound-drawer, .lj-reader-info-panel,
+  .mv-menu > div, .mv-reader-upstream > div, .ljv-reader-info > section,
+  .lj-place-content, .lj-place-options, .lj-type-sheet-groups, .lj-type-sheet-leaves, .lj-place-editor textarea, .lj-place-original, .lj-material-list, .lj-ex-scroll, .lj-editor-leave,
+  .lj-map-point-groups, .lj-map-point-results, .lj-bulk-dialog-body, .lj-bulk-names, .lj-quota-dialog, .lj-favorite-picker,
+  .lj-guide-copy, .lj-rail-body, .lj-rail-editor [data-rail-results], .lj-scroll, .lj-dialog-body,
+  .lj-update-log-body, .lj-backup-review, .v7-stage, .top7, .tour12-card
+),
+#living-japan-scroll, #living-japan-floating-menu, #living-japan-region-pack-panel .lj-pack-content,
+.lj-guide-layer .lj-guide-copy, [data-lj-exclusive-modal] .lj-ex-scroll,
+#living-japan-workflow-tour, #workflowChrome, #workflowIllustration, #workflowNote {
+  @supports selector(::-webkit-scrollbar) {
+    scrollbar-width: auto !important;
+    scrollbar-color: auto !important;
+    &::-webkit-scrollbar {
+      width: var(--lj-scroll-size);
+      height: var(--lj-scroll-size);
+    }
+    &::-webkit-scrollbar-button {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+    }
+    &::-webkit-scrollbar-track, &::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: var(--lj-scroll-thumb);
+      border: 0;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+    &:hover::-webkit-scrollbar-thumb { background: var(--lj-scroll-thumb-hover); }
+    &::-webkit-scrollbar-thumb:active { background: var(--lj-scroll-thumb-active); }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin !important;
+    scrollbar-color: var(--lj-scroll-thumb) transparent !important;
+  }
+}

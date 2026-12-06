@@ -1,0 +1,72 @@
+{
+  "layout": "portrait",
+  "theme": "night",
+  "width": 760,
+  "height": 1000,
+  "origin": "http://127.0.0.1:8964",
+  "server": "真实 SillyTavern，更新返回值与远端目录为隔离样本，宿主文件写入限于浏览器内存",
+  "counts": {
+    "version": 5,
+    "catalog": 5,
+    "updates": 1
+  },
+  "results": [
+    {
+      "name": "右边半藏后自动唤醒，气泡朝左",
+      "side": "left",
+      "rect": [
+        492,
+        507,
+        690,
+        537
+      ],
+      "color": "rgb(126, 194, 250)",
+      "dotWidth": 11,
+      "hop": "lj-shima-chirp-hop",
+      "buttonReachable": true,
+      "theme": "night",
+      "viewport": [
+        760,
+        1000
+      ]
+    },
+    {
+      "name": "自动收起，圆点保留",
+      "observedMs": 8021
+    },
+    {
+      "name": "关闭后同版悬停不再弹"
+    },
+    {
+      "name": "左上角半藏后自动唤醒，气泡朝右",
+      "side": "right",
+      "rect": [
+        69,
+        5,
+        231,
+        35
+      ],
+      "color": "rgb(239, 163, 92)",
+      "dotWidth": 11,
+      "hop": "lj-shima-chirp-hop",
+      "buttonReachable": true,
+      "theme": "night",
+      "viewport": [
+        760,
+        1000
+      ]
+    },
+    {
+      "name": "单包气泡直达对应的待更卡片",
+      "banner": "首都圈 · 本次下载 1.5 MB\n\n首都圈地点索引修订\n\n一键更新全部（1）",
+      "cards": 1
+    },
+    {
+      "name": "双更只显示一个气泡，快捷行优先程序，取消无写入"
+    },
+    {
+      "name": "抽屉按钮确认后一次更新、一次酒馆整页重载",
+      "topNavigations": 1
+    }
+  ]
+}

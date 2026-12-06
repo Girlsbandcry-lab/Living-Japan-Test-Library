@@ -1,0 +1,295 @@
+{
+  "host": "8964",
+  "layout": "portrait",
+  "theme": "night",
+  "viewport": [
+    430,
+    860
+  ],
+  "frame": [
+    430,
+    860
+  ],
+  "shell_rect": [
+    5,
+    10,
+    420,
+    840
+  ],
+  "overflow": 0,
+  "installed_metro": "SDQ20261130.1",
+  "official_type": "高塔与摩天楼展望台",
+  "sandbox": true,
+  "sandbox_favorites": [
+    "051X1",
+    "0BEUO",
+    "051XQ",
+    "06ZNF",
+    "06ZW4",
+    "051X2",
+    "051XV",
+    "0BEUR",
+    "0BEUP"
+  ],
+  "sandbox_unfavorites": [
+    "06ZRS",
+    "0BEWU"
+  ],
+  "scene": "focus-kawasaki",
+  "mode": "normal",
+  "controls": {
+    "pressed": "true",
+    "title": "只看有稿：淡化无独立文稿且未收藏的普通点位",
+    "label": "只看有稿",
+    "buttons": [
+      "有稿",
+      "＋",
+      "−",
+      "◎"
+    ],
+    "button_rect": [
+      395,
+      447,
+      36,
+      32
+    ],
+    "zoom": [
+      394,
+      446,
+      36,
+      129
+    ],
+    "density": [
+      389,
+      44,
+      41,
+      33
+    ],
+    "back_or_dock": null,
+    "edge_px": 0,
+    "first_gap": 369,
+    "next_gap": null,
+    "toggle_hit": true,
+    "collision": false,
+    "floating_host": 0
+  },
+  "focus": {
+    "name": "川崎LA CITTADELLA",
+    "title_chip": false,
+    "clean_leading_text": true,
+    "final_mark": "both",
+    "mark_last": true,
+    "mark_rect": [
+      200.06,
+      596.09,
+      21,
+      15
+    ],
+    "mark_margin": "5px",
+    "name_clipped": false,
+    "category": "综合购物中心",
+    "metadata": "综合购物中心 · 神奈川县 › 川崎市 › 川崎区 › 川崎站东侧 › 日进町·八丁畷",
+    "clickable": [
+      "神奈川县",
+      "川崎市",
+      "川崎区",
+      "川崎站东侧",
+      "日进町·八丁畷"
+    ],
+    "chip_clipped": false
+  },
+  "rows": [
+    {
+      "type": "市民综合体育馆与柔剑道武道馆",
+      "name": "Arena CITTA'",
+      "mark": "favorite",
+      "medal": [
+        174,
+        846.41,
+        13.5,
+        13.5
+      ],
+      "margin": 14,
+      "gap": 4.5,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        162,
+        848.91,
+        11,
+        16
+      ],
+      "anchor": [
+        162,
+        848.91,
+        11,
+        16
+      ],
+      "clamp": false
+    },
+    {
+      "type": "商业综合体多厅影院",
+      "name": "Cinecitta",
+      "mark": "both",
+      "medal": [
+        119,
+        881.19,
+        19,
+        13.5
+      ],
+      "margin": 19,
+      "gap": 4,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        107,
+        883.69,
+        11,
+        16
+      ],
+      "anchor": [
+        107,
+        883.69,
+        11,
+        16
+      ],
+      "clamp": false
+    },
+    {
+      "type": "24小时连锁便利店",
+      "name": "7-Eleven 川崎ラチッタデッラ店",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        97.2,
+        935.97,
+        11.02,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "休闲意大利与法式西餐厅",
+      "name": "Amici",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        129,
+        972.97,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "大众食堂与街角定食屋",
+      "name": "ARIA.C",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        118,
+        1009.97,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "高尔夫双层挥杆练习场与室内模拟馆",
+      "name": "BEAGLE川崎Citta",
+      "mark": "none",
+      "medal": null,
+      "margin": 6,
+      "gap": null,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        184,
+        1046.97,
+        11,
+        16
+      ],
+      "anchor": null,
+      "clamp": false
+    },
+    {
+      "type": "独立音乐Livehouse",
+      "name": "CLUB CITTA'",
+      "mark": "content",
+      "medal": [
+        116.06,
+        1190.25,
+        13.5,
+        13.5
+      ],
+      "margin": 14,
+      "gap": 4.5,
+      "name_lines": 1,
+      "glyph_clip": false,
+      "overlap": false,
+      "trailing_glyph": [
+        108.95,
+        1192.75,
+        6.11,
+        16
+      ],
+      "anchor": [
+        108.95,
+        1192.75,
+        6.11,
+        16
+      ],
+      "clamp": false
+    }
+  ],
+  "filter_toggle": {
+    "on": {
+      "pressed": "true",
+      "background": "rgb(239, 163, 92)",
+      "color": "rgb(16, 27, 42)",
+      "rect": [
+        395,
+        447,
+        36,
+        32
+      ]
+    },
+    "off": {
+      "pressed": "false",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(126, 194, 250)",
+      "rect": [
+        395,
+        447,
+        36,
+        32
+      ]
+    }
+  },
+  "screenshot": {
+    "width": 430,
+    "height": 860,
+    "bytes": 33000
+  }
+}

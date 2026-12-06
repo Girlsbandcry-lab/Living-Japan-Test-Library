@@ -1,0 +1,306 @@
+{
+  "host": 8964,
+  "layout": "portrait",
+  "size": [
+    430,
+    860
+  ],
+  "isolatedWrites": true,
+  "version": "v20261130.9",
+  "station": {
+    "id": "05DK2",
+    "name": "新宿站",
+    "xy": [
+      432.2137098731473,
+      393.3582180001249
+    ]
+  },
+  "checks": [
+    {
+      "mode": "normal",
+      "theme": "day",
+      "expected": {
+        "first": "040GL",
+        "total": 19972,
+        "scanStarts": 1,
+        "cacheReuses": 0,
+        "rowsScanned": 19972,
+        "bounds": [
+          475.2903501487862,
+          395.56844942718203,
+          638.2954649465564,
+          605.5796903526814
+        ]
+      },
+      "before": {
+        "page": 1,
+        "first": "051XG",
+        "viewCenter": [
+          432.21371446422376,
+          393.3582117589399
+        ],
+        "stationDeltaPixels": 0,
+        "button": [
+          142.6328125,
+          152,
+          144.734375,
+          28
+        ],
+        "border": "rgb(155, 75, 34)",
+        "background": "rgb(251, 249, 244)",
+        "breadcrumb": [
+          128.8359375,
+          122,
+          172.328125,
+          26
+        ],
+        "crumbExposed": true,
+        "overlap": false,
+        "hit": true
+      },
+      "after": {
+        "page": 0,
+        "count": 40,
+        "first": "05DK9",
+        "firstName": "NewDays 新宿南口改札内店",
+        "last": "05NPI",
+        "bounds": [
+          427.0034302868361,
+          386.645427028073,
+          437.42399864161143,
+          400.07099648980676
+        ],
+        "near": 11,
+        "total": 19972,
+        "inBounds": 11,
+        "sorted": true,
+        "reused": true,
+        "scanStarts": 1,
+        "rowsScanned": 19972,
+        "cacheReuses": 1,
+        "eventToUI": 43.5,
+        "hidden": true,
+        "overviewUnprompted": true,
+        "selected": {
+          "id": "05DK9",
+          "query": "24小时连锁便利店",
+          "classActive": true,
+          "unprompted": true
+        }
+      },
+      "screenshot": "8964-portrait-normal-day-recenter.webp"
+    },
+    {
+      "mode": "full",
+      "theme": "day",
+      "expected": {
+        "first": "051XG",
+        "total": 19972,
+        "scanStarts": 1,
+        "cacheReuses": 2,
+        "rowsScanned": 19972,
+        "bounds": [
+          530.7759323440415,
+          451.2023215965318,
+          582.8098827513012,
+          549.9458181833315
+        ]
+      },
+      "before": {
+        "page": 1,
+        "first": "050GX",
+        "viewCenter": [
+          432.21370984496633,
+          393.35822039748984
+        ],
+        "stationDeltaPixels": 0,
+        "button": [
+          142.625,
+          155,
+          144.734375,
+          28
+        ],
+        "border": "rgb(155, 75, 34)",
+        "background": "rgb(251, 249, 244)",
+        "breadcrumb": [
+          128.8359375,
+          124,
+          172.328125,
+          26
+        ],
+        "crumbExposed": true,
+        "overlap": false,
+        "hit": true
+      },
+      "after": {
+        "page": 0,
+        "count": 40,
+        "first": "05DK9",
+        "firstName": "NewDays 新宿南口改札内店",
+        "last": "05NPI",
+        "bounds": [
+          426.40853800120266,
+          382.34189429397554,
+          438.01888168873,
+          404.37454650100415
+        ],
+        "near": 15,
+        "total": 19972,
+        "inBounds": 15,
+        "sorted": true,
+        "reused": true,
+        "scanStarts": 1,
+        "rowsScanned": 19972,
+        "cacheReuses": 3,
+        "eventToUI": 73.1,
+        "hidden": true,
+        "overviewUnprompted": true,
+        "selected": {
+          "id": "05DK9",
+          "query": "24小时连锁便利店",
+          "classActive": true,
+          "unprompted": true
+        }
+      },
+      "screenshot": "8964-portrait-full-day-recenter.webp"
+    },
+    {
+      "mode": "normal",
+      "theme": "night",
+      "expected": {
+        "first": "051XG",
+        "total": 19972,
+        "scanStarts": 1,
+        "cacheReuses": 4,
+        "rowsScanned": 19972,
+        "bounds": [
+          476.6832555260074,
+          397.3630298434158,
+          636.9025595693354,
+          603.7851099364476
+        ]
+      },
+      "before": {
+        "page": 1,
+        "first": "050GX",
+        "viewCenter": [
+          432.2137070611396,
+          393.3582181279198
+        ],
+        "stationDeltaPixels": 0,
+        "button": [
+          142.6328125,
+          90,
+          144.734375,
+          28
+        ],
+        "border": "rgb(235, 147, 96)",
+        "background": "rgb(16, 27, 42)",
+        "breadcrumb": null,
+        "crumbExposed": null,
+        "overlap": false,
+        "hit": true
+      },
+      "after": {
+        "page": 0,
+        "count": 40,
+        "first": "05DK9",
+        "firstName": "NewDays 新宿南口改札内店",
+        "last": "05NPI",
+        "bounds": [
+          352.1040550394756,
+          290.1471780814039,
+          512.3233590828036,
+          496.56925817443573
+        ],
+        "near": 661,
+        "total": 19972,
+        "inBounds": 40,
+        "sorted": true,
+        "reused": true,
+        "scanStarts": 1,
+        "rowsScanned": 19972,
+        "cacheReuses": 5,
+        "eventToUI": 42.2,
+        "hidden": true,
+        "overviewUnprompted": true,
+        "selected": {
+          "id": "05DK9",
+          "query": "24小时连锁便利店",
+          "classActive": true,
+          "unprompted": true
+        }
+      },
+      "screenshot": "8964-portrait-normal-night-recenter.webp"
+    },
+    {
+      "mode": "full",
+      "theme": "night",
+      "expected": {
+        "first": "051XG",
+        "total": 19972,
+        "scanStarts": 1,
+        "cacheReuses": 6,
+        "rowsScanned": 19972,
+        "bounds": [
+          530.7759323440415,
+          451.2023215965318,
+          582.8098827513012,
+          549.9458181833315
+        ]
+      },
+      "before": {
+        "page": 1,
+        "first": "050GX",
+        "viewCenter": [
+          432.21370984496633,
+          393.35822039748984
+        ],
+        "stationDeltaPixels": 0,
+        "button": [
+          142.625,
+          90,
+          144.734375,
+          28
+        ],
+        "border": "rgb(235, 147, 96)",
+        "background": "rgb(16, 27, 42)",
+        "breadcrumb": null,
+        "crumbExposed": null,
+        "overlap": false,
+        "hit": true
+      },
+      "after": {
+        "page": 0,
+        "count": 40,
+        "first": "05DK9",
+        "firstName": "NewDays 新宿南口改札内店",
+        "last": "05NPI",
+        "bounds": [
+          406.1967346413365,
+          343.98647210408996,
+          458.2306850485962,
+          442.72996869088973
+        ],
+        "near": 185,
+        "total": 19972,
+        "inBounds": 40,
+        "sorted": true,
+        "reused": true,
+        "scanStarts": 1,
+        "rowsScanned": 19972,
+        "cacheReuses": 7,
+        "eventToUI": 37.2,
+        "hidden": true,
+        "overviewUnprompted": true,
+        "selected": {
+          "id": "05DK9",
+          "query": "24小时连锁便利店",
+          "classActive": true,
+          "unprompted": true
+        }
+      },
+      "screenshot": "8964-portrait-full-night-recenter.webp"
+    }
+  ]
+}

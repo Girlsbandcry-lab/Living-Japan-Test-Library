@@ -1,0 +1,181 @@
+{
+  "environment": "8964 实际浏览器界面及正式日历试算；隔离聊天与专属测试条目，只记录尺寸、项数与复制相等性。",
+  "layout": "desktop",
+  "viewport": [
+    1510,
+    928
+  ],
+  "frame": [
+    1419,
+    886
+  ],
+  "version": "v20261130.10",
+  "installed": "SDQ20261130.1",
+  "real_place": "08AKP",
+  "date": {
+    "year": 2026,
+    "month": 2,
+    "day": 17,
+    "monthPart": 1,
+    "weekday": 2,
+    "weekdays": [
+      2
+    ],
+    "weekdayDerived": true,
+    "precision": "day",
+    "raw": "2026年2月17日",
+    "index": 0,
+    "end": 10
+  },
+  "baseline": 1,
+  "extra": 29,
+  "planned": 30,
+  "results": [
+    {
+      "theme": "day",
+      "baseline": {
+        "frame": 1419,
+        "peek": [
+          981.81,
+          9.5,
+          50.19,
+          26
+        ],
+        "scan": null,
+        "gap": null,
+        "within": true,
+        "separateHitTargets": true,
+        "scanState": true,
+        "label": "日历 ▾",
+        "parts": [],
+        "tools": [],
+        "independent": true,
+        "navigation": []
+      },
+      "trial": {
+        "frame": 1419,
+        "peek": [
+          935.55,
+          9.5,
+          96.45,
+          26
+        ],
+        "scan": null,
+        "gap": null,
+        "within": true,
+        "separateHitTargets": true,
+        "scanState": true,
+        "label": "日历·沙盘中 ▾",
+        "parts": [],
+        "tools": [],
+        "independent": true,
+        "navigation": []
+      },
+      "returnLabel": "沙盘预览中 · 退回实况",
+      "headerTrialLabel": "沙盘预览中 · 退回实况",
+      "reading": {
+        "width": 540,
+        "height": 680,
+        "rect": [
+          841,
+          42,
+          1381,
+          722
+        ],
+        "within": true,
+        "only_body_scrolls": true,
+        "font": "\"LJ Sans\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+        "size": "14px",
+        "ink": "rgb(27, 44, 61)",
+        "ink_matches": true,
+        "line_height": "24.64px",
+        "read_height": 480,
+        "text_length": 8326,
+        "nav_keyboard": true,
+        "controls_hidden": true
+      },
+      "copied": {
+        "equal": true,
+        "length": 8326,
+        "clipboard_length": 8439,
+        "windows_line_endings": true
+      },
+      "screenshot": "calendar-desktop-day.jpg",
+      "returned_day": 17,
+      "full_reads_on_reopen": 0
+    },
+    {
+      "theme": "night",
+      "baseline": {
+        "frame": 1419,
+        "peek": [
+          981.81,
+          9.5,
+          50.19,
+          26
+        ],
+        "scan": null,
+        "gap": null,
+        "within": true,
+        "separateHitTargets": true,
+        "scanState": true,
+        "label": "日历 ▾",
+        "parts": [],
+        "tools": [],
+        "independent": true,
+        "navigation": []
+      },
+      "trial": {
+        "frame": 1419,
+        "peek": [
+          935.55,
+          9.5,
+          96.45,
+          26
+        ],
+        "scan": null,
+        "gap": null,
+        "within": true,
+        "separateHitTargets": true,
+        "scanState": true,
+        "label": "日历·沙盘中 ▾",
+        "parts": [],
+        "tools": [],
+        "independent": true,
+        "navigation": []
+      },
+      "returnLabel": "沙盘预览中 · 退回实况",
+      "headerTrialLabel": "沙盘预览中 · 退回实况",
+      "reading": {
+        "width": 540,
+        "height": 680,
+        "rect": [
+          841,
+          42,
+          1381,
+          722
+        ],
+        "within": true,
+        "only_body_scrolls": true,
+        "font": "\"LJ Sans\", \"PingFang SC\", \"Microsoft YaHei UI\", sans-serif",
+        "size": "14px",
+        "ink": "rgb(235, 229, 217)",
+        "ink_matches": true,
+        "line_height": "24.64px",
+        "read_height": 480,
+        "text_length": 8382,
+        "nav_keyboard": true,
+        "controls_hidden": true
+      },
+      "copied": {
+        "equal": true,
+        "length": 8382,
+        "clipboard_length": 8494,
+        "windows_line_endings": true
+      },
+      "screenshot": "calendar-desktop-night.jpg",
+      "returned_day": 17,
+      "full_reads_on_reopen": 0
+    }
+  ]
+}

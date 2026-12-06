@@ -1,0 +1,1288 @@
+{
+ "guide": "8964，横版全图、全览，银座四丁目。两个版本同一正式目录地点的临时收藏、同位置。每样本独立重开 Chrome；先打开72倍加星，往返与拖动顺序固定；视口缓存是否命中由 counters 明列。输入到图结束使用原生事件时间和目标整绘的完结时刻。每版三次。",
+ "center": [
+  613.5365,
+  457.1977
+ ],
+ "fixture": {
+  "ids": [
+   "04852",
+   "0487O"
+  ],
+  "x": 620.2169187464979,
+  "y": 353.842581643215
+ },
+ "versions": {
+  "release": {
+   "modules": {
+    "nationalMap": "671157993e57d63cbc52cfffb61aa6b3af427fa56b7533fb72155d77086aad1f",
+    "catalog": "750468adb97b057423e43091410a62b0fe688dfbdd5304a2e33d61c14fcf11c2",
+    "uiMap": "aa325dcd337822a2d599cefa358ce739241ed84927b3b23dc54540ca797f4daa"
+   },
+   "runs": [
+    {
+     "sample": 1,
+     "initialMark": {
+      "id": "04852",
+      "group": [],
+      "hasLabel": false
+     },
+     "localStart": [
+      625,
+      370
+     ],
+     "dragCSS": 40,
+     "errors": [],
+     "actions": [
+      {
+       "kind": "wheel-in",
+       "from": 72,
+       "to": 155,
+       "initialInput": "wheel",
+       "inputs": 4,
+       "inputSpanMs": 284,
+       "lastInput": "wheel",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 548.5,
+         "paintMs": 18.100000023841858,
+         "scale": 155,
+         "held": false
+        }
+       ],
+       "previews": 4,
+       "lastInputToPaintMs": 566.6000000238419,
+       "pose": {
+        "center": [
+         613.4993136200717,
+         457.19398136200715
+        ],
+        "scale": 155
+       },
+       "background": [
+        {
+         "method": "viewport",
+         "points": 1056,
+         "ms": 148.900146484375
+        }
+       ],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 1,
+        "viewportRecalculations": 1,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 0,
+        "viewportPointReuses": 0,
+        "viewportCanonicalScans": 1
+       }
+      },
+      {
+       "kind": "wheel-out",
+       "from": 155,
+       "to": 72,
+       "initialInput": "wheel",
+       "inputs": 4,
+       "inputSpanMs": 295.10000002384186,
+       "lastInput": "wheel",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 201.29999995231628,
+         "paintMs": 32.800000071525574,
+         "scale": 72,
+         "held": false
+        }
+       ],
+       "previews": 4,
+       "lastInputToPaintMs": 234.10000002384186,
+       "pose": {
+        "center": [
+         613.5365,
+         457.1977
+        ],
+        "scale": 72
+       },
+       "background": [],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 0,
+        "viewportRecalculations": 0,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 0,
+        "viewportPointReuses": 0,
+        "viewportCanonicalScans": 0
+       }
+      },
+      {
+       "kind": "drag",
+       "from": 72,
+       "to": 72,
+       "initialInput": "pointerdown",
+       "inputs": 2,
+       "inputSpanMs": 287.7000000476837,
+       "lastInput": "pointerup",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 44.299999952316284,
+         "paintMs": 41,
+         "scale": 72,
+         "held": false
+        }
+       ],
+       "previews": 5,
+       "lastInputToPaintMs": 85.29999995231628,
+       "pose": {
+        "center": [
+         612.9809444444446,
+         457.1977
+        ],
+        "scale": 72
+       },
+       "background": [
+        {
+         "method": "viewport",
+         "points": 4099,
+         "ms": 35.10009765625
+        }
+       ],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 1,
+        "viewportRecalculations": 1,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 1,
+        "viewportPointReuses": 1,
+        "viewportCanonicalScans": 0
+       }
+      }
+     ]
+    },
+    {
+     "sample": 2,
+     "initialMark": {
+      "id": "04852",
+      "group": [],
+      "hasLabel": false
+     },
+     "localStart": [
+      625,
+      370
+     ],
+     "dragCSS": 40,
+     "errors": [],
+     "actions": [
+      {
+       "kind": "wheel-in",
+       "from": 72,
+       "to": 155,
+       "initialInput": "wheel",
+       "inputs": 4,
+       "inputSpanMs": 311.2999999523163,
+       "lastInput": "wheel",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 530,
+         "paintMs": 17.40000009536743,
+         "scale": 155,
+         "held": false
+        }
+       ],
+       "previews": 4,
+       "lastInputToPaintMs": 547.4000000953674,
+       "pose": {
+        "center": [
+         613.4993136200717,
+         457.19398136200715
+        ],
+        "scale": 155
+       },
+       "background": [
+        {
+         "method": "viewport",
+         "points": 1056,
+         "ms": 189.89990234375
+        }
+       ],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 1,
+        "viewportRecalculations": 1,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 0,
+        "viewportPointReuses": 0,
+        "viewportCanonicalScans": 1
+       }
+      },
+      {
+       "kind": "wheel-out",
+       "from": 155,
+       "to": 72,
+       "initialInput": "wheel",
+       "inputs": 4,
+       "inputSpanMs": 287.89999997615814,
+       "lastInput": "wheel",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 202.90000009536743,
+         "paintMs": 32.199999928474426,
+         "scale": 72,
+         "held": false
+        }
+       ],
+       "previews": 4,
+       "lastInputToPaintMs": 235.10000002384186,
+       "pose": {
+        "center": [
+         613.5365,
+         457.1977
+        ],
+        "scale": 72
+       },
+       "background": [],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 0,
+        "viewportRecalculations": 0,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 0,
+        "viewportPointReuses": 0,
+        "viewportCanonicalScans": 0
+       }
+      },
+      {
+       "kind": "drag",
+       "from": 72,
+       "to": 72,
+       "initialInput": "pointerdown",
+       "inputs": 2,
+       "inputSpanMs": 271.2000000476837,
+       "lastInput": "pointerup",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 48.10000002384186,
+         "paintMs": 42.10000002384186,
+         "scale": 72,
+         "held": false
+        }
+       ],
+       "previews": 5,
+       "lastInputToPaintMs": 90.20000004768372,
+       "pose": {
+        "center": [
+         612.9809444444446,
+         457.1977
+        ],
+        "scale": 72
+       },
+       "background": [
+        {
+         "method": "viewport",
+         "points": 4099,
+         "ms": 38
+        }
+       ],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 1,
+        "viewportRecalculations": 1,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 1,
+        "viewportPointReuses": 1,
+        "viewportCanonicalScans": 0
+       }
+      }
+     ]
+    },
+    {
+     "sample": 3,
+     "initialMark": {
+      "id": "04852",
+      "group": [],
+      "hasLabel": false
+     },
+     "localStart": [
+      625,
+      370
+     ],
+     "dragCSS": 40,
+     "errors": [],
+     "actions": [
+      {
+       "kind": "wheel-in",
+       "from": 72,
+       "to": 155,
+       "initialInput": "wheel",
+       "inputs": 4,
+       "inputSpanMs": 280.39999997615814,
+       "lastInput": "wheel",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 481.90000009536743,
+         "paintMs": 18,
+         "scale": 155,
+         "held": false
+        }
+       ],
+       "previews": 4,
+       "lastInputToPaintMs": 499.90000009536743,
+       "pose": {
+        "center": [
+         613.4993136200717,
+         457.19398136200715
+        ],
+        "scale": 155
+       },
+       "background": [
+        {
+         "method": "viewport",
+         "points": 1056,
+         "ms": 142.39990234375
+        }
+       ],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 1,
+        "viewportRecalculations": 1,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 0,
+        "viewportPointReuses": 0,
+        "viewportCanonicalScans": 1
+       }
+      },
+      {
+       "kind": "wheel-out",
+       "from": 155,
+       "to": 72,
+       "initialInput": "wheel",
+       "inputs": 4,
+       "inputSpanMs": 306.5,
+       "lastInput": "wheel",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 203.70000004768372,
+         "paintMs": 34.299999952316284,
+         "scale": 72,
+         "held": false
+        }
+       ],
+       "previews": 4,
+       "lastInputToPaintMs": 238,
+       "pose": {
+        "center": [
+         613.5365,
+         457.1977
+        ],
+        "scale": 72
+       },
+       "background": [],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 0,
+        "viewportRecalculations": 0,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 0,
+        "viewportPointReuses": 0,
+        "viewportCanonicalScans": 0
+       }
+      },
+      {
+       "kind": "drag",
+       "from": 72,
+       "to": 72,
+       "initialInput": "pointerdown",
+       "inputs": 2,
+       "inputSpanMs": 269.90000009536743,
+       "lastInput": "pointerup",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 48.699999928474426,
+         "paintMs": 41.5,
+         "scale": 72,
+         "held": false
+        }
+       ],
+       "previews": 5,
+       "lastInputToPaintMs": 90.19999992847443,
+       "pose": {
+        "center": [
+         612.9809444444446,
+         457.1977
+        ],
+        "scale": 72
+       },
+       "background": [
+        {
+         "method": "viewport",
+         "points": 4099,
+         "ms": 36.7001953125
+        }
+       ],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 1,
+        "viewportRecalculations": 1,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 1,
+        "viewportPointReuses": 1,
+        "viewportCanonicalScans": 0
+       }
+      }
+     ]
+    }
+   ],
+   "medians": [
+    {
+     "kind": "wheel-in",
+     "paints": 1,
+     "beforeLastInput": 0,
+     "held": 0,
+     "viewport": 1,
+     "workerRecalculations": 1,
+     "lastInputToPaintMs": 547.4
+    },
+    {
+     "kind": "wheel-out",
+     "paints": 1,
+     "beforeLastInput": 0,
+     "held": 0,
+     "viewport": 0,
+     "workerRecalculations": 0,
+     "lastInputToPaintMs": 235.1
+    },
+    {
+     "kind": "drag",
+     "paints": 1,
+     "beforeLastInput": 0,
+     "held": 0,
+     "viewport": 1,
+     "workerRecalculations": 1,
+     "lastInputToPaintMs": 90.2
+    }
+   ],
+   "git": "da50b815d879fcd614363786d55fa53f34a61532"
+  },
+  "candidate": {
+   "modules": {
+    "nationalMap": "575951b97725c7af0ee91419e8eeb6e185fce47c4d726ff4e730361f470666bf",
+    "catalog": "2b057e3ca64cfe3746af0c8a47385dceda84d71dc4a78ce2189ae619e3b2f785",
+    "uiMap": "90930eab94e158917ca0848095202a749d3d3d933b094c0a2ac4eac231f3b3c6"
+   },
+   "runs": [
+    {
+     "sample": 1,
+     "initialMark": {
+      "id": "04852",
+      "group": [],
+      "hasLabel": false
+     },
+     "localStart": [
+      625,
+      370
+     ],
+     "dragCSS": 40,
+     "errors": [],
+     "actions": [
+      {
+       "kind": "wheel-in",
+       "from": 72,
+       "to": 155,
+       "initialInput": "wheel",
+       "inputs": 4,
+       "inputSpanMs": 301.5,
+       "lastInput": "wheel",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 489.2999999523163,
+         "paintMs": 17.100000023841858,
+         "scale": 155,
+         "held": false
+        }
+       ],
+       "previews": 4,
+       "lastInputToPaintMs": 506.39999997615814,
+       "pose": {
+        "center": [
+         613.4993136200717,
+         457.19398136200715
+        ],
+        "scale": 155
+       },
+       "background": [
+        {
+         "method": "viewport",
+         "points": 1056,
+         "ms": 144.89990234375
+        }
+       ],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 1,
+        "viewportRecalculations": 1,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 0,
+        "viewportPointReuses": 0,
+        "viewportCanonicalScans": 1
+       }
+      },
+      {
+       "kind": "wheel-out",
+       "from": 155,
+       "to": 72,
+       "initialInput": "wheel",
+       "inputs": 4,
+       "inputSpanMs": 300.60000002384186,
+       "lastInput": "wheel",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 203.30000007152557,
+         "paintMs": 35.299999952316284,
+         "scale": 72,
+         "held": false
+        }
+       ],
+       "previews": 4,
+       "lastInputToPaintMs": 238.60000002384186,
+       "pose": {
+        "center": [
+         613.5365,
+         457.1977
+        ],
+        "scale": 72
+       },
+       "background": [],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 0,
+        "viewportRecalculations": 0,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 0,
+        "viewportPointReuses": 0,
+        "viewportCanonicalScans": 0
+       }
+      },
+      {
+       "kind": "drag",
+       "from": 72,
+       "to": 72,
+       "initialInput": "pointerdown",
+       "inputs": 2,
+       "inputSpanMs": 300.2000000476837,
+       "lastInput": "pointerup",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 48.39999997615814,
+         "paintMs": 43,
+         "scale": 72,
+         "held": false
+        }
+       ],
+       "previews": 5,
+       "lastInputToPaintMs": 91.39999997615814,
+       "pose": {
+        "center": [
+         612.9809444444446,
+         457.1977
+        ],
+        "scale": 72
+       },
+       "background": [
+        {
+         "method": "viewport",
+         "points": 4099,
+         "ms": 36.7001953125
+        }
+       ],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 1,
+        "viewportRecalculations": 1,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 1,
+        "viewportPointReuses": 1,
+        "viewportCanonicalScans": 0
+       }
+      }
+     ]
+    },
+    {
+     "sample": 2,
+     "initialMark": {
+      "id": "04852",
+      "group": [],
+      "hasLabel": false
+     },
+     "localStart": [
+      625,
+      370
+     ],
+     "dragCSS": 40,
+     "errors": [],
+     "actions": [
+      {
+       "kind": "wheel-in",
+       "from": 72,
+       "to": 155,
+       "initialInput": "wheel",
+       "inputs": 4,
+       "inputSpanMs": 288.39999997615814,
+       "lastInput": "wheel",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 479.7000000476837,
+         "paintMs": 16.600000023841858,
+         "scale": 155,
+         "held": false
+        }
+       ],
+       "previews": 4,
+       "lastInputToPaintMs": 496.3000000715256,
+       "pose": {
+        "center": [
+         613.4993136200717,
+         457.19398136200715
+        ],
+        "scale": 155
+       },
+       "background": [
+        {
+         "method": "viewport",
+         "points": 1056,
+         "ms": 144.5
+        }
+       ],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 1,
+        "viewportRecalculations": 1,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 0,
+        "viewportPointReuses": 0,
+        "viewportCanonicalScans": 1
+       }
+      },
+      {
+       "kind": "wheel-out",
+       "from": 155,
+       "to": 72,
+       "initialInput": "wheel",
+       "inputs": 4,
+       "inputSpanMs": 309.6999999284744,
+       "lastInput": "wheel",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 202,
+         "paintMs": 37.700000047683716,
+         "scale": 72,
+         "held": false
+        }
+       ],
+       "previews": 4,
+       "lastInputToPaintMs": 239.70000004768372,
+       "pose": {
+        "center": [
+         613.5365,
+         457.1977
+        ],
+        "scale": 72
+       },
+       "background": [],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 0,
+        "viewportRecalculations": 0,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 0,
+        "viewportPointReuses": 0,
+        "viewportCanonicalScans": 0
+       }
+      },
+      {
+       "kind": "drag",
+       "from": 72,
+       "to": 72,
+       "initialInput": "pointerdown",
+       "inputs": 2,
+       "inputSpanMs": 291.10000002384186,
+       "lastInput": "pointerup",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 45.39999997615814,
+         "paintMs": 42.39999997615814,
+         "scale": 72,
+         "held": false
+        }
+       ],
+       "previews": 5,
+       "lastInputToPaintMs": 87.79999995231628,
+       "pose": {
+        "center": [
+         612.9809444444446,
+         457.1977
+        ],
+        "scale": 72
+       },
+       "background": [
+        {
+         "method": "viewport",
+         "points": 4099,
+         "ms": 35.10009765625
+        }
+       ],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 1,
+        "viewportRecalculations": 1,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 1,
+        "viewportPointReuses": 1,
+        "viewportCanonicalScans": 0
+       }
+      }
+     ]
+    },
+    {
+     "sample": 3,
+     "initialMark": {
+      "id": "04852",
+      "group": [],
+      "hasLabel": false
+     },
+     "localStart": [
+      625,
+      370
+     ],
+     "dragCSS": 40,
+     "errors": [],
+     "actions": [
+      {
+       "kind": "wheel-in",
+       "from": 72,
+       "to": 155,
+       "initialInput": "wheel",
+       "inputs": 4,
+       "inputSpanMs": 289.60000002384186,
+       "lastInput": "wheel",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 484.89999997615814,
+         "paintMs": 16.799999952316284,
+         "scale": 155,
+         "held": false
+        }
+       ],
+       "previews": 4,
+       "lastInputToPaintMs": 501.6999999284744,
+       "pose": {
+        "center": [
+         613.4993136200717,
+         457.19398136200715
+        ],
+        "scale": 155
+       },
+       "background": [
+        {
+         "method": "viewport",
+         "points": 1056,
+         "ms": 153.5
+        }
+       ],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 1,
+        "viewportRecalculations": 1,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 0,
+        "viewportPointReuses": 0,
+        "viewportCanonicalScans": 1
+       }
+      },
+      {
+       "kind": "wheel-out",
+       "from": 155,
+       "to": 72,
+       "initialInput": "wheel",
+       "inputs": 4,
+       "inputSpanMs": 301.2999999523163,
+       "lastInput": "wheel",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 203.60000002384186,
+         "paintMs": 34.199999928474426,
+         "scale": 72,
+         "held": false
+        }
+       ],
+       "previews": 4,
+       "lastInputToPaintMs": 237.79999995231628,
+       "pose": {
+        "center": [
+         613.5365,
+         457.1977
+        ],
+        "scale": 72
+       },
+       "background": [],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 0,
+        "viewportRecalculations": 0,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 0,
+        "viewportPointReuses": 0,
+        "viewportCanonicalScans": 0
+       }
+      },
+      {
+       "kind": "drag",
+       "from": 72,
+       "to": 72,
+       "initialInput": "pointerdown",
+       "inputs": 2,
+       "inputSpanMs": 287.7999999523163,
+       "lastInput": "pointerup",
+       "frameCount": 1,
+       "heldFrames": 0,
+       "frameBeforeLastInput": 0,
+       "paints": [
+        {
+         "startedAfterInput": 51.10000002384186,
+         "paintMs": 45.39999997615814,
+         "scale": 72,
+         "held": false
+        }
+       ],
+       "previews": 5,
+       "lastInputToPaintMs": 96.5,
+       "pose": {
+        "center": [
+         612.9809444444446,
+         457.1977
+        ],
+        "scale": 72
+       },
+       "background": [
+        {
+         "method": "viewport",
+         "points": 4099,
+         "ms": 38.199951171875
+        }
+       ],
+       "groups": 0,
+       "counters": {
+        "viewportRequests": 1,
+        "viewportRecalculations": 1,
+        "viewportExactHits": 0,
+        "viewportEnvelopeHits": 1,
+        "viewportPointReuses": 1,
+        "viewportCanonicalScans": 0
+       }
+      }
+     ]
+    }
+   ],
+   "medians": [
+    {
+     "kind": "wheel-in",
+     "paints": 1,
+     "beforeLastInput": 0,
+     "held": 0,
+     "viewport": 1,
+     "workerRecalculations": 1,
+     "lastInputToPaintMs": 501.7
+    },
+    {
+     "kind": "wheel-out",
+     "paints": 1,
+     "beforeLastInput": 0,
+     "held": 0,
+     "viewport": 0,
+     "workerRecalculations": 0,
+     "lastInputToPaintMs": 238.6
+    },
+    {
+     "kind": "drag",
+     "paints": 1,
+     "beforeLastInput": 0,
+     "held": 0,
+     "viewport": 1,
+     "workerRecalculations": 1,
+     "lastInputToPaintMs": 91.4
+    }
+   ]
+  }
+ },
+ "sameCameraGroupCheck": [
+  {
+   "kind": "wheel-in",
+   "star": "04852",
+   "scale": 155,
+   "ids": [],
+   "groupedMembers": 0,
+   "inPool": true,
+   "wasFavorite": true,
+   "role": "ordinary",
+   "exact": [
+    "04852"
+   ],
+   "names": []
+  },
+  {
+   "kind": "wheel-out",
+   "star": "04852",
+   "scale": 72,
+   "ids": [],
+   "groupedMembers": 0,
+   "inPool": true,
+   "wasFavorite": true,
+   "role": "ordinary",
+   "exact": [
+    "04852"
+   ],
+   "names": []
+  },
+  {
+   "kind": "drag",
+   "star": "04852",
+   "scale": 72,
+   "ids": [],
+   "groupedMembers": 0,
+   "inPool": true,
+   "wasFavorite": true,
+   "role": "ordinary",
+   "exact": [
+    "04852"
+   ],
+   "names": []
+  }
+ ],
+ "positiveCheck": [
+  {
+   "kind": "wheel-in",
+   "star": "04CIB",
+   "scale": 155,
+   "ids": [
+    "04CIB",
+    "04H2F"
+   ],
+   "groupedMembers": 2,
+   "inPool": true,
+   "wasFavorite": true,
+   "role": "ordinary",
+   "exact": [
+    "04CIB",
+    "04H2F"
+   ],
+   "names": [
+    "Nova銀座校 ·2处"
+   ],
+   "drawableGroups": 1,
+   "center": [
+    613.4993136200717,
+    457.19398136200715
+   ],
+   "paints": 1,
+   "activePaints": 0,
+   "heldPaints": 0,
+   "lastInputToPaintMs": 518.1999999284744,
+   "work": {
+    "viewportRequests": 1,
+    "viewportRecalculations": 1,
+    "viewportExactHits": 0,
+    "viewportEnvelopeHits": 0,
+    "viewportPointReuses": 0,
+    "viewportCanonicalScans": 1
+   }
+  },
+  {
+   "kind": "wheel-out",
+   "star": "04CIB",
+   "scale": 72,
+   "ids": [
+    "04CIB",
+    "04H2F"
+   ],
+   "groupedMembers": 2,
+   "inPool": true,
+   "wasFavorite": true,
+   "role": "ordinary",
+   "exact": [
+    "04CIB",
+    "04H2F"
+   ],
+   "names": [
+    "Nova銀座校 ·2处"
+   ],
+   "drawableGroups": 1,
+   "center": [
+    613.5365,
+    457.1977
+   ],
+   "paints": 1,
+   "activePaints": 0,
+   "heldPaints": 0,
+   "lastInputToPaintMs": 245.70000004768372,
+   "work": {
+    "viewportRequests": 0,
+    "viewportRecalculations": 0,
+    "viewportExactHits": 0,
+    "viewportEnvelopeHits": 0,
+    "viewportPointReuses": 0,
+    "viewportCanonicalScans": 0
+   }
+  },
+  {
+   "kind": "drag",
+   "star": "04CIB",
+   "scale": 72,
+   "ids": [
+    "04CIB",
+    "04H2F"
+   ],
+   "groupedMembers": 2,
+   "inPool": true,
+   "wasFavorite": true,
+   "role": "ordinary",
+   "exact": [
+    "04CIB",
+    "04H2F"
+   ],
+   "names": [
+    "Nova銀座校 ·2处"
+   ],
+   "drawableGroups": 1,
+   "center": [
+    612.9809444444446,
+    457.1977
+   ],
+   "paints": 1,
+   "activePaints": 0,
+   "heldPaints": 0,
+   "lastInputToPaintMs": 96.40000009536743,
+   "work": {
+    "viewportRequests": 1,
+    "viewportRecalculations": 1,
+    "viewportExactHits": 0,
+    "viewportEnvelopeHits": 1,
+    "viewportPointReuses": 1,
+    "viewportCanonicalScans": 0
+   }
+  }
+ ],
+ "ginzaMitsukoshi": [
+  {
+   "scale": 72,
+   "owner": {
+    "name": "银座三越",
+    "members": 165,
+    "targets": [
+     [
+      "04852",
+      false
+     ],
+     [
+      "0487O",
+      true
+     ]
+    ],
+    "icon": [
+     574.4460239999944,
+     296.2399200000009
+    ],
+    "label": [
+     631.9460239999944,
+     296.2399200000009
+    ]
+   },
+   "opened": true,
+   "firstList": [
+    "0484Z",
+    "0485A"
+   ],
+   "terrace": {
+    "title": "银座Terrace",
+    "rows": [
+     {
+      "id": "04852",
+      "name": "银座出世地藏尊",
+      "flags": "银座出世地藏尊，街巷地藏尊与庚申塔小堂，收藏"
+     },
+     {
+      "id": "04851",
+      "name": "三围神社银座摄社",
+      "flags": "三围神社银座摄社，社区氏神神社"
+     },
+     {
+      "id": "04853",
+      "name": "みのりカフェ 銀座三越店",
+      "flags": "みのりカフェ 銀座三越店，社区精品与自家烘焙咖啡馆"
+     }
+    ]
+   },
+   "listSize": 165,
+   "first": [
+    {
+     "id": "04850",
+     "name": "银座Terrace"
+    },
+    {
+     "id": "04854",
+     "name": "银座三越 新馆"
+    },
+    {
+     "id": "04858",
+     "name": "银座三越 本馆"
+    }
+   ],
+   "positions": [
+    {
+     "id": "04852",
+     "position": 0
+    },
+    {
+     "id": "0487O",
+     "position": 85
+    }
+   ]
+  }
+ ],
+ "noStarGinzaGroup": {
+  "group": {
+   "ids": [
+    "04852",
+    "0487O"
+   ],
+   "type": "spot"
+  },
+  "eligibleHits": 0,
+  "checkedMapPoints": 25,
+  "clicked": {
+   "x": 620.2169187464979,
+   "y": 353.842581643215,
+   "target": "0484Y",
+   "ids": [],
+   "canvas": true
+  },
+  "opened": []
+ },
+ "withStarGinzaGroup": {
+  "group": null,
+  "marked": null,
+  "eligibleHits": 0,
+  "checkedMapPoints": 0,
+  "opened": []
+ },
+ "spatialParents": [
+  {
+   "id": "04852",
+   "name": "银座出世地藏尊",
+   "places": [
+    {
+     "id": "04850",
+     "name": "银座Terrace",
+     "kind": "facility"
+    },
+    {
+     "id": "0484Z",
+     "name": "银座三越",
+     "kind": "facility"
+    },
+    {
+     "id": "0484Y",
+     "name": "银座四丁目交叉口周边",
+     "kind": "life_area"
+    },
+    {
+     "id": "0481J",
+     "name": "京桥地域",
+     "kind": "life_area"
+    }
+   ],
+   "within": [
+    {
+     "id": "04850",
+     "membership": "facility_member"
+    }
+   ]
+  },
+  {
+   "id": "0487O",
+   "name": "銀座木村家銀座三越店",
+   "places": [
+    {
+     "id": "0484Z",
+     "name": "银座三越",
+     "kind": "facility"
+    },
+    {
+     "id": "0484Y",
+     "name": "银座四丁目交叉口周边",
+     "kind": "life_area"
+    },
+    {
+     "id": "0481J",
+     "name": "京桥地域",
+     "kind": "life_area"
+    }
+   ],
+   "within": [
+    {
+     "id": "0484Z",
+     "membership": "facility_member"
+    }
+   ]
+  }
+ ],
+ "scope": "横版 Chrome 1360×850，银座四丁目，全图，全览档。4个原生滚轮事件相隔约85毫秒。拖动40个画布CSS像素，分5段并按住约95毫秒后松开。同一浏览器内存影子中由实际收藏按钮标星；每轮独立打开浏览器，6轮顺序为旧/新、新/旧、旧/新。未测整个城市或实体手机。整绘计数排除位图跟手预览。",
+ "conclusion": "两版每个操作各1次最终完整绘制，操作中为0，视口请求和实际重算依次1、0、1。首次72→155仍约半秒。退回已读的72倍未发后台请求；平移由后台复用已读范围与点集。用以核查次数，三次中位用于同机描述，不外推所有地点。",
+ "illustration": "初始样本04852与0487O虽同坐标，04852属于银座Terrace，0487O直属银座三越。无收藏时两者在本镜头没有可点击的两人牌；打星后地藏尊在露台3人清单排首位，露台在三越165人清单排首位。另用同画面04CIB＋04H2F给出真的「2处」阳性对照，它在155、退72及平移后均保持两名成员并已画名。该额外一轮的时间单列。"
+}

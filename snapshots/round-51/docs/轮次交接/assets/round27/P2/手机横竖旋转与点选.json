@@ -1,0 +1,2265 @@
+{
+ "modules": {
+  "src/capital-map-quota.js": "60a39f7e717d1b9bbd8dbd1cb05e3fc44a800f11134529e6e555504966a3ad2e",
+  "ui/map.js": "a02a2df6e1c7615cc4478ae49073173714e5692e1ad4a42d5b57bd4f249aaaad",
+  "src/national-map.js": "e46143b29c17516be4734b8cd3cdc10a6667f1a3c03d88f1b798936971987f4d"
+ },
+ "rotations": [
+  {
+   "full": false,
+   "mode": "map",
+   "width": 844,
+   "height": 390,
+   "previous": {
+    "scale": 2.9,
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "selected": null,
+    "mode": "map",
+    "w": 388,
+    "h": 319,
+    "frame": {
+     "x": 193,
+     "y": 180.5,
+     "width": 318,
+     "height": 277
+    }
+   },
+   "rotated": {
+    "scale": 2.9,
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "selected": null,
+    "mode": "map",
+    "w": 842,
+    "h": 167,
+    "frame": {
+     "x": 420,
+     "y": 104.5,
+     "width": 772,
+     "height": 125
+    }
+   },
+   "paints": [
+    {
+     "ms": 36.89999997615814,
+     "names": 3
+    },
+    {
+     "ms": 30.5,
+     "names": 3
+    }
+   ],
+   "resizeWork": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "pan": {
+    "kind": "drag",
+    "dir": 1,
+    "travel": [
+     18,
+     0
+    ],
+    "input": "touchend",
+    "selected": null,
+    "from": 2.9,
+    "to": 2.9,
+    "fromCenter": [
+     613.5365,
+     457.1977
+    ],
+    "toCenter": [
+     607.3296034482759,
+     457.1977
+    ],
+    "selectionChanged": false,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 2,
+    "postInputWait": 10.299999952316284,
+    "finalPaint": 31.299999952316284,
+    "nextFrameAfterInput": 42.299999952316284,
+    "postInputRaster": 41.59999990463257,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "zoom": {
+    "kind": "continuous",
+    "dir": 1,
+    "input": "touchend",
+    "selected": null,
+    "from": 2.9,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     607.3296034482759,
+     457.1977
+    ],
+    "toCenter": [
+     607.1872134745254,
+     457.80709324908634
+    ],
+    "selectionChanged": false,
+    "calls": [
+     {
+      "method": "viewport",
+      "afterInput": 7.100048780441284,
+      "roundTrip": 30.89990234375,
+      "points": 4467,
+      "untilPaint": 30.400146484375
+     }
+    ],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 1,
+    "postInputWait": 68.39999997615814,
+    "finalPaint": 27.899999976158142,
+    "nextFrameAfterInput": 97.89999997615814,
+    "postInputRaster": 96.29999995231628,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 1,
+     "recalculations": 1,
+     "exactHits": 0,
+     "envelopeHits": 1,
+     "pointReuses": 1,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "pick": {
+    "kind": "pick",
+    "dir": 0,
+    "input": "touchend",
+    "expected": "0546P",
+    "selected": "0546P",
+    "from": 3.1890129538143377,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     607.1872134745254,
+     457.80709324908634
+    ],
+    "toCenter": [
+     607.1872134745254,
+     457.80709324908634
+    ],
+    "selectionChanged": true,
+    "calls": [],
+    "fullPaints": 2,
+    "whileHeld": 0,
+    "previews": 0,
+    "postInputWait": 42.5,
+    "finalPaint": 23.699999928474426,
+    "nextFrameAfterInput": 67.5,
+    "postInputRaster": 66.19999992847443,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   }
+  },
+  {
+   "full": false,
+   "mode": "map",
+   "width": 390,
+   "height": 844,
+   "previous": {
+    "scale": 3.1890129538143377,
+    "center": [
+     607.1872134745254,
+     457.80709324908634
+    ],
+    "selected": "0546P",
+    "mode": "map",
+    "w": 842,
+    "h": 167,
+    "frame": {
+     "x": 420,
+     "y": 119,
+     "width": 772,
+     "height": 96
+    }
+   },
+   "rotated": {
+    "scale": 3.1890129538143377,
+    "center": [
+     607.1872134745254,
+     457.80709324908634
+    ],
+    "selected": "0546P",
+    "mode": "map",
+    "w": 388,
+    "h": 319,
+    "frame": {
+     "x": 193,
+     "y": 195,
+     "width": 318,
+     "height": 248
+    }
+   },
+   "paints": [
+    {
+     "ms": 24.899999976158142,
+     "names": 3
+    },
+    {
+     "ms": 33,
+     "names": 3
+    }
+   ],
+   "resizeWork": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 1,
+    "pointReuses": 1,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "pan": {
+    "kind": "drag",
+    "dir": 1,
+    "travel": [
+     18,
+     0
+    ],
+    "input": "touchend",
+    "selected": "0546P",
+    "from": 3.1890129538143377,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     607.1872134745254,
+     457.80709324908634
+    ],
+    "toCenter": [
+     601.5428337681117,
+     457.80709324908634
+    ],
+    "selectionChanged": false,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 2,
+    "postInputWait": 8.200000047683716,
+    "finalPaint": 37.60000002384186,
+    "nextFrameAfterInput": 46.60000002384186,
+    "postInputRaster": 45.800000071525574,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "zoom": {
+    "kind": "continuous",
+    "dir": 1,
+    "input": "touchend",
+    "selected": "0546P",
+    "from": 3.1890129538143377,
+    "to": 3.5068259719623875,
+    "fromCenter": [
+     601.5428337681117,
+     457.80709324908634
+    ],
+    "toCenter": [
+     601.5838602275517,
+     458.78753157568747
+    ],
+    "selectionChanged": false,
+    "calls": [
+     {
+      "method": "viewport",
+      "afterInput": 3.200097680091858,
+      "roundTrip": 43.2998046875,
+      "points": 4430,
+      "untilPaint": 0.10009765625
+     }
+    ],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 1,
+    "postInputWait": 46.60000002384186,
+    "finalPaint": 27.399999976158142,
+    "nextFrameAfterInput": 75.5,
+    "postInputRaster": 74,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 1,
+     "recalculations": 1,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "pick": {
+    "kind": "pick",
+    "dir": 0,
+    "input": "touchend",
+    "expected": "04G4C",
+    "selected": "04G4C",
+    "from": 3.5068259719623875,
+    "to": 3.5068259719623875,
+    "fromCenter": [
+     601.5838602275517,
+     458.78753157568747
+    ],
+    "toCenter": [
+     601.5838602275517,
+     458.78753157568747
+    ],
+    "selectionChanged": true,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 0,
+    "postInputWait": 12.399999976158142,
+    "finalPaint": 22,
+    "nextFrameAfterInput": 35.5,
+    "postInputRaster": 34.39999997615814,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   }
+  },
+  {
+   "full": false,
+   "mode": "detail",
+   "width": 844,
+   "height": 390,
+   "previous": {
+    "scale": 2.9,
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "selected": "04G4C",
+    "mode": "detail",
+    "w": 388,
+    "h": 319,
+    "frame": {
+     "x": 193,
+     "y": 195,
+     "width": 318,
+     "height": 248
+    }
+   },
+   "rotated": {
+    "scale": 2.9,
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "selected": "04G4C",
+    "mode": "detail",
+    "w": 842,
+    "h": 167,
+    "frame": {
+     "x": 420,
+     "y": 119,
+     "width": 772,
+     "height": 96
+    }
+   },
+   "paints": [
+    {
+     "ms": 26.199999928474426,
+     "names": 9
+    },
+    {
+     "ms": 32.200000047683716,
+     "names": 9
+    }
+   ],
+   "resizeWork": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 1,
+    "spatialReads": 91,
+    "mediumReads": 0
+   },
+   "pan": {
+    "kind": "drag",
+    "dir": 1,
+    "travel": [
+     18,
+     0
+    ],
+    "input": "touchend",
+    "selected": "04G4C",
+    "from": 2.9,
+    "to": 2.9,
+    "fromCenter": [
+     613.5365,
+     457.1977
+    ],
+    "toCenter": [
+     607.3296034482759,
+     457.1977
+    ],
+    "selectionChanged": false,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 2,
+    "postInputWait": 6.700000047683716,
+    "finalPaint": 29.5,
+    "nextFrameAfterInput": 36.700000047683716,
+    "postInputRaster": 36.200000047683716,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "zoom": {
+    "kind": "continuous",
+    "dir": 1,
+    "input": "touchend",
+    "selected": "04G4C",
+    "from": 2.9,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     607.3296034482759,
+     457.1977
+    ],
+    "toCenter": [
+     607.1872134745254,
+     458.21335541514384
+    ],
+    "selectionChanged": false,
+    "calls": [
+     {
+      "method": "viewport",
+      "afterInput": 1.6999022960662842,
+      "roundTrip": 30.800048828125,
+      "points": 4467,
+      "untilPaint": 15.300048828125
+     }
+    ],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 1,
+    "postInputWait": 47.799999952316284,
+    "finalPaint": 51.89999997615814,
+    "nextFrameAfterInput": 102,
+    "postInputRaster": 99.69999992847443,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 1,
+     "recalculations": 1,
+     "exactHits": 0,
+     "envelopeHits": 1,
+     "pointReuses": 1,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "pick": {
+    "kind": "pick",
+    "dir": 0,
+    "input": "touchend",
+    "expected": "0546P",
+    "selected": "0546P",
+    "from": 3.1890129538143377,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     607.1872134745254,
+     458.21335541514384
+    ],
+    "toCenter": [
+     607.1872134745254,
+     458.21335541514384
+    ],
+    "selectionChanged": true,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 0,
+    "postInputWait": 20.199999928474426,
+    "finalPaint": 33,
+    "nextFrameAfterInput": 53.799999952316284,
+    "postInputRaster": 53.199999928474426,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   }
+  },
+  {
+   "full": false,
+   "mode": "detail",
+   "width": 390,
+   "height": 844,
+   "previous": {
+    "scale": 3.1890129538143377,
+    "center": [
+     607.1872134745254,
+     458.21335541514384
+    ],
+    "selected": "0546P",
+    "mode": "detail",
+    "w": 842,
+    "h": 167,
+    "frame": {
+     "x": 420,
+     "y": 119,
+     "width": 772,
+     "height": 96
+    }
+   },
+   "rotated": {
+    "scale": 3.1890129538143377,
+    "center": [
+     607.1872134745254,
+     458.21335541514384
+    ],
+    "selected": "0546P",
+    "mode": "detail",
+    "w": 388,
+    "h": 319,
+    "frame": {
+     "x": 193,
+     "y": 195,
+     "width": 318,
+     "height": 248
+    }
+   },
+   "paints": [
+    {
+     "ms": 25.800000071525574,
+     "names": 5
+    },
+    {
+     "ms": 34,
+     "names": 5
+    }
+   ],
+   "resizeWork": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 1,
+    "pointReuses": 1,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "pan": {
+    "kind": "drag",
+    "dir": 1,
+    "travel": [
+     18,
+     0
+    ],
+    "input": "touchend",
+    "selected": "0546P",
+    "from": 3.1890129538143377,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     607.1872134745254,
+     458.21335541514384
+    ],
+    "toCenter": [
+     601.5428337681117,
+     458.21335541514384
+    ],
+    "selectionChanged": false,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 2,
+    "postInputWait": 1.5,
+    "finalPaint": 32.60000002384186,
+    "nextFrameAfterInput": 35.60000002384186,
+    "postInputRaster": 34.10000002384186,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "zoom": {
+    "kind": "continuous",
+    "dir": 1,
+    "input": "touchend",
+    "selected": "0546P",
+    "from": 3.1890129538143377,
+    "to": 3.5068259719623875,
+    "fromCenter": [
+     601.5428337681117,
+     458.21335541514384
+    ],
+    "toCenter": [
+     601.5838602275517,
+     459.19379374174497
+    ],
+    "selectionChanged": false,
+    "calls": [
+     {
+      "method": "viewport",
+      "afterInput": 1.5999022722244263,
+      "roundTrip": 920.60009765625,
+      "points": 4430,
+      "untilPaint": 25.89990234375
+     }
+    ],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 1,
+    "postInputWait": 948.0999999046326,
+    "finalPaint": 44.90000009536743,
+    "nextFrameAfterInput": 994.0999999046326,
+    "postInputRaster": 993,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 1,
+     "recalculations": 1,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 1,
+     "spatialReads": 83,
+     "mediumReads": 0
+    }
+   },
+   "pick": {
+    "kind": "pick",
+    "dir": 0,
+    "input": "touchend",
+    "expected": "04G4C",
+    "selected": "04G4C",
+    "from": 3.5068259719623875,
+    "to": 3.5068259719623875,
+    "fromCenter": [
+     601.5838602275517,
+     459.19379374174497
+    ],
+    "toCenter": [
+     601.5838602275517,
+     459.19379374174497
+    ],
+    "selectionChanged": true,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 0,
+    "postInputWait": 17.299999952316284,
+    "finalPaint": 27.899999976158142,
+    "nextFrameAfterInput": 46.39999997615814,
+    "postInputRaster": 45.199999928474426,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   }
+  },
+  {
+   "full": false,
+   "mode": "ultra",
+   "width": 844,
+   "height": 390,
+   "previous": {
+    "scale": 2.9,
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "selected": "04G4C",
+    "mode": "ultra",
+    "w": 388,
+    "h": 319,
+    "frame": {
+     "x": 193,
+     "y": 195,
+     "width": 318,
+     "height": 248
+    }
+   },
+   "rotated": {
+    "scale": 2.9,
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "selected": "04G4C",
+    "mode": "ultra",
+    "w": 842,
+    "h": 167,
+    "frame": {
+     "x": 420,
+     "y": 119,
+     "width": 772,
+     "height": 96
+    }
+   },
+   "paints": [
+    {
+     "ms": 33.800000071525574,
+     "names": 9
+    },
+    {
+     "ms": 31.800000071525574,
+     "names": 9
+    }
+   ],
+   "resizeWork": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 1,
+    "spatialReads": 81,
+    "mediumReads": 0
+   },
+   "pan": {
+    "kind": "drag",
+    "dir": 1,
+    "travel": [
+     18,
+     0
+    ],
+    "input": "touchend",
+    "selected": "04G4C",
+    "from": 2.9,
+    "to": 2.9,
+    "fromCenter": [
+     613.5365,
+     457.1977
+    ],
+    "toCenter": [
+     607.3296034482759,
+     457.1977
+    ],
+    "selectionChanged": false,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 2,
+    "postInputWait": 7.899999976158142,
+    "finalPaint": 31.90000009536743,
+    "nextFrameAfterInput": 40.39999997615814,
+    "postInputRaster": 39.800000071525574,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "zoom": {
+    "kind": "continuous",
+    "dir": 1,
+    "input": "touchend",
+    "selected": "04G4C",
+    "from": 2.9,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     607.3296034482759,
+     457.1977
+    ],
+    "toCenter": [
+     607.1872134745254,
+     458.21335541514384
+    ],
+    "selectionChanged": false,
+    "calls": [
+     {
+      "method": "viewport",
+      "afterInput": 4.299902319908142,
+      "roundTrip": 33,
+      "points": 4467,
+      "untilPaint": 18.5
+     }
+    ],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 1,
+    "postInputWait": 55.799999952316284,
+    "finalPaint": 51.700000047683716,
+    "nextFrameAfterInput": 108.70000004768372,
+    "postInputRaster": 107.5,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 1,
+     "recalculations": 1,
+     "exactHits": 0,
+     "envelopeHits": 1,
+     "pointReuses": 1,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "pick": {
+    "kind": "pick",
+    "dir": 0,
+    "input": "touchend",
+    "expected": "0546P",
+    "selected": "0546P",
+    "from": 3.1890129538143377,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     607.1872134745254,
+     458.21335541514384
+    ],
+    "toCenter": [
+     607.1872134745254,
+     458.21335541514384
+    ],
+    "selectionChanged": true,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 0,
+    "postInputWait": 19.800000071525574,
+    "finalPaint": 24.299999952316284,
+    "nextFrameAfterInput": 45.200000047683716,
+    "postInputRaster": 44.10000002384186,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   }
+  },
+  {
+   "full": false,
+   "mode": "ultra",
+   "width": 390,
+   "height": 844,
+   "previous": {
+    "scale": 3.1890129538143377,
+    "center": [
+     607.1872134745254,
+     458.21335541514384
+    ],
+    "selected": "0546P",
+    "mode": "ultra",
+    "w": 842,
+    "h": 167,
+    "frame": {
+     "x": 420,
+     "y": 119,
+     "width": 772,
+     "height": 96
+    }
+   },
+   "rotated": {
+    "scale": 3.1890129538143377,
+    "center": [
+     607.1872134745254,
+     458.21335541514384
+    ],
+    "selected": "0546P",
+    "mode": "ultra",
+    "w": 388,
+    "h": 319,
+    "frame": {
+     "x": 193,
+     "y": 195,
+     "width": 318,
+     "height": 248
+    }
+   },
+   "paints": [
+    {
+     "ms": 27.5,
+     "names": 6
+    },
+    {
+     "ms": 33,
+     "names": 6
+    }
+   ],
+   "resizeWork": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 1,
+    "pointReuses": 1,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "pan": {
+    "kind": "drag",
+    "dir": 1,
+    "travel": [
+     18,
+     0
+    ],
+    "input": "touchend",
+    "selected": "0546P",
+    "from": 3.1890129538143377,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     607.1872134745254,
+     458.21335541514384
+    ],
+    "toCenter": [
+     601.5428337681117,
+     458.21335541514384
+    ],
+    "selectionChanged": false,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 2,
+    "postInputWait": 7.700000047683716,
+    "finalPaint": 33.89999997615814,
+    "nextFrameAfterInput": 43.10000002384186,
+    "postInputRaster": 41.60000002384186,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "zoom": {
+    "kind": "continuous",
+    "dir": 1,
+    "input": "touchend",
+    "selected": "0546P",
+    "from": 3.1890129538143377,
+    "to": 3.5068259719623875,
+    "fromCenter": [
+     601.5428337681117,
+     458.21335541514384
+    ],
+    "toCenter": [
+     601.5838602275517,
+     459.19379374174497
+    ],
+    "selectionChanged": false,
+    "calls": [
+     {
+      "method": "viewport",
+      "afterInput": 4.500048756599426,
+      "roundTrip": 938.599853515625,
+      "points": 4430,
+      "untilPaint": 12.10009765625
+     }
+    ],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 1,
+    "postInputWait": 955.1999999284744,
+    "finalPaint": 31.100000023841858,
+    "nextFrameAfterInput": 988,
+    "postInputRaster": 986.2999999523163,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 1,
+     "recalculations": 1,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 1,
+     "spatialReads": 86,
+     "mediumReads": 0
+    }
+   },
+   "pick": {
+    "kind": "pick",
+    "dir": 0,
+    "input": "touchend",
+    "expected": "04G4C",
+    "selected": "04G4C",
+    "from": 3.5068259719623875,
+    "to": 3.5068259719623875,
+    "fromCenter": [
+     601.5838602275517,
+     459.19379374174497
+    ],
+    "toCenter": [
+     601.5838602275517,
+     459.19379374174497
+    ],
+    "selectionChanged": true,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 0,
+    "postInputWait": 35,
+    "finalPaint": 86.79999995231628,
+    "nextFrameAfterInput": 123.69999992847443,
+    "postInputRaster": 121.79999995231628,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   }
+  },
+  {
+   "full": true,
+   "mode": "map",
+   "width": 844,
+   "height": 390,
+   "previous": {
+    "scale": 2.9,
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "selected": "04G4C",
+    "mode": "map",
+    "w": 388,
+    "h": 760,
+    "frame": {
+     "x": 211,
+     "y": 419.28125,
+     "width": 354,
+     "height": 294.5625
+    }
+   },
+   "rotated": {
+    "scale": 2.9,
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "selected": "04G4C",
+    "mode": "map",
+    "w": 842,
+    "h": 306,
+    "frame": {
+     "x": 406,
+     "y": 110.078125,
+     "width": 744,
+     "height": 78.15625
+    }
+   },
+   "paints": [
+    {
+     "ms": 29.199999928474426,
+     "names": 3
+    },
+    {
+     "ms": 29.199999928474426,
+     "names": 3
+    },
+    {
+     "ms": 24.299999952316284,
+     "names": 3
+    }
+   ],
+   "resizeWork": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "pan": {
+    "kind": "drag",
+    "dir": 1,
+    "travel": [
+     18,
+     0
+    ],
+    "input": "touchend",
+    "selected": "04G4C",
+    "from": 2.9,
+    "to": 2.9,
+    "fromCenter": [
+     613.5365,
+     457.1977
+    ],
+    "toCenter": [
+     607.3296034482759,
+     457.1977
+    ],
+    "selectionChanged": false,
+    "calls": [
+     {
+      "method": "viewport",
+      "afterInput": 6.10009765625,
+      "roundTrip": 21.7998046875,
+      "points": 4467,
+      "untilPaint": 17.300048828125
+     }
+    ],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 2,
+    "postInputWait": 45.200000047683716,
+    "finalPaint": 35.799999952316284,
+    "nextFrameAfterInput": 81.70000004768372,
+    "postInputRaster": 81,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 1,
+     "recalculations": 0,
+     "exactHits": 1,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "zoom": {
+    "kind": "continuous",
+    "dir": 1,
+    "input": "touchend",
+    "selected": "04G4C",
+    "from": 2.9,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     607.3296034482759,
+     457.1977
+    ],
+    "toCenter": [
+     606.7809513084678,
+     456.0414153735285
+    ],
+    "selectionChanged": false,
+    "calls": [
+     {
+      "method": "viewport",
+      "afterInput": 1.800048828125,
+      "roundTrip": 42.699951171875,
+      "points": 4467,
+      "untilPaint": 0
+     }
+    ],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 1,
+    "postInputWait": 44.5,
+    "finalPaint": 27.200000047683716,
+    "nextFrameAfterInput": 72.80000007152557,
+    "postInputRaster": 71.70000004768372,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 1,
+     "recalculations": 1,
+     "exactHits": 0,
+     "envelopeHits": 1,
+     "pointReuses": 1,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "pick": {
+    "kind": "pick",
+    "dir": 0,
+    "input": "touchend",
+    "expected": "04067",
+    "selected": "04067",
+    "from": 3.1890129538143377,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     606.7809513084678,
+     456.0414153735285
+    ],
+    "toCenter": [
+     606.7809513084678,
+     456.0414153735285
+    ],
+    "selectionChanged": true,
+    "calls": [],
+    "fullPaints": 2,
+    "whileHeld": 0,
+    "previews": 0,
+    "postInputWait": 42.5,
+    "finalPaint": 40.59999990463257,
+    "nextFrameAfterInput": 84.59999990463257,
+    "postInputRaster": 83.09999990463257,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   }
+  },
+  {
+   "full": true,
+   "mode": "map",
+   "width": 390,
+   "height": 844,
+   "previous": {
+    "scale": 3.1890129538143377,
+    "center": [
+     606.7809513084678,
+     456.0414153735285
+    ],
+    "selected": "04067",
+    "mode": "map",
+    "w": 842,
+    "h": 306,
+    "frame": {
+     "x": 406,
+     "y": 122.578125,
+     "width": 744,
+     "height": 103.15625
+    }
+   },
+   "rotated": {
+    "scale": 3.1890129538143377,
+    "center": [
+     606.7809513084678,
+     456.0414153735285
+    ],
+    "selected": "04067",
+    "mode": "map",
+    "w": 388,
+    "h": 760,
+    "frame": {
+     "x": 194,
+     "y": 463.078125,
+     "width": 388,
+     "height": 330.15625
+    }
+   },
+   "paints": [
+    {
+     "ms": 42.799999952316284,
+     "names": 5
+    },
+    {
+     "ms": 57.300000071525574,
+     "names": 5
+    }
+   ],
+   "resizeWork": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 0,
+    "spatialReads": 0,
+    "mediumReads": 0
+   },
+   "pan": {
+    "kind": "drag",
+    "dir": 1,
+    "travel": [
+     18,
+     0
+    ],
+    "input": "touchend",
+    "selected": "04067",
+    "from": 3.1890129538143377,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     606.7809513084678,
+     456.0414153735285
+    ],
+    "toCenter": [
+     601.1365716020541,
+     456.0414153735285
+    ],
+    "selectionChanged": false,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 2,
+    "postInputWait": 8.699999928474426,
+    "finalPaint": 38.800000071525574,
+    "nextFrameAfterInput": 48.299999952316284,
+    "postInputRaster": 47.5,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "zoom": {
+    "kind": "continuous",
+    "dir": 1,
+    "input": "touchend",
+    "selected": "04067",
+    "from": 3.1890129538143377,
+    "to": 3.5068259719623875,
+    "fromCenter": [
+     601.1365716020541,
+     456.0414153735285
+    ],
+    "toCenter": [
+     601.1775980614941,
+     458.5138250666965
+    ],
+    "selectionChanged": false,
+    "calls": [
+     {
+      "method": "viewport",
+      "afterInput": 4.700048804283142,
+      "roundTrip": 40.39990234375,
+      "points": 4222,
+      "untilPaint": 0.10009765625
+     }
+    ],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 1,
+    "postInputWait": 45.200000047683716,
+    "finalPaint": 42.09999990463257,
+    "nextFrameAfterInput": 90.20000004768372,
+    "postInputRaster": 87.29999995231628,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 1,
+     "recalculations": 1,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "pick": {
+    "kind": "pick",
+    "dir": 0,
+    "input": "touchend",
+    "expected": "03ZY1",
+    "selected": "03ZY1",
+    "from": 3.5068259719623875,
+    "to": 3.5068259719623875,
+    "fromCenter": [
+     601.1775980614941,
+     458.5138250666965
+    ],
+    "toCenter": [
+     601.1775980614941,
+     458.5138250666965
+    ],
+    "selectionChanged": true,
+    "calls": [],
+    "fullPaints": 2,
+    "whileHeld": 0,
+    "previews": 0,
+    "postInputWait": 42.5,
+    "finalPaint": 32.699999928474426,
+    "nextFrameAfterInput": 76.29999995231628,
+    "postInputRaster": 75.19999992847443,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   }
+  },
+  {
+   "full": true,
+   "mode": "detail",
+   "width": 844,
+   "height": 390,
+   "previous": {
+    "scale": 2.9,
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "selected": "03ZY1",
+    "mode": "detail",
+    "w": 388,
+    "h": 760,
+    "frame": {
+     "x": 194,
+     "y": 463.078125,
+     "width": 388,
+     "height": 330.15625
+    }
+   },
+   "rotated": {
+    "scale": 2.9,
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "selected": "03ZY1",
+    "mode": "detail",
+    "w": 842,
+    "h": 306,
+    "frame": {
+     "x": 406,
+     "y": 122.578125,
+     "width": 744,
+     "height": 103.15625
+    }
+   },
+   "paints": [
+    {
+     "ms": 26.100000023841858,
+     "names": 7
+    },
+    {
+     "ms": 71.39999997615814,
+     "names": 7
+    }
+   ],
+   "resizeWork": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 1,
+    "spatialReads": 88,
+    "mediumReads": 0
+   },
+   "pan": {
+    "kind": "drag",
+    "dir": 1,
+    "travel": [
+     18,
+     0
+    ],
+    "input": "touchend",
+    "selected": "03ZY1",
+    "from": 2.9,
+    "to": 2.9,
+    "fromCenter": [
+     613.5365,
+     457.1977
+    ],
+    "toCenter": [
+     607.3296034482759,
+     457.1977
+    ],
+    "selectionChanged": false,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 2,
+    "postInputWait": 8.800000071525574,
+    "finalPaint": 24.399999976158142,
+    "nextFrameAfterInput": 34,
+    "postInputRaster": 33.200000047683716,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "zoom": {
+    "kind": "continuous",
+    "dir": 1,
+    "input": "touchend",
+    "selected": "03ZY1",
+    "from": 2.9,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     607.3296034482759,
+     457.1977
+    ],
+    "toCenter": [
+     606.7809513084678,
+     456.44767753958604
+    ],
+    "selectionChanged": false,
+    "calls": [
+     {
+      "method": "viewport",
+      "afterInput": 1.2999999523162842,
+      "roundTrip": 31.199951171875,
+      "points": 4467,
+      "untilPaint": 18.199951171875
+     }
+    ],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 1,
+    "postInputWait": 50.699999928474426,
+    "finalPaint": 35.10000002384186,
+    "nextFrameAfterInput": 86.79999995231628,
+    "postInputRaster": 85.79999995231628,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 1,
+     "recalculations": 1,
+     "exactHits": 0,
+     "envelopeHits": 1,
+     "pointReuses": 1,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "pick": {
+    "kind": "pick",
+    "dir": 0,
+    "input": "touchend",
+    "expected": "048BJ",
+    "selected": "048BJ",
+    "from": 3.1890129538143377,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     606.7809513084678,
+     456.44767753958604
+    ],
+    "toCenter": [
+     606.7809513084678,
+     456.44767753958604
+    ],
+    "selectionChanged": true,
+    "calls": [],
+    "fullPaints": 2,
+    "whileHeld": 0,
+    "previews": 0,
+    "postInputWait": 44.39999997615814,
+    "finalPaint": 48.60000002384186,
+    "nextFrameAfterInput": 95.10000002384186,
+    "postInputRaster": 93,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   }
+  },
+  {
+   "full": true,
+   "mode": "detail",
+   "width": 390,
+   "height": 844,
+   "previous": {
+    "scale": 3.1890129538143377,
+    "center": [
+     606.7809513084678,
+     456.44767753958604
+    ],
+    "selected": "048BJ",
+    "mode": "detail",
+    "w": 842,
+    "h": 306,
+    "frame": {
+     "x": 406,
+     "y": 122.578125,
+     "width": 744,
+     "height": 103.15625
+    }
+   },
+   "rotated": {
+    "scale": 3.1890129538143377,
+    "center": [
+     606.7809513084678,
+     456.44767753958604
+    ],
+    "selected": "048BJ",
+    "mode": "detail",
+    "w": 388,
+    "h": 760,
+    "frame": {
+     "x": 194,
+     "y": 463.078125,
+     "width": 388,
+     "height": 330.15625
+    }
+   },
+   "paints": [
+    {
+     "ms": 31.5,
+     "names": 10
+    },
+    {
+     "ms": 29.59999990463257,
+     "names": 10
+    }
+   ],
+   "resizeWork": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 1,
+    "spatialReads": 78,
+    "mediumReads": 0
+   },
+   "pan": {
+    "kind": "drag",
+    "dir": 1,
+    "travel": [
+     18,
+     0
+    ],
+    "input": "touchend",
+    "selected": "048BJ",
+    "from": 3.1890129538143377,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     606.7809513084678,
+     456.44767753958604
+    ],
+    "toCenter": [
+     601.1365716020541,
+     456.44767753958604
+    ],
+    "selectionChanged": false,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 2,
+    "postInputWait": 8.600000023841858,
+    "finalPaint": 24.299999952316284,
+    "nextFrameAfterInput": 33.89999997615814,
+    "postInputRaster": 32.89999997615814,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "zoom": {
+    "kind": "continuous",
+    "dir": 1,
+    "input": "touchend",
+    "selected": "048BJ",
+    "from": 3.1890129538143377,
+    "to": 3.5068259719623875,
+    "fromCenter": [
+     601.1365716020541,
+     456.44767753958604
+    ],
+    "toCenter": [
+     601.1775980614941,
+     458.92008723275404
+    ],
+    "selectionChanged": false,
+    "calls": [
+     {
+      "method": "viewport",
+      "afterInput": 1.600000023841858,
+      "roundTrip": 864.300048828125,
+      "points": 4222,
+      "untilPaint": 20.599853515625
+     }
+    ],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 1,
+    "postInputWait": 886.5,
+    "finalPaint": 54.700000047683716,
+    "nextFrameAfterInput": 942.6000000238419,
+    "postInputRaster": 941.2000000476837,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 1,
+     "recalculations": 1,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 1,
+     "spatialReads": 70,
+     "mediumReads": 0
+    }
+   },
+   "pick": {
+    "kind": "pick",
+    "dir": 0,
+    "input": "touchend",
+    "expected": "03ZY1",
+    "selected": "03ZY1",
+    "from": 3.5068259719623875,
+    "to": 3.5068259719623875,
+    "fromCenter": [
+     601.1775980614941,
+     458.92008723275404
+    ],
+    "toCenter": [
+     601.1775980614941,
+     458.92008723275404
+    ],
+    "selectionChanged": true,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 0,
+    "postInputWait": 9.399999976158142,
+    "finalPaint": 25.699999928474426,
+    "nextFrameAfterInput": 36.39999997615814,
+    "postInputRaster": 35.09999990463257,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   }
+  },
+  {
+   "full": true,
+   "mode": "ultra",
+   "width": 844,
+   "height": 390,
+   "previous": {
+    "scale": 2.9,
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "selected": "03ZY1",
+    "mode": "ultra",
+    "w": 388,
+    "h": 760,
+    "frame": {
+     "x": 194,
+     "y": 463.078125,
+     "width": 388,
+     "height": 330.15625
+    }
+   },
+   "rotated": {
+    "scale": 2.9,
+    "center": [
+     613.5365,
+     457.1977
+    ],
+    "selected": "03ZY1",
+    "mode": "ultra",
+    "w": 842,
+    "h": 306,
+    "frame": {
+     "x": 406,
+     "y": 122.578125,
+     "width": 744,
+     "height": 103.15625
+    }
+   },
+   "paints": [
+    {
+     "ms": 27.09999990463257,
+     "names": 8
+    },
+    {
+     "ms": 31.899999976158142,
+     "names": 8
+    }
+   ],
+   "resizeWork": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 1,
+    "spatialReads": 86,
+    "mediumReads": 0
+   },
+   "pan": {
+    "kind": "drag",
+    "dir": 1,
+    "travel": [
+     18,
+     0
+    ],
+    "input": "touchend",
+    "selected": "03ZY1",
+    "from": 2.9,
+    "to": 2.9,
+    "fromCenter": [
+     613.5365,
+     457.1977
+    ],
+    "toCenter": [
+     607.3296034482759,
+     457.1977
+    ],
+    "selectionChanged": false,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 2,
+    "postInputWait": 12.900000095367432,
+    "finalPaint": 28.59999990463257,
+    "nextFrameAfterInput": 42.10000002384186,
+    "postInputRaster": 41.5,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "zoom": {
+    "kind": "continuous",
+    "dir": 1,
+    "input": "touchend",
+    "selected": "03ZY1",
+    "from": 2.9,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     607.3296034482759,
+     457.1977
+    ],
+    "toCenter": [
+     606.7809513084678,
+     456.44767753958604
+    ],
+    "selectionChanged": false,
+    "calls": [
+     {
+      "method": "viewport",
+      "afterInput": 3.5000487565994263,
+      "roundTrip": 29.599853515625,
+      "points": 4467,
+      "untilPaint": 17.60009765625
+     }
+    ],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 1,
+    "postInputWait": 50.699999928474426,
+    "finalPaint": 32,
+    "nextFrameAfterInput": 83.39999997615814,
+    "postInputRaster": 82.69999992847443,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 1,
+     "recalculations": 1,
+     "exactHits": 0,
+     "envelopeHits": 1,
+     "pointReuses": 1,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "pick": {
+    "kind": "pick",
+    "dir": 0,
+    "input": "touchend",
+    "expected": "048BJ",
+    "selected": "048BJ",
+    "from": 3.1890129538143377,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     606.7809513084678,
+     456.44767753958604
+    ],
+    "toCenter": [
+     606.7809513084678,
+     456.44767753958604
+    ],
+    "selectionChanged": true,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 0,
+    "postInputWait": 20.40000009536743,
+    "finalPaint": 24.199999928474426,
+    "nextFrameAfterInput": 47.200000047683716,
+    "postInputRaster": 44.60000002384186,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   }
+  },
+  {
+   "full": true,
+   "mode": "ultra",
+   "width": 390,
+   "height": 844,
+   "previous": {
+    "scale": 3.1890129538143377,
+    "center": [
+     606.7809513084678,
+     456.44767753958604
+    ],
+    "selected": "048BJ",
+    "mode": "ultra",
+    "w": 842,
+    "h": 306,
+    "frame": {
+     "x": 406,
+     "y": 122.578125,
+     "width": 744,
+     "height": 103.15625
+    }
+   },
+   "rotated": {
+    "scale": 3.1890129538143377,
+    "center": [
+     606.7809513084678,
+     456.44767753958604
+    ],
+    "selected": "048BJ",
+    "mode": "ultra",
+    "w": 388,
+    "h": 760,
+    "frame": {
+     "x": 194,
+     "y": 463.078125,
+     "width": 388,
+     "height": 330.15625
+    }
+   },
+   "paints": [
+    {
+     "ms": 31.5,
+     "names": 13
+    },
+    {
+     "ms": 32,
+     "names": 13
+    }
+   ],
+   "resizeWork": {
+    "requests": 1,
+    "recalculations": 1,
+    "exactHits": 0,
+    "envelopeHits": 0,
+    "pointReuses": 0,
+    "canonicalScans": 1,
+    "spatialReads": 78,
+    "mediumReads": 0
+   },
+   "pan": {
+    "kind": "drag",
+    "dir": 1,
+    "travel": [
+     18,
+     0
+    ],
+    "input": "touchend",
+    "selected": "048BJ",
+    "from": 3.1890129538143377,
+    "to": 3.1890129538143377,
+    "fromCenter": [
+     606.7809513084678,
+     456.44767753958604
+    ],
+    "toCenter": [
+     601.1365716020541,
+     456.44767753958604
+    ],
+    "selectionChanged": false,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 2,
+    "postInputWait": 13.100000023841858,
+    "finalPaint": 31.600000023841858,
+    "nextFrameAfterInput": 45.5,
+    "postInputRaster": 44.700000047683716,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   },
+   "zoom": {
+    "kind": "continuous",
+    "dir": 1,
+    "input": "touchend",
+    "selected": "048BJ",
+    "from": 3.1890129538143377,
+    "to": 3.5068259719623875,
+    "fromCenter": [
+     601.1365716020541,
+     456.44767753958604
+    ],
+    "toCenter": [
+     601.1775980614941,
+     458.92008723275404
+    ],
+    "selectionChanged": false,
+    "calls": [
+     {
+      "method": "viewport",
+      "afterInput": 2.60009765625,
+      "roundTrip": 866.599853515625,
+      "points": 4222,
+      "untilPaint": 19.400146484375
+     }
+    ],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 1,
+    "postInputWait": 888.6000000238419,
+    "finalPaint": 58.5,
+    "nextFrameAfterInput": 949.5,
+    "postInputRaster": 947.1000000238419,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 1,
+     "recalculations": 1,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 1,
+     "spatialReads": 70,
+     "mediumReads": 0
+    }
+   },
+   "pick": {
+    "kind": "pick",
+    "dir": 0,
+    "input": "touchend",
+    "expected": "03ZY1",
+    "selected": "03ZY1",
+    "from": 3.5068259719623875,
+    "to": 3.5068259719623875,
+    "fromCenter": [
+     601.1775980614941,
+     458.92008723275404
+    ],
+    "toCenter": [
+     601.1775980614941,
+     458.92008723275404
+    ],
+    "selectionChanged": true,
+    "calls": [],
+    "fullPaints": 1,
+    "whileHeld": 0,
+    "previews": 0,
+    "postInputWait": 18,
+    "finalPaint": 40,
+    "nextFrameAfterInput": 59.200000047683716,
+    "postInputRaster": 58,
+    "coveredDots": 0,
+    "coveredIcons": 0,
+    "coveredTrials": 0,
+    "work": {
+     "requests": 0,
+     "recalculations": 0,
+     "exactHits": 0,
+     "envelopeHits": 0,
+     "pointReuses": 0,
+     "canonicalScans": 0,
+     "spatialReads": 0,
+     "mediumReads": 0
+    }
+   }
+  }
+ ]
+}

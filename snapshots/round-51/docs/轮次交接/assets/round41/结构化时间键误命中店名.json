@@ -1,0 +1,59 @@
+{
+  "version": "20261204.9",
+  "source": "独立空账号使用原生 SillyTavern 1.19 发送，模型在本地返回固定回复；地区资料及程序来自 8964。",
+  "deprecatedMacroWarnings": 0,
+  "additionalGuardCases": [
+    {
+      "description": "无日期、无地点",
+      "actual": "missing-both",
+      "expected": "missing-both"
+    },
+    {
+      "description": "只有合法地点",
+      "actual": "missing-time",
+      "expected": "missing-time"
+    },
+    {
+      "description": "只有结构化 Time 字段",
+      "actual": "ambiguous-place",
+      "expected": "missing-place"
+    },
+    {
+      "description": "地点行政区不匹配",
+      "actual": "ambiguous-place",
+      "expected": "ambiguous-place"
+    }
+  ],
+  "reproduction": {
+    "input": "<time_loc>Time: 2021-11-20 17:00</time_loc>",
+    "directPlaceIds": [],
+    "stopReason": "administrative_context_missing",
+    "matchingSource": {
+      "source": "current_user",
+      "historyIndex": 0,
+      "messageIndex": 1,
+      "path": "priority",
+      "tagNames": [
+        "time_loc"
+      ],
+      "textPreview": "Time: 2021-11-20 17:00"
+    },
+    "candidate": {
+      "id": "07C46",
+      "displayName": "TIME",
+      "trigger": "TIME",
+      "position": 0,
+      "triggerEnd": 4,
+      "administrativeId": "078X0"
+    },
+    "actualGuard": "ambiguous-place",
+    "expectedGuard": "missing-place",
+    "hostGenerationEvents": [
+      "GENERATION_AFTER_COMMANDS",
+      "MESSAGE_SENT",
+      "GENERATE_AFTER_DATA",
+      "MESSAGE_RECEIVED",
+      "GENERATION_ENDED"
+    ]
+  }
+}

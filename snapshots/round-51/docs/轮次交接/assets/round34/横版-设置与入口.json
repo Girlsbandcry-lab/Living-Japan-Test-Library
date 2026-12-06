@@ -1,0 +1,244 @@
+{
+  "host": "127.0.0.1:8964",
+  "layout": "desktop",
+  "viewport": {
+    "width": 1360,
+    "height": 850
+  },
+  "touchSimulated": false,
+  "versionNote": "通过酒馆检查程序更新 · 当前版本 v20261204.1",
+  "fresh": {
+    "bird": {
+      "x": 1295,
+      "y": 775,
+      "width": 56,
+      "height": 56,
+      "bottom": 831,
+      "right": 1351
+    },
+    "control": {
+      "x": 1294,
+      "y": 774,
+      "width": 58,
+      "height": 58,
+      "bottom": 832,
+      "right": 1352
+    },
+    "send": {
+      "x": 982.5,
+      "y": 812.5,
+      "width": 34.5,
+      "height": 34.5,
+      "bottom": 847,
+      "right": 1017
+    },
+    "bottomGap": 18,
+    "inlineTop": "",
+    "centerHitsSend": true,
+    "circleClearance": 278.1
+  },
+  "freshMenu": {
+    "x": 1074,
+    "y": 372,
+    "width": 278,
+    "height": 394.171875
+  },
+  "send": {
+    "events": [
+      "GENERATION_AFTER_COMMANDS",
+      "MESSAGE_SENT",
+      "GENERATE_AFTER_DATA",
+      "MESSAGE_RECEIVED",
+      "GENERATION_ENDED"
+    ],
+    "userFloor": "user",
+    "replyFloor": "assistant"
+  },
+  "previousFresh": {
+    "bird": {
+      "x": 1295,
+      "y": 775,
+      "width": 56,
+      "height": 56,
+      "bottom": 831,
+      "right": 1351
+    },
+    "control": {
+      "x": 1294,
+      "y": 774,
+      "width": 58,
+      "height": 58,
+      "bottom": 832,
+      "right": 1352
+    },
+    "send": {
+      "x": 982.5,
+      "y": 812.5,
+      "width": 34.5,
+      "height": 34.5,
+      "bottom": 847,
+      "right": 1017
+    },
+    "bottomGap": 18,
+    "inlineTop": "",
+    "centerHitsSend": true,
+    "circleClearance": 278.1
+  },
+  "moved": {
+    "bird": {
+      "x": 448,
+      "y": 329,
+      "width": 56,
+      "height": 56,
+      "bottom": 385,
+      "right": 504
+    },
+    "control": {
+      "x": 447,
+      "y": 328,
+      "width": 58,
+      "height": 58,
+      "bottom": 386,
+      "right": 505
+    },
+    "send": {
+      "x": 982.5,
+      "y": 812.5,
+      "width": 34.5,
+      "height": 34.5,
+      "bottom": 847,
+      "right": 1017
+    },
+    "bottomGap": 464,
+    "inlineTop": "328px",
+    "centerHitsSend": true,
+    "circleClearance": 653.2
+  },
+  "restored": {
+    "bird": {
+      "x": 448,
+      "y": 329,
+      "width": 56,
+      "height": 56,
+      "bottom": 385,
+      "right": 504
+    },
+    "control": {
+      "x": 447,
+      "y": 328,
+      "width": 58,
+      "height": 58,
+      "bottom": 386,
+      "right": 505
+    },
+    "send": {
+      "x": 982.5,
+      "y": 812.5,
+      "width": 34.5,
+      "height": 34.5,
+      "bottom": 847,
+      "right": 1017
+    },
+    "bottomGap": 464,
+    "inlineTop": "328px",
+    "centerHitsSend": true,
+    "circleClearance": 653.2
+  },
+  "restoredMenu": {
+    "x": 227,
+    "y": 394,
+    "width": 278,
+    "height": 394.171875
+  },
+  "edges": {
+    "left": {
+      "x": 0,
+      "y": 396,
+      "width": 26,
+      "height": 58
+    },
+    "right": {
+      "x": 1334,
+      "y": 396,
+      "width": 26,
+      "height": 58
+    },
+    "top": {
+      "x": 651,
+      "y": 0,
+      "width": 58,
+      "height": 26
+    },
+    "bottom": {
+      "x": 651,
+      "y": 824,
+      "width": 58,
+      "height": 26
+    }
+  },
+  "transport": {
+    "before": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "after": "df8b294bb737f9cfdf9536fd326ce72c2cff391cdd506578d795e77feea5e2c7",
+    "unchanged": true,
+    "blocked": [
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ],
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ],
+      [
+        "POST",
+        "/api/sd/comfy/workflows"
+      ],
+      [
+        "POST",
+        "/api/quick-replies/save"
+      ],
+      [
+        "POST",
+        "/api/backgrounds/folders"
+      ],
+      [
+        "POST",
+        "/api/image-metadata/all"
+      ]
+    ],
+    "allowedReadPosts": [
+      "/api/secrets/read",
+      "/api/settings/get",
+      "/api/avatars/get",
+      "/api/characters/all",
+      "/api/groups/all",
+      "/api/backgrounds/all",
+      "/api/chats/recent",
+      "/api/tokenizers/llama/encode"
+    ]
+  }
+}

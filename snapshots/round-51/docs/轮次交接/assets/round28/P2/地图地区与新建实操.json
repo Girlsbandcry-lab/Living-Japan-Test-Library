@@ -1,0 +1,5408 @@
+{
+  "host": "8964",
+  "storage": "独立浏览器上下文，上传和设置写入在本次会话内单独保存",
+  "sessions": [
+    {
+      "layout": "desktop",
+      "page": "首都圈地图",
+      "initial": [
+        [
+          "full",
+          "全地图",
+          false
+        ],
+        [
+          "mode",
+          "电车档",
+          false
+        ],
+        [
+          "mode",
+          "舞台档",
+          false
+        ],
+        [
+          "mode",
+          "选材档",
+          false
+        ],
+        [
+          "mode",
+          "全览档",
+          false
+        ],
+        [
+          "reading-filter",
+          "有稿",
+          false
+        ],
+        [
+          "favorite",
+          "测试1",
+          false
+        ],
+        [
+          "favorite",
+          "银座三越",
+          false
+        ],
+        [
+          "favorite",
+          "测试3",
+          false
+        ],
+        [
+          "favorite",
+          "测试4",
+          false
+        ],
+        [
+          "zoom-in",
+          "放大地图",
+          false
+        ],
+        [
+          "zoom-out",
+          "缩小地图",
+          false
+        ],
+        [
+          "fit",
+          "复原地图位置",
+          false
+        ],
+        [
+          "toggle-favorite",
+          "请先选择地点",
+          true
+        ],
+        [
+          "locate",
+          "只定位当前地点",
+          true
+        ],
+        [
+          "read",
+          "查看正文",
+          true
+        ],
+        [
+          "locate-region",
+          "去地区管理",
+          true
+        ],
+        [
+          "append",
+          "＋追加",
+          true
+        ],
+        [
+          "origin",
+          "起 · 设为起点",
+          true
+        ],
+        [
+          "destination",
+          "终 · 设为终点",
+          true
+        ],
+        [
+          "edit-rail-lines",
+          "电车线",
+          false
+        ]
+      ]
+    },
+    {
+      "layout": "desktop",
+      "page": "地区目录",
+      "initial": [
+        [
+          "browse-add",
+          false
+        ],
+        [
+          "browse-collapse-tree",
+          false
+        ],
+        [
+          "browse-favorite",
+          false
+        ],
+        [
+          "browse-prev",
+          true
+        ],
+        [
+          "browse-next",
+          false
+        ],
+        [
+          "browse-append",
+          false
+        ],
+        [
+          "browse-map",
+          false
+        ],
+        [
+          "browse-edit",
+          false
+        ],
+        [
+          "browse-hidden",
+          false
+        ],
+        [
+          "browse-properties",
+          false
+        ],
+        [
+          "browse-toggle-auto-bind",
+          false
+        ],
+        [
+          "browse-jump-material",
+          false
+        ],
+        [
+          "browse-edit-prose",
+          false
+        ]
+      ]
+    },
+    {
+      "layout": "portrait",
+      "page": "首都圈地图",
+      "initial": [
+        [
+          "full",
+          "大",
+          false
+        ],
+        [
+          "favorite",
+          "测试1",
+          false
+        ],
+        [
+          "favorite",
+          "银座三越",
+          false
+        ],
+        [
+          "favorite",
+          "测试3",
+          false
+        ],
+        [
+          "favorite",
+          "测试4",
+          false
+        ],
+        [
+          "mode",
+          "选材档",
+          false
+        ],
+        [
+          "reading-filter",
+          "有稿",
+          false
+        ],
+        [
+          "zoom-in",
+          "＋",
+          false
+        ],
+        [
+          "zoom-out",
+          "−",
+          false
+        ],
+        [
+          "fit",
+          "◎",
+          false
+        ],
+        [
+          "toggle-favorite",
+          "请先选择地点",
+          true
+        ],
+        [
+          "locate",
+          "只定位当前地点",
+          true
+        ],
+        [
+          "read",
+          "查看正文",
+          true
+        ],
+        [
+          "locate-region",
+          "去地区管理",
+          true
+        ],
+        [
+          "append",
+          "＋追加",
+          true
+        ],
+        [
+          "origin",
+          "起 · 设为起点",
+          true
+        ],
+        [
+          "destination",
+          "终 · 设为终点",
+          true
+        ],
+        [
+          "edit-rail-lines",
+          "电车线",
+          false
+        ]
+      ]
+    },
+    {
+      "layout": "portrait",
+      "page": "地区目录",
+      "initial": [
+        [
+          "master-toggle",
+          false
+        ],
+        [
+          "browse-add",
+          false
+        ],
+        [
+          "browse-favorite",
+          false
+        ],
+        [
+          "browse-append",
+          false
+        ],
+        [
+          "browse-map",
+          false
+        ],
+        [
+          "browse-edit",
+          false
+        ],
+        [
+          "browse-hidden",
+          false
+        ],
+        [
+          "browse-properties",
+          false
+        ],
+        [
+          "browse-toggle-auto-bind",
+          false
+        ],
+        [
+          "browse-jump-material",
+          false
+        ],
+        [
+          "browse-edit-prose",
+          false
+        ],
+        [
+          "browse-prev",
+          true
+        ],
+        [
+          "browse-next",
+          false
+        ]
+      ]
+    },
+    {
+      "layout": "mobile",
+      "page": "首都圈地图",
+      "initial": [
+        [
+          "full",
+          "大",
+          false
+        ],
+        [
+          "favorite",
+          "测试1",
+          false
+        ],
+        [
+          "favorite",
+          "银座三越",
+          false
+        ],
+        [
+          "favorite",
+          "测试3",
+          false
+        ],
+        [
+          "favorite",
+          "测试4",
+          false
+        ],
+        [
+          "mode",
+          "选材档",
+          false
+        ],
+        [
+          "reading-filter",
+          "有稿",
+          false
+        ],
+        [
+          "zoom-in",
+          "＋",
+          false
+        ],
+        [
+          "zoom-out",
+          "−",
+          false
+        ],
+        [
+          "fit",
+          "◎",
+          false
+        ],
+        [
+          "toggle-favorite",
+          "请先选择地点",
+          true
+        ],
+        [
+          "locate",
+          "只定位当前地点",
+          true
+        ],
+        [
+          "read",
+          "查看正文",
+          true
+        ],
+        [
+          "locate-region",
+          "去地区管理",
+          true
+        ],
+        [
+          "append",
+          "＋追加",
+          true
+        ],
+        [
+          "origin",
+          "起 · 设为起点",
+          true
+        ],
+        [
+          "destination",
+          "终 · 设为终点",
+          true
+        ],
+        [
+          "edit-rail-lines",
+          "电车线",
+          false
+        ]
+      ]
+    },
+    {
+      "layout": "mobile",
+      "page": "地区目录",
+      "initial": [
+        [
+          "master-toggle",
+          false
+        ],
+        [
+          "browse-add",
+          false
+        ],
+        [
+          "browse-favorite",
+          false
+        ],
+        [
+          "browse-append",
+          false
+        ],
+        [
+          "browse-map",
+          false
+        ],
+        [
+          "browse-edit",
+          false
+        ],
+        [
+          "browse-hidden",
+          false
+        ],
+        [
+          "browse-properties",
+          false
+        ],
+        [
+          "browse-toggle-auto-bind",
+          false
+        ],
+        [
+          "browse-jump-material",
+          false
+        ],
+        [
+          "browse-edit-prose",
+          false
+        ],
+        [
+          "browse-prev",
+          true
+        ],
+        [
+          "browse-next",
+          false
+        ]
+      ]
+    },
+    {
+      "layout": "desktop",
+      "page": "原有线路",
+      "line": "北総鉄道・北総線",
+      "first": "印旛日本医大站",
+      "total": 15,
+      "reopened": 15
+    },
+    {
+      "layout": "portrait",
+      "page": "原有线路",
+      "line": "北総鉄道・北総線",
+      "first": "印旛日本医大站",
+      "total": 15,
+      "reopened": 15
+    },
+    {
+      "layout": "mobile",
+      "page": "原有线路",
+      "line": "北総鉄道・北総線",
+      "first": "印旛日本医大站",
+      "total": 15,
+      "reopened": 15
+    },
+    {
+      "case": "板块原图遮挡修前",
+      "boards": [
+        [
+          "中国",
+          [
+            {
+              "sheet": "地区与周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 2
+            }
+          ]
+        ],
+        [
+          "韩国",
+          [
+            {
+              "sheet": "地区与周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 2
+            }
+          ]
+        ],
+        [
+          "美国、加拿大及墨西哥",
+          [
+            {
+              "sheet": "地区与周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 2
+            }
+          ]
+        ],
+        [
+          "欧洲",
+          [
+            {
+              "sheet": "地区与周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 2
+            }
+          ]
+        ],
+        [
+          "中东",
+          [
+            {
+              "sheet": "地区与周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 2
+            }
+          ]
+        ],
+        [
+          "非洲",
+          [
+            {
+              "sheet": "地区与周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 2
+            }
+          ]
+        ],
+        [
+          "地中海",
+          [
+            {
+              "sheet": "地区与周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 2
+            }
+          ]
+        ],
+        [
+          "澳大利亚",
+          [
+            {
+              "sheet": "地区与周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 2
+            }
+          ]
+        ],
+        [
+          "新西兰",
+          [
+            {
+              "sheet": "地区与周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 2
+            }
+          ]
+        ],
+        [
+          "东南亚及南亚",
+          [
+            {
+              "sheet": "地区与周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 2
+            }
+          ]
+        ],
+        [
+          "拉丁美洲",
+          [
+            {
+              "sheet": "地区与周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 2
+            }
+          ]
+        ],
+        [
+          "中国战国 · 约前350年",
+          [
+            {
+              "sheet": "约前350年 · 诸侯与主要城邑",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 3
+            },
+            {
+              "sheet": "约前350年 · 战国与东亚周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 3
+            }
+          ]
+        ],
+        [
+          "西汉 · 前195年",
+          [
+            {
+              "sheet": "西汉 · 前195年 · 郡国与主要城邑",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 4
+            },
+            {
+              "sheet": "前195年 · 西汉与东亚周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 3
+            }
+          ]
+        ],
+        [
+          "三国 · 262年",
+          [
+            {
+              "sheet": "三国 · 262年 · 三国州域与主要城邑",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 4
+            },
+            {
+              "sheet": "262年 · 魏蜀吴与东亚周边",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 3
+            }
+          ]
+        ],
+        [
+          "唐 · 742年",
+          [
+            {
+              "sheet": "唐 · 742年 · 十五道与主要城邑",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 4
+            },
+            {
+              "sheet": "742年 · 唐与周边诸国",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 3
+            }
+          ]
+        ],
+        [
+          "元 · 约1294年、1330年",
+          [
+            {
+              "sheet": "元朝疆域与城市 · 约1294年",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 3
+            },
+            {
+              "sheet": "元朝行省与主要城市 · 1330年",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 3
+            }
+          ]
+        ],
+        [
+          "日本战国 · 约1570年",
+          [
+            {
+              "sheet": "日本战国与东亚邻国 · 约1570年",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 4
+            },
+            {
+              "sheet": "日本列岛城下町与大河 · 约1570年",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 3
+            }
+          ]
+        ],
+        [
+          "明 · 明中后期、1580年",
+          [
+            {
+              "sheet": "明代两京十三司 · 行政框架",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 4
+            },
+            {
+              "sheet": "明代周边形势 · 1580年",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 3
+            }
+          ]
+        ],
+        [
+          "民国 · 1936年",
+          [
+            {
+              "sheet": "民国省级行政区 · 1936年 · 主张口径",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 4
+            },
+            {
+              "sheet": "民国周边形势 · 1936年",
+              "covered": "<section class=\"related7\" aria-label=\"相关地点\"><div class=\"related-list7 lj-related-panel\"></div></section>",
+              "drawnSvg": 3
+            }
+          ]
+        ]
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "首都圈上野恩赐公园正文草稿",
+      "input": "保留原文并追加测试标记",
+      "layout": "desktop",
+      "actual": {
+        "原文字符": 624,
+        "原文无修改": true
+      }
+    },
+    {
+      "name": "铁路新建、站序、区间分钟、保存重开",
+      "input": "霞光线巡检／输入上野、东京、新宿各选一站／7.5分",
+      "layout": "desktop",
+      "actual": {
+        "id": "personal-line-abf1b50f-2ef8-4aec-8aa7-0173f517241c",
+        "name": "霞光线巡检",
+        "summary": "3 站 · 全程约 22.5 分",
+        "minutes": "7.5",
+        "stops": "1\n京成上野站\n↓东京晴空塔站\n分\n↑\n↓\n×\n2\n东京晴空塔站\n↓新宿站\n分\n↑\n↓\n×\n3\n新宿站\n终点站\n↑\n↓\n×"
+      }
+    },
+    {
+      "name": "正式韩国板块空目录",
+      "layout": "desktop",
+      "actual": "本板块尚未添加地区或点位。"
+    },
+    {
+      "name": "韩国板块新建巡验市",
+      "input": {
+        "name": "巡验市",
+        "type": "board-admin:city",
+        "parent": "巡验道"
+      },
+      "layout": "desktop",
+      "actual": {
+        "name": "巡验市",
+        "type": "board-admin:city",
+        "details": "巡验道\n清空",
+        "map": "127.99998，38.19824\n📍 选点"
+      }
+    },
+    {
+      "name": "韩国板块新建巡验县",
+      "input": {
+        "name": "巡验县",
+        "type": "board-admin:county",
+        "parent": "巡验市"
+      },
+      "layout": "desktop",
+      "actual": {
+        "name": "巡验县",
+        "type": "board-admin:county",
+        "details": "巡验市\n清空",
+        "map": "127.36830，38.19824\n📍 选点"
+      }
+    },
+    {
+      "name": "韩国板块新建巡验区",
+      "input": {
+        "name": "巡验区",
+        "type": "board-admin:ward",
+        "parent": "巡验县"
+      },
+      "layout": "desktop",
+      "actual": {
+        "name": "巡验区",
+        "type": "board-admin:ward",
+        "details": "巡验县\n清空",
+        "map": "127.68414，38.05809\n📍 选点"
+      }
+    },
+    {
+      "name": "韩国板块新建巡验大带",
+      "input": {
+        "name": "巡验大带",
+        "type": "ex.living-belt.large-belt.multi-station-belt",
+        "parent": "巡验区"
+      },
+      "layout": "desktop",
+      "actual": {
+        "name": "巡验大带",
+        "type": "ex.living-belt.large-belt.multi-station-belt",
+        "details": "巡验区\n清空",
+        "map": "128.09461，38.25438\n📍 选点"
+      }
+    },
+    {
+      "name": "韩国板块新建巡验小带",
+      "input": {
+        "name": "巡验小带",
+        "type": "ex.living-belt.small-belt.dual-core-ittai",
+        "parent": "巡验大带"
+      },
+      "layout": "desktop",
+      "actual": {
+        "name": "巡验小带",
+        "type": "ex.living-belt.small-belt.dual-core-ittai",
+        "details": "巡验大带\n清空",
+        "map": "128.37899，38.12817\n📍 选点"
+      }
+    },
+    {
+      "name": "韩国板块新建巡验楼",
+      "input": {
+        "name": "巡验楼",
+        "type": "in.complex-amenities.mall-building.department-store",
+        "parent": "巡验小带"
+      },
+      "layout": "desktop",
+      "actual": {
+        "name": "巡验楼",
+        "type": "in.complex-amenities.mall-building.department-store",
+        "details": "巡验小带\n清空",
+        "map": "128.50533，38.03023\n📍 选点"
+      }
+    },
+    {
+      "name": "韩国板块新建巡验店",
+      "input": {
+        "name": "巡验店",
+        "type": "in.dining.noodles.ramen",
+        "parent": "巡验楼"
+      },
+      "layout": "desktop",
+      "actual": {
+        "name": "巡验店",
+        "type": "in.dining.noodles.ramen",
+        "details": "巡验楼\n清空",
+        "map": "128.75800，37.83394\n📍 选点"
+      }
+    },
+    {
+      "name": "空板块九级地理目录与新写正文",
+      "input": "巡验国 → 巡验道 → 巡验市 → 巡验县 → 巡验区 → 巡验大带 → 巡验小带 → 巡验楼 → 巡验店",
+      "layout": "desktop",
+      "actual": {
+        "行号": "ZZZZR",
+        "目录": "韩国\n›\n巡验国\n›\n巡验道\n›\n巡验市\n›\n巡验县\n›\n巡验区\n›\n巡验大带\n›\n巡验小带\n›\n巡验楼\n批量选词条 (1)",
+        "正文已展示": true
+      }
+    },
+    {
+      "name": "目录内巡验店收藏、隐藏后恢复、正文暂停后恢复、原文对照后退出",
+      "actual": {
+        "收藏": "true",
+        "隐藏": "false",
+        "正文": "true"
+      }
+    },
+    {
+      "name": "地点专属词条新建、条件输入、保存和重开",
+      "input": "巡验夜间；12月周末夜间，触发词「夜访」",
+      "layout": "desktop",
+      "actual": {
+        "标题": "巡验夜间",
+        "正文": "测试场地夜间开放。",
+        "关键词": "夜访",
+        "时刻": "18:00"
+      }
+    },
+    {
+      "name": "正式酒馆整页重载，板块与自建店重搜、重开",
+      "input": "巡验店改名",
+      "actual": {
+        "name": "巡验店改名",
+        "original": "Original audit name",
+        "alias": "巡验别称",
+        "full": "巡验完整触发名",
+        "type": "in.dining.noodles.ramen",
+        "coordinate": "128.75800，37.83394\n📍 选点",
+        "body": "这是隔离测试使用的地点记录，用于验证保存和重开。",
+        "exclusive": true
+      }
+    },
+    {
+      "name": "板块九级新地图标记点楼、点店、双击、真实滚轮与45×20拖动",
+      "actual": {
+        "markers": [
+          "巡验国",
+          "巡验道",
+          "巡验市",
+          "巡验县",
+          "巡验区",
+          "巡验大带",
+          "巡验小带",
+          "巡验楼",
+          "巡验店改名"
+        ],
+        "draft": ""
+      }
+    },
+    {
+      "name": "普通图四档、缩放和有稿筛选",
+      "input": "四个档位逐个点击，放大、缩小、复原、切换有稿再恢复",
+      "layout": "desktop",
+      "actual": {
+        "place": [
+          "未选地点"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "schem"
+          },
+          "caption": "看电车线路和换乘"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "map"
+          },
+          "caption": "挑街区、公园和场馆作为舞台"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "detail"
+          },
+          "caption": "找有稿地点、收藏名店与特色去处"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "ultra"
+          },
+          "caption": "逐街逐楼查看所有地点"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "zoom-in"
+          },
+          "caption": "放大地图"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "zoom-out"
+          },
+          "caption": "缩小地图"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "fit"
+          },
+          "caption": "复原地图位置"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "reading-filter"
+          },
+          "caption": "只看有稿"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "reading-filter"
+          },
+          "caption": "只看有稿"
+        }
+      ]
+    },
+    {
+      "name": "普通图文字检索、结果定位与退出",
+      "input": "输入银座，点结果，查看首项状态，定位到结果，退出",
+      "layout": "desktop",
+      "actual": {
+        "place": [
+          "银座走廊街"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": "银座"
+        },
+        {
+          "type": "change",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": "银座"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-choose"
+          },
+          "caption": "银座走廊街（单击定位 · 再点直接打开卡片）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-fit"
+          },
+          "caption": "总览本页"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "exit-search"
+          },
+          "caption": "退出地点搜索"
+        }
+      ]
+    },
+    {
+      "name": "普通图书签、历史、地图收藏、地点定位",
+      "input": "点击常用地点第1、2槽，选择可见历史，再验证当前地点的收藏与定位入口",
+      "layout": "desktop",
+      "actual": {
+        "place": [
+          "银座三越"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "0"
+          },
+          "caption": "测试1 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "1"
+          },
+          "caption": "银座三越 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "history"
+          },
+          "caption": "银座三越"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "toggle-favorite"
+          },
+          "caption": "收藏「银座三越」"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "toggle-favorite"
+          },
+          "caption": "取消收藏「银座三越」"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "locate"
+          },
+          "caption": "在 SVG 地图中定位当前地点"
+        }
+      ]
+    },
+    {
+      "name": "全图四档、缩放和有稿筛选",
+      "input": "四个档位逐个点击，放大、缩小、复原、切换有稿再恢复",
+      "layout": "desktop",
+      "actual": {
+        "place": [
+          "银座三越"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "schem"
+          },
+          "caption": "看电车线路和换乘"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "map"
+          },
+          "caption": "挑街区、公园和场馆作为舞台"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "detail"
+          },
+          "caption": "找有稿地点、收藏名店与特色去处"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "ultra"
+          },
+          "caption": "逐街逐楼查看所有地点"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "zoom-in"
+          },
+          "caption": "放大地图"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "zoom-out"
+          },
+          "caption": "缩小地图"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "fit"
+          },
+          "caption": "复原地图位置"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "reading-filter"
+          },
+          "caption": "只看有稿"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "reading-filter"
+          },
+          "caption": "只看有稿"
+        }
+      ]
+    },
+    {
+      "name": "全图文字检索、结果定位与退出",
+      "input": "输入银座，点结果，查看首项状态，定位到结果，退出",
+      "layout": "desktop",
+      "actual": {
+        "place": [
+          "银座走廊街"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": "银座"
+        },
+        {
+          "type": "change",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": "银座"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-choose"
+          },
+          "caption": "银座走廊街（点击选中并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-fit"
+          },
+          "caption": "总览本页"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "exit-search"
+          },
+          "caption": "退出地点搜索"
+        }
+      ]
+    },
+    {
+      "name": "全图书签、历史、地图收藏、地点定位",
+      "input": "点击常用地点第1、2槽，选择可见历史，再验证当前地点的收藏与定位入口",
+      "layout": "desktop",
+      "actual": {
+        "place": [
+          "银座三越"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "0"
+          },
+          "caption": "测试1 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "1"
+          },
+          "caption": "银座三越 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "history"
+          },
+          "caption": "银座三越"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "toggle-favorite"
+          },
+          "caption": "收藏「银座三越」"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "toggle-favorite"
+          },
+          "caption": "取消收藏「银座三越」"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "locate"
+          },
+          "caption": "只定位当前地点"
+        }
+      ]
+    },
+    {
+      "name": "全图地点卡展开、收起与目录",
+      "input": "点击第1个常用地点，查看可用目录，折叠并展开卡片",
+      "layout": "desktop",
+      "actual": {
+        "place": [
+          "银座三越"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "0"
+          },
+          "caption": "测试1 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "details"
+          },
+          "caption": "下级 165"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "close-related"
+          },
+          "caption": "关闭地点目录"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "collapse-card"
+          },
+          "caption": "收起地点卡片"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "collapse-card"
+          },
+          "caption": "展开地点卡片"
+        }
+      ]
+    },
+    {
+      "name": "首都圈路线设置、四种方式、互换、写入草稿、清空",
+      "input": "检索上野恩赐公园、银座三越，分别使用结果行的起点与终点",
+      "layout": "desktop",
+      "actual": {
+        "draft": "<!--traffic info： 从 东京都 中央区 银座四丁目交叉口周边 银座三越处出发 骑自行车，至 东京都 台东区 上野公园周边 上野恩赐公园（目的地），所需时间约27分钟 -->"
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "change",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "origin"
+          },
+          "caption": "设为起点"
+        },
+        {
+          "type": "input",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": "银座三越"
+        },
+        {
+          "type": "change",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": "银座三越"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "destination"
+          },
+          "caption": "设为终点"
+        },
+        {
+          "type": "input",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": ""
+        },
+        {
+          "type": "change",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": ""
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "travel"
+          },
+          "caption": "全站邻接图电车粗估；7个相邻站参考时长求和＋0次普通换乘×5分钟＋候车3"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "travel"
+          },
+          "caption": "网格道路距离驾车粗估；5.74km网格道路距离÷15.8km/h＋3分钟"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "travel"
+          },
+          "caption": "网格道路距离步行粗估；5.74km网格道路距离÷4km/h（正常人偏慢步"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "travel"
+          },
+          "caption": "网格道路距离自行车粗估；5.74km网格道路距离÷15km/h＋4分钟取"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "swap-route"
+          },
+          "caption": "互换起点与终点"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "depart"
+          },
+          "caption": "约 27 分钟 · 网格道路距离自行车粗估"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "clear-route"
+          },
+          "caption": "清空当前起终点（银座三越 → 上野恩赐公园）"
+        }
+      ]
+    },
+    {
+      "name": "地区目录文字检索、结果、分类与恢复",
+      "input": "检索上野恩赐公园，真实打开结果",
+      "layout": "desktop",
+      "actual": {
+        "titles": [
+          "银座木村家"
+        ]
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": "loc10Search",
+          "caption": "搜索点位、地区或分类",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "change",
+          "control": "loc10Search",
+          "caption": "搜索点位、地区或分类",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "银座木村家 — 明治二年创业的银座红豆包总本店，酒种发酵面团包入北海道红"
+        },
+        {
+          "type": "input",
+          "control": "loc10Search",
+          "caption": "搜索点位、地区或分类",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name": "地区目录只看更改与行政树收起",
+      "input": "实按筛选两次、收起地区树",
+      "layout": "desktop",
+      "actual": {
+        "rows": 48
+      },
+      "actions": [
+        {
+          "type": "change",
+          "control": "loc10Search",
+          "caption": "搜索点位、地区或分类",
+          "value": ""
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "只看更改"
+        },
+        {
+          "type": "click",
+          "control": "loc10ModifiedOnly",
+          "caption": ""
+        },
+        {
+          "type": "input",
+          "control": "loc10ModifiedOnly",
+          "caption": "",
+          "value": true
+        },
+        {
+          "type": "change",
+          "control": "loc10ModifiedOnly",
+          "caption": "",
+          "value": true
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "只看更改"
+        },
+        {
+          "type": "click",
+          "control": "loc10ModifiedOnly",
+          "caption": ""
+        },
+        {
+          "type": "input",
+          "control": "loc10ModifiedOnly",
+          "caption": "",
+          "value": false
+        },
+        {
+          "type": "change",
+          "control": "loc10ModifiedOnly",
+          "caption": "",
+          "value": false
+        },
+        {
+          "type": "click",
+          "control": {
+            "action": "browse-collapse-tree"
+          },
+          "caption": "收起所有已展开的行政层级"
+        }
+      ]
+    },
+    {
+      "name": "普通图四档、缩放和有稿筛选",
+      "input": "四个档位逐个点击，放大、缩小、复原、切换有稿再恢复",
+      "layout": "portrait",
+      "actual": {
+        "place": [
+          "未选地点"
+        ],
+        "modes": [
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "detail"
+          },
+          "caption": "找有稿地点、收藏名店与特色去处"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "map"
+          },
+          "caption": "挑街区、公园和场馆作为舞台"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "detail"
+          },
+          "caption": "找有稿地点、收藏名店与特色去处"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "ultra"
+          },
+          "caption": "逐街逐楼查看所有地点"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "zoom-in"
+          },
+          "caption": "放大"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "zoom-out"
+          },
+          "caption": "缩小"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "fit"
+          },
+          "caption": "只复原地图视野"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "reading-filter"
+          },
+          "caption": "只看有稿"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "reading-filter"
+          },
+          "caption": "只看有稿"
+        }
+      ]
+    },
+    {
+      "name": "普通图文字检索、结果定位与退出",
+      "input": "输入银座，点结果，查看首项状态，定位到结果，退出",
+      "layout": "portrait",
+      "actual": {
+        "place": [
+          "银座走廊街"
+        ],
+        "modes": [
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "银座"
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "银座"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-choose"
+          },
+          "caption": "银座走廊街（单击定位 · 再点直接打开卡片）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-fit"
+          },
+          "caption": "总览本页"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "exit-search"
+          },
+          "caption": "退出搜索"
+        }
+      ]
+    },
+    {
+      "name": "普通图书签、历史、地图收藏、地点定位",
+      "input": "点击常用地点第1、2槽，选择可见历史，再验证当前地点的收藏与定位入口",
+      "layout": "portrait",
+      "actual": {
+        "place": [
+          "银座三越"
+        ],
+        "modes": [
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "0"
+          },
+          "caption": "测试1 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "1"
+          },
+          "caption": "银座三越 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "history"
+          },
+          "caption": "银座三越"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "toggle-favorite"
+          },
+          "caption": "收藏「银座三越」"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "toggle-favorite"
+          },
+          "caption": "取消收藏「银座三越」"
+        },
+        {
+          "type": "click",
+          "control": "mainPlaceLocate",
+          "caption": "只定位当前地点"
+        }
+      ]
+    },
+    {
+      "name": "全图四档、缩放和有稿筛选",
+      "input": "四个档位逐个点击，放大、缩小、复原、切换有稿再恢复",
+      "layout": "portrait",
+      "actual": {
+        "place": [
+          "银座三越"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "schem"
+          },
+          "caption": "看电车线路和换乘"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "map"
+          },
+          "caption": "挑街区、公园和场馆作为舞台"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "detail"
+          },
+          "caption": "找有稿地点、收藏名店与特色去处"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "ultra"
+          },
+          "caption": "逐街逐楼查看所有地点"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "zoom-in"
+          },
+          "caption": "放大"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "zoom-out"
+          },
+          "caption": "缩小"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "fit"
+          },
+          "caption": "只复原地图视野"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "reading-filter"
+          },
+          "caption": "只看有稿"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "reading-filter"
+          },
+          "caption": "只看有稿"
+        }
+      ]
+    },
+    {
+      "name": "全图文字检索、结果定位与退出",
+      "input": "输入银座，点结果，查看首项状态，定位到结果，退出",
+      "layout": "portrait",
+      "actual": {
+        "place": [
+          "银座走廊街"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "银座"
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "银座"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-choose"
+          },
+          "caption": "银座走廊街（单击定位 · 再点直接打开卡片）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-fit"
+          },
+          "caption": "总览本页"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "exit-search"
+          },
+          "caption": "退出搜索"
+        }
+      ]
+    },
+    {
+      "name": "全图书签、历史、地图收藏、地点定位",
+      "input": "点击常用地点第1、2槽，选择可见历史，再验证当前地点的收藏与定位入口",
+      "layout": "portrait",
+      "actual": {
+        "place": [
+          "银座三越"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "0"
+          },
+          "caption": "测试1 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "1"
+          },
+          "caption": "银座三越 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "history"
+          },
+          "caption": "银座三越"
+        }
+      ]
+    },
+    {
+      "name": "全图地点卡展开、收起与目录",
+      "input": "点击第1个常用地点，查看可用目录，折叠并展开卡片",
+      "layout": "portrait",
+      "actual": {
+        "place": [
+          "银座三越"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "0"
+          },
+          "caption": "测试1 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": "dockToggle",
+          "caption": "展开地点卡片"
+        },
+        {
+          "type": "click",
+          "control": "dockToggle",
+          "caption": "收起地点卡片"
+        }
+      ]
+    },
+    {
+      "name": "首都圈路线设置、四种方式、互换、写入草稿、清空",
+      "input": "检索上野恩赐公园、银座三越，分别使用结果行的起点与终点",
+      "layout": "portrait",
+      "actual": {
+        "draft": "<!--traffic info： 从 东京都 中央区 银座四丁目交叉口周边 银座三越处出发 骑自行车，至 东京都 台东区 上野公园周边 上野恩赐公园（目的地），所需时间约27分钟 -->"
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "origin"
+          },
+          "caption": "设为起点"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "银座三越"
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "银座三越"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "destination"
+          },
+          "caption": "设为终点"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": ""
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": ""
+        },
+        {
+          "type": "click",
+          "control": {
+            "travel": "transit",
+            "ljMap": "travel"
+          },
+          "caption": "公共交通 · 约22分钟 · 全站邻接图电车粗估；7个相邻站参考时长求和"
+        },
+        {
+          "type": "click",
+          "control": {
+            "travel": "drive",
+            "ljMap": "travel"
+          },
+          "caption": "驾车 · 约25分钟 · 网格道路距离驾车粗估；5.74km网格道路距离"
+        },
+        {
+          "type": "click",
+          "control": {
+            "travel": "walk",
+            "ljMap": "travel"
+          },
+          "caption": "步行 · 约86分钟 · 网格道路距离步行粗估；5.74km网格道路距离"
+        },
+        {
+          "type": "click",
+          "control": {
+            "travel": "bike",
+            "ljMap": "travel"
+          },
+          "caption": "自行车 · 约27分钟 · 网格道路距离自行车粗估；5.74km网格道路"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "swap-route"
+          },
+          "caption": "互换起点与终点"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "depart"
+          },
+          "caption": "约 27 分钟 · 网格道路距离自行车粗估"
+        },
+        {
+          "type": "click",
+          "control": "routeClear",
+          "caption": "清空当前起终点（银座三越 → 上野恩赐公园）"
+        }
+      ]
+    },
+    {
+      "name": "地区目录文字检索、结果、分类与恢复",
+      "input": "检索上野恩赐公园，真实打开结果",
+      "layout": "portrait",
+      "actual": {
+        "titles": [
+          "银座木村家"
+        ]
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": "regionSearch",
+          "caption": "搜索点位、地区或分类",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "change",
+          "control": "regionSearch",
+          "caption": "搜索点位、地区或分类",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "银座木村家 — 明治二年创业的银座红豆包总本店，酒种发酵面团包入北海道红"
+        },
+        {
+          "type": "input",
+          "control": "regionSearch",
+          "caption": "搜索点位、地区或分类",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name": "地区目录只看更改与行政树收起",
+      "input": "实按筛选两次、收起地区树",
+      "layout": "portrait",
+      "actual": {
+        "rows": 48
+      },
+      "actions": [
+        {
+          "type": "change",
+          "control": "regionSearch",
+          "caption": "搜索点位、地区或分类",
+          "value": ""
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "已改"
+        },
+        {
+          "type": "click",
+          "control": "regionModifiedOnly",
+          "caption": "只看更改"
+        },
+        {
+          "type": "input",
+          "control": "regionModifiedOnly",
+          "caption": "只看更改",
+          "value": true
+        },
+        {
+          "type": "change",
+          "control": "regionModifiedOnly",
+          "caption": "只看更改",
+          "value": true
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "已改"
+        },
+        {
+          "type": "click",
+          "control": "regionModifiedOnly",
+          "caption": "只看更改"
+        },
+        {
+          "type": "input",
+          "control": "regionModifiedOnly",
+          "caption": "只看更改",
+          "value": false
+        },
+        {
+          "type": "change",
+          "control": "regionModifiedOnly",
+          "caption": "只看更改",
+          "value": false
+        }
+      ]
+    },
+    {
+      "name": "普通图四档、缩放和有稿筛选",
+      "input": "四个档位逐个点击，放大、缩小、复原、切换有稿再恢复",
+      "layout": "mobile",
+      "actual": {
+        "place": [
+          "未选地点"
+        ],
+        "modes": [
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "detail"
+          },
+          "caption": "找有稿地点、收藏名店与特色去处"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "map"
+          },
+          "caption": "挑街区、公园和场馆作为舞台"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "detail"
+          },
+          "caption": "找有稿地点、收藏名店与特色去处"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "ultra"
+          },
+          "caption": "逐街逐楼查看所有地点"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "zoom-in"
+          },
+          "caption": "放大"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "zoom-out"
+          },
+          "caption": "缩小"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "fit"
+          },
+          "caption": "只复原地图视野"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "reading-filter"
+          },
+          "caption": "只看有稿"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "reading-filter"
+          },
+          "caption": "只看有稿"
+        }
+      ]
+    },
+    {
+      "name": "普通图文字检索、结果定位与退出",
+      "input": "输入银座，点结果，查看首项状态，定位到结果，退出",
+      "layout": "mobile",
+      "actual": {
+        "place": [
+          "银座走廊街"
+        ],
+        "modes": [
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "银座"
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "银座"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-choose"
+          },
+          "caption": "银座走廊街（单击定位 · 再点直接打开卡片）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-fit"
+          },
+          "caption": "总览本页"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "exit-search"
+          },
+          "caption": "退出搜索"
+        }
+      ]
+    },
+    {
+      "name": "普通图书签、历史、地图收藏、地点定位",
+      "input": "点击常用地点第1、2槽，选择可见历史，再验证当前地点的收藏与定位入口",
+      "layout": "mobile",
+      "actual": {
+        "place": [
+          "银座三越"
+        ],
+        "modes": [
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "0"
+          },
+          "caption": "测试1 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "1"
+          },
+          "caption": "银座三越 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "history"
+          },
+          "caption": "银座三越"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "toggle-favorite"
+          },
+          "caption": "收藏「银座三越」"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "toggle-favorite"
+          },
+          "caption": "取消收藏「银座三越」"
+        },
+        {
+          "type": "click",
+          "control": "mainPlaceLocate",
+          "caption": "只定位当前地点"
+        }
+      ]
+    },
+    {
+      "name": "全图四档、缩放和有稿筛选",
+      "input": "四个档位逐个点击，放大、缩小、复原、切换有稿再恢复",
+      "layout": "mobile",
+      "actual": {
+        "place": [
+          "银座三越"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "schem"
+          },
+          "caption": "看电车线路和换乘"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "map"
+          },
+          "caption": "挑街区、公园和场馆作为舞台"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "detail"
+          },
+          "caption": "找有稿地点、收藏名店与特色去处"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "mode",
+            "mapMode": "ultra"
+          },
+          "caption": "逐街逐楼查看所有地点"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "zoom-in"
+          },
+          "caption": "放大"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "zoom-out"
+          },
+          "caption": "缩小"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "fit"
+          },
+          "caption": "只复原地图视野"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "reading-filter"
+          },
+          "caption": "只看有稿"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "reading-filter"
+          },
+          "caption": "只看有稿"
+        }
+      ]
+    },
+    {
+      "name": "全图文字检索、结果定位与退出",
+      "input": "输入银座，点结果，查看首项状态，定位到结果，退出",
+      "layout": "mobile",
+      "actual": {
+        "place": [
+          "银座走廊街"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "银座"
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "银座"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-choose"
+          },
+          "caption": "银座走廊街（单击定位 · 再点直接打开卡片）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-fit"
+          },
+          "caption": "总览本页"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "exit-search"
+          },
+          "caption": "退出搜索"
+        }
+      ]
+    },
+    {
+      "name": "全图书签、历史、地图收藏、地点定位",
+      "input": "点击常用地点第1、2槽，选择可见历史，再验证当前地点的收藏与定位入口",
+      "layout": "mobile",
+      "actual": {
+        "place": [
+          "银座三越"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "0"
+          },
+          "caption": "测试1 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "1"
+          },
+          "caption": "银座三越 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "history"
+          },
+          "caption": "银座三越"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "toggle-favorite"
+          },
+          "caption": "收藏「银座三越」"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "toggle-favorite"
+          },
+          "caption": "取消收藏「银座三越」"
+        },
+        {
+          "type": "click",
+          "control": "dockPlaceLocate",
+          "caption": "在 SVG 地图中定位当前地点"
+        }
+      ]
+    },
+    {
+      "name": "全图地点卡展开、收起与目录",
+      "input": "点击第1个常用地点，查看可用目录，折叠并展开卡片",
+      "layout": "mobile",
+      "actual": {
+        "place": [
+          "银座三越"
+        ],
+        "modes": [
+          [
+            "电车档",
+            "false"
+          ],
+          [
+            "舞台档",
+            "false"
+          ],
+          [
+            "选材档",
+            "false"
+          ],
+          [
+            "全览档",
+            "true"
+          ]
+        ],
+        "status": [
+          ""
+        ]
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "favorite",
+            "mapFavorite": "0"
+          },
+          "caption": "测试1 · 银座三越（点击选择并定位）"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "details"
+          },
+          "caption": "下级 165 ▾"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "close-related"
+          },
+          "caption": "关闭地点目录"
+        },
+        {
+          "type": "click",
+          "control": "dockToggle",
+          "caption": "收起地点卡片"
+        },
+        {
+          "type": "click",
+          "control": "dockToggle",
+          "caption": "展开地点卡片"
+        }
+      ]
+    },
+    {
+      "name": "首都圈路线设置、四种方式、互换、写入草稿、清空",
+      "input": "检索上野恩赐公园、银座三越，分别使用结果行的起点与终点",
+      "layout": "mobile",
+      "actual": {
+        "draft": "<!--traffic info： 从 东京都 中央区 银座四丁目交叉口周边 银座三越处出发 骑自行车，至 东京都 台东区 上野公园周边 上野恩赐公园（目的地），所需时间约27分钟 -->"
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "origin"
+          },
+          "caption": "设为起点"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "银座三越"
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "银座三越"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "destination"
+          },
+          "caption": "设为终点"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": ""
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": ""
+        },
+        {
+          "type": "click",
+          "control": {
+            "travel": "transit",
+            "ljMap": "travel"
+          },
+          "caption": "公共交通 · 约22分钟 · 全站邻接图电车粗估；7个相邻站参考时长求和"
+        },
+        {
+          "type": "click",
+          "control": {
+            "travel": "drive",
+            "ljMap": "travel"
+          },
+          "caption": "驾车 · 约25分钟 · 网格道路距离驾车粗估；5.74km网格道路距离"
+        },
+        {
+          "type": "click",
+          "control": {
+            "travel": "walk",
+            "ljMap": "travel"
+          },
+          "caption": "步行 · 约86分钟 · 网格道路距离步行粗估；5.74km网格道路距离"
+        },
+        {
+          "type": "click",
+          "control": {
+            "travel": "bike",
+            "ljMap": "travel"
+          },
+          "caption": "自行车 · 约27分钟 · 网格道路距离自行车粗估；5.74km网格道路"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "swap-route"
+          },
+          "caption": "互换起点与终点"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "depart"
+          },
+          "caption": "约 27 分钟 · 网格道路距离自行车粗估"
+        },
+        {
+          "type": "click",
+          "control": "routeClear",
+          "caption": "清空当前起终点（银座三越 → 上野恩赐公园）"
+        }
+      ]
+    },
+    {
+      "name": "地区目录文字检索、结果、分类与恢复",
+      "input": "检索上野恩赐公园，真实打开结果",
+      "layout": "mobile",
+      "actual": {
+        "titles": [
+          "银座木村家"
+        ]
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": "regionSearch",
+          "caption": "搜索点位、地区或分类",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "change",
+          "control": "regionSearch",
+          "caption": "搜索点位、地区或分类",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "银座木村家 — 明治二年创业的银座红豆包总本店，酒种发酵面团包入北海道红"
+        },
+        {
+          "type": "input",
+          "control": "regionSearch",
+          "caption": "搜索点位、地区或分类",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name": "地区目录只看更改与行政树收起",
+      "input": "实按筛选两次、收起地区树",
+      "layout": "mobile",
+      "actual": {
+        "rows": 48
+      },
+      "actions": [
+        {
+          "type": "change",
+          "control": "regionSearch",
+          "caption": "搜索点位、地区或分类",
+          "value": ""
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "已改"
+        },
+        {
+          "type": "click",
+          "control": "regionModifiedOnly",
+          "caption": "只看更改"
+        },
+        {
+          "type": "input",
+          "control": "regionModifiedOnly",
+          "caption": "只看更改",
+          "value": true
+        },
+        {
+          "type": "change",
+          "control": "regionModifiedOnly",
+          "caption": "只看更改",
+          "value": true
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "已改"
+        },
+        {
+          "type": "click",
+          "control": "regionModifiedOnly",
+          "caption": "只看更改"
+        },
+        {
+          "type": "input",
+          "control": "regionModifiedOnly",
+          "caption": "只看更改",
+          "value": false
+        },
+        {
+          "type": "change",
+          "control": "regionModifiedOnly",
+          "caption": "只看更改",
+          "value": false
+        }
+      ]
+    },
+    {
+      "name": "既有铁路线实选站段、检索站序、移除站点、取消并重开",
+      "input": {},
+      "layout": "desktop",
+      "actual": {
+        "closed": true
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "edit-rail-lines"
+          },
+          "caption": "电车线"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "筛选本站段车站",
+          "value": "印旛日本医大站"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "筛选本站段车站",
+          "value": ""
+        },
+        {
+          "type": "click",
+          "control": {
+            "railAction": "remove"
+          },
+          "caption": "移出印西牧の原站"
+        },
+        {
+          "type": "click",
+          "control": {
+            "railAction": "cancel"
+          },
+          "caption": "关闭线路窗口"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "继续编辑"
+        },
+        {
+          "type": "click",
+          "control": {
+            "railAction": "cancel"
+          },
+          "caption": "关闭线路窗口"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "放弃修改"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "edit-rail-lines"
+          },
+          "caption": "电车线"
+        },
+        {
+          "type": "click",
+          "control": {
+            "railAction": "cancel"
+          },
+          "caption": "关闭线路窗口"
+        }
+      ]
+    },
+    {
+      "name": "检索真实公园并从地图进入阅读、编辑、对照与返回",
+      "input": {},
+      "layout": "desktop",
+      "actual": {
+        "readerClosed": true
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "change",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-choose"
+          },
+          "caption": "上野恩赐公园（单击定位 · 再点直接打开卡片）"
+        },
+        {
+          "type": "input",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": ""
+        },
+        {
+          "type": "change",
+          "control": "search7",
+          "caption": "搜索地点",
+          "value": ""
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "read"
+          },
+          "caption": "查看正文 624字 · 词条 3/0 · 上野恩赐公园"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "资料信息"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "资料信息"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "edit"
+          },
+          "caption": "编辑修改稿"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "save"
+          },
+          "caption": "● 保存修改稿"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "original"
+          },
+          "caption": "原文"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "read"
+          },
+          "caption": "阅读"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "close"
+          },
+          "caption": "‹ 返回"
+        }
+      ]
+    },
+    {
+      "name": "既有铁路线实选站段、检索站序、移除站点、取消并重开",
+      "input": {},
+      "layout": "portrait",
+      "actual": {
+        "closed": true
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "edit-rail-lines"
+          },
+          "caption": "电车线"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "筛选本站段车站",
+          "value": "印旛日本医大站"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "筛选本站段车站",
+          "value": ""
+        },
+        {
+          "type": "click",
+          "control": {
+            "railAction": "remove"
+          },
+          "caption": "移出印西牧の原站"
+        },
+        {
+          "type": "click",
+          "control": {
+            "railAction": "cancel"
+          },
+          "caption": "关闭线路窗口"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "继续编辑"
+        },
+        {
+          "type": "click",
+          "control": {
+            "railAction": "cancel"
+          },
+          "caption": "关闭线路窗口"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "放弃修改"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "edit-rail-lines"
+          },
+          "caption": "电车线"
+        },
+        {
+          "type": "click",
+          "control": {
+            "railAction": "cancel"
+          },
+          "caption": "关闭线路窗口"
+        }
+      ]
+    },
+    {
+      "name": "检索真实公园并从地图进入阅读、编辑、对照与返回",
+      "input": {},
+      "layout": "portrait",
+      "actual": {
+        "readerClosed": true
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-choose"
+          },
+          "caption": "上野恩赐公园（单击定位 · 再点直接打开卡片）"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": ""
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": ""
+        },
+        {
+          "type": "click",
+          "control": "mainPlaceDetail",
+          "caption": "查看正文 624字 · 词条 3/0 · 上野恩赐公园"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "资料信息"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "资料信息"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "edit"
+          },
+          "caption": "编辑修改稿"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "save"
+          },
+          "caption": "● 保存修改稿"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "original"
+          },
+          "caption": "原文"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "read"
+          },
+          "caption": "阅读"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "close"
+          },
+          "caption": "‹ 返回"
+        }
+      ]
+    },
+    {
+      "name": "既有铁路线实选站段、检索站序、移除站点、取消并重开",
+      "input": {},
+      "layout": "mobile",
+      "actual": {
+        "closed": true
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "edit-rail-lines"
+          },
+          "caption": "电车线"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "筛选本站段车站",
+          "value": "印旛日本医大站"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "筛选本站段车站",
+          "value": ""
+        },
+        {
+          "type": "click",
+          "control": {
+            "railAction": "remove"
+          },
+          "caption": "移出印西牧の原站"
+        },
+        {
+          "type": "click",
+          "control": {
+            "railAction": "cancel"
+          },
+          "caption": "关闭线路窗口"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "继续编辑"
+        },
+        {
+          "type": "click",
+          "control": {
+            "railAction": "cancel"
+          },
+          "caption": "关闭线路窗口"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "放弃修改"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "edit-rail-lines"
+          },
+          "caption": "电车线"
+        },
+        {
+          "type": "click",
+          "control": {
+            "railAction": "cancel"
+          },
+          "caption": "关闭线路窗口"
+        }
+      ]
+    },
+    {
+      "name": "检索真实公园并从地图进入阅读、编辑、对照与返回",
+      "input": {},
+      "layout": "mobile",
+      "actual": {
+        "readerClosed": true
+      },
+      "actions": [
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": "上野恩赐公园"
+        },
+        {
+          "type": "click",
+          "control": {
+            "ljMap": "search-choose"
+          },
+          "caption": "上野恩赐公园（单击定位 · 再点直接打开卡片）"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": ""
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "搜索地图地点",
+          "value": ""
+        },
+        {
+          "type": "click",
+          "control": "mainPlaceDetail",
+          "caption": "查看正文 624字 · 词条 3/0 · 上野恩赐公园"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "资料信息"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "资料信息"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "edit"
+          },
+          "caption": "编辑修改稿"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "编辑修改稿",
+          "value": "上野恩赐公园通称「上野公园」，位于台东区上野台地及西侧坡下，占地约53公顷。这里原是宽永寺用地，1873年成为日本最早一批公园，后由宫内省赐"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "save"
+          },
+          "caption": "● 保存修改稿"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "original"
+          },
+          "caption": "原文"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "read"
+          },
+          "caption": "阅读"
+        },
+        {
+          "type": "click",
+          "control": {
+            "reader": "close"
+          },
+          "caption": "‹ 返回"
+        }
+      ]
+    },
+    {
+      "name": "重载后逐层核对巡验国",
+      "input": {
+        "name": "巡验国",
+        "type": "board-admin:country",
+        "parent": ""
+      },
+      "layout": "desktop",
+      "actual": {
+        "name": "巡验国",
+        "type": "board-admin:country",
+        "coordinates": "128.57540，38.26124\n📍 选点",
+        "parentShown": null
+      }
+    },
+    {
+      "name": "重载后逐层核对巡验道",
+      "input": {
+        "name": "巡验道",
+        "type": "board-admin:prefecture",
+        "parent": "巡验国"
+      },
+      "layout": "desktop",
+      "actual": {
+        "name": "巡验道",
+        "type": "board-admin:prefecture",
+        "coordinates": "128.31966，37.85737\n📍 选点",
+        "parentShown": true
+      }
+    },
+    {
+      "name": "地区批量词条添加与逐店重开",
+      "actual": {
+        "operation": "add",
+        "category": "ex.center-work.station-campus-tech.gakuseigai",
+        "receipt": "确认批量添加（2 处点位 × 1 条词条）\n\n所选词条：办公商务街、站前广场与产业港区 › 站前广场、学生街与科研园区 › 大学门前学生街与书店定食街区\n预计添加 2 项（涉及 2 处点位）。\n\n逐个核对地点（2）\n築地玉寿司 築地本店 · 04GA9\n\n大学门前学生街与书店定食街区：添加\n\n浅草寿司街 · 05WZ0\n\n大学门前学生街与书店定食街区：添加\n\n返回重选\n确认添加 (2)",
+        "read": [
+          {
+            "id": "04GA9",
+            "listed": true
+          },
+          {
+            "id": "05WZ0",
+            "listed": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "地区批量词条移除与逐店重开",
+      "actual": {
+        "operation": "remove",
+        "category": "ex.center-work.station-campus-tech.gakuseigai",
+        "receipt": "确认批量移除（2 处点位 × 1 条词条）\n\n所选词条：办公商务街、站前广场与产业港区 › 站前广场、学生街与科研园区 › 大学门前学生街与书店定食街区\n预计移除 2 项（涉及 2 处点位）。\n\n逐个核对地点（2）\n築地玉寿司 築地本店 · 04GA9\n\n大学门前学生街与书店定食街区：移除\n\n浅草寿司街 · 05WZ0\n\n大学门前学生街与书店定食街区：移除\n\n返回重选\n确认移除 (2)",
+        "read": [
+          {
+            "id": "04GA9",
+            "listed": false
+          },
+          {
+            "id": "05WZ0",
+            "listed": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "19个板块全部27图幅、三端两种地图实际点击原图",
+      "source": "从地区资料包切换板块，在每一幅程序地图缩放、复原，进入普通图与全图；命中文字中心后读取新窗口原文件地址、SVG或图片宽度，再转地区页核对空目录。",
+      "coords": "每端普通图及全图记录文字链接内实际点击坐标，单位为CSS像素。手机使用触屏，桌面使用鼠标。",
+      "boards": 19,
+      "artworks": 27,
+      "taps": 162,
+      "rows": [
+        {
+          "board": "中国",
+          "sheet": "地区与周边",
+          "original": "modern-china-taiwan/中国.svg",
+          "width": 1235,
+          "checks": {
+            "desktop": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "韩国",
+          "sheet": "地区与周边",
+          "original": "modern-korea/韩国.svg",
+          "width": 1159,
+          "checks": {
+            "desktop": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "美国、加拿大及墨西哥",
+          "sheet": "地区与周边",
+          "original": "modern-north-america/美国、加拿大及墨西哥.svg",
+          "width": 1250,
+          "checks": {
+            "desktop": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "欧洲",
+          "sheet": "地区与周边",
+          "original": "modern-europe/欧洲.svg",
+          "width": 1174,
+          "checks": {
+            "desktop": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "中东",
+          "sheet": "地区与周边",
+          "original": "modern-middle-east/中东.svg",
+          "width": 1009,
+          "checks": {
+            "desktop": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "非洲",
+          "sheet": "地区与周边",
+          "original": "modern-africa/非洲.svg",
+          "width": 1210,
+          "checks": {
+            "desktop": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "地中海",
+          "sheet": "地区与周边",
+          "original": "modern-mediterranean/地中海.svg",
+          "width": 1250,
+          "checks": {
+            "desktop": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "澳大利亚",
+          "sheet": "地区与周边",
+          "original": "modern-australia/澳大利亚.svg",
+          "width": 1250,
+          "checks": {
+            "desktop": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "新西兰",
+          "sheet": "地区与周边",
+          "original": "modern-new-zealand/新西兰.svg",
+          "width": 898,
+          "checks": {
+            "desktop": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "东南亚及南亚",
+          "sheet": "地区与周边",
+          "original": "modern-southeast-south-asia/东南亚及南亚.svg",
+          "width": 1250,
+          "checks": {
+            "desktop": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "拉丁美洲",
+          "sheet": "地区与周边",
+          "original": "modern-latin-america/拉丁美洲.svg",
+          "width": 996,
+          "checks": {
+            "desktop": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                98.41,
+                8
+              ],
+              "full": [
+                98.41,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "中国战国 · 约前350年",
+          "sheet": "约前350年 · 诸侯与主要城邑",
+          "original": "history-warring-china/约前350年_诸侯与主要城邑.svg",
+          "width": 567.506591796875,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "中国战国 · 约前350年",
+          "sheet": "约前350年 · 战国与东亚周边",
+          "original": "history-warring-china/约前350年_战国与东亚周边.svg",
+          "width": 1200,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "西汉 · 前195年",
+          "sheet": "西汉 · 前195年 · 郡国与主要城邑",
+          "original": "history-han/西汉_前195年_郡国与主要城邑.svg",
+          "width": 1153,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "西汉 · 前195年",
+          "sheet": "前195年 · 西汉与东亚周边",
+          "original": "history-han/前195年_西汉与东亚周边.svg",
+          "width": 1200,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "三国 · 262年",
+          "sheet": "三国 · 262年 · 三国州域与主要城邑",
+          "original": "history-three-kingdoms/三国_262年_三国州域与主要城邑.svg",
+          "width": 900,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "三国 · 262年",
+          "sheet": "262年 · 魏蜀吴与东亚周边",
+          "original": "history-three-kingdoms/262年_魏蜀吴与东亚周边.svg",
+          "width": 1200,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "唐 · 742年",
+          "sheet": "唐 · 742年 · 十五道与主要城邑",
+          "original": "history-tang/唐_742年_十五道与主要城邑.svg",
+          "width": 1000,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "唐 · 742年",
+          "sheet": "742年 · 唐与周边诸国",
+          "original": "history-tang/742年_唐与周边诸国.svg",
+          "width": 1200,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "元 · 约1294年、1330年",
+          "sheet": "元朝疆域与城市 · 约1294年",
+          "original": "history-yuan/元朝疆域与城市_约1294年.svg",
+          "width": 928,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "元 · 约1294年、1330年",
+          "sheet": "元朝行省与主要城市 · 1330年",
+          "original": "history-yuan/元朝行省与主要城市_1330年.png",
+          "width": 1273,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "日本战国 · 约1570年",
+          "sheet": "日本战国与东亚邻国 · 约1570年",
+          "original": "history-japan-sengoku/日本战国与东亚邻国_约1570年.svg",
+          "width": 1430,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "日本战国 · 约1570年",
+          "sheet": "日本列岛城下町与大河 · 约1570年",
+          "original": "history-japan-sengoku/日本列岛城下町与大河_约1570年.svg",
+          "width": 1300,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "明 · 明中后期、1580年",
+          "sheet": "明代两京十三司 · 行政框架",
+          "original": "history-ming/明代两京十三司_行政框架.svg",
+          "width": 960,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "明 · 明中后期、1580年",
+          "sheet": "明代周边形势 · 1580年",
+          "original": "history-ming/明代周边形势_1580年.svg",
+          "width": 1160,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "民国 · 1936年",
+          "sheet": "民国省级行政区 · 1936年 · 主张口径",
+          "original": "history-republic/民国省级行政区_1936年_主张口径.svg",
+          "width": 1215,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "board": "民国 · 1936年",
+          "sheet": "民国周边形势 · 1936年",
+          "original": "history-republic/民国周边形势_1936年.svg",
+          "width": 1160,
+          "checks": {
+            "desktop": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "portrait": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            },
+            "mobile": {
+              "normal": [
+                34,
+                8
+              ],
+              "full": [
+                34,
+                8
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "单地点从地区侧添加、预览、暂停、恢复及移除词条",
+      "input": {
+        "place": "04GA9",
+        "category": "ex.center-work.station-campus-tech.gakuseigai"
+      },
+      "layout": "desktop",
+      "actual": {
+        "paused": "启用",
+        "restored": "暂停",
+        "removed": true
+      },
+      "actions": [
+        {
+          "type": "click",
+          "control": {
+            "action": "browse-properties"
+          },
+          "caption": "＋挂接词条"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "＋添加词条"
+        },
+        {
+          "type": "input",
+          "control": "lj-place-material-query",
+          "caption": "搜索词条名称或分类…",
+          "value": "书店"
+        },
+        {
+          "type": "change",
+          "control": "lj-place-material-query",
+          "caption": "搜索词条名称或分类…",
+          "value": "书店"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "大学门前学生街与书店定食街区\n本分类下有 3 条词条\n街区与户外 › 办"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": ""
+        },
+        {
+          "type": "input",
+          "control": {},
+          "caption": "",
+          "value": true
+        },
+        {
+          "type": "change",
+          "control": {},
+          "caption": "",
+          "value": true
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "已勾选 (\n1\n)"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "在当前面板内预览正文与条件"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "‹ 返回"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "完成选择 (1)"
+        },
+        {
+          "type": "click",
+          "control": {
+            "placeEdit": "save"
+          },
+          "caption": "● 保存地点"
+        },
+        {
+          "type": "click",
+          "control": {
+            "action": "browse-properties"
+          },
+          "caption": "管理挂接 (1)"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "仅在本地点暂停"
+        },
+        {
+          "type": "click",
+          "control": {
+            "placeEdit": "save"
+          },
+          "caption": "● 保存地点"
+        },
+        {
+          "type": "click",
+          "control": {
+            "action": "browse-properties"
+          },
+          "caption": "管理挂接 (1)"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "恢复在本地点使用"
+        },
+        {
+          "type": "click",
+          "control": {
+            "placeEdit": "save"
+          },
+          "caption": "● 保存地点"
+        },
+        {
+          "type": "click",
+          "control": {
+            "action": "browse-properties"
+          },
+          "caption": "管理挂接 (1)"
+        },
+        {
+          "type": "click",
+          "control": {},
+          "caption": "从这个地点移除词条"
+        },
+        {
+          "type": "click",
+          "control": {
+            "placeEdit": "save"
+          },
+          "caption": "● 保存地点"
+        },
+        {
+          "type": "click",
+          "control": {
+            "action": "browse-properties"
+          },
+          "caption": "＋挂接词条"
+        },
+        {
+          "type": "click",
+          "control": {
+            "placeEdit": "cancel"
+          },
+          "caption": "返回详情（未改动时直接退出，有改动时弹出保存确认）"
+        }
+      ]
+    },
+    {
+      "name": "非日本板块的地点卡追加与路线、铁路入口状态",
+      "input": "点击亲建的巡验店改名，再点追加到草稿",
+      "layout": "desktop",
+      "actual": {
+        "draft": "巡验道 巡验市 巡验区 巡验大带 巡验小带 巡验楼 巡验店改名",
+        "controls": {
+          "origin": "禁用",
+          "destination": "禁用",
+          "edit-rail-lines": "未提供"
+        }
+      }
+    },
+    {
+      "name": "电脑竖版普通板块拖动下沿分隔三次、重新点击文字中心",
+      "actual": [
+        {
+          "dy": 75,
+          "splitterY": 348.015625,
+          "heightMoved": 0,
+          "hit": true,
+          "file": "韩国.svg"
+        },
+        {
+          "dy": -130,
+          "splitterY": 348.015625,
+          "heightMoved": 0,
+          "hit": true,
+          "file": "韩国.svg"
+        },
+        {
+          "dy": 55,
+          "splitterY": 348.015625,
+          "heightMoved": 0,
+          "hit": true,
+          "file": "韩国.svg"
+        }
+      ],
+      "errors": [
+        "map?.setSplitResizing is not a function",
+        "map?.setSplitResizing is not a function",
+        "map?.setSplitResizing is not a function"
+      ],
+      "version": "修前"
+    },
+    {
+      "name": "电脑竖版普通板块拖动下沿分隔三次、重新点击文字中心",
+      "transport": "隔离写入且通过只读代理验证",
+      "actual": [
+        {
+          "dy": 75,
+          "splitterY": 423.046875,
+          "heightMoved": 75,
+          "hit": true,
+          "file": "韩国.svg"
+        },
+        {
+          "dy": -130,
+          "splitterY": 293.453125,
+          "heightMoved": -130,
+          "hit": true,
+          "file": "韩国.svg"
+        },
+        {
+          "dy": 55,
+          "splitterY": 348.015625,
+          "heightMoved": 55,
+          "hit": true,
+          "file": "韩国.svg"
+        }
+      ],
+      "errors": [],
+      "version": "修后"
+    },
+    {
+      "name": "电脑竖版首都圈地图拖动下沿分隔三次",
+      "transport": "隔离写入且通过只读代理验证",
+      "actual": [
+        {
+          "dy": 75,
+          "splitterY": 592.078125,
+          "heightMoved": 75,
+          "hit": null
+        },
+        {
+          "dy": -130,
+          "splitterY": 462.171875,
+          "heightMoved": -130,
+          "hit": null
+        },
+        {
+          "dy": 55,
+          "splitterY": 516.921875,
+          "heightMoved": 55,
+          "hit": null
+        }
+      ],
+      "errors": [],
+      "version": "修后"
+    },
+    {
+      "name": "已选自建母楼的全图地点卡展开与收起、日夜点原图",
+      "actual": [
+        {
+          "theme": "night",
+          "before": "巡验楼",
+          "selected": "巡验楼",
+          "expanded": "true",
+          "after": "true",
+          "center": [
+            1194.5859375,
+            606.8125
+          ],
+          "hit": true,
+          "file": "韩国.svg"
+        },
+        {
+          "theme": "night",
+          "before": "巡验楼",
+          "selected": "巡验楼",
+          "expanded": "false",
+          "after": "false",
+          "center": [
+            1194.5859375,
+            745
+          ],
+          "hit": true,
+          "file": "韩国.svg"
+        },
+        {
+          "theme": "day",
+          "before": "巡验楼",
+          "selected": "巡验楼",
+          "expanded": "true",
+          "after": "true",
+          "center": [
+            1194.5859375,
+            606.8125
+          ],
+          "hit": true,
+          "file": "韩国.svg"
+        },
+        {
+          "theme": "day",
+          "before": "巡验楼",
+          "selected": "巡验楼",
+          "expanded": "false",
+          "after": "false",
+          "center": [
+            1194.5859375,
+            745
+          ],
+          "hit": true,
+          "file": "韩国.svg"
+        }
+      ]
+    },
+    {
+      "name": "全图打开检索、原图入口避让",
+      "actual": {
+        "rows": 9,
+        "center": [
+          1194.5859375,
+          742
+        ],
+        "hit": true,
+        "file": "韩国.svg"
+      }
+    }
+  ],
+  "evidenceNotes": {
+    "host": "所有点击在本机8964真实酒馆扩展和资料上执行，浏览器使用桌面横版、电脑竖版和390×844触控视口，各次改动保存在测试浏览器的独立存档。",
+    "files": [
+      "韩国空板块-自建地点与所属层级.png",
+      "手机-铁路筛选站序与逐段分钟.png",
+      "手机-板块原图与下沿分隔条.png"
+    ],
+    "unavailable": [
+      {
+        "situation": "非日本板块的地点卡",
+        "verified": "自建巡验店的起点和终点按钮为禁用，电车线入口未提供。"
+      },
+      {
+        "situation": "空白地区资料",
+        "verified": "19个独立新板块的地区目录初始为0条；韩国通过正常界面从头创建九层后可选，保存并重载。"
+      }
+    ],
+    "scope": "覆盖地图、地区目录、地点阅读/编辑、铁路和自建板块的操作场景。桌面和手机视口由同机浏览器模拟，未使用实体手机。"
+  }
+}
