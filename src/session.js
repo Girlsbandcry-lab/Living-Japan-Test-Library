@@ -401,12 +401,14 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     return spatial;
   }
   function calendarPlaceRequest(spatial,id,selectedSettings,chat,peers) {
-    const previous=spatial?.pending.get(id);
-    if (id && previous) return previous;
+    const chatKey = Array.isArray(chat) && chat.length ? chat.map(m => String(m?.mes ?? m?.content ?? m?.text ?? '')).join('\n') : '';
+    const pendingKey = id ? `${id}\0${chatKey}` : '';
+    const previous=pendingKey ? spatial?.pending.get(pendingKey) : null;
+    if (previous) return previous;
     const job=preparePlaceRequest('preview',selectedSettings,chat,peers,{calendarTrial:true,focusPlaceId:id,calendarLocation:spatial,normalizedSettings:true});
-    if (!id || !spatial) return job;
-    const shared=job.finally(()=>spatial.pending.delete(id));
-    spatial.pending.set(id,shared);
+    if (!pendingKey || !spatial) return job;
+    const shared=job.finally(()=>spatial.pending.delete(pendingKey));
+    spatial.pending.set(pendingKey,shared);
     return shared;
   }
   async function prepareCalendarLocation(scope,id,current) {

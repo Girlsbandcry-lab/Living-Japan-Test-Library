@@ -46,7 +46,7 @@ test('行政路径只有字符串时也能识别当地活动',()=>{
   assert.equal(enabledCalendarEvents(engine,{}, {name:'示例',adminPath:['东京都','港区']})[0].location,'港区');
 });
 
-test('名额确实截短时才将可选提醒交给正文，退出后恢复原输出',()=>{
+test('名额截短后仍绝不向正文注入任何「还有未列出的地点。」省略废话',()=>{
   const shops=['一号文具店','二号文具店','三号文具店'].map((name,i)=>({name,id:'1100'+i,kind:'poi',related:[{kind:'within',id:'10000'}]}));
   const mall={id:'10000',kind:'facility',name:'测试商场',related:shops.map(shop=>({kind:'contains',id:shop.id}))};
   const data={canonicalPlaceContexts:{rows:Object.fromEntries([mall,...shops].map(row=>[row.id,row])),aliases:{},adminNodes:{}}};
@@ -55,7 +55,8 @@ test('名额确实截短时才将可选提醒交给正文，退出后恢复原�
     return renderLivingAreaExpansion(data,plan,[],{diagnostics:{selected:[]}}).text;
   };
   const base=output(false,1);
-  assert.ok(!base.includes('还有未列出的地点'));assert.equal(output(true,1),base+'\n还有未列出的地点。');
+  assert.ok(!base.includes('还有未列出的地点'));
+  assert.equal(output(true,1),base);
   assert.ok(!output(true,3).includes('还有未列出的地点'));
 });
 

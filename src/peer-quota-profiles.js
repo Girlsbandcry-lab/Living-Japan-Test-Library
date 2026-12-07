@@ -1,6 +1,7 @@
 import { clampPlaceCount } from './place-expansion-options.js';
 import { METRO_POINT_CATEGORIES } from './metro-point-categories.js';
 import { MAP_POINT_CATEGORIES } from './map-point-categories.js';
+import { evaluateConditionWindow } from './material-conditions.js';
 
 // LJ-PEER-SCENES-20261130
 export const peerScenes = [
@@ -14,7 +15,7 @@ const amounts = {
   'in.culture-leisure': [2,2,1,1,4,3,0], 'in.religion': [1,1,1,1,4,1,0],
   'in.transport': [2,2,2,2,2,2,0], 'in.medical-life': [1,1,0,0,0,1,0],
   'in.public-welfare': [0,1,0,0,0,0,0], 'in.education': [1,0,1,0,0,4,0],
-  'in.living-work': [0,1,1,2,2,1,0], 'in.adult': [0,0,0,2,0,0,0],
+  'in.living-work': [0,1,1,2,2,1,0], 'in.adult': [1,1,1,2,1,1,1],
   'in.complex-amenities': [2,4,3,2,1,2,1], 'in.stalls-vendors': [1,3,1,4,3,1,0],
   'ex.living-belt': [2,1,1,1,1,1,0], 'ex.commercial-street': [2,4,1,1,1,3,1],
   'ex.nightlife-alley': [2,1,1,4,1,1,0], 'ex.center-work': [1,1,1,1,1,1,0],
@@ -25,8 +26,8 @@ const amounts = {
 // Taxonomy identifiers are stable. Exceptions apply to the named category and its children.
 const exceptions = {
   daily: [
-    [3,'konbini'], [0,'auto-repair-shaken inpatient-ward internal-pediatric dental-clinic ent-eye-derm obgyn-maternity psychosomatic international-clinic gender-inclusive-clinic classroom-corridor elem-classroom elem-special-room univ-lecture-hall staff-room infirmary univ-seminar-lab fuzoku-district'],
-    [1,'koban post-office atm-corner hotel-lodging'],
+    [3,'konbini'], [0,'auto-repair-shaken inpatient-ward internal-pediatric dental-clinic ent-eye-derm obgyn-maternity psychosomatic international-clinic gender-inclusive-clinic classroom-corridor elem-classroom elem-special-room univ-lecture-hall staff-room infirmary univ-seminar-lab'],
+    [1,'koban post-office atm-corner hotel-lodging fuzoku-district'],
   ],
   shopping: [[5,'fashion-beauty'],[4,'multiplex-cinema mini-theater game-center karaoke-box'],[3,'aquarium observation-deck'],
     [2,'beauty-hair luxury-city-hotel station-rotary-plaza']],
@@ -34,7 +35,7 @@ const exceptions = {
   night: [[4,'ramen machi-chuka authentic-chinese gachi-chuka'],[3,'konbini sakaya tobacco-stand sento super-sento sauna taxi-stand zakkyo-biru'],[1,'dispensing-pharmacy koban']],
   walk: [[4,'washoku-grill wagashi matcha-saryo slope-stair-pass'],[2,'koryori kabuki-noh yose'],[3,'yaoya omiyage-shop koshobou zakka-ceramics onsen-ryokan'],[1,'post-office koban']],
   school: [[4,'teishoku-fast bakery large-bookstore local-bookstore stationery bicycle-shop'],[3,'game-center karaoke-box commuter-station mega-terminal unmanned-station bicycle-parking gakuseigai kasenjiki-bank'],[2,'housing-interior'],[1,'kominkan koban post-office']],
-  minimal: [[1,'konbini supermarket mini-super gyomu-super premium-super warehouse-club rail-station']],
+  minimal: [[1,'konbini supermarket mini-super gyomu-super premium-super warehouse-club rail-station fuzoku-district']],
 };
 const legacy = {
   食:'in.dining',面:'in.dining.noodles',咖:'in.dining.cafe-sweets',甜:'in.dining.cafe-sweets.bakery',酒:'in.drinking',摊:'in.stalls-vendors',
@@ -87,13 +88,34 @@ export function configuredQuota(settings,id) {
   return typeof override === 'number' ? clampPlaceCount(override, 20) : sceneQuota(settings,id);
 }
 export const isAdultPeerCategory = id => id === '风' || id === 'in.adult' || id.startsWith('in.adult.') || id === 'ex.nightlife-alley.neon-entertainment.fuzoku-district';
-export function effectivePeerQuota(settings,id,internalLimit) {
+export const ADULT_BOOST_CATEGORIES = ['in.adult', 'ex.nightlife-alley.neon-entertainment.fuzoku-district', '风'];
+export function isNightAdultWindow(storyState) {
+  return Boolean(storyState && evaluateConditionWindow({ startTime: '18:00', endTime: '05:00' }, storyState).matched);
+}
+export function defaultAdultModeQuota(settings, id) {
+  const base = sceneQuota(settings, id);
+  if (!isAdultPeerCategory(id) || base <= 0) return base;
+  const scene = settings?.peerQuotaScene || 'daily';
+  const custom = !sceneIndex.has(scene) && settings?.peerQuotaProfiles?.find(p => p.id === scene);
+  if (custom && typeof custom.quotas?.[id] === 'number') return base;
+  if (settings?.adultPlacesMode === 'night_open') return Math.max(base, /love-hotel|fuzoku-annai|fuzoku-district/.test(id) ? 2 : 1);
+  return base;
+}
+export function configuredAdultQuota(settings, id) {
+  const override = settings?.peerPlaceQuotas?.[id];
+  if (typeof override === 'number') return clampPlaceCount(override, 20);
+  return defaultAdultModeQuota(settings, id);
+}
+export function effectivePeerQuota(settings,id,internalLimit,options={}) {
   const adult = isAdultPeerCategory(id);
   if (!adult && internalLimit !== undefined && !settings.placeExpansion?.memberSceneQuotas) return internalLimit;
   let amount = configuredQuota(settings,id);
   if (adult) {
     if (!settings.adultPlacesMode || settings.adultPlacesMode === 'hidden') return 0;
-    if (settings.adultPlacesMode === 'night_open' && !amount) amount = /love-hotel|fuzoku-annai/.test(id) ? 2 : 1;
+    if (settings.adultPlacesMode === 'night_open') {
+      if (options && Object.hasOwn(options, 'storyState') && options.storyState !== undefined && !isNightAdultWindow(options.storyState)) return 0;
+      amount = configuredAdultQuota(settings, id);
+    }
   }
   return internalLimit === undefined || settings.placeExpansion?.memberSceneQuotas ? amount : Math.min(amount,internalLimit);
 }
@@ -101,13 +123,13 @@ export function quotaDifferences(settings, edits) {
   const deltas = {...settings.peerPlaceQuotas};
   for (const [id,raw] of Object.entries(edits)) {
     const value = clampPlaceCount(raw, 20);
-    if (value === sceneQuota(settings,id)) delete deltas[id];
+    if (value === defaultAdultModeQuota(settings, id)) delete deltas[id];
     else deltas[id] = value;
   }
   return deltas;
 }
 export function snapshotQuotas(settings) {
-  return Object.fromEntries(quotaCategoryIds.map(id=>[id,configuredQuota(settings,id)]));
+  return Object.fromEntries(quotaCategoryIds.map(id=>[id,configuredAdultQuota(settings,id)]));
 }
 export function switchQuotaScene(settings, id) {
   if (settings.peerQuotaScene === id) return settings;

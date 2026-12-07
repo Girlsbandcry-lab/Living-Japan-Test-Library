@@ -1,16 +1,21 @@
 import { clampPlaceCount } from '../src/place-expansion-options.js';
-import { editQuotaProfile, peerScenes, quotaDifferences, sceneQuota } from '../src/peer-quota-profiles.js';
+import { defaultAdultModeQuota, editQuotaProfile, isAdultPeerCategory, peerScenes, quotaDifferences } from '../src/peer-quota-profiles.js';
 
 export function quotaSceneControls(value,esc) {
   const options = [...peerScenes,...value.peerQuotaProfiles.map(p=>[p.id,p.name])];
   const select = (field,items,label) => '<label>' + label + '<select data-quota-field="' + field + '">' +
     items.map(([key,title])=>'<option value="' + esc(key) + '"' + (value[field]===key?' selected':'') + '>' + esc(title) + '</option>').join('') + '</select></label>';
   const uniform = value.peerQuotaScene === 'uniform' ? '<label>每类<input type="number" min="0" max="20" step="1" data-quota-field="peerUniformQuota" value="'+value.peerUniformQuota+'"></label>' : '';
-  return '<div class="lj-quota-tools">'+select('peerQuotaScene',options,'场景倾向')+uniform+'<button type="button" class="lj-button" data-quota-manager>方案管理…</button>'+
-    select('adultPlacesMode',[['hidden','不出现'],['preset','按当前方案'],['night_open','夜场多出']],'成人场所')+'</div>';
+  return '<div class="lj-quota-tools">'+select('peerQuotaScene',options,'场景倾向')+uniform+'<button type="button" class="lj-button" data-quota-manager>方案管理…</button></div>';
+}
+export function editableGroupCategoryIds(categoryIds, value) {
+  const adultLocked = !value?.adultPlacesMode || value.adultPlacesMode === 'hidden';
+  return adultLocked ? categoryIds.filter(id => !isAdultPeerCategory(id)) : categoryIds;
 }
 export function quotaGroupControls(group,value,esc) {
-  const changed = group.categoryIds.some(id => value.peerPlaceQuotas[id] !== undefined && value.peerPlaceQuotas[id] !== sceneQuota(value,id));
+  const editableIds = editableGroupCategoryIds(group.categoryIds, value);
+  if (!editableIds.length) return '';
+  const changed = editableIds.some(id => value.peerPlaceQuotas[id] !== undefined && value.peerPlaceQuotas[id] !== defaultAdultModeQuota(value,id));
   const gid=esc(group.id);
   return '<div class="lj-quota-batch">'+(changed?'<button type="button" class="lj-quota-quiet" data-quota-restore="'+gid+'">恢复默认</button>':'')+
     '<label>本组设为<input type="number" min="0" max="20" step="1" data-quota-group="'+gid+'" aria-label="本组名额"></label><button type="button" class="lj-button" data-quota-apply="'+gid+'">应用</button></div>';
@@ -23,8 +28,11 @@ export function mountQuotaActions({content,settings,groups,esc,save,changeField,
     if (!restore && !input?.value) return notify('请先填写本组名额','error');
     const amount=clampPlaceCount(input?.value,20);
     if (!restore) input.value=amount;
-    const ids=groupIds.get(id) || [];
-    await save(current=>({...current,peerPlaceQuotas:quotaDifferences(current,Object.fromEntries(ids.map(key=>[key,restore?sceneQuota(current,key):amount])))}),
+    const rawIds=groupIds.get(id) || [];
+    await save(current=>{
+      const ids = editableGroupCategoryIds(rawIds, current);
+      return {...current,peerPlaceQuotas:quotaDifferences(current,Object.fromEntries(ids.map(key=>[key,restore?defaultAdultModeQuota(current,key):amount])))};
+    },
       restore?'本组已恢复方案默认名额':'本组名额已保存');
   }
   async function showManager() {

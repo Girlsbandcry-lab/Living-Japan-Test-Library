@@ -272,7 +272,7 @@ test('introduced-only uses actual enabled body slots and exclusive entries indep
   assert.deepEqual(new Set(own.outputIds),new Set([1,2,3,4,5,8,12,13].map(i=>children[i-1].id)));
   assert.deepEqual(own.introductionIds,[children[0].id]);
   assert.doesNotMatch(result.text,/还有未列出的地点。/);
-  assert.match(preview(data,owner,{...set,placeExpansion:{...set.placeExpansion,memberLimit:1}}).text,/还有未列出的地点。/);
+  assert.doesNotMatch(preview(data,owner,{...set,placeExpansion:{...set.placeExpansion,memberLimit:1}}).text,/还有未列出的地点/);
   assert.doesNotMatch(result.text,/季节独立稿|作者正文|个人覆写|仅共用片段|关闭的稿/);
   const withoutSummaries=preview(data,owner,{...set,placeExpansion:{...set.placeExpansion,memberSummaries:0}});
   assert.deepEqual(withoutSummaries.sections[0].introductionIds,[]);
@@ -475,7 +475,7 @@ test('同轮楼宇共享子店时在选名前去重；后一个焦点已列出�
   assert.doesNotMatch(reverse.text,/还有未列出的地点/);
   const realLimit=run([b,a],0);
   assert.deepEqual(realLimit.lists,[[b.id,[shared.id],1],[a.id,[],0]]);
-  assert.equal(realLimit.text.match(/还有未列出的地点/g).length,1);
+  assert.doesNotMatch(realLimit.text,/还有未列出的地点/);
 });
 test('两处焦点归入同一片区时，实际合并的相邻片区名录共用一次总名额和介绍名额',()=>{
   const region=row('49601','大圈',{livingAreaRole:'large'}), area=row('49602','主片区',{livingAreaRole:'small'});
@@ -490,7 +490,7 @@ test('两处焦点归入同一片区时，实际合并的相邻片区名录共�
   const parts=result.sections.filter(x=>x.ownerId===area.id && x.layer==='p1');
   assert.equal(parts.flatMap(x=>x.outputIds).length,1);
   assert.equal(parts.flatMap(x=>x.introductionIds).length,1);
-  assert.equal((result.nearbyText.match(/还有未列出的地点/g)||[]).length,1);
+  assert.doesNotMatch(result.nearbyText,/还有未列出的地点/);
   assert.equal(result.outputContexts.find(row=>row.id===area.id).lists[0].count,1);
 });
 test('具名楼层仅在实际父楼能解释全名前缀时穿透，地址保留航站号与楼层',()=>{

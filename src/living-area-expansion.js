@@ -2,8 +2,9 @@ import { flattenPromptProse, promptItemLine, promptObject } from './prompt-prose
 import { canonicalPlaceContext } from './place-identities.js';
 import { expandInternalPlaces, logicalRelatives, isAreaBoundary, isSpatialShell, isPlaceContainer, nearbyPlacesEnabled, normalizePlaceExpansion, namedFloorParts, matchingFloorLevel } from './place-expansion-options.js';
 import { placeReferenceType, placeIntroduction } from './place-metadata.js';
-import { introducedPlaceIds, peerPlaceCategoryId, selectPeerPlaces } from './peer-place-selection.js';
-import { effectivePeerQuota, isAdultPeerCategory } from './peer-quota-profiles.js';
+import { introducedPlaceIds, peerPlaceCategoryId } from './peer-place-selection.js';
+import { ADULT_BOOST_CATEGORIES, effectivePeerQuota, isAdultPeerCategory, isNightAdultWindow } from './peer-quota-profiles.js';
+import { selectContextualPeerPlaces, storyTimeBand } from './peer-time-weights.js';
 import { isFavoritePlace } from './place-favorites.js';
 import { isHiddenPlace, normalizeHiddenPlaceIds } from './place-hidden.js';
 import { isSpatialPlace } from './place-admin-context.js';
@@ -147,8 +148,9 @@ export function blockedPlaceDiagnostics(data, plan) {
   });
 }
 
-export function placeListPolicy(data,settings,textOverrides,saved) {
+export function placeListPolicy(data,settings,textOverrides,saved,storyState) {
   const favorites = new Set(settings.favoritePlaceIds || []), hidden = new Set(settings.hiddenPlaceIds || []);
+  const quotaOpts = storyState !== undefined ? { storyState } : undefined;
   let contentIds;
   function content() {return contentIds ??= introducedPlaceIds(data, settings, textOverrides,saved);}
   function introduced(row) {
@@ -157,7 +159,7 @@ export function placeListPolicy(data,settings,textOverrides,saved) {
   function blocked(row) {
     const type=peerPlaceCategoryId(row);
     return isHiddenPlace(row,hidden,data) || placeTextGroupBlockReason(settings,row) ||
-      isAdultPeerCategory(type) && !effectivePeerQuota(settings,type);
+      isAdultPeerCategory(type) && !effectivePeerQuota(settings,type,undefined,quotaOpts);
   }
   const parents=r=>(r?.related || []).filter(edge=>edge.kind==='within')
     .map(edge=>data.canonicalPlaceContexts?.rows?.[edge.id]).filter(Boolean);
@@ -175,7 +177,7 @@ export function placeListPolicy(data,settings,textOverrides,saved) {
   function contained(rows, venueFor, names = new Map()) {
     function priority(row) {
       const type = peerPlaceCategoryId(row);
-      if (isHiddenPlace(row,hidden,data) || isAdultPeerCategory(type) && !effectivePeerQuota(settings,type)) return -1;
+      if (isHiddenPlace(row,hidden,data) || isAdultPeerCategory(type) && !effectivePeerQuota(settings,type,undefined,quotaOpts)) return -1;
       return (settings.placeExpansion?.onlyIntroducedOrFavorite && introduced(row) ? 4 : 0)
         + (isFavoritePlace(row,favorites,data) ? 2 : 0) + (placeIntroduction(row,data).trim() ? 1 : 0);
     }
@@ -238,7 +240,14 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
   const directIds = new Set(subjects.map(row => row.id)), materialContexts = new Map();
   const placeTextBlockers = new Map();
   const peerPlans = new Map(), selectionCache = options.peerPlaceSelectionCache || {};
-  const policy = options.listPolicy || placeListPolicy(data,settings,options.textOverrides?.records || options.textOverrides,options.personalState || options);
+  const storyState = options.storyState;
+  const timeBand = expansion.timeOfDayWeighting !== false ? storyTimeBand(storyState) : null;
+  const adultPlacesMode = ['preset', 'night_open'].includes(settings.adultPlacesMode) ? settings.adultPlacesMode : 'hidden';
+  const adultNightWindow = adultPlacesMode === 'night_open' && storyState !== undefined
+    ? isNightAdultWindow(storyState)
+    : null;
+  const secondaryBoosted = adultNightWindow === true ? new Set(ADULT_BOOST_CATEGORIES) : null;
+  const policy = options.listPolicy || placeListPolicy(data,settings,options.textOverrides?.records || options.textOverrides,options.personalState || options,storyState);
   const contentIds=expansion.onlyIntroducedOrFavorite ? policy.content() : null;
   const sections=[], reserved=new Set(), omittedCandidates=new Map(), areaLists=new Map();
   const entries = subjects.map(entity => {
@@ -289,12 +298,12 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
     const peerLists=[], peerIntroIds=new Set(), listNames=new Map();
     function makeSection(layer,owner,enabled,limit) {
       const info={sourceId:entity.id,sourceName:surfaceNameOf(entity),layer,ownerId:owner.id,ownerName:surfaceNameOf(owner),enabled,limit,
-        linkedCount:0,totalCandidateCount:0,filteredByIntroducedOnly:0,truncatedByLimit:0,adultFiltered:0,hiddenFiltered:0,
+        linkedCount:0,totalCandidateCount:0,filteredByIntroducedOnly:0,categoryQuotaFiltered:0,truncatedByLimit:0,adultFiltered:0,hiddenFiltered:0,
         controlFiltered:0,wrongLevelFiltered:0,alreadyListed:0,eligibleCount:0,blockers:{},disabledControl:null,selectedIds:[],sourcePools:[]};
       sections.push(info);
       return info;
     }
-    function drawPool(info,scope,owners,candidates,accept,limit,internalLimit,categoryUse,venueFor) {
+    function drawPool(info,scope,owners,candidates,accept,limit,internalLimit,categoryUse,venueFor,ignoreCategoryQuotas=false) {
       const rows=unique(candidates), eligible=[],reject=reason=>{info.blockers[reason]=(info.blockers[reason] || 0)+1;};
       for(const row of rows) {
         if (protectedIds.has(row.id) || reserved.has(row.id)) {info.alreadyListed++;continue;}
@@ -309,13 +318,16 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
       const displayNames = venueFor ? new Map() : null;
       const choices = venueFor ? policy.contained(eligible,venueFor,displayNames) : eligible;
       info.alreadyListed += eligible.length - choices.length;
-      const selected=selectPeerPlaces(choices,{settings,totalLimit:limit,internalLimit,usedByCategory:categoryUse,
-        boostedCategories:options.boostedPeerCategories,
+      const selected=selectContextualPeerPlaces(choices,{settings,totalLimit:limit,internalLimit,usedByCategory:categoryUse,
+        boostedCategories:options.boostedPeerCategories, secondaryBoostedCategories:secondaryBoosted, ignoreCategoryQuotas, storyState,
         introducedOnly:expansion.onlyIntroducedOrFavorite, favoritePlaceIds:settings.favoritePlaceIds, data, contentIds,
         cache:selectionCache[key] ||= {}, ...(typeof options.random==='function'?{random:options.random}:{})});
       info.linkedCount+=rows.length;info.totalCandidateCount+=selected.candidateIds.length;
       info.filteredByIntroducedOnly+=selected.unintroducedIds.length;info.adultFiltered+=selected.adultIds.length;
       info.eligibleCount+=selected.candidateIds.length-selected.unintroducedIds.length;
+      if (!ignoreCategoryQuotas) {
+        info.categoryQuotaFiltered += selected.groups.reduce((sum, g) => sum + Math.max(0, g.candidateIds.length - g.quota), 0);
+      }
       for (const row of selected.rows) {
         info.selectedIds.push(row.id);reserved.add(row.id);
         if (displayNames) listNames.set(row.id,displayNames.get(row.id));
@@ -377,7 +389,7 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
         const shared=areaLists.get(listKey) || {count:0,intros:0,categories:new Map()};
         const spent=new Map(used);
         for(const [id,count] of shared.categories)spent.set(id,Math.max(spent.get(id)||0,count));
-        const peers=drawPool(info,layer,enclosing,candidates,same,Math.min(remaining,limit-shared.count),undefined,spent);
+        const peers=drawPool(info,layer,enclosing,candidates,same,Math.min(remaining,limit-shared.count),undefined,spent,undefined,true);
         for (const row of peers) {
           const id=peerPlaceCategoryId(row);
           used.set(id,(used.get(id)||0)+1);
@@ -420,7 +432,7 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
     return { entity, memberSection, members, nearbySection, neighbors, listNames, nearbyIntroIds, peerLists, peerIntroIds, parentIntroIds, displayParents, parentRoles,
       ancestors:physicalParents.filter(row=>!policy.shell(row)), addressParents, materialParents, showPlaceText };
   });
-  return { entries, directIds, expansion, sections, omittedCandidates, preferRegional: ['nature_full','all','custom'].includes(settings.tnAutoRegional?.mode), placeTextBlockers, placeTextSettings: {
+  return { entries, directIds, expansion, sections, omittedCandidates, adultPlacesMode, adultNightWindow, timeBand, preferRegional: ['nature_full','all','custom'].includes(settings.tnAutoRegional?.mode), placeTextBlockers, placeTextSettings: {
     masterEnabled: settings.masterEnabled, layers: settings.layers, namedPlaceBodiesEnabled: settings.namedPlaceBodiesEnabled,
     groups: settings.groups, placeSwitches: settings.placeSwitches,
   }, hiddenPlaceIds: normalizeHiddenPlaceIds(settings.hiddenPlaceIds), materialContexts: [...materialContexts.values()],
@@ -556,8 +568,6 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
       if(listed.has(id))output.alreadyListed++;
       else output.truncatedByLimit++;
     }
-    const list=displayedLists.get(info.layer+':'+info.ownerId);
-    if(list && output.truncatedByLimit && plan.expansion.showOmitted)list.omitted=true;
   }
   // LJ-R23-P4: retain the introduction quota, then group the remaining names by their recorded use.
   function renderList(label, rows) {
@@ -600,10 +610,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
       const bodies = items.map(item => flattenPromptProse(item.body)).join('\n');
       parts.push('- [同类参考 · ' + type + ']：' + bodies);
     }
-    const lists = [...target.lists].map(([label, list]) => {
-      const text=renderList(label,list.rows);
-      return text && list.omitted ? text+'\n还有未列出的地点。' : text;
-    }).filter(Boolean);
+    const lists = [...target.lists].map(([label, list]) => renderList(label, list.rows)).filter(Boolean);
     parts.push(...lists);
     // LJ-R24-NEARBY: place hierarchy is already carried by the direct point's breadcrumb.
     if (requireContent && !parts.some(part => part.trim())) return '';

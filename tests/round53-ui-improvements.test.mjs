@@ -15,7 +15,13 @@ import { materialPackageId, materialCategoryNodeId } from '../src/material-libra
 import { estimatePromptTokens, diagnosticReadingHtml } from '../ui/diagnostics.js';
 import { buildMaterialsModel } from '../ui/materials.js';
 import { drillSlotKindForCounts, renderDrillSlot } from '../ui/drill-button.js';
-import { sampleExpansionLivingOutput, extractExpansionScopeSnippet, renderExpansionQuickviewInner, scopeForExpansionField } from '../ui/place-expansion-settings.js';
+import { placeExpansionCard, sampleExpansionLivingOutput, extractExpansionScopeSnippet, renderExpansionQuickviewInner, scopeForExpansionField } from '../ui/place-expansion-settings.js';
+import { editableGroupCategoryIds, quotaSceneControls, quotaGroupControls } from '../ui/peer-quota-controls.js';
+import { createLivingAreaExpansion, renderLivingAreaExpansion } from '../src/living-area-expansion.js';
+import { effectivePeerQuota, normalizePeerScenes } from '../src/peer-quota-profiles.js';
+import { categoryTimeOfDayDelta, categoryTimeWindow } from '../src/peer-time-weights.js';
+import { isParkOrCampusArea } from '../src/place-expansion-options.js';
+import { diagnosticEntries } from '../ui/diagnostic-entries.js';
 import { createNationalMap } from '../src/national-map.js';
 import { createContextReturn } from '../ui/context-return.js';
 import { createUserStore } from '../src/storage.js';
@@ -218,7 +224,8 @@ test('周边与下辖地点展开提供当前激活与内置范例双源实时�
   assert.equal(scopeForExpansionField('parentPeerSummaries'), 'parent');
   assert.equal(scopeForExpansionField('peerLimit'), 'current');
   assert.equal(scopeForExpansionField('memberPerCategory'), 'members');
-  assert.equal(scopeForExpansionField('showOmitted'), null);
+  assert.equal(scopeForExpansionField('timeOfDayWeighting'), 'current');
+  assert.equal(scopeForExpansionField('adultPlacesMode'), 'current');
 
   const gpOff = sampleExpansionLivingOutput({ placeExpansion: { grandparentEnabled: false } }, 'grandparent');
   const gpOffSnap = extractExpansionScopeSnippet(gpOff, 'grandparent', { placeExpansion: { grandparentEnabled: false } });
@@ -226,15 +233,15 @@ test('周边与下辖地点展开提供当前激活与内置范例双源实时�
   assert.match(gpOffSnap.text, /已关闭「显示本层」/);
 
   const gpOn = sampleExpansionLivingOutput({
-    placeExpansion: { grandparentEnabled: true, grandparentSummary: true, grandparentPeersEnabled: true, grandparentPeerLimit: 3, grandparentPeerSummaries: 1, showOmitted: true },
+    placeExpansion: { grandparentEnabled: true, grandparentSummary: true, grandparentPeersEnabled: true, grandparentPeerLimit: 3, grandparentPeerSummaries: 1 },
   }, 'grandparent');
   const gpOnSnap = extractExpansionScopeSnippet(gpOn, 'grandparent', {
-    placeExpansion: { grandparentEnabled: true, grandparentSummary: true, grandparentPeersEnabled: true, grandparentPeerLimit: 3, grandparentPeerSummaries: 1, showOmitted: true },
+    placeExpansion: { grandparentEnabled: true, grandparentSummary: true, grandparentPeersEnabled: true, grandparentPeerLimit: 3, grandparentPeerSummaries: 1 },
   });
   assert.equal(gpOnSnap.isEmpty, false);
   assert.match(gpOnSnap.text, /### 【秋叶原·万世桥】（上级区域）/);
   assert.match(gpOnSnap.text, /- 附近区域：/);
-  assert.match(gpOnSnap.text, /还有未列出的地点。/);
+  assert.doesNotMatch(gpOnSnap.text, /还有未列出的地点/);
   assert.doesNotMatch(gpOnSnap.text, /Yellow Submarine/, '上级区域分段速览不夹杂下层店铺正文');
 
   const p1 = sampleExpansionLivingOutput({
@@ -346,6 +353,141 @@ test('个人配置与自建点位独立小JSON导出导入完整保留自定义�
   assert.equal(parsed.data.livingJapanSettings.wrapperMode, 'custom_1');
   assert.equal(parsed.data.livingJapanSettings.wrapperProfiles[0].label, '深夜散文');
   assert.equal(parsed.data.placeEdits.created['0F0UR'].name, '自建深夜书店');
+});
+
+test('统一三档成人总控、昼夜与24h自动软权重、公园下辖展开、地理同层不受店铺配额掐断及父子禁用联动', () => {
+  const rowFn = (title, body) => `<div class="row"><span>${title}</span>${body}</div>`;
+  const cardLockedHtml = placeExpansionCard({
+    adultPlacesMode: 'hidden',
+    placeExpansion: { grandparentEnabled: false, parentPeersEnabled: false, peers: false, members: 'off' },
+  }, rowFn, true);
+  assert.doesNotMatch(cardLockedHtml, /showOmitted|includeAdultPlaces|名额未列全时附省略提示|允许出现成人场所/);
+  assert.match(cardLockedHtml, /data-place-expansion="timeOfDayWeighting"[^>]*checked/);
+  assert.match(cardLockedHtml, /data-place-expansion="adultPlacesMode"/);
+  assert.match(cardLockedHtml, /input[^>]*disabled[^>]*data-place-expansion="grandparentPeerLimit"/);
+  assert.match(cardLockedHtml, /input[^>]*disabled[^>]*data-place-expansion="parentPeerLimit"/);
+  assert.match(cardLockedHtml, /input[^>]*disabled[^>]*data-place-expansion="peerLimit"/);
+  assert.match(cardLockedHtml, /input[^>]*disabled[^>]*data-place-expansion="memberLimit"/);
+
+  const baseScenes = normalizePeerScenes({});
+  assert.doesNotMatch(quotaSceneControls(baseScenes, s => String(s)), /adultPlacesMode/, '分类名额卡不再保留重复成人下拉');
+  assert.equal(quotaGroupControls({ id: 'g-adult', categoryIds: ['in.adult.video-dating.adult-shop'] }, { ...baseScenes, adultPlacesMode: 'hidden', peerPlaceQuotas: {} }, s => s), '');
+  assert.match(quotaGroupControls({ id: 'g-adult', categoryIds: ['in.adult.video-dating.adult-shop'] }, { ...baseScenes, adultPlacesMode: 'night_open', peerPlaceQuotas: {} }, s => s), /本组设为/);
+
+  // 1) Adult mode 3-tier + 18:00-05:00 clock window under daily scene (even non-night scenes unlock at 19:00 / 02:00 and block at 12:00)
+  const adultId = 'in.adult.love-hotel.urban-love-hotel';
+  const noon = { clockEndpoint: { hour: 12, minute: 0, minutes: 12 * 60 } };
+  const evening = { clockEndpoint: { hour: 19, minute: 0, minutes: 19 * 60 } };
+  const lateNight = { clockEndpoint: { hour: 1, minute: 30, minutes: 90 } };
+  assert.equal(effectivePeerQuota({ peerQuotaScene: 'daily', adultPlacesMode: 'hidden' }, adultId, undefined, { storyState: evening }), 0);
+  assert.equal(effectivePeerQuota({ peerQuotaScene: 'daily', adultPlacesMode: 'night_open' }, adultId, undefined, { storyState: noon }), 0);
+  assert.equal(effectivePeerQuota({ peerQuotaScene: 'daily', adultPlacesMode: 'night_open' }, adultId, undefined, { storyState: evening }), 2);
+  assert.equal(effectivePeerQuota({ peerQuotaScene: 'daily', adultPlacesMode: 'night_open' }, adultId, undefined, { storyState: lateNight }), 2);
+  assert.equal(effectivePeerQuota({ peerQuotaScene: 'daily', adultPlacesMode: 'preset' }, adultId, undefined, { storyState: noon }), 1);
+  // Explicit 0 quota always means never appear even at night
+  assert.equal(effectivePeerQuota({ peerQuotaScene: 'daily', adultPlacesMode: 'night_open', peerPlaceQuotas: { [adultId]: 0 } }, adultId, undefined, { storyState: evening }), 0);
+
+  // 2) Midnight Omotesando: daytime boutiques demote behind 24h konbini & bars at 01:30, while rising at 14:00; 0 quota never appears
+  const street = { id: 'OMO_0', name: '表参道', kind: 'life_area', livingAreaRole: 'small', related: [] };
+  const focus = { id: 'OMO_F', name: '表参道十字路口', kind: 'poi', typeId: 'ex.streets-bridges.pedestrian-slope.pedestrian-avenue', summary: '十字路口', related: [{ id: 'OMO_0', kind: 'within' }] };
+  const boutique1 = { id: 'OMO_B1', name: '表参道高端买手店A', kind: 'poi', typeId: 'in.specialty.fashion-beauty.select-shop', summary: '设计师时装买手店', related: [{ id: 'OMO_0', kind: 'within' }] };
+  const boutique2 = { id: 'OMO_B2', name: '表参道奢牌旗舰店B', kind: 'poi', typeId: 'in.specialty.fashion-beauty.luxury-flagship', summary: '国际奢侈品牌旗舰店', related: [{ id: 'OMO_0', kind: 'within' }] };
+  const konbini = { id: 'OMO_K1', name: '表参道24h便利店', kind: 'poi', typeId: 'in.retail.convenience-super.konbini', summary: '全天亮灯便利店', related: [{ id: 'OMO_0', kind: 'within' }] };
+  const bar = { id: 'OMO_N1', name: '南青山深夜鸡尾酒吧', kind: 'poi', typeId: 'in.drinking.bar-nightclub.authentic-bar', summary: '地下深夜酒吧', related: [{ id: 'OMO_0', kind: 'within' }] };
+  const zeroMuseum = { id: 'OMO_M0', name: '已设0额度的美术馆', kind: 'poi', typeId: 'in.culture-leisure.museum-gallery.art-museum', summary: '名额设为0绝不出现', related: [{ id: 'OMO_0', kind: 'within' }] };
+  street.related = [focus, boutique1, boutique2, konbini, bar, zeroMuseum].map(r => ({ id: r.id, kind: 'contains' }));
+  const omoData = { canonicalPlaceContexts: { rows: Object.fromEntries([street, focus, boutique1, boutique2, konbini, bar, zeroMuseum].map(r => [r.id, r])), aliases: {}, adminNodes: {} } };
+  const baseSet = {
+    masterEnabled: true,
+    peerQuotaScene: 'daily',
+    peerPlaceQuotas: { 'in.culture-leisure.museum-gallery.art-museum': 0 },
+    placeExpansion: { peers: true, peerLimit: 2, peerSummaries: 2, timeOfDayWeighting: true },
+  };
+  const midnightPlan = createLivingAreaExpansion(omoData, [focus.id], baseSet, { random: () => 0, storyState: lateNight });
+  const midnightPeers = renderLivingAreaExpansion(omoData, midnightPlan, [], { diagnostics: { selected: [] } }).sections.find(s => s.layer === 'out').outputIds;
+  assert.deepEqual(new Set(midnightPeers), new Set([konbini.id, bar.id]), '深夜01:30优先保留深夜酒吧与24h便利店，打烊买手店相对降权');
+  assert.ok(!midnightPeers.includes(zeroMuseum.id), '分类额度为0在任何时段均完全不出现');
+
+  const afternoonPlan = createLivingAreaExpansion(omoData, [focus.id], {
+    ...baseSet,
+    peerQuotaScene: 'shopping',
+  }, { random: () => 0, storyState: { clockEndpoint: { hour: 14, minute: 0, minutes: 14 * 60 } } });
+  const afternoonPeers = renderLivingAreaExpansion(omoData, afternoonPlan, [], { diagnostics: { selected: [] } }).sections.find(s => s.layer === 'out').outputIds;
+  assert.ok(!afternoonPeers.includes(bar.id), '白天14:00深夜酒吧相对降权，不挤占日间营业店铺名额');
+  assert.ok(!afternoonPeers.includes(zeroMuseum.id));
+
+  // 3) Outdoor parks (ex.parks-gardens.*) expand under members: 'areas', and geographic areaPeers ignore shop quotas
+  const region = { id: 'PK_R', name: '台东大圈', kind: 'life_area', livingAreaRole: 'large', related: [] };
+  const beltMain = { id: 'PK_A0', name: '上野公园带', kind: 'life_area', livingAreaRole: 'small', related: [{ id: 'PK_R', kind: 'within' }] };
+  const beltPeers = Array.from({ length: 6 }, (_, i) => ({
+    id: 'PK_A' + (i + 1), name: '相邻片区' + (i + 1), kind: 'life_area', livingAreaRole: 'small', summary: '片区简介' + i, related: [{ id: 'PK_R', kind: 'within' }],
+  }));
+  region.related = [beltMain, ...beltPeers].map(r => ({ id: r.id, kind: 'contains' }));
+  const park = {
+    id: 'PK_UENO', name: '上野恩赐公园', kind: 'facility',
+    typePathIds: ['ex.parks-gardens', 'ex.parks-gardens.urban-forest-park', 'ex.parks-gardens.urban-forest-park.metro-forest-park'],
+    related: [{ id: 'PK_A0', kind: 'within' }, { id: 'PK_SPOT1', kind: 'contains' }, { id: 'PK_SPOT2', kind: 'contains' }],
+  };
+  const spot1 = { id: 'PK_SPOT1', name: '不忍池辩天堂', kind: 'poi', summary: '池心小堂', related: [{ id: 'PK_UENO', kind: 'within' }] };
+  const spot2 = { id: 'PK_SPOT2', name: '喷水池广场', kind: 'poi', summary: '林荫喷泉', related: [{ id: 'PK_UENO', kind: 'within' }] };
+  beltMain.related.push({ id: park.id, kind: 'contains' });
+  const parkData = { canonicalPlaceContexts: { rows: Object.fromEntries([region, beltMain, ...beltPeers, park, spot1, spot2].map(r => [r.id, r])), aliases: {}, adminNodes: {} } };
+  const parkPlan = createLivingAreaExpansion(parkData, [park.id], {
+    masterEnabled: true,
+    peerQuotaScene: 'shopping', // ex.living-belt shop quota is 1 in shopping, but p1 areaPeers must still output 6!
+    placeExpansion: { members: 'areas', parentEnabled: true, parentPeersEnabled: true, parentPeerLimit: 6 },
+  }, { random: () => 0 });
+  const parkOut = renderLivingAreaExpansion(parkData, parkPlan, [], { diagnostics: { selected: [] } });
+  assert.deepEqual(parkOut.sections.find(s => s.layer === 'in').outputIds, [spot1.id, spot2.id], '园区在「仅街区与园区展开」下正常列出园内景点');
+  assert.equal(parkOut.sections.find(s => s.layer === 'p1').outputIds.length, 6, '附近片区严格按附近最多6处生效，不被生活带店铺配额1掐断');
+  assert.doesNotMatch(parkOut.text, /还有未列出的地点/);
+
+  // 4) Commercial streets (ex.commercial-street.*) & buffered time windows (front/back shoulder redundancy)
+  assert.equal(categoryTimeWindow('ex.commercial-street.arcade-shotengai.local-shotengai').key, 'local_shotengai_fresh');
+  assert.equal(categoryTimeWindow('ex.commercial-street.downtown-fashion.downtown-hankagai').key, 'hankagai_late_dining');
+  assert.equal(categoryTimeWindow('ex.commercial-street.specialty-ethnic.asaichi-market-street').key, 'morning_market');
+  // local-shotengai core 09:00-19:30, preBuffer 75m, postBuffer 90m:
+  assert.equal(categoryTimeOfDayDelta('ex.commercial-street.arcade-shotengai.local-shotengai', 14 * 60), -2, '商业街在核心营业时段提权');
+  assert.equal(categoryTimeOfDayDelta('ex.commercial-street.arcade-shotengai.local-shotengai', 20 * 60), 0, '打烊后30分钟仍在冗余缓冲期内，零惩罚');
+  assert.equal(categoryTimeOfDayDelta('ex.commercial-street.arcade-shotengai.local-shotengai', 20 * 60 + 45), 1, '打烊后75分钟处于冗余外肩，温和过渡');
+  assert.equal(categoryTimeOfDayDelta('ex.commercial-street.arcade-shotengai.local-shotengai', 2 * 60), 6, '深夜02:00远离缓冲期，明显降权');
+
+  // 5) Real V3 zoo / elementary-middle-high-university campus / castle-park expand under members:'areas', but indoor observation-deck does not
+  assert.equal(isParkOrCampusArea({ kind: 'facility', typeId: 'in.culture-leisure.zoo-theme-tower.zoo' }), true);
+  assert.equal(isParkOrCampusArea({ kind: 'facility', typeId: 'in.culture-leisure.zoo-theme-tower.observation-deck' }), false);
+  assert.equal(isParkOrCampusArea({ kind: 'facility', typeId: 'in.education.nursery-elementary.elem-school' }), true);
+  assert.equal(isParkOrCampusArea({ kind: 'facility', typeId: 'in.education.middle-high.middle-high-school' }), true);
+  assert.equal(isParkOrCampusArea({ kind: 'facility', typeId: 'ex.historic-sando.castle-heritage.tenshu-castle-park' }), true);
+
+  // 6) Explicit chat venue intent strictly outranks night_open adult auto-boost, and empty clock ({ clockEndpoint: null }) keeps night_open at 0
+  assert.equal(effectivePeerQuota({ peerQuotaScene: 'daily', adultPlacesMode: 'night_open' }, adultId, undefined, { storyState: { clockEndpoint: null } }), 0);
+  const intentRow = { id: 'OMO_BOOK', name: '深夜提及的书店', kind: 'poi', typeId: 'in.specialty.books-craft-music.local-bookstore', summary: '街角书店', related: [{ id: 'OMO_0', kind: 'within' }] };
+  const adultRow = { id: 'OMO_ADULT', name: '夜间放开旅馆', kind: 'poi', typeId: adultId, summary: '夜间旅馆', related: [{ id: 'OMO_0', kind: 'within' }] };
+  const prioParent = { id: 'OMO_P', name: '测试街', kind: 'life_area', livingAreaRole: 'small', related: [{ id: intentRow.id, kind: 'contains' }, { id: adultRow.id, kind: 'contains' }, { id: focus.id, kind: 'contains' }] };
+  const prioData = { canonicalPlaceContexts: { rows: { OMO_P: prioParent, [focus.id]: { ...focus, related: [{ id: 'OMO_P', kind: 'within' }] }, [intentRow.id]: intentRow, [adultRow.id]: adultRow }, aliases: {}, adminNodes: {} } };
+  const prioPlan = createLivingAreaExpansion(prioData, [focus.id], {
+    masterEnabled: true, peerQuotaScene: 'daily', adultPlacesMode: 'night_open',
+    placeExpansion: { peers: true, peerLimit: 1, peerSummaries: 1 },
+  }, { random: () => 0, storyState: evening, boostedPeerCategories: new Set(['in.specialty.books-craft-music.local-bookstore']) });
+  const prioOut = renderLivingAreaExpansion(prioData, prioPlan, [], { diagnostics: { selected: [] } });
+  assert.deepEqual(prioOut.sections.find(s => s.layer === 'out').outputIds, [intentRow.id], '聊天明确点名的场所意图优先于夜间成人自动提权');
+
+  // 7) Mixed group skips locked adult subcategories when adultPlacesMode === 'hidden', and diagnostics distinguish 0-quota from hidden mode
+  assert.deepEqual(editableGroupCategoryIds(['ex.nightlife-alley.yokocho.yokocho-bar-alley', 'ex.nightlife-alley.neon-entertainment.fuzoku-district'], { adultPlacesMode: 'hidden' }), ['ex.nightlife-alley.yokocho.yokocho-bar-alley']);
+  const zeroAdultPlan = createLivingAreaExpansion(prioData, [focus.id], {
+    masterEnabled: true, peerQuotaScene: 'daily', adultPlacesMode: 'preset',
+    peerPlaceQuotas: { [adultId]: 0 },
+    placeExpansion: { peers: true, peerLimit: 5 },
+  }, { random: () => 0, storyState: evening });
+  const zeroAdultOut = renderLivingAreaExpansion(prioData, zeroAdultPlan, [], { diagnostics: { selected: [] } });
+  const diagRows = diagnosticEntries({
+    diagnostics: {
+      livingAreaExpansion: { sections: zeroAdultOut.sections, adultPlacesMode: zeroAdultPlan.adultPlacesMode, adultNightWindow: zeroAdultPlan.adultNightWindow },
+      injectedPackages: [], matchedPackages: [], blockedPackages: [],
+    },
+  }, { data: { controlGroups: [], packages: [] } });
+  const adultDiag = diagRows.find(x => x.kind === 'expansion' && /成人/.test(x.reason));
+  assert.match(adultDiag.reason, /该成人细类当前名额设为 0/);
 });
 
 async function walkFiles(dir) {

@@ -1,4 +1,5 @@
 import {surfaceNameOf} from './place-surface-names.js';
+import { resolveCanonicalTypeId } from './place-taxonomy-v3.js';
 
 // LJ-R8-QUOTAS: the same limits apply to stored profiles and visible inputs.
 export const expansionCountLimits = {
@@ -18,7 +19,7 @@ export const expansionDefaults = {
   parentEnabled: true, parentSummary: true, parentPeersEnabled: false, parentPeerLimit: 8, parentPeerSummaries: 3,
   currentSummary: 'withoutBody', peers: true, peerLimit: 15, peerSummaries: 6, containerPeers: false,
   members: 'all', memberPerCategory: 4, memberLimit: 24, memberSummaries: 8, memberSceneQuotas: false,
-  onlyIntroducedOrFavorite: false, showOmitted: false,
+  onlyIntroducedOrFavorite: false, timeOfDayWeighting: true,
 };
 export const summaryLimits = {
   grandparentPeerSummaries: 'grandparentPeerLimit', parentPeerSummaries: 'parentPeerLimit',
@@ -69,8 +70,28 @@ export function nearbyPlacesEnabled(row, options) {
   const controlled = isStreetArea(row) || row.kind === 'station' || row.officialRail || nearbyFacilityTypes.has(type);
   return options.peers && (!controlled || options.containerPeers);
 }
+const outdoorParkOrCampusExact = new Set([
+  'in.culture-leisure.zoo-theme-tower.zoo',
+  'in.culture-leisure.zoo-theme-tower.botanical-garden',
+  'in.culture-leisure.zoo-theme-tower.theme-park',
+  'in.education.nursery-elementary.elem-school',
+  'in.education.middle-high.middle-high-school',
+  'in.education.university-vocational.university-campus',
+  'ex.historic-sando.castle-heritage.tenshu-castle-park',
+  'ex.historic-sando.castle-heritage.palace-villa-heritage',
+]);
+export function isParkOrCampusArea(row) {
+  const types = [row?.typeId, row?.materialTypeId, row?.classificationId, ...(row?.typePathIds || [])];
+  for (const raw of types) {
+    if (typeof raw !== 'string' || !raw) continue;
+    if (raw === '园' || (row?.kind === 'facility' && (raw === '大' || raw === '校'))) return true;
+    const canon = resolveCanonicalTypeId(raw) || raw;
+    if (canon === 'ex.parks-gardens' || canon.startsWith('ex.parks-gardens.') || outdoorParkOrCampusExact.has(canon)) return true;
+  }
+  return false;
+}
 export function expandInternalPlaces(row, options) {
-  return options.members !== 'off' && (isStreetArea(row) || options.members === 'all' && isPlaceContainer(row));
+  return options.members !== 'off' && (isStreetArea(row) || isParkOrCampusArea(row) || options.members === 'all' && isPlaceContainer(row));
 }
 const floorToken=/(?:(?:地下|地上|[负負B])?[一二三四五六七八九十百\d]+[楼樓层層阶階F]|(?:B|地下)\d+)(?:[东東西南北][区區])?/iu;
 const floorOnly=new RegExp('^(?:'+floorToken.source+')$','iu');

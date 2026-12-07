@@ -15,7 +15,7 @@ import { formatPlaceReference, placeIntroduction, placeReferenceType } from '../
 import { normalizePlaceExpansion } from '../place-expansion-options.js';
 import { canonicalPlaceContext, placeDistrictContexts, placeIdentityIds, placeParentContexts } from '../place-identities.js';
 import { chooseRelatedIntroductions } from '../related-place-selection.js';
-import { normalizePeerScenes, effectivePeerQuota, isAdultPeerCategory } from '../peer-quota-profiles.js';
+import { ADULT_BOOST_CATEGORIES, normalizePeerScenes, effectivePeerQuota, isAdultPeerCategory, isNightAdultWindow } from '../peer-quota-profiles.js';
 import { extractLivingAreaStems, compareAreaStemCandidates } from '../living-area-stems.js';
 import { channelVenueIntents, boostedCategorySetFromIntents } from '../generic-venue-intents.js';
 import { normalizePeerPlaceQuotas } from '../peer-place-selection.js';
@@ -3089,7 +3089,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       }
     }
   }
-  function collectGenericVenueFallbackMatches(intents, settings, livingExpansion, placeMatch, directKeywords, recognized, recognizedDetails) {
+  function collectGenericVenueFallbackMatches(intents, settings, livingExpansion, placeMatch, directKeywords, recognized, recognizedDetails, storyState) {
     const categories = DATA.materialLibrary?.categories || {};
     const fallbackIds = new Set((placeMatch?.matches || []).filter(m=>m.derivedAreaFallback).map(m=>m.id));
     const blockedLayers = new Set();
@@ -3109,8 +3109,9 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       }
     }
     const directIds = new Set(directKeywords.map(hit => hit.categoryId));
+    const quotaOpts = storyState !== undefined ? { storyState } : undefined;
     return intents.filter(hit=>categories[hit.categoryId] && !directIds.has(hit.categoryId) &&
-      !blockedLayers.has(hit.layer) && (!isAdultPeerCategory(hit.categoryId) || effectivePeerQuota(settings,hit.categoryId)))
+      !blockedLayers.has(hit.layer) && (!isAdultPeerCategory(hit.categoryId) || effectivePeerQuota(settings,hit.categoryId,undefined,quotaOpts)))
       .map(hit=>({...hit,source:sourceSummary(hit.entry),genericFallback:true}));
   }
 
@@ -3702,8 +3703,16 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     }
     var livingExpansion = options && Array.isArray(options.directPlaceIds)
       ? options.livingExpansion || (function () {
+        let earlyStoryState = options?.storyState ?? options?.timeNodeState;
+        const needTimeForExpansion = settings.placeExpansion?.timeOfDayWeighting !== false || settings.adultPlacesMode === 'night_open';
+        if (earlyStoryState === undefined && needTimeForExpansion && Array.isArray(rawMessages)) {
+          const tnEntries = collectNormalizedChannelEntries(rawMessages, 'TN', settings.historyDepth, requestTypeEarly, settings)
+            .map(entry => ({ ...entry, text: maskTrafficDurationForTimeChannel(entry.text) }));
+          earlyStoryState = (tnEntries[0]?.source === 'current_user' && plannedStoryTime(tnEntries)?.anchor?.state) ||
+            resolveTimeStateDetailed(tnEntries).state;
+        }
         const boostedPeerCategories = options.boostedPeerCategories || boostedCategorySetFromIntents(readVenueIntents());
-        return createLivingAreaExpansion(DATA, options.directPlaceIds, settings, { ...options, boostedPeerCategories });
+        return createLivingAreaExpansion(DATA, options.directPlaceIds, settings, { ...options, boostedPeerCategories, ...(earlyStoryState !== undefined ? { storyState: earlyStoryState } : {}) });
       })() : null;
     var requestPlaces = new Map((livingExpansion?.entries || []).map(entry => [entry.entity.id, entry.entity]));
     function placeAwareBlockReason(item) {
@@ -4319,7 +4328,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       return matchSummary(matchDetails[item.id] || { item: item, trigger: null, reason: null, entry: null });
     });
     var materialKeywordMatches = collectMaterialKeywordMatches(rawMessages, settings, requestType);
-    materialKeywordMatches.push(...collectGenericVenueFallbackMatches(readVenueIntents(), settings, livingExpansion, diagnostics.placeMatch, materialKeywordMatches, recognized, recognizedDetails));
+    materialKeywordMatches.push(...collectGenericVenueFallbackMatches(readVenueIntents(), settings, livingExpansion, diagnostics.placeMatch, materialKeywordMatches, recognized, recognizedDetails, restoredTimeState));
     const effectiveEventState = eventTimeState || restoredTimeState;
     var materialResult = selectMaterialFragments({ data: DATA, settings: settings,
       eventStoryState: eventTimeState,
@@ -4384,7 +4393,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     if (livingOutput) {
       diagnostics.emittedPlaces = livingOutput.emittedPlaces;
       actualPackages = actualPackages.filter(function (item) { return livingOutput.emittedPackageIds.includes(item.id); });
-      diagnostics.livingAreaExpansion = { directPlaceIds: [...livingExpansion.directIds], placedPackageIds: livingOutput.placedPackageIds, placedMaterials: livingOutput.placedMaterials, duplicatePackageIds: livingOutput.duplicatePackageIds, peerSelections: livingExpansion.peerSelections, sections:livingOutput.sections, outputContexts:livingOutput.outputContexts, directText:livingOutput.directText, nearbyText:livingOutput.nearbyText };
+      diagnostics.livingAreaExpansion = { directPlaceIds: [...livingExpansion.directIds], placedPackageIds: livingOutput.placedPackageIds, placedMaterials: livingOutput.placedMaterials, duplicatePackageIds: livingOutput.duplicatePackageIds, peerSelections: livingExpansion.peerSelections, sections:livingOutput.sections, outputContexts:livingOutput.outputContexts, directText:livingOutput.directText, nearbyText:livingOutput.nearbyText, adultPlacesMode: livingExpansion.adultPlacesMode ?? null, adultNightWindow: livingExpansion.adultNightWindow ?? null, timeBand: livingExpansion.timeBand ?? null };
     }
     // LJ-054: link diagnostics reflect the same nonempty packages that actually entered the prompt.
     var actualPackageIds = new Set(actualPackages.map(function (item) { return item.id; }));

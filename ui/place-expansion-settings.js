@@ -1,5 +1,6 @@
 import { clampPlaceCount, expansionCountLimits, normalizePlaceExpansion, summaryLimits } from '../src/place-expansion-options.js';
 import { createLivingAreaExpansion, renderLivingAreaExpansion } from '../src/living-area-expansion.js';
+import { TIME_BAND_LABELS } from '../src/peer-time-weights.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
@@ -32,6 +33,9 @@ const FIELD_SCOPE_MAP = {
   memberPerCategory: 'members',
   memberLimit: 'members',
   memberSummaries: 'members',
+  onlyIntroducedOrFavorite: 'current',
+  timeOfDayWeighting: 'current',
+  adultPlacesMode: 'current',
 };
 
 export function scopeForExpansionField(field) {
@@ -143,17 +147,20 @@ function buildSampleExpansionGraph() {
   link(bldg, ...tenants);
 
   const streetNeighbors = [
-    ['S_NEAR1', '牛丼专门Sambo', '大众食堂与街角定食屋', '食', '外神田街角营业数十年的传统牛丼老铺，店内保持安静快吃的默契规矩'],
-    ['S_NEAR2', '丸五日式猪排', '日式猪排与炸物专门店', '食', '秋叶原小巷内常年排队的厚切低温慢炸里脊猪排专门店'],
-    ['S_ADULT1', '外神田深夜成人音像书店', '成人书店与音像杂货店', '风', '挂有十八禁暖帘的窄梯多层成人音像与同人画册专门店'],
-    ['S_NEAR3', '秋叶原UDX大楼', '综合商业设施与写字楼', '商', '铁道西侧带二层高架行人天桥与餐饮街的大型复合商办大厦'],
-    ['S_NEAR4', '神田万世桥mAAch商业长廊', '铁道高架下商业长廊', '商', '明治红砖铁道拱廊改建的临水文创杂货与精酿咖啡长廊'],
-    ['S_NEAR5', '猫耳概念咖啡NEKOKAJI', '主题装扮概念咖啡酒吧', '咖', '霓虹招牌二楼的女仆概念咖啡吧，供应手绘蛋包饭与特调饮品'],
-    ['S_NEAR6', 'Super Potato复古游戏馆', '复古主机与怀旧游戏店', '旧', '堆满红白机卡带、旧攻略本与顶楼怀旧投币机台的三层专门店'],
-    ['S_NEAR7', '大黑屋秋叶原票券铺', '金券票务与杂货铺', '店', '街口玻璃窗贴满新干线回数券与展览门票的迷你票铺'],
-    ['S_NEAR8', '外神田高架下零件小摊', '电子零件摊铺', '摊', ''],
-  ].map(([id, name, type, categoryCode, summary]) => add(id, name, {
-    type, categoryCode, summary,
+    ['S_BOUTIQUE', '外神田设计师买手精选店', '潮流买手精选服饰店', '服', '玻璃幕墙陈列独立设计师时装与手工皮具的精品买手店', 'in.specialty.fashion-beauty.select-shop'],
+    ['S_IZAKAYA', '高架下赤提灯烧鸟酒场', '烧鸟专门店', '酒', '铁道桥洞下炭火现烤鸡肉串与冰镇嗨棒的深夜酒场', 'in.drinking.izakaya-kushi.yakitori'],
+    ['S_KONBINI', '罗森外神田24小时便利店', '24小时连锁便利店', '便', '全天亮灯供应现煮关东煮、热咖啡与ATM便民服务的街角24h便利店', 'in.retail.convenience-super.konbini'],
+    ['S_NEAR1', '牛丼专门Sambo', '大众食堂与街角定食屋', '食', '外神田街角营业数十年的传统牛丼老铺，店内保持安静快吃的默契规矩', 'in.dining.teishoku-fast.gyudon'],
+    ['S_NEAR2', '丸五日式猪排', '日式猪排与炸物专门店', '食', '秋叶原小巷内常年排队的厚切低温慢炸里脊猪排专门店', 'in.dining.teishoku-fast.tonkatsu'],
+    ['S_ADULT1', '外神田深夜成人音像书店', '成人书店与音像杂货店', '风', '挂有十八禁暖帘的窄梯多层成人音像与同人画册专门店', 'in.adult.video-dating.adult-shop'],
+    ['S_NEAR3', '秋叶原UDX大楼', '综合商业设施与写字楼', '商', '铁道西侧带二层高架行人天桥与餐饮街的大型复合商办大厦', 'in.complex-amenities.mall-building.zakkyo-biru'],
+    ['S_NEAR4', '神田万世桥mAAch商业长廊', '铁道高架下商业长廊', '商', '明治红砖铁道拱廊改建的临水文创杂货与精酿咖啡长廊', 'in.complex-amenities.mall-building.under-viaduct-mall'],
+    ['S_NEAR5', '猫耳概念咖啡NEKOKAJI', '主题装扮概念咖啡酒吧', '咖', '霓虹招牌二楼的女仆概念咖啡吧，供应手绘蛋包饭与特调饮品', 'in.subculture.maid-oshi-stage.concept-bar'],
+    ['S_NEAR6', 'Super Potato复古游戏馆', '复古主机与怀旧游戏店', '旧', '堆满红白机卡带、旧攻略本与顶楼怀旧投币机台的三层专门店', 'in.subculture.game-tcg-cosplay.retro-videogame'],
+    ['S_NEAR7', '大黑屋秋叶原票券铺', '金券票务与杂货铺', '店', '街口玻璃窗贴满新干线回数券与展览门票的迷你票铺', 'in.retail.home-kiosk.kinken-shop'],
+    ['S_NEAR8', '外神田高架下零件小摊', '电子零件摊铺', '摊', '', 'in.retail.home-kiosk.general-specialty-shop'],
+  ].map(([id, name, type, categoryCode, summary, typeId]) => add(id, name, {
+    type, categoryCode, summary, typeId,
   }));
   link(area0, bldg, ...streetNeighbors);
 
@@ -174,6 +181,7 @@ const SAMPLE_EXPANSION_DATA = buildSampleExpansionGraph();
 
 export function sampleExpansionLivingOutput(settings = {}, scope = 'current', lastField = '') {
   const focusId = (scope === 'members' || lastField === 'containerPeers') ? 'S_BLDG' : 'S_SHOP0';
+  const adultMode = ['preset', 'night_open'].includes(settings.adultPlacesMode) ? settings.adultPlacesMode : 'hidden';
   const effectiveSettings = {
     masterEnabled: true,
     namedPlaceBodiesEnabled: true,
@@ -187,20 +195,25 @@ export function sampleExpansionLivingOutput(settings = {}, scope = 'current', la
     peerPlaceQuotas: settings.peerPlaceQuotas || {},
     peerQuotaProfiles: settings.peerQuotaProfiles || [],
     peerSceneOverrides: settings.peerSceneOverrides || {},
-    adultPlacesMode: settings.adultPlacesMode === 'hidden' || !settings.adultPlacesMode
-      ? 'hidden'
-      : 'night_open',
+    adultPlacesMode: adultMode,
     placeExpansion: normalizePlaceExpansion(settings.placeExpansion),
   };
-  const plan = createLivingAreaExpansion(SAMPLE_EXPANSION_DATA, [focusId], effectiveSettings, { random: () => 0 });
+  const useLateNightSample = lastField === 'timeOfDayWeighting' || adultMode === 'night_open';
+  const sampleClockState = useLateNightSample
+    ? { clockEndpoint: { hour: 23, minute: 30, minutes: 23 * 60 + 30 } }
+    : { clockEndpoint: { hour: 14, minute: 0, minutes: 14 * 60 } };
+  const plan = createLivingAreaExpansion(SAMPLE_EXPANSION_DATA, [focusId], effectiveSettings, { random: () => 0, storyState: sampleClockState });
   const rendered = renderLivingAreaExpansion(SAMPLE_EXPANSION_DATA, plan, SAMPLE_EXPANSION_DATA.packages, { diagnostics: { selected: [] } });
+  const timeSuffix = useLateNightSample ? ' · 23:30 深夜示例' : ' · 14:00 日间示例';
   return {
     directPlaceIds: [focusId],
     directText: rendered.directText,
     nearbyText: rendered.nearbyText,
     sections: rendered.sections,
     outputContexts: rendered.outputContexts,
-    sampleFocusLabel: focusId === 'S_BLDG' ? '秋叶原Radio会馆（商场整楼范例）' : 'Yellow Submarine秋叶原本店Mint（馆内单店范例）',
+    adultNightWindow: plan.adultNightWindow ?? null,
+    timeBand: plan.timeBand ?? null,
+    sampleFocusLabel: (focusId === 'S_BLDG' ? '秋叶原Radio会馆（商场整楼范例）' : 'Yellow Submarine秋叶原本店Mint（馆内单店范例）') + timeSuffix,
   };
 }
 
@@ -238,6 +251,25 @@ function splitFocusBlockParts(block, ctx) {
   return { introLine, bodyLines, lists };
 }
 
+function formatSectionFilterHint(sec, limit, settings = {}, living = null) {
+  if (!sec) return '';
+  const notes = [];
+  if (living?.timeBand && TIME_BAND_LABELS[living.timeBand]) {
+    notes.push(TIME_BAND_LABELS[living.timeBand]);
+  }
+  if (sec.categoryQuotaFiltered > 0 && (sec.outputCount || 0) < limit) {
+    notes.push(`单类上限筛 ${sec.categoryQuotaFiltered} 处`);
+  }
+  if (sec.adultFiltered > 0) {
+    notes.push(settings?.adultPlacesMode === 'night_open' && living?.adultNightWindow === false
+      ? `非夜间筛成人 ${sec.adultFiltered} 处`
+      : `已筛成人 ${sec.adultFiltered} 处`);
+  } else if (settings?.adultPlacesMode === 'night_open' && living?.adultNightWindow === true) {
+    notes.push('夜间成人已放开提权');
+  }
+  return notes.length ? `（${notes.join(' · ')}）` : '';
+}
+
 export function extractExpansionScopeSnippet(living, scope = 'current', settings = {}) {
   const v = normalizePlaceExpansion(settings?.placeExpansion);
   const contexts = living?.outputContexts || [];
@@ -262,10 +294,13 @@ export function extractExpansionScopeSnippet(living, scope = 'current', settings
         isEmpty: false,
       };
     }
+    const realUpper = secP2.find(s => s.layer === 'p2' && s.ownerId && s.ownerId !== focusCtx?.id);
     const reason = !v.grandparentEnabled
       ? '已关闭「显示本层」，上级区域标题、本层介绍与附近区域当前均不进入提示词。'
-      : `当前焦点「${focusName}」之上没有可展开的上级大区域（或本层介绍与附近区域均未开启）。`;
-    return { objectLine: `当前焦点：${focusName}`, statsPill: '本层当前 0 输出', text: reason, isEmpty: true };
+      : realUpper
+        ? `上级区域「${realUpper.ownerName}」${v.grandparentSummary ? '在数据包中暂无本层简介' : '已关闭「附本层介绍」'}，且${v.grandparentPeersEnabled ? '当前无符合筛选的附近区域' : '未开启「列出附近区域」'}，空标题已自动收起。`
+        : `当前焦点「${focusName}」之上没有更外层的上级大区域。`;
+    return { objectLine: realUpper ? `上级区域：${realUpper.ownerName}` : `当前焦点：${focusName}`, statsPill: '本层当前 0 输出', text: reason, isEmpty: true };
   }
 
   if (scope === 'parent') {
@@ -283,10 +318,13 @@ export function extractExpansionScopeSnippet(living, scope = 'current', settings
         isEmpty: false,
       };
     }
+    const realArea = secP1.find(s => s.ownerId && s.ownerId !== focusCtx?.id);
     const reason = !v.parentEnabled
       ? '已关闭「显示本层」，所属片区／所在场所标题、介绍与附近片区当前均不进入提示词。'
-      : `当前焦点「${focusName}」没有所属小片区或所在母楼输出。`;
-    return { objectLine: `当前焦点：${focusName}`, statsPill: '本层当前 0 输出', text: reason, isEmpty: true };
+      : realArea
+        ? `所属片区「${realArea.ownerName}」${v.parentSummary ? '在数据包中暂无本层简介' : '已关闭「附本层介绍」'}，且${v.parentPeersEnabled ? '当前无符合筛选的附近片区' : '未开启「列出附近片区」'}，空标题已自动收起。`
+        : `当前焦点「${focusName}」没有所属小片区或所在母楼输出。`;
+    return { objectLine: realArea ? `所属片区：${realArea.ownerName}` : `当前焦点：${focusName}`, statsPill: '本层当前 0 输出', text: reason, isEmpty: true };
   }
 
   if (scope === 'members') {
@@ -294,6 +332,7 @@ export function extractExpansionScopeSnippet(living, scope = 'current', settings
     const listedCount = inSec?.outputCount || 0;
     const eligibleCount = inSec?.eligibleCount || 0;
     const introCount = inSec?.introductionIds?.length || 0;
+    const filterHint = formatSectionFilterHint(inSec, v.memberLimit, settings, living);
     const pieces = [];
     for (const block of directBlocks) {
       const ctx = contexts.find(c => c.name === block.name && c.isFocus) || focusCtx;
@@ -303,7 +342,7 @@ export function extractExpansionScopeSnippet(living, scope = 'current', settings
     if (pieces.length) {
       return {
         objectLine: `对应对象：【${focusName}】的下辖名录`,
-        statsPill: `下辖列出 ${listedCount}/${eligibleCount} 处 · 附介绍 ${introCount} 处`,
+        statsPill: `下辖列出 ${listedCount}/${eligibleCount} 处${filterHint} · 附介绍 ${introCount} 处`,
         text: pieces.join('\n\n'),
         isEmpty: false,
       };
@@ -312,7 +351,7 @@ export function extractExpansionScopeSnippet(living, scope = 'current', settings
     if (v.members === 'off') why = '已设为「不列出下辖地点」，下辖名录当前不输出。';
     else if (inSec?.disabledControl === 'members') why = `已设为「仅街区与园区展开」，楼宇／车站／商场「${focusName}」内部下辖点位当前不展开。`;
     else if (inSec && inSec.limit === 0) why = '下辖「总数」已设为 0 处，不列出下辖地点。';
-    else if (inSec?.linkedCount > 0 && eligibleCount === 0) why = `「${focusName}」虽有 ${inSec.linkedCount} 处子点位，但均未命中当前筛选范围（如「只列有介绍或已收藏」）。`;
+    else if (inSec?.linkedCount > 0 && eligibleCount === 0) why = `「${focusName}」虽有 ${inSec.linkedCount} 处子点位，但均未命中当前筛选范围${filterHint}。`;
     return { objectLine: `对应对象：【${focusName}】`, statsPill: '下辖当前 0 处', text: why, isEmpty: true };
   }
 
@@ -321,6 +360,7 @@ export function extractExpansionScopeSnippet(living, scope = 'current', settings
   const listedCount = outSec?.outputCount || 0;
   const eligibleCount = outSec?.eligibleCount || 0;
   const introCount = outSec?.introductionIds?.length || 0;
+  const filterHint = formatSectionFilterHint(outSec, v.peerLimit, settings, living);
   const pieces = [];
   for (const block of directBlocks) {
     const ctx = contexts.find(c => c.name === block.name && c.isFocus) || focusCtx;
@@ -343,9 +383,14 @@ export function extractExpansionScopeSnippet(living, scope = 'current', settings
     }
     pieces.push(out.filter(Boolean).join('\n'));
   }
+  const pill = !v.peers
+    ? '未列附近场所'
+    : outSec?.disabledControl === 'containerPeers'
+      ? '街区／车站／商场默认不列附近'
+      : `附近列出 ${listedCount}/${eligibleCount} 处${filterHint} · 附介绍 ${introCount} 处`;
   return {
     objectLine: `对应对象：【${focusName}】本处介绍与附近场所`,
-    statsPill: v.peers ? `附近列出 ${listedCount}/${eligibleCount} 处 · 附介绍 ${introCount} 处` : '未列附近场所',
+    statsPill: pill,
     text: pieces.join('\n\n') || `当前焦点「${focusName}」暂无本处介绍与附近场所输出。`,
     isEmpty: !pieces.length,
   };
@@ -400,19 +445,28 @@ export function renderExpansionQuickviewInner(settings = {}, previewState = {}) 
 const choices = {
   currentSummary: [['withoutBody','仅无常驻正文时显示（默认）'],['always','始终显示'],['off','不显示']],
   members: [['all','列出全部下辖场所与点位（默认）'],['areas','仅街区与园区展开，楼宇车站商场不列'],['off','不列出下辖地点']],
+  adultPlacesMode: [
+    ['hidden','不出现（默认）'],
+    ['night_open','夜间自动放开并提权（18:00–05:00）'],
+    ['preset','全天允许（按下方分类名额）'],
+  ],
 };
 // LJ-R30-SCOPE-CONTROLS: use the same scopes and limits in settings and the generated lists.
 const hints = {
+  grandparentEnabled: '控制是否在「关联街区与周边」列出上级大区域块；关闭后本行其余选项均停用',
+  grandparentSummary: '附上上级大区域的一句话简介（数据包有简介时显示）',
   outerAreaEnabled: '同时带出更外一层的大商圈或广域生活圈',
-  grandparentPeersEnabled: '列出与上级区域相邻的同层生活圈',
-  parentPeersEnabled: '列出与所属片区相邻的同层街区',
-  peers: '列出当前焦点同楼或同片区周边的其他场所',
+  grandparentPeersEnabled: '列出与上级区域相邻的同层生活圈（直接按右侧「附近最多」数量生效，不受店铺分类配额限制）',
+  parentEnabled: '控制是否在「关联街区与周边」列出所属小片区与所在母楼／车站；关闭后本行其余选项均停用',
+  parentSummary: '附上所属小片区与所在母楼／车站的一句话简介',
+  parentPeersEnabled: '列出与所属片区相邻的同层街区（直接按右侧「附近最多」数量生效，不受店铺分类配额限制）',
+  peers: '列出当前焦点同楼或同片区周边的其他场所（单类上限同时受下方「附近与下辖地点分类名额」场景控制）',
   containerPeers: '普通店铺默认列附近。开启后，直接命中街区、车站或商场时也列出其同级周边',
   memberSceneQuotas: '开启后，按下方「附近与下辖地点分类名额」的场景设置分配各类数量，「每类最多」停用',
   memberPerCategory: '已改由「按当前场景分配名额」控制。关闭该开关后恢复每类上限',
   onlyIntroducedOrFavorite: '包含带一句话介绍、常驻正文、有效专属词条或 ★ 收藏的地点。筛后为 0 处时收起该栏',
-  showOmitted: '该栏已列出至少 1 处地点，还有合格候选因名额未列完时才提示',
-  includeAdultPlaces: '关闭即不出现。开启后可在下方「附近与下辖地点分类名额」选择按当前方案或夜场多出',
+  timeOfDayWeighting: '默认开启：每个细类（含商业街、买手店、餐饮、夜场及公建）内置带前后缓冲冗余的活跃时段提降曲线，白天提权商铺展馆，夜间提权酒场夜宵并让 24 小时便利店／旅馆／交番／站点入池；下方各分类名额仅作最大出现上限（0＝完全不出现）',
+  adultPlacesMode: '全局唯一成人场所总控：夜间模式在故事时间 18:00–05:00 自动放开并优先提权（白天归 0）；全天允许按下方分类名额全天放开',
 };
 export function syncExpansionCount(input, content, current, commit = false) {
   const field = input.dataset.placeExpansion;
@@ -431,29 +485,41 @@ export function syncExpansionCount(input, content, current, commit = false) {
 
 export function placeExpansionCard(settings,row,open,previewState={}) {
   const v=normalizePlaceExpansion(settings.placeExpansion);
-  const select=(key,title)=>`<select data-place-expansion="${key}" aria-label="${title}">${choices[key].map(([id,label])=>`<option value="${id}" ${id===v[key]?'selected':''}>${label}</option>`).join('')}</select>`;
-  const num=(key,title)=>{
+  const adultMode = ['preset','night_open'].includes(settings.adultPlacesMode) ? settings.adultPlacesMode : 'hidden';
+  const select=(key,title,currentVal=v[key])=>`<select data-place-expansion="${key}" aria-label="${title}"${hints[key]?` title="${hints[key]}"`:''}>${choices[key].map(([id,label])=>`<option value="${id}" ${id===currentVal?'selected':''}>${label}</option>`).join('')}</select>`;
+  const num=(key,title,disabledReason='')=>{
     const limit=v[summaryLimits[key]] ?? Infinity;
     const label=title==='附近最多'?'<span class="lj-expand-wide-word">附近</span>最多':
       title==='其中附介绍'?'<span class="lj-expand-wide-word">其中</span>附介绍':title;
-    const locked = key === 'memberPerCategory' && v.memberSceneQuotas;
-    return `<label${locked ? ` title="${hints.memberPerCategory}"` : ''}><span>${label}</span><input${locked ? ' disabled' : ''} type="number" aria-label="${title}" min="0" max="${Math.min(expansionCountLimits[key],limit)}" step="1" inputmode="numeric" data-place-expansion="${key}" value="${v[key]}">处</label>`;
+    const lockedReason = disabledReason || (key === 'memberPerCategory' && v.memberSceneQuotas ? hints.memberPerCategory : '');
+    return `<label${lockedReason ? ` title="${lockedReason}"` : ''}><span>${label}</span><input${lockedReason ? ' disabled' : ''} type="number" aria-label="${title}" min="0" max="${Math.min(expansionCountLimits[key],limit)}" step="1" inputmode="numeric" data-place-expansion="${key}" value="${v[key]}">处</label>`;
   };
-  const check=(key,title,checked,tone='scope')=>`<label class="lj-expand-toggle"${hints[key] ? ` title="${hints[key]}"` : ''} data-expansion-tone="${tone}"><input type="checkbox" role="switch" data-place-expansion="${key}" ${checked?'checked':''}><span>${title}</span></label>`;
+  const check=(key,title,checked,tone='scope',disabledReason='')=>{
+    const tip = disabledReason || hints[key] || '';
+    return `<label class="lj-expand-toggle"${tip ? ` title="${tip}"` : ''} data-expansion-tone="${tone}"><input type="checkbox" role="switch" data-place-expansion="${key}" ${checked?'checked':''}${disabledReason?' disabled':''}><span>${title}</span></label>`;
+  };
   const line=(title,...groups)=>row(title,`<div class="lj-expand-fields">${groups.map(group=>`<div>${group}</div>`).join('')}</div>`,'');
-  const upper=(key,title,peerTitle,extra='')=>line(title,
-    check(key+'Enabled','显示本层',v[key+'Enabled'])+check(key+'Summary','附本层介绍',v[key+'Summary'],'intro')+extra,
-    check(key+'PeersEnabled',peerTitle,v[key+'PeersEnabled'],'peers')+
-      num(key+'PeerLimit','附近最多')+num(key+'PeerSummaries','其中附介绍'));
+  const upper=(key,title,peerTitle,extra='')=>{
+    const layerOffReason = !v[key+'Enabled'] ? '需先开启左侧「显示本层」' : '';
+    const peerOffReason = layerOffReason || (!v[key+'PeersEnabled'] ? `需先开启左侧「${peerTitle}」` : '');
+    return line(title,
+      check(key+'Enabled','显示本层',v[key+'Enabled'],'scope')+check(key+'Summary','附本层介绍',v[key+'Summary'],'intro',layerOffReason)+extra,
+      check(key+'PeersEnabled',peerTitle,v[key+'PeersEnabled'],'peers',layerOffReason)+
+        num(key+'PeerLimit','附近最多',peerOffReason)+num(key+'PeerSummaries','其中附介绍',peerOffReason));
+  };
+  const gpLayerOff = !v.grandparentEnabled ? '需先开启左侧「显示本层」' : '';
+  const peersOff = !v.peers ? '需先开启左侧「列出附近场所」' : '';
+  const membersOff = v.members === 'off' ? '当前已设为「不列出下辖地点」' : '';
   return `<details class="lj-settings-fold-card lj-expansion-card" data-settings-card="expansion" ${open?'open':''}><summary class="lj-settings-fold-summary"><span class="lj-fold-title"><strong>周边与下辖地点展开</strong></span><span class="lj-fold-badge">附近 ${v.peers?v.peerLimit:0}·下辖 ${v.members==='off'?0:v.memberLimit}</span></summary>`+
-    upper('grandparent','上级区域与附近区域','列出附近区域',check('outerAreaEnabled','附周边大圈',v.outerAreaEnabled))+
+    upper('grandparent','上级区域与附近区域','列出附近区域',check('outerAreaEnabled','附周边大圈',v.outerAreaEnabled,'scope',gpLayerOff))+
     upper('parent','所属片区与附近片区','列出附近片区')+
-    line('命中地点及其附近场所','<label>本处介绍'+select('currentSummary','本处一句话介绍')+'</label>',
-      check('peers','列出附近场所',v.peers,'peers')+num('peerLimit','附近最多')+num('peerSummaries','其中附介绍')+
-      check('containerPeers','街区、车站与商场也列附近',v.containerPeers,'peers'))+
-    line('下辖地点',select('members','列出下辖地点')+check('memberSceneQuotas','按当前场景分配名额',v.memberSceneQuotas,'peers'),
-      num('memberPerCategory','每类最多')+num('memberLimit','总数')+num('memberSummaries','其中附介绍'))+
+    line('命中地点及其附近场所','<label class="lj-expand-select-field"><span class="lj-expand-select-label">本处介绍</span>'+select('currentSummary','本处一句话介绍')+'</label>',
+      check('peers','列出附近场所',v.peers,'peers')+num('peerLimit','附近最多',peersOff)+num('peerSummaries','其中附介绍',peersOff)+
+      check('containerPeers','街区、车站与商场也列附近',v.containerPeers,'peers',peersOff))+
+    line('下辖地点',select('members','列出下辖地点')+check('memberSceneQuotas','按当前场景分配名额',v.memberSceneQuotas,'peers',membersOff),
+      num('memberPerCategory','每类最多',membersOff)+num('memberLimit','总数',membersOff)+num('memberSummaries','其中附介绍',membersOff))+
     line('名录筛选范围',check('onlyIntroducedOrFavorite','只列有介绍或已收藏的对象',v.onlyIntroducedOrFavorite,'intro')+
-      check('showOmitted','名额未列全时附省略提示',v.showOmitted,'peers')+check('includeAdultPlaces','允许出现成人场所',settings.adultPlacesMode!=='hidden'))+
+      check('timeOfDayWeighting','按时刻自动调优昼夜与24h权重',v.timeOfDayWeighting,'scope')+
+      `<label class="lj-expand-select-field" title="${hints.adultPlacesMode}"><span class="lj-expand-select-label">成人场所</span>`+select('adultPlacesMode','成人场所规则',adultMode)+'</label>')+
     `<div class="lj-expand-quickview" data-expansion-quickview>${renderExpansionQuickviewInner(settings, previewState)}</div></details>`;
 }

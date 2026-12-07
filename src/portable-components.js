@@ -64,7 +64,7 @@ const settings = record({
     grandparentEnabled: boolean, grandparentSummary: boolean, grandparentPeersEnabled: boolean,
     grandparentPeerLimit: nonnegative, grandparentPeerSummaries: nonnegative, outerAreaEnabled: boolean,
     parentEnabled: boolean, parentSummary: boolean, parentPeersEnabled: boolean, parentPeerLimit: nonnegative, parentPeerSummaries: nonnegative,
-    onlyIntroducedOrFavorite: boolean, showOmitted: boolean, memberSceneQuotas: boolean,
+    onlyIntroducedOrFavorite: boolean, showOmitted: boolean, timeOfDayWeighting: boolean, memberSceneQuotas: boolean,
     members: { enum: ['all','areas','off'] }, memberPerCategory: nonnegative,
     memberSummaries: nonnegative, memberLimit: nonnegative, peers: boolean, peerSummaries: nonnegative,
     peerLimit: nonnegative, containerPeers: boolean,

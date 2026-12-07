@@ -119,3 +119,5 @@
 - 2026-12-07　[Round 53 本体 UI 改进全量合并落地](./53_Round53_20261207_本体UI改进合并落地_回执.md)。候选版本 v20261207.2（测试远端 `Living-Japan-Test-Library` 分支 `local/round52-phase2`）。
 
 - 2026-12-07　[Round 54 云端主审五项收口与 8964 实测体验修正](./54_Round54_20261207_云端回执收口与实测体验修正_回执.md)。候选版本 v20261207.3（测试远端 `Living-Japan-Test-Library` 分支 `local/round52-phase2`）。
+
+- 2026-12-07　[Round 55 周边展开控件全量对齐、成人总控合并与全细类带缓冲冗余昼夜24h软权重](./55_Round55_20261207_周边展开控件对齐与全细类缓冲时段软权重_回执.md)。候选版本 v20261207.4（测试远端 `Living-Japan-Test-Library` 分支 `local/round52-phase2`）。

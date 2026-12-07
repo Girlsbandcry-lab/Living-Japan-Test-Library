@@ -39,8 +39,16 @@ function expansionDecisions(expansion,groupLabels,adminNodes,blockedPlaces) {
     }
     if (why==='zero_limit') reasons.push('本层数量上限为 0');
     if (why==='quota_exhausted') reasons.push('本层或该分类的可用名额已用完');
+    if (info.categoryQuotaFiltered && (info.outputIds?.length || 0) < (info.limit || 0)) reasons.push('单类场景名额筛除 '+info.categoryQuotaFiltered+' 处');
     if (info.filteredByIntroducedOnly) reasons.push('「只列有介绍或已收藏」筛除 '+info.filteredByIntroducedOnly+' 处');
-    if (info.adultFiltered) reasons.push('成人场所设置筛除 '+info.adultFiltered+' 处');
+    if (info.adultFiltered) {
+      const adultMode = expansion?.adultPlacesMode;
+      reasons.push(adultMode === 'night_open' && expansion?.adultNightWindow !== true
+        ? '夜间成人场所仅 18:00–05:00 放开（当前未在夜间时段，筛除 '+info.adultFiltered+' 处）'
+        : adultMode === 'preset' || (adultMode === 'night_open' && expansion?.adultNightWindow === true)
+          ? '该成人细类当前名额设为 0，筛除 '+info.adultFiltered+' 处'
+          : '成人场所总控设为不出现，筛除 '+info.adultFiltered+' 处');
+    }
     for (const [code,count] of Object.entries(info.blockers || {})) {
       const id=code.replace(/^control_group_off:/,'');
       const label=groupLabels.get(id) || adminNodes?.[id.replace(/^LJ_ADMIN_PLACE_/,'')]?.name;
