@@ -1,0 +1,305 @@
+{
+  "totalRows": 397032,
+  "offlineResolved100Percent": true,
+  "breakdownBySource": {
+    "3_existing_specific_leaf": 154357,
+    "2_lexical_rule": 160527,
+    "1_chain_lock": 57728,
+    "1b_multibranch_consensus_lock": 4938,
+    "5_offline_safe_leaf_fallback": 9394,
+    "4_structured_subtype_map": 10088
+  },
+  "optionalFeaturedSpotCheckCount": 0,
+  "validationOk": true,
+  "validationErrorCount": 0,
+  "sampleErrors": [],
+  "globalStrictExitCode": 0,
+  "catalogLeafCount": 906,
+  "majorCategoryCount": 30,
+  "regions": 8,
+  "packCount": 16,
+  "webQueries": 0,
+  "manualOverrides": 0,
+  "allRowsReadBack": true,
+  "mainRows": 140279,
+  "reserveRows": 256753,
+  "packs": [
+    {
+      "pack": "kinki",
+      "sourceFile": "kinki_K2_curated_skeleton_and_shops.tsv",
+      "sourceMember": null,
+      "totalRows": 15497,
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 8448,
+        "2_lexical_rule": 6200,
+        "1_chain_lock": 470,
+        "1b_multibranch_consensus_lock": 39,
+        "5_offline_safe_leaf_fallback": 340
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 15497,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "kinki-reserve",
+      "sourceFile": "kinki_K2R_reserve_street_pool.tsv",
+      "sourceMember": null,
+      "totalRows": 61749,
+      "breakdownBySource": {
+        "2_lexical_rule": 19610,
+        "3_existing_specific_leaf": 20810,
+        "4_structured_subtype_map": 6149,
+        "1_chain_lock": 13784,
+        "1b_multibranch_consensus_lock": 839,
+        "5_offline_safe_leaf_fallback": 557
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 61749,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "kitakanto",
+      "sourceFile": "kitakanto_N2_curated_skeleton_and_shops.tsv",
+      "sourceMember": null,
+      "totalRows": 7881,
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 2869,
+        "2_lexical_rule": 4263,
+        "1_chain_lock": 545,
+        "1b_multibranch_consensus_lock": 38,
+        "5_offline_safe_leaf_fallback": 166
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 7881,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "kitakanto-reserve",
+      "sourceFile": "kanto_N2R_reserve_street_pool.tsv",
+      "sourceMember": null,
+      "totalRows": 9665,
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 2242,
+        "2_lexical_rule": 2624,
+        "4_structured_subtype_map": 555,
+        "1_chain_lock": 4059,
+        "1b_multibranch_consensus_lock": 84,
+        "5_offline_safe_leaf_fallback": 101
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 9665,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "chubu",
+      "sourceFile": "交付_中部ZB_Gemini_20261208_修订1.zip",
+      "sourceMember": "chubu_2_curated_skeleton_and_shops.tsv",
+      "totalRows": 32856,
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 9840,
+        "2_lexical_rule": 21838,
+        "1_chain_lock": 866,
+        "5_offline_safe_leaf_fallback": 259,
+        "1b_multibranch_consensus_lock": 53
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 32856,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "chubu-reserve",
+      "sourceFile": "交付_中部ZB_Gemini_20261208_修订1.zip",
+      "sourceMember": "chubu_3_reserve_street_pool.tsv",
+      "totalRows": 73955,
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 37461,
+        "2_lexical_rule": 20438,
+        "5_offline_safe_leaf_fallback": 3032,
+        "1_chain_lock": 11669,
+        "1b_multibranch_consensus_lock": 1355
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 73955,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "hokkaido",
+      "sourceFile": "交付_北海道BHD_Gemini_20261208.zip",
+      "sourceMember": "hokkaido_2_curated_skeleton_and_shops.tsv",
+      "totalRows": 16557,
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 4533,
+        "2_lexical_rule": 10352,
+        "5_offline_safe_leaf_fallback": 354,
+        "1_chain_lock": 1273,
+        "1b_multibranch_consensus_lock": 45
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 16557,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "hokkaido-reserve",
+      "sourceFile": "交付_北海道BHD_Gemini_20261208.zip",
+      "sourceMember": "hokkaido_3_reserve_street_pool.tsv",
+      "totalRows": 20614,
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 10029,
+        "1_chain_lock": 3159,
+        "2_lexical_rule": 6074,
+        "1b_multibranch_consensus_lock": 337,
+        "5_offline_safe_leaf_fallback": 1015
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 20614,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "kyushu-okinawa",
+      "sourceFile": "交付_九州冲绳JZCQ_Gemini_20261208.zip",
+      "sourceMember": "kyushu-okinawa_2_curated_skeleton_and_shops.tsv",
+      "totalRows": 18765,
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 6559,
+        "2_lexical_rule": 10507,
+        "5_offline_safe_leaf_fallback": 515,
+        "1_chain_lock": 1073,
+        "1b_multibranch_consensus_lock": 111
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 18765,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "kyushu-okinawa-reserve",
+      "sourceFile": "交付_九州冲绳JZCQ_Gemini_20261208.zip",
+      "sourceMember": "kyushu-okinawa_3_reserve_street_pool.tsv",
+      "totalRows": 46294,
+      "breakdownBySource": {
+        "2_lexical_rule": 13045,
+        "3_existing_specific_leaf": 22945,
+        "5_offline_safe_leaf_fallback": 2081,
+        "1_chain_lock": 7245,
+        "1b_multibranch_consensus_lock": 978
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 46294,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "tohoku",
+      "sourceFile": "交付_东北DB_Gemini_20261208_修订3.1.zip",
+      "sourceMember": "tohoku_2_curated_skeleton_and_shops.tsv",
+      "totalRows": 24247,
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 7412,
+        "2_lexical_rule": 15519,
+        "1_chain_lock": 895,
+        "5_offline_safe_leaf_fallback": 329,
+        "1b_multibranch_consensus_lock": 92
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 24247,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "tohoku-reserve",
+      "sourceFile": "交付_东北DB_Gemini_20261208_修订3.1.zip",
+      "sourceMember": "tohoku_3_reserve_street_pool.tsv",
+      "totalRows": 22487,
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 6171,
+        "2_lexical_rule": 7317,
+        "1_chain_lock": 6361,
+        "4_structured_subtype_map": 1979,
+        "1b_multibranch_consensus_lock": 414,
+        "5_offline_safe_leaf_fallback": 245
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 22487,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "chugoku",
+      "sourceFile": "交付_中国ZG_Gemini_20261208_修订3.1.zip",
+      "sourceMember": "chugoku_2_curated_skeleton_and_shops.tsv",
+      "totalRows": 15432,
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 4764,
+        "2_lexical_rule": 9862,
+        "1_chain_lock": 546,
+        "5_offline_safe_leaf_fallback": 170,
+        "1b_multibranch_consensus_lock": 90
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 15432,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "chugoku-reserve",
+      "sourceFile": "交付_中国ZG_Gemini_20261208_修订3.1.zip",
+      "sourceMember": "chugoku_3_reserve_street_pool.tsv",
+      "totalRows": 15377,
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 5047,
+        "2_lexical_rule": 5139,
+        "4_structured_subtype_map": 1069,
+        "1_chain_lock": 3732,
+        "5_offline_safe_leaf_fallback": 83,
+        "1b_multibranch_consensus_lock": 307
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 15377,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "shikoku",
+      "sourceFile": "交付_四国SG_Gemini_20261208_修订3.1.zip",
+      "sourceMember": "shikoku_2_curated_skeleton_and_shops.tsv",
+      "totalRows": 9044,
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 3111,
+        "2_lexical_rule": 5496,
+        "1_chain_lock": 303,
+        "5_offline_safe_leaf_fallback": 95,
+        "1b_multibranch_consensus_lock": 39
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 9044,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    },
+    {
+      "pack": "shikoku-reserve",
+      "sourceFile": "交付_四国SG_Gemini_20261208_修订3.1.zip",
+      "sourceMember": "shikoku_3_reserve_street_pool.tsv",
+      "totalRows": 6612,
+      "breakdownBySource": {
+        "4_structured_subtype_map": 336,
+        "3_existing_specific_leaf": 2116,
+        "2_lexical_rule": 2243,
+        "1_chain_lock": 1748,
+        "5_offline_safe_leaf_fallback": 52,
+        "1b_multibranch_consensus_lock": 117
+      },
+      "allRowsReadBack": true,
+      "validFourPartLeaves": 6612,
+      "webQueries": 0,
+      "globalStrictExitCode": 0
+    }
+  ]
+}
