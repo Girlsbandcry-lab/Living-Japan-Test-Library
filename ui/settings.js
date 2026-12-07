@@ -4,7 +4,7 @@ import { MAP_POINT_CATEGORIES, MAP_POINT_GROUPS, normalizeMapPointVisibility } f
 import { METRO_POINT_CATEGORIES, METRO_POINT_GROUPS, normalizeMetroPointVisibility } from '../src/metro-point-categories.js';
 import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
 import { configuredAdultQuota, configuredQuota, defaultAdultModeQuota, isAdultPeerCategory, peerScenes, quotaDifferences, sceneQuota, switchQuotaScene } from '../src/peer-quota-profiles.js';
-import { placeExpansionCard, syncExpansionCount, renderExpansionQuickviewInner, scopeForExpansionField } from './place-expansion-settings.js';
+import { placeExpansionCard, syncExpansionCount, syncExpansionCardDom, renderExpansionQuickviewInner, scopeForExpansionField } from './place-expansion-settings.js';
 import { mountQuotaActions, quotaGroupControls, quotaSceneControls } from './peer-quota-controls.js';
 import { PEER_PLACE_CATEGORIES, PEER_PLACE_GROUPS } from '../src/peer-place-selection.js';
 import { GUIDE_CHAPTERS } from './guide.js';
@@ -181,6 +181,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     liveChecked: false,
   };
   let expansionPreviewTimer = null, expansionPreviewTicket = 0;
+  let expansionCommitTimer = null, pendingExpansionDraft = null, expansionDirtyEmpty = false, writingExpansionPromise = null;
+  let writingQuotaPromise = null, quotaActions = null;
 
   const settings = () => ui.engine.normalizeSettings(store.read().livingJapanSettings);
   const maxHistoryDepth = ui.engine.normalizeSettings({ historyDepth: Number.MAX_SAFE_INTEGER }).historyDepth;
@@ -482,11 +484,11 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     });
   }
 
-  function refreshCategoryPanel(prefix) {
+  function refreshCategoryPanel(prefix, keepCategoryScroll = false) {
     rememberBrowserScrolls();
     const isQuota = prefix === 'quotas' || prefix === 'quota';
     const state = isQuota ? quotaCard : mapCard;
-    state.scrolls.categories = 0;
+    if (!keepCategoryScroll) state.scrolls.categories = 0;
     const visibility = mapPointVisibility(store.read().extensionUi?.mapPointVisibility);
     const hostKey = isQuota ? 'quotas' : 'map';
     const browserHost = content.querySelector(`[data-cat-browser="${hostKey}"]`);
@@ -537,7 +539,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     return group('四个常用地点', '', `<div class="set-row"><div class="v-favorite-labels"><span>按钮简称</span><span>对应地点全名</span></div>${rows}<p>${note}</p></div>`, 'settings-places');
   }
 
-  function readDraftExpansionSettings() {
+  function readDraftExpansionSettings(commitDom = false) {
     const base = settings();
     const card = content.querySelector('.lj-expansion-card');
     if (!card) return base;
@@ -552,12 +554,24 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       } else if (node.type === 'checkbox') {
         rawExp[k] = node.checked;
       } else if (node.type === 'number') {
-        if (node.value !== '') rawExp[k] = clampPlaceCount(node.value, expansionCountLimits[k] ?? 60, rawExp[k]);
+        if (node.value !== '' || commitDom) rawExp[k] = clampPlaceCount(node.value, expansionCountLimits[k] ?? 60, rawExp[k]);
       } else {
         rawExp[k] = node.value;
       }
     });
-    return { ...base, adultPlacesMode: adultMode, placeExpansion: normalizePlaceExpansion(rawExp) };
+    const normalizedExp = normalizePlaceExpansion(rawExp);
+    if (commitDom) {
+      card.querySelectorAll('input[type="number"][data-place-expansion]').forEach(node => {
+        const k = node.dataset.placeExpansion;
+        if (k in normalizedExp) {
+          const nextVal = String(normalizedExp[k]);
+          if (node.value !== nextVal) node.value = nextVal;
+        }
+      });
+    }
+    const next = { ...base, adultPlacesMode: adultMode, placeExpansion: normalizedExp };
+    syncExpansionCardDom(card, next);
+    return next;
   }
 
   function paintExpansionQuickview(effectiveSettings = readDraftExpansionSettings()) {
@@ -568,11 +582,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     host.innerHTML = renderExpansionQuickviewInner(effectiveSettings, expansionPreview);
     const nextPre = host.querySelector('.lj-expand-quick-body');
     if (nextPre && prevTop) nextPre.scrollTop = prevTop;
-    const badge = content.querySelector('.lj-expansion-card > summary .lj-fold-badge');
-    if (badge) {
-      const v = normalizePlaceExpansion(effectiveSettings.placeExpansion);
-      badge.textContent = `附近 ${v.peers ? v.peerLimit : 0}·下辖 ${v.members === 'off' ? 0 : v.memberLimit}`;
-    }
+    const card = content.querySelector('.lj-expansion-card');
+    if (card) syncExpansionCardDom(card, effectiveSettings);
   }
 
   function scheduleLiveExpansionPreview(effectiveSettings = readDraftExpansionSettings(), delayMs = 0) {
@@ -583,7 +594,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     }
     const ticket = ++expansionPreviewTicket;
     expansionPreview.liveBusy = true;
-    paintExpansionQuickview(effectiveSettings);
+    if (!expansionPreview.liveChecked) paintExpansionQuickview(effectiveSettings);
     expansionPreviewTimer = setTimeout(async () => {
       try {
         const res = await session.preview(effectiveSettings, { silent: true });
@@ -602,6 +613,76 @@ export function mountSettings(ui,{renderInitially=true}={}) {
         }
       }
     }, delayMs);
+  }
+
+  function extractExpansionPatch(draft) {
+    return { adultPlacesMode: draft.adultPlacesMode, placeExpansion: draft.placeExpansion };
+  }
+
+  function flushExpansionCommit(commitDom = true, forceRead = false) {
+    const hadPending = Boolean(expansionCommitTimer || pendingExpansionDraft || expansionDirtyEmpty || forceRead);
+    clearTimeout(expansionCommitTimer);
+    expansionCommitTimer = null;
+    expansionDirtyEmpty = false;
+    if (hadPending && content.querySelector('.lj-expansion-card')) {
+      pendingExpansionDraft = extractExpansionPatch(readDraftExpansionSettings(commitDom));
+    }
+    if (writingExpansionPromise) return writingExpansionPromise;
+    if (!pendingExpansionDraft) return Promise.resolve();
+    writingExpansionPromise = (async () => {
+      try {
+        while (pendingExpansionDraft) {
+          const patch = pendingExpansionDraft;
+          pendingExpansionDraft = null;
+          const current = settings();
+          const prevAdult = current.adultPlacesMode;
+          const next = { ...current, adultPlacesMode: patch.adultPlacesMode, placeExpansion: patch.placeExpansion };
+          await session.runtime.saveSettings(next);
+          await session.refresh();
+          if (patch.adultPlacesMode !== prevAdult) refreshCategoryPanel('quotas', true);
+          if (cardOpen.expansion) {
+            if (expansionPreview.sourceMode !== 'sample' && typeof session?.preview === 'function') {
+              clearTimeout(expansionPreviewTimer);
+              const ticket = ++expansionPreviewTicket;
+              const res = await session.preview(settings(), { silent: true });
+              if (ticket === expansionPreviewTicket && !pendingExpansionDraft) {
+                const living = res?.diagnostics?.livingAreaExpansion || null;
+                expansionPreview.liveLiving = living?.directPlaceIds?.length ? living : null;
+                expansionPreview.liveSourceLabel = res?.diagnostics?.previewInput === 'draft' ? '输入框草稿' : '聊天记录';
+                expansionPreview.liveChecked = true;
+                expansionPreview.liveBusy = false;
+                paintExpansionQuickview(readDraftExpansionSettings());
+              }
+            } else if (!pendingExpansionDraft) {
+              paintExpansionQuickview(readDraftExpansionSettings());
+            }
+          }
+        }
+      } catch (error) {
+        message(error.message || String(error), 'error');
+      } finally {
+        writingExpansionPromise = null;
+      }
+    })();
+    return writingExpansionPromise;
+  }
+
+  function scheduleExpansionCommit(delayMs = 420) {
+    clearTimeout(expansionCommitTimer);
+    expansionCommitTimer = null;
+    expansionDirtyEmpty = false;
+    pendingExpansionDraft = extractExpansionPatch(readDraftExpansionSettings(false));
+    if (delayMs <= 0) {
+      void flushExpansionCommit(true, true);
+      return;
+    }
+    expansionCommitTimer = setTimeout(() => { void flushExpansionCommit(true, true); }, delayMs);
+  }
+
+  async function flushPendingLiveInputs() {
+    quotaActions?.flush?.();
+    if (writingQuotaPromise) await writingQuotaPromise;
+    await flushExpansionCommit(true, false);
   }
 
   function placesHtml() {
@@ -745,6 +826,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   }
 
   function openTab(value, channel) {
+    quotaActions?.flush?.();
+    void flushExpansionCommit(true, false);
     rememberScroll();
     const nextTab = value === 'places' ? 'favorites' : value;
     const leavingDirtyWrapper = tab === 'common' && nextTab !== 'common' && wrapperDirty;
@@ -810,6 +893,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
 
   async function saving(operation, success) {
     if (busy) return false;
+    await flushPendingLiveInputs();
+    if (busy) return false;
     rememberScroll();
     const beforeScroll = scroller().scrollTop;
     const oldFocus = document.activeElement;
@@ -853,6 +938,28 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const fields=new Map(pendingQuotaFields);
     pendingQuotaFields.clear();
     writingQuotaFields=fields;
+    const uniformOnly = fields.size === 1 && fields.has('peerUniformQuota');
+    if (uniformOnly) {
+      const task = (async () => {
+        try {
+          const current = settings();
+          current.peerUniformQuota = fields.get('peerUniformQuota');
+          await session.runtime.saveSettings(current);
+          await session.refresh();
+          refreshCategoryPanel('quotas', true);
+          if (cardOpen.expansion) scheduleLiveExpansionPreview(readDraftExpansionSettings(), 0);
+        } catch (error) {
+          message(error.message || String(error), 'error');
+        } finally {
+          writingQuotaFields = null;
+          if (writingQuotaPromise === task) writingQuotaPromise = null;
+          if (pendingQuotaFields.size) queueMicrotask(flushQuotaFields);
+        }
+      })();
+      writingQuotaPromise = task;
+      await task;
+      return;
+    }
     await saving(async () => {
       let current=settings();
       const scene=fields.get('peerQuotaScene');
@@ -871,7 +978,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     }, '设置已即时生效');
   }
 
-  mountQuotaActions({content,settings,groups:PEER_PLACE_GROUPS,esc,changeField:changeQuotaField,notify:message,
+  quotaActions = mountQuotaActions({content,settings,groups:PEER_PLACE_GROUPS,esc,changeField:changeQuotaField,notify:message,
     async save(change,notice) {
       if (busy) return false;
       const edits = validateQuotas();
@@ -887,6 +994,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   content.addEventListener('keydown',event=>{
     if(event.key==='Enter' && event.target.hasAttribute('data-peer-place-quota')) {
       event.preventDefault();void commitPeerQuota(event.target.dataset.peerPlaceQuota);
+    }
+    if(event.key==='Enter' && event.target.type==='number' && event.target.dataset?.placeExpansion) {
+      event.preventDefault();void flushExpansionCommit(true, true);
     }
   });
 
@@ -1102,6 +1212,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   }
 
   async function requestLeave(ask = ui.ask) {
+    await flushPendingLiveInputs();
     if (!hasUnsaved()) return true;
     rememberScroll();
     const choice = await ask({
@@ -1168,6 +1279,14 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     if (changed) paintExpansionQuickview();
   });
 
+  content.addEventListener('focusout', event => {
+    const input = event.target;
+    if (input?.type === 'number' && input.dataset?.placeExpansion &&
+        (expansionCommitTimer || pendingExpansionDraft || expansionDirtyEmpty || input.value.trim() === '')) {
+      void flushExpansionCommit(true, true);
+    }
+  });
+
   content.addEventListener('input', event => {
     const input = event.target;
     if (input.hasAttribute('data-bird-scale')) {
@@ -1177,11 +1296,18 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       return;
     }
     if (input.dataset.placeExpansion && input.type === 'number') {
-      syncExpansionCount(input,content,settings().placeExpansion);
       const mapped = scopeForExpansionField(input.dataset.placeExpansion);
       if (mapped) expansionPreview.scope = mapped;
       expansionPreview.lastField = input.dataset.placeExpansion;
-      scheduleLiveExpansionPreview(readDraftExpansionSettings(), 90);
+      if (input.value.trim() === '') {
+        clearTimeout(expansionCommitTimer);
+        expansionCommitTimer = null;
+        pendingExpansionDraft = null;
+        expansionDirtyEmpty = true;
+        return;
+      }
+      syncExpansionCount(input,content,settings().placeExpansion,false);
+      scheduleExpansionCommit(420);
       return;
     }
     if (input.hasAttribute('data-peer-place-quota')) {
@@ -1295,27 +1421,24 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       const mapped = scopeForExpansionField(key);
       if (mapped) expansionPreview.scope = mapped;
       expansionPreview.lastField = key;
-      const counts = input.type === 'number' && syncExpansionCount(input,content,settings().placeExpansion,true);
-      const value = input.type === 'checkbox' ? input.checked : counts ? counts[key] : input.value;
-      await saving(async ()=>{
-        const current=settings();
-        if(key==='adultPlacesMode') current.adultPlacesMode=['preset','night_open'].includes(value)?value:'hidden';
-        else if(key==='includeAdultPlaces') current.adultPlacesMode=value ? (current.adultPlacesMode==='hidden'?'night_open':current.adultPlacesMode) : 'hidden';
-        else current.placeExpansion=counts || {...current.placeExpansion,[key]:value};
-        await session.runtime.saveSettings(current);
-        if (cardOpen.expansion && expansionPreview.sourceMode !== 'sample' && typeof session?.preview === 'function') {
-          clearTimeout(expansionPreviewTimer);
-          const ticket = ++expansionPreviewTicket;
-          const res = await session.preview(settings(), { silent: true });
-          if (ticket === expansionPreviewTicket) {
-            const living = res?.diagnostics?.livingAreaExpansion || null;
-            expansionPreview.liveLiving = living?.directPlaceIds?.length ? living : null;
-            expansionPreview.liveSourceLabel = res?.diagnostics?.previewInput === 'draft' ? '输入框草稿' : '聊天记录';
-            expansionPreview.liveChecked = true;
-            expansionPreview.liveBusy = false;
+      if (input.type === 'number') {
+        if (document.activeElement === input) {
+          if (input.value.trim() === '') {
+            clearTimeout(expansionCommitTimer);
+            expansionCommitTimer = null;
+            pendingExpansionDraft = null;
+            expansionDirtyEmpty = true;
+          } else {
+            syncExpansionCount(input, content, settings().placeExpansion, false);
+            scheduleExpansionCommit(420);
           }
+        } else {
+          syncExpansionCount(input, content, settings().placeExpansion, true);
+          void flushExpansionCommit(true, true);
         }
-      },'地点设置已即时生效');
+        return;
+      }
+      void flushExpansionCommit(true, true);
       return;
     }
     if (input.hasAttribute('data-peer-place-quota')) {
@@ -1345,7 +1468,11 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   });
 
   async function handleActionClick(event) {
-    if (event.target.closest('[data-expansion-preview]')) { await ui.returnToDiagnosticPreview(); return; }
+    if (event.target.closest('[data-expansion-preview]')) {
+      await flushPendingLiveInputs();
+      await ui.returnToDiagnosticPreview();
+      return;
+    }
     const quickSource = event.target.closest('[data-expand-quick-source]');
     if (quickSource) {
       expansionPreview.sourceMode = quickSource.dataset.expandQuickSource;
@@ -1541,7 +1668,11 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   }
   activateLayout();
   function destroy() {
+    quotaActions?.flush?.();
+    quotaActions?.destroy?.();
+    void flushExpansionCommit(true, false);
     clearTimeout(expansionPreviewTimer);
+    clearTimeout(expansionCommitTimer);
     clearBackupDownload();
     suspendLayout();
     heading?.removeEventListener('click', headingClick);

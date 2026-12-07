@@ -234,7 +234,20 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
       if (full.has(id)) return requestRows[id];
       const place = focusedPlace?.id === id ? focusedPlace : await requestPlace(id, stable);
       if (!eligible(place)) return null;
-      const row = { ...place, related:currentEdges(place.id,place.related || []) };
+      let edges = place.related || [];
+      if (index.canonicalPlaces?.schemaVersion === 2 && place.canonicalPlace && catalog.requestMemberIds) {
+        const memberIds = await catalog.requestMemberIds(place.id, place);
+        if (memberIds?.length) {
+          const knownContains = new Set(edges.filter(edge => edge.kind === 'contains').map(edge => edge.id));
+          const membershipKind = ['facility', 'station'].includes(place.kind) ? 'facility_member' : undefined;
+          const extra = memberIds.filter(childId => childId !== place.id && !knownContains.has(childId))
+            .map(childId => ({ id: childId, kind: 'contains', ...(membershipKind ? { membershipKind } : {}) }));
+          if (extra.length) edges = [...edges, ...extra];
+        }
+      }
+      const nextEdges = currentEdges(place.id, edges);
+      const containsCount = nextEdges.filter(edge => edge.kind === 'contains').length;
+      const row = { ...place, related: nextEdges, ...(containsCount > (place.childCount || 0) ? { childCount: containsCount } : {}) };
       requestRows[id] = requestRows[row.id] = row;
       full.add(id); full.add(row.id);
       return row;

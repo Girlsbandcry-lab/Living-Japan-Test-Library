@@ -70,18 +70,68 @@ export function mountQuotaActions({content,settings,groups,esc,save,changeField,
     if(btn.hasAttribute('data-quota-manager')) {void showManager();return;}
     void applyGroup(btn.dataset.quotaApply || btn.dataset.quotaRestore,btn.hasAttribute('data-quota-restore'));
   });
+  let uniformTimer = null, pendingUniformInput = null;
+  function flushUniformInput(input) {
+    clearTimeout(uniformTimer);
+    uniformTimer = null;
+    pendingUniformInput = null;
+    if (!input) return;
+    const value = clampPlaceCount(input.value, 20, settings().peerUniformQuota);
+    if (String(value) !== input.value) input.value = value;
+    changeField('peerUniformQuota', value);
+  }
   content.addEventListener('keydown',e=>{
     if(e.key==='Enter' && e.target.hasAttribute('data-quota-group')) {e.preventDefault();void applyGroup(e.target.dataset.quotaGroup,false);}
+    if(e.key==='Enter' && e.target.dataset?.quotaField==='peerUniformQuota') {e.preventDefault();flushUniformInput(e.target);}
   });
   content.addEventListener('input',e=>{
     const input=e.target;
-    if (input.value!=='' && input.matches('[data-quota-group], [data-quota-field="peerUniformQuota"]')) input.value=clampPlaceCount(input.value,20);
+    if (input.value!=='' && input.matches('[data-quota-group], [data-quota-field="peerUniformQuota"]')) {
+      const clamped = clampPlaceCount(input.value, 20);
+      if (String(clamped) !== input.value.trim()) input.value = clamped;
+    }
+    if (input.dataset?.quotaField === 'peerUniformQuota') {
+      clearTimeout(uniformTimer);
+      uniformTimer = null;
+      if (input.value.trim() === '') {
+        pendingUniformInput = input;
+        return;
+      }
+      pendingUniformInput = input;
+      uniformTimer = setTimeout(() => flushUniformInput(input), 420);
+    }
+  });
+  content.addEventListener('focusout',e=>{
+    const input = e.target;
+    if (input?.dataset?.quotaField === 'peerUniformQuota' && (uniformTimer || input.value.trim() === '')) {
+      flushUniformInput(input);
+    }
   });
   content.addEventListener('change',e=>{
     const input=e.target,field=input.dataset.quotaField;
     if(!field)return;
-    const value=field==='peerUniformQuota'?clampPlaceCount(input.value,20,settings().peerUniformQuota):input.value;
-    if (field==='peerUniformQuota') input.value=value;
-    changeField(field,value);
+    if (field === 'peerUniformQuota') {
+      if (document.activeElement === input) {
+        clearTimeout(uniformTimer);
+        uniformTimer = null;
+        pendingUniformInput = input;
+        if (input.value.trim() !== '') uniformTimer = setTimeout(() => flushUniformInput(input), 420);
+        return;
+      }
+      flushUniformInput(input);
+      return;
+    }
+    changeField(field, input.value);
   });
+  return {
+    flush() {
+      const target = pendingUniformInput?.isConnected ? pendingUniformInput : content.querySelector('[data-quota-field="peerUniformQuota"]');
+      if (uniformTimer || (target && target.value.trim() === '')) flushUniformInput(target);
+    },
+    destroy() {
+      clearTimeout(uniformTimer);
+      uniformTimer = null;
+      pendingUniformInput = null;
+    },
+  };
 }

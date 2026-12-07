@@ -1930,6 +1930,14 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     if (!ids || !editedParents.size) return ids;
     return [...new Set([...ids.filter(child => !editedParents.has(child)), ...(personalChildren.get(id) || [])])];
   }
+  async function requestMemberIds(id, owner, { ignorePreview = false } = {}) {
+    await loadIndex();
+    if (index.canonicalPlaces?.schemaVersion !== 2 || !owner?.canonicalPlace) return null;
+    const useCommitted = ignorePreview && previewOverlayActive;
+    const withdrawn = useCommitted ? committedWithdrawnPlaces : withdrawnPlaces;
+    const ids = await directoryFacilityMembers(id, owner, run);
+    return ids ? ids.filter(child => !withdrawn.has(child)) : null;
+  }
   async function requestFacilityGroup(id, options = {}) {
     await loadIndex();
     const dataRevision = supplementVersion, starsRevision = favoriteRevision;
@@ -2687,7 +2695,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       const resolved = await resolveEntity(id);
       return originalEntity(resolved?.id) || null;
     },
-    resolve: resolveEntity, resolveLight, resolveRequestPlace: (id, readRaw, opts) => resolveRequestPlace(id, readRaw, opts), requestPeerRows, requestFacilityGroup, requestFacilityGroups, mapDirectChildren, requestPeerAreaRows, searchMapStations,
+    resolve: resolveEntity, resolveLight, resolveRequestPlace: (id, readRaw, opts) => resolveRequestPlace(id, readRaw, opts), requestPeerRows, requestMemberIds: (id, owner, opts) => requestMemberIds(id, owner, opts), requestFacilityGroup, requestFacilityGroups, mapDirectChildren, requestPeerAreaRows, searchMapStations,
     placeEditRevision:()=>editSignature,
     requestCacheStats: () => ({ details: requestDetails.stats(), peers: requestPeers.stats() }),
     resolveLights: async ids => (await Promise.all(ids.map(resolveLight))).filter(Boolean),
@@ -2890,6 +2898,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     resolveReserveInScope: (name, scope) => api.resolveReserveInScope(name, scope, { ignorePreview: true }),
     resolveRequestPlace: id => api.resolveRequestPlace(id, undefined, { ignorePreview: true }),
     requestPeerRows: (ids, owner, opts) => api.requestPeerRows(ids, owner, { ...opts, ignorePreview: true }),
+    requestMemberIds: (id, owner) => api.requestMemberIds(id, owner, { ignorePreview: true }),
     resolveBuiltin: id => api.resolveBuiltin(id, { ignorePreview: true }),
     resolve: id => previewOverlayActive ? api.resolveRequestPlace(id, undefined, { ignorePreview: true }) : api.resolve(id),
   };

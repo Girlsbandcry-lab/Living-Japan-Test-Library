@@ -235,7 +235,7 @@ function splitFocusBlockParts(block, ctx) {
   const lines = block.bodyLines;
   const listStarts = [];
   for (let i = 0; i < lines.length; i++) {
-    if (/^- (?:下辖地点|附近场所|附近片区|附近区域|附近大圈)：$/u.test(lines[i])) listStarts.push(i);
+    if (/^- (?:下辖地点|附近场所|附近片区|附近区域|附近大圈)：/u.test(lines[i])) listStarts.push(i);
   }
   const proseEnd = listStarts.length ? listStarts[0] : lines.length;
   const proseLines = lines.slice(0, proseEnd);
@@ -245,7 +245,7 @@ function splitFocusBlockParts(block, ctx) {
   for (let idx = 0; idx < listStarts.length; idx++) {
     const start = listStarts[idx];
     const end = idx + 1 < listStarts.length ? listStarts[idx + 1] : lines.length;
-    const label = /^- (.+?)：$/u.exec(lines[start])?.[1] || '';
+    const label = /^- ([^：]+)：/u.exec(lines[start])?.[1] || '';
     lists.set(label, lines.slice(start, end).join('\n'));
   }
   return { introLine, bodyLines, lists };
@@ -287,9 +287,12 @@ export function extractExpansionScopeSnippet(living, scope = 'current', settings
     const introCount = secP2.reduce((sum, s) => sum + (s.introductionIds?.length || 0), 0);
     const names = matched.map(b => `【${b.name}】（${b.role}）`).join('、');
     if (matched.length) {
+      const capHint = eligibleCount > 0 && eligibleCount === listedCount && eligibleCount < v.grandparentPeerLimit
+        ? `（同区共 ${eligibleCount} 处）`
+        : '';
       return {
         objectLine: `对应对象：${names}`,
-        statsPill: v.grandparentPeersEnabled ? `附近列出 ${listedCount}/${eligibleCount} 处 · 附介绍 ${introCount} 处` : '未展开附近区域',
+        statsPill: v.grandparentPeersEnabled ? `附近列出 ${listedCount}/${eligibleCount} 处${capHint} · 附介绍 ${introCount} 处` : '未展开附近区域',
         text: matched.map(b => b.raw).join('\n\n'),
         isEmpty: false,
       };
@@ -311,9 +314,12 @@ export function extractExpansionScopeSnippet(living, scope = 'current', settings
     const introCount = secP1.reduce((sum, s) => sum + (s.introductionIds?.length || 0), 0);
     const names = matched.map(b => `【${b.name}】（${b.role}）`).join('、');
     if (matched.length) {
+      const capHint = eligibleCount > 0 && eligibleCount === listedCount && eligibleCount < v.parentPeerLimit
+        ? `（同商圈共 ${eligibleCount} 处同级片区）`
+        : '';
       return {
         objectLine: `对应对象：${names}`,
-        statsPill: v.parentPeersEnabled ? `附近片区 ${listedCount}/${eligibleCount} 处 · 附介绍 ${introCount} 处` : '未展开附近片区',
+        statsPill: v.parentPeersEnabled ? `附近片区 ${listedCount}/${eligibleCount} 处${capHint} · 附介绍 ${introCount} 处` : '未展开附近片区',
         text: matched.map(b => b.raw).join('\n\n'),
         isEmpty: false,
       };
@@ -472,15 +478,80 @@ export function syncExpansionCount(input, content, current, commit = false) {
   const field = input.dataset.placeExpansion;
   if (!(field in expansionCountLimits)) return;
   if (!commit && input.value === '') return;
-  const values = normalizePlaceExpansion({...current, [field]: clampPlaceCount(input.value, expansionCountLimits[field], current[field])});
+  const limitField = summaryLimits[field];
+  const liveLimitNode = limitField && content?.querySelector?.('[data-place-expansion="' + limitField + '"]');
+  const liveLimitVal = liveLimitNode && liveLimitNode.value !== ''
+    ? clampPlaceCount(liveLimitNode.value, expansionCountLimits[limitField], current[limitField])
+    : current[limitField];
+  const maxForField = limitField
+    ? Math.min(expansionCountLimits[field], liveLimitVal ?? expansionCountLimits[field])
+    : expansionCountLimits[field];
+  const clamped = clampPlaceCount(input.value, maxForField, current[field]);
+  if (commit || String(clamped) !== input.value.trim()) {
+    input.value = String(clamped);
+  }
+  if (!commit) return { ...current, [field]: clamped };
+  const values = normalizePlaceExpansion({ ...current, [field]: clamped });
   input.value = String(values[field]);
   for (const [summary, limit] of Object.entries(summaryLimits)) {
     if (field !== limit) continue;
     const linked = content.querySelector('[data-place-expansion="' + summary + '"]');
-    linked.max = String(Math.min(expansionCountLimits[summary],values[limit]));
-    linked.value = String(values[summary]);
+    if (linked) {
+      linked.max = String(Math.min(expansionCountLimits[summary], values[limit]));
+      linked.value = String(values[summary]);
+    }
   }
   return values;
+}
+
+export function syncExpansionCardDom(card, settings = {}) {
+  if (!card) return;
+  const v = normalizePlaceExpansion(settings.placeExpansion);
+  const badge = card.querySelector(':scope > summary .lj-fold-badge');
+  if (badge) badge.textContent = `附近 ${v.peers ? v.peerLimit : 0}·下辖 ${v.members === 'off' ? 0 : v.memberLimit}`;
+
+  const gpOff = !v.grandparentEnabled ? '需先开启左侧「显示本层」' : '';
+  const gpPeerOff = gpOff || (!v.grandparentPeersEnabled ? '需先开启左侧「列出附近区域」' : '');
+  const p1Off = !v.parentEnabled ? '需先开启左侧「显示本层」' : '';
+  const p1PeerOff = p1Off || (!v.parentPeersEnabled ? '需先开启左侧「列出附近片区」' : '');
+  const peersOff = !v.peers ? '需先开启左侧「列出附近场所」' : '';
+  const membersOff = v.members === 'off' ? '当前已设为「不列出下辖地点」' : '';
+  const perCatOff = membersOff || (v.memberSceneQuotas ? hints.memberPerCategory : '');
+
+  const lockRules = {
+    grandparentSummary: gpOff,
+    outerAreaEnabled: gpOff,
+    grandparentPeersEnabled: gpOff,
+    grandparentPeerLimit: gpPeerOff,
+    grandparentPeerSummaries: gpPeerOff,
+    parentSummary: p1Off,
+    parentPeersEnabled: p1Off,
+    parentPeerLimit: p1PeerOff,
+    parentPeerSummaries: p1PeerOff,
+    peerLimit: peersOff,
+    peerSummaries: peersOff,
+    containerPeers: peersOff,
+    memberSceneQuotas: membersOff,
+    memberPerCategory: perCatOff,
+    memberLimit: membersOff,
+    memberSummaries: membersOff,
+  };
+
+  for (const [key, lockedReason] of Object.entries(lockRules)) {
+    const node = card.querySelector(`[data-place-expansion="${key}"]`);
+    if (!node) continue;
+    node.disabled = Boolean(lockedReason);
+    const wrap = node.closest('label');
+    if (wrap) {
+      const tip = lockedReason || hints[key] || '';
+      if (tip) wrap.setAttribute('title', tip);
+      else wrap.removeAttribute('title');
+    }
+  }
+  for (const [summary, limit] of Object.entries(summaryLimits)) {
+    const linked = card.querySelector(`[data-place-expansion="${summary}"]`);
+    if (linked) linked.max = String(Math.min(expansionCountLimits[summary], v[limit]));
+  }
 }
 
 export function placeExpansionCard(settings,row,open,previewState={}) {

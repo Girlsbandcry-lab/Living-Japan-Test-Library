@@ -572,24 +572,27 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
   // LJ-R23-P4: retain the introduction quota, then group the remaining names by their recorded use.
   function renderList(label, rows) {
     if (!rows.length) return '';
-    const lines = [], byType = new Map();
+    const isAreaPeerList = label === '附近片区' || label === '附近区域' || label === '附近大圈';
+    const restAreaRole = label === '附近片区' ? '其余片区' : label === '附近区域' ? '其余区域' : '其余大圈';
+    const lines = [], byType = new Map(), unintroducedAreas = [];
     for (const {row, intro, name} of rows) {
       if (intro) lines.push('  - ' + name + '：' + flattenPromptProse(intro).replace(/[。．]+$/u,''));
-      else {
-        let type = row.livingAreaRole === 'small' ? '其余片区' : row.livingAreaRole === 'large' ? '其余大圈' : placeReferenceType(row);
+      else if (isAreaPeerList && (row.livingAreaRole === 'small' || row.livingAreaRole === 'large')) {
+        unintroducedAreas.push(name);
+      } else {
+        let type = placeReferenceType(row);
         if (!type || /^(?:地点|其他|其它)$/.test(type)) type = '周边点位';
         if (!byType.has(type)) byType.set(type, []);
         byType.get(type).push(name);
       }
     }
     const concrete = [];
-    for (const [type,names] of byType) {
-      const group = type + '：' + names.join('、');
-      if (type === '其余片区' || type === '其余大圈') continue;
-      concrete.push(group);
-    }
+    for (const [type,names] of byType) concrete.push(type + '：' + names.join('、'));
     if (concrete.length) lines.push('  - ' + concrete.join('；'));
-    for (const role of ['其余片区','其余大圈']) if (byType.has(role)) lines.push('  - ' + role + '：' + byType.get(role).join('、'));
+    if (unintroducedAreas.length) {
+      if (!lines.length) return '- ' + label + '：' + unintroducedAreas.join('、');
+      lines.push('  - ' + restAreaRole + '：' + unintroducedAreas.join('、'));
+    }
     return '- ' + label + '：\n' + lines.join('\n');
   }
   function render(target, requireContent = false) {

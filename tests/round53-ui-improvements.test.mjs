@@ -15,9 +15,13 @@ import { materialPackageId, materialCategoryNodeId } from '../src/material-libra
 import { estimatePromptTokens, diagnosticReadingHtml } from '../ui/diagnostics.js';
 import { buildMaterialsModel } from '../ui/materials.js';
 import { drillSlotKindForCounts, renderDrillSlot } from '../ui/drill-button.js';
-import { placeExpansionCard, sampleExpansionLivingOutput, extractExpansionScopeSnippet, renderExpansionQuickviewInner, scopeForExpansionField } from '../ui/place-expansion-settings.js';
+import { placeExpansionCard, sampleExpansionLivingOutput, extractExpansionScopeSnippet, renderExpansionQuickviewInner, scopeForExpansionField, syncExpansionCount, syncExpansionCardDom } from '../ui/place-expansion-settings.js';
 import { editableGroupCategoryIds, quotaSceneControls, quotaGroupControls } from '../ui/peer-quota-controls.js';
 import { createLivingAreaExpansion, renderLivingAreaExpansion } from '../src/living-area-expansion.js';
+import { createCatalog } from '../src/catalog.js';
+import { composeRegionIndex } from '../src/region-pack-runtime.js';
+import { createCanonicalContextPreparer } from '../src/place-identities.js';
+import { createBaselineEngine } from '../src/baseline.js';
 import { effectivePeerQuota, normalizePeerScenes } from '../src/peer-quota-profiles.js';
 import { categoryTimeOfDayDelta, categoryTimeWindow } from '../src/peer-time-weights.js';
 import { isParkOrCampusArea } from '../src/place-expansion-options.js';
@@ -488,6 +492,305 @@ test('统一三档成人总控、昼夜与24h自动软权重、公园下辖展�
   }, { data: { controlGroups: [], packages: [] } });
   const adultDiag = diagRows.find(x => x.kind === 'expansion' && /成人/.test(x.reason));
   assert.match(adultDiag.reason, /该成人细类当前名额设为 0/);
+});
+
+test('Round 56：安装街角储备包后深层场馆与纯储备商厦完整展开下辖，卸载时只保留正式子点位', async () => {
+  const empty = JSON.parse(await readFile(path.join(REPO_ROOT, 'data/empty-runtime.json'), 'utf8'));
+  const ward = { id: '057V6', name: '新宿区', kind: 'special_ward', regionCode: '13', adminPath: ['00001', '03UXE'] };
+  const large = {
+    id: '05KQG', name: '新宿东口商圈', kind: 'life_area', livingAreaRole: 'large', regionCode: '13', adminNodeId: ward.id,
+    nameSurfaceVersion: 1, summary: '东京都新宿区以新宿站东口至末广通一带为核心的大型繁华商圈',
+    related: [{ id: ward.id, kind: 'within' }, { id: '0EHHE', kind: 'contains' }, { id: '0EHHA', kind: 'contains' }],
+  };
+  const smallPeer = {
+    id: '0EHHE', name: '新宿站东口站前', kind: 'life_area', livingAreaRole: 'small', regionCode: '13', adminNodeId: ward.id,
+    nameSurfaceVersion: 1, summary: '', related: [{ id: large.id, kind: 'within' }],
+  };
+  const small = {
+    id: '0EHHA', name: '伊势丹·末广通一带', kind: 'life_area', livingAreaRole: 'small', regionCode: '13', adminNodeId: ward.id,
+    nameSurfaceVersion: 1, summary: '',
+    related: [{ id: large.id, kind: 'within' }, { id: '05KVF', kind: 'contains' }, { id: '05L50', kind: 'contains' }],
+  };
+  const isetan = {
+    id: '05KVF', name: '伊势丹新宿', kind: 'facility', regionCode: '13', adminNodeId: ward.id, nameSurfaceVersion: 1,
+    type: '老字号与都市百货商场', materialTypeId: 'in.complex-amenities.mall-building.department-store',
+    typePathIds: ['layer:IN', 'in.complex-amenities', 'in.complex-amenities.mall-building', 'in.complex-amenities.mall-building.department-store'],
+    summary: '直通地铁三丁目站的老字号旗舰百货，装饰艺术风本馆与男士馆相连',
+    related: [{ id: small.id, kind: 'within' }, { id: '05KVG', kind: 'contains', membershipKind: 'facility_member' }],
+  };
+  const mens = {
+    id: '05KVG', name: "伊势丹新宿Men's馆", kind: 'facility', regionCode: '13', adminNodeId: ward.id, nameSurfaceVersion: 1,
+    type: '老字号与都市百货商场', materialTypeId: 'in.complex-amenities.mall-building.department-store',
+    typePathIds: ['layer:IN', 'in.complex-amenities', 'in.complex-amenities.mall-building', 'in.complex-amenities.mall-building.department-store'],
+    summary: '专攻男士服饰与生活嗜好品的独栋百货别馆',
+    related: [{ id: isetan.id, kind: 'within', membershipKind: 'facility_member' }, { id: '05KVL', kind: 'contains', membershipKind: 'facility_member' }],
+  };
+  const snowPeak = {
+    id: '05KVL', name: 'Snow Peak 伊势丹新宿', kind: 'poi', regionCode: '13', adminNodeId: ward.id, nameSurfaceVersion: 1,
+    type: '登山露营与钓具专门店', materialTypeId: 'in.specialty.outdoor-sports-music.camping-fishing',
+    typePathIds: ['layer:IN', 'in.specialty', 'in.specialty.outdoor-sports-music', 'in.specialty.outdoor-sports-music.camping-fishing'],
+    summary: '百货男装馆六层的户外品牌直营专柜',
+    related: [{ id: mens.id, kind: 'within', membershipKind: 'facility_member' }],
+  };
+  // Pure-reserve building: 0 official children in base table, all 4 children in reserve table
+  const adhoc = {
+    id: '05L50', name: 'ADHOC新宿', kind: 'facility', regionCode: '13', adminNodeId: ward.id, nameSurfaceVersion: 1,
+    type: '繁华街商业杂居大楼', materialTypeId: 'in.complex-amenities.mall-building.zakkyo-biru',
+    typePathIds: ['layer:IN', 'in.complex-amenities', 'in.complex-amenities.mall-building', 'in.complex-amenities.mall-building.zakkyo-biru'],
+    summary: '新宿三丁目靖国通沿线的多层商业娱乐大楼',
+    related: [{ id: small.id, kind: 'within' }],
+  };
+
+  const reserveTenants = Array.from({ length: 16 }, (_, idx) => {
+    const id = '06' + String(100 + idx);
+    const isCafe = idx === 0;
+    return {
+      id,
+      name: isCafe ? 'カフェリジーグ' : `男馆储备专柜${idx}`,
+      kind: 'poi',
+      regionCode: '13',
+      adminNodeId: ward.id,
+      nameSurfaceVersion: 1,
+      type: isCafe ? '社区精品与自家烘焙咖啡馆' : '大众连锁休闲服饰卖场',
+      materialTypeId: isCafe ? 'in.dining.cafe-sweets.specialty-coffee' : 'in.specialty.fashion-beauty.casual-apparel',
+      typePathIds: isCafe
+        ? ['layer:IN', 'in.dining', 'in.dining.cafe-sweets', 'in.dining.cafe-sweets.specialty-coffee']
+        : ['layer:IN', 'in.specialty', 'in.specialty.fashion-beauty', 'in.specialty.fashion-beauty.casual-apparel'],
+      related: [{ id: mens.id, kind: 'within', membershipKind: 'facility_member' }],
+    };
+  });
+  const adhocReserveTenants = Array.from({ length: 4 }, (_, idx) => ({
+    id: '06' + String(200 + idx),
+    name: `ADHOC储备店${idx + 1}`,
+    kind: 'poi',
+    regionCode: '13',
+    adminNodeId: ward.id,
+    nameSurfaceVersion: 1,
+    type: '大众食堂与街角定食屋',
+    materialTypeId: 'in.dining.teishoku-fast.teishoku',
+    typePathIds: ['layer:IN', 'in.dining', 'in.dining.teishoku-fast', 'in.dining.teishoku-fast.teishoku'],
+    related: [{ id: adhoc.id, kind: 'within', membershipKind: 'facility_member' }],
+  }));
+
+  const baseRows = [large, smallPeer, small, isetan, mens, snowPeak, adhoc];
+  const resRows = [...reserveTenants, ...adhocReserveTenants];
+  const toSpan = (id, lane) => { const n = Number.parseInt(id, 36); return [n, n, 0, lane]; };
+  const spans = [...baseRows.map(r => toSpan(r.id, 0)), ...resRows.map(r => toSpan(r.id, 1))].sort((a, b) => a[0] - b[0]);
+
+  async function buildEnv(withReserve) {
+    const baseTable = { path: 'official/13104.json', districtCode: '13104', reserve: false, regionCodes: ['13'], adminNodeIds: [ward.id], adminCounts: { [ward.id]: 1 }, count: baseRows.length, jsonBytes: 4000 };
+    const resTable = { path: 'reserve/13104.json', districtCode: '13104', reserve: true, regionCodes: ['13'], adminNodeIds: [ward.id], adminCounts: { [ward.id]: 0 }, count: resRows.length, jsonBytes: 8000 };
+    const manifests = [
+      {
+        id: 'metro', regionCodes: ['13'],
+        nationalManifestFragment: {
+          adminNodes: [ward],
+          runtimeSource: { kind: 'overture' },
+          regions: [{ code: '13', name: '东京都' }],
+          canonicalPlaces: {
+            nameSurfaceVersion: 1,
+            placeTables: [baseTable],
+            placeLocatorPath: 'locator.json',
+            placeActivationPath: 'vocab.json',
+          },
+        },
+      },
+      ...(withReserve ? [{
+        id: 'metro-reserve', regionCodes: ['13'],
+        nationalManifestFragment: {
+          canonicalPlaces: { placeTables: [resTable] },
+        },
+      }] : []),
+    ];
+    const index = composeRegionIndex({
+      nationalManifest: { defaultView: 'metro', adminNodes: [ward] },
+      availableRegions: [{ code: '13', name: '东京都' }],
+      regionPackageIds: { 13: 'metro' },
+    }, { schemaVersion: 2, manifests });
+    const payloads = {
+      'data/national/manifest.json': index,
+      'data/national/official/13104.json': { rows: baseRows },
+      'data/national/reserve/13104.json': { rows: resRows },
+      'data/national/locator.json': { districts: ['13104'], spans },
+      'data/national/vocab.json': {
+        rows: [mens, adhoc].map(r => ({ id: r.id, name: r.name, lookupTerms: [r.name], adminNodeId: ward.id, regionCode: '13', kind: r.kind, nameSurfaceVersion: 1 })),
+      },
+    };
+    const fetcher = async input => {
+      const url = new URL(typeof input === 'object' && 'url' in input ? input.url : String(input), 'https://test.invalid/');
+      const key = url.pathname.replace(/^\//, '');
+      if (!payloads[key]) return new Response('not found: ' + key, { status: 404 });
+      return Response.json(payloads[key]);
+    };
+    const data = structuredClone(empty);
+    data.adminNodes = [ward];
+    const catalog = createCatalog({ baseData: data, baseUrl: 'https://test.invalid/', fetcher, useWorker: false });
+    const prepare = await createCanonicalContextPreparer({ data, catalog, index, baseUrl: 'https://test.invalid/', fetcher });
+    const engine = createBaselineEngine(data);
+    return { prepare, engine, data, catalog };
+  }
+
+  const expandCfg = {
+    placeExpansion: {
+      onlyIntroducedOrFavorite: false,
+      members: 'all',
+      memberSceneQuotas: false,
+      memberPerCategory: 16,
+      memberLimit: 60,
+      memberSummaries: 30,
+      parentEnabled: true,
+      parentSummary: true,
+      parentPeersEnabled: true,
+      parentPeerLimit: 12,
+      parentPeerSummaries: 10,
+      peers: true,
+      containerPeers: true,
+      peerLimit: 25,
+      peerSummaries: 18,
+    },
+  };
+
+  // 1) With metro-reserve installed: Men's馆 expands all 17/17 children (1 official + 16 reserve)
+  const withRes = await buildEnv(true);
+  try {
+    const settingsAll = withRes.engine.normalizeSettings(expandCfg);
+    const req = await withRes.prepare.prepareRequest(
+      [{ is_user: true, mes: "18:30 东京都 新宿区伊势丹新宿Men's馆" }],
+      settingsAll,
+      { engine: withRes.engine }
+    );
+    const rendered = renderLivingAreaExpansion(withRes.data, req.livingExpansion, [], { diagnostics: { selected: [] } });
+    const inSec = rendered.sections.find(s => s.layer === 'in');
+    assert.equal(inSec.eligibleCount, 17, '安装街角储备后 Men\'s馆下辖候选共 17 处');
+    assert.equal(inSec.outputCount, 17, '放开每类最多16、总数60且关闭只列有介绍后完整列出全部 17 处下辖');
+    assert.match(rendered.directText, /Snow Peak 伊势丹新宿/);
+    assert.match(rendered.directText, /カフェリジーグ/);
+    assert.match(rendered.directText, /男馆储备专柜1/);
+
+    // Calendar trial focus path also expands all 17 children
+    const calTrial = await withRes.prepare.prepareRequest([], settingsAll, {
+      engine: withRes.engine, calendarTrial: true, focusPlaceId: mens.id,
+    });
+    const calOut = renderLivingAreaExpansion(withRes.data, calTrial.livingExpansion, [], { diagnostics: { selected: [] } });
+    assert.equal(calOut.sections.find(s => s.layer === 'in').outputCount, 17);
+
+    // Pure-reserve building ADHOC新宿 (0 official children, 4 reserve children) also expands all 4 children
+    const adhocReq = await withRes.prepare.prepareRequest(
+      [{ is_user: true, mes: '东京都 新宿区 ADHOC新宿' }],
+      settingsAll,
+      { engine: withRes.engine }
+    );
+    const adhocOut = renderLivingAreaExpansion(withRes.data, adhocReq.livingExpansion, [], { diagnostics: { selected: [] } });
+    assert.equal(adhocOut.sections.find(s => s.layer === 'in').outputCount, 4, '纯街角储备子店的商厦也能识别为容器并展开下辖');
+
+    // Bug 2 check on the exact Shinjuku topology: 所属片区 unintroduced peer renders cleanly as "- 附近片区：新宿站东口站前" without hollow header or "其余片区"
+    assert.match(rendered.nearbyText, /### 【伊势丹·末广通一带】（所属片区）\n- 附近片区：新宿站东口站前/);
+    assert.doesNotMatch(rendered.nearbyText, /其余片区/);
+  } finally {
+    withRes.catalog.destroy?.();
+    withRes.catalog.clear?.();
+  }
+
+  // 2) Without metro-reserve installed: Men's馆 expands only 1/1 official child
+  const noRes = await buildEnv(false);
+  try {
+    const settingsAll = noRes.engine.normalizeSettings(expandCfg);
+    const req = await noRes.prepare.prepareRequest(
+      [{ is_user: true, mes: "18:30 东京都 新宿区伊势丹新宿Men's馆" }],
+      settingsAll,
+      { engine: noRes.engine }
+    );
+    const rendered = renderLivingAreaExpansion(noRes.data, req.livingExpansion, [], { diagnostics: { selected: [] } });
+    const inSec = rendered.sections.find(s => s.layer === 'in');
+    assert.equal(inSec.eligibleCount, 1);
+    assert.equal(inSec.outputCount, 1);
+  } finally {
+    noRes.catalog.destroy?.();
+    noRes.catalog.clear?.();
+  }
+});
+
+test('Round 56：附近片区／附近区域无带介绍项时直接单行列出，有带介绍项时才缩进其余片区／其余区域；输入缓冲期内不提前压低附介绍框', () => {
+  // Mixed introduced + unintroduced in sample graph (秋叶原·万世桥 has introduced peers + unintroduced 马喰町·横山町)
+  const gpMixed = sampleExpansionLivingOutput({
+    placeExpansion: {
+      onlyIntroducedOrFavorite: false,
+      grandparentEnabled: true,
+      grandparentSummary: true,
+      grandparentPeersEnabled: true,
+      grandparentPeerLimit: 12,
+      grandparentPeerSummaries: 2,
+    },
+  }, 'grandparent');
+  const gpSnap = extractExpansionScopeSnippet(gpMixed, 'grandparent', {
+    placeExpansion: {
+      onlyIntroducedOrFavorite: false,
+      grandparentEnabled: true,
+      grandparentSummary: true,
+      grandparentPeersEnabled: true,
+      grandparentPeerLimit: 12,
+      grandparentPeerSummaries: 2,
+    },
+  });
+  assert.match(gpSnap.text, /- 附近区域：\n  - /);
+  assert.match(gpSnap.text, /\n  - 其余区域：/, '有带介绍的附近区域在上方时，未带介绍项归入「其余区域」');
+  assert.doesNotMatch(gpSnap.text, /其余大圈/, '上级区域（非周边大圈）的余项不再误标为其余大圈');
+
+  // Zero summaries allowed (grandparentPeerSummaries = 0): no introduced items precede it -> direct single-line "- 附近区域：..."
+  const gpNoIntro = sampleExpansionLivingOutput({
+    placeExpansion: {
+      onlyIntroducedOrFavorite: false,
+      grandparentEnabled: true,
+      grandparentSummary: true,
+      grandparentPeersEnabled: true,
+      grandparentPeerLimit: 4,
+      grandparentPeerSummaries: 0,
+    },
+  }, 'grandparent');
+  const gpNoIntroSnap = extractExpansionScopeSnippet(gpNoIntro, 'grandparent', {
+    placeExpansion: {
+      onlyIntroducedOrFavorite: false,
+      grandparentEnabled: true,
+      grandparentSummary: true,
+      grandparentPeersEnabled: true,
+      grandparentPeerLimit: 4,
+      grandparentPeerSummaries: 0,
+    },
+  });
+  assert.match(gpNoIntroSnap.text, /- 附近区域：[^\n]+/, '0条附介绍时直接同行输出「- 附近区域：甲、乙」，不留空白父标题也不缩进其余区域');
+  assert.doesNotMatch(gpNoIntroSnap.text, /其余区域|其余大圈/);
+
+  // syncExpansionCount typing (commit=false) vs committed (commit=true)
+  const limitInput = { dataset: { placeExpansion: 'peerLimit' }, value: '1' };
+  const summaryInput = { dataset: { placeExpansion: 'peerSummaries' }, value: '18', max: '25' };
+  const fakeContent = {
+    querySelector(sel) {
+      if (sel.includes('"peerLimit"')) return limitInput;
+      if (sel.includes('"peerSummaries"')) return summaryInput;
+      return null;
+    },
+  };
+  syncExpansionCount(limitInput, fakeContent, { peerLimit: 25, peerSummaries: 18 }, false);
+  assert.equal(summaryInput.value, '18', '敲入两位数第一位「1」（准备输入16）时，缓冲期内不提前把附介绍 18 压成 1');
+
+  limitInput.value = '16';
+  syncExpansionCount(limitInput, fakeContent, { peerLimit: 25, peerSummaries: 18 }, true);
+  assert.equal(summaryInput.max, '16');
+  assert.equal(summaryInput.value, '16', '缓冲结束提交 16 时，附介绍上限与值平滑收敛到 16');
+
+  // syncExpansionCardDom updates badge & disabled state in place
+  const badge = { textContent: '' };
+  const memberLimitNode = { disabled: false, closest: () => null };
+  const cardMock = {
+    querySelector(sel) {
+      if (sel.includes('.lj-fold-badge')) return badge;
+      if (sel === '[data-place-expansion="memberLimit"]') return memberLimitNode;
+      return null;
+    },
+  };
+  syncExpansionCardDom(cardMock, { placeExpansion: { peers: true, peerLimit: 20, members: 'off', memberLimit: 30 } });
+  assert.equal(badge.textContent, '附近 20·下辖 0');
+  assert.equal(memberLimitNode.disabled, true);
 });
 
 async function walkFiles(dir) {

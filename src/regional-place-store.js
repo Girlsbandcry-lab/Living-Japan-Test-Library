@@ -120,9 +120,22 @@ export function createRegionalPlaceStore({spec,read,project}) {
         const effective = revisedTableRows(value,table,updates);
         const rows = effective.map(normalRow);
         const byId = new Map(rows.map((row,index)=>[row.id,index]));
-        let nodes;
+        let nodes, members;
         const entry = {
           rows,byId,bytes:table.jsonBytes || rows.length*550,
+          get members() {
+            if (!members) {
+              members = new Map();
+              for (const row of rows) for (const parent of row.parents) {
+                const parentId = idOf(parent);
+                if (!parentId) continue;
+                let list = members.get(parentId);
+                if (!list) members.set(parentId, list = []);
+                list.push(row.id);
+              }
+            }
+            return members;
+          },
           get nodes() {
             return nodes ||= rows.map(({id,name,kind,adminNodeId,regionCode,parents,hasChildren,childCount,livingAreaRole,summary,hasSummary,
               materialTypeId,type,typePathIds,coordinates,categoryCode,subtype,nameSurfaceVersion}, index)=>({
@@ -174,8 +187,8 @@ export function createRegionalPlaceStore({spec,read,project}) {
     for (const key of keys) {
       const scope = districts.get(key);
       for (const table of [scope?.base,scope?.reserve].filter(Boolean))
-        for (const row of (await tableAt(table.path)).rows)
-          if (row.parents.some(parent=>idOf(parent)===id)) ids.add(row.id);
+        for (const childId of (await tableAt(table.path)).members.get(id) || [])
+          ids.add(childId);
     }
     const delta = await getRevisions();
     for (const update of delta.byId.values())

@@ -1101,6 +1101,11 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
     await rowsAtDirectoryRefs(lightRefs, chosen, remaining);
     for (const row of remaining.length ? await resolveLights(remaining) : []) chosen.set(row.id, row);
     if (owner.memberTopology) for (const [id,row] of chosen) {
+      if (districtStore) {
+        const local = await facilityMemberIds(id,row);
+        if (local?.length) chosen.set(id,{...row,childCount:Math.max(row.childCount || 0,local.length),listedMemberIds:local});
+        continue;
+      }
       const node = nodes.get(id);
       if (!node || !Number.isInteger(node.childCount)) continue;
       const physical = !row.livingAreaRole && !['area','life_area','street','neighborhood'].includes(row.kind);
