@@ -101,7 +101,7 @@ export function createWorkflowTourHost({ baseUrl, store, layout = () => 'desktop
     }
     run.timer = view.setTimeout(() => {
       if (active !== run) return;
-      note.textContent = '演示未能打开。请结束本章后，从「设置 → 备份与说明 → 完整流程演示」重试。';
+      note.textContent = '演示未能打开。请结束本章后，从「设置 → 常用设置」或「设置 → 资料与管理 → 完整流程演示」重试。';
       loading.hidden = false; frame.hidden = true;
       run.settle(false);
     }, 45000);

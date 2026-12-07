@@ -7,7 +7,7 @@ const multiPlaceScene = '4月12日，傍晚18:00，小雨。我们先路过示�
 const overnightScene = (day, time) => `2026年11月${day}日，${time}。我们在示例县示例市木窗咖啡店，等夜场散席。`;
 const overnightEntry = 'demo-overnight';
 
-const macroStep = step('macro', '回自己酒馆时，确认一下 {{livingjapan}} 在不在', '在「设置 → 备份与说明」下载配套世界书，导入酒馆并勾为全局世界书。它已放好 {{livingjapan}} 和时间地点栏。', 'illustration', {
+const macroStep = step('macro', '回自己酒馆时，确认一下 {{livingjapan}} 在不在', '在「设置 → 资料与管理」下载配套世界书，导入酒馆并勾为全局世界书。它已放好 {{livingjapan}} 和时间地点栏。', 'illustration', {
   kind: 'macro',
   kicker: '回真实酒馆前的最后一步核对',
   title: '怎么确定背景资料真的喂给了写作 AI？',
@@ -153,13 +153,13 @@ export const WORKFLOW_CHAPTERS = [
     id: 'save', label: '备份心血改稿、管资料包与查更新',
     summary: '换设备或大改前导出一份个人备份，分清扩展程序更新与地区资料包管理。',
     steps: [
-      step('entry', '换设备、清缓存或大修前，先来「备份与说明」存个档', '手头要是有还没点保存的地点或词条草稿，记得先回那边存妥，再来点「导出用户备份」。', 'settings.open', { tab: 'backup' }, { target: '[data-settings-action="export"]' }),
-      step('export', '导完点一下「保存备份文件」落到硬盘里才踏实', '自建地点、改过的正文、词条开关、收藏与隐藏全打包在这份轻量 JSON 里（几十兆的公共地图底包不会冗余塞进去）。', 'illustration', { kind: 'export', title: '三步把个人心血稳稳存好', stages: [ { title: '先把手头草稿存盘', text: '正在编辑的地点、词条或读取设置先点保存，确保最新改动已入库。' }, { title: '生成备份快照', text: '在「设置 → 备份与说明」点「导出用户备份」。' }, { title: '保存到好找的文件夹', text: '若浏览器没自动弹出下载，点旁边的「保存备份文件」链接存好 JSON。' } ] }, { surface: 'illustration' }),
+      step('entry', '换设备、清缓存或大修前，先来「资料与管理」存个档', '手头要是有还没点保存的地点或词条草稿，记得先回那边存妥，再来点「导出个人配置与点位」。', 'settings.open', { tab: 'backup' }, { target: '[data-settings-action="export"]' }),
+      step('export', '导完点一下「保存备份文件」落到硬盘里才踏实', '自建地点、改过的正文、词条开关、收藏与隐藏全打包在这份轻量 JSON 里（几十兆的公共地图底包不会冗余塞进去）。', 'illustration', { kind: 'export', title: '三步把个人心血稳稳存好', stages: [ { title: '先把手头草稿存盘', text: '正在编辑的地点、词条或读取设置先点保存，确保最新改动已入库。' }, { title: '生成备份快照', text: '在「设置 → 资料与管理」点「导出个人配置与点位」。' }, { title: '保存到好找的文件夹', text: '若浏览器没自动弹出下载，点旁边的「保存备份文件」链接存好 JSON。' } ] }, { surface: 'illustration' }),
       step('import-preview', '导回备份前会先给你看差异预览，绝不闷头硬盖', '选好备份文件后，可以先看清新增几处、覆盖几处、有没有暂时对不上号的旧稿，确认无误再合并。', 'illustration', { kind: 'import', title: '恢复备份心里有底', stages: [ { title: '点「导入备份」选 JSON', text: '挑出之前留好的个人备份文件。' }, { title: '核对增改与覆盖清单', text: '预览窗会列明哪些自建点是新增、哪些同编号改稿会覆盖当前版本。' }, { title: '确认合并，旧稿不丢', text: '就算有旧版编号变动的孤儿稿，也会安全收进「未对应旧稿」区留底。' } ] }, { surface: 'illustration' }),
       step('import-result', '导完去熟悉的常去店铺瞄一眼，确认收藏和改稿就位', '不要同时开着两个酒馆标签页改同一套库，免得旧页面的缓存盖掉新改的内容。', 'illustration', { kind: 'import', title: '恢复后随手验一眼', stages: [ { title: '留意导入完成提示', text: '看一眼顶部状态条有没有提示存在未对应旧稿。' }, { title: '抽查常写地点', text: '去「地区」勾上「只看更改」，一眼就能核对个人改稿和自建点全回来了。' }, { title: '留好原备份文件', text: '重要节点多留一份带日期的 JSON，随时能回滚。' } ] }, { surface: 'illustration' }),
       step('program', '扩展界面功能和引擎升级走「检查程序更新」', '程序更新和地图数据包是分开的：升程序不会冲掉你的个人改稿与已下载的地图包。', 'illustration', { kind: 'updates', title: '升级扩展本体', stages: [ { title: '点「检查程序更新」', text: '看远端正式分支有没有发新版本。' }, { title: '按需点「更新并刷新」', text: '更新成功后，酒馆会自动刷新并加载新版本。' }, { title: '个人存档原样保留', text: '你的设置、收藏和改稿存在独立用户存储里，不会被版本升级清空。' } ] }, { surface: 'illustration' }),
       step('packages', '下首都圈 53 万点位或切其他时代板块，进「地区资料包」', '除了现代日本首都圈，这里还能切换另外 19 套世界与历史舞台板块，各板块的个人地点互不串档。', 'illustration', { kind: 'packages', title: '管理地区资料包与切换舞台板块', stages: [ { title: '点「地区资料包」打开管理窗', text: '查看首都圈等资料包的下载进度、版本号与启用状态。' }, { title: '下载并启用所需地区', text: '首次使用下载完成后点启用，回到地图即可检索完整点位。' }, { title: '多舞台独立存档', text: '切换到其他时代或世界板块时，现代日本板块的收藏和自建点依然原封不动留着。' } ] }, { surface: 'illustration' }),
-      step('return', '以后哪块忘了，随时回这里单点那一章复习', '无论是重跑一遍动画演示，还是点「页面讲解」指哪查哪，入口都在「备份与说明」最底下候着。', 'settings.open', { tab: 'backup' }, { target: '[data-settings-action="workflow-chapter"]' }),
+      step('return', '以后哪块忘了，随时回这里单点那一章复习', '在「常用设置」顶上可一键重开完整导览与讲解，想挑单章复习也在「资料与管理」最底下候着。', 'settings.open', { tab: 'backup' }, { target: '[data-settings-action="workflow-chapter"]' }),
     ],
   },
 ];
@@ -191,7 +191,7 @@ const tipsChapter = {
     step('tip-single-focus', '暗门 5：一句写好几处或连按追加？自动认最后一处防串景', '看底下聊天框：先写了路过「林荫庭院」，后写了走进「木窗咖啡店」。不用怕两处室内外描写混在一起打架——同一轮或连续追加多个有效地点时，系统只激活最后那一处有效地点！', 'host.chat', { text: multiPlaceScene }, { surface: 'host', actionLabel: '填入双地点示例句' }),
     step('tip-single-focus-proof', '去诊断看证据：「先写林荫庭院，后写木窗咖啡店，采用后者」', '「所在地点」底下把取舍过程交代得明明白白。同理，AI 状态栏 <time_loc> 若写了 Next Location 转场目标，也会干净切到新片场并把旧地点归入退场记录，绝不两头串台。', 'diagnostic.preview', { expectedPlace: 'cafe' }, { actionLabel: '查看单焦点取舍记录', target: '.lj-diagnostic-reading-place' }),
     step('tip-calendar-sandbox', '暗门 6：不用改聊天原文，点顶栏「日历」原地拨表换天气试戏', '想知道半夜或下雪天这家店会多出什么隐藏词条？点开顶栏「日历」随便挑日子、改精确时刻或换 15 种天气就能沙盘试算；试完点顶上暖金色的「沙盘预览中 · 退回实况」一秒归位，聊天记录半个字都不用动。', 'calendar.trial', { time: '23:00' }, { actionLabel: '在日历试算深夜 23:00', practice: true }),
-    step('tip-cheatsheet', '收好这张速查卡，全部顺手暗门都在这儿了', '以后忘了任何按钮，打开「设置 → 备份与说明」就能按页查按钮详解或单章重看演示。', 'illustration', {
+    step('tip-cheatsheet', '收好这张速查卡，全部顺手暗门都在这儿了', '以后忘了任何按钮，打开「设置 → 常用设置」或「设置 → 资料与管理」就能按页查按钮详解或单章重看演示。', 'illustration', {
       kind: 'tips-summary',
       kicker: 'Living Japan · 进阶顺手捷径速查表',
       title: '三组最省事的隐藏连招',

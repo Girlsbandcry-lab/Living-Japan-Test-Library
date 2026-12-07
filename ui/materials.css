@@ -1,5 +1,5 @@
 /* LJ-EXT-MATERIALS-LAYOUT-V7: channel-tinted root tabs, quiet inline switch cells, shared drill-down buttons */
-.lj-material-list-condition{display:block;margin-top:2px;color:var(--muted);font-size:11.5px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.lj-material-list-condition{display:block;margin-top:2px;color:var(--muted);font-size:13px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
 #pkg10Roots .pkg10-root>span{display:inline-flex;align-items:center;gap:6px}
 #device #packageRoots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0}
 #device #packageRoots button{min-width:0;padding-inline:1px;white-space:nowrap}
@@ -94,7 +94,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-material-tools butt
 
 .lj-material-name{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
 .lj-material-name .lj-namebutton{flex:1;width:100%;min-width:0;padding:2px 0}
-.lj-material-currentbody{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px;color:var(--muted)}
+.lj-material-currentbody{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:13px;color:var(--muted)}
 
 
 @media(max-width:600px){
@@ -109,7 +109,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-material-tools butt
 #device .lj-material-navigation #packageEffective{min-width:0;margin:0;padding:0 3px;font-size:11px;white-space:nowrap}
 #device .lj-material-current-branch{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;color:var(--muted);font-size:11px}
 #device .lj-material-current-branch[hidden]{display:none}
-.lj-place-material-return{display:flex;align-items:center;gap:10px;flex:none;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--panel);font-size:12px;color:var(--muted)}.lj-place-material-return[hidden]{display:none}.lj-place-material-return button{flex:none;min-height:28px;padding:3px 8px;color:var(--accent);border:1px solid var(--line);border-radius:5px;background:var(--paper,var(--panel));font-size:12px}.lj-place-material-return span{line-height:1.4}
+.lj-place-material-return{display:flex;align-items:center;gap:10px;flex:none;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--panel);font-size:13px;color:var(--muted)}.lj-place-material-return[hidden]{display:none}.lj-place-material-return button{flex:none;min-height:28px;padding:3px 8px;color:var(--accent);border:1px solid var(--line);border-radius:5px;background:var(--paper,var(--panel));font-size:12.5px}.lj-place-material-return span{line-height:1.4}
 .lj-material-tools:has(.lj-place-material-return:not([hidden])){flex-wrap:wrap}.lj-material-tools>.lj-place-material-return{flex-basis:100%;padding:3px 0 6px}
 
 /* LJ-EXT-MATERIALS-V8: Zero-jitter fixed-height meta line, fixed-width effective pill & upstream-paused switch linkage */
@@ -161,13 +161,13 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-material-tools butt
 .lj-material-row.is-upstream-paused :is(.pkg10-name,.lj-name){opacity:.82}
 .lj-material-row.is-upstream-paused :is(.switch.on,.pkg10-switch.on){opacity:.55}
 
-.lj-material-tools .lj-tn-mode,.lj-tn-group{display:inline-flex;align-items:center;gap:5px;color:var(--ink);font-size:12px}
+.lj-material-tools .lj-tn-mode,.lj-tn-group{display:inline-flex;align-items:center;gap:5px;color:var(--ink);font-size:13px}
 .lj-tn-mode select,.lj-tn-group select{max-width:100%;width:auto;min-height:26px;margin:0}
 .lj-tn-group{margin:6px 8px}
 .lj-tn-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr));gap:2px 8px;padding:0 8px 8px}
 .lj-tn-choices label{display:flex;align-items:center;gap:6px;min-height:30px;color:var(--ink);font-size:13px;cursor:pointer}
 .lj-material-pages[hidden]{display:none!important}
-.lj-material-group-title{box-sizing:border-box;margin:0;padding:6px 10px;border-block-end:1px solid var(--line);background:var(--surface-alt);color:var(--muted);font-size:12px;font-weight:650;line-height:1.4}
+.lj-material-group-title{box-sizing:border-box;margin:0;padding:6px 10px;border-block-end:1px solid var(--line);background:var(--surface-alt);color:var(--muted);font-size:13px;font-weight:650;line-height:1.4}
 .lj-material-folder{position:relative;display:inline-block;flex:none;box-sizing:border-box;width:15px;height:10px;margin:2px 3px 0 0;border:1.5px solid currentColor;border-radius:2px;color:var(--accent)}
 .lj-material-folder::before{content:"";position:absolute;left:-1.5px;top:-4px;width:7px;height:3px;border:1.5px solid currentColor;border-bottom:0;border-radius:2px 2px 0 0}
 body[data-layout="portrait"] .lj-material-navigation #packageEffective{min-width:0;flex:none}

@@ -1,5 +1,5 @@
 import { esc } from './dom.js';
-import { renderDrillButton } from './drill-button.js';
+import { renderDrillSlot, drillSlotKindForCounts } from './drill-button.js';
 import { placeBindingGroups } from '../src/place-identities.js';
 import { placeEditPermissions } from '../src/place-edits.js';
 import { capturePersonalPlace } from '../src/personal-place-data.js';
@@ -93,9 +93,10 @@ export function openBulkMaterialPicker(ui, places, {savedState,onEdit,onReturn}=
       state.page = page.page;
       const parent = model.byId.get(state.parentId);
       const location = parent?.pathText || MATERIAL_LAYER_LABELS[state.layer];
+      const drillSlotKind = drillSlotKindForCounts(page.rows.map(row => row?.children?.length || 0));
       const rowsHTML = page.rows.map(row => {
         const checked = state.pending.includes(row.id), id = esc(row.id);
-        const drillBtn = renderDrillButton(row.children.length, `data-bp-action="children" data-id="${id}"`);
+        const drillBtn = renderDrillSlot(row.children.length, `data-bp-action="children" data-id="${id}"`, drillSlotKind);
         return `<div class="lj-material-candidate"><label class="lj-material-choice"><input type="checkbox" data-bp-choice="${id}" ${checked ? 'checked' : ''}><span><span class="lj-material-title-row"><strong>${esc(row.category.name)}</strong>${metaBadges(row.id)}</span>${pathHTML(row)}</span></label><div class="lj-material-actions">${btn('preview', '预览', `data-id="${id}"`)}${drillBtn}</div></div>`;
       }).join('');
       return `${!search && state.list === 'browse' ? `<div class="lj-material-location">${btn('up', '‹ 上一级')}<span>${esc(location)}</span></div>` : ''}${regionalPickerNote(regional,state,btn)}<div class="lj-material-result-count">${state.list === 'pending' ? '本次已勾选' : search ? '搜索结果' : '当前分类'} · ${page.total} 项</div>${rowsHTML || `<div class="lj-material-empty"><strong>${state.list === 'pending' ? '尚未勾选任何词条' : search ? '没有匹配的词条' : '此分类下暂无下级词条'}</strong>${state.list === 'pending' ? btn('browse', '返回分类浏览') : search ? btn('clear-search', '清空搜索词') : ''}</div>`}${page.pageCount > 1 ? `<div class="lj-material-pagination">${btn('previous', '上一页', page.page === 0 ? 'disabled' : '')}<span>${page.page + 1} / ${page.pageCount}</span>${btn('next', '下一页', page.page >= page.pageCount - 1 ? 'disabled' : '')}</div>` : ''}`;

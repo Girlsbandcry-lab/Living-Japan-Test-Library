@@ -97,7 +97,7 @@ const groups = {
       selectedMap),
     step('map','[data-map-region]',"地区下拉框 · 先圈定都县范围",
       "搜连锁店或重名车站结果太多时，先在下拉框里框死东京都、神奈川县等范围。",
-      "载入了多图幅本地地图作品时，这里用来切图幅。如果提示还没装地图包，去「设置 → 备份与说明 → 地区资料包」下载启用即可。",
+      "载入了多图幅本地地图作品时，这里用来切图幅。如果提示还没装地图包，去「设置 → 资料与管理 → 地区资料包」下载启用即可。",
       selectedMap),
     step('map','[data-lj-map="search-category"]',"结果顶部的「分类／名称」切换条",
       "输入像「公园」「咖啡」这类词时，顶部会冒出分类快筛条，左右滑就能挑细分门类。",
@@ -853,7 +853,7 @@ export function createGuideSession(ui, { settings, currentSettingsTab, canNaviga
     if(ui.bridge.packages?.required && !ui.state.guideOffered) { ui.state.guideOffered=true; return prefs.completed ? ui.bridge.openPackages({focusId:'metro',required:true}) : start('all'); }
     if (prefs.autoPrompt === false || prefs.completed || ui.state.guideOffered) return false;
     ui.state.guideOffered = true;
-    const choice = await ui.ask({ title: '页面讲解 · 查按钮用途', message: '可沿着各页顺读，也可在讲解卡顶部的「查找按钮」直接跳到想看的控件（含专门的隐藏捷径章）。以后随时可从「设置 → 备份与说明」再打开。', choices: [{ id: 'start', label: '查看页面讲解', primary: true }, { id: 'later', label: '稍后再看' }, { id: 'never', label: '不再自动提示' }] });
+    const choice = await ui.ask({ title: '页面讲解 · 查按钮用途', message: '可沿着各页顺读，也可在讲解卡顶部的「查找按钮」直接跳到想看的控件（含专门的隐藏捷径章）。以后随时可从「设置 → 常用设置」或「设置 → 资料与管理」再打开。', choices: [{ id: 'start', label: '查看页面讲解', primary: true }, { id: 'later', label: '稍后再看' }, { id: 'never', label: '不再自动提示' }] });
     if (choice === 'never') await ui.bridge.store.update(data => { data.extensionUi ||= {}; data.extensionUi.guide = { ...data.extensionUi.guide, autoPrompt: false }; });
     return choice === 'start' ? start('all') : false;
   }

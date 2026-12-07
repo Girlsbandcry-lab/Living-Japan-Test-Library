@@ -15,8 +15,7 @@ import { canonicalPlaceContext, placeIdentityIds, personalPlaceRecord } from '..
 import { isPlaceNumber } from '../src/place-numbers.js';
 import { placeIdentityInfo } from '../src/place-metadata.js';
 import { autoTypeReplaced, categoryPath, resolveAutoPlaceTypeCategory, defaultMaterialRegion, inferClimateRegion, materialCategoryNodeId } from '../src/material-library.js';
-import { renderPlaceExclusiveSection, handlePlaceExclusiveAction, listPlaceExclusiveEntries, exclusiveBodyChars, toggleExclusiveProse } from '../src/place-exclusive-entries.js';
-import { evaluateConditionWindow } from '../src/material-conditions.js';
+import { renderPlaceExclusiveSection, handlePlaceExclusiveAction, listPlaceExclusiveEntries, exclusiveBodyChars, toggleExclusiveProse, exclusiveStoryTimeStatus } from '../src/place-exclusive-entries.js';
 import {placeProsePill} from './place-prose-pill.js';
 import { categoryBranchState } from './materials.js';
 import { createBulkPlaceMaterial } from './bulk-place-material.js';
@@ -32,21 +31,9 @@ const PACK_LABELS = {
 function exclusiveTimeWindowNote(entries, storyState) {
   const timed = (entries || []).filter(item => item?.enabled !== false && item?.conditions?.startTime && item?.conditions?.endTime);
   if (!timed.length) return [];
-  const at = storyState?.clockEndpoint || storyState?.timeRange?.endPoint || null;
   return timed.slice(0, 3).map(item => {
     const { startTime, endTime } = item.conditions;
-    let status = '';
-    if (at && Number.isFinite(at.minutes)) {
-      const matched = evaluateConditionWindow({ startTime, endTime }, { clockEndpoint: at }, { leadMinutes: 0 }).matched;
-      if (matched) {
-        const [eh, em] = String(endTime).split(':').map(Number);
-        const endMin = eh * 60 + em;
-        const remain = ((endMin - at.minutes) % 1440 + 1440) % 1440;
-        status = remain > 0 && remain <= 60 ? '临近结束' : '时段生效中';
-      } else {
-        status = '非生效时段';
-      }
-    }
+    const status = exclusiveStoryTimeStatus(item.conditions, storyState)?.label || '';
     return { title: item.title, range: `${startTime}–${endTime}`, status };
   });
 }
@@ -846,7 +833,7 @@ export function mountBrowser(ui) {
     const editBtn = (!simple || e.unassigned) ? button(editLabel, 'browse-edit',
       `data-id="${esc(e.id)}"${e.unassigned ? ' data-unassigned-edit' : ''}`) : '';
     const addChildBtn = (!simple && !e.browseOnly && !e.unassigned)
-      ? button('＋建下属', 'browse-add-child', `data-id="${esc(e.id)}" class="lj-button is-accent" title="以当前地点作为直接上级新建下属点位"`)
+      ? button('＋建子点', 'browse-add-child', `data-id="${esc(e.id)}" class="lj-button is-accent" title="以当前地点作为直接上级新建子点位"`)
       : '';
     const deleteBtn = !simple && deletable ? button('删除点位', 'browse-delete', `data-id="${esc(e.id)}" class="is-danger" title="永久删除此自建点位"`) : '';
     const mapJumpBtn = `<button type="button" class="lj-button lj-cross-jump-btn" data-action="browse-map" data-id="${esc(e.id)}" ${canMap ? '' : 'disabled'} title="跳转到「地图」页定位此处">去地图定位 <span aria-hidden="true">↗</span></button>`;

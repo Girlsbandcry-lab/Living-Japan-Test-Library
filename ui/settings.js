@@ -1,10 +1,10 @@
 import { BUILTIN_WRAPPER_SET, resolveActiveWrapper, resolveWrapperChoices } from '../src/wrapper-modes.js';
-import { clampPlaceCount } from '../src/place-expansion-options.js';
+import { clampPlaceCount, expansionCountLimits, normalizePlaceExpansion } from '../src/place-expansion-options.js';
 import { MAP_POINT_CATEGORIES, MAP_POINT_GROUPS, normalizeMapPointVisibility } from '../src/map-point-categories.js';
 import { METRO_POINT_CATEGORIES, METRO_POINT_GROUPS, normalizeMetroPointVisibility } from '../src/metro-point-categories.js';
 import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
 import { configuredQuota, peerScenes, quotaDifferences, sceneQuota, switchQuotaScene } from '../src/peer-quota-profiles.js';
-import { placeExpansionCard, syncExpansionCount } from './place-expansion-settings.js';
+import { placeExpansionCard, syncExpansionCount, renderExpansionQuickviewInner, scopeForExpansionField } from './place-expansion-settings.js';
 import { mountQuotaActions, quotaGroupControls, quotaSceneControls } from './peer-quota-controls.js';
 import { PEER_PLACE_CATEGORIES, PEER_PLACE_GROUPS } from '../src/peer-place-selection.js';
 import { GUIDE_CHAPTERS } from './guide.js';
@@ -17,7 +17,7 @@ import {createFavoritePlacePicker} from './favorite-place-picker.js';
 const clone = value => JSON.parse(JSON.stringify(value));
 const CHANNELS = Object.entries(MATERIAL_LAYER_LABELS);
 const LAYER_SHORT = { TN: '天象四季', EX: '街区户外', IN: '场馆店铺', EV: '节庆活动' };
-const TABS = [['common', '常用设置'], ['reading', '读取设置'], ['favorites', '地点设置'], ['backup', '备份与说明']];
+const TABS = [['common', '常用设置'], ['reading', '读取设置'], ['favorites', '地点设置'], ['backup', '资料与管理']];
 const READING_KEYS = ['textScript', 'historyDepth', 'currentUserBoundary', 'channelTags'];
 const splitTags = value => [...new Set(String(value).split(/[，,、;；\n]+/).map(item => item.trim()).filter(Boolean))];
 const updateBytes = value => Number.isFinite(value) ? value >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)} MB` : value >= 1_000 ? `${(value / 1_000).toFixed(1)} kB` : `${value} B` : '待检查';
@@ -171,6 +171,16 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     expansion: savedCategoryView.expansionOpen === true,
     quotas: savedCategoryView.quotasOpen ?? (savedCategoryView.mode === 'introductions'),
   };
+  const expansionPreview = {
+    sourceMode: 'auto',
+    scope: 'current',
+    lastField: '',
+    liveLiving: null,
+    liveSourceLabel: '',
+    liveBusy: false,
+    liveChecked: false,
+  };
+  let expansionPreviewTimer = null, expansionPreviewTicket = 0;
 
   const settings = () => ui.engine.normalizeSettings(store.read().livingJapanSettings);
   const maxHistoryDepth = ui.engine.normalizeSettings({ historyDepth: Number.MAX_SAFE_INTEGER }).historyDepth;
@@ -324,6 +334,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       toggle('keepBirdWithPanel', keepBirdWithPanel(), '打开面板时同时保留小山雀') + '</label>';
     const interfaceRows = row('界面模式', '<div class="lj-interface-controls">' +
       (desktop ? bird + modes : modes + bird) + '</div>') +
+      row('悬浮小山雀大小', birdSizeControls(), '在聊天页悬浮的小山雀倍率（1.0×～3.0×），拖动或点预设立即生效。') +
+      row('新人导览与教程', '<div class="lj-work-settings-actions">' + button('workflow-all', '▶ 新人流程导览', true) + button('guide-all', '？ 界面按钮讲解') + button('open-guide-archive', '分章复看与世界书 ↗') + '</div>', '零风险示例沙盘演示完整操作流程，或打开实时按钮讲解卡指哪查哪。') +
       (ui.bridge.localWorks ? row('资料与作品管理', '<div class="lj-work-settings-actions">' + button('load-local-work', '载入文件') + button('choose-local-work', '选择作品') + '</div>') : '') +
       (ui.bridge.phoneLayoutOnly ? row('界面布局', '手机竖屏') : row('横版／竖版／手机版', controlButtons([['desktop', '横版'], ['portrait', '竖版'], ['mobile', '手机版']]))) +
       row('界面主题', select('theme', readThemePreference(saved), [['auto', '跟随系统'], ['day', '和纸日间（锁定）'], ['night', '深夜墨色（锁定）']])) +
@@ -511,9 +523,74 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     return group('四个常用地点', '', `<div class="set-row"><div class="v-favorite-labels"><span>按钮简称</span><span>对应地点全名</span></div>${rows}<p>${note}</p></div>`, 'settings-places');
   }
 
+  function readDraftExpansionSettings() {
+    const base = settings();
+    const card = content.querySelector('.lj-expansion-card');
+    if (!card) return base;
+    const rawExp = { ...base.placeExpansion };
+    let adultMode = base.adultPlacesMode;
+    card.querySelectorAll('[data-place-expansion]').forEach(node => {
+      const k = node.dataset.placeExpansion;
+      if (k === 'includeAdultPlaces') {
+        adultMode = node.checked ? (adultMode === 'hidden' ? 'preset' : adultMode) : 'hidden';
+      } else if (node.type === 'checkbox') {
+        rawExp[k] = node.checked;
+      } else if (node.type === 'number') {
+        if (node.value !== '') rawExp[k] = clampPlaceCount(node.value, expansionCountLimits[k] ?? 60, rawExp[k]);
+      } else {
+        rawExp[k] = node.value;
+      }
+    });
+    return { ...base, adultPlacesMode: adultMode, placeExpansion: normalizePlaceExpansion(rawExp) };
+  }
+
+  function paintExpansionQuickview(effectiveSettings = readDraftExpansionSettings()) {
+    const host = content.querySelector('[data-expansion-quickview]');
+    if (!host) return;
+    const prevPre = host.querySelector('.lj-expand-quick-body');
+    const prevTop = prevPre ? prevPre.scrollTop : 0;
+    host.innerHTML = renderExpansionQuickviewInner(effectiveSettings, expansionPreview);
+    const nextPre = host.querySelector('.lj-expand-quick-body');
+    if (nextPre && prevTop) nextPre.scrollTop = prevTop;
+    const badge = content.querySelector('.lj-expansion-card > summary .lj-fold-badge');
+    if (badge) {
+      const v = normalizePlaceExpansion(effectiveSettings.placeExpansion);
+      badge.textContent = `附近 ${v.peers ? v.peerLimit : 0}·下辖 ${v.members === 'off' ? 0 : v.memberLimit}`;
+    }
+  }
+
+  function scheduleLiveExpansionPreview(effectiveSettings = readDraftExpansionSettings(), delayMs = 0) {
+    clearTimeout(expansionPreviewTimer);
+    if (expansionPreview.sourceMode === 'sample' || typeof session?.preview !== 'function') {
+      paintExpansionQuickview(effectiveSettings);
+      return;
+    }
+    const ticket = ++expansionPreviewTicket;
+    expansionPreview.liveBusy = true;
+    paintExpansionQuickview(effectiveSettings);
+    expansionPreviewTimer = setTimeout(async () => {
+      try {
+        const res = await session.preview(effectiveSettings, { silent: true });
+        if (ticket !== expansionPreviewTicket) return;
+        const living = res?.diagnostics?.livingAreaExpansion || null;
+        expansionPreview.liveLiving = living?.directPlaceIds?.length ? living : null;
+        expansionPreview.liveSourceLabel = res?.diagnostics?.previewInput === 'draft' ? '输入框草稿' : '聊天记录';
+      } catch {
+        if (ticket !== expansionPreviewTicket) return;
+        expansionPreview.liveLiving = null;
+      } finally {
+        if (ticket === expansionPreviewTicket) {
+          expansionPreview.liveBusy = false;
+          expansionPreview.liveChecked = true;
+          paintExpansionQuickview(readDraftExpansionSettings());
+        }
+      }
+    }, delayMs);
+  }
+
   function placesHtml() {
     const rawVis = store.read().extensionUi?.mapPointVisibility;
-    return favoritesHtml() + placeExpansionCard(settings(), row, cardOpen.expansion) + peerQuotaCardHtml(rawVis) + mapIconCardHtml(rawVis);
+    return favoritesHtml() + placeExpansionCard(settings(), row, cardOpen.expansion, expansionPreview) + peerQuotaCardHtml(rawVis) + mapIconCardHtml(rawVis);
   }
 
   const birdPreferences = ui.bridge.interfacePreferences;
@@ -572,8 +649,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const workflowControls = chapterSelect(WORKFLOW_CHAPTER_OPTIONS, 'data-workflow-chapter', '选择流程章节') + button('workflow-chapter', '看这一章') + button('workflow-all', '从头看完整流程', true);
     const pageGuideControls = chapterSelect(GUIDE_CHAPTERS, 'data-page-guide-chapter', '选择页面讲解') + button('guide-page', '讲解这一页') + button('guide-all', '顺读全部页面讲解');
     const companion = backupRow('配套世界书', '<p>导入酒馆后，在「世界书 → 全局世界书」勾选它，启用背景资料和时间地点栏。</p>', button('companion-worldbook', '下载配套世界书'));
-    const birdSize = backupRow('悬浮小山雀大小', '', birdSizeControls());
-    const guideRows = companion + birdSize + backupRow('完整流程演示', '<p>第一次用，选身份看入门演示。想单学地图、改正文或设条件，可以从下面选一章。</p>', workflowControls, true) +
+    const guideRows = companion + backupRow('完整流程演示', '<p>第一次用，选身份看入门演示。想单学地图、改正文或设条件，可以从下面选一章。</p>', workflowControls, true) +
       backupRow('页面讲解 · 查按钮用途', '<p>选一个页面，再按按钮名称查用途。讲解会指出它在界面上的位置。</p>', pageGuideControls, true);
     const backup = backupRow(desktop ? '个人配置与自建点位 JSON' : '个人配置与自建点位', `<p>${esc(backupNote)}</p>`, exportControls + button('import', '导入个人 JSON') + file);
     const orphanList = `<ul>${Object.entries(overrides.orphans).map(([key, item]) => {
@@ -583,10 +659,10 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     if (desktop) {
       return group('用户资料备份', `${Object.keys(overrides.records).length} 段修改稿`, backup) +
         group('扩展与资料包更新', '保留个人保存', programRow + packageRow) +
-        group('使用说明与操作引导', '', guideRows) +
+        group('世界书与分章教程复看', '', guideRows) +
         (Object.keys(overrides.orphans).length ? group('未对应旧稿', '仍在备份中保留', `<div class="set12-guide">${orphanList}</div>`) : '');
     }
-    return group('备份与说明', '', backup +
+    return group('资料与管理', '', backup +
       programRow + packageRow + guideRows + (Object.keys(overrides.orphans).length ? `<div class="set-row"><div class="set-label"><b>未对应旧稿</b></div><p>仍在备份中保留。</p>${orphanList}</div>` : ''), 'settings-backup');
   }
 
@@ -698,6 +774,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       if (intended !== undefined) input.value=intended;
     }
     patchUpdateStatus();
+    if (tab === 'favorites' && cardOpen.expansion && expansionPreview.sourceMode !== 'sample') {
+      scheduleLiveExpansionPreview(settings(), 0);
+    }
   }
 
   function message(text, type = '') {
@@ -1054,8 +1133,19 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const kind = details.dataset.settingsCard;
     if (cardOpen[kind] === details.open) return;
     cardOpen[kind] = details.open;
+    if (kind === 'expansion' && details.open) scheduleLiveExpansionPreview(readDraftExpansionSettings(), 0);
     void persistCategoryView().catch(() => {});
   }, true);
+
+  content.addEventListener('focusin', event => {
+    const field = event.target?.dataset?.placeExpansion;
+    if (!field) return;
+    const mapped = scopeForExpansionField(field);
+    const changed = (mapped && mapped !== expansionPreview.scope) || expansionPreview.lastField !== field;
+    if (mapped) expansionPreview.scope = mapped;
+    expansionPreview.lastField = field;
+    if (changed) paintExpansionQuickview();
+  });
 
   content.addEventListener('input', event => {
     const input = event.target;
@@ -1067,6 +1157,10 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     }
     if (input.dataset.placeExpansion && input.type === 'number') {
       syncExpansionCount(input,content,settings().placeExpansion);
+      const mapped = scopeForExpansionField(input.dataset.placeExpansion);
+      if (mapped) expansionPreview.scope = mapped;
+      expansionPreview.lastField = input.dataset.placeExpansion;
+      scheduleLiveExpansionPreview(readDraftExpansionSettings(), 90);
       return;
     }
     if (input.hasAttribute('data-peer-place-quota')) {
@@ -1176,6 +1270,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     if (input.hasAttribute('data-bird-scale')) { await saveBirdScale(input.value); return; }
     if (input.hasAttribute('data-place-expansion')) {
       const key = input.dataset.placeExpansion;
+      const mapped = scopeForExpansionField(key);
+      if (mapped) expansionPreview.scope = mapped;
+      expansionPreview.lastField = key;
       const counts = input.type === 'number' && syncExpansionCount(input,content,settings().placeExpansion,true);
       const value = input.type === 'checkbox' ? input.checked : counts ? counts[key] : input.value;
       await saving(async ()=>{
@@ -1214,6 +1311,19 @@ export function mountSettings(ui,{renderInitially=true}={}) {
 
   async function handleActionClick(event) {
     if (event.target.closest('[data-expansion-preview]')) { await ui.returnToDiagnosticPreview(); return; }
+    const quickSource = event.target.closest('[data-expand-quick-source]');
+    if (quickSource) {
+      expansionPreview.sourceMode = quickSource.dataset.expandQuickSource;
+      if (expansionPreview.sourceMode === 'live') scheduleLiveExpansionPreview(readDraftExpansionSettings(), 0);
+      else paintExpansionQuickview();
+      return;
+    }
+    const quickScope = event.target.closest('[data-expand-quick-scope]');
+    if (quickScope) {
+      expansionPreview.scope = quickScope.dataset.expandQuickScope;
+      paintExpansionQuickview();
+      return;
+    }
     const summaryMode = event.target.closest('summary[data-place-category-mode]');
     if (summaryMode) {
       // Native <details> handles toggling; if opened programmatically by tour while already open, keep it open!
@@ -1307,6 +1417,14 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       } else if (action === 'import') content.querySelector('[data-settings-file]').click();
       else if (action === 'region-packs') { if (packUpdates.available && ui.bridge.updateNotices) await ui.bridge.updateNotices.openPackUpdates(); else await ui.bridge.openPackages(); }
       else if (action === 'open-update-section') { openUpdateSection(); }
+      else if (action === 'open-guide-archive') {
+        openTab('backup');
+        const guideAnchor = content.querySelector('[data-workflow-chapter]');
+        const scrollBox = guideAnchor?.closest('.set12-group')
+          || content.querySelector('[data-settings-action="companion-worldbook"]')?.closest('.lj-backup-row')
+          || guideAnchor?.closest('.lj-backup-row');
+        scrollBox?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+      }
       else if (action === 'check-pack-updates') { await packManager?.refreshCatalog(); packUpdates = packManager?.getUpdateSummary?.() || packUpdates; patchUpdateStatus(); }
       else if (action === 'update-log') { openUpdateLog(); }
       else if (action === 'check-update') { if (!updates) throw new Error('当前预览未连接酒馆更新接口'); updateResult = await updates.check(); patchUpdateStatus(); }
@@ -1368,7 +1486,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     if (subscriptions) return;
     syncLocationInput();
     syncBirdSwitch();
-    if (tab === 'backup') syncBirdScale();
+    syncBirdScale();
     packUpdates = packManager?.getUpdateSummary?.() || packUpdates;
     updateResult = updates?.getState?.() || updateResult;
     subscriptions = [
@@ -1385,6 +1503,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   }
   activateLayout();
   function destroy() {
+    clearTimeout(expansionPreviewTimer);
     clearBackupDownload();
     suspendLayout();
     heading?.removeEventListener('click', headingClick);

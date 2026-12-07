@@ -13,3 +13,19 @@ export function renderDrillButton(count, attributes = '', relation = '下级') {
   const label = count === null ? '进入'+relation : `进入${relation}（${count}）`;
   return `<button type="button" class="${drillButtonClass(count)}" ${attributes} title="${label}" aria-label="${label}">${drillButtonInnerHTML(count,relation)}</button>`;
 }
+
+export function drillSlotKindForCounts(counts) {
+  let hasAny = false;
+  for (const count of counts) {
+    if (count >= 1000) return 'wide';
+    if (count > 0) hasAny = true;
+  }
+  return hasAny ? 'normal' : '';
+}
+
+export function renderDrillSlot(count, attributes = '', slotKind = '', relation = '下级') {
+  const btn = renderDrillButton(count, attributes, relation);
+  if (btn) return btn;
+  if (!slotKind) return '';
+  return `<span class="lj-drill-slot-spacer${slotKind === 'wide' ? ' is-wide' : ''}" aria-hidden="true"></span>`;
+}

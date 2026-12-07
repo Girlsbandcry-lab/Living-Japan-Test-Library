@@ -340,16 +340,28 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   let livingAreaDrawing = null, rangeStroke = null;
   const outlinePaths = new Map(), contextOutlinePaths = new Map(), drawingPaths = new Map();
   function releaseLivingFocus(nextId = null) {
-    if (!livingFocusId || nextId === livingFocusId) return;
-    ++locateEpoch;
-    livingFocusId = null;
-    if (outline?.livingArea) {
-      if (pendingFit === outline.b) pendingFit = null;
-      outline = null;
-      outlinePaths.clear();
-      if (map && hasSize) onViewChange(getView());
-      schedule();
+    let cleared = false;
+    if (nextId == null && contextLivingOutline) {
+      contextLivingOutline = null;
+      contextOutlinePaths.clear();
+      cleared = true;
+    } else if (nextId && contextLivingOutline && contextLivingOutline.id !== nextId) {
+      contextLivingOutline = null;
+      contextOutlinePaths.clear();
+      cleared = true;
     }
+    if (livingFocusId && nextId !== livingFocusId) {
+      ++locateEpoch;
+      livingFocusId = null;
+      if (outline?.livingArea) {
+        if (pendingFit === outline.b) pendingFit = null;
+        outline = null;
+        outlinePaths.clear();
+        if (map && hasSize) onViewChange(getView());
+        cleared = true;
+      }
+    }
+    if (cleared) schedule();
   }
   let searchResults = [], searchHits = [], pendingSearchResults = null, hoveredSearchId = null;
   let markerTopHost = null;
@@ -3987,6 +3999,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       if (contextLivingOutline?.d===value?.d && contextLivingOutline?.id===value?.id) return;
       contextLivingOutline=value || null; contextOutlinePaths.clear(); schedule();
     },
+    hasContextLivingOutline: () => Boolean(contextLivingOutline),
     setLivingAreaDrawing(value) {
       const previous=livingAreaDrawing;
       livingAreaDrawing=value ? {...value,outline:drawingOutline(value.geometry)} : null;

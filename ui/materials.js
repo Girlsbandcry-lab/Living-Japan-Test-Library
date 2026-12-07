@@ -8,7 +8,7 @@ import { normalizeSearchText, tokenizeSearchQuery, prepareSearchFields, matchesP
 import { unassignedPlaceLabel } from './place-heading.js';
 import { fragmentConditionText } from './material-editor.js';
 import { materialReceiptDialog } from './material-receipts.js';
-import { renderDrillButton } from './drill-button.js';
+import { renderDrillButton, drillSlotKindForCounts } from './drill-button.js';
 import { interfaceMode } from './interface-mode.js';
 
 // LJ-EXT-MATERIALS
@@ -310,7 +310,7 @@ export function mountMaterials(ui) {
     if (!dockHint) return;
     const directory = node && !node.packageId;
     dockHint.querySelector('strong').textContent = directory ? node.name : '点击左侧词条阅读正文';
-    dockHint.querySelector('p').textContent = directory ? '此目录没有独立正文。' : '行尾直接控制「全组」与「本篇」开关；点右侧的数字按钮可进入下级词条。';
+    dockHint.querySelector('p').textContent = directory ? '此目录没有独立正文。' : '行尾直接控制「全组」与「本篇」开关；点右侧的数字按钮可进入子项。';
   }
   function getModel() {
     const simple = interfaceMode(ui) === 'simple';
@@ -519,7 +519,7 @@ export function mountMaterials(ui) {
   }
 
   // LJ-MATERIAL-ROW-FOCUS: names select the item; only the count button enters its children.
-  function rowHTML(node, settings, saved, records, autoIds, personalFragments = {}) {
+  function rowHTML(node, settings, saved, records, autoIds, personalFragments = {}, drillSlotKind = '') {
     const ownProse = hasOwnNodeProse(node, saved, records);
     const emptyUntouchedCategory = node.kind === 'material-category' && !ownProse && !saved.has(node.packageId);
     const showOwnBodyControls = node.canOwnBody && !emptyUntouchedCategory && (ownProse || !node.children.length);
@@ -545,7 +545,8 @@ export function mountMaterials(ui) {
     const branchSwitch = hasBranch ? `<span class="lj-material-switch-cell" data-switch-cell="branch"><span>全组</span>${multi ? `<small data-multi-branch>${control.branchOn ? '开' : '关'}</small>` : switchHTML(node, control.branchOn, 'branch')}</span>` : '';
     const bodySwitch = showOwnBodyControls ? `<span class="lj-material-switch-cell" data-switch-cell="body"><span>本篇</span>${multi ? `<small data-multi-body>${control.bodyOn ? '开' : '关'}</small>` : switchHTML(node, control.bodyOn, 'body')}</span>` : '';
     const switches = branchSwitch || bodySwitch ? `<div class="lj-material-switch-stack">${branchSwitch}${bodySwitch}</div>` : '';
-    const drillPill = renderDrillButton(node.children.length, `data-material-enter="${esc(node.id)}"`);
+    const drillPill = renderDrillButton(node.children.length, `data-material-enter="${esc(node.id)}"`)
+      || (drillSlotKind ? `<span class="lj-drill-slot-spacer${drillSlotKind === 'wide' ? ' is-wide' : ''}" aria-hidden="true"></span>` : '');
     const actionsHTML = `<div class="lj-material-actions">${switches}${drillPill}</div>`;
     const folder = node.kind === 'material-region' ? '<span class="lj-material-folder" aria-hidden="true"></span>' : '';
     const titleInner = `<span class="lj-material-title-line">${folder}<span class="${desktop ? 'pkg10-name' : 'lj-name'}">${esc(node.name)}</span>${regionPill}${prosePill}</span><span class="lj-meta"><span class="lj-meta-text">${esc(details)}</span>${branchCount}${inlinePause}</span>${conditionHTML}`;
@@ -703,6 +704,7 @@ export function mountMaterials(ui) {
       ? `<div class="lj-empty lj-modified-empty"><strong>尚未保存任何词条修改稿</strong><p>已开启「只看更改」筛选，未改动的内置词条已隐藏。</p>${button('取消「只看更改」', 'clear-modified', 'class="lj-button primary"')}</div>`
       : '<div class="lj-empty">' + (currentMode === 'search' ? '没有匹配的词条名称或分类。' : '当前层暂无直接内容。') + '</div>';
     const regionGroups = currentMode === 'normal' && allRows.some(node => node.kind === 'material-region');
+    const drillSlotKind = drillSlotKindForCounts(allRows.map(node => node?.children?.length || 0));
     let previousGroup;
     list.innerHTML = page.rows.map(node => {
       if (node.kind === 'unassigned-place') return independentPlaceRow(node.entity);
@@ -712,7 +714,7 @@ export function mountMaterials(ui) {
         if (group !== previousGroup) heading = `<h4 class="lj-material-group-title">${group}</h4>`;
         previousGroup = group;
       }
-      return heading + rowHTML(node, settings, saved, records, autoIds, personalFragments);
+      return heading + rowHTML(node, settings, saved, records, autoIds, personalFragments, drillSlotKind);
     }).join('') || emptyMarkup;
     updateDockHint(page.rows.find(node => node.id === state.highlighted));
     footer.innerHTML = `<span>${page.total ? page.offset + 1 : 0}–${Math.min(page.offset + pageSize, page.total)} / ${page.total}</span>${button('上一页', 'prev', page.hasPrevious ? '' : 'disabled')}${button('下一页', 'next', page.hasNext ? '' : 'disabled')}`;

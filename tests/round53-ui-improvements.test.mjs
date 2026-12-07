@@ -14,6 +14,9 @@ import { exclusiveStoryTimeStatus } from '../src/place-exclusive-entries.js';
 import { materialPackageId, materialCategoryNodeId } from '../src/material-library.js';
 import { estimatePromptTokens, diagnosticReadingHtml } from '../ui/diagnostics.js';
 import { buildMaterialsModel } from '../ui/materials.js';
+import { drillSlotKindForCounts, renderDrillSlot } from '../ui/drill-button.js';
+import { sampleExpansionLivingOutput, extractExpansionScopeSnippet, renderExpansionQuickviewInner, scopeForExpansionField } from '../ui/place-expansion-settings.js';
+import { createNationalMap } from '../src/national-map.js';
 import { createContextReturn } from '../ui/context-return.js';
 import { createUserStore } from '../src/storage.js';
 
@@ -126,6 +129,151 @@ test('时段状态小标仅对显式配置startTime/endTime的条件词条生效
     exclusiveStoryTimeStatus({ startTime: '18:00', endTime: '23:00' }, { clockEndpoint: { minutes: 12 * 60 } }),
     { tone: 'closed', label: '非生效时段' }
   );
+  assert.deepEqual(
+    exclusiveStoryTimeStatus(
+      { months: [7], startTime: '18:00', endTime: '22:00' },
+      { date: { year: 2024, month: 1, day: 15 }, clockEndpoint: { minutes: 19 * 60 } }
+    ),
+    { tone: 'closed', label: '条件未命中' },
+    '非当季专属词条即使时刻落在区间内也不得误亮绿牌时段生效中'
+  );
+  assert.deepEqual(
+    exclusiveStoryTimeStatus(
+      { startTime: '18:00', endTime: '22:00', weatherTypes: ['rain'] },
+      { weather: { type: 'clear' }, clockEndpoint: { minutes: 19 * 60 } }
+    ),
+    { tone: 'closed', label: '条件未命中' }
+  );
+  assert.deepEqual(
+    exclusiveStoryTimeStatus(
+      { months: [7], startTime: '18:00', endTime: '22:00' },
+      { date: { year: 2024, month: 7, day: 15 }, timeRange: { endPoint: { minutes: 22 * 60 } } }
+    ),
+    { tone: 'closing', label: '临近结束' },
+    '整点落锁边界 remain===0 应显示临近结束并兼容 timeRange.endPoint'
+  );
+});
+
+test('词条页父子混排列表为叶子行输出等宽占位槽，纯叶子目录不冗余占位，地图取消焦点时同步清空街区红圈残留', async t => {
+  assert.equal(drillSlotKindForCounts([0, 0]), '');
+  assert.equal(renderDrillSlot(0, 'data-x="1"', ''), '');
+  assert.equal(drillSlotKindForCounts([0, 5, 0]), 'normal');
+  assert.match(renderDrillSlot(0, 'data-x="1"', 'normal'), /class="lj-drill-slot-spacer"/);
+  assert.equal(drillSlotKindForCounts([0, 1200]), 'wide');
+  assert.match(renderDrillSlot(0, 'data-x="1"', 'wide'), /class="lj-drill-slot-spacer is-wide"/);
+
+  const saved = [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame, globalThis.matchMedia, globalThis.Path2D];
+  const frames = new Map();
+  let serial = 0;
+  const redStrokes = [];
+  globalThis.requestAnimationFrame = cb => { frames.set(++serial, cb); return serial; };
+  globalThis.cancelAnimationFrame = id => frames.delete(id);
+  globalThis.matchMedia = q => ({ matches: q.includes('reduced-motion') });
+  globalThis.Path2D ||= class { constructor(d) { this.d = d; } };
+  const ctxState = { strokeStyle: '' };
+  const ctx = new Proxy({
+    measureText: () => ({ width: 10 }),
+    stroke: () => { if (ctxState.strokeStyle === '#b83f22' || ctxState.strokeStyle === '#ff9e85') redStrokes.push(ctxState.strokeStyle); },
+  }, {
+    get: (target, key) => key in ctxState ? ctxState[key] : (target[key] ?? (() => {})),
+    set: (_target, key, val) => { ctxState[key] = val; return true; },
+  });
+  const canvas = {
+    style: {}, dataset: {}, setAttribute() {}, remove() {}, removeEventListener() {}, addEventListener() {},
+    getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 500 }),
+  };
+  const host = { style: {}, ownerDocument: { createElement: () => canvas }, getBoundingClientRect: canvas.getBoundingClientRect, appendChild() {} };
+  canvas.ownerDocument = host.ownerDocument;
+  const renderer = createNationalMap(host, {
+    catalog: {
+      projection: () => ({}),
+      landOverview: async () => [],
+      loadRegion: async () => ({ map: { capitalRailVersion: 1, land: [], cameraStations: [], railways: [], labels: [] } }),
+      viewport: async () => ({ entities: [], anchors: [], roads: [] }),
+    },
+  });
+  t.after(() => {
+    renderer.destroy();
+    [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame, globalThis.matchMedia, globalThis.Path2D] = saved;
+  });
+  const flush = () => { for (const [id, cb] of [...frames.entries()]) { frames.delete(id); cb(performance.now()); } };
+
+  await renderer.setView({ regionCode: 'metro', center: [0, 0], scale: 8, mode: 'detail' });
+  renderer.setContextLivingOutline({
+    id: '0AKIH', label: '秋叶原电器街', livingArea: true,
+    bounds: [-10, -10, 10, 10], parts: [{ d: 'M-10,-10L10,-10L10,10L-10,10Z' }],
+  });
+  redStrokes.length = 0;
+  flush();
+  assert.ok(redStrokes.length > 0, '设置聊天关联街区轮廓时应绘制红圈');
+
+  renderer.releaseLivingFocus(null);
+  redStrokes.length = 0;
+  flush();
+  assert.equal(redStrokes.length, 0, '取消当前选圈(releaseLivingFocus)后不得残留先前的街区红圈');
+});
+
+test('周边与下辖地点展开提供当前激活与内置范例双源实时分段速览，仅输出被调整层级对应对象的部分正文', () => {
+  assert.equal(scopeForExpansionField('grandparentPeerLimit'), 'grandparent');
+  assert.equal(scopeForExpansionField('parentPeerSummaries'), 'parent');
+  assert.equal(scopeForExpansionField('peerLimit'), 'current');
+  assert.equal(scopeForExpansionField('memberPerCategory'), 'members');
+  assert.equal(scopeForExpansionField('showOmitted'), null);
+
+  const gpOff = sampleExpansionLivingOutput({ placeExpansion: { grandparentEnabled: false } }, 'grandparent');
+  const gpOffSnap = extractExpansionScopeSnippet(gpOff, 'grandparent', { placeExpansion: { grandparentEnabled: false } });
+  assert.equal(gpOffSnap.isEmpty, true);
+  assert.match(gpOffSnap.text, /已关闭「显示本层」/);
+
+  const gpOn = sampleExpansionLivingOutput({
+    placeExpansion: { grandparentEnabled: true, grandparentSummary: true, grandparentPeersEnabled: true, grandparentPeerLimit: 3, grandparentPeerSummaries: 1, showOmitted: true },
+  }, 'grandparent');
+  const gpOnSnap = extractExpansionScopeSnippet(gpOn, 'grandparent', {
+    placeExpansion: { grandparentEnabled: true, grandparentSummary: true, grandparentPeersEnabled: true, grandparentPeerLimit: 3, grandparentPeerSummaries: 1, showOmitted: true },
+  });
+  assert.equal(gpOnSnap.isEmpty, false);
+  assert.match(gpOnSnap.text, /### 【秋叶原·万世桥】（上级区域）/);
+  assert.match(gpOnSnap.text, /- 附近区域：/);
+  assert.match(gpOnSnap.text, /还有未列出的地点。/);
+  assert.doesNotMatch(gpOnSnap.text, /Yellow Submarine/, '上级区域分段速览不夹杂下层店铺正文');
+
+  const p1 = sampleExpansionLivingOutput({
+    placeExpansion: { parentEnabled: true, parentSummary: true, parentPeersEnabled: true, parentPeerLimit: 4, parentPeerSummaries: 2 },
+  }, 'parent');
+  const p1Snap = extractExpansionScopeSnippet(p1, 'parent', {
+    placeExpansion: { parentEnabled: true, parentSummary: true, parentPeersEnabled: true, parentPeerLimit: 4, parentPeerSummaries: 2 },
+  });
+  assert.match(p1Snap.text, /### 【秋叶原电器街周边】（所属片区）/);
+  assert.match(p1Snap.text, /- 附近片区：/);
+  assert.doesNotMatch(p1Snap.text, /上级区域/);
+
+  const cur = sampleExpansionLivingOutput({
+    adultPlacesMode: 'night_open',
+    placeExpansion: { currentSummary: 'always', peers: true, peerLimit: 12, peerSummaries: 4 },
+  }, 'current');
+  const curSnap = extractExpansionScopeSnippet(cur, 'current', {
+    adultPlacesMode: 'night_open',
+    placeExpansion: { currentSummary: 'always', peers: true, peerLimit: 12, peerSummaries: 4 },
+  });
+  assert.match(curSnap.text, /### 【Yellow Submarine秋叶原本店Mint】/);
+  assert.match(curSnap.text, /六层集换式卡牌与角色模型专门店/);
+  assert.match(curSnap.text, /- 附近场所：/);
+  assert.match(curSnap.text, /外神田深夜成人音像书店/, '开启允许成人场所后速览立即可见');
+
+  const mem = sampleExpansionLivingOutput({
+    placeExpansion: { members: 'all', memberPerCategory: 2, memberLimit: 5, memberSummaries: 2 },
+  }, 'members');
+  const memSnap = extractExpansionScopeSnippet(mem, 'members', {
+    placeExpansion: { members: 'all', memberPerCategory: 2, memberLimit: 5, memberSummaries: 2 },
+  });
+  assert.match(memSnap.text, /### 【秋叶原Radio会馆】/);
+  assert.match(memSnap.text, /- 下辖地点：/);
+  assert.doesNotMatch(memSnap.text, /- 附近场所：/, '下辖分段速览仅展示下辖名录不混入附近场所');
+
+  const html = renderExpansionQuickviewInner({ placeExpansion: { peerLimit: 6 } }, { scope: 'current', sourceMode: 'sample' });
+  assert.match(html, /data-expand-quick-source="live"/);
+  assert.match(html, /data-expand-quick-source="sample"/);
+  assert.match(html, /data-expand-quick-scope="members"/);
 });
 
 test('诊断提示词全文展示总字数与Token估算，且用户模式过滤四通道0字空分类', () => {

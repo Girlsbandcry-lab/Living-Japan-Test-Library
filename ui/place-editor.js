@@ -34,7 +34,7 @@ export async function confirmPersonalPlaceDeletion(ui, id) {
   const message = [
     `将永久删除个人自建点位「${title}」（#${id}），并一并清理其常驻正文、专属条件词条、附加公共词条挂接与收藏记录。`,
     districtReturns.size ? `框选收编的 ${districtReturns.size} 处地点将退回原所属市区町村。` : '',
-    directReturns ? (districtReturns.size ? `其余 ${directReturns} 处下属点位将自动归到上一级。` : `该点位下现有的 ${directReturns} 处下属点位将自动上移归属至上一级。`) : '',
+    directReturns ? (districtReturns.size ? `其余 ${directReturns} 处子点位将自动归到上一级。` : `该点位下现有的 ${directReturns} 处子点位将自动上移归属至上一级。`) : '',
     '删除后不可撤销。',
   ].filter(Boolean).join('\n');
   const answer = await ui.ask({title:`删除自建点位「${title}」？`, message,
@@ -620,7 +620,7 @@ export function createPlaceEditor(ui) {
       : `${esc(v.name || d.snapshot.values?.name || d.id)}`;
     const backBtn = `<button type="button" class="lj-place-back lj-nav-back-accent" data-place-edit="cancel" title="返回详情（未改动时直接退出，有改动时弹出保存确认）">‹ 返回详情</button>`;
     const addChildHeaderBtn = (!d.isNew && interfaceMode(ui) !== 'simple' && !d.unassigned)
-      ? `<button type="button" class="is-accent" data-place-edit="add-child" title="以当前点位作为直接上级新建下属点位">＋建下属</button>`
+      ? `<button type="button" class="is-accent" data-place-edit="add-child" title="以当前点位作为直接上级新建子点位">＋建子点</button>`
       : '';
     const headerAction = d.snapshot.hasBuiltin
       ? '<button type="button" data-place-edit="restore-all">恢复内置</button>'

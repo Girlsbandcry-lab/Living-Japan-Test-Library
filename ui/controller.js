@@ -247,7 +247,7 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
         sourcePage,
         activeOnPage:'package',
         label:sourcePage==='diagnostic'?'← 返回诊断并重跑预览':`← 返回${sourcePage==='map'?'地图':'地区'}`,
-        note:sourcePage==='diagnostic'?'开启词条或父分支开关后一键返回复验':'跨页定位词条',
+        note:sourcePage==='diagnostic'?'开启词条或全组开关后一键返回复验':'跨页定位词条',
         onReturn:async()=>sourcePage==='diagnostic'?ui.returnToDiagnosticPreview():ui.showPage(sourcePage),
       });
     }

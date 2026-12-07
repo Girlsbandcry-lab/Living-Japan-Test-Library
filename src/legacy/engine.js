@@ -4384,7 +4384,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     if (livingOutput) {
       diagnostics.emittedPlaces = livingOutput.emittedPlaces;
       actualPackages = actualPackages.filter(function (item) { return livingOutput.emittedPackageIds.includes(item.id); });
-      diagnostics.livingAreaExpansion = { directPlaceIds: [...livingExpansion.directIds], placedPackageIds: livingOutput.placedPackageIds, placedMaterials: livingOutput.placedMaterials, duplicatePackageIds: livingOutput.duplicatePackageIds, peerSelections: livingExpansion.peerSelections, sections:livingOutput.sections, outputContexts:livingOutput.outputContexts };
+      diagnostics.livingAreaExpansion = { directPlaceIds: [...livingExpansion.directIds], placedPackageIds: livingOutput.placedPackageIds, placedMaterials: livingOutput.placedMaterials, duplicatePackageIds: livingOutput.duplicatePackageIds, peerSelections: livingExpansion.peerSelections, sections:livingOutput.sections, outputContexts:livingOutput.outputContexts, directText:livingOutput.directText, nearbyText:livingOutput.nearbyText };
     }
     // LJ-054: link diagnostics reflect the same nonempty packages that actually entered the prompt.
     var actualPackageIds = new Set(actualPackages.map(function (item) { return item.id; }));

@@ -195,7 +195,7 @@ export function createMaterialEditor(ui) {
     if (node.categoryId) {
       tabs.push({
         id: 'fragment',
-        label: '添加适用片段',
+        label: '添加适用情况',
         message: '词条：' + compactName(library(), node.categoryId) + ' · 建立后直接打开正文与适用条件。',
         saveLabel: '建立并编辑',
       });
@@ -220,7 +220,7 @@ export function createMaterialEditor(ui) {
           options: [{ value: 'bound', label: '地点挂接此词条后适用' }, { value: 'regional', label: '按地域与时间自动适用' }],
         }] : []),
         ...(node.categoryId ? [
-          { id: 'title', tab: 'fragment', label: '情况／片段名称', value: drafts.title, placeholder: '如：雨天午后、冬季限定、周末夜市' },
+          { id: 'title', tab: 'fragment', label: '适用情况名称', value: drafts.title, placeholder: '如：雨天午后、冬季限定、周末夜市' },
           { id: 'regionId', tab: 'fragment', label: '适用地域', value: drafts.regionId, options: materialRegionOptions(library()) },
         ] : []),
         ...(node.kind === 'layer' && node.layer === 'TN' ? [
@@ -252,13 +252,13 @@ export function createMaterialEditor(ui) {
       }
       if (activeTab === 'fragment') {
         const title = (result.values.title || '').trim();
-        if (!title) { ui.notify('请填写片段名称', 'error'); continue; }
+        if (!title) { ui.notify('请填写适用情况名称', 'error'); continue; }
         const id = crypto.randomUUID(), value = raw();
         value.fragments[id] = { id, title, categoryId: node.categoryId, regionId: result.values.regionId, familyId: '', conditions: {} };
         await persist(value);
         const packageId = materialPackageId(id);
         await ui.locateMaterial(ui.getEntityForPackage(packageId), packageId, true);
-        ui.notify('片段已建立；可在右上「适用条件」设定月份与天气');
+        ui.notify('适用情况已建立；可在右上「适用条件」设定月份与天气');
         return;
       }
       if (activeTab === 'region') {
@@ -319,12 +319,12 @@ export function createMaterialEditor(ui) {
     const bindIds = Object.values(value.bindings).filter(b => toRemove.has(b.categoryId)).map(b => b.id);
     const summaryParts = [
       toRemove.size > 1 ? `含 ${toRemove.size - 1} 个下级分类` : '',
-      fragIds.length ? `${fragIds.length} 个适用片段` : '',
+      fragIds.length ? `${fragIds.length} 种适用情况` : '',
       bindIds.length ? `${bindIds.length} 处地点挂接` : '',
     ].filter(Boolean);
     const confirmed = await ui.ask({
       title: `删除自建分类「${category.name}」？`,
-      message: (summaryParts.length ? `将一并清理：${summaryParts.join('、')}及对应修改稿。` : '此自建分类下暂无挂接或片段。') + '删除后不可直接撤销。',
+      message: (summaryParts.length ? `将一并清理：${summaryParts.join('、')}及对应修改稿。` : '此自建分类下暂无挂接或适用情况。') + '删除后不可直接撤销。',
       choices: [cancel, { id: 'delete', label: '确认删除', primary: true }],
     });
     if (confirmed !== 'delete') return false;
@@ -368,12 +368,12 @@ export function createMaterialEditor(ui) {
     const value = raw();
     const usedFrags = Object.values(value.fragments).filter(f => f.regionId === regionId);
     if (usedFrags.length) {
-      ui.notify(`仍有 ${usedFrags.length} 个适用片段使用「${region.name}」，请先调整或删除相关片段`, 'error');
+      ui.notify(`仍有 ${usedFrags.length} 种适用情况使用「${region.name}」，请先调整或删除相关适用情况`, 'error');
       return false;
     }
     const confirmed = await ui.ask({
       title: `删除自建地域「${region.name}」？`,
-      message: '已确认没有片段依赖此地域；绑定到此地域的地点将恢复自动推断地域。',
+      message: '已确认没有适用情况依赖此地域；绑定到此地域的地点将恢复自动推断地域。',
       choices: [cancel, { id: 'delete', label: '确认删除', primary: true }],
     });
     if (confirmed !== 'delete') return false;
@@ -392,20 +392,20 @@ export function createMaterialEditor(ui) {
     const fragment = library()?.fragments[fragmentId];
     if (!fragment) return;
     const result = await ui.ask({
-      title: '改名适用片段',
+      title: '改名适用情况',
       message: '词条：' + compactName(library(), fragment.categoryId),
-      fields: [{ id: 'title', label: '情况／片段名称', value: fragment.title }],
+      fields: [{ id: 'title', label: '适用情况名称', value: fragment.title }],
       confirmDiscard: true,
       choices: [cancel, saveChoice],
     });
     if (result?.id !== 'save') return;
     const title = result.values.title.trim();
-    if (!title) { ui.notify('片段名称不能为空', 'error'); return; }
+    if (!title) { ui.notify('适用情况名称不能为空', 'error'); return; }
     const value = raw();
     value.fragments[fragmentId] = { ...(value.fragments[fragmentId] || fragment), title };
     await persist(value);
     await ui.reader?.refreshActive?.();
-    ui.notify('片段名称已更新');
+    ui.notify('适用情况名称已更新');
   }
 
   async function deleteFragment(fragmentId) {
@@ -413,7 +413,7 @@ export function createMaterialEditor(ui) {
     const lib = library(), fragment = lib?.fragments[fragmentId];
     if (!fragment) return false;
     const confirmed = await ui.ask({
-      title: `删除自建片段「${fragment.title}」？`,
+      title: `删除自建适用情况「${fragment.title}」？`,
       message: '将移除该适用情况及其正文修改稿，所属词条分类保留不变。',
       choices: [cancel, { id: 'delete', label: '确认删除', primary: true }],
     });
@@ -426,7 +426,7 @@ export function createMaterialEditor(ui) {
     if (ui.reader?.isOpen?.()) await ui.reader.close();
     await ui.refresh();
     if (parentNodeId) await ui.locateMaterialNode(parentNodeId);
-    ui.notify('已删除自建片段');
+    ui.notify('已删除自建适用情况');
     return true;
   }
 

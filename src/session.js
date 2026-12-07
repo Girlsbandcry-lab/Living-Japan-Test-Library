@@ -420,7 +420,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       return prepared.livingExpansion?.materialContexts;
     }
   }
-  async function previewCurrent(settingsOverride, { calendarTrial, calendarContext } = {}) {
+  async function previewCurrent(settingsOverride, { calendarTrial, calendarContext, silent = false } = {}) {
     refreshCaches();
     if (calendarTrial) {
       const saved = runtimeState();
@@ -485,9 +485,11 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (serial !== previewSerial) return null;
     const result = engine.runEngine(chat, selectedSettings, { ...placeOptions, ...selection, ...exclusiveOptions(), requestType, textOverrides: selectedTextOverrides });
     result.diagnostics.previewInput = draft ? 'draft' : 'chat';
-    if (!settingsOverride)rememberPeerPrediction(peerPlaceSelectionCache,selectedSettings);
-    lastPreview = { kind: 'preview', status: 'preview', startedAt, completedAt: now(), prompt: result.prompt, packageIds: [...result.packageIds], diagnostics: { ...result.diagnostics, route: 'panel_preview', macro: '{{' + engine.data.macroName + '}}', packageIds: [...result.packageIds], previewPrompt: result.prompt }, error: null };
-    notify('preview');
+    if (!silent) {
+      if (!settingsOverride)rememberPeerPrediction(peerPlaceSelectionCache,selectedSettings);
+      lastPreview = { kind: 'preview', status: 'preview', startedAt, completedAt: now(), prompt: result.prompt, packageIds: [...result.packageIds], diagnostics: { ...result.diagnostics, route: 'panel_preview', macro: '{{' + engine.data.macroName + '}}', packageIds: [...result.packageIds], previewPrompt: result.prompt }, error: null };
+      notify('preview');
+    }
     return result;
   }
 

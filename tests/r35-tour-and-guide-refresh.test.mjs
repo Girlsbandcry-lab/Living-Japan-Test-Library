@@ -40,8 +40,8 @@ test('通关礼炮结算层保留指定贺词、双指路提示、超亮彩蛋�
     readFile(new URL('../ui/workflow-tour.js', import.meta.url), 'utf8'),
   ]);
   assert.ok(html.includes('有耐心看完的你试图自力更生！说明你不是纯奶龙！恭喜你走完流程有了基础提问的资格！'));
-  assert.ok(html.includes('设置 → 备份与说明 → 页面讲解'));
-  assert.ok(html.includes('设置 → 备份与说明 → 完整流程演示'));
+  assert.ok(html.includes('设置 → 资料与管理 → 页面讲解'));
+  assert.ok(html.includes('设置 → 资料与管理 → 完整流程演示'));
   assert.match(html, /id="workflowOpenTips"\s+class="workflow-tips-cta"/);
   assert.match(html, /id="workflowCelebrateExit"/);
   assert.match(css, /#workflowOpenTips\.workflow-tips-cta\s*\{/);

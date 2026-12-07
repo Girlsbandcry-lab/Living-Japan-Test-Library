@@ -583,7 +583,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
           focusControl('[data-action="browse-own-body-switch"]');
         } else if(mode==='edit') await ui.placeEditor.open(entity,{tab:'text'});
         else if(mode==='binding' && !simple) {
-          await ui.materialEditor.showPlace(entity);
+          await ui.placeEditor.open(entity, { tab: 'bindings' });
           const cat=target.dataset.diagCategory;
           focusControl(cat ? `:is([data-pm-action="toggle"],[data-pm-action="toggle-auto"])[data-id="${CSS.escape(cat)}"]` : '.lj-material-linked.is-paused [data-pm-action="toggle"]');
         } else if(mode==='exclusive-switch') {

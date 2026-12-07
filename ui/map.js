@@ -564,7 +564,7 @@ export function mountMap(ui, initialState = ui.state) {
           if (open) setFullMapOverlay('pick');
           else if (local.fullPickOpen) setFullMapOverlay('none');
         },
-        onEmptyClick() { focusIntent(); return closeMapPanel(); },
+        onEmptyClick() { focusIntent(); dismissContextLivingOutline(); return closeMapPanel(); },
         onDeselect: () => run(clearSelection),
         getPickObstacles: (width, height, reference=surface, watch) => mapControlBlocks(reference, width, height, watch) || [],
         onAppend(entity) { if (!state.placeEditor?.picker) ui.append(entity); },
@@ -597,7 +597,11 @@ export function mountMap(ui, initialState = ui.state) {
       await map.setPointVisibility(bridge.store.read().extensionUi?.mapPointVisibility);
       map.setHiddenPlaces(bridge.store.read().livingJapanSettings?.hiddenPlaceIds,ui.engine.data);
       syncPlaceMarks();
-      map.syncSelection(current());
+      const initialSelection = current();
+      if (initialSelection && !isLivingArea(initialSelection) && local.dismissedChatOutlineKey === undefined) {
+        local.dismissedChatOutlineKey = currentChatOutlineKey();
+      }
+      map.syncSelection(initialSelection);
       if (savedView) await map.setView({ ...savedView, regionCode: savedView.regionCode || local.regionCode, mode: savedView.mode || savedMode });
       else { map.setMode(savedMode, true); await map.setRegion(local.regionCode); }
       map.setRoute(state.routeOrigin, state.routeDestination);
@@ -1485,7 +1489,7 @@ export function mountMap(ui, initialState = ui.state) {
     await ui.selectEntity(null);
     state.selected = null; state.selectedId = null; local.parentContext = null;
     renderSelection(); map?.syncSelection(null);
-    map?.onLivingAreaSelection?.();
+    dismissContextLivingOutline();
     if (map) state.mapView = map.getView();
     renderControls(); return true;
   }
@@ -1511,6 +1515,7 @@ export function mountMap(ui, initialState = ui.state) {
     remember(entity); renderSelection(); await ensureMap();
     if (!focusCurrent(ticket)) return;
     map.syncSelection(entity);
+    if (entity && !isLivingArea(entity)) dismissContextLivingOutline();
     map.onLivingAreaSelection?.();
     if (options.locate === true && (!entity.unassigned || map.hasAnchor(entity))) {
       await locate(entity, ticket, true, options.animate === true, options.areaVisit === true);
@@ -1543,6 +1548,7 @@ export function mountMap(ui, initialState = ui.state) {
     if (!service.resolveEndpoint(resolved)) { ui.notify('此地点暂无可用的交通地理锚点'); return; }
     entity = remember(resolved.railAccessStation || resolved.routeAnchor ? entity : resolved);
     const next = nextEndpoints(state.routeOrigin, state.routeDestination, kind, entity); state.routeOrigin = next.origin; state.routeDestination = next.destination;
+    if (state.routeOrigin || state.routeDestination) dismissContextLivingOutline();
     renderRoute(); await refreshRoute();
   }
   // The reparented canvas must receive its new dimensions before fitting the selected search location.
@@ -1752,15 +1758,34 @@ export function mountMap(ui, initialState = ui.state) {
   ui.beginLivingAreaDraw=beginLivingAreaDraw;
 
   const chatDocument=document.defaultView?.frameElement?.ownerDocument;
+  function currentChatOutlineKey() {
+    const chat=chatDocument?.defaultView?.SillyTavern?.getContext?.()?.chat || bridge.context?.chat || [];
+    const input=chatDocument?.getElementById('send_textarea');
+    return JSON.stringify([chat.length,chat.slice(-8).map(item=>item?.mes),input?.value || '']);
+  }
+  function dismissContextLivingOutline() {
+    local.dismissedChatOutlineKey=currentChatOutlineKey();
+    livingOutlineKey='';
+    clearTimeout(livingOutlineTimer);
+    ++livingOutlineTicket;
+    map?.setContextLivingOutline?.(null);
+  }
   function syncContextLivingArea() {
     if (board || dead || !layoutActive || !map || areaDrawing || state.placeEditor?.picker || state.page!=='map') return;
     const selection=current(), selected=isLivingArea(selection) && catalog.get(selection.id) ? selection : null;
     if (isLivingArea(selection) && !selected) map.releaseLivingFocus?.();
-    const chat=chatDocument?.defaultView?.SillyTavern?.getContext?.()?.chat || bridge.context?.chat || [];
-    const input=chatDocument?.getElementById('send_textarea');
+    const chatKey=currentChatOutlineKey();
+    if (local.dismissedChatOutlineKey && chatKey!==local.dismissedChatOutlineKey) local.dismissedChatOutlineKey='';
+    if (!selected && (state.routeOrigin || state.routeDestination || chatKey===local.dismissedChatOutlineKey)) {
+      livingOutlineKey='';
+      clearTimeout(livingOutlineTimer);
+      ++livingOutlineTicket;
+      map.setContextLivingOutline?.(null);
+      return;
+    }
     const key=JSON.stringify([selected?.id,selected?.boundaryGeometry,bridge.store.read().revision,
-      catalog.relatedDisplayRevision(),chat.length,chat.slice(-8).map(item=>item?.mes),input?.value]);
-    if (key===livingOutlineKey) return;
+      catalog.relatedDisplayRevision(),chatKey]);
+    if (key===livingOutlineKey && map.hasContextLivingOutline?.()) return;
     livingOutlineKey=key;
     const own=++livingOutlineTicket;
     const currentTicket=()=>own===livingOutlineTicket && !dead && layoutActive && !areaDrawing && state.page==='map';

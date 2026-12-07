@@ -2,7 +2,7 @@ import {categoryBranchState} from './materials.js';
 import {ZERO_PROSE_PLACE_TYPE_IDS} from '../src/material-catalog.js';
 import {categoryPath,materialFragmentHasContent,resolveAutoPlaceTypeCategory,autoTypeReplaced} from '../src/material-library.js';
 import { esc } from './dom.js';
-import { drillButtonInnerHTML, renderDrillButton } from './drill-button.js';
+import { drillButtonInnerHTML, renderDrillSlot, drillSlotKindForCounts } from './drill-button.js';
 import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
 import { regionalTnIds, tnLeafChoices } from '../src/tn-auto-regional.js';
 import { normalizeMaterialLibrary, regionPath } from '../src/material-library.js';
@@ -246,10 +246,10 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
       }).join('')}</div>` : `<div class="lj-material-empty"><strong>还没有附加词条</strong><p>${locked ? '内置地点的附加词条由资料包提供。' : '点「＋添加词条」，可以一次选多条。'}</p></div>`}`;
   }
 
-  function candidateRow(row, draft, s, contentStats) {
+  function candidateRow(row, draft, s, contentStats, drillSlotKind = '') {
     const binding = draft.bindings.find(item => item.categoryId === row.id), selected = s.pending.includes(row.id), id = esc(row.id);
     const cBadges = materialContentLabels(contentStats.get(row.id));
-    const drillBtn = renderDrillButton(row.children.length, `data-pm-action="children" data-id="${id}" data-pm-focus="children:${id}"`);
+    const drillBtn = renderDrillSlot(row.children.length, `data-pm-action="children" data-id="${id}" data-pm-focus="children:${id}"`, drillSlotKind);
     return `<div class="lj-material-candidate"><label class="lj-material-choice"><input type="checkbox" data-pm-choice="${id}" data-pm-focus="choice:${id}" ${selected || binding ? 'checked' : ''} ${binding ? 'disabled' : ''}><span><span class="lj-material-title-row"><strong>${esc(row.category.name)}</strong>${cBadges}${binding ? `<span class="lj-material-status ${binding.enabled === false ? 'is-paused' : ''}">${binding.enabled === false ? '已添加 · 暂停' : '已添加'}</span>` : ''}</span>${path(row)}</span></label><div class="lj-material-actions">${button('preview', '预览', `data-id="${id}" data-pm-focus="view:${id}" title="在当前面板内预览正文与条件"`)}${button('jump-material', '去词条 <span aria-hidden="true">↗</span>', `data-id="${id}" class="lj-cross-jump-btn" title="跳转到「词条」页定位此分类（保留本地点草稿）"`)}${drillBtn}</div></div>`;
   }
 
@@ -261,7 +261,8 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
     const regional=foldedRegionalRows(model,ui.engine.data.materialLibrary,policy,draft.bindings,s.pending);
     const result = materialPickerPage(model,s,draft.bindings,48,contentStats,regional); s.page = result.page;
     const parent = model.byId.get(s.parentId), location = parent?.pathText || MATERIAL_LAYER_LABELS[s.layer];
-    const rows = result.rows.map(row=>candidateRow(row,draft,s,contentStats)).join('');
+    const drillSlotKind = drillSlotKindForCounts(result.rows.map(row => row?.children?.length || 0));
+    const rows = result.rows.map(row=>candidateRow(row,draft,s,contentStats,drillSlotKind)).join('');
     return `${!search && s.list === 'browse' ? `<div class="lj-material-location">${button('up', '‹ 上一级', 'class="lj-nav-back-accent" data-pm-focus="up"')}<span>${esc(location)}</span></div>` : ''}${regionalPickerNote(regional,s,button)}<div class="lj-material-result-count">${s.list === 'pending' ? '本次待添加' : search ? '搜索结果' : '当前分类'} · ${result.total} 项</div>${rows || `<div class="lj-material-empty"><strong>${s.list === 'pending' ? '还没有勾选词条' : search ? '没有匹配的词条' : '此分类暂无下级词条'}</strong>${s.list === 'pending' ? button('browse', '返回浏览', 'class="lj-nav-back-accent"') : search ? button('clear-search', '清空搜索') : ''}</div>`}${result.pageCount > 1 ? `<div class="lj-material-pagination">${button('previous', '上一页', `${result.page === 0 ? 'disabled' : ''}`)}<span>${result.page + 1} / ${result.pageCount}</span>${button('next', '下一页', `${result.page === result.pageCount - 1 ? 'disabled' : ''}`)}</div>` : ''}`;
   }
 

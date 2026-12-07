@@ -300,12 +300,20 @@ export function exclusiveStoryTimeStatus(conditions, storyState) {
   if (!startTime || !endTime) return null;
   const at = storyState?.clockEndpoint || storyState?.timeRange?.endPoint || null;
   if (!at || !Number.isFinite(at.minutes)) return null;
-  const matched = evaluateConditionWindow({ startTime, endTime }, { clockEndpoint: at }, { leadMinutes: 0 }).matched;
-  if (!matched) return { tone: 'closed', label: '非生效时段' };
+  const stateWithClock = storyState?.clockEndpoint === at ? storyState : { ...storyState, clockEndpoint: at };
+  const full = evaluateConditionWindow(conditions, stateWithClock, { leadMinutes: 0 });
+  if (!full.matched) {
+    if (full.reason === 'time_window_mismatch') {
+      const { startTime: _s, endTime: _e, ...nonTime } = conditions;
+      const condOk = evaluateConditionWindow(nonTime, stateWithClock, { leadMinutes: 0 }).matched;
+      return { tone: 'closed', label: condOk ? '非生效时段' : '条件未命中' };
+    }
+    return { tone: 'closed', label: '条件未命中' };
+  }
   const [eh, em] = String(endTime).split(':').map(Number);
   if (Number.isFinite(eh) && Number.isFinite(em)) {
     const remain = (((eh * 60 + em) - at.minutes) % 1440 + 1440) % 1440;
-    if (remain > 0 && remain <= 60) return { tone: 'closing', label: '临近结束' };
+    if (remain >= 0 && remain <= 60) return { tone: 'closing', label: '临近结束' };
   }
   return { tone: 'open', label: '时段生效中' };
 }
