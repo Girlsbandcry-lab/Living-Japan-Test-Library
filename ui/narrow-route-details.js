@@ -33,12 +33,15 @@ export function mountNarrowRouteDetails(doc) {
     const box = anchor.getBoundingClientRect(), width = doc.documentElement.clientWidth;
     const height = doc.documentElement.clientHeight, margin = 8, gap = 5;
     if (box.bottom <= 0 || box.top >= height) return close();
-    const above = box.top - gap - margin, below = height - box.bottom - gap - margin;
+    const obstacle = doc.querySelector?.('#placeDock:not([hidden]), #mapFeed .lj-place-actions');
+    const obsBox = obstacle?.getClientRects?.().length ? obstacle.getBoundingClientRect() : null;
+    const safeCeiling = obsBox && obsBox.bottom <= box.top + 6 && obsBox.top > 72 ? obsBox.top : box.top;
+    const above = safeCeiling - gap - margin, below = height - box.bottom - gap - margin;
     const useAbove = above >= 44 || above >= below;
-    bubble.style.maxHeight = Math.max(0, useAbove ? above : below) + 'px';
+    bubble.style.maxHeight = Math.max(44, useAbove ? above : below) + 'px';
     const left = Math.min(Math.max(margin, box.left), width - bubble.offsetWidth - margin);
     bubble.style.left = Math.max(0, left) + 'px';
-    bubble.style.top = (useAbove ? Math.max(margin, box.top - gap - bubble.offsetHeight) : box.bottom + gap) + 'px';
+    bubble.style.top = (useAbove ? Math.max(margin, safeCeiling - gap - bubble.offsetHeight) : box.bottom + gap) + 'px';
   }
   function toggle(node) {
     const wasOpen = node === trigger;

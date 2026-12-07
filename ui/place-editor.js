@@ -477,9 +477,14 @@ export function createPlaceEditor(ui) {
       host?.querySelector('.lj-place-type-trigger')?.focus({preventScroll:true});
     }
     query.addEventListener('input',search);
+    query.addEventListener('keydown',event => {
+      if (event.key === 'Escape' && !event.isComposing && query.value) {
+        event.preventDefault(); event.stopPropagation(); query.value = ''; search(); query.focus();
+      }
+    });
     backdrop.addEventListener('keydown',event => {
       if (event.isComposing) return;
-      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); }
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); return; }
       if (event.key === 'Tab') {
         const buttons = [...backdrop.querySelectorAll('button:not(:disabled),input')].filter(n => n.getClientRects().length);
         if (event.shiftKey && event.target === buttons[0]) { event.preventDefault(); buttons.at(-1)?.focus(); }
@@ -514,7 +519,7 @@ export function createPlaceEditor(ui) {
   function stationField(d) {
     if (!ui.bridge.catalog.searchMapStations || !(d.snapshot.permissions.builtinStation || isEditableRailStationType(d.values.typeId))) return '';
     const id = d.values.mapStationId, label = id ? ui.bridge.catalog.get(id)?.name || d.stationLabel || id : '未另选（使用自身或最近站）';
-    return `<div class="lj-place-field"><div class="lj-place-label"><label for="lj-place-station-query">对应地图车站</label>${restoreButton('mapStationId')}</div><div class="lj-place-selected"><span class="lj-selected-pill ${id ? 'is-set' : ''}">${esc(label)}</span>${id ? '<button type="button" data-place-edit="station-clear">清空</button>' : ''}</div><div class="lj-place-inline"><input id="lj-place-station-query" data-place-station-query placeholder="输入站名或编号即时查找…" value="${esc(d.stationQuery || '')}" autocomplete="off"><button type="button" data-place-edit="station-search">查找</button></div><div class="lj-place-options" data-station-options>${stationOptionsMarkup()}</div></div>`;
+    return `<div class="lj-place-field"><div class="lj-place-label"><label for="lj-place-station-query">对应地图车站</label>${restoreButton('mapStationId')}</div><div class="lj-place-selected"><span class="lj-selected-pill ${id ? 'is-set' : ''}">${esc(label)}</span>${id ? '<button type="button" data-place-edit="station-clear">清空</button>' : ''}</div><div class="lj-place-inline"><input id="lj-place-station-query" type="search" data-place-station-query placeholder="输入站名或编号即时查找…" value="${esc(d.stationQuery || '')}" autocomplete="off"><button type="button" class="lj-inline-clear-btn" data-place-edit="station-query-clear" aria-label="清空车站搜索" ${d.stationQuery ? '' : 'hidden'}>×</button><button type="button" data-place-edit="station-search">查找</button></div><div class="lj-place-options" data-station-options>${stationOptionsMarkup()}</div></div>`;
   }
 
   function draftExclusiveEntity(d) {
@@ -584,7 +589,7 @@ export function createPlaceEditor(ui) {
 
       const parentSection = `<div class="lj-place-field"><div class="lj-place-label"><label for="lj-place-parent-query">直接上级（行政区或所属空间容器）</label>${restoreButton('parentId')}</div>` +
         `<div class="lj-place-selected"><span class="lj-selected-pill ${v.parentId ? 'is-set' : ''}">${esc(parentName)}</span>${permission('parentId') && v.parentId ? '<button type="button" data-place-edit="parent-clear">清空</button>' : ''}</div>${d.unassigned?.parentId && d.unassigned.parentId === v.parentId ? '<small class="lj-place-note">直接保存会保留原上级。</small>' : ''}` +
-        `${!permission('parentId') ? '' : `<div class="lj-place-inline"><input id="lj-place-parent-query" placeholder="输入区名、片区、车站或楼宇名即时查找…" data-place-parent-query value="${esc(d.parentQuery || '')}" autocomplete="off"><button type="button" data-place-edit="parent-search">查找</button></div><div class="lj-place-options" data-parent-options>${parentOptionsMarkup()}</div>`}</div>`;
+        `${!permission('parentId') ? '' : `<div class="lj-place-inline"><input id="lj-place-parent-query" type="search" placeholder="输入区名、片区、车站或楼宇名即时查找…" data-place-parent-query value="${esc(d.parentQuery || '')}" autocomplete="off"><button type="button" class="lj-inline-clear-btn" data-place-edit="parent-query-clear" aria-label="清空上级搜索" ${d.parentQuery ? '' : 'hidden'}>×</button><button type="button" data-place-edit="parent-search">查找</button></div><div class="lj-place-options" data-parent-options>${parentOptionsMarkup()}</div>`}</div>`;
 
       const cardSpatial = `<section class="lj-place-card"><div class="lj-place-card-title">分类、空间归属与地图坐标</div>` +
         `${locked ? '<p class="lj-place-note">站区和地图车站各自保留固定编号。</p>' : ''}` +
@@ -660,6 +665,12 @@ export function createPlaceEditor(ui) {
         if (!busy && !materialView?.immersive) void save({ navigate: false, stayInEditor: true });
         return;
       }
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]') && !busy && event.target.hasAttribute?.('data-pm-query') && event.target.value) {
+        event.preventDefault(); event.stopPropagation();
+        const clearBtn = host.querySelector('.lj-material-search [data-pm-action="clear-search"]');
+        if (clearBtn) { clearBtn.click(); event.target.focus(); }
+        return;
+      }
       if (event.key === 'Escape' && !document.querySelector('dialog[open]') && !busy && !materialView?.immersive) {
         if (event.target.hasAttribute?.('data-place-parent-query') && event.target.value) {
           event.preventDefault(); event.stopPropagation(); event.target.value = ''; void findParents('', true); return;
@@ -693,6 +704,8 @@ export function createPlaceEditor(ui) {
       }
       if (n.hasAttribute('data-place-parent-query')) {
         d.parentQuery = n.value;
+        const clr = host.querySelector('[data-place-edit="parent-query-clear"]');
+        if (clr) clr.hidden = !n.value;
         if (!composingSearch && !event.isComposing) {
           clearTimeout(parentSearchTimer);
           parentSearchTimer = setTimeout(() => void findParents(n.value, true), 140);
@@ -700,6 +713,8 @@ export function createPlaceEditor(ui) {
       }
       if (n.hasAttribute('data-place-station-query')) {
         d.stationQuery = n.value;
+        const clr = host.querySelector('[data-place-edit="station-query-clear"]');
+        if (clr) clr.hidden = !n.value;
         if (!composingSearch && !event.isComposing) {
           clearTimeout(stationSearchTimer);
           stationSearchTimer = setTimeout(() => void findStations(n.value, true), 140);
@@ -845,6 +860,11 @@ export function createPlaceEditor(ui) {
       restorePlaceDraftAll(d); render();
     }
     if (cmd === 'parent-search') await findParents(host.querySelector('[data-place-parent-query]').value, true);
+    if (cmd === 'parent-query-clear') {
+      const inp = host.querySelector('[data-place-parent-query]');
+      if (inp) { inp.value = ''; d.parentQuery = ''; n.hidden = true; await findParents('', true); inp.focus(); }
+      return;
+    }
     if (cmd === 'parent') {
       if (d.values.parentId!==n.dataset.id) delete d.livingAreaMembership;
       d.values.parentId = n.dataset.id; d.parentLabel = parentResults.find(row => row.id === n.dataset.id)?.name || '';
@@ -852,6 +872,11 @@ export function createPlaceEditor(ui) {
     }
     if (cmd === 'parent-clear') { d.values.parentId = null; delete d.livingAreaMembership; d.parentLabel = ''; render(); }
     if (cmd === 'station-search') await findStations(host.querySelector('[data-place-station-query]').value, true);
+    if (cmd === 'station-query-clear') {
+      const inp = host.querySelector('[data-place-station-query]');
+      if (inp) { inp.value = ''; d.stationQuery = ''; n.hidden = true; await findStations('', true); inp.focus(); }
+      return;
+    }
     if (cmd === 'station-select') { d.values.mapStationId = n.dataset.id; d.stationLabel = stationResults.find(row => row.id === n.dataset.id)?.name || ''; d.stationQuery = ''; stationResults = []; render(); }
     if (cmd === 'station-clear') { d.values.mapStationId = null; d.stationLabel = ''; render(); }
     if (cmd === 'clear-coordinate') { d.values.coordinates = null; render(); }

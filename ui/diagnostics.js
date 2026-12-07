@@ -4,6 +4,7 @@ import {diagnosticEntries} from './diagnostic-entries.js';
 import {currentDisabledScopes} from './diagnostic-disabled.js';
 import { interfaceMode } from './interface-mode.js';
 import { flashActionFeedback } from './dom.js';
+import { exclusiveStoryTimeStatus } from '../src/place-exclusive-entries.js';
 
 const TABS = [['results', '词条结果'], ['prompt', '提示词全文'], ['channels', '读取通道'], ['raw', '原始 JSON']];
 // LJ-R19-DIAGNOSTIC-FILTERS: row badges include every status; the toolbar offers four views.
@@ -26,15 +27,29 @@ export function diagnosticResultPage(rows, filter, query, limit = FIRST_ROWS) {
   return {shown:matched.slice(0,limit), matched:matched.length, total:rows.length};
 }
 
+export function estimatePromptTokens(text) {
+  const str = String(text || '');
+  if (!str) return 0;
+  let nonAscii = 0, ascii = 0;
+  for (let i = 0; i < str.length; i++) {
+    if (str.charCodeAt(i) > 0x7f) nonAscii++;
+    else ascii++;
+  }
+  return Math.max(1, Math.round(nonAscii * 0.68 + ascii / 3.8));
+}
+
 export function diagnosticReadingHtml(record, {tab, recordKind, desktop, expandedRawRecord, esc}) {
   const prompt = tab === 'prompt', text = prompt ? record?.prompt || '' : diagnosticJson(record);
   const label = recordKind === 'calendar' ? '日历沙盘试算' : recordKind === 'preview' ? '预览' : '实际';
   const title = prompt ? label+'注入提示词全文' : '原始诊断 JSON';
   const long = !prompt && text.length > RAW_LIMIT, gated = long && expandedRawRecord !== record;
   const button = (action,label) => `<button type="button" class="${desktop ? 'check11-action' : 'btn lj-diag-read-btn'}" data-lj-diag-action="${action}">${label}</button>`;
+  const statsText = prompt
+    ? `${text.length.toLocaleString('zh-CN')} 字符 · 约 ${estimatePromptTokens(text).toLocaleString('zh-CN')} Tokens`
+    : `${text.length} 字符`;
   const body = gated ? `<div class="lj-raw-json-gate"><strong>原始诊断 JSON 较长（共 ${text.length.toLocaleString('zh-CN')} 字符，约 ${Math.ceil(text.length/1024)} KB）</strong><p>里面包含这轮全部内部评估快照，直接展开几万行文字容易让页面顿卡，已默认收起。你可以直接一键复制，或者点确认在页内展开。</p><div>${button('copy-page','复制诊断 JSON')}${button('expand-raw','确认展开查看')}</div></div>`
     : `<pre${!desktop && !prompt ? ' class="code"' : ''}>${esc(text || '本记录没有提示词正文。')}</pre>`;
-  return `<section class="${desktop ? 'check11-reading' : 'lj-diagnostic-reading'} ${prompt ? 'is-prompt' : 'is-raw'}"><div class="${desktop ? 'check11-readinghead' : 'lj-diagnostic-readinghead'}"><strong>${title}</strong><span>${text.length} 字符</span>${long && !gated ? button('collapse-raw','收起') : ''}${gated ? '' : button('copy-page',prompt?'复制注入提示词':'复制诊断 JSON')}</div>${body}</section>`;
+  return `<section class="${desktop ? 'check11-reading' : 'lj-diagnostic-reading'} ${prompt ? 'is-prompt' : 'is-raw'}"><div class="${desktop ? 'check11-readinghead' : 'lj-diagnostic-readinghead'}"><strong>${title}</strong><span data-diag-prompt-stats>${statsText}</span>${long && !gated ? button('collapse-raw','收起') : ''}${gated ? '' : button('copy-page',prompt?'复制注入提示词':'复制诊断 JSON')}</div>${body}</section>`;
 }
 
 const LAYER_SHORT = { TN: '天象四季', EX: '街区户外', IN: '场馆店铺', EV: '节庆活动' };
@@ -248,10 +263,28 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     return [`data-lj-diag-package="${e(item.id)}"`,'去查看 ›'];
   }
 
-  function layerBadge(item) {
+  function itemTimeWindowBadge(item, record) {
+    const diag = record?.diagnostics || {};
+    const storyState = diag.restoredStoryState ?? diag.storyState ?? diag.channels?.TN?.state ?? null;
+    if (!storyState) return '';
+    let cond = item?.conditions || null;
+    if (!cond && item?.id) {
+      const pkg = packageById(item.id);
+      if (pkg?.materialFragmentId) cond = ui.engine.data?.materialLibrary?.fragments?.[pkg.materialFragmentId]?.conditions || null;
+    }
+    if (!cond && item?.exclusiveId && item?.placeId) {
+      const exList = ui.bridge?.placeReadingIndex?.stats?.({ id: item.placeId })?.entries || [];
+      cond = exList.find(e => e.id === item.exclusiveId)?.conditions || null;
+    }
+    const st = exclusiveStoryTimeStatus(cond, storyState);
+    return st ? `<span class="lj-exclusive-time-status" data-time-tone="${st.tone}">${esc(st.label)}</span>` : '';
+  }
+
+  function layerBadge(item, record) {
     const label = LAYER_SHORT[item.layer] || LABELS[item.layer] || item.layer || '资料';
     const custom = item.custom ? '<em class="lj-custom-chip">修改稿</em>' : '';
-    return `<span class="lj-diag-badges"><i class="lj-layer-chip" data-layer="${esc(item.layer || 'ETC')}">${esc(label)}</i>${custom}</span>`;
+    const timeBadge = itemTimeWindowBadge(item, record);
+    return `<span class="lj-diag-badges"><i class="lj-layer-chip" data-layer="${esc(item.layer || 'ETC')}">${esc(label)}</i>${custom}${timeBadge}</span>`;
   }
 
   function resultRowsHtml(record, rows) {
@@ -262,9 +295,9 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
       const badgeText=item.statusLabel || statusLabel(item.status);
       const placeName=item.kind==='place'?' data-diagnostic-place-name':'';
       if (desktop) {
-        return `<div data-diag-row-id="${esc(item.id)}" data-diag-kind="${esc(item.kind || '')}" class="check11-row check11-row-v4 is-status-${esc(item.status)}"><button type="button" class="check11-row-open" ${rowTarget}><span class="check11-name"><strong${placeName}>${esc(item.name)}</strong>${layerBadge(item)}</span><span class="check11-status ${item.status}">${esc(badgeText)}</span><span class="check11-source" title="${esc(item.source)}">${esc(item.source)}</span><span class="check11-reason" title="${esc(reasonBody)}"><span>${esc(reasonBody || '')}</span></span></button><span class="check11-fix-cell">${fixBtn}</span></div>`;
+        return `<div data-diag-row-id="${esc(item.id)}" data-diag-kind="${esc(item.kind || '')}" class="check11-row check11-row-v4 is-status-${esc(item.status)}"><button type="button" class="check11-row-open" ${rowTarget}><span class="check11-name"><strong${placeName}>${esc(item.name)}</strong>${layerBadge(item, record)}</span><span class="check11-status ${item.status}">${esc(badgeText)}</span><span class="check11-source" title="${esc(item.source)}">${esc(item.source)}</span><span class="check11-reason" title="${esc(reasonBody)}"><span>${esc(reasonBody || '')}</span></span></button><span class="check11-fix-cell">${fixBtn}</span></div>`;
       }
-      return `<div data-diag-row-id="${esc(item.id)}" data-diag-kind="${esc(item.kind || '')}" class="li lj-diagnostic-result lj-diag-row-v4 is-status-${esc(item.status)}${!desktop ? ' mobile-diag-result' : ''}"><button type="button" class="lj-diag-open-btn" ${rowTarget}><span class="lj-diag-title-line"><span class="name"${placeName}>${esc(item.name)}</span>${layerBadge(item)}</span><span class="meta">${esc(item.source)}</span>${reasonBody ? `<span class="reason"><span>${esc(reasonBody)}</span></span>` : ''}</button><div class="lj-diag-side-col"><span class="tag ${['closed', 'empty'].includes(item.status) ? 'warn' : item.status === 'injected' ? 'ok' : ''}">${esc(badgeText)}</span>${fixBtn}</div></div>`;
+      return `<div data-diag-row-id="${esc(item.id)}" data-diag-kind="${esc(item.kind || '')}" class="li lj-diagnostic-result lj-diag-row-v4 is-status-${esc(item.status)}${!desktop ? ' mobile-diag-result' : ''}"><button type="button" class="lj-diag-open-btn" ${rowTarget}><span class="lj-diag-title-line"><span class="name"${placeName}>${esc(item.name)}</span>${layerBadge(item, record)}</span><span class="meta">${esc(item.source)}</span>${reasonBody ? `<span class="reason"><span>${esc(reasonBody)}</span></span>` : ''}</button><div class="lj-diag-side-col"><span class="tag ${['closed', 'empty'].includes(item.status) ? 'warn' : item.status === 'injected' ? 'ok' : ''}">${esc(badgeText)}</span>${fixBtn}</div></div>`;
     }).join('') : `<p class="${desktop ? 'check11-empty' : 'search-empty'}">${record?.diagnostics?.reason === 'macro_expanded_but_dropped'
       ? '酒馆已展开 {{livingjapan}}，但最终发送内容里没有这段背景。请在当前预设启用 World Info (↑Char / 角色定义之前)。自建世界书条目请打开蓝灯常驻，并勾选「忽略预算（Ignore Budget）」。'
       : record ? (filter !== 'all' || query.trim() ? '没有符合当前筛选的内容。' : '这轮没有需要显示的内容。') : statusText(record)}</p>`;
@@ -403,6 +436,8 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
   function setRecordKind(kind) {
     if (recordKind !== kind) filter = 'all';
     recordKind = kind;
+    view.recordKind = kind;
+    ui.syncStoryPeekButtons?.();
   }
   function resetResultsView(initialFilter) {
     tab = 'results';
@@ -420,7 +455,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
 
   function openResult(kind){
     ++recordRevision;
-    recordKind=kind;
+    setRecordKind(kind);
     resetResultsView('all');
     render();
   }
@@ -507,12 +542,17 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     if (!target) return;
     try {
       if (target.dataset.ljDiagRecord) {
+        if (ui.reader?.isOpen?.() && !(await ui.reader.close())) return;
         if (recordKind !== target.dataset.ljDiagRecord) { ++recordRevision; visibleLimit = FIRST_ROWS; expandedRawRecord = null; }
         setRecordKind(target.dataset.ljDiagRecord);
         render();
         if (stale[recordKind] || recordKind === 'preview' && !readRecord('preview')) void runPreview(true);
       }
-      else if (target.dataset.ljDiagTab) { tab = target.dataset.ljDiagTab; render(); }
+      else if (target.dataset.ljDiagTab) {
+        if (target.dataset.ljDiagTab !== tab && ui.reader?.isOpen?.() && !(await ui.reader.close())) return;
+        tab = target.dataset.ljDiagTab;
+        render();
+      }
       else if (target.dataset.ljDiagMetric) {
         const key=target.dataset.ljDiagMetric;
         filter=tab==='results' && filter===key?'all':key; tab='results'; visibleLimit=FIRST_ROWS; render();

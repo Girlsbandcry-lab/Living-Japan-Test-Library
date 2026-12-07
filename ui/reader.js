@@ -20,7 +20,7 @@ const MAX_BOUND_DISPLAY = 50;
 // reverse bound-place lookup capped safely at 50 rows with clear cross-page jump cues (↗) vs drill-down (▾).
 export function createReader(ui) {
   let active = null, overlay = null, mode = 'read', compareReturn = 'read', base = '', buffer = '', busy = false, model, modelData;
-  let openRequest = 0;
+  let openRequest = 0, parentHistory = [];
   const buffers = ui.state.readerBuffers ||= new Map(), positions = ui.state.readerPositions ||= new Map();
   const resolvedByData = new WeakMap();
   const engine = () => ui.bridge.session.engine;
@@ -188,12 +188,22 @@ export function createReader(ui) {
     return false;
   }
 
-  function suspend() { ++openRequest; rememberPosition(); overlay?.parentElement?.classList.remove('has-text'); overlay?.remove(); overlay = null; active = null; }
+  function suspend() { ++openRequest; rememberPosition(); parentHistory = []; overlay?.parentElement?.classList.remove('has-text'); overlay?.remove(); overlay = null; active = null; }
   async function close(ask = ui.ask) {
     const request = ++openRequest;
     if (!(await leave(ask)) || request !== openRequest) return false;
+    parentHistory = [];
     suspend();
     return true;
+  }
+  async function navigateBackOrClose() {
+    if (parentHistory.length) {
+      const request = ++openRequest;
+      if (!(await leave()) || request !== openRequest) return false;
+      const prev = parentHistory.pop();
+      return open(prev.entity, prev.packageId, false, { ...prev.view, preserveHistory: true });
+    }
+    return close();
   }
 
   async function newSlot(entity) {
@@ -238,6 +248,7 @@ export function createReader(ui) {
       render(); return true;
     }
     if (!(await leave()) || request !== openRequest) return false;
+    if (!view?.preserveHistory) parentHistory = [];
     try {
       await ui.bridge.session.ensureBodies?.(packageId ? [packageId] : packageIds(entity));
       if (request !== openRequest) return false;
@@ -402,8 +413,7 @@ export function createReader(ui) {
           if (interfaceMode(ui)==='simple') return;
           const owner=active, runtime=ui.bridge.session.runtime, entity=owner.entity;
           if(action==='place-bindings'){
-            await ui.materialEditor.showPlace(entity,{stayInReader:true});
-            if(active===owner){await ui.refresh();render();}
+            await openPlaceTab('bindings');
             return;
           }
           const refresh = async () => {
@@ -431,7 +441,12 @@ export function createReader(ui) {
           const parent = await ui.bridge.catalog.resolve(target.dataset.parentId, { regionCode: owner.entity.regionCode });
           if (request !== openRequest || active !== owner) return;
           if (!parent) { ui.notify('找不到该上级点位'); return; }
-          await open(parent, null, false, { infoOpen: false, pathIds: JSON.parse(target.dataset.parentPath) });
+          parentHistory = [...parentHistory.slice(-5), {
+            entity: owner.entity,
+            packageId: owner.variant?.packageId || null,
+            view: { slotKey: owner.variant?.slotKey, mode, compareReturn, infoOpen: false, boundOpen: owner.boundOpen, pathIds: owner.pathIds },
+          }];
+          await open(parent, null, false, { infoOpen: false, pathIds: JSON.parse(target.dataset.parentPath), preserveHistory: true });
         }
         if (action === 'toggle-bound') {
           active.boundOpen = !active.boundOpen;
@@ -454,7 +469,7 @@ export function createReader(ui) {
           }
           return;
         }
-        if (action === 'close') await close();
+        if (action === 'close') await navigateBackOrClose();
         if (action === 'return-place') await ui.returnToPlace();
         if (action === 'place-data') await openPlaceTab('data');
         if (action === 'place-materials') await openPlaceTab('bindings');
@@ -557,7 +572,7 @@ export function createReader(ui) {
         if (active?.introOpen) { event.preventDefault(); event.stopPropagation(); active.introOpen = false; render(); return; }
         if (active?.boundOpen) { event.preventDefault(); event.stopPropagation(); active.boundOpen = false; render(); return; }
         if (!(ui.layout === 'desktop' && ui.state.page === 'package')) {
-          event.preventDefault(); event.stopPropagation(); void close();
+          event.preventDefault(); event.stopPropagation(); void navigateBackOrClose();
         }
       }
     });
@@ -699,7 +714,8 @@ export function createReader(ui) {
     const manualSwitch = isPlaceBodyPackage(p) && !p.administrativeReferenceOnly && (Object.hasOwn(rawSettings.packages || {}, p.id) || Boolean(switchOwner && Object.hasOwn(rawSettings.placeSwitches || {}, switchOwner.id)));
     const restoreSwitch = !simple && manualSwitch ? `<button type="button" class="lj-reader-chip-btn" data-reader="restore-switch" title="恢复默认开关状态">恢复默认</button>` : '';
     const isAllowed = state.own && !state.reasons.length;
-    const ownControl = (v?.packageId && !p?.administrativeReferenceOnly) || savedPointSwitch
+    const hasSwitchableContent = charCount > 0 || Boolean(record) || manualSwitch;
+    const ownControl = ((v?.packageId && !p?.administrativeReferenceOnly) && hasSwitchableContent) || savedPointSwitch
       ? `<span class="lj-reader-head-switch"><span class="lj-reader-switch-badge ${isAllowed ? 'is-on' : 'is-off'}">${isAllowed ? '生效' : '暂停'}</span><button type="button" class="${desktop ? 'lj-switch' : 'switch' + (state.own ? ' on' : '')}" data-reader="toggle" aria-label="本篇正文开关" aria-pressed="${state.own}"></button>${restoreSwitch}</span>`
       : '';
 
@@ -709,13 +725,13 @@ export function createReader(ui) {
     const modes = simple ? (record ? [['read', '当前'], ['original', '原文']] : []) : baseModes;
     const modeSeg = modes.length
       ? `<nav class="lj-reader-mode-seg" aria-label="正文与修改稿">${modes.map(([id, label]) => `<button type="button" class="${mode === id || (docked && id === 'read' && mode === 'original') ? 'on' : ''}" data-reader="${id}" aria-pressed="${mode === id || (docked && id === 'read' && mode === 'original')}">${label}</button>`).join('')}${docked && !simple ? `<button type="button" class="${mode === 'original' ? 'on' : ''}" data-reader="compare" aria-pressed="${mode === 'original'}">${mode === 'original' ? '回正文' : '原文'}</button>` : ''}</nav>`
-      : `<span class="lj-reader-readonly-tag">${changed ? '修改稿（内置已更新）' : record ? '使用修改稿' : '内置正文'}</span>`;
+      : (!simple || record ? `<span class="lj-reader-readonly-tag">${changed ? '修改稿（内置已更新）' : record ? '使用修改稿' : '内置正文'}</span>` : '');
 
     const variantsSelect = active.variants.length > 1
       ? `<select class="lj-reader-variant-select" data-reader-variant aria-label="正文分支">${active.variants.map(variant => `<option value="${esc(variant.slotKey)}" ${variant.slotKey === v?.slotKey ? 'selected' : ''}>${esc(variant.title + (variant.calendarSegmentId ? ' · ' + variant.label : ''))}</option>`).join('')}</select>`
       : '';
 
-    const boundShortcut = fragment
+    const boundShortcut = fragment && (!simple || boundCount > 0)
       ? `<button type="button" class="lj-reader-chip-btn${boundCount ? ' is-accent' : ''}" data-reader="toggle-bound" data-category-id="${esc(categoryId)}" aria-expanded="${Boolean(active.boundOpen)}" ${boundCount ? '' : 'disabled'} title="展开显式挂接此词条的点位反查抽屉">已挂 ${boundCount} 处${boundCount ? (active.boundOpen ? ' ▴' : ' ▾') : ''}</button>`
       : '';
 
@@ -726,7 +742,7 @@ export function createReader(ui) {
       ? `<button type="button" class="lj-reader-chip-btn" data-reader="children" hidden title="跳转至地区页下辖列表">下辖 ↗</button>` +
         (!simple ? `<button type="button" class="lj-reader-chip-btn${active.introOpen ? ' on' : ''}" data-reader="toggle-intro" title="原地修改一句话介绍">简介</button><button type="button" class="lj-reader-chip-btn lj-cross-jump-btn" data-reader="place-materials" title="跳转到地区页挂接词条">挂词条 ↗</button><button type="button" class="lj-reader-chip-btn lj-cross-jump-btn" data-reader="place-data" title="跳转到地区页编辑点位资料">点位资料 ↗</button>` : '')
       : (!simple && fragment ? '<button type="button" class="lj-reader-chip-btn" data-reader="conditions">适用条件</button>' : '') +
-        (!simple && singleEntry ? '<button type="button" class="lj-reader-chip-btn" data-reader="add-fragment">＋新增切片</button>' : '') + boundShortcut;
+        (!simple && singleEntry ? '<button type="button" class="lj-reader-chip-btn" data-reader="add-fragment">＋新增片段</button>' : '') + boundShortcut;
 
     const boundDrawer = fragment && active.boundOpen
       ? `<section class="lj-reader-bound-drawer" aria-label="已挂接点位反查清单"><div class="lj-reader-bound-head"><b>显式挂接「${esc(categoryName)}」的点位 · ${boundCount} 处</b><button type="button" class="lj-reader-chip-btn" data-reader="toggle-bound" data-category-id="${esc(categoryId)}">收起</button></div>${boundListHTML}</section>`
@@ -741,21 +757,28 @@ export function createReader(ui) {
       : '';
 
     const canRestore = Boolean(record && (v?.packageId || v?.workshopBody));
-    const showFooter = !simple && (mode === 'edit' || canRestore);
+    const showFooter = mode === 'edit' ? !simple : canRestore;
     const footerHTML = showFooter
-      ? `<footer class="lj-reader-footer"><span class="lj-status" data-reader-state>${busy ? '正在保存并确认…' : isDirty() ? '● 有未保存修改' : record ? '当前使用修改稿' : '原地编辑模式'}</span>${canRestore ? `<button type="button" class="${desktop ? 'loc10-button' : 'btn'}" data-reader="restore">恢复原版</button>` : ''}${mode === 'edit' ? `<button type="button" class="${desktop ? 'loc10-button primary' : 'btn primary'}${isDirty() && !busy ? ' is-dirty-ready' : ''}" data-reader="save" ${busy || !isDirty() ? 'disabled' : ''}>${isDirty() ? '● 保存修改稿' : '保存修改稿'}</button>` : ''}</footer>`
+      ? `<footer class="lj-reader-footer"><span class="lj-status" data-reader-state>${busy ? '正在保存并确认…' : isDirty() ? '● 有未保存修改' : record ? '当前使用本地修改稿' : '原地编辑模式'}</span>${canRestore ? `<button type="button" class="${desktop ? 'loc10-button' : 'btn'}" data-reader="restore">恢复原厂</button>` : ''}${mode === 'edit' && !simple ? `<button type="button" class="${desktop ? 'loc10-button primary' : 'btn primary'}${isDirty() && !busy ? ' is-dirty-ready' : ''}" data-reader="save" ${busy || !isDirty() ? 'disabled' : ''}>${isDirty() ? '● 保存修改稿' : '保存修改稿'}</button>` : ''}</footer>`
       : '';
 
+    const placeStats = hasPlaceIdentity ? proseStats(entity) : null;
+    const timedEntries = (placeStats?.entries || []).filter(item => item?.enabled !== false && item?.conditions?.startTime && item?.conditions?.endTime);
+    const readerPaperTag = hasPlaceIdentity && !docked && mode === 'read' && (introVal || timedEntries.length || record)
+      ? `<section class="lj-reader-paper-tag" aria-label="一句话介绍与标签"><div class="lj-paper-tag-head"><span class="lj-cat-tag">${esc(entity.displayType || entity.type || '点位')}</span>${record ? '<span class="lj-row-badge is-draft" title="含本地修改">改</span>' : ''}${timedEntries.slice(0, 2).map(item => `<span class="lj-paper-time-pill">⏱ ${esc(item.conditions.startTime + '–' + item.conditions.endTime)}</span>`).join('')}</div>${introVal ? `<p>${esc(introVal)}</p>` : ''}</section>`
+      : '';
     const conditionStrip = fragment
       ? `<div class="lj-reader-cond-strip"><span>${esc(fragmentConditionText(engine().data.materialLibrary, fragment, { compact: false }))}</span><span class="lj-reader-char-pill" data-reader-count>${charCount} 字符</span></div>`
-      : `<div class="lj-reader-cond-strip"><span>${esc(!hasPlaceIdentity ? '' : introVal ? `简介：${introVal}` : record ? '当前展示修改稿' : v?.body ? '当前展示内置正文' : '尚无独立正文')}</span><span class="lj-reader-char-pill" data-reader-count>${charCount} 字符</span></div>`;
+      : `<div class="lj-reader-cond-strip"><span>${esc(!hasPlaceIdentity ? '' : readerPaperTag ? (record ? '使用本地修改稿' : charCount ? '长文舞台详情' : '尚无常驻长文') : introVal ? `简介：${introVal}` : record ? '当前展示修改稿' : v?.body ? (simple ? '' : '当前展示内置正文') : '尚无独立正文')}</span><span class="lj-reader-char-pill" data-reader-count>${charCount} 字符</span></div>`;
+    const prevChildName = parentHistory.at(-1)?.entity?.name || parentHistory.at(-1)?.entity?.label || '';
+    const backLabel = parentHistory.length ? `‹ 返回${prevChildName ? ' ' + prevChildName : ''}` : '‹ 返回';
 
     overlay.innerHTML =
-      `<header class="lj-reader-head">${docked ? '' : `<button type="button" class="lj-reader-back lj-nav-back-accent" data-reader="close">‹ 返回</button>`}<strong>${esc(v?.title || entity.name)}</strong>${ownControl}${info}</header>` +
+      `<header class="lj-reader-head">${docked ? '' : `<button type="button" class="lj-reader-back lj-nav-back-accent" data-reader="close" title="${esc(backLabel)}">${esc(backLabel)}</button>`}<strong>${esc(v?.title || entity.name)}</strong>${ownControl}${info}</header>` +
       `${placeReturn}` +
       `<div class="lj-reader-subbar"><div class="lj-reader-subbar-left">${modeSeg}${variantsSelect}${desktop ? '' : primaryJump}</div><div class="lj-reader-subbar-right">${surfaceActions}${desktop ? primaryJump : ''}</div></div>` +
-      `${introDrawer}${boundDrawer}${conditionStrip}` +
-      `<div class="lj-reader-main">${hasPlaceIdentity && !docked && mode==='read' ? placeReaderSections(entity,proseStats(entity),String(actualBody||''),!simple,ui) : mode === 'edit' && v && !simple ? `<textarea class="text-editor" aria-label="编辑修改稿" spellcheck="false" placeholder="在此输入正文内容…">${esc(buffer)}</textarea>` : (!actualBody && mode === 'read') ? `<article class="text-view is-empty-body" tabindex="0"><div class="lj-reader-empty-box"><strong>${esc(v ? '此空位尚未保存正文' : '此点位尚无独立正文')}</strong><p>${esc(simple ? '当前条目暂无独立正文，仅按分类开关或名称参与联动。' : '词条分类与点位正文均可保持为空；需要补充风貌描写时，可原地撰写保存。')}</p>${!simple ? '<button type="button" class="lj-button is-accent" data-reader="edit">✎ 立即撰写修改稿</button>' : ''}</div></article>` : `<article class="text-view" tabindex="0">${esc(text)}</article>`}</div>` +
+      `${introDrawer}${boundDrawer}${readerPaperTag}${conditionStrip}` +
+      `<div class="lj-reader-main">${hasPlaceIdentity && !docked && mode==='read' ? placeReaderSections(entity,placeStats,String(actualBody||''),!simple,ui) : mode === 'edit' && v && !simple ? `<textarea class="text-editor" aria-label="编辑修改稿" spellcheck="false" placeholder="在此输入正文内容…">${esc(buffer)}</textarea>` : (!actualBody && mode === 'read') ? `<article class="text-view is-empty-body" tabindex="0"><div class="lj-reader-empty-box"><strong>${esc(v ? '此空位尚未保存正文' : '此点位尚无独立正文')}</strong><p>${esc(simple ? '当前条目暂无独立正文，仅按分类开关或名称参与联动。' : '词条分类与点位正文均可保持为空；需要补充风貌描写时，可原地撰写保存。')}</p>${!simple ? '<button type="button" class="lj-button is-accent" data-reader="edit">✎ 立即撰写修改稿</button>' : ''}</div></article>` : `<article class="text-view" tabindex="0">${esc(text)}</article>`}</div>` +
       `${footerHTML}`;
 
     const position = positions.get((v?.slotKey || entity.id) + ':' + mode), node = mode === 'edit' && !simple ? $('textarea', overlay) : $('article', overlay);

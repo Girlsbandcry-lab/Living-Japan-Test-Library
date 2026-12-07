@@ -11,6 +11,7 @@ import { metroPurposeType } from './metro-purpose-presentation.js';
 import { createSearchResultItem } from './search-result.js';
 import { normalizeSearchText as normalized, tokenizeSearchQuery, prepareSearchFields, matchesPreparedSearchFields,canMatchOwn,isLivingAreaSearchParent } from './search-text.js';
 import { createSearchCandidateLookup, searchVocabularyKey } from './search-candidate-index.js';
+import { parseShortPlaceIdQuery } from './place-numbers.js';
 // LJ-CANONICAL-CATALOG-20261030: one writing place per row; original source IDs stay resolvable.
 const hiddenDisplayRow = row => isRetiredLivingArea(row) || isSecondaryDisplayPoint(row) || isHiddenAggregateDisplayPoint(row);
 const secondaryPaths = new Set(secondaryDisplayDetailPaths);
@@ -691,7 +692,21 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
           livingAreaRole: row.livingAreaRole, displayAnchorCoordinates: row.displayAnchorCoordinates, livingAreaBounds: row.livingAreaBounds,
           coordinates: point && point.every(Number.isFinite) ? { ...coordinates, x: point[0], y: point[1] } : null };
   }
+  async function resolveShortIdHit(query, options = {}) {
+    const shortId = parseShortPlaceIdQuery(query);
+    if (!shortId || options.excludedIds?.includes(shortId)) return null;
+    if (options.entityIds && !options.entityIds.includes(shortId)) return null;
+    const row = await resolveLight(shortId);
+    if (!row || excludePlaceRow(row) || !overrideMatches(row, { regionCode: options.regionCode, adminNodeId: options.adminNodeId })) return null;
+    const shown = displayPlaceName(row);
+    const item = listedResult(shown, shown);
+    if (districtIndex && item.adminNodeId && !districtContainers.has(item.adminNodeId)) await loadGeographicContext(item.regionCode, item.adminNodeId);
+    item.hasChildren ||= districtContainers.get(item.adminNodeId)?.has(item.id) || false;
+    return item;
+  }
   async function exactPreview(query, options) {
+    const directHit = await resolveShortIdHit(query, options);
+    if (directHit) return [directHit];
     if (!overture || !lightweight || options.entityIds?.length === 0) return [];
     const raw = String(query).normalize('NFKC').trim().toLowerCase(), key = normalized(query);
     const prefix = Array.from(raw).slice(0, 2).join('');
@@ -797,6 +812,15 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
       try { exact = await exactPreview(query, options); }
       catch (error) { check(options.signal); console.warn('[Living Japan] 精确名称索引读取失败，继续查找地区目录。', error); }
       if (exact.length) { exactVisible = true; options.onBatch(exact, { phase: 'exact-preview', scanned, matched }); }
+    }
+    if (q) {
+      const directHit = await resolveShortIdHit(query, options);
+      check(options.signal);
+      if (directHit && !checked.has(directHit.id)) {
+        checked.add(directHit.id);
+        scanned++;
+        publish(directHit);
+      }
     }
     const bounds = options.priorityBounds;
     const inside = row => {
@@ -950,6 +974,12 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
     const q = normalized(query).trim(), tokens = tokenizeSearchQuery(query), found = [], limit = Math.min(500, Math.max(1, options.limit || 100));
     if (!q) return found;
     const exactIds = new Set();
+    const directHit = await resolveShortIdHit(query, options);
+    if (directHit) {
+      found.push({ ...directHit, canonicalPlace: true, canonicalIndexOnly: true });
+      exactIds.add(directHit.id);
+      if (found.length >= limit) return found;
+    }
     if (options.exactFirst) for (const row of await exactPreview(query, options)) {
       found.push({...row,canonicalPlace:true,canonicalIndexOnly:true}); exactIds.add(row.id);
       if (found.length >= limit) return found;

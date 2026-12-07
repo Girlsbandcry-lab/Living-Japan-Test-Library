@@ -8,7 +8,7 @@ import { createMapSearchSession } from './map-search-session.js';
 import { hiddenPlaceId, normalizeHiddenPlaceIds } from './place-hidden.js';
 import { createSearchResultItem } from './search-result.js';
 import { applyPlaceEdit, placeEditPackageId } from './place-edits.js';
-import { boardNavigationRoot, isWorkPlaceId } from './place-numbers.js';
+import { boardNavigationRoot, isWorkPlaceId, parseShortPlaceIdQuery } from './place-numbers.js';
 import { personalPlaceSnapshots } from './personal-place-data.js';
 import { cleanNameList, createSmartTextScanner } from './smart-name-folding.js';
 import { completePlaceNames, normalizeSurfacePlaceEntity, registeredAliasesOf, surfaceNameOf, searchableFullPlaceNames } from './place-surface-names.js';
@@ -161,8 +161,11 @@ export function createBoardCatalog(board, {data} = {}) {
   function find(query, {entityIds, exactFirst} = {}) {
     const allowed = entityIds && new Set(entityIds);
     if (isWorkPlaceId(query)) return rows.has(query) && (!allowed || allowed.has(query)) ? [rows.get(query)] : [];
+    const shortQueryId = parseShortPlaceIdQuery(query);
     const matched = Array.from(rows.values()).filter(e => {
       if (e.id === rootId || (allowed && !allowed.has(e.id))) return false;
+      if (shortQueryId && e.id === shortQueryId) return true;
+      // Archival originalName is strictly excluded from search!
       const ownFields = [surfaceNameOf(e), ...registeredAliasesOf(e), ...searchableFullPlaceNames(e), e.displayType, e.type, e.subtype];
       const contextFields=[],seen=new Set([e.id]);
       const pending=[...(e.parents || [])];
@@ -173,10 +176,11 @@ export function createBoardCatalog(board, {data} = {}) {
       }
       return matchesSearchFields(ownFields, query, contextFields);
     });
-    if (exactFirst && query) {
+    if ((exactFirst || shortQueryId) && query) {
       const qNorm = normalizeSearchText(query);
-      if (qNorm) {
+      if (qNorm || shortQueryId) {
         const rankOf = e => {
+          if (shortQueryId && e.id === shortQueryId) return -1;
           const sNorm = normalizeSearchText(surfaceNameOf(e));
           if (sNorm === qNorm) return 0;
           const aliases = registeredAliasesOf(e).map(normalizeSearchText);

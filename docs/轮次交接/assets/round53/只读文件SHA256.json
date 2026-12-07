@@ -1,0 +1,43 @@
+{
+  "verifiedAt": "2026-12-07",
+  "publishedSource": "3a99936ad4b181fa6746d35e9af8fa942f788ee6",
+  "publishedInstaller": "3cf2e9396d4cc6d90784abb076518a20c137e9e0",
+  "round51Baseline": "068aa5afa022952136f62b52f022fe21bd7bc050",
+  "round52Baseline": "46fcdc9268e173c2277c62aaee4d5841a6170f81",
+  "regionData": "22c6afe9affb83ed0d9aed8f7b5061742d531a19",
+  "fixedFiles": {
+    "src/boards.js": {
+      "bytes": 15002,
+      "sha256": "692cd2c76a688dd5af1de3c583a15ba87873b58a73914b1a9a36da198fc9fc6d",
+      "worktreeZeroDiffFromHead": true
+    },
+    "data/【Living Japan】世界书_自带时间地点栏和展开宏位置.json": {
+      "bytes": 11561,
+      "sha256": "8df7222070291dc79e08abcdf01eaa9f30375ca0cb3fea5449952850ef8fe8a0",
+      "worktreeZeroDiffFromHead": true
+    },
+    "src/related-place-selection.js": {
+      "bytes": 2625,
+      "sha256": "512155b9508cd56592348629ef0a1287bb205c1bbaf6719b04be002ee852b99a",
+      "worktreeZeroDiffFromHead": true
+    },
+    "src/peer-place-selection.js": {
+      "bytes": 8864,
+      "sha256": "23d26abe026dea5aa91e80b576ee087913995157eeb99f54b3152b1013088e19",
+      "worktreeZeroDiffFromHead": true
+    }
+  },
+  "boardDirectory": {
+    "files": 100,
+    "sha256": "999456d34929e45a513ee46adbb97e14f5f41f009accfb709b84fd71366b32e6",
+    "worktreeZeroDiffFromHead": true
+  },
+  "closedWorkbenchFilesZeroDiffFromRound52": [
+    "ui/workbench.js",
+    "ui/workbench.css",
+    "src/workbench-protocol.js",
+    "src/workbench-zip.js",
+    "src/workbench-picker.js",
+    "src/workbench-copilot.js"
+  ]
+}

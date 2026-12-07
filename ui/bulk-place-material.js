@@ -128,7 +128,7 @@ export function openBulkMaterialPicker(ui, places, {savedState,onEdit,onReturn}=
         dialog.querySelectorAll('[data-bp-mode]').forEach(n => n.setAttribute('aria-pressed', String(n.dataset.bpMode === state.actionMode)));
         return;
       }
-      dialog.innerHTML = `<header class="lj-bulk-dialog-head"><h3>批量管理词条 · 目标：${esc(sample)}</h3><button type="button" class="lj-button" data-bp-action="cancel" aria-label="关闭">×</button></header><div class="lj-bulk-picker-bar"><div class="lj-material-search"><span>⌕</span><input type="search" data-bp-query placeholder="搜索词条名称或分类" value="${esc(state.query)}" autocomplete="off">${state.query ? '<button type="button" data-bp-action="clear-search" aria-label="清空搜索">×</button>' : ''}</div><div class="lj-bulk-tabs"><button type="button" class="lj-button" data-bp-action="mode-add" data-bp-mode="add" aria-pressed="${state.actionMode === 'add'}">批量添加</button><button type="button" class="lj-button" data-bp-action="mode-remove" data-bp-mode="remove" aria-pressed="${state.actionMode === 'remove'}">批量移除</button><button type="button" class="lj-button" data-bp-action="tab-browse" data-bp-tab="browse" aria-pressed="${state.list === 'browse'}">分类浏览</button><button type="button" class="lj-button" data-bp-action="tab-pending" data-bp-tab="pending" aria-pressed="${state.list === 'pending'}">已勾选 (<span data-bp-pending-count>${state.pending.length}</span>)</button></div></div><div class="lj-bulk-dialog-body" data-bp-results>${renderResults()}</div><footer class="lj-dialog-actions"><span class="lj-meta" style="margin-right:auto">${state.actionMode === 'remove' ? '批量移除' : '批量添加'} · 已选 <b data-bp-pending-count>${state.pending.length}</b> 条</span>${btn('cancel', '取消')}${btn('confirm', confirmLabel(), `class="lj-button primary" ${state.pending.length ? '' : 'disabled'}`)}</footer>`;
+      dialog.innerHTML = `<header class="lj-bulk-dialog-head"><h3>批量管理词条 · 目标：${esc(sample)}</h3><button type="button" class="lj-button" data-bp-action="cancel" aria-label="关闭">×</button></header><div class="lj-bulk-picker-bar"><div class="lj-material-search"><span>⌕</span><input type="search" data-bp-query placeholder="搜索词条名称或分类" value="${esc(state.query)}" autocomplete="off"><button type="button" data-bp-action="clear-search" aria-label="清空搜索" ${state.query ? '' : 'hidden'}>×</button></div><div class="lj-bulk-tabs"><button type="button" class="lj-button" data-bp-action="mode-add" data-bp-mode="add" aria-pressed="${state.actionMode === 'add'}">批量添加</button><button type="button" class="lj-button" data-bp-action="mode-remove" data-bp-mode="remove" aria-pressed="${state.actionMode === 'remove'}">批量移除</button><button type="button" class="lj-button" data-bp-action="tab-browse" data-bp-tab="browse" aria-pressed="${state.list === 'browse'}">分类浏览</button><button type="button" class="lj-button" data-bp-action="tab-pending" data-bp-tab="pending" aria-pressed="${state.list === 'pending'}">已勾选 (<span data-bp-pending-count>${state.pending.length}</span>)</button></div></div><div class="lj-bulk-dialog-body" data-bp-results>${renderResults()}</div><footer class="lj-dialog-actions"><span class="lj-meta" style="margin-right:auto">${state.actionMode === 'remove' ? '批量移除' : '批量添加'} · 已选 <b data-bp-pending-count>${state.pending.length}</b> 条</span>${btn('cancel', '取消')}${btn('confirm', confirmLabel(), `class="lj-button primary" ${state.pending.length ? '' : 'disabled'}`)}</footer>`;
     }
 
     async function loadPreview(categoryId) {
@@ -152,7 +152,18 @@ export function openBulkMaterialPicker(ui, places, {savedState,onEdit,onReturn}=
     dialog.addEventListener('input', event => {
       if (!event.target.hasAttribute('data-bp-query') || event.isComposing) return;
       state.query = event.target.value; state.page = 0; state.list = 'browse';
+      const clearBtn = dialog.querySelector('.lj-material-search [data-bp-action="clear-search"]');
+      if (clearBtn) clearBtn.hidden = !state.query;
       paint(true);
+    });
+    dialog.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !event.isComposing && event.target.hasAttribute?.('data-bp-query') && event.target.value) {
+        event.preventDefault(); event.stopPropagation();
+        event.target.value = ''; state.query = ''; state.page = 0;
+        const clearBtn = dialog.querySelector('.lj-material-search [data-bp-action="clear-search"]');
+        if (clearBtn) clearBtn.hidden = true;
+        paint(true);
+      }
     });
     dialog.addEventListener('compositionend', event => {
       if (!event.target.hasAttribute('data-bp-query')) return;

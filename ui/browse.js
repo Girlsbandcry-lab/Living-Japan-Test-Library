@@ -16,6 +16,7 @@ import { isPlaceNumber } from '../src/place-numbers.js';
 import { placeIdentityInfo } from '../src/place-metadata.js';
 import { autoTypeReplaced, categoryPath, resolveAutoPlaceTypeCategory, defaultMaterialRegion, inferClimateRegion, materialCategoryNodeId } from '../src/material-library.js';
 import { renderPlaceExclusiveSection, handlePlaceExclusiveAction, listPlaceExclusiveEntries, exclusiveBodyChars, toggleExclusiveProse } from '../src/place-exclusive-entries.js';
+import { evaluateConditionWindow } from '../src/material-conditions.js';
 import {placeProsePill} from './place-prose-pill.js';
 import { categoryBranchState } from './materials.js';
 import { createBulkPlaceMaterial } from './bulk-place-material.js';
@@ -23,6 +24,32 @@ import { interfaceMode } from './interface-mode.js';
 import { canDeletePersonalPlace, confirmPersonalPlaceDeletion } from './place-editor.js';
 
 const CHANNEL_SHORT = { TN: '时', EX: '街', IN: '场', EV: '事' };
+const PACK_LABELS = {
+  metro: '首都圈', hokkaido: '北海道', tohoku: '东北', kanto: '北关东',
+  chubu: '中部', kinki: '近畿', chugoku: '中国', shikoku: '四国', 'kyushu-okinawa': '九州冲绳',
+};
+
+function exclusiveTimeWindowNote(entries, storyState) {
+  const timed = (entries || []).filter(item => item?.enabled !== false && item?.conditions?.startTime && item?.conditions?.endTime);
+  if (!timed.length) return [];
+  const at = storyState?.clockEndpoint || storyState?.timeRange?.endPoint || null;
+  return timed.slice(0, 3).map(item => {
+    const { startTime, endTime } = item.conditions;
+    let status = '';
+    if (at && Number.isFinite(at.minutes)) {
+      const matched = evaluateConditionWindow({ startTime, endTime }, { clockEndpoint: at }, { leadMinutes: 0 }).matched;
+      if (matched) {
+        const [eh, em] = String(endTime).split(':').map(Number);
+        const endMin = eh * 60 + em;
+        const remain = ((endMin - at.minutes) % 1440 + 1440) % 1440;
+        status = remain > 0 && remain <= 60 ? '临近结束' : '时段生效中';
+      } else {
+        status = '非生效时段';
+      }
+    }
+    return { title: item.title, range: `${startTime}–${endTime}`, status };
+  });
+}
 
 // LJ-R51-CRUMB-FOLLOW: layout changes and manual scrolling have separate effects.
 export function createBreadcrumbScroll(node) {
@@ -75,17 +102,23 @@ export function mountBrowser(ui) {
   const top = catalog.navigationRoot;
   const board = ui.bridge.board?.id && ui.bridge.board.id !== 'japan' ? ui.bridge.board : null;
   const rootName = board?.name || '地区';
-  const state = { current: top, offset: 0, query: '', selectedId: null, expanded: [], modified: false, pathIds: [], ...ui.state.browser };
+  const state = { current: top, offset: 0, query: '', selectedId: null, expanded: [], modified: false, proseFilter: 'all', packFilter: '', pathIds: [], ...ui.state.browser };
   let history = createBrowseHistory(state.searchHistory);
   const scroll = desktop ? list : list?.closest('.region-list-scroll');
   let restoreScroll = state.scrollTop || 0;
   const expanded = new Set(state.expanded), treeOffsets = new Map(), nodes = new Map();
   let { current, offset, query, selectedId, pathIds } = state;
+  let proseFilter = state.proseFilter || 'all', packFilter = state.packFilter || '';
+  let lastTopTreeIds = [];
   const directoryPositions = new Map();
   let categoryId = state.categoryId || '';
   let request = 0, locateRequest = 0, treeRequest = 0, modifiedPackages = new Set(), completedSearch = null, initialization;
   let detailVariantKey = '', detailCompareOriginal = false, lastDetailEntityId = null;
   const foldedCards = new Set(), crumbBars = new Map();
+  const filterStrip = document.createElement('div');
+  filterStrip.className = 'lj-browse-filter-strip';
+  filterStrip.setAttribute('data-browse-filters', '');
+  list?.before(filterStrip);
 
   // LJ-REGION-TREE-COLLAPSE: each layout's header follows the tree it controls.
   const collapseTreeButton = $('[data-action="browse-collapse-tree"]');
@@ -126,12 +159,102 @@ export function mountBrowser(ui) {
 
   const known = id => nodes.get(id) || catalog.get(id);
   async function resolveNode(id) { const entity = await catalog.browseNode(id); if (entity) nodes.set(entity.id, entity); return entity; }
-  const snapshot = () => ({ current, offset, query, categoryId, selectedId, pathIds: [...pathIds], scrollTop: scroll?.scrollTop || 0, modified: Boolean(modified?.checked), regionCode: ui.state.regionCode });
+  const snapshot = () => ({ current, offset, query, categoryId, selectedId, proseFilter, packFilter, pathIds: [...pathIds], scrollTop: scroll?.scrollTop || 0, modified: Boolean(modified?.checked), regionCode: ui.state.regionCode });
   const remember = () => { ui.state.browser = { ...snapshot(), expanded: [...expanded], searchHistory: history.read() }; };
   scroll?.addEventListener('scroll', remember, { passive: true });
-  const draftEntityIds = () => modified?.checked ? [...new Set([...ui.engine.data.packages.filter(p => modifiedPackages.has(p.id)).map(p => p.placeId).filter(Boolean), ...(catalog.personalIds?.() || [])])] : undefined;
+  function collectModifiedEntityIdList() {
+    const storeData = ui.bridge.store.read() || {};
+    return [...new Set([
+      ...ui.engine.data.packages.filter(p => modifiedPackages.has(p.id)).map(p => p.placeId).filter(Boolean),
+      ...(catalog.personalIds?.() || []),
+      ...Object.keys(storeData.placeBodyOverrides || {}),
+      ...Object.keys(storeData.placeEdits?.created || {}),
+      ...Object.keys(storeData.placeEdits?.overrides || {}),
+      ...Object.keys(storeData.placeExclusiveEntries || {}).filter(pid => (storeData.placeExclusiveEntries[pid] || []).length > 0),
+    ])];
+  }
+  function activeEntityFilterIds() {
+    const modIds = modified?.checked ? collectModifiedEntityIdList() : null;
+    const proseSet = proseFilter === 'prose' && ui.bridge.placeReadingIndex?.bodyIds
+      ? new Set(ui.bridge.placeReadingIndex.bodyIds)
+      : null;
+    if (modIds && proseSet) return modIds.filter(id => proseSet.has(id));
+    if (modIds) return modIds;
+    if (proseSet) return [...proseSet];
+    return undefined;
+  }
+  const draftEntityIds = () => modified?.checked ? collectModifiedEntityIdList() : undefined;
   const admin = e => Boolean(e?.isAdministrative || e?.type === '行政区' || e?.browseOnly);
   const favoriteIds = () => effectiveFavoritePlaceIds(ui.bridge.store.read().livingJapanSettings, ui.engine.data);
+
+  function mountedRegionPacks() {
+    if (board) return [{ id: board.id, name: board.name, codes: new Set([String(board.id)]) }];
+    const regions = catalog.regions?.() || [];
+    const byPack = new Map();
+    for (const r of regions) {
+      if (r?.available === false) continue;
+      const code = String(r.code || '');
+      if (!code || code === '00') continue;
+      const packId = r.packageId || (['11', '12', '13', '14', 'metro'].includes(code) ? 'metro' : r.groupCode || code);
+      let entry = byPack.get(packId);
+      if (!entry) {
+        entry = { id: packId, name: PACK_LABELS[packId] || r.groupName || r.name || packId, codes: new Set() };
+        byPack.set(packId, entry);
+      }
+      entry.codes.add(code);
+      for (const sub of r.regionCodes || []) entry.codes.add(String(sub));
+    }
+    const pkgMap = ui.bridge.packages?.manager?.getState?.()?.packages || {};
+    for (const [id, info] of Object.entries(pkgMap)) {
+      if (id === 'common' || info?.optionalFor || !info?.installed || !info?.enabled || byPack.has(id)) continue;
+      byPack.set(id, { id, name: PACK_LABELS[id] || info.installed?.manifest?.name || id, codes: new Set([id]) });
+    }
+    if (!byPack.size) byPack.set('metro', { id: 'metro', name: '首都圈', codes: new Set(['11', '12', '13', '14', 'metro']) });
+    return [...byPack.values()];
+  }
+
+  function matchesPackFilter(item, packs) {
+    if (!packFilter) return true;
+    const pack = packs.find(p => p.id === packFilter);
+    if (!pack) return true;
+    const subject = item?.entity || item;
+    const codes = [subject?.regionCode, ...(subject?.regionCodes || [])].filter(Boolean).map(String);
+    if (!codes.length) return true;
+    return codes.some(code => code === '00' || pack.codes.has(code));
+  }
+
+  function hasOneLinerOnly(item) {
+    const subject = item?.entity || item;
+    if (!subject || admin(subject)) return false;
+    const stats = ui.reader.proseStats(subject);
+    const hasLong = Boolean(stats?.hasProse || stats?.proseCount > 0 || stats?.indepCount > 0 || ui.bridge.placeReadingIndex?.hasIndependentContent?.(subject));
+    if (hasLong) return false;
+    return Boolean(subject.hasSummary || String(subject.summary || '').trim() || cleanSummaryText(subject, summarize(subject).text));
+  }
+
+  function renderFilterStrip() {
+    if (!filterStrip) return;
+    const packs = mountedRegionPacks();
+    if (packFilter && !packs.some(p => p.id === packFilter)) packFilter = '';
+    const canFilterPacks = !board && packs.length > 1;
+    const packBadges = packs.map(p => {
+      const active = packFilter === p.id;
+      return canFilterPacks
+        ? `<button type="button" class="lj-pack-badge-btn${active ? ' is-active' : ''}" data-pack-filter="${esc(p.id)}" aria-pressed="${active}" title="按地区包「${esc(p.name)}」过滤列表">${esc(p.name)}</button>`
+        : `<span class="lj-pack-badge-static" title="当前已挂载地区包：${esc(p.name)}">${esc(p.name)}</span>`;
+    }).join('');
+    const clearPackBtn = canFilterPacks && packFilter
+      ? `<button type="button" class="lj-pack-badge-btn" data-pack-filter="" title="显示全部已挂载地区包">全部地区</button>`
+      : '';
+    const managePackBtn = ui.bridge.packages
+      ? `<button type="button" class="lj-pack-manage-link" data-region-package="${esc(packFilter || packs[0]?.id || 'metro')}" title="打开地区资料包管理">管理包</button>`
+      : '';
+    const modes = [['all', '全部'], ['prose', '仅含正文'], ['oneliner', '仅一句话']];
+    const proseBtns = modes.map(([id, label]) => `<button type="button" class="lj-prose-filter-btn${proseFilter === id ? ' on' : ''}" data-prose-filter="${id}" aria-pressed="${proseFilter === id}">${label}</button>`).join('');
+    filterStrip.innerHTML =
+      `<div class="lj-browse-pack-bar" aria-label="已挂载地区包"><span class="lj-browse-pack-label">地区包</span>${clearPackBtn}${packBadges}${managePackBtn}</div>` +
+      `<div class="lj-browse-prose-seg" role="group" aria-label="正文与简介过滤">${proseBtns}</div>`;
+  }
 
   // LJ-R24-BROWSE-RELATED: keep the region list on the same directory and peer rules as the map.
   let relatedOpen = false;
@@ -189,10 +312,16 @@ export function mountBrowser(ui) {
 
   function hasDraft(e) {
     if (!e) return false;
+    if (e.userCreated) return true;
     if (ui.reader.packageIds(e).some(id => modifiedPackages.has(id))) return true;
-    const storeData = ui.bridge.store.read();
-    const ids = placeIdentityIds(e, ui.engine.data);
-    return ids.some(pid => Object.keys(storeData.placeBodyOverrides?.[pid] || {}).length > 0);
+    const storeData = ui.bridge.store.read() || {};
+    const ids = [...new Set([e.id, ...placeIdentityIds(e, ui.engine.data)].filter(Boolean))];
+    return ids.some(pid =>
+      Object.keys(storeData.placeBodyOverrides?.[pid] || {}).length > 0 ||
+      Object.hasOwn(storeData.placeEdits?.created || {}, pid) ||
+      Object.hasOwn(storeData.placeEdits?.overrides || {}, pid) ||
+      (storeData.placeExclusiveEntries?.[pid]?.length > 0)
+    );
   }
 
   function searchLocation(entity) {
@@ -258,7 +387,8 @@ export function mountBrowser(ui) {
     const badges = rowBadgesHTML(subject, stats);
     const type = subject?.displayType || subject?.type || meta;
     const name = e.name || e.label;
-    return `<li class="lj-row ${e.id === selectedId ? 'selected' : ''}${isAdmin ? ' is-admin-row' : ''}" data-entity-row="${esc(e.id)}"><button class="lj-namebutton" ${action}="${esc(e.id)}" title="${esc(name + (subtitle ? ' — ' + subtitle : ''))}"><span class="lj-name">${esc(name)}</span><span class="lj-place-subline"><i class="lj-place-chip" title="${esc(type)}">${esc(type)}</i><span class="lj-place-summary">${esc(subtitle)}</span>${badges ? '<span class="lj-row-badges-tail">' + badges + '</span>' : ''}</span></button>${rowFav}${rowHid}${children}</li>`;
+    const favCell = rowFav || '<span class="lj-fav-slot-spacer" aria-hidden="true"></span>';
+    return `<li class="lj-row ${e.id === selectedId ? 'selected' : ''}${isAdmin ? ' is-admin-row' : ''}" data-entity-row="${esc(e.id)}"><button class="lj-namebutton" ${action}="${esc(e.id)}" title="${esc(name + (subtitle ? ' — ' + subtitle : ''))}"><span class="lj-name">${esc(name)}</span><span class="lj-place-subline"><i class="lj-place-chip" title="${esc(type)}">${esc(type)}</i><span class="lj-place-summary">${esc(subtitle)}</span>${badges ? '<span class="lj-row-badges-tail">' + badges + '</span>' : ''}</span></button>${rowHid}${children}${favCell}</li>`;
   }
 
   const pathAttribute = ids => `data-path="${esc(JSON.stringify(ids))}"`;
@@ -280,10 +410,55 @@ export function mountBrowser(ui) {
     return false;
   }
 
+  function currentTreeMajorBranchId() {
+    const candidate = pathIds[0] || (current && current !== top ? current : '');
+    if (!candidate) return '';
+    const node = known(candidate);
+    return node && hasTreeAdminSublevel(node) ? candidate : '';
+  }
+
+  function collectTreeBranchIds(branchId) {
+    if (!branchId) return [];
+    const out = new Set([branchId]);
+    const queue = [branchId];
+    while (queue.length && out.size < 48) {
+      const id = queue.shift();
+      for (const child of catalog.adminChildren?.(id) || []) {
+        const cid = typeof child === 'string' ? child : child?.id;
+        if (cid && !out.has(cid)) { out.add(cid); queue.push(cid); }
+      }
+    }
+    return [...out];
+  }
+
+  function syncCollapseTreeButton() {
+    if (!collapseTreeButton) return;
+    const branchId = currentTreeMajorBranchId();
+    if (branchId && !expanded.has(branchId)) {
+      collapseTreeButton.disabled = false;
+      collapseTreeButton.hidden = false;
+      collapseTreeButton.textContent = '展开本类';
+      collapseTreeButton.title = '一键展开当前所在大类的行政层级';
+      return;
+    }
+    if (!expanded.size && lastTopTreeIds.length) {
+      collapseTreeButton.disabled = false;
+      collapseTreeButton.hidden = false;
+      collapseTreeButton.textContent = '展开大类';
+      collapseTreeButton.title = '一键展开顶层地区大类';
+      return;
+    }
+    collapseTreeButton.disabled = !expanded.size;
+    collapseTreeButton.hidden = desktop && !expanded.size;
+    const onlyCurrentBranch = branchId && expanded.has(branchId);
+    collapseTreeButton.textContent = onlyCurrentBranch ? '收起本类' : '收起全部';
+    collapseTreeButton.title = onlyCurrentBranch ? '一键收起当前大类的已展开层级' : '收起所有已展开的行政层级';
+  }
+
   // Left tree strictly caps at administrative districts (行政区); spatial containers drill down in the middle column!
   async function renderTree(ticket = request, listPage = null) {
     if (!tree || (!desktop && $('#regionDrawer')?.hidden)) return;
-    const treeTicket = ++treeRequest, entityIds = draftEntityIds();
+    const treeTicket = ++treeRequest, entityIds = activeEntityFilterIds();
     const valid = () => ticket === request && treeTicket === treeRequest && (desktop || !$('#regionDrawer')?.hidden);
     const trailChain = [...pathIds.filter(Boolean), ...(current && current !== top ? [current] : [])];
     const activeAdminId = [...trailChain].reverse().find(id => {
@@ -309,6 +484,7 @@ export function mountBrowser(ui) {
         });
       if (!valid()) return '';
       const items = page.items.filter(item => isTreeAdminEntry(item, depth));
+      if (depth === 0) lastTopTreeIds = items.filter(hasTreeAdminSublevel).map(item => item.id);
       let html = '';
       for (const e of items) {
         nodes.set(e.id, e);
@@ -328,8 +504,7 @@ export function mountBrowser(ui) {
     const html = await walk(top, [], 0);
     if (valid()) {
       tree.innerHTML = html;
-      collapseTreeButton.disabled = !expanded.size;
-      collapseTreeButton.hidden = desktop && !expanded.size;
+      syncCollapseTreeButton();
       remember();
     }
   }
@@ -420,11 +595,28 @@ export function mountBrowser(ui) {
   }
   async function showRows(found, ticket, result = null, page = null) {
     if (ticket !== request) return;
+    const packs = mountedRegionPacks();
+    if (packFilter) found = found.filter(item => matchesPackFilter(item, packs));
+    const concreteSubjects = found.map(item => item.entity || item).filter(s => s && !admin(s));
+    if (concreteSubjects.length && (proseFilter === 'oneliner' || concreteSubjects.some(s => s.hasSummary && s.summary === undefined))) {
+      await ui.bridge.session.ensureSummaries?.(concreteSubjects);
+      if (ticket !== request) return;
+    }
+    if (proseFilter === 'oneliner') {
+      found = found.filter(item => {
+        const s = item.entity || item;
+        if (!result && admin(s) && (item.hasChildren ?? s.hasChildren)) return true;
+        return hasOneLinerOnly(item);
+      });
+    }
     for (const e of found) nodes.set(e.id, e.entity ? { ...e.entity, hasChildren: e.hasChildren ?? e.entity.hasChildren } : e);
     if (page) offset = page.offset;
     let emptyMarkup;
     if (!found.length && modified?.checked && !result) {
       emptyMarkup = `<div class="lj-empty lj-modified-empty"><strong>当前目录下暂无个人修改或自建记录</strong><p>已开启「只看更改」筛选，未改动的内置点位已隐藏。</p><button type="button" class="lj-button primary" data-action="browse-clear-modified">取消「只看更改」</button></div>`;
+    } else if (!found.length && (proseFilter !== 'all' || packFilter)) {
+      const filterDesc = proseFilter === 'prose' ? '含常驻或专属长文' : proseFilter === 'oneliner' ? '仅含一句话介绍' : '所选地区包';
+      emptyMarkup = `<div class="lj-empty"><strong>当前范围暂无「${filterDesc}」点位</strong><p>可切换顶部过滤开关查看全部条目。</p><button type="button" class="lj-button primary" data-action="browse-reset-filters">显示全部点位</button></div>`;
     } else {
       const emptyText = result ? (categoryId ? '这个地区没有该分类的点位。' : '没有匹配的地点。') : board && current === top && !modified?.checked ? '本板块尚未添加地区或点位。' : '本层没有符合筛选的点位。';
       emptyMarkup = `<div class="lj-empty">${emptyText}</div>`;
@@ -473,13 +665,21 @@ export function mountBrowser(ui) {
     try {
       await initialize(); if (ticket !== request) return;
       modifiedPackages = new Set(Object.values(ui.engine.normalizeTextOverrides(ui.bridge.store.read().livingJapanTextOverrides).records).map(r => r.packageId));
+      if (modified) {
+        const modLabel = modified.closest('label');
+        if (modLabel) {
+          const hideEmptyModified = interfaceMode(ui) === 'simple' && !modified.checked && collectModifiedEntityIdList().length === 0;
+          modLabel.hidden = hideEmptyModified;
+        }
+      }
+      renderFilterStrip();
       syncInputClear();
       renderCategories();
       if (!preserveList) list.innerHTML = '<div class="lj-empty">正在读取本层资料…</div>';
       await crumbs(ticket, path); if (ticket !== request) return;
-      const entityIds = draftEntityIds();
+      const entityIds = activeEntityFilterIds();
       if (query) {
-        const key = JSON.stringify([query, categoryId, current, entityIds,catalog.rankingRevision?.()]);
+        const key = JSON.stringify([query, categoryId, current, entityIds, proseFilter, packFilter, catalog.rankingRevision?.()]);
         if (cachedSearch && completedSearch?.key === key) { await showSearchPage(completedSearch.result, ticket); return; }
         completedSearch = null;
         list.innerHTML = `<div class="lj-empty">正在搜索${esc(searchRegionName())}…</div>`;
@@ -492,8 +692,26 @@ export function mountBrowser(ui) {
         if (ticket === request) await renderTree(ticket);
       } else {
         catalog.cancelSearch?.('browse-search');
-        const page = await catalog.browsePage(current, { offset, limit: 48, entityIds, pathIds, favoriteIds: favoriteIds() });
-        await showRows(page.items, ticket, null, page);
+        if (proseFilter === 'oneliner') {
+          const wide = await catalog.browsePage(current, { offset: 0, limit: 480, entityIds, pathIds, favoriteIds: favoriteIds() });
+          if (ticket !== request) return;
+          const concrete = wide.items.map(item => item.entity || item).filter(s => s && !admin(s) && s.hasSummary && s.summary === undefined);
+          if (concrete.length) await ui.bridge.session.ensureSummaries?.(concrete);
+          if (ticket !== request) return;
+          const packs = mountedRegionPacks();
+          const filtered = wide.items.filter(item => {
+            if (packFilter && !matchesPackFilter(item, packs)) return false;
+            const s = item.entity || item;
+            if (admin(s) && (item.hasChildren ?? s.hasChildren)) return true;
+            return hasOneLinerOnly(item);
+          });
+          const clampedOffset = Math.min(offset, Math.max(0, Math.floor(Math.max(0, filtered.length - 1) / 48) * 48));
+          const sliced = filtered.slice(clampedOffset, clampedOffset + 48);
+          await showRows(sliced, ticket, null, { items: sliced, offset: clampedOffset, total: filtered.length, hasMore: clampedOffset + 48 < filtered.length });
+        } else {
+          const page = await catalog.browsePage(current, { offset, limit: 48, entityIds, pathIds, favoriteIds: favoriteIds() });
+          await showRows(page.items, ticket, null, page);
+        }
       }
     } catch (error) { showError(error, ticket); }
   }
@@ -567,6 +785,9 @@ export function mountBrowser(ui) {
     const compareBtn = hasDiffOrig
       ? `<button type="button" class="lj-button lj-mini-act${detailCompareOriginal ? ' lj-nav-back-accent' : ''}" data-action="browse-compare-orig" aria-pressed="${detailCompareOriginal}">${detailCompareOriginal ? '返回当前稿' : '对照原文'}</button>`
       : '';
+    const restoreOrigBtn = hasDiffOrig && activeVar
+      ? `<button type="button" class="lj-button lj-mini-act" data-action="browse-restore-prose" data-id="${esc(e.id)}" data-slot-key="${esc(activeVar.slotKey)}" title="移除本地修改稿，一键恢复地区包原厂正文">恢复原厂</button>`
+      : '';
     const editProseBtn = !simple && !e.browseOnly
       ? `<button type="button" class="lj-button is-accent lj-mini-act" data-action="browse-edit-prose" data-id="${esc(e.id)}" data-slot-key="${esc(activeVar?.slotKey || '')}">${charLen ? '✎ 编辑正文' : '＋撰写正文'}</button>`
       : '';
@@ -582,7 +803,7 @@ export function mountBrowser(ui) {
       ? `<div class="lj-inline-prose-body" tabindex="0">${esc(shownBody)}</div>`
       : `<div class="lj-inline-prose-empty">${esc(isAdminNode ? '暂无行政区备注（仅供自己查阅，不会注入 AI）。' : simple ? '本地点尚无常驻独立正文。' : '本地点尚无常驻独立正文；点位名称、空间归属及所挂公共词条仍正常生效，需补充描写可点右上「＋撰写正文」。')}</div>`;
 
-    return `<section class="lj-detail-card lj-inline-prose-card${foldedCards.has('body') ? ' is-browse-folded' : ''}${proseEnabled ? '' : ' is-paused'}"><header class="lj-detail-card-head"><div class="lj-detail-card-title">${cardTitle('body',isAdminNode ? '行政区查阅备注' : '常驻正文')}${statusPill}${variantSelect}</div><div class="lj-detail-card-tools">${toggle}${compareBtn}${editProseBtn}${newSlotBtn}</div></header>${bodyHTML}</section>`;
+    return `<section class="lj-detail-card lj-inline-prose-card${foldedCards.has('body') ? ' is-browse-folded' : ''}${proseEnabled ? '' : ' is-paused'}"><header class="lj-detail-card-head"><div class="lj-detail-card-title">${cardTitle('body',isAdminNode ? '行政区查阅备注' : '常驻正文')}${statusPill}${variantSelect}</div><div class="lj-detail-card-tools">${toggle}${compareBtn}${restoreOrigBtn}${editProseBtn}${newSlotBtn}</div></header>${bodyHTML}</section>`;
   }
 
   function detailIdentity(e) {
@@ -650,9 +871,21 @@ export function mountBrowser(ui) {
 
     const placement = e.unassigned ? '<p class="lj-meta">' + esc(unassignedPlaceLabel(e.unassigned)) + '</p>' : '';
     const summaryText = cleanSummaryText(e, summarize(e).text);
-    const summaryHtml = summaryText
-      ? `<p class="lj-detail-summary">${esc(summaryText)}</p>`
-      : '';
+    const liveDiag = ui.bridge.session?.runtime?.getLastPreview?.()?.diagnostics || ui.bridge.session?.runtime?.getLastActualInjection?.()?.diagnostics;
+    const timeWindows = exclusiveTimeWindowNote(entries, liveDiag?.storyState);
+    const timePills = timeWindows.map(w =>
+      `<span class="lj-paper-time-pill" title="${esc(w.title + ' · ' + w.range)}">⏱ ${esc(w.range)}${w.status ? ` · <b>${esc(w.status)}</b>` : ''}</span>`
+    ).join('');
+    const draftSeal = hasDraft(e) ? '<span class="lj-row-badge is-draft" title="含本地自建或覆写修改">改</span>' : '';
+    const typeTag = esc(e.displayType || e.type || '地点');
+    const paperTagHtml = (!isAdminNode && (summaryText || timePills || draftSeal || !simple))
+      ? `<section class="lj-detail-paper-tag" data-detail-summary-card aria-label="一句话介绍与标签">` +
+        `<div class="lj-paper-tag-head"><span class="lj-cat-tag">${typeTag}</span>${draftSeal}<span class="lj-paper-coord">${esc(coordinate)}</span>${timePills}</div>` +
+        (summaryText
+          ? `<p class="lj-detail-summary">${esc(summaryText)}</p>`
+          : (!simple ? `<p class="lj-detail-summary is-empty">暂无一句话介绍（可在「✎ 编辑资料 → 正文与介绍」补充简短特征）。</p>` : '')) +
+        `</section>`
+      : (summaryText ? `<p class="lj-detail-summary">${esc(summaryText)}</p>` : '');
 
     const actionsBar = `<div class="lj-inline lj-detail-actions">${button('＋追加名称', 'browse-append', `data-id="${esc(e.id)}" class="lj-button primary"`)}${mapJumpBtn}${drillBtn}${areaDrawButton(e)}${addChildBtn}${editBtn}${favoriteButton(e)}${hiddenButton(e)}${deleteBtn}</div>`;
     const bindingsCard = !isAdminNode ? bindingsCardMarkup(e, simple, hasIndependent) : '';
@@ -668,8 +901,11 @@ export function mountBrowser(ui) {
       exclusiveCard && jump('lj-exclusive-card','专属',exclusiveTitle(reading)),
       bindingsCard && jump('lj-detail-bindings-card','公共词条','关联公共词条'),
     ].join('');
+    const stageDivider = (!isAdminNode && (proseCard || exclusiveCard))
+      ? '<div class="lj-detail-stage-heading" aria-hidden="true"><span>长文舞台与词条详情</span></div>'
+      : '';
 
-    return `<article class="lj-detail lj-solid-washi-detail" data-browse-detail>${heading(jumps,coordinate)}${location}${detailIdentity(e)}${placement}${actionsBar}${adminSwitch}${summaryHtml}${relatedCard}${bindingsCard}${proseCard}${exclusiveCard}${closeBottom}</article>`;
+    return `<article class="lj-detail lj-solid-washi-detail" data-browse-detail>${heading(jumps,coordinate)}${location}${paperTagHtml}${detailIdentity(e)}${placement}${actionsBar}${adminSwitch}${stageDivider}${proseCard}${exclusiveCard}${bindingsCard}${relatedCard}${closeBottom}</article>`;
   }
 
   async function showSelectedDetail(ticket = request, context = pathIds) {
@@ -704,7 +940,7 @@ export function mountBrowser(ui) {
     if (ticket !== request || id !== selectedId) return;
     if (desktop) {
       $('#loc10DetailName').textContent = e.name || e.label;
-      const numBadge = !e.browseOnly && isPlaceNumber(e.id) ? ` · #${e.id}` : '';
+      const numBadge = interfaceMode(ui) !== 'simple' && !e.browseOnly && isPlaceNumber(e.id) ? ` · #${e.id}` : '';
       $('#loc10DetailKind').textContent = (e.displayType || e.type || '地区') + numBadge;
       setDesktopDetailContent(detail(e, trails, deletable));
       const rowNode = list.querySelector(`[data-entity-row="${CSS.escape(id)}"]`);
@@ -785,7 +1021,10 @@ export function mountBrowser(ui) {
     await initialize(); ++locateRequest;
     stopPending();
     if (!snap) snap = { ...ui.state.browser, query: '', scrollTop: 0 };
-    ({ current, offset, selectedId } = snap); pathIds = snap.pathIds || []; query = snap.query || ''; categoryId = query ? snap.categoryId || '' : ''; search.value = query; restoreScroll = snap.scrollTop || 0;
+    ({ current, offset, selectedId } = snap);
+    proseFilter = snap.proseFilter || 'all';
+    packFilter = snap.packFilter || '';
+    pathIds = snap.pathIds || []; query = snap.query || ''; categoryId = query ? snap.categoryId || '' : ''; search.value = query; restoreScroll = snap.scrollTop || 0;
     if (modified) modified.checked = Boolean(snap.modified);
     if (snap.regionCode) ui.state.regionCode = snap.regionCode;
     await render({ cachedSearch: true }); if (selectedId) await select(selectedId, pathIds, { skipEditorGuard: true });
@@ -878,10 +1117,32 @@ export function mountBrowser(ui) {
         stopPending(); categoryId = n.dataset.browseCategory; query = n.dataset.categoryName; search.value = query;
         offset = 0; restoreScroll = 0; await render(); return;
       }
+      if (n.dataset.proseFilter) {
+        proseFilter = n.dataset.proseFilter;
+        offset = 0; restoreScroll = 0;
+        await render();
+        return;
+      }
+      if (n.dataset.packFilter !== undefined) {
+        const nextPack = n.dataset.packFilter;
+        packFilter = packFilter === nextPack ? '' : nextPack;
+        offset = 0; restoreScroll = 0;
+        await render();
+        return;
+      }
       const context = n.dataset.path ? JSON.parse(n.dataset.path) : pathIds;
       if (n.dataset.action === 'browse-collapse-tree') {
-        expanded.clear();
-        treeOffsets.clear();
+        const branchId = currentTreeMajorBranchId();
+        if (branchId && !expanded.has(branchId)) {
+          for (const id of collectTreeBranchIds(branchId)) expanded.add(id);
+        } else if (!expanded.size && lastTopTreeIds.length) {
+          for (const id of lastTopTreeIds) expanded.add(id);
+        } else if (branchId && expanded.has(branchId)) {
+          for (const id of collectTreeBranchIds(branchId)) expanded.delete(id);
+        } else {
+          expanded.clear();
+          treeOffsets.clear();
+        }
         await renderTree();
         return;
       }
@@ -939,6 +1200,25 @@ export function mountBrowser(ui) {
         }
         if (action === 'browse-sync-map' && ui.state.selected) { await locate(ui.state.selected); return; }
         if (action === 'browse-clear-modified' && modified) { modified.checked = false; offset = 0; restoreScroll = 0; treeOffsets.clear(); await render(); return; }
+        if (action === 'browse-reset-filters') { proseFilter = 'all'; packFilter = ''; offset = 0; restoreScroll = 0; await render(); return; }
+        if (action === 'browse-restore-prose' && e) {
+          const variants = ui.reader.variantsFor(e);
+          const targetVar = variants.find(v => v.slotKey === n.dataset.slotKey) || variants[0];
+          if (!targetVar?.packageId) return;
+          const confirmed = await ui.ask({
+            title: '恢复原厂正文',
+            message: `将移除「${e.name || e.label || e.id}」的本地正文修改稿，还原为地区包原厂正文。`,
+            choices: [{ id: 'cancel', label: '取消' }, { id: 'restore', label: '恢复原厂', primary: true }],
+          });
+          if (confirmed === 'restore') {
+            await ui.bridge.session.runtime.removeTextOverride(targetVar.packageId, targetVar.calendarSegmentId, { writeTarget: { type: 'personal' } });
+            detailCompareOriginal = false;
+            await ui.refresh();
+            await showSelectedDetail(request, pathIds);
+            ui.notify('已恢复地区包原厂正文');
+          }
+          return;
+        }
         if (action === 'browse-area-draw' && e) { await ui.beginLivingAreaDraw({district:e}); return; }
         if (action === 'browse-add') await ui.placeEditor.open(null, { isNew: true,
           parentId: current === top || current === catalog.unassignedId ? null : current });
@@ -1026,7 +1306,7 @@ export function mountBrowser(ui) {
           }
         }
         if (action === 'browse-append') await ui.append(e, n);
-        if (action === 'browse-properties') await ui.materialEditor.showPlace(e);
+        if (action === 'browse-properties') await ui.placeEditor.open(e, { tab: 'bindings' });
         if (action === 'browse-new') {
           const pkgId = await ui.reader.newSlot(e);
           if (pkgId) {

@@ -29,9 +29,9 @@ body[data-layout] :is(
   .lj-place-content, .lj-place-options, .lj-type-sheet-groups, .lj-type-sheet-leaves, .lj-place-editor textarea, .lj-place-original, .lj-material-list, .lj-ex-scroll, .lj-editor-leave,
   .lj-map-point-groups, .lj-map-point-results, .lj-bulk-dialog-body, .lj-bulk-names, .lj-quota-dialog, .lj-favorite-picker,
   .lj-guide-copy, .lj-rail-body, .lj-rail-editor [data-rail-results], .lj-scroll, .lj-dialog-body,
-  .lj-update-log-body, .lj-backup-review, .v7-stage, .top7, .tour12-card
+  .lj-update-log-body, .lj-backup-review, .v7-stage, .top7, .tour12-card, #lj-panel-quick-controls
 ),
-#living-japan-scroll, #living-japan-floating-menu, #living-japan-region-pack-panel .lj-pack-content,
+#living-japan-scroll, #living-japan-floating-menu, .lj-guard-help-pop, #living-japan-region-pack-panel .lj-pack-content,
 .lj-guide-layer .lj-guide-copy, [data-lj-exclusive-modal] .lj-ex-scroll,
 #living-japan-workflow-tour, #workflowChrome, #workflowIllustration, #workflowNote {
   @supports selector(::-webkit-scrollbar) {

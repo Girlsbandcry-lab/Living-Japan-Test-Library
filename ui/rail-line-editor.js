@@ -363,6 +363,18 @@ export async function openRailLineEditor({ ui, service, afterSave }) {
     renderStopsOnly();
   });
 
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !e.isComposing) {
+      if (e.target.hasAttribute?.('data-rail-query') && e.target.value) {
+        e.preventDefault(); e.stopPropagation();
+        e.target.value = ''; void search(''); return;
+      }
+      if (e.target.hasAttribute?.('data-rail-filter') && e.target.value) {
+        e.preventDefault(); e.stopPropagation();
+        e.target.value = ''; stopFilter = ''; renderStopsOnly(); return;
+      }
+    }
+  });
   dialog.addEventListener('cancel', (e) => {
     e.preventDefault();
     void close();

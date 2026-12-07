@@ -307,6 +307,47 @@ export function createStoryCalendar(ui,weatherLabels,redraw){
     const legend=Object.entries(markLabels).map(([tone,name])=>`<span><i class="lj-cal-mark" data-tone="${tone}"></i>${name}</span>`).join('');
     const sustained=ongoing.length?`<details class="lj-cal-season"><summary>当季持续 / 会期参考 · ${ongoing.length}</summary>${ongoing.map(r=>`<div data-cal-event-id="${esc(r.id)}">${esc(r.title)}${r.hours?' · '+esc(r.hours):''}</div>`).join('')}</details>`:'';
     const when=now.clockEndpoint, hour=when?`${pad(when.hour)}:${pad(when.minute)}`:'';
+    const dayLinkedHTML = (() => {
+      if (!d.month || !d.day || settings.masterEnabled === false) return '';
+      const dayEvents = (cache.byDay.get(key(d)) || []).filter(r => !r.preview);
+      const seenFest = new Set();
+      const festItems = dayEvents.filter(r => {
+        const sig = `${r.title}|${r.location || ''}`;
+        if (seenFest.has(sig)) return false;
+        seenFest.add(sig);
+        return true;
+      });
+      const activeDiag = (trial ? (full || result)?.diagnostics : diag) || {};
+      const selectedTn = (activeDiag.materialPipeline?.selected || []).filter(row => row.layer === 'TN');
+      const library = ui.engine.data?.materialLibrary;
+      const tnTitles = [];
+      for (const row of selectedTn) {
+        const frag = library?.fragments?.[row.id];
+        const title = frag?.title || row.title || row.name || '';
+        if (title && !tnTitles.includes(title)) tnTitles.push(title);
+      }
+      if (!tnTitles.length && library?.fragments && settings.layers?.TN !== false) {
+        const dayState = datedState(d, active, when || clock(720), weekdayShift(active));
+        for (const item of ui.engine.data?.packages || []) {
+          if (item.layer !== 'TN' || !item.materialFragmentId || (ui.engine.packageEnabled && !ui.engine.packageEnabled(item, settings))) continue;
+          const frag = library.fragments[item.materialFragmentId];
+          if (!frag?.conditions || (!frag.conditions.months?.length && !frag.conditions.weatherTypes?.length && !frag.conditions.startTime)) continue;
+          if (frag.conditions.weatherTypes?.length && !now.weather?.type) continue;
+          if (evaluateConditionWindow(frag.conditions, dayState, { allowUnknownWeather: !frag.conditions.weatherTypes?.length }).matched) {
+            if (frag.title && !tnTitles.includes(frag.title)) tnTitles.push(frag.title);
+          }
+          if (tnTitles.length >= 4) break;
+        }
+      }
+      const weatherTag = now.weather?.type && weatherLabels[now.weather.type] ? weatherLabels[now.weather.type] : '';
+      const festText = festItems.length
+        ? festItems.slice(0, 4).map(r => `<span class="lj-cal-linked-chip is-fest" data-tone="${esc(r.color)}">${esc(r.title)}${r.hours ? ' · ' + esc(r.hours) : ''}</span>`).join('')
+        : '<span class="lj-cal-linked-muted">当日无特定节庆</span>';
+      const tnText = tnTitles.length
+        ? tnTitles.slice(0, 4).map(t => `<span class="lj-cal-linked-chip is-weather">${esc(t)}</span>`).join('')
+        : `<span class="lj-cal-linked-muted">${weatherTag ? `已选「${esc(weatherTag)}」· 待试算当季词条` : '可切换上方时段／天气预览当季词条'}</span>`;
+      return `<section class="lj-cal-day-linked" data-cal-day-linked aria-label="当日激活节庆与当季天气"><div class="lj-cal-day-linked-head"><strong>${d.month}月${d.day}日 · 节庆与当季天气</strong>${weatherTag || hour ? `<small>${esc([hour, weatherTag].filter(Boolean).join(' · '))}</small>` : ''}</div><div class="lj-cal-day-linked-row"><em>节庆</em><div>${festText}</div></div><div class="lj-cal-day-linked-row"><em>时令</em><div>${tnText}</div></div></section>`;
+    })();
     const controls=PERIODS.map(([word,time])=>`<button type="button" class="lj-button" data-cal-time="${time}" aria-pressed="${time===hour}">${word} ${time}</button>`).join('');
     const weatherOptions=Object.entries(weatherLabels).map(([id,name])=>`<option value="${id}" ${now.weather?.type===id?'selected':''}>${esc(name)}</option>`).join('');
     const weekdays=['一','二','三','四','五','六','日'].map(t=>`<span>${t}</span>`).join('');
@@ -332,7 +373,7 @@ export function createStoryCalendar(ui,weatherLabels,redraw){
       <div class="lj-cal-controls"><div aria-label="试算时段">${controls}</div><label>时刻<input type="time" class="lj-cal-clock" data-cal-clock value="${hour}"></label><label>天气<select data-cal-weather><option value="">未指定</option>${weatherOptions}</select></label></div>
       <div class="lj-cal-month"><button type="button" class="lj-button" data-cal-month="-1" aria-label="上个月">‹</button><strong>${label}</strong>${visibleMonth.year?'':'<small>平年日历基准</small>'}<button type="button" class="lj-button" data-cal-month="1" aria-label="下个月">›</button></div>
       <div class="lj-cal-grid"><div class="lj-cal-week">${weekdays}</div>${'<i></i>'.repeat(grid.offset)}${days}</div>
-      <div class="lj-cal-legend">${legend}</div>${sustained}
+      <div class="lj-cal-legend">${legend}</div>${sustained}${dayLinkedHTML}
       <div class="lj-cal-forecast"><strong>当日及未来 7 天</strong>${activePlace?.name?`<small>本地点：${esc(activePlace.name)}</small>`:''}</div>
       <div class="lj-cal-list" tabindex="0" aria-label="近期活动预告">${rows || `<p>${empty}</p>`}</div>
       ${trial || result?trialPreview:''}</section>`;
@@ -367,6 +408,9 @@ export function createStoryCalendar(ui,weatherLabels,redraw){
         try{copied=document.execCommand('copy');}finally{input.remove();target.focus();}
         if(!copied)throw new Error('浏览器未允许复制，请选中试算全文后复制');
       }
+      if (!target.dataset?.copyOrigText) target.dataset && (target.dataset.copyOrigText = target.textContent || '复制试算全文');
+      if (target.textContent !== undefined) target.textContent = '✓ 已复制';
+      setTimeout(() => { if (target.isConnected && target.dataset?.copyOrigText) target.textContent = target.dataset.copyOrigText; }, 1400);
       ui.notify('已复制试算全文');return true;
     }
     if(target.hasAttribute('data-cal-place-switch')){

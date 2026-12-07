@@ -31,10 +31,53 @@ const layoutButton='button[title^="切换横版"],button[title="切换到横版"
 // LJ-PLACE-READER-RETURN-20261119: resume the originating reader and scrolling context after a place edit.
 const readerScrollTargets = {
   map: '#mapFeed,.related-list7,#mapFullRelated7 .lj-related-page-list,#fullMapRelated .lj-related-page-list,[data-dock-related],[data-map-search-list]',
-  diagnostic: '#check11Content,#diagScroll,[data-lj-diag-list]',
-  region: '#loc10List,.region-list-scroll',
-  package: '#pkg10List,.package-scroll'
+  diagnostic: '#check11Content .check11-list,#check11Content pre,#diagScroll,[data-lj-diag-list]',
+  region: '#loc10List,.loc10-admin,.loc10-listpane,.loc10-detailpane,.region-list-scroll,#regionTree',
+  package: '#pkg10List,.pkg10-list,.package-scroll',
+  settings: '.set12-scroll,.settings-scroll'
 };
+
+function captureSessionViewMemory(state) {
+  const page = state.page || 'map';
+  const settingsTab = document.querySelector('[data-lj-settings-tab][aria-pressed="true"]')?.dataset.ljSettingsTab
+    || document.querySelector('#ljSettingsPage .set12-tabs button.on,[data-page-root="settings"] .section-tabs button.on')?.dataset.ljSettingsTab
+    || state.sessionViewMemory?.settingsTab || null;
+  const diagnosticTab = document.querySelector('[data-lj-diag-tab][aria-selected="true"],.check11-tabs button.on,[data-page-root="diagnostic"] .section-tabs button.on')?.dataset.ljDiagTab
+    || state.sessionViewMemory?.diagnosticTab || null;
+  const scrolls = {};
+  for (const [key, selector] of Object.entries(readerScrollTargets)) {
+    const entries = $$(selector).map((node, index) => ({
+      id: node.id || '',
+      className: typeof node.className === 'string' ? node.className.split(/\s+/)[0] || '' : '',
+      index,
+      left: node.scrollLeft || 0,
+      top: node.scrollTop || 0,
+    })).filter(item => item.left > 0 || item.top > 0);
+    if (entries.length) scrolls[key] = entries;
+    else if (state.sessionViewMemory?.scrolls?.[key] && key !== page) scrolls[key] = state.sessionViewMemory.scrolls[key];
+  }
+  state.sessionViewMemory = { page, settingsTab, diagnosticTab, scrolls };
+}
+
+function restoreSessionScrollMemory(state, page = state.page) {
+  const saved = state.sessionViewMemory?.scrolls?.[page];
+  const selector = readerScrollTargets[page];
+  if (!saved?.length || !selector) return;
+  const apply = () => {
+    const nodes = $$(selector);
+    for (const item of saved) {
+      const match = (item.id && nodes.find(n => n.id === item.id))
+        || (item.className && nodes.find(n => typeof n.className === 'string' && n.className.split(/\s+/)[0] === item.className))
+        || nodes[item.index];
+      if (match) {
+        match.scrollLeft = item.left;
+        match.scrollTop = item.top;
+      }
+    }
+  };
+  apply();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(apply);
+}
 // LJ-PAGE-NAV-SELECTION-20261102: all layouts expose the same current-page state, independent of hover and focus.
 function renderPageNavigation(page){
   for(const button of $$('.nav7 button,.top .nav [data-go]')){
@@ -83,7 +126,7 @@ function mountHeaderControls() {
     wbBtn.dataset.workbenchOpen = 'true';
     wbBtn.title = '打开独立作者制作台（全屏/同屏建库与一键打包作品）';
     wbBtn.setAttribute('aria-label', '打开独立作者制作台');
-    wbBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span>工作台</span>';
+    wbBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span>制作台</span>';
     seg.after(wbBtn);
   }
 }
@@ -103,6 +146,9 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
     await modules.diagnostic?.refreshPreviewOnReturn?.();
     return true;
   },
+  captureSessionMemory(){captureSessionViewMemory(ui.state);},
+  restoreSessionScroll(page){restoreSessionScrollMemory(ui.state,page);},
+  syncStoryPeek(){syncStoryPeekButtons();},
   async showPage(page,{ keepPlaceDraft = false, fromTopNav = false, settingsTab, calendarTrial, chatPreview = false, actualRecord = false } = {}){
     page=({locations:'region',packages:'package',check:'diagnostic'})[page]||page;
     if(!pageIds[page])return false;
@@ -123,8 +169,13 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
     closeStoryPeek(Boolean(calendarTrial));
     ui.reader.suspend();
     if(ui.state.page==='map'&&page!=='map')modules.map?.focusIntent();
-    ui.placeEditor?.suspend();ui.state.page=page;
-    return ui.displayPage(page, settingsTab, calendarTrial, chatPreview, syncRegionSelection, actualRecord);
+    ui.placeEditor?.suspend();
+    ui.captureSessionMemory?.();
+    ui.state.page=page;
+    const ok = await ui.displayPage(page, settingsTab, calendarTrial, chatPreview, syncRegionSelection, actualRecord);
+    ui.syncStoryPeek?.();
+    if (ok && !settingsTab && !calendarTrial && !chatPreview && !actualRecord && !syncRegionSelection) ui.restoreSessionScroll?.(page);
+    return ok;
   },
   async displayPage(page, settingsTab, calendarTrial, chatPreview, syncRegionSelection = false, actualRecord = false){
     if(page!=='region')modules.region?.refreshBreadcrumbs?.();
@@ -329,10 +380,11 @@ const storyCalendar = ui.storyCalendar = createStoryCalendar(ui, PEEK_WEATHER, r
 function isStoryPeekOpen() { return Boolean(storyPeekNode && !storyPeekNode.hidden); }
 function syncStoryPeekButtons() {
   const open = isStoryPeekOpen();
+  const viewingDiagTrial = ui.state.page === 'diagnostic' && ui.state.diagnosticUi?.recordKind === 'calendar';
   for (const btn of $$('[data-story-peek-toggle]')) {
     btn.setAttribute('aria-expanded', String(open));
     btn.classList.toggle('on', open);
-    const trial = open && Boolean(storyCalendar.trial);
+    const trial = Boolean(storyCalendar.trial) && (open || viewingDiagTrial);
     btn.classList.toggle('is-cal-trial',trial);
     if (!btn.classList.contains('is-narrow')) {
       const label=btn.querySelector('span'),text=trial ? '日历·沙盘中 ▾' : '日历 ▾';
@@ -341,6 +393,7 @@ function syncStoryPeekButtons() {
     btn.setAttribute('aria-label',trial?'沙盘预览中 · 退回实况':'打开故事小日历');
   }
 }
+ui.syncStoryPeekButtons = syncStoryPeekButtons;
 function positionStoryPeek(readAnchor=false) {
   if (!isStoryPeekOpen()) return;
   if(readAnchor || !peekAnchorRect) {
@@ -587,6 +640,7 @@ function mapSignature(){
 }
 function suspendLayout(){
   if(!unsubscribe)return;
+  captureSessionViewMemory(ui.state);
   ++activation; ++selectionRequest; ++readerRequest;
   unsubscribe(); unsubscribe=null;
   detachTextareaHeights?.();
@@ -638,9 +692,16 @@ async function activateLayout(resume){
     if(!reuse)renderTools();
     if(restoring)await restoring;
     if(ticket!==activation)return;
-    if(!reuse)await ui.displayPage(ui.state.page||'map',resume?.settingsTab);
+    const targetPage = ui.state.page || ui.state.sessionViewMemory?.page || 'map';
+    const rememberedSettingsTab = resume?.settingsTab || (targetPage === 'settings' ? ui.state.sessionViewMemory?.settingsTab : null);
+    if(!reuse)await ui.displayPage(targetPage, rememberedSettingsTab);
     else if(ui.state.page==='region')modules.region?.refreshBreadcrumbs?.();
     if(ticket!==activation)return;
+    if(targetPage === 'diagnostic' && ui.state.sessionViewMemory?.diagnosticTab) {
+      const tabBtn = document.querySelector(`[data-lj-diag-tab="${CSS.escape(ui.state.sessionViewMemory.diagnosticTab)}"]`);
+      if (tabBtn && tabBtn.getAttribute('aria-selected') !== 'true' && !tabBtn.classList.contains('on')) tabBtn.click();
+    }
+    restoreSessionScrollMemory(ui.state, targetPage);
     $('#ljLoading')?.remove();
     if(resume?.focus && parent.document.activeElement===window.frameElement){
       const selector=resume.focus==='header'?layoutButton:'[data-settings-common="layout"][aria-pressed="true"]';

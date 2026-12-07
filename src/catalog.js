@@ -2,7 +2,7 @@ const independentPackage = pkg => Boolean(pkg && !pkg.materialFragmentId && !pkg
 import { createSmartTextScanner, foldSmartKey } from './smart-name-folding.js';
 import { createRegionalPlaceStore } from './regional-place-store.js';
 import { suggestPlaceCategories, placeCategoryPath } from './place-category-search.js';
-import { isPlaceEntityId, isWorkPlaceId } from './place-numbers.js';
+import { isPlaceEntityId, isWorkPlaceId, parseShortPlaceIdQuery } from './place-numbers.js';
 import {requestCache} from './request-cache.js';
 import {mergePlaceTopology} from './place-topology.js';
 import { hiddenPlaceId, normalizeHiddenPlaceIds } from './place-hidden.js';
@@ -1488,7 +1488,17 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     }
     const tokens = categoryId ? null : tokenizeSearchQuery(query), requiredOwn=tokens?.length>1 ? concreteTerms(query) : [];
     const exactWorkId = !categoryId && isWorkPlaceId(query) ? query : null;
+    const shortQueryId = !categoryId ? parseShortPlaceIdQuery(query) : null;
     const exactWorkName = !categoryId && normalizeActivation(query), exactAuthorMatches = new Set();
+    if (shortQueryId && !seen.has(shortQueryId) && (!allowed || allowed.has(shortQueryId)) && !searchHiddenIds.has(shortQueryId) && !withdrawnPlaces.has(shortQueryId)) {
+      const directRow = authorRows.get(shortQueryId)?.row || entities.get(shortQueryId) || await resolveLight(shortQueryId);
+      if (!isCurrent()) return [];
+      if (directRow && (!regionCode || regionCode === '00' || (viewRegions || [regionKey(regionCode)]).includes(directRow.regionCode))) {
+        seen.add(directRow.id);
+        baseline.unshift(directRow);
+        exactAuthorMatches.add(directRow.id);
+      }
+    }
     const scope = exactWorkId && (!allowed || allowed.has(exactWorkId)) ? new Set([exactWorkId]) : allowed;
     const hits = findPreparedWorkCandidates(scopedAuthorEntries(regionCode,scope,acrossAddons),{
       tokens,seen,requiredOwn,exactWorkId,categoryMatches:categoryId ? matches : null,

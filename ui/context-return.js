@@ -9,10 +9,32 @@ const PAGE_NAMES = {
   settings: '设置',
 };
 
-// LJ-CONTEXT-RETURN-BAR-20261125: unified 28px cross-module return bar across desktop, portrait and mobile.
+const MAX_RETURN_STACK = 4;
+
+// LJ-CONTEXT-RETURN-BAR-20261125: unified 28px cross-module return bar across desktop, portrait and mobile (up to 4-step stack).
 export function createContextReturn(ui) {
   let busy = false;
   const bars = [];
+
+  function readStack() {
+    if (Array.isArray(ui.state.contextReturnStack)) return ui.state.contextReturnStack;
+    if (ui.state.contextReturn) {
+      ui.state.contextReturnStack = [ui.state.contextReturn];
+      return ui.state.contextReturnStack;
+    }
+    return [];
+  }
+
+  function syncLegacyTop() {
+    const stack = ui.state.contextReturnStack;
+    if (!Array.isArray(stack) || !stack.length) {
+      delete ui.state.contextReturnStack;
+      delete ui.state.contextReturn;
+      return;
+    }
+    const matching = [...stack].reverse().find(item => (!item.activeOnPage || item.activeOnPage === ui.state.page) && item.sourcePage !== ui.state.page);
+    ui.state.contextReturn = matching || stack[stack.length - 1];
+  }
 
   function ensureBars() {
     if (bars.length) return bars;
@@ -53,18 +75,22 @@ export function createContextReturn(ui) {
         dismissible: false,
       };
     }
-    const entry = ui.state.contextReturn;
-    if (!entry) return null;
-    if (entry.activeOnPage && entry.activeOnPage !== ui.state.page) return null;
-    if (entry.sourcePage === ui.state.page) return null;
-    return entry;
+    const stack = readStack();
+    for (let i = stack.length - 1; i >= 0; i -= 1) {
+      const entry = stack[i];
+      if (!entry) continue;
+      if (entry.activeOnPage && entry.activeOnPage !== ui.state.page) continue;
+      if (entry.sourcePage === ui.state.page) continue;
+      return entry;
+    }
+    return null;
   }
 
   function renderContextReturn() {
     const nodes = ensureBars();
     const entry = activeEntry();
     const visible = Boolean(entry && !ui.state.placeEditor?.picker);
-    document.body.dataset.hasContextReturn = String(visible);
+    if (document.body?.dataset) document.body.dataset.hasContextReturn = String(visible);
     for (const bar of nodes) {
       bar.hidden = !visible;
       if (!visible) {
@@ -81,9 +107,10 @@ export function createContextReturn(ui) {
   }
 
   function pushContextReturn({ sourcePage = ui.state.page, activeOnPage = null, targetName = '', label = '', note = '', onReturn = null } = {}) {
+    if (!sourcePage || (activeOnPage && sourcePage === activeOnPage)) return;
     const sourceLabel = PAGE_NAMES[sourcePage] || '上一页';
     const text = label || `← 返回${sourceLabel}${targetName ? `：${targetName}` : ''}`;
-    ui.state.contextReturn = {
+    const nextEntry = {
       kind: 'general',
       sourcePage,
       activeOnPage,
@@ -92,10 +119,18 @@ export function createContextReturn(ui) {
       dismissible: true,
       onReturn,
     };
+    const filtered = readStack().filter(item =>
+      item && !(item.activeOnPage === activeOnPage && item.sourcePage === sourcePage) && item.activeOnPage !== activeOnPage
+    );
+    filtered.push(nextEntry);
+    while (filtered.length > MAX_RETURN_STACK) filtered.shift();
+    ui.state.contextReturnStack = filtered;
+    syncLegacyTop();
     renderContextReturn();
   }
 
   function clearContextReturn() {
+    delete ui.state.contextReturnStack;
     delete ui.state.contextReturn;
     renderContextReturn();
   }
@@ -108,18 +143,24 @@ export function createContextReturn(ui) {
     try {
       if (entry.kind === 'place-material') {
         const ok = await ui.returnToPlace();
+        syncLegacyTop();
         renderContextReturn();
         return ok;
       }
-      const saved = ui.state.contextReturn;
-      if (!saved) return false;
+      const saved = entry;
       if (typeof saved.onReturn === 'function') {
         const ok = await saved.onReturn();
         if (ok === false) return false;
       } else if (!(await ui.showPage(saved.sourcePage))) {
         return false;
       }
-      if (ui.state.contextReturn === saved) delete ui.state.contextReturn;
+      if (Array.isArray(ui.state.contextReturnStack)) {
+        const idx = ui.state.contextReturnStack.lastIndexOf(saved);
+        if (idx >= 0) ui.state.contextReturnStack.splice(idx, 1);
+      } else if (ui.state.contextReturn === saved) {
+        delete ui.state.contextReturn;
+      }
+      syncLegacyTop();
       renderContextReturn();
       return true;
     } finally {

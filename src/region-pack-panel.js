@@ -420,6 +420,13 @@ export function createRegionPackPanel({ manager, store, onChangePackages = (oper
     if (!switchChanges.size || await applyEnabled()) hide();
   }
   dialog.addEventListener('cancel', event => { event.preventDefault(); void requestClose(); });
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog || required || switchChanges.size || busy || draining || changingActive || switchingBoard || activeOperation(state.operation)) return;
+    if (event.clientX || event.clientY) {
+      const r = dialog.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) hide();
+    }
+  });
   dialog.addEventListener('close', () => {
     if (dialog.open || dialog.hidden || !switchChanges.size || changingActive || switchingBoard || destroyed) return;
     dialog.showModal?.();

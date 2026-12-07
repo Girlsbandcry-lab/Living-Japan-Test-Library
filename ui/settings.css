@@ -71,6 +71,22 @@ body[data-layout="desktop"] #ljSettingsPage .lj-wrapper-bar .lj-wrapper-edit-btn
 .lj-wrapper-editor-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:2px}
 .lj-wrapper-editor-save{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
 .lj-wrapper-editor-actions button{flex:none;white-space:nowrap;min-height:30px;padding:0 10px;font-size:12.5px}
+.lj-wrapper-dirty-pill{
+  display:inline-flex;align-items:center;padding:3px 8px;border-radius:5px;
+  background:#fff4d4;border:1px solid rgba(180,83,9,.42);color:#7c3a04;
+  font-size:12px;font-weight:650;line-height:1.35;
+}
+.lj-wrapper-dirty-pill[hidden]{display:none!important}
+.lj-wrapper-unsaved-bar{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;
+  padding:7px 12px;border-top:1px solid rgba(180,83,9,.36);border-bottom:1px solid rgba(180,83,9,.36);
+  border-inline-start:3.5px solid #c26510;background:#fff6dc;color:#743503;font-size:12.5px;font-weight:600;
+}
+.lj-wrapper-unsaved-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.lj-wrapper-unsaved-actions button{min-height:27px!important;padding:0 9px!important;font-size:12px!important}
+:is(body[data-theme="night"],.v7[data-theme="night"],.device.night) :is(.lj-wrapper-dirty-pill,.lj-wrapper-unsaved-bar){
+  background:#372a18;border-color:#9e773e;color:#fde3a1;
+}
 body[data-layout="mobile"] .lj-settings-live .mobile-reading-options{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px}
 body[data-layout="mobile"] .lj-settings-live .mobile-reading-options>label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;color:var(--muted)}
 .lj-interface-controls .lj-entry-setting{display:inline-flex;align-items:center;gap:7px;min-width:0;min-height:30px;font-size:13px;line-height:1.35;color:var(--ink);cursor:pointer}
@@ -234,7 +250,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-settings-float-save
 .lj-settings-fold-summary:hover{background:var(--hover)}
 .lj-fold-title{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
 .lj-fold-title strong{font-size:14px;color:var(--ink);line-height:1.35}
-.lj-fold-title small{font-size:11.5px;color:var(--muted);line-height:1.35}
+.lj-fold-title small{font-size:12px;color:var(--muted);line-height:1.4}
 .lj-fold-badge{
   flex:none;
   padding:2px 7px;
@@ -277,7 +293,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-settings-float-save
 .lj-map-point-heading{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:6px 12px;border-bottom:1px solid var(--line)}
 .lj-map-point-heading>div:first-child{min-width:0;overflow-wrap:anywhere}
 .lj-map-point-heading strong{font-size:13px;line-height:1.4}
-.lj-map-point-heading small{display:block;margin-top:2px;font-size:11px;color:var(--muted)}
+.lj-map-point-heading small{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
 .lj-map-point-results{flex:1;min-height:0;overflow:auto;padding:2px 12px 6px}
 .lj-map-point-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-content:start}
 .lj-map-point-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:38px;padding:5px 0;border-bottom:1px solid var(--line);font-size:12px}
@@ -285,7 +301,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-settings-float-save
 .lj-map-point-row small{display:block;margin-top:1px;color:var(--muted);font-size:11px}
 .lj-map-point-row>button{flex:none}
 .lj-map-point-row:hover,.lj-settings-live .lj-map-point-tabs button:hover,.lj-settings-live .lj-map-point-groups button:hover{background:var(--hover)}
-.lj-settings-live .lj-map-point-note{margin:0;padding:7px 12px;border-top:1px solid var(--line);background:var(--surface-alt,var(--paper));color:var(--muted);font-size:11px;line-height:1.5}
+.lj-settings-live .lj-map-point-note{margin:0;padding:7px 12px;border-top:1px solid var(--line);background:var(--surface-alt,var(--paper));color:var(--muted);font-size:12px;line-height:1.5}
 .lj-map-point-select{display:none}
 .lj-settings-live .lj-map-point-empty{grid-column:1/-1;margin:0;padding:24px 0;color:var(--muted);font-size:12.5px;text-align:center}
 .lj-map-point-browser.searching{grid-template-columns:minmax(0,1fr)}

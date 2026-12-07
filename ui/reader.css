@@ -242,7 +242,14 @@ body[data-layout] .lj-reader-info-head button:hover{background:var(--hover)!impo
   background:var(--editor-bg,#fff);color:var(--ink);font-size:12px;
 }
 
-/* Slim Condition & Char Count Strip */
+/* Slim Condition & Char Count Strip + Top Paper-Tag Summary Card */
+.lj-reader-paper-tag{
+  flex:none;margin:6px 12px 2px;padding:7px 10px;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));
+  border-inline-start:3px solid var(--accent);border-radius:6px;
+  background:color-mix(in srgb,var(--soft) 36%,var(--panel));
+}
+.lj-reader-paper-tag .lj-paper-tag-head{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.lj-reader-paper-tag p{margin:5px 0 0;font-size:13px;line-height:1.58;color:var(--ink)}
 .lj-reader-cond-strip{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   min-height:25px;padding:2px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 72%,transparent);

@@ -295,6 +295,25 @@ export function exclusiveConditionPills(item) {
 export function exclusivePausedBadge(item) {
   return item.enabled === false ? '<span class="lj-paused-badge">⏸ 已暂停</span>' : '';
 }
+export function exclusiveStoryTimeStatus(conditions, storyState) {
+  const startTime = conditions?.startTime, endTime = conditions?.endTime;
+  if (!startTime || !endTime) return null;
+  const at = storyState?.clockEndpoint || storyState?.timeRange?.endPoint || null;
+  if (!at || !Number.isFinite(at.minutes)) return null;
+  const matched = evaluateConditionWindow({ startTime, endTime }, { clockEndpoint: at }, { leadMinutes: 0 }).matched;
+  if (!matched) return { tone: 'closed', label: '非生效时段' };
+  const [eh, em] = String(endTime).split(':').map(Number);
+  if (Number.isFinite(eh) && Number.isFinite(em)) {
+    const remain = (((eh * 60 + em) - at.minutes) % 1440 + 1440) % 1440;
+    if (remain > 0 && remain <= 60) return { tone: 'closing', label: '临近结束' };
+  }
+  return { tone: 'open', label: '时段生效中' };
+}
+export function exclusiveTimeStatusBadge(item, storyState) {
+  if (!item || item.enabled === false) return '';
+  const st = exclusiveStoryTimeStatus(item.conditions, storyState);
+  return st ? `<span class="lj-exclusive-time-status" data-time-tone="${st.tone}">${esc(st.label)}</span>` : '';
+}
 export function exclusiveCountMarkup(entries) {
   const paused = entries.filter(entry => entry.enabled === false).length;
   const chars = entries.reduce((sum,item) => sum + exclusiveBodyChars(item), 0);
@@ -364,6 +383,8 @@ export function renderPlaceExclusiveSection(ui, entity, { context = 'detail', si
       ? `<button type="button" class="lj-button is-accent lj-mini-act" data-exclusive-action="create" data-place-id="${esc(placeId)}">＋新增专属词条</button>`
       : `<button type="button" class="lj-button lj-mini-act is-reserved-hook" data-exclusive-action="reserved-info" data-place-id="${esc(placeId)}" title="查看点位专属条件词条预留接口说明">＋专属词条（待接入）</button>`;
 
+  const liveStoryState = ui?.bridge?.session?.runtime?.getLastPreview?.()?.diagnostics?.storyState
+    || ui?.bridge?.session?.runtime?.getLastActualInjection?.()?.diagnostics?.storyState || null;
   const listHTML = entries.length
     ? `<ul class="lj-exclusive-list">${entries.map((item,index) => {
       const action = (cmd, label, title = '', disabled = false) => `<button type="button" class="lj-button lj-mini-act" data-exclusive-action="${cmd}" data-place-id="${esc(placeId)}" data-entry-id="${esc(item.id)}"${title ? ' aria-label="'+title+'" title="'+title+'"' : ''}${disabled ? ' disabled' : ''}>${label}</button>`;
@@ -372,7 +393,7 @@ export function renderPlaceExclusiveSection(ui, entity, { context = 'detail', si
         ? action('move-up','↑','上移词条',index === 0) + action('move-down','↓','下移词条',index === entries.length-1) : '';
       const controls = !simple && cap.ready ? order + action('edit','编辑') + action('duplicate','复制') + action('toggle',item.enabled===false?'▶ 恢复':'暂停') : '';
       const body = '<p class="lj-exclusive-prose">'+esc(item.body || '尚无正文')+'</p>';
-      return '<li class="lj-exclusive-item'+view.rowClass(item)+(item.enabled===false?' is-paused':'')+'" data-exclusive-entry="'+esc(item.id)+'" tabindex="-1"><div class="lj-exclusive-item-main"><span class="lj-exclusive-item-caption"><strong>'+view.title(item)+'</strong>'+exclusiveCharTag(item)+exclusivePausedBadge(item)+'</span><span class="lj-exclusive-tools">'+controls+'</span></div>'+exclusiveConditionPills(item)+body+'</li>';
+      return '<li class="lj-exclusive-item'+view.rowClass(item)+(item.enabled===false?' is-paused':'')+'" data-exclusive-entry="'+esc(item.id)+'" tabindex="-1"><div class="lj-exclusive-item-main"><span class="lj-exclusive-item-caption"><strong>'+view.title(item)+'</strong>'+exclusiveCharTag(item)+exclusivePausedBadge(item)+exclusiveTimeStatusBadge(item, liveStoryState)+'</span><span class="lj-exclusive-tools">'+controls+'</span></div>'+exclusiveConditionPills(item)+body+'</li>';
     }).join('')}</ul>`
     : `<p class="lj-exclusive-note">非常驻 · 仅命中本地点且满足前置时段／天气／触发词时生效，留在本地点名下，不混入公共「词条」库${cap.ready ? '。' : '（前端接口已预留，待引擎接入判定后启用）。'}</p>`;
 
@@ -501,6 +522,35 @@ function confirmExclusiveDraft(doc, ask, switching) {
   });
 }
 
+function confirmExclusiveDelete(doc, ask, isBuiltin, entryTitle) {
+  const actionWord = isBuiltin ? '撤下' : '删除';
+  const title = `确认${actionWord}专属条件词条？`;
+  const message = isBuiltin
+    ? `撤下「${entryTitle || '此条词条'}」后将不在本地点生效，之后仍可在详情页「已撤下」列表中恢复。`
+    : `永久删除自建专属词条「${entryTitle || '此条词条'}」，删除后不可恢复。`;
+  const choices = [
+    { id: 'cancel', label: '取消' },
+    { id: 'confirm', label: `确认${actionWord}`, primary: true },
+  ];
+  if (ask) return ask({ title, message, choices });
+  const dialog = doc.createElement('dialog');
+  if (typeof dialog.showModal !== 'function') return 'confirm';
+  dialog.className = 'lj-dialog';
+  dialog.setAttribute('aria-label', title);
+  dialog.innerHTML = '<h3>'+esc(title)+'</h3><p>'+esc(message)+'</p><div class="lj-dialog-actions">'+choices.map(c =>
+    '<button type="button" class="lj-button'+(c.primary?' primary':'')+'" data-choice="'+c.id+'">'+c.label+'</button>').join('')+'</div>';
+  return new Promise(resolve => {
+    const finish = choice => { dialog.close(); dialog.remove(); resolve(choice); };
+    dialog.addEventListener('click', event => {
+      const target = event.target.closest('[data-choice]');
+      if (target) finish(target.dataset.choice);
+    });
+    dialog.addEventListener('cancel', event => { event.preventDefault(); finish('cancel'); });
+    doc.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
 export async function openPlaceExclusiveModal({doc, entity, entryId = null, duplicateFromId, existingEntries = [], authorEntries = [], publicEvents = [], ask, onSave, onAfterSave}) {
   if (!doc?.body || !entity) return false;
   if (doc.querySelector?.('[data-lj-exclusive-modal]') && !await requestLeavePlaceExclusiveModal(doc, ask)) return false;
@@ -605,8 +655,16 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
       placeId:entity.id, updatedAt:new Date().toISOString()},entity.id);
   }
   return new Promise(resolve => {
+    const inertPeers = [];
+    for (const peer of doc.body?.children || []) {
+      if (peer !== wrap && 'inert' in peer && !peer.inert) {
+        peer.inert = true;
+        inertPeers.push(peer);
+      }
+    }
     function close() {
       doc.removeEventListener('keydown',onKey,true);
+      for (const peer of inertPeers) peer.inert = false;
       wrap.remove();
       if (opener?.isConnected) opener.focus({preventScroll:true});
       resolve(savedAny);
@@ -683,7 +741,24 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
     }
     function onKey(ev) {
       if (confirming || doc.querySelector?.('dialog[open]')) return;
+      if (ev.key === 'Tab' && typeof wrap.querySelectorAll === 'function') {
+        const focusables = [...wrap.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[tabindex]:not([tabindex="-1"])')]
+          .filter(el => !el.hidden && (typeof el.getClientRects !== 'function' || el.getClientRects().length > 0));
+        if (focusables.length) {
+          if (ev.shiftKey && (ev.target === focusables[0] || !wrap.contains(ev.target))) {
+            ev.preventDefault(); focusables.at(-1).focus(); return;
+          }
+          if (!ev.shiftKey && (ev.target === focusables.at(-1) || !wrap.contains(ev.target))) {
+            ev.preventDefault(); focusables[0].focus(); return;
+          }
+        }
+      }
       if (ev.key === 'Escape') {
+        const eq = get('event-query');
+        if (eq && ev.target === eq && eq.value) {
+          ev.preventDefault(); ev.stopPropagation();
+          eq.value = ''; filterEvents(); return;
+        }
         ev.preventDefault(); ev.stopPropagation();
         void wrap.requestExclusiveLeave();
       } else if ((ev.ctrlKey || ev.metaKey) && ev.key?.toLowerCase() === 's' && !ev.isComposing) {
@@ -719,7 +794,19 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
         return;
       }
       if (btn.hasAttribute('data-ex-time')) { [get('start').value,get('end').value] = exclusiveTimePresets[btn.dataset.exTime]; return; }
-      if (btn.hasAttribute('data-ex-delete')) { if (await persist(liveEntries.filter(row => row.id !== activeEntryId),null,false)) close(); return; }
+      if (btn.hasAttribute('data-ex-delete')) {
+        const focusBefore = doc.activeElement;
+        confirming = true;
+        let choice;
+        try { choice = await confirmExclusiveDelete(doc, ask, Boolean(baseEntry()), current?.title || get('title')?.value); }
+        finally { confirming = false; }
+        if (choice !== 'confirm') {
+          if (focusBefore?.isConnected) focusBefore.focus({ preventScroll: true });
+          return;
+        }
+        if (await persist(liveEntries.filter(row => row.id !== activeEntryId),null,false)) close();
+        return;
+      }
       if (btn.hasAttribute('data-ex-restore')) {
         const base = baseEntry();
         if (base && await persist(liveEntries.map(row => row.id === activeEntryId ? base : row),base,false)) close();

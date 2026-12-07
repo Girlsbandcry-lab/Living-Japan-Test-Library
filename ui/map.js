@@ -389,14 +389,14 @@ export function mountMap(ui, initialState = ui.state) {
   // Normal map on Portrait/Mobile renders search rows inside #mapFeedSearch (bottom half), keeping #mapCanvas 100% unobstructed.
   function searchMarkup(full = false) {
     const floatResults = full ? '<div class="search-results" data-map-results hidden></div>' : '';
-    return `<div class="search-float"><div class="search"><span>⌕</span><input class="search-input" data-map-query type="search" placeholder="搜索地点名或分类" aria-label="搜索地图地点" autocomplete="off"><button type="button" class="v-map-search-exit" data-lj-map="exit-search" aria-label="退出搜索" hidden>×</button><select data-map-region class="lj-select" style="max-width:88px;font-size:12px" aria-label="地图地区">${regionOptions()}</select></div>${floatResults}<div class="search-history" data-map-history hidden></div></div><div class="fav" data-map-favorites></div><div class="level" data-expanded="${full}" data-map-level-control>${MODES.map(([id, name]) => `<button type="button" data-lj-map="mode" data-map-mode="${id}">${name}</button>`).join('')}</div><div class="zoom"><button type="button" data-lj-map="zoom-in" aria-label="放大">＋</button><button type="button" data-lj-map="zoom-out" aria-label="缩小">−</button><button type="button" data-lj-map="fit" title="只复原地图视野" aria-label="只复原地图视野">◎</button></div>`;
+    return `<div class="search-float"><div class="search"><span>⌕</span><input class="search-input" data-map-query type="search" placeholder="搜索地点名、分类或5位短号" aria-label="搜索地图地点" autocomplete="off"><button type="button" class="v-map-search-exit" data-lj-map="exit-search" aria-label="退出搜索" hidden>×</button><select data-map-region class="lj-select" style="max-width:88px;font-size:12px" aria-label="地图地区">${regionOptions()}</select></div>${floatResults}<div class="search-history" data-map-history hidden></div></div><div class="fav" data-map-favorites></div><div class="level" data-expanded="${full}" data-map-level-control>${MODES.map(([id, name]) => `<button type="button" data-lj-map="mode" data-map-mode="${id}">${name}</button>`).join('')}</div><div class="zoom"><button type="button" data-lj-map="zoom-in" aria-label="放大">＋</button><button type="button" data-lj-map="zoom-out" aria-label="缩小">−</button><button type="button" data-lj-map="fit" title="只复原地图视野" aria-label="只复原地图视野">◎</button></div>`;
   }
   function prepare() {
     $(desktop ? '.side7 .side-head7' : '#mapFeed .place-head').insertAdjacentHTML('beforebegin',
       '<div class="lj-search-return" data-map-resume-bar hidden><button type="button" data-lj-map="resume-search"></button><button type="button" data-lj-map="exit-search">× 清空</button></div>');
     if (desktop) {
       $('.map7 .map-art7')?.remove(); $('.map7')?.prepend(surface);
-      const input = $('#search7'); input.dataset.mapQuery = ''; input.placeholder = '搜索地点名或分类';
+      const input = $('#search7'); input.dataset.mapQuery = ''; input.placeholder = '搜索地点名、分类或5位短号';
       $('.search7 .scope7').innerHTML = `<button type="button" data-lj-map="exit-search" aria-label="退出地点搜索" hidden>×</button><select data-map-region class="lj-select" style="max-width:110px" aria-label="地图地区">${regionOptions()}</select>`;
       $('.recent7').dataset.mapHistory = ''; $('.fav7').dataset.mapFavorites = '';
       $$('.density7 button').forEach((node, index) => { node.dataset.ljMap = 'mode'; node.dataset.mapMode = MODES[index][0]; });
@@ -711,6 +711,7 @@ export function mountMap(ui, initialState = ui.state) {
       const idleLabel = '路线未设 · 点上方设起终点估算耗时';
       const routeTitle = names + '\n' + detail;
       for (const bar of $$('.routebar,.full-route')) {
+        const line = bar.querySelector('.route-status-line');
         const label = bar.querySelector('.route-status-line > b'), ends = bar.querySelector('.lj-route-ends');
         label.textContent = idleLabel;
         label.hidden = !idle;
@@ -722,6 +723,22 @@ export function mountMap(ui, initialState = ui.state) {
         to.classList.toggle('is-empty', !destination);
         ends.querySelector('.lj-route-half-arrow').hidden = bothSet && !board;
         for (const slot of ends.querySelectorAll('.lj-route-ep')) slot.title = routeTitle;
+        let detailBtn = line?.querySelector('.lj-route-detail-trigger');
+        if (!detailBtn && line) {
+          detailBtn = document.createElement('button');
+          detailBtn.type = 'button';
+          detailBtn.className = 'btn text lj-route-detail-trigger';
+          detailBtn.dataset.ljRouteDetail = 'toggle';
+          detailBtn.setAttribute('aria-expanded', 'false');
+          detailBtn.textContent = '▾ 明细';
+          const clearBtn = line.querySelector('.route-clear');
+          if (clearBtn) line.insertBefore(detailBtn, clearBtn);
+          else line.append(detailBtn);
+        }
+        if (detailBtn) {
+          detailBtn.hidden = !(bothSet && detail);
+          detailBtn.title = bothSet && detail ? routeTitle : '';
+        }
       }
     }
     $$('[data-lj-map="clear-route"]').forEach(btn => {
@@ -1049,8 +1066,18 @@ export function mountMap(ui, initialState = ui.state) {
       + action('append','＋',entity,'aria-label="追加地点名称" title="追加地点名称"');
     return `<div class="${desktop ? 'map-search-row7' : 'search-result lj-compact-search-row'}" data-map-search-row="${esc(entity.id)}" data-child-count="${count}">${content}<div class="${desktop ? 'result-actions7 map-search-actions7 lj-result-actions' : 'lj-inline-search-actions'}">${actions}</div></div>`;
   }
+  function schoolTierBadge(categoryId) {
+    if (categoryId === 'in.education.nursery-elementary.elem-school') return ['elem', '小'];
+    if (categoryId === 'in.education.middle-high.middle-high-school') return ['mid', '中'];
+    if (categoryId === 'in.education.university-vocational.university-campus') return ['univ', '大'];
+    return null;
+  }
   function renderCategoryStrip(strip, spec) {
-    renderSearchCategoryStrip(strip, spec, local.searchCategoryId ? '名称' : '分类', item => `<button type="button" class="lj-button" data-lj-map="search-category" data-category-id="${esc(item.id)}" data-category-name="${esc(item.name)}">${esc(item.name)}</button>`);
+    renderSearchCategoryStrip(strip, spec, local.searchCategoryId ? '名称' : '分类', item => {
+      const tier = schoolTierBadge(item.id);
+      const badge = tier ? `<i class="lj-school-tier-dot" data-school-tier="${tier[0]}" aria-hidden="true">${tier[1]}</i>` : '';
+      return `<button type="button" class="lj-button" data-lj-map="search-category" data-category-id="${esc(item.id)}" data-category-name="${esc(item.name)}"${tier ? ` data-school-tier="${tier[0]}"` : ''}>${badge}${esc(item.name)}</button>`;
+    });
   }
   function syncSearchTapHints() {
     const tap=local.lastSearchTap;
@@ -1845,15 +1872,18 @@ export function mountMap(ui, initialState = ui.state) {
     map.closePickList?.();
     await map.setMode(local.mode === 'schem' ? 'detail' : local.mode);
     if (dead || state.placeEditor !== draft || draft.picker !== picker) return;
-    map.setPositionPick(true, picker.candidate);
+    const refTarget = await resolvePickFocusTarget(draft);
+    if (dead || state.placeEditor !== draft || draft.picker !== picker) return;
+    picker.parentEntity = refTarget?.entity || null;
+    map.setPositionPick(true, picker.candidate, picker.parentEntity);
     applyFullMap();
     renderPicker();
-    if (!picker.candidate) {
+    if (!picker.candidate && refTarget) {
       await waitLayoutTick();
       await waitLayoutTick();
       if (dead || state.placeEditor !== draft || draft.picker !== picker || picker.candidate) return;
       map.paintLayout?.({ measure: true });
-      const target = await resolvePickFocusTarget(draft);
+      const target = refTarget;
       if (dead || state.placeEditor !== draft || draft.picker !== picker || picker.candidate || !target) return;
       const isCurrent = () => !dead && state.placeEditor === draft && draft.picker === picker && !picker.candidate;
       if (target.sheet && map.showSheet) {
@@ -1877,7 +1907,7 @@ export function mountMap(ui, initialState = ui.state) {
     const picker = state.placeEditor?.picker;
     if (dead || !picker || !position) return false;
     picker.candidate = {...position};
-    if (updateMarker) map.setPositionPick(true, picker.candidate);
+    if (updateMarker) map.setPositionPick(true, picker.candidate, picker.parentEntity || null);
     renderPicker();
     return true;
   }
@@ -1898,8 +1928,9 @@ export function mountMap(ui, initialState = ui.state) {
     const coordText = picker.candidate
       ? (picker.candidate.mapId ? boardCoordinateLabel(picker.candidate) : `${Number(picker.candidate.longitude).toFixed(5)}, ${Number(picker.candidate.latitude).toFixed(5)}`)
       : '';
+    const parentHint = picker.parentEntity?.name ? `（虚线圈为默认上级「${picker.parentEntity.name}」参考范围）` : '';
     const toolbar=document.createElement('div');toolbar.className='lj-position-picker';toolbar.dataset.positionPicker='';
-    toolbar.innerHTML=`<div class="lj-picker-copy" role="status"><strong>选定落点 · ${esc(targetName)}</strong><span>${coordText ? `已选坐标：<b>${esc(coordText)}</b>` : '在地图上单击目标位置落针（可自由平移缩放）'}</span></div><div class="lj-picker-btns"><button type="button" class="lj-button" data-lj-map="pick-cancel">取消</button><button type="button" class="lj-button primary" data-lj-map="pick-confirm" ${picker.candidate?'':'disabled'}>✓ 确认此位置</button></div>`;
+    toolbar.innerHTML=`<div class="lj-picker-copy" role="status"><strong>选定落点 · ${esc(targetName)}</strong><span>${coordText ? `已选坐标：<b>${esc(coordText)}</b>${esc(parentHint)}` : `在地图上单击目标位置落针${esc(parentHint)}`}</span></div><div class="lj-picker-btns"><button type="button" class="lj-button" data-lj-map="pick-cancel">取消</button><button type="button" class="lj-button primary" data-lj-map="pick-confirm" ${picker.candidate?'':'disabled'}>✓ 确认此位置</button></div>`;
     surface.append(toolbar);
   }
   function syncDesktopRouteHost() {

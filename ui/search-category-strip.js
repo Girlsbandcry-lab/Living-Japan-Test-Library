@@ -2,9 +2,14 @@ export function updateCategoryOverflow(strip) {
   const track=strip?.querySelector('.lj-category-query'), arrows=strip?.lastElementChild;
   if (!track || !track.clientWidth) return;
   const available=track.clientWidth+(arrows.hidden ? 0 : arrows.offsetWidth+4);
-  arrows.hidden=track.scrollWidth<=available+1;
-  arrows.firstElementChild.disabled=track.scrollLeft<=1;
-  arrows.lastElementChild.disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-1;
+  const overflowing=track.scrollWidth>available+1;
+  arrows.hidden=!overflowing;
+  const atStart=track.scrollLeft<=1;
+  const atEnd=track.scrollLeft+track.clientWidth>=track.scrollWidth-1;
+  arrows.firstElementChild.disabled=atStart;
+  arrows.lastElementChild.disabled=atEnd;
+  track.classList?.toggle('is-fade-left', overflowing && !atStart);
+  track.classList?.toggle('is-fade-right', overflowing && !atEnd);
 }
 export function renderCategoryStrip(strip, spec, label, buttonMarkup) {
   strip.hidden=!spec.length;

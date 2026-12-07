@@ -16,7 +16,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
   let sheet = sheets[0], zoom = 1, center = [.5,.5], legacyOffset = null;
   let dimensions = [1000,700], base = null, raster = null, revision = 0, frameId = 0, layoutActive = true;
   let alignWhenLoaded = null;
-  let gesture = null, picking = false, picked = null, selected = null, results = [], hidden = new Set(), pins = [];
+  let gesture = null, picking = false, picked = null, pickRef = null, selected = null, results = [], hidden = new Set(), pins = [];
   let sourceLayoutDirty=true;
 
   layer.className = 'lj-board-viewport';
@@ -58,8 +58,15 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     artwork.style.height = marks.style.height = f.height+'px';
     base?.render(f);
     if (raster) Object.assign(raster.style,{left:f.left+'px',top:f.top+'px',width:f.sheetWidth+'px',height:f.sheetHeight+'px'});
-    for (const {node,xy} of pins) {
+    for (const {node,xy,isRefRing} of pins) {
       const x = f.left + xy[0]*f.sheetWidth, y = f.top + xy[1]*f.sheetHeight;
+      if (isRefRing) {
+        const diameter = Math.round(Math.max(76, Math.min(220, Math.min(f.sheetWidth, f.sheetHeight) * 0.22)));
+        node.style.width = node.style.height = diameter + 'px';
+        node.hidden = false;
+        node.style.left = x + 'px'; node.style.top = y + 'px';
+        continue;
+      }
       node.hidden = x < -12 || x > f.width+12 || y < -12 || y > f.height+12;
       if (!node.hidden) { node.style.left = x+'px'; node.style.top = y+'px'; }
     }
@@ -81,17 +88,33 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
   function markers() {
     sourceLayoutDirty=true;
     pins = []; marks.replaceChildren();
+    if (picking && pickRef) {
+      const refXy = positionOnSheet(pickRef.coordinates, sheet);
+      if (refXy) {
+        const ring = doc.createElement('div');
+        ring.className = 'lj-board-pick-ref';
+        ring.setAttribute('aria-hidden', 'true');
+        Object.assign(ring.style, {
+          position: 'absolute', transform: 'translate(-50%,-50%)', borderRadius: '50%',
+          border: '2px dashed rgba(27,92,158,.62)', background: 'rgba(27,92,158,.10)',
+          boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.45)', pointerEvents: 'none', zIndex: '0',
+        });
+        pins.push({ node: ring, xy: refXy, isRefRing: true });
+        marks.append(ring);
+      }
+    }
     const all = new Map([...catalog.mapPlaces(),...results,...(selected?[selected]:[])].map(e=>[e.id,e]));
     if (picking && picked) all.set('@pick',{id:'@pick',name:'所选位置',coordinates:picked});
+    const hasFocusedStage = Boolean(selected?.id && !picking);
     for (const entity of all.values()) {
       if (hidden.has(entity.id)) continue;
       const xy = positionOnSheet(entity.coordinates,sheet);
       if (!xy) continue;
       const node = doc.createElement('button'), active = entity.id === selected?.id || entity.id === '@pick';
       node.type='button'; node.className='lj-board-marker'; node.title=node.ariaLabel=entity.name;
-      Object.assign(node.style,{position:'absolute',transform:'translate(-50%,-50%)',height:active?'15px':'11px',width:active?'15px':'11px',padding:'0',minWidth:'0',border:'2px solid white',borderRadius:'50%',background:active?'#bb442b':'#23695b',boxShadow:'0 0 0 1px #304b4a',pointerEvents:picking?'none':'auto'});
+      Object.assign(node.style,{position:'absolute',transform:'translate(-50%,-50%)',height:active?'16px':'11px',width:active?'16px':'11px',padding:'0',minWidth:'0',border:'2px solid white',borderRadius:'50%',background:active?'#bb442b':'#23695b',boxShadow:active?'0 0 0 1.5px #bb442b, 0 2px 8px rgba(0,0,0,.28)':'0 0 0 1px #304b4a',zIndex:active?'3':'1',pointerEvents:picking?'none':'auto'});
       const favorite=favoriteMarks.has(entity.id), content=contentMarks.has(entity.id)||(entity.exclusiveEntries?.length && hasContent?.(entity));
-      node.style.opacity=readingFilter && !active && !content ? '.24':'1';
+      node.style.opacity=readingFilter && !active && !content ? '.24' : (hasFocusedStage && !active ? '.76' : '1');
       node.innerHTML=placeMarkIcon(favorite,content);
       if(favorite||content)node.setAttribute('aria-label',entity.name+'，'+[favorite?'收藏':'',content?'有稿':''].filter(Boolean).join('，'));
       node.onclick = () => onSelect?.(entity); node.ondblclick = () => onAppend?.(entity);
@@ -266,7 +289,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
       focus((Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2);
     },
     setHiddenPlaces(ids){hidden=new Set(ids||[]);markers();},
-    setPositionPick(active,candidate){picking=active;picked=candidate;layer.style.cursor=active?'crosshair':'grab';markers();},
+    setPositionPick(active,candidate,referenceEntity=null){picking=active;picked=candidate;pickRef=active?referenceEntity:null;layer.style.cursor=active?'crosshair':'grab';markers();},
     setRegion(){},setMode(){},setTheme(){},setPointVisibility(){},setRoute(){},releaseLivingFocus(){},
     destroy(){++revision;resize.disconnect();win.cancelAnimationFrame(frameId);clearLayers();layer.remove();}
   };

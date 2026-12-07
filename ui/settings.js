@@ -210,7 +210,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     return `<span class="lj-settings-savebar-msg" data-settings-dirty="all" role="status">有未保存修改（${esc(scopes.join('、'))}）</span>` +
       `<div class="lj-settings-savebar-btns">` +
       `<button type="button" class="${desktop ? 'set12-button' : 'btn'}" data-settings-action="discard-all" ${busy ? 'disabled' : ''}>放弃更改</button>` +
-      `<button type="button" class="${desktop ? 'set12-button' : 'btn'} primary" data-settings-action="save-all" ${busy ? 'disabled' : ''}>保存修改</button>` +
+      `<button type="button" class="${desktop ? 'set12-button' : 'btn'} primary is-dirty-ready" data-settings-action="save-all" ${busy ? 'disabled' : ''}>● 保存修改</button>` +
       `</div>`;
   }
 
@@ -326,7 +326,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       (desktop ? bird + modes : modes + bird) + '</div>') +
       (ui.bridge.localWorks ? row('资料与作品管理', '<div class="lj-work-settings-actions">' + button('load-local-work', '载入文件') + button('choose-local-work', '选择作品') + '</div>') : '') +
       (ui.bridge.phoneLayoutOnly ? row('界面布局', '手机竖屏') : row('横版／竖版／手机版', controlButtons([['desktop', '横版'], ['portrait', '竖版'], ['mobile', '手机版']]))) +
-      row('界面主题', select('theme', readThemePreference(saved), [['auto', '跟随系统'], ['day', '日间'], ['night', '夜间']])) +
+      row('界面主题', select('theme', readThemePreference(saved), [['auto', '跟随系统'], ['day', '和纸日间（锁定）'], ['night', '深夜墨色（锁定）']])) +
       row('锁定界面', toggle('pinned', saved.extensionUi?.pinned ?? saved.livingJapanUIPreferences?.panelPinned, '锁定界面'), '锁定后点击面板外部不关闭，位置仍可调整。', true) +
       row('提示注入', toggle('masterEnabled', value.masterEnabled, '提示注入'), '控制自动读取；手动追加地点名称与路线独立。', true) +
       wrapperPromptRowHtml(value) +
@@ -357,17 +357,22 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       ? `<optgroup label="内置五档">${renderOpts(builtins)}</optgroup><optgroup label="自建档位">${renderOpts(derived)}</optgroup>`
       : renderOpts(builtins);
     const picker = `<div class="lj-wrapper-bar"><select class="${desktop ? '' : 'input grow '}lj-wrapper-select" data-settings-common="wrapperMode" aria-label="外围提示词">${optionMarkup}</select>` +
-      `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-wrapper-edit-btn${isOpen ? ' soft on' : ''}" data-settings-action="toggle-wrapper-edit" aria-expanded="${isOpen}">${isOpen ? '收起' : '✎ 编辑'}</button></div>`;
+      `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-wrapper-edit-btn${isOpen ? ' soft on' : ''}" data-settings-action="toggle-wrapper-edit" aria-expanded="${isOpen}">${isOpen ? '收起' : isDirty ? '✎ 继续编辑 ●' : '✎ 编辑'}</button></div>`;
     const headRow = row('外围提示词', picker, '包裹在背景资料前后的写作说明，切换立即生效。');
-    if (!isOpen) return headRow;
+    if (!isOpen) {
+      return isDirty
+        ? headRow + `<div class="lj-wrapper-unsaved-bar" data-wrapper-unsaved-bar role="status"><span>⚠ 外围提示词有未保存修改，点「立即保存」后才会生效</span><div class="lj-wrapper-unsaved-actions">${button('toggle-wrapper-edit', '展开查看')}${button('wrapper-discard', '放弃修改')}${button('wrapper-save', '立即保存', true, '', 'is-dirty-ready')}</div></div>`
+        : headRow;
+    }
     const resetOrDelete = active.builtin
       ? button('wrapper-restore', '恢复内置默认', false, !active.customized && !isDirty ? 'disabled' : '')
       : button('wrapper-delete', '删除此档位');
+    const dirtyNotice = `<span class="lj-wrapper-dirty-pill" data-wrapper-dirty-pill ${isDirty ? '' : 'hidden'}>⚠ 尚未保存，离开或收起前请点「保存修改」</span>`;
     const editor = `<div class="lj-wrapper-editor" data-wrapper-editor>` +
       `<label class="lj-wrapper-field"><span>档位名称</span><input${desktop ? '' : ' class="input"'} type="text" maxlength="24" data-wrapper-field="label" value="${safeEsc(draft.label)}" aria-label="档位名称"></label>` +
       `<label class="lj-wrapper-field"><span>资料前导说明</span><textarea${desktop ? '' : ' class="input"'} rows="3" data-wrapper-field="top" aria-label="资料前导说明">${safeEsc(draft.top)}</textarea></label>` +
       `<label class="lj-wrapper-field"><span>资料后收尾说明</span><textarea${desktop ? '' : ' class="input"'} rows="3" data-wrapper-field="bottom" aria-label="资料后收尾说明">${safeEsc(draft.bottom)}</textarea></label>` +
-      `<div class="lj-wrapper-editor-actions">${resetOrDelete}<div class="lj-wrapper-editor-save">${button('wrapper-save-as', '另存新档位')}${button('wrapper-save', '保存修改', true, !isDirty ? 'disabled' : '')}</div></div>` +
+      `<div class="lj-wrapper-editor-actions">${resetOrDelete}${dirtyNotice}<div class="lj-wrapper-editor-save">${button('wrapper-save-as', '另存新档位')}${button('wrapper-save', isDirty ? '● 保存修改' : '保存修改', true, !isDirty ? 'disabled' : '', isDirty ? 'is-dirty-ready' : '')}</div></div>` +
       `</div>`;
     return headRow + editor;
   }
@@ -543,13 +548,18 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   }
   function backupHtml() {
     const state = store.read(), overrides = ui.engine.normalizeTextOverrides(state.livingJapanTextOverrides);
+    const curSettings = settings();
+    const customWrappersCount = Object.keys(curSettings.wrappers || {}).length + (Array.isArray(curSettings.wrapperProfiles) ? curSettings.wrapperProfiles.length : 0);
     const library = state.materialLibrary || {};
     const materialCount = [['categories', '分类'], ['regions', '地域'], ['fragments', '片段'], ['places', '地点'], ['bindings', '挂接']].map(([key, label]) => `${Object.keys(library[key] || {}).length} ${label}`).join(' · ');
     const placeEdits = state.placeEdits || {};
-    const backupNote = `包含地点个人修改（${Object.keys(placeEdits.overrides || {}).length} 处）、自建地点（${Object.keys(placeEdits.created || {}).length} 处）、正文修改稿与空位、个人词条与挂接（${materialCount}）、收藏隐藏及全部设置；不包含内置资料包。`;
+    const exclusiveCount = Object.values(state.placeExclusiveEntries || {}).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
+    const approxBytes = (() => { try { return new TextEncoder().encode(JSON.stringify(state)).length; } catch { return 0; } })();
+    const sizeHint = approxBytes > 0 ? `（约 ${Math.max(1, Math.ceil(approxBytes / 1024))} KB 独立小 JSON，不夹杂原厂数兆底表）` : '（独立轻量小 JSON，不夹杂原厂数兆底表）';
+    const backupNote = `包含个人外围提示词${customWrappersCount ? `（含 ${customWrappersCount} 项自定义／改写档位）` : ''}、常用与读取设置、自建点位（${Object.keys(placeEdits.created || {}).length} 处）、点位覆写（${Object.keys(placeEdits.overrides || {}).length} 处）、专属条件词条（${exclusiveCount} 条）、正文修改稿（${Object.keys(overrides.records).length} 段）与个人词条挂接（${materialCount}）${sizeHint}。`;
     const file = '<input type="file" accept="application/json,.json" data-settings-file hidden>';
     const download = backupDownload ? `<a class="lj-update-link" data-settings-backup-download href="${esc(backupDownload.url)}" download="${esc(backupDownload.filename)}">保存备份文件</a>` : '';
-    const exportControls = button('export', '导出用户备份') + download;
+    const exportControls = button('export', '导出个人配置与点位') + download;
     const updateButtons = button('check-update', '检查程序更新') + button('update', '更新并刷新', true, !updateResult?.available ? 'disabled' : '');
     function backupRow(label, note, controls, guide = false) {
       return `<div class="lj-backup-row"><div class="lj-backup-copy"><strong>${esc(label)}</strong>${note}</div><div class="lj-backup-actions${guide ? ' lj-backup-guide' : ''}">${controls}</div></div>`;
@@ -565,7 +575,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const birdSize = backupRow('悬浮小山雀大小', '', birdSizeControls());
     const guideRows = companion + birdSize + backupRow('完整流程演示', '<p>第一次用，选身份看入门演示。想单学地图、改正文或设条件，可以从下面选一章。</p>', workflowControls, true) +
       backupRow('页面讲解 · 查按钮用途', '<p>选一个页面，再按按钮名称查用途。讲解会指出它在界面上的位置。</p>', pageGuideControls, true);
-    const backup = backupRow(desktop ? '导出与导入' : '用户资料备份', `<p>${esc(backupNote)}</p>`, exportControls + button('import', '导入备份') + file);
+    const backup = backupRow(desktop ? '个人配置与自建点位 JSON' : '个人配置与自建点位', `<p>${esc(backupNote)}</p>`, exportControls + button('import', '导入个人 JSON') + file);
     const orphanList = `<ul>${Object.entries(overrides.orphans).map(([key, item]) => {
       const title = String(item.retiredMaterial?.title || '').trim();
       return `<li>${esc(title || item.packageId || key)} · ${esc(key)}</li>`;
@@ -626,19 +636,30 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     closeUpdateLog(); logFocus = document.activeElement;
     const dialog = document.createElement('dialog'); updateLog = dialog;
     dialog.className = 'lj-dialog lj-update-log'; dialog.setAttribute('aria-labelledby', 'lj-update-log-heading');
+    dialog.setAttribute('closedby', 'any');
     const records = packUpdates.changelog || [];
     const note = packUpdates.notice ? `<section><h4>作者通知</h4><p>${esc(updateText(packUpdates.notice))}</p></section>` : '';
     dialog.innerHTML = `<header><h3 id="lj-update-log-heading">更新记录</h3><button type="button" class="lj-button" data-update-log-close aria-label="关闭更新记录">关闭</button></header><div class="lj-update-log-body">${note}${records.length ? records.map(record => `<article><h4>${esc(updateVersion(record.version) ? `版本 ${updateVersion(record.version)}` : '资料更新')}</h4><p>${esc(updateText(record.summary))}</p>${record.details ? `<details><summary>完整说明</summary><p>${esc(updateText(record.details))}</p></details>` : ''}</article>`).join('') : '<p>暂无更新记录</p>'}</div>`;
-    dialog.addEventListener('click', event => { if (event.target.closest('[data-update-log-close]')) closeUpdateLog(); });
+    dialog.addEventListener('click', event => {
+      if (event.target.closest('[data-update-log-close]')) { closeUpdateLog(); return; }
+      if (event.target === dialog && (event.clientX || event.clientY)) {
+        const r = dialog.getBoundingClientRect();
+        if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) closeUpdateLog();
+      }
+    });
     dialog.addEventListener('cancel', event => { event.preventDefault(); closeUpdateLog(); });
+    dialog.addEventListener('close', () => { if (updateLog === dialog) closeUpdateLog(); });
     document.body.append(dialog); dialog.showModal(); dialog.querySelector('[data-update-log-close]')?.focus();
   }
 
   function openTab(value, channel) {
     rememberScroll();
-    tab = value === 'places' ? 'favorites' : value;
+    const nextTab = value === 'places' ? 'favorites' : value;
+    const leavingDirtyWrapper = tab === 'common' && nextTab !== 'common' && wrapperDirty;
+    tab = nextTab;
     if (!TABS.some(([id]) => id === tab)) tab = 'common';
     render(true);
+    if (leavingDirtyWrapper) ui.notify('外围提示词有未保存修改，已保留草稿，点底部「保存修改」生效');
     if (channel) document.getElementById(`lj-channel-${channel}`)?.scrollIntoView({ block: 'nearest' });
   }
 
@@ -1069,7 +1090,13 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       wrapperDraft[input.dataset.wrapperField] = input.value;
       wrapperDirty = isWrapperDraftModified();
       const saveBtn = content.querySelector('[data-settings-action="wrapper-save"]');
-      if (saveBtn) saveBtn.disabled = !wrapperDirty;
+      if (saveBtn) {
+        saveBtn.disabled = !wrapperDirty;
+        saveBtn.classList.toggle('is-dirty-ready', wrapperDirty);
+        saveBtn.textContent = wrapperDirty ? '● 保存修改' : '保存修改';
+      }
+      const dirtyPill = content.querySelector('[data-wrapper-dirty-pill]');
+      if (dirtyPill) dirtyPill.hidden = !wrapperDirty;
       const restoreBtn = content.querySelector('[data-settings-action="wrapper-restore"]');
       if (restoreBtn) {
         const active = resolveActiveWrapper(settings(), builtinWrappers());
@@ -1231,7 +1258,21 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     try {
       if (action === 'companion-worldbook') downloadCompanionWorldbook(content.ownerDocument);
       else if (action === 'bird-scale-preset') await saveBirdScale(target.dataset.birdScalePreset);
-      else if (action === 'toggle-wrapper-edit') { wrapperEditorOpen = !wrapperEditorOpen; syncWrapperDraft(); render(true); }
+      else if (action === 'toggle-wrapper-edit') {
+        const collapsingDirty = wrapperEditorOpen && wrapperDirty;
+        wrapperEditorOpen = !wrapperEditorOpen;
+        syncWrapperDraft();
+        render(true);
+        if (collapsingDirty) ui.notify('外围提示词修改尚未保存，已在下方保留防丢提醒');
+      }
+      else if (action === 'wrapper-discard') {
+        wrapperDirty = false;
+        wrapperDraft = null;
+        syncWrapperDraft();
+        syncSaveBar();
+        render(true);
+        ui.notify('已放弃外围提示词未保存修改');
+      }
       else if (action === 'wrapper-save') { await saveWrapper(); }
       else if (action === 'wrapper-save-as') { await saveWrapperAsNew(); }
       else if (action === 'wrapper-restore') { await restoreWrapperDefault(); }
@@ -1259,10 +1300,10 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       } else if (action === 'export') {
         const url = URL.createObjectURL(new Blob([store.exportBackup(birdPreferences)], { type: 'application/json;charset=utf-8' }));
         clearBackupDownload();
-        backupDownload = { url, filename: `Living-Japan-用户备份-${new Date().toISOString().slice(0, 10)}.json` };
+        backupDownload = { url, filename: `Living-Japan-个人配置与自建点位-${new Date().toISOString().slice(0, 10)}.json` };
         rememberScroll(); render(true);
         content.querySelector('[data-settings-backup-download]')?.click();
-        message('备份已生成。若未自动下载，请点“保存备份文件”。');
+        message('个人配置与自建点位 JSON 已生成。若未自动下载，请点“保存备份文件”。');
       } else if (action === 'import') content.querySelector('[data-settings-file]').click();
       else if (action === 'region-packs') { if (packUpdates.available && ui.bridge.updateNotices) await ui.bridge.updateNotices.openPackUpdates(); else await ui.bridge.openPackages(); }
       else if (action === 'open-update-section') { openUpdateSection(); }

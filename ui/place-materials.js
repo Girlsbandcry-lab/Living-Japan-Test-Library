@@ -267,7 +267,7 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
 
   function chooserMarkup(draft) {
     const s = state();
-    return `<div class="lj-material-picker-tools"><div class="lj-material-search"><label class="lj-sr-only" for="lj-place-material-query">搜索词条名称或分类</label><span>⌕</span><input id="lj-place-material-query" type="search" data-pm-query data-pm-focus="query" placeholder="搜索词条名称或分类…" value="${esc(s.query)}" autocomplete="off"></div><div class="lj-material-view-tabs" aria-label="选择范围">${button('browse', '分类浏览', `aria-pressed="${s.list === 'browse'}" data-pm-focus="browse"`)}${button('pending', `已勾选 (<span data-pm-pending-count>${s.pending.length}</span>)`, `aria-pressed="${s.list === 'pending'}" data-pm-focus="pending"`)}</div></div><div data-pm-results>${chooserResults(draft)}</div>`;
+    return `<div class="lj-material-picker-tools"><div class="lj-material-search"><label class="lj-sr-only" for="lj-place-material-query">搜索词条名称或分类</label><span>⌕</span><input id="lj-place-material-query" type="search" data-pm-query data-pm-focus="query" placeholder="搜索词条名称或分类…" value="${esc(s.query)}" autocomplete="off"><button type="button" data-pm-action="clear-search" aria-label="清空搜索" ${s.query ? '' : 'hidden'}>×</button></div><div class="lj-material-view-tabs" aria-label="选择范围">${button('browse', '分类浏览', `aria-pressed="${s.list === 'browse'}" data-pm-focus="browse"`)}${button('pending', `已勾选 (<span data-pm-pending-count>${s.pending.length}</span>)`, `aria-pressed="${s.list === 'pending'}" data-pm-focus="pending"`)}</div></div><div data-pm-results>${chooserResults(draft)}</div>`;
   }
 
   function previewMarkup(draft) {
@@ -297,6 +297,8 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
   function input(event, host) {
     if (!event.target.hasAttribute('data-pm-query')) return false;
     const s = state(); s.query = event.target.value; s.page = 0; s.list = 'browse';
+    const clearBtn = host.querySelector('.lj-material-search [data-pm-action="clear-search"]');
+    if (clearBtn) clearBtn.hidden = !s.query;
     if (!event.isComposing) updateSearch(host);
     for (const node of host.querySelectorAll('[data-pm-action="browse"],[data-pm-action="pending"]')) node.setAttribute('aria-pressed', String(node.dataset.pmAction === s.list));
     return true;

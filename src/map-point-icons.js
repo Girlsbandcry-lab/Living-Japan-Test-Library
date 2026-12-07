@@ -2591,6 +2591,13 @@ const RAW_V3_ICONS = {
     "glyph": "蒸",
     "paths": []
   },
+  "school_elem": {
+    "label": "12 小学校园(小)",
+    "prefix": "校",
+    "tone": "#0F766E",
+    "glyph": "小",
+    "paths": []
+  },
   "school_wen": {
     "label": "12 初高中·小学(地理院文)",
     "prefix": "校",
@@ -3361,9 +3368,15 @@ function medicalMapIcon(typeId, target) {
   }
   return null;
 }
+function schoolMapIcon(typeId) {
+  if (typeId === 'in.education.nursery-elementary.elem-school') return 'school_elem';
+  if (typeId === 'in.education.middle-high.middle-high-school') return 'school_wen';
+  if (typeId === 'in.education.university-vocational.university-campus') return 'university_cap';
+  return null;
+}
 export function mapPointIconId(target) {
   const node = resolvePlaceTaxonomyNode(target);
-  const icon = medicalMapIcon(node?.id, target) || node?.iconId;
+  const icon = medicalMapIcon(node?.id, target) || schoolMapIcon(node?.id) || node?.iconId;
   if (icon && MAP_POINT_ICONS[icon]) return icon;
   return 'landmark_bldg';
 }

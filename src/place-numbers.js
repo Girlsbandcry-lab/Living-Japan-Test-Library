@@ -9,6 +9,11 @@ const workPlaceCode = new RegExp('^' + workPlaceIdPattern + '$');
 const workExclusiveCode = new RegExp('^@work:' + workNamespace + '/ex_[0-9]{4,}$');
 const workNamespaceCode = new RegExp('^' + workNamespace + '$');
 export const isShortPlaceNumber = value => typeof value === 'string' && validCode.test(value);
+export function parseShortPlaceIdQuery(query) {
+  if (typeof query !== 'string') return null;
+  const cleaned = query.normalize('NFKC').trim().replace(/^#/, '').toUpperCase();
+  return validCode.test(cleaned) && !/^0000[0-3]$/.test(cleaned) ? cleaned : null;
+}
 export const isWorkPlaceId = value => typeof value === 'string' && workPlaceCode.test(value);
 export const isWorkExclusiveId = value => typeof value === 'string' && workExclusiveCode.test(value);
 export const isPlaceEntityId = value => isShortPlaceNumber(value) || isWorkPlaceId(value);

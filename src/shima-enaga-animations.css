@@ -74,3 +74,11 @@
   .wx-kinder-sun { transform-origin: 0px 0px; animation: sun-gentle-spin 6s ease-in-out infinite; }
   .shima-zzz-a { animation: sleep-z-drift 3.4s ease-out infinite; }
   .shima-zzz-b { animation: sleep-z-drift 3.4s ease-out 1.6s infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .shima-awake-wrap, .shima-loaf-wrap, .shima-eyes-open, .shima-crown-anim,
+    .shima-crown-gale .shima-crown-anim, .wx-rain-1, .wx-rain-2, .wx-rain-3,
+    .wx-snow-1, .wx-snow-2, .wx-snow-3, .wx-cloud, .wx-wind-1, .wx-wind-2,
+    .wx-wind-leaf, .wx-kinder-sun, .shima-zzz-a, .shima-zzz-b {
+      animation: none !important;
+    }
+  }

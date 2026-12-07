@@ -77,6 +77,7 @@ export async function openLocalWorkPanel(ui) {
   const dialog = document.createElement('dialog');
   dialog.className = 'lj-dialog lj-installed-works';
   dialog.setAttribute('aria-labelledby', 'lj-installed-works-title');
+  dialog.setAttribute('closedby', 'any');
   dialog.innerHTML = '<header class="lj-dialog-head"><h3 id="lj-installed-works-title">选择本地作品</h3></header>' +
     '<div class="lj-dialog-body" data-installed-body></div>' +
     '<footer class="lj-dialog-actions"><button type="button" class="lj-button" data-installed-close>关闭</button></footer>';
@@ -178,6 +179,13 @@ export async function openLocalWorkPanel(ui) {
     }
   });
   dialog.addEventListener('click', event => {
+    if (event.target === dialog && !state.busy && (event.clientX || event.clientY)) {
+      const r = dialog.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) {
+        closePanel();
+        return;
+      }
+    }
     const dataset = event.target.closest('button')?.dataset;
     if (!dataset) return;
     if ('installedClose' in dataset) return closePanel();

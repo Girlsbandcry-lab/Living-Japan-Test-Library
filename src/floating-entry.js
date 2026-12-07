@@ -95,11 +95,37 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     const view = window.visualViewport;
     return { left: view?.offsetLeft || 0, top: view?.offsetTop || 0, width: view?.width || window.innerWidth, height: view?.height || window.innerHeight };
   }
+  function openPanelRect() {
+    if (!isOpen || !control.hasAttribute('data-keep-with-panel')) return null;
+    const panel = document.getElementById?.('living-japan-viewport');
+    if (!panel || panel.hidden) return null;
+    const rect = panel.getBoundingClientRect?.();
+    return rect && rect.width > 0 && rect.height > 0 ? rect : null;
+  }
+  function avoidDockedPanel(point, edge) {
+    if (gesture?.dragging) return point;
+    const panelRect = openPanelRect();
+    if (!panelRect) return point;
+    const view = box();
+    let { x, y } = point;
+    const overlapsHoriz = x + outer > panelRect.left - 8 && x < panelRect.right + 8;
+    if (overlapsHoriz) {
+      const safeTop = Math.min(view.top + view.height - outer, Math.round(panelRect.top + 56));
+      const safeBottom = Math.max(safeTop, Math.round(panelRect.bottom - outer - 76));
+      if (y < safeTop) y = safeTop;
+      else if (y > safeBottom && x + outer > panelRect.right - 160) y = safeBottom;
+    }
+    if (!edge && overlapsHoriz && panelRect.left > view.left + outer + 12 && Math.abs(x + outer - panelRect.left) < outer + 16) {
+      x = Math.max(view.left + 6, Math.round(panelRect.left - outer - 8));
+    }
+    return { x, y };
+  }
   function applyPosition(value, edge) {
     const view = box(), maxX = Math.max(view.left, view.left + view.width - outer), maxY = Math.max(view.top, view.top + view.height - outer);
-    const x = edge === 'left' ? view.left : edge === 'right' ? maxX : Math.max(view.left, Math.min(maxX, value.x));
-    const y = edge === 'top' ? view.top : edge === 'bottom' ? maxY : Math.max(view.top, Math.min(maxY, value.y));
-    const applied = { x: Math.round(x), y: Math.round(y) };
+    const rawX = edge === 'left' ? view.left : edge === 'right' ? maxX : Math.max(view.left, Math.min(maxX, value.x));
+    const rawY = edge === 'top' ? view.top : edge === 'bottom' ? maxY : Math.max(view.top, Math.min(maxY, value.y));
+    const adjusted = avoidDockedPanel({ x: rawX, y: rawY }, edge);
+    const applied = { x: Math.round(Math.max(view.left, Math.min(maxX, adjusted.x))), y: Math.round(Math.max(view.top, Math.min(maxY, adjusted.y))) };
     control.style.left = `${applied.x}px`; control.style.top = `${applied.y}px`; control.style.right = 'auto'; control.style.bottom = 'auto';
     return applied;
   }
@@ -145,8 +171,10 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     control.dataset.bubbleSide = right ? 'right' : 'left';
     control.style.setProperty('--lj-bubble-space', Math.max(1, sideRoom) + 'px');
     const height = bubble.offsetHeight;
+    const panelRect = openPanelRect();
+    const minViewportTop = panelRect && rect.top < panelRect.top + 60 ? Math.max(view.top + 3, panelRect.top + 54) : view.top + 3;
     const top = rect.top - view.top < 48 ? 0 : (rect.height - height) / 2;
-    const offset = Math.min(view.top + view.height - height - rect.top - 3, Math.max(view.top - rect.top + 3, top));
+    const offset = Math.min(view.top + view.height - height - rect.top - 3, Math.max(minViewportTop - rect.top, top));
     control.style.setProperty('--lj-bubble-top', offset + 'px');
     control.style.setProperty('--lj-tail-top', Math.min(height - 9, Math.max(6, rect.height / 2 - offset - 3)) + 'px');
   }
@@ -262,8 +290,9 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     const id = action.dataset.guardAction;
     if (id !== 'download' && id !== 'copy') closeHelp();
     try {
+      if (id === 'copy' && !action.style.minWidth) action.style.minWidth = `${Math.ceil(action.getBoundingClientRect().width || 64)}px`;
       Promise.resolve(onGuardAction?.(id)).then(() => {
-        if (id === 'copy') action.textContent = '已复制';
+        if (id === 'copy') action.textContent = '✓ 已复制';
       }).catch(setError);
     } catch (error) { setError(error); }
   });
@@ -301,13 +330,15 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   }
   function scheduleIdle() {
     reveal();
-    if (destroyed || gesture || hovered || focused || isOpen || !menu.hidden || !helpCard.hidden || !bubble.hidden) return;
+    const blockedByOpen = isOpen && !control.hasAttribute('data-keep-with-panel');
+    if (destroyed || gesture || hovered || focused || blockedByOpen || !menu.hidden || !helpCard.hidden || !bubble.hidden) return;
     const initialEdge = savedEdge || nearestEdge();
     if (!initialEdge) return;
     timers.idle = later(() => {
       timers.idle = null;
       const edge = savedEdge || nearestEdge();
-      if (edge && !gesture && !hovered && !focused && !isOpen && menu.hidden && helpCard.hidden && bubble.hidden) {
+      const stillBlockedByOpen = isOpen && !control.hasAttribute('data-keep-with-panel');
+      if (edge && !gesture && !hovered && !focused && !stillBlockedByOpen && menu.hidden && helpCard.hidden && bubble.hidden) {
         control.setAttribute('data-edge-hidden', edge);
         render();
       }
@@ -520,6 +551,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     setOpen(value) {
       isOpen = Boolean(value);
       control.setAttribute('data-panel-open', String(isOpen));
+      positionInViewport();
       if (isOpen && !control.hasAttribute('data-keep-with-panel')) { closeHelp(); hideSpeech(); }
       else if (pendingSpeech) showSpeech(true);
       if (isOpen && !menu.hidden) closeMenu(false);
