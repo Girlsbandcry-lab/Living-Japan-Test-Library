@@ -1307,14 +1307,36 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       ? value.namedPlaceBodiesEnabled : defaults.namedPlaceBodiesEnabled;
     defaults.diagnostics = typeof value.diagnostics === 'boolean' ? value.diagnostics : defaults.diagnostics;
     if (value.textScript === 'traditional' || value.textScript === 'simplified') defaults.textScript = value.textScript;
-    // LJ-R30-BACKGROUND: an explicitly saved personal wrapper takes precedence over the framework copy.
+    // LJ-R30-BACKGROUND: an explicitly saved personal wrapper or derived profile takes precedence over the framework copy.
     for (const mode of Object.keys(DATA.wrappers)) {
       const custom = value.wrappers?.[mode];
       if (typeof custom?.top === 'string' && typeof custom?.bottom === 'string') {
-        (defaults.wrappers ||= {})[mode] = {top:custom.top, bottom:custom.bottom};
+        const customLabel = typeof custom.label === 'string' && custom.label.trim() && custom.label.trim() !== DATA.wrappers[mode]?.label
+          ? custom.label.trim() : '';
+        (defaults.wrappers ||= {})[mode] = {
+          ...(customLabel ? {label:customLabel} : {}),
+          top:custom.top,
+          bottom:custom.bottom,
+        };
       }
     }
-    if (Object.prototype.hasOwnProperty.call(DATA.wrappers, value.wrapperMode)) {
+    const wrapperProfiles = [];
+    const seenWrapperIds = new Set(Object.keys(DATA.wrappers));
+    for (const item of Array.isArray(value.wrapperProfiles) ? value.wrapperProfiles : []) {
+      const id = typeof item?.id === 'string' ? item.id.trim() : '';
+      const label = typeof item?.label === 'string' ? item.label.trim() : '';
+      if (!id || !label || seenWrapperIds.has(id) || typeof item.top !== 'string' || typeof item.bottom !== 'string') continue;
+      seenWrapperIds.add(id);
+      wrapperProfiles.push({
+        id,
+        label,
+        top: item.top,
+        bottom: item.bottom,
+        ...(Object.prototype.hasOwnProperty.call(DATA.wrappers, item.derivedFrom) ? { derivedFrom: item.derivedFrom } : {}),
+      });
+    }
+    if (wrapperProfiles.length) defaults.wrapperProfiles = wrapperProfiles;
+    if (Object.prototype.hasOwnProperty.call(DATA.wrappers, value.wrapperMode) || wrapperProfiles.some(item => item.id === value.wrapperMode)) {
       defaults.wrapperMode = value.wrapperMode;
     }
     function validDepth(depth) {
@@ -3164,8 +3186,17 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
 
   let eventVenueIndex;
   const eventVenueKeys = new Map(), materialKeywordKeys = new Map();
+  function hasEventVenueFragments() {
+    if (DATA.usesOfficialJapanEvents) return true;
+    const fragments = DATA.materialLibrary?.fragments;
+    if (!fragments) return false;
+    for (const f of Object.values(fragments)) {
+      if (f?.eventPreview) return true;
+    }
+    return false;
+  }
   function prepareEventVenueIndex() {
-    if (!eventVenueIndex && DATA.usesOfficialJapanEvents) {
+    if (!eventVenueIndex && hasEventVenueFragments()) {
       eventVenueIndex = createEventVenueIndex(DATA.materialLibrary);
       for (const name of eventVenueIndex.keys()) {
         if (typeof name === 'string') eventVenueKeys.set(name.trim(),foldSmartKey(name.trim()));
@@ -3187,7 +3218,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     }
   }
   function matchCurrentEventVenues(rawMessages, settings, requestType, placeMatch, spatialContexts) {
-    if (!DATA.usesOfficialJapanEvents) return new Set();
+    if (!hasEventVenueFragments()) return new Set();
     prepareEventVenueIndex();
     const entries = collectNormalizedChannelEntries(rawMessages, 'EX', settings.historyDepth, requestType, settings);
     return matchSceneEventVenues(eventVenueIndex, DATA, entries, placeMatch, spatialContexts, text => {
@@ -3813,7 +3844,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         }
         state = timeResult.state;
         restoredTimeState = state;
-        if (DATA.usesOfficialJapanEvents) eventTimeState = options?.timeNodeState || (timeNodes.length ? eventCalendarState(timeResult,timeEntries.slice(1)) : eventCalendarState(timeResult, timeEntries));
+        if (hasEventVenueFragments()) eventTimeState = options?.timeNodeState || (timeNodes.length ? eventCalendarState(timeResult,timeEntries.slice(1)) : eventCalendarState(timeResult, timeEntries));
         if (selectedWeather && eventTimeState) eventTimeState.weather = state.weather;
         diagnostics.restoredStoryState = clone(state);
         var calendarSegment = findCalendarSegment(state.date);
@@ -4289,9 +4320,10 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     });
     var materialKeywordMatches = collectMaterialKeywordMatches(rawMessages, settings, requestType);
     materialKeywordMatches.push(...collectGenericVenueFallbackMatches(readVenueIntents(), settings, livingExpansion, diagnostics.placeMatch, materialKeywordMatches, recognized, recognizedDetails));
+    const effectiveEventState = eventTimeState || restoredTimeState;
     var materialResult = selectMaterialFragments({ data: DATA, settings: settings,
       eventStoryState: eventTimeState,
-      eventVenueIds: (eventTimeState?.date || eventTimeState?.weekday) ? matchCurrentEventVenues(rawMessages, settings, requestType, diagnostics.placeMatch, livingExpansion?.materialContexts) : undefined,
+      eventVenueIds: (effectiveEventState?.date || effectiveEventState?.weekday) ? matchCurrentEventVenues(rawMessages, settings, requestType, diagnostics.placeMatch, livingExpansion?.materialContexts) : undefined,
       keywordMatches: materialKeywordMatches.map(function (match) { var { entry, ...evidence } = match; return evidence; }),
       recognizedPackages: livingExpansion ? [] : Array.from(recognized.values()),
       placeContexts: livingExpansion ? (function () {
@@ -4436,7 +4468,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       }
       if (added.length) timeSections.push(promptObject(node.label + ' · 日期关联参考', '', added));
     }
-    var prompt = outputTextForScript(assemblePrompt(actualPackages, settings.wrapperMode, diagnostics.emittedNamedPlaceInterests, introductions, livingOutput, materialResult.diagnostics, settings.hiddenPlaceIds,timeSections,settings.wrappers), settings);
+    var prompt = outputTextForScript(assemblePrompt(actualPackages, settings.wrapperMode, diagnostics.emittedNamedPlaceInterests, introductions, livingOutput, materialResult.diagnostics, settings.hiddenPlaceIds,timeSections,settings.wrappers,settings.wrapperProfiles), settings);
     actualPackages = actualPackages.concat(addedPackages);
     return {
       prompt: prompt,
@@ -4450,7 +4482,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     return String(value).split(/\r?\n/).map(function (line) { return '> ' + line; }).join('\n');
   }
 
-  function assemblePrompt(packages = [], wrapperMode, interestNames = [], introductions = {}, livingOutput, materialDiagnostics, hiddenPlaceIds, timeSections = [], customWrappers) {
+  function assemblePrompt(packages = [], wrapperMode, interestNames = [], introductions = {}, livingOutput, materialDiagnostics, hiddenPlaceIds, timeSections = [], customWrappers, wrapperProfiles) {
     const climate = new Map(), spaces = new Map(), generic = new Map(), events = [];
     const selections = materialDiagnostics?.selected || [];
     const contexts = materialDiagnostics?.contexts || [];
@@ -4513,7 +4545,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       promptSection('地点详情', main), promptSection('关联街区与周边', nearby), promptSection('节俗与活动参考', [...events, ...timeSections]),
     ].filter(Boolean);
     if (!sections.length) return '';
-    const wrapper = customWrappers?.[wrapperMode] || DATA.wrappers[wrapperMode] || DATA.wrappers.background;
+    const wrapper = customWrappers?.[wrapperMode] || (Array.isArray(wrapperProfiles) && wrapperProfiles.find(item => item.id === wrapperMode)) || DATA.wrappers[wrapperMode] || DATA.wrappers.background;
     return ['<' + DATA.outputTag + '>', markdownQuote(wrapper.top), '<material>', sections.join('\n\n'),
       '</material>', markdownQuote(wrapper.bottom), '</' + DATA.outputTag + '>'].join('\n\n');
   }

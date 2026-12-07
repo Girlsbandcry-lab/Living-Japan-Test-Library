@@ -24,10 +24,16 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   const personalTarget = Object.freeze({type:'personal'});
   const currentTarget = () => workshop?.getTarget() || personalTarget;
   function writingTo(expected) {
-    const target = currentTarget();
-    if (expected && (expected.type !== target.type || expected.key !== target.key || expected.mapId !== target.mapId))
-      throw new Error('写入目标已切换，请重新打开编辑页。');
-    return target;
+    if (expected) {
+      if (expected.type === 'personal') return personalTarget;
+      if (expected.type === 'work') {
+        const list = workshop?.list?.() || [];
+        const row = list.find(item => item.key === expected.key);
+        if (!row) throw new Error('找不到这个作品草稿箱。');
+        return { type: 'work', key: row.key, title: row.title, mapId: expected.mapId || row.mapId };
+      }
+    }
+    return currentTarget();
   }
   let started = false;
   let slotSignature = null, slotRevision;
@@ -102,15 +108,17 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   async function saveField(key, value, normalize) {
     if(key===engine.data.textOverrideKey)return saveAllTextOverrides(value);
-    const before = key === engine.data.settingsKey ? engine.normalizeSettings(store.read()[key]) : null;
+    const isSettings = key === engine.data.settingsKey;
+    const outerBefore = isSettings ? engine.normalizeSettings(store.read()[key]) : null;
     const requested=clone(value) || {};
-    if(before)for(const [packageId,enabled]of Object.entries(requested.packages || {})){
-      if(enabled===before.packages?.[packageId])continue;
+    if(outerBefore)for(const [packageId,enabled]of Object.entries(requested.packages || {})){
+      if(enabled===outerBefore.packages?.[packageId])continue;
       const target=placeBodyTarget(engine.data,packageId,null);
       if(target)(requested.placeSwitches||={})[target.id]=enabled;
     }
     const normalized = normalize(requested);
     await store.update(draft => {
+      const before = isSettings ? engine.normalizeSettings(draft[key]) : null;
       draft[key] = before ? updateSparseSettings(draft[key], before, normalized) : normalized;
       if(before)for(const [packageId,enabled]of Object.entries(normalized.packages || {})){
         if(enabled===before.packages?.[packageId])continue;
@@ -1007,15 +1015,15 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       }
       return clone(moved);
     },
-    async togglePlaceExclusive(pid, entryId) {
-      const target = currentTarget();
+    async togglePlaceExclusive(pid, entryId, { writeTarget: suppliedWriteTarget } = {}) {
+      const target = writingTo(suppliedWriteTarget);
       const list = target.type === 'work' ? workExclusiveEntries(await workshop.read(target.key),pid,await publicExclusiveEntries(pid))
         : engine.placeExclusiveEntriesFor?.(pid,runtimeState()) || [];
       if (!list.some(entry => entry.id === entryId)) throw new Error('当前写入目标没有这条专属词条，可先打开编辑页核对。');
       return runtime.savePlaceExclusiveEntries(pid,list.map(entry => entry.id === entryId ? {...entry,enabled:entry.enabled === false} : entry),{writeTarget:target});
     },
-    async restoreWithdrawnExclusive(pid, entryId) {
-      const target = currentTarget(), inWork = target.type === 'work';
+    async restoreWithdrawnExclusive(pid, entryId, { writeTarget: suppliedWriteTarget } = {}) {
+      const target = writingTo(suppliedWriteTarget), inWork = target.type === 'work';
       const base = inWork ? await publicExclusiveEntries(pid) : engine.authorPlaceExclusiveEntriesFor?.(pid) || [];
       const author = base.find(item => item.id === entryId || stableExclusiveId(item) === entryId);
       if (!author) throw new Error('当前作者版本已移除此条');
@@ -1023,18 +1031,16 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       await runtime.savePlaceExclusiveEntries(pid, [...current.filter(item => stableExclusiveId(item) !== stableExclusiveId(author)), author],{writeTarget:target});
       return true;
     },
-    async openPlaceExclusiveEditor(entity, entryId = null, ownerDocument, {ask, onAfterSave, duplicateFromId, renderWriteTarget, onPersonal, onCompare} = {}) {
+    async openPlaceExclusiveEditor(entity, entryId = null, ownerDocument, {ask, onAfterSave, duplicateFromId, writeTarget: suppliedWriteTarget} = {}) {
       const target = typeof entity === 'string' ? { id: entity, name: entity } : entity;
       const pid = String(target?.id || '').trim();
       if (!isPlaceEntityId(pid)) return false;
-      const writeTarget = currentTarget(), work = writeTarget.type === 'work';
+      const writeTarget = writingTo(suppliedWriteTarget), work = writeTarget.type === 'work';
       const authorList = work ? await publicExclusiveEntries(pid) : engine.authorPlaceExclusiveEntriesFor?.(pid) || [];
       const currentList = work ? workExclusiveEntries(await workshop.read(writeTarget.key),pid,authorList)
         : engine.placeExclusiveEntriesFor?.(pid,runtimeState()) || [];
       if (entryId && !currentList.some(entry => entry.id === entryId)) throw new Error('当前作品草稿没有这条个人专属词条。');
       const doc = ownerDocument || globalThis.document?.querySelector('#living-japan-shell iframe:not([hidden])')?.contentDocument;
-      const ui = doc?.defaultView?.LivingJapanView?.ui;
-      const badge = renderWriteTarget || ((target,options) => ui?.writeTargetBadge?.(target,{...options,id:pid}));
       return openPlaceExclusiveModal({
         doc,
         entity: target,
@@ -1047,8 +1053,6 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
           const current = currentList.find(row => stableExclusiveId(row) === stableExclusiveId(entry));
           return current ? {...entry,id:current.id,legacyOfficialEntry:current.legacyOfficialEntry} : entry;
         }) : authorList,
-        writeTargetMarkup:badge(writeTarget,{shadowed:work && hasPersonalPlaceWork(runtimeState(),pid)}),
-        onPersonal:onPersonal || (() => ui?.authorDrafts?.usePersonal()),onCompare:onCompare || (() => ui?.authorDrafts?.comparePersonal(pid)),
         publicEvents: Object.values(engine.data.materialLibrary?.fragments || {}).filter(f=>f.officialEventSourceId || !f.ownBody && engine.data.materialLibrary?.categories[f.categoryId]?.layer==='EV'),
         onSave: (list,item) => work ? saveWorkshopExclusive(pid,list,writingTo(writeTarget),item?.id)
           : runtime.savePlaceExclusiveEntries(pid,list,{writeTarget}),

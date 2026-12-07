@@ -1,6 +1,6 @@
 import { MATERIAL_LAYER_LABELS } from './material-catalog.js';
 import { normalizePeerScenes, normalizeQuotaValues, peerScenes, quotaDifferences, switchQuotaScene } from './peer-quota-profiles.js';
-import { WRAPPER_MODES } from './wrapper-modes.js';
+import { WRAPPER_MODES, normalizeWrapperSettings, resolveWrapperChoices } from './wrapper-modes.js';
 
 // LJ-R31-QUICK-CONTROLS: both menus edit the current map's store through the same controls.
 const switches = [
@@ -11,8 +11,8 @@ const switches = [
 ];
 const builtinIds = new Set(peerScenes.map(([id]) => id));
 
-function readQuickSettings(raw) {
-  return { ...raw, ...normalizePeerScenes(raw), peerPlaceQuotas: normalizeQuotaValues(raw.peerPlaceQuotas) };
+function readQuickSettings(raw = {}) {
+  return { ...raw, ...normalizePeerScenes(raw), ...normalizeWrapperSettings(raw), peerPlaceQuotas: normalizeQuotaValues(raw.peerPlaceQuotas) };
 }
 
 export function quickScenePatch(raw, nextId, getQuotaDrafts, normalizeSettings = readQuickSettings) {
@@ -104,16 +104,23 @@ export function mountQuickControls(menu, {
   }
   const wrappers = make('section', 'lj-entry-wrapper');
   const wrapperGroup = group('lj-entry-wrapper-choices', '外围提示词强度');
-  for (const [id, label] of WRAPPER_MODES) {
+  const customWrapperGroup = group('lj-entry-wrapper-custom', '自建外围提示词');
+  customWrapperGroup.hidden = true;
+  function makeWrapperChoiceButton(id, label) {
     const row = makeButton('lj-entry-wrapper-choice', 'menuitemradio');
     row.dataset.wrapperMode = id;
+    const textSpan = make('span', 'lj-entry-wrapper-label', label);
     const mark = make('span', 'lj-entry-wrapper-mark', '✓');
     mark.setAttribute('aria-hidden', 'true');
-    row.append(make('span', '', label), mark);
+    row.append(textSpan, mark);
+    return row;
+  }
+  for (const [id, label] of WRAPPER_MODES) {
+    const row = makeWrapperChoiceButton(id, label);
     buttons.wrappers.set(id, row);
     wrapperGroup.append(row);
   }
-  wrappers.append(make('strong', 'lj-entry-section-title', '外围提示词强度'), wrapperGroup);
+  wrappers.append(make('strong', 'lj-entry-section-title', '外围提示词强度'), wrapperGroup, customWrapperGroup);
 
   const sceneRow = make('label', 'lj-entry-scene');
   const caption = make('span', 'lj-entry-scene-label', '周边倾向');
@@ -155,14 +162,41 @@ export function mountQuickControls(menu, {
   errorNote.setAttribute('role', 'alert');
   menu.append(errorNote);
 
-  let defaultWrapper = 'background', visibleScene;
+  let defaultWrapper = 'background', builtinWrappers = {}, lastCustomWrappers = '[]', visibleScene;
   const pending = new Map();
   const displayed = (field, stored) => pending.get(field)?.value ?? stored;
-  const items = [...menu.querySelectorAll('button,select')];
+  const menuItems = () => [...menu.querySelectorAll('button,select')];
+  function syncWrapperButtons(settings) {
+    const allChoices = resolveWrapperChoices(settings, builtinWrappers);
+    const customList = allChoices.filter(item => !item.builtin).map(item => [item.id, item.shortLabel]);
+    const customSig = JSON.stringify(customList);
+    if (customSig !== lastCustomWrappers) {
+      for (const [id] of [...buttons.wrappers]) {
+        if (!WRAPPER_MODES.some(([builtinId]) => builtinId === id)) buttons.wrappers.delete(id);
+      }
+      customWrapperGroup.replaceChildren();
+      for (const [id, label] of customList) {
+        const row = makeWrapperChoiceButton(id, label);
+        row.title = label;
+        buttons.wrappers.set(id, row);
+        customWrapperGroup.append(row);
+      }
+      customWrapperGroup.hidden = !customList.length;
+      lastCustomWrappers = customSig;
+    }
+    for (const choice of allChoices) {
+      const row = buttons.wrappers.get(choice.id);
+      if (!row) continue;
+      const textNode = row.querySelector('.lj-entry-wrapper-label');
+      if (textNode && textNode.textContent !== choice.shortLabel) textNode.textContent = choice.shortLabel;
+      row.title = choice.label;
+    }
+  }
   function render(data) {
     if (menu.hidden) return;
     const snapshot = data || store.read();
     const settings = normalizeSettings(snapshot.livingJapanSettings || {});
+    syncWrapperButtons(settings);
     for (const [key, row] of buttons.switches) {
       const active = displayed(key, isEnabled(settings, key));
       row.setAttribute('aria-checked', String(active));
@@ -255,7 +289,7 @@ export function mountQuickControls(menu, {
       return;
     }
     if (event.target === select) return;
-    let choices = items.filter(item => !item.disabled && !item.closest('[hidden]'));
+    let choices = menuItems().filter(item => !item.disabled && !item.closest('[hidden]'));
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       const keyed = event.target.closest?.('[data-wrapper-mode],[data-interface-mode]');
       if (!keyed) return;
@@ -269,8 +303,8 @@ export function mountQuickControls(menu, {
     choices[index]?.focus();
   }
   function setWrapperChoices(choices, fallback = 'background') {
+    builtinWrappers = choices || {};
     defaultWrapper = buttons.wrappers.has(fallback) ? fallback : 'background';
-    for (const [id, label] of WRAPPER_MODES) buttons.wrappers.get(id).title = choices?.[id]?.label || label;
     render();
   }
 

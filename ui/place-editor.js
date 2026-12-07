@@ -209,7 +209,7 @@ export function createPlaceEditor(ui) {
     }
     if (d && !(await requestLeave())) return false;
     if (!(await ui.reader.leave())) return false;
-    const snapshot = await runtime().readPlaceEdit(entity, options);
+    const snapshot = await runtime().readPlaceEdit(entity, { writeTarget: { type: 'personal' }, ...options });
     parentResults = []; stationResults = [];
     const draft = createPlaceDraft(snapshot);
     draft.allowSimple = Boolean(unassigned);
@@ -614,18 +614,20 @@ export function createPlaceEditor(ui) {
       ? (v.name?.trim() ? `新增点位：${esc(v.name.trim())}` : `新增点位${v.parentId ? `（上级：${esc(parentName)}）` : ''}`)
       : `${esc(v.name || d.snapshot.values?.name || d.id)}`;
     const backBtn = `<button type="button" class="lj-place-back lj-nav-back-accent" data-place-edit="cancel" title="返回详情（未改动时直接退出，有改动时弹出保存确认）">‹ 返回详情</button>`;
+    const addChildHeaderBtn = (!d.isNew && interfaceMode(ui) !== 'simple' && !d.unassigned)
+      ? `<button type="button" class="is-accent" data-place-edit="add-child" title="以当前点位作为直接上级新建下属点位">＋建下属</button>`
+      : '';
     const headerAction = d.snapshot.hasBuiltin
       ? '<button type="button" data-place-edit="restore-all">恢复内置</button>'
       : d.snapshot.canDeletePersonalPlace
         ? '<button type="button" class="is-danger" data-place-edit="delete-place" title="永久删除此自建点位及其关联正文与专属词条">删除点位</button>'
         : '';
-    const defaultHeader = `${backBtn}<strong><span data-place-header-title>${titleName}</span>${number}</strong>${headerAction}`;
+    const defaultHeader = `${backBtn}<strong><span data-place-header-title>${titleName}</span>${number}</strong>${addChildHeaderBtn}${headerAction}`;
     const bodyChars = bodyTotal(d);
     const tabs = `<nav aria-label="地点编辑分页"><button type="button" data-place-edit="tab" data-tab="data" aria-pressed="${d.tab === 'data'}">点位资料</button><button type="button" data-place-edit="tab" data-tab="bindings" aria-pressed="${d.tab === 'bindings'}">附加词条 <span>(${d.bindings.length})</span></button><button type="button" data-place-edit="tab" data-tab="text" aria-pressed="${d.tab === 'text'}">正文与介绍 <span data-place-tab-body-count ${bodyChars ? '' : 'hidden'}>(${bodyChars}字)</span></button></nav>`;
     wasDirty = dirty();
     const defaultFooter = `<span role="status">${busy ? '正在保存…' : wasDirty ? '● 有未保存修改 · Ctrl+S 保存' : '已是最新保存 · 可继续编辑或返回'}</span><button type="button" data-place-edit="cancel">返回</button><button type="button" data-place-edit="save-stay">保存</button><button type="button" class="primary${wasDirty && !busy ? ' is-dirty-ready' : ''}" data-place-edit="save">保存并返回</button>`;
-    const targetBadge = ui.writeTargetBadge?.(d.writeTarget,{shadowed:d.personalShadowed,id:d.id}) || '';
-    host.innerHTML = `<header>${materialView?.header || defaultHeader}${targetBadge}</header>${materialView?.immersive ? '' : tabs}<div class="lj-place-content">${content}</div><footer>${materialView?.footer || defaultFooter}</footer>`;
+    host.innerHTML = `<header>${materialView?.header || defaultHeader}</header>${materialView?.immersive ? '' : tabs}<div class="lj-place-content">${content}</div><footer>${materialView?.footer || defaultFooter}</footer>`;
 
     if (d.tab === 'text') {
       host.querySelector('.lj-place-content').scrollTop = d.textScroll || 0;
@@ -782,6 +784,11 @@ export function createPlaceEditor(ui) {
   async function action(n) {
     const d = current(), cmd = n.dataset.placeEdit;
     if (cmd === 'open-type-sheet') { openTypeSheet(); return; }
+    if (cmd === 'add-child') {
+      const parentId = d?.id;
+      if (parentId) await open(null, { isNew: true, parentId });
+      return;
+    }
     if (cmd === 'cancel') await requestLeave({ returnToSource: true });
     if (cmd === 'save') await save();
     if (cmd === 'save-stay') await save({ navigate: false, stayInEditor: true });

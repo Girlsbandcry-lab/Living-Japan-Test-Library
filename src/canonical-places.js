@@ -1,4 +1,4 @@
-import { reconcileCanonicalPlaceTaxonomy } from './place-taxonomy-v3.js';
+import { EX_PLACE_TAXONOMY_V3, IN_PLACE_TAXONOMY_V3, reconcileCanonicalPlaceTaxonomy } from './place-taxonomy-v3.js';
 import { createSmartTextScanner, foldSmartKey } from './smart-name-folding.js';
 import { extractLivingAreaStems } from './living-area-stems.js';
 import { placeCategoryPath, unpackCategoryItem } from './place-category-search.js';
@@ -57,7 +57,7 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
   const admin = new Map((index.adminNodes || []).map(row => [row.id, row]));
   // LJ-ADMIN-IDENTITY-20261119: administrative IDs cannot be canonical point rows.
   const excludePlaceRow = row => admin.has(row.id) || hiddenDisplayRow(row);
-  const categories = new Map((spec.categories || []).map(row => [row.id, row]));
+  const categories = new Map([...IN_PLACE_TAXONOMY_V3, ...EX_PLACE_TAXONOMY_V3, ...(spec.categories || [])].map(row => [row.id, row]));
   const categoryTerms=[...categories.values(),...(spec.categorySearchIndex?.categories||[])].map(c=>({id:c.id,fields:prepareSearchFields([c.name,...(c.typeNames||[])])}));
   const typeWords=[...new Set(categoryTerms.flatMap(c=>c.fields))];
   const geographicParts = spec.geographicIndex?.parts || [], geographicLoads = new Map();
@@ -90,7 +90,10 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
     const target = lightPaths.has(path) ? lightCache : spatialPaths.has(path) ? spatialCache : stationPaths.has(path) ? stationCache : areaPaths.has(path) ? areaCache : cache;
     if (target.has(path)) { const entry = target.get(path); target.delete(path); target.set(path, entry); return entry.value; }
     if (!pending.has(path)) onFileRead?.('spatial');
-    if (!pending.has(path)) pending.set(path, read(path).then(value => {
+    if (!pending.has(path)) pending.set(path, read(path).then(rawValue => {
+      const value = Array.isArray(rawValue?.rows) && rawValue.rows[0] && typeof rawValue.rows[0] === 'object' && !Array.isArray(rawValue.rows[0])
+        ? { ...rawValue, rows: rawValue.rows.map(reconcileCanonicalPlaceTaxonomy) }
+        : rawValue;
       const bytes = (lightPaths.get(path) || spatialPaths.get(path) || stationPaths.get(path) || areaPaths.get(path))?.jsonBytes || 0;
       target.set(path, { value, bytes });
       if (target === cache) { while (target.size > 8) target.delete(target.keys().next().value); }
@@ -527,8 +530,15 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
       const nodes = new Map();
       for (const part of selected) {
         const payload = await contextRead(geographicLoads, part.path, () => read(part.path), districtIndex ? 4 : Infinity);
-        for (const node of payload.nodes || []) {
-          if (excludePlaceRow(node)) continue;
+        for (const rawNode of payload.nodes || []) {
+          if (excludePlaceRow(rawNode)) continue;
+          let node = rawNode;
+          if (rawNode.peer && (rawNode.peer.materialTypeId || rawNode.peer.typePathIds?.length)) {
+            const fixedPeer = reconcileCanonicalPlaceTaxonomy({ ...rawNode.peer, name: rawNode.name });
+            if (fixedPeer.materialTypeId !== rawNode.peer.materialTypeId || fixedPeer.type !== rawNode.peer.type) {
+              node = { ...rawNode, peer: { ...rawNode.peer, materialTypeId: fixedPeer.materialTypeId, type: fixedPeer.type, typePathIds: fixedPeer.typePathIds } };
+            }
+          }
           const previous = nodes.get(node.id);
           if (previous && !districtIndex) {
             const refs = [...(previous.parents || []), ...(node.parents || [])];
@@ -619,7 +629,8 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
   function searchDocument(original) {
     let document = searchDocuments.get(original);
     if (!document) {
-      const row = displayPlaceName(sanitizeIdentity(original)), shown = present(augmentDisplayRepresentative(row)), strict = usesSurfaceNames(row) || spec.nameSurfaceVersion===1;
+      const reconciled = reconcileCanonicalPlaceTaxonomy(original);
+      const row = displayPlaceName(sanitizeIdentity(reconciled)), shown = present(augmentDisplayRepresentative(row)), strict = usesSurfaceNames(row) || spec.nameSurfaceVersion===1;
       const purpose = strict ? '' : metroPurposeType(row);
       const own = strict ? prepareSearchFields([...nameFields(row), row.displayType, ...placeCategoryPath(row).map(id => categories.get(id)?.name)]) : prepareSearchFields([...nameFields(row), ...nameFields(shown), ...(purpose ? [purpose] : [row.type, shown.displayType]),
         row.subtype, ...(row.typePathIds || []).map(id => categories.get(id)?.name || '')]);
@@ -1219,7 +1230,7 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
             passed.add(row.id);
             const redirect = row.writingRepresentativeId && row.writingRepresentativeId !== row.id;
             if (redirect && !sample.writingPlace) sample.writingPlace=await resolve(row.writingRepresentativeId);
-            const point=redirect ? sample.writingPlace : row;
+            const point=redirect ? sample.writingPlace : reconcileCanonicalPlaceTaxonomy(row);
             if (!point || seen.has(point.id) || !visible(point)) continue;
             seen.add(point.id);
             const xy=redirect ? project(point.coordinates) : sample.xy;
@@ -1234,7 +1245,7 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
     }
     for (const stationsOnly of mode === 'ultra' ? [true, false] : [true]) for await (const row of spatialRows({ regionCode, bounds, signal, onFileRead }, stationsOnly)) {
       const redirected = row.writingRepresentativeId && row.writingRepresentativeId !== row.id;
-      const representative = redirected ? await resolve(row.writingRepresentativeId) : row;
+      const representative = redirected ? await resolve(row.writingRepresentativeId) : reconcileCanonicalPlaceTaxonomy(row);
       if (!representative || seen.has(representative.id) || mode !== 'ultra' && !rail(row) || !visible(representative)) continue;
       seen.add(representative.id);
       const xy = project(representative.coordinates); if (xy) consider(...xy, () => redirected ? representative : hydrate(row, Boolean(spatial)), representative);

@@ -9,8 +9,7 @@ export function placeReaderSections(entity,stats,body,author,ui) {
   if(body.trim() || author)sections.push(card('body','地点正文',author?command('edit',body.trim()?'编辑':'撰写正文'):'',body.trim()?`<p>${esc(body)}</p>`:''));
   if(stats.entries.length || author){
     const view=exclusiveProseView(ui,entity,'reader',stats.entries);
-    const editingOrder = author && stats.entries.length > 1 && ui.bridge?.session?.runtime?.movePlaceExclusiveEntry
-      && ui.bridge.workshop?.getTarget().type !== 'work';
+    const editingOrder = author && stats.entries.length > 1 && ui.bridge?.session?.runtime?.movePlaceExclusiveEntry;
     const rows=stats.entries.map((item,index)=>{
       const paused=item.enabled===false;
       const order = editingOrder ? command('exclusive-up','↑',item.id,'上移词条',index===0)

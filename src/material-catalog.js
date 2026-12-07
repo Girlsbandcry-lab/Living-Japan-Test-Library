@@ -59,6 +59,7 @@ export function isRetiredLegacyMaterialId(id) {
 export const ZERO_PROSE_PLACE_TYPE_IDS = new Set([
   ...EX_PLACE_TAXONOMY_V3.filter(row => row.id === 'ex.living-belt' || row.id.startsWith('ex.living-belt.')).map(row => row.id),
   'in.retail.home-kiosk.general-specialty-shop', 'in.culture-leisure.sports-onsen.ball-court-ground',
+  'in.education.nursery-elementary.elem-school', 'in.education.middle-high.middle-high-school', 'in.education.university-vocational.university-campus',
 ]);
 export const BUILTIN_MATERIAL_CATEGORIES = [
   ...family('tn.light', '天光与昼夜', 'TN', [

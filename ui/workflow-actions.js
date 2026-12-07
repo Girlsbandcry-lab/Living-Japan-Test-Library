@@ -225,8 +225,8 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context,showIl
       Boolean(find('#lj-settings-status.success')) && !find('[data-settings-action="save-all"]');
   }
   async function settingsSet(p){
-    if(p.scope==='reading'||p.scope==='priority'){const sel=readingField(p);await field(sel,p.value);return target(sel);}
-    if(p.scope==='common'){const selector=`[data-settings-common="${p.key}"]`;const node=await target(selector);if(node.tagName==='SELECT')return field(selector,p.value);if((node.getAttribute('aria-pressed')==='true')!==Boolean(p.value)){const revision=bridge.store.read().revision;await click(selector,{after:()=>bridge.store.read().revision>revision});}return target(selector);}
+    if(p.scope==='reading'||p.scope==='priority'){if(!onSettingsTab('reading'))await ui().openSettings('reading');const sel=readingField(p);await field(sel,p.value);return target(sel);}
+    if(p.scope==='common'){if(!onSettingsTab('common'))await ui().openSettings('common');const selector=`[data-settings-common="${p.key}"]`;const node=await target(selector);if(node.tagName==='SELECT'){const revision=bridge.store.read().revision;if(node.value!==String(p.value)){await field(selector,p.value);await waitForWorkflow(()=>bridge.store.read().revision>revision,'保存常用设置');}return target(selector);}if((node.getAttribute('aria-pressed')==='true')!==Boolean(p.value)){const revision=bridge.store.read().revision;await click(selector,{after:()=>bridge.store.read().revision>revision});}return target(selector);}
     if(p.scope==='quota'){
       await ui().openSettings('favorites');
       const qCard=find('details[data-settings-card="quotas"]');if(qCard&&!qCard.open)await click('[data-place-category-mode="introductions"]');
@@ -347,9 +347,16 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context,showIl
       if(onSettingsTab(tab))return {alreadyDone:true,target:()=>find(step.target||settingsTab(tab))};
       return practice(settingsOpener(tab),()=>onSettingsTab(tab),tab==='common'?'点工具栏的设置齿轮。':'点「读取设置」。');
     }
+    if(step.action==='settings.set'&&p.scope==='common'){
+      if(!onSettingsTab('common'))await ui().openSettings('common');
+      const selector=`[data-settings-common="${p.key}"]`;
+      const hint=p.key==='wrapperMode'?'打开外围提示词选单，选「细写」。':'切换标出的常用设置。';
+      return practice(selector,()=>storeChanged()&&find(selector)?.value===String(p.value),hint);
+    }
     if(step.action==='settings.set'&&(p.scope==='reading'||p.scope==='priority')){
+      if(!onSettingsTab('reading'))await ui().openSettings('reading');
       const selector=readingField(p);
-      const hint=p.scope==='priority'?'在标出的输入框里填「'+p.value+'」。':p.key==='wrapperMode'?'打开选单，选「细写」。':'在标出的框里填 '+p.value+'。';
+      const hint=p.scope==='priority'?'在标出的输入框里填「'+p.value+'」。':'在标出的框里填 '+p.value+'。';
       return practice(selector,()=>find(selector)?.value===String(p.value)&&Boolean(find('[data-settings-action="save-all"]')),hint);
     }
     if(step.action==='settings.save')return practice(`[data-settings-action="save-all"],[data-settings-action="save-${p.scope}"]`,()=>settingsSaveFinished(revision),'点设置页底部的「保存修改」。');
@@ -414,6 +421,7 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context,showIl
       if(name)return find(`[data-place-field="${name}"]`);
     }
     if(step.action==='conditions.fill')return find('dialog[open].lj-condition-dialog [data-month-picker="months"]');
+    if(step.action==='settings.set'&&p.scope==='common')return find(`[data-settings-common="${p.key}"]`);
     if(step.action==='settings.set'&&(p.scope==='reading'||p.scope==='priority'))return find(readingField(p));
     if(step.action==='place.confirmPosition'){
       preparePosition(step);
@@ -452,6 +460,7 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context,showIl
     if(step.action==='bindings.preview')return find('.lj-material-preview-body');
     if(step.action==='material.returnPlace')return find('.lj-material-preview-title h3')||find('.lj-place-editor [data-place-edit="tab"][aria-pressed="true"]');
     if(step.action==='conditions.save')return find('.lj-reader-cond-strip');
+    if(step.action==='settings.set'&&step.params.scope==='common')return find(`[data-settings-common="${step.params.key}"]`);
     if(step.action==='settings.set'&&(step.params.scope==='reading'||step.params.scope==='priority'))return find(readingField(step.params));
     if(step.action==='settings.save')return find('#lj-settings-status');
     if(step.action==='diagnostic.openResult')return find('.lj-reader-main .text-view');

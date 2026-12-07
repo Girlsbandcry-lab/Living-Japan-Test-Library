@@ -21,7 +21,10 @@
 :is(#living-japan-floating-menu,.lj-quick-controls) .lj-entry-wrapper{padding:4px 3px 6px;border-block:1px solid var(--lj-entry-line);margin:1px 0}
 :is(#living-japan-floating-menu,.lj-quick-controls) .lj-entry-section-title{display:block;font-size:11px;font-weight:600;color:var(--lj-entry-muted);padding:0 3px 4px}
 :is(#living-japan-floating-menu,.lj-quick-controls) .lj-entry-wrapper-choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-:is(#living-japan-floating-menu,.lj-quick-controls) .lj-entry-wrapper-choice{display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:27px;font-size:12px;font-weight:560;border:1px solid var(--lj-entry-control);border-radius:5px;background:var(--lj-entry-surface)}
+:is(#living-japan-floating-menu,.lj-quick-controls) .lj-entry-wrapper-custom{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+:is(#living-japan-floating-menu,.lj-quick-controls) .lj-entry-wrapper-custom .lj-entry-wrapper-choice{flex:1 1 auto;padding:0 7px;max-width:100%}
+:is(#living-japan-floating-menu,.lj-quick-controls) .lj-entry-wrapper-choice{display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:27px;padding:0 3px;font-size:12px;font-weight:560;border:1px solid var(--lj-entry-control);border-radius:5px;background:var(--lj-entry-surface)}
+:is(#living-japan-floating-menu,.lj-quick-controls) .lj-entry-wrapper-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(#living-japan-floating-menu,.lj-quick-controls) .lj-entry-wrapper-choice[aria-checked=true]{background:var(--lj-entry-accent);color:var(--lj-entry-on-accent);border-color:var(--lj-entry-accent);font-weight:700}
 :is(#living-japan-floating-menu,.lj-quick-controls) .lj-entry-wrapper-mark{width:9px;font-size:10px;visibility:hidden}
 :is(#living-japan-floating-menu,.lj-quick-controls) .lj-entry-wrapper-choice[aria-checked=true] .lj-entry-wrapper-mark{visibility:visible}

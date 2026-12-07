@@ -162,7 +162,7 @@ test('点位类型抽屉保留每个实际可选 ID，支持跨门类按大类�
   assert.deepEqual(rows.map(row => row.id), PLACE_EDIT_TYPES.map(row => row.id));
   const parents = new Set(PLACE_EDIT_TYPES.map(row => row.parentId));
   const leaves = PLACE_EDIT_TYPES.filter(row => row.layer && !parents.has(row.id));
-  assert.equal(leaves.length,564);
+  assert.equal(leaves.length,567);
   for (const row of leaves) assert.ok(searchPlaceTypes(rows,row.label).some(hit => hit.id===row.id),row.id);
   const bridgeId='ex.streets-bridges.bridge-fumikiri.river-bay-bridge';
   const bridge=rows.find(row=>row.id===bridgeId);

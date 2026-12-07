@@ -291,7 +291,6 @@ export function createBulkPlaceMaterial(ui, list, redraw) {
       choices: [{ id: 'cancel', label: '返回重选' }, ...(placePlans.length ? [{ id: 'apply', label: `确认${actionNoun} (${totalChanges})`, primary: true }] : [])],
     });
     if (choice !== 'apply' || !placePlans.length) return;
-    if (ui.bridge.workshop?.getTarget().type === 'work') throw new Error('公共词条挂接使用个人存档，请先切回个人存档。');
     await store.update(draft => {
       for (const { place, bindings, toChange } of placePlans) {
         const table = Object.hasOwn(draft.placeEdits.created, place.id) ? draft.placeEdits.created : draft.placeEdits.overrides;

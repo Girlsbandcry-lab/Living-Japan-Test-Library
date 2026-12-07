@@ -129,8 +129,9 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   const entry = suppliedEntry || createFloatingEntry({store, mapPreferences:interfacePreferences, onGuardAction:runGuardAction, open: () => open(), closeIfEditingExclusive});
   entry.setWrapperChoices?.(baseline.data.wrappers, baseline.data.defaultSettings?.wrapperMode);
   const button = entry.button;
-  const catalog = externalBoard ? createBoardCatalog(board, {data:baseline.data}) : createCatalog({ baseData: baseline.data, baseUrl, fetcher, packSnapshot, startupThread, placeCacheFormat, onChunkError:packages?.manager?.reportChunkError });
-  if (composed && !externalBoard) catalog.setAuthorPlaces(composed.places,composed.withdrawnIds,composed.placeAliases);
+  const catalog = externalBoard ? createBoardCatalog(board, {data:{}}) : createCatalog({ baseData: baseline.data, baseUrl, fetcher, packSnapshot, startupThread, placeCacheFormat, onChunkError:packages?.manager?.reportChunkError });
+  const sessionBoardCatalog = externalBoard ? createBoardCatalog(board, {data:baseline.data}) : null;
+  if (composed && !externalBoard) catalog.setAuthorPlaces(composed.places,composed.withdrawnIds,composed.placeAliases,{previewOnly:false});
   const publicPlaces = new Map((externalBoard ? [...board.groups, ...board.places] : composed?.places || []).map(row => [row.id,row]));
   const mapId = board?.mapId || board?.id || 'japan';
   const workshop = localWorks?.prepareDraftPreview && sharedMaterialTransportFor && !packages?.required
@@ -139,7 +140,17 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       onPreview:activateDraftPreviews,onChange:() => emit(),resolvePlace:id => catalog.resolve(id)}) : null;
   if (workshop) await workshop.load();
   async function prepareForData(data) {
-    const prepare = externalBoard ? catalog.prepare : await createCanonicalContextPreparer({ data, catalog, index:await catalog.loadIndex(), baseUrl, fetcher, packSnapshot });
+    let prepare;
+    if (externalBoard) {
+      const syncBoth = async state => {
+        const [sessionChanged] = await Promise.all([sessionBoardCatalog.prepare(state), catalog.prepare(state)]);
+        return sessionChanged;
+      };
+      Object.assign(syncBoth, sessionBoardCatalog.prepare);
+      prepare = syncBoth;
+    } else {
+      prepare = await createCanonicalContextPreparer({ data, catalog: catalog.forSession || catalog, index:await catalog.loadIndex(), baseUrl, fetcher, packSnapshot });
+    }
     if (!prepare || !workshop) return prepare;
     prepare.resolveWorkshopPlace = async id => {
       const row = publicPlaces.get(id) || await catalog.resolveTerrain?.(id) ||
@@ -187,42 +198,32 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   }});
   await session.start();
   let shownComposition = composed;
-  // A preview swaps the live data while keeping the editor, search controls, chat and map view mounted.
-  async function activateDraftPreviews(drafts) {
-    const layers = drafts.filter(file => file.places.length || file.withdrawnPlaceIds?.length || file.defaultSettings);
-    if (!layers.length && shownComposition === composed) return;
-    const works = [...(publicBoard.works || (publicBoard.work ? [publicBoard.work] : [])),...layers];
-    const selection = layers.length ? await resolveMapContent({...publicBoard,works,work:works.at(-1)},
-      {baseData:publicBaseline.data,baseUrl,fetcher,packSnapshot,terrainCatalog:externalBoard ? undefined : catalog}) : null;
-    const nextComposition = selection?.content || composed;
-    const staged = selection?.content ? await loadBaseline(baseUrl, {fetcher:baselineFetcher,lazyTexts:true,metroNames,
-      board:selection.board || board,resolveWorkFile:() => nextComposition,readAuthorBody}) : publicBaseline;
-    if (board?.bundledFavoriteIds?.length) {
-      const settings = staged.data.defaultSettings;
-      settings.builtinFavoritePlaceIds = [...new Set([...(settings.builtinFavoritePlaceIds || []), ...board.bundledFavoriteIds])];
+  // Workbench live map preview updates ONLY the UI map/browse catalog overlay — never session.replaceContent() or metroNames.
+  async function activateDraftPreviews(drafts = []) {
+    const layers = (drafts || []).filter(file => file?.places?.length || file?.withdrawnPlaceIds?.length || file?.defaultSettings);
+    if (!layers.length) {
+      if (shownComposition !== composed) {
+        catalog.setAuthorPlaces(composed?.places || [], composed?.withdrawnIds || [], composed?.placeAliases, { previewOnly: false });
+        shownComposition = composed;
+        emit();
+      }
+      return;
     }
-    staged.data.regionPackageMode = baseline.data.regionPackageMode;
-    staged.data.sharedMaterials = baseline.data.sharedMaterials;
-    const previousData = baseline.data, previousTexts = baseline.textResources;
-    const apply = content => catalog.setAuthorPlaces(content?.places || [],content?.withdrawnIds || [],content?.placeAliases);
+    const works = [...(publicBoard?.works || (publicBoard?.work ? [publicBoard.work] : [])), ...layers];
+    const selection = await resolveMapContent(
+      { ...publicBoard, works, work: works.at(-1) },
+      { baseData: publicBaseline.data, baseUrl, fetcher, packSnapshot, terrainCatalog: externalBoard ? undefined : catalog },
+    );
+    const nextComposition = selection?.content || composed;
+    const previous = shownComposition;
     try {
-      apply(nextComposition);
-      const prepare = await prepareForData(staged.data);
-      await prepare?.(store.read());
-      const nextEngine = createBaselineEngine(staged.data);
-      baseline.data = staged.data; baseline.textResources = staged.textResources;
-      await session.replaceContent(nextEngine,prepare,staged.textResources,Boolean(selection?.content));
-      baseline.engine = nextEngine;
+      catalog.setAuthorPlaces(nextComposition?.places || [], nextComposition?.withdrawnIds || [], nextComposition?.placeAliases, { previewOnly: true });
       shownComposition = nextComposition;
+      emit();
     } catch (error) {
-      apply(shownComposition);
-      baseline.data = previousData; baseline.textResources = previousTexts;
+      catalog.setAuthorPlaces(previous?.places || [], previous?.withdrawnIds || [], previous?.placeAliases, { previewOnly: previous !== composed });
       throw error;
     }
-  }
-  if (workshop) {
-    const previews = await workshop.getPreviews();
-    if (previews.length) await workshop.restorePreviews();
   }
   const updates = suppliedUpdates || createUpdateManager({ context, extensionName: String(baseUrl).split('/').filter(Boolean).at(-1) || 'Living-Japan' });
   let shell = null, shellViewport = null, shellScroll = null, frame = null, activeLayout = null, sizeDrag = null;
@@ -571,7 +572,10 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   }
   const workflowTour = workflowDemo ? null : createWorkflowTourHost({ baseUrl, store, layout, onOpen:prepareFirstMap });
   const bridge = {
-    baseline, session, store, catalog, board, updates, updateNotices, context, baseUrl, state, fetcher, packages, interfacePreferences, localWorks, workshop,
+    baseline, session, store, catalog, board, updates, updateNotices, context, baseUrl, state, fetcher, packages, interfacePreferences, localWorks, workshop, sharedMaterialTransportFor,
+    activateDraftPreviews,
+    clearDraftPreviews: () => activateDraftPreviews([]),
+    isDraftPreviewActive: () => shownComposition !== composed,
     get missingWorkReserve() { return Boolean(shownComposition?.missingReserveIds?.length); },
     get missingWorkRegionPacks() { return shownComposition?.missingRegionPackIds || []; },
     get viewRevision() { return viewRevision; },
@@ -600,7 +604,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       }
       warmOtherLayout(true);
     },
-    sharedMaterials: terms ? { list:terms.list, receive:terms.receive, previousFragments:terms.previousFragments, async adopt(key,version) {
+    sharedMaterials: terms ? { list:terms.list, receive:terms.receive, previousFragments:terms.previousFragments, registration:terms.registration, ensureBodies:terms.ensureBodies, async adopt(key,version) {
       await terms.adopt(key,version, fixed => createBaselineEngine({...baseline.data,sharedMaterials:fixed},store.read()), regionRows());
       baseline.data.sharedMaterials = terms.registration(undefined, regionRows());
       await session.refresh(true); emit();
@@ -654,13 +658,13 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     open, close, closeIfEditingExclusive, runGuardAction, prepareFirstMap, mountWindowDrag,
     guideHost: { document, openQuickMenu: () => entry.openMenu?.() },
     metrics: { startupMs: Math.round(performance.now() - started), baselineRelease: baseline.data.releaseId },
-    destroy() { entry.setGuardSummary?.({kind:'none', chatChanged:true}); clearTimeout(warmTimer); workflowTour?.destroy(); layoutFrames?.destroy(); ambient?.destroy(); session.stop(); catalog.destroy?.(); document.removeEventListener('click',outsideClick); unsubscribeStore(); unsubscribeInterface?.(); inputObserver?.disconnect(); window.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('scroll',sizeFrame); shellViewport?.remove(); if(!suppliedEntry)entry.destroy(); listeners.clear(); },
+    destroy() { bridge.closeWorkbench?.({force:true}); entry.setGuardSummary?.({kind:'none', chatChanged:true}); clearTimeout(warmTimer); workflowTour?.destroy(); layoutFrames?.destroy(); ambient?.destroy(); session.stop(); sessionBoardCatalog?.destroy?.(); catalog.destroy?.(); document.removeEventListener('click',outsideClick); unsubscribeStore(); unsubscribeInterface?.(); inputObserver?.disconnect(); window.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('scroll',sizeFrame); shellViewport?.remove(); if(!suppliedEntry)entry.destroy(); listeners.clear(); },
   };
   globalThis.LivingJapanBridge = bridge;
   const outsideClick = event => {
     if (!shell || shell.hidden || pinned || workflowTour?.isOpen() || hasOpenFrameModal(frame)) return;
     if (shellViewport.contains(event.target) || entry.control?.contains(event.target) || button.contains(event.target)) return;
-    if (!event.target.closest?.('[data-lj-region-panel],[data-lj-guide],[data-lj-exclusive-modal],#living-japan-workflow-tour,.lj-program-update-dialog')) void close();
+    if (!event.target.closest?.('[data-lj-region-panel],[data-lj-guide],[data-lj-exclusive-modal],[data-lj-workbench],[data-lj-workbench-dialog],#living-japan-workflow-tour,.lj-program-update-dialog')) void close();
   };
   document.addEventListener('click',outsideClick);
   const unsubscribeStore=store.subscribe((data, change) => {

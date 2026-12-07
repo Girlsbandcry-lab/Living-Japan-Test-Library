@@ -1,4 +1,5 @@
 import {requestCache} from './request-cache.js';
+import {EX_PLACE_TAXONOMY_V3,IN_PLACE_TAXONOMY_V3,reconcileCanonicalPlaceTaxonomy} from './place-taxonomy-v3.js';
 import {placeRevisions,revisedTableRows} from './regional-place-codec.js';
 import {registeredAliasesOf,surfaceNameOf} from './place-surface-names.js';
 import {normalizeSearchText,prepareSearchFields} from './search-text.js';
@@ -98,7 +99,8 @@ export function createRegionalPlaceStore({spec,read,project}) {
     }));
   }
 
-  function normalRow(row) {
+  function normalRow(rawRow) {
+    const row = reconcileCanonicalPlaceTaxonomy(rawRow);
     const source = row.coordinates, parentRefs = placeParents(row);
     const position = source && project(source);
     const coordinates = position && !(Number.isFinite(source.x) && Number.isFinite(source.y))
@@ -233,9 +235,9 @@ export function createRegionalPlaceStore({spec,read,project}) {
       const add = ([id,names,type,adminNodeId,livingAreaRole],normalized=false) =>
         rows.push({id,fields:normalized ? names : prepareSearchFields(names),type,adminNodeId,livingAreaRole});
       for (const source of parts) for (const row of source.rows) if (!updates.byId.has(row[0])) add(row,source.normalized===true);
-      const labels = new Map((spec.categories || []).map(category=>[category.id,category.name]));
+      const labels = new Map([...IN_PLACE_TAXONOMY_V3, ...EX_PLACE_TAXONOMY_V3, ...(spec.categories || [])].map(category=>[category.id,category.name]));
       for (const item of updates.byId.values()) if (item?.row) {
-        const row = item.row;
+        const row = reconcileCanonicalPlaceTaxonomy(item.row);
         const fields = updates.searchFields.get(row.id) || placeSearchFields(row,row,labels);
         add([row.id,fields,row.classificationId || row.materialTypeId,row.adminNodeId,row.livingAreaRole],true);
       }

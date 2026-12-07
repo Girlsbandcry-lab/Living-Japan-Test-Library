@@ -1640,8 +1640,7 @@ export function mountMap(ui, initialState = ui.state) {
   async function beginLivingAreaDraw({district,draft} = {}) {
     if (board || areaDrawing || state.placeEditor?.picker) return false;
     if (interfaceMode(ui)==='simple') return false;
-    const ticket = {draft, returnPage:state.page, writeTarget:structuredClone(
-      draft?.writeTarget || bridge.workshop?.getTarget?.() || {type:'personal'})};
+    const ticket = {draft, returnPage:state.page, writeTarget:structuredClone(draft?.writeTarget || {type:'personal'})};
     areaDrawing=ticket;
     try {
       if (draft) {
@@ -1765,6 +1764,72 @@ export function mountMap(ui, initialState = ui.state) {
   function composerChanged(event) {
     if (event.target.id==='send_textarea') syncContextLivingArea();
   }
+  async function resolvePickFocusTarget(draft) {
+    const resolveNode = async id => {
+      if (!id) return null;
+      return (await catalog.resolve?.(id)) || (await catalog.browseNode?.(id)) || catalog.get?.(id) || null;
+    };
+    const canLocateNode = node => {
+      if (!node || node.browseOnly) return false;
+      if (board) return Boolean(map?.hasAnchor?.(node));
+      if (map?.hasAnchor?.(node)) return true;
+      if (isLivingArea(node)) return Boolean(catalog.hasLivingAreaBoundaryPart?.(node) || navigationCoordinates(node));
+      return Boolean(node.type === '行政区' || node.isAdministrative || catalog.district?.(node.id));
+    };
+    const chain = [];
+    const seen = new Set();
+    let cur = await resolveNode(draft?.values?.parentId);
+    while (cur && !seen.has(cur.id) && seen.size < 16) {
+      seen.add(cur.id);
+      chain.push(cur);
+      const nextId = cur.parentId && cur.parentId !== cur.id ? cur.parentId : null;
+      cur = nextId ? await resolveNode(nextId) : null;
+    }
+    // 1. Direct parent or nearest spatial container place (non-living-area, non-administrative)
+    for (const node of chain) {
+      if (!isLivingArea(node) && !node.isAdministrative && node.type !== '行政区' && canLocateNode(node)) {
+        return { entity: node };
+      }
+    }
+    // 2. Enclosing living area (所属生活带)
+    if (!board) {
+      for (const node of chain) {
+        if (isLivingArea(node) && canLocateNode(node)) {
+          return { entity: node };
+        }
+      }
+    }
+    // 3. Enclosing administrative city/ward/town (所属市区町村行政区)
+    const adminCandidates = [
+      ...chain.filter(node => node.isAdministrative || node.type === '行政区').map(node => node.id),
+      ...chain.flatMap(node => [node.adminNodeId, ...([...(node.adminPath || [])].reverse())]),
+      draft?.values?.adminNodeId,
+    ].filter(Boolean);
+    const checkedAdmins = new Set();
+    for (const adminId of adminCandidates) {
+      if (checkedAdmins.has(adminId)) continue;
+      checkedAdmins.add(adminId);
+      const adminNode = chain.find(node => node.id === adminId) || await resolveNode(adminId);
+      if (!adminNode) continue;
+      if (canLocateNode(adminNode)) return { entity: adminNode };
+      if (board) {
+        const sheets = board.maps || [];
+        const label = String(adminNode.name || adminNode.label || '').trim();
+        const matchedSheet = label && sheets.find(s => String(s.name || '').trim() === label || sheetId(s).endsWith('/' + label));
+        if (matchedSheet) return { sheet: sheetId(matchedSheet) };
+        const anchoredDescendant = (catalog.mapPlaces?.() || []).find(item =>
+          (item.parentId === adminNode.id || item.adminNodeId === adminNode.id || item.adminPath?.includes(adminNode.id)) && map?.hasAnchor?.(item));
+        if (anchoredDescendant) return { entity: anchoredDescendant };
+      }
+    }
+    return null;
+  }
+  const waitLayoutTick = () => new Promise(resolve => {
+    let settled = false;
+    const done = () => { if (!settled) { settled = true; resolve(); } };
+    requestAnimationFrame(done);
+    setTimeout(done, 32);
+  });
   async function beginPositionPick(position){
     const draft=state.placeEditor;if(!draft)return;
     focusIntent();
@@ -1783,6 +1848,30 @@ export function mountMap(ui, initialState = ui.state) {
     map.setPositionPick(true, picker.candidate);
     applyFullMap();
     renderPicker();
+    if (!picker.candidate) {
+      await waitLayoutTick();
+      await waitLayoutTick();
+      if (dead || state.placeEditor !== draft || draft.picker !== picker || picker.candidate) return;
+      map.paintLayout?.({ measure: true });
+      const target = await resolvePickFocusTarget(draft);
+      if (dead || state.placeEditor !== draft || draft.picker !== picker || picker.candidate || !target) return;
+      const isCurrent = () => !dead && state.placeEditor === draft && draft.picker === picker && !picker.candidate;
+      if (target.sheet && map.showSheet) {
+        map.showSheet(target.sheet);
+      } else if (target.entity) {
+        await map.locate(target.entity, {
+          showAreaOutline: !board && isLivingArea(target.entity),
+          avoidControls: true,
+          select: false,
+          isCurrent,
+        });
+      }
+      if (!isCurrent()) return;
+      state.mapView = map.getView();
+      state.regionCode = local.regionCode = state.mapView.mapId || state.mapView.regionCode;
+      local.mode = state.mapView.mode;
+      renderControls();
+    }
   }
   function previewPosition(position, updateMarker = true) {
     const picker = state.placeEditor?.picker;
@@ -1796,9 +1885,11 @@ export function mountMap(ui, initialState = ui.state) {
     const draft=state.placeEditor,picker=draft?.picker;if(!picker)return;
     if(confirm&&!picker.candidate)return;
     if(confirm)draft.values.coordinates={...picker.candidate};
-    map.setPositionPick(false);delete draft.picker;surface.querySelector('[data-position-picker]')?.remove();
+    map.setPositionPick(false);
+    if (!isLivingArea(current())) map.releaseLivingFocus?.();
+    delete draft.picker;surface.querySelector('[data-position-picker]')?.remove();
     document.body.classList.remove('lj-position-picking');
-    local.full=picker.full;await map.setView(picker.view);state.mapView=map.getView();applyFullMap();await ui.showPage(picker.returnPage||'region',{keepPlaceDraft:true});ui.placeEditor.render();
+    local.full=picker.full;await map.setView(picker.view);state.mapView=map.getView();state.regionCode=local.regionCode=state.mapView.mapId||state.mapView.regionCode;applyFullMap();renderControls();await ui.showPage(picker.returnPage||'region',{keepPlaceDraft:true});ui.placeEditor.render();
   }
   function renderPicker(){
     surface.querySelector('[data-position-picker]')?.remove();const draft=state.placeEditor,picker=draft?.picker;if(!picker)return;

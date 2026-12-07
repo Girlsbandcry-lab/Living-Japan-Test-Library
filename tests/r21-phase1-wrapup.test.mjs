@@ -91,7 +91,7 @@ test('Phase 1 四大成品包计数、收藏星、命名与分类树不变量全
   assert.equal(outdoorV2.fragments.filter(f => f.pendingCondition).length, 0);
   assert.equal(outdoorV2.fragments.filter(f => f.defaultEnabled === false && f.scopeNote).length, 9);
 
-  assert.equal(EX_PLACE_TAXONOMY_V3.length + IN_PLACE_TAXONOMY_V3.length, 680);
+  assert.equal(EX_PLACE_TAXONOMY_V3.length + IN_PLACE_TAXONOMY_V3.length, 683);
   const puzzleTags = BUILTIN_MATERIAL_CATEGORIES.filter(c => c.id.startsWith('ex.streetscape-puzzle'));
   assert.equal(puzzleTags.length, 23);
   assert.ok(puzzleTags.every(c => c.nodeRole === 'material_tag'));

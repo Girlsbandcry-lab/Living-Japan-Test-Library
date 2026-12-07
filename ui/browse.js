@@ -624,6 +624,9 @@ export function mountBrowser(ui) {
     const editLabel = isAdminNode ? '✎ 区情备注' : '✎ 编辑资料';
     const editBtn = (!simple || e.unassigned) ? button(editLabel, 'browse-edit',
       `data-id="${esc(e.id)}"${e.unassigned ? ' data-unassigned-edit' : ''}`) : '';
+    const addChildBtn = (!simple && !e.browseOnly && !e.unassigned)
+      ? button('＋建下属', 'browse-add-child', `data-id="${esc(e.id)}" class="lj-button is-accent" title="以当前地点作为直接上级新建下属点位"`)
+      : '';
     const deleteBtn = !simple && deletable ? button('删除点位', 'browse-delete', `data-id="${esc(e.id)}" class="is-danger" title="永久删除此自建点位"`) : '';
     const mapJumpBtn = `<button type="button" class="lj-button lj-cross-jump-btn" data-action="browse-map" data-id="${esc(e.id)}" ${canMap ? '' : 'disabled'} title="跳转到「地图」页定位此处">去地图定位 <span aria-hidden="true">↗</span></button>`;
 
@@ -651,7 +654,7 @@ export function mountBrowser(ui) {
       ? `<p class="lj-detail-summary">${esc(summaryText)}</p>`
       : '';
 
-    const actionsBar = `<div class="lj-inline lj-detail-actions">${button('＋追加名称', 'browse-append', `data-id="${esc(e.id)}" class="lj-button primary"`)}${mapJumpBtn}${drillBtn}${areaDrawButton(e)}${editBtn}${favoriteButton(e)}${hiddenButton(e)}${deleteBtn}</div>`;
+    const actionsBar = `<div class="lj-inline lj-detail-actions">${button('＋追加名称', 'browse-append', `data-id="${esc(e.id)}" class="lj-button primary"`)}${mapJumpBtn}${drillBtn}${areaDrawButton(e)}${addChildBtn}${editBtn}${favoriteButton(e)}${hiddenButton(e)}${deleteBtn}</div>`;
     const bindingsCard = !isAdminNode ? bindingsCardMarkup(e, simple, hasIndependent) : '';
     const adminKey = (e.isAdministrative || e.type === '行政区') && !board ? administrativePlaceGroupId(e.adminNodeId || e.id) : '';
     const adminEnabled = adminKey && ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings).groups[adminKey] !== false;
@@ -939,6 +942,7 @@ export function mountBrowser(ui) {
         if (action === 'browse-area-draw' && e) { await ui.beginLivingAreaDraw({district:e}); return; }
         if (action === 'browse-add') await ui.placeEditor.open(null, { isNew: true,
           parentId: current === top || current === catalog.unassignedId ? null : current });
+        if (action === 'browse-add-child' && e) await ui.placeEditor.open(null, { isNew: true, parentId: e.id });
         if (action === 'browse-edit') await ui.placeEditor.open(e, { tab: (e?.isAdministrative || e?.type === '行政区') ? 'text' : 'data' });
         if (action === 'browse-delete' && e) {
           if (!await confirmPersonalPlaceDeletion(ui, e.id)) return;

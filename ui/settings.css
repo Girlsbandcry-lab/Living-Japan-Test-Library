@@ -40,6 +40,39 @@ body[data-layout="desktop"] #ljSettingsPage .set12-copy strong{display:inline-fl
 body[data-layout="desktop"] #ljSettingsPage .set12-control :is(input[type="text"],input[type="number"],select),.set12-channel input{height:30px;font-size:12.5px}
 
 .lj-interface-controls{display:flex;align-items:center;justify-content:space-between;gap:clamp(8px,2vw,20px);width:100%;min-width:0}
+.lj-wrapper-bar{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
+.lj-wrapper-bar .lj-wrapper-select{flex:1 1 130px;min-width:0}
+.lj-wrapper-bar .lj-wrapper-edit-btn{flex:none;white-space:nowrap;min-height:30px;padding:0 10px;font-size:12.5px}
+body[data-layout="desktop"] #ljSettingsPage .lj-wrapper-bar .lj-wrapper-edit-btn.on{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:650}
+.lj-wrapper-editor{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding:10px 12px 12px;
+  border-top:1px dashed var(--line);
+  border-bottom:1px solid var(--line);
+  background:color-mix(in srgb,var(--surface-alt) 46%,var(--panel));
+}
+.lj-wrapper-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lj-wrapper-field>span{font-size:12.5px;font-weight:600;color:var(--ink)}
+.lj-wrapper-field input,.lj-wrapper-field textarea{
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  padding:6px 9px;
+  border:1px solid var(--control-line,var(--control));
+  border-radius:5px;
+  background:var(--panel);
+  color:var(--ink);
+  font:13.5px/1.6 Inter,"Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;
+}
+.lj-wrapper-field textarea{min-height:68px;resize:vertical}
+.lj-wrapper-field :is(input,textarea):focus{border-color:var(--accent,var(--sea));outline:0;box-shadow:0 0 0 2px var(--soft)}
+.lj-wrapper-editor-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:2px}
+.lj-wrapper-editor-save{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.lj-wrapper-editor-actions button{flex:none;white-space:nowrap;min-height:30px;padding:0 10px;font-size:12.5px}
+body[data-layout="mobile"] .lj-settings-live .mobile-reading-options{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px}
+body[data-layout="mobile"] .lj-settings-live .mobile-reading-options>label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;color:var(--muted)}
 .lj-interface-controls .lj-entry-setting{display:inline-flex;align-items:center;gap:7px;min-width:0;min-height:30px;font-size:13px;line-height:1.35;color:var(--ink);cursor:pointer}
 .lj-entry-setting>span{word-break:keep-all;text-align:start}
 .lj-entry-setting>button{flex:none}

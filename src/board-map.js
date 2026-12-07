@@ -180,14 +180,15 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     }
     schedule(); changed();
   }
-  function locate(entity,{pointViewportRatio,isCurrent=()=>true}={}) {
+  function locate(entity,{pointViewportRatio,isCurrent=()=>true,select=true}={}) {
     let xy=positionOnSheet(entity?.coordinates,sheet);
     if (!xy) {
       const other=sheets.find(s=>positionOnSheet(entity?.coordinates,s));
       if (!other) return;
       show(sheetId(other)); xy=positionOnSheet(entity.coordinates,other);
     }
-    selected=entity; zoom=Math.max(1.5,zoom); markers(); focus(...xy,pointViewportRatio,isCurrent);
+    if (select) selected=entity;
+    zoom=Math.max(1.5,zoom); markers(); focus(...xy,pointViewportRatio,isCurrent);
   }
   function pointer(e) {
     const r=layer.getBoundingClientRect();

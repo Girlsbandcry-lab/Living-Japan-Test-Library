@@ -21,7 +21,6 @@ import { readThemePreference } from '../src/ui-preferences.js';
 import { mountTextareaHeights } from './textarea-heights.js';
 import { interfaceMode, showInterfaceMode, changeInterfaceMode } from './interface-mode.js';
 import { resumeLocalWorkPanel } from './local-work-list.js';
-import { createAuthorDrafts, workshopTargetMarkup } from './author-drafts.js';
 
 // LJ-EXT-VIEW: the approved three layouts share the same live state and operations.
 const bridge=parent.LivingJapanBridge, layout=window.frameElement?.dataset.layout || document.body.dataset.layout;
@@ -77,15 +76,21 @@ function mountHeaderControls() {
       '<button type="button" data-mode-switch="author" title="作者模式：完整显示新建、编辑与挂接入口">作者</button>';
     if (anchor) anchor.after(seg);
     else tools.prepend(seg);
+
+    const wbBtn = document.createElement('button');
+    wbBtn.type = 'button';
+    wbBtn.className = 'lj-workbench-entry-btn';
+    wbBtn.dataset.workbenchOpen = 'true';
+    wbBtn.title = '打开独立作者制作台（全屏/同屏建库与一键打包作品）';
+    wbBtn.setAttribute('aria-label', '打开独立作者制作台');
+    wbBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span>工作台</span>';
+    seg.after(wbBtn);
   }
 }
 
 let modules={}, refreshing=false, selectionRequest=0, readerRequest=0;
 const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
   get engine(){return bridge.session.engine;},
-  writeTargetBadge(target = bridge.workshop?.getTarget(), { shadowed = false, id } = {}) {
-    return target ? workshopTargetMarkup(target, { shadowed, id, placeId:id }) : '';
-  },
   getEntityForPackage(id){
     const p=ui.engine.data.packages.find(x=>x.id===id);if(!p)return null;
     if(p.materialFragmentId)return {id:`fragment:${p.materialFragmentId}`,name:p.displayName,packageIds:[id],materialFragmentId:p.materialFragmentId,type:ui.engine.data.materialLibrary?.fragments[p.materialFragmentId]?.ownBody?'词条正文':'词条片段',adminPath:[],adminNodes:[]};
@@ -295,7 +300,6 @@ Object.assign(ui,createContextReturn(ui));
 ui.reader=createReader(ui);
 ui.materialEditor=createMaterialEditor(ui);
 ui.placeEditor=createPlaceEditor(ui);
-if (bridge.workshop) ui.authorDrafts=createAuthorDrafts(ui);
 // LJ-APPROVED-WINDOW-CLOSE-20261030: connect the confirmed narrow × control to the real leave-aware close.
 for(const button of $$('.top .win button[aria-label="关闭说明"]')){button.dataset.windowClose='true';button.title='关闭';button.setAttribute('aria-label','关闭');}
 const unmountWindowDrags=layout==='mobile'?[]:$$('.top7,.top').map(header=>bridge.mountWindowDrag(header));
@@ -523,11 +527,6 @@ document.addEventListener('click',async event=>{
   const n=event.target.closest('button');if(!n)return;
   try{
     if(event.defaultPrevented)return;
-    if(n.hasAttribute('data-workshop-personal')) { await ui.authorDrafts?.usePersonal(); return; }
-    if(n.hasAttribute('data-workshop-compare')) {
-      await ui.authorDrafts?.comparePersonal(n.dataset.placeId || ui.state.placeEditor?.id || ui.state.selectedId);
-      return;
-    }
     if(headerQuick.handleClick(event,n))return;
     if(n.dataset.storyPeekToggle){await toggleStoryPeek(n);return;}
     if(n.closest('[data-story-peek-popover]') && await storyCalendar.action(n))return;
@@ -550,6 +549,11 @@ document.addEventListener('click',async event=>{
       closeStoryPeek();
       const entity=bridge.catalog.get?.(pid)||await bridge.catalog.resolve?.(pid,{regionCode:ui.state.regionCode});
       if(entity)await ui.selectEntity(entity,{showMap:true,locate:true});
+      return;
+    }
+    if(n.dataset.workbenchOpen!==undefined){
+      const {openAuthorWorkbench}=await import('./workbench.js');
+      await openAuthorWorkbench({bridge,ui});
       return;
     }
     if(n.dataset.modeSwitch||n.dataset.modeCycle){

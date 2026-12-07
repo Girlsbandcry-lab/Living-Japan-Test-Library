@@ -1278,7 +1278,8 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     return found;
   }
   const canonicalIds = new Map(), resolvedOldIds = new Set(), searchVersions = new Map();
-  let activeWorkAliases = {};
+  let activeWorkAliases = {}, previewOverlayActive = false;
+  let committedWorkAliases = {}, committedWithdrawnPlaces = new Set(), committedAuthorPlaces = new Map(), committedAuthorRows = new Map(), committedAuthorByName = new Map();
   const nextSearchVersion = scope => { const version = (searchVersions.get(scope) || 0) + 1; searchVersions.set(scope, version); return version; };
   const searchListeners = new Map();
   function presentSearchPage(snapshot) {
@@ -1847,29 +1848,48 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
   const viewportFacilityGroups = requestCache(128, 8000, record => 1 + record.group.members.length);
 
   const readCanonical = id => runRemembered('canonicalResolve', id);
-  async function resolveRequestPlace(id, readRaw = readCanonical) {
-    id = activeWorkAliases[id] || id;
+  async function resolveRequestPlace(id, readRaw = readCanonical, { ignorePreview = false } = {}) {
+    const useCommitted = ignorePreview && previewOverlayActive;
+    const aliases = useCommitted ? committedWorkAliases : activeWorkAliases;
+    const withdrawn = useCommitted ? committedWithdrawnPlaces : withdrawnPlaces;
+    const rowsMap = useCommitted ? committedAuthorRows : authorRows;
+    const placesMap = useCommitted ? committedAuthorPlaces : authorPlaces;
+    id = aliases[id] || id;
     await loadIndex();
     if (admin.nodes.has(id) || navigation.has(id)) return null;
-    if (withdrawnPlaces.has(id)) return withdrawnFallback(id);
-    const builtin = originalEntity(id);
-    let row = authorRows.has(id) ? await completeAuthorPlace(id) : builtin && !builtin.canonicalIndexOnly ? builtin : requestDetails.get(id);
+    if (withdrawn.has(id)) return withdrawnFallback(id);
+    let row;
+    if (rowsMap.has(id)) {
+      if (useCommitted) {
+        const overlay = placesMap.get(id);
+        row = (!index.canonicalPlaces || isWorkPlaceId(id)) ? overlay : mergePlaceTopology(await readRaw(id), overlay);
+      } else {
+        row = await completeAuthorPlace(id);
+      }
+    } else {
+      const builtin = useCommitted ? rawBuiltinEntities.get(id) : originalEntity(id);
+      row = builtin && !builtin.canonicalIndexOnly ? builtin : requestDetails.get(id);
+    }
     if (!row) {
       row = await readRaw(id);
       if (row) requestDetails.set(id, row);
     }
-    const entity = row ? projectPersonal(row) : await resolveEntity(id);
+    const entity = row ? projectPersonal(row) : await (useCommitted ? Promise.resolve(null) : resolveEntity(id));
     if (!entity || !editedParents.has(id) || !entity.related?.some(edge=>edge.kind==='within' && !edge.membershipKind)) return entity;
     const parent = await resolveEntity(editedParents.get(id));
     if (!['facility','station'].includes(parent?.kind)) return entity;
     return { ...entity, related:entity.related.map(edge=>edge.kind==='within' && edge.id===parent.id ? {...edge,membershipKind:'facility_member'} : edge) };
   }
-  async function requestPeerRows(ids, owner, { includeSummaries = false, mapPositions = false, memberTopology = false } = {}, read = run) {
-    const key = JSON.stringify([owner.id, owner.adminNodeId, owner.regionCode, ids, includeSummaries, mapPositions, memberTopology]);
+  async function requestPeerRows(ids, owner, { includeSummaries = false, mapPositions = false, memberTopology = false, ignorePreview = false } = {}, read = run) {
+    const useCommitted = ignorePreview && previewOverlayActive;
+    const withdrawn = useCommitted ? committedWithdrawnPlaces : withdrawnPlaces;
+    const rowsMap = useCommitted ? committedAuthorRows : authorRows;
+    const placesMap = useCommitted ? committedAuthorPlaces : authorPlaces;
+    const key = JSON.stringify([owner.id, owner.adminNodeId, owner.regionCode, ids, includeSummaries, mapPositions, memberTopology, useCommitted]);
     let rows = requestPeers.get(key);
     if (!rows) {
       const method = includeSummaries ? 'canonicalResolveLights' : 'canonicalPeerRows';
-      rows = await read(method, ids.filter(id => !withdrawnPlaces.has(id)), { adminNodeId: owner.adminNodeId, regionCode: owner.regionCode,
+      rows = await read(method, ids.filter(id => !withdrawn.has(id)), { adminNodeId: owner.adminNodeId, regionCode: owner.regionCode,
         ...(mapPositions ? {mapPositions:true} : {}), ...(memberTopology ? {memberTopology:true} : {}) });
       requestPeers.set(key, rows);
     }
@@ -1880,9 +1900,9 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
         const complete = entities.get(row.id);
         row = {...member, coordinates:complete?.canonicalPlace && !complete.canonicalIndexOnly ? complete.coordinates : facilityMemberCoordinates};
       }
-      return [row.id, projectPersonal(authorPlaces.has(row.id) ? mergePlaceTopology(row,authorPlaces.get(row.id)) : row)];
+      return [row.id, projectPersonal(placesMap.has(row.id) ? mergePlaceTopology(row,placesMap.get(row.id)) : row)];
     }));
-    const result = await Promise.all(ids.map(id => withdrawnPlaces.has(id) ? withdrawnFallback(id) : found.get(id) || authorRows.get(id)?.row || (editedParents.has(id) ? resolveRequestPlace(id) : null)));
+    const result = await Promise.all(ids.map(id => withdrawn.has(id) ? withdrawnFallback(id) : found.get(id) || rowsMap.get(id)?.row || (editedParents.has(id) ? resolveRequestPlace(id, readCanonical, { ignorePreview }) : null)));
     return result.filter(Boolean);
   }
   // LJ-FACILITY-MEMBERS-20261122: the map hands over the row it holds for a building, and the district directory,
@@ -2561,13 +2581,13 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     }
     return lastSuggestions;
   }
-  return { loadIndex, loadRegion, search, searchCategories, startTextSearch, textSearchPage: async (queryId, options) => presentSearchPage(await run('textSearchPage', queryId, options)), textSearchStats: () => run('textSearchStats'),
+  const api = { loadIndex, loadRegion, search, searchCategories, startTextSearch, textSearchPage: async (queryId, options) => presentSearchPage(await run('textSearchPage', queryId, options)), textSearchStats: () => run('textSearchStats'),
     startMapSearch, mapSearchPage: async (queryId, options) => presentMapSearchPage(await run('mapSearchPage', queryId, options)), mapSearchStats: () => run('mapSearchStats'),
     cancelSearch: scope => { searchListeners.delete(scope); return run('cancelSearch', scope, nextSearchVersion(scope)); }, children, browsePage, browseChildren, browseNode, browseParent, browseLocation, browseEntryId, normalizeBrowseState, adminChildren, get navigationRoot() { return navigationRoot; }, navigationChildren, navigationPath, ancestorPaths, district,
     availability: code => { const spec=[...(index?.views || []),...(index?.regions || [])].find(row=>row.code===String(code)); return {available:spec?.available !== false,packageId:spec?.packageId || index?.regionPackageIds?.[String(code)]}; },
     get unassignedId() { return unassignedId; }, unassignedFor,
     get: getEntity, related, relatedDisplay, relatedPage, relatedDisplayRevision:rankingRevision, rankingRevision, setPlaceRankSource(source){rankSource=source;rankSourceVersion=null;}, setPersonalPlaces, personalIds,
-    setAuthorPlaces(rows, withdrawnIds = [], aliases = {}) {
+    setAuthorPlaces(rows, withdrawnIds = [], aliases = {}, { previewOnly = false } = {}) {
       activeWorkAliases = aliases;
       const previousWithdrawals = new Set(withdrawnPlaces);
       for (const id of authorPlaces.keys()) {
@@ -2595,6 +2615,14 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       }
       indexAuthorPlaces();
       for (const [id, entry] of authorRows) entities.set(id, entry.row);
+      previewOverlayActive = Boolean(previewOnly);
+      if (!previewOverlayActive) {
+        committedWorkAliases = { ...activeWorkAliases };
+        committedWithdrawnPlaces = new Set(withdrawnPlaces);
+        committedAuthorPlaces = new Map(authorPlaces);
+        committedAuthorRows = new Map(authorRows);
+        committedAuthorByName = new Map([...authorByName].map(([k, v]) => [k, [...v]]));
+      }
       // LJ-WITHDRAWAL-DIRECTORY-20261119: changed source exclusions rebuild loaded edges; stale refreshes own only their old graph.
       if (previousWithdrawals.size !== withdrawnPlaces.size || [...previousWithdrawals].some(id => !withdrawnPlaces.has(id))) {
         directory = null; directoryRefresh = null;
@@ -2607,10 +2635,13 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       const stored = Object.fromEntries(ids.filter(id=>activeWorkAliases[id]).map(id=>[id,activeWorkAliases[id]]));
       return {...stored,...await run('resolvePlaceAliases',ids,[...new Set([...carried,...Object.keys(stored)])])};
     },
-    async resolveReserveInScope(name,scope) {
+    async resolveReserveInScope(name,scope,{ ignorePreview = false } = {}) {
+      const useCommitted = ignorePreview && previewOverlayActive;
+      const withdrawn = useCommitted ? committedWithdrawnPlaces : withdrawnPlaces;
+      const placesMap = useCommitted ? committedAuthorPlaces : authorPlaces;
       const row = await run('resolveReserveInScope',name,scope);
-      if (!row || withdrawnPlaces.has(row.id) || searchHiddenIds.has(row.id)) return null;
-      if (!authorPlaces.has(row.id) && !editedParents.has(row.id) && !Object.hasOwn(personalState.placeEdits.overrides,row.id)) return row;
+      if (!row || withdrawn.has(row.id) || searchHiddenIds.has(row.id)) return null;
+      if (!placesMap.has(row.id) && !editedParents.has(row.id) && !Object.hasOwn(personalState.placeEdits.overrides,row.id)) return row;
       // The ordinary authored search already uses this effective identity. An old reserve alias is not a second point.
       return null;
     },
@@ -2620,24 +2651,42 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       if (admin.nodes.has(id)) return admin.nodes.get(id);
       return index.canonicalPlaces ? runRemembered('canonicalResolve',id) : rawBuiltinEntities.get(id) || null;
     },
-    async resolveBuiltin(id) {
-      id = activeWorkAliases[id] || id;
+    async resolveBuiltin(id, { ignorePreview = false } = {}) {
+      const useCommitted = ignorePreview && previewOverlayActive;
+      const aliases = useCommitted ? committedWorkAliases : activeWorkAliases;
+      const withdrawn = useCommitted ? committedWithdrawnPlaces : withdrawnPlaces;
+      const placesMap = useCommitted ? committedAuthorPlaces : authorPlaces;
+      id = aliases[id] || id;
       await loadIndex();
-      if (withdrawnPlaces.has(id)) return null;
+      if (withdrawn.has(id)) return null;
       if (admin.nodes.has(id)) return builtinEntities.get(id) || null;
-      if (authorPlaces.has(id)) return completeAuthorPlace(id);
+      if (placesMap.has(id)) {
+        if (useCommitted) {
+          const overlay = placesMap.get(id);
+          return (!index.canonicalPlaces || isWorkPlaceId(id)) ? overlay : mergePlaceTopology(await runRemembered('canonicalResolve', id), overlay);
+        }
+        return completeAuthorPlace(id);
+      }
       if (index.canonicalPlaces && Object.hasOwn(personalState.placeEdits.created, id)) {
         // A personal creation can shadow an older official number before its raw row enters memory.
-        return originalEntity(id) || await runRemembered('canonicalResolve', id);
+        return (useCommitted ? rawBuiltinEntities.get(id) : originalEntity(id)) || await runRemembered('canonicalResolve', id);
+      }
+      if (useCommitted) {
+        return rawBuiltinEntities.get(id) || (index.canonicalPlaces ? await runRemembered('canonicalResolve', id) : null);
       }
       const resolved = await resolveEntity(id);
       return originalEntity(resolved?.id) || null;
     },
-    resolve: resolveEntity, resolveLight, resolveRequestPlace: id => resolveRequestPlace(id), requestPeerRows, requestFacilityGroup, requestFacilityGroups, mapDirectChildren, requestPeerAreaRows, searchMapStations,
+    resolve: resolveEntity, resolveLight, resolveRequestPlace: (id, readRaw, opts) => resolveRequestPlace(id, readRaw, opts), requestPeerRows, requestFacilityGroup, requestFacilityGroups, mapDirectChildren, requestPeerAreaRows, searchMapStations,
     placeEditRevision:()=>editSignature,
     requestCacheStats: () => ({ details: requestDetails.stats(), peers: requestPeers.stats() }),
     resolveLights: async ids => (await Promise.all(ids.map(resolveLight))).filter(Boolean),
-    async activationCandidates(texts) {
+    async activationCandidates(texts, { ignorePreview = false } = {}) {
+      const useCommitted = ignorePreview && previewOverlayActive;
+      const byNameMap = useCommitted ? committedAuthorByName : authorByName;
+      const rowsMap = useCommitted ? committedAuthorRows : authorRows;
+      const withdrawn = useCommitted ? committedWithdrawnPlaces : withdrawnPlaces;
+      const resolveCandidateEntity = id => useCommitted ? resolveRequestPlace(id, readCanonical, { ignorePreview: true }) : resolveEntity(id);
       const candidates = await run('activationCandidates', texts), found = new Map();
       const scanner = createSmartTextScanner(texts || []);
       const text = scanner.normalizedInputs;
@@ -2653,29 +2702,29 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
           const chars = Array.from(form);
           for (let at = 0; at < chars.length; at++) {
             for (const key of [chars[at], chars[at] + (chars[at + 1] || '')]) {
-              for (const entry of authorByName.get(key) || []) authored.add(entry);
+              for (const entry of byNameMap.get(key) || []) authored.add(entry);
             }
           }
         }
       }
       const matchedAuthors = [...authored].filter(({ row }) => matches(row));
-      for (const row of await Promise.all(matchedAuthors.map(({ row }) => resolveEntity(row.id)))) {
+      for (const row of await Promise.all(matchedAuthors.map(({ row }) => resolveCandidateEntity(row.id)))) {
         if (row) found.set(row.id, row);
       }
       // Author overlay records in setAuthorPlaces omit canonical kind/livingAreaRole until merged via resolveEntity;
       // if canonical recall found an authored living belt / station by stem, merge & verify it here.
-      const canonicalAuthored = candidates.filter(c => authorRows.has(c.id) && !withdrawnPlaces.has(c.id) && !found.has(c.id));
+      const canonicalAuthored = candidates.filter(c => rowsMap.has(c.id) && !withdrawn.has(c.id) && !found.has(c.id));
       if (canonicalAuthored.length) {
-        for (const row of await Promise.all(canonicalAuthored.map(c => resolveEntity(c.id)))) {
+        for (const row of await Promise.all(canonicalAuthored.map(c => resolveCandidateEntity(c.id)))) {
           if (row && matches(row)) found.set(row.id, row);
         }
       }
-      const eligible = candidates.filter(candidate => !authorRows.has(candidate.id) && !withdrawnPlaces.has(candidate.id));
+      const eligible = candidates.filter(candidate => !rowsMap.has(candidate.id) && !withdrawn.has(candidate.id));
       const activationRows = index?.canonicalPlaces?.activationIndex?.registeredTermsOnly ? eligible : await Promise.all(eligible.map(async candidate => {
         if (!usesSurfaceNames(candidate) || matches(candidate)) return candidate;
         // Old shards could list a registered term without its matching details.
-        const row = await resolveEntity(candidate.id);
-        const builtin = originalEntity(row?.id);
+        const row = await resolveCandidateEntity(candidate.id);
+        const builtin = useCommitted ? rawBuiltinEntities.get(row?.id) : originalEntity(row?.id);
         return builtin ? { ...candidate, activationAliases:builtin.activationAliases, activationName:builtin.activationName,
           ...(builtin.fullNames ? {fullNames:builtin.fullNames} : {}) } : candidate;
       }));
@@ -2694,6 +2743,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       }
       const {isolated} = await placePlacements();
       for (const node of isolated.values()) {
+        if (useCommitted && !committedAuthorPlaces.has(node.id) && !personalPlaces.has(node.id) && !Object.hasOwn(personalState.placeEdits.created, node.id)) continue;
         if (searchHiddenIds.has(node.id)) { found.delete(node.id); continue; }
         if (![surfaceNameOf(node),...registeredAliasesOf(node)].some(term=>term && scanner.hasMatch(term))) continue;
         const saved = found.get(node.id) || node;
@@ -2824,4 +2874,14 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     stats: () => ({ mode: remote ? 'worker' : 'inline', entities: entities.size, rawBuiltinEntries: rawBuiltinEntities.size, regions: [...regionViews.keys()] }),
     workerStats: () => run('stats'),
     destroy(next) { viewportSelection=null; readMemory?.close(); remote?.destroy(next); local?.clear(); requestDetails.clear(); requestPeers.clear(); clearPeerAreas(); viewportFacilityGroups.clear(); authorTopology.clear(); authorPlaces.clear(); withdrawnPlaces.clear(); authorRows.clear(); authorByRegion.clear(); authorByName.clear(); authorPointTiles.clear(); boardAddonEntries.length=0; searchListeners.clear(); loaded.clear(); regionViews.clear(); entities.clear(); builtinEntities.clear(); rawBuiltinEntities.clear(); personalPlaces.clear(); canonicalIds.clear(); resolvedOldIds.clear(); navigation.clear(); groupByRegion.clear(); administrativeIds.length = 0; administrativeChildren.clear(); directGeographicCounts.clear(); facilities.clear(); facilityRegions.clear(); } };
+  api.forSession = {
+    ...api,
+    activationCandidates: texts => api.activationCandidates(texts, { ignorePreview: true }),
+    resolveReserveInScope: (name, scope) => api.resolveReserveInScope(name, scope, { ignorePreview: true }),
+    resolveRequestPlace: id => api.resolveRequestPlace(id, undefined, { ignorePreview: true }),
+    requestPeerRows: (ids, owner, opts) => api.requestPeerRows(ids, owner, { ...opts, ignorePreview: true }),
+    resolveBuiltin: id => api.resolveBuiltin(id, { ignorePreview: true }),
+    resolve: id => previewOverlayActive ? api.resolveRequestPlace(id, undefined, { ignorePreview: true }) : api.resolve(id),
+  };
+  return api;
 }

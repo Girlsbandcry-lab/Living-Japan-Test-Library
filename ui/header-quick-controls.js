@@ -1,5 +1,5 @@
 import { mountQuickControls } from '../src/quick-controls.js';
-import { WRAPPER_MODES } from '../src/wrapper-modes.js';
+import { resolveActiveWrapper } from '../src/wrapper-modes.js';
 import { pulseCue } from './dom.js';
 
 // LJ-R31-QUICK-HEADER: a narrow status cell opens the picker or toggles injection with a second click.
@@ -29,7 +29,6 @@ export function createHeaderQuickControls(ui, {closeCalendar, getQuotaDrafts}) {
   const {bridge} = ui;
   const triggers = [...document.querySelectorAll('[data-quick-controls-toggle]')];
   const masterButtons = [...document.querySelectorAll('.auto-scan7')];
-  const labels = new Map(WRAPPER_MODES);
   let pop, controls, anchor;
   const gesture = createNarrowHeaderGesture(toggle, button => {
     close();
@@ -79,6 +78,7 @@ export function createHeaderQuickControls(ui, {closeCalendar, getQuotaDrafts}) {
         store:bridge.store, normalizeSettings:raw => ui.engine.normalizeSettings(raw),
         getQuotaDrafts, onClose:() => close(true),
       });
+      controls.setWrapperChoices(ui.engine?.data?.wrappers, ui.engine?.data?.defaultSettings?.wrapperMode);
     }
     if (anchor && anchor !== button) close();
     anchor = button;
@@ -130,7 +130,9 @@ export function createHeaderQuickControls(ui, {closeCalendar, getQuotaDrafts}) {
     },
     render(settings) {
       const active = settings.masterEnabled !== false;
-      const label = labels.get(settings.wrapperMode) || labels.get('background');
+      const activeWrapper = resolveActiveWrapper(settings, ui.engine?.data?.wrappers);
+      const label = activeWrapper.shortLabel || '背景';
+      const firstChar = Array.from(label)[0] || '背';
       for (const button of masterButtons) {
         button.setAttribute('aria-pressed', String(active));
         button.classList.toggle('on', active);
@@ -138,7 +140,7 @@ export function createHeaderQuickControls(ui, {closeCalendar, getQuotaDrafts}) {
       for (const button of triggers) {
         const narrow = button.id === 'autoScanToggle';
         button.classList.toggle('on', active);
-        const text = narrow ? (active ? label[0] : '停') : label;
+        const text = narrow ? (active ? firstChar : '停') : label;
         const name = button.querySelector('[data-quick-mode]');
         if (name.textContent !== text) name.textContent = text;
         button.setAttribute('aria-label', '快捷开关，提示注入' + (active ? '已开启' : '已暂停') + '，当前档位' + label);

@@ -11,6 +11,8 @@ body[data-layout="desktop"] #loc10DetailBody > .lj-place-editor{inset:0!importan
 .lj-place-number{display:inline-flex;align-items:center;margin-inline-start:6px;padding:1px 6px;border-radius:4px;background:var(--panel);border:1px solid var(--line);font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;user-select:text}
 .lj-place-number span{font-variant-numeric:tabular-nums;user-select:all}
 
+.lj-place-editor header button.is-accent{color:var(--accent,#1b5c9e);border-color:color-mix(in srgb,var(--accent,#1b5c9e) 45%,var(--control-line));background:color-mix(in srgb,var(--soft,#e4eef8) 55%,var(--panel));font-weight:650}
+.lj-place-editor header button.is-accent:hover:not(:disabled){border-color:var(--accent,#1b5c9e);background:var(--soft,#e4eef8)}
 .lj-place-editor header button.is-danger{color:var(--origin,#ad4338);border-color:color-mix(in srgb,var(--origin,#ad4338) 45%,var(--control-line))}
 .lj-place-editor header button.is-danger:hover:not(:disabled){border-color:var(--origin,#ad4338);color:var(--origin,#ad4338);background:color-mix(in srgb,var(--origin,#ad4338) 10%,var(--panel))}
 .lj-place-editor nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px 10px;background:var(--surface-alt,#f5faf9);border-bottom:1px solid var(--line)}

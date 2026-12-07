@@ -95,6 +95,60 @@ const authorExclusiveEntry = record(
   },
   ['id', 'title', 'body'],
 );
+const subMapPosition = record(
+  {
+    mapId: label,
+    u: { type: 'number', minimum: 0, maximum: 1 },
+    v: { type: 'number', minimum: 0, maximum: 1 },
+  },
+  ['u', 'v'],
+);
+const workbenchMaterialItem = record(
+  {
+    id: label,
+    ch: { enum: ['TN', 'IN', 'EX', 'EV'] },
+    branch: text,
+    title: label,
+    cond: text,
+    body: text,
+    eventVenueNames: list(label),
+  },
+  ['id', 'ch', 'title', 'body'],
+);
+const workbenchChecklistItem = record(
+  {
+    id: label,
+    done: boolean,
+    kind: { enum: ['PLACE', 'SLICE', 'MAT'] },
+    name: label,
+    parent: text,
+    brief: text,
+  },
+  ['id', 'done', 'kind', 'name'],
+);
+const workbenchEvalPackSuggestion = record(
+  {
+    category: { enum: ['official-mat', 'region-poi', 'author-work', 'personal-save'] },
+    packId: text,
+    label: text,
+    reason: text,
+  },
+  ['category'],
+);
+const workbenchCopilotConfig = record(
+  {
+    worldNotes: text,
+    surveyCustomText: text,
+    scaleLabel: text,
+    mountCharWorldbook: boolean,
+    mountWorkshopWorldbook: boolean,
+    workshopWorldbookName: text,
+    batchSize: { type: 'integer', minimum: 1, maximum: 3 },
+    evalSummary: text,
+    evalPackSuggestions: list(workbenchEvalPackSuggestion),
+  },
+  [],
+);
 const authorPlace = record(
   {
     ...spatialFields,
@@ -102,6 +156,10 @@ const authorPlace = record(
     parentId: workParentId,
     mapStationId: workParentId,
     subtype: text,
+    hasSubMap: boolean,
+    subMapImage: text,
+    subMapTitle: text,
+    subMapPos: { ...subMapPosition, type: ['object', 'null'] },
     livingAreaSourceAdminId: { ...label, type: ['string', 'null'] },
     boundaryGeometry: { ...record({
       type: { const: 'Polygon' },
@@ -146,6 +204,10 @@ export const authorFileSchema = {
       nextPlaceSeq: { type: 'integer', minimum: 1 },
       nextExclusiveSeq: { type: 'integer', minimum: 1 },
       withdrawnPlaceIds: list(publicPlaceId),
+      credits: list(label),
+      workbenchMaterials: list(workbenchMaterialItem),
+      workbenchChecklist: list(workbenchChecklistItem),
+      workbenchCopilot: workbenchCopilotConfig,
       defaultSettings: record({
         masterEnabled: boolean,
         namedPlaceBodiesEnabled: boolean,

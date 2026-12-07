@@ -289,22 +289,7 @@ export function createReader(ui) {
 
   async function edit() {
     if (interfaceMode(ui) === 'simple') return false;
-    const writeTarget = ui.bridge.workshop?.getTarget();
-    active.writeTarget = writeTarget;
-    const entity = active.entity, variant = active.variant;
-    const placeId = placeStorageId(entity, engine().data) || entity.id;
-    if (writeTarget?.type === 'work' && placeId && !entity.materialFragmentId &&
-      (!variant?.packageId || isPlaceBodyPackage(packageById(variant.packageId)))) {
-      if (variant?.calendarSegmentId) {
-        ui.notify('作品草稿箱接收常驻正文，请切回个人存档编辑这一分支');
-        return false;
-      }
-      const {bodyVariants,personalShadowed} = await ui.bridge.session.runtime.readPlaceEdit(placeId,{writeTarget});
-      const work = {...bodyVariants[0],placeId,writeTarget,workshopBody:true};
-      active.personalShadowed = personalShadowed;
-      active.variants = [work];
-      bindVariant(work);
-    }
+    active.writeTarget = { type: 'personal' };
     if (!active.variant) {
       const entity = active.entity;
       if (!entity.materialFragmentId && (placeStorageId(entity, engine().data) || entity.id)) {
@@ -409,12 +394,6 @@ export function createReader(ui) {
         if (active) { active.infoOpen = false; openInfo.querySelector('.lj-reader-identity')?.replaceChildren(); }
       }
       const target = event.target.closest('[data-reader]');
-      if (event.target.closest('[data-workshop-personal],[data-workshop-compare]')) {
-        event.stopPropagation();
-        if (event.target.closest('[data-workshop-personal]')) await ui.authorDrafts?.usePersonal();
-        else await ui.authorDrafts?.comparePersonal(placeStorageId(active.entity,engine().data) || active.entity.id);
-        return;
-      }
       if (!target || busy) return;
       const action = target.dataset.reader;
       rememberPosition();
@@ -441,9 +420,7 @@ export function createReader(ui) {
           } else {
             const id = placeStorageId(entity,engine().data) || entity.id;
             const updated=await runtime.openPlaceExclusiveEditor({...entity,id},action==='exclusive-edit'?target.dataset.entryId:null,
-              target.ownerDocument,{ask:ui.ask,onAfterSave:refresh,duplicateFromId:action==='exclusive-duplicate'?target.dataset.entryId:null,
-                renderWriteTarget:(selected,options) => ui.writeTargetBadge?.(selected,{...options,id}),
-                onPersonal:() => ui.authorDrafts?.usePersonal(), onCompare:() => ui.authorDrafts?.comparePersonal(id)});
+              target.ownerDocument,{ask:ui.ask,onAfterSave:refresh,writeTarget:{type:'personal'},duplicateFromId:action==='exclusive-duplicate'?target.dataset.entryId:null});
             if(!updated)return;
           }
           await refresh();
@@ -484,11 +461,9 @@ export function createReader(ui) {
         if (action === 'toggle-intro' || action === 'introduction') {
           active.introOpen = !active.introOpen;
           if (active.introOpen) {
-            active.introTarget = ui.bridge.workshop?.getTarget();
-            const id = placeStorageId(active.entity,engine().data) || active.entity.id;
-            const model = active.introTarget?.type === 'work' ? await ui.bridge.session.runtime.readPlaceEdit(id,{writeTarget:active.introTarget}) : null;
-            active.introBase = model?.values.summary ?? (placeIntroduction(active.entity, engine().data) || '');
-            active.introDraft = active.introBase; active.personalShadowed = model?.personalShadowed;
+            active.introTarget = { type: 'personal' };
+            active.introBase = placeIntroduction(active.entity, engine().data) || '';
+            active.introDraft = active.introBase; active.personalShadowed = false;
           }
           $('[data-reader-info]', overlay)?.removeAttribute('open');
           active.infoOpen = false;
@@ -522,9 +497,6 @@ export function createReader(ui) {
         if (action === 'region') await ui.locateRegion(active.entity);
         if (action === 'children') await ui.locateRegion(active.entity, { children: true, pathIds: active.pathIds.length ? active.pathIds : undefined });
         if (action === 'new') {
-          if (ui.bridge.workshop?.getTarget().type === 'work' && !active.entity.materialFragmentId) {
-            await openPlaceTab('text'); return;
-          }
           if (!(await leave())) return;
           const entity = active.entity, id = await newSlot(entity);
           if (id) await open(entity, id, true);
@@ -780,7 +752,7 @@ export function createReader(ui) {
 
     overlay.innerHTML =
       `<header class="lj-reader-head">${docked ? '' : `<button type="button" class="lj-reader-back lj-nav-back-accent" data-reader="close">‹ 返回</button>`}<strong>${esc(v?.title || entity.name)}</strong>${ownControl}${info}</header>` +
-      `${hasPlaceIdentity && (mode === 'edit' || active.introOpen) ? ui.writeTargetBadge?.(active.introOpen ? active.introTarget : active.writeTarget,{shadowed:active.personalShadowed,id:placeStorageId(entity,engine().data) || entity.id}) || '' : ''}${placeReturn}` +
+      `${placeReturn}` +
       `<div class="lj-reader-subbar"><div class="lj-reader-subbar-left">${modeSeg}${variantsSelect}${desktop ? '' : primaryJump}</div><div class="lj-reader-subbar-right">${surfaceActions}${desktop ? primaryJump : ''}</div></div>` +
       `${introDrawer}${boundDrawer}${conditionStrip}` +
       `<div class="lj-reader-main">${hasPlaceIdentity && !docked && mode==='read' ? placeReaderSections(entity,proseStats(entity),String(actualBody||''),!simple,ui) : mode === 'edit' && v && !simple ? `<textarea class="text-editor" aria-label="编辑修改稿" spellcheck="false" placeholder="在此输入正文内容…">${esc(buffer)}</textarea>` : (!actualBody && mode === 'read') ? `<article class="text-view is-empty-body" tabindex="0"><div class="lj-reader-empty-box"><strong>${esc(v ? '此空位尚未保存正文' : '此点位尚无独立正文')}</strong><p>${esc(simple ? '当前条目暂无独立正文，仅按分类开关或名称参与联动。' : '词条分类与点位正文均可保持为空；需要补充风貌描写时，可原地撰写保存。')}</p>${!simple ? '<button type="button" class="lj-button is-accent" data-reader="edit">✎ 立即撰写修改稿</button>' : ''}</div></article>` : `<article class="text-view" tabindex="0">${esc(text)}</article>`}</div>` +

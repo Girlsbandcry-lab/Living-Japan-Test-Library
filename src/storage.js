@@ -353,9 +353,10 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
         summary.materialLibraryIncluded = true;
       }
       if (isObject(parsed.data.livingJapanSettings)) next.livingJapanSettings = mergeObject(next.livingJapanSettings, incoming.livingJapanSettings);
-      for (const key of ['peerPlaceQuotas', 'peerSceneOverrides', 'tnAutoRegional']) {
+      for (const key of ['peerPlaceQuotas', 'peerSceneOverrides', 'tnAutoRegional', 'wrappers', 'wrapperProfiles']) {
         if (isObject(parsed.data.livingJapanSettings) && Object.hasOwn(parsed.data.livingJapanSettings, key)) {
-          next.livingJapanSettings[key] = clone(incoming.livingJapanSettings[key]);
+          if (incoming.livingJapanSettings[key] === undefined) delete next.livingJapanSettings[key];
+          else next.livingJapanSettings[key] = clone(incoming.livingJapanSettings[key]);
         }
       }
       if (isObject(parsed.data.livingJapanUIPreferences)) next.livingJapanUIPreferences = mergeObject(next.livingJapanUIPreferences, incoming.livingJapanUIPreferences);

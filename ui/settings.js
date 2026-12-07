@@ -1,4 +1,4 @@
-import { WRAPPER_IDS } from '../src/wrapper-modes.js';
+import { BUILTIN_WRAPPER_SET, resolveActiveWrapper, resolveWrapperChoices } from '../src/wrapper-modes.js';
 import { clampPlaceCount } from '../src/place-expansion-options.js';
 import { MAP_POINT_CATEGORIES, MAP_POINT_GROUPS, normalizeMapPointVisibility } from '../src/map-point-categories.js';
 import { METRO_POINT_CATEGORIES, METRO_POINT_GROUPS, normalizeMetroPointVisibility } from '../src/metro-point-categories.js';
@@ -18,7 +18,7 @@ const clone = value => JSON.parse(JSON.stringify(value));
 const CHANNELS = Object.entries(MATERIAL_LAYER_LABELS);
 const LAYER_SHORT = { TN: '天象四季', EX: '街区户外', IN: '场馆店铺', EV: '节庆活动' };
 const TABS = [['common', '常用设置'], ['reading', '读取设置'], ['favorites', '地点设置'], ['backup', '备份与说明']];
-const READING_KEYS = ['textScript', 'wrapperMode', 'historyDepth', 'currentUserBoundary', 'channelTags'];
+const READING_KEYS = ['textScript', 'historyDepth', 'currentUserBoundary', 'channelTags'];
 const splitTags = value => [...new Set(String(value).split(/[，,、;；\n]+/).map(item => item.trim()).filter(Boolean))];
 const updateBytes = value => Number.isFinite(value) ? value >= 1_000_000 ? `${(value / 1_000_000).toFixed(1)} MB` : value >= 1_000 ? `${(value / 1_000).toFixed(1)} kB` : `${value} B` : '待检查';
 const updateVersion = value => value && !/[a-f0-9]{12,}/i.test(String(value)) ? String(value) : '';
@@ -137,6 +137,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   }
 
   let tab = 'common', reading = null, favorites = null, readingDirty = false, favoritesDirty = false, busy = false;
+  let wrapperEditorOpen = false, wrapperDraft = null, wrapperDirty = false;
   let status = '', tone = '', updateResult = updates?.getState?.() || null;
   let backupDownload = null;
   const packManager = ui.bridge.packages?.manager;
@@ -196,11 +197,12 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   const controlButtons = choices => `${desktop ? '<div class="set12-segment">' : ''}${choices.map(([id, label]) => `<button type="button" class="${desktop ? (ui.layout === id ? 'on' : '') : `btn${ui.layout === id ? ' soft' : ''}`}" data-settings-common="layout" data-settings-value="${id}" aria-pressed="${ui.layout === id}">${esc(label)}</button>`).join('')}${desktop ? '</div>' : ''}`;
 
   const dirtyScopeLabels = () => [
+    wrapperDirty ? '外围提示词' : '',
     readingDirty ? '读取设置' : '',
     favoritesDirty ? '常用地点' : '',
     quotaDrafts.size > 0 ? '附近配额' : '',
   ].filter(Boolean);
-  const hasUnsaved = () => readingDirty || favoritesDirty || quotaDrafts.size > 0;
+  const hasUnsaved = () => wrapperDirty || readingDirty || favoritesDirty || quotaDrafts.size > 0;
 
   function floatingSaveBarInner() {
     const scopes = dirtyScopeLabels();
@@ -227,7 +229,58 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     }
   }
 
+  const builtinWrappers = () => ui.engine?.data?.wrappers || {};
+  function syncWrapperDraft(current = settings()) {
+    const active = resolveActiveWrapper(current, builtinWrappers());
+    if (!wrapperDraft || (!wrapperDirty && wrapperDraft.modeId !== active.id)) {
+      wrapperDraft = { modeId: active.id, label: active.shortLabel, top: active.top, bottom: active.bottom };
+      wrapperDirty = false;
+    }
+    return { active, draft: wrapperDraft };
+  }
+  function isWrapperDraftModified(current = settings()) {
+    if (!wrapperDraft) return false;
+    const active = resolveActiveWrapper(current, builtinWrappers());
+    if (wrapperDraft.modeId !== active.id) return true;
+    return wrapperDraft.label.trim() !== active.shortLabel ||
+      wrapperDraft.top !== active.top ||
+      wrapperDraft.bottom !== active.bottom;
+  }
+  function buildWrapperPatch(baseSettings) {
+    const current = clone(baseSettings);
+    const label = String(wrapperDraft?.label || '').trim();
+    if (!label) throw new Error('请填写外围提示词档位名称');
+    const modeId = wrapperDraft.modeId;
+    const top = String(wrapperDraft.top ?? '');
+    const bottom = String(wrapperDraft.bottom ?? '');
+    if (BUILTIN_WRAPPER_SET.has(modeId) || Object.hasOwn(builtinWrappers(), modeId)) {
+      const defaults = resolveWrapperChoices({}, builtinWrappers()).find(item => item.id === modeId);
+      const nextWrappers = { ...(current.wrappers || {}) };
+      const sameDefaultLabel = !defaults || label === defaults.shortLabel || label === defaults.defaultLabel;
+      if (defaults && sameDefaultLabel && top === defaults.defaultTop && bottom === defaults.defaultBottom) {
+        delete nextWrappers[modeId];
+      } else {
+        nextWrappers[modeId] = {
+          ...(sameDefaultLabel ? {} : { label }),
+          top,
+          bottom,
+        };
+      }
+      if (Object.keys(nextWrappers).length) current.wrappers = nextWrappers;
+      else delete current.wrappers;
+      current.wrapperMode = modeId;
+    } else {
+      const profiles = Array.isArray(current.wrapperProfiles) ? current.wrapperProfiles.map(item =>
+        item.id === modeId ? { ...item, label, top, bottom } : item) : [];
+      if (profiles.length) current.wrapperProfiles = profiles;
+      else delete current.wrapperProfiles;
+      current.wrapperMode = modeId;
+    }
+    return current;
+  }
+
   function initDrafts() {
+    syncWrapperDraft();
     if (!reading || !readingDirty) {
       const saved = settings();
       reading = Object.fromEntries(READING_KEYS.map(key => [key, clone(saved[key])]));
@@ -271,11 +324,12 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       toggle('keepBirdWithPanel', keepBirdWithPanel(), '打开面板时同时保留小山雀') + '</label>';
     const interfaceRows = row('界面模式', '<div class="lj-interface-controls">' +
       (desktop ? bird + modes : modes + bird) + '</div>') +
-      (ui.bridge.localWorks ? row('资料与作品管理', '<div class="lj-work-settings-actions">' + button('load-local-work', '载入文件') + button('choose-local-work', '选择作品') + (mode === 'author' && ui.authorDrafts ? button('author-drafts', '作品草稿箱') : '') + '</div>') : '') +
+      (ui.bridge.localWorks ? row('资料与作品管理', '<div class="lj-work-settings-actions">' + button('load-local-work', '载入文件') + button('choose-local-work', '选择作品') + '</div>') : '') +
       (ui.bridge.phoneLayoutOnly ? row('界面布局', '手机竖屏') : row('横版／竖版／手机版', controlButtons([['desktop', '横版'], ['portrait', '竖版'], ['mobile', '手机版']]))) +
       row('界面主题', select('theme', readThemePreference(saved), [['auto', '跟随系统'], ['day', '日间'], ['night', '夜间']])) +
       row('锁定界面', toggle('pinned', saved.extensionUi?.pinned ?? saved.livingJapanUIPreferences?.panelPinned, '锁定界面'), '锁定后点击面板外部不关闭，位置仍可调整。', true) +
       row('提示注入', toggle('masterEnabled', value.masterEnabled, '提示注入'), '控制自动读取；手动追加地点名称与路线独立。', true) +
+      wrapperPromptRowHtml(value) +
       row('跳过用户输入', toggle('skipUserLocationInput', value.skipUserLocationInput === true, '跳过用户输入'), '开启后只读取回看范围内的 AI 回复。', true) +
       row('具名地点正文', toggle('namedPlaceBodiesEnabled', value.namedPlaceBodiesEnabled, '具名地点正文'), '总控具体地点的常驻正文、专属词条、介绍及周边和下辖名录。时令与公共同类词条仍按各自开关带出。单处停用可去「地区」页。', true) +
       row('详细诊断', toggle('diagnostics', value.diagnostics, '详细诊断'), '保留每轮读取来源、未命中原因与展开明细，供你在「诊断」页查看。这些记录不会发给 AI。', true);
@@ -284,6 +338,38 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       : `<div class="set-row"><div class="set-label"><b><i class="lj-layer-chip" data-layer="${key}">${esc(LAYER_SHORT[key] || key)}</i>${esc(name)}</b>${toggle(`layer:${key}`, value.layers[key], name)}</div></div>`).join('');
     if (desktop) return group('界面与布局', '', interfaceRows) + group('词条通道总开关', '暂停通道仍保留子项选择', channelRows);
     return group('常用设置', '', interfaceRows + channelRows, 'settings-common');
+  }
+
+  function wrapperPromptRowHtml(value = {}) {
+    const safeEsc = typeof esc === 'function' ? esc : String;
+    const isOpen = typeof wrapperEditorOpen === 'boolean' ? wrapperEditorOpen : false;
+    const isDirty = typeof wrapperDirty === 'boolean' ? wrapperDirty : false;
+    const choices = typeof resolveWrapperChoices === 'function'
+      ? resolveWrapperChoices(value, typeof builtinWrappers === 'function' ? builtinWrappers() : {})
+      : [['background', '背景'], ['brief', '简写'], ['standard', '标准'], ['detailed', '细写'], ['guided', '引导']].map(([id, label]) => ({ id, label, shortLabel: label, top: '', bottom: '', builtin: true, customized: false }));
+    const { active, draft } = typeof syncWrapperDraft === 'function'
+      ? syncWrapperDraft(value)
+      : { active: choices[0], draft: { modeId: choices[0].id, label: choices[0].shortLabel, top: '', bottom: '' } };
+    const builtins = choices.filter(item => item.builtin);
+    const derived = choices.filter(item => !item.builtin);
+    const renderOpts = list => list.map(item => `<option value="${safeEsc(item.id)}"${item.id === active.id ? ' selected' : ''}>${safeEsc(item.label)}</option>`).join('');
+    const optionMarkup = derived.length
+      ? `<optgroup label="内置五档">${renderOpts(builtins)}</optgroup><optgroup label="自建档位">${renderOpts(derived)}</optgroup>`
+      : renderOpts(builtins);
+    const picker = `<div class="lj-wrapper-bar"><select class="${desktop ? '' : 'input grow '}lj-wrapper-select" data-settings-common="wrapperMode" aria-label="外围提示词">${optionMarkup}</select>` +
+      `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-wrapper-edit-btn${isOpen ? ' soft on' : ''}" data-settings-action="toggle-wrapper-edit" aria-expanded="${isOpen}">${isOpen ? '收起' : '✎ 编辑'}</button></div>`;
+    const headRow = row('外围提示词', picker, '包裹在背景资料前后的写作说明，切换立即生效。');
+    if (!isOpen) return headRow;
+    const resetOrDelete = active.builtin
+      ? button('wrapper-restore', '恢复内置默认', false, !active.customized && !isDirty ? 'disabled' : '')
+      : button('wrapper-delete', '删除此档位');
+    const editor = `<div class="lj-wrapper-editor" data-wrapper-editor>` +
+      `<label class="lj-wrapper-field"><span>档位名称</span><input${desktop ? '' : ' class="input"'} type="text" maxlength="24" data-wrapper-field="label" value="${safeEsc(draft.label)}" aria-label="档位名称"></label>` +
+      `<label class="lj-wrapper-field"><span>资料前导说明</span><textarea${desktop ? '' : ' class="input"'} rows="3" data-wrapper-field="top" aria-label="资料前导说明">${safeEsc(draft.top)}</textarea></label>` +
+      `<label class="lj-wrapper-field"><span>资料后收尾说明</span><textarea${desktop ? '' : ' class="input"'} rows="3" data-wrapper-field="bottom" aria-label="资料后收尾说明">${safeEsc(draft.bottom)}</textarea></label>` +
+      `<div class="lj-wrapper-editor-actions">${resetOrDelete}<div class="lj-wrapper-editor-save">${button('wrapper-save-as', '另存新档位')}${button('wrapper-save', '保存修改', true, !isDirty ? 'disabled' : '')}</div></div>` +
+      `</div>`;
+    return headRow + editor;
   }
 
   const mapPointVisibility = value => ({ ...normalizeMapPointVisibility(value), ...normalizeMetroPointVisibility(value) });
@@ -385,11 +471,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   }
 
   function readingHtml() {
-    const wrappers = ui.engine.data.wrappers || {};
-    const wrapperChoices = [...new Set([...WRAPPER_IDS, ...Object.keys(wrappers)])]
-      .filter(id => Object.hasOwn(wrappers, id)).map(id => [id, wrappers[id].label || id]);
     const text = select('textScript', reading.textScript, [['simplified', '简体中文'], ['traditional', '繁體中文（港台）']], 'reading');
-    const wrapper = select('wrapperMode', reading.wrapperMode, wrapperChoices, 'reading');
     const history = `<input${desktop ? '' : ' class="input grow"'} type="number" min="0" max="${maxHistoryDepth}" step="1" data-settings-reading="historyDepth" value="${esc(reading.historyDepth)}" aria-label="回看 AI 回复层数">`;
     const boundaries = [['start', '开始'], ['end', '结束']].map(([key, label]) => `<label>${label}<input${desktop ? '' : ' class="input"'} type="text" data-settings-boundary="${key}" value="${esc(reading.currentUserBoundary[key])}" aria-label="本轮输入${label}标签"></label>`).join('');
     const boundaryHelp = '平时直接写即可。匹配到完整的起止标签时，只读最后一对标签之间的文字。留空或找不到完整的一对时，读整条，排除标签照常生效。';
@@ -397,14 +479,13 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     if (desktop) {
       return group('文字与读取范围', '',
         row('界面与新输出文字', text) +
-        row('描写档位', wrapper) +
         row('回看 AI 回复层数', history, '0 表示仅读本轮输入。') +
         row('本轮用户输入边界', `<div class="set12-boundary">${boundaries}</div>`, boundaryHelp)) +
         group('四条读取通道', '多标签用顿号或逗号分隔', `<div class="set12-channelgrid">${channels}</div>`);
     }
     const options = mobile
-      ? `<div class="set-row"><div class="mobile-reading-options"><label>正文文字${text}</label><label>描写详略${wrapper}</label><label>回看层数${history}</label></div></div>`
-      : row('正文文字与描写', text + wrapper) + row('回看 AI 回复层数', history, '0 表示不回看。');
+      ? `<div class="set-row"><div class="mobile-reading-options"><label>正文文字${text}</label><label>回看层数${history}</label></div></div>`
+      : row('界面与新输出文字', text) + row('回看 AI 回复层数', history, '0 表示不回看。');
     return group('读取设置', '', options +
       `<div class="set-row"><div class="set-label"><b>本轮用户输入边界</b></div><p>${boundaryHelp}</p><div class="${mobile ? 'mobile-reading-boundary' : 'set-control lj-settings-boundary'}">${boundaries}</div></div>` +
       `<div class="set-row" id="settingsChannels"><div class="set-label"><b>四条读取通道</b></div><p>多个标签用顿号或逗号分隔。</p>${channels}</div>`, 'settings-reading');
@@ -733,9 +814,95 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     }, '四个常用地点已保存');
   }
 
+  async function saveWrapper() {
+    if (!wrapperDraft) return true;
+    const label = String(wrapperDraft.label || '').trim();
+    if (!label) { message('请填写外围提示词档位名称', 'error'); return false; }
+    return saving(async () => {
+      const next = buildWrapperPatch(settings());
+      await session.runtime.saveSettings(next);
+      wrapperDirty = false;
+      wrapperDraft = null;
+    }, '外围提示词已保存');
+  }
+
+  async function saveWrapperAsNew() {
+    syncWrapperDraft();
+    const rawLabel = String(wrapperDraft?.label || '').trim();
+    const current = settings();
+    const choices = resolveWrapperChoices(current, builtinWrappers());
+    const active = resolveActiveWrapper(current, builtinWrappers());
+    let label = rawLabel || `${active.shortLabel}（自建）`;
+    if (choices.some(item => item.shortLabel === label || item.label === label)) {
+      const stem = rawLabel && rawLabel !== active.shortLabel && rawLabel !== active.label ? rawLabel : `${active.shortLabel}（自建）`;
+      let seq = 2;
+      label = stem;
+      while (choices.some(item => item.shortLabel === label || item.label === label)) {
+        label = `${stem} ${seq++}`;
+      }
+    }
+    let nextNum = (current.wrapperProfiles?.length || 0) + 1;
+    let newId = `custom_${nextNum}`;
+    const existingIds = new Set(choices.map(item => item.id));
+    while (existingIds.has(newId)) newId = `custom_${++nextNum}`;
+    const derivedFrom = active.builtin ? active.id : (active.derivedFrom || 'background');
+    return saving(async () => {
+      const next = clone(current);
+      next.wrapperProfiles = [
+        ...(Array.isArray(next.wrapperProfiles) ? next.wrapperProfiles : []),
+        { id: newId, label, top: String(wrapperDraft.top ?? ''), bottom: String(wrapperDraft.bottom ?? ''), derivedFrom },
+      ];
+      next.wrapperMode = newId;
+      await session.runtime.saveSettings(next);
+      wrapperDirty = false;
+      wrapperDraft = null;
+    }, `已另存并切换到「${label}」`);
+  }
+
+  async function restoreWrapperDefault() {
+    const active = resolveActiveWrapper(settings(), builtinWrappers());
+    if (!active.builtin) return false;
+    if (!active.customized) {
+      wrapperDirty = false;
+      wrapperDraft = null;
+      render(true);
+      message('已恢复内置默认内容');
+      return true;
+    }
+    return saving(async () => {
+      const next = clone(settings());
+      if (next.wrappers) {
+        delete next.wrappers[active.id];
+        if (!Object.keys(next.wrappers).length) delete next.wrappers;
+      }
+      await session.runtime.saveSettings(next);
+      wrapperDirty = false;
+      wrapperDraft = null;
+    }, '已恢复该档位的内置默认提示词');
+  }
+
+  async function deleteCustomWrapper() {
+    const current = settings();
+    const active = resolveActiveWrapper(current, builtinWrappers());
+    if (active.builtin) return false;
+    return saving(async () => {
+      const next = clone(current);
+      const remaining = (next.wrapperProfiles || []).filter(item => item.id !== active.id);
+      if (remaining.length) next.wrapperProfiles = remaining;
+      else delete next.wrapperProfiles;
+      next.wrapperMode = active.derivedFrom && BUILTIN_WRAPPER_SET.has(active.derivedFrom) ? active.derivedFrom : 'background';
+      await session.runtime.saveSettings(next);
+      wrapperDirty = false;
+      wrapperDraft = null;
+    }, `已删除档位「${active.label}」`);
+  }
+
   async function saveAll() {
     if (!hasUnsaved()) return true;
-    const needReading = readingDirty, needFav = favoritesDirty, needQuota = quotaDrafts.size > 0;
+    const needWrapper = wrapperDirty, needReading = readingDirty, needFav = favoritesDirty, needQuota = quotaDrafts.size > 0;
+    if (needWrapper && !String(wrapperDraft?.label || '').trim()) {
+      message('请填写外围提示词档位名称', 'error'); return false;
+    }
     if (needReading && !validateReading()) return false;
     if (needFav && !validateFavorites()) return false;
     const quotaPatch = needQuota ? validateQuotas() : null;
@@ -744,13 +911,15 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const savedLabels = dirtyScopeLabels();
     return saving(async () => {
       const written = [], failed = [];
-      if (needReading || needQuota) {
-        const labels = [needReading && '读取设置', needQuota && '附近与下辖地点分类名额'].filter(Boolean);
-        let nextSettings = { ...store.read().livingJapanSettings };
+      if (needWrapper || needReading || needQuota) {
+        const labels = [needWrapper && '外围提示词', needReading && '读取设置', needQuota && '附近与下辖地点分类名额'].filter(Boolean);
+        let nextSettings = settings();
+        if (needWrapper) nextSettings = buildWrapperPatch(nextSettings);
         if (needReading) nextSettings = { ...nextSettings, ...clone(reading) };
         if (needQuota) nextSettings.peerPlaceQuotas = quotaDifferences(settings(),quotaPatch);
         try {
           await session.runtime.saveSettings(nextSettings);
+          if (needWrapper) { wrapperDirty = false; wrapperDraft = null; }
           readingDirty = false;
           quotaDrafts.clear();
           written.push(...labels);
@@ -775,6 +944,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   }
 
   function discardAll() {
+    wrapperDirty = false;
+    wrapperDraft = null;
     readingDirty = false;
     favoritesDirty = false;
     favoritePicker.close();
@@ -893,6 +1064,20 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       }
       return;
     }
+    if (input.dataset.wrapperField) {
+      syncWrapperDraft();
+      wrapperDraft[input.dataset.wrapperField] = input.value;
+      wrapperDirty = isWrapperDraftModified();
+      const saveBtn = content.querySelector('[data-settings-action="wrapper-save"]');
+      if (saveBtn) saveBtn.disabled = !wrapperDirty;
+      const restoreBtn = content.querySelector('[data-settings-action="wrapper-restore"]');
+      if (restoreBtn) {
+        const active = resolveActiveWrapper(settings(), builtinWrappers());
+        restoreBtn.disabled = !active.customized && !wrapperDirty;
+      }
+      syncSaveBar();
+      return;
+    }
     if (input.dataset.settingsReading) { reading[input.dataset.settingsReading] = input.value; markDraft('reading'); }
     if (input.dataset.settingsBoundary) { reading.currentUserBoundary[input.dataset.settingsBoundary] = input.value; markDraft('reading'); }
     if (input.dataset.settingsChannel) { reading.channelTags[input.dataset.settingsChannel][input.dataset.tagKind] = splitTags(input.value); markDraft('reading'); }
@@ -926,6 +1111,26 @@ export function mountSettings(ui,{renderInitially=true}={}) {
         if (choice === pendingBirdChoice) { pendingBirdChoice = null; syncBirdSwitch(); }
       }
       return;
+    }
+    if (key === 'wrapperMode') {
+      if (wrapperDirty && wrapperDraft && value !== wrapperDraft.modeId) {
+        const choice = await ui.ask({
+          title: '当前外围提示词有未保存修改',
+          message: '切换档位前，要如何处理刚才编辑的内容？',
+          choices: [
+            { id: 'save', label: '保存并切换', primary: true },
+            { id: 'discard', label: '放弃更改并切换' },
+            { id: 'cancel', label: '留在当前档位' },
+          ],
+        });
+        if (choice === 'cancel' || !choice) { render(true); return; }
+        if (choice === 'save' && !(await saveWrapper())) { render(true); return; }
+        wrapperDirty = false;
+        wrapperDraft = null;
+      } else {
+        wrapperDirty = false;
+        wrapperDraft = null;
+      }
     }
     const succeeded = await saving(async () => {
       if (key === 'theme' || key === 'pinned') await store.update(draft => { draft.extensionUi ||= {}; draft.extensionUi[key] = value; });
@@ -1026,9 +1231,13 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     try {
       if (action === 'companion-worldbook') downloadCompanionWorldbook(content.ownerDocument);
       else if (action === 'bird-scale-preset') await saveBirdScale(target.dataset.birdScalePreset);
+      else if (action === 'toggle-wrapper-edit') { wrapperEditorOpen = !wrapperEditorOpen; syncWrapperDraft(); render(true); }
+      else if (action === 'wrapper-save') { await saveWrapper(); }
+      else if (action === 'wrapper-save-as') { await saveWrapperAsNew(); }
+      else if (action === 'wrapper-restore') { await restoreWrapperDefault(); }
+      else if (action === 'wrapper-delete') { await deleteCustomWrapper(); }
       else if (action === 'load-local-work') { await loadLocalWork(ui); }
       else if (action === 'choose-local-work') { await chooseLocalWork(ui); }
-      else if (action === 'author-drafts') { await ui.authorDrafts?.open(); }
       else if (action === 'save-all') { await saveAll(); }
       else if (action === 'discard-all') { discardAll(); }
       else if (action === 'save-reading') { await saveReading(); }
@@ -1081,7 +1290,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     return Object.fromEntries([...quotaDrafts].map(([id, raw]) =>
       [id, clampPlaceCount(raw, 20, configuredQuota(current, id))]));
   }
-  let observedWrapperMode = settings().wrapperMode;
+  let observedWrapperSignature = JSON.stringify([settings().wrapperMode, settings().wrappers, settings().wrapperProfiles]);
   const syncLocationInput = () => {
     const current = settings();
     content.querySelectorAll('[data-settings-common][aria-pressed]').forEach(node => {
@@ -1101,14 +1310,16 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       }
       syncSaveBar();
     }
-    if (current.wrapperMode !== observedWrapperMode) {
-      if (reading && (!readingDirty || reading.wrapperMode === observedWrapperMode)) reading.wrapperMode = current.wrapperMode;
-      observedWrapperMode = current.wrapperMode;
-      if (reading) {
-        if (readingDirty) readingDirty = READING_KEYS.some(key => JSON.stringify(reading[key]) !== JSON.stringify(current[key]));
-        content.querySelectorAll('[data-settings-reading="wrapperMode"]').forEach(node => { node.value = reading.wrapperMode; });
-        syncSaveBar();
+    const nextWrapperSignature = JSON.stringify([current.wrapperMode, current.wrappers, current.wrapperProfiles]);
+    if (nextWrapperSignature !== observedWrapperSignature) {
+      observedWrapperSignature = nextWrapperSignature;
+      if (!wrapperDirty) {
+        wrapperDraft = null;
+        if (tab === 'common' && !busy) render(true);
+      } else {
+        content.querySelectorAll('select[data-settings-common="wrapperMode"]').forEach(node => { node.value = current.wrapperMode; });
       }
+      syncSaveBar();
     }
   };
   let subscriptions = null;

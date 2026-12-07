@@ -230,7 +230,7 @@ export function createGeographicDirectory({ index, read, lookup = async () => nu
             if (!place || place.livingAreaRole) continue;
             const rank = ranker.prepare(row);
             if (rank.star === 0 || rank.word === 0 || place.kind === 'station' ||
-                /(?:univ-lecture-hall|univ-campus|museum|large-park|stadium|major-shrine)/u.test((place.materialTypeId || place.classificationId || '').split('.').at(-1))) {
+                /(?:univ-lecture-hall|univ-campus|university-campus|museum|large-park|stadium|major-shrine)/u.test((place.materialTypeId || place.classificationId || '').split('.').at(-1))) {
               promoted.add(id);
               members.add(id);
             }

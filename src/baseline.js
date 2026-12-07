@@ -74,7 +74,7 @@ export function addUserDataToData(data, container = {}) {
   return projectPersonalBodies(compiled, container);
 }
 
-export async function loadBaseline(baseUrl, { fetcher = globalThis.fetch.bind(globalThis), lazyTexts = false, metroNames, board, resolveWorkFile, readAuthorBody } = {}) {
+export async function loadBaseline(baseUrl, { fetcher = globalThis.fetch.bind(globalThis), lazyTexts = false, metroNames, updateGlobalMetroNames = true, board, resolveWorkFile, readAuthorBody } = {}) {
   const root = new URL('./', baseUrl);
   const response = await fetcher(new URL(lazyTexts ? 'data/runtime/runtime.json' : 'data/base.json', root));
   if (!response.ok) throw new Error('Living Japan 内置资料读取失败：' + response.status);
@@ -82,7 +82,7 @@ export async function loadBaseline(baseUrl, { fetcher = globalThis.fetch.bind(gl
   if (board && board.id !== 'japan') data = createBoardRuntime(data, board);
   const workFile = await resolveWorkFile?.(data);
   if (workFile || board?.mapWithdrawals?.length || board?.mapWithdrawals?.size) data = applyAuthorPlaces(data, {...workFile,withdrawnIds:workFile?.withdrawnIds || board?.mapWithdrawals || [],copyData:false});
-  installMetroNames(data.isolatedBoardRuntime ? {} : metroNames || {});
+  if (updateGlobalMetroNames) installMetroNames(data.isolatedBoardRuntime ? {} : metroNames || {});
   if (!lazyTexts && !data.isolatedBoardRuntime) {
     const metadata = await fetcher(new URL('data/place-metadata.json', root));
     if (!metadata.ok) throw new Error('Living Japan 地点简介读取失败：' + metadata.status);

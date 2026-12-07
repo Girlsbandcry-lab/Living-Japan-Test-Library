@@ -784,7 +784,7 @@ body[data-layout="desktop"] .v7 .nav7 button{min-width:92px;height:100%;padding:
 body[data-layout="desktop"] .v7 .tools7{gap:4px;padding:0 6px;align-items:center}
 body[data-layout="desktop"] .v7 :is(.icon7,.auto-scan7){height:28px!important;min-height:28px!important;min-width:0;padding:0 8px;gap:5px;font-size:12px;border-radius:4px}
 body[data-layout="desktop"] .v7 .icon7 svg{width:16px;height:16px}
-body[data-layout="desktop"] .v7 .tools7 .icon7[title="关闭"]{width:28px;padding:0!important}
+body[data-layout="desktop"] .v7 .tools7 .icon7[title="关闭"]{width:28px;padding:0!important;position:sticky;right:0;z-index:2;background:var(--panel);box-shadow:-4px 0 6px -4px rgba(0,0,0,.18)}
 
 
 
@@ -821,6 +821,10 @@ body[data-layout="mobile"] #fullMapReturn{min-height:74px!important;margin-top:4
 .lj-mode-seg button+button{border-left:1px solid var(--line)!important}
 .lj-mode-seg button:hover:not(.on){background:var(--hover);color:var(--ink)}
 .lj-mode-seg button.on{background:var(--accent)!important;color:var(--on-accent)!important;}
+.lj-workbench-entry-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;height:28px!important;min-height:0!important;padding:0 8px!important;border:1px solid color-mix(in srgb,var(--copper) 52%,var(--control-line))!important;border-radius:4px!important;background:var(--warn-soft)!important;color:var(--copper)!important;font:600 12.5px/1 var(--lj-font-ui)!important;white-space:nowrap;cursor:pointer}
+.lj-workbench-entry-btn svg{width:13.5px;height:13.5px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.lj-workbench-entry-btn:hover{background:color-mix(in srgb,var(--copper) 16%,var(--panel))!important;border-color:var(--copper)!important}
+body[data-interface-mode="simple"] .lj-workbench-entry-btn{display:none!important}
 
 /* LJ-R14-HEADER: fixed-width shared status cells stay still across injection, trial and author modes. */
 .lj-header-status{display:grid;grid-template-columns:42px 34px 34px;align-items:stretch;overflow:hidden;box-sizing:border-box;height:26px;flex:none;border:1px solid var(--control-line);border-radius:4px;background:var(--panel)}
@@ -2353,20 +2357,43 @@ body[data-theme="night"][data-layout] :is(.lj-button.primary,.btn.primary:not([d
 
 
 /* 10B. Four-Mode Spatial Anchor Invariance + Readable Gradient-Fade Quick Shortcuts (Zero `...` / `⋮` Character Eating) */
-/* Desktop Topbar Fit inside 960px */
-body[data-layout="desktop"] .v7 .brand7{width:34px}
+/* Desktop Topbar Fit inside 960px+ (single authoritative responsive cascade) */
+body[data-layout="desktop"] .v7 .brand7{width:34px;flex:none}
 body[data-layout="desktop"] .v7 .nav7{
-  grid-template-columns:repeat(4,minmax(0,1fr))!important;
-  min-width:0;flex:0 1 424px!important;
+  grid-template-columns:repeat(4,minmax(54px,1fr));
+  min-width:0;flex:0 1 392px;
 }
 body[data-layout="desktop"] .v7 .nav7 button{
-  min-width:0!important;
-  padding:0 4px!important;
-  font-size:14px!important;
+  min-width:0;
+  padding:0 6px;
+  font-size:14px;
   font-weight:620;
 }
-body[data-layout="desktop"] .v7 .tools7{gap:3px!important;padding:0 5px!important}
-body[data-layout="desktop"] .v7 :is(.icon7,.auto-scan7){padding:0 7px!important;gap:4px!important}
+body[data-layout="desktop"] .v7 .tools7{gap:3px;padding:0 5px}
+body[data-layout="desktop"] .v7 :is(.icon7,.auto-scan7){padding:0 6px;gap:3.5px}
+@media (max-width:1220px){
+  body[data-layout="desktop"] .v7 .brand7{width:32px}
+  body[data-layout="desktop"] .v7 .nav7{grid-template-columns:repeat(4,minmax(52px,1fr))!important;flex:0 1 260px!important}
+  body[data-layout="desktop"] .v7 .nav7 button{min-width:52px!important;padding:0 5px!important;font-size:13.5px!important}
+  body[data-layout="desktop"] .v7 .tools7{flex:none;gap:2.5px!important;padding:0 4px!important}
+  body[data-layout="desktop"] .v7 :is(.icon7,.auto-scan7){padding:0 5px!important;gap:3px!important}
+  body[data-layout="desktop"] .v7 .lj-injection-pair>button{padding:0 5px!important;gap:3px!important}
+  .lj-mode-seg button{min-width:32px;padding:0 5px!important}
+  .lj-workbench-entry-btn{padding:0 6px!important;gap:3px}
+}
+@media (max-width:1040px){
+  body[data-layout="desktop"] .v7 .top7{padding-right:2px}
+  body[data-layout="desktop"] .v7 .brand7{width:28px}
+  body[data-layout="desktop"] .v7 .nav7{grid-template-columns:repeat(4,minmax(46px,1fr))!important;flex:0 1 204px!important}
+  body[data-layout="desktop"] .v7 .nav7 button{min-width:46px!important;padding:0 3px!important;font-size:13px!important;letter-spacing:0}
+  body[data-layout="desktop"] .v7 .tools7{gap:2px!important;padding:0 3px!important}
+  body[data-layout="desktop"] .v7 :is(.icon7,.auto-scan7){padding:0 4px!important;gap:2px!important;font-size:11.5px}
+  body[data-layout="desktop"] .v7 .icon7 svg{width:14px;height:14px}
+  body[data-layout="desktop"] .v7 .lj-injection-pair>button{padding:0 4px!important;gap:2px!important}
+  .lj-mode-seg button{min-width:28px;padding:0 4px!important}
+  .lj-workbench-entry-btn{padding:0 5px!important;font-size:12px!important}
+  .lj-workbench-entry-btn svg{width:12.5px;height:12.5px}
+}
 
 /* Shared Horizontal & Vertical Edge-Fade Labels (replaces `...` and `⋮` without stretching buttons or eating chars) */
 .lj-quick-label{

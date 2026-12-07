@@ -1,4 +1,5 @@
 import { capitalBuildingKind } from './map-levels.js';
+import { reconcileCanonicalPlaceTaxonomy } from './place-taxonomy-v3.js';
 
 // LJ-R29-MAP-DIRECTORY: labels, counts and direct indoor parents come from the browsable directory.
 export async function buildCapitalPlaceDirectory(parts, read, ids, resolveAlias, workTypes = {}) {
@@ -6,13 +7,15 @@ export async function buildCapitalPlaceDirectory(parts, read, ids, resolveAlias,
   const wanted = new Set(ids);
   function peerFor(node) {
     const peer = node.peer || {}, override = workTypes[node.id];
-    if (!override) return peer;
+    if (!override) return reconcileCanonicalPlaceTaxonomy({ ...peer, name: node.name });
     const [typeId, type] = override, parts = typeId.split('.');
     const typePathIds = ['layer:' + parts[0].toUpperCase(), ...parts.slice(1).map((_, i) => parts.slice(0, i + 2).join('.'))];
-    return {...peer, typeId, materialTypeId:typeId, type, typePathIds};
+    return {...peer, typeId, materialTypeId:typeId, type, typePathIds, explicitWorkOverride:true};
   }
   function facts(node, peer) {
-    return [node.name,peer.kind,peer.materialTypeId || peer.typePathIds?.at(-1),peer.type,node.childCount,node.adminNodeId,peer.typePathIds];
+    const row = [node.name,peer.kind,peer.materialTypeId || peer.typePathIds?.at(-1),peer.type,node.childCount,node.adminNodeId,peer.typePathIds];
+    if (peer.explicitWorkOverride) row.push(true);
+    return row;
   }
   for (const part of parts) {
     for (const node of (await read(part.path)).nodes || []) {
@@ -56,7 +59,13 @@ export function applyCapitalPlaceDirectory(anchor, directory) {
   if (!directory) return anchor;
   const id = directory.redirects[anchor.id] || anchor.id, facts = directory.places[id];
   if (!facts?.[0]?.trim()) return null;
-  const [name, kind, typeId, displayType, childCount, adminNodeId, path] = facts;
+  const [name, kind, rawTypeId, rawDisplayType, childCount, adminNodeId, rawPath, explicitWorkOverride] = facts;
+  const fixed = (!explicitWorkOverride && !anchor.personalEdited && rawTypeId)
+    ? reconcileCanonicalPlaceTaxonomy({ name, kind:kind || anchor.kind, subtype:anchor.subtype, materialTypeId:rawTypeId, classificationId:rawTypeId, type:rawDisplayType, displayType:rawDisplayType, typePathIds:rawPath || [rawTypeId] })
+    : null;
+  const typeId = fixed?.materialTypeId || rawTypeId;
+  const displayType = fixed?.displayType || rawDisplayType;
+  const path = fixed?.typePathIds || rawPath;
   const row = {...anchor, id, name, kind:kind || anchor.kind, adminNodeId, childCount, directoryChildCount:childCount};
   if (typeId) Object.assign(row, {typeId, materialTypeId:typeId, classificationId:typeId, typePathIds:path || [typeId]});
   if (displayType) row.displayType = row.type = displayType;

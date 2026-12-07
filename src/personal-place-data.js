@@ -419,11 +419,19 @@ export function stripProjectedPlaceRecords(data, container, texts) {
 
 export function updateSparseSettings(previous = {}, before = {}, after = {}) {
   const result = clone(previous);
+  const replaceRootKeys = new Set(['peerPlaceQuotas', 'peerSceneOverrides', 'wrappers', 'wrapperProfiles']);
   const merge = (target, a, b) => {
+    for (const oldKey of Object.keys(a || {})) {
+      if (!Object.hasOwn(b || {}, oldKey)) delete target[oldKey];
+    }
     for (const [key, value] of Object.entries(b || {})) {
       if (JSON.stringify(value) === JSON.stringify(a?.[key])) continue;
-      if (target === result && (key === 'peerPlaceQuotas' || key === 'peerSceneOverrides')) {
-        target[key] = clone(value);
+      if (target === result && replaceRootKeys.has(key)) {
+        if (value == null || (Array.isArray(value) ? !value.length : typeof value === 'object' && !Object.keys(value).length && (key === 'wrappers' || key === 'wrapperProfiles'))) {
+          delete target[key];
+        } else {
+          target[key] = clone(value);
+        }
       } else if (value && typeof value === 'object' && !Array.isArray(value)) {
         target[key] ||= {};
         merge(target[key], a?.[key], value);

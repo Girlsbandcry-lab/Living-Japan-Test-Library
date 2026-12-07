@@ -3,7 +3,6 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import * as browse from '../ui/browse.js';
-import { workshopTargetMarkup } from '../ui/author-drafts.js';
 
 function scrollTrack(width, content) {
   let left = 0, resize, disconnected = false;
@@ -79,13 +78,7 @@ test('三条地区路径独立跟随右端，同路径缩窄、重新显示和�
   assert.ok(horizontal.disconnected && portrait.disconnected && drawer.disconnected);
 });
 
-test('个人写入无灰胶囊，作品保持切回及对比，用户设置只留下资料入口', async () => {
-  assert.equal(workshopTargetMarkup(), '');
-  assert.equal(workshopTargetMarkup({type:'personal'}), '');
-  const work = {type:'work', title:'街角 & 书店'};
-  assert.match(workshopTargetMarkup(work, {shadowed:true,id:'00123'}), /街角 &amp; 书店.*data-workshop-personal.*data-workshop-compare.*00123/);
-  assert.doesNotMatch(workshopTargetMarkup(work, {allowPersonalSwitch:false}), /data-workshop-personal/);
-
+test('日常设置资料与作品管理收口移除旧内嵌作品草稿箱按钮（日常面板固定写个人存档）', async () => {
   const source = await readFile(new URL('../ui/settings.js', import.meta.url), 'utf8');
   const begin = source.indexOf('  function commonHtml()');
   const end = source.indexOf('  const mapPointVisibility', begin);
@@ -93,10 +86,10 @@ test('个人写入无灰胶囊，作品保持切回及对比，用户设置只�
   for (const mode of ['simple','author']) for (const desktop of [true,false]) {
     const html = runInNewContext(source.slice(begin, end)+'\ncommonHtml()', {
       store:{read:()=>({})}, settings:()=>({}), interfaceMode:()=>mode, keepBirdWithPanel:()=>false,
-      desktop, ui:{bridge:{localWorks:true},authorDrafts:true}, toggle:()=>'', select:()=>'', controlButtons:()=>'', readThemePreference:()=>'', CHANNELS:[],
+      desktop, ui:{bridge:{localWorks:true}}, toggle:()=>'', select:()=>'', controlButtons:()=>'', readThemePreference:()=>'', CHANNELS:[],
       row:(_label,content)=>content, group:(_label,_note,content)=>content, button:(_action,label)=>label,
     });
     assert.match(html, /载入文件.*选择作品/);
-    assert.equal(html.includes('作品草稿箱'), mode === 'author');
+    assert.equal(html.includes('作品草稿箱'), false);
   }
 });
