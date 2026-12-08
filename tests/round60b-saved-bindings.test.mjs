@@ -81,7 +81,7 @@ test('本机 HTTP 验证在途流式降级沿用原模型和密钥，删除后�
     if (stream) {
       sawRequest();
       await hold;
-      res.writeHead(400).end();
+      res.writeHead(400).end('stream not supported');
     } else {
       res.writeHead(200, {'Content-Type':'application/json'}).end(JSON.stringify({choices:[{message:{content:'测试回执'}}]}));
     }
@@ -91,8 +91,8 @@ test('本机 HTTP 验证在途流式降级沿用原模型和密钥，删除后�
   const url = 'http://127.0.0.1:'+server.address().port;
   const keys = new Map();
   const storage = {getItem:k=>keys.get(k),setItem:(k,v)=>keys.set(k,v),removeItem:k=>keys.delete(k)};
-  const initial = {id:'first',url:url+'/old/v1',model:'first-model'};
-  const replacement = {id:'second',url:url+'/next/v1',model:'next-model'};
+  const initial = {id:'first',viaTavern:false,url:url+'/old/v1',model:'first-model'};
+  const replacement = {id:'second',viaTavern:false,url:url+'/next/v1',model:'next-model'};
   const settings = {subApiPresets:[initial,replacement],subApiBindings:{authorWorkbench:'custom:first'}};
   writeSubApiPresetKey('first','fixture-key-first',storage);
   writeSubApiPresetKey('second','fixture-key-next',storage);

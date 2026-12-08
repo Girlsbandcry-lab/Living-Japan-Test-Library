@@ -558,17 +558,21 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-subapi-slot-select{
 .lj-api-drawer-body{padding:10px 12px;display:flex;flex-direction:column;gap:9px;background:var(--panel);border-radius:0 0 6px 6px}
 .lj-api-drawer-body.is-tavern-list{gap:5px;padding:8px 10px}
 .lj-api-tavern-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;font-size:12.5px}
-.lj-api-form-grid{display:grid;gap:9px}
-.lj-api-grid-top{grid-template-columns:minmax(130px,1fr) minmax(180px,1.5fr)}
-.lj-api-grid-mid{grid-template-columns:minmax(130px,1fr) minmax(160px,1.25fr) minmax(130px,.75fr)}
-.lj-api-num-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-body:is([data-layout="portrait"],[data-layout="mobile"]) :is(.lj-api-grid-top,.lj-api-grid-mid){grid-template-columns:minmax(0,1fr)}
+.lj-api-config-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:8px}
+.lj-api-checks{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.lj-api-advanced{min-width:0}
+.lj-api-advanced summary{cursor:pointer;font-weight:600}
+.lj-api-advanced p,.lj-api-drawer-body small{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.lj-api-advanced [data-subapi-error]{color:var(--warn)}
+.lj-api-advanced [data-subapi-error]:empty{display:none}
 .lj-api-field{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:12px;font-weight:600;color:var(--ink)}
-.lj-api-field input{
+.lj-api-field :is(input,select,textarea){
   width:100%;min-width:0;height:31px;box-sizing:border-box;padding:0 8px;
   border:1px solid var(--control-line,var(--line));border-radius:5px;
   background:var(--editor-bg,var(--panel));color:var(--ink);font-size:12.5px;
 }
+.lj-api-field textarea{height:auto;min-height:64px;padding:6px 8px;resize:vertical}
+.lj-api-drawer-body :is(input,select,textarea,button,.lj-api-field){font-size:13px}
 .lj-api-model-wrap{position:relative}
 .lj-api-model-row{display:flex;gap:5px;align-items:center}
 .lj-api-model-row input{flex:1}

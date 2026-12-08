@@ -7,7 +7,7 @@ import {resolveSubApiSlotConfig, writeSubApiPresetKey} from '../src/sub-api-clie
 function setup() {
   const memory=new Map();
   const storage={getItem:key=>memory.get(key) || null,setItem:(key,value)=>memory.set(key,value)};
-  const preset={id:'first',url:'https://old.example.invalid/v1',model:'old',maxTokens:12000};
+  const preset={id:'first',viaTavern:false,url:'https://old.example.invalid/v1',model:'old',maxTokens:12000};
   const settings={subApiPresets:[preset,{...preset,id:'other'}],subApiBindings:{anchorPlanner:'custom:first'}};
   writeSubApiPresetKey('first','test-key-1',storage);
   const resolve=()=>resolveSubApiSlotConfig(settings,'anchorPlanner',null,storage);

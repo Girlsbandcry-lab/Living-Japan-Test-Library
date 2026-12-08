@@ -177,7 +177,7 @@ test('Step 2A 独立公共副 API 双轨连接器：原样完整地址直连、�
   // 5) Direct track fetch + ST profile track skip flags
   let capturedDirectReq = null;
   const directRes = await sendSubApiRequest({
-    config: { mode: 'custom_direct', url: 'https://qianfan.baidubce.com/v2/chat/completions', model: 'deepseek-v3' },
+    config: { mode: 'custom_direct', viaTavern: false, promptPostprocess: 'merge', stream: false, url: 'https://qianfan.baidubce.com/v2/chat/completions', model: 'deepseek-v3' },
     apiKey: 'sk-test-123',
     messages: [
       { role: 'user', content: '第一段' },

@@ -1,4 +1,5 @@
-import { normalizeCopilotProjectBinding, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory, UNBOUND_SUB_API_ERROR } from './sub-api-bindings.js';
+import { describeSubApiPreset } from './sub-api-config.js';
+import { validSubApiBinding, normalizeCopilotProjectBinding, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory, UNBOUND_SUB_API_ERROR } from './sub-api-bindings.js';
 // Living Japan Phase 2 · 独立作者制作台在线参谋、角色卡蓝灯常驻世界书与洁净无历史批跑引擎 (src/workbench-copilot.js)
 // 1. 复用酒馆 ConnectionManagerRequestService / ChatCompletionService / TextCompletionService 走同通道独立后台请求；
 //    绝不写入主聊天楼层 (context.chat)，绝不触发正则脚本、总结器或 {{livingjapan}} 宏展开。
@@ -19,7 +20,7 @@ import {
 } from './workbench-protocol.js';
 import {
   normalizeSubApiPresets,
-  readSubApiPresetKey,
+  resolveSubApiSlotConfig,
   sendSubApiRequest,
 } from './sub-api-client.js';
 
@@ -84,11 +85,13 @@ export function listCopilotConnectionProfiles(context, settings = null) {
   const hasSharedPool = Boolean(Array.isArray(settings?.subApiPresets) || settings?.subApiBindings);
   if (hasSharedPool) {
     const presets = normalizeSubApiPresets(settings.subApiPresets, settings.subApi);
+    const inventory = subApiProfileInventory(context);
     for (const p of presets) {
+      if (!validSubApiBinding('custom:' + p.id, presets, inventory)) continue;
       out.push({
         id: `custom:${p.id}`,
-        name: `★ ${p.name}${p.model ? ` · ${p.model}` : ''}`,
-        api: 'custom_direct',
+        name: `★ ${p.name} · ${describeSubApiPreset(p)}${p.mode === 'custom_direct' && p.model ? ` · ${p.model}` : ''}`,
+        api: p.mode,
         model: p.model || '',
         preset: '',
         searchHint: looksLikeSearchModel(p.model),
@@ -171,34 +174,28 @@ export async function sendIndependentCopilotRequest({
   const presets = normalizeSubApiPresets(settings?.subApiPresets, settings?.subApi);
   const rawProfileStr = normalizeCopilotProjectBinding(profileId, presets, subApiProfileInventory(context), sharedPool);
   if (!rawProfileStr) throw new Error(UNBOUND_SUB_API_ERROR);
-  if (!customSender && rawProfileStr.startsWith('custom:')) {
-    const pid = rawProfileStr.slice('custom:'.length).trim();
-    const preset = presets.find(p => p.id === pid);
-    if (!preset) throw new Error(UNBOUND_SUB_API_ERROR);
+  if (!customSender) {
+    const preset = rawProfileStr.startsWith('custom:') ? presets.find(p => 'custom:' + p.id === rawProfileStr) : null;
+    const named = rawProfileStr.replace(/^st_profile:/u, '');
+    const selected = preset ? resolveSubApiSlotConfig({ ...settings,
+      subApiBindings: { ...settings?.subApiBindings, authorWorkbench: rawProfileStr } }, 'authorWorkbench', context) : null;
+    const config = selected ? { ...selected.config, borrowPresetFrame: Boolean(selected.config.borrowPresetFrame
+      || (includePreset && selected.config.mode === 'custom_direct')) }
+      : { mode: named === '__active__' ? 'st_main' : 'st_profile', profileId: named, maxTokens };
+    let partial = '';
+    let reasoning = '';
     try {
-      const res = await sendSubApiRequest({
-        context,
-        config: {
-          mode: 'custom_direct',
-          presetId: preset.id,
-          url: preset.url,
-          model: preset.model,
-          maxTokens: Math.max(Number(maxTokens) || 2800, Number(preset.maxTokens) || 4096),
-          temperature: preset.temperature ?? 0.35,
-          borrowPresetFrame: Boolean(includePreset || preset.borrowPresetFrame),
-        },
-        apiKey: readSubApiPresetKey(preset.id),
-        messages: normalizedMessages,
-        stream: Boolean(stream),
-        onProgress: info => onStream?.(info.rawPartialText || info.partialText || ''),
-        requireEndMarker: false,
-        signal,
-      });
-      return { content: res.text, reasoning: res.reasoningText || '', aborted: Boolean(signal?.aborted) };
+      const res = await sendSubApiRequest({ context, config: { ...config, includePreset, enableWebSearch },
+        apiKey: selected?.apiKey || '',
+        messages: normalizedMessages, stream, requireEndMarker: false, signal,
+        onProgress: info => {
+          reasoning = info.reasoningText;
+          const next = info.rawPartialText || info.partialText || '';
+          if (next !== partial) { partial = next; onStream?.(next); }
+        } });
+      return { content: res.text, reasoning: res.reasoningText || '', transport: res.transport, aborted: Boolean(signal?.aborted) };
     } catch (err) {
-      if (signal?.aborted || err?.name === 'AbortError') {
-        return { content: '', reasoning: '', aborted: true };
-      }
+      if (signal?.aborted || err?.name === 'AbortError') return { content: partial, reasoning, aborted: true };
       throw err;
     }
   }
@@ -211,101 +208,10 @@ export async function sendIndependentCopilotRequest({
     requireNamedSubApiProfile(context, resolvedProfileId, true);
   }
 
-  const overridePayload = {};
-  if (enableWebSearch !== undefined) {
-    overridePayload.enable_web_search = Boolean(enableWebSearch);
-  }
-
   let rawResult;
   try {
-    if (typeof customSender === 'function') {
-      rawResult = await customSender({
-        profileId: resolvedProfileId,
-        messages: normalizedMessages,
-        maxTokens,
-        includePreset,
-        stream,
-        enableWebSearch,
-        signal,
-      });
-    } else if (resolvedProfileId && resolvedProfileId !== '__active__') {
-      requireNamedSubApiProfile(context, resolvedProfileId);
-      rawResult = await context.ConnectionManagerRequestService.sendRequest(
-        resolvedProfileId,
-        normalizedMessages,
-        maxTokens,
-        {
-          stream,
-          signal,
-          extractData: true,
-          includePreset: Boolean(includePreset),
-          includeInstruct: true,
-        },
-        overridePayload,
-      );
-    } else if (context?.mainApi === 'textgenerationwebui' && context?.TextCompletionService?.processRequest) {
-      const presetName = includePreset ? context?.getPresetManager?.('textgenerationwebui')?.getSelectedPresetName?.() : undefined;
-      const instructName = context?.powerUserSettings?.instruct?.enabled ? context?.powerUserSettings?.instruct?.preset : undefined;
-      rawResult = await context.TextCompletionService.processRequest(
-        {
-          stream,
-          prompt: normalizedMessages,
-          max_tokens: maxTokens,
-          model: context?.textCompletionSettings?.model,
-          api_type: context?.textCompletionSettings?.type,
-          ...overridePayload,
-        },
-        { presetName, instructName },
-        true,
-        signal,
-      );
-    } else if (context?.ChatCompletionService?.processRequest) {
-      const oai = context.chatCompletionSettings || {};
-      const source = oai.chat_completion_source;
-      if (!source) {
-        throw new Error('酒馆当前尚未配置聊天模型通道（Chat Completion Source），请先在酒馆连接面板选好模型或使用「复制组装提示词」。');
-      }
-      const model = context.getChatCompletionModel?.()
-        || oai.openai_model
-        || oai.claude_model
-        || oai.google_model
-        || oai.openrouter_model
-        || oai.custom_model;
-      const presetName = includePreset ? context.getPresetManager?.('openai')?.getSelectedPresetName?.() : undefined;
-      rawResult = await context.ChatCompletionService.processRequest(
-        {
-          stream,
-          messages: normalizedMessages,
-          max_tokens: maxTokens,
-          model,
-          chat_completion_source: source,
-          custom_url: oai.custom_url,
-          vertexai_region: oai.vertexai_region,
-          reverse_proxy: oai.reverse_proxy,
-          proxy_password: oai.proxy_password,
-          custom_prompt_post_processing: oai.custom_prompt_post_processing,
-          enable_web_search: enableWebSearch !== undefined ? Boolean(enableWebSearch) : Boolean(oai.enable_web_search),
-          ...overridePayload,
-        },
-        { presetName },
-        true,
-        signal,
-      );
-    } else if (context?.ConnectionManagerRequestService?.sendRequest) {
-      const selected = context?.extensionSettings?.connectionManager?.selectedProfile;
-      if (!selected) {
-        throw new Error('当前未检测到可用的酒馆 API 连接配置，请先在酒馆顶栏连接 API，或使用左侧「一键复制组装提示词」。');
-      }
-      rawResult = await context.ConnectionManagerRequestService.sendRequest(
-        selected,
-        normalizedMessages,
-        maxTokens,
-        { stream, signal, extractData: true, includePreset: Boolean(includePreset), includeInstruct: true },
-        overridePayload,
-      );
-    } else {
-      throw new Error('当前环境未挂载酒馆后台请求服务（可在真酒馆中连接模型，或使用「一键复制组装提示词」）。');
-    }
+    rawResult = await customSender({ profileId: resolvedProfileId, messages: normalizedMessages,
+      maxTokens, includePreset, stream, enableWebSearch, signal });
   } catch (err) {
     if (signal?.aborted || err?.name === 'AbortError' || err?.cause?.name === 'AbortError') {
       return { content: '', reasoning: '', aborted: true };

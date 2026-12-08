@@ -309,9 +309,7 @@ export async function proposeCharacterAnchorCandidates({
           { role: 'system', content: STEPPED_CANDIDATES_PROPOSE_PROMPT },
           { role: 'user', content: userContent },
         ],
-        maxTokens: 8192,
         requireEndMarker: false,
-        stream: typeof onProgress === 'function',
         onProgress: typeof onProgress === 'function'
           ? prog => onProgress({
               ...prog,

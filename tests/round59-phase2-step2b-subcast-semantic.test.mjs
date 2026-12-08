@@ -1305,6 +1305,7 @@ test('Section 12 多渠道副接口预设库、密钥隔离、拉取模型列表
 
   // Model list fetching (`GET .../models`)
   const models = await fetchSubApiModels({
+    config: { viaTavern: false },
     url: 'https://api.deepseek.example/v1/chat/completions',
     apiKey: 'sk-ds-secret',
     fetcher: async (url, init) => {
@@ -1346,7 +1347,7 @@ test('Section 12 多渠道副接口预设库、密钥隔离、拉取模型列表
         ] }],
       },
     },
-    config: resolvedPlanner.config,
+    config: { ...resolvedPlanner.config, viaTavern: false },
     apiKey: resolvedPlanner.apiKey,
     messages: [{ role: 'user', content: '请分配片区' }],
     stream: true,
@@ -1378,7 +1379,7 @@ test('Section 12 多渠道副接口预设库、密钥隔离、拉取模型列表
   // Automatic fallback to non-streaming when upstream rejects `stream: true`
   let callSeq = 0;
   const fallbackRes = await sendSubApiRequest({
-    config: { mode: 'custom_direct', url: 'https://api.example.com/v1', model: 'test-no-stream' },
+    config: { mode: 'custom_direct', viaTavern: false, url: 'https://api.example.com/v1', model: 'test-no-stream' },
     apiKey: 'sk-test',
     messages: [{ role: 'user', content: 'ping' }],
     stream: true,

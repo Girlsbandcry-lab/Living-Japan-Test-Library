@@ -1,4 +1,5 @@
 import { normalizeSubApiBindings } from '../sub-api-bindings.js';
+import { normalizeSubApiConfig, normalizeSubApiPresets } from '../sub-api-config.js';
 import { createSmartTextScanner, foldSmartKey } from '../smart-name-folding.js';
 import { createEventVenueIndex, matchSceneEventVenues } from '../event-venues.js';
 import { readStoryClock, nextCalendarDay } from '../story-time-nodes.js';
@@ -1341,50 +1342,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       ? Math.min(20, Math.max(2, Math.round(rawFastTimeout)))
       : 6;
     const rawSub = value.subApi && typeof value.subApi === 'object' ? value.subApi : (defaults.subApi || {});
-    const rawSubMax = Number(rawSub.maxTokens);
-    const rawSubTemp = Number(rawSub.temperature);
-    defaults.subApi = {
-      mode: rawSub.mode === 'custom_direct' ? 'custom_direct' : 'st_profile',
-      profileId: typeof rawSub.profileId === 'string' && rawSub.profileId.trim() ? rawSub.profileId.trim() : '__active__',
-      url: typeof rawSub.url === 'string' ? rawSub.url.trim() : '',
-      model: typeof rawSub.model === 'string' ? rawSub.model.trim() : '',
-      maxTokens: Number.isFinite(rawSubMax) ? Math.min(32768, Math.max(256, Math.round(rawSubMax))) : 8192,
-      temperature: Number.isFinite(rawSubTemp) ? Math.min(2, Math.max(0, Math.round(rawSubTemp * 100) / 100)) : 0.35,
-    };
-    const subPresets = [];
-    const seenSubPresetIds = new Set();
-    if (Array.isArray(value.subApiPresets)) {
-      for (let i = 0; i < value.subApiPresets.length; i++) {
-        const item = value.subApiPresets[i];
-        if (!item || typeof item !== 'object') continue;
-        const pid = (typeof item.id === 'string' ? item.id.trim().replace(/[^a-zA-Z0-9_-]/gu, '_') : '') || (subPresets.length === 0 ? 'custom_default' : `custom_${subPresets.length + 1}`);
-        if (seenSubPresetIds.has(pid)) continue;
-        seenSubPresetIds.add(pid);
-        const pMax = Number(item.maxTokens);
-        const pTemp = Number(item.temperature);
-        subPresets.push({
-          id: pid,
-          name: (typeof item.name === 'string' && item.name.trim() ? item.name.trim() : `独立副接口预设 ${subPresets.length + 1}`).slice(0, 48),
-          url: typeof item.url === 'string' ? item.url.trim() : '',
-          model: typeof item.model === 'string' ? item.model.trim() : '',
-          maxTokens: Number.isFinite(pMax) ? Math.min(32768, Math.max(256, Math.round(pMax))) : 8192,
-          temperature: Number.isFinite(pTemp) ? Math.min(2, Math.max(0, Math.round(pTemp * 100) / 100)) : 0.35,
-          borrowPresetFrame: item.borrowPresetFrame === true,
-        });
-      }
-    }
-    if (!Array.isArray(value.subApiPresets)) {
-      subPresets.push({
-        id: 'custom_default',
-        name: defaults.subApi.model ? `独立接口 · ${defaults.subApi.model}` : '默认独立副接口预设',
-        url: defaults.subApi.url,
-        model: defaults.subApi.model,
-        maxTokens: defaults.subApi.maxTokens,
-        temperature: defaults.subApi.temperature,
-        borrowPresetFrame: false,
-      });
-      seenSubPresetIds.add('custom_default');
-    }
+    defaults.subApi = normalizeSubApiConfig(rawSub);
+    const subPresets = normalizeSubApiPresets(value.subApiPresets, defaults.subApi);
     defaults.subApiPresets = subPresets;
     if (!Array.isArray(value.subApiPresets) && !value.subApiBindings &&
         value.subApi?.mode === 'st_profile' && value.subApi.profileId === '__active__') {

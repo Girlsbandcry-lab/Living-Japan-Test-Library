@@ -5,7 +5,12 @@ export const UNBOUND_SUB_API_ERROR = '当前功能绑定的副接口预设已失
 
 export function validSubApiBinding(value, presets, inventory) {
   const ref = typeof value === 'string' ? value.trim() : '';
-  if (ref.startsWith('custom:')) return presets.some(p => p.id === ref.slice(7)) ? ref : '';
+  if (ref.startsWith('custom:')) {
+    const preset = presets.find(p => p.id === ref.slice(7));
+    if (!preset) return '';
+    if (preset.mode === 'st_profile' && !validSubApiBinding('st_profile:' + (preset.profileId || ''), presets, inventory)) return '';
+    return ref;
+  }
   if (ref.startsWith('st_profile:')) {
     const id = ref.slice(11);
     if (!id || id === '__active__') return '';
@@ -28,7 +33,7 @@ export function normalizeSubApiBindings(rawBindings, presets = [], legacy = null
   const prior = legacy?.mode === 'st_profile' && legacy.profileId && legacy.profileId !== '__active__';
   const first = presets[0];
   const initial = prior ? validSubApiBinding('st_profile:' + legacy.profileId, presets, inventory)
-    : first ? 'custom:' + first.id : inventory?.defaultProfileId ? 'st_profile:' + inventory.defaultProfileId : '';
+    : first ? validSubApiBinding('custom:' + first.id, presets, inventory) : inventory?.defaultProfileId ? 'st_profile:' + inventory.defaultProfileId : '';
   return Object.fromEntries(SUB_API_FUNCTION_SLOTS.map(slot => [slot,
     Object.hasOwn(saved, slot) ? validSubApiBinding(saved[slot], presets, inventory) : initial]));
 }

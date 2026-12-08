@@ -11,7 +11,7 @@ import { listCopilotConnectionProfiles, sendIndependentCopilotRequest } from '..
 import { createWorkbenchCopilot } from '../ui/workbench-copilot-actions.js';
 import { createWorkbenchProjects } from '../ui/workbench-projects.js';
 
-const a = { id:'a', name:'甲', model:'model-a', url:'https://a.invalid/v1', temperature:0.2 };
+const a = { id:'a', name:'甲', viaTavern:false, model:'model-a', url:'https://a.invalid/v1', temperature:0.2 };
 const b = { id:'b', name:'乙', model:'model-b', url:'https://b.invalid/v1', temperature:0.8 };
 const messages = [{role:'user', content:'一次隔离调用'}];
 const exactError = message => error => error.message === message;
