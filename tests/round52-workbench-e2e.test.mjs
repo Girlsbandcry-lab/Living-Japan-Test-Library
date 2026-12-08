@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { BOARD_DEFINITIONS } from '../src/boards.js';
@@ -564,9 +564,11 @@ test('独立板块 (.zip) 导出与日常「载入文件」装回：一键整套
 });
 
 test('独立制作台 UI 铁律与四项瘦身契约校验：字号保底 13px、砍除冗余工具、用户模式零打扰', async () => {
+  const uiDir = new URL('../ui/', import.meta.url);
+  const workbenchModules = (await readdir(uiDir)).filter(name => /^workbench(?:-[\w-]+)?\.js$/.test(name)).sort();
   const [wbCss, wbJs, controllerJs, runtimeCss] = await Promise.all([
     readFile(new URL('../ui/workbench.css', import.meta.url), 'utf8'),
-    readFile(new URL('../ui/workbench.js', import.meta.url), 'utf8'),
+    Promise.all(workbenchModules.map(name => readFile(new URL(name, uiDir), 'utf8'))).then(parts => parts.join('\n')),
     readFile(new URL('../ui/controller.js', import.meta.url), 'utf8'),
     readFile(new URL('../ui/runtime.css', import.meta.url), 'utf8'),
   ]);

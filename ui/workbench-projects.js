@@ -1,0 +1,588 @@
+import {
+  sanitizeAsciiSlug, runWorkbenchPreflight, buildWorkZipBundle, readWorkZipBundle,
+} from '../src/workbench-zip.js';
+import { isOfficialPlaceNumber } from '../src/place-numbers.js';
+import { cleanLabelField, formatConditionSummary } from '../src/workbench-protocol.js';
+import {
+  defaultWorkshopWorldbookName, listCopilotConnectionProfiles, loadAvailableWorldbooks,
+  resolveActiveCharacterWorldbookName, readWorldbookConstantEntries,
+} from '../src/workbench-copilot.js';
+import { flashFeedback, esc } from './workbench-shell.js';
+
+export function migrateDraftNamespace(draft, nextAuthorId, nextWorkId) {
+  if (!draft || !Array.isArray(draft.places)) return;
+  const targetPrefix = `@work:${nextAuthorId}/${nextWorkId}/`;
+  const anyWorkPlaceRe = /^@work:[^/]+\/[^/]+\/(p\d{4,})$/u;
+  const anyWorkExRe = /^@work:[^/]+\/[^/]+\/(ex_\d{4,})$/u;
+  const oldPrefix = draft.authorId && draft.workId ? `@work:${draft.authorId}/${draft.workId}/` : null;
+  const remapPlaceId = id => {
+    if (typeof id !== 'string' || !id.startsWith('@work:')) return id;
+    if (oldPrefix && id.startsWith(oldPrefix)) return targetPrefix + id.slice(oldPrefix.length);
+    const m = anyWorkPlaceRe.exec(id);
+    return m && (!oldPrefix || id.startsWith('@work:author/')) ? targetPrefix + m[1] : id;
+  };
+  const remapExId = id => {
+    if (typeof id !== 'string' || !id.startsWith('@work:')) return id;
+    if (oldPrefix && id.startsWith(oldPrefix)) return targetPrefix + id.slice(oldPrefix.length);
+    const m = anyWorkExRe.exec(id);
+    return m && (!oldPrefix || id.startsWith('@work:author/')) ? targetPrefix + m[1] : id;
+  };
+  for (const p of draft.places) {
+    p.id = remapPlaceId(p.id);
+    if (p.parentId) p.parentId = remapPlaceId(p.parentId);
+    if (p.mapStationId) p.mapStationId = remapPlaceId(p.mapStationId);
+    for (const ex of p.exclusiveEntries || []) {
+      ex.id = remapExId(ex.id);
+    }
+    if (Array.isArray(p.withdrawnExclusiveEntryIds)) {
+      p.withdrawnExclusiveEntryIds = p.withdrawnExclusiveEntryIds.map(remapExId);
+    }
+  }
+}
+
+function createBlankDraft({
+  mapId = 'japan',
+  authorId = 'author',
+  workId = 'new-stage',
+  title = '《新建舞台作品》',
+  packKind = 'board-addon',
+  version = 1,
+} = {}) {
+  return {
+    format: 'living-japan-author-places',
+    schemaVersion: 2,
+    mapId,
+    targetBoardId: mapId,
+    packKind,
+    authorId: sanitizeAsciiSlug(authorId, 'author'),
+    workId: sanitizeAsciiSlug(workId, 'new-stage'),
+    title,
+    version,
+    nextPlaceSeq: 1,
+    nextExclusiveSeq: 1,
+    places: [],
+    withdrawnPlaceIds: [],
+    credits: [],
+    workbenchMaterials: [],
+  };
+}
+
+function sanitizeDraftForSchema(draft) {
+  const clone = structuredClone(draft);
+  clone.places = (clone.places || []).map(p => {
+    const clean = { ...p };
+    if (typeof clean.body === 'string' && !clean.body.trim()) delete clean.body;
+    if (clean.originalName === '') delete clean.originalName;
+    if (typeof clean.type === 'string' && !clean.type.trim()) {
+      if (isOfficialPlaceNumber(clean.id)) delete clean.type;
+      else clean.type = '具名地点';
+    }
+    if (typeof clean.name === 'string' && !clean.name.trim()) {
+      if (isOfficialPlaceNumber(clean.id)) delete clean.name;
+      else clean.name = '未命名地点';
+    }
+    if (Array.isArray(clean.exclusiveEntries)) {
+      clean.exclusiveEntries = clean.exclusiveEntries.filter(e => String(e.title || '').trim() && String(e.body || '').trim());
+      if (!clean.exclusiveEntries.length) delete clean.exclusiveEntries;
+    }
+    if ((clone.mapId || 'japan') === 'japan' && clean.coordinates) {
+      if (!Number.isFinite(clean.coordinates.latitude) || !Number.isFinite(clean.coordinates.longitude)) {
+        clean.coordinates = null;
+      }
+    }
+    return clean;
+  });
+  if (Array.isArray(clone.workbenchMaterials)) {
+    clone.workbenchMaterials = clone.workbenchMaterials.map((m, idx) => ({
+      ...m,
+      title: cleanLabelField(m.title) || `未命名词条_${idx + 1}`,
+    }));
+  }
+  return clone;
+}
+
+function buildPreviewSafeDraft(draft) {
+  const clone = sanitizeDraftForSchema(draft);
+  delete clone.workbenchChecklist;
+  delete clone.workbenchCopilot;
+  clone.places = clone.places.filter(p => p?.id && (isOfficialPlaceNumber(p.id) || String(p.name || '').trim()));
+  return clone;
+}
+
+export function createWorkbenchProjects({
+  state, bridge, boardMapId, hostWin, notify, syncSaveBeacon, renderChrome, exportDialog,
+  knownBoards, hostDoc, askWorkbenchModal, markDirty, renderActiveSector,
+}) {
+  function draftKeyOf(authorId, workId) {
+    return JSON.stringify([authorId, workId]);
+  }
+
+  async function loadInitialProjects() {
+    state.projects.clear();
+    if (bridge.workshop?.load) {
+      const list = await bridge.workshop.load().catch(() => []);
+      for (const row of list) {
+        try {
+          const file = await bridge.workshop.read(row.key);
+          file.packKind ||= 'board-addon';
+          file.places ||= [];
+          file.withdrawnPlaceIds ||= [];
+          file.credits ||= [];
+          file.workbenchMaterials ||= [];
+          file.workbenchChecklist ||= [];
+          state.projects.set(row.key, {
+            key: row.key,
+            persistedInWorkshop: true,
+            preview: Boolean(row.preview),
+            draft: file,
+          });
+        } catch {}
+      }
+    }
+    if (state.projects.size > 0) {
+      const first = [...state.projects.values()][0];
+      state.activeKey = first.key;
+      state.aiSubMode = 'workspace';
+      state.activeSector = first.draft.places.length ? 'map' : 'ai';
+      state.livePreview = Boolean(first.preview);
+      syncSelectionForDraft(first.draft);
+      await syncCopilotStateFromDraft(first.draft);
+    } else {
+      createUnsavedWizardProject();
+      await syncCopilotStateFromDraft(currentDraft());
+    }
+  }
+
+  function createUnsavedWizardProject() {
+    const suffix = String(state.projects.size + 1).padStart(2, '0');
+    const draft = createBlankDraft({
+      mapId: boardMapId,
+      authorId: 'author',
+      workId: `stage-${suffix}`,
+      title: '《新建舞台作品》',
+      packKind: 'board-addon',
+      version: 1,
+    });
+    const key = draftKeyOf(draft.authorId, draft.workId);
+    state.projects.set(key, { key, persistedInWorkshop: false, preview: false, draft });
+    state.activeKey = key;
+    state.activeSector = 'ai';
+    state.aiSubMode = 'survey';
+    state.selectedContainerId = null;
+    state.selectedNodeId = null;
+    state.selectedMaterialId = null;
+    state.checklist = [];
+    state.evalSummary = '';
+    state.evalPackSuggestions = [];
+    state.aiChatHistory = [];
+    state.summaryApprovalOpen = false;
+    state.workshopWorldbookName = defaultWorkshopWorldbookName(draft.title);
+    state.workshopSummaryEntries = [];
+  }
+
+  function currentRecord() {
+    return state.projects.get(state.activeKey) || [...state.projects.values()][0] || null;
+  }
+  function currentDraft() {
+    return currentRecord()?.draft || null;
+  }
+
+  function syncSelectionForDraft(draft) {
+    if (!draft) return;
+    const firstContainer = draft.places.find(p => p.hasSubMap) || draft.places[0] || null;
+    if (!draft.places.some(p => p.id === state.selectedContainerId)) {
+      state.selectedContainerId = firstContainer?.id || null;
+    }
+    if (!draft.places.some(p => p.id === state.selectedNodeId)) {
+      state.selectedNodeId = draft.places[0]?.id || null;
+    }
+    if (!(draft.workbenchMaterials || []).some(m => m.id === state.selectedMaterialId)) {
+      state.selectedMaterialId = draft.workbenchMaterials?.[0]?.id || null;
+    }
+  }
+
+  function resolveHostContext() {
+    return bridge.context || hostWin.SillyTavern?.getContext?.() || null;
+  }
+
+  function refreshConnectionProfiles() {
+    const ctx = resolveHostContext();
+    const liveSettings = bridge.store?.read?.()?.livingJapanSettings || null;
+    const { profiles, defaultProfileId } = listCopilotConnectionProfiles(ctx, liveSettings);
+    state.connectionProfiles = profiles;
+    if (!profiles.some(p => p.id === state.selectedProfileId)) {
+      state.selectedProfileId = defaultProfileId || profiles[0]?.id || '__active__';
+    }
+    const active = profiles.find(p => p.id === '__active__');
+    if (active?.webSearchEnabled) {
+      state.enableWebSearch = true;
+    }
+  }
+
+  async function refreshCharacterWorldbook(explicitBookName = undefined) {
+    const ctx = resolveHostContext();
+    const wf = bridge.fetcher || hostWin.fetch?.bind(hostWin) || globalThis.fetch;
+    state.availableWorldbooks = await loadAvailableWorldbooks({ context: ctx, fetcher: wf });
+
+    const targetBook = explicitBookName !== undefined
+      ? String(explicitBookName || '').trim()
+      : (state.charWorldbookName || resolveActiveCharacterWorldbookName(ctx));
+
+    if (!targetBook) {
+      state.charWorldbookName = '';
+      state.charBlueEntries = [];
+      state.charSkippedEntriesCount = 0;
+      return;
+    }
+    const prevChecked = new Map(state.charBlueEntries.map(e => [String(e.uid), Boolean(e.checked)]));
+    const loaded = await readWorldbookConstantEntries({
+      bookName: targetBook,
+      context: ctx,
+      fetcher: wf,
+      previousCheckedMap: prevChecked,
+    });
+    state.charWorldbookName = loaded.bookName;
+    state.charBlueEntries = loaded.entries;
+    state.charSkippedEntriesCount = loaded.skippedCount;
+  }
+
+  async function refreshWorkshopSummaryWorldbook(explicitBookName = undefined) {
+    const ctx = resolveHostContext();
+    const wf = bridge.fetcher || hostWin.fetch?.bind(hostWin) || globalThis.fetch;
+    const draft = currentDraft();
+    const targetBook = String(
+      explicitBookName !== undefined
+        ? explicitBookName
+        : (state.workshopWorldbookName || defaultWorkshopWorldbookName(draft?.title)),
+    ).trim();
+    state.workshopWorldbookName = targetBook;
+    if (!targetBook) {
+      state.workshopSummaryEntries = [];
+      return;
+    }
+    const prevChecked = new Map(state.workshopSummaryEntries.map(e => [String(e.uid), Boolean(e.checked)]));
+    const loaded = await readWorldbookConstantEntries({
+      bookName: targetBook,
+      context: ctx,
+      fetcher: wf,
+      previousCheckedMap: prevChecked,
+    });
+    state.workshopSummaryEntries = loaded.entries;
+  }
+
+  function persistCopilotFieldsOntoDraft(draft) {
+    if (!draft) return;
+    const validChecklist = (state.checklist || [])
+      .filter(r => r && cleanLabelField(r.name))
+      .map((r, idx) => ({
+        id: cleanLabelField(r.id) || `chk_${idx + 1}`,
+        done: Boolean(r.done),
+        kind: ['PLACE', 'SLICE', 'MAT'].includes(r.kind) ? r.kind : 'PLACE',
+        name: cleanLabelField(r.name),
+        parent: String(r.parent || '').trim(),
+        brief: String(r.brief || '').trim(),
+      }));
+    if (validChecklist.length) draft.workbenchChecklist = validChecklist;
+    else delete draft.workbenchChecklist;
+
+    draft.workbenchCopilot = {
+      worldNotes: String(state.worldNotes || ''),
+      surveyCustomText: String(state.surveyCustomText || ''),
+      scaleLabel: String(state.surveyScaleLabel || ''),
+      mountCharWorldbook: Boolean(state.mountCharWorldbook),
+      mountWorkshopWorldbook: Boolean(state.mountWorkshopWorldbook),
+      workshopWorldbookName: String(state.workshopWorldbookName || ''),
+      batchSize: Math.max(1, Math.min(3, Math.floor(Number(state.batchSize) || 2))),
+      evalSummary: String(state.evalSummary || ''),
+      evalPackSuggestions: (state.evalPackSuggestions || [])
+        .filter(s => s && ['official-mat', 'region-poi', 'author-work', 'personal-save'].includes(s.category))
+        .map(s => ({
+          category: s.category,
+          packId: String(s.packId || ''),
+          label: String(s.label || ''),
+          reason: String(s.reason || ''),
+        })),
+    };
+  }
+
+  async function syncCopilotStateFromDraft(draft) {
+    if (!draft) return;
+    const cfg = draft.workbenchCopilot || {};
+    state.checklist = Array.isArray(draft.workbenchChecklist)
+      ? structuredClone(draft.workbenchChecklist)
+      : [];
+    if (typeof cfg.worldNotes === 'string' && cfg.worldNotes) state.worldNotes = cfg.worldNotes;
+    state.surveyCustomText = String(cfg.surveyCustomText || '');
+    state.surveyScaleLabel = String(cfg.scaleLabel || '中型舞台（10～35 处点位与条件切片）');
+    state.mountCharWorldbook = cfg.mountCharWorldbook !== false;
+    state.mountWorkshopWorldbook = cfg.mountWorkshopWorldbook !== false;
+    state.workshopWorldbookName = String(cfg.workshopWorldbookName || defaultWorkshopWorldbookName(draft.title));
+    state.batchSize = Math.max(1, Math.min(3, Math.floor(Number(cfg.batchSize) || 2)));
+    state.evalSummary = String(cfg.evalSummary || '');
+    state.evalPackSuggestions = Array.isArray(cfg.evalPackSuggestions) ? structuredClone(cfg.evalPackSuggestions) : [];
+    state.summaryApprovalOpen = false;
+    await refreshWorkshopSummaryWorldbook(state.workshopWorldbookName);
+  }
+
+  async function loadCharacterBlueWorldbook() {
+    refreshConnectionProfiles();
+    await Promise.all([
+      refreshCharacterWorldbook(),
+      refreshWorkshopSummaryWorldbook(),
+    ]);
+  }
+
+  // --- Build Root Shell DOM ---
+
+  async function syncLivePreview() {
+    const draft = currentDraft();
+    if (!draft || !bridge.activateDraftPreviews) return;
+    try {
+      if (state.livePreview && draft.packKind !== 'standalone-board') {
+        await bridge.activateDraftPreviews([buildPreviewSafeDraft(draft)]);
+      } else {
+        await bridge.clearDraftPreviews?.();
+      }
+    } catch (err) {
+      notify(`实时预览同步提醒：${err.message || err}`, true);
+    }
+  }
+
+  async function saveCurrentProject(triggerBtn = null) {
+    const rec = currentRecord();
+    if (!rec) return false;
+    const draft = rec.draft;
+    const nextAuthor = sanitizeAsciiSlug(draft.authorId, 'author');
+    const nextWork = sanitizeAsciiSlug(draft.workId, 'stage');
+    migrateDraftNamespace(draft, nextAuthor, nextWork);
+    draft.authorId = nextAuthor;
+    draft.workId = nextWork;
+    draft.title = String(draft.title || '').trim() || '《未命名作品》';
+    draft.version = Math.max(1, Math.floor(Number(draft.version) || 1));
+    draft.mapId = boardMapId;
+    draft.targetBoardId = boardMapId;
+    persistCopilotFieldsOntoDraft(draft);
+
+    const newKey = draftKeyOf(draft.authorId, draft.workId);
+    if (bridge.workshop) {
+      try {
+        const existingList = bridge.workshop.list();
+        if (!existingList.some(r => r.key === newKey)) {
+          await bridge.workshop.create({
+            authorId: draft.authorId,
+            workId: draft.workId,
+            title: draft.title,
+            version: draft.version,
+          });
+        }
+        if (rec.persistedInWorkshop && rec.key !== newKey) {
+          await bridge.workshop.setPreview?.(rec.key, false).catch(() => {});
+        }
+        rec.persistedInWorkshop = true;
+        const cleanSnapshot = sanitizeDraftForSchema(draft);
+        await bridge.workshop.update(newKey, file => {
+          for (const k of Object.keys(file)) {
+            if (!(k in cleanSnapshot)) delete file[k];
+          }
+          Object.assign(file, cleanSnapshot);
+        }, { refresh: false });
+        if (state.livePreview && draft.packKind !== 'standalone-board') {
+          await bridge.workshop.setPreview(newKey, true).catch(() => {});
+        }
+      } catch (err) {
+        notify(`保存未完成：${err.message || err}`, true);
+        return false;
+      }
+    }
+
+    if (newKey !== rec.key) {
+      state.projects.delete(rec.key);
+      rec.key = newKey;
+      state.projects.set(newKey, rec);
+      state.activeKey = newKey;
+    }
+    state.dirty = false;
+    syncSaveBeacon();
+    if (state.livePreview) await syncLivePreview();
+    if (triggerBtn) flashFeedback(triggerBtn, '✓ 已保存', 900, syncSaveBeacon);
+    renderChrome();
+    return true;
+  }
+
+  // ===========================================================================
+  // Render Top Chrome & Return Bar
+  // ===========================================================================
+
+  // ===========================================================================
+  // Export Preflight & Standard .zip Download Dialog
+  // ===========================================================================
+  function openExportDialog() {
+    const draft = currentDraft();
+    if (!draft) return;
+    const preflight = runWorkbenchPreflight(draft);
+    const bodyEl = exportDialog.querySelector('[data-wb-export="body"]');
+    const dlBtn = exportDialog.querySelector('[data-wb-export="download"]');
+    dlBtn.disabled = !preflight.ok;
+
+    bodyEl.innerHTML = `
+      <div class="wb-card" style="background:var(--wb-surface-alt);padding:12px 14px;">
+        <div style="font-size:15.5px;font-weight:700;">
+          ${esc(draft.title)} · <span style="color:var(--wb-accent);">${draft.packKind === 'standalone-board' ? '独立地区块 (standalone-board)' : '地区补充包 (board-addon)'}</span>
+        </div>
+        <div class="wb-help" style="margin-top:3px;">
+          标识：<code>@${esc(draft.authorId)}/${esc(draft.workId)}</code> v${esc(draft.version)} ｜ 地点 ${preflight.stats.placeCount} 处（含 ${preflight.stats.subMapCount} 张子底图）｜ 专属词条 ${preflight.stats.exclusiveCount} 条 ｜ 通用词条 ${preflight.stats.materialCount} 篇
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${preflight.gates.map(gate => `
+          <div style="padding:10px 12px;border-radius:6px;border:1px solid ${gate.ok ? 'var(--wb-line)' : 'var(--wb-warn)'};background:${gate.ok ? 'var(--wb-editor-bg)' : 'var(--wb-warn-soft)'};">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong style="font-size:14px;">${esc(gate.title)}</strong>
+              <span class="wb-badge ${gate.ok ? 'wb-badge-ok' : 'wb-badge-warn'}">${esc(gate.badge)}</span>
+            </div>
+            ${gate.issues?.length ? `
+              <ul style="margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--wb-warn);">
+                ${gate.issues.map(iss => `<li>${esc(iss)}</li>`).join('')}
+              </ul>
+            ` : ''}
+            ${gate.credits?.length ? `
+              <div class="wb-help" style="margin-top:5px;">自动附带致谢：${esc(gate.credits.join(' ； '))}</div>
+            ` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    if (!exportDialog.open) exportDialog.showModal();
+  }
+
+  function bindExportDialog() {
+    exportDialog.addEventListener('click', async e => {
+      const act = e.target.closest('[data-wb-export]')?.dataset.wbExport;
+      if (act === 'close') {
+        exportDialog.close();
+        return;
+      }
+      if (act === 'download') {
+        const draft = currentDraft();
+        if (!draft) return;
+        const dlBtn = exportDialog.querySelector('[data-wb-export="download"]');
+        dlBtn.disabled = true;
+        try {
+          await saveCurrentProject();
+          const bundle = await buildWorkZipBundle(draft, {
+            fetcher: bridge.fetcher,
+            knownBoards,
+          });
+          const blob = new Blob([bundle.zipBytes], { type: 'application/zip' });
+          const url = URL.createObjectURL(blob);
+          const a = hostDoc.createElement('a');
+          a.href = url;
+          a.download = bundle.filename;
+          hostDoc.body.append(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          exportDialog.close();
+          notify(`已成功打包并下载发行文件：${bundle.filename}`);
+        } catch (err) {
+          dlBtn.disabled = false;
+          notify(`打包失败：${err.message || err}`, true);
+        }
+      }
+    });
+  }
+
+  // ===========================================================================
+  // Import Existing .json / .zip into Workbench for Iteration
+  // ===========================================================================
+  async function importWorkIntoWorkbench() {
+    const input = hostDoc.createElement('input');
+    input.type = 'file';
+    input.accept = '.zip,.json,application/zip,application/json';
+    input.hidden = true;
+    const file = await new Promise(resolve => {
+      const done = f => { input.remove(); resolve(f); };
+      input.onchange = () => done(input.files?.[0] || null);
+      input.oncancel = () => done(null);
+      hostDoc.body.append(input);
+      input.click();
+    });
+    if (!file) return;
+
+    try {
+      let placesFile = null;
+      let fallbackMaterials = [];
+      let isStandalone = false;
+      if (/\.zip$/iu.test(file.name)) {
+        const unpacked = await readWorkZipBundle(new Uint8Array(await file.arrayBuffer()));
+        placesFile = unpacked.placesFile;
+        isStandalone = Boolean(unpacked.mapFile || unpacked.creditsManifest?.packKind === 'standalone-board');
+        if (unpacked.materialsFile?.fragments?.length) {
+          const catMap = new Map((unpacked.materialsFile.categories || []).map(c => [c.id, c]));
+          fallbackMaterials = unpacked.materialsFile.fragments.map((f, idx) => {
+            const cat = catMap.get(f.categoryId);
+            return {
+              id: f.id || `wbmat_imp_${idx + 1}`,
+              ch: cat?.layer || 'TN',
+              branch: cat?.name || '导入支系',
+              title: f.title || `词条_${idx + 1}`,
+              cond: formatConditionSummary(f.conditions),
+              ...(f.eventPreview?.placeNames?.length ? { eventVenueNames: [...f.eventPreview.placeNames] } : {}),
+              body: f.body || '',
+            };
+          });
+        }
+      } else {
+        placesFile = JSON.parse((await file.text()).replace(/^\uFEFF/u, ''));
+      }
+      if (placesFile?.format !== 'living-japan-author-places') {
+        throw new Error('请选择作品地点 JSON 或工作台导出的 .zip 压缩包');
+      }
+      const importedDraft = {
+        ...placesFile,
+        mapId: boardMapId,
+        targetBoardId: boardMapId,
+        packKind: isStandalone || placesFile.packKind === 'standalone-board' ? 'standalone-board' : 'board-addon',
+        places: placesFile.places || [],
+        withdrawnPlaceIds: placesFile.withdrawnPlaceIds || [],
+        credits: placesFile.credits || [],
+        workbenchMaterials: placesFile.workbenchMaterials?.length ? placesFile.workbenchMaterials : fallbackMaterials,
+      };
+      const key = draftKeyOf(importedDraft.authorId, importedDraft.workId);
+      if (state.projects.has(key)) {
+        const overwriteAns = await askWorkbenchModal({
+          title: '覆盖已有同名草稿',
+          message: `工作台中已存在标识为 @${importedDraft.authorId}/${importedDraft.workId} 的工程《${state.projects.get(key)?.draft?.title || ''}》，是否用本次导入的文件覆盖它？`,
+          choices: [
+            { id: 'cancel', label: '取消' },
+            { id: 'overwrite', label: '覆盖现有草稿', primary: true },
+          ],
+        });
+        if (overwriteAns.id !== 'overwrite') return;
+      }
+      const alreadyPersisted = Boolean(bridge.workshop?.list?.().some(r => r.key === key));
+      state.projects.set(key, { key, persistedInWorkshop: alreadyPersisted, preview: false, draft: importedDraft });
+      state.activeKey = key;
+      state.aiSubMode = 'workspace';
+      state.activeSector = 'map';
+      syncSelectionForDraft(importedDraft);
+      await syncCopilotStateFromDraft(importedDraft);
+      markDirty();
+      await saveCurrentProject();
+      notify(`已载入《${importedDraft.title}》到工作台，可直接修改或继续打包`);
+      renderActiveSector();
+    } catch (err) {
+      notify(`导入草稿失败：${err.message || err}`, true);
+    }
+  }
+
+  return {
+    loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft,
+    syncSelectionForDraft, resolveHostContext, refreshConnectionProfiles,
+    refreshCharacterWorldbook, refreshWorkshopSummaryWorldbook, persistCopilotFieldsOntoDraft,
+    syncCopilotStateFromDraft, loadCharacterBlueWorldbook, syncLivePreview, saveCurrentProject,
+    openExportDialog, importWorkIntoWorkbench, bindExportDialog,
+  };
+}
