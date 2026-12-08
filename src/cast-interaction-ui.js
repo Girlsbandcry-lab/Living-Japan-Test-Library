@@ -862,6 +862,12 @@ export function createCastInteractionUI({
     });
   }
 
+  function setCrowded(next) {
+    if (crowded === next) return;
+    crowded = next;
+    entry?.setCrowdedMode?.(next);
+  }
+
   function syncFrameOutside() {
     const frames = crowdExpanded
       ? Array.from(doc.querySelectorAll('#living-japan-viewport iframe'), frame => frame.contentDocument).filter(Boolean)
@@ -946,12 +952,8 @@ export function createCastInteractionUI({
     const hiddenByPanel = Boolean(entrySnapshot.isOpen && !keepWithPanel);
     const panel = entrySnapshot.isOpen && keepWithPanel ? doc.getElementById('living-japan-viewport') : null;
     panelWatch.track(panel);
-    const wasCrowded = crowded;
-    crowded = Boolean(settings.castTrackingEnabled !== false && panel && entrySnapshot.dockEdge && crowdedCastSide(visibleCastView(win),
-      panel.getBoundingClientRect(), resolveDockSide(), entry.control.getBoundingClientRect()));
-    if (!wasCrowded && crowded && !entrySnapshot.edgeHidden && !entrySnapshot.dragging && !entrySnapshot.menuOpen && !entrySnapshot.helpOpen && !entrySnapshot.speechOpen) {
-      entry?.collapseToEdge?.({keepDefaultAnchor:true});
-    }
+    setCrowded(Boolean(settings.castTrackingEnabled !== false && panel && entrySnapshot.dockEdge && crowdedCastSide(visibleCastView(win),
+      panel.getBoundingClientRect(), resolveDockSide(), entry.control.getBoundingClientRect())));
     if (!crowded || settings.castTrackingEnabled === false) crowdExpanded = false;
     pcRoot.toggleAttribute('data-crowded', crowded);
     syncFrameOutside();
@@ -1491,7 +1493,7 @@ export function createCastInteractionUI({
     isRenderingDom = true;
     try {
       if (isMobileSurface()) {
-        crowded = false;
+        setCrowded(false);
         crowdExpanded = false;
         panelWatch.track(null);
         syncFrameOutside();
@@ -2242,6 +2244,7 @@ export function createCastInteractionUI({
     if (mobSheetEnterTimer) win.clearTimeout(mobSheetEnterTimer);
     if (closingTimer) win.clearTimeout(closingTimer);
     panelWatch.destroy();
+    setCrowded(false);
     crowdExpanded = false;
     syncFrameOutside();
     unsubStore?.();

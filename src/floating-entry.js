@@ -76,6 +76,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   let destroyed = false, isOpen = false, hovered = false, focused = false, gesture = null, suppressUntil = 0, errorText = '';
   let saved = store.read(), mapId = getMapId(), savedPoint, savedEdge;
   let ambient = { season: 'none', daypart: 'none', weather: 'none' }, lastSvgSignature;
+  let castCrowded = false;
   let update = { kind: 'none', signature: '' }, pendingSpeech = false, dismissed = false;
   let updateText = '', guardKind = 'none', guardMuted = new Set(), returningFocus = false;
   let birdScale, outer = 58, castCompanion = null, perchedMode = false, openAnchorPlanner = null, openCastPanel = null;
@@ -348,7 +349,6 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     castCompanion?.cancelSlowCollapse?.();
     if (control.hasAttribute('data-edge-hidden')) {
       control.removeAttribute('data-edge-hidden');
-      control.removeAttribute('data-keep-default-anchor');
       render();
     }
   }
@@ -360,6 +360,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     }
   }
   function scheduleIdle() {
+    if (castCrowded && control.hasAttribute('data-edge-hidden')) { clear('idle'); return; }
     reveal();
     const blockedByOpen = isOpen && !control.hasAttribute('data-keep-with-panel');
     if (destroyed || gesture || hovered || focused || castCompanion?.blocksIdle?.() || blockedByOpen || !menu.hidden || !helpCard.hidden || !bubble.hidden) return;
@@ -625,7 +626,24 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     scheduleCompanionIdle() {
       scheduleIdle();
     },
-    collapseToEdge({keepDefaultAnchor = false} = {}) {
+    setCrowdedMode(value) {
+      castCrowded = value;
+      if (!value) {
+        if (control.hasAttribute('data-keep-default-anchor')) {
+          control.removeAttribute('data-keep-default-anchor');
+          reveal();
+        }
+        return;
+      }
+      const edge = savedEdge || nearestEdge();
+      if (!edge || control.hasAttribute('data-edge-hidden')) return;
+      control.toggleAttribute('data-keep-default-anchor', !savedPoint && edge === 'right');
+      if (!gesture && menu.hidden && helpCard.hidden && bubble.hidden) {
+        control.setAttribute('data-edge-hidden', edge);
+        render();
+      }
+    },
+    collapseToEdge() {
       const edge = savedEdge || nearestEdge();
       if (!edge) return false;
       clear('idle');
@@ -633,7 +651,6 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
       if (!menu.hidden) closeMenu(false);
       closeHelp();
       hideSpeech();
-      control.toggleAttribute('data-keep-default-anchor', keepDefaultAnchor && !savedPoint && edge === 'right');
       control.setAttribute('data-edge-hidden', edge);
       render();
       return true;

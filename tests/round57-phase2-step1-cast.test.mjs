@@ -908,8 +908,15 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
     const freshAnchor = entry.control.getBoundingClientRect();
     entry.setOpen(true);
     check(Boolean(castUi.pcRoot.querySelector('.lj-cast-micro')) && freshAnchor.right < 900, '900px 横窗使用从未拖动的新用户默认鸟位');
-    check(entry.control.getBoundingClientRect().x === freshAnchor.x && entry.control.getBoundingClientRect().y === freshAnchor.y,
+    check(entry.control.dataset.edgeHidden === 'right' && entry.control.getBoundingClientRect().x === freshAnchor.x && entry.control.getBoundingClientRect().y === freshAnchor.y,
       '没有保存过鸟位置时，拥挤面板也应保持默认鸟位的边距');
+    entry.setOpen(false);
+    entry.setUpdateSummary({kind:'program',signature:'test-notice',program:{},packs:{items:[]}});
+    entry.setOpen(true);
+    check(!entry.control.hasAttribute('data-edge-hidden') && !entry.control.querySelector('.lj-shima-speech-bubble').hidden, '显示提示期间保持鸟和提示可见');
+    advance(14000);
+    check(entry.control.dataset.edgeHidden === 'right' && entry.control.getBoundingClientRect().x === freshAnchor.x,
+      '提示结束后由空闲计时收拢也应保留默认边距');
     entry.setOpen(false);
     panel.remove();
 
