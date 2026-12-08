@@ -106,6 +106,55 @@ test('v2 places share one descriptor per district and preserve independent regio
   assert.deepEqual(index.activeRegionCodes,['13','27']);
 });
 
+test('旧地区词表与 V3.2 同装，空关键词按父类及细类只打开命中的行政分表',async()=>{
+  const parent='in.living-work.plant-logistics', leaf=parent+'.underground-flood-cathedral';
+  const otherLeaf=parent+'.giant-sewer-culvert-pump-station', unrelated='in.dining.noodles.udon';
+  const districts=[['13101','13'],['24201','24'],['27101','27']];
+  const tables=districts.map(([d,r])=>descriptor(d,r)),files=new Map(),reads=[];
+  function row(id,typeId,which){
+    return {id,name:'地点'+id,kind:'poi',typeId,classificationId:typeId,
+      typePathIds:['layer:IN',typeId.split('.').slice(0,2).join('.'),typeId.split('.').slice(0,3).join('.'),typeId],
+      regionCode:districts[which][1],adminNodeId:'ward-'+districts[which][0],coordinates:{x:4,y:5}};
+  }
+  const groups=[[row('000A1',unrelated,0)],[row('000A2',leaf,1),row('000A3',otherLeaf,1)],[row('000A4',leaf,2)]];
+  for(const [index,table] of tables.entries()) files.set(table.path,{rows:groups[index]});
+  function manifest(id,positions){
+    const chosen=positions.map(n=>tables[n]);
+    const source={placeTables:chosen,placeLocatorPath:id+'-ids',placeSearchPath:id+'-search'};
+    if(id==='metro')source.categories=[{id:parent,name:'上版类名'},{id:'type:旧地区特有类',name:'旧地区特有类'}];
+    const items=positions.flatMap(i=>groups[i].map(r=>[r,i]));
+    files.set(source.placeLocatorPath,{districts:positions.map(i=>tables[i].districtCode),aliases:{},
+      spans:items.map(([r,i])=>[parseInt(r.id,36),parseInt(r.id,36),positions.indexOf(i),0])});
+    files.set(source.placeSearchPath,{rows:items.map(([r])=>[r.id,[r.name],r.typeId,r.adminNodeId])});
+    return {id,regionCodes:chosen.map(t=>t.regionCodes[0]),nationalManifestFragment:{canonicalPlaces:source}};
+  }
+  const index=composeRegionIndex({nationalManifest:{},availableRegions:[],regionPackageIds:{}},
+    {manifests:[manifest('metro',[0]),manifest('kinki',[1,2])]});
+  assert.equal(suggestPlaceCategories(index,'都市地下巨型防洪调蓄神殿')[0].id,leaf);
+  assert.ok(suggestPlaceCategories(index,'旧地区特有类').length);
+  assert.notEqual(index.canonicalPlaces.categories.find(c=>c.id===parent).name,'上版类名');
+  let completion;
+  const fetcher=Object.assign(()=>{throw Error('使用安装包读取入口');},{
+    async readJson(path){
+      const key=path.slice('data/national/'.length);reads.push(key);
+      assert.ok(files.has(key),key);return files.get(key);
+    },
+  });
+  const service=createRegionService({index,fetcher,onSearchUpdate(event){
+    if(event.type==='complete')completion.resolve(event.result.items.map(r=>r.id).sort());
+    if(event.type==='error')completion.reject(new Error(event.result.message));
+  }});
+  async function lookup(categoryId,regionCode){
+    completion=Promise.withResolvers();
+    service.startTextSearch('',{categoryId,regionCode});
+    return completion.promise;
+  }
+  assert.deepEqual(await lookup(leaf,'24'),['000A2']);
+  assert.deepEqual(reads.filter(path=>tables.some(t=>t.path===path)),[tables[1].path]);
+  assert.deepEqual(await lookup(parent,'00'),['000A2','000A3','000A4']);
+  assert.deepEqual(reads.filter(path=>tables.some(t=>t.path===path)),[tables[1].path,tables[2].path]);
+});
+
 test('a v2 map keeps its bundled directory when one introduction is edited', async () => {
   const reads = [];
   const assets = {
