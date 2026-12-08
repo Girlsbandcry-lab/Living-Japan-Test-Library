@@ -757,6 +757,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
         subSpace: resolved.subSpace || row.subSpace || '',
         remark: resolved.remark || row.remark || '',
         isManual: Boolean(row.isManual || ov.added.some(a => (foldSmartKey(a.name, { compactSpaces: true }) || a.name) === charKey)),
+        isManuallyBound: Boolean(useManualBind),
         isPresent: Boolean(resolved.isPresent),
         isUnknown: Boolean(resolved.isUnknown),
         placeEntity: resolved.placeEntity || null,

@@ -1,6 +1,8 @@
 @import url("../src/update-colors.css");
 @import url("./scrollbars.css");
 @import url("./place-reading.css");
+@import url("./map-cast-roster.css");
+@import url("./map-cast-pins.css");
 /* LJ-EXT-APPROVED-LAYOUT: fit the approved workspaces to the extension viewport. */
 html,body{margin:0!important;padding:0!important;width:100%;height:100%;overflow:hidden;background:var(--paper,#f2f8f7)}
 body{--paper:#ecefe9;--panel:#faf9f5;--ink:#1e2b2f;--muted:#55676c;--accent:#245e63;--accent-dark:#1b4b4f;--sea:var(--accent);--line:#d4ddd8;--control-line:#afc0bc;--control:var(--control-line);--soft:#dfefef;--hover:#e9f1ee;--on-accent:#fff;--warn:#9b5616;--warn-soft:#fbf0df;--warnsoft:var(--warn-soft);--ok:#2b6e57;--origin:#ad4338;--copper:#b5582a;--glass:rgba(250,249,245,.74);--glass-card:rgba(250,249,245,.82);--glass-side:rgba(250,249,245,.88);--glass-stroke:rgba(36,94,99,.18);--switch-off:#dde4e1;--switch-knob:#6e8185;--surface-alt:#f2f4ef;--editor-bg:#fff;--disabled:#6d7f84;--disabled-bg:#e9eeeb;color-scheme:light;font-family:Inter,"Noto Sans CJK SC","Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink)}
@@ -5762,105 +5764,3 @@ body:is([data-layout="portrait"], [data-layout="mobile"]) .lj-browse-scope-grid 
 .lj-browse-scope-copy { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
 .lj-browse-scope-item strong { font-weight: 600; flex: none; white-space: nowrap; }
 .lj-browse-scope-item small { color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-
-.lj-map-cast-nameplate-hud {
-  position: absolute; z-index: 12;
-  left: 56px; top: 8px;
-  max-width: min(400px, calc(100% - 170px));
-  padding: 5px 7px; border-radius: 7px;
-  border: 1px solid var(--line);
-  background: var(--glass, rgba(250, 249, 245, 0.92));
-  box-shadow: 0 3px 12px rgba(15, 32, 43, 0.14);
-  display: flex; flex-direction: column; gap: 5px;
-}
-.lj-map-cast-nameplate-hud.is-collapsed {
-  padding: 0; border: none; background: transparent; box-shadow: none;
-}
-.lj-map-cast-nameplate-hud:not(.is-collapsed) {
-  box-sizing: border-box;
-  width: 28rem;
-  height: var(--lj-plate-height, fit-content);
-  max-height: min(var(--lj-plate-height, 16rem), calc(100% - var(--lj-plate-clearance, 68px)));
-  background: var(--panel);
-  overflow: hidden;
-  backdrop-filter: none;
-}
-.lj-nameplate-pill-toggle {
-  appearance: none; min-height: 26px; padding: 2px 10px; border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--glass, rgba(250, 249, 245, 0.92));
-  color: var(--ink); font-size: 11.5px; font-weight: 650; cursor: pointer;
-  box-shadow: 0 2px 8px rgba(15, 32, 43, 0.12);
-}
-.lj-nameplate-pill-toggle:hover { background: var(--panel); color: var(--accent); border-color: var(--accent); }
-.lj-nameplate-empty { font-size: 11px; color: var(--muted); padding: 1px 4px; }
-body[data-layout="desktop"] .work7:not(.side-off) .lj-map-cast-nameplate-hud {
-  left: 56px; top: 8px;
-  max-width: min(390px, calc(100% - var(--edge, 0px) - 180px));
-}
-body[data-layout="desktop"]:not([data-cast-focus-pick]) #work7.is-route-idle:not(.side-off) .lj-map-cast-nameplate-hud {
-  top: 38px;
-}
-body[data-layout="desktop"]:not([data-cast-focus-pick]) #work7:not(.is-route-idle):not(.side-off) .lj-map-cast-nameplate-hud {
-  top: 58px;
-}
-body[data-layout="desktop"] .work7.side-off .lj-map-cast-nameplate-hud {
-  left: 56px; top: 8px;
-  max-width: min(440px, calc(100% - 220px));
-}
-body:is([data-layout="portrait"], [data-layout="mobile"]) #mapCanvas .lj-map-cast-nameplate-hud {
-  left: 48px; top: auto; bottom: 8px; max-width: calc(100% - 92px); padding: 4px 6px;
-  --lj-plate-clearance: 16px;
-}
-body:is([data-layout="portrait"], [data-layout="mobile"]) #fullMapCanvas .lj-map-cast-nameplate-hud {
-  left: 48px; top: 48px; bottom: auto; max-width: calc(100% - 116px); padding: 4px 6px;
-}
-body:is([data-layout="portrait"], [data-layout="mobile"]) #fullMapCanvas:is(:has(.search-history:not([hidden]):not([data-covered="true"])), :has(.lj-map-breadcrumb:not([hidden]))) .lj-map-cast-nameplate-hud {
-  top: 80px;
-  --lj-plate-clearance: 88px;
-}
-body:is([data-layout="portrait"], [data-layout="mobile"]) #fullMapCanvas:has(.search-history:not([hidden]):not([data-covered="true"])):has(.lj-map-breadcrumb:not([hidden])) .lj-map-cast-nameplate-hud {
-  top: 112px;
-  --lj-plate-clearance: 120px;
-}
-body:is([data-layout="portrait"], [data-layout="mobile"]) .lj-map-cast-nameplate-hud.is-collapsed {
-  padding: 0;
-}
-.lj-nameplate-modes {
-  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; align-self: flex-start;
-}
-.lj-nameplate-modes button {
-  appearance: none; min-height: 22px; padding: 1px 7px; border-radius: 4px;
-  border: 1px solid var(--line); background: var(--panel); color: var(--muted);
-  font-size: 11px; font-weight: 650; cursor: pointer;
-}
-.lj-nameplate-modes button.on {
-  background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff);
-}
-.lj-nameplate-chips {
-  display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto; min-height: 0;
-  align-content: flex-start; overflow-y: auto; overscroll-behavior: contain;
-}
-.lj-map-cast-nameplate-hud [data-plate-resize] {
-  appearance: none; border: 0; border-radius: 4px; background: transparent;
-  display: grid; place-items: center; width: 100%; height: 16px; padding: 0;
-  flex: none; touch-action: none; cursor: ns-resize;
-}
-.lj-map-cast-nameplate-hud [data-plate-resize]::after {
-  content: ''; width: 36px; height: 3px; border-radius: 3px; background: var(--muted);
-}
-body:is([data-layout="portrait"], [data-layout="mobile"]) #mapCanvas [data-plate-resize] {
-  order: -1;
-}
-.lj-map-nameplate-chip {
-  appearance: none; display: inline-flex; align-items: center; gap: 3px;
-  min-height: 23px; padding: 1px 8px; border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
-  background: var(--panel); color: var(--ink);
-  font-size: 11.5px; font-weight: 650; cursor: pointer;
-  max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: start;
-}
-.lj-map-nameplate-chip:hover,
-.lj-map-nameplate-chip.is-active {
-  background: var(--soft); border-color: var(--accent); color: var(--accent);
-}

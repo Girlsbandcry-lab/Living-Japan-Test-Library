@@ -2,13 +2,14 @@ import {placeMarkIcon} from './favorite-star.js';
 import { sheetId, positionOnSheet, coordinatesInSheet } from './board-coordinates.js';
 import { createBoardVectorLayer } from './board-vector-layer.js';
 import { createModernBoardLayer, isModernBoardSheet } from './board-modern-layer.js';
+import {createCameraFrames,createCastFlights,fitCastCamera,projectToCamera} from './cast-map-camera.js';
 export { sheetId, boardCoordinateLabel, positionOnSheet, coordinatesInSheet } from './board-coordinates.js';
 
 // LJ-BOARD-DETAIL: labels and place picks share one camera in the original sheet coordinates.
 const maximumZoom = 4096;
-const limitZoom = value => Math.max(.6, Math.min(maximumZoom, value));
+const limitZoom = (value,minimum=.6) => Math.max(minimum, Math.min(maximumZoom, value));
 
-export function createBoardMap(surface, {board, baseUrl, catalog, interactionViewport, getPickObstacles, onSelect, onAppend, onEmptyClick, onPickPosition, onViewChange}) {
+export function createBoardMap(surface, {board, baseUrl, catalog, interactionViewport, getPickObstacles, getLivingAreaFrame, getCastFrame, onSelect, onAppend, onEmptyClick, onPickPosition, onViewChange,onCameraFrame}) {
   const doc = surface.ownerDocument, win = doc.defaultView;
   const layer = doc.createElement('div'), artwork = doc.createElement('div'), marks = doc.createElement('div');
   const source = doc.createElement('a'), error = doc.createElement('p');
@@ -18,6 +19,9 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
   let alignWhenLoaded = null;
   let gesture = null, picking = false, picked = null, pickRef = null, selected = null, results = [], hidden = new Set(), pins = [];
   let sourceLayoutDirty=true;
+  let castMinZoom=.6;
+  const castFrames=createCameraFrames(onCameraFrame);
+  const castFlights=createCastFlights(fn=>win.requestAnimationFrame(fn),id=>win.cancelAnimationFrame(id));
 
   layer.className = 'lj-board-viewport';
   Object.assign(layer.style,{position:'absolute',inset:'0',overflow:'hidden',touchAction:'none',background:'#e6efee',cursor:'grab'});
@@ -44,7 +48,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
   }
   function view() {
     const f = frame();
-    const v = {regionCode:board.id,mapId:sheetId(sheet),mode:'detail',zoom,
+    const v = {regionCode:board.id,mapId:sheetId(sheet),mode:'detail',zoom,...(castMinZoom<.6 ? {castMinZoom} : {}),
       dx:f.left-(f.width-f.sheetWidth)/2,dy:f.top-(f.height-f.sheetHeight)/2};
     if (!legacyOffset) [v.centerX,v.centerY] = center;
     return v;
@@ -70,6 +74,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
       node.hidden = x < -12 || x > f.width+12 || y < -12 || y > f.height+12;
       if (!node.hidden) { node.style.left = x+'px'; node.style.top = y+'px'; }
     }
+    castFrames.publish('board:'+board.id+':'+sheetId(sheet),f.left,f.top,f.sheetWidth,f.sheetHeight,f.width,f.height);
     if (!source.hidden && sourceLayoutDirty) {
       sourceLayoutDirty=false;
       const blocks=getPickObstacles?.(layer.clientWidth,layer.clientHeight,layer,node=>resize.observe(node)) || [];
@@ -159,7 +164,9 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
   function show(id) {
     const next = sheets.find(s=>sheetId(s)===id);
     if (!next) return;
+    castFlights.cancel();
     const ticket = ++revision;
+    castMinZoom=.6;
     clearLayers(); sheet=next; zoom=1; center=[.5,.5]; legacyOffset=null; picked=null; error.hidden=true;
     dimensions = [sheet.geoReference?.width||1000,sheet.geoReference?.height||700];
     const path = sheet.path, url = path && new URL(path.startsWith('data/')?path:'data/boards/'+board.id+'/'+path,baseUrl).href;
@@ -183,13 +190,15 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     markers(); changed();
   }
   function magnify(factor, point) {
+    castFlights.cancel();
     const f=frame(), [x,y]=point||[f.width/2,f.height/2];
     const anchorX=(x-f.left)/f.sheetWidth, anchorY=(y-f.top)/f.sheetHeight;
-    const next=limitZoom(zoom*factor), ratio=next/zoom;
+    const next=limitZoom(zoom*factor,castMinZoom), ratio=next/zoom;
     center=[anchorX-(x-f.width/2)/(f.sheetWidth*ratio),anchorY-(y-f.height/2)/(f.sheetHeight*ratio)];
     zoom=next; legacyOffset=null; schedule(); changed(true);
   }
   function focus(x,y,pointViewportRatio,isCurrent) {
+    castFlights.cancel();
     center=[x,y]; legacyOffset=null; alignWhenLoaded=null;
     if (Number.isFinite(pointViewportRatio)) {
       const camera=center;
@@ -204,6 +213,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     schedule(); changed();
   }
   function locate(entity,{pointViewportRatio,isCurrent=()=>true,select=true}={}) {
+    castMinZoom=.6;
     let xy=positionOnSheet(entity?.coordinates,sheet);
     if (!xy) {
       const other=sheets.find(s=>positionOnSheet(entity?.coordinates,s));
@@ -219,6 +229,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
   }
   layer.onpointerdown = e => {
     if (e.button!==0 || gesture || e.target.closest('button,a')) return;
+    castFlights.cancel();
     const f=frame(), [x,y]=pointer(e);
     settleCenter(f); gesture={id:e.pointerId,x,y,center:[...center],drag:false};
     layer.setPointerCapture(e.pointerId);
@@ -252,8 +263,48 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
   resize.observe(surface); resize.observe(layer);
   if (interactionViewport) resize.observe(interactionViewport);
   show(sheetId(sheet));
+  async function fitCastEntities(entities,{animate=true,isCurrent=()=>true}={}) {
+    if (!layoutActive || !isCurrent()) return false;
+    const onSheet = value => entities.map(row=>positionOnSheet(row?.coordinates,value)).filter(Boolean);
+    let chosen=sheet, points=onSheet(sheet);
+    for (const other of sheets) {
+      if (points.length===entities.length) break;
+      if (other===sheet) continue;
+      const candidates=onSheet(other);
+      if (candidates.length>points.length) { chosen=other; points=candidates; }
+    }
+    if (!points.length) return false;
+    if (chosen!==sheet) show(sheetId(chosen));
+    const current=castFlights.begin(()=>layoutActive && chosen===sheet && isCurrent());
+    alignWhenLoaded=null;
+    const start=frame(); settleCenter(start);
+    function destination() {
+      const f=frame(), baseWidth=f.sheetWidth/zoom, baseHeight=f.sheetHeight/zoom;
+      const target=fitCastCamera(points.map(([x,y])=>[x*baseWidth,y*baseHeight]),f.width,f.height,
+        getCastFrame || getLivingAreaFrame,2.9,maximumZoom);
+      if (!target) return null;
+      return {center:[target.center[0]/baseWidth,target.center[1]/baseHeight],scale:target.scale};
+    }
+    const target=destination();
+    if (!target) return false;
+    function apply(view) { zoom=view.scale; castMinZoom=Math.min(.6,zoom); center=view.center; legacyOffset=null; schedule(); }
+    const finished=await castFlights.move({center:[...center],scale:zoom},target,
+      animate && !win.matchMedia?.('(prefers-reduced-motion: reduce)').matches,current,apply);
+    if (!finished || !current()) return false;
+    // A custom image can report its natural aspect ratio after the button was clicked.
+    const align=()=>{ if(current()) {const view=destination();if(view)apply(view);} };
+    align();
+    if (!base && (raster ? !raster.naturalWidth : sheet.path || sheet.japanLandBounds)) alignWhenLoaded=align;
+    changed(); return {total:entities.length,located:points.length};
+  }
   return {
     getView:view,
+    fitCastEntities,cancelCastFlight:castFlights.cancel,castOverlayHost:()=>layer,getCameraFrame:castFrames.get,
+    canLocateCast:entity=>sheets.some(s=>positionOnSheet(entity?.coordinates,s)),
+    projectEntity(entity) {
+      const drawn=castFrames.get();
+      return drawn?.key==='board:'+board.id+':'+sheetId(sheet) ? projectToCamera(positionOnSheet(entity?.coordinates,sheet),drawn) : null;
+    },
     paintLayout({measure=false}={}) {
       if (!measure || !layoutActive) return;
       sourceLayoutDirty=true;
@@ -263,17 +314,19 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     },
     setPlaceMarks({favoriteIds,bodyIds,hasContent:effectiveContent}){favoriteMarks=new Set(favoriteIds);contentMarks=new Set(bodyIds);hasContent=effectiveContent;markers();},
     setReadingFilter(value){if(readingFilter!==value){readingFilter=value;markers();}},
-    suspendLayout(){layoutActive=false;resize.disconnect();win.cancelAnimationFrame(frameId);frameId=0;},
+    suspendLayout(){castFlights.cancel();layoutActive=false;resize.disconnect();win.cancelAnimationFrame(frameId);frameId=0;},
     activateLayout(){layoutActive=true;resize.observe(surface);resize.observe(layer);if(interactionViewport)resize.observe(interactionViewport);schedule();},
     setView(v) {
+      castFlights.cancel();
       if (v.mapId && v.mapId!==sheetId(sheet)) show(v.mapId);
-      zoom=limitZoom(v.zoom||1);
+      castMinZoom=Number.isFinite(v.castMinZoom) && v.castMinZoom>0 ? Math.min(.6,v.castMinZoom) : .6;
+      zoom=limitZoom(v.zoom||1,castMinZoom);
       if (Number.isFinite(v.centerX) && Number.isFinite(v.centerY)) { center=[v.centerX,v.centerY]; legacyOffset=null; }
       else legacyOffset=[v.dx||0,v.dy||0];
       schedule(); changed();
     },
     showSheet:show,locate,hasAnchor:e=>sheets.some(s=>positionOnSheet(e?.coordinates,s)),getSearchBounds:()=>null,
-    fit(){zoom=1;focus(.5,.5);},zoom:dir=>magnify(dir>0?1.5:1/1.5),
+    fit(){castMinZoom=.6;zoom=1;focus(.5,.5);},zoom:dir=>magnify(dir>0?1.5:1/1.5),
     syncSelection(e){selected=e;markers();},
     hasSearchResults:()=>results.length>0,
     setSearchResults(items){
@@ -291,7 +344,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     setHiddenPlaces(ids){hidden=new Set(ids||[]);markers();},
     setPositionPick(active,candidate,referenceEntity=null){picking=active;picked=candidate;pickRef=active?referenceEntity:null;layer.style.cursor=active?'crosshair':'grab';markers();},
     setRegion(){},setMode(){},setTheme(){},setPointVisibility(){},setRoute(){},releaseLivingFocus(){},
-    destroy(){++revision;resize.disconnect();win.cancelAnimationFrame(frameId);clearLayers();layer.remove();}
+    destroy(){castFlights.cancel();layoutActive=false;++revision;resize.disconnect();win.cancelAnimationFrame(frameId);clearLayers();layer.remove();}
   };
 }
 

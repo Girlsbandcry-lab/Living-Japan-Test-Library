@@ -1,6 +1,7 @@
 import {mapPagerMarkup, bindMapPager, closeMapPager} from '../ui/map-pager.js';
 import {updateListRouteButtons} from './map-list-route.js';
 import { projectCoordinates } from './catalog.js';
+import {createCameraFrames,createCastFlights,fitCastCamera,projectToCamera} from './cast-map-camera.js';
 import { capitalQuotaPitch, fillCapitalMapQuota } from './capital-map-quota.js';
 import { capitalBuildingKind, capitalMapBaseName, normalizeCapitalZoom, cutMapName } from './map-levels.js';
 import { personalMapRailways } from './rail-line-edits.js';
@@ -253,7 +254,7 @@ export function paintEntityCircleIcon(canvas,entity,theme='day') {
 }
 
 // LJ-NATIONAL-MAP-01: canvas viewport; selection and name append are separate actions.
-export function createNationalMap(container, { catalog, interactionViewport, viewportScope = 'map-viewport', preparationSize, getLivingAreaFrame = () => null, getFocusFrame, onSelect = () => {}, onAppend = () => {}, onEmptyClick = () => {}, onError = () => {}, onViewChange = () => {}, onPickPosition = () => {}, onPickListChange, revealFacilityChildren, onEndpoint, getRouteEndpoints, onOpenDetail, onDeselect = null, getPickObstacles = () => [] } = {}) {
+export function createNationalMap(container, { catalog, interactionViewport, viewportScope = 'map-viewport', preparationSize, getLivingAreaFrame = () => null, getCastFrame, getFocusFrame, onSelect = () => {}, onAppend = () => {}, onEmptyClick = () => {}, onError = () => {}, onViewChange = () => {}, onCameraFrame, onPickPosition = () => {}, onPickListChange, revealFacilityChildren, onEndpoint, getRouteEndpoints, onOpenDetail, onDeselect = null, getPickObstacles = () => [] } = {}) {
   if (!container || !catalog) throw new Error('地图缺少容器或资料目录');
   const canvas = container.ownerDocument.createElement('canvas');
   canvas.setAttribute('aria-label', 'Living Japan 地图，可拖动、缩放和选择地点');
@@ -436,6 +437,13 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   let splitResize = null;
   const frameRequest = globalThis.requestAnimationFrame || (fn => setTimeout(fn, 16));
   const frameCancel = globalThis.cancelAnimationFrame || clearTimeout;
+  const castFrames = createCameraFrames(onCameraFrame), castFlights = createCastFlights(frameRequest, frameCancel);
+  let castExtent = null, castPreview = false, castOwner = null;
+  function cancelCastFlight() { castFlights.cancel(); castPreview = false; castOwner = null; }
+  function publishCameraFrame() {
+    castFrames.publish('japan:'+code+':'+mode,width/2-center[0]*scale,viewportHeight/2-center[1]*scale,
+      scale,scale,width,viewportHeight);
+  }
   let wheelFrame = null, wheelDelta = 0, wheelPoint, wheelTime, cameraIslands = [], cameraPlace = null;
   const wheelSettleMs=190;
   let wheelReference=null, wheelCeiling=null, verifyWheelView=false;
@@ -2707,7 +2715,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   function render() {
     frame = null; if (dead) return;
     // LJ-R27-PAN: keep the captured map until the final viewport is available.
-    if (dragPreview || splitResize?.moved || wheelActive && wheelPreviewAvailable()) {
+    if (dragPreview || castPreview || splitResize?.moved || wheelActive && wheelPreviewAvailable()) {
       captureGestureRaster();
       if (gestureRaster) {
         const {surface,view}=gestureRaster, ratio=Math.min(globalThis.devicePixelRatio || 1,2), zoom=scale/view.scale;
@@ -2729,6 +2737,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
           gestureBackground(bounds(),ratio);
           ctx.restore();
         }
+        publishCameraFrame();
         return;
       }
       if (dragPreview || splitResize) return;
@@ -2855,6 +2864,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     }
     if(!setOpenGroupInk){paintPickReference();paintPositionCursor();}
     paintedView = { center: [...center], scale };
+    publishCameraFrame();
     if (pickLayer) positionCapitalPick(true);
     paintedView.mode=mode;
     if (map.capitalRailVersion!==1) paintedView.points=displayed;
@@ -3161,7 +3171,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     }
     finally { if (readingView === epoch) readingView = null; }
   }
-  function getView() { return { regionCode: code, center: [...center], scale, detail, mode, canReturnView:viewHistory.length > 0, viewHistory:viewHistory.map(v=>({...v,center:[...v.center]})),  selectedId: selected?.id || null, outlineId: outline?.id || null, ...(outline?.livingArea ? {outlineKind: 'livingArea', ...(livingFocusId !== outline.id ? {outlineFocusId:livingFocusId} : {})} : {}) }; }
+  function getView() { return { regionCode: code, center: [...center], scale, detail, mode, ...(castExtent ? {castExtent:[...castExtent]} : {}), canReturnView:viewHistory.length > 0, viewHistory:viewHistory.map(v=>({...v,center:[...v.center]})),  selectedId: selected?.id || null, outlineId: outline?.id || null, ...(outline?.livingArea ? {outlineKind: 'livingArea', ...(livingFocusId !== outline.id ? {outlineFocusId:livingFocusId} : {})} : {}) }; }
   function changed(draw = true, delay = 100, eventTime = performance.now(), userNavigated = false, measuredFrame = null) {
     verifyWheelView=false;
     constrainCamera(measuredFrame);
@@ -3208,6 +3218,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     const upper = interactionViewport && interactionViewport.parentElement === container.parentElement ? interactionViewport.getBoundingClientRect() : null;
     const nextViewportHeight = box.viewportHeight ?? (upper?.width > 0 && upper.height > 0 ? upper.height : box.height);
     if (hasSize && width === box.width && height === box.height && viewportHeight === nextViewportHeight && canvas.width === Math.round(width * ratio) && canvas.height === Math.round(height * ratio)) return;
+    cancelCastFlight();
     if (splitResize?.held) {
       if (!splitResize.moved) {
         captureGestureRaster();
@@ -3233,6 +3244,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   // LJ-MAP-TOKYO-HOME-20261031: Tokyo is the subject; nearby Kawasaki and the edges of Yokohama and Chiba remain in the frame.
   function fit(area, delay = 100, avoidControls = false, previousAreaView = null) {
     if (!map) return;
+    castExtent = null;
     cancelWheel();
     if (!area) expandedSearch = null;
     endDragPreview();
@@ -3403,8 +3415,8 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   // LJ-R26-CAMERA: the working frame sets the zoom floor; panning clamps the actual camera center.
   function constrainCamera(measuredFrame = null) {
     if (map?.capitalRailVersion !== 1 || !hasSize) return;
-    const frame = measuredFrame || capitalViewportFrame(), [w,n,e,s] = CAPITAL_FULL_BOUNDS;
-    scale = Math.max(minCapitalScale(frame.width, frame.height), Math.min(CAPITAL_MAX_SCALE, scale));
+    const frame = measuredFrame || capitalViewportFrame(), [w,n,e,s] = castExtent || CAPITAL_FULL_BOUNDS;
+    scale = Math.max(cameraMinimum(frame), Math.min(CAPITAL_MAX_SCALE, scale));
     const [x,y] = center;
     if (x >= w && x <= e && y >= n && y <= s) return;
     // Registered islands and explicitly located island piers keep their own coordinates.
@@ -3415,10 +3427,14 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     const boundedY = Number.isFinite(y) ? Math.max(n, Math.min(s, y)) : (n + s) / 2;
     center = [boundedX, boundedY];
   }
+  function cameraMinimum(frame) {
+    return Math.min(minCapitalScale(frame.width,frame.height),castExtent?.[4] ?? Infinity);
+  }
   function zoom(delta, anchor, eventTime = performance.now(), continuous = false, measuredFrame = null) {
+    cancelCastFlight();
     const capital = map?.capitalRailVersion === 1;
     const viewportFrame = capital ? measuredFrame || capitalViewportFrame() : null;
-    const minimum = capital ? minCapitalScale(viewportFrame.width,viewportFrame.height) : 0.0001;
+    const minimum = capital ? cameraMinimum(viewportFrame) : 0.0001;
     if (capital && (delta<0 && scale<=minimum || delta>0 && scale>=maxScale())) {
       if (!continuous && wheelFrame!==null) cancelWheel(false);
       if (pendingRefresh===null && readingView===null) wheelActive=false;
@@ -3458,6 +3474,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     }
   }
   function travelToView(target) {
+    cancelCastFlight();
     cancelWheel();
     const start={center:[...center],scale};
     const ticket=++locateEpoch;
@@ -3675,6 +3692,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     });
   }, { passive: false });
   listen('pointerdown', event => {
+    cancelCastFlight();
     if (livingAreaDrawing) {
       if (event.button!==0 || rangeStroke || !livingAreaDrawing.interactive) return;
       event.preventDefault();
@@ -3826,7 +3844,8 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     fontSet.ready?.then?.(onFontLoaded);
     fontSet.addEventListener?.('loadingdone', onFontLoaded);
   }
-  async function setRegion(nextCode, locateTicket = null, deferRefresh = false) {
+  async function setRegion(nextCode, locateTicket = null, deferRefresh = false, castCurrent = null) {
+    if (!castCurrent) cancelCastFlight();
     restoreModeFrame=null;
     cancelWheel(); cameraPlace=null;
     expandedSearch = null;
@@ -3837,7 +3856,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     const ticket = locateTicket ?? ++locateEpoch;
     try {
       overviewPromise ||= Promise.resolve().then(() => catalog.landOverview?.() || []).then(land => { overviewLand = land; }).catch(error => { overviewPromise = null; throw error; });
-      const [result] = await Promise.all([catalog.loadRegion(requested), overviewPromise]); if (dead || epoch !== regionEpoch || ticket !== locateEpoch) return null;
+      const [result] = await Promise.all([catalog.loadRegion(requested), overviewPromise]); if (dead || epoch !== regionEpoch || ticket !== locateEpoch || castCurrent && !castCurrent()) return null;
       code = requested; ++viewEpoch; outline = null; pendingFit = null;
       viewHistory.length = 0;
       roads = []; viewportAnchors = []; contextAreas = []; capitalMarkers = []; capitalClusters = []; hideCapitalPickList(); labelHits = []; shownLabelKeys.clear(); wheelActive = false; overlays = null; overlayPaths.clear(); areaOutlines.clear(); areaParents.clear();
@@ -3863,6 +3882,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   function setMode(value, deferView = false) {
     if (!['schem', 'map', 'detail', 'ultra'].includes(value)) return;
     if (mode === value) return;
+    cancelCastFlight();
     cancelWheel();
     if (value === 'schem' && map?.capitalRailVersion !== 1) releaseLivingFocus();
     endDragPreview();
@@ -3919,6 +3939,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   }
   async function locate(entity, { showAreaOutline = true, animate = false, avoidControls = false, pointViewportRatio = null, areaVisit = false, isCurrent = () => true } = {}) {
     if (!entity || dead) return;
+    cancelCastFlight(); castExtent=null;
     cancelWheel(); cameraPlace=null;
     endDragPreview();
     releaseLivingFocus();
@@ -3986,7 +4007,57 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     if (adminFrame || anchor && entity.type === '行政区' && !boundary) return 'admin-reference';
     if (area && !boundary && current()) return pointArea ? 'area-point' : 'area-anchor';
   }
-  return { setRegion,
+  function castPoint(entity) {
+    return xy(entity) || project(navigationCoordinates(entity));
+  }
+  async function fitCastEntities(entities, {animate = true, isCurrent = () => true} = {}) {
+    if (!map || !hasSize || !layoutActive || dead || !isCurrent()) return false;
+    const rows = entities.filter(entity => entity && castPoint(entity));
+    if (!rows.length) return false;
+    cancelWheel(); endDragPreview();
+    if (!geographicView()) setMode('detail',true);
+    cancelCastFlight();
+    const current = castOwner = castFlights.begin(() => !dead && layoutActive && isCurrent());
+    const start = {center:[...center], scale};
+    const regions=[...new Set(rows.map(row=>row.regionCode).filter(Boolean).map(String))];
+    if (regions.length && !regions.every(region=>region===code || viewIncludesRegion(region))) {
+      const loadedRegions=(catalog.regions?.() || []).filter(row=>row.available!==false);
+      const common=regions.length===1 && loadedRegions.find(row=>String(row.code)===regions[0]) ||
+        loadedRegions.find(row=>regions.every(region=>row.regionCodes?.includes(region)));
+      if (common && (!await setRegion(common.code,++locateEpoch,true,current) || !current())) return false;
+    }
+    const points = rows.map(castPoint).filter(Boolean);
+    if (!points.length) return false;
+    const target = fitCastCamera(points,width,viewportHeight,getCastFrame || getLivingAreaFrame,35,maxScale());
+    if (!target) return false;
+    const [w,n,e,s] = CAPITAL_FULL_BOUNDS, [x,y] = target.center;
+    const frame = capitalViewportFrame();
+    const extent=[Math.min(w,x),Math.min(n,y),Math.max(e,x),Math.max(s,y),target.scale];
+    for (const [px,py] of points) {
+      extent[0]=Math.min(extent[0],px); extent[1]=Math.min(extent[1],py);
+      extent[2]=Math.max(extent[2],px); extent[3]=Math.max(extent[3],py);
+    }
+    castExtent = map.capitalRailVersion === 1 && (extent[0]<w || extent[1]<n || extent[2]>e ||
+      extent[3]>s || target.scale < minCapitalScale(frame.width,frame.height)) ? extent : null;
+    ++locateEpoch; ++viewEpoch; clearRefreshTimer();
+    if (readingView !== null) { catalog.cancelViewport?.(viewportScope); readingView = null; }
+    hideCapitalPickList(); pendingFit=null;
+    const moving=animate && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    castPreview=moving && !!paintedView;
+    const finished = await castFlights.move(start,target,moving,current,view=>{
+      center=view.center; scale=view.scale; schedule();
+    });
+    if (!finished || !current()) {
+      if (castOwner===current) { cancelCastFlight(); schedule(); }
+      return false;
+    }
+    castPreview=false; castOwner=null;
+    await changed(true,0);
+    return current() ? {total:entities.length,located:points.length} : false;
+  }
+  return { setRegion, fitCastEntities, cancelCastFlight, getCameraFrame:castFrames.get, castOverlayHost:()=>container,
+    canLocateCast:entity=>Boolean(entity && castPoint(entity)),
+    projectEntity:entity=>entity && map ? projectToCamera(geographicView() ? castPoint(entity) : xy(entity),castFrames.get()) : null,
     setPersonalRailways(rows){if(rows===personalRailways)return;personalRailways=rows;applyRailways();paths.clear();schedule();},
     setHiddenPlaces(ids,data={}) {
       const next=new Set(ids || []);
@@ -4043,10 +4114,11 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
         // The host updates its visible route panel after sending the new endpoints.
         pickLayer.ownerDocument.defaultView.requestAnimationFrame(positionCapitalPick);
       }
-      schedule(); }, zoom, fit, previousView,
+      schedule(); }, zoom, fit(...args){cancelCastFlight();return fit(...args);}, previousView,
     setDetail(value) { const names = { 0: 'overview', 1: 'standard', 2: 'fine', 3: 'detailed' }; detail = names[value] || (['overview', 'standard', 'fine', 'detailed'].includes(value) ? value : 'standard'); changed(); },
     getView, setSplitResizing,
     suspendLayout() {
+      cancelCastFlight();
       cancelWheel();
       clearSearchMarkerTop();
       hoveredSearchId = expandedSearch = null;
@@ -4075,6 +4147,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       render();
     },
     async setView(value) {
+      cancelCastFlight();
       restoreModeFrame=null;
       cancelWheel(); cameraPlace=null;
       endDragPreview(); releaseLivingFocus();
@@ -4096,9 +4169,11 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
         scale = Math.min(maxScale(), map?.capitalRailVersion === 1 ? normalizeCapitalZoom(value.scale) : value.scale);
       }
       if (value.detail) detail = value.detail;
+      castExtent=Array.isArray(value.castExtent) && value.castExtent.length===5 && value.castExtent.every(Number.isFinite) && value.castExtent[4]>0
+        ? [...value.castExtent] : null;
       outline = restored || null;
       if (outline?.livingArea) livingFocusId = value.outlineFocusId || value.outlineId;
       changed(true, null); await refresh();
     },
-    destroy() { clearSearchMarkerTop(); fontSet?.removeEventListener?.('loadingdone', onFontLoaded); endDragPreview(); cancelDeselect(); dead = true; ++regionEpoch; ++viewEpoch; observer?.disconnect(); if (frame != null) frameCancel(frame); if (pendingRefresh) clearTimeout(pendingRefresh); for (const args of handlers) canvas.removeEventListener(...args); canvas.remove(); releaseGroupInk(); releasePickGeography(); pickLayer?.remove(); pickBackdrop?.remove(); breadcrumb?.remove(); pickLayer = null; pickBackdrop = null; pickState = null; breadcrumb = null; paths.clear(); overlayPaths.clear(); areaOutlines.clear(); areaParents.clear(); overlays = null; visible = []; viewportAnchors = []; contextAreas = []; capitalMarkers = []; capitalClusters = []; searchResults = []; searchHits = []; hoveredSearchId = null; pendingSearchResults = null; map = null; breadcrumbView=null; } };
+    destroy() { cancelCastFlight(); clearSearchMarkerTop(); fontSet?.removeEventListener?.('loadingdone', onFontLoaded); endDragPreview(); cancelDeselect(); dead = true; ++regionEpoch; ++viewEpoch; observer?.disconnect(); if (frame != null) frameCancel(frame); if (pendingRefresh) clearTimeout(pendingRefresh); for (const args of handlers) canvas.removeEventListener(...args); canvas.remove(); releaseGroupInk(); releasePickGeography(); pickLayer?.remove(); pickBackdrop?.remove(); breadcrumb?.remove(); pickLayer = null; pickBackdrop = null; pickState = null; breadcrumb = null; paths.clear(); overlayPaths.clear(); areaOutlines.clear(); areaParents.clear(); overlays = null; visible = []; viewportAnchors = []; contextAreas = []; capitalMarkers = []; capitalClusters = []; searchResults = []; searchHits = []; hoveredSearchId = null; pendingSearchResults = null; map = null; breadcrumbView=null; } };
 }

@@ -27,6 +27,7 @@ import { isRailStation } from '../src/station-presentation.js';
 import { interfaceMode } from './interface-mode.js';
 import { flashActionFeedback, pulseCue } from './dom.js';
 import { resolveCastPlacePath } from '../src/cast-tag-parser.js';
+import { createMapCastTracking } from './map-cast-tracking.js';
 
 // LJ-EXT-MAP: frozen layout controls share real selection, map layers and v3.6 trip estimates.
 const MODES = [['schem', '示意'], ['map', '地图'], ['detail', '精细'], ['ultra', '超精细']];
@@ -133,14 +134,14 @@ export function toTransitEndpoint(entity, data, fields) {
 }
 
 // The visible map controls that lie over `surface`, as rectangles in a width × height frame laid over it.
-function mapControlBlocks(surface, width, height, watch) {
+function mapControlBlocks(surface, width, height, watch, extraSelector = '') {
   const page = surface.closest('#ljMapPage, [data-page-root]'), mapBox = surface.getBoundingClientRect();
   if (!page || !mapBox.width || !mapBox.height) return null;
   const selectors = page.id === 'ljMapPage'
     ? '.search7,.recent7,.fav7,.density7,.zoom7,.lj-route-idle-strip,#ljMapRouteTools,.travel7,.depart7,#mapCompact7,#mapFullSearch7,#mapFullRelated7,.side7'
     : '.search,.search-results,.search-history,.fav,.level,.zoom,.place-dock,#fullMapRelated,.full-route,.routebar,.lj-map-splitter';
   const blocks = [];
-  for (const control of page.querySelectorAll(selectors + ',.lj-map-view-back:not([hidden])')) {
+  for (const control of page.querySelectorAll(selectors + ',.lj-map-view-back:not([hidden])' + extraSelector)) {
     watch?.(control);
     if (control.checkVisibility && !control.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
     const r = control.getBoundingClientRect();
@@ -176,8 +177,8 @@ export function capitalFocusFrame(surface, side, width, height) {
   return {x:available / 2, y:height / 2, width:available, height};
 }
 
-export function livingAreaFitFrame(surface, spanX, spanY, width, height) {
-  const blocks = mapControlBlocks(surface, width, height);
+export function livingAreaFitFrame(surface, spanX, spanY, width, height, extraSelector = '') {
+  const blocks = mapControlBlocks(surface, width, height, null, extraSelector);
   if (!blocks) return null;
   blocks.sort((a, b) => a.top - b.top);
   let best = null, bestScale = 0, bestArea = 0, bestDistance = Infinity;
@@ -236,7 +237,7 @@ export function mountMap(ui, initialState = ui.state) {
   let desktopPointFocus = null, areaDrawing = null;
   let livingOutlineKey = '', livingOutlineTicket = 0, livingOutlineTimer;
   let firstHistoryPress = null, delayedHistory = null;
-  let layoutActive = true, mapReady = false;
+  let layoutActive = true, mapReady = false, castTracking;
   const endpointRequests = { origin:0, destination:0 };
   let searchState = { query: '', queryId: null, result: null, progress: null, busy: false, paging: false, counts: {} };
   const entities = new Map(), renderedSearchRows = new WeakMap(), hosts = desktop ? [$('.map7')] : [$('#mapCanvas'), $('#fullMapCanvas')];
@@ -524,6 +525,8 @@ export function mountMap(ui, initialState = ui.state) {
           const viewportHeight=interactionViewport && !local.full ? local.splitHeights?.[ui.layout] || Math.min(319,height*.45) : height;
           return {width,height,viewportHeight};
         },
+        onCameraFrame: frame => { if (layoutActive) castTracking?.frame(frame); },
+        getCastFrame: (...args) => livingAreaFitFrame(interactionViewport && !local.full ? interactionViewport : surface, ...args, ',.lj-map-cast-roster-slot'),
         getLivingAreaFrame: (...args) => livingAreaFitFrame(interactionViewport && !local.full ? interactionViewport : surface, ...args),
         getFocusFrame:(width,height)=>capitalFocusFrame(surface, desktop && !local.full ? $('#work7 .side7') : null, width, height),
         onSelect(entity, origin) {
@@ -591,6 +594,10 @@ export function mountMap(ui, initialState = ui.state) {
           local.regionCode = view.regionCode;
           local.mode = view.mode;
           if (prior?.mode!==view.mode || prior?.regionCode!==view.regionCode) syncModeButtons();
+          if (prior?.regionCode !== view.regionCode || prior?.mapId !== view.mapId) {
+            if (!board) state.regionCode = view.regionCode;
+            for (const select of $$('[data-map-region]')) select.value = board ? view.mapId : view.regionCode;
+          }
           syncSearchRecenter();
         },
       });
@@ -609,6 +616,7 @@ export function mountMap(ui, initialState = ui.state) {
       else { map.setMode(savedMode, true); await map.setRegion(local.regionCode); }
       map.setRoute(state.routeOrigin, state.routeDestination);
       mapReady = true;
+      if (layoutActive) castTracking?.refresh(true);
       const availability=catalog.availability?.(savedView?.regionCode || local.regionCode);
       if(availability?.available===false) { const note=document.createElement('aside'); note.className='lj-package-map-empty';note.innerHTML='<strong>此地区资料尚未载入</strong><p>载入地区资料后，可显示地图、搜索地点与阅读内置正文。</p><button class="lj-button primary">下载／载入地区资料</button>'; note.querySelector('button').onclick=()=>bridge.openPackages({focusId:availability.packageId||'metro',required:bridge.packages?.required});packageNotice = note; (interactionViewport && !local.full ? interactionViewport : surface).append(note); }
     })().catch(error => { map?.destroy(); map = null; mounting = null; throw error; });
@@ -1096,146 +1104,24 @@ export function mountMap(ui, initialState = ui.state) {
     for (const s of strips) { s.hidden = false; s.innerHTML = html; }
   }
 
-  const resolvedCastPathCache = new Map();
-  let cachedCastSnapshot;
-  let lastCastNameplateSig = '';
-
-  // LJ-R58-MAP-CAST: roster changes update the two cast views without repainting the map.
   function renderCastPositions(entity = current()) {
     const enabled = bridge.store.read()?.livingJapanSettings?.castTrackingEnabled !== false;
     renderFocusCardCastStrip(entity, enabled);
-    renderCastMapNameplateHud(entity, enabled);
+    if (layoutActive) castTracking?.refresh();
   }
-  function renderCastMapNameplateHud(activeEntity = current(), castEnabled = bridge.store.read()?.livingJapanSettings?.castTrackingEnabled !== false) {
-    const hudHost = !desktop && !local.full && interactionViewport ? interactionViewport : surface;
-    for (const old of [surface, interactionViewport]) {
-      for (const n of old?.querySelectorAll?.('[data-cast-nameplate-hud]') || []) {
-        if (n.parentElement !== hudHost) {
-          n.remove();
-          lastCastNameplateSig = '';
-        }
-      }
-    }
-    const castSnap = bridge.castTracker?.getState?.();
-    if (cachedCastSnapshot !== castSnap) {
-      resolvedCastPathCache.clear();
-      cachedCastSnapshot = castSnap;
-    }
-    const anchored = Array.isArray(castSnap?.anchoredCharacters) ? castSnap.anchoredCharacters : [];
-    const liveChars = (Array.isArray(castSnap?.characters) ? castSnap.characters : []).filter(c => c && !c.isUnknown);
-    if (state.placeEditor?.picker || (!castEnabled && !state.castPlacePick) || (!anchored.length && !liveChars.length)) {
-      hudHost?.querySelector('[data-cast-nameplate-hud]')?.remove();
-      lastCastNameplateSig = '';
-      return;
-    }
 
-    // Default to collapsed ('off') in normal map browsing so the map canvas stays unobstructed;
-    // in Focus Pick mode, default to 'anchors' (or 'live') at the top-left edge for quick peer reference.
-    const defaultMode = state.castPlacePick ? (anchored.length ? 'anchors' : 'live') : 'off';
-    let plateMode = local.castPlateMode || defaultMode;
-    if (plateMode === 'live' && !liveChars.length) plateMode = 'anchors';
-    if (plateMode === 'anchors' && !anchored.length) plateMode = 'live';
-    const items = [];
-    if (plateMode === 'anchors') {
-      for (const ac of anchored) {
-        const shortChar = ac.aliases?.[0] || ac.name;
-        if (ac.home?.path) {
-          const realName = ac.home.placeName || ac.home.path.split('·').at(-1);
-          const disp = ac.home.storyName && ac.home.storyName !== realName ? `${realName}(${ac.home.storyName})` : realName;
-          items.push({ icon: '🏠', text: `${shortChar}·住：${disp}`, fullPath: ac.home.path, query: realName, entityId: ac.home.entityId || '' });
-        }
-        if (ac.workKind !== '无' && ac.workOrSchool?.path) {
-          const realName = ac.workOrSchool.placeName || ac.workOrSchool.path.split('·').at(-1);
-          const disp = ac.workOrSchool.storyName && ac.workOrSchool.storyName !== realName ? `${realName}(${ac.workOrSchool.storyName})` : realName;
-          items.push({ icon: ac.workKind === '学校' ? '🏫' : '🏢', text: `${shortChar}·${ac.workKind === '学校' ? '学' : '职'}：${disp}`, fullPath: ac.workOrSchool.path, query: realName, entityId: ac.workOrSchool.entityId || '' });
-        }
-        for (const h0 of ac.hangouts || []) {
-          if (!h0?.path) continue;
-          const realName = h0.placeName || h0.path.split('·').at(-1);
-          const disp = h0.storyName && h0.storyName !== realName ? `${realName}(${h0.storyName})` : realName;
-          items.push({ icon: '☕', text: `${shortChar}·常：${disp}`, fullPath: h0.path, query: realName, entityId: h0.entityId || '' });
-        }
-      }
-    } else if (plateMode === 'live') {
-      for (const lc of liveChars) {
-        items.push({
-          icon: lc.isPresent ? '📍' : '🚶',
-          text: `${lc.name}：${lc.shortLabel || '在场'}`,
-          fullPath: lc.rawPath || lc.shortLabel || '',
-          query: lc.placeEntity?.name || lc.shortLabel || '',
-          entityId: lc.placeEntity?.id || '',
-        });
-      }
+  async function jumpCastAnchor({ entityId, path, query }) {
+    const ticket = focusIntent(entityId || null);
+    const chat = bridge.castTracker?.getState?.()?.chatId;
+    let found = entityId && (catalog.get?.(entityId) || await catalog.resolve?.(entityId));
+    if (!found && (path || query)) {
+      const match = await resolveCastPlacePath(path || query, { catalog, engine: ui.engine,
+        mainScenePlace: bridge.castTracker?.getState?.()?.mainPlace || null });
+      found = match?.placeEntity;
     }
-
-    const totalPeopleCount = anchored.length || liveChars.length;
-    const nextSig = `${plateMode}::${activeEntity?.id || ''}::${activeEntity?.name || ''}::${anchored.length}::${liveChars.length}::` +
-      items.map(it => `${it.icon}|${it.text}|${it.entityId}|${it.fullPath}|${it.query}`).join(';;');
-
-    let hud = hudHost.querySelector('[data-cast-nameplate-hud]');
-    if (hud && nextSig === lastCastNameplateSig) return;
-    lastCastNameplateSig = nextSig;
-
-    if (!hud) {
-      hud = document.createElement('div');
-      hud.className = 'lj-map-cast-nameplate-hud glass7';
-      hud.dataset.castNameplateHud = 'true';
-      hudHost.append(hud);
-    }
-    hud.classList.toggle('is-collapsed', plateMode === 'off');
-
-    if (plateMode === 'off') {
-      const targetOpenMode = anchored.length ? 'anchors' : 'live';
-      hud.innerHTML =
-        `<div class="lj-nameplate-modes">` +
-          `<button type="button" class="lj-nameplate-pill-toggle" data-lj-map="set-plate-mode" data-plate-mode="${targetOpenMode}" title="展开查看已设定角色常驻据点或当前场内位置，点击即可飞图定位">📍 角色位置 (${totalPeopleCount}) ▾</button>` +
-        `</div>`;
-      return;
-    }
-
-    const oldScroll = hud.querySelector('.lj-nameplate-chips')?.scrollTop || 0;
-    hud.innerHTML =
-      `<div class="lj-nameplate-modes">` +
-        (anchored.length ? `<button type="button" class="${plateMode === 'anchors' ? 'on' : ''}" data-lj-map="set-plate-mode" data-plate-mode="anchors">常驻据点</button>` : '') +
-        (liveChars.length ? `<button type="button" class="${plateMode === 'live' ? 'on' : ''}" data-lj-map="set-plate-mode" data-plate-mode="live">当前位置</button>` : '') +
-        `<button type="button" data-lj-map="set-plate-mode" data-plate-mode="off">收起 ▴</button>` +
-      `</div>` +
-      (items.length
-        ? `<div class="lj-nameplate-chips">` +
-            items.map(it => {
-              const cached = resolvedCastPathCache.get(it.entityId || it.fullPath || it.query);
-              const matchId = it.entityId || cached?.id || '';
-              const isCur = Boolean(activeEntity && ((matchId && activeEntity.id === matchId) || (it.query && activeEntity.name === it.query)));
-              return `<button type="button" class="lj-map-nameplate-chip${isCur ? ' is-active' : ''}" data-lj-map="jump-nameplate" data-entity-id="${esc(it.entityId)}" data-place-path="${esc(it.fullPath)}" data-place-query="${esc(it.query)}" title="点击在地图上定位：${esc(it.fullPath || it.query)}">${esc(it.icon)} ${esc(it.text)}</button>`;
-            }).join('') +
-          `</div>`
-        : `<div class="lj-nameplate-empty">暂无可定位据点</div>`) +
-      '<button type="button" data-plate-resize aria-label="调整角色位置窗口高度" title="拖动或用上下方向键调整高度"></button>';
-    const list = hud.querySelector('.lj-nameplate-chips');
-    if (list) list.scrollTop = oldScroll;
-    if (local.castPlateHeight) hud.style.setProperty('--lj-plate-height', local.castPlateHeight + 'px');
-    const grip = hud.querySelector('[data-plate-resize]');
-    const direction = !desktop && !local.full ? -1 : 1;
-    let drag;
-    const adjust = height => {
-      const max = hudHost.clientHeight;
-      local.castPlateHeight = Math.min(max, Math.max(84, Math.round(height)));
-      hud.style.setProperty('--lj-plate-height', local.castPlateHeight + 'px');
-    };
-    grip.onpointerdown = event => {
-      if (event.button !== 0) return;
-      drag = { id: event.pointerId, y: event.clientY, height: hud.offsetHeight };
-      grip.setPointerCapture(event.pointerId);
-    };
-    grip.onpointermove = event => {
-      if (drag?.id === event.pointerId) adjust(drag.height + direction * (event.clientY - drag.y));
-    };
-    grip.onlostpointercapture = () => { drag = null; };
-    grip.onkeydown = event => {
-      if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
-      event.preventDefault();
-      adjust(hud.offsetHeight + direction * (event.key === 'ArrowDown' ? 24 : -24));
-    };
+    if (!focusCurrent(ticket) || chat !== bridge.castTracker?.getState?.()?.chatId) return;
+    if (found) await choose(found, false, ticket, [], false, true);
+    else ui.notify('当前已加载的地图资料中暂未找到该角色据点。');
   }
   function syncModeButtons() {
     const capital=!board && ['metro','11','12','13','14'].includes(String(local.regionCode));
@@ -1876,6 +1762,7 @@ export function mountMap(ui, initialState = ui.state) {
     map?.setHoveredSearchEntity?.(null);
     if (!(await ui.reader.close())) return;
     if (state.page !== 'map') { await ui.showPage('map'); if (state.page !== 'map') return; }
+    if (Boolean(value) !== !!local.full) map?.cancelCastFlight?.();
     const entering = Boolean(value) && !local.full;
     const leaving = !value && local.full;
     const point = desktop && (entering || leaving) && desktopPointFocus;
@@ -2215,7 +2102,7 @@ export function mountMap(ui, initialState = ui.state) {
       if (routeSet && routeSet.nextElementSibling !== tools) routeSet.after(tools);
     }
   }
-  function applyFullMap(updateCastHud = true) {
+  function applyFullMap(updateCast = true) {
     if (!board) {
       const host = hosts[Number(!desktop && local.full)];
       if (!host.contains(recenterButton)) host.append(recenterButton);
@@ -2247,7 +2134,7 @@ export function mountMap(ui, initialState = ui.state) {
     if (!desktop && local.full) bottomSheet?.refresh();
     if (packageNotice && interactionViewport) (local.full ? surface : interactionViewport).append(packageNotice);
     renderCastMapPickBar();
-    if (updateCastHud) renderCastMapNameplateHud();
+    if (updateCast && layoutActive) castTracking?.refresh();
     renderBrandControl();
     renderRoute();
   }
@@ -2366,46 +2253,6 @@ export function mountMap(ui, initialState = ui.state) {
     const entity = id ? searchItem?.entity || historical || await resolve(id) : current();
     if (changeTarget && !focusCurrent(ticket)) return;
     if(cmd==='pick-confirm'||cmd==='pick-cancel'){await finishPositionPick(cmd==='pick-confirm');return;}
-    if(cmd==='set-plate-mode'){
-      local.castPlateMode = node.dataset.plateMode || 'anchors';
-      renderCastMapNameplateHud();
-      return;
-    }
-    if(cmd==='jump-nameplate'){
-      const eid = node.dataset.entityId || '';
-      const jumpTicket = focusIntent(eid || null);
-      const jumpChat = bridge.castTracker?.getState?.()?.chatId;
-      const fullPath = node.dataset.placePath || '';
-      const q = node.dataset.placeQuery || '';
-      const cacheKey = eid || fullPath || q;
-      let found = (cacheKey && resolvedCastPathCache.get(cacheKey))
-        || (eid ? (catalog.get?.(eid) || await catalog.resolve?.(eid)) : null);
-      if (!found && (fullPath || q)) {
-        try {
-          const castRes = await resolveCastPlacePath(fullPath || q, {
-            catalog,
-            engine: ui.engine,
-            mainScenePlace: bridge.castTracker?.getState?.()?.mainPlace || null,
-          });
-          found = castRes?.placeEntity || null;
-        } catch {}
-      }
-      if (!found && q && focusCurrent(jumpTicket) && typeof catalog.search === 'function') {
-        try {
-          const hits = (await catalog.search(q, { limit: 8, requestScope: 'cast-nameplate-jump' })).filter(isBindableCastPlace);
-          found = hits.find(h => (h.name || h.label) === q) || hits[0] || null;
-        } catch {}
-      }
-      if (!focusCurrent(jumpTicket) || jumpChat !== bridge.castTracker?.getState?.()?.chatId) return;
-      if (found) {
-        if (cacheKey) resolvedCastPathCache.set(cacheKey, found);
-        lastCastNameplateSig = '';
-        await choose(found, false, jumpTicket, [], false, true);
-      } else {
-        ui.notify('当前已加载的地图资料中暂未找到该角色据点。');
-      }
-      return;
-    }
     if(cmd==='cast-pick-cancel'){await bridge.cancelCastMapPick?.();renderCastMapPickBar();renderFocusCardCastStrip();return;}
     if(cmd==='cast-pick-confirm'){
       const pickedEntity = entity || current();
@@ -2640,6 +2487,26 @@ export function mountMap(ui, initialState = ui.state) {
     }
   };
   prepare();
+  castTracking = createMapCastTracking({
+    bridge, board, controls: $$(desktop ? '.zoom7' : '.zoom'),
+    normal: desktop ? { host: $('.side7'), before: $('.side7 .detail7') } : { host: $('#mapFeed'), before: $('#mapFeed .place-head') },
+    full: { host: $(desktop ? '#mapCompact7 .lj-full-detail' : '#dockScroll') },
+    getMap: () => mapReady ? map : null, isFull: () => !!local.full,
+    isActive: () => layoutActive && !dead && state.page === 'map',
+    allowTracking: () => !state.placeEditor?.picker && !local.areaDrawingActive &&
+      (bridge.store.read()?.livingJapanSettings?.castTrackingEnabled !== false || !!state.castPlacePick),
+    focusIntent, focusCurrent, jumpAnchor: jumpCastAnchor, setDestination: entity => endpoint('destination', entity),
+    notify: message => ui.notify(message),
+    revealDrawer() {
+      if (local.full) {
+        if (!desktop) setFullMapOverlay('card');
+        if (dockCollapsed()) { local.dockYielded = false; local.dockDetailLayout = ui.layout; renderSelection(); }
+      } else if (!desktop && local.query.trim() && !local.normalSearchSuspended) {
+        local.normalSearchSuspended = true;
+        renderSearch();
+      }
+    },
+  });
   syncModeButtons();
   if (desktop) $('.density7').hidden = false;
   const categoryResize=new ResizeObserver(entries=>{
@@ -2712,6 +2579,7 @@ export function mountMap(ui, initialState = ui.state) {
     if (!map) return;
     const saved = state.mapView;
     await map.activateLayout?.();
+    if (layoutActive && mapReady && !dead) castTracking?.refresh(true);
     if (layoutActive && saved && JSON.stringify(saved) !== JSON.stringify(map.getView())) {
       map.syncSelection(current());
       await map.setView(saved);
@@ -2731,5 +2599,5 @@ export function mountMap(ui, initialState = ui.state) {
     if (desktop && local.fullMapDock.desktop) local.details = !local.fullMapDock.desktop.collapsed;
     if (splitter) splitter.useState(local.splitHeights ||= preparedHeights || {});
   }
-  return { render, renderCastPositions, select, locate, clearSearch, focusIntent, focusCurrent, setRegion, setFullMap, renderBrandControl, beginPositionPick, previewPosition, beginLivingAreaDraw, cancelLivingAreaDraw, isLivingAreaDrawing:()=>Boolean(areaDrawing), prewarm, useLiveState, suspendLayout, activateLayout, destroy() { areaDrawing?.control?.destroy(); clearTimeout(livingOutlineTimer); touchEvents.abort(); readResize?.disconnect(); ++focusRequest; dead = true; if (layoutActive) invalidateSearch(); composingInput = null; splitter?.destroy(); bottomSheet?.destroy(); parentSelection.destroy(); relatedSelection.destroy(); routeRefresh.destroy(); if (map && layoutActive) state.mapView = map.getView(); map?.destroy(); document.defaultView?.removeEventListener('blur', leaveMapWindow); document.removeEventListener('click', handleClick); document.removeEventListener('dblclick', doubleClick); document.removeEventListener('change', pageChange); document.removeEventListener('keydown', pageKeyDown); } };
+  return { render, renderCastPositions, select, locate, clearSearch, focusIntent, focusCurrent, setRegion, setFullMap, renderBrandControl, beginPositionPick, previewPosition, beginLivingAreaDraw, cancelLivingAreaDraw, isLivingAreaDrawing:()=>Boolean(areaDrawing), prewarm, useLiveState, suspendLayout, activateLayout, destroy() { castTracking?.destroy(); areaDrawing?.control?.destroy(); clearTimeout(livingOutlineTimer); touchEvents.abort(); readResize?.disconnect(); ++focusRequest; dead = true; if (layoutActive) invalidateSearch(); composingInput = null; splitter?.destroy(); bottomSheet?.destroy(); parentSelection.destroy(); relatedSelection.destroy(); routeRefresh.destroy(); if (map && layoutActive) state.mapView = map.getView(); map?.destroy(); document.defaultView?.removeEventListener('blur', leaveMapWindow); document.removeEventListener('click', handleClick); document.removeEventListener('dblclick', doubleClick); document.removeEventListener('change', pageChange); document.removeEventListener('keydown', pageKeyDown); } };
 }
