@@ -5,6 +5,9 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {createZipBytes} from '../src/workbench-zip.js';
 import {readApprovedVolumes} from '../scripts/metro-release/approved-volumes.mjs';
+import {compileRegionalPlaces} from '../scripts/metro-release/national-place-packs.mjs';
+import {unzip} from '../scripts/metro-release/region-v2-io.mjs';
+import {prepareSearchFields} from '../src/search-text.js';
 
 const oldType='ex.living-belt.large-belt.ward-city-belt', newType='in.retail.convenience-super.unmanned-shop';
 const band={id:'0F0G8',surfaceName:'高茶屋站一带〔大带〕',originalName:null,prevOriginalName:'高茶屋駅一带',
@@ -49,4 +52,26 @@ test('分册拒收冲突编号、无配套补丁、两表不符、父类、未�
   await publish(wf,work([{...shop,originalName:undefined}]));await assert.rejects(readApprovedVolumes([root]),/原名/);
   await publish(wf,work([shop]));await publish(path.join(root,'另一册_成品_v4_2.json'),work([{...shop,summary:'另一份内容'}]));
   await assert.rejects(readApprovedVolumes([root]),/两份回货内容冲突/);
+});
+
+test('正式分册登记别名经实际分表编译同时进入搜索与激活，备查旧名只存详情',async t=>{
+  const root=await temp(t), classification=path.join(root,'base.zip');
+  const source={id:shop.id,kind:'poi',taxonomyId:oldType,typeId:oldType,originalName:'采集旧名',parentId:'TEST-ADMIN',
+    adminCode:'24001',prefectureCode:'24',lat:34.72,lon:136.51};
+  await zip(classification,{'kinki/classified.json':[source],'kinki-reserve/classified.json':[]});
+  await zip(path.join(root,'别名册_v4_2.zip'),{'册_成品_v4_2.json':work([shop]),'册_纯字段版_v4_2.json':pure});
+  const records=await readApprovedVolumes([path.join(root,'别名册_v4_2.zip')]);
+  const files=new Map(),save=(key,bytes)=>files.set(key,JSON.parse(unzip(bytes)));
+  const output={district:(_code,key,bytes)=>save(key,bytes),raw:save,json:(key,data)=>files.set('data/national/'+key,data)};
+  const {official:spec}=compileRegionalPlaces({name:'kinki',zip:classification,admins:[{id:'TEST-ADMIN',officialCode:'24001',regionCode:'24'}],
+    projection:{xScale:1,yScale:1,xOffset:0,yOffset:0,crs:'test'},main:output,optional:output,registry:new Set(),
+    returns:new Map(records.map(row=>[row.id,row]))});
+  const read=file=>files.get('data/national/'+file),[row]=read(spec.placeTables[0].path).rows;
+  const [search]=read(spec.placeSearchPath).rows,[activation]=read(spec.placeActivationPath).rows;
+  assert.deepEqual(row.searchAliases,['另名','商店别名']);assert.equal(row.originalName,'備查旧名');
+  const words=['正式店名','另名','商店别名','商店別名'];
+  assert.deepEqual(activation.fullNames,words);assert.deepEqual(activation.lookupTerms,words);
+  assert.deepEqual(search[1],prepareSearchFields(words));assert.equal(search[2],newType);
+  assert.equal(row.materialTypeId,newType);assert.equal(row.typePathIds.at(-1),newType);
+  assert.equal(read(spec.approvedVolumePath).rows[0].baseV32TypeId,oldType);
 });
