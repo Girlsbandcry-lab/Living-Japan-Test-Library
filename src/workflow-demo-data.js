@@ -13,7 +13,7 @@ export const DEMO_IDS = Object.freeze({
 export const DEMO_CHAT = '四月上旬，15:30，小雨。示例县示例市，木窗咖啡店。';
 const DEFAULT_CHANNEL_TAGS = Object.freeze({
   priority: ['time_loc', 'time_format', 'title'],
-  excluded: ['thinking', 'think'],
+  excluded: ['thinking', 'think', 'ljworld_cast'],
 });
 const clone = value => structuredClone(value);
 export function createWorkflowData({ wrappers, layout = 'desktop', theme = 'day', role = 'author' } = {}) {

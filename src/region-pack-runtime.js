@@ -103,7 +103,13 @@ export function createRuntimeFetcher({baseUrl,index,emptyRuntime,resourceFetcher
     if (Array.isArray(favoriteIds)) runtime.defaultSettings.builtinFavoritePlaceIds ??= favoriteIds;
     for (const [layer, tags] of Object.entries(emptyRuntime?.defaultSettings?.channelTags || {})) {
       const defaults = (runtime.defaultSettings.channelTags ||= {});
-      (defaults[layer] ||= {}).priority = [...tags.priority];
+      const target = (defaults[layer] ||= {});
+      target.priority = [...tags.priority];
+      if (Array.isArray(target.excluded)) {
+        if (!target.excluded.includes('ljworld_cast')) target.excluded = [...target.excluded, 'ljworld_cast'];
+      } else if (Array.isArray(tags.excluded)) {
+        target.excluded = [...tags.excluded];
+      }
     }
     if (emptyRuntime?.wrappers) runtime.wrappers = { ...runtime.wrappers, ...clone(emptyRuntime.wrappers) };
     return Response.json(runtime);

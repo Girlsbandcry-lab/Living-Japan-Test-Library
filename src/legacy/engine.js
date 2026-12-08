@@ -3,7 +3,7 @@ import { createEventVenueIndex, matchSceneEventVenues } from '../event-venues.js
 import { readStoryClock, nextCalendarDay } from '../story-time-nodes.js';
 import { dateCandidates, latestExplicitYear, weekdayCandidates } from '../story-calendar-tokens.js';
 import { storyDatesIn, storyTimeNodes } from '../story-time-nodes.js';
-import { trafficChannelText } from '../traffic-comment.js';
+import { trafficChannelText, inputChannelPlaceText } from '../traffic-comment.js';
 import { placeScanText, structuredSceneFields } from '../structured-scene-fields.js';
 import { localDayPeriods, matchesWeatherType } from '../material-conditions.js';
 // LJ-EXT-LEGACY-ENGINE
@@ -30,6 +30,14 @@ const lastMapAppend = new WeakMap();
 const briefWeatherValues = new Map([['雨','rain'], ['阴','cloudy'], ['陰','cloudy'], ['雪','snow']]);
 
 export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
+  if (DATA?.defaultSettings?.channelTags) {
+    for (const layer of ['TN', 'EX', 'IN', 'EV']) {
+      const ch = DATA.defaultSettings.channelTags[layer];
+      if (ch && Array.isArray(ch.excluded) && !ch.excluded.includes('ljworld_cast')) {
+        ch.excluded.push('ljworld_cast');
+      }
+    }
+  }
   var TEXT_CONVERTER = TEXT_SCRIPT.createConverter(DATA.textConversion || {});
   var LOCATION_BROWSER_MODEL = createLocationBrowserModel(DATA);
   var OWNER_KEY = '__livingJapanOwner__';
@@ -1096,7 +1104,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       });
     });
     for (const entry of entries) {
-      entry.text = trafficChannelText(entry.text, layer);
+      entry.text = inputChannelPlaceText(entry.text, layer, entry.source === 'current_user');
       const location = structuredSceneFields(entry.text).findLast(field => field.kind === 'location' || field.kind === 'destination');
       entry.locationBoundary = location?.value ?? null;
     }
@@ -1306,6 +1314,99 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     defaults.namedPlaceBodiesEnabled = typeof value.namedPlaceBodiesEnabled === 'boolean'
       ? value.namedPlaceBodiesEnabled : defaults.namedPlaceBodiesEnabled;
     defaults.diagnostics = typeof value.diagnostics === 'boolean' ? value.diagnostics : defaults.diagnostics;
+    defaults.castTrackingEnabled = typeof value.castTrackingEnabled === 'boolean'
+      ? value.castTrackingEnabled
+      : (typeof defaults.castTrackingEnabled === 'boolean' ? defaults.castTrackingEnabled : true);
+    defaults.castIndependentLifeHint = typeof value.castIndependentLifeHint === 'boolean'
+      ? value.castIndependentLifeHint
+      : (typeof defaults.castIndependentLifeHint === 'boolean' ? defaults.castIndependentLifeHint : true);
+    defaults.castPrependUserMacro = value.castPrependUserMacro === true;
+    const rawKeep = Number(value.castHistoryKeepTurns ?? defaults.castHistoryKeepTurns);
+    defaults.castHistoryKeepTurns = Number.isFinite(rawKeep) ? Math.min(5, Math.max(3, Math.round(rawKeep))) : 4;
+    defaults.castRuleDepth = Number(value.castRuleDepth ?? defaults.castRuleDepth) === 2 ? 2 : 4;
+    defaults.castSourceMode = value.castSourceMode === 'sub_api' ? 'sub_api' : 'main_tag';
+    defaults.castNarrativeIdentity = value.castNarrativeIdentity === 'user_in_story'
+      ? 'user_in_story'
+      : (value.castNarrativeIdentity === 'no_user'
+          ? 'no_user'
+          : (value.castIncludePersonaInAnchors === true ? 'user_in_story' : 'no_user'));
+    defaults.castIncludePersonaInAnchors = typeof value.castIncludePersonaInAnchors === 'boolean'
+      ? value.castIncludePersonaInAnchors
+      : defaults.castNarrativeIdentity === 'user_in_story';
+    defaults.castFarFloorMode = value.castFarFloorMode === 'keep_recent' ? 'keep_recent' : 'follow_hide';
+    defaults.preSendFastSemanticEnabled = value.preSendFastSemanticEnabled === true;
+    const rawFastTimeout = Number(value.preSendFastSemanticTimeoutSec ?? defaults.preSendFastSemanticTimeoutSec);
+    defaults.preSendFastSemanticTimeoutSec = Number.isFinite(rawFastTimeout)
+      ? Math.min(20, Math.max(2, Math.round(rawFastTimeout)))
+      : 6;
+    const rawSub = value.subApi && typeof value.subApi === 'object' ? value.subApi : (defaults.subApi || {});
+    const rawSubMax = Number(rawSub.maxTokens);
+    const rawSubTemp = Number(rawSub.temperature);
+    defaults.subApi = {
+      mode: rawSub.mode === 'custom_direct' ? 'custom_direct' : 'st_profile',
+      profileId: typeof rawSub.profileId === 'string' && rawSub.profileId.trim() ? rawSub.profileId.trim() : '__active__',
+      url: typeof rawSub.url === 'string' ? rawSub.url.trim() : '',
+      model: typeof rawSub.model === 'string' ? rawSub.model.trim() : '',
+      maxTokens: Number.isFinite(rawSubMax) ? Math.min(32768, Math.max(256, Math.round(rawSubMax))) : 8192,
+      temperature: Number.isFinite(rawSubTemp) ? Math.min(2, Math.max(0, Math.round(rawSubTemp * 100) / 100)) : 0.35,
+    };
+    const subPresets = [];
+    const seenSubPresetIds = new Set();
+    if (Array.isArray(value.subApiPresets)) {
+      for (let i = 0; i < value.subApiPresets.length; i++) {
+        const item = value.subApiPresets[i];
+        if (!item || typeof item !== 'object') continue;
+        const pid = (typeof item.id === 'string' ? item.id.trim().replace(/[^a-zA-Z0-9_-]/gu, '_') : '') || (subPresets.length === 0 ? 'custom_default' : `custom_${subPresets.length + 1}`);
+        if (seenSubPresetIds.has(pid)) continue;
+        seenSubPresetIds.add(pid);
+        const pMax = Number(item.maxTokens);
+        const pTemp = Number(item.temperature);
+        subPresets.push({
+          id: pid,
+          name: (typeof item.name === 'string' && item.name.trim() ? item.name.trim() : `独立副接口预设 ${subPresets.length + 1}`).slice(0, 48),
+          url: typeof item.url === 'string' ? item.url.trim() : '',
+          model: typeof item.model === 'string' ? item.model.trim() : '',
+          maxTokens: Number.isFinite(pMax) ? Math.min(32768, Math.max(256, Math.round(pMax))) : 8192,
+          temperature: Number.isFinite(pTemp) ? Math.min(2, Math.max(0, Math.round(pTemp * 100) / 100)) : 0.35,
+          borrowPresetFrame: item.borrowPresetFrame === true,
+        });
+      }
+    }
+    if (!subPresets.length) {
+      subPresets.push({
+        id: 'custom_default',
+        name: defaults.subApi.model ? `独立接口 · ${defaults.subApi.model}` : '默认独立副接口预设',
+        url: defaults.subApi.url,
+        model: defaults.subApi.model,
+        maxTokens: defaults.subApi.maxTokens,
+        temperature: defaults.subApi.temperature,
+        borrowPresetFrame: false,
+      });
+      seenSubPresetIds.add('custom_default');
+    }
+    defaults.subApiPresets = subPresets;
+    const rawBindObj = value.subApiBindings && typeof value.subApiBindings === 'object' ? value.subApiBindings : {};
+    const fallbackSlotBind = (defaults.subApi.mode === 'st_profile' && defaults.subApi.profileId && defaults.subApi.profileId !== '__active__')
+      ? `st_profile:${defaults.subApi.profileId}`
+      : `custom:${subPresets[0].id}`;
+    const normSlotBind = rawVal => {
+      const s = typeof rawVal === 'string' ? rawVal.trim() : '';
+      if (s.startsWith('custom:')) {
+        const cid = s.slice(7).trim();
+        return seenSubPresetIds.has(cid) ? `custom:${cid}` : `custom:${subPresets[0].id}`;
+      }
+      if (s.startsWith('st_profile:')) {
+        const sid = s.slice(11).trim();
+        return (sid && sid !== '__active__') ? `st_profile:${sid}` : fallbackSlotBind;
+      }
+      return fallbackSlotBind;
+    };
+    defaults.subApiBindings = {
+      anchorPlanner: normSlotBind(rawBindObj.anchorPlanner),
+      postReplyCast: normSlotBind(rawBindObj.postReplyCast),
+      fuzzyTimePlace: normSlotBind(rawBindObj.fuzzyTimePlace),
+      authorWorkbench: normSlotBind(rawBindObj.authorWorkbench),
+    };
     if (value.textScript === 'traditional' || value.textScript === 'simplified') defaults.textScript = value.textScript;
     // LJ-R30-BACKGROUND: an explicitly saved personal wrapper or derived profile takes precedence over the framework copy.
     for (const mode of Object.keys(DATA.wrappers)) {

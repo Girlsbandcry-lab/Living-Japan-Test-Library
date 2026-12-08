@@ -47,6 +47,35 @@ export function createContextReturn(ui) {
       bar.hidden = true;
       header.after(bar);
       bar.addEventListener('click', async event => {
+        const placeBtn = event.target.closest('[data-cast-place-action]');
+        if (placeBtn && !busy) {
+          event.preventDefault();
+          event.stopPropagation();
+          const act = placeBtn.dataset.castPlaceAction;
+          if (act === 'confirm') {
+            const ent = resolveFocusedBindablePlace();
+            if (ent) await ui.bridge?.completeCastMapPick?.(ent);
+          } else if (act === 'cancel') {
+            await ui.bridge?.cancelCastMapPick?.();
+          }
+          return;
+        }
+        const scopeBtn = event.target.closest('[data-cast-scope-action]');
+        if (scopeBtn && !busy) {
+          event.preventDefault();
+          event.stopPropagation();
+          const act = scopeBtn.dataset.castScopeAction;
+          if (act === 'toggle-ids') {
+            const ids = String(scopeBtn.dataset.scopeIds || '').split(',').map(s => s.trim()).filter(Boolean);
+            ui.bridge?.toggleCastScopePickIds?.(ids, 'toggle');
+            renderContextReturn();
+          } else if (act === 'confirm') {
+            await ui.bridge?.completeCastScopePick?.();
+          } else if (act === 'cancel') {
+            await ui.bridge?.cancelCastScopePick?.();
+          }
+          return;
+        }
         const button = event.target.closest('[data-context-return]');
         if (!button || busy) return;
         event.preventDefault();
@@ -86,12 +115,163 @@ export function createContextReturn(ui) {
     return null;
   }
 
+  function resolveFocusedScopeTarget(pick) {
+    const scopeIndex = pick?.scopeIndex;
+    const catalog = ui.bridge?.catalog;
+    if (!scopeIndex?.scopeById || !catalog) return null;
+    const scopeById = scopeIndex.scopeById;
+    const groups = scopeIndex.groups || [];
+    const rootId = catalog.navigationRoot;
+
+    const candidates = [];
+    if (ui.state.page === 'region') {
+      const b = ui.state.browser || {};
+      if (b.selectedId && b.selectedId !== rootId) candidates.push(b.selectedId);
+      if (b.current && b.current !== rootId) candidates.push(b.current);
+      if (Array.isArray(b.pathIds)) {
+        for (let i = b.pathIds.length - 1; i >= 0; i -= 1) {
+          if (b.pathIds[i] && b.pathIds[i] !== rootId) candidates.push(b.pathIds[i]);
+        }
+      }
+    } else if (ui.state.page === 'map') {
+      if (ui.state.selected?.id) candidates.push(ui.state.selected.id);
+      else if (ui.state.selectedId) candidates.push(ui.state.selectedId);
+    }
+
+    for (const cid of candidates) {
+      if (scopeById.has(cid)) {
+        const s = scopeById.get(cid);
+        return { ids: [s.id], label: s.fullLabel || s.name };
+      }
+      const grp = groups.find(g => g.id === cid);
+      if (grp?.scopes?.length) {
+        return { ids: grp.scopes.map(s => s.id), label: `${grp.name}（共${grp.scopes.length}区市）` };
+      }
+      const entity = (ui.state.selected?.id === cid ? ui.state.selected : null) || catalog.get?.(cid);
+      if (!entity) continue;
+      // Check if entity is a designated city (e.g. 千叶市 admin:12100) whose wards are scopes
+      const entName = String(entity.name || entity.label || '').trim();
+      if (entName && (entity.isAdministrative || entity.type === '行政区')) {
+        const subWards = [];
+        for (const g of groups) {
+          for (const s of g.scopes) {
+            if (s.name.startsWith(entName) && s.name !== entName) subWards.push(s);
+          }
+        }
+        if (subWards.length > 1) {
+          return { ids: subWards.map(s => s.id), label: `${entName}（共${subWards.length}区）` };
+        }
+      }
+      // Otherwise walk ancestors of a living area or place up to its enclosing scope
+      const adminChain = [
+        ...(Array.isArray(entity.adminPath) ? entity.adminPath : []),
+        ...(Array.isArray(entity.adminNodes) ? entity.adminNodes.map(n => n?.id || n) : []),
+      ].filter(Boolean);
+      for (let i = adminChain.length - 1; i >= 0; i -= 1) {
+        const aid = typeof adminChain[i] === 'string' ? adminChain[i] : adminChain[i]?.id;
+        if (aid && scopeById.has(aid)) {
+          const s = scopeById.get(aid);
+          return { ids: [s.id], label: s.fullLabel || s.name };
+        }
+      }
+    }
+    return null;
+  }
+
+  function isBindableFocusPlace(entity) {
+    return Boolean(
+      entity &&
+      entity.id &&
+      entity.id !== 'admin:jp' &&
+      !entity.isNavigation &&
+      !entity.browseOnly &&
+      !entity.isAdministrative &&
+      entity.type !== '行政区'
+    );
+  }
+
+  function resolveFocusedBindablePlace() {
+    const catalog = ui.bridge?.catalog;
+    if (ui.state.page === 'region') {
+      const bid = ui.state.browser?.selectedId;
+      const fromBrowse = bid ? (catalog?.get?.(bid) || (ui.state.selected?.id === bid ? ui.state.selected : null)) : null;
+      if (isBindableFocusPlace(fromBrowse)) return fromBrowse;
+    }
+    if (isBindableFocusPlace(ui.state.selected)) return ui.state.selected;
+    return null;
+  }
+
   function renderContextReturn() {
     const nodes = ensureBars();
+    const scopePick = ui.state.castScopePick;
+    const placePick = ui.state.castPlacePick;
+    if (scopePick && !ui.state.placeEditor?.picker) {
+      if (document.body?.dataset) {
+        document.body.dataset.hasContextReturn = 'false';
+        document.body.dataset.hasCastScopePick = 'true';
+        document.body.dataset.castFocusPick = 'scope';
+      }
+      const selectedSet = scopePick.selectedIds instanceof Set ? scopePick.selectedIds : new Set(scopePick.selectedIds || []);
+      const scopeById = scopePick.scopeIndex?.scopeById;
+      const selectedNames = [...selectedSet].map(id => scopeById?.get?.(id)?.name || id);
+      const previewNames = selectedNames.length
+        ? selectedNames.slice(0, 3).join('、') + (selectedNames.length > 3 ? ` 等${selectedNames.length}区` : '')
+        : '暂未勾选';
+      const target = resolveFocusedScopeTarget(scopePick);
+      const allTargetIn = target ? target.ids.every(id => selectedSet.has(id)) : false;
+      const toggleBtnHtml = target
+        ? `<button type="button" class="lj-context-return-back${allTargetIn ? ' is-picked' : ''}" data-cast-scope-action="toggle-ids" data-scope-ids="${esc(target.ids.join(','))}">${esc(allTargetIn ? `✓ 已选：${target.label}` : `＋ 加入：${target.label}`)}</button>`
+        : '';
+      const backLabel = scopePick.returnLabel ? `← 放弃选区，退回：${scopePick.returnLabel}` : '← 放弃选区返回';
+
+      for (const bar of nodes) {
+        bar.hidden = false;
+        bar.classList.add('is-cast-scope-pick');
+        bar.innerHTML =
+          `<button type="button" class="lj-context-return-back lj-nav-back-accent" data-cast-scope-action="cancel">${esc(backLabel)}</button>` +
+          `<span class="lj-cast-scope-pick-status"><strong>📍 勾选活动行政区</strong><small>已选 ${selectedSet.size} 区（${esc(previewNames)}）</small></span>` +
+          toggleBtnHtml +
+          `<span class="lj-context-return-spacer"></span>` +
+          `<button type="button" class="lj-cast-scope-pick-btn is-primary" data-cast-scope-action="confirm">✓ 完成勾选（${selectedSet.size} 区），带回原步骤</button>`;
+      }
+      return;
+    }
+
+    if (placePick && !ui.state.placeEditor?.picker) {
+      if (document.body?.dataset) {
+        document.body.dataset.hasContextReturn = 'false';
+        document.body.dataset.hasCastScopePick = 'true';
+        document.body.dataset.castFocusPick = 'place';
+      }
+      const focused = resolveFocusedBindablePlace();
+      const canBind = Boolean(focused);
+      const targetDesc = placePick.slotLabel ? `${placePick.charName} · ${placePick.slotLabel}` : (placePick.charName || '角色位置');
+      const backLabel = placePick.returnLabel
+        ? `← 放弃选点，退回：${placePick.returnLabel}`
+        : `← 放弃选点，退回：${targetDesc}`;
+      const focusedName = canBind ? (focused.name || focused.label) : '';
+
+      for (const bar of nodes) {
+        bar.hidden = false;
+        bar.classList.add('is-cast-scope-pick');
+        bar.innerHTML =
+          `<button type="button" class="lj-context-return-back lj-nav-back-accent" data-cast-place-action="cancel">${esc(backLabel)}</button>` +
+          `<span class="lj-cast-scope-pick-status"><strong>📍 为「${esc(targetDesc)}」挑点</strong><small>${canBind ? `当前已聚焦：${esc(focusedName)}` : '可在地图或地区页搜索、定位并点选具体地点'}</small></span>` +
+          `<span class="lj-context-return-spacer"></span>` +
+          `<button type="button" class="lj-cast-scope-pick-btn is-primary" data-cast-place-action="confirm" ${canBind ? '' : 'disabled'}>${canBind ? `✓ 选定「${esc(focusedName)}」，带回原步骤` : '请先点选具体地点'}</button>`;
+      }
+      return;
+    }
+
+    if (document.body?.dataset) {
+      document.body.dataset.hasCastScopePick = 'false';
+      delete document.body.dataset.castFocusPick;
+    }
     const entry = activeEntry();
     const visible = Boolean(entry && !ui.state.placeEditor?.picker);
     if (document.body?.dataset) document.body.dataset.hasContextReturn = String(visible);
     for (const bar of nodes) {
+      bar.classList.remove('is-cast-scope-pick');
       bar.hidden = !visible;
       if (!visible) {
         bar.innerHTML = '';

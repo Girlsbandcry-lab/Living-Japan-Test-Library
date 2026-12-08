@@ -1,11 +1,61 @@
-// LJ-TRAFFIC-COMMENT-20261119
-// LJ-R22-TRAFFIC-DESTINATION: the time channel ignores travel metadata and place channels read the arrival.
-export function trafficChannelText(text,layer) {
-  return text.replace(/<!--\s*traffic\s+info\s*[：:]([\s\S]*?)-->/giu, (_, route) => {
+// LJ-TRAFFIC-COMMENT-20261119 + Phase 2 physical comment/prose isolation
+// LJ-R22-TRAFFIC-DESTINATION: the time channel ignores travel/location metadata and place channels read the pure arrival.
+const GEO_COMMENT_RE = /<!--\s*(traffic|location)\s+info\s*[：:]([\s\S]*?)-->/giu;
+
+export function extractGeoCommentDestination(kind, body) {
+  const k = String(kind || '').toLowerCase();
+  const raw = String(body || '');
+  if (k === 'traffic') {
+    const dest = /[，,]\s*至\s*([\s\S]*?)\s*[（(]目的地[）)]/u.exec(raw)?.[1]?.trim()
+      || /[，,]\s*至\s*([\s\S]*?)(?:[，,]|$)/u.exec(raw)?.[1]?.replace(/[（(]目的地[）)]/gu, '')?.trim();
+    return dest || '';
+  }
+  if (k === 'location') {
+    return raw.replace(/[（(]目的地[）)]/gu, '').trim();
+  }
+  return '';
+}
+
+export function trafficChannelText(text, layer) {
+  return String(text ?? '').replace(GEO_COMMENT_RE, (_, kind, body) => {
     if (layer === 'TN') return ' ';
-    const destination = /[，,]\s*至\s*([\s\S]*?)\s*[（(]目的地[）)]/u.exec(route)?.[1]?.trim();
-    return destination ? destination+'。' : ' ';
+    const destination = extractGeoCommentDestination(kind, body);
+    return destination ? destination + '。' : ' ';
   });
+}
+
+// Phase 2 physical isolation law:
+// When current_user input carries <!--traffic info：...--> or <!--location info：...-->,
+// EX and IN channels extract ONLY the pure destination(s) inside those comments and mask all
+// natural language outside the comments to spaces (preventing {{user}} or Japanese surname false-hits).
+// When no such comment is present, 100% falls back to full-text scanning.
+export function inputChannelPlaceText(text, layer, isCurrentUser = false) {
+  const str = String(text ?? '');
+  if (!isCurrentUser || (layer !== 'EX' && layer !== 'IN')) {
+    return trafficChannelText(str, layer);
+  }
+  GEO_COMMENT_RE.lastIndex = 0;
+  if (!GEO_COMMENT_RE.test(str)) {
+    return str;
+  }
+  GEO_COMMENT_RE.lastIndex = 0;
+  let masked = '';
+  let cursor = 0;
+  for (const match of str.matchAll(GEO_COMMENT_RE)) {
+    const beforeLen = match.index - cursor;
+    if (beforeLen > 0) masked += ' '.repeat(beforeLen);
+    const destination = extractGeoCommentDestination(match[1], match[2]);
+    masked += destination ? (destination + '。') : ' ';
+    cursor = match.index + match[0].length;
+  }
+  if (cursor < str.length) masked += ' '.repeat(str.length - cursor);
+  return masked;
+}
+
+export function buildLocationComment(destinationLabel) {
+  const clean = String(destinationLabel || '').replace(/[\r\n]+/g, ' ').replace(/--/g, '—').trim();
+  if (!clean) return '';
+  return `<!--location info： ${clean}（目的地） -->`;
 }
 function compactRailLineLabel(value) {
   // LJ-V3-TRAFFIC-LINE-20261024：交通注释只使用最终路线中的具体线路名。

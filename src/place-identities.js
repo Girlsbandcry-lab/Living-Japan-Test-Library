@@ -161,12 +161,15 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     }
   }
 
-  async function requestPlace(id, stable) {
+  async function requestPlace(id, stable, spatialCache = null) {
     if (Object.hasOwn(stable.adminNodes, id)) return null;
     const known = stable.rows[id];
     if (known && !known.canonicalIndexOnly && !known.needsCatalogTopology && !known.personalPlace) return known;
-    return catalog.resolveRequestPlace ? await catalog.resolveRequestPlace(id)
+    if (spatialCache?.has(id)) return spatialCache.get(id);
+    const loaded = catalog.resolveRequestPlace ? await catalog.resolveRequestPlace(id)
       : applyPlaceEdit(await catalog.resolveBuiltin?.(id) || await catalog.resolve(id), personalContainer);
+    spatialCache?.set(id, loaded);
+    return loaded;
   }
 
   // LJ-STREET-AREA-SUFFIX: keep a winning street's administrative pair and use its real enclosing living area.
@@ -201,7 +204,7 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
   }
 
   // LJ-MACRO-PEER-20261119: request context never enters the persistent editing graph.
-  async function prepareLivingRequest(directIds, settings, engine, peerPlaceSelectionCache, explicitAdministrativePlace = null, focusedPlace = null, normalizedSettings = false, boostedPeerCategories = null, storyState = undefined) {
+  async function prepareLivingRequest(directIds, settings, engine, peerPlaceSelectionCache, explicitAdministrativePlace = null, focusedPlace = null, normalizedSettings = false, boostedPeerCategories = null, storyState = undefined, spatialPlaceCache = null) {
     const compiled = engine.data || data, stable = compiled.canonicalPlaceContexts || contexts;
     const requestRows = Object.create(null);
     if (explicitAdministrativePlace) requestRows[explicitAdministrativePlace.id] = explicitAdministrativePlace;
@@ -232,7 +235,7 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     }
     async function retainFull(id) {
       if (full.has(id)) return requestRows[id];
-      const place = focusedPlace?.id === id ? focusedPlace : await requestPlace(id, stable);
+      const place = focusedPlace?.id === id ? focusedPlace : await requestPlace(id, stable, spatialPlaceCache);
       if (!eligible(place)) return null;
       let edges = place.related || [];
       if (index.canonicalPlaces?.schemaVersion === 2 && place.canonicalPlace && catalog.requestMemberIds) {
@@ -467,10 +470,12 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     if (spatial && spatial.contextRevision !== revision) {
       spatial.contextRevision = revision;
       spatial.focusById = new Map();
+      spatial.resolvedPlaces = new Map();
     }
     if (spatial?.focusById?.has(cacheKey)) return spatial.focusById.get(cacheKey);
     const stable=engine.data.canonicalPlaceContexts || contexts;
-    const place=stable.adminNodes[id] || await requestPlace(id,stable);
+    const spatialPlaceCache = spatial ? (spatial.resolvedPlaces ||= new Map()) : null;
+    const place=stable.adminNodes[id] || await requestPlace(id,stable,spatialPlaceCache);
     const admin=place && (place.isAdministrative || place.type==='行政区' || stable.adminNodes[id]) ? place : null;
     const hasAdminText=admin && (Object.values(personalContainer?.placeBodyOverrides?.[id] || {}).some(r=>r.body?.trim()) ||
       [engine.data.authorPlaceExclusiveEntries?.[id],engine.data.placeExclusiveEntries?.[id],personalContainer?.placeExclusiveEntries?.[id]]
@@ -480,13 +485,13 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     const source={source:'calendar_focus',messageIndex:0,historyIndex:0};
     const placeMatchDiagnostics={directPlaceIds,matches:directPlaceIds.map(id=>({id,displayName:place.name||place.label,source})),
       selectedEntry:source,stayDirectLocations:[{messageIndex:0,placeIds:directPlaceIds}],activeAdministrativeContext:admin};
-    const livingExpansion=await prepareLivingRequest(directPlaceIds,settings,engine,peerCache,hasAdminText?admin:null,place,normalizedSettings,null,storyState);
+    const livingExpansion=await prepareLivingRequest(directPlaceIds,settings,engine,peerCache,hasAdminText?admin:null,place,normalizedSettings,null,storyState,spatialPlaceCache);
     if(admin && !hasAdminText)livingExpansion.materialContexts.push({entity:admin,climateOnly:true});
     const focus={directPlaceIds,placeMatchDiagnostics,livingExpansion,changed:false};
     spatial?.focusById?.set(cacheKey, focus);
     return focus;
   }
-  if (overture) prepare.prepareRequest = async (messages, settings, { engine, requestType = 'normal', peerPlaceSelectionCache = {}, timeNode = false, focusPlaceId, matchOnly = false, calendarTrial = false, calendarLocation, normalizedSettings = false } = {}) => {
+  if (overture) prepare.prepareRequest = async (messages, settings, { engine, requestType = 'normal', peerPlaceSelectionCache = {}, timeNode = false, focusPlaceId, exclusiveFocus = false, matchOnly = false, calendarTrial = false, calendarLocation, normalizedSettings = false } = {}) => {
     const before = revision;
     if (settings.masterEnabled === false) return { directPlaceIds: [], changed: false,
       placeMatchDiagnostics: { directPlaceIds: [], matches: [], stopReason: 'master_disabled' } };
@@ -556,7 +561,9 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
       placeMatchDiagnostics.directPlaceIds = [admin.id];
       placeMatchDiagnostics.selectedEntry = selectedEntry ? { source: selectedEntry.source, historyIndex: selectedEntry.historyIndex, messageIndex: selectedEntry.messageIndex } : null;
     }
-    const directPlaceIds = unique([focusPlaceId, ...placeMatchDiagnostics.directPlaceIds]);
+    const directPlaceIds = (exclusiveFocus && focusPlaceId)
+      ? [focusPlaceId]
+      : unique([focusPlaceId, ...placeMatchDiagnostics.directPlaceIds]);
     if (focusPlaceId) placeMatchDiagnostics.directPlaceIds = directPlaceIds;
     if (matchOnly) return {directPlaceIds, placeMatchDiagnostics, changed:revision!==before,
       focusPlace:scoped.rows?.find(row=>row.id===directPlaceIds[0]) || candidates.find(row=>row.id===directPlaceIds[0]) || admin};

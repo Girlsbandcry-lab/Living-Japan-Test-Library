@@ -15,6 +15,11 @@ import {
   parseSummaryDraftResponse,
   SAMPLE_DELIMITED_TEMPLATE,
 } from './workbench-protocol.js';
+import {
+  normalizeSubApiPresets,
+  readSubApiPresetKey,
+  sendSubApiRequest,
+} from './sub-api-client.js';
 
 export const SWEET_SPOT_TOKEN_LIMIT = 50000;
 
@@ -72,8 +77,24 @@ function looksLikeSearchModel(label = '') {
 /**
  * Lists available SillyTavern connection profiles + active main API fallback.
  */
-export function listCopilotConnectionProfiles(context) {
+export function listCopilotConnectionProfiles(context, settings = null) {
   const out = [];
+  const hasSharedPool = Boolean(settings && typeof settings === 'object' && Array.isArray(settings.subApiPresets));
+  if (hasSharedPool) {
+    const presets = normalizeSubApiPresets(settings.subApiPresets, settings.subApi);
+    for (const p of presets) {
+      if (!p.url && presets.length === 1 && !p.model) continue;
+      out.push({
+        id: `custom:${p.id}`,
+        name: `★ ${p.name}${p.model ? ` · ${p.model}` : ''}`,
+        api: 'custom_direct',
+        model: p.model || '',
+        preset: '',
+        searchHint: looksLikeSearchModel(p.model),
+        webSearchEnabled: false,
+      });
+    }
+  }
   const activeApi = context?.mainApi || 'openai';
   const oaiSettings = context?.chatCompletionSettings || {};
   const activeModel = context?.getChatCompletionModel?.()
@@ -85,17 +106,19 @@ export function listCopilotConnectionProfiles(context) {
     || '';
   const activeWebSearch = Boolean(oaiSettings.enable_web_search);
 
-  out.push({
-    id: '__active__',
-    name: `跟随酒馆当前主通道${activeModel ? `（${activeModel}）` : ''}`,
-    api: activeApi,
-    model: activeModel,
-    preset: context?.getPresetManager?.(activeApi)?.getSelectedPresetName?.() || '',
-    searchHint: activeWebSearch || looksLikeSearchModel(activeModel),
-    webSearchEnabled: activeWebSearch,
-  });
+  if (!hasSharedPool) {
+    out.push({
+      id: '__active__',
+      name: `跟随酒馆当前主通道${activeModel ? `（${activeModel}）` : ''}`,
+      api: activeApi,
+      model: activeModel,
+      preset: context?.getPresetManager?.(activeApi)?.getSelectedPresetName?.() || '',
+      searchHint: activeWebSearch || looksLikeSearchModel(activeModel),
+      webSearchEnabled: activeWebSearch,
+    });
+  }
 
-  let selectedProfileId = '__active__';
+  let selectedProfileId = out[0]?.id || '__active__';
   try {
     const cm = context?.ConnectionManagerRequestService;
     const disabled = context?.extensionSettings?.disabledExtensions?.includes?.('connection-manager');
@@ -105,22 +128,45 @@ export function listCopilotConnectionProfiles(context) {
       for (const p of profiles) {
         if (!p?.id) continue;
         const searchHint = looksLikeSearchModel(`${p.name || ''} ${p.model || ''} ${p.preset || ''}`);
+        const entryId = hasSharedPool ? `st_profile:${p.id}` : p.id;
         out.push({
-          id: p.id,
-          name: `${p.name || p.id}${p.model ? ` · ${p.model}` : ''}`,
+          id: entryId,
+          name: `${hasSharedPool ? '🔗 ' : ''}${p.name || p.id}${p.model ? ` · ${p.model}` : ''}`,
           api: p.api || 'openai',
           model: p.model || '',
           preset: p.preset || '',
           searchHint,
           webSearchEnabled: false,
         });
-        if (currentSelected && p.id === currentSelected) {
-          selectedProfileId = p.id;
+        if (!hasSharedPool && currentSelected && p.id === currentSelected) {
+          selectedProfileId = entryId;
+        } else if (hasSharedPool && !out[0]) {
+          selectedProfileId = entryId;
         }
       }
     }
   } catch {
-    // Connection Manager unavailable or unconfigured — '__active__' stays ready
+    // Connection Manager unavailable or unconfigured
+  }
+
+  if (hasSharedPool) {
+    const bound = String(settings?.subApiBindings?.authorWorkbench || '').trim();
+    if (bound && out.some(p => p.id === bound)) {
+      selectedProfileId = bound;
+    } else if (out.length) {
+      selectedProfileId = out[0].id;
+    } else {
+      out.push({
+        id: '__active__',
+        name: `酒馆当前连接${activeModel ? `（${activeModel}）` : ''}`,
+        api: activeApi,
+        model: activeModel,
+        preset: '',
+        searchHint: activeWebSearch || looksLikeSearchModel(activeModel),
+        webSearchEnabled: activeWebSearch,
+      });
+      selectedProfileId = '__active__';
+    }
   }
 
   return { profiles: out, defaultProfileId: selectedProfileId };
@@ -133,6 +179,7 @@ export function listCopilotConnectionProfiles(context) {
  */
 export async function sendIndependentCopilotRequest({
   context,
+  settings = null,
   customSender = null,
   profileId = '__active__',
   messages = [],
@@ -151,6 +198,43 @@ export async function sendIndependentCopilotRequest({
     throw new Error('发送内容为空，请先输入指令或勾选待写目标。');
   }
 
+  const rawProfileStr = String(profileId || '__active__').trim();
+  if (!customSender && rawProfileStr.startsWith('custom:')) {
+    const pid = rawProfileStr.slice('custom:'.length).trim();
+    const presets = normalizeSubApiPresets(settings?.subApiPresets, settings?.subApi);
+    const preset = presets.find(p => p.id === pid) || presets[0];
+    try {
+      const res = await sendSubApiRequest({
+        context,
+        config: {
+          mode: 'custom_direct',
+          presetId: preset.id,
+          url: preset.url,
+          model: preset.model,
+          maxTokens: Math.max(Number(maxTokens) || 2800, Number(preset.maxTokens) || 4096),
+          temperature: preset.temperature ?? 0.35,
+          borrowPresetFrame: Boolean(includePreset || preset.borrowPresetFrame),
+        },
+        apiKey: readSubApiPresetKey(preset.id),
+        messages: normalizedMessages,
+        stream: Boolean(stream),
+        onProgress: info => onStream?.(info.rawPartialText || info.partialText || ''),
+        requireEndMarker: false,
+        signal,
+      });
+      return { content: res.text, reasoning: res.reasoningText || '', aborted: Boolean(signal?.aborted) };
+    } catch (err) {
+      if (signal?.aborted || err?.name === 'AbortError') {
+        return { content: '', reasoning: '', aborted: true };
+      }
+      throw err;
+    }
+  }
+
+  const resolvedProfileId = rawProfileStr.startsWith('st_profile:')
+    ? rawProfileStr.slice('st_profile:'.length).trim()
+    : rawProfileStr;
+
   const overridePayload = {};
   if (enableWebSearch !== undefined) {
     overridePayload.enable_web_search = Boolean(enableWebSearch);
@@ -160,7 +244,7 @@ export async function sendIndependentCopilotRequest({
   try {
     if (typeof customSender === 'function') {
       rawResult = await customSender({
-        profileId,
+        profileId: resolvedProfileId,
         messages: normalizedMessages,
         maxTokens,
         includePreset,
@@ -168,9 +252,9 @@ export async function sendIndependentCopilotRequest({
         enableWebSearch,
         signal,
       });
-    } else if (profileId && profileId !== '__active__' && context?.ConnectionManagerRequestService?.sendRequest) {
+    } else if (resolvedProfileId && resolvedProfileId !== '__active__' && context?.ConnectionManagerRequestService?.sendRequest) {
       rawResult = await context.ConnectionManagerRequestService.sendRequest(
-        profileId,
+        resolvedProfileId,
         normalizedMessages,
         maxTokens,
         {

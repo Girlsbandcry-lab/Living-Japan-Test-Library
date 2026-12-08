@@ -6,7 +6,7 @@ import { companionWorldbookName, downloadCompanionWorldbook } from '../src/compa
 import { createFloatingMapPreferences, normalizeBirdScale } from '../src/ui-preferences.js';
 import { createUserStore } from '../src/storage.js';
 
-test('配套世界书原件及五条挂载位置、启用状态与实际下载目标一致', async () => {
+test('配套世界书原件及六条挂载位置、@D 4 深度顺序、双防递归与实际下载目标一致', async () => {
   let clicked = false, appended, removed = false;
   const link = {click() {clicked = true;}, remove() {removed = true;}};
   downloadCompanionWorldbook({createElement(tag) {assert.equal(tag, 'a'); return link;}, body:{append(a) {appended = a;}}});
@@ -15,15 +15,18 @@ test('配套世界书原件及五条挂载位置、启用状态与实际下载�
   assert.equal(link.download, '【Living Japan】世界书_自带时间地点栏和展开宏位置.json');
   assert.equal(link.href, new URL('../data/' + companionWorldbookName, import.meta.url).href);
   const bytes = await readFile(new URL(link.href));
-  assert.equal(bytes.length, 11561);
-  assert.equal(createHash('sha256').update(bytes).digest('hex'), '8df7222070291dc79e08abcdf01eaa9f30375ca0cb3fea5449952850ef8fe8a0');
+  assert.equal(bytes.length, 12410);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), '5d1aaf61e40946a9b3d3478a81a6a92ff9ddc4d2284137949b7dca17f9eb18d2');
   const entries = Object.values(JSON.parse(bytes).entries);
   assert.deepEqual(entries.map(e => [e.uid, e.constant, e.disable]), [
-    [0, true, false], [1, true, false], [2, true, true], [3, false, true], [4, false, true],
+    [0, true, false], [1, true, false], [2, true, true], [3, false, true], [4, false, true], [5, true, false],
   ]);
   assert.ok(entries.every(e => e.excludeRecursion && e.preventRecursion));
-  assert.ok(entries.slice(0, 3).every(e => e.ignoreBudget));
-  for (const e of [entries[0], entries[2]]) assert.deepEqual([e.position, e.depth, e.role, e.order], [4, 0, 0, 100]);
+  assert.ok([entries[0], entries[1], entries[2], entries[5]].every(e => e.ignoreBudget));
+  for (const e of [entries[0], entries[2]]) assert.deepEqual([e.position, e.depth, e.role, e.order], [4, 4, 0, 140]);
+  assert.deepEqual([entries[5].position, entries[5].depth, entries[5].role, entries[5].order], [4, 4, 0, 141]);
+  assert.equal(entries[5].comment, '【不用关闭】由拓展本体开关控制的正文角色定位器');
+  assert.equal(entries[5].content, '{{ljworldcast}}');
   assert.deepEqual([entries[1].position, entries[1].order], [0, 1]);
   assert.match(entries[1].content, /{{livingjapan}}/);
 });

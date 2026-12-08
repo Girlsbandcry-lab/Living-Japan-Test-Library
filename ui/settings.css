@@ -56,7 +56,7 @@ body[data-layout="desktop"] #ljSettingsPage .lj-wrapper-bar .lj-wrapper-edit-btn
 }
 .lj-wrapper-field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .lj-wrapper-field>span{font-size:13px;font-weight:600;color:var(--ink)}
-.lj-wrapper-field input,.lj-wrapper-field textarea{
+.lj-wrapper-field input,.lj-wrapper-field textarea,.lj-wrapper-field select{
   width:100%;
   min-width:0;
   box-sizing:border-box;
@@ -67,8 +67,9 @@ body[data-layout="desktop"] #ljSettingsPage .lj-wrapper-bar .lj-wrapper-edit-btn
   color:var(--ink);
   font:13.5px/1.6 Inter,"Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;
 }
+.lj-wrapper-field select{min-height:33px;line-height:1.35}
 .lj-wrapper-field textarea{min-height:68px;resize:vertical}
-.lj-wrapper-field :is(input,textarea):focus{border-color:var(--accent,var(--sea));outline:0;box-shadow:0 0 0 2px var(--soft)}
+.lj-wrapper-field :is(input,textarea,select):focus{border-color:var(--accent,var(--sea));outline:0;box-shadow:0 0 0 2px var(--soft)}
 .lj-wrapper-editor-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:2px}
 .lj-wrapper-editor-save{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
 .lj-wrapper-editor-actions button{flex:none;white-space:nowrap;min-height:30px;padding:0 10px;font-size:12.5px}
@@ -471,3 +472,124 @@ body[data-layout="portrait"] .lj-backup-guide select{grid-column:1/-1}
 .lj-update-pill:focus-visible{outline:2px solid var(--lj-update-color);outline-offset:2px}
 .lj-backup-row:is([data-update-track="program"],[data-update-track="packs"]){background:var(--lj-update-bg);box-shadow:inset 3px 0 var(--lj-update-color)}
 .lj-backup-row[data-update-track="program"] [data-settings-action="update"]{background:var(--lj-update-program-color);border-color:var(--lj-update-program-color);color:var(--on-accent)}
+
+/* Phase 2 Redesign: Mode-Driven Subrows, Accordion API Preset Drawers & Smart Hover/Touch Tooltips */
+.lj-tip-host{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.lj-tip-text{border-bottom:1px dotted color-mix(in srgb,var(--accent) 55%,var(--muted));cursor:help}
+.lj-tip-dot{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:15px;height:15px;border-radius:50%;flex:none;
+  font-style:normal;font-size:10.5px;font-weight:700;line-height:1;
+  color:var(--accent);background:var(--soft);
+  border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line));
+  cursor:pointer;user-select:none;
+}
+.lj-tip-dot:hover,.lj-tip-dot:focus-visible{background:var(--accent);color:var(--on-accent,#fff);outline:none}
+.lj-smart-tooltip-pop{
+  position:fixed;z-index:2147483645;
+  padding:8px 11px;border-radius:7px;
+  background:var(--panel,#fdfbf7);color:var(--ink,#1d2a2e);
+  border:1px solid color-mix(in srgb,var(--accent,#2c5c68) 45%,var(--line,#d6cfc2));
+  box-shadow:0 8px 24px rgba(15,28,34,.22);
+  font:12.5px/1.55 Inter,"Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;
+  pointer-events:auto;
+}
+.lj-smart-tooltip-pop[hidden]{display:none!important}
+
+.lj-set-group-sub{font-size:12px;color:var(--muted);font-weight:400;margin-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lj-set-head-btn{margin-left:auto;min-height:26px!important;padding:0 10px!important;font-size:12px!important;white-space:nowrap}
+.lj-mob-head-flex{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lj-mob-head-action{min-height:25px!important;padding:0 8px!important;font-size:11.5px!important;white-space:nowrap}
+
+.lj-mode-subrow{
+  background:color-mix(in srgb,var(--soft) 45%,var(--panel))!important;
+  border-left:3px solid var(--accent);
+}
+.lj-subrow-accent{color:var(--accent);font-weight:650;font-size:12.5px}
+.lj-cast-mode-seg{display:inline-flex;border:1px solid var(--control-line,var(--line));border-radius:5px;overflow:hidden;background:var(--surface-alt,var(--paper))}
+.lj-cast-mode-seg button{
+  border:0;border-right:1px solid var(--line);border-radius:0;
+  background:transparent;color:var(--ink);
+  min-height:29px;padding:0 10px;font-size:12.5px;cursor:pointer;white-space:nowrap;
+}
+.lj-cast-mode-seg button:last-child{border-right:0}
+.lj-cast-mode-seg button.on{background:var(--accent);color:var(--on-accent,#fff);font-weight:680}
+body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-cast-mode-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-farfloor-controls .lj-cast-mode-seg{grid-template-columns:repeat(2,minmax(0,1fr))}
+body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-cast-mode-seg button{padding:0 4px;font-size:12px;text-align:center}
+
+.lj-farfloor-controls,.lj-fuzzy-sub-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;width:100%;justify-content:flex-end}
+body:is([data-layout="portrait"],[data-layout="mobile"]) :is(.lj-farfloor-controls,.lj-fuzzy-sub-controls){justify-content:stretch}
+.lj-subapi-slot-select{min-width:220px;max-width:100%}
+body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-subapi-slot-select{min-width:0;width:100%}
+.lj-subapi-idle-note{padding:9px 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line)}
+
+.lj-api-drawers-box{padding:10px 12px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface-alt) 55%,var(--panel))}
+.lj-api-drawers-caption{font-size:12px;font-weight:650;color:var(--muted);margin-bottom:7px}
+.lj-api-empty-drawer{padding:10px 12px;margin-bottom:8px;border:1px dashed var(--control-line,var(--line));border-radius:6px;background:var(--panel);font-size:12.5px;color:var(--muted)}
+.lj-api-drawer{border:1px solid var(--control-line,var(--line));border-radius:6px;background:var(--panel);margin-bottom:7px;overflow:visible}
+.lj-api-drawer:last-child{margin-bottom:0}
+.lj-api-drawer[data-open="true"]{border-color:color-mix(in srgb,var(--accent) 55%,var(--control-line))}
+.lj-api-drawer-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 11px;cursor:pointer;user-select:none;
+  background:color-mix(in srgb,var(--surface-alt) 42%,var(--panel));
+  border-radius:6px;
+}
+.lj-api-drawer[data-open="true"]>.lj-api-drawer-head{border-bottom:1px solid var(--line);border-radius:6px 6px 0 0;background:color-mix(in srgb,var(--soft) 45%,var(--panel))}
+.lj-api-drawer-head:hover{background:var(--hover)}
+.lj-api-drawer-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1}
+.lj-api-drawer-title strong{font-size:13px;color:var(--accent)}
+.lj-api-drawer-title strong.is-muted{color:var(--muted);font-size:12.5px}
+.lj-api-drawer-actions{display:flex;align-items:center;gap:7px;flex:none}
+.lj-api-expand-hint{font-size:12px;font-weight:650;color:var(--accent);white-space:nowrap}
+.lj-api-expand-hint.is-muted{color:var(--muted);font-weight:500}
+.lj-api-mini-btn{min-height:25px!important;padding:0 8px!important;font-size:11.5px!important;white-space:nowrap}
+.lj-api-pill{
+  display:inline-flex;align-items:center;padding:1px 7px;border-radius:99px;
+  font-size:11px;font-weight:600;line-height:1.45;
+  background:var(--surface-alt);border:1px solid var(--line);color:var(--ink);
+}
+.lj-api-pill[hidden]{display:none!important}
+.lj-api-pill.is-ok{background:color-mix(in srgb,var(--ok) 14%,var(--panel));border-color:color-mix(in srgb,var(--ok) 40%,var(--line));color:var(--ok)}
+.lj-api-pill.is-err{background:color-mix(in srgb,var(--warn) 14%,var(--panel));border-color:color-mix(in srgb,var(--warn) 42%,var(--line));color:var(--warn)}
+.lj-api-pill.is-muted{color:var(--muted)}
+
+.lj-api-drawer-body{padding:10px 12px;display:flex;flex-direction:column;gap:9px;background:var(--panel);border-radius:0 0 6px 6px}
+.lj-api-drawer-body.is-tavern-list{gap:5px;padding:8px 10px}
+.lj-api-tavern-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;font-size:12.5px}
+.lj-api-form-grid{display:grid;gap:9px}
+.lj-api-grid-top{grid-template-columns:minmax(130px,1fr) minmax(180px,1.5fr)}
+.lj-api-grid-mid{grid-template-columns:minmax(130px,1fr) minmax(160px,1.25fr) minmax(130px,.75fr)}
+.lj-api-num-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+body:is([data-layout="portrait"],[data-layout="mobile"]) :is(.lj-api-grid-top,.lj-api-grid-mid){grid-template-columns:minmax(0,1fr)}
+.lj-api-field{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:12px;font-weight:600;color:var(--ink)}
+.lj-api-field input{
+  width:100%;min-width:0;height:31px;box-sizing:border-box;padding:0 8px;
+  border:1px solid var(--control-line,var(--line));border-radius:5px;
+  background:var(--editor-bg,var(--panel));color:var(--ink);font-size:12.5px;
+}
+.lj-api-model-wrap{position:relative}
+.lj-api-model-row{display:flex;gap:5px;align-items:center}
+.lj-api-model-row input{flex:1}
+.lj-api-model-pop{
+  margin-top:4px;padding:6px;border-radius:6px;
+  border:1px solid color-mix(in srgb,var(--accent) 45%,var(--control-line));
+  background:var(--panel);box-shadow:0 6px 18px rgba(15,28,34,.16);
+}
+.lj-api-model-pop[hidden]{display:none!important}
+.lj-api-model-pop-head{display:flex;gap:5px;align-items:center;margin-bottom:5px}
+.lj-api-model-pop-head input{flex:1;height:27px;font-size:12px}
+.lj-api-model-list{max-height:136px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.lj-api-model-item{
+  border:0;border-radius:4px;background:transparent;color:var(--ink);
+  padding:4px 8px;text-align:left;font-size:12px;cursor:pointer;
+}
+.lj-api-model-item:hover,.lj-api-model-item.is-on{background:var(--soft);color:var(--accent);font-weight:650}
+.lj-api-model-empty{padding:8px;font-size:12px;color:var(--muted);text-align:center}
+
+.lj-api-drawer-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:7px;border-top:1px solid var(--line)}
+.lj-api-check{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer}
+.lj-api-check input{accent-color:var(--accent);width:15px;height:15px}
+.lj-api-foot-btns{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.lj-api-del-btn{color:var(--origin,#ad4338)!important}

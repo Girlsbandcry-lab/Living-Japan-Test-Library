@@ -747,8 +747,99 @@ export function resolveAmbientVisualState(engine, chat = [], settings = {}) {
     const id = 'ljg' + (++uidCounter);
     const sky = skyPalette(daypart, weather, enabled, uiTheme);
 
-    // 1. FULL FLOATING STATE
+    // 1. FULL FLOATING OR PERCHED-ON-PAPER-RIM STATE
     if (edge === 'none') {
+      if (opts.perched) {
+        const perchKind = opts.perched === 'top' || opts.perched === 'bottom' ? opts.perched : 'side';
+        const skyDefs =
+          '<defs><radialGradient id="' + id + '-skyhalo" cx="50%" cy="46%" r="48%">' +
+            '<stop offset="0%" stop-color="' + sky.c1 + '" stop-opacity="0.92"/>' +
+            '<stop offset="58%" stop-color="' + sky.c2 + '" stop-opacity="0.62"/>' +
+            '<stop offset="86%" stop-color="' + sky.c2 + '" stop-opacity="0.18"/>' +
+            '<stop offset="100%" stop-color="' + sky.c2 + '" stop-opacity="0"/>' +
+          '</radialGradient></defs>' +
+          '<circle cx="32" cy="30" r="30" fill="url(#' + id + '-skyhalo)"/>';
+
+        if (perchKind === 'top') {
+          // Top-docked hanging scroll: upside-down trapeze snowball gripping the bottom horizontal roller with top claws!
+          const topClaws =
+            '<g fill="#5c3e2e" stroke="#382318" stroke-width="0.95" stroke-linejoin="round">' +
+              '<path d="M21.2 10.6 C20.6 7.6, 21.1 4.4, 22.3 4.2 C23.2 4.5, 23.4 7.4, 23.0 10.4 Z"/>' +
+              '<path d="M23.8 10.3 C23.5 7.1, 24.0 3.9, 25.2 3.8 C26.1 4.2, 26.2 7.2, 25.7 10.2 Z"/>' +
+              '<path d="M26.4 10.5 C26.4 7.6, 27.0 4.8, 28.0 4.9 C28.7 5.3, 28.6 7.9, 28.0 10.6 Z"/>' +
+              '<path d="M35.8 10.5 C35.5 7.6, 36.1 4.8, 37.2 4.7 C38.0 5.1, 38.0 7.8, 37.5 10.6 Z"/>' +
+              '<path d="M38.4 10.3 C38.4 7.1, 39.0 3.9, 40.2 4.0 C41.0 4.4, 40.8 7.3, 40.1 10.4 Z"/>' +
+              '<path d="M40.9 10.7 C41.1 7.8, 41.8 5.1, 42.8 5.3 C43.4 5.8, 43.0 8.3, 42.2 10.8 Z"/>' +
+            '</g>';
+          const upsideDownBody = enabled
+            ? '<g transform="translate(-1.4, 2.4) rotate(192 32 31)">' + renderRotoscopedAwakeBird(id, season, weather, true) + '</g>'
+            : '<g transform="translate(1.2, 1.8) rotate(180 32 31)">' + renderRotoscopedSleepingBird(id, season, 'none', true) + '</g>' +
+              '<g fill="#eef3f8" stroke="#536170" stroke-width="0.4" font-family="Inter, sans-serif" font-weight="800">' +
+                '<text class="shima-zzz-a" x="46.5" y="23.5" font-size="7.2">z</text>' +
+                '<text class="shima-zzz-b" x="50.5" y="17.5" font-size="9.0">Z</text>' +
+              '</g>';
+          return (
+            '<svg class="lj-shima-svg" viewBox="0 0 64 64" aria-hidden="true">' +
+              skyDefs +
+              renderSkyCelestialLayer(daypart, weather, enabled, false, 'none') +
+              '<g class="shima-top-swing-wrap">' + upsideDownBody + topClaws + '</g>' +
+              renderForegroundWeatherFX(daypart, weather, enabled, false, 'none') +
+            '</svg>'
+          );
+        }
+
+        if (perchKind === 'bottom') {
+          // Bottom-docked rising scroll: circus snowball standing & tippy-tap balancing on top of the upper horizontal roller!
+          const balanceGroup = enabled
+            ? '<g class="shima-bottom-balance-wrap">' +
+                renderRotoscopedAwakeBird(id, season, weather, true) +
+                '<g class="shima-tread-l" fill="#5c3e2e" stroke="#382318" stroke-width="0.95" stroke-linejoin="round">' +
+                  '<path d="M23.8 51.8 C23.2 54.4, 23.6 56.9, 24.8 57.1 C25.7 56.8, 25.9 54.5, 25.5 52.0 Z"/>' +
+                  '<path d="M26.3 52.1 C26.0 54.8, 26.5 57.3, 27.6 57.4 C28.5 57.1, 28.6 54.7, 28.2 52.2 Z"/>' +
+                  '<path d="M28.8 52.0 C28.8 54.4, 29.4 56.7, 30.4 56.6 C31.1 56.2, 31.0 54.1, 30.3 51.9 Z"/>' +
+                '</g>' +
+                '<g class="shima-tread-r" fill="#5c3e2e" stroke="#382318" stroke-width="0.95" stroke-linejoin="round">' +
+                  '<path d="M36.6 51.2 C36.3 53.7, 36.8 56.2, 37.9 56.3 C38.7 56.0, 38.7 53.7, 38.2 51.0 Z"/>' +
+                  '<path d="M39.1 50.8 C39.1 53.5, 39.7 56.0, 40.8 55.9 C41.6 55.5, 41.4 53.2, 40.7 50.6 Z"/>' +
+                  '<path d="M41.4 50.2 C41.6 52.7, 42.3 54.9, 43.3 54.7 C43.9 54.3, 43.5 52.1, 42.7 49.9 Z"/>' +
+                '</g>' +
+              '</g>'
+            : renderRotoscopedSleepingBird(id, season, 'float', true) +
+              '<g fill="#5c3e2e" stroke="#382318" stroke-width="0.9"><ellipse cx="26.5" cy="52.8" rx="2.4" ry="1.4"/><ellipse cx="39.5" cy="52.8" rx="2.4" ry="1.4"/></g>';
+          return (
+            '<svg class="lj-shima-svg" viewBox="0 0 64 64" aria-hidden="true">' +
+              skyDefs +
+              renderSkyCelestialLayer(daypart, weather, enabled, false, 'none') +
+              balanceGroup +
+              renderForegroundWeatherFX(daypart, weather, enabled, false, 'none') +
+            '</svg>'
+          );
+        }
+
+        const coreSvg = enabled
+          ? renderRotoscopedAwakeBird(id, season, weather, true)
+          : renderRotoscopedSleepingBird(id, season, 'float', true);
+        const grippingClaws = enabled
+          ? '<g fill="#5c3e2e" stroke="#382318" stroke-width="0.95" stroke-linejoin="round">' +
+              '<path d="M24.2 52.0 C23.6 54.4, 24.0 56.8, 25.1 57.0 C26.0 56.8, 26.2 54.5, 25.9 52.2 Z"/>' +
+              '<path d="M26.6 52.3 C26.3 54.9, 26.7 57.3, 27.8 57.4 C28.7 57.1, 28.8 54.8, 28.4 52.4 Z"/>' +
+              '<path d="M29.0 52.2 C29.0 54.5, 29.5 56.7, 30.5 56.6 C31.2 56.3, 31.1 54.2, 30.5 52.1 Z"/>' +
+              '<path d="M36.6 51.4 C36.3 53.8, 36.8 56.2, 37.9 56.3 C38.7 56.0, 38.7 53.8, 38.2 51.2 Z"/>' +
+              '<path d="M39.0 51.0 C39.0 53.6, 39.6 56.0, 40.7 55.9 C41.5 55.6, 41.3 53.3, 40.6 50.8 Z"/>' +
+              '<path d="M41.3 50.4 C41.5 52.8, 42.2 54.9, 43.2 54.7 C43.8 54.3, 43.4 52.2, 42.6 50.1 Z"/>' +
+            '</g>'
+          : '<g fill="#5c3e2e" stroke="#382318" stroke-width="0.9"><ellipse cx="26.5" cy="52.8" rx="2.4" ry="1.4"/><ellipse cx="39.5" cy="52.8" rx="2.4" ry="1.4"/></g>';
+        return (
+          '<svg class="lj-shima-svg" viewBox="0 0 64 64" aria-hidden="true">' +
+            skyDefs +
+            renderSkyCelestialLayer(daypart, weather, enabled, false, 'none') +
+            coreSvg +
+            grippingClaws +
+            renderForegroundWeatherFX(daypart, weather, enabled, false, 'none') +
+          '</svg>'
+        );
+      }
+
       const birdSvg = enabled
         ? renderRotoscopedAwakeBird(id, season, weather, false)
         : renderRotoscopedSleepingBird(id, season, 'float', false);

@@ -152,6 +152,7 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
   async showPage(page,{ keepPlaceDraft = false, fromTopNav = false, settingsTab, calendarTrial, chatPreview = false, actualRecord = false } = {}){
     page=({locations:'region',packages:'package',check:'diagnostic'})[page]||page;
     if(!pageIds[page])return false;
+    if((ui.state.castPlacePick || ui.state.castScopePick) && !['map','region'].includes(page))return false;
     const syncRegionSelection = fromTopNav && page === 'region' && ui.state.page !== 'region' && !keepPlaceDraft && !ui.state.placeEditor && ui.state.selected?.id && !ui.state.selected.browseOnly && ui.state.browser?.selectedId !== ui.state.selected.id;
     // A top-nav return from a borrowed material page uses the same draft-preserving path as its back bar.
     if(fromTopNav && page==='region' && ui.state.page==='package' && ui.canReturnToPlace?.()) return ui.returnToPlace();
@@ -301,6 +302,7 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
     await bridge.session.ensureSummaries?.([entity]);
     if(ticket!==selectionRequest||modules.map&&!modules.map.focusCurrent(focusTicket))return;
     ui.state.selected=entity;ui.state.selectedId=entity.id;await modules.map?.select?.(entity,{...options,focusTicket});
+    ui.renderContextReturn?.();
   },
   async openReader(entity,packageId,editing=false){const ticket=++readerRequest;if(!entity&&packageId)entity=ui.getEntityForPackage(packageId);if(entity?.canonicalIndexOnly)entity=await bridge.catalog.resolve(entity.id,{regionCode:entity.regionCode})||entity;if(ticket!==readerRequest)return false;return entity?ui.reader.open(entity,packageId,editing):false;},
   async append(entity, triggerNode = null){
@@ -563,6 +565,7 @@ function renderTools(){
   headerQuick.render(settings);
   const pinned=(prefs.pinned??data.livingJapanUIPreferences?.panelPinned)!==false;
   for(const n of $$('#lockButton,.tools7 button[title^="锁定界面"]')){n.setAttribute('aria-pressed',String(pinned));n.classList.toggle('active',pinned);n.classList.toggle('on',pinned);}
+  ui.renderContextReturn?.();
   renderStoryPeek();
 }
 async function savePreference(key,value){await bridge.store.update(data=>{data.extensionUi={...data.extensionUi,[key]:value};return data;});renderTools();}
@@ -631,12 +634,13 @@ document.addEventListener('click',async event=>{
 });
 document.addEventListener('living-japan-settings-tab',event=>{ui.openSettings(event.detail?.tab||event.detail||'reading',event.detail?.channel).catch(error=>ui.notify(error.message,'error'));});
 let unsubscribe, disposed=false, activation=0, retainedMap, revisionTimer, seenRevision;
-let detachTextareaHeights;
+let detachTextareaHeights, lastFocusModeKey='false:false';
 function mapSignature(){
   const s=ui.state;
   if(s.page!=='map'||s.placeEditor||$('#ljLoading'))return null;
   return JSON.stringify([bridge.viewRevision,hostFrame?.parentElement?.dataset.theme,s.mapView,s.mapUi,
-    s.regionCode,s.selectedId,s.routeOrigin?.id,s.routeDestination?.id,s.travelMode]);
+    s.regionCode,s.selectedId,s.routeOrigin?.id,s.routeDestination?.id,s.travelMode,
+    Boolean(s.castPlacePick),Boolean(s.castScopePick)]);
 }
 function suspendLayout(){
   if(!unsubscribe)return;
@@ -660,9 +664,27 @@ async function activateLayout(resume){
   const saved = bridge.store.read();
   seenRevision=saved.revision;
   detachTextareaHeights=mountTextareaHeights(document,bridge.store,saved.livingJapanUIPreferences,ui.notify);
+  lastFocusModeKey = `${Boolean(ui.state.castPlacePick)}:${Boolean(ui.state.castScopePick)}`;
   unsubscribe=bridge.subscribe(()=>{
+    const focusModeKey = `${Boolean(ui.state.castPlacePick)}:${Boolean(ui.state.castScopePick)}`;
+    const focusModeChanged = focusModeKey !== lastFocusModeKey;
+    const nowFocusPicking = Boolean(ui.state.castPlacePick || ui.state.castScopePick);
+    lastFocusModeKey = focusModeKey;
     renderTools();
-    if(['diagnostic','map'].includes(ui.state.page))modules[ui.state.page]?.render?.();
+    ui.renderContextReturn?.();
+    if(ui.state.castPlacePick && !['map', 'region'].includes(ui.state.page)) {
+      void ui.showPage('map');
+    } else if(ui.state.castScopePick && !['map', 'region'].includes(ui.state.page)) {
+      void ui.showPage('region');
+    } else if(['diagnostic','map'].includes(ui.state.page)) {
+      modules[ui.state.page]?.render?.();
+    } else if(ui.state.page === 'region') {
+      if (focusModeChanged) {
+        modules.region?.render?.({ preserveList: nowFocusPicking });
+      } else if (ui.state.castScopePick) {
+        modules.region?.syncCastScopeChecklist?.();
+      }
+    }
     const revision=bridge.store.read().revision;
     if(revision===seenRevision)return;
     seenRevision=revision;
@@ -689,7 +711,8 @@ async function activateLayout(resume){
     const reuse=retainedMap!=null && retainedMap===mapSignature();
     retainedMap=null;
     const restoring=modules.map?.activateLayout();
-    if(!reuse)renderTools();
+    renderTools();
+    ui.renderContextReturn?.();
     if(restoring)await restoring;
     if(ticket!==activation)return;
     const targetPage = ui.state.page || ui.state.sessionViewMemory?.page || 'map';
@@ -731,6 +754,7 @@ globalThis.LivingJapanView={
   async openGuardDestination(action) {
     if (action === 'diagnostics') return ui.showPage('diagnostic', {actualRecord:true});
     if (action === 'map') return ui.showPage('map');
+    if (action === 'region') return ui.showPage('region');
     if (action === 'calendar' && !isStoryPeekOpen()) {
       const trigger = $$('[data-story-peek-toggle]').find(node => node.getClientRects().length);
       return toggleStoryPeek(trigger);

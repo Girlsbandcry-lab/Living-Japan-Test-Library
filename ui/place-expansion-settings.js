@@ -474,7 +474,7 @@ const hints = {
   timeOfDayWeighting: '默认开启：每个细类（含商业街、买手店、餐饮、夜场及公建）内置带前后缓冲冗余的活跃时段提降曲线，白天提权商铺展馆，夜间提权酒场夜宵并让 24 小时便利店／旅馆／交番／站点入池；下方各分类名额仅作最大出现上限（0＝完全不出现）',
   adultPlacesMode: '全局唯一成人场所总控：夜间模式在故事时间 18:00–05:00 自动放开并优先提权（白天归 0）；全天允许按下方分类名额全天放开',
 };
-export function syncExpansionCount(input, content, current, commit = false) {
+export function syncExpansionCount(input, content, current, commit = true) {
   const field = input.dataset.placeExpansion;
   if (!(field in expansionCountLimits)) return;
   if (!commit && input.value === '') return;

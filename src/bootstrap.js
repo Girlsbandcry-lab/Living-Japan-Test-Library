@@ -20,7 +20,8 @@ import { copyPublicationsFromRuntime } from './publication-copy.js';
 
 // LJ-BOARD-SELECTION-20261118: use a single scoped workspace, retaining the installed Japanese packs and original save.
 export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,onDestroy}={}) {
-  const context=givenContext || globalThis.SillyTavern?.getContext?.();
+  const readLiveContext = () => (typeof givenContext === 'function' ? givenContext() : givenContext) || globalThis.SillyTavern?.getContext?.();
+  const context = readLiveContext();
   if(!context) throw new Error('请在 SillyTavern 中启用扩展，或打开独立预览入口');
   const root = new URL('./',baseUrl);
   const transportFor = filename => createSillyTavernTransport({context,fetcher:fetch,filename});
@@ -221,7 +222,7 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
     const {fetcher,snapshot} = buildFetcher();
     const names = manager ? {} : undefined;
     const officialJapan = isJapan() && board.mapId===JAPAN_BOARD_ID;
-    workspace = await mount({baseUrl:root,context,store:active.store,board,entry,fetcher,readAuthorBody:library.readAuthorBody,sharedMaterialTransportFor:transportFor,interfacePreferences:mapPreferences,localWorks:contentFiles,
+    workspace = await mount({baseUrl:root,context:readLiveContext,store:active.store,board,entry,fetcher,readAuthorBody:library.readAuthorBody,sharedMaterialTransportFor:transportFor,interfacePreferences:mapPreferences,localWorks:contentFiles,
       usesOfficialJapanEvents:officialJapan,usesOfficialJapanVenues:officialJapan,
       packSnapshot:snapshot,startupThread,placeCacheFormat:waitingForRegion ? undefined : PLACE_CACHE_FORMAT,packages:manager?packages:undefined,metroNames:names,updates,updateNotices,resolvedContent:waitingForRegion?undefined:resolvedContent});
     entry.setError?.(null);

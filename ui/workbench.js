@@ -478,10 +478,11 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
 
   function refreshConnectionProfiles() {
     const ctx = resolveHostContext();
-    const { profiles, defaultProfileId } = listCopilotConnectionProfiles(ctx);
+    const liveSettings = bridge.store?.read?.()?.livingJapanSettings || null;
+    const { profiles, defaultProfileId } = listCopilotConnectionProfiles(ctx, liveSettings);
     state.connectionProfiles = profiles;
     if (!profiles.some(p => p.id === state.selectedProfileId)) {
-      state.selectedProfileId = defaultProfileId || '__active__';
+      state.selectedProfileId = defaultProfileId || profiles[0]?.id || '__active__';
     }
     const active = profiles.find(p => p.id === '__active__');
     if (active?.webSearchEnabled) {
@@ -976,6 +977,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   function invokeCopilotChannel({ messages, maxTokens = 2800, onStream = null, signal = null }) {
     return sendIndependentCopilotRequest({
       context: resolveHostContext(),
+      settings: bridge.store?.read?.()?.livingJapanSettings || null,
       customSender: bridge.copilotSendRequest || null,
       profileId: state.selectedProfileId,
       messages,

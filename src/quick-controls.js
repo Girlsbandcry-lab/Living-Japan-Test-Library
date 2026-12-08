@@ -5,6 +5,8 @@ import { WRAPPER_MODES, normalizeWrapperSettings, resolveWrapperChoices } from '
 // LJ-R31-QUICK-CONTROLS: both menus edit the current map's store through the same controls.
 const switches = [
   ['masterEnabled', '提示注入', '自动读取聊天中的资料'],
+  ['preSendFastSemanticEnabled', '模糊时间地点识别'],
+  ['castPrependUserMacro', '句首带 {{user}}', '快捷行动句首自动拼入 {{user}}'],
   ['skipUserLocationInput', '跳过用户输入', '只读取回看范围内的 AI 回复'],
   ['namedPlaceBodiesEnabled', '具名地点正文', '具体描写与周边展开'],
   ...Object.entries(MATERIAL_LAYER_LABELS).map(([id, label]) => ['layer:' + id, label]),
@@ -26,8 +28,13 @@ export function quickScenePatch(raw, nextId, getQuotaDrafts, normalizeSettings =
 }
 
 function isEnabled(settings, key) {
-  if (key === 'skipUserLocationInput') return settings[key] === true;
+  if (key === 'skipUserLocationInput' || key === 'castPrependUserMacro' || key === 'preSendFastSemanticEnabled') return settings[key] === true;
   return (key.startsWith('layer:') ? settings.layers?.[key.slice(6)] : settings[key]) !== false;
+}
+
+function resolveQuickCastMode(settings) {
+  if (settings.castTrackingEnabled === false) return 'off';
+  return settings.castSourceMode === 'sub_api' ? 'sub_api' : 'inline';
 }
 
 export function mountQuickControls(menu, {
@@ -66,6 +73,7 @@ export function mountQuickControls(menu, {
     switches: new Map(),
     wrappers: new Map(),
     modes: new Map(),
+    castModes: new Map(),
   };
   let subtitle, openPanel, notice, noticeText, noticeAction;
   if (host) {
@@ -150,9 +158,28 @@ export function mountQuickControls(menu, {
   for (const [key, row] of buttons.switches) {
     if (key.startsWith('layer:')) channels.append(row);
   }
-  menu.append(buttons.switches.get('masterEnabled'), wrappers,
+  const castSectionTitle = make('div', 'lj-entry-section-title lj-entry-channel-title', '角色定位方式');
+  const castModeChoices = group('lj-entry-cast-modes', '角色定位方式');
+  for (const [id, label] of [['off', '关'], ['inline', '正文顺带'], ['sub_api', '副接口']]) {
+    const row = makeButton('lj-entry-cast-mode', 'menuitemradio', label);
+    row.dataset.castMode = id;
+    buttons.castModes.set(id, row);
+    castModeChoices.append(row);
+  }
+  const macroSwitchRow = buttons.switches.get('castPrependUserMacro');
+  macroSwitchRow?.querySelector('small')?.remove();
+  let openCastBtn = null;
+  if (host) {
+    openCastBtn = makeButton('lj-entry-sub-action', 'menuitem', '角色常驻据点面板 ↗');
+    openCastBtn.dataset.quickOpenCastPanel = 'true';
+  }
+  menu.append(buttons.switches.get('masterEnabled'),
+    wrappers,
     buttons.switches.get('skipUserLocationInput'), buttons.switches.get('namedPlaceBodiesEnabled'), sceneRow,
-    make('div', 'lj-entry-section-title lj-entry-channel-title', '四类附加资料'), channels);
+    make('div', 'lj-entry-section-title lj-entry-channel-title', '四类附加资料'), channels,
+    buttons.switches.get('preSendFastSemanticEnabled'),
+    castSectionTitle, castModeChoices, macroSwitchRow);
+  if (openCastBtn) menu.append(openCastBtn);
   if (host) {
     openPanel = makeButton('lj-entry-open-panel', 'menuitem', '打开 Living Japan 面板');
     menu.append(openPanel);
@@ -204,6 +231,12 @@ export function mountQuickControls(menu, {
     }
     const mode = displayed('wrapperMode', buttons.wrappers.has(settings.wrapperMode) ? settings.wrapperMode : defaultWrapper);
     for (const [id, row] of buttons.wrappers) row.setAttribute('aria-checked', String(id === mode));
+    const castMode = displayed('castMode', resolveQuickCastMode(settings));
+    for (const [id, row] of buttons.castModes) row.setAttribute('aria-checked', String(id === castMode));
+    const castActive = castMode !== 'off';
+    const userInStory = settings.castNarrativeIdentity === 'user_in_story';
+    if (macroSwitchRow) macroSwitchRow.hidden = !(castActive && userInStory);
+    if (openCastBtn) openCastBtn.hidden = !castActive;
     if (host) {
       subtitle.textContent = displayed('masterEnabled', isEnabled(settings, 'masterEnabled')) ? '快捷开关 · 即时保存' : '总开关已暂停，各通道保留';
       const interfaceMode = displayed('interfaceMode', host.getMode(snapshot));
@@ -259,9 +292,22 @@ export function mountQuickControls(menu, {
     if (!row || !menu.contains(row)) return;
     if (row === noticeAction) { host.update(); return; }
     if (row === openPanel) { host.openPanel(); return; }
+    if (openCastBtn && row === openCastBtn) { (host.openCastPanel || host.openAnchorPlanner)?.(); return; }
     if (row.dataset.interfaceMode) {
       const id = row.dataset.interfaceMode;
       if (row.getAttribute('aria-checked') !== 'true') void save('interfaceMode', id, () => host.setMode(id));
+    } else if (row.dataset.castMode) {
+      const id = row.dataset.castMode;
+      if (row.getAttribute('aria-checked') !== 'true') {
+        void save('castMode', id, () => update(settings => {
+          if (id === 'off') {
+            settings.castTrackingEnabled = false;
+          } else {
+            settings.castTrackingEnabled = true;
+            settings.castSourceMode = id === 'sub_api' ? 'sub_api' : 'main_tag';
+          }
+        }));
+      }
     } else if (row.dataset.wrapperMode) {
       const id = row.dataset.wrapperMode;
       if (row.getAttribute('aria-checked') !== 'true')
@@ -291,9 +337,9 @@ export function mountQuickControls(menu, {
     if (event.target === select) return;
     let choices = menuItems().filter(item => !item.disabled && !item.closest('[hidden]'));
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      const keyed = event.target.closest?.('[data-wrapper-mode],[data-interface-mode]');
+      const keyed = event.target.closest?.('[data-wrapper-mode],[data-interface-mode],[data-cast-mode]');
       if (!keyed) return;
-      choices = [...(keyed.dataset.wrapperMode ? buttons.wrappers : buttons.modes).values()];
+      choices = [...(keyed.dataset.wrapperMode ? buttons.wrappers : keyed.dataset.castMode ? buttons.castModes : buttons.modes).values()];
     } else if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
     event.stopPropagation();

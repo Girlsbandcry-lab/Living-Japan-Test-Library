@@ -14,10 +14,16 @@ import { reservePlaceNumber, isPlaceEntityId, legacyOfficialExclusiveId, parseLe
 import { removeCreatedPlaceData, personalPlaceReferenceIds, hasPersonalPlaceWork, capturePersonalPlace, migratePlaceBodyRecords, placeBodyTarget, updateSparseSettings,stripProjectedPlaceRecords,prunePersonalPlaces,placeBodyRecord } from './personal-place-data.js';
 import { draftPlace, draftPlaceFields, draftExclusiveFields, writeDraftPlace } from './author-workshop.js';
 import { directlyUnder, livingAreaMembershipChanges } from './living-area-draw.js';
+import {
+  LJWORLD_CAST_MACRO_NAME,
+  buildLjworldCastRulePrompt,
+  trimHistoricalCastTagsFromMessages,
+  trimHistoricalCastTagsFromPromptText,
+} from './cast-prompt-rule.js';
 
 // LJ-EXT-SESSION
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
-export function createSession({ engine: initialEngine, store, context = {}, onChange = () => {}, prepareUserData, textResources, ensureSharedBodies, canCapturePersonalPlaces = true, workshop } = {}) {
+export function createSession({ engine: initialEngine, store, context = {}, onChange = () => {}, prepareUserData, textResources, ensureSharedBodies, canCapturePersonalPlaces = true, workshop, preSendHook = null, onAbortPreSend = null } = {}) {
   let engine = initialEngine;
   let usingDraftPreviews = false;
   const newPlaceDrafts = new Set();
@@ -60,13 +66,15 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   const diagnosticSnapshotSources = new WeakMap();
   let previewSerial = 0;
   let macroContext = null;
+  let castMacroContext = null;
   let clearImportSlots = null;
   const listeners = [];
   const readContext = () => (typeof context === 'function' ? context() : context) || {};
   const messages = () => (readContext().chat || []).slice();
   const now = () => new Date().toISOString();
-  const notify = (type, error) => onChange({ type, error, runtime, engine, guardKind,
-    ...(type === 'generation-guard' ? {hasDate:guardHasDate(lastActualInjection?.diagnostics)} : {}) });
+  const notify = (type, error, extra = null) => onChange({ type, error, runtime, engine, guardKind,
+    ...(type === 'generation-guard' ? {hasDate:guardHasDate(lastActualInjection?.diagnostics)} : {}),
+    ...(extra || {}) });
 
   const placeDataSignature = state => JSON.stringify([state.customSlots || {},state.materialLibrary || {},
     state.placeEdits,state.personalPlaces,state.placeBodyOverrides,state[PLACE_EXCLUSIVE_STORAGE_KEY],state[PLACE_EXCLUSIVE_ORDER_KEY]]);
@@ -216,18 +224,19 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   }
 
   async function handleGeneration(type = 'normal', options = {}, dryRun = false) {
+    if (options?.__lj_internal_sub_api) return;
     if (dryRun && currentRequest && !currentRequest.dryRun) return;
     if (currentRequest?.ended) finishRequest(currentRequest);
     refreshCaches();
     const gate = engine.requestGate(type, options, dryRun);
-    currentRequest = { id: ++requestSerial, type, gate, dryRun: Boolean(dryRun), parentStationSelectionCache: {}, interestSelectionCache: {}, peerPlaceSelectionCache: peerCache(settings) };
+    currentRequest = { id: ++requestSerial, type, automaticTrigger: Boolean(options?.automatic_trigger), gate, dryRun: Boolean(dryRun), parentStationSelectionCache: {}, interestSelectionCache: {}, peerPlaceSelectionCache: peerCache(settings) };
     if (!dryRun) lastActualInjection = {
       kind: 'actual', status: gate.allowed ? 'pending' : 'rejected', requestId: currentRequest.id,
       startedAt: now(), completedAt: gate.allowed ? null : now(), prompt: '', packageIds: [],
       diagnostics: { route: 'macro', macro: '{{' + engine.data.macroName + '}}', requestType: type, gate, packageIds: [], reason: gate.allowed ? 'waiting_for_macro' : gate.reason }, error: null
     };
     if (!gate.allowed) lastDiagnostics = clone(lastActualInjection?.diagnostics || { requestType: type, gate, packageIds: [] });
-    notify('generation');
+    notify('generation', null, { requestType: type });
     if (!gate.allowed) return;
     // Plain composer submissions are confirmed by MESSAGE_SENT; special and empty sends can reuse the existing chat.
     if (!dryRun && type === 'normal' && !options.automatic_trigger && readContext().eventTypes?.MESSAGE_SENT) {
@@ -242,15 +251,85 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   // LJ-HOST-SENT-CHAT: normal sends enter SillyTavern's chat after GENERATION_AFTER_COMMANDS.
   async function prepareCurrentChat(request) {
-    if (!textResources && !ensureSharedBodies && !prepareUserData?.prepareRequest) {
+    if (!textResources && !ensureSharedBodies && !prepareUserData?.prepareRequest && !preSendHook) {
       request.preparingText = false;
       return;
     }
     request.preparingText = true;
     try {
-      request.chat = clone(messages());
-      const places = await preparePlaceRequest(request.type, settings, request.chat, request.peerPlaceSelectionCache);
+      let workingChat = clone(messages());
+      // On Swipe or Re-roll, strip any trailing swiped-away/discarded assistant draft floor so baseline <time_loc>
+      // and character states are computed strictly from confirmed prior turns + the user's input turn!
+      if ((request.type === 'regenerate' || request.type === 'swipe') && Array.isArray(workingChat) && workingChat.length > 0) {
+        while (workingChat.length > 0) {
+          const tail = workingChat.at(-1);
+          if (!tail || tail.is_system || tail.is_user === true || tail.role === 'user') break;
+          workingChat.pop();
+        }
+      }
+      request.chat = workingChat;
+      if (
+        typeof preSendHook === 'function' &&
+        !request.dryRun &&
+        request.gate.allowed &&
+        !request.fastSemanticDone &&
+        settings?.masterEnabled !== false &&
+        settings?.preSendFastSemanticEnabled === true &&
+        settings?.skipUserLocationInput !== true
+      ) {
+        const rawComposer = (
+          request.type === 'normal' &&
+          !request.automaticTrigger &&
+          readContext().eventTypes?.MESSAGE_SENT &&
+          !request.userMessageConfirmed
+        )
+          ? globalThis.document?.getElementById('send_textarea')?.value?.trim()
+          : '';
+        const pendingComposer = rawComposer && !rawComposer.startsWith('/') ? rawComposer : '';
+        if (!pendingComposer) {
+          request.fastSemanticDone = true;
+          try {
+            const fastRes = await preSendHook({
+              chat: request.chat,
+              requestType: request.type,
+              settings,
+              engine,
+            });
+            if (currentRequest !== request) return;
+            if (fastRes) {
+              request.fastSemanticResult = fastRes;
+              if (Array.isArray(fastRes.augmentedChat)) {
+                request.chat = fastRes.augmentedChat;
+              }
+            }
+          } catch {
+            // Fast semantic mode fails open without interrupting user send
+          }
+        }
+      }
+      let places = await preparePlaceRequest(request.type, settings, request.chat, request.peerPlaceSelectionCache);
       if (currentRequest !== request) return;
+      const wantResolvedId = request.fastSemanticResult?.resolvedPlaceId;
+      if (
+        wantResolvedId &&
+        (
+          !places.directPlaceIds ||
+          !places.directPlaceIds.length ||
+          (
+            !places.directPlaceIds.includes(wantResolvedId) &&
+            places.placeMatchDiagnostics?.selectedEntry?.source !== 'current_user'
+          )
+        )
+      ) {
+        places = await preparePlaceRequest(
+          request.type,
+          settings,
+          request.chat,
+          request.peerPlaceSelectionCache,
+          { focusPlaceId: wantResolvedId, exclusiveFocus: true },
+        );
+        if (currentRequest !== request) return;
+      }
       Object.assign(request, places);
       await prepareGenerationBodies(request.chat, settings, { ...places, requestType:request.type, textOverrides, parentStationSelectionCache:request.parentStationSelectionCache, interestSelectionCache:request.interestSelectionCache, peerPlaceSelectionCache:request.peerPlaceSelectionCache });
       if (currentRequest !== request) return;
@@ -269,6 +348,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   async function onUserMessageSent(index) {
     const request = currentRequest;
     if (request?.type === 'normal' && !request.dryRun && request.gate.allowed && !request.outbound && !request.preparationError && readContext().chat?.[index]?.is_user) {
+      request.userMessageConfirmed = true;
       request.expansion = null;
       await prepareCurrentChat(request);
     }
@@ -282,7 +362,15 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     try {
       const placeOptions = prepareUserData?.prepareRequest ? { directPlaceIds: request.directPlaceIds || [], placeMatchDiagnostics: request.placeMatchDiagnostics, livingExpansion: request.livingExpansion } : {};
       const result = engine.runEngine(request.chat || messages(), settings, { ...placeOptions, ...exclusiveOptions(), requestType: request.type, textOverrides, parentStationSelectionCache: request.parentStationSelectionCache, interestSelectionCache: request.interestSelectionCache, peerPlaceSelectionCache: request.peerPlaceSelectionCache });
-      lastDiagnostics = { ...result.diagnostics, route: 'macro', macro: '{{' + engine.data.macroName + '}}', gate: request.gate, packageIds: result.packageIds, actualPrompt: result.prompt };
+      lastDiagnostics = {
+        ...result.diagnostics,
+        ...(request.fastSemanticResult?.diagnostics ? { fastSemantic: request.fastSemanticResult.diagnostics } : {}),
+        route: 'macro',
+        macro: '{{' + engine.data.macroName + '}}',
+        gate: request.gate,
+        packageIds: result.packageIds,
+        actualPrompt: result.prompt,
+      };
       if (currentRequest && !request.dryRun && !request.outbound) {
         request.expansion = {
           kind: 'actual', status: 'expanded', requestId: request.id, startedAt: lastActualInjection?.startedAt || now(), completedAt: now(),
@@ -302,7 +390,41 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     }
   }
 
+  function expandCastMacro() {
+    if (!started) return '';
+    refreshCaches();
+    return buildLjworldCastRulePrompt(settings);
+  }
+
+  function onChatCompletionPromptReady(eventData) {
+    if (!eventData || eventData.dryRun || !Array.isArray(eventData.chat)) return;
+    if (eventData.__lj_internal_sub_api || eventData.chat.__lj_internal_sub_api) return;
+    refreshCaches();
+    if (settings?.masterEnabled === false || settings?.castTrackingEnabled === false) return;
+    // Section 12(二)(3): Default 'follow_hide' leaves unhidden floor <ljworld_cast> tags intact so summary tools
+    // can read full trajectory; only trim when user explicitly opted into 'keep_recent'.
+    if (settings?.castFarFloorMode === 'keep_recent') {
+      trimHistoricalCastTagsFromMessages(eventData.chat, settings?.castHistoryKeepTurns, { stripAll: false });
+    }
+  }
+
+  function onMessageMutated() {
+    notify('chat-mutated');
+  }
+
   function onOutgoingPrompt(payload, dryRun) {
+    if (payload?.__lj_internal_sub_api || payload?.messages?.__lj_internal_sub_api) return;
+    if (!dryRun && payload && (typeof payload.prompt === 'string' || typeof payload.input === 'string')) {
+      refreshCaches();
+      if (settings?.masterEnabled !== false && settings?.castTrackingEnabled !== false && settings?.castFarFloorMode === 'keep_recent') {
+        const trimOpts = { stripAll: false };
+        if (typeof payload.prompt === 'string') {
+          payload.prompt = trimHistoricalCastTagsFromPromptText(payload.prompt, settings?.castHistoryKeepTurns, trimOpts);
+        } else if (typeof payload.input === 'string') {
+          payload.input = trimHistoricalCastTagsFromPromptText(payload.input, settings?.castHistoryKeepTurns, trimOpts);
+        }
+      }
+    }
     const request = currentRequest;
     if (dryRun || !request || request.dryRun || !request.gate.allowed || request.outbound) return;
     request.outbound = true;
@@ -356,7 +478,14 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         notify('generation-guard');
       }
     }
-    notify('generation-ended');
+    notify('generation-ended', null, {
+      generationMeta: {
+        stopped: Boolean(stopped),
+        streamFailed: Boolean(request.streamFailed),
+        requestType: request.type,
+        dryRun: Boolean(request.dryRun),
+      },
+    });
   }
 
   function onGenerationEnded() {
@@ -376,10 +505,12 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   }
 
   function onGenerationStopped() {
+    onAbortPreSend?.();
     finishRequest(currentRequest, true);
   }
 
   function onChatChanged() {
+    onAbortPreSend?.();
     clearTimeout(currentRequest?.endTimer);
     guardKind = 'none';
     previewSerial++;
@@ -401,8 +532,18 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     return spatial;
   }
   function calendarPlaceRequest(spatial,id,selectedSettings,chat,peers) {
-    const chatKey = Array.isArray(chat) && chat.length ? chat.map(m => String(m?.mes ?? m?.content ?? m?.text ?? '')).join('\n') : '';
-    const pendingKey = id ? `${id}\0${chatKey}` : '';
+    let timeKey = 'default';
+    const useClock = selectedSettings?.placeExpansion?.timeOfDayWeighting !== false || selectedSettings?.adultPlacesMode === 'night_open';
+    if (useClock && Array.isArray(chat) && chat.length && engine?.collectChannelEntries && engine?.resolveTimeStateDetailed) {
+      const tnEntries = engine.collectChannelEntries(chat, 'TN', selectedSettings.historyDepth, 'preview', selectedSettings)
+        .map(entry => ({ ...entry, text: engine.maskTrafficDurationForTimeChannel ? engine.maskTrafficDurationForTimeChannel(entry.text) : entry.text }));
+      const st = (tnEntries[0]?.source === 'current_user' && engine.plannedStoryTime?.(tnEntries)?.anchor?.state) ||
+        engine.resolveTimeStateDetailed(tnEntries).state;
+      if (st?.clockEndpoint || st?.timeRange) {
+        timeKey = JSON.stringify([st.clockEndpoint || null, st.timeRange?.startMinutes ?? null, st.timeRange?.endMinutes ?? null]);
+      }
+    }
+    const pendingKey = id ? `${id}\0${timeKey}` : '';
     const previous=pendingKey ? spatial?.pending.get(pendingKey) : null;
     if (previous) return previous;
     const job=preparePlaceRequest('preview',selectedSettings,chat,peers,{calendarTrial:true,focusPlaceId:id,calendarLocation:spatial,normalizedSettings:true});
@@ -500,7 +641,21 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     refreshCaches(Boolean(await prepareUserData?.(store.read())));
     await capturePersonalPlaces();
     const target = readContext();
-    for (const [name, callback] of [['GENERATION_AFTER_COMMANDS', handleGeneration], ['MESSAGE_SENT', onUserMessageSent], ['GENERATE_AFTER_DATA', onOutgoingPrompt], ['MESSAGE_RECEIVED', onReplyReceived], ['GENERATION_ENDED', onGenerationEnded], ['GENERATION_STOPPED', onGenerationStopped], ['CHAT_CHANGED', onChatChanged]]) {
+    for (const [name, callback] of [
+      ['GENERATION_AFTER_COMMANDS', handleGeneration],
+      ['MESSAGE_SENT', onUserMessageSent],
+      ['CHAT_COMPLETION_PROMPT_READY', onChatCompletionPromptReady],
+      ['GENERATE_AFTER_DATA', onOutgoingPrompt],
+      ['MESSAGE_RECEIVED', onReplyReceived],
+      ['GENERATION_ENDED', onGenerationEnded],
+      ['GENERATION_STOPPED', onGenerationStopped],
+      ['CHAT_CHANGED', onChatChanged],
+      ['MESSAGE_DELETED', onMessageMutated],
+      ['MESSAGE_SWIPED', onMessageMutated],
+      ['MESSAGE_SWIPE_DELETED', onMessageMutated],
+      ['MESSAGE_EDITED', onMessageMutated],
+      ['MESSAGE_UPDATED', onMessageMutated],
+    ]) {
       const event = target.eventTypes?.[name] || name;
       if (target.eventSource?.on) {
         if (['MESSAGE_RECEIVED', 'GENERATION_ENDED', 'GENERATION_STOPPED'].includes(name) && target.eventSource.makeFirst) target.eventSource.makeFirst(event, callback);
@@ -512,10 +667,19 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     try {
       if (initialEngine.data.regionPackageMode) clearImportSlots = store.setImportSlots?.(
         container => (initialEngine.withUserData ? initialEngine.withUserData(container) : engine).data.editableTextSlots.slots);
+      const supportsCastMacro = Boolean(settings && Object.hasOwn(settings, 'castTrackingEnabled'));
       if (typeof target.macros?.register === 'function' && target.powerUserSettings?.experimental_macro_engine !== false) {
+        if (supportsCastMacro) {
+          target.macros.register(LJWORLD_CAST_MACRO_NAME, { handler: expandCastMacro, description: 'Living Japan 角色位置与场外平行动态规则锚点' });
+          castMacroContext = () => target.macros.registry?.unregisterMacro?.(LJWORLD_CAST_MACRO_NAME);
+        }
         target.macros.register(engine.data.macroName, { handler: expandMacro, description: 'Living Japan 背景资料锚点' });
         macroContext = () => target.macros.registry?.unregisterMacro?.(engine.data.macroName);
       } else if (typeof target.registerMacro === 'function') {
+        if (supportsCastMacro) {
+          target.registerMacro(LJWORLD_CAST_MACRO_NAME, expandCastMacro, 'Living Japan 角色位置与场外平行动态规则锚点');
+          castMacroContext = () => target.unregisterMacro?.(LJWORLD_CAST_MACRO_NAME);
+        }
         target.registerMacro(engine.data.macroName, expandMacro, 'Living Japan 背景资料锚点');
         macroContext = () => target.unregisterMacro?.(engine.data.macroName);
       }
@@ -932,6 +1096,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   }
 
   function stop() {
+    onAbortPreSend?.();
     previewSerial++;
     clearImportSlots?.();
     clearImportSlots = null;
@@ -939,6 +1104,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     guardKind = 'none';
     macroContext?.();
     macroContext = null;
+    castMacroContext?.();
+    castMacroContext = null;
     for (const [source, event, callback] of listeners.splice(0)) {
       if (source.removeListener) source.removeListener(event, callback);
       else source.off?.(event, callback);
@@ -955,7 +1122,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       const parts=Array.isArray(path)?path:String(path).split('.');
       await store.update(draft=>{let owner=draft[engine.data.settingsKey];for(const part of parts.slice(0,-1))owner=owner?.[part];if(owner)delete owner[parts.at(-1)];if(parts[0]==='packages'){const target=placeBodyTarget(engine.data,parts[1],null);if(target)delete draft[engine.data.settingsKey].placeSwitches?.[target.id];}});refreshCaches();return clone(settings);
     },
-    start, stop, handleGeneration, expandMacro, previewCurrent,
+    start, stop, handleGeneration, expandMacro, expandCastMacro, previewCurrent,
     readPlaceEdit: placeEditModel,
     savePlaceEdit,
     async savePlaceExclusiveEntries(placeId, entries, {writeTarget} = {}) {

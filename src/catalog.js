@@ -33,6 +33,7 @@ import { regionSelectionRelations, applyRegionSelection } from './region-selecti
 import { createMapSearchSession } from './map-search-session.js';
 import { createTextSearchSession } from './text-search-session.js';
 import { createSearchResultItem } from './search-result.js';
+import { lookupBuiltinAdminSummary } from './admin-summaries.js';
 import { normalizeSearchText as normalize, matchesSearchFields, matchesPreparedSearchFields, prepareSearchFields, tokenizeSearchQuery,canMatchOwn,isLivingAreaSearchParent } from './search-text.js';
 import { applyPlaceEdit, isEditableRailStationType, normalizePlaceEdits, placeEditRecord, placeEditIdentityIds, placeEditPackageId } from './place-edits.js';
 import { effectiveFavoritePlaceIds } from './place-favorites.js';
@@ -1642,12 +1643,17 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
   function rememberAdministration(node, authorNote) {
     const packageIds = authorNote?.packageIds || [];
     const bounds=adminReferences.get(node.id);
+    const authorSummary = typeof authorNote?.summary === 'string' ? authorNote.summary.trim() : '';
+    const nodeSummary = typeof node?.summary === 'string' ? node.summary.trim() : '';
+    const fallbackSummary = lookupBuiltinAdminSummary(node);
+    const finalSummary = authorSummary || nodeSummary || fallbackSummary;
+    const hasExplicitSummaryField = Boolean(finalSummary) || typeof authorNote?.summary === 'string';
     const builtin = { ...node, type: '行政区', isAdministrative: true, aliases: node.aliases || [], coordinates: null,
       ...(bounds ? {adminReferenceBounds:bounds, adminReferencePoint:{x:(bounds[0]+bounds[2])/2,y:(bounds[1]+bounds[3])/2}} : {}),
       source: node.source || { namespace: 'MLIT-N03-2026' }, packageIds, legacyPlaceId: null,
       bodyStatus: packageIds.some(id => independentPackage(basePackages.get(id))) ? 'builtin' : 'empty',
       adminNodes: admin.details(node.adminPath || []),
-      ...(typeof authorNote?.summary === 'string' ? { summary: authorNote.summary, hasSummary: Boolean(authorNote.summary.trim()) } : {}) };
+      ...(hasExplicitSummaryField ? { summary: finalSummary, hasSummary: Boolean(finalSummary) } : {}) };
     builtinEntities.set(node.id, builtin);
     entities.set(node.id, projectPersonal(builtin));
   }
@@ -1667,7 +1673,15 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       Object.assign(unassigned, {id:unassignedId, parentId:navigationRoot});
       administrativeIds.length = 0; administrativeChildren.clear(); directGeographicCounts.clear();
       for (const group of index.navigationRegions || []) {
-        const node = { ...group, type: '地理大区', kind: 'navigation-region', browseOnly: true, parentId: navigationRoot };
+        const navSummary = (typeof group?.summary === 'string' && group.summary.trim()) || lookupBuiltinAdminSummary(group);
+        const node = {
+          ...group,
+          type: '地理大区',
+          kind: 'navigation-region',
+          browseOnly: true,
+          parentId: navigationRoot,
+          ...(navSummary ? { summary: navSummary, hasSummary: true } : {}),
+        };
         navigation.set(node.id, node);
         for (const code of node.regionCodes) groupByRegion.set(code, node);
       }
@@ -2246,7 +2260,14 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     if (!entity && node.unassigned) entity = (await placePlacements()).isolated.get(node.id);
     if (!entity) entity = remember(node);
     if (!entity) return null;
-    const value = displayPlaceName({ ...entity, parents: (node.parents || []).map(ref => ({ ...ref })), hasChildren: Boolean(node.hasChildren || node.childCount), childCount: node.childCount || 0 });
+    const isReserveNode = Boolean(entity.isReserve || String(node.ref?.path || '').includes('/reserve/'));
+    const value = displayPlaceName({
+      ...entity,
+      ...(isReserveNode ? { isReserve: true } : {}),
+      parents: (node.parents || []).map(ref => ({ ...ref })),
+      hasChildren: Boolean(node.hasChildren || node.childCount),
+      childCount: node.childCount || 0,
+    });
     if (node.unassigned) return {...value,unassigned:node.unassigned};
     entities.set(value.id, value);
     return value;

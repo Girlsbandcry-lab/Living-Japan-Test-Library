@@ -1,6 +1,17 @@
-import { downloadCompanionWorldbook } from './companion-worldbook.js';
+import {
+  cleanInjectedEntriesFromBoundCharacterBook,
+  downloadCompanionWorldbook,
+  ensureCompanionGlobalWorldbookMounted,
+  injectCompanionEntriesIntoBoundCharacterBook,
+  inspectCastEnvironmentReadiness,
+  patchCurrentWorldbookWithCastLocator,
+} from './companion-worldbook.js';
 import { createFloatingEntry } from './floating-entry.js';
 import { createFloatingAmbient } from './floating-ambient.js';
+import { createCastFloorTracker, installCastMessageFormatter } from './cast-tag-parser.js';
+import { createCastInteractionUI, ensureCastStyles, upgradeRenderedChatCastBlocks } from './cast-interaction-ui.js';
+import { createCastAnchorPlannerModal } from './cast-anchor-modal.js';
+import { createPreSendFastSemanticController, createSubApiCastExtractor } from './cast-sub-api-runtime.js';
 import { loadBaseline, addUserDataToData, createBaselineEngine } from './baseline.js';
 import { rememberReserveAppend } from './reserve-chat.js';
 import { createSession } from './session.js';
@@ -77,8 +88,14 @@ function readBundledMaterial(fetcher, url, name) {
 
 // LJ-EXT-COMPOSITION: assemble independent data, storage, session and approved UI modules.
 export async function startLivingJapan({ baseUrl, context: suppliedContext, store: suppliedStore, fetcher = fetch, packSnapshot, startupThread, placeCacheFormat, packages, board, readAuthorBody, sharedMaterialTransportFor, interfacePreferences, localWorks, entry: suppliedEntry, metroNames, updates: suppliedUpdates, updateNotices, workflowDemo = false, usesOfficialJapanEvents = false, usesOfficialJapanVenues = false, bundledMaterialFetcher = fetch, resolvedContent } = {}) {
-  const context = suppliedContext || globalThis.SillyTavern?.getContext?.();
+  const readContext = () => (typeof suppliedContext === 'function' ? suppliedContext() : suppliedContext) || globalThis.SillyTavern?.getContext?.();
+  const context = readContext();
   if (!context) throw new Error('请在 SillyTavern 中启用扩展，或打开独立预览入口');
+  let sessionRef = null, storeRef = suppliedStore || null;
+  const isCastUiEnabled = () => sessionRef?.engine
+    ? sessionRef.engine.normalizeSettings(storeRef?.read?.()?.livingJapanSettings).castTrackingEnabled !== false
+    : (storeRef?.read?.()?.livingJapanSettings?.castTrackingEnabled !== false);
+  installCastMessageFormatter(context, { isEnabled: isCastUiEnabled });
   const started = performance.now();
   const externalBoard = board?.id && board.id !== 'japan';
   const publicBoard = board;
@@ -126,6 +143,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     knownSlots: container => addUserDataToData(baseline.data, container).editableTextSlots.slots,
   });
   if (!suppliedStore) await store.load();
+  storeRef = store;
   const entry = suppliedEntry || createFloatingEntry({store, mapPreferences:interfacePreferences, onGuardAction:runGuardAction, open: () => open(), closeIfEditingExclusive});
   entry.setWrapperChoices?.(baseline.data.wrappers, baseline.data.defaultSettings?.wrapperMode);
   const button = entry.button;
@@ -177,18 +195,49 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   const unsubscribeInterface = interfacePreferences?.subscribe?.(key => { if (key !== 'keepBirdWithPanel' && key !== 'birdScale') emit(); });
   // Compiled once, after the pack mode, shared materials and the save's place contexts are all in the data.
   baseline.engine = createBaselineEngine(baseline.data);
-  const readContext = () => suppliedContext || globalThis.SillyTavern.getContext();
-  let ambient;
-  const session = createSession({ engine: baseline.engine, store, context: readContext, canCapturePersonalPlaces: !packages?.required, workshop, onChange: ({type, guardKind, hasDate}) => {
-    if (type === 'generation-guard') {
-      entry.setGuardSummary?.({kind:guardKind, hasDate});
-      return;
-    }
-    if (type === 'chat-changed') entry.setGuardSummary?.({kind:'none', chatChanged:true});
-    ambient?.sessionChanged(type);
-    emit();
-  }, prepareUserData, textResources: baseline.textResources,
-    ensureSharedBodies: terms ? (ids,sync) => terms.ensureBodies(ids, baseline.data,sync) : undefined });
+  let ambient, castTracker, castUi, anchorModal, subApiCastExtractor, fastSemanticController;
+  const session = createSession({
+    engine: baseline.engine,
+    store,
+    context: readContext,
+    canCapturePersonalPlaces: !packages?.required,
+    workshop,
+    preSendHook: opts => fastSemanticController?.runPreSend?.(opts),
+    onAbortPreSend: () => {
+      fastSemanticController?.skipCurrent?.();
+      subApiCastExtractor?.cancelActive?.();
+    },
+    onChange: ({type, guardKind, hasDate, generationMeta, requestType}) => {
+      if (type === 'generation-guard') {
+        entry.setGuardSummary?.({kind:guardKind, hasDate});
+        return;
+      }
+      if (type === 'chat-changed') {
+        entry.setGuardSummary?.({kind:'none', chatChanged:true});
+        subApiCastExtractor?.cancelActive?.();
+      } else if (type === 'generation') {
+        subApiCastExtractor?.cancelActive?.();
+        if (requestType === 'normal') {
+          subApiCastExtractor?.markPendingSwipesSkippedOnNextSend?.();
+        }
+      } else if (type === 'chat-mutated') {
+        subApiCastExtractor?.cancelActive?.();
+      }
+      ambient?.sessionChanged(type);
+      if (castTracker && ['ready', 'chat-changed', 'chat-mutated', 'reply-received', 'generation-ended', 'user-message-sent'].includes(type)) {
+        void castTracker.refresh();
+        upgradeRenderedChatCastBlocks(document, { isEnabled: isCastUiEnabled, context: readContext, subApiExtractor: subApiCastExtractor });
+        if (type === 'generation-ended' && subApiCastExtractor) {
+          void subApiCastExtractor.onGenerationEnded(generationMeta);
+        }
+      }
+      emit();
+    },
+    prepareUserData,
+    textResources: baseline.textResources,
+    ensureSharedBodies: terms ? (ids,sync) => terms.ensureBodies(ids, baseline.data,sync) : undefined,
+  });
+  sessionRef = session;
   const readPlaceIndex=createPlaceReadingLookup(session,store,()=>viewRevision);
   catalog.setPlaceRankSource?.({version:()=>viewRevision,read:()=>{
     const settings=session.engine.normalizeSettings(store.read().livingJapanSettings);
@@ -197,6 +246,91 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       bodies:[...readPlaceIndex().bodyIds],bindings:[...new Set(Object.values(session.engine.data.materialLibrary?.bindings || {}).filter(b=>b.enabled!==false).map(b=>b.entityId))]};
   }});
   await session.start();
+  installCastMessageFormatter(readContext(), { isEnabled: isCastUiEnabled });
+  if (!workflowDemo) {
+    castTracker = createCastFloorTracker({
+      getContext: readContext,
+      getCatalog: () => catalog,
+      getEngine: () => session.engine,
+      getStore: () => store,
+      getPrepareRequest: () => prepareUserData?.prepareRequest || null,
+      onChange: () => { castUi?.render(); if (shell && !shell.hidden) emit(); },
+    });
+    castUi = createCastInteractionUI({
+      document,
+      window,
+      store,
+      entry,
+      tracker: castTracker,
+      getContext: readContext,
+      getEngine: () => session.engine,
+      getCatalog: () => catalog,
+      getBaseline: () => publicBaseline,
+      getBoard: () => board,
+      baseUrl,
+      fetcher,
+      openMainPanel: () => open(),
+      refreshSession: () => session.refresh(),
+      getSelectedMapPlace: () => state.selected || (state.selectedId && catalog.get?.(state.selectedId)) || null,
+      beginMapPlacePickForChar: ({ charId, charName, surface }) => bridge.beginCastMapPick({ mode: 'character', charId, charName, surface }),
+      onOpenAnchorPlanner: () => bridge.openCastAnchorPlanner?.(),
+      onOpenCastPanel: () => bridge.openCastPanel?.(),
+      onTriggerSubApiCastRefresh: () => subApiCastExtractor?.extractForLatestFloor?.({ force: true, allowBeforeUser: true }),
+    });
+    ensureCastStyles(document);
+    subApiCastExtractor = createSubApiCastExtractor({
+      getContext: readContext,
+      getStore: () => store,
+      getEngine: () => session.engine,
+      tracker: castTracker,
+      fetcher,
+      onSwipeStateChange: () => {
+        upgradeRenderedChatCastBlocks(document, {
+          isEnabled: isCastUiEnabled,
+          context: readContext,
+          subApiExtractor: subApiCastExtractor,
+        });
+      },
+    });
+    fastSemanticController = createPreSendFastSemanticController({
+      document,
+      getContext: readContext,
+      getStore: () => store,
+      getEngine: () => session.engine,
+      getCatalog: () => catalog,
+      tracker: castTracker,
+      fetcher,
+    });
+    anchorModal = createCastAnchorPlannerModal({
+      document,
+      window,
+      store,
+      getContext: readContext,
+      getCatalog: () => catalog,
+      getEngine: () => session.engine,
+      getSelectedMapPlace: () => state.selected || (state.selectedId && catalog.get?.(state.selectedId)) || null,
+      getActiveStagePlace: () => castTracker?.getState?.()?.mainPlace || state.selected || (state.selectedId && catalog.get?.(state.selectedId)) || null,
+      hasAnchorEntry: () => Boolean(castTracker?.getState?.()?.hasAnchorWorldbookEntry),
+      saveSettingsPatch: async patch => {
+        const next = session.engine.normalizeSettings({ ...store.read().livingJapanSettings, ...patch });
+        await session.runtime.saveSettings(next);
+      },
+      patchCurrentWorldbook: opts => bridge.patchCurrentWorldbook(opts),
+      injectBoundCharacterWorldbook: opts => bridge.injectBoundCharacterWorldbook(opts),
+      cleanInjectedCharacterWorldbook: opts => bridge.cleanInjectedCharacterWorldbook(opts),
+      mountGlobalCompanionWorldbook: opts => bridge.mountGlobalCompanionWorldbook(opts),
+      inspectEnvironmentReadiness: opts => bridge.inspectEnvironmentReadiness(opts),
+      beginMapPick: req => bridge.beginCastMapPick(req),
+      beginScopePick: req => bridge.beginCastScopePick(req),
+      fetcher,
+      onSaved: async () => {
+        await castTracker?.refresh?.();
+        await session.refresh();
+        emit();
+      },
+    });
+    void castTracker.refresh();
+  }
   let shownComposition = composed;
   // Workbench live map preview updates ONLY the UI map/browse catalog overlay — never session.replaceContent() or metroNames.
   async function activateDraftPreviews(drafts = []) {
@@ -228,6 +362,8 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   const updates = suppliedUpdates || createUpdateManager({ context, extensionName: String(baseUrl).split('/').filter(Boolean).at(-1) || 'Living-Japan' });
   let shell = null, shellViewport = null, shellScroll = null, frame = null, activeLayout = null, sizeDrag = null;
   entry.setQuotaDraftReader?.(scene => frame?.contentWindow?.LivingJapanView?.modules.settings?.quotaEditsForScene(scene));
+  entry.setAnchorPlannerOpener?.(() => bridge.openCastAnchorPlanner?.());
+  entry.setCastPanelOpener?.(() => bridge.openCastPanel?.());
   let guardDestination, readyGuardFrame;
   let layoutFrames, warmTimer, layoutSaveTimer, layoutChange;
   const initialPreferences = store.read();
@@ -509,6 +645,16 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     clearTimeout(warmTimer);
     view?.suspendLayout();
     readyGuardFrame = guardDestination = null;
+    if (state.castPlacePick) {
+      const canceled = state.castPlacePick;
+      state.castPlacePick = null;
+      if (canceled.mode === 'anchor') canceled.onCancel?.();
+    }
+    if (state.castScopePick) {
+      const canceledScope = state.castScopePick;
+      state.castScopePick = null;
+      canceledScope.onCancel?.();
+    }
     if (shell) shell.hidden = shellViewport.hidden = true;
     entry.setOpen?.(false);
   }
@@ -572,7 +718,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   }
   const workflowTour = workflowDemo ? null : createWorkflowTourHost({ baseUrl, store, layout, onOpen:prepareFirstMap });
   const bridge = {
-    baseline, session, store, catalog, board, updates, updateNotices, context, baseUrl, state, fetcher, packages, interfacePreferences, localWorks, workshop, sharedMaterialTransportFor,
+    baseline, session, store, catalog, board, updates, updateNotices, get context() { return readContext(); }, baseUrl, state, fetcher, packages, interfacePreferences, localWorks, workshop, sharedMaterialTransportFor,
     activateDraftPreviews,
     clearDraftPreviews: () => activateDraftPreviews([]),
     isDraftPreviewActive: () => shownComposition !== composed,
@@ -609,7 +755,130 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       baseline.data.sharedMaterials = terms.registration(undefined, regionRows());
       await session.refresh(true); emit();
     }} : null,
-    workflowDemo, workflowTour,
+    workflowDemo, workflowTour, castTracker, castUi, subApiCastExtractor, fastSemanticController,
+    openCastPanel: (opts = {}) => anchorModal?.open({ initialView: 'overview', ...opts }),
+    openCastAnchorPlanner: (opts = {}) => anchorModal?.open({ initialView: 'overview', ...opts }),
+    async beginCastScopePick(request = {}) {
+      if (packages?.required) return enterWorkspace();
+      const wasPanelOpen = Boolean(shell && !shell.hidden);
+      state.castScopePick = {
+        ...request,
+        selectedIds: new Set(Array.isArray(request.selectedIds) ? request.selectedIds : []),
+        wasPanelOpen,
+      };
+      if (readyGuardFrame && shell && !shell.hidden) {
+        await readyGuardFrame.LivingJapanView.openGuardDestination('region');
+        emit();
+        return true;
+      }
+      guardDestination = 'region';
+      showWorkspace();
+      emit();
+      return true;
+    },
+    toggleCastScopePickIds(ids = [], mode = 'toggle') {
+      const pick = state.castScopePick;
+      if (!pick) return false;
+      const list = (Array.isArray(ids) ? ids : [ids]).filter(Boolean);
+      if (!list.length) return false;
+      const allIn = list.every(id => pick.selectedIds.has(id));
+      const doRemove = mode === 'remove' || (mode === 'toggle' && allIn);
+      for (const id of list) {
+        if (doRemove) pick.selectedIds.delete(id);
+        else pick.selectedIds.add(id);
+      }
+      emit();
+      return true;
+    },
+    async completeCastScopePick() {
+      const pick = state.castScopePick;
+      if (!pick) return false;
+      const finalIds = [...pick.selectedIds];
+      state.castScopePick = null;
+      if (!pick.wasPanelOpen) await close();
+      else emit();
+      await pick.onPicked?.(finalIds);
+      return true;
+    },
+    async cancelCastScopePick() {
+      const pick = state.castScopePick;
+      if (!pick) return false;
+      state.castScopePick = null;
+      if (!pick.wasPanelOpen) await close();
+      else emit();
+      pick.onCancel?.();
+      return true;
+    },
+    async beginCastMapPick(request = {}) {
+      if (packages?.required) return enterWorkspace();
+      const wasPanelOpen = Boolean(shell && !shell.hidden);
+      state.castPlacePick = { ...request, wasPanelOpen };
+      if (readyGuardFrame && shell && !shell.hidden) {
+        await readyGuardFrame.LivingJapanView.openGuardDestination('map');
+        emit();
+        return true;
+      }
+      guardDestination = 'map';
+      showWorkspace();
+      emit();
+      return true;
+    },
+    async completeCastMapPick(entity) {
+      const pick = state.castPlacePick;
+      if (!pick || !entity) return false;
+      state.castPlacePick = null;
+      if (pick.mode === 'anchor' && typeof pick.onPicked === 'function') {
+        if (!pick.wasPanelOpen) await close();
+        else emit();
+        await pick.onPicked(entity);
+        return true;
+      }
+      await castTracker?.bindCharacterPlace?.(pick.charId, { placeEntity: entity });
+      if (!pick.wasPanelOpen) await close();
+      else emit();
+      castUi?.focusCharacterAfterMapPick?.(pick.charId, pick.surface);
+      return true;
+    },
+    async cancelCastMapPick() {
+      const pick = state.castPlacePick;
+      if (!pick) return false;
+      state.castPlacePick = null;
+      if (!pick.wasPanelOpen) await close();
+      else emit();
+      if (pick.mode === 'anchor') pick.onCancel?.();
+      else castUi?.focusCharacterAfterMapPick?.(pick.charId, pick.surface);
+      return true;
+    },
+    patchCurrentWorldbook: (opts = {}) => patchCurrentWorldbookWithCastLocator(readContext, {
+      depth: session.engine.normalizeSettings(store.read().livingJapanSettings).castRuleDepth,
+      doc: document,
+      ...opts,
+    }),
+    injectBoundCharacterWorldbook: (opts = {}) => injectCompanionEntriesIntoBoundCharacterBook(readContext, {
+      depth: session.engine.normalizeSettings(store.read().livingJapanSettings).castRuleDepth,
+      doc: document,
+      ...opts,
+    }),
+    cleanInjectedCharacterWorldbook: (opts = {}) => cleanInjectedEntriesFromBoundCharacterBook(readContext, {
+      doc: document,
+      ...opts,
+    }),
+    mountGlobalCompanionWorldbook: (opts = {}) => ensureCompanionGlobalWorldbookMounted(readContext, {
+      depth: session.engine.normalizeSettings(store.read().livingJapanSettings).castRuleDepth,
+      doc: document,
+      fetcher,
+      ...opts,
+    }),
+    inspectEnvironmentReadiness: (opts = {}) => {
+      const s = session.engine.normalizeSettings(store.read().livingJapanSettings);
+      return inspectCastEnvironmentReadiness(readContext, {
+        doc: document,
+        castSourceMode: s.castSourceMode,
+        masterEnabled: s.masterEnabled,
+        castTrackingEnabled: s.castTrackingEnabled,
+        ...opts,
+      });
+    },
     openPackages: (...args) => packages?.open(...args),
     canLeave: async ask => !frame?.contentWindow?.LivingJapanView?.leave || await frame.contentWindow.LivingJapanView.leave(ask),
     isOpen: () => Boolean(shell && !shell.hidden),
@@ -658,13 +927,17 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     open, close, closeIfEditingExclusive, runGuardAction, prepareFirstMap, mountWindowDrag,
     guideHost: { document, openQuickMenu: () => entry.openMenu?.() },
     metrics: { startupMs: Math.round(performance.now() - started), baselineRelease: baseline.data.releaseId },
-    destroy() { bridge.closeWorkbench?.({force:true}); entry.setGuardSummary?.({kind:'none', chatChanged:true}); clearTimeout(warmTimer); workflowTour?.destroy(); layoutFrames?.destroy(); ambient?.destroy(); session.stop(); sessionBoardCatalog?.destroy?.(); catalog.destroy?.(); document.removeEventListener('click',outsideClick); unsubscribeStore(); unsubscribeInterface?.(); inputObserver?.disconnect(); window.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('scroll',sizeFrame); shellViewport?.remove(); if(!suppliedEntry)entry.destroy(); listeners.clear(); },
+    destroy() { bridge.closeWorkbench?.({force:true}); entry.setGuardSummary?.({kind:'none', chatChanged:true}); clearTimeout(warmTimer); workflowTour?.destroy(); fastSemanticController?.destroy(); subApiCastExtractor?.destroy(); anchorModal?.destroy(); castUi?.destroy(); layoutFrames?.destroy(); ambient?.destroy(); session.stop(); sessionBoardCatalog?.destroy?.(); catalog.destroy?.(); document.removeEventListener('click',outsideClick); unsubscribeStore(); unsubscribeInterface?.(); inputObserver?.disconnect(); window.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('scroll',sizeFrame); shellViewport?.remove(); if(!suppliedEntry)entry.destroy(); listeners.clear(); },
   };
   globalThis.LivingJapanBridge = bridge;
   const outsideClick = event => {
     if (!shell || shell.hidden || pinned || workflowTour?.isOpen() || hasOpenFrameModal(frame)) return;
+    if (document.querySelector?.('dialog[data-lj-exclusive-modal][open],dialog[data-lj-cast-anchor-modal][open]')) return;
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+    const hitProtected = path.some(node => node?.matches?.('[data-lj-region-panel],[data-lj-guide],[data-lj-exclusive-modal],[data-lj-cast-anchor-modal],[data-lj-workbench],[data-lj-workbench-dialog],#living-japan-workflow-tour,.lj-program-update-dialog,#living-japan-cast-pc,#living-japan-mobile-cast-bar,#living-japan-fast-semantic-bar'));
+    if (hitProtected) return;
     if (shellViewport.contains(event.target) || entry.control?.contains(event.target) || button.contains(event.target)) return;
-    if (!event.target.closest?.('[data-lj-region-panel],[data-lj-guide],[data-lj-exclusive-modal],[data-lj-workbench],[data-lj-workbench-dialog],#living-japan-workflow-tour,.lj-program-update-dialog')) void close();
+    if (!event.target.closest?.('[data-lj-region-panel],[data-lj-guide],[data-lj-exclusive-modal],[data-lj-cast-anchor-modal],[data-lj-workbench],[data-lj-workbench-dialog],#living-japan-workflow-tour,.lj-program-update-dialog,#living-japan-cast-pc,#living-japan-mobile-cast-bar,#living-japan-fast-semantic-bar')) void close();
   };
   document.addEventListener('click',outsideClick);
   const unsubscribeStore=store.subscribe((data, change) => {

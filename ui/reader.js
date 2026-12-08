@@ -625,7 +625,8 @@ export function createReader(ui) {
 
   function render() {
     if (!overlay || !active) return;
-    const simple = interfaceMode(ui) === 'simple';
+    const focusPick = Boolean(ui.state.castPlacePick || ui.state.castScopePick);
+    const simple = focusPick || interfaceMode(ui) === 'simple';
     if (simple) {
       if (mode === 'edit') mode = 'read';
       active.introOpen = false;
@@ -772,13 +773,16 @@ export function createReader(ui) {
       : `<div class="lj-reader-cond-strip"><span>${esc(!hasPlaceIdentity ? '' : readerPaperTag ? (record ? '使用本地修改稿' : charCount ? '长文舞台详情' : '尚无常驻长文') : introVal ? `简介：${introVal}` : record ? '当前展示修改稿' : v?.body ? (simple ? '' : '当前展示内置正文') : '尚无独立正文')}</span><span class="lj-reader-char-pill" data-reader-count>${charCount} 字符</span></div>`;
     const prevChildName = parentHistory.at(-1)?.entity?.name || parentHistory.at(-1)?.entity?.label || '';
     const backLabel = parentHistory.length ? `‹ 返回${prevChildName ? ' ' + prevChildName : ''}` : '‹ 返回';
+    const focusReadonlyNote = focusPick && charCount > 0
+      ? '<div class="lj-focus-readonly-prose-banner">📌 只读独立长正文：仅供你挑点参考，不会发给选址 AI；日常聊天走到此处时才会激活</div>'
+      : '';
 
     overlay.innerHTML =
       `<header class="lj-reader-head">${docked ? '' : `<button type="button" class="lj-reader-back lj-nav-back-accent" data-reader="close" title="${esc(backLabel)}">${esc(backLabel)}</button>`}<strong>${esc(v?.title || entity.name)}</strong>${ownControl}${info}</header>` +
       `${placeReturn}` +
       `<div class="lj-reader-subbar"><div class="lj-reader-subbar-left">${modeSeg}${variantsSelect}${desktop ? '' : primaryJump}</div><div class="lj-reader-subbar-right">${surfaceActions}${desktop ? primaryJump : ''}</div></div>` +
       `${introDrawer}${boundDrawer}${readerPaperTag}${conditionStrip}` +
-      `<div class="lj-reader-main">${hasPlaceIdentity && !docked && mode==='read' ? placeReaderSections(entity,placeStats,String(actualBody||''),!simple,ui) : mode === 'edit' && v && !simple ? `<textarea class="text-editor" aria-label="编辑修改稿" spellcheck="false" placeholder="在此输入正文内容…">${esc(buffer)}</textarea>` : (!actualBody && mode === 'read') ? `<article class="text-view is-empty-body" tabindex="0"><div class="lj-reader-empty-box"><strong>${esc(v ? '此空位尚未保存正文' : '此点位尚无独立正文')}</strong><p>${esc(simple ? '当前条目暂无独立正文，仅按分类开关或名称参与联动。' : '词条分类与点位正文均可保持为空；需要补充风貌描写时，可原地撰写保存。')}</p>${!simple ? '<button type="button" class="lj-button is-accent" data-reader="edit">✎ 立即撰写修改稿</button>' : ''}</div></article>` : `<article class="text-view" tabindex="0">${esc(text)}</article>`}</div>` +
+      `<div class="lj-reader-main">${focusReadonlyNote}${hasPlaceIdentity && !docked && mode==='read' ? placeReaderSections(entity,placeStats,String(actualBody||''),!simple,ui) : mode === 'edit' && v && !simple ? `<textarea class="text-editor" aria-label="编辑修改稿" spellcheck="false" placeholder="在此输入正文内容…">${esc(buffer)}</textarea>` : (!actualBody && mode === 'read') ? `<article class="text-view is-empty-body" tabindex="0"><div class="lj-reader-empty-box"><strong>${esc(v ? '此空位尚未保存正文' : '此点位尚无独立正文')}</strong><p>${esc(simple ? '当前条目暂无独立正文，仅按分类开关或名称参与联动。' : '词条分类与点位正文均可保持为空；需要补充风貌描写时，可原地撰写保存。')}</p>${!simple ? '<button type="button" class="lj-button is-accent" data-reader="edit">✎ 立即撰写修改稿</button>' : ''}</div></article>` : `<article class="text-view" tabindex="0">${esc(text)}</article>`}</div>` +
       `${footerHTML}`;
 
     const position = positions.get((v?.slotKey || entity.id) + ':' + mode), node = mode === 'edit' && !simple ? $('textarea', overlay) : $('article', overlay);

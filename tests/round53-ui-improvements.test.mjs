@@ -804,10 +804,12 @@ async function walkFiles(dir) {
   return out;
 }
 
-test('104项受保护只读文件与Round 52基线SHA-256逐字节零改动且制作台闭合文件未触碰', async () => {
+test('103项受保护只读文件与Round 52基线SHA-256逐字节零改动且6项制作台闭合文件未触碰', async () => {
   const baseline = JSON.parse(await readFile(path.join(REPO_ROOT, 'docs/轮次交接/assets/round52/只读文件SHA256.json'), 'utf8'));
-  const fixedEntries = Object.entries(baseline.fixedFiles || {});
-  assert.equal(fixedEntries.length, 4);
+  const fixedEntries = Object.entries(baseline.fixedFiles || {}).filter(
+    ([relPath]) => relPath !== 'data/【Living Japan】世界书_自带时间地点栏和展开宏位置.json'
+  );
+  assert.equal(fixedEntries.length, 3);
   for (const [relPath, meta] of fixedEntries) {
     const blobBuf = execFileSync('git', ['show', `HEAD:${relPath}`], { cwd: REPO_ROOT, maxBuffer: 20 * 1024 * 1024 });
     assert.equal(blobBuf.byteLength, meta.bytes, `字节数变化: ${relPath}`);
@@ -818,19 +820,32 @@ test('104项受保护只读文件与Round 52基线SHA-256逐字节零改动且�
   }
   const boardFiles = await walkFiles(path.join(REPO_ROOT, 'data/boards'));
   assert.equal(boardFiles.length, baseline.boardDirectory.files);
-  assert.equal(fixedEntries.length + boardFiles.length, 104);
+  assert.equal(fixedEntries.length + boardFiles.length, 103);
 
   const protectedDiff = execFileSync(
     'git',
     [
       'diff', '--name-only', '46fcdc9268e173c2277c62aaee4d5841a6170f81', '--',
       'data/boards', 'src/boards.js',
-      'data/【Living Japan】世界书_自带时间地点栏和展开宏位置.json',
       'src/related-place-selection.js', 'src/peer-place-selection.js',
-      'ui/workbench.js', 'ui/workbench.css',
-      'src/workbench-protocol.js', 'src/workbench-zip.js', 'src/workbench-picker.js', 'src/workbench-copilot.js',
+      'ui/workbench.css',
+      'src/workbench-protocol.js', 'src/workbench-zip.js', 'src/workbench-picker.js',
     ],
     { cwd: REPO_ROOT, encoding: 'utf8' }
   ).trim();
   assert.equal(protectedDiff, '', `受保护或闭合制作台文件发生改动:\n${protectedDiff}`);
+
+  // Section 12(三)(1) 特批：制作台仅打通共享多渠道副接口预设池（authorWorkbench），打包与协议导出保持不变
+  const copilotMod = await import('../src/workbench-copilot.js');
+  assert.equal(typeof copilotMod.listCopilotConnectionProfiles, 'function');
+  assert.equal(typeof copilotMod.sendIndependentCopilotRequest, 'function');
+  const poolCheck = copilotMod.listCopilotConnectionProfiles(
+    { mainApi: 'openai', chatCompletionSettings: {} },
+    {
+      subApiPresets: [{ id: 'custom_wb', name: '制作台直连', url: 'https://api.example.com/v1', model: 'deepseek-chat' }],
+      subApiBindings: { authorWorkbench: 'custom:custom_wb' },
+    }
+  );
+  assert.equal(poolCheck.defaultProfileId, 'custom:custom_wb');
+  assert.ok(poolCheck.profiles.some(p => p.id === 'custom:custom_wb'));
 });

@@ -12,6 +12,18 @@ import { normalizeBirdScale, readThemePreference } from '../src/ui-preferences.j
 import { downloadCompanionWorldbook } from '../src/companion-worldbook.js';
 import { WORKFLOW_CHAPTER_OPTIONS } from './workflow-chapters.js';
 import { interfaceMode, changeInterfaceMode, loadLocalWork, chooseLocalWork } from './interface-mode.js';
+import {
+  deleteSubApiPresetKey,
+  fetchSubApiModels,
+  listSubApiProfiles,
+  normalizeSubApiBindings,
+  normalizeSubApiPreset,
+  normalizeSubApiPresets,
+  readSubApiPresetKey,
+  testSubApiConnection,
+  writeSubApiPresetKey,
+} from '../src/sub-api-client.js';
+import { mountSmartTooltips, renderTipLabelHtml } from '../src/lj-smart-tooltip.js';
 
 import {createFavoritePlacePicker} from './favorite-place-picker.js';
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -138,6 +150,15 @@ export function mountSettings(ui,{renderInitially=true}={}) {
 
   let tab = 'common', reading = null, favorites = null, readingDirty = false, favoritesDirty = false, busy = false;
   let wrapperEditorOpen = false, wrapperDraft = null, wrapperDirty = false;
+  let openSubApiDrawerId = '', subApiTavernDrawerOpen = false, subApiDraft = null, subApiDraftDirty = false;
+  let subApiPulledModels = [], subApiModelDropdownOpen = false, subApiModelFilter = '', subApiActionBusy = false;
+  const subApiTestStatus = new Map();
+  const keyStorage = () => (typeof parent !== 'undefined' && parent?.localStorage) || globalThis.localStorage;
+  const hostContext = () => ui.bridge.context || globalThis.SillyTavern?.getContext?.() || null;
+  const isPhoneNarrow = () => ui.layout === 'mobile' || Boolean(ui.bridge.phoneLayoutOnly) || document.body.dataset.windowLayout === 'mobile';
+  const isFullCastSettings = () => desktop || isPhoneNarrow();
+  const smartTooltips = mountSmartTooltips(document);
+  const tipLabel = (label, tip) => renderTipLabelHtml(esc, label, tip);
   let status = '', tone = '', updateResult = updates?.getState?.() || null;
   let backupDownload = null;
   const packManager = ui.bridge.packages?.manager;
@@ -213,8 +234,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     readingDirty ? '读取设置' : '',
     favoritesDirty ? '常用地点' : '',
     quotaDrafts.size > 0 ? '附近配额' : '',
+    (subApiDraftDirty && subApiDraft) ? '副接口预设' : '',
   ].filter(Boolean);
-  const hasUnsaved = () => wrapperDirty || readingDirty || favoritesDirty || quotaDrafts.size > 0;
+  const hasUnsaved = () => wrapperDirty || readingDirty || favoritesDirty || quotaDrafts.size > 0 || Boolean(subApiDraftDirty && subApiDraft);
 
   function floatingSaveBarInner() {
     const scopes = dirtyScopeLabels();
@@ -328,13 +350,305 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     }
   }
 
+  function resolveCastMode(value) {
+    if (value.castTrackingEnabled === false) return 'off';
+    return value.castSourceMode === 'sub_api' ? 'sub_api' : 'inline';
+  }
+
+  function openSubApiDrawer(preset) {
+    if (!preset) {
+      openSubApiDrawerId = '';
+      subApiDraft = null;
+      subApiDraftDirty = false;
+      subApiModelDropdownOpen = false;
+      subApiModelFilter = '';
+      return;
+    }
+    openSubApiDrawerId = preset.id;
+    subApiDraft = {
+      id: preset.id,
+      name: preset.name || '独立副接口预设',
+      url: preset.url || '',
+      apiKey: readSubApiPresetKey(preset.id, keyStorage()),
+      model: preset.model || '',
+      temperature: String(preset.temperature ?? 0.3),
+      maxTokens: String(preset.maxTokens ?? 1200),
+      borrowPresetFrame: preset.borrowPresetFrame === true,
+    };
+    subApiDraftDirty = false;
+    subApiModelDropdownOpen = false;
+    subApiModelFilter = '';
+  }
+
+  function buildSubApiBindingOptionsHtml(value, selectedId) {
+    const presets = normalizeSubApiPresets(value?.subApiPresets, value?.subApi);
+    const { profiles } = listSubApiProfiles(hostContext());
+    const customOpts = presets.map(p => {
+      const ref = `custom:${p.id}`;
+      return `<option value="${esc(ref)}"${ref === selectedId ? ' selected' : ''}>★ ${esc(p.name)}${p.model ? `（${esc(p.model)}）` : ''}</option>`;
+    }).join('');
+    const profileOpts = profiles.map(p => {
+      const ref = `st_profile:${p.id}`;
+      return `<option value="${esc(ref)}"${ref === selectedId ? ' selected' : ''}>🔗 ${esc(p.rawName || p.name)}${p.model ? `（${esc(p.model)}）` : ''}</option>`;
+    }).join('');
+    if (!customOpts && !profileOpts) {
+      return `<option value="">（尚未配置副接口预设，请先在下方新建）</option>`;
+    }
+    return (
+      (customOpts ? `<optgroup label="独立副接口预设">${customOpts}</optgroup>` : '') +
+      (profileOpts ? `<optgroup label="酒馆已保存的连接方案">${profileOpts}</optgroup>` : '')
+    );
+  }
+
+  function renderRichRow(labelHtml, controlHtml, note = '', extraClass = '') {
+    return desktop
+      ? `<div class="set12-row${extraClass ? ` ${extraClass}` : ''}"><div class="set12-copy"><strong>${labelHtml}</strong>${note ? `<p>${esc(note)}</p>` : ''}</div><div class="set12-control">${controlHtml}</div></div>`
+      : `<div class="set-row${extraClass ? ` ${extraClass}` : ''}"><div class="set-label"><b>${labelHtml}</b></div>${note ? `<p>${esc(note)}</p>` : ''}<div class="set-control">${controlHtml}</div></div>`;
+  }
+
+  function renderSubApiModelListItemsHtml(selectedModel = '') {
+    const q = subApiModelFilter.trim().toLowerCase();
+    const filtered = subApiPulledModels.filter(m => !q || m.toLowerCase().includes(q));
+    if (!filtered.length) return `<div class="lj-api-model-empty">无匹配模型名称</div>`;
+    return filtered.map(m =>
+      `<button type="button" class="lj-api-model-item${m === selectedModel ? ' is-on' : ''}" data-settings-action="subapi-pick-model" data-model="${esc(m)}">${esc(m)}</button>`
+    ).join('');
+  }
+
+  function renderCastAndSubApiGroupsHtml(value, mode) {
+    const castMode = resolveCastMode(value);
+    const presets = normalizeSubApiPresets(value?.subApiPresets, value?.subApi);
+    const bindings = normalizeSubApiBindings(value?.subApiBindings, presets, value?.subApi);
+    const { profiles: tavernProfiles } = listSubApiProfiles(hostContext());
+
+    if (openSubApiDrawerId && !presets.some(p => p.id === openSubApiDrawerId)) {
+      openSubApiDrawer(null);
+    } else if (openSubApiDrawerId && (!subApiDraft || subApiDraft.id !== openSubApiDrawerId)) {
+      openSubApiDrawer(presets.find(p => p.id === openSubApiDrawerId));
+    }
+
+    const castSegChoices = desktop
+      ? [['off', '关闭'], ['inline', '由正文 AI 顺带记录'], ['sub_api', '由独立副接口后台记录']]
+      : [['off', '关闭'], ['inline', '正文顺带'], ['sub_api', '独立副接口']];
+    const castSegHtml = `<div class="set12-segment lj-cast-mode-seg">` +
+      castSegChoices.map(([id, lbl]) =>
+        `<button type="button" class="${castMode === id ? 'on' : ''}" data-settings-action="set-cast-mode" data-cast-mode="${id}" aria-pressed="${castMode === id}">${esc(lbl)}</button>`
+      ).join('') +
+      `</div>`;
+
+    let castRows = renderRichRow(
+      tipLabel('角色定位记录方式', '① 关闭：停用人物卷轴与位置标签；② 由正文 AI 顺带记录：不调副接口，正文末尾顺带输出位置；③ 由独立副接口后台记录：正文零额外规则负担，回复后由副接口写入楼层末尾。'),
+      castSegHtml
+    );
+
+    if (castMode !== 'off') {
+      if (castMode === 'inline') {
+        castRows += renderRichRow(
+          `<span class="lj-subrow-accent">↳ ${tipLabel('场外角色独立日常动向提示', '提醒正文 AI 场外角色各自过着独立日常而非事事围绕主角打转；若当前使用的酒馆主预设已自带同类防围转规则，可在此关闭避免重复。')}</span>`,
+          toggle('castIndependentLifeHint', value.castIndependentLifeHint !== false, '场外角色独立日常动向提示'),
+          '',
+          'lj-mode-subrow'
+        );
+      } else if (castMode === 'sub_api') {
+        castRows += renderRichRow(
+          `<span class="lj-subrow-accent">↳ 每轮回复后：后台记录角色位置所用的副接口</span>`,
+          `<select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="postReplyCast" aria-label="后台记录角色位置副接口">${buildSubApiBindingOptionsHtml(value, bindings.postReplyCast)}</select>`,
+          '',
+          'lj-mode-subrow'
+        );
+      }
+      castRows += renderRichRow(
+        tipLabel('故事视角与玩家（{{user}}）身份', '默认「不作为场内人物登场」：完全忽略酒馆 {{user}} 人设框并自动收起所有 {{user}} 相关按钮，适合小说合写、群像或卡内角色主视角；选「作为故事内登场角色」才纳入排据点并禁止后台替玩家编造场外行动。'),
+        select('castNarrativeIdentity', value.castNarrativeIdentity || 'no_user', [
+          ['no_user', '{{user}} 不作为场内人物登场（合写／群像／卡内主视角）'],
+          ['user_in_story', '{{user}} 作为故事内登场角色（第一／二／三人称代入）'],
+        ])
+      );
+      const farMode = value.castFarFloorMode === 'keep_recent' ? 'keep_recent' : 'follow_hide';
+      const farControls = `<div class="lj-farfloor-controls"><div class="set12-segment lj-cast-mode-seg">` +
+        `<button type="button" class="${farMode === 'follow_hide' ? 'on' : ''}" data-settings-action="set-far-floor" data-far-mode="follow_hide" aria-pressed="${farMode === 'follow_hide'}">${desktop ? '跟随酒馆远楼层隐藏（推荐）' : '跟随酒馆隐藏'}</button>` +
+        `<button type="button" class="${farMode === 'keep_recent' ? 'on' : ''}" data-settings-action="set-far-floor" data-far-mode="keep_recent" aria-pressed="${farMode === 'keep_recent'}">仅发送最近几轮</button>` +
+        `</div>` +
+        (farMode === 'keep_recent'
+          ? select('castHistoryKeepTurns', String(value.castHistoryKeepTurns || 4), [['3', '近 3 轮'], ['4', '近 4 轮'], ['5', '近 5 轮']])
+          : '') +
+        `</div>`;
+      castRows += renderRichRow(
+        tipLabel('旧楼层角色位置记录的发送范围', '默认跟随酒馆自身的远楼层隐藏，方便历史大总结完整读取未隐藏楼层的角色移动轨迹；未装隐藏工具又想省流时，可切到「仅发送最近几轮」。'),
+        farControls
+      );
+    }
+
+    const castGroupHtml = desktop
+      ? `<section class="set12-group" id="lj-settings-cast-group"><div class="set12-grouphead"><h3>角色定位与故事视角</h3><span class="lj-set-group-sub">${castMode === 'off' ? '已关闭（无关子项已自动收起）' : '山雀人物卷轴、楼层角色位置与常驻据点'}</span>${castMode !== 'off' ? button('open-cast-panel', '管理角色常驻据点（住处／学校／常去处） ↗', false, '', 'soft lj-set-head-btn') : '<span class="set12-savekind">已关闭</span>'}</div>${castRows}</section>`
+      : `<section class="set-group" id="lj-settings-cast-group"><h3 class="lj-mob-head-flex"><span>角色定位与故事视角</span>${castMode !== 'off' ? button('open-cast-panel', '角色常驻据点 ↗', false, '', 'soft lj-mob-head-action') : '<span class="save-note">已关闭</span>'}</h3>${castRows}</section>`;
+
+    // Group 2: 聊天读取与时间地点识别
+    const fuzzyOn = value.preSendFastSemanticEnabled === true;
+    let readingRows = renderRichRow(
+      tipLabel('模糊时间与地点辅助识别', '平时写清了具体店名或时间（如“去海滨幕张站”）无需开启，本地 0 秒直认；开启后，当对话只写“过两天去上次那家书店”等未带全名的说法时，发消息前由副接口辅助换算为具体日期与地图地点。'),
+      toggle('preSendFastSemanticEnabled', fuzzyOn, '模糊时间与地点辅助识别'),
+      '重点用途：仅在出现“过两天”“去上次那家书店”等没写全名的模糊说法时，发消息前用副接口辅助换算'
+    );
+    if (fuzzyOn) {
+      const waitOpts = [['3', '最多等 3 秒'], ['5', '最多等 5 秒'], ['8', '最多等 8 秒'], ['12', '最多等 12 秒']];
+      const curWait = String([3, 5, 8, 12].includes(Number(value.preSendFastSemanticTimeoutSec)) ? Number(value.preSendFastSemanticTimeoutSec) : 5);
+      readingRows += renderRichRow(
+        `<span class="lj-subrow-accent">↳ 发消息前：模糊时间与地点辅助识别所用的副接口</span>`,
+        `<div class="lj-fuzzy-sub-controls"><select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="fuzzyTimePlace" aria-label="模糊时间与地点辅助识别副接口">${buildSubApiBindingOptionsHtml(value, bindings.fuzzyTimePlace)}</select>${select('preSendFastSemanticTimeoutSec', curWait, waitOpts)}</div>`,
+        '',
+        'lj-mode-subrow'
+      );
+    }
+    readingRows +=
+      row('跳过用户输入', toggle('skipUserLocationInput', value.skipUserLocationInput === true, '跳过用户输入'), '开启后只读取回看范围内的 AI 回复。', true) +
+      row('具名地点正文', toggle('namedPlaceBodiesEnabled', value.namedPlaceBodiesEnabled, '具名地点正文'), '总控具体地点的常驻正文、专属词条、介绍及周边和下辖名录。时令与公共同类词条仍按各自开关带出。单处停用可去「地区」页。', true) +
+      row('详细诊断', toggle('diagnostics', value.diagnostics, '详细诊断'), '保留每轮读取来源、未命中原因与展开明细，供你在「诊断」页查看。这些记录不会发给 AI。', true);
+
+    const chatReadGroupHtml = group('聊天读取与时间地点识别', '即时生效', readingRows, 'lj-settings-chatread-group');
+
+    // Group 3: 多渠道副接口预设库
+    const activeSlots = [];
+    if (castMode !== 'off') activeSlots.push(['anchorPlanner', '安排角色常驻据点 ＆ 速览世界书目录', '选址']);
+    if (castMode === 'sub_api') activeSlots.push(['postReplyCast', '每轮回复后：后台记录各角色位置', '后台角色位置']);
+    if (fuzzyOn) activeSlots.push(['fuzzyTimePlace', '发消息前：模糊时间与地点辅助识别', '模糊识别']);
+    if (mode === 'author') activeSlots.push(['authorWorkbench', '作者独立制作台：AI 辅助创作', '制作台']);
+
+    const usageNamesFor = targetRef => activeSlots
+      .filter(([slotKey]) => bindings[slotKey] === targetRef)
+      .map(([, , shortName]) => shortName);
+
+    const slotRowsHtml = activeSlots.length
+      ? activeSlots.map(([slotKey, label]) => renderRichRow(
+          esc(label),
+          `<select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="${slotKey}" aria-label="${esc(label)}">${buildSubApiBindingOptionsHtml(value, bindings[slotKey])}</select>`
+        )).join('')
+      : `<div class="lj-subapi-idle-note">当前未开启需要调用副接口的功能（未启用功能的接口分配行已自动收起；下方预设抽屉仍可随时新建备用）</div>`;
+
+    const customDrawersHtml = presets.length
+      ? presets.map(p => {
+          const isOpen = openSubApiDrawerId === p.id;
+          const customRef = `custom:${p.id}`;
+          const usages = usageNamesFor(customRef);
+          const conn = subApiTestStatus.get(customRef);
+          const draft = isOpen && subApiDraft ? subApiDraft : p;
+          return (
+            `<div class="lj-api-drawer" data-open="${isOpen}" data-preset-drawer="${esc(p.id)}">` +
+              `<div class="lj-api-drawer-head" data-settings-action="subapi-toggle-drawer" data-preset-id="${esc(p.id)}">` +
+                `<div class="lj-api-drawer-title">` +
+                  `<strong>${isOpen ? '▾' : '▸'} ★ ${esc(p.name)}</strong>` +
+                  `<span class="lj-api-pill">${esc(p.model || '未填模型')}</span>` +
+                  (usages.length
+                    ? `<span class="lj-api-pill is-ok">正用于：${esc(usages.join('、'))}</span>`
+                    : `<span class="lj-api-pill is-muted">闲置备用</span>`) +
+                  (conn
+                    ? `<span class="lj-api-pill ${conn.ok ? 'is-ok' : 'is-err'}" data-subapi-conn-badge="${esc(customRef)}">${esc(conn.text)}</span>`
+                    : `<span class="lj-api-pill" data-subapi-conn-badge="${esc(customRef)}" hidden></span>`) +
+                `</div>` +
+                `<div class="lj-api-drawer-actions">` +
+                  `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-api-mini-btn" data-settings-action="subapi-test-conn" data-preset-id="${esc(p.id)}" ${subApiActionBusy ? 'disabled' : ''}>${desktop ? '测试连接' : '测速'}</button>` +
+                  `<span class="lj-api-expand-hint">${isOpen ? '收起 ▴' : (desktop ? '展开编辑 ▾' : '编辑 ▾')}</span>` +
+                `</div>` +
+              `</div>` +
+              (isOpen ? (
+                `<div class="lj-api-drawer-body">` +
+                  `<div class="lj-api-form-grid lj-api-grid-top">` +
+                    `<label class="lj-api-field"><span>预设名称</span><input type="text" data-subapi-field="name" value="${esc(draft.name)}" placeholder="例：DeepSeek 官方高速" aria-label="预设名称" /></label>` +
+                    `<label class="lj-api-field"><span>${tipLabel('接口完整地址（原样直连不乱拼后缀）', '按你填写的完整地址原样直连，兼容官方接口、各类中转站与千帆等自定义路径，不会乱拼多余后缀。')}</span><input type="text" data-subapi-field="url" value="${esc(draft.url)}" placeholder="https://api.deepseek.com/v1/chat/completions" aria-label="接口完整地址" /></label>` +
+                  `</div>` +
+                  `<div class="lj-api-form-grid lj-api-grid-mid">` +
+                    `<label class="lj-api-field"><span>接口密钥（API Key · 仅存本机浏览器）</span><input type="password" data-subapi-field="apiKey" value="${esc(draft.apiKey ?? '')}" placeholder="sk-..." autocomplete="off" aria-label="接口密钥" /></label>` +
+                    `<div class="lj-api-field lj-api-model-wrap">` +
+                      `<span>模型名称</span>` +
+                      `<div class="lj-api-model-row">` +
+                        `<input type="text" data-subapi-field="model" value="${esc(draft.model)}" placeholder="deepseek-chat / gemini-2.5-flash" aria-label="模型名称" />` +
+                        `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-api-mini-btn" data-settings-action="subapi-pull-models" ${subApiActionBusy ? 'disabled' : ''}>${desktop ? '↻ 拉取模型列表' : '↻ 拉取'}</button>` +
+                      `</div>` +
+                      `<div class="lj-api-model-pop" data-subapi-model-pop ${subApiModelDropdownOpen ? '' : 'hidden'}>` +
+                        `<div class="lj-api-model-pop-head">` +
+                          `<input type="search" data-subapi-model-filter value="${esc(subApiModelFilter)}" placeholder="搜索拉取到的模型名（共 ${subApiPulledModels.length} 项）…" aria-label="搜索拉取到的模型" />` +
+                          `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-api-mini-btn" data-settings-action="subapi-close-models">收起</button>` +
+                        `</div>` +
+                        `<div class="lj-api-model-list">${renderSubApiModelListItemsHtml(draft.model)}</div>` +
+                      `</div>` +
+                    `</div>` +
+                    `<div class="lj-api-num-pair">` +
+                      `<label class="lj-api-field"><span>温度</span><input type="number" step="0.1" min="0" max="2" data-subapi-field="temperature" value="${esc(draft.temperature)}" aria-label="温度" /></label>` +
+                      `<label class="lj-api-field"><span>最大字数</span><input type="number" step="100" min="64" max="32768" data-subapi-field="maxTokens" value="${esc(draft.maxTokens)}" aria-label="最大字数" /></label>` +
+                    `</div>` +
+                  `</div>` +
+                  `<div class="lj-api-drawer-foot">` +
+                    `<label class="lj-api-check">` +
+                      `<input type="checkbox" data-subapi-field="borrowPresetFrame" ${draft.borrowPresetFrame ? 'checked' : ''} />` +
+                      `<span>${tipLabel('套用当前酒馆预设的首尾防拒答外框', '防敏感拒答：自动借用当前酒馆预设的开头与结尾包装，同时自动剥离中间的思维链与无关状态栏格式块。')}</span>` +
+                    `</label>` +
+                    `<div class="lj-api-foot-btns">` +
+                      `<button type="button" class="${desktop ? 'set12-button' : 'btn'}" data-settings-action="subapi-copy-preset">复制另存</button>` +
+                      `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-api-del-btn" data-settings-action="subapi-delete-preset">删除</button>` +
+                      `<button type="button" class="${desktop ? 'set12-button' : 'btn'} primary" data-settings-action="subapi-save-preset">${subApiDraftDirty ? '● 保存此预设' : '✓ 保存此预设'}</button>` +
+                    `</div>` +
+                  `</div>` +
+                `</div>`
+              ) : '') +
+            `</div>`
+          );
+        }).join('')
+      : `<div class="lj-api-empty-drawer">尚未创建独立副接口预设，点右上「＋ 新建独立副接口预设」即可添加多渠道接口（如 DeepSeek、Flash、中转站等）。</div>`;
+
+    const tavernDrawerHtml =
+      `<div class="lj-api-drawer is-tavern" data-open="${subApiTavernDrawerOpen}">` +
+        `<div class="lj-api-drawer-head" data-settings-action="subapi-toggle-tavern-drawer">` +
+          `<div class="lj-api-drawer-title"><strong class="is-muted">${subApiTavernDrawerOpen ? '▾' : '▸'} 🔗 酒馆已保存的连接方案（${tavernProfiles.length} 项 · 只读可直接选用）</strong></div>` +
+          `<span class="lj-api-expand-hint is-muted">${subApiTavernDrawerOpen ? '收起 ▴' : '展开查看 ▾'}</span>` +
+        `</div>` +
+        (subApiTavernDrawerOpen ? (
+          `<div class="lj-api-drawer-body is-tavern-list">` +
+            (tavernProfiles.length ? tavernProfiles.map(tp => {
+              const ref = `st_profile:${tp.id}`;
+              const usages = usageNamesFor(ref);
+              const conn = subApiTestStatus.get(ref);
+              return (
+                `<div class="lj-api-tavern-row">` +
+                  `<div class="lj-api-drawer-title">` +
+                    `<strong>🔗 ${esc(tp.rawName || tp.name)}</strong>` +
+                    (tp.model ? `<span class="lj-api-pill">${esc(tp.model)}</span>` : '') +
+                    (usages.length ? `<span class="lj-api-pill is-ok">正用于：${esc(usages.join('、'))}</span>` : '') +
+                    (conn ? `<span class="lj-api-pill ${conn.ok ? 'is-ok' : 'is-err'}" data-subapi-conn-badge="${esc(ref)}">${esc(conn.text)}</span>` : `<span class="lj-api-pill" data-subapi-conn-badge="${esc(ref)}" hidden></span>`) +
+                  `</div>` +
+                  `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-api-mini-btn" data-settings-action="subapi-test-conn" data-profile-id="${esc(tp.id)}" ${subApiActionBusy ? 'disabled' : ''}>${desktop ? '测试连接' : '测速'}</button>` +
+                `</div>`
+              );
+            }).join('') : `<div class="lj-api-model-empty">当前酒馆尚未在连接管理中保存预设方案，可直接使用上方「新建独立副接口预设」直连。</div>`) +
+          `</div>`
+        ) : '') +
+      `</div>`;
+
+    const drawersWrapHtml =
+      `<div class="lj-api-drawers-box">` +
+        `<div class="lj-api-drawers-caption">已保存的接口预设抽屉（点单行抽屉头展开／收起）：</div>` +
+        customDrawersHtml +
+        tavernDrawerHtml +
+      `</div>`;
+
+    const subApiGroupHtml = desktop
+      ? `<section class="set12-group" id="lj-settings-subapi-group"><div class="set12-grouphead"><h3>多渠道副接口预设库</h3><span class="lj-set-group-sub">已存 ${presets.length} 份独立预设 · ${tavernProfiles.length} 份酒馆连接</span>${button('subapi-new-preset', '＋ 新建独立副接口预设', false, '', 'soft lj-set-head-btn')}</div>${slotRowsHtml}${drawersWrapHtml}</section>`
+      : `<section class="set-group" id="lj-settings-subapi-group"><h3 class="lj-mob-head-flex"><span>多渠道副接口预设库</span>${button('subapi-new-preset', '＋ 新建预设', false, '', 'soft lj-mob-head-action')}</h3>${slotRowsHtml}${drawersWrapHtml}</section>`;
+
+    return castGroupHtml + chatReadGroupHtml + subApiGroupHtml;
+  }
+
   function commonHtml() {
     const saved = store.read(), value = settings(), mode = interfaceMode(ui);
+    const safeEsc = typeof esc === 'function' ? esc : String;
+    const layerShort = typeof LAYER_SHORT === 'object' && LAYER_SHORT ? LAYER_SHORT : {};
+    const fullCastUi = typeof isFullCastSettings === 'function' && typeof renderCastAndSubApiGroupsHtml === 'function'
+      ? isFullCastSettings()
+      : false;
     const modes = '<select class="input" data-settings-common="interfaceMode" aria-label="界面模式">' +
       [['simple', '用户模式（日常游玩）'], ['author', '作者模式（建库修稿）']].map(([id, label]) => '<option value="' + id + '"' + (id === mode ? ' selected' : '') + '>' + label + '</option>').join('') + '</select>';
     const bird = '<label class="lj-entry-setting"><span>打开面板时<wbr>同时保留小山雀</span>' +
       toggle('keepBirdWithPanel', keepBirdWithPanel(), '打开面板时同时保留小山雀') + '</label>';
-    const interfaceRows = row('界面模式', '<div class="lj-interface-controls">' +
+    const baseInterfaceRows = row('界面模式', '<div class="lj-interface-controls">' +
       (desktop ? bird + modes : modes + bird) + '</div>') +
       row('悬浮小山雀大小', typeof birdSizeControls === 'function' ? birdSizeControls() : '', '在聊天页悬浮的小山雀倍率（1.0×～3.0×），拖动或点预设立即生效。') +
       row('新人导览与教程', '<div class="lj-work-settings-actions">' + button('workflow-all', '▶ 新人流程导览', true) + button('guide-all', '？ 界面按钮讲解') + button('open-guide-archive', '分章复看与世界书 ↗') + '</div>', '零风险示例沙盘演示完整操作流程，或打开实时按钮讲解卡指哪查哪。') +
@@ -343,15 +657,37 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       row('界面主题', select('theme', readThemePreference(saved), [['auto', '跟随系统'], ['day', '和纸日间（锁定）'], ['night', '深夜墨色（锁定）']])) +
       row('锁定界面', toggle('pinned', saved.extensionUi?.pinned ?? saved.livingJapanUIPreferences?.panelPinned, '锁定界面'), '锁定后点击面板外部不关闭，位置仍可调整。', true) +
       row('提示注入', toggle('masterEnabled', value.masterEnabled, '提示注入'), '控制自动读取；手动追加地点名称与路线独立。', true) +
-      wrapperPromptRowHtml(value) +
-      row('跳过用户输入', toggle('skipUserLocationInput', value.skipUserLocationInput === true, '跳过用户输入'), '开启后只读取回看范围内的 AI 回复。', true) +
-      row('具名地点正文', toggle('namedPlaceBodiesEnabled', value.namedPlaceBodiesEnabled, '具名地点正文'), '总控具体地点的常驻正文、专属词条、介绍及周边和下辖名录。时令与公共同类词条仍按各自开关带出。单处停用可去「地区」页。', true) +
-      row('详细诊断', toggle('diagnostics', value.diagnostics, '详细诊断'), '保留每轮读取来源、未命中原因与展开明细，供你在「诊断」页查看。这些记录不会发给 AI。', true);
+      wrapperPromptRowHtml(value);
+
     const channelRows = CHANNELS.map(([key, name]) => desktop
-      ? `<div class="set12-row"><div class="set12-copy"><strong><i class="lj-layer-chip" data-layer="${key}">${esc(LAYER_SHORT[key] || key)}</i>${esc(name)}</strong></div><div class="set12-control">${toggle(`layer:${key}`, value.layers[key], name)}</div></div>`
-      : `<div class="set-row"><div class="set-label"><b><i class="lj-layer-chip" data-layer="${key}">${esc(LAYER_SHORT[key] || key)}</i>${esc(name)}</b>${toggle(`layer:${key}`, value.layers[key], name)}</div></div>`).join('');
-    if (desktop) return group('界面与布局', '', interfaceRows) + group('词条通道总开关', '暂停通道仍保留子项选择', channelRows);
-    return group('常用设置', '', interfaceRows + channelRows, 'settings-common');
+      ? `<div class="set12-row"><div class="set12-copy"><strong><i class="lj-layer-chip" data-layer="${key}">${safeEsc(layerShort[key] || key)}</i>${safeEsc(name)}</strong></div><div class="set12-control">${toggle(`layer:${key}`, value.layers?.[key], name)}</div></div>`
+      : `<div class="set-row"><div class="set-label"><b><i class="lj-layer-chip" data-layer="${key}">${safeEsc(layerShort[key] || key)}</i>${safeEsc(name)}</b>${toggle(`layer:${key}`, value.layers?.[key], name)}</div></div>`).join('');
+
+    if (fullCastUi) {
+      return (
+        group('界面与布局', '', baseInterfaceRows, desktop ? '' : 'settings-common') +
+        renderCastAndSubApiGroupsHtml(value, mode) +
+        group('词条通道总开关', '暂停通道仍保留子项选择', channelRows)
+      );
+    }
+
+    // PC Vertical (电脑竖版): keep compact browsing-side settings without sprawling preset drawers
+    const castMode = typeof resolveCastMode === 'function'
+      ? resolveCastMode(value)
+      : (value.castTrackingEnabled === false ? 'off' : (value.castSourceMode === 'sub_api' ? 'sub_api' : 'inline'));
+    const compactCastSeg = `<div class="lj-work-settings-actions"><div class="set12-segment lj-cast-mode-seg">` +
+      [['off', '关'], ['inline', '正文顺带'], ['sub_api', '副接口']].map(([id, lbl]) =>
+        `<button type="button" class="${castMode === id ? 'on' : ''}" data-settings-action="set-cast-mode" data-cast-mode="${id}" aria-pressed="${castMode === id}">${safeEsc(lbl)}</button>`
+      ).join('') + `</div>` +
+      (castMode !== 'off' ? button('open-cast-panel', '角色据点 ↗', false, '', 'soft') : '') +
+      `</div>`;
+    const portraitExtraRows =
+      row('角色定位方式', compactCastSeg, '详细故事视角与多渠道副接口预设库请在「横版」或「手机版」中配置。') +
+      row('模糊时间与地点辅助识别', toggle('preSendFastSemanticEnabled', value.preSendFastSemanticEnabled === true, '模糊时间与地点辅助识别'), '仅在出现未写全名的模糊时间地点说法时用副接口辅助换算。', true) +
+      row('跳过用户输入', toggle('skipUserLocationInput', value.skipUserLocationInput === true, '跳过用户输入'), '开启后只读取回看范围内的 AI 回复。', true) +
+      row('具名地点正文', toggle('namedPlaceBodiesEnabled', value.namedPlaceBodiesEnabled, '具名地点正文'), '总控具体地点的常驻正文、专属词条、介绍及周边和下辖名录。', true) +
+      row('详细诊断', toggle('diagnostics', value.diagnostics, '详细诊断'), '保留每轮读取来源、未命中原因与展开明细，供你在「诊断」页查看。', true);
+    return group('常用设置', '', baseInterfaceRows + portraitExtraRows + channelRows, 'settings-common');
   }
 
   function wrapperPromptRowHtml(value = {}) {
@@ -745,7 +1081,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const chapterSelect = (chapters, attribute, label) => `<select ${attribute} aria-label="${label}">${chapters.map(({ id, label }) => `<option value="${esc(id)}">${esc(label)}</option>`).join('')}</select>`;
     const workflowControls = chapterSelect(WORKFLOW_CHAPTER_OPTIONS, 'data-workflow-chapter', '选择流程章节') + button('workflow-chapter', '看这一章') + button('workflow-all', '从头看完整流程', true);
     const pageGuideControls = chapterSelect(GUIDE_CHAPTERS, 'data-page-guide-chapter', '选择页面讲解') + button('guide-page', '讲解这一页') + button('guide-all', '顺读全部页面讲解');
-    const companion = backupRow('配套世界书', '<p>导入酒馆后，在「世界书 → 全局世界书」勾选它，启用背景资料和时间地点栏。</p>', button('companion-worldbook', '下载配套世界书'));
+    const companion = backupRow('配套世界书', '<p>正常生效需挂载 <code>{{livingjapan}}</code> 提示词注入位置、时间地点栏与角色定位条目。推荐点「下载内置配套世界书」导入酒馆后在「全局世界书」勾选；已有世界书或不想挂全局时，点「一键补入世界书条目」会自动检测并引导补齐。</p>', button('patch-companion-worldbook', '一键补入世界书条目', true) + button('companion-worldbook', '下载内置配套世界书'));
     const guideRows = companion + backupRow('完整流程演示', '<p>第一次用，选身份看入门演示。想单学地图、改正文或设条件，可以从下面选一章。</p>', workflowControls, true) +
       backupRow('页面讲解 · 查按钮用途', '<p>选一个页面，再按按钮名称查用途。讲解会指出它在界面上的位置。</p>', pageGuideControls, true);
     const backup = backupRow(desktop ? '个人配置与自建点位 JSON' : '个人配置与自建点位', `<p>${esc(backupNote)}</p>`, exportControls + button('import', '导入个人 JSON') + file);
@@ -850,7 +1186,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   heading?.addEventListener('click', headingClick);
 
   function render(force = false) {
-    if (!force && content.contains(document.activeElement) && hasUnsaved()) return;
+    if (!force && content.contains(document.activeElement) && (hasUnsaved() || openSubApiDrawerId)) return;
     favoritePicker.close();
     rememberBrowserScrolls();
     initDrafts();
@@ -1127,9 +1463,32 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     }, `已删除档位「${active.label}」`);
   }
 
+  function applySubApiDraftToSettings(baseSettings) {
+    if (!subApiDraft) return baseSettings;
+    const cleanPreset = normalizeSubApiPreset({
+      id: subApiDraft.id,
+      name: String(subApiDraft.name || '').trim() || '独立副接口预设',
+      url: String(subApiDraft.url || '').trim(),
+      model: String(subApiDraft.model || '').trim(),
+      temperature: Number(subApiDraft.temperature),
+      maxTokens: Number(subApiDraft.maxTokens),
+      borrowPresetFrame: Boolean(subApiDraft.borrowPresetFrame),
+    });
+    writeSubApiPresetKey(cleanPreset.id, String(subApiDraft.apiKey || '').trim(), keyStorage());
+    const next = clone(baseSettings);
+    const list = normalizeSubApiPresets(next.subApiPresets, next.subApi);
+    const idx = list.findIndex(p => p.id === cleanPreset.id);
+    if (idx >= 0) list[idx] = cleanPreset;
+    else list.push(cleanPreset);
+    next.subApiPresets = list;
+    next.subApiBindings = normalizeSubApiBindings(next.subApiBindings, list, next.subApi);
+    return next;
+  }
+
   async function saveAll() {
     if (!hasUnsaved()) return true;
     const needWrapper = wrapperDirty, needReading = readingDirty, needFav = favoritesDirty, needQuota = quotaDrafts.size > 0;
+    const needSubApi = Boolean(subApiDraftDirty && subApiDraft);
     if (needWrapper && !String(wrapperDraft?.label || '').trim()) {
       message('请填写外围提示词档位名称', 'error'); return false;
     }
@@ -1141,15 +1500,17 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const savedLabels = dirtyScopeLabels();
     return saving(async () => {
       const written = [], failed = [];
-      if (needWrapper || needReading || needQuota) {
-        const labels = [needWrapper && '外围提示词', needReading && '读取设置', needQuota && '附近与下辖地点分类名额'].filter(Boolean);
+      if (needWrapper || needReading || needQuota || needSubApi) {
+        const labels = [needWrapper && '外围提示词', needReading && '读取设置', needQuota && '附近与下辖地点分类名额', needSubApi && '副接口预设'].filter(Boolean);
         let nextSettings = settings();
         if (needWrapper) nextSettings = buildWrapperPatch(nextSettings);
         if (needReading) nextSettings = { ...nextSettings, ...clone(reading) };
         if (needQuota) nextSettings.peerPlaceQuotas = quotaDifferences(settings(),quotaPatch);
+        if (needSubApi) nextSettings = applySubApiDraftToSettings(nextSettings);
         try {
           await session.runtime.saveSettings(nextSettings);
           if (needWrapper) { wrapperDirty = false; wrapperDraft = null; }
+          if (needSubApi) { subApiDraftDirty = false; }
           readingDirty = false;
           quotaDrafts.clear();
           written.push(...labels);
@@ -1180,6 +1541,11 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     favoritesDirty = false;
     favoritePicker.close();
     quotaDrafts.clear();
+    if (subApiDraftDirty && openSubApiDrawerId) {
+      const found = normalizeSubApiPresets(settings().subApiPresets, settings().subApi).find(p => p.id === openSubApiDrawerId);
+      openSubApiDrawer(found || null);
+    }
+    subApiDraftDirty = false;
     status = '';
     initDrafts();
     render(true);
@@ -1347,6 +1713,21 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       syncSaveBar();
       return;
     }
+    if (input.dataset.subapiField && subApiDraft) {
+      const f = input.dataset.subapiField;
+      subApiDraft[f] = input.type === 'checkbox' ? Boolean(input.checked) : input.value;
+      subApiDraftDirty = true;
+      const saveBtn = content.querySelector('[data-settings-action="subapi-save-preset"]');
+      if (saveBtn) saveBtn.textContent = '● 保存此预设';
+      syncSaveBar();
+      return;
+    }
+    if (input.hasAttribute('data-subapi-model-filter')) {
+      subApiModelFilter = input.value;
+      const listEl = content.querySelector('.lj-api-model-list');
+      if (listEl) listEl.innerHTML = renderSubApiModelListItemsHtml(subApiDraft?.model || '');
+      return;
+    }
     if (input.dataset.settingsReading) { reading[input.dataset.settingsReading] = input.value; markDraft('reading'); }
     if (input.dataset.settingsBoundary) { reading.currentUserBoundary[input.dataset.settingsBoundary] = input.value; markDraft('reading'); }
     if (input.dataset.settingsChannel) { reading.channelTags[input.dataset.settingsChannel][input.dataset.tagKind] = splitTags(input.value); markDraft('reading'); }
@@ -1406,6 +1787,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       else {
         const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
         if (key.startsWith('layer:')) next.layers[key.slice(6)] = value;
+        else if (key === 'castHistoryKeepTurns' || key === 'castRuleDepth' || key === 'preSendFastSemanticTimeoutSec') next[key] = Number(value);
         else next[key] = value;
         await session.runtime.saveSettings(next);
       }
@@ -1454,6 +1836,27 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       state.groups[state.scope] = input.value;
       refreshCategoryPanel(card);
       try { await persistCategoryView(); } catch (error) { message(error.message, 'error'); }
+      return;
+    }
+    if (input.matches('select[data-subapi-slot]')) {
+      const slotKey = input.dataset.subapiSlot;
+      const val = input.value;
+      try {
+        await saving(async () => {
+          const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
+          const presets = normalizeSubApiPresets(next.subApiPresets, next.subApi);
+          next.subApiBindings = normalizeSubApiBindings({ ...(next.subApiBindings || {}), [slotKey]: val }, presets, next.subApi);
+          await session.runtime.saveSettings(next);
+        }, '副接口渠道分配已即时生效');
+      } catch (error) { message(error.message, 'error'); }
+      return;
+    }
+    if (input.matches('input[type="checkbox"][data-subapi-field]') && subApiDraft) {
+      subApiDraft[input.dataset.subapiField] = Boolean(input.checked);
+      subApiDraftDirty = true;
+      const saveBtn = content.querySelector('[data-settings-action="subapi-save-preset"]');
+      if (saveBtn) saveBtn.textContent = '● 保存此预设';
+      syncSaveBar();
       return;
     }
     if (input.matches('select[data-settings-common]')) { try { await commonChange(input.dataset.settingsCommon, input.value); } catch (error) { message(error.message, 'error'); } }
@@ -1529,6 +1932,306 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const action = target.dataset.settingsAction;
     try {
       if (action === 'companion-worldbook') downloadCompanionWorldbook(content.ownerDocument);
+      else if (action === 'patch-companion-worldbook') {
+        if (!ui.bridge.patchCurrentWorldbook) throw new Error('当前环境未连接酒馆世界书接口，请点「下载内置配套世界书」手动导入');
+        const depth = settings().castRuleDepth;
+        const r = await ui.bridge.inspectEnvironmentReadiness?.();
+        if (r?.canReadWrite && (!r.hasMacro || !r.hasTimeLoc)) {
+          const boundHint = r.boundPrimaryBook ? `「${r.boundPrimaryBook}」` : '';
+          const choice = await ui.ask({
+            title: '检测到未挂全局世界书或缺少 {{livingjapan}} 提示词注入位置',
+            message: `当前未检测到已启用的全局配套世界书（或缺少 {{livingjapan}} 提示词注入位置与时间地点栏）。你可以在下载内置配套世界书后导入并挂到全局世界书；也可以跳过这步，直接替你把所需条目注入当前绑定的角色世界书${boundHint}（注意：注入到角色书后，之后不需要时要由你自行到该角色书里手动关闭或删除）。`,
+            choices: [
+              { id: 'download', label: '下载内置配套世界书（推荐挂全局）', primary: true },
+              { id: 'inject_bound', label: `跳过这步，直接注入当前绑定角色书${boundHint}` },
+              { id: 'cancel', label: '暂不操作' },
+            ],
+          });
+          if (choice === 'download') {
+            downloadCompanionWorldbook(content.ownerDocument);
+            message('已触发内置配套世界书下载；导入酒馆后在「世界书 → 全局世界书」勾选即可。');
+          } else if (choice === 'inject_bound') {
+            if (!ui.bridge.injectBoundCharacterWorldbook) throw new Error('当前环境未连接角色世界书写入接口');
+            const res = await ui.bridge.injectBoundCharacterWorldbook({ depth });
+            message(`已直接替你注入当前绑定角色世界书「${res.bookName}」（之后不需要时请自行到该角色书内手动关闭或删除【Living Japan】相关条目）。`, 'success');
+          }
+        } else {
+          const res = await ui.bridge.patchCurrentWorldbook({ depth });
+          message(`已补入世界书「${res.bookName}」，角色定位条目已就绪。`, 'success');
+        }
+      }
+      else if (action === 'set-cast-mode') {
+        const nextMode = target.dataset.castMode || 'inline';
+        await saving(async () => {
+          const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
+          if (nextMode === 'off') {
+            next.castTrackingEnabled = false;
+          } else {
+            next.castTrackingEnabled = true;
+            next.castSourceMode = nextMode === 'sub_api' ? 'sub_api' : 'main_tag';
+          }
+          await session.runtime.saveSettings(next);
+        }, nextMode === 'off' ? '已关闭角色定位（无关子项已收起）' : '角色定位记录方式已切换');
+      }
+      else if (action === 'set-far-floor') {
+        const farMode = target.dataset.farMode === 'keep_recent' ? 'keep_recent' : 'follow_hide';
+        await saving(async () => {
+          const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
+          next.castFarFloorMode = farMode;
+          await session.runtime.saveSettings(next);
+        }, '旧楼层角色位置发送范围已更新');
+      }
+      else if (action === 'subapi-new-preset') {
+        const current = settings();
+        const existing = normalizeSubApiPresets(current.subApiPresets, current.subApi);
+        const newId = `preset_${Date.now().toString(36)}`;
+        const created = normalizeSubApiPreset({
+          id: newId,
+          name: `独立副接口预设 ${existing.length + 1}`,
+          url: current.subApi?.url || '',
+          model: current.subApi?.model || '',
+          temperature: 0.35,
+          maxTokens: 4096,
+          borrowPresetFrame: false,
+        }, existing.length);
+        await saving(async () => {
+          let next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
+          if (subApiDraftDirty && subApiDraft) {
+            next = applySubApiDraftToSettings(next);
+            subApiDraftDirty = false;
+          }
+          const nextList = [...normalizeSubApiPresets(next.subApiPresets, next.subApi), created];
+          next.subApiPresets = nextList;
+          const curBindings = normalizeSubApiBindings(next.subApiBindings, nextList, next.subApi);
+          for (const slot of ['anchorPlanner', 'postReplyCast', 'fuzzyTimePlace', 'authorWorkbench']) {
+            if (!curBindings[slot]) curBindings[slot] = `custom:${created.id}`;
+          }
+          next.subApiBindings = curBindings;
+          openSubApiDrawer(created);
+          await session.runtime.saveSettings(next);
+        }, `已新建「${created.name}」并展开编辑`);
+      }
+      else if (action === 'subapi-toggle-drawer') {
+        if (event.target.closest('[data-settings-action="subapi-test-conn"]')) return;
+        const pid = target.dataset.presetId || '';
+        rememberScroll();
+        if (subApiDraftDirty && subApiDraft) {
+          const choice = await ui.ask({
+            title: '当前副接口预设还有未保存修改',
+            message: '收起或切换预设前，要先保存刚才填写的地址、密钥与模型吗？',
+            choices: [
+              { id: 'save', label: '保存并继续', primary: true },
+              { id: 'discard', label: '放弃更改' },
+              { id: 'cancel', label: '留在当前预设' },
+            ],
+          });
+          if (!choice || choice === 'cancel') return;
+          if (choice === 'save') {
+            await saving(async () => {
+              const next = applySubApiDraftToSettings(ui.engine.normalizeSettings(store.read().livingJapanSettings));
+              subApiDraftDirty = false;
+              await session.runtime.saveSettings(next);
+            }, '副接口预设已保存');
+          } else {
+            subApiDraftDirty = false;
+          }
+        }
+        if (openSubApiDrawerId === pid) {
+          openSubApiDrawer(null);
+        } else {
+          const cur = settings();
+          const found = normalizeSubApiPresets(cur.subApiPresets, cur.subApi).find(p => p.id === pid);
+          openSubApiDrawer(found || null);
+        }
+        syncSaveBar();
+        render(true);
+      }
+      else if (action === 'subapi-toggle-tavern-drawer') {
+        rememberScroll();
+        subApiTavernDrawerOpen = !subApiTavernDrawerOpen;
+        render(true);
+      }
+      else if (action === 'subapi-save-preset' || action === 'subapi-copy-preset') {
+        if (!subApiDraft) return;
+        const isCopy = action === 'subapi-copy-preset';
+        const trimmedName = String(subApiDraft.name || '').trim() || '独立副接口预设';
+        const targetId = isCopy ? `preset_${Date.now().toString(36)}` : subApiDraft.id;
+        const targetName = isCopy ? `${trimmedName}（副本）` : trimmedName;
+        const cleanPreset = normalizeSubApiPreset({
+          id: targetId,
+          name: targetName,
+          url: String(subApiDraft.url || '').trim(),
+          model: String(subApiDraft.model || '').trim(),
+          temperature: Number(subApiDraft.temperature),
+          maxTokens: Number(subApiDraft.maxTokens),
+          borrowPresetFrame: Boolean(subApiDraft.borrowPresetFrame),
+        });
+        writeSubApiPresetKey(targetId, String(subApiDraft.apiKey || '').trim(), keyStorage());
+        await saving(async () => {
+          const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
+          const list = normalizeSubApiPresets(next.subApiPresets, next.subApi);
+          if (isCopy) {
+            next.subApiPresets = [...list, cleanPreset];
+          } else {
+            const idx = list.findIndex(p => p.id === targetId);
+            if (idx >= 0) list[idx] = cleanPreset;
+            else list.push(cleanPreset);
+            next.subApiPresets = list;
+          }
+          next.subApiBindings = normalizeSubApiBindings(next.subApiBindings, next.subApiPresets, next.subApi);
+          openSubApiDrawer(cleanPreset);
+          await session.runtime.saveSettings(next);
+        }, isCopy ? `已另存副本「${cleanPreset.name}」` : `预设「${cleanPreset.name}」已保存（密钥仅存本机浏览器）`);
+      }
+      else if (action === 'subapi-delete-preset') {
+        if (!subApiDraft) return;
+        const delId = subApiDraft.id;
+        const delName = subApiDraft.name || delId;
+        deleteSubApiPresetKey(delId, keyStorage());
+        subApiTestStatus.delete(`custom:${delId}`);
+        await saving(async () => {
+          const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
+          const filtered = normalizeSubApiPresets(next.subApiPresets, next.subApi).filter(p => p.id !== delId);
+          next.subApiPresets = normalizeSubApiPresets(filtered, null);
+          next.subApiBindings = normalizeSubApiBindings(next.subApiBindings, next.subApiPresets, next.subApi);
+          openSubApiDrawer(null);
+          await session.runtime.saveSettings(next);
+        }, `已删除预设「${delName}」`);
+      }
+      else if (action === 'subapi-pull-models') {
+        if (!subApiDraft || subApiActionBusy) return;
+        const url = String(subApiDraft.url || '').trim();
+        const apiKey = String(subApiDraft.apiKey || '').trim();
+        if (!url) throw new Error('请先填写接口完整地址后再拉取模型列表');
+        subApiActionBusy = true;
+        target.disabled = true;
+        const origText = target.textContent;
+        target.textContent = '拉取中…';
+        try {
+          const res = await fetchSubApiModels({
+            url,
+            apiKey,
+            fetcher: ui.bridge.fetcher || globalThis.fetch,
+          });
+          subApiPulledModels = res.models || [];
+          subApiModelDropdownOpen = true;
+          subApiModelFilter = '';
+          rememberScroll();
+          render(true);
+          message(`已从接口拉取 ${subApiPulledModels.length} 个可用模型`, 'success');
+        } finally {
+          subApiActionBusy = false;
+          if (target.isConnected) {
+            target.disabled = false;
+            target.textContent = origText;
+          }
+        }
+      }
+      else if (action === 'subapi-close-models') {
+        subApiModelDropdownOpen = false;
+        const pop = content.querySelector('[data-subapi-model-pop]');
+        if (pop) pop.hidden = true;
+      }
+      else if (action === 'subapi-pick-model') {
+        const picked = target.dataset.model || '';
+        if (subApiDraft && picked) {
+          subApiDraft.model = picked;
+          subApiDraftDirty = true;
+          subApiModelDropdownOpen = false;
+          const modelInput = content.querySelector('input[data-subapi-field="model"]');
+          if (modelInput) modelInput.value = picked;
+          const pop = content.querySelector('[data-subapi-model-pop]');
+          if (pop) pop.hidden = true;
+          const saveBtn = content.querySelector('[data-settings-action="subapi-save-preset"]');
+          if (saveBtn) saveBtn.textContent = '● 保存此预设';
+          syncSaveBar();
+        }
+      }
+      else if (action === 'subapi-test-conn') {
+        event.stopPropagation();
+        if (subApiActionBusy) return;
+        const presetId = target.dataset.presetId || '';
+        const profileId = target.dataset.profileId || '';
+        const statusKey = profileId ? `st_profile:${profileId}` : `custom:${presetId}`;
+        let testCfg;
+        let testApiKey = '';
+        if (profileId) {
+          testCfg = { mode: 'st_profile', profileId };
+        } else if (subApiDraft && subApiDraft.id === presetId) {
+          testCfg = {
+            mode: 'custom_direct',
+            presetId,
+            url: String(subApiDraft.url || '').trim(),
+            model: String(subApiDraft.model || '').trim(),
+            temperature: Number(subApiDraft.temperature) || 0.35,
+            maxTokens: Number(subApiDraft.maxTokens) || 4096,
+            borrowPresetFrame: Boolean(subApiDraft.borrowPresetFrame),
+          };
+          testApiKey = String(subApiDraft.apiKey || '').trim();
+        } else {
+          const cur = settings();
+          const found = normalizeSubApiPresets(cur.subApiPresets, cur.subApi).find(p => p.id === presetId);
+          if (!found) return;
+          testCfg = {
+            mode: 'custom_direct',
+            presetId: found.id,
+            url: found.url,
+            model: found.model,
+            temperature: found.temperature,
+            maxTokens: found.maxTokens,
+            borrowPresetFrame: found.borrowPresetFrame,
+          };
+          testApiKey = readSubApiPresetKey(found.id, keyStorage());
+        }
+        subApiActionBusy = true;
+        target.disabled = true;
+        const origText = target.textContent;
+        target.textContent = '测试中…';
+        try {
+          try {
+            const res = await testSubApiConnection({
+              context: hostContext(),
+              config: testCfg,
+              apiKey: testApiKey,
+              fetcher: ui.bridge.fetcher || globalThis.fetch,
+            });
+            const badgeText = `✓ 连通 (${res.latencyMs}ms)`;
+            subApiTestStatus.set(statusKey, { ok: true, text: badgeText });
+            const badgeEl = content.querySelector(`[data-subapi-conn-badge="${CSS.escape(statusKey)}"]`);
+            if (badgeEl) {
+              badgeEl.hidden = false;
+              badgeEl.textContent = badgeText;
+              badgeEl.className = 'lj-api-pill is-ok';
+            }
+            message(`连接成功（${res.trackLabel}，耗时 ${res.latencyMs}ms）：${res.replyPreview || '连接正常'}`, 'success');
+          } catch (connErr) {
+            const errMsg = String(connErr?.message || connErr || '连接失败');
+            const badgeText = `✕ ${errMsg.slice(0, 26)}`;
+            subApiTestStatus.set(statusKey, { ok: false, text: badgeText });
+            const badgeEl = content.querySelector(`[data-subapi-conn-badge="${CSS.escape(statusKey)}"]`);
+            if (badgeEl) {
+              badgeEl.hidden = false;
+              badgeEl.textContent = badgeText;
+              badgeEl.className = 'lj-api-pill is-err';
+            }
+            message(`连接测试未通过：${errMsg}`, 'error');
+          }
+        } finally {
+          subApiActionBusy = false;
+          if (target.isConnected) {
+            target.disabled = false;
+            target.textContent = origText;
+          }
+        }
+      }
+      else if (action === 'open-cast-panel') {
+        if (!ui.bridge.openCastPanel && !ui.bridge.openCastAnchorPlanner) throw new Error('当前环境未启用角色常驻据点面板');
+        await (ui.bridge.openCastPanel ? ui.bridge.openCastPanel({ origin: 'settings' }) : ui.bridge.openCastAnchorPlanner({ origin: 'settings' }));
+      }
+      else if (action === 'open-anchor-planner') {
+        if (!ui.bridge.openCastAnchorPlanner) throw new Error('当前环境未启用角色常驻据点安排器');
+        await ui.bridge.openCastAnchorPlanner();
+      }
       else if (action === 'bird-scale-preset') await saveBirdScale(target.dataset.birdScalePreset);
       else if (action === 'toggle-wrapper-edit') {
         const collapsingDirty = wrapperEditorOpen && wrapperDirty;
@@ -1611,13 +2314,39 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     return Object.fromEntries([...quotaDrafts].map(([id, raw]) =>
       [id, clampPlaceCount(raw, 20, configuredForId(current, id))]));
   }
+  const computeCastSubApiSig = s => JSON.stringify([
+    s.castTrackingEnabled,
+    s.castSourceMode,
+    s.castNarrativeIdentity,
+    s.castFarFloorMode,
+    s.castHistoryKeepTurns,
+    s.preSendFastSemanticEnabled,
+    s.preSendFastSemanticTimeoutSec,
+    s.subApiPresets,
+    s.subApiBindings,
+    interfaceMode(ui),
+  ]);
+  let observedCastSubApiSig = computeCastSubApiSig(settings());
   let observedWrapperSignature = JSON.stringify([settings().wrapperMode, settings().wrappers, settings().wrapperProfiles]);
   const syncLocationInput = () => {
     const current = settings();
+    const nextCastSubApiSig = computeCastSubApiSig(current);
+    if (nextCastSubApiSig !== observedCastSubApiSig) {
+      observedCastSubApiSig = nextCastSubApiSig;
+      if (tab === 'common' && !busy && !wrapperDirty && !subApiDraftDirty) {
+        rememberScroll();
+        render(true);
+        return;
+      }
+    }
     content.querySelectorAll('[data-settings-common][aria-pressed]').forEach(node => {
       const key = node.dataset.settingsCommon;
-      if (!['masterEnabled', 'namedPlaceBodiesEnabled', 'skipUserLocationInput'].includes(key) && !key.startsWith('layer:')) return;
-      const on = key.startsWith('layer:') ? current.layers[key.slice(6)] !== false : Boolean(current[key]);
+      if (!['masterEnabled', 'namedPlaceBodiesEnabled', 'skipUserLocationInput', 'preSendFastSemanticEnabled', 'castTrackingEnabled', 'diagnostics'].includes(key) && !key.startsWith('layer:')) return;
+      const on = key.startsWith('layer:')
+        ? current.layers[key.slice(6)] !== false
+        : (key === 'skipUserLocationInput' || key === 'preSendFastSemanticEnabled')
+          ? current[key] === true
+          : current[key] !== false;
       node.setAttribute('aria-pressed', String(on)); node.classList.toggle('on', on);
     });
     if (current.peerQuotaScene !== observedQuotaScene) {
@@ -1675,6 +2404,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     clearTimeout(expansionCommitTimer);
     clearBackupDownload();
     suspendLayout();
+    smartTooltips.destroy();
     heading?.removeEventListener('click', headingClick);
     narrowSaveBar?.remove();
     closeUpdateLog();
