@@ -822,10 +822,22 @@ test('103项受保护只读文件与Round 52基线SHA-256逐字节零改动且6�
   assert.equal(boardFiles.length, baseline.boardDirectory.files);
   assert.equal(fixedEntries.length + boardFiles.length, 103);
 
+  // Object IDs captured directly from Round 52 also work in shallow clones with no historical commits.
+  const pinned = {
+    'data/boards':'c824a548a91ea9b07c8910ddea4d80fa3cab59db',
+    'src/workbench-picker.js':'881979d5002b278e64d2cdd692ec85eb54179745',
+    'src/workbench-protocol.js':'7ebb9380f8f9f88684430444ea547d645b57274e',
+    'src/workbench-zip.js':'e979017a0f4b7db9b9fd11276b1f240736e59763',
+    'ui/workbench.css':'72f1c724dfe90e9ba2e18945ec39bc9d871f82d6',
+  };
+  for (const [name,id] of Object.entries(pinned)) {
+    assert.equal(execFileSync('git',['rev-parse','HEAD:'+name],{cwd:REPO_ROOT,encoding:'utf8'}).trim(),id,name);
+  }
+
   const protectedDiff = execFileSync(
     'git',
     [
-      'diff', '--name-only', '46fcdc9268e173c2277c62aaee4d5841a6170f81', '--',
+      'diff', '--name-only', 'HEAD', '--',
       'data/boards', 'src/boards.js',
       'src/related-place-selection.js', 'src/peer-place-selection.js',
       'ui/workbench.css',

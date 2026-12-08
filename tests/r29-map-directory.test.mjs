@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
+import {capitalWorkTypes} from './fixtures/round47-capital/capital-map-medium/index.js';
+import {rebuildCapitalDirectory} from '../scripts/metro-release/capital-directory-types.mjs';
 import {buildCapitalPlaceDirectory,applyCapitalPlaceDirectory,capitalTenantOwners,changedFacilityParents} from '../src/capital-map-directory.js';
 import {capitalBuildingKind,capitalCandidateProfile,capitalOrdinaryVisible,cutMapName} from '../src/map-levels.js';
 import {fillCapitalMapQuota} from '../src/capital-map-quota.js';
@@ -60,12 +63,13 @@ test('大型商场按真实规模归入场馆，目录跨楼层传递且多父�
   assert.equal(owned.get('outside'),'ordinary');
 });
 
-test('正式作品全部显式分类写入派生目录，四个真实母馆与东京巨蛋城跨楼层门店一致',()=>{
-  const get=relative=>readFileSync(new URL('../data/'+relative,import.meta.url));
+test('旧版全部150个作品显式分类仍可从同期派生目录读取，保留四个母馆与东京巨蛋城跨楼层门店',()=>{
   const directory=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/round47-capital/capital-map-medium/place-directory.json.gz',import.meta.url))));
-  const work=JSON.parse(get('materials/japan-metro-places-SDQ20261130-v4.json')).places.filter(p=>p.typeId);
+  const work=Object.entries(capitalWorkTypes).map(([id,[typeId,type]])=>[id,typeId,type]).sort(([a],[b])=>a.localeCompare(b));
   assert.equal(work.length,150);
-  for(const {id,typeId,type} of work) {
+  // Computed from the explicit assignments in the 6a06000 bundled work, independently of either map fixture.
+  assert.equal(createHash('sha256').update(JSON.stringify(work)).digest('hex'),'c70e1103b5a07eec5dfba743e197086e2cbbd9ad28438282dbffc5aa464d9167');
+  for(const [id,typeId,type] of work) {
     const row=applyCapitalPlaceDirectory({id},directory);
     assert.equal(row?.typeId,typeId,id);assert.equal(row.type,type,id);
     assert.equal(row.typePathIds.at(-1),typeId,id);
@@ -77,6 +81,31 @@ test('正式作品全部显式分类写入派生目录，四个真实母馆与�
   for(const id of ['05TSK','05TSM']){
     assert.ok(directory.children['05TSJ'].includes(id));
     assert.equal(owners.get(id),'venue',id);
+  }
+});
+
+test('重编地图目录后605个舞台的分类、名称和路径可通过地图入口读回',()=>{
+  const old=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/round47-capital/capital-map-medium/place-directory.json.gz',import.meta.url))));
+  const {places}=JSON.parse(readFileSync(new URL('../data/materials/japan-metro-places-SDQ20261130-v4.json',import.meta.url)));
+  assert.equal(places.length,605);
+  const linked=places.filter(row=>row.id<'0F0F9').map(row=>({...row,kind:'poi'}));
+  assert.equal(linked.length,570);
+  const missing=linked.filter(row=>!applyCapitalPlaceDirectory({id:row.id},old));
+  assert.equal(missing.length,96);
+  const railwayMuseum='00443', railwayType='in.culture-leisure.museum-gallery.railway-aviation-memorial-ship';
+  assert.equal(applyCapitalPlaceDirectory({id:railwayMuseum},old).typeId,'in.culture-leisure.museum-gallery.history-museum');
+  const {directory,updated,added}=rebuildCapitalDirectory(old,linked,places);
+  assert.ok(updated.includes(railwayMuseum));
+  assert.deepEqual(new Set(added),new Set(missing.map(r=>r.id)));
+  assert.equal(applyCapitalPlaceDirectory({id:railwayMuseum},directory).typeId,railwayType);
+  for(const field of ['redirects','indoor','children','counts','workParents'])assert.deepEqual(directory[field],old[field],field);
+  for(const row of places){
+    const resolved=applyCapitalPlaceDirectory({id:row.id,classificationId:'stale',x:3,y:9},directory);
+    assert.deepEqual([resolved.typeId,resolved.classificationId,resolved.materialTypeId,resolved.type,resolved.displayType],
+      [row.typeId,row.typeId,row.typeId,row.type,row.type],row.id);
+    assert.equal(resolved.typePathIds.at(-1),row.typeId,row.id);
+    assert.deepEqual([resolved.x,resolved.y],[3,9],row.id);
+    if(old.places[row.id])for(const index of [0,1,4,5])assert.equal(directory.places[row.id][index],old.places[row.id][index],row.id);
   }
 });
 

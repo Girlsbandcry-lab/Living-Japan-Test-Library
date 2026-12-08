@@ -1,3 +1,5 @@
+import { EX_PLACE_TAXONOMY_V3, IN_PLACE_TAXONOMY_V3 } from './place-taxonomy-v3.js';
+
 // LJ-REGION-RUNTIME-20261102: active packages own the complete Overture indexes; framework data never fills missing places.
 const clone = value => structuredClone(value);
 const unique = (rows, key = 'path') => [...new Map(rows.map(row => [row[key], row])).values()];
@@ -62,6 +64,11 @@ export function composeRegionIndex(core, snapshot = {}) {
   const placeTables = unique(sources.flatMap(source=>source.placeTables || []));
   if (placeTables.length) {
     canonical.schemaVersion = 2;
+    const types = new Map(canonical.categories.map(row=>[row.id,row]));
+    for (const row of [...IN_PLACE_TAXONOMY_V3,...EX_PLACE_TAXONOMY_V3]) {
+      types.set(row.id,{...types.get(row.id),id:row.id,name:row.name,parentId:row.parentId,layer:row.layer});
+    }
+    canonical.categories = [...types.values()];
     canonical.placeTables = placeTables.map(table=>({...table,detailPath:table.path}));
     canonical.placeLocatorPaths = [...new Set(sources.map(source=>source.placeLocatorPath).filter(Boolean))];
     canonical.placeActivationPaths = [...new Set(sources.map(source=>source.placeActivationPath).filter(Boolean))];

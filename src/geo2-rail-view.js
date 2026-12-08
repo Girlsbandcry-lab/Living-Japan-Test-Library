@@ -13,7 +13,7 @@ export function createRegionalRailView(index, records) {
     const policy = policies[0] || {}, levels = new Map();
     function admit(rawId, level) {
       const trackId = rawId.replace(/^-/, '');
-      levels.set(trackId, Math.min(levels.get(trackId) ?? 3, level));
+      levels.set(trackId, Math.min(levels.get(trackId) ?? Infinity, level));
     }
     for (const line of lines) for (const track of line.tracks || []) admit(track, policy.lineLevels?.[line.id] ?? 3);
     for (const corridor of policy.corridors || []) for (const track of corridor.tracks) admit(track, corridor.level);

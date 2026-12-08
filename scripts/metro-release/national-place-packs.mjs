@@ -5,7 +5,9 @@ import { writeTable, searchBytes } from './region-v2-places.mjs';
 import { normalizeSurfacePlaceEntity } from '../../src/place-surface-names.js';
 import { createStationPresenter } from '../../src/station-presentation.js';
 import { prepareSearchFields } from '../../src/search-text.js';
-import { IN_PLACE_TAXONOMY_V3,EX_PLACE_TAXONOMY_V3 } from '../../src/place-taxonomy-v3.js';
+import { IN_PLACE_TAXONOMY_V3,EX_PLACE_TAXONOMY_V3,canonicalPlaceTypeNode } from '../../src/place-taxonomy-v3.js';
+import textScript from '../../src/legacy/text-script.js';
+import {readJson} from './region-v2-io.mjs';
 
 export const classifiedPackages = ['kinki','kitakanto','chubu','hokkaido','kyushu-okinawa','tohoku','chugoku','shikoku'];
 export const runtimePackage = name => name.replace('kitakanto','kanto');
@@ -24,13 +26,24 @@ const boundsOf = boxes => boxes.reduce((a,b)=>[Math.min(a[0],b[0]),Math.min(a[1]
 const byCode = rows => new Map(rows.map(row=>[row.officialCode,row]));
 const presentStation=createStationPresenter();
 const taxonomyLabels=new Map([...IN_PLACE_TAXONOMY_V3,...EX_PLACE_TAXONOMY_V3].map(row=>[row.id,row.name]));
+let converter;
+export function acceptedWords(name,aliases=[]) {
+  converter ||= textScript.createConverter(readJson(new URL('../../data/empty-runtime.json',import.meta.url)).textConversion);
+  return [...new Set([name,...aliases].flatMap(word=>[word,converter.convert(word,'simplified'),converter.convert(word,'traditional')]).filter(Boolean))];
+}
+export function acceptedTypePath(id){
+  const leaf=canonicalPlaceTypeNode(id),chain=[];
+  assert.ok(leaf?.isLeaf,id);
+  for(let node=leaf;node;node=canonicalPlaceTypeNode(node.parentId))chain.unshift(node.id);
+  return ['layer:'+leaf.layer,...chain];
+}
 function surfaceFor(raw, returned) {
   const official=returned?.name || raw.surfaceName?.trim();
   const source=official || raw.originalName;
   const beltTail=/^(.*(?:駅|站|驛|驿))(一带|周边)$/u.exec(source);
   const name=official ? source : raw.kind==='station' ? presentStation({name:source,kind:'station'}).name :
     beltTail ? presentStation({name:beltTail[1],kind:'station'}).name+beltTail[2] : source;
-  return normalizeSurfacePlaceEntity({name,...(official && {originalName:raw.originalName})});
+  return normalizeSurfacePlaceEntity({name,...(returned ? {originalName:returned.originalName,searchAliases:returned.searchAliases} : official && {originalName:raw.originalName})});
 }
 
 function spansFor(members, districts) {
@@ -68,28 +81,36 @@ export function compileRegionalPlaces({name,zip,admins,projection,main,optional,
       assert.ok(raw.lon && raw.lat && Number.isFinite(x) && Number.isFinite(y),raw.id+' coordinates');
       const returned=lane ? undefined : returns.get(raw.id), surface=surfaceFor(raw,returned);
       const name=surface.name, role=raw.kind==='largeBelt' ? 'large' : raw.kind==='smallBelt' ? 'small' : null;
-      const type=raw.taxonomyId,parts=type.split('.');
+      const type=returned?.typeId || raw.taxonomyId,parts=type.split('.');
       const label=taxonomyLabels.get(type);
-      assert.ok(label && (!raw.type || raw.type===label),raw.id+' taxonomy label');
+      assert.ok(label && (returned || !raw.type || raw.type===label),raw.id+' taxonomy label');
+      if(returned)assert.ok(returned.regionPack===id && returned.baseV32TypeId===raw.taxonomyId,raw.id+' approved base type or region mismatch');
       spec.counts[role?'structurePlaces':'sourcePlaces']++;
       if(raw.kind==='poi')spec.counts.poiPlaces++;
       if(raw.kind==='facility')spec.counts.facilityPlaces++;
       const row={id:raw.id,name,...(surface.originalName && {originalName:surface.originalName}),nameSurfaceVersion:1,regionCode:raw.prefectureCode,
         adminNodeId:admin.id,adminPath:[...(admin.adminPath || []),admin.id],parentId:raw.parentId,
-        kind:role?'living_area':raw.kind,...(role && {livingAreaRole:role}),categoryCode:raw.categoryCode,
+        kind:role?'living_area':raw.kind,...(role && {livingAreaRole:role}),categoryCode:returned?canonicalPlaceTypeNode(type).prefix:raw.categoryCode,
         classificationId:type,materialTypeId:type,typeId:type,type:label,displayType:label,
-        typePathIds:[parts.slice(0,2).join('.'),parts.slice(0,3).join('.'),type],
+        typePathIds:returned?acceptedTypePath(type):[parts.slice(0,2).join('.'),parts.slice(0,3).join('.'),type],
         coordinates:{longitude:Number(raw.lon),latitude:Number(raw.lat),x,y,crs:projection.crs}};
-      const summary=returned?.summary || raw.oneLineIntroduction;
-      if(summary) row.summary=summary;
+      const summary=(returned?.summary || raw.oneLineIntroduction || '').trim();
+      if(summary) {row.summary=summary;row.hasSummary=true;}
+      if(returned){
+        if(returned.originalName)row.originalName=returned.originalName;else delete row.originalName;
+        if(surface.searchAliases?.length)row.searchAliases=surface.searchAliases;
+        spec.counts.summaries=(spec.counts.summaries||0)+Number(!!summary);
+        if(type!==raw.taxonomyId)audit.changedTypes=(audit.changedTypes||0)+1;
+      }
       if(returned) {returned.used=true;audit.returnedNames++;if(returned.summary)audit.returnedIntros++;}
-      if(surface.originalName)audit.archivedNames++;
+      if(row.originalName)audit.archivedNames++;
       if(!districts.has(raw.adminCode))districts.set(raw.adminCode,[]);
       districts.get(raw.adminCode).push(row);
       districtOf.set(raw.id,raw.adminCode);links.push([raw.id,raw.parentId]);
       locatorRows.push([parseInt(raw.id,36),raw.adminCode,lane]);
-      vocab.push([raw.id,prepareSearchFields([name]),type,admin.id,role]);
-      if(!lane && name) activation.push({id:row.id,name,fullNames:[name],lookupTerms:[name],regionCode:row.regionCode,adminNodeId:admin.id,kind:row.kind,xy:[x,y]});
+      const words=returned?acceptedWords(name,row.searchAliases):[name];
+      vocab.push([raw.id,prepareSearchFields(words),type,admin.id,role]);
+      if(!lane && name) activation.push({id:row.id,name,fullNames:words,lookupTerms:words,regionCode:row.regionCode,adminNodeId:admin.id,kind:row.kind,xy:[x,y]});
       audit.publishedNames+=Number(!!name); audit.draftNames+=Number(!!raw.draftName);
       audit.draftEqualsOriginal+=Number(!!raw.draftName && raw.draftName===raw.originalName); audit.coordinates++;
     }
@@ -105,6 +126,12 @@ export function compileRegionalPlaces({name,zip,admins,projection,main,optional,
     }
   }
   const prefix='canonical/place-tables/'+id+'/';
+  const approvedRows=[...returns.values()].filter(row=>row.regionPack===id)
+    .map(({used,...record})=>record).sort((a,b)=>cmp(a.id,b.id));
+  if(approvedRows.length){
+    laneMaps[0].spec.approvedVolumePath=prefix+'approved-volumes.json.gz';
+    main.json(laneMaps[0].spec.approvedVolumePath,{schemaVersion:1,rows:approvedRows});
+  }
   for (const [lane,{districts,output,spec,activation}] of laneMaps.entries()) {
     for (const [code,rows] of [...districts].sort(([a],[b])=>cmp(a,b))) {
       const admin=source.get(code);

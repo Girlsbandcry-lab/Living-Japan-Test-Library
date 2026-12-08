@@ -25,15 +25,27 @@ function locate(id,locator) {
 }
 
 // Rebuild affected regions in place. All immutable objects precede the atomic catalog switch.
-export function addApprovedNames({output,receipt,classified,names,audit}, {PublishedRegions,makeListing,preserveResources,finishCatalog,projection}) {
+export function addApprovedNames({output,receipt,classified,approved,audit,authors}, {PublishedRegions,makeListing,preserveResources,finishCatalog,projection,rebuildCapitalDirectory}) {
   const archive=new PublishedRegions(output,'catalog-reserve-delta.json'), before=archive.catalog;
-  const draft=readJson(receipt),report=readJson(audit),incoming=readJson(names);
+  const draft=receipt?readJson(receipt):null,report=audit?readJson(audit):null,incoming=approved;
   assert.ok(Array.isArray(incoming) && incoming.length);
-  const returns=new Map((draft.approved || []).map(row=>[row.id,row])), incomingIds=new Set();
+  const returns=new Map(), incomingIds=new Set(),changed=new Set();
+  for(const group of classifiedPackages){
+    const id=runtimePackage(group),spec=archive.manifests.get(id).nationalManifestFragment.canonicalPlaces;
+    if(!spec.approvedVolumePath)continue;
+    for(const row of archive.read(id,spec.approvedVolumePath).rows){
+      assert.equal(row.regionPack,id);assert.ok(!returns.has(row.id));returns.set(row.id,row);
+    }
+  }
   for(const row of incoming) {
     assert.match(row.id,/^[0-9A-T][0-9A-Z]{4}$/);
     assert.ok(row.name?.trim() && row.source && !incomingIds.has(row.id),'Invalid approved return '+row.id);
-    incomingIds.add(row.id);returns.set(row.id,{id:row.id,name:row.name.trim(),summary:row.summary || '',source:row.source});
+    incomingIds.add(row.id);
+    const prior=returns.get(row.id);
+    if(prior){
+      const {source:oldSource,...oldFields}=prior,{source:newSource,...newFields}=row;
+      assert.deepEqual(oldFields,newFields,row.id+' 分册与已发布记录冲突 '+oldSource+' / '+newSource);
+    }else{returns.set(row.id,row);changed.add(row.id);}
   }
   const grouped=new Map(),consumed=new Set();
   const admins=archive.manifests.get('common').nationalManifestFragment.adminNodes;
@@ -44,9 +56,10 @@ export function addApprovedNames({output,receipt,classified,names,audit}, {Publi
       const lane=locate(key,locator);
       if(lane===null)continue;
       assert.equal(lane,0,'Official returns cannot replace a reserve ID '+key);
+      assert.equal(record.regionPack,id,key+' belongs to another region');
       assert.ok(!consumed.has(key));consumed.add(key);regions.set(key,{...record});
     }
-    if([...regions.keys()].some(key=>incomingIds.has(key)))grouped.set(group,regions);
+    if([...regions.keys()].some(key=>changed.has(key)))grouped.set(group,regions);
   }
   assert.equal(consumed.size,returns.size,'Unmatched approved IDs');
   const replacement=new Map();
@@ -58,17 +71,33 @@ export function addApprovedNames({output,receipt,classified,names,audit}, {Publi
     assert.ok([...approved.values()].every(r=>r.used));
     preserveResources(main,original,output,key=>!key.startsWith(NATIONAL+'canonical/place-tables/'));
     fragment.canonicalPlaces=national.official;
-    replacement.set(id,makeListing(main,original,listing,fragment));
+    const counts=national.official.counts;
+    const extra=Object.fromEntries(Object.entries(original.coverage).filter(([key])=>!Object.hasOwn(counts,key)));
+    replacement.set(id,makeListing(main,original,listing,fragment,{...counts,...extra}));
     const opt=archive.manifests.get(id+'-reserve');
     assert.deepEqual(national.reserve,opt.nationalManifestFragment.canonicalPlaces);
     for(const [key,ref]of Object.entries(optional.files))assert.deepEqual(ref,opt.files[key],key);
-    draft.rows[id]=national.audit;
+    if(draft)draft.rows[id]=national.audit;
+    if(report)report.national[id]=national.audit;
   }
-  draft.aggregate=Object.values(draft.rows).reduce((s,r)=>{for(const k of Object.keys(r))s[k]=(s[k]||0)+r[k];return s;},{});
-  draft.approved=[...returns.values()];
-  draft.listings=draft.listings.map(p=>replacement.get(p.id)||p);
-  report.national=draft.rows;
-  const published=finishCatalog(output,before.packages.map(p=>replacement.get(p.id)||p),{atomic:true});
+  if(draft){
+    draft.aggregate=Object.values(draft.rows).reduce((s,r)=>{for(const k of Object.keys(r))s[k]=(s[k]||0)+r[k];return s;},{});
+    draft.approved=[...returns.values()];draft.listings=draft.listings.map(p=>replacement.get(p.id)||p);
+  }
+  if(authors){
+    const p=archive.manifests.get('metro'), asset=archive.read('metro',p.nationalManifestFragment.mapAssetsPath),key=asset.medium.directory;
+    const previous=archive.read('metro',key);
+    const official=archive.core.placeTables.flatMap(t=>archive.effectiveTable(t));
+    const result=rebuildCapitalDirectory(previous,official,readJson(authors).places);
+    if(result.added.length || result.updated.length){
+      const out=new RegionOutput(output,'metro');
+      preserveResources(out,p,output,logical=>logical!==NATIONAL+key);
+      out.json(key,result.directory);
+      replacement.set('metro',makeListing(out,p,archive.listings.get('metro'),p.nationalManifestFragment));
+    }
+    if(report&&(result.added.length||result.updated.length))report.directory={updated:result.updated.length,added:result.added.length,facts:Object.keys(result.directory.places).length};
+  }
+  const published=replacement.size?finishCatalog(output,before.packages.map(p=>replacement.get(p.id)||p),{atomic:true}):before;
   const current=oldPaths(published),previous=oldPaths(before),obsolete=[];
   for(const [logical,digest]of previous) if(!current.has(logical)) {
     assert.match(logical,/^(?:chunks\/[a-f0-9]{64}\.gz|manifests\/[a-f0-9]{64}\.json)$/);
@@ -76,7 +105,8 @@ export function addApprovedNames({output,receipt,classified,names,audit}, {Publi
     if(existsSync(target)){assert.equal(sha(readFileSync(target)),digest);unlinkSync(target);}
     obsolete.push(logical);
   }
-  save(receipt,pack(draft));save(audit,pack(report));
+  if(draft)save(receipt,pack(draft));
+  if(report)save(audit,pack(report));
   console.log(JSON.stringify({groups:[...grouped.keys()],accepted:incomingIds.size,allApproved:returns.size,
     obsolete:obsolete.length,added:[...current.keys()].filter(k=>!previous.has(k)).length,unchanged:[...previous.keys()].filter(k=>current.has(k)).length}));
 }

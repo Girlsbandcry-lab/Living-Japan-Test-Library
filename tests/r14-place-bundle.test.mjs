@@ -22,10 +22,10 @@ test('官方历代地点档（含 v3 正式版）自动升级采用最新 v4 作
   const releases = createContentReleases(transportFor);
 
   // 1. Official v3 release hash in user catalog upgrades cleanly to bundled v4 (605 places, 东京角色街)
-  for (const prevHash of ['a9bd16d27d6c1520cd4c000242599d87bb9b41b0d059673dd12766c8c90a10cb', 'cf095dfeafefb01a08f8a825131d54997931cd9019ee3782156aa8b18fcccb00']) {
+  for (const [prevHash,version] of [['a9bd16d27d6c1520cd4c000242599d87bb9b41b0d059673dd12766c8c90a10cb',3], ['cf095dfeafefb01a08f8a825131d54997931cd9019ee3782156aa8b18fcccb00',3], ['d9001a190f79e93ce1f7356a8c19710a722528c1cce9374727d3aa0259e7d491',4]]) {
     const selected = JSON.stringify([authorId, workId]);
     const catalog = {format:'living-japan-author-catalog', schemaVersion:2, maps:[
-      {mapId, selected, geometries:[], works:[{authorId, workId, version:3, title:bundle.title, hash:prevHash, indexHash:'idx', proseVersion:1}]},
+      {mapId, selected, geometries:[], works:[{authorId, workId, version, title:bundle.title, hash:prevHash, indexHash:'idx', proseVersion:1}]},
     ]};
     saved.set('living-japan-author-catalog.json', catalog);
     const library = createMapContentLibrary({knownBoards:[mapId], transportFor, loadBundledPlaces:async () => ({work:bundle, favoriteIds:[], previousReleaseHashes:official})});

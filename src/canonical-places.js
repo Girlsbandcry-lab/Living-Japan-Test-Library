@@ -1,4 +1,4 @@
-import { EX_PLACE_TAXONOMY_V3, IN_PLACE_TAXONOMY_V3, reconcileCanonicalPlaceTaxonomy } from './place-taxonomy-v3.js';
+import { EX_PLACE_TAXONOMY_V3, IN_PLACE_TAXONOMY_V3, canonicalPlaceTypeNode, reconcileCanonicalPlaceTaxonomy } from './place-taxonomy-v3.js';
 import { createSmartTextScanner, foldSmartKey } from './smart-name-folding.js';
 import { extractLivingAreaStems } from './living-area-stems.js';
 import { placeCategoryPath, unpackCategoryItem } from './place-category-search.js';
@@ -754,7 +754,13 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
       if (seen.size === 1 || batch.length >= searchBatchSize) flush();
     };
     let indexed = false;
-    if (entry?.version === 1 && entry.vocabularyKey) {
+    let candidates, scopedParts;
+    if (districtStore && spec.placeSearchPaths?.length && canonicalPlaceTypeNode(categoryId) && !directIdSearch(options)) {
+      scopedParts = partsFor(options,lightParts);
+      const prefix = categoryId+'.';
+      candidates = await districtStore.searchIdsByTable(scopedParts.map(part=>part.path),
+        row=>row.type===categoryId || row.type?.startsWith(prefix),signal);
+    } else if (entry?.version === 1 && entry.vocabularyKey) {
       categoryVocabulary ||= searchVocabularyKey(index,lightParts);
       if (entry.vocabularyKey === await categoryVocabulary) {
         try {
@@ -776,7 +782,7 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
       }
     }
     if (!indexed) {
-      for await (const row of rows(options,true)) {
+      for await (const row of rows(options,true,candidates,scopedParts)) {
         if (placeCategoryPath(row).includes(categoryId)) await add(row,present(row));
       }
     }

@@ -59,8 +59,8 @@ export function applyCapitalPlaceDirectory(anchor, directory) {
   if (!directory) return anchor;
   const id = directory.redirects[anchor.id] || anchor.id, facts = directory.places[id];
   if (!facts?.[0]?.trim()) return null;
-  const [name, kind, rawTypeId, rawDisplayType, childCount, adminNodeId, rawPath, explicitWorkOverride] = facts;
-  const fixed = (!explicitWorkOverride && !anchor.personalEdited && rawTypeId)
+  const [name, kind, rawTypeId, rawDisplayType, childCount, adminNodeId, rawPath, explicitClassification] = facts;
+  const fixed = (!explicitClassification && !anchor.personalEdited && rawTypeId)
     ? reconcileCanonicalPlaceTaxonomy({ name, kind:kind || anchor.kind, subtype:anchor.subtype, materialTypeId:rawTypeId, classificationId:rawTypeId, type:rawDisplayType, displayType:rawDisplayType, typePathIds:rawPath || [rawTypeId] })
     : null;
   const typeId = fixed?.materialTypeId || rawTypeId;

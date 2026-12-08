@@ -15,10 +15,10 @@ function account(works=[]){
  const library=previousReleaseHashes=>createMapContentLibrary({knownBoards:[mapId],transportFor,readHighWater:async()=>'00004',loadBundledPlaces:async()=>({work,favoriteIds,previousReleaseHashes})});
  return {files,transportFor,library};
 }
-test('旧存档只保存已选作者作品时，冷启动得到 605 个地点、150 个精确分类与新发号下限',async()=>{
+test('旧存档只保存已选作者作品时，冷启动得到 605 个地点、605 个精确分类与新发号下限',async()=>{
  const {library,files}=account();const saved=structuredClone([...files]);
  const lib=library([oldHash]);const active=await lib.active(mapId);
- assert.equal(active.version,4);assert.equal(active.places.length,605);assert.equal(active.places.filter(p=>p.type&&p.typeId).length,150);
+ assert.equal(active.version,4);assert.equal(active.places.length,605);assert.equal(active.places.filter(p=>p.type&&p.typeId).length,605);
  assert.deepEqual(lib.bundledFavoriteIds(active),favoriteIds);assert.equal((await lib.list()).maps[0].highWater,'0F0G7');assert.deepEqual([...files],saved);
 });
 test('独立安装的官方旧版使用内置新版，保留个人历史、选择、草稿、覆盖与收藏',async()=>{

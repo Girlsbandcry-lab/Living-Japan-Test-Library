@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createRegionalPlaceStore } from '../src/regional-place-store.js';
 import { composeRegionIndex } from '../src/region-pack-runtime.js';
 import { createRegionService } from '../src/catalog.js';
+import { suggestPlaceCategories } from '../src/place-category-search.js';
 
 const descriptor = (districtCode, regionCode, reserve = false) => ({
   path: districtCode + (reserve ? '-reserve' : '-base'), districtCode, reserve,
