@@ -1,440 +1,686 @@
 {
-  "engineVersion": "v3.0-domain-guarded",
+  "engineVersion": "v3.1-subbrand-and-sdq-ready",
   "totalRows": 397032,
   "offlineResolved100Percent": true,
   "breakdownBySource": {
-    "3_existing_specific_leaf": 243947,
-    "1_chain_lock": 57875,
-    "5_offline_safe_leaf_fallback": 10799,
-    "2_lexical_rule": 71460,
-    "1b_multibranch_consensus_lock": 1612,
-    "4_structured_subtype_map": 11339
+    "3_existing_specific_leaf": 241961,
+    "1_chain_lock": 59506,
+    "5_offline_safe_leaf_fallback": 10479,
+    "2_lexical_rule": 71422,
+    "1b_multibranch_consensus_lock": 2690,
+    "4_structured_subtype_map": 10974
   },
   "optionalFeaturedSpotCheckCount": 0,
   "validationOk": true,
   "validationErrorCount": 0,
   "sampleErrors": [],
-  "globalStrictExitCode": 0,
-  "singlePackStrictPassCount": 16,
-  "selfTestPassed": 40,
   "catalogLeafCount": 906,
   "majorCategoryCount": 30,
   "regions": 8,
   "packCount": 16,
-  "mainRows": 140279,
-  "reserveRows": 256753,
   "webQueries": 0,
   "manualOverrides": 0,
   "allRowsReadBack": true,
-  "leafChangesSinceBd66aaaf": 40070,
-  "categoryCodeChangesSinceBd66aaaf": 5906,
-  "tsvReadbackNote": "Seven input tables required quoted TSV parsing to preserve embedded line breaks and double quotes. Classification and validation rules were unchanged. The unmodified engine separately validated the merged output.",
+  "mainRows": 140279,
+  "reserveRows": 256753,
+  "changedSincePreviousClassifiedRows": 2545,
+  "changedLeafCountVsOriginalTsv": 33779,
+  "subbrandChecks": {
+    "ステーキガスト": {
+      "nameMatches": 39,
+      "matchesExpectedLeaf": 39,
+      "changedToExpectedLeaf": 27,
+      "otherLeaf": 0,
+      "examples": [
+        {
+          "pack": "kinki-reserve",
+          "id": "0FEZ7",
+          "name": "ステーキガスト 大津瀬田店",
+          "oldTypeId": "in.dining.teishoku-fast.famiresu",
+          "newTypeId": "in.dining.washoku-grill.teppan-steak"
+        },
+        {
+          "pack": "kinki-reserve",
+          "id": "0FFW6",
+          "name": "ステーキガスト",
+          "oldTypeId": "in.dining.teishoku-fast.famiresu",
+          "newTypeId": "in.dining.washoku-grill.teppan-steak"
+        },
+        {
+          "pack": "kinki-reserve",
+          "id": "0FJYR",
+          "name": "ステーキガスト",
+          "oldTypeId": "in.dining.teishoku-fast.famiresu",
+          "newTypeId": "in.dining.washoku-grill.teppan-steak"
+        }
+      ],
+      "otherLeafExamples": []
+    },
+    "ゲオモバイル": {
+      "nameMatches": 5,
+      "matchesExpectedLeaf": 5,
+      "changedToExpectedLeaf": 5,
+      "otherLeaf": 0,
+      "examples": [
+        {
+          "pack": "kinki-reserve",
+          "id": "0FNQ1",
+          "name": "ゲオモバイル 福島店",
+          "oldTypeId": "in.specialty.secondhand-rental.used-media",
+          "newTypeId": "in.specialty.secondhand-rental.smartphone-case-used-digital-buyback"
+        },
+        {
+          "pack": "kinki-reserve",
+          "id": "0FV2B",
+          "name": "ゲオモバイル",
+          "oldTypeId": "in.specialty.secondhand-rental.used-media",
+          "newTypeId": "in.specialty.secondhand-rental.smartphone-case-used-digital-buyback"
+        },
+        {
+          "pack": "chubu",
+          "id": "0QBFW",
+          "name": "ゲオモバイル イオンタウン名西店",
+          "oldTypeId": "in.specialty.secondhand-rental.used-media",
+          "newTypeId": "in.specialty.secondhand-rental.smartphone-case-used-digital-buyback"
+        }
+      ],
+      "otherLeafExamples": []
+    },
+    "ニトリモール": {
+      "nameMatches": 16,
+      "matchesExpectedLeaf": 2,
+      "changedToExpectedLeaf": 2,
+      "otherLeaf": 14,
+      "examples": [
+        {
+          "pack": "kinki",
+          "id": "0F6L4",
+          "name": "ニトリモール 枚方",
+          "oldTypeId": "in.retail.home-kiosk.furniture-interior",
+          "newTypeId": "in.complex-amenities.mall-building.shopping-mall"
+        },
+        {
+          "pack": "kinki",
+          "id": "0F7MD",
+          "name": "ニトリモール東大阪",
+          "oldTypeId": "in.retail.home-kiosk.furniture-interior",
+          "newTypeId": "in.complex-amenities.mall-building.shopping-mall"
+        }
+      ],
+      "otherLeafExamples": [
+        {
+          "pack": "kinki-reserve",
+          "id": "0G6PX",
+          "name": "ABC-Mart ニトリモール東大阪店",
+          "oldTypeId": "in.specialty.fashion-beauty.shoes",
+          "newTypeId": "in.specialty.fashion-beauty.shoes"
+        },
+        {
+          "pack": "kinki-reserve",
+          "id": "0G6V2",
+          "name": "はなまるうどん ニトリモール東大阪店",
+          "oldTypeId": "in.dining.noodles.udon",
+          "newTypeId": "in.dining.noodles.udon"
+        },
+        {
+          "pack": "kinki-reserve",
+          "id": "0G6WV",
+          "name": "アベイル ニトリモール東大阪店",
+          "oldTypeId": "in.specialty.fashion-beauty.casual-apparel",
+          "newTypeId": "in.specialty.fashion-beauty.casual-apparel"
+        },
+        {
+          "pack": "kinki-reserve",
+          "id": "0G7JR",
+          "name": "眼鏡市場 東大阪ニトリモール店",
+          "oldTypeId": "in.specialty.fashion-beauty.eyewear",
+          "newTypeId": "in.specialty.fashion-beauty.eyewear"
+        },
+        {
+          "pack": "kyushu-okinawa-reserve",
+          "id": "132YX",
+          "name": "ABC-MART ニトリモール宮崎店",
+          "oldTypeId": "in.specialty.fashion-beauty.shoes",
+          "newTypeId": "in.specialty.fashion-beauty.shoes"
+        }
+      ]
+    },
+    "快活CLUB / 快活クラブ": {
+      "nameMatches": 191,
+      "matchesExpectedLeaf": 191,
+      "changedToExpectedLeaf": 10,
+      "otherLeaf": 0,
+      "examples": [
+        {
+          "pack": "kinki-reserve",
+          "id": "0GMBX",
+          "name": "快活クラブ",
+          "oldTypeId": "in.dining.cafe-sweets.boutique-cafe",
+          "newTypeId": "in.entertainment.arcade-karaoke.manga-netcafe"
+        },
+        {
+          "pack": "kitakanto",
+          "id": "0N0SB",
+          "name": "快活CLUB",
+          "oldTypeId": "in.entertainment.arcade-karaoke.manga-netcafe",
+          "newTypeId": "in.entertainment.arcade-karaoke.manga-netcafe"
+        },
+        {
+          "pack": "kitakanto",
+          "id": "0N10D",
+          "name": "快活CLUB",
+          "oldTypeId": "in.entertainment.arcade-karaoke.manga-netcafe",
+          "newTypeId": "in.entertainment.arcade-karaoke.manga-netcafe"
+        }
+      ],
+      "otherLeafExamples": []
+    }
+  },
   "packs": [
     {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 15497,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 11491,
-        "1_chain_lock": 420,
-        "5_offline_safe_leaf_fallback": 375,
-        "2_lexical_rule": 3196,
-        "1b_multibranch_consensus_lock": 9,
-        "4_structured_subtype_map": 6
-      },
-      "optionalFeaturedSpotCheckCount": 0,
-      "validationOk": true,
-      "validationErrorCount": 0,
-      "sampleErrors": [],
       "pack": "kinki",
       "sourceFile": "kinki_K2_curated_skeleton_and_shops.tsv",
       "sourceMember": null,
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 15497,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 11437,
+        "1_chain_lock": 434,
+        "5_offline_safe_leaf_fallback": 366,
+        "2_lexical_rule": 3195,
+        "1b_multibranch_consensus_lock": 59,
+        "4_structured_subtype_map": 6
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 15497,
-      "leafChangesSinceBd66aaaf": 1876,
-      "categoryCodeChangesSinceBd66aaaf": 182
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 61749,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 35969,
-        "2_lexical_rule": 3925,
-        "4_structured_subtype_map": 6748,
-        "1_chain_lock": 14148,
-        "1b_multibranch_consensus_lock": 239,
-        "5_offline_safe_leaf_fallback": 720
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 67,
+      "changedLeafCountVsOriginalTsv": 766,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 22,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 45,
+        "unchangedTypeAndCategory": 15430
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "kinki-reserve",
       "sourceFile": "kinki_K2R_reserve_street_pool.tsv",
       "sourceMember": null,
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 61749,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 35723,
+        "2_lexical_rule": 3920,
+        "4_structured_subtype_map": 6561,
+        "1_chain_lock": 14375,
+        "1b_multibranch_consensus_lock": 457,
+        "5_offline_safe_leaf_fallback": 713
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 61749,
-      "leafChangesSinceBd66aaaf": 5030,
-      "categoryCodeChangesSinceBd66aaaf": 857
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 7881,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 4490,
-        "2_lexical_rule": 2664,
-        "1_chain_lock": 514,
-        "1b_multibranch_consensus_lock": 10,
-        "5_offline_safe_leaf_fallback": 203
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 359,
+      "changedLeafCountVsOriginalTsv": 4710,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 269,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 90,
+        "unchangedTypeAndCategory": 61390
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "kitakanto",
       "sourceFile": "kitakanto_N2_curated_skeleton_and_shops.tsv",
       "sourceMember": null,
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 7881,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 4457,
+        "2_lexical_rule": 2664,
+        "1_chain_lock": 537,
+        "1b_multibranch_consensus_lock": 27,
+        "5_offline_safe_leaf_fallback": 196
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 7881,
-      "leafChangesSinceBd66aaaf": 757,
-      "categoryCodeChangesSinceBd66aaaf": 59
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 9665,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 4372,
-        "4_structured_subtype_map": 701,
-        "1_chain_lock": 4115,
-        "2_lexical_rule": 398,
-        "1b_multibranch_consensus_lock": 18,
-        "5_offline_safe_leaf_fallback": 61
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 33,
+      "changedLeafCountVsOriginalTsv": 1104,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 11,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 22,
+        "unchangedTypeAndCategory": 7848
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "kitakanto-reserve",
       "sourceFile": "kanto_N2R_reserve_street_pool.tsv",
       "sourceMember": null,
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 9665,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 4323,
+        "4_structured_subtype_map": 654,
+        "1_chain_lock": 4170,
+        "2_lexical_rule": 398,
+        "1b_multibranch_consensus_lock": 59,
+        "5_offline_safe_leaf_fallback": 61
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 9665,
-      "leafChangesSinceBd66aaaf": 531,
-      "categoryCodeChangesSinceBd66aaaf": 113
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 32856,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 14252,
-        "1_chain_lock": 779,
-        "2_lexical_rule": 17496,
-        "5_offline_safe_leaf_fallback": 321,
-        "1b_multibranch_consensus_lock": 8
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 78,
+      "changedLeafCountVsOriginalTsv": 844,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 50,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 28,
+        "unchangedTypeAndCategory": 9587
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "chubu",
       "sourceFile": "交付_中部ZB_Gemini_20261208_修订1.zip",
       "sourceMember": "chubu_2_curated_skeleton_and_shops.tsv",
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 32856,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 14213,
+        "1_chain_lock": 815,
+        "2_lexical_rule": 17491,
+        "5_offline_safe_leaf_fallback": 300,
+        "1b_multibranch_consensus_lock": 37
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 32856,
-      "leafChangesSinceBd66aaaf": 2322,
-      "categoryCodeChangesSinceBd66aaaf": 247
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 73955,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 55367,
-        "1_chain_lock": 11609,
-        "5_offline_safe_leaf_fallback": 3303,
-        "2_lexical_rule": 3136,
-        "1b_multibranch_consensus_lock": 540
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 61,
+      "changedLeafCountVsOriginalTsv": 3439,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 17,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 44,
+        "unchangedTypeAndCategory": 32795
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "chubu-reserve",
       "sourceFile": "交付_中部ZB_Gemini_20261208_修订1.zip",
       "sourceMember": "chubu_3_reserve_street_pool.tsv",
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 73955,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 54820,
+        "1_chain_lock": 12129,
+        "5_offline_safe_leaf_fallback": 3222,
+        "2_lexical_rule": 3131,
+        "1b_multibranch_consensus_lock": 653
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 73955,
-      "leafChangesSinceBd66aaaf": 8421,
-      "categoryCodeChangesSinceBd66aaaf": 1521
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 16557,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 7581,
-        "2_lexical_rule": 7383,
-        "5_offline_safe_leaf_fallback": 422,
-        "1_chain_lock": 1156,
-        "1b_multibranch_consensus_lock": 15
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 610,
+      "changedLeafCountVsOriginalTsv": 6251,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 230,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 380,
+        "unchangedTypeAndCategory": 73345
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "hokkaido",
       "sourceFile": "交付_北海道BHD_Gemini_20261208.zip",
       "sourceMember": "hokkaido_2_curated_skeleton_and_shops.tsv",
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 16557,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 7557,
+        "2_lexical_rule": 7382,
+        "5_offline_safe_leaf_fallback": 404,
+        "1_chain_lock": 1182,
+        "1b_multibranch_consensus_lock": 32
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 16557,
-      "leafChangesSinceBd66aaaf": 1799,
-      "categoryCodeChangesSinceBd66aaaf": 218
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 20614,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 15217,
-        "1_chain_lock": 3198,
-        "2_lexical_rule": 953,
-        "5_offline_safe_leaf_fallback": 1139,
-        "1b_multibranch_consensus_lock": 107
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 37,
+      "changedLeafCountVsOriginalTsv": 1495,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 16,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 21,
+        "unchangedTypeAndCategory": 16520
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "hokkaido-reserve",
       "sourceFile": "交付_北海道BHD_Gemini_20261208.zip",
       "sourceMember": "hokkaido_3_reserve_street_pool.tsv",
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 20614,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 15079,
+        "1_chain_lock": 3330,
+        "2_lexical_rule": 951,
+        "5_offline_safe_leaf_fallback": 1098,
+        "1b_multibranch_consensus_lock": 156
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 20614,
-      "leafChangesSinceBd66aaaf": 2610,
-      "categoryCodeChangesSinceBd66aaaf": 465
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 18765,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 9750,
-        "2_lexical_rule": 7422,
-        "5_offline_safe_leaf_fallback": 632,
-        "1_chain_lock": 933,
-        "1b_multibranch_consensus_lock": 28
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 182,
+      "changedLeafCountVsOriginalTsv": 1651,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 65,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 117,
+        "unchangedTypeAndCategory": 20432
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "kyushu-okinawa",
       "sourceFile": "交付_九州冲绳JZCQ_Gemini_20261208.zip",
       "sourceMember": "kyushu-okinawa_2_curated_skeleton_and_shops.tsv",
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 18765,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 9704,
+        "2_lexical_rule": 7420,
+        "5_offline_safe_leaf_fallback": 587,
+        "1_chain_lock": 970,
+        "1b_multibranch_consensus_lock": 84
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 18765,
-      "leafChangesSinceBd66aaaf": 2076,
-      "categoryCodeChangesSinceBd66aaaf": 204
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 46294,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 34263,
-        "5_offline_safe_leaf_fallback": 2309,
-        "1_chain_lock": 7346,
-        "2_lexical_rule": 1968,
-        "1b_multibranch_consensus_lock": 408
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 83,
+      "changedLeafCountVsOriginalTsv": 969,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 35,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 48,
+        "unchangedTypeAndCategory": 18682
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "kyushu-okinawa-reserve",
       "sourceFile": "交付_九州冲绳JZCQ_Gemini_20261208.zip",
       "sourceMember": "kyushu-okinawa_3_reserve_street_pool.tsv",
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 46294,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 33985,
+        "5_offline_safe_leaf_fallback": 2251,
+        "1_chain_lock": 7618,
+        "2_lexical_rule": 1963,
+        "1b_multibranch_consensus_lock": 477
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 46294,
-      "leafChangesSinceBd66aaaf": 4862,
-      "categoryCodeChangesSinceBd66aaaf": 1012
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 24247,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 12645,
-        "1_chain_lock": 834,
-        "2_lexical_rule": 10277,
-        "5_offline_safe_leaf_fallback": 464,
-        "1b_multibranch_consensus_lock": 27
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 340,
+      "changedLeafCountVsOriginalTsv": 3972,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 101,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 239,
+        "unchangedTypeAndCategory": 45954
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "tohoku",
       "sourceFile": "交付_东北DB_Gemini_20261208_修订3.1.zip",
       "sourceMember": "tohoku_2_curated_skeleton_and_shops.tsv",
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 24247,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 12580,
+        "1_chain_lock": 866,
+        "2_lexical_rule": 10277,
+        "5_offline_safe_leaf_fallback": 454,
+        "1b_multibranch_consensus_lock": 70
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 24247,
-      "leafChangesSinceBd66aaaf": 2732,
-      "categoryCodeChangesSinceBd66aaaf": 232
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 22487,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 11851,
-        "1_chain_lock": 6468,
-        "2_lexical_rule": 1479,
-        "4_structured_subtype_map": 2316,
-        "5_offline_safe_leaf_fallback": 318,
-        "1b_multibranch_consensus_lock": 55
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 84,
+      "changedLeafCountVsOriginalTsv": 2218,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 34,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 50,
+        "unchangedTypeAndCategory": 24163
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "tohoku-reserve",
       "sourceFile": "交付_东北DB_Gemini_20261208_修订3.1.zip",
       "sourceMember": "tohoku_3_reserve_street_pool.tsv",
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 22487,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 11632,
+        "1_chain_lock": 6585,
+        "2_lexical_rule": 1475,
+        "4_structured_subtype_map": 2258,
+        "5_offline_safe_leaf_fallback": 317,
+        "1b_multibranch_consensus_lock": 220
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 22487,
-      "leafChangesSinceBd66aaaf": 1990,
-      "categoryCodeChangesSinceBd66aaaf": 339
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 15432,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 8252,
-        "1_chain_lock": 464,
-        "2_lexical_rule": 6471,
-        "5_offline_safe_leaf_fallback": 218,
-        "1b_multibranch_consensus_lock": 27
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 240,
+      "changedLeafCountVsOriginalTsv": 2166,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 178,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 62,
+        "unchangedTypeAndCategory": 22247
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "chugoku",
       "sourceFile": "交付_中国ZG_Gemini_20261208_修订3.1.zip",
       "sourceMember": "chugoku_2_curated_skeleton_and_shops.tsv",
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 15432,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 8195,
+        "1_chain_lock": 483,
+        "2_lexical_rule": 6470,
+        "5_offline_safe_leaf_fallback": 201,
+        "1b_multibranch_consensus_lock": 83
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 15432,
-      "leafChangesSinceBd66aaaf": 1996,
-      "categoryCodeChangesSinceBd66aaaf": 134
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 15377,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 9441,
-        "4_structured_subtype_map": 1170,
-        "2_lexical_rule": 700,
-        "1_chain_lock": 3829,
-        "1b_multibranch_consensus_lock": 85,
-        "5_offline_safe_leaf_fallback": 152
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 83,
+      "changedLeafCountVsOriginalTsv": 1667,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 44,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 39,
+        "unchangedTypeAndCategory": 15349
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "chugoku-reserve",
       "sourceFile": "交付_中国ZG_Gemini_20261208_修订3.1.zip",
       "sourceMember": "chugoku_3_reserve_street_pool.tsv",
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 15377,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 9326,
+        "4_structured_subtype_map": 1107,
+        "2_lexical_rule": 698,
+        "1_chain_lock": 3904,
+        "1b_multibranch_consensus_lock": 186,
+        "5_offline_safe_leaf_fallback": 156
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 15377,
-      "leafChangesSinceBd66aaaf": 1271,
-      "categoryCodeChangesSinceBd66aaaf": 187
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 9044,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "3_existing_specific_leaf": 5078,
-        "1_chain_lock": 272,
-        "2_lexical_rule": 3560,
-        "5_offline_safe_leaf_fallback": 128,
-        "1b_multibranch_consensus_lock": 6
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 193,
+      "changedLeafCountVsOriginalTsv": 1081,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 139,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 54,
+        "unchangedTypeAndCategory": 15184
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "shikoku",
       "sourceFile": "交付_四国SG_Gemini_20261208_修订3.1.zip",
       "sourceMember": "shikoku_2_curated_skeleton_and_shops.tsv",
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 9044,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "3_existing_specific_leaf": 5053,
+        "1_chain_lock": 287,
+        "2_lexical_rule": 3556,
+        "5_offline_safe_leaf_fallback": 120,
+        "1b_multibranch_consensus_lock": 28
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 9044,
-      "leafChangesSinceBd66aaaf": 1301,
-      "categoryCodeChangesSinceBd66aaaf": 76
-    },
-    {
-      "engineVersion": "v3.0-domain-guarded",
-      "totalRows": 6612,
-      "offlineResolved100Percent": true,
-      "breakdownBySource": {
-        "4_structured_subtype_map": 398,
-        "3_existing_specific_leaf": 3928,
-        "1_chain_lock": 1790,
-        "2_lexical_rule": 432,
-        "5_offline_safe_leaf_fallback": 34,
-        "1b_multibranch_consensus_lock": 30
-      },
-      "optionalFeaturedSpotCheckCount": 0,
       "validationOk": true,
       "validationErrorCount": 0,
-      "sampleErrors": [],
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 37,
+      "changedLeafCountVsOriginalTsv": 964,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 16,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 21,
+        "unchangedTypeAndCategory": 9007
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
+    },
+    {
       "pack": "shikoku-reserve",
       "sourceFile": "交付_四国SG_Gemini_20261208_修订3.1.zip",
       "sourceMember": "shikoku_3_reserve_street_pool.tsv",
-      "strictExitCode": 0,
-      "webQueries": 0,
+      "totalRows": 6612,
+      "engineVersion": "v3.1-subbrand-and-sdq-ready",
+      "breakdownBySource": {
+        "4_structured_subtype_map": 388,
+        "3_existing_specific_leaf": 3877,
+        "1_chain_lock": 1821,
+        "2_lexical_rule": 431,
+        "5_offline_safe_leaf_fallback": 33,
+        "1b_multibranch_consensus_lock": 62
+      },
       "allRowsReadBack": true,
       "validFourPartLeaves": 6612,
-      "leafChangesSinceBd66aaaf": 496,
-      "categoryCodeChangesSinceBd66aaaf": 60
+      "validationOk": true,
+      "validationErrorCount": 0,
+      "webQueries": 0,
+      "changedSincePreviousClassifiedRows": 58,
+      "changedLeafCountVsOriginalTsv": 482,
+      "globalStrictExitCode": 0,
+      "changeBreakdownVsPreviousClassified": {
+        "changedTypeOnly": 30,
+        "changedCategoryOnly": 0,
+        "changedTypeAndCategory": 28,
+        "unchangedTypeAndCategory": 6554
+      },
+      "previousClassifiedCommit": "b41e35d835ed910b374fbee1581cf5506fcbc4db"
     }
-  ]
+  ],
+  "globalStrictExitCode": 0,
+  "changesComparedWith": {
+    "repo": "Girlsbandcry-lab/Living-Japan-Test-Library",
+    "branch": "local/round52-phase2",
+    "commit": "b41e35d835ed910b374fbee1581cf5506fcbc4db",
+    "archivePath": "downloads/v3.2-taxonomy-20261208/living-japan-v32-classified.zip",
+    "engineVersion": "v3.0-domain-guarded"
+  },
+  "changeBreakdownVsPreviousClassified": {
+    "changedTypeOnly": 1257,
+    "changedCategoryOnly": 0,
+    "changedTypeAndCategory": 1288,
+    "unchangedTypeAndCategory": 394487
+  },
+  "sourceTransitionsAmongChangedRows": {
+    "3_existing_specific_leaf -> 1b_multibranch_consensus_lock": 872,
+    "3_existing_specific_leaf -> 1_chain_lock": 775,
+    "4_structured_subtype_map -> 1b_multibranch_consensus_lock": 238,
+    "5_offline_safe_leaf_fallback -> 1b_multibranch_consensus_lock": 184,
+    "1b_multibranch_consensus_lock -> 1_chain_lock": 114,
+    "1b_multibranch_consensus_lock -> 3_existing_specific_leaf": 104,
+    "5_offline_safe_leaf_fallback -> 1_chain_lock": 100,
+    "1b_multibranch_consensus_lock -> 1b_multibranch_consensus_lock": 66,
+    "1_chain_lock -> 1_chain_lock": 29,
+    "2_lexical_rule -> 1_chain_lock": 25,
+    "4_structured_subtype_map -> 1_chain_lock": 16,
+    "2_lexical_rule -> 1b_multibranch_consensus_lock": 15,
+    "1b_multibranch_consensus_lock -> 5_offline_safe_leaf_fallback": 5,
+    "1b_multibranch_consensus_lock -> 2_lexical_rule": 2
+  },
+  "previousArchiveVerification": {
+    "allNonclassificationFieldsUnchanged": true,
+    "sameIdsAndRowOrder": true,
+    "sameMembersAndPackOrder": true
+  }
 }
