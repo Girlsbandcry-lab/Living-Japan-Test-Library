@@ -40,10 +40,7 @@ import {
 } from '../src/sub-api-client.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url));
-const TASK_SPEC_PATH = path.resolve(
-  REPO_ROOT,
-  '../../../03_任务书与回货/01_待执行任务书/TASK_Phase2_001_独立作者制作台第一批中途转交_20261207.md',
-);
+const TASK_SPEC_PATH = new URL('./fixtures/cast-anchor-locked-samples.md', import.meta.url);
 
 test('Step 2A 四章 3 段锁死内置提示词与常驻据点世界书模板逐字原样零改动', async () => {
   const specMd = (await readFile(TASK_SPEC_PATH, 'utf8')).replace(/\r\n/g, '\n');

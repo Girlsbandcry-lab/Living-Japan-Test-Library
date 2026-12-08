@@ -875,6 +875,21 @@ html[data-lj-host-theme="night"],
   pointer-events: auto;
 }
 
+#living-japan-cast-pc[data-crowded] { z-index: 30002; }
+.lj-cast-micro {
+  position: fixed; pointer-events: auto; color: var(--ljc-ink); background: var(--ljc-paper-bg);
+  border: 1px solid var(--ljc-scroll-outline); border-radius: 5px;
+  padding: 3px 7px; font: 600 12px/1.4 system-ui; white-space: nowrap; cursor: pointer;
+}
+#living-japan-cast-pc .lj-level1-scroll[data-replaced] { visibility: hidden; pointer-events: none; }
+.lj-roster-back { display: none; }
+.lj-level2-pure-paper[data-inline] .lj-roster-back {
+  display: block; position: sticky; top: 0; z-index: 1; align-self: stretch; text-align: left;
+  border: 0; border-bottom: 1px solid var(--ljc-hairline); background: var(--ljc-paper-bg);
+  padding: 5px 2px; color: var(--ljc-accent); font-weight: 700; cursor: pointer;
+}
+.lj-level2-pure-paper[data-inline] .lj-icon-close { display: none; }
+
 /* Tier 1: Edge-Snapped Closed "Scroll of Seals" Cylindrical Tube (54px Dual-Column Plaque) */
 .lj-closed-scroll {
   position: fixed;
@@ -1140,6 +1155,8 @@ html[data-lj-host-theme="night"],
 .lj-level1-scroll {
   position: fixed;
   width: 292px;
+  box-sizing: border-box;
+  max-height: var(--ljc-paper-room, calc(100dvh - 12px));
   max-width: calc(100vw - 16px);
   display: flex;
   align-items: stretch;
@@ -1288,6 +1305,9 @@ html[data-lj-host-theme="night"],
 
 .lj-level1-paper {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -1369,13 +1389,10 @@ html[data-lj-host-theme="night"],
   color: var(--ljc-ink-muted);
 }
 
-/* Fixed 54px character rows, locked 8-row = 432px maximum scroll height */
+.lj-level1-paper > :not(.lj-roster-list) { flex: none; }
 .lj-roster-list {
-  max-height: min(432px, calc(100dvh - 148px));
-  overflow-y: auto;
-}
-.lj-level1-scroll:is([data-dock="top"], [data-dock="bottom"]) .lj-roster-list {
-  max-height: min(432px, calc(100dvh - var(--ljc-vertical-reserve, 172px)));
+  min-height: min(54px, var(--ljc-paper-room, 54px));
+  max-height: 432px; overflow-y: auto; overscroll-behavior: contain;
 }
 .lj-roster-row {
   appearance: none;
@@ -1529,8 +1546,10 @@ html[data-lj-host-theme="night"],
   position: fixed;
   width: 330px;
   max-width: calc(100vw - 16px);
-  max-height: calc(100dvh - 16px);
+  box-sizing: border-box;
+  max-height: var(--ljc-drawer-room, calc(100dvh - 16px));
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 11px 12px;
   background: var(--ljc-paper-bg);
   border: 0;
@@ -1542,7 +1561,7 @@ html[data-lj-host-theme="night"],
   flex-direction: column;
   gap: 8px;
 }
-.lj-level2-pure-paper[data-drawer-entering="true"] {
+.lj-level2-pure-paper[data-drawer-entering="true"]:not([data-inline]) {
   animation: lj-drawer-paper-in 150ms ease-out;
 }
 .lj-level2-head {

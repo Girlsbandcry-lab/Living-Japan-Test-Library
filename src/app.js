@@ -9,6 +9,7 @@ import {
 import { createFloatingEntry } from './floating-entry.js';
 import { createFloatingAmbient } from './floating-ambient.js';
 import { createCastFloorTracker, installCastMessageFormatter } from './cast-tag-parser.js';
+import { CAST_REFRESH_DELAY_MS, INLINE_CAST_IDLE_MS, createCastRefreshScheduler } from './cast-refresh-scheduler.js';
 import { createCastInteractionUI, ensureCastStyles, upgradeRenderedChatCastBlocks } from './cast-interaction-ui.js';
 import { createCastAnchorPlannerModal } from './cast-anchor-modal.js';
 import { createPreSendFastSemanticController, createSubApiCastExtractor } from './cast-sub-api-runtime.js';
@@ -199,6 +200,23 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   // Compiled once, after the pack mode, shared materials and the save's place contexts are all in the data.
   baseline.engine = createBaselineEngine(baseline.data);
   let ambient, castTracker, castUi, anchorModal, subApiCastExtractor, fastSemanticController;
+  let castReadsInline = () => false;
+  const castRefreshScheduler = createCastRefreshScheduler(() => castTracker?.refresh());
+  const castViewScheduler = createCastRefreshScheduler(() => {
+    upgradeRenderedChatCastBlocks(document, { isEnabled: isCastUiEnabled, context: readContext, subApiExtractor: subApiCastExtractor });
+    emit();
+  });
+  const bookEventListeners = [];
+  const onBookChange = name => {
+    if (castTracker?.invalidateWorldbooks(name)) void castRefreshScheduler.queue(CAST_REFRESH_DELAY_MS);
+  };
+  const bookWriteCompleted = result => {
+    if (result?.bookName) onBookChange(result.bookName);
+    return result;
+  };
+  const onComposerInput = event => {
+    if (event.target?.id === 'send_textarea') castRefreshScheduler.onComposerInput();
+  };
   function inspectWorldbook(opts = {}) {
     const s = session.engine.normalizeSettings(store.read().livingJapanSettings);
     return inspectCastEnvironmentReadiness(readContext, {
@@ -209,6 +227,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   async function repairWorldbook(repair, opts) {
     const ctx = readContext();
     const res = await repair(ctx, {depth: session.engine.normalizeSettings(store.read().livingJapanSettings).castRuleDepth, doc: document, ...opts});
+    bookWriteCompleted(res);
     const sameChat = () => {
       const live = readContext();
       return live.chatId === ctx.chatId && live.groupId === ctx.groupId && live.characterId === ctx.characterId;
@@ -240,21 +259,28 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       if (type === 'chat-changed') {
         entry.setGuardSummary?.({kind:'none', chatChanged:true});
         subApiCastExtractor?.cancelActive?.();
-      } else if (type === 'generation') {
+        castRefreshScheduler.cancel();
+        castTracker?.invalidateWorldbooks?.();
+      } else if (type === 'generation' && !['quiet', 'impersonate'].includes(requestType)) {
+        castRefreshScheduler.cancel();
         subApiCastExtractor?.cancelActive?.();
-        if (requestType === 'normal') {
-          subApiCastExtractor?.markPendingSwipesSkippedOnNextSend?.();
-        }
+      } else if (type === 'user-message-sent') {
+        subApiCastExtractor?.markPendingSwipesSkippedOnNextSend?.();
       } else if (type === 'chat-mutated') {
-        subApiCastExtractor?.cancelActive?.();
+        subApiCastExtractor?.cancelIfTargetChanged?.();
       }
       ambient?.sessionChanged(type);
-      if (castTracker && ['ready', 'chat-changed', 'chat-mutated', 'reply-received', 'generation-ended', 'user-message-sent'].includes(type)) {
-        void castTracker.refresh();
-        upgradeRenderedChatCastBlocks(document, { isEnabled: isCastUiEnabled, context: readContext, subApiExtractor: subApiCastExtractor });
+      if (castTracker && ['ready', 'chat-changed', 'chat-mutated', 'reply-received', 'generation-ended'].includes(type) &&
+          !generationMeta?.dryRun && !['quiet', 'impersonate'].includes(generationMeta?.requestType ?? requestType)) {
+        const replyChanged = ['chat-mutated', 'reply-received', 'generation-ended'].includes(type);
+        const waitForInline = castReadsInline() && replyChanged;
+        void castRefreshScheduler.queue(waitForInline ? INLINE_CAST_IDLE_MS : CAST_REFRESH_DELAY_MS);
         if (type === 'generation-ended' && subApiCastExtractor) {
           void subApiCastExtractor.onGenerationEnded(generationMeta);
         }
+        // The host's message formatter folds the bubble synchronously. Reconcile visible history once per event burst.
+        void castViewScheduler.queue();
+        return;
       }
       emit();
     },
@@ -283,6 +309,11 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       }
       return castSettings;
     };
+    castReadsInline = () => {
+      const settings = readCastSettings();
+      return settings.masterEnabled !== false && settings.castTrackingEnabled !== false && settings.castSourceMode !== 'sub_api';
+    };
+    document.addEventListener('input', onComposerInput);
     castTracker = createCastFloorTracker({
       getContext: readContext,
       getCatalog: () => catalog,
@@ -315,11 +346,19 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       onTriggerSubApiCastRefresh: () => subApiCastExtractor?.extractForLatestFloor?.({ force: true, allowBeforeUser: true }),
     });
     ensureCastStyles(document);
+    for (const key of ['WORLDINFO_UPDATED', 'WORLDINFO_SETTINGS_UPDATED', 'CHARACTER_EDITED', 'GROUP_UPDATED', 'PERSONA_CHANGED', 'PERSONA_UPDATED']) {
+      const event = context?.eventTypes?.[key];
+      if (!event || !context.eventSource?.on) continue;
+      const listener = key === 'WORLDINFO_UPDATED' ? onBookChange : () => onBookChange();
+      context.eventSource.on(event, listener);
+      bookEventListeners.push([event, listener]);
+    }
     subApiCastExtractor = createSubApiCastExtractor({
       getContext: readContext,
       getStore: () => store,
       getEngine: () => session.engine,
       tracker: castTracker,
+      refreshBeforeExtract: () => castRefreshScheduler.queue(CAST_REFRESH_DELAY_MS),
       fetcher,
       onSwipeStateChange: () => {
         upgradeRenderedChatCastBlocks(document, {
@@ -360,8 +399,9 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       beginMapPick: req => bridge.beginCastMapPick(req),
       beginScopePick: req => bridge.beginCastScopePick(req),
       fetcher,
-      onSaved: async () => {
-        await castTracker?.refresh?.();
+      onSaved: async bookName => {
+        castTracker?.invalidateWorldbooks(bookName);
+        await castRefreshScheduler.queue(CAST_REFRESH_DELAY_MS);
         await session.refresh();
         emit();
       },
@@ -890,12 +930,12 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       depth: session.engine.normalizeSettings(store.read().livingJapanSettings).castRuleDepth,
       doc: document,
       ...opts,
-    }),
+    }).then(bookWriteCompleted),
     injectBoundCharacterWorldbook: (opts = {}) => repairWorldbook(injectCompanionEntriesIntoBoundCharacterBook, opts),
     cleanInjectedCharacterWorldbook: (opts = {}) => cleanInjectedEntriesFromBoundCharacterBook(readContext, {
       doc: document,
       ...opts,
-    }),
+    }).then(bookWriteCompleted),
     mountGlobalCompanionWorldbook: (opts = {}) => repairWorldbook(ensureCompanionGlobalWorldbookMounted, {fetcher, ...opts}),
     inspectEnvironmentReadiness: inspectWorldbook,
     openPackages: (...args) => packages?.open(...args),
@@ -946,7 +986,12 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     open, close, closeIfEditingExclusive, runGuardAction, prepareFirstMap, mountWindowDrag,
     guideHost: { document, openQuickMenu: () => entry.openMenu?.() },
     metrics: { startupMs: Math.round(performance.now() - started), baselineRelease: baseline.data.releaseId },
-    destroy() { bridge.closeWorkbench?.({force:true}); entry.setGuardSummary?.({kind:'none', chatChanged:true}); clearTimeout(warmTimer); workflowTour?.destroy(); fastSemanticController?.destroy(); subApiCastExtractor?.destroy(); anchorModal?.destroy(); castUi?.destroy(); layoutFrames?.destroy(); ambient?.destroy(); session.stop(); sessionBoardCatalog?.destroy?.(); catalog.destroy?.(); document.removeEventListener('click',outsideClick); unsubscribeStore(); unsubscribeInterface?.(); inputObserver?.disconnect(); window.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('scroll',sizeFrame); shellViewport?.remove(); if(!suppliedEntry)entry.destroy(); listeners.clear(); },
+    destroy() {
+      castViewScheduler.destroy();
+      castRefreshScheduler.destroy();
+      for (const [event, listener] of bookEventListeners) (context.eventSource.off || context.eventSource.removeListener)?.call(context.eventSource, event, listener);
+      document.removeEventListener('input', onComposerInput);
+      bridge.closeWorkbench?.({force:true}); entry.setGuardSummary?.({kind:'none', chatChanged:true}); clearTimeout(warmTimer); workflowTour?.destroy(); fastSemanticController?.destroy(); subApiCastExtractor?.destroy(); anchorModal?.destroy(); castUi?.destroy(); layoutFrames?.destroy(); ambient?.destroy(); session.stop(); sessionBoardCatalog?.destroy?.(); catalog.destroy?.(); document.removeEventListener('click',outsideClick); unsubscribeStore(); unsubscribeInterface?.(); inputObserver?.disconnect(); window.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('resize',sizeFrame); window.visualViewport?.removeEventListener('scroll',sizeFrame); shellViewport?.remove(); if(!suppliedEntry)entry.destroy(); listeners.clear(); },
   };
   globalThis.LivingJapanBridge = bridge;
   const outsideClick = event => {

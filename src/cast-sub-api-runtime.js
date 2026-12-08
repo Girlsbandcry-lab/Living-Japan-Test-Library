@@ -284,6 +284,7 @@ export function createSubApiCastExtractor({
   fetcher = globalThis.fetch,
   customSender = null,
   onSwipeStateChange = null,
+  refreshBeforeExtract = () => tracker?.refresh?.(),
 } = {}) {
   let activeJob = null;
   let jobSerial = 0;
@@ -342,6 +343,14 @@ export function createSubApiCastExtractor({
       try { activeJob.abortController.abort(new DOMException('Cancelled', 'AbortError')); } catch {}
     }
     activeJob = null;
+  }
+
+  function cancelIfTargetChanged() {
+    if (!activeJob) return;
+    const ctx = getContext?.() || {};
+    const msg = ctx.chat?.[activeJob.floorIndex];
+    if (!msg || activeJob.chatId !== currentChatKeyFromContext(ctx) ||
+        activeJob.swipeId !== currentSwipeIdOf(msg) || activeJob.text !== String(msg.mes ?? msg.content ?? '').trim()) cancelActive();
   }
 
   function findTargetAssistantFloor(chat, allowBeforeUser = false) {
@@ -405,7 +414,7 @@ export function createSubApiCastExtractor({
 
     const runPromise = (async () => {
       try {
-        await tracker?.refresh?.();
+        await refreshBeforeExtract();
         if (abortController.signal.aborted) return { status: 'aborted' };
 
         let castState = tracker?.getState?.() || {};
@@ -428,7 +437,7 @@ export function createSubApiCastExtractor({
           } catch {}
         }
         const userInStory = settings.castNarrativeIdentity === 'user_in_story';
-        const cardInfo = await readActiveCastCharacters(ctx, {
+        const cardInfo = await (tracker?.readActiveCharacters || readActiveCastCharacters)(ctx, {
           includeWorldbooks: true,
           includePersona: userInStory,
         }).catch(() => ({
@@ -453,6 +462,7 @@ export function createSubApiCastExtractor({
 
         const slotResolved = resolveSubApiSlotConfig(settings, 'postReplyCast', ctx);
         const subCfg = slotResolved.config;
+        if (abortController.signal.aborted) return { status: 'aborted' };
         const res = await sendSubApiRequest({
           context: getContext,
           config: subCfg,
@@ -490,6 +500,7 @@ export function createSubApiCastExtractor({
           const previousLength = swipes?.length, extra = liveMsg.extra, previousDisplay = extra?.display_text;
           upsertFloorMessageCastTag(liveMsg, tagBlock);
           const written = liveMsg[field], writtenSwipe = swipes?.[targetSwipeId], writtenDisplay = extra?.display_text;
+          if (activeJob?.serial === serial) activeJob.text = written.trim();
           updatedSig = computeAssistantFloorSignature(liveMsg) || floorSig;
           const save = liveCtx.saveChatConditional || liveCtx.saveChat || liveCtx.saveChatDebounced;
           try {
@@ -539,7 +550,7 @@ export function createSubApiCastExtractor({
       }
     })();
 
-    activeJob = { serial, chatId, floorIndex: targetFloorIndex, floorSig, abortController, promise: runPromise };
+    activeJob = { serial, chatId, floorIndex: targetFloorIndex, swipeId: targetSwipeId, floorSig, text: mesText, abortController, promise: runPromise };
     return runPromise;
   }
 
@@ -581,9 +592,8 @@ export function createSubApiCastExtractor({
     if (meta?.stopped || meta?.streamFailed || meta?.dryRun) return Promise.resolve({ status: 'skipped_meta' });
     if (meta?.requestType === 'quiet' || meta?.requestType === 'impersonate') return Promise.resolve({ status: 'skipped_type' });
 
-    // Section 12 Swipe rule: right-swiping a new candidate branch does NOT auto-call Sub-API!
-    // Instead, hold in pending confirmation state until the user clicks the bubble's confirm button.
-    if (meta?.requestType === 'swipe') {
+    // A newly swiped or regenerated branch remains pending until the user selects it for positioning.
+    if (meta?.requestType === 'swipe' || meta?.requestType === 'regenerate') {
       const ctx = getContext?.() || {};
       const settings = readSettings();
       if (settings.masterEnabled === false || settings.castTrackingEnabled === false || settings.castSourceMode !== 'sub_api') {
@@ -615,6 +625,7 @@ export function createSubApiCastExtractor({
     markPendingSwipesSkippedOnNextSend,
     onGenerationEnded,
     cancelActive,
+    cancelIfTargetChanged,
     isBusy: () => Boolean(activeJob),
     getLastResult: () => lastResult,
     destroy: () => {
@@ -805,7 +816,13 @@ export function createPreSendFastSemanticController({
   let barEl = null;
   let activeRun = null;
   let lastRunDiagnostics = null;
-  let sameSentenceCache = null; // { key, semanticLines, resolvedPlaceId, resolvedPlacePath, resolvedTime, resolvedWeather, candidateCode }
+  // LJ59-SEMANTIC-SEND: only confirmed user input can open the network path.
+  const sameSentenceCache = new Map();
+  function rememberSentence(key, result) {
+    sameSentenceCache.delete(key);
+    sameSentenceCache.set(key, result);
+    if (sameSentenceCache.size > 32) sameSentenceCache.delete(sameSentenceCache.keys().next().value);
+  }
 
   function resolveTheme() {
     const saved = getStore?.()?.read?.() || {};
@@ -877,7 +894,7 @@ export function createPreSendFastSemanticController({
 
   function findTargetUserIndex(chat, requestType = 'normal') {
     if (!Array.isArray(chat) || !chat.length) return -1;
-    const retry = requestType === 'regenerate' || requestType === 'swipe';
+    const retry = ['regenerate', 'swipe', 'continue'].includes(requestType);
     let idx = chat.length - 1;
     if (retry) {
       while (idx >= 0 && !(chat[idx]?.is_user === true || chat[idx]?.role === 'user')) idx--;
@@ -889,6 +906,7 @@ export function createPreSendFastSemanticController({
   async function runPreSend({
     chat = [],
     requestType = 'normal',
+    userMessageConfirmed = false,
     settings: suppliedSettings = null,
     engine: suppliedEngine = null,
     timeoutMsOverride = null,
@@ -901,7 +919,8 @@ export function createPreSendFastSemanticController({
     if (settings.masterEnabled === false || settings.preSendFastSemanticEnabled !== true || settings.skipUserLocationInput === true) {
       return { status: 'disabled' };
     }
-    if (requestType === 'quiet' || requestType === 'impersonate') {
+    const retry = ['swipe', 'regenerate', 'continue'].includes(requestType);
+    if (!retry && (requestType !== 'normal' || !userMessageConfirmed)) {
       return { status: 'skipped_type' };
     }
 
@@ -909,7 +928,8 @@ export function createPreSendFastSemanticController({
     if (userIdx < 0) return { status: 'no_user_turn' };
 
     const rawMsg = chat[userIdx];
-    const rawUserText = String(rawMsg?.mes ?? rawMsg?.content ?? '').trim();
+    const originalUserText = String(rawMsg?.mes ?? rawMsg?.content ?? '');
+    const rawUserText = originalUserText.trim();
     if (!rawUserText || rawUserText.startsWith('/')) {
       return { status: 'passthrough_empty' };
     }
@@ -923,9 +943,14 @@ export function createPreSendFastSemanticController({
     // Reuse cached fast-semantic resolution on Swipe / Regenerate of the exact same user input sentence!
     const ctx = getContext?.() || {};
     const slotResolved = resolveSubApiSlotConfig(settings, 'fuzzyTimePlace', ctx);
-    const cacheKey = `${currentChatKeyFromContext(ctx)}::${userIdx}::${slotResolved.binding}::${rawUserText}`;
-    if ((requestType === 'swipe' || requestType === 'regenerate') && sameSentenceCache && sameSentenceCache.key === cacheKey) {
-      const c = sameSentenceCache;
+    const cacheKey = JSON.stringify([currentChatKeyFromContext(ctx), userIdx, slotResolved.binding, originalUserText]);
+    if (retry) {
+      const c = sameSentenceCache.get(cacheKey);
+      if (!c) {
+        lastRunDiagnostics = { applied: false, status: 'cache_miss', latencyMs: 0 };
+        return { status: 'cache_miss', diagnostics: lastRunDiagnostics };
+      }
+      rememberSentence(cacheKey, c);
       if (!c.semanticLines?.length) {
         const cachedNoChange = {
           status: 'no_change',
@@ -973,6 +998,7 @@ export function createPreSendFastSemanticController({
 
     // Cancel any previous lingering pre-send check
     if (activeRun) skipCurrent('superseded');
+    sameSentenceCache.delete(cacheKey);
 
     const startedAt = Date.now();
     const timeoutSec = normalizeFastSemanticTimeoutSec(settings.preSendFastSemanticTimeoutSec);
@@ -1122,6 +1148,7 @@ export function createPreSendFastSemanticController({
           }
         }
 
+        if (abortController.signal.aborted) return { status: 'aborted' };
         const semanticLines = [];
         if (parsed.resolvedTime) semanticLines.push(`Time：${parsed.resolvedTime}`);
         if (parsed.resolvedWeather) semanticLines.push(`Weather：${parsed.resolvedWeather}`);
@@ -1129,7 +1156,7 @@ export function createPreSendFastSemanticController({
 
         const latencyMs = Math.max(1, Date.now() - startedAt);
         if (!semanticLines.length) {
-          sameSentenceCache = { key: cacheKey, semanticLines: [], candidateCount: candidates.length };
+          rememberSentence(cacheKey, { semanticLines: [], candidateCount: candidates.length });
           return {
             status: 'no_change',
             latencyMs,
@@ -1137,8 +1164,7 @@ export function createPreSendFastSemanticController({
           };
         }
 
-        sameSentenceCache = {
-          key: cacheKey,
+        rememberSentence(cacheKey, {
           semanticLines: semanticLines.slice(),
           resolvedPlaceId,
           resolvedPlacePath,
@@ -1146,7 +1172,7 @@ export function createPreSendFastSemanticController({
           resolvedWeather: parsed.resolvedWeather,
           candidateCode: hitCandidate?.code || '',
           candidateCount: candidates.length,
-        };
+        });
 
         const augmentedChat = chat.map((m, idx) => {
           if (idx !== userIdx || !m || typeof m !== 'object') return m;
@@ -1190,9 +1216,6 @@ export function createPreSendFastSemanticController({
 
     try {
       const outcome = await Promise.race([racePromise, taskPromise]);
-      if (outcome?.status === 'timeout' || outcome?.status === 'skipped' || outcome?.status === 'error') {
-        if (sameSentenceCache?.key === cacheKey) sameSentenceCache = null;
-      }
       const latencyMs = Math.max(1, Date.now() - startedAt);
       const finalOutcome = outcome?.diagnostics
         ? outcome
@@ -1221,6 +1244,7 @@ export function createPreSendFastSemanticController({
 
   function destroy() {
     skipCurrent('destroyed');
+    sameSentenceCache.clear();
     barEl?.remove();
     barEl = null;
   }

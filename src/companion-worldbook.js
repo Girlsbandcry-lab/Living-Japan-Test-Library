@@ -1,4 +1,4 @@
-import { CAST_LOCATOR_ENTRY_COMMENT, isOwnedAnchorWorldbookEntry, resolveCharacterPrimaryWorldbookName } from './cast-character-reader.js';
+import { CAST_LOCATOR_ENTRY_COMMENT, isOwnedAnchorWorldbookEntry, resolveCharacterPrimaryWorldbookName, saveCastWorldInfo } from './cast-character-reader.js';
 import { normalizeCastRuleDepth } from './cast-prompt-rule.js';
 
 // LJ-R41-WORLDBOOK + Phase 2 @D 4 cast locator upgrade & one-click patcher for existing worldbooks.
@@ -276,7 +276,7 @@ export async function cleanInjectedEntriesFromBoundCharacterBook(context = {}, {
     }
   }
   if (removedComments.length > 0) {
-    await ctx.saveWorldInfo(targetName, loaded, true);
+    await saveCastWorldInfo(ctx, targetName, loaded);
     try { await ctx.reloadWorldInfoEditor?.(targetName); } catch {}
     try { await ctx.updateWorldInfoList?.(); } catch {}
   }
@@ -440,7 +440,7 @@ export async function injectCompanionEntriesIntoBoundCharacterBook(context = {},
     if (currentSpeaker(ctx)?.data?.extensions?.world !== boundName) throw new Error('酒馆尚未启用这个角色的主世界书，请重新绑定后再补入。');
   }
   alignCastEntries(loaded, targetDepth, {bound: true});
-  await ctx.saveWorldInfo(boundName, loaded, true);
+  await saveCastWorldInfo(ctx, boundName, loaded);
   if (ctx.loadWorldInfo === globalThis.SillyTavern?.getContext?.()?.loadWorldInfo) {
     const {worldInfoCache} = await import('/scripts/world-info.js');
     worldInfoCache.delete(boundName);
@@ -510,7 +510,7 @@ export async function ensureCompanionGlobalWorldbookMounted(context = {}, {
     }
   }
 
-  await ctx.saveWorldInfo(targetName, bookData, true);
+  await saveCastWorldInfo(ctx, targetName, bookData);
   try { await ctx.updateWorldInfoList?.(); } catch {}
 
   // Patch/ensure {{ljworldcast}} entry inside this companion worldbook too
@@ -646,7 +646,7 @@ export async function patchCurrentWorldbookWithCastLocator(context = {}, { depth
   }
 
   const result = alignCastEntries(chosenData, targetDepth);
-  await ctx.saveWorldInfo(chosenName, chosenData, true);
+  await saveCastWorldInfo(ctx, chosenName, chosenData);
   try { await ctx.reloadWorldInfoEditor?.(chosenName); } catch {}
   try { await ctx.updateWorldInfoList?.(); } catch {}
   return {bookName: chosenName, depth: targetDepth, ...result};

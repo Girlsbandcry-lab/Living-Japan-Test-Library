@@ -139,30 +139,11 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     const rect = panel.getBoundingClientRect?.();
     return rect && rect.width > 0 && rect.height > 0 ? rect : null;
   }
-  function avoidDockedPanel(point, edge) {
-    if (gesture?.dragging) return point;
-    const panelRect = openPanelRect();
-    if (!panelRect) return point;
-    const view = box();
-    let { x, y } = point;
-    const overlapsHoriz = x + outer > panelRect.left - 8 && x < panelRect.right + 8;
-    if (overlapsHoriz) {
-      const safeTop = Math.min(view.top + view.height - outer, Math.round(panelRect.top + 56));
-      const safeBottom = Math.max(safeTop, Math.round(panelRect.bottom - outer - 76));
-      if (y < safeTop) y = safeTop;
-      else if (y > safeBottom && x + outer > panelRect.right - 160) y = safeBottom;
-    }
-    if (!edge && overlapsHoriz && panelRect.left > view.left + outer + 12 && Math.abs(x + outer - panelRect.left) < outer + 16) {
-      x = Math.max(view.left + 6, Math.round(panelRect.left - outer - 8));
-    }
-    return { x, y };
-  }
   function applyPosition(value, edge) {
     const view = box(), maxX = Math.max(view.left, view.left + view.width - outer), maxY = Math.max(view.top, view.top + view.height - outer);
     const rawX = edge === 'left' ? view.left : edge === 'right' ? maxX : Math.max(view.left, Math.min(maxX, value.x));
     const rawY = edge === 'top' ? view.top : edge === 'bottom' ? maxY : Math.max(view.top, Math.min(maxY, value.y));
-    const adjusted = avoidDockedPanel({ x: rawX, y: rawY }, edge);
-    const applied = { x: Math.round(Math.max(view.left, Math.min(maxX, adjusted.x))), y: Math.round(Math.max(view.top, Math.min(maxY, adjusted.y))) };
+    const applied = { x: Math.round(rawX), y: Math.round(rawY) };
     control.style.left = `${applied.x}px`; control.style.top = `${applied.y}px`; control.style.right = 'auto'; control.style.bottom = 'auto';
     notifyCompanion();
     return applied;
@@ -531,9 +512,8 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     }
     if (done.dragging) {
       suppressUntil = now() + 500;
-      const customDrop = castCompanion?.resolveCompanionDrop?.(done.point, box(), outer, { fromCompanion: Boolean(done.companion) });
-      savedEdge = customDrop ? customDrop.edge : nearestEdge();
-      savedPoint = applyPosition(customDrop ? customDrop.point : done.point, savedEdge);
+      savedEdge = nearestEdge();
+      savedPoint = applyPosition(done.point, savedEdge);
       const position = { ...savedPoint }, edge = savedEdge;
       const owner = mapId;
       const savedPosition = mapPreferences ? mapPreferences.save(owner, position, edge)
@@ -617,14 +597,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
       if (!castCompanion) {
         perchedMode = false;
         control.removeAttribute('data-cast-perched');
-        control.removeAttribute('data-cast-closing');
         delete control.dataset.castPerchKind;
-        control.style.removeProperty('--lj-cast-lift');
-        control.style.removeProperty('--lj-cast-offset-x');
-        control.style.removeProperty('--lj-cast-offset-y');
-        control.style.removeProperty('--lj-cast-close-ms');
-        control.style.removeProperty('--lj-cast-close-tx');
-        control.style.removeProperty('--lj-cast-close-ty');
         render();
         scheduleIdle();
       } else {
@@ -642,37 +615,6 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
       if (next) control.dataset.castPerchKind = next;
       else delete control.dataset.castPerchKind;
       render();
-    },
-    setCompanionOffset(dx = 0, dy = 0) {
-      const vx = `${Math.round(Number(dx) || 0)}px`;
-      const vy = `${Math.round(Number(dy) || 0)}px`;
-      if (control.style.getPropertyValue('--lj-cast-offset-x') !== vx) {
-        control.style.setProperty('--lj-cast-offset-x', vx);
-      }
-      if (control.style.getPropertyValue('--lj-cast-offset-y') !== vy) {
-        control.style.setProperty('--lj-cast-offset-y', vy);
-      }
-    },
-    setCompanionClosing(durationMs = 0, tx = 0, ty = 0) {
-      const ms = Number(durationMs) > 0 ? Math.round(Number(durationMs)) : 0;
-      if (ms > 0) {
-        control.style.setProperty('--lj-cast-close-ms', `${ms}ms`);
-        control.style.setProperty('--lj-cast-close-tx', `${Math.round(Number(tx) || 0)}px`);
-        control.style.setProperty('--lj-cast-close-ty', `${Math.round(Number(ty) || 0)}px`);
-        control.setAttribute('data-cast-closing', 'true');
-      } else {
-        control.removeAttribute('data-cast-closing');
-        control.style.removeProperty('--lj-cast-close-ms');
-        control.style.removeProperty('--lj-cast-close-tx');
-        control.style.removeProperty('--lj-cast-close-ty');
-      }
-    },
-    setVerticalLift(px) {
-      const n = Number(px) > 0 ? Math.round(Number(px)) : 0;
-      const val = n > 0 ? `${n}px` : '0px';
-      if (control.style.getPropertyValue('--lj-cast-lift') !== val) {
-        control.style.setProperty('--lj-cast-lift', val);
-      }
     },
     revealFromCompanion() {
       reveal();

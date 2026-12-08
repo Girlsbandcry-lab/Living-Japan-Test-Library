@@ -13,6 +13,7 @@ import {
   isInternalLivingJapanEntry,
   isOwnedAnchorWorldbookEntry,
   readActiveCastCharacters,
+  saveCastWorldInfo,
   resolveCharacterPrimaryWorldbookName,
 } from './cast-character-reader.js';
 import { checkedEntries, companionWorldbookTitle, nextEntryUid } from './companion-worldbook.js';
@@ -3115,7 +3116,7 @@ export async function saveAnchorsToCharacterPrimaryWorldbook({
     const taken = new Set([...forbiddenSharedNames, ...existingBookNames, ...[...existingBookNames].map(s => s.toLowerCase())]);
     targetBookName = sanitizeBookNameForCharacter(leadRef.card?.name || leadRef.card?.data?.name || '角色', taken);
     loadedData = { entries: {} };
-    await ctx.saveWorldInfo(targetBookName, loadedData, true);
+    await saveCastWorldInfo(ctx, targetBookName, loadedData);
     createdNewBook = true;
 
     leadRef.card.world = targetBookName;
@@ -3127,7 +3128,7 @@ export async function saveAnchorsToCharacterPrimaryWorldbook({
   }
 
   const { data: updatedData, createdNewEntry, uid } = upsertTopAnchorEntryInBookData(loadedData, contentText);
-  await ctx.saveWorldInfo(targetBookName, updatedData, true);
+  await saveCastWorldInfo(ctx, targetBookName, updatedData);
   try { await ctx.updateWorldInfoList?.(); } catch {}
   try { await ctx.reloadWorldInfoEditor?.(targetBookName); } catch {}
 
@@ -3177,7 +3178,7 @@ export async function bindOrCreatePrimaryWorldbookForActiveCard({
   } else {
     const taken = new Set([...forbidden, ...existingNames, ...existingNames.map(s => s.toLowerCase())]);
     finalBookName = sanitizeBookNameForCharacter(card?.name || card?.data?.name || '角色', taken);
-    await ctx.saveWorldInfo(finalBookName, { entries: {} }, true);
+    await saveCastWorldInfo(ctx, finalBookName, { entries: {} });
     createdNewBook = true;
   }
 
@@ -3217,7 +3218,7 @@ export async function clearAllAnchorsFromPrimaryWorldbook({
     }
   }
   if (removed > 0) {
-    await ctx.saveWorldInfo(bookName, data, true);
+    await saveCastWorldInfo(ctx, bookName, data);
     try { await ctx.reloadWorldInfoEditor?.(bookName); } catch {}
   }
   return { ok: true, removed, bookName };

@@ -494,8 +494,14 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
 
   // Case A: Default OFF -> 0 Sub-API calls, instant send
   const originalUserSentence = '四天后的周六傍晚雨停放晴，我们去高桥莲平时买专业书的那家书店找画册';
-  liveChat.push({ is_user: true, mes: originalUserSentence });
-  await callbacks.get('GENERATION_AFTER_COMMANDS')('normal', {}, false);
+  async function sendUserSentence() {
+    // Run each normal submission from the same history fixture in SillyTavern's event order.
+    liveChat.splice(1);
+    await callbacks.get('GENERATION_AFTER_COMMANDS')('normal', {}, false);
+    liveChat.push({ is_user: true, mes: originalUserSentence });
+    await callbacks.get('MESSAGE_SENT')(liveChat.length - 1);
+  }
+  await sendUserSentence();
   assert.equal(fastApiCalls.length, 0, '快读语义默认关闭时必须 100% 零调用直发');
   assert.equal(capturedPreparedCalls.at(-1).lastText, originalUserSentence);
 
@@ -503,7 +509,7 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
   storeState.livingJapanSettings.preSendFastSemanticEnabled = true;
   storeState.revision += 1;
   capturedPreparedCalls = [];
-  await callbacks.get('GENERATION_AFTER_COMMANDS')('normal', {}, false);
+  await sendUserSentence();
   assert.equal(fastApiCalls.length, 1);
   assert.doesNotMatch(fastApiCalls[0].messages.at(-1).content, /严禁泄露原名/);
   assert.doesNotMatch(fastApiCalls[0].messages.at(-1).content, /三千字长正文/);
@@ -538,7 +544,7 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
     t.unref?.();
   });
   const tSkipStart = Date.now();
-  const skipGenPromise = callbacks.get('GENERATION_AFTER_COMMANDS')('normal', {}, false);
+  const skipGenPromise = sendUserSentence();
   await new Promise(r => setTimeout(r, 15));
   assert.equal(fastController.isRunning(), true);
   fastController.skipCurrent();
@@ -552,7 +558,7 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
   // Case D: Hanging Sub-API + Timeout -> automatic pass-through at deadline
   customTimeoutMs = 90;
   const tTimeoutStart = Date.now();
-  await callbacks.get('GENERATION_AFTER_COMMANDS')('normal', {}, false);
+  await sendUserSentence();
   const timeoutElapsed = Date.now() - tTimeoutStart;
   assert.ok(timeoutElapsed >= 65 && timeoutElapsed < 600, `超时应在设定时限自动无感放行，实际耗时 ${timeoutElapsed}ms`);
   assert.equal(fastController.getLastDiagnostics()?.status, 'timeout');
@@ -594,9 +600,14 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
   try {
     capturedPreparedCalls = [];
     const callsBeforeRegen = fastApiCalls.length;
-    // First regenerate after Case D's timeout (which cleared invalidated cache) resolves & populates sameSentenceCache
+    await callbacks.get('GENERATION_AFTER_COMMANDS')('swipe', {}, false);
     await callbacks.get('GENERATION_AFTER_COMMANDS')('regenerate', {}, false);
-    assert.equal(fastApiCalls.length, callsBeforeRegen + 1, '超时未成稿后首次点重新生成且输入框留有草稿时，快读语义仍须正常触发');
+    await callbacks.get('GENERATION_AFTER_COMMANDS')('continue', {}, false);
+    assert.equal(fastApiCalls.length, callsBeforeRegen, '上次超时且输入框留有草稿时，右滑、重新生成和继续均须零调用');
+    assert.equal(fastController.getLastDiagnostics()?.status, 'cache_miss');
+    capturedPreparedCalls = [];
+    await sendUserSentence();
+    assert.equal(fastApiCalls.length, callsBeforeRegen + 1, '新发信才允许快读');
     assert.equal(capturedPreparedCalls.length, 2, '历史回退命中旧楼层时应触发 focusPlaceId + exclusiveFocus 精准接管');
     assert.equal(capturedPreparedCalls[1].focusPlaceId, 'place:kinokuniya');
     assert.equal(capturedPreparedCalls[1].exclusiveFocus, true);
@@ -926,11 +937,13 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
       });
 
       const pendingDay = ctrl.runPreSend({
+        userMessageConfirmed: true,
         chat: [{ is_user: true, mes: '下周六傍晚回老地方' }],
         requestType: 'normal',
       });
       // Supersede immediately with a second runPreSend and confirm the status bar remains visible after microtasks!
       const pendingDay2 = ctrl.runPreSend({
+        userMessageConfirmed: true,
         chat: [{ is_user: true, mes: '下周日傍晚回老地方' }],
         requestType: 'normal',
       });
@@ -949,6 +962,7 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
 
       storeState.extensionUi.theme = 'night';
       const pendingNight = ctrl.runPreSend({
+        userMessageConfirmed: true,
         chat: [{ is_user: true, mes: '除夕夜去神社参拜' }],
         requestType: 'normal',
         timeoutMsOverride: 75,

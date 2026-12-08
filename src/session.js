@@ -230,14 +230,17 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (currentRequest?.ended) finishRequest(currentRequest);
     refreshCaches();
     const gate = engine.requestGate(type, options, dryRun);
-    currentRequest = { id: ++requestSerial, type, automaticTrigger: Boolean(options?.automatic_trigger), gate, dryRun: Boolean(dryRun), parentStationSelectionCache: {}, interestSelectionCache: {}, peerPlaceSelectionCache: peerCache(settings) };
+    const ctx = readContext();
+    currentRequest = { id: ++requestSerial, type, automaticTrigger: Boolean(options?.automatic_trigger), gate, dryRun: Boolean(dryRun),
+      chatId: ctx.chatId ?? ctx.getCurrentChatId?.(), priorLength: ctx.chat?.length || 0,
+      parentStationSelectionCache: {}, interestSelectionCache: {}, peerPlaceSelectionCache: peerCache(settings) };
     if (!dryRun) lastActualInjection = {
       kind: 'actual', status: gate.allowed ? 'pending' : 'rejected', requestId: currentRequest.id,
       startedAt: now(), completedAt: gate.allowed ? null : now(), prompt: '', packageIds: [],
       diagnostics: { route: 'macro', macro: '{{' + engine.data.macroName + '}}', requestType: type, gate, packageIds: [], reason: gate.allowed ? 'waiting_for_macro' : gate.reason }, error: null
     };
     if (!gate.allowed) lastDiagnostics = clone(lastActualInjection?.diagnostics || { requestType: type, gate, packageIds: [] });
-    notify('generation', null, { requestType: type });
+    if (!dryRun) notify('generation', null, { requestType: type });
     if (!gate.allowed) return;
     // Plain composer submissions are confirmed by MESSAGE_SENT; special and empty sends can reuse the existing chat.
     if (!dryRun && type === 'normal' && !options.automatic_trigger && readContext().eventTypes?.MESSAGE_SENT) {
@@ -269,7 +272,9 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         }
       }
       request.chat = workingChat;
+      const semanticRead = request.userMessageConfirmed || ['swipe', 'regenerate', 'continue'].includes(request.type);
       if (
+        semanticRead &&
         typeof preSendHook === 'function' &&
         !request.dryRun &&
         request.gate.allowed &&
@@ -278,21 +283,12 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         settings?.preSendFastSemanticEnabled === true &&
         settings?.skipUserLocationInput !== true
       ) {
-        const rawComposer = (
-          request.type === 'normal' &&
-          !request.automaticTrigger &&
-          readContext().eventTypes?.MESSAGE_SENT &&
-          !request.userMessageConfirmed
-        )
-          ? globalThis.document?.getElementById('send_textarea')?.value?.trim()
-          : '';
-        const pendingComposer = rawComposer && !rawComposer.startsWith('/') ? rawComposer : '';
-        if (!pendingComposer) {
           request.fastSemanticDone = true;
           try {
             const fastRes = await preSendHook({
               chat: request.chat,
               requestType: request.type,
+              userMessageConfirmed: Boolean(request.userMessageConfirmed),
               settings,
               engine,
             });
@@ -306,7 +302,6 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
           } catch {
             // Fast semantic mode fails open without interrupting user send
           }
-        }
       }
       let places = await preparePlaceRequest(request.type, settings, request.chat, request.peerPlaceSelectionCache);
       if (currentRequest !== request) return;
@@ -348,8 +343,14 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   async function onUserMessageSent(index) {
     const request = currentRequest;
-    if (request?.type === 'normal' && !request.dryRun && request.gate.allowed && !request.outbound && !request.preparationError && readContext().chat?.[index]?.is_user) {
+    const ctx = readContext(), msg = ctx.chat?.[index];
+    if (request?.type === 'normal' && !request.dryRun && !request.automaticTrigger && !request.userMessageConfirmed &&
+        !request.outbound && !request.ended && request.chatId === (ctx.chatId ?? ctx.getCurrentChatId?.()) &&
+        Number.isInteger(index) && index >= request.priorLength && index === ctx.chat?.length - 1 &&
+        (msg?.is_user === true || msg?.role === 'user')) {
       request.userMessageConfirmed = true;
+      notify('user-message-sent');
+      if (!request.gate.allowed || request.preparationError) return;
       request.expansion = null;
       await prepareCurrentChat(request);
     }
@@ -451,6 +452,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (!request || type === 'first_message') return;
     if (request.awaitingReplyId != null && index !== request.awaitingReplyId) return;
     request.replyReceived = true;
+    if (!request.dryRun) notify('reply-received', null, {requestType: request.type});
     if (request.ended && !request.endTimer) request.endTimer = setTimeout(() => finishRequest(request), 0);
   }
 

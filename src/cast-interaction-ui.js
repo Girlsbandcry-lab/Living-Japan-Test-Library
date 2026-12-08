@@ -10,6 +10,7 @@ import {
   injectActionIntoTextarea,
 } from './cast-drama-actions.js';
 import { formatAssistantCastHtml } from './cast-tag-parser.js';
+import { visibleCastView, crowdedCastSide, positionCastPaper, watchCastPanel } from './cast-scroll-layout.js';
 import { foldSmartKey } from './smart-name-folding.js';
 
 function escapeHtml(value) {
@@ -92,7 +93,7 @@ export function upgradeRenderedChatCastBlocks(doc, {
           `<button type="button" class="lj-swipe-confirm-btn is-secondary" data-lj-swipe-confirm="${mesId}">手动补排</button>`;
       } else {
         bar.innerHTML =
-          '<span class="lj-swipe-confirm-copy">📍 本条右滑候选分支尚未排定角色位置</span>' +
+          '<span class="lj-swipe-confirm-copy">📍 本分支尚未排定角色位置</span>' +
           `<button type="button" class="lj-swipe-confirm-btn" data-lj-swipe-confirm="${mesId}">✦ 确认采用此分支并生成位置</button>`;
       }
       if (!existingSwipeBar) {
@@ -164,9 +165,9 @@ export function createCastInteractionUI({
   let isRenderingDom = false;
   let suppressFocusOutIdle = false;
   let requireLeaveAfterManualClose = false;
-  let currentLift = 0;
-  let currentOffsetX = 0;
-  let currentOffsetY = 0;
+  let crowded = false, crowdExpanded = false;
+  const panelWatch = watchCastPanel(win, () => !destroyed && render());
+  const frameOutside = new Set();
   let dragLockDockSide = '';
   let pendingCompanionDragSide = '';
   let closingTimer = null;
@@ -399,7 +400,7 @@ export function createCastInteractionUI({
       const r = ctrl.getBoundingClientRect();
       const vw = win.visualViewport?.width || win.innerWidth || 1024;
       const vl = win.visualViewport?.offsetLeft || 0;
-      const baseCenterX = (r.left - currentOffsetX) + (r.width || 58) / 2;
+      const baseCenterX = r.left + (r.width || 58) / 2;
       if (r.width > 0 && baseCenterX < (vl + vw / 2)) return 'left';
     }
     return 'right';
@@ -413,7 +414,7 @@ export function createCastInteractionUI({
       const r = ctrl.getBoundingClientRect();
       const vw = win.visualViewport?.width || win.innerWidth || 1024;
       const vl = win.visualViewport?.offsetLeft || 0;
-      const baseCenterX = (r.left - currentOffsetX) + (r.width || 58) / 2;
+      const baseCenterX = r.left + (r.width || 58) / 2;
       return baseCenterX > (vl + vw / 2) ? 'left' : 'right';
     }
     return 'left';
@@ -437,7 +438,6 @@ export function createCastInteractionUI({
     closingMode = '';
     closingLockedLeft = '';
     closingLockedTop = '';
-    entry?.setCompanionClosing?.(0);
     const level1El = pcRoot.querySelector('.lj-level1-scroll');
     if (level1El) {
       level1El.removeAttribute('data-closing');
@@ -480,22 +480,11 @@ export function createCastInteractionUI({
     level1El.style.setProperty('--ljc-close-ms', `${durationMs}ms`);
     level1El.setAttribute('data-closing', mode);
 
-    // Pure GPU compositor translate3d linear glide during close — keep margin-left/top untouched until commit!
-    const closeTx = -currentOffsetX;
-    const closeTy = currentLift - currentOffsetY;
-    entry?.setCompanionClosing?.(durationMs, closeTx, closeTy);
-
     closingTimer = win.setTimeout(() => {
       closingTimer = null;
       closingMode = '';
       closingLockedLeft = '';
       closingLockedTop = '';
-      currentLift = 0;
-      currentOffsetX = 0;
-      currentOffsetY = 0;
-      entry?.setCompanionClosing?.(0);
-      entry?.setVerticalLift?.(0);
-      entry?.setCompanionOffset?.(0, 0);
       onCommit?.();
     }, durationMs);
     return true;
@@ -864,201 +853,39 @@ export function createCastInteractionUI({
 
   function positionPcElements() {
     if (pcRoot.hidden || !entry?.control) return;
-    const view = {
-      left: win.visualViewport?.offsetLeft || 0,
-      top: win.visualViewport?.offsetTop || 0,
-      width: win.visualViewport?.width || win.innerWidth || 1024,
-      height: win.visualViewport?.height || win.innerHeight || 768,
-    };
-    const viewRight = view.left + view.width;
-    const viewBottom = view.top + view.height;
-    const dockSide = resolveDockSide();
+    positionCastPaper({
+      win, side: resolveDockSide(), bird: entry.control.getBoundingClientRect(),
+      closed: !closedSlot.hidden && closedSlot.firstElementChild,
+      roster: !level1Slot.hidden && level1Slot.firstElementChild,
+      drawer: !level2Slot.hidden && level2Slot.firstElementChild,
+      closing: Boolean(closingTimer),
+    });
+  }
 
-    const closedEl = !closedSlot.hidden ? closedSlot.querySelector('.lj-closed-scroll') : null;
-    if (closedEl) {
-      currentLift = 0;
-      currentOffsetX = 0;
-      currentOffsetY = 0;
-      entry.setCompanionClosing?.(0);
-      entry.setVerticalLift?.(0);
-      entry.setCompanionOffset?.(0, 0);
-      const birdRect = entry.control.getBoundingClientRect();
-      if (dockSide === 'top' || dockSide === 'bottom') {
-        const cw = closedEl.offsetWidth || 240;
-        const ch = closedEl.offsetHeight || 44;
-        const top = dockSide === 'top'
-          ? view.top + 2
-          : Math.max(view.top + 2, viewBottom - ch - 2);
-        const left = (birdRect.right + 4 + cw <= viewRight - 6)
-          ? Math.max(view.left + 6, Math.round(birdRect.right + 4))
-          : Math.max(view.left + 6, Math.min(viewRight - cw - 6, Math.round(birdRect.left - cw - 4)));
-        closedEl.style.left = `${Math.round(left)}px`;
-        closedEl.style.top = `${Math.round(top)}px`;
-        return;
-      }
-      const cw = closedEl.offsetWidth || 54;
-      const ch = closedEl.offsetHeight || 192;
-      const left = dockSide === 'left'
-        ? view.left + 2
-        : Math.max(view.left + 2, viewRight - cw - 2);
-      let top;
-      if (birdRect.bottom + ch <= viewBottom - 8) {
-        top = Math.max(view.top + 8, Math.round(birdRect.bottom - 2));
-      } else {
-        top = Math.max(view.top + 8, Math.min(viewBottom - ch - 8, Math.round(birdRect.top - ch + 2)));
-      }
-      closedEl.style.left = `${Math.round(left)}px`;
-      closedEl.style.top = `${Math.round(top)}px`;
-      return;
+  function syncFrameOutside() {
+    const frames = crowdExpanded
+      ? Array.from(doc.querySelectorAll('#living-japan-viewport iframe'), frame => frame.contentDocument).filter(Boolean)
+      : [];
+    for (const child of frameOutside) {
+      if (frames.includes(child)) continue;
+      child.removeEventListener('pointerdown', closeCrowdedOverlay, true);
+      frameOutside.delete(child);
     }
-
-    const level1El = !level1Slot.hidden ? level1Slot.querySelector('.lj-level1-scroll') : null;
-    if (!level1El) return;
-    if (closingTimer) {
-      if (!level1El.style.left && closingLockedLeft) level1El.style.left = closingLockedLeft;
-      if (!level1El.style.top && closingLockedTop) level1El.style.top = closingLockedTop;
-      return;
+    for (const child of frames) {
+      if (frameOutside.has(child)) continue;
+      child.addEventListener('pointerdown', closeCrowdedOverlay, true);
+      frameOutside.add(child);
     }
-    if (entrySnapshot.dragging) {
-      currentLift = 0;
-      currentOffsetX = 0;
-      currentOffsetY = 0;
-      entry.setVerticalLift?.(0);
-      entry.setCompanionOffset?.(0, 0);
-    }
+  }
 
-    const rawRect = entry.control.getBoundingClientRect();
-    const birdWidth = rawRect.width || entrySnapshot.outer || 58;
-    const birdHeight = rawRect.height || entrySnapshot.outer || 58;
-    const clawOverlap = Math.max(8, Math.round(birdHeight * 0.138));
-    if (dockSide === 'top' || dockSide === 'bottom') {
-      const birdClear = Math.max(50, Math.round(birdHeight - clawOverlap + 12));
-      const extraBars = uiState.addCharOpen ? 158 : 114;
-      level1El.style.setProperty('--ljc-vertical-reserve', `${birdClear + extraBars}px`);
-    } else {
-      level1El.style.removeProperty('--ljc-vertical-reserve');
-    }
-    const sw = level1El.offsetWidth || (dockSide === 'top' || dockSide === 'bottom' ? 288 : 292);
-    const sh = level1El.offsetHeight || 210;
-
-    let scrollLeft;
-    let scrollTop;
-
-    if (dockSide === 'top') {
-      if (currentLift !== 0) {
-        currentLift = 0;
-        entry.setVerticalLift?.(0);
-      }
-      if (entrySnapshot.dragging) {
-        scrollLeft = Math.max(view.left + 4, Math.min(viewRight - sw - 4, Math.round(rawRect.left + (birdWidth - sw) / 2)));
-        scrollTop = Math.max(view.top + 2, Math.min(viewBottom - sh - 4, Math.round(rawRect.top - sh + clawOverlap)));
-      } else {
-        const baseLeft = rawRect.left - currentOffsetX;
-        const baseTop = rawRect.top - currentOffsetY;
-        const fitsRight = baseLeft + birdWidth + 4 + 212 <= viewRight - 6;
-        const spanMid = fitsRight
-          ? (baseLeft + (birdWidth + 4 + 212) / 2)
-          : (baseLeft + birdWidth - (birdWidth + 4 + 212) / 2);
-        scrollLeft = Math.max(view.left + 6, Math.min(viewRight - sw - 6, Math.round(spanMid - sw / 2)));
-        scrollTop = view.top + 2;
-        const desiredBirdLeft = Math.round(scrollLeft + (sw - birdWidth) / 2);
-        const desiredBirdTop = Math.min(viewBottom - birdHeight - 4, Math.round(scrollTop + sh - clawOverlap));
-        const nextOffX = desiredBirdLeft - Math.round(baseLeft);
-        const nextOffY = desiredBirdTop - Math.round(baseTop);
-        if (nextOffX !== currentOffsetX || nextOffY !== currentOffsetY) {
-          currentOffsetX = nextOffX;
-          currentOffsetY = nextOffY;
-          entry.setCompanionOffset?.(nextOffX, nextOffY);
-        }
-      }
-    } else if (dockSide === 'bottom') {
-      if (currentLift !== 0) {
-        currentLift = 0;
-        entry.setVerticalLift?.(0);
-      }
-      if (entrySnapshot.dragging) {
-        scrollLeft = Math.max(view.left + 4, Math.min(viewRight - sw - 4, Math.round(rawRect.left + (birdWidth - sw) / 2)));
-        scrollTop = Math.max(view.top + 4, Math.min(viewBottom - sh - 2, Math.round(rawRect.bottom - clawOverlap)));
-      } else {
-        const baseLeft = rawRect.left - currentOffsetX;
-        const baseTop = rawRect.top - currentOffsetY;
-        const fitsRight = baseLeft + birdWidth + 4 + 212 <= viewRight - 6;
-        const spanMid = fitsRight
-          ? (baseLeft + (birdWidth + 4 + 212) / 2)
-          : (baseLeft + birdWidth - (birdWidth + 4 + 212) / 2);
-        scrollLeft = Math.max(view.left + 6, Math.min(viewRight - sw - 6, Math.round(spanMid - sw / 2)));
-        scrollTop = Math.max(view.top + birdHeight - clawOverlap + 4, viewBottom - sh - 2);
-        const desiredBirdLeft = Math.round(scrollLeft + (sw - birdWidth) / 2);
-        const desiredBirdTop = Math.max(view.top + 2, Math.round(scrollTop - birdHeight + clawOverlap));
-        const nextOffX = desiredBirdLeft - Math.round(baseLeft);
-        const nextOffY = desiredBirdTop - Math.round(baseTop);
-        if (nextOffX !== currentOffsetX || nextOffY !== currentOffsetY) {
-          currentOffsetX = nextOffX;
-          currentOffsetY = nextOffY;
-          entry.setCompanionOffset?.(nextOffX, nextOffY);
-        }
-      }
-    } else {
-      if (currentOffsetX !== 0 || currentOffsetY !== 0) {
-        currentOffsetX = 0;
-        currentOffsetY = 0;
-        entry.setCompanionOffset?.(0, 0);
-      }
-      const baseTop = rawRect.top + currentLift;
-      const baseBottom = baseTop + birdHeight;
-      const desiredTop = baseBottom - clawOverlap;
-      const overflow = (desiredTop + sh) - (viewBottom - 10);
-      const neededLift = (!entrySnapshot.dragging && overflow > 0)
-        ? Math.min(Math.max(0, Math.round(baseTop - (view.top + 6))), Math.ceil(overflow))
-        : 0;
-      if (neededLift !== currentLift) {
-        currentLift = neededLift;
-        entry.setVerticalLift?.(neededLift);
-      }
-      const perchedBottom = baseBottom - currentLift;
-      scrollTop = Math.max(view.top + 8, Math.min(viewBottom - sh - 8, Math.round(perchedBottom - clawOverlap)));
-      if (dockSide === 'right') {
-        scrollLeft = (!entrySnapshot.dragging && entrySnapshot.dockEdge === 'right')
-          ? Math.max(view.left + 2, viewRight - sw - 2)
-          : Math.max(view.left + 4, Math.min(viewRight - sw - 4, Math.round(rawRect.right - sw)));
-      } else {
-        scrollLeft = (!entrySnapshot.dragging && entrySnapshot.dockEdge === 'left')
-          ? Math.min(viewRight - sw - 2, view.left + 2)
-          : Math.max(view.left + 4, Math.min(viewRight - sw - 4, Math.round(rawRect.left)));
-      }
-    }
-
-    level1El.style.left = `${Math.round(scrollLeft)}px`;
-    level1El.style.top = `${Math.round(scrollTop)}px`;
-
-    const level2El = !level2Slot.hidden ? level2Slot.querySelector('.lj-level2-pure-paper') : null;
-    if (level2El) {
-      const dw = level2El.offsetWidth || 330;
-      const dh = level2El.offsetHeight || 300;
-      const preferLeft = dockSide === 'right'
-        ? true
-        : (dockSide === 'left' ? false : ((scrollLeft + sw / 2) > (view.left + view.width / 2)));
-      let drawerLeft;
-      if (preferLeft) {
-        drawerLeft = scrollLeft - dw - 8;
-        if (drawerLeft < view.left + 8) {
-          drawerLeft = scrollLeft + sw + 8 <= viewRight - dw - 8
-            ? scrollLeft + sw + 8
-            : view.left + 8;
-        }
-      } else {
-        drawerLeft = scrollLeft + sw + 8;
-        if (drawerLeft + dw > viewRight - 8) {
-          drawerLeft = scrollLeft - dw - 8 >= view.left + 8
-            ? scrollLeft - dw - 8
-            : Math.max(view.left + 8, viewRight - dw - 8);
-        }
-      }
-      const baseDrawerTop = dockSide === 'bottom' ? (scrollTop + sh - dh) : scrollTop;
-      const drawerTop = Math.max(view.top + 8, Math.min(viewBottom - dh - 8, baseDrawerTop));
-      level2El.style.left = `${Math.round(drawerLeft)}px`;
-      level2El.style.top = `${Math.round(drawerTop)}px`;
-    }
+  function closeCrowdedOverlay() {
+    if (!crowded || !crowdExpanded) return;
+    crowdExpanded = false;
+    uiState.pcPinnedOpen = false;
+    uiState.pcDrawerOpen = false;
+    uiState.addCharOpen = false;
+    uiState.rebindOpen = false;
+    render();
   }
 
   function renderClosedPlaqueHtml(dockSide, castState, vms) {
@@ -1117,6 +944,13 @@ export function createCastInteractionUI({
     pcRoot.dataset.theme = theme;
     const keepWithPanel = Boolean(entry?.control?.hasAttribute?.('data-keep-with-panel'));
     const hiddenByPanel = Boolean(entrySnapshot.isOpen && !keepWithPanel);
+    const panel = entrySnapshot.isOpen && keepWithPanel ? doc.getElementById('living-japan-viewport') : null;
+    panelWatch.track(panel);
+    crowded = Boolean(panel && entrySnapshot.dockEdge && crowdedCastSide(visibleCastView(win),
+      panel.getBoundingClientRect(), resolveDockSide(), entry.control.getBoundingClientRect()));
+    if (!crowded || settings.castTrackingEnabled === false) crowdExpanded = false;
+    pcRoot.toggleAttribute('data-crowded', crowded);
+    syncFrameOutside();
     if (settings.castTrackingEnabled === false || hiddenByPanel) {
       if (closingTimer) {
         win.clearTimeout(closingTimer);
@@ -1125,20 +959,14 @@ export function createCastInteractionUI({
       }
       pcRoot.hidden = true;
       clearPcSlots();
-      currentLift = 0;
-      currentOffsetX = 0;
-      currentOffsetY = 0;
-      entry?.setCompanionClosing?.(0);
       entry?.setPerchedMode?.(false);
-      entry?.setVerticalLift?.(0);
-      entry?.setCompanionOffset?.(0, 0);
       return;
     }
 
     pcRoot.hidden = false;
     const dockSide = resolveDockSide();
     const isDocked = Boolean(entrySnapshot.dockEdge);
-    const isEdgeClosed = Boolean(isDocked && entrySnapshot.edgeHidden && !entrySnapshot.dragging);
+    const isEdgeClosed = !entrySnapshot.dragging && (crowded ? !crowdExpanded : Boolean(isDocked && entrySnapshot.edgeHidden));
     const sceneHeadline = buildSceneHeadline(castState);
 
     if (isEdgeClosed) {
@@ -1157,13 +985,7 @@ export function createCastInteractionUI({
       focusInsidePc = false;
       uiState.pcDrawerOpen = false;
       uiState.pcPinnedOpen = false;
-      currentLift = 0;
-      currentOffsetX = 0;
-      currentOffsetY = 0;
-      entry?.setCompanionClosing?.(0);
       entry?.setPerchedMode?.(false);
-      entry?.setVerticalLift?.(0);
-      entry?.setCompanionOffset?.(0, 0);
 
       const shouldSettle = wasPcEdgeClosed === false;
       wasPcEdgeClosed = true;
@@ -1177,12 +999,14 @@ export function createCastInteractionUI({
       lastPcDrawerCharId = '';
 
       closedSlot.hidden = false;
-      const plaqueHtml = renderClosedPlaqueHtml(dockSide, castState, vms);
+      const plaqueHtml = crowded
+        ? '<button type="button" class="lj-cast-micro" data-cast-action="expand-edge" aria-label="展开人物名录" aria-expanded="false">名录 · ' + vms.length + '</button>'
+        : renderClosedPlaqueHtml(dockSide, castState, vms);
       if (plaqueHtml !== lastClosedPlaqueSig) {
         closedSlot.innerHTML = plaqueHtml;
         lastClosedPlaqueSig = plaqueHtml;
       }
-      const closedEl = closedSlot.querySelector('.lj-closed-scroll');
+      const closedEl = crowded ? null : closedSlot.querySelector('.lj-closed-scroll');
       if (closedEl && shouldSettle) {
         closedEl.setAttribute('data-settling', 'true');
         if (settleTimer) win.clearTimeout(settleTimer);
@@ -1398,6 +1222,7 @@ export function createCastInteractionUI({
       level2Slot.innerHTML =
         '<div class="lj-level2-pure-paper lj-cast-scroll" data-char-id="' + escapeHtml(activeVm.id) + '"' +
           (enteringChar ? ' data-drawer-entering="true"' : '') + '>' +
+          '<button type="button" class="lj-roster-back" data-cast-action="close-pc-drawer">‹ 返回名录</button>' +
           '<div class="lj-level2-head">' +
             '<div class="lj-level2-title">' +
               '<span class="lj-seal" data-tone="' + escapeHtml(activeVm.tone) + '">' + escapeHtml(activeVm.seal) + '</span>' +
@@ -1662,6 +1487,10 @@ export function createCastInteractionUI({
     isRenderingDom = true;
     try {
       if (isMobileSurface()) {
+        crowded = false;
+        crowdExpanded = false;
+        panelWatch.track(null);
+        syncFrameOutside();
         if (closingTimer) {
           win.clearTimeout(closingTimer);
           closingTimer = null;
@@ -1669,13 +1498,7 @@ export function createCastInteractionUI({
         }
         pcRoot.hidden = true;
         clearPcSlots();
-        currentLift = 0;
-        currentOffsetX = 0;
-        currentOffsetY = 0;
-        entry?.setCompanionClosing?.(0);
         entry?.setPerchedMode?.(false);
-        entry?.setVerticalLift?.(0);
-        entry?.setCompanionOffset?.(0, 0);
         renderMobileSurface(theme, settings, castState, vms);
         const nextMobRoster = mobileRoot.querySelector('.lj-mob-roster-list');
         if (nextMobRoster && nextMobRoster.scrollTop !== savedMobRosterScrollTop) {
@@ -1817,12 +1640,14 @@ export function createCastInteractionUI({
     }
 
     if (action === 'expand-edge') {
+      if (crowded) { crowdExpanded = true; render(); return; }
       requireLeaveAfterManualClose = false;
       uiState.pcPinnedOpen = true;
       entry?.revealFromCompanion?.();
       return;
     }
     if (action === 'collapse-edge') {
+      if (crowded) { closeCrowdedOverlay(); return; }
       requireLeaveAfterManualClose = true;
       uiState.pcPinnedOpen = false;
       uiState.pcDrawerOpen = false;
@@ -1975,7 +1800,7 @@ export function createCastInteractionUI({
       return;
     }
     if (action === 'refresh-cast') {
-      await tracker.refresh();
+      await tracker.refresh({ force: true });
       if (currentSettings().castSourceMode === 'sub_api' && typeof onTriggerSubApiCastRefresh === 'function') {
         void onTriggerSubApiCastRefresh();
       }
@@ -2253,7 +2078,7 @@ export function createCastInteractionUI({
   pcRoot.addEventListener('pointerover', handlePointerOver);
 
   const onPcEnter = () => {
-    if (closingMode === 'manual') return;
+    if (closingMode === 'manual' || crowded) return;
     pointerInsidePc = true;
     if (requireLeaveAfterManualClose && entrySnapshot.edgeHidden) return;
     cancelSlowCollapse();
@@ -2296,6 +2121,7 @@ export function createCastInteractionUI({
 
   const onDocPointerDown = event => {
     const target = event.target;
+    if (crowdExpanded && !pcRoot.contains(target) && !entry.control.contains(target)) closeCrowdedOverlay();
     if (uiState.mobileStep !== 'bar' && !mobileRoot.hidden && !mobileRoot.contains(target)) {
       uiState.mobileStep = 'bar';
       render();
@@ -2334,70 +2160,6 @@ export function createCastInteractionUI({
     cancelSlowCollapse() {
       if (closingMode === 'manual') return;
       cancelSlowCollapse();
-    },
-    resolveCompanionDrop(point, view, birdOuter, { fromCompanion = false } = {}) {
-      if (!isPcScrollActive()) return null;
-      const level1El = pcRoot.querySelector('.lj-level1-scroll');
-      const sw = level1El?.offsetWidth || 292;
-      const sh = level1El?.offsetHeight || 220;
-      const viewRight = view.left + view.width;
-      const viewBottom = view.top + view.height;
-      const clawOverlap = Math.max(8, Math.round(birdOuter * 0.138));
-      const side = dragLockDockSide || 'right';
-
-      let scrollLeft;
-      let scrollTop;
-      if (side === 'top') {
-        scrollLeft = Math.max(view.left, Math.min(viewRight - sw, Math.round(point.x + (birdOuter - sw) / 2)));
-        scrollTop = Math.max(view.top, Math.min(viewBottom - sh, Math.round(point.y - sh + clawOverlap)));
-      } else if (side === 'bottom') {
-        scrollLeft = Math.max(view.left, Math.min(viewRight - sw, Math.round(point.x + (birdOuter - sw) / 2)));
-        scrollTop = Math.max(view.top, Math.min(viewBottom - sh, Math.round(point.y + birdOuter - clawOverlap)));
-      } else if (side === 'left') {
-        scrollLeft = Math.max(view.left, Math.min(viewRight - sw, Math.round(point.x)));
-        scrollTop = Math.max(view.top, Math.min(viewBottom - sh, Math.round(point.y + birdOuter - clawOverlap)));
-      } else {
-        scrollLeft = Math.max(view.left, Math.min(viewRight - sw, Math.round(point.x + birdOuter - sw)));
-        scrollTop = Math.max(view.top, Math.min(viewBottom - sh, Math.round(point.y + birdOuter - clawOverlap)));
-      }
-
-      const gapLeft = Math.min(point.x - view.left, scrollLeft - view.left);
-      const gapRight = Math.min(viewRight - (point.x + birdOuter), viewRight - (scrollLeft + sw));
-      const gapTop = Math.min(point.y - view.top, scrollTop - view.top);
-      const gapBottom = (fromCompanion && side !== 'bottom')
-        ? Math.min(viewBottom - (point.y + birdOuter), viewBottom - (scrollTop + 96))
-        : Math.min(viewBottom - (point.y + birdOuter), side === 'bottom' ? (viewBottom - (scrollTop + sh)) : (viewBottom - (point.y + birdOuter)));
-
-      const wallCandidates = [
-        ['left', gapLeft],
-        ['right', gapRight],
-        ['top', gapTop],
-        ['bottom', gapBottom],
-      ].filter(([, gap]) => gap <= 16).sort((a, b) => a[1] - b[1]);
-
-      const hitEdge = wallCandidates[0]?.[0] || null;
-      const clampX = x => Math.round(Math.max(view.left, Math.min(viewRight - birdOuter, x)));
-      const clampY = y => Math.round(Math.max(view.top, Math.min(viewBottom - birdOuter, y)));
-
-      if (hitEdge === 'left') {
-        return { edge: 'left', point: { x: view.left, y: clampY(scrollTop - birdOuter + clawOverlap) } };
-      }
-      if (hitEdge === 'right') {
-        return { edge: 'right', point: { x: Math.max(view.left, viewRight - birdOuter), y: clampY(scrollTop - birdOuter + clawOverlap) } };
-      }
-      if (hitEdge === 'top') {
-        return { edge: 'top', point: { x: clampX(scrollLeft + (sw - birdOuter) / 2), y: view.top } };
-      }
-      if (hitEdge === 'bottom') {
-        return { edge: 'bottom', point: { x: clampX(scrollLeft + (sw - birdOuter) / 2), y: Math.max(view.top, viewBottom - birdOuter) } };
-      }
-
-      const nextSide = (scrollLeft + sw / 2) < (view.left + view.width / 2) ? 'left' : 'right';
-      const nextBirdX = nextSide === 'left'
-        ? Math.max(view.left + 18, scrollLeft)
-        : Math.min(Math.max(view.left + 18, viewRight - birdOuter - 18), scrollLeft + sw - birdOuter);
-      const nextBirdY = Math.max(view.top + 18, Math.min(viewBottom - birdOuter - 18, scrollTop - birdOuter + clawOverlap));
-      return { edge: null, point: { x: Math.round(nextBirdX), y: Math.round(nextBirdY) } };
     },
     onUpdate(nextSnap) {
       const prevEdgeHidden = entrySnapshot.edgeHidden;
@@ -2475,6 +2237,9 @@ export function createCastInteractionUI({
     if (settleTimer) win.clearTimeout(settleTimer);
     if (mobSheetEnterTimer) win.clearTimeout(mobSheetEnterTimer);
     if (closingTimer) win.clearTimeout(closingTimer);
+    panelWatch.destroy();
+    crowdExpanded = false;
+    syncFrameOutside();
     unsubStore?.();
     entry?.attachCastCompanion?.(null);
     doc.removeEventListener('pointerdown', onDocPointerDown);

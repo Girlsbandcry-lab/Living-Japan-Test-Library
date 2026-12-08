@@ -1625,7 +1625,7 @@ export function createCastAnchorPlannerModal({
         }
       }
       await refreshReadinessOnly();
-      await onSaved?.();
+      await onSaved?.(writeRes.bookName);
     } catch (err) {
       setStatus(err.message || String(err), 'error');
     } finally {
@@ -2158,7 +2158,7 @@ export function createCastAnchorPlannerModal({
         const res = await cleanInjectedCharacterWorldbook({ bookName: modalState.readiness?.boundPrimaryBook ?? modalState.primaryWorldbookLabel });
         modalState.draftCharacters = [];
         await refreshReadinessOnly();
-        await onSaved?.();
+        await onSaved?.(res.bookName);
         setStatus(`已从《${res.bookName}》清理本扩展注入条目（共移除 ${res.removedCount} 条，原设条目毫发无损）`, 'ok');
       } catch (err) {
         setStatus(err.message || String(err), 'error');

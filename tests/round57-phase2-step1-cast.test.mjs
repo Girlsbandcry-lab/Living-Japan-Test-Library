@@ -810,13 +810,13 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
       'Top-docked Shima must hang upside-down in trapeze swing pose below bottom roller');
     const topScrollRect = topScroll.getBoundingClientRect();
     const topBirdRect = entry.control.getBoundingClientRect();
-    check(topBirdRect.top >= topScrollRect.bottom - 16, 'Top-docked Shima must hang underneath the bottom roller');
+    check(topBirdRect.top === 0 && topBirdRect.left === 520 && topScrollRect.top >= topBirdRect.bottom, 'Top dock must preserve the bird anchor and extend the roster below it');
     // Focus and click top-docked 收卷 ▴ button -> must cleanly play manual close without focusout innerHTML NotFoundError!
     const topCollapseBtn = topScroll.querySelector('[data-cast-action="collapse-edge"]');
     topCollapseBtn.focus();
     topCollapseBtn.click();
-    check(topScroll.getAttribute('data-closing') === 'manual' && entry.control.getAttribute('data-cast-closing') === 'true',
-      'Top-docked manual collapse must enter manual closing state with GPU bird slide');
+    check(topScroll.getAttribute('data-closing') === 'manual' && entry.control.getBoundingClientRect().top === topBirdRect.top && getComputedStyle(entry.control).transform === 'none',
+      'Manual collapse must roll the paper while preserving the bird anchor');
     advance(600);
     check(!entry.control.hasAttribute('data-cast-closing') && getComputedStyle(entry.control).transform === 'none',
       'Static perched/closed state must clear transform so position:fixed submenus stay intact');
@@ -836,7 +836,7 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
       'Bottom-docked Shima must stand balancing on top of upper roller');
     const botScrollRect = botScroll.getBoundingClientRect();
     const botBirdRect = entry.control.getBoundingClientRect();
-    check(botBirdRect.bottom <= botScrollRect.top + 16, 'Bottom-docked Shima must perch on top of the upper roller');
+    check(botBirdRect.bottom === fakeWin.innerHeight && botBirdRect.left === 520 && botScrollRect.bottom <= botBirdRect.top, 'Bottom dock must preserve the bird anchor and extend the roster above it');
 
     // 5) Undocked floating scroll -> never auto-collapses and shows 未贴边常驻
     await store.update(d => {
@@ -847,6 +847,50 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
     advance(9000);
     check(!document.querySelector('#living-japan-cast-pc .lj-closed-scroll'), 'Undocked scroll must never auto-collapse');
     check(document.querySelector('#living-japan-cast-pc .lj-undocked-tag')?.textContent === '未贴边常驻', 'Undocked tag missing');
+
+    // In a crowded desktop viewport the closed interface occupies only the name tab.
+    const panel = document.createElement('div');
+    panel.id = 'living-japan-viewport';
+    panel.style.cssText = 'position:fixed;left:0;top:0;width:605px;height:740px';
+    const innerFrame = document.createElement('iframe');
+    panel.append(innerFrame);
+    document.body.append(panel);
+    fakeWin.innerWidth = 620;
+    fakeWin.innerHeight = 760;
+    frameElement.style.cssText = 'border:0;width:620px;height:760px';
+    await store.update(d => {
+      d.extensionUi.entryPosition = {x:562, y:280};
+      d.extensionUi.entryDockEdge = 'right';
+      d.extensionUi.keepBirdWithPanel = true;
+    });
+    const birdAnchor = entry.control.getBoundingClientRect();
+    entry.setOpen(true);
+    for (const theme of ['day','night']) {
+      await store.update(d => { d.extensionUi.theme = theme; });
+      const micro = castUi.pcRoot.querySelector('.lj-cast-micro');
+      check(micro?.offsetWidth > 0 && micro.offsetWidth < 100, '拥挤时仅保留紧凑名录签');
+      micro.click();
+      advance(280); // Measure the open paper after its existing unroll animation.
+      const roster = castUi.pcRoot.querySelector('.lj-level1-scroll');
+      const list = roster.querySelector('.lj-roster-list');
+      const where = roster.getBoundingClientRect();
+      check(list.clientHeight < 432 && list.scrollHeight > list.clientHeight && list.clientHeight >= 54, '余高不足应在名录内部滚动');
+      list.scrollTop = 108;
+      list.dispatchEvent(new Event('scroll'));
+      roster.querySelector('[data-cast-action="select-pc-char"]').click();
+      const paper = castUi.pcRoot.querySelector('.lj-level2-pure-paper');
+      const actionRect = paper.getBoundingClientRect();
+      check(roster.inert && getComputedStyle(roster).visibility === 'hidden' && Math.abs(actionRect.left-where.left) <= 1
+        && Math.abs(actionRect.top-where.top) <= 1, '620px 窗只在名录位置呈现行动页：' + JSON.stringify({ roster: where, action: actionRect, inert: roster.inert, visibility: getComputedStyle(roster).visibility }));
+      paper.querySelector('.lj-roster-back').click();
+      check(!roster.inert && list.scrollTop === 108, '返回原名录应保留翻到的位置');
+      innerFrame.contentDocument.body.dispatchEvent(new Event('pointerdown', {bubbles:true}));
+      check(Boolean(castUi.pcRoot.querySelector('.lj-cast-micro')), '点击工作区内部应收回微签');
+      const fixed = entry.control.getBoundingClientRect();
+      check(fixed.x === birdAnchor.x && fixed.y === birdAnchor.y, '展开、进入行动、返回与收回应保持鸟的位置');
+    }
+    entry.setOpen(false);
+    panel.remove();
 
     // 4) Switch to narrow mobile 360px viewport -> hides floating bird, shows Layer 0 + mutually exclusive upward sheets
     fakeWin.innerWidth = 360;

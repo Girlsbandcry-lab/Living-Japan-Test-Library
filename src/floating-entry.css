@@ -5,12 +5,8 @@
 #living-japan-floating-control{position:fixed;right:calc(100vw - var(--lj-entry-view-right,100vw) + max(8px,env(safe-area-inset-right)));top:max(var(--lj-entry-view-top,0px),calc(var(--lj-entry-view-bottom,100dvh) - var(--lj-bird-outer,58px) - var(--lj-entry-bottom-gap,max(18px,env(safe-area-inset-bottom)))));z-index:30000;width:var(--lj-bird-outer,58px);height:var(--lj-bird-outer,58px);color:#1e2b2f;font:400 13px/1.4 "LJ Sans","Noto Sans CJK SC","Source Han Sans SC","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;isolation:isolate;transition:opacity .15s ease;--lj-entry-bg:#fbf9f4;--lj-entry-surface:#f5f2ea;--lj-entry-ink:#1b2c3d;--lj-entry-muted:#586a7b;--lj-entry-line:#d7d3c8;--lj-entry-control:#a3b2c1;--lj-entry-hover:#ecf3fa;--lj-entry-accent:#1b5c9e;--lj-entry-accent-dark:#13467a;--lj-entry-on-accent:#ffffff;--lj-entry-ok:#128765;--lj-entry-on-ok:#ffffff;--lj-entry-copper:#c44b12;--lj-entry-on-copper:#ffffff}
 /* LJ-R34-ENTRY-GAP: a dragged position supplies its own inline top; widen send-bar avoidance up to 1000px split portrait, and lift default bird clear of open panel header/bottom controls. */
 @media (max-width:1000px){#living-japan-floating-control{--lj-entry-bottom-gap:calc(72px + env(safe-area-inset-bottom))}}
-#living-japan-floating-control[data-panel-open=true]:where([data-keep-with-panel]):not([data-saved-position]){--lj-entry-bottom-gap:max(118px,calc(18vh + env(safe-area-inset-bottom)))}
 #living-japan-floating-control[data-panel-open=true]:where([data-keep-with-panel]){z-index:30002}
 #living-japan-floating-control[data-menu-open=true]{z-index:30003}
-#living-japan-floating-control[data-cast-perched]:not([data-dragging=true],[data-edge-hidden]){margin-left:var(--lj-cast-offset-x,0px);margin-top:calc(var(--lj-cast-offset-y,0px) - var(--lj-cast-lift,0px))}
-@keyframes lj-bird-close-slide{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--lj-cast-close-tx,0px),var(--lj-cast-close-ty,0px),0)}}
-#living-japan-floating-control[data-cast-closing]{will-change:transform;animation:lj-bird-close-slide var(--lj-cast-close-ms,900ms) linear forwards}
 body:not(:has([data-lj-guide],#living-japan-workflow-tour)) #living-japan-floating-control[data-panel-open=true]:not([data-keep-with-panel],[data-menu-open=true]){display:none!important}
 body[data-lj-mobile-bar=active]:not(:has([data-lj-guide],#living-japan-workflow-tour)) #living-japan-floating-control{display:none!important}
 #living-japan-floating-control[data-theme=night]{--lj-entry-bg:#132134;--lj-entry-surface:#101b2a;--lj-entry-ink:#ebe5d9;--lj-entry-muted:#8ea3bb;--lj-entry-line:#21354c;--lj-entry-control:#365270;--lj-entry-hover:#182b42;--lj-entry-accent:#7ec2fa;--lj-entry-accent-dark:#58acef;--lj-entry-on-accent:#071525;--lj-entry-ok:#5cdbb3;--lj-entry-on-ok:#062019;--lj-entry-copper:#efa35c;--lj-entry-on-copper:#1a120b}
@@ -148,7 +144,6 @@ body[data-lj-mobile-bar=active]:not(:has([data-lj-guide],#living-japan-workflow-
   #living-japan-floating-control .lj-shima-update-dot,
   #living-japan-floating-control[data-update-track] #living-japan-open .lj-shima-svg,
   #living-japan-floating-control .lj-shima-speech-bubble,
-  #living-japan-floating-control[data-cast-closing] { animation:none!important; }
 }
 
 .lj-host-settings .inline-drawer-header{gap:7px}

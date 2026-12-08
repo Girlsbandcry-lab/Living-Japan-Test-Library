@@ -2625,6 +2625,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     cancelSearch: scope => { searchListeners.delete(scope); return run('cancelSearch', scope, nextSearchVersion(scope)); }, children, browsePage, browseChildren, browseNode, browseParent, browseLocation, browseEntryId, normalizeBrowseState, adminChildren, get navigationRoot() { return navigationRoot; }, navigationChildren, navigationPath, ancestorPaths, district,
     availability: code => { const spec=[...(index?.views || []),...(index?.regions || [])].find(row=>row.code===String(code)); return {available:spec?.available !== false,packageId:spec?.packageId || index?.regionPackageIds?.[String(code)]}; },
     get unassignedId() { return unassignedId; }, unassignedFor,
+    castPathRevision: () => [activeCode, supplementVersion, favoriteRevision, hiddenSignature].join('/'),
     get: getEntity, related, relatedDisplay, relatedPage, relatedDisplayRevision:rankingRevision, rankingRevision, setPlaceRankSource(source){rankSource=source;rankSourceVersion=null;}, setPersonalPlaces, personalIds,
     setAuthorPlaces(rows, withdrawnIds = [], aliases = {}, { previewOnly = false } = {}) {
       activeWorkAliases = aliases;

@@ -276,10 +276,6 @@ export async function readCharacterWorldbookCatalog(context = {}, {
   additionalBooks = [],
   doc = globalThis.document,
 } = {}) {
-  const snap = await readActiveCastCharacters(context, {
-    includeWorldbooks: true,
-    includePersona: Boolean(includePersona),
-  });
   const ctx = (typeof context === 'function' ? context() : context) || {};
   const loadedBooks = new Map();
 
@@ -297,6 +293,11 @@ export async function readCharacterWorldbookCatalog(context = {}, {
     return data;
   }
 
+  const snap = await readActiveCastCharacters(ctx, {
+    includeWorldbooks: true,
+    includePersona: Boolean(includePersona),
+    books: createCastBookCache(loadBookOnce),
+  });
   const bookNames = [];
   const seenBooks = new Set();
   for (const card of snap.cards) {
@@ -449,7 +450,54 @@ export function resolveCharacterPrimaryWorldbookName(card) {
   ).trim();
 }
 
-export async function readActiveUserPersona(context = {}) {
+const bookWriteVersions = new WeakMap();
+export async function saveCastWorldInfo(ctx, name, data) {
+  await ctx.saveWorldInfo(name, data, true);
+  let versions = bookWriteVersions.get(ctx.saveWorldInfo);
+  if (!versions) bookWriteVersions.set(ctx.saveWorldInfo, versions = new Map());
+  versions.set(name, (versions.get(name) || 0) + 1);
+}
+
+// LJ-R59A-CAST-BOOK: share parsed entries across refreshes until this host book changes.
+export function createCastBookCache(load = (name, ctx) => ctx.loadWorldInfo(name)) {
+  const books = new Map();
+  function read(name, ctx) {
+    if (!name || typeof ctx.loadWorldInfo !== 'function') return null;
+    const owner = ctx.saveWorldInfo || ctx.loadWorldInfo;
+    const version = bookWriteVersions.get(owner)?.get(name) || 0;
+    const previous = books.get(name);
+    if (previous?.owner === owner && previous.version === version) return previous.pending;
+    const pending = Promise.resolve().then(() => load(name, ctx)).then(bookData => {
+      if (!bookData?.entries) return null;
+      const allEntries = Object.values(bookData.entries);
+      const anchor = allEntries.find(e => e && e.disable !== true && (
+        String(e.comment || '').trim() === ANCHOR_ENTRY_COMMENT || String(e.content || '').includes('[角色常驻活动据点]')
+      ));
+      const loreEntries = activeWorldbookEntries(bookData).map(e => ({
+        uid: e.uid, comment: String(e.comment || '').trim(), content: String(e.content || '').trim(),
+        constant: Boolean(e.constant), keys: Array.isArray(e.key) ? e.key.filter(Boolean) : [],
+      })).filter(e => e.content);
+      return {
+        hasAnchor: Boolean(anchor), anchors: anchor ? parseAnchorWorldbookText(anchor.content) : [],
+        constantEntries: loreEntries.filter(e => e.constant && e.comment !== ANCHOR_ENTRY_COMMENT)
+          .map(({ uid, comment, content }) => ({ uid, comment, content })), loreEntries,
+      };
+    }).catch(() => null).then(value => {
+      if (!value && books.get(name)?.pending === pending) books.delete(name);
+      return value;
+    });
+    books.set(name, {owner, version, pending});
+    return pending;
+  }
+  return { read, invalidate(name) {
+    if (name) return books.delete(name);
+    const hadBooks = Boolean(books.size);
+    books.clear();
+    return hadBooks;
+  }};
+}
+
+export async function readActiveUserPersona(context = {}, books = createCastBookCache()) {
   const ctx = (typeof context === 'function' ? context() : context) || {};
   const power = ctx.powerUserSettings || {};
   const personas = power.personas && typeof power.personas === 'object' ? power.personas : {};
@@ -470,21 +518,7 @@ export async function readActiveUserPersona(context = {}) {
   const title = String(descriptor.title ?? '').trim();
   const lorebook = String(descriptor.lorebook ?? power.persona_description_lorebook ?? '').trim();
 
-  let loreEntries = [];
-  if (lorebook && typeof ctx.loadWorldInfo === 'function') {
-    try {
-      const loaded = await ctx.loadWorldInfo(lorebook);
-      loreEntries = activeWorldbookEntries(loaded).map(e => ({
-        uid: e.uid,
-        comment: String(e.comment || '').trim(),
-        content: String(e.content || '').trim(),
-        constant: Boolean(e.constant),
-        keys: Array.isArray(e.key) ? e.key.filter(Boolean) : [],
-      })).filter(e => e.content);
-    } catch {
-      loreEntries = [];
-    }
-  }
+  const loreEntries = (await books.read(lorebook, ctx))?.loreEntries || [];
 
   return {
     avatarId,
@@ -497,7 +531,7 @@ export async function readActiveUserPersona(context = {}) {
   };
 }
 
-export async function readActiveCastCharacters(context = {}, { includeWorldbooks = true, includePersona = false } = {}) {
+export async function readActiveCastCharacters(context = {}, { includeWorldbooks = true, includePersona = false, books = createCastBookCache() } = {}) {
   const ctx = (typeof context === 'function' ? context() : context) || {};
   const chars = Array.isArray(ctx.characters) ? ctx.characters : [];
   const groups = Array.isArray(ctx.groups) ? ctx.groups : [];
@@ -522,7 +556,6 @@ export async function readActiveCastCharacters(context = {}, { includeWorldbooks
   }
 
   const cards = [];
-  const worldbooksChecked = new Map();
   let hasAnchorWorldbookEntry = false;
   const anchoredCharacters = [];
   const seenAnchoredNames = new Set();
@@ -535,46 +568,14 @@ export async function readActiveCastCharacters(context = {}, { includeWorldbooks
       ? card.data.extensions.extra_worlds.map(w => String(w || '').trim()).filter(Boolean)
       : [];
 
-    let constantEntries = [];
-    let cardHasAnchorEntry = false;
-
-    if (includeWorldbooks && primaryWorldbook && typeof ctx.loadWorldInfo === 'function') {
-      let bookData = worldbooksChecked.get(primaryWorldbook);
-      if (bookData === undefined) {
-        try {
-          bookData = await ctx.loadWorldInfo(primaryWorldbook);
-        } catch {
-          bookData = null;
-        }
-        worldbooksChecked.set(primaryWorldbook, bookData);
-      }
-      if (bookData && typeof bookData.entries === 'object' && bookData.entries) {
-        const allEntries = Object.values(bookData.entries).filter(e => e && typeof e === 'object');
-        const anchorEntry = allEntries.find(e =>
-          e.disable !== true && (
-            String(e.comment || '').trim() === ANCHOR_ENTRY_COMMENT ||
-            String(e.content || '').includes('[角色常驻活动据点]')
-          )
-        );
-        if (anchorEntry) {
-          cardHasAnchorEntry = true;
-          hasAnchorWorldbookEntry = true;
-          for (const parsed of parseAnchorWorldbookText(anchorEntry.content)) {
-            if (!seenAnchoredNames.has(parsed.name)) {
-              seenAnchoredNames.add(parsed.name);
-              anchoredCharacters.push(parsed);
-            }
-          }
-        }
-        constantEntries = activeWorldbookEntries(bookData)
-          .filter(e => Boolean(e.constant) && String(e.comment || '').trim() !== ANCHOR_ENTRY_COMMENT)
-          .map(e => ({
-            uid: e.uid,
-            comment: String(e.comment || '').trim(),
-            content: String(e.content || '').trim(),
-          }))
-          .filter(e => e.content);
-      }
+    const book = includeWorldbooks ? await books.read(primaryWorldbook, ctx) : null;
+    const constantEntries = book?.constantEntries || [];
+    const cardHasAnchorEntry = Boolean(book?.hasAnchor);
+    if (cardHasAnchorEntry) hasAnchorWorldbookEntry = true;
+    for (const parsed of book?.anchors || []) {
+      if (seenAnchoredNames.has(parsed.name)) continue;
+      seenAnchoredNames.add(parsed.name);
+      anchoredCharacters.push(parsed);
     }
 
     cards.push({
@@ -594,7 +595,7 @@ export async function readActiveCastCharacters(context = {}, { includeWorldbooks
   }
 
   const playableCards = cards.filter(c => !c.isContainer && c.name);
-  const persona = includePersona ? await readActiveUserPersona(ctx) : null;
+  const persona = includePersona ? await readActiveUserPersona(ctx, books) : null;
 
   return {
     cards,
