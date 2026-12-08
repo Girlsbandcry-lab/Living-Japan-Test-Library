@@ -483,7 +483,7 @@ test('日夜道路在近景使用街沿和街芯，彩色线路名仅出现在�
       assert.ok(!labels().includes(rail.n));
     }
     await paint('schem', 45);
-    assert.ok(labels().includes(rail.n));
+    assert.ok(!labels().includes(rail.n), '无行程时隐藏当地毛细线名');
     assert.ok(!drawn.some(row => roads.some(road => road.d === row.path)));
   }
 });
@@ -877,10 +877,12 @@ test('同一视野任意换档，已出地名保留相同坐标，四档额外�
     if (snapshots.has(mode)) assert.deepEqual(labels,snapshots.get(mode));
     snapshots.set(mode,labels);
   }
-  for (const [index,mode] of ['schem','map','detail','ultra'].entries()) {
-    assert.ok(snapshots.get(mode).has([station,museum,restaurant,shop][index].name),mode+' '+[...snapshots.get(mode).keys()]);
+  const streetModes = ['map','detail','ultra'];
+  for (const [index,mode] of streetModes.entries()) {
+    assert.ok(snapshots.get(mode).has(station.name),mode+' 保留街区车站字形');
+    assert.ok(snapshots.get(mode).has([museum,restaurant,shop][index].name),mode+' '+[...snapshots.get(mode).keys()]);
     if (!index) continue;
-    for (const [name,position] of snapshots.get(['schem','map','detail'][index-1])) assert.deepEqual(snapshots.get(mode).get(name),position);
+    for (const [name,position] of snapshots.get(streetModes[index-1])) assert.deepEqual(snapshots.get(mode).get(name),position);
   }
 });
 
@@ -1221,7 +1223,6 @@ test('高倍地标与无名站微点按实绘分开，直接打开或逐档放�
     ['有完整站环的两线站',{railLineCount:2},{},'detail'],
     ['收藏车站',{},{favoriteIds:[s.id]},'detail'],
     ['有稿车站',{},{bodyIds:[place.id,s.id],proseIds:[place.id,s.id]},'detail'],
-    ['电车地图',{},{},'schem'],
   ]) {
     const h=make(station(3.45,1.58,properties),marks);
     await h.paint(mode,5.2);
@@ -1229,6 +1230,15 @@ test('高倍地标与无名站微点按实绘分开，直接打开或逐档放�
     assert.ok(h.drawn.some(d=>d.radius && Math.hypot(d.x-403.45,d.y-121.58)<.01),reason+'保留真实站点');
     h.click(403.45,121.58);assert.deepEqual(h.selected,[s.id],reason+'仍能点中车站');
   }
+  const railway=make(s);
+  await railway.paint('schem',5.2);
+  assert.ok(!railway.drawn.some(d=>d.radius && Math.hypot(d.x-403.45,d.y-121.58)<.01));
+  railway.click(403.45,121.58);
+  assert.deepEqual(railway.selected,[],'隐藏小站没有幽灵热区');
+  railway.renderer.setRoute(s,place);
+  await railway.paint('schem',5.2);
+  railway.click(403.45,121.58);
+  assert.deepEqual(railway.selected,[s.id],'作为行程端点点亮的小站可点击');
 });
 
 

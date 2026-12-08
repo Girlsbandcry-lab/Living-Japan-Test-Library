@@ -831,12 +831,23 @@ const isolatedRoot = {};
     var stationInternalTransferSeconds = internalTransferTraversals.reduce(function (sum, step) {
       return sum + finite(step.edge.referenceTravelSeconds, 0);
     }, 0);
-    var geometryPaths = physicalTraversals.map(function (step) {
-      var points = array(step.edge.trackPointPath).map(function (point) {
+    var geometryPaths = [];
+    function routeStop(id) {
+      var station = indexes.canonicalStationById.get(id);
+      return { stationId:id, point: [station.longitude, station.latitude], label: station.label || station.nameJa || id };
+    }
+    var routeSteps = traversals.map(function (step) {
+      var points = step.stationInternalTransfer ? [] : array(step.edge.trackPointPath).map(function (point) {
         return localPointToLongitudeLatitude(point, indexes.data.projection);
       }).filter(Boolean);
-      return step.forward ? points : points.reverse();
-    }).filter(function (points) { return points.length >= 2; });
+      if (!step.forward) points.reverse();
+      if (points.length >= 2) geometryPaths.push(points);
+      return { kind: step.stationInternalTransfer ? 'transfer' : 'rail', edgeId: step.edge.edgeId,
+        lineId: step.edge.lineId, label: step.stationInternalTransfer ? '站内换乘' : lineLabel(step.edge.lineId, indexes),
+        from: routeStop(step.fromStationId), to: routeStop(step.toStationId),
+        seconds: finite(step.edge.referenceTravelSeconds, 0), changeSeconds: step.isTransfer ? transferSeconds : 0,
+        paths: points.length >= 2 ? [{ points: points }] : [] };
+    });
     return {
       originStationId: originStationId,
       destinationStationId: finalItem.stationId,
@@ -855,6 +866,7 @@ const isolatedRoot = {};
       initialWaitSeconds: physicalTraversals.length ? initialWaitSeconds : 0,
       railDistanceKm: railDistanceKm,
       geometryPaths: geometryPaths,
+      routeSteps: routeSteps,
       selectionMethod: 'lowest_reference_seconds_then_fewest_segments_then_fewest_transfers',
       objectivePriority: ['lowest_reference_total_seconds', 'fewest_adjacent_segments', 'fewest_transfers']
     };
@@ -887,9 +899,20 @@ const isolatedRoot = {};
       ordinaryTransferCount: route.ordinaryTransferCount,
       stationInternalTransferCount: route.stationInternalTransferCount,
       geometryPaths: route.geometryPaths,
+      routeSteps: route.routeSteps,
       selectionMethod: route.selectionMethod,
       objectivePriority: route.objectivePriority
     };
+    var firstRide = railPath.routeSteps.find(function (step) { return step.kind === 'rail'; });
+    if (firstRide) firstRide.waitSeconds = route.initialWaitSeconds;
+    function endpointStop(endpoint) {
+      return { point: [endpoint.longitude, endpoint.latitude], label: endpoint.label };
+    }
+    function stationStop(id) { return endpointStop(indexes.canonicalStationById.get(id)); }
+    if (route.originAccessSeconds) railPath.routeSteps.unshift({ kind: 'access', label: '步行接驳',
+      seconds: route.originAccessSeconds, from: endpointStop(origin), to: stationStop(route.originStationId) });
+    if (route.destinationAccessSeconds) railPath.routeSteps.push({ kind: 'access', label: '步行接驳',
+      seconds: route.destinationAccessSeconds, from: stationStop(route.destinationStationId), to: endpointStop(destination) });
     var routeSummary = route.lineSegments.map(function (segment) {
       return segment.lineLabel + ' ' + segment.edgeCount + '站间';
     }).join('；');

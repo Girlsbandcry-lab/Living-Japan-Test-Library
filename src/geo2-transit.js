@@ -1,4 +1,7 @@
 // LJ-R59B-GEO2-TRANSIT: ordered services, signed track geometry and explicit inter-pack transfers from the offline router.
+import {foldSmartKey} from './smart-name-folding.js';
+import {isRailStation} from './station-presentation.js';
+
 const kinds = new Set(['groups','platforms','lines','tracks','arcs','services','transferLinks','airports','flights']);
 const bundleKeys = new WeakMap();
 const compiled = new WeakMap();
@@ -25,7 +28,11 @@ export function loadGeo2Transit(fetcher) {
     const part = await fetcher.readJson(path);
     if (!Array.isArray(part?.records)) throw new Error('铁路资料缺少记录 '+path);
     return [kind,part.records];
-  })).then(parts => parts.length ? createGeo2Transit(parts) : null).catch(error => {
+  })).then(async parts => {
+    if (!parts.length) return null;
+    const {resolveNationalRailStation} = await import('./national-rail-skeleton.js');
+    return createGeo2Transit(parts, resolveNationalRailStation);
+  }).catch(error => {
     if (compiled.get(fetcher)?.promise === promise) compiled.delete(fetcher);
     throw error;
   });
@@ -64,8 +71,21 @@ class MinHeap {
 const bare = ref => String(ref).replace(/^-/,'');
 const coordKey = (x,y) => x+','+y;
 const stationToleranceMetres = 150;
+const distanceToStop = (point,xy) => 111195*Math.hypot(
+  (xy[0]-point.longitude)*Math.cos(point.latitude*Math.PI/180),xy[1]-point.latitude);
 
-export function createGeo2Transit(parts) {
+function terminalAccess(place,stop,platform,arriving) {
+  if (!place || !stop?.xy || !(distanceToStop(place,stop.xy) < stationToleranceMetres)) return null;
+  const stopPoint = platform?.point && distanceToStop(place,platform.point) < stationToleranceMetres ? platform.point : stop.xy;
+  if (place.longitude === stopPoint[0] && place.latitude === stopPoint[1]) return null;
+  const door = {point:[place.longitude,place.latitude],label:place.label};
+  const terminal = {point:stopPoint,label:stop.name};
+  return {kind:'access',label:'末端接驳',from:arriving ? terminal : door,to:arriving ? door : terminal,seconds:null};
+}
+
+const stationSurfaceKey = name => foldSmartKey(String(name || '').trim().replace(/(?:駅|站|驛|驿|\s+station)$/iu,''), {compactSpaces:true});
+
+export function createGeo2Transit(parts, resolvePublishedStation) {
   const data = Object.fromEntries([...kinds].map(kind=>[kind,new Map()]));
   const services = [], rides = new Set();
   for (const [kind,rows] of parts) for (const row of rows) {
@@ -118,8 +138,11 @@ export function createGeo2Transit(parts) {
   for (const airport of airports.values()) indexStop(airport.id,airport,[airport.id]);
 
   function stopFor(entity,point) {
+    // LJ-R61D-STATION-IDENTITY: a published place/station pair outranks a neighbouring operator's platform.
+    const station = isRailStation(entity) || entity.mapRole === 'station' || ['铁路车站','station'].includes(entity.type);
+    const published = station ? resolvePublishedStation?.(entity.id) : null;
     const ids = [entity.airportId,entity.mapStationId,entity.railStationId,entity.stationId,...(entity.officialRail?.sourceGroupCodes || []),
-      entity.id,...(entity.sourceIds || []),...(entity.allSourceIds || [])];
+      ...(published?.officialRail?.sourceGroupCodes || []),entity.id,...(entity.sourceIds || []),...(entity.allSourceIds || [])];
     for (const raw of ids) {
       if (!raw) continue;
       const id = String(raw).replace(/^(?:place:rail_station:)?n02_station_|^rail:mlit-station-/,'');
@@ -132,28 +155,45 @@ export function createGeo2Transit(parts) {
     if (!point) return null;
     const x = Math.floor(point.longitude*100), y = Math.floor(point.latitude*100);
     let closest = null, best = stationToleranceMetres;
+    const surface = station ? stationSurfaceKey(entity.name || entity.label) : '';
+    let named = null;
     for (let i=x-1;i<=x+1;i++) for (let j=y-1;j<=y+1;j++) {
       for (const stop of grid.get(coordKey(i,j)) || []) {
-        const dx = (stop.xy[0]-point.longitude)*Math.cos(point.latitude*Math.PI/180), dy = stop.xy[1]-point.latitude;
-        const metres = 111195*Math.hypot(dx,dy);
+        const metres = distanceToStop(point,stop.xy);
+        if (surface && metres < stationToleranceMetres && groups.has(stop.id) && stationSurfaceKey(stop.name) === surface) {
+          if (named && named.id !== stop.id) return null;
+          named = stop;
+        }
         if (metres < best) { closest = stop; best = metres; }
       }
     }
-    return closest;
+    return named || closest;
   }
 
   function formatPath(path,seconds) {
-    const segments = [], geometryPaths = [];
+    const segments = [], geometryPaths = [], routeSteps = [];
     let transfers = 0, containsFlight = false, edgeCount = 0;
     const xy = id => platforms.get(id)?.xy || airports.get(id)?.xy;
+    function stop(id) {
+      const platform = platforms.get(id);
+      return {point:xy(id), stationId:platform?.group || id, airport:airports.has(id),
+        label:groups.get(platform?.group)?.name || airports.get(id)?.name || platform?.name || id};
+    }
     for (const {edge,wait} of path) {
       const {a,b,kind,row,service,reverse} = edge;
+      const lineId = service?.id || row.id;
+      const lineLabel = service?.name || row.name || (kind === 'transfer' ? '换乘接驳' : '航班 '+row.id);
+      const step = {kind,lineId,label:lineLabel,from:stop(a),to:stop(b),seconds:row.seconds,waitSeconds:wait,paths:[]};
+      routeSteps.push(step);
       if (kind !== 'rail') {
-        if (xy(a) && xy(b)) geometryPaths.push({kind,schematic:true,points:[xy(a),xy(b)]});
+        if (xy(a) && xy(b)) {
+          const link = {kind,schematic:true,points:[xy(a),xy(b)]};
+          geometryPaths.push(link);
+          step.paths.push(link);
+        }
         if (kind === 'transfer') { transfers++; continue; }
         containsFlight = true;
       }
-      const lineId = service?.id || row.id, lineLabel = service?.name || row.name || '航班 '+row.id;
       let segment = segments.at(-1);
       if (!segment || segment.lineId !== lineId || kind === 'flight') {
         segment = {lineId,lineLabel,kind,edgeIds:[],edgeCount:0,referenceTravelSeconds:0};
@@ -169,17 +209,19 @@ export function createGeo2Transit(parts) {
           const track = tracks.get(bare(signed));
           if (!track) continue;
           const points = signed.startsWith('-') !== back ? track.xy.slice().reverse() : track.xy;
-          geometryPaths.push({kind:'rail',trackId:track.id,points});
+          const geometry = {kind:'rail',trackId:track.id,points};
+          geometryPaths.push(geometry);
+          step.paths.push(geometry);
         }
       }
     }
     const modeLabel = containsFlight ? (segments.some(s=>s.kind === 'rail') ? '铁路＋航班' : '航班') : '电车';
     return {ok:true,mode:'public_transit',minutes:Math.round(seconds/60),referenceSeconds:seconds,methodLabel:'离线交通参考',
       modeLabel,routeSummary:segments.map(s=>s.lineLabel).join(' → '),
-      railPath:{lineSegments:segments,edgeCount,transferCount:transfers,geometryPaths}};
+      railPath:{lineSegments:segments,edgeCount,transferCount:transfers,geometryPaths,routeSteps}};
   }
 
-  function route(from,to) {
+  function route(from,to,places={}) {
     if (!from || !to) return null;
     const goals = new Set(to.nodes), heap = new MinHeap(), dist = new Map(), prev = new Map();
     for (const id of from.nodes) {
@@ -192,7 +234,14 @@ export function createGeo2Transit(parts) {
       if (goals.has(here.id)) {
         const path = [];
         for (let step=prev.get(here.key);step;step=prev.get(step.parent)) path.push(step);
-        return path.length ? formatPath(path.reverse(),here.cost) : null;
+        if (!path.length) return null;
+        const result = formatPath(path.reverse(),here.cost), steps = result.railPath.routeSteps;
+        const first = terminalAccess(places.origin,from,steps[0].from,false);
+        const last = terminalAccess(places.destination,to,steps.at(-1).to,true);
+        if (first) steps.unshift(first);
+        if (last) steps.push(last);
+        if (first || last) result.hasUntimedAccess = true;
+        return result;
       }
       for (const edge of graph.get(here.id) || []) {
         const vehicle = edge.service?.id || '';

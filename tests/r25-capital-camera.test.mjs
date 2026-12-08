@@ -153,7 +153,7 @@ test('同包络拖停及按钮返回均只绘一次，首都圈无专用略图�
   h.renderer.zoom(-1);t.mock.timers.tick(200);await new Promise(done=>setImmediate(done));h.render();
   assert.deepEqual(reads,[]);assert.deepEqual(paints,['full']);
   await view('schem',1.2);await view('detail',1.2);await view('schem',1.2);
-  assert.deepEqual(reads,['schem'],'通览需要自己的数据，即使同倍率其他档已有成品');
+  assert.deepEqual(reads,[],'电车档依托公共铁路独立成图，重返同倍率街区也复用已有视口');
 });
 
 test('排摸稠密街区原路返回复用完备名录，偏移半像素的真实新镜头独立读取',async t=>{

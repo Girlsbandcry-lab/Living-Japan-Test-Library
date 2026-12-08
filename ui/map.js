@@ -33,7 +33,7 @@ import { createMapCastTracking } from './map-cast-tracking.js';
 const MODES = [['schem', '示意'], ['map', '地图'], ['detail', '精细'], ['ultra', '超精细']];
 const MODE_HELP = { schem: '重点铁路、大地区与少量标志', map: '大地区与地理轮廓', detail: '大地区；放大查看精选地点和车站', ultra: '地区文字；近景展开分类场所' };
 const CAPITAL_MODE_LABELS = {schem:'电车档',map:'舞台档',detail:'选材档',ultra:'全览档'};
-const CAPITAL_MODE_HELP = {schem:'看电车线路和换乘',map:'挑街区、公园和场馆作为舞台',detail:'找有稿地点、收藏名店与特色去处',ultra:'逐街逐楼查看所有地点'};
+const CAPITAL_MODE_HELP = {schem:'全国干线和门户车站；设起点、终点后显示本次行程',map:'挑街区、公园和场馆作为舞台',detail:'找有稿地点、收藏名店与特色去处',ultra:'逐街逐楼查看所有地点'};
 const TRAVEL = [['public_transit', '公共交通'], ['driving', '驾车'], ['walking', '步行'], ['bicycle', '自行车']];
 const MODE_IDS = { transit: 'public_transit', drive: 'driving', walk: 'walking', bike: 'bicycle', '公共交通': 'public_transit', '驾车': 'driving', '步行': 'walking', '自行车': 'bicycle' };
 const coordinates = point => Array.isArray(point) ? { longitude: point[0], latitude: point[1] } : point;
@@ -651,6 +651,7 @@ export function mountMap(ui, initialState = ui.state) {
     const origin = state.routeOrigin, destination = state.routeDestination, selected = current(), mode = state.travelMode || 'public_transit', estimate = estimates[mode];
     const idle = !origin && !destination;
     const halfStep = !idle && (!origin || !destination);
+    const durationLabel = estimate?.ok ? (estimate.hasUntimedAccess ? '站间约 ' : '约 ') + estimate.minutes + ' 分钟' : '';
     const stepHint = origin && !destination ? '点选另一处设为「终点」' : !origin && destination ? '点选一处设为「起点」' : '';
     const names = idle
       ? '路线未设 · 点「设为起点／终点」估算耗时'
@@ -663,8 +664,8 @@ export function mountMap(ui, initialState = ui.state) {
         ? `下一步：${stepHint}`
         : origin.id === destination.id ? '起终点相同，请选择另一处地点'
         : isSameStationWalk(mode,estimate) ? `约 ${estimate.minutes} 分钟 · 同站圈步行直达（无需乘车）`
-        : (routeStatus || (estimate?.ok ? `约 ${estimate.minutes} 分钟 · ${estimate.routeSummary || estimate.methodLabel}${estimate.roughRailTime?' · 含站间粗估':''}${estimate.accessReference ? ' · 含步行接驳粗估' : ''}` : '当前范围没有此方式的参考路线'));
-    map?.setRoute(origin, destination, estimate);
+        : (routeStatus || (estimate?.ok ? `${durationLabel} · ${estimate.routeSummary || estimate.methodLabel}${estimate.roughRailTime?' · 含站间粗估':''}${estimate.accessReference ? ' · 含步行接驳粗估' : ''}` : '当前范围没有此方式的参考路线'));
+    map?.setRoute(origin, destination, estimate, selectedEndpoints);
     const bothSet = Boolean(origin && destination);
     const newlyBothSet = bothSet && !lastBothSet;
     lastBothSet = bothSet;
@@ -789,7 +790,7 @@ export function mountMap(ui, initialState = ui.state) {
       node.title = detail || '请先设置起点与终点';
       if (node.dataset.ljOrigHtml === undefined) {
         if (desktop) {
-          const sub = ready ? `约 ${estimate.minutes} 分钟 · 点击注入` : halfStep ? stepHint : unavail ? '可切其他出行方式' : (routeStatus || '注入交通参考');
+          const sub = ready ? `${durationLabel} · 点击注入` : halfStep ? stepHint : unavail ? '可切其他出行方式' : (routeStatus || '注入交通参考');
           const head = ready ? `<span>追加路线 ${routeArrow}</span>` : halfStep ? `<span>待设${!origin ? '起点' : '终点'}</span>` : unavail ? '<span>暂无路线</span>' : '<span>计算中…</span>';
           node.innerHTML = `${head}<small>${esc(sub)}</small>`;
         } else {
@@ -1130,8 +1131,9 @@ export function mountMap(ui, initialState = ui.state) {
       const active=id===local.mode;
       button.classList.toggle('on',active);
       button.setAttribute('aria-pressed',String(active));
-      button.title=(capital ? CAPITAL_MODE_HELP : MODE_HELP)[id];
-      const label=capital ? CAPITAL_MODE_LABELS[id] : MODES.find(([mode])=>mode===id)?.[1];
+      const japanLabel=capital || (!board && id==='schem');
+      button.title=(japanLabel ? CAPITAL_MODE_HELP : MODE_HELP)[id];
+      const label=japanLabel ? CAPITAL_MODE_LABELS[id] : MODES.find(([mode])=>mode===id)?.[1];
       if (label && button.textContent!==label) button.textContent=label;
     }
   }

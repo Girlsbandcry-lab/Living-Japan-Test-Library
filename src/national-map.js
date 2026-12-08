@@ -11,14 +11,21 @@ import { resolvePlaceTaxonomyNode } from './place-taxonomy-v3.js';
 import { mapPointIconId, drawMapPointIcon } from './map-point-icons.js';
 import { capitalAreaColor, capitalGeographicColor, capitalPrefixColor } from './capital-area-colors.js';
 import { paintCapitalStreets } from './capital-road-paint.js';
-import { mapPalette, capitalMapPalette, schematicLineColor, capitalCategoryColor, legibleLineText, plateTextColor } from './map-palette.js';
+import { mapPalette, capitalMapPalette, schematicLineColor, capitalCategoryColor } from './map-palette.js';
 import { createJapanLandSeamPainter } from './japan-land-seams.js';
+import {japanLandGroups} from '../data/japan-land-seams/index.js';
+import {paintRailPaperBase,paintRailPaper,railPaperPalette} from './rail-paper-map.js';
+import {buildTransitRouteOverlay} from './transit-route-overlay.js';
 import { deduplicateMapPoints, sameMapPoint } from './map-point-dedup.js';
 import { mapLevelPolicy, mapPointRole, mapRolePriority, capitalRailLevel, capitalRailVisible, capitalRailWidth, capitalPointPriority, capitalAnchorVisible, capitalEmphasizedVisible, capitalStationLineCount, capitalStationAnchorVisible, capitalStationLabelVisible, capitalClusterThreshold, capitalZoomBand, CAPITAL_ZOOM_BANDS, CAPITAL_MAX_SCALE, CAPITAL_AREA_SUFFIX, CAPITAL_FULL_BOUNDS, capitalFitScale, minCapitalScale, capitalOverviewGateway, capitalBroadHub, capitalPrincipalStage, capitalOrdinaryVisible, capitalOrdinaryWorldPitch, compareCapitalStreetPoints, capitalStepScale, capitalPeripheral, capitalModeAllows, isCapitalCompassLandmark, capitalShopTier, capitalTenantTier, capitalCandidateProfile, pathSegments, pointInSegments } from './map-levels.js';
 import { isLivingArea, livingAreaMapVisible, navigationCoordinates, capitalAreaPresentation } from './living-area-map.js';
 import { isHiddenPlace } from './place-hidden.js';
 import { placeMarkLayers, placeMarkGeometry, placeMarkIcon } from './favorite-star.js';
 import { layoutSearchPins, drawSearchPin, hitSearchPin } from './search-pins.js';
+
+// LJ-R61C-RAIL-PAPER: all four modes use the national geography projection and the same CSS pixel camera.
+const railCountryBounds=japanLandGroups.reduce(([w,n,e,s],{b})=>
+  [Math.min(w,b[0]),Math.min(n,b[1]),Math.max(e,b[2]),Math.max(s,b[3])],[Infinity,Infinity,-Infinity,-Infinity]);
 
 const categoryColors = Object.fromEntries([
   [['食', '面', '摊'], '#b85c28'],
@@ -307,6 +314,9 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     map={...map,railways};
   }
   let selected = null, route = [null, null], routeEstimate = null, visible = [], roads = [], dead = false, regionEpoch = 0, viewEpoch = 0, pendingRefresh = null, frame = null;
+  let railNetwork, railNetworkRead, railHits=[], retainRailCamera=false, railEnds=null;
+  let journeyEstimate=null, journeyFrom=null, journeyTo=null, journey=null;
+  const journeyOwners=new WeakMap();
   let layoutActive = true, refreshOnReturn = false;
   const preparedViews=[];
   let completedQuota = null, quotaReadyEpoch = -1;
@@ -455,12 +465,6 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   const xy = entity => {
     const anchor = anchorOf(entity);
     if (map?.capitalRailVersion===1 && entity?.personalEdited && entity.coordinates) return project(entity.coordinates);
-    if (mode === 'schem' && map?.schematic) {
-      const target = pairOf(entity)?.anchor || entity;
-      const station = map.schematic.stations.find(s => s.id === target?.id || s.id === target?.legacyPlaceId);
-      if (station) return [station.x, station.y];
-      if (map.schematic.coordinateSystem !== 'national-projection') return null;
-    }
     return project(anchor?.displayAnchorCoordinates || entity?.displayAnchorCoordinates || entity?.coordinates || anchor?.coordinates);
   };
   const screen = point => [(point[0] - center[0]) * scale + width / 2, (point[1] - center[1]) * scale + viewportHeight / 2];
@@ -472,7 +476,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   const localPoint = event => { const r = dragPreview?.rect || canvas.getBoundingClientRect(); return [event.clientX - r.left, event.clientY - r.top]; };
   function coordinatesAt(point) {
     const projection=catalog.projection(), [x,y]=world(point);
-    if (!geographicView() || !projection?.xScale || !projection?.yScale) return null;
+    if (!projection?.xScale || !projection?.yScale) return null;
     return [(x-projection.xOffset)/projection.xScale,(y-projection.yOffset)/projection.yScale];
   }
   function drawingOutline(geometry) {
@@ -1316,9 +1320,9 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       overviewCentres.push(point);return true;
     });
     const stationRadius = entity => { const count = capitalStationLineCount(entity); return count >= 8 ? 6.5 : count >= 5 ? 5 : count >= 3 ? 4 : count >= 2 ? 3 : 2.25; };
-    const deferredStationNames = mode !== 'schem' && scale >= 2.9;
+    const deferredStationNames = scale >= 2.9;
     const isTrunkStation = entity => capitalBroadHub(entity) || capitalStationLineCount(entity) >= 5;
-    const stationNameVisible = entity => mode !== 'schem' && scale < 2.9 ? capitalBroadHub(entity) :
+    const stationNameVisible = entity => scale < 2.9 ? capitalBroadHub(entity) :
       emphasizedStation(entity) ? capitalEmphasizedVisible(entity,mode,scale,{label:true}) : capitalStationLabelVisible(entity,mode,scale);
     const earlyStations=[], lateStations=[];
     const stationBadges = new Map();
@@ -1329,7 +1333,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       const trunk=isTrunkStation(entity),expectsName=stationNameVisible(entity);
       const secondary = deferredStationNames && !trunk;
       const fullRing = secondary && expectsName;
-      const canYield=mode!=='schem' && !trunk && !expectsName && !emphasized && !badge && !entity.capitalWritten && !entity.capitalFavorite && !entity.capitalPersonalFavorite;
+      const canYield=!trunk && !expectsName && !emphasized && !badge && !entity.capitalWritten && !entity.capitalFavorite && !entity.capitalPersonalFavorite;
       (secondary ? lateStations : earlyStations).push(point);
       baseRings.push({ entity, x, y, radius, badge, secondary, fullRing, selected: false });
       baseMarkers.push({entity,x,y,radius:radius+2,badge,stationDot:canYield});
@@ -1357,31 +1361,6 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
         if (!deferredStationNames && addLabel(point.entity, name, point.x, point.y, { ...options, ignore: smaller })) coveringLabels.push({ lines: count, rect: baseLabels[baseLabels.length - 1].rect });
       }
       if (coveredStations.size) for (const list of [baseRings, baseMarkers]) for (let i = list.length - 1; i >= 0; i--) if (coveredStations.has(list[i].entity?.id)) list.splice(i, 1);
-      if (mode === 'schem' && band >= 5) {
-        // Several source records can share one line name; the name is counted per frame, not per record.
-        const namedCount = new Map(), frame = bounds();
-        for (const rail of mapData.railways || []) {
-          const name = rail.n || rail.name || '', b = rail.b;
-          if (!name || !capitalRailVisible(rail,band,scale,'schem') || !rail.d) continue;
-          if (b && (b[2] < frame[0] || b[0] > frame[2] || b[3] < frame[1] || b[1] > frame[3])) continue;
-          const lineColor = rail.c ? schematicLineColor(rail.c, theme) : pal.rail;
-          const style = band >= 6 ? { weight: 700, color: plateTextColor(lineColor, pal.land, pal.ink), badge: lineColor } : { weight: 600, color: legibleLineText(lineColor, pal.land, pal.ink) };
-          const candidates = [];
-          // A name sits on the part of a run that is inside the frame, so close views whose runs outgrow the frame still name their lines.
-          for (const points of pathSegments(rail.d)) for (let i = 1; i < points.length; i++) {
-            const shown = clipSegment(screen(points[i - 1]), screen(points[i]), 10, 10, width - 10, height - 10);
-            if (!shown) continue;
-            const [from, to] = shown, length = Math.hypot(to[0] - from[0], to[1] - from[1]);
-            if (length > 90) candidates.push({ x: (from[0] + to[0]) / 2, y: (from[1] + to[1]) / 2, length });
-          }
-          candidates.sort((a, b) => b.length - a.length); let used = namedCount.get(name) || 0;
-          for (const candidate of candidates) {
-            if (used >= 2) break;
-            if (addLabel(null, name, candidate.x, candidate.y, { center: true, fontSize: 10, ...style, id: 'rail-' + rail.id + '-' + used })) used++;
-          }
-          namedCount.set(name, used);
-        }
-      }
     }
     if (scale >= 0.28) placeTransitLabels();
     const candidateAnchors = new Map();
@@ -1393,15 +1372,13 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
           activeIds.has(entity.id) || isLivingArea(entity) || roleOf(entity)==='station') return;
       candidateAnchors.set(entity.id,entity);
     }
-    if (mode !== 'schem') {
-      for (const entity of visible.anchors || []) if (usesQuota() || ['facility','landmark'].includes(entity.anchorRole || entity.mapPriority)) considerAnchor(entity);
-      for (const point of points) if (usesQuota() || point.role === 'ordinary' || ['facility','landmark'].includes(point.entity.anchorRole || point.entity.mapPriority)) considerAnchor(point.entity);
-    }
+    for (const entity of visible.anchors || []) if (usesQuota() || ['facility','landmark'].includes(entity.anchorRole || entity.mapPriority)) considerAnchor(entity);
+    for (const point of points) if (usesQuota() || point.role === 'ordinary' || ['facility','landmark'].includes(point.entity.anchorRole || point.entity.mapPriority)) considerAnchor(point.entity);
     const anchorMarkers = new Map();
     const areaWatermarks = [], adminWatermarks = [];
     const overview = scale < 0.28;
     const principalFootprints = rectangleIndex();
-    if (mode !== 'schem' && !overview && scale < 2.9) {
+    if (!overview && scale < 2.9) {
       for (const entity of candidateAnchors.values()) {
         if (usesQuota() ? quotaProfile(entity)?.layer!==2 : !capitalPrincipalStage(entity)) continue;
         const [x,y] = screenPoint(entity), radius = 10;
@@ -1439,7 +1416,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       }
     }
     if (overview) placeTransitLabels();
-    if (mode !== 'schem' && scale >= 0.28 && !usesQuota()) {
+    if (scale >= 0.28 && !usesQuota()) {
       const landmarks = [...candidateAnchors.values()].filter(isCapitalCompassLandmark)
         .sort((a,b)=>Number(capitalPrincipalStage(b))-Number(capitalPrincipalStage(a)) || a.id.localeCompare(b.id));
       for (const entity of landmarks) {
@@ -1477,7 +1454,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       const fullWidth = Math.abs(rightBottom[0] - leftTop[0]);
       if (!bodyOf(area) && (fullWidth >= width || fullWidth < 60)) continue;
       const presentation = capitalAreaPresentation(area,identityHas(prosePlaceIds,area));
-      if (presentation === 'directory' || presentation === 'watermark' && scale < 0.85 || mode === 'schem') continue;
+      if (presentation === 'directory' || presentation === 'watermark' && scale < 0.85) continue;
       if (presentation === 'stage' && !usesQuota()) continue;
       const watermark = presentation === 'watermark';
       const areaPoint = screenPoint(area);
@@ -1502,7 +1479,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       }
     }
     // LJ-R25-MAP-INHERITANCE: lay out each lower level before offering its unused space to the next one.
-    const quotaActive=usesQuota() && mode!=='schem';
+    const quotaActive=usesQuota();
     const rankedAnchors=[...candidateAnchors.values()], compactMarks=[];
     if (quotaActive) {
       const maxQuotaLayer = mode === 'map' ? 2 : mode === 'ultra' && scale < 5.2 ? 4 : 3;
@@ -1850,7 +1827,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       if (!prepareOnly) paintMicroDot(dot,secondaryRing);
       return true;
     };
-    for (const ring of baseRings) if (!ring.fullRing && !visibleNames.has(ring.entity.id)) microDot(ring,ring.secondary || mode !== 'schem' && scale < 2.9 && !capitalBroadHub(ring.entity));
+    for (const ring of baseRings) if (!ring.fullRing && !visibleNames.has(ring.entity.id)) microDot(ring,ring.secondary || scale < 2.9 && !capitalBroadHub(ring.entity));
     for (const icon of [...baseIcons,...ordinaryIcons]) if (!visibleNames.has(icon.entity.id)) microDot(icon);
     for (const dot of [...baseDots,...ordinaryDots]) if (!visibleNames.has(dot.entity?.id)) microDot(dot);
     for (const marker of compactMarks) {
@@ -2454,9 +2431,8 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     }
   }
   // LJ-MAP-SEARCH-PAGE-20261101: one current-page layer keeps list numbers at their actual positions, outside ordinary point sampling.
-  const geographicView = () => mode !== 'schem' || map?.capitalRailVersion === 1 || map?.schematic?.coordinateSystem === 'national-projection';
   const searchPoints = (rows = searchResults) => rows.map((entity, index) => ({ entity, number: index + 1,
-    point: geographicView() ? xy(entity) : project(entity?.displayAnchorCoordinates) || project(entity?.coordinates) }))
+    point: xy(entity) }))
     .filter(row => row.point && !hidden(row.entity) && !isLivingArea(row.entity) && isMapPointVisible(row.entity, pointVisibility));
   function hasSearchResults() {
     return Boolean(searchResults.length || pendingSearchResults || searchHits.length || hoveredSearchId || expandedSearch);
@@ -2485,7 +2461,6 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     expandedSearch = null;
     releaseLivingFocus();
     const rows = searchPoints(); if (!rows.length || !map) return false;
-    if (!geographicView()) setMode('detail');
     // LJ-R10-SEARCH-OVERVIEW: the first overview fits the local majority; a repeat can include distant islands.
     const points = rows.map(row => row.point);
     const pointBounds = group => {
@@ -2520,7 +2495,6 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     scale = Math.min(maxScale(), scale); changed(); await refresh(); return true;
   }
   function viewportSearchRows() {
-    if (!geographicView()) return [];
     return searchPoints().map(row => {
       const [x,y] = screen(row.point);
       return {...row,x,y};
@@ -2625,9 +2599,9 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
         };
         const level=capitalRailLevel(mode,scale);
         for (const rail of map.railways || []) if (capitalRailVisible(rail,level,scale,mode)) {
-          strokeLine(rail,mode==='schem' && rail.c ? schematicLineColor(rail.c,theme) : palette.rail,capitalRailWidth(mode,rail.railTier));
+          strokeLine(rail,palette.rail,capitalRailWidth(mode,rail.railTier));
         }
-        if (mode!=='schem') for (const road of roads) strokeLine(road,palette.road,1);
+        for (const road of roads) strokeLine(road,palette.road,1);
       }
       background=gestureRaster.background={surface,b};
     }
@@ -2641,68 +2615,55 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     return code === 'metro' && ['11','12','13','14'].includes(region);
   }
   function paintGeographicBase() {
-    if (mode !== 'schem' || map.capitalRailVersion === 1) {
-      paintLandSeams(ctx, bounds(), scale, palette);
-      const detailedCodes = new Set((map.land || []).map(land => String(land.code || '').slice(0, 2)));
-      for (const land of overviewLand) if (!detailedCodes.has(land.code)) drawPath(land, palette.land, null, 0);
-      for (const land of map.land || []) drawPath(land, palette.land, null, 0);
-      if (map.capitalRailVersion===1 && scale<0.28) for (const land of overviewLand) {
-        if (viewIncludesRegion(String(land.code))) drawPath(land,null,palette.boundary,0.8);
-      }
+    paintLandSeams(ctx, bounds(), scale, palette);
+    const detailedCodes = new Set((map.land || []).map(land => String(land.code || '').slice(0, 2)));
+    for (const land of overviewLand) if (!detailedCodes.has(land.code)) drawPath(land, palette.land, null, 0);
+    for (const land of map.land || []) drawPath(land, palette.land, null, 0);
+    if (map.capitalRailVersion===1 && scale<0.28) for (const land of overviewLand) {
+      if (viewIncludesRegion(String(land.code))) drawPath(land,null,palette.boundary,0.8);
     }
-    if (mode === 'schem' && map.schematic) {
-      for (const line of map.schematic.lines) {
-        ctx.beginPath(); line.points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); if (line.closed) ctx.closePath();
-        ctx.strokeStyle = schematicLineColor(line.color, theme); ctx.lineWidth = 3 / scale; ctx.lineJoin = 'round'; ctx.stroke();
-      }
-    } else {
-      if (mode !== 'schem' && !(map.capitalRailVersion === 1 && scale < 0.28)) {
-        for (const park of map.parks || []) drawPath(park, palette.park, null, 0);
-        for (const river of (map.rivers || []).filter(r => mode !== 'map' || !r.w || r.w >= 4)) drawPath(river, null, palette.river, 1.6);
-        for (const park of overlays?.terrain?.park || []) drawPath(park, palette.park, null, 0, overlayPaths);
-        for (const river of overlays?.terrain?.river || []) drawPath(river, null, palette.river, 1.6, overlayPaths);
-        for (const water of overlays?.terrain?.water || []) drawPath(water, palette.river, null, 0, overlayPaths);
-      }
-      const usePbf = mode !== 'schem' && map.pbfRailways;
-      const level = capitalRailLevel(mode,scale);
-      const rails = map.capitalRailVersion === 1 ? map.railways.filter(rail => capitalRailVisible(rail,level,scale,mode))
-        : usePbf ? [] : mode === 'map' ? (map.railways || []).filter(r => /山手|中央|東海道|东海道|東北|东北|総武|总武|京浜|京滨/.test(r.n)) : map.railways || [];
-      ctx.save();
-      if (overlays?.terrain?.railways?.length) {
-        ctx.globalAlpha = scale >= 18 ? 0.24 : mode === 'schem' ? 1 : 0.32;
-        for (const rail of overlays.terrain.railways) drawPath(rail,null,palette.rail,mode === 'schem' ? 1.8 : 0.85,overlayPaths);
-        ctx.globalAlpha = 1;
-      }
-      if (map.capitalRailVersion === 1 && mode !== 'schem' && scale >= 18) ctx.globalAlpha = 0.38;
-      for (const rail of rails) {
-        const capital = map.capitalRailVersion === 1;
-        const color = capital && mode !== 'schem' ? palette.rail : rail.c ? schematicLineColor(rail.c, theme) : palette.rail;
-        if(rail.schematic)ctx.setLineDash([5/scale,3/scale]);
-        drawPath(rail, null, color, capital ? capitalRailWidth(mode, rail.railTier) : mode === 'schem' ? 2.4 : 0.8);
-        if(rail.schematic)ctx.setLineDash([]);
-      }
+    if (!(map.capitalRailVersion === 1 && scale < 0.28)) {
+      for (const park of map.parks || []) drawPath(park, palette.park, null, 0);
+      for (const river of (map.rivers || []).filter(r => mode !== 'map' || !r.w || r.w >= 4)) drawPath(river, null, palette.river, 1.6);
+      for (const park of overlays?.terrain?.park || []) drawPath(park, palette.park, null, 0, overlayPaths);
+      for (const river of overlays?.terrain?.river || []) drawPath(river, null, palette.river, 1.6, overlayPaths);
+      for (const water of overlays?.terrain?.water || []) drawPath(water, palette.river, null, 0, overlayPaths);
+    }
+    const usePbf = map.pbfRailways;
+    const level = capitalRailLevel(mode,scale);
+    const rails = map.capitalRailVersion === 1 ? map.railways.filter(rail => capitalRailVisible(rail,level,scale,mode))
+      : usePbf ? [] : mode === 'map' ? (map.railways || []).filter(r => /山手|中央|東海道|东海道|東北|东北|総武|总武|京浜|京滨/.test(r.n)) : map.railways || [];
+    ctx.save();
+    if (overlays?.terrain?.railways?.length) {
+      ctx.globalAlpha = scale >= 18 ? 0.24 : 0.32;
+      for (const rail of overlays.terrain.railways) drawPath(rail,null,palette.rail,0.85,overlayPaths);
+      ctx.globalAlpha = 1;
+    }
+    if (map.capitalRailVersion === 1 && scale >= 18) ctx.globalAlpha = 0.38;
+    for (const rail of rails) {
+      const capital = map.capitalRailVersion === 1;
+      const color = capital ? palette.rail : rail.c ? schematicLineColor(rail.c, theme) : palette.rail;
+      if(rail.schematic)ctx.setLineDash([5/scale,3/scale]);
+      drawPath(rail, null, color, capital ? capitalRailWidth(mode, rail.railTier) : 0.8);
+      if(rail.schematic)ctx.setLineDash([]);
+    }
+    ctx.restore();
+    if (map.capitalRailVersion === 1 && scale >= 5.2) {
+      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      if (geographyClip) paintCapitalStreets(roads.filter(insideGeographyClip),scale,palette,drawPath);
+      else paintCapitalStreets(roads, scale, palette, drawPath);
       ctx.restore();
-      if (mode !== 'schem') {
-        if (map.capitalRailVersion === 1 && scale >= 5.2) {
-          ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-          if (geographyClip) paintCapitalStreets(roads.filter(insideGeographyClip),scale,palette,drawPath);
-          else paintCapitalStreets(roads, scale, palette, drawPath);
-          ctx.restore();
-        } else for (const road of roads) drawPath(road, null, palette.road, mode === 'map' ? 0.85 : 1);
-      }
-      // LJ-PBF-RENDER-01: verified lines replace old rail strokes; viewport paths are disposable.
-      if (mode !== 'schem') {
-        for (const boundary of overlays?.boundaries || []) if (map.capitalRailVersion !== 1 || scale >= 0.28 || boundary.adminLevel === 4) drawPath(boundary, null, boundary.adminLevel === 4 ? palette.boundary : palette.minorBoundary, boundary.adminLevel === 4 ? 0.9 : 0.6, overlayPaths);
-        if (usePbf && overlays?.railwaysActive) for (const rail of overlays.railways) {
-          const color = { rail: palette.rail, subway: palette.subway, light_rail: palette.lightRail, tram: palette.tram }[rail.kind] || palette.rail;
-          const branch = rail.service && rail.service !== 'main';
-          drawPath(rail, null, branch ? palette.branch : color, branch ? 0.55 : rail.kind === 'subway' ? 1.1 : 0.9, overlayPaths);
-        }
-      }
+    } else for (const road of roads) drawPath(road, null, palette.road, mode === 'map' ? 0.85 : 1);
+    // LJ-PBF-RENDER-01: verified lines replace old rail strokes; viewport paths are disposable.
+    for (const boundary of overlays?.boundaries || []) if (map.capitalRailVersion !== 1 || scale >= 0.28 || boundary.adminLevel === 4) drawPath(boundary, null, boundary.adminLevel === 4 ? palette.boundary : palette.minorBoundary, boundary.adminLevel === 4 ? 0.9 : 0.6, overlayPaths);
+    if (usePbf && overlays?.railwaysActive) for (const rail of overlays.railways) {
+      const color = { rail: palette.rail, subway: palette.subway, light_rail: palette.lightRail, tram: palette.tram }[rail.kind] || palette.rail;
+      const branch = rail.service && rail.service !== 'main';
+      drawPath(rail, null, branch ? palette.branch : color, branch ? 0.55 : rail.kind === 'subway' ? 1.1 : 0.9, overlayPaths);
     }
   }
   function captureGestureRaster() {
-    if (gestureRaster || !paintedView) return;
+    if (mode==='schem' || gestureRaster || !paintedView) return;
     const surface=canvas.ownerDocument.createElement('canvas');
     surface.width=canvas.width; surface.height=canvas.height;
     const capture=surface.getContext('2d');
@@ -2711,9 +2672,33 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       gestureRaster={surface,ink:groupInk && !groupInk.hidden ? groupInk : null,view:paintedView,width,height,viewportHeight,controls:getPickObstacles(width,height) || []};
     }
   }
-  const wheelPreviewAvailable=()=>map?.capitalRailVersion===1 && paintedView;
+  const wheelPreviewAvailable=()=>mode!=='schem' && map?.capitalRailVersion===1 && paintedView;
+  function renderRailPaper() {
+    const ratio=Math.min(globalThis.devicePixelRatio || 1,2);
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    ctx.clearRect(0,0,width,height);
+    ctx.fillStyle=railPaperPalette(theme).sea;ctx.fillRect(0,0,width,height);
+    ctx.setTransform(ratio*scale,0,0,ratio*scale,ratio*(width/2-center[0]*scale),ratio*(viewportHeight/2-center[1]*scale));
+    paintRailPaperBase({ctx,theme,scale,bounds:bounds(),paintLandSeams,land:overviewLand.length ? overviewLand : map.land || [],drawPath});
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    railHits=railNetwork ? paintRailPaper({ctx,theme,scale,width,height:viewportHeight,screen,project,
+      network:railNetwork,journey,personal:personalRailways,selected,endpoints:route,endpointAnchors:railEnds,obstacles:getPickObstacles(width,viewportHeight) || []}) : [];
+    paintedView={center:[...center],scale,mode};
+    publishCameraFrame();
+    fontDirty=false;
+  }
+  function clearRailSurface() {
+    railHits=[]; searchHits=[]; labelHits=[]; clearSearchMarkerTop();
+    releaseGroupInk(); releasePickGeography(); setOpenGroupInk=null;
+    if (breadcrumb) breadcrumb.hidden=true;
+    hideCapitalPickList(); gestureRaster=null; paintedView=null; clearRefreshTimer();
+    if (readingView!==null) { catalog.cancelViewport?.(viewportScope); readingView=null; }
+    canvas.dataset.searchMarkerCount=canvas.dataset.searchVisualCount='0';
+    canvas.dataset.livingAreaOutline='';
+  }
   function render() {
     frame = null; if (dead) return;
+    if (mode==='schem' && map) { renderRailPaper(); return; }
     // LJ-R27-PAN: keep the captured map until the final viewport is available.
     if (dragPreview || castPreview || splitResize?.moved || wheelActive && wheelPreviewAvailable()) {
       captureGestureRaster();
@@ -2755,7 +2740,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     const livingRed = theme === 'night' ? '#ffca70' : '#b83f22';
     const visibleOutline = livingAreaDrawing ? null : outline?.livingArea ? outline : contextLivingOutline || outline;
     let paintedLivingArea='';
-    if (visibleOutline && geographicView()) {
+    if (visibleOutline) {
       ctx.save();
       if (visibleOutline.livingArea) ctx.lineJoin = 'round';
       const painted=drawPath(visibleOutline, null, livingRed, visibleOutline.livingArea ? 2.5 : 2,
@@ -2764,7 +2749,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       ctx.restore();
     }
     canvas.dataset.livingAreaOutline=paintedLivingArea;
-    if (livingAreaDrawing && geographicView()) {
+    if (livingAreaDrawing) {
       ctx.save();
       ctx.lineJoin = 'round';
       ctx.setLineDash([5/scale,5/scale]);
@@ -2826,7 +2811,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     const endpointPosition = endpoint => xy(displayed.find(entry => sameMapPoint(entry.entity, endpoint))?.entity || endpoint);
     const a = endpointPosition(route[0]), b = endpointPosition(route[1]);
     const geometry = routeEstimate?.ok ? routeEstimate.railPath?.displayPaths || routeEstimate.railPath?.geometryPaths || [] : [];
-    if (geometry.length && geographicView()) {
+    if (geometry.length) {
       // LJ-MAP-RAIL-HIGHLIGHT-20261031: restore the original cased purple route along the actual rail geometry.
       ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       for (const section of geometry) {
@@ -2874,7 +2859,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     else if ((quotaReadyEpoch===viewEpoch && !usesQuota()) || mode==='schem') completedQuota=null;
   }
   function beginDragPreview() {
-    if (dragPreview || !map || !paintedView) return;
+    if (mode==='schem' || dragPreview || !map || !paintedView) return;
     clearSearchMarkerTop();
     dragPreview = { rect: canvas.getBoundingClientRect() };
     clearRefreshTimer();
@@ -3091,17 +3076,20 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     if (touches.size) { refreshDeferred = true; return; }
     refreshOnReturn = false;
     const epoch = ++viewEpoch, region = code;
-    const request=map.capitalRailVersion===1 && !(mode==='schem' && map.schematic) ? capitalRequest() : null;
+    if (mode==='schem') {
+      try {
+        railNetworkRead ||= import('./national-rail-skeleton.js').then(module=>module.getNationalRailSkeleton())
+          .catch(error=>{railNetworkRead=null;throw error;});
+        railNetwork=await railNetworkRead;
+        if (dead || !layoutActive || mode!=='schem' || epoch!==viewEpoch) return;
+        endDragPreview(); wheelActive=false; resizeAwaitingView=false; schedule();
+      } catch (error) { if (!dead && epoch===viewEpoch) onError(error); }
+      return;
+    }
+    const request=map.capitalRailVersion===1 ? capitalRequest() : null;
     const rect=request?.rect || bounds();
     readingView = epoch;
     try {
-      if (mode === 'schem' && map.schematic) {
-        catalog.cancelViewport?.(viewportScope);
-        const presentation = map.presentation || {}, landmarkIds = new Set(presentation.schematicLandmarkIds || []);
-        const anchors = [...(presentation.regions || []), ...(presentation.featured || []).filter(row => landmarkIds.has(row.id))].map(row => ({ ...(row.mapRole === 'region' ? catalog.schematicEntity?.(row.id, row) || row : catalog.get?.(row.id) || row), mapRole: row.mapRole, canonicalIndexOnly: row.mapRole !== 'region' }));
-        endDragPreview();
-        visible = [...anchors, ...map.schematic.stations.map(s => { const fallback = { id: s.id, legacyPlaceId: s.id, name: s.name, type: '车站', coordinates: { x: s.x, y: s.y } }; return catalog.schematicEntity?.(s.id, fallback) || fallback; })]; roads = [];wheelActive=false;resizeAwaitingView=false;schedule();return;
-      }
       const capital = map.capitalRailVersion === 1, limit = capital ? capitalZoomBand(scale) >= 5 ? 4000 : 1200 : detail === 'detailed' ? 1000 : detail === 'fine' ? 700 : 350;
       const sourceMode = mode;
       const streetClip=request?.streetClip,cached=preparedView(request);
@@ -3171,9 +3159,10 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     }
     finally { if (readingView === epoch) readingView = null; }
   }
-  function getView() { return { regionCode: code, center: [...center], scale, detail, mode, ...(castExtent ? {castExtent:[...castExtent]} : {}), canReturnView:viewHistory.length > 0, viewHistory:viewHistory.map(v=>({...v,center:[...v.center]})),  selectedId: selected?.id || null, outlineId: outline?.id || null, ...(outline?.livingArea ? {outlineKind: 'livingArea', ...(livingFocusId !== outline.id ? {outlineFocusId:livingFocusId} : {})} : {}) }; }
+  function getView() { return { regionCode: code, center: [...center], scale, detail, mode, ...(retainRailCamera ? {retainRailCamera:true} : {}), ...(castExtent ? {castExtent:[...castExtent]} : {}), canReturnView:viewHistory.length > 0, viewHistory:viewHistory.map(v=>({...v,center:[...v.center]})),  selectedId: selected?.id || null, outlineId: outline?.id || null, ...(outline?.livingArea ? {outlineKind: 'livingArea', ...(livingFocusId !== outline.id ? {outlineFocusId:livingFocusId} : {})} : {}) }; }
   function changed(draw = true, delay = 100, eventTime = performance.now(), userNavigated = false, measuredFrame = null) {
     verifyWheelView=false;
+    if (userNavigated) retainRailCamera=false;
     constrainCamera(measuredFrame);
     if (!layoutActive) { refreshOnReturn = true; return; }
     hideCapitalPickList();
@@ -3244,10 +3233,18 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   // LJ-MAP-TOKYO-HOME-20261031: Tokyo is the subject; nearby Kawasaki and the edges of Yokohama and Chiba remain in the frame.
   function fit(area, delay = 100, avoidControls = false, previousAreaView = null) {
     if (!map) return;
+    retainRailCamera=false;
     castExtent = null;
     cancelWheel();
     if (!area) expandedSearch = null;
     endDragPreview();
+    if (!area && mode==='schem') {
+      if (!hasSize) { pendingFit=railCountryBounds; pendingFitAvoidControls=true; return; }
+      const f=railCountryFrame(), targetScale=railCountryScale(f);
+      const [w,n,e,s]=railCountryBounds;
+      center=capitalAlignedCenter([(w+e)/2,(n+s)/2],targetScale,f);scale=targetScale;
+      changed(true,delay);return;
+    }
     if (!area && code === 'metro' && map.capitalRailVersion === 1 && hasSize) {
       const core = [569.5, 427.5], currentCore = capitalAlignedCenter(core,0.45,capitalViewportFrame());
       const atCore = Math.abs(scale - 0.45) < 1e-5 && Math.hypot(center[0]-currentCore[0],center[1]-currentCore[1]) < 1;
@@ -3258,7 +3255,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       else travelToView(target);
       return;
     }
-    area ||= mode === 'schem' && map.schematic && map.schematic.coordinateSystem !== 'national-projection' ? map.schematic.bounds : code === 'metro' ? [14, -222, 1125, 1077] : map.defaultBounds || map.bounds || [0, 0, 1000, 1000];
+    area ||= code === 'metro' ? [14, -222, 1125, 1077] : map.defaultBounds || map.bounds || [0, 0, 1000, 1000];
     if (!hasSize) { pendingFit = area; pendingFitAvoidControls = avoidControls; return; }
     const [x1, y1, x2, y2] = area;
     const spanX = Math.max(1, x2 - x1), spanY = Math.max(1, y2 - y1);
@@ -3414,7 +3411,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   }
   // LJ-R26-CAMERA: the working frame sets the zoom floor; panning clamps the actual camera center.
   function constrainCamera(measuredFrame = null) {
-    if (map?.capitalRailVersion !== 1 || !hasSize) return;
+    if (mode==='schem' || retainRailCamera || map?.capitalRailVersion !== 1 || !hasSize) return;
     const frame = measuredFrame || capitalViewportFrame(), [w,n,e,s] = castExtent || CAPITAL_FULL_BOUNDS;
     scale = Math.max(cameraMinimum(frame), Math.min(CAPITAL_MAX_SCALE, scale));
     const [x,y] = center;
@@ -3430,8 +3427,37 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   function cameraMinimum(frame) {
     return Math.min(minCapitalScale(frame.width,frame.height),castExtent?.[4] ?? Infinity);
   }
+  function railCountryFrame() {
+    const [w,n,e,s]=railCountryBounds;
+    return getLivingAreaFrame(e-w,s-n,width,viewportHeight) || navigationFrame();
+  }
+  function railCountryScale(f) {
+    const [w,n,e,s]=railCountryBounds;
+    return Math.min(f.width/(e-w),f.height/(s-n))*.92;
+  }
+  function zoomRail(delta,anchor,eventTime,continuous) {
+    const f=railCountryFrame(),minimum=railCountryScale(f), oldScale=scale;
+    anchor||=[f.x,f.y];
+    const at=world(anchor);
+    let next=scale*Math.exp(delta*.25);
+    if (!continuous && !pinch && Math.abs(delta)===1) {
+      // Below the former metropolitan floor keep useful intermediate country zoom stops.
+      next=scale<.08 || delta<0 && scale<=.08 ? scale*(delta>0?1.8:1/1.8) : capitalStepScale(scale,delta,minimum);
+    }
+    scale=Math.max(minimum,Math.min(maxScale(),next));
+    if (scale===oldScale) return;
+    if (delta<0 && scale===minimum) {
+      const [w,n,e,s]=railCountryBounds;
+      center=capitalAlignedCenter([(w+e)/2,(n+s)/2],scale,f);
+    } else {
+      const after=world(anchor);center=[center[0]+at[0]-after[0],center[1]+at[1]-after[1]];
+    }
+    changed(true,100,eventTime,true);
+  }
   function zoom(delta, anchor, eventTime = performance.now(), continuous = false, measuredFrame = null) {
     cancelCastFlight();
+    if (mode==='schem') return zoomRail(delta,anchor,eventTime,continuous);
+    if (retainRailCamera) { retainRailCamera=false;constrainCamera(measuredFrame);schedule(); }
     const capital = map?.capitalRailVersion === 1;
     const viewportFrame = capital ? measuredFrame || capitalViewportFrame() : null;
     const minimum = capital ? cameraMinimum(viewportFrame) : 0.0001;
@@ -3458,7 +3484,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     if (capital && delta < 0 && previousScale > minimum + 1e-6 && scale <= minimum + 1e-6) center = capitalAlignedCenter(capitalFullCenter(),scale,viewportFrame);
     else { center[0] += before[0] - after[0]; center[1] += before[1] - after[1]; }
     const preview=continuous && wheelActive && wheelPreviewAvailable();
-    if (capital && !continuous && !touches.size && (mode==='schem' && map.schematic || preparedView(capitalRequest()))) {
+    if (capital && !continuous && !touches.size && preparedView(capitalRequest())) {
       return changed(false,0,eventTime,true,viewportFrame);
     }
     if (capital && !continuous && !touches.size && !pinch && wheelPreviewAvailable()) {
@@ -3515,7 +3541,20 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     if (!previous) return;
     travelToView(previous);
   }
+  function focusRailStation(entity) {
+    cancelDeselect();
+    setMode('detail',true);
+    retainRailCamera=false;
+    if (selected?.id!==entity.id) selectLocal(entity);
+    void locate(entity,{avoidControls:true}).catch(onError);
+  }
   function hit(point) {
+    if (mode==='schem') {
+      const [x,y]=point;
+      const hit=railHits.find(row=>Math.hypot(row.x-x,row.y-y)<=7 ||
+        x>=row.left && x<=row.right && y>=row.top && y<=row.bottom);
+      return hit?.entity || null;
+    }
     // LJ-R27-PREVIEW-PICK: inverse-project the frame actually drawn, including the two control masks.
     const tap=point, raster=gestureRaster, blit=raster?.blit;
     if (blit) {
@@ -3673,6 +3712,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       const step=Math.max(-1,Math.min(1,wheelDelta));
       wheelFrame=null; wheelDelta=0;
       if (!step || dead) {wheelActive=false;return;}
+      if (mode==='schem') { zoom(step,wheelPoint,wheelTime,true);return; }
       const viewportFrame=capitalViewportFrame();
       if (step>0) {
         const previousPointer=wheelCeiling || (wheelReference?.rolledBack && wheelReference.pointer);
@@ -3763,9 +3803,18 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
         if (repeat) dive(lastBuildingTap.entity,p);
         lastBuildingTap=null; suppressDoubleClickUntil = Date.now() + 500;
       }
-      else if(positionPicking){const projection=catalog.projection(),[x,y]=world(localPoint(event));if(geographicView()&&projection?.xScale&&projection?.yScale){pickedPosition={longitude:(x-projection.xOffset)/projection.xScale,latitude:(y-projection.yOffset)/projection.yScale};schedule();onPickPosition({...pickedPosition});}}
+      else if(positionPicking){const projection=catalog.projection(),[x,y]=world(localPoint(event));if(projection?.xScale&&projection?.yScale){pickedPosition={longitude:(x-projection.xOffset)/projection.xScale,latitude:(y-projection.yOffset)/projection.yScale};schedule();onPickPosition({...pickedPosition});}}
       else {const point = localPoint(event), target = hit(point), pin = target?.searchVisual, entity = pin?.entity || target;
-      if (pin?.kind === 'cluster') showSearchGroup(pin,point);
+      if (mode==='schem') {
+        if (entity) {
+          const now=Date.now(),second=event.pointerType==='touch' && lastTouch?.id===entity.id && now-lastTouch.time<350;
+          if (second) {lastTouch=null;suppressDoubleClickUntil=now+500;focusRailStation(entity);}
+          else {
+            selectLocal(entity);
+            if (event.pointerType==='touch') lastTouch={id:entity.id,time:now};
+          }
+        } else {lastTouch=null;onEmptyClick();}
+      } else if (pin?.kind === 'cluster') showSearchGroup(pin,point);
       else if (entity?.capitalPickList) {
         showCapitalPickList(entity.capitalPickList, entity.capitalPickPoint);
       } else if (!pin && map?.capitalRailVersion===1 && isLivingArea(entity)) {
@@ -3826,6 +3875,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   listen('lostpointercapture', event => { if (livingAreaDrawing) finishRangePointer(event); });
   listen('dblclick', event => { event.preventDefault(); cancelDeselect(); if (livingAreaDrawing || positionPicking || tapsSinceDrag<2 || Date.now() < suppressDoubleClickUntil) return;
     const point = localPoint(event), target = hit(point), pin = target?.searchVisual, entity = pin?.entity || target;
+    if (mode==='schem') { if (entity) focusRailStation(entity); return; }
     if (pin?.kind === 'cluster') showSearchGroup(pin,point);
     else if (entity?.capitalPickList) showCapitalPickList(entity.capitalPickList, entity.capitalPickPoint);
     else if (dive(entity,point)) hideCapitalPickList();
@@ -3884,10 +3934,12 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     if (mode === value) return;
     cancelCastFlight();
     cancelWheel();
-    if (value === 'schem' && map?.capitalRailVersion !== 1) releaseLivingFocus();
     endDragPreview();
-    // LJ-MAP-MODE-VIEW-20261031: same-projection modes keep their viewport; schematic only retains its original line and point layers.
-    const coordinateChange = (mode === 'schem') !== (value === 'schem') && map?.schematic && map.schematic.coordinateSystem !== 'national-projection';
+    // The paper scene swaps layers without changing the geographic camera.
+    if (mode==='schem' || value==='schem') {
+      clearRailSurface();
+      retainRailCamera=mode==='schem';
+    }
     // LJ-R27-MODE-FRAME: the old map and its hit regions stay together until the requested mode is ready.
     const hold=!deferView && paintedView && paintedView.mode!=='schem' && value!=='schem' && mode!=='schem';
     if (hold && !restoreModeFrame) {
@@ -3900,7 +3952,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       if (map?.capitalRailVersion===1) visible=[];
     }
     mode=value; ++viewEpoch;
-    if (!deferView) { if (coordinateChange) fit(undefined,null); else changed(!hold,null); return refresh(); }
+    if (!deferView) { changed(!hold,null); return refresh(); }
   }
   async function setPointVisibility(value) {
     const next = normalizeMapPointVisibility(value), key = JSON.stringify(next);
@@ -3939,7 +3991,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   }
   async function locate(entity, { showAreaOutline = true, animate = false, avoidControls = false, pointViewportRatio = null, areaVisit = false, isCurrent = () => true } = {}) {
     if (!entity || dead) return;
-    cancelCastFlight(); castExtent=null;
+    cancelCastFlight(); castExtent=null; retainRailCamera=false;
     cancelWheel(); cameraPlace=null;
     endDragPreview();
     releaseLivingFocus();
@@ -3984,7 +4036,6 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       pointArea = area && showAreaOutline && entity.mapAreaMode === 'neighborhoodPoint' && map?.capitalRailVersion === 1 && Boolean(anchor);
       if (!previousAreaView) {
         if (pointArea) setMode('ultra', true);
-        else if (mode === 'schem' && map?.schematic && (area || !presentationAnchors.has(entity.id) && !map.schematic.stations.some(s => s.id === entity.id || s.id === entity.legacyPlaceId))) setMode('detail', true);
       }
       // The street-level view centers on the point the map draws, which can sit apart from the area's own coordinates.
       const p = pointArea && xy(entity) || anchor || xy(entity);
@@ -4010,17 +4061,26 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   function castPoint(entity) {
     return xy(entity) || project(navigationCoordinates(entity));
   }
+  function setRailJourney(origin,destination,estimate) {
+    const from=origin?.id || origin, to=destination?.id || destination;
+    if (from===journeyFrom && to===journeyTo && estimate===journeyEstimate) return;
+    journeyFrom=from; journeyTo=to; journeyEstimate=estimate; journey=null;
+    if (!from || !to || !estimate?.ok) return;
+    const owner=journeyOwners.get(estimate);
+    if (owner && (owner.from!==from || owner.to!==to)) return;
+    if (!owner) journeyOwners.set(estimate,{from,to});
+    journey=buildTransitRouteOverlay(estimate);
+  }
   async function fitCastEntities(entities, {animate = true, isCurrent = () => true} = {}) {
     if (!map || !hasSize || !layoutActive || dead || !isCurrent()) return false;
     const rows = entities.filter(entity => entity && castPoint(entity));
     if (!rows.length) return false;
     cancelWheel(); endDragPreview();
-    if (!geographicView()) setMode('detail',true);
     cancelCastFlight();
     const current = castOwner = castFlights.begin(() => !dead && layoutActive && isCurrent());
     const start = {center:[...center], scale};
     const regions=[...new Set(rows.map(row=>row.regionCode).filter(Boolean).map(String))];
-    if (regions.length && !regions.every(region=>region===code || viewIncludesRegion(region))) {
+    if (mode!=='schem' && regions.length && !regions.every(region=>region===code || viewIncludesRegion(region))) {
       const loadedRegions=(catalog.regions?.() || []).filter(row=>row.available!==false);
       const common=regions.length===1 && loadedRegions.find(row=>String(row.code)===regions[0]) ||
         loadedRegions.find(row=>regions.every(region=>row.regionCodes?.includes(region)));
@@ -4057,7 +4117,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   }
   return { setRegion, fitCastEntities, cancelCastFlight, getCameraFrame:castFrames.get, castOverlayHost:()=>container,
     canLocateCast:entity=>Boolean(entity && castPoint(entity)),
-    projectEntity:entity=>entity && map ? projectToCamera(geographicView() ? castPoint(entity) : xy(entity),castFrames.get()) : null,
+    projectEntity:entity=>entity && map ? projectToCamera(castPoint(entity),castFrames.get()) : null,
     setPersonalRailways(rows){if(rows===personalRailways)return;personalRailways=rows;applyRailways();paths.clear();schedule();},
     setHiddenPlaces(ids,data={}) {
       const next=new Set(ids || []);
@@ -4096,7 +4156,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       canvas.style.cursor=value?.interactive ? 'crosshair' : 'grab';
       cancelDeselect(); schedule();
     },
-    setPositionPick(value,position=null,referenceEntity=null){positionPicking=Boolean(value);pickedPosition=position;pickReferenceEntity=positionPicking?referenceEntity:null;lastTouch=null;cancelDeselect();if(positionPicking){releaseLivingFocus();if(!geographicView())setMode('detail');}canvas.style.cursor=positionPicking?'crosshair':'grab';endDragPreview();schedule();},
+    setPositionPick(value,position=null,referenceEntity=null){positionPicking=Boolean(value);pickedPosition=position;pickReferenceEntity=positionPicking?referenceEntity:null;lastTouch=null;cancelDeselect();if(positionPicking){releaseLivingFocus();if(mode==='schem')setMode('detail');}canvas.style.cursor=positionPicking?'crosshair':'grab';endDragPreview();schedule();},
     async select(entity, { locate: shouldLocate = !isLivingArea(entity) } = {}) {
       releaseLivingFocus(entity?.id);
       if (!entity) { cancelDeselect(); syncSelection(null); return; }
@@ -4104,12 +4164,12 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       if (shouldLocate) return locate(entity);
     },
     locate, syncSelection, releaseLivingFocus, setMode, setPointVisibility, setSearchResults, hasSearchResults, setHoveredSearchEntity, getVisibleSearchCount, fitSearchResults,
-    getSearchBounds: () => geographicView() ? bounds(viewportHeight) : null,
+    getSearchBounds: () => bounds(viewportHeight),
     hasAnchor: entity => isLivingArea(entity) ? Boolean(project(navigationCoordinates(entity)) || catalog.hasLivingAreaBoundaryPart?.(entity)) : Boolean(xy(entity)),
     setReadingFilter(value){if(readingFilter!==value){readingFilter=value;schedule();}},
     setTheme(value) { const next = value === 'night' ? 'night' : 'day'; if (next === theme) return; theme = next; palette = map?.capitalRailVersion === 1 ? capitalMapPalette(next) : mapPalette(next); if(pickState)renderCapitalPick();schedule(); },
     closePickList: hideCapitalPickList,
-    setRoute(origin, destination, estimate = null) { route = [origin, destination]; routeEstimate = estimate; if (pickState?.rowById) {
+    setRoute(origin, destination, estimate = null, anchors = null) { railEnds=anchors; route = [origin, destination]; routeEstimate = estimate; setRailJourney(origin,destination,estimate); if (pickState?.rowById) {
         updateListRouteButtons(pickLayer,getRouteEndpoints?.(),id=>pickState.rowById.get(id));
         // The host updates its visible route panel after sending the new endpoints.
         pickLayer.ownerDocument.defaultView.requestAnimationFrame(positionCapitalPick);
@@ -4163,6 +4223,8 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       if (dead || ticket !== locateEpoch) return;
       pendingFit = null;
       if (Array.isArray(value.viewHistory)) viewHistory.splice(0,viewHistory.length,...value.viewHistory.slice(-5).map(v=>({...v,center:[...v.center]})));
+      if (value.mode && value.mode!==mode && (value.mode==='schem' || mode==='schem')) clearRailSurface();
+      retainRailCamera=Boolean(value.retainRailCamera);
       if (value.mode) mode = value.mode;
       if (Array.isArray(value.center)) center = [...value.center];
       if (Number.isFinite(value.scale) && value.scale > 0) {

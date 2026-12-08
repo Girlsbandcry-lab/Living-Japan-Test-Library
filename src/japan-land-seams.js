@@ -76,7 +76,7 @@ export function createJapanLandSeamPainter(redraw, onError) {
       water = wet.length ? new Path2D(wet.join('')) : null;
     }
     if (land) { ctx.fillStyle = colors.land; ctx.fill(land); }
-    if (water) { ctx.fillStyle = colors.river; ctx.fill(water); }
+    if (water && colors.river) { ctx.fillStyle = colors.river; ctx.fill(water); }
   };
 }
 

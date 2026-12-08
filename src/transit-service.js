@@ -4,6 +4,7 @@ import { canonicalPlaceContext } from './place-identities.js';
 import { navigationCoordinates } from './living-area-map.js';
 import { createRailLineModel } from './rail-line-edits.js';
 import { loadGeo2Transit } from './geo2-transit.js';
+import { isRailStation } from './station-presentation.js';
 export { geo2TransitVersion } from './geo2-transit.js';
 
 // LJ-METRO-TRANSIT-20261031: current place identities and access legs share the preserved reference estimator.
@@ -119,17 +120,26 @@ export function createTransitService({ fields, baseData = {}, supplement = {}, r
     if (!legacy && !stop) return null;
     const endpoint = legacy || {transitResolved:true,type:'station',id:stop.id,sourceId:entity.id,label:entity.name || stop.name,
       coordinates:{longitude:stop.xy[0],latitude:stop.xy[1]},stationIds:[]};
-    if (stop) endpoint.geo2Stop = stop;
+    if (stop) {
+      endpoint.geo2Stop = stop;
+      const point = physicalRouteCoordinates(anchor);
+      if (point && anchor.id !== stop.id && !isRailStation(anchor) && !anchor.officialRail &&
+        !['station','airport','铁路车站','机场'].includes(anchor.type) && anchor.kind !== 'airport' && anchor.mapRole !== 'station') {
+        endpoint.geo2Place = {...point,label:endpoint.label};
+      }
+    }
     return district?.displayAnchorPlaceId ? { ...endpoint,sourceId:entity.id,label:entity.name || entity.label || district.name } : endpoint;
   }
 
   function estimateAll({ origin: originEntity, destination: destinationEntity }) {
     const origin = resolveEndpoint(originEntity), destination = resolveEndpoint(destinationEntity);
     const inMetro = endpoint => endpoint && Object.values(REGIONS).includes(endpoint.regionId);
+    const nationalEstimate = () => geo2?.route(origin?.geo2Stop,destination?.geo2Stop,
+      {origin:origin?.geo2Place,destination:destination?.geo2Place});
     // The national rail package contains no routable surface network. A pair of coordinates does not establish a road.
     if (!fields?.transitTime || (geo2 && (!inMetro(origin) || !inMetro(destination)))) {
       const unavailable = mode => ({ok:false,mode,reason:'已安装资料没有连接这两个端点的路线'});
-      const rail = geo2?.route(origin?.geo2Stop,destination?.geo2Stop);
+      const rail = nationalEstimate();
       return {origin,destination,coverage,estimates:{public_transit:rail || unavailable('public_transit'),
         driving:unavailable('driving'),walking:unavailable('walking'),bicycle:unavailable('bicycle')}};
     }
@@ -146,14 +156,18 @@ export function createTransitService({ fields, baseData = {}, supplement = {}, r
     }
     const rail = result.estimates.public_transit;
     if (geo2 && (!rail.ok || !hasPersonalRail)) {
-      const national = geo2.route(origin?.geo2Stop,destination?.geo2Stop);
+      const national = nationalEstimate();
       if (national && (!rail.ok || national.referenceSeconds < rail.referenceSeconds)) {
         result.estimates.public_transit = national;
         return {origin,destination,estimates:result.estimates,coverage};
       }
     }
     const personalPaths=rail.ok && railModel.routePaths(rail.railPath);
-    if(personalPaths)rail.railPath.displayPaths=personalPaths;
+    if (personalPaths) {
+      rail.railPath.displayPaths = personalPaths;
+      const traversals = rail.railPath.routeSteps.filter(step => step.kind !== 'access');
+      for (const path of personalPaths) traversals[path.routeIndex].paths = [path];
+    }
     if(rail.ok && rail.railPath?.lineSegments?.some(segment=>segment.edgeIds.some(id=>railModel.roughEdges.has(id))))rail.roughRailTime=true;
     if (rail.ok && (origin?.accessReference || destination?.accessReference)) rail.accessReference = {
       basis: 'straight_distance_times_1_25_at_4_kmh', origin: origin?.accessReference || null, destination: destination?.accessReference || null,

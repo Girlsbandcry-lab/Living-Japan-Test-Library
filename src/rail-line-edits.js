@@ -258,23 +258,21 @@ export function createRailLineModel(data, edits = {}, effectivePlaces = []) {
   const byEdgeId = new Map(edges.map((edge) => [edge.edgeId, edge]));
   function routePaths(path) {
     if (!path?.edgeIds?.some((id) => pathsByEdge.has(id))) return null;
-    return path.lineSegments.flatMap((segment) =>
-      segment.edgeIds
-        .map((id, i) => {
-          const edited = pathsByEdge.get(id),
-            edge = byEdgeId.get(id),
-            from = segment.stationIds[i];
-          if (edited)
-            return {
-              points: edited.from === from ? edited.points : edited.points.toReversed(),
-              schematic: edited.schematic,
-            };
-          if (!edge?.trackPointPath?.length || !data.projection?.originEpsg3857Metres) return null;
-          const points = edge.trackPointPath.map((p) => degrees(p, data.projection.originEpsg3857Metres));
-          return { points: edge.fromStationId === from ? points : points.toReversed(), schematic: false };
-        })
-        .filter(Boolean),
-    );
+    const traversals = path.routeSteps?.filter(step => step.kind !== 'access');
+    return path.edgeIds.map((id, i) => {
+      const edited = pathsByEdge.get(id), from = path.stationIds[i];
+      if (edited) return {
+        routeIndex: i, points: edited.from === from ? edited.points : edited.points.toReversed(), schematic: edited.schematic,
+      };
+      if (traversals) {
+        const points = traversals[i].paths[0]?.points;
+        return points ? {routeIndex:i,points,schematic:false} : null;
+      }
+      const edge = byEdgeId.get(id);
+      if (!edge?.trackPointPath?.length || !data.projection?.originEpsg3857Metres) return null;
+      const points = edge.trackPointPath.map((p) => degrees(p, data.projection.originEpsg3857Metres));
+      return {routeIndex:i,points:edge.fromStationId === from ? points : points.toReversed(),schematic:false};
+    }).filter(Boolean);
   }
   return {
     stations,canonicalStop,
