@@ -42,10 +42,17 @@ async function run() {
         files.set(name,Buffer.from(data,'base64'));
         return route.fulfill({json:{path:'/user/files/'+name}});
       }
+      if (at === '/api/chats/group/get' && req.postDataJSON()?.id === 'round59a-chat') {
+        return route.fulfill({json:[
+          {chat_metadata:{tainted:true,integrity:'round59a'}},
+          {name:'测试用户',is_user:true,mes:'今天天气如何？',extra:{}},
+          {name:'测试角色',is_user:false,mes:'旧批次的第一版。',extra:{gen_id:111}},
+        ]});
+      }
       if (at.startsWith('/user/files/') && files.has(at.slice(12))) {
         return route.fulfill({body:files.get(at.slice(12)),contentType:'application/json'});
       }
-      if (['/api/chats/save','/api/settings/save','/api/stats/update','/api/characters/merge-attributes'].includes(at)) {
+      if (['/api/chats/save','/api/chats/group/save','/api/groups/edit','/api/settings/save','/api/stats/update','/api/characters/merge-attributes'].includes(at)) {
         return route.fulfill({json:{ok:true}});
       }
       return route.continue();
@@ -142,9 +149,32 @@ async function run() {
     const inline = await page.evaluate(()=>({text:round59aTailReads[0].text,at:round59aTailReads[0].at}));
     assert.match(inline.text,new RegExp('第'+calls.main+'个分支'));
     assert.deepEqual([calls.semantic,calls.position],[1,2]);
+    mainWritesInline = false;
+    await page.evaluate(async () => {
+      const bridge = await LivingJapanReady, st = await import('/script.js');
+      const groups = await import('/scripts/group-chats.js');
+      const settings = bridge.store.read().livingJapanSettings;
+      await bridge.session.runtime.saveSettings({...settings,castSourceMode:'sub_api'});
+      const member = st.characters[0];
+      groups.groups.push({id:'round59a-group',name:'Round59A',members:[member.avatar],disabled_members:[],
+        chat_id:'round59a-chat',chats:['round59a-chat'],generation_mode:0,activation_strategy:1,allow_self_responses:true});
+      if (!await groups.openGroupById('round59a-group')) throw Error('未进入隔离测试群聊');
+      document.getElementById('send_textarea').value='';
+      await groups.regenerateGroup();
+    });
+    await page.locator('#chat .mes:last-child [data-lj-swipe-confirm]').waitFor();
+    assert.deepEqual([calls.semantic,calls.position],[1,2],'群聊整批重生成不应调用副接口');
+    await page.evaluate(async () => {
+      const st=await import('/script.js');
+      await st.deleteLastMessage();
+      await st.Generate('normal',{force_chid:0});
+    });
+    await page.waitForFunction(()=>SillyTavern.getContext().chat.at(-1).mes.includes('<ljworld_cast>'));
+    assert.deepEqual([calls.semantic,calls.position],[1,3],'删除回帖再点名的群聊常规回复应自动定位');
     return {version,coldSwipes:2,coldRegenerates:1,coldSemantic:0,coldPosition:0,confirmedPosition:1,
       newSemantic:1,normalPosition:1,hotSwipeSemantic:0,hotSwipePosition:0,mainRequests:calls.main,events:sequence,
-      foldedBeforeRead:true,finalInlineReads:1,inlineIdleMs:Math.round(inline.at-lastInput)};
+      foldedBeforeRead:true,finalInlineReads:1,inlineIdleMs:Math.round(inline.at-lastInput),
+      groupRerollSemantic:0,groupRerollPosition:0,normalGroupPosition:1};
   } finally {
     await browser?.close();
     await gate.close();

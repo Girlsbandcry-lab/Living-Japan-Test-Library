@@ -26,7 +26,7 @@ body[data-lj-mobile-bar=active]:not(:has([data-lj-guide],#living-japan-workflow-
 #living-japan-floating-control #living-japan-open[data-error=true]{outline:2px solid #ba3b31!important;outline-offset:2px!important}
 #living-japan-floating-control[data-dragging=true] #living-japan-open{cursor:grabbing!important}
 #living-japan-floating-control[data-edge-hidden] { pointer-events: none !important; }
-#living-japan-floating-control[data-edge-hidden=right]:not([data-saved-position]) { right: calc(100vw - var(--lj-entry-view-right,100vw)) !important; }
+#living-japan-floating-control[data-edge-hidden=right]:not([data-saved-position],[data-keep-default-anchor]) { right: calc(100vw - var(--lj-entry-view-right,100vw)) !important; }
 #living-japan-floating-control[data-edge-hidden] #living-japan-open {
   position: absolute !important; margin: 0 !important; border-radius: 0 !important; pointer-events: auto !important;
 }

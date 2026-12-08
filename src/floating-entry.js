@@ -348,6 +348,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     castCompanion?.cancelSlowCollapse?.();
     if (control.hasAttribute('data-edge-hidden')) {
       control.removeAttribute('data-edge-hidden');
+      control.removeAttribute('data-keep-default-anchor');
       render();
     }
   }
@@ -624,7 +625,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     scheduleCompanionIdle() {
       scheduleIdle();
     },
-    collapseToEdge() {
+    collapseToEdge({keepDefaultAnchor = false} = {}) {
       const edge = savedEdge || nearestEdge();
       if (!edge) return false;
       clear('idle');
@@ -632,6 +633,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
       if (!menu.hidden) closeMenu(false);
       closeHelp();
       hideSpeech();
+      control.toggleAttribute('data-keep-default-anchor', keepDefaultAnchor && !savedPoint && edge === 'right');
       control.setAttribute('data-edge-hidden', edge);
       render();
       return true;

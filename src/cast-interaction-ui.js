@@ -950,7 +950,7 @@ export function createCastInteractionUI({
     crowded = Boolean(settings.castTrackingEnabled !== false && panel && entrySnapshot.dockEdge && crowdedCastSide(visibleCastView(win),
       panel.getBoundingClientRect(), resolveDockSide(), entry.control.getBoundingClientRect()));
     if (!wasCrowded && crowded && !entrySnapshot.edgeHidden && !entrySnapshot.dragging && !entrySnapshot.menuOpen && !entrySnapshot.helpOpen && !entrySnapshot.speechOpen) {
-      entry?.collapseToEdge?.();
+      entry?.collapseToEdge?.({keepDefaultAnchor:true});
     }
     if (!crowded || settings.castTrackingEnabled === false) crowdExpanded = false;
     pcRoot.toggleAttribute('data-crowded', crowded);

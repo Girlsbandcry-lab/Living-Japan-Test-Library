@@ -899,6 +899,18 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
       check(fixed.x === birdAnchor.x && fixed.y === birdAnchor.y, '展开、进入行动、返回与收回应保持鸟的位置');
     }
     entry.setOpen(false);
+    fakeWin.innerWidth = 900;
+    fakeWin.innerHeight = 640;
+    frameElement.style.cssText = 'border:0;width:900px;height:640px';
+    panel.style.cssText = 'position:fixed;inset:8px 0';
+    await store.update(d => { delete d.extensionUi.entryPosition; delete d.extensionUi.entryDockEdge; });
+    entry.revealFromCompanion();
+    const freshAnchor = entry.control.getBoundingClientRect();
+    entry.setOpen(true);
+    check(Boolean(castUi.pcRoot.querySelector('.lj-cast-micro')) && freshAnchor.right < 900, '900px 横窗使用从未拖动的新用户默认鸟位');
+    check(entry.control.getBoundingClientRect().x === freshAnchor.x && entry.control.getBoundingClientRect().y === freshAnchor.y,
+      '没有保存过鸟位置时，拥挤面板也应保持默认鸟位的边距');
+    entry.setOpen(false);
     panel.remove();
 
     // 4) Switch to narrow mobile 360px viewport -> hides floating bird, shows Layer 0 + mutually exclusive upward sheets
