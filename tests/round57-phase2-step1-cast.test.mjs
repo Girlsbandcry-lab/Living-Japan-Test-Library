@@ -848,6 +848,14 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
     check(!document.querySelector('#living-japan-cast-pc .lj-closed-scroll'), 'Undocked scroll must never auto-collapse');
     check(document.querySelector('#living-japan-cast-pc .lj-undocked-tag')?.textContent === '未贴边常驻', 'Undocked tag missing');
 
+    const dragTitle = document.querySelector('#living-japan-cast-pc .lj-level1-head');
+    const drag = (target, type, x, y) => target.dispatchEvent(new PointerEvent(type, {bubbles:true, pointerId:3, button:0, clientX:x, clientY:y}));
+    drag(dragTitle, 'pointerdown', 500, 250);
+    drag(document, 'pointermove', 500, 557);
+    const drop = entry.control.getBoundingClientRect();
+    drag(document, 'pointerup', 500, 557);
+    check(entry.control.getBoundingClientRect().y === drop.y && store.read().extensionUi.entryPosition.y === drop.y && !store.read().extensionUi.entryDockEdge, '拖卷轴标题松手后，鸟应原位保存，不受纸张高度推移');
+
     // In a crowded desktop viewport the closed interface occupies only the name tab.
     const panel = document.createElement('div');
     panel.id = 'living-japan-viewport';
@@ -869,6 +877,7 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
       await store.update(d => { d.extensionUi.theme = theme; });
       const micro = castUi.pcRoot.querySelector('.lj-cast-micro');
       check(micro?.offsetWidth > 0 && micro.offsetWidth < 100, '拥挤时仅保留紧凑名录签');
+      check(entry.button.getBoundingClientRect().width < birdAnchor.width, '主面板拥挤时小鸟应贴在原侧边');
       micro.click();
       advance(280); // Measure the open paper after its existing unroll animation.
       const roster = castUi.pcRoot.querySelector('.lj-level1-scroll');

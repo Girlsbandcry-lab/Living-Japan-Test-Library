@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createBaselineEngine} from '../src/baseline.js';
 import {createSession} from '../src/session.js';
+import {createGroupRerollTracker} from '../src/cast-group-reroll.js';
 import {createSubApiCastExtractor, createPreSendFastSemanticController} from '../src/cast-sub-api-runtime.js';
 import {createCastRefreshScheduler, CAST_REFRESH_DELAY_MS, INLINE_CAST_IDLE_MS} from '../src/cast-refresh-scheduler.js';
 
@@ -137,4 +138,36 @@ test('最近32条按聊天、楼层、预设和原文区分；继续生成从助
   assert.equal((await run('swipe','明天 0')).status,'cache_miss');
   assert.equal(calls,33);
   controller.destroy();
+});
+
+test('群聊仅在删完原整批回帖后直接打开 normal 成员批次时认作重生成', () => {
+  const tracker = createGroupRerollTracker();
+  const ctx = {groupId:'G',chatId:'A',chat:[]};
+  function reset(n) {
+    ctx.chat = [{is_user:true},{is_user:false, extra:{gen_id:71}},
+      ...Array.from({length:n},()=>({is_user:false, extra:{gen_id:72}}))];
+    tracker.finish(ctx);
+  }
+  function del() { ctx.chat.pop(); tracker.deleted(ctx,ctx.chat.length); }
+  function begin(type='normal') {tracker.begin(ctx,{selected_group:'G',type});}
+  for (const n of [1,3]) {
+    reset(n);
+    for (let i=0;i<n;i++) del();
+    begin();
+    assert.equal(tracker.generation(ctx,'normal',{}),'regenerate');
+    assert.equal(tracker.generation(ctx,'normal',{}),'regenerate');
+    assert.equal(tracker.generation(ctx,'normal',{force_chid:0}),'normal');
+    assert.equal(tracker.generation(ctx,'normal',{automatic_trigger:true}),'normal');
+  }
+  reset(2); del(); begin();
+  assert.equal(tracker.generation(ctx,'normal',{}),'normal');
+  reset(1); del(); tracker.generation(ctx,'normal',{force_chid:0}); begin();
+  assert.equal(tracker.generation(ctx,'normal',{force_chid:0}),'normal');
+  reset(1); del(); begin('auto');
+  assert.equal(tracker.generation(ctx,'normal',{automatic_trigger:true}),'normal');
+  reset(1); del(); ctx.chatId='B'; begin();
+  assert.equal(tracker.generation(ctx,'normal',{}),'normal');
+  reset(2); tracker.generation(ctx,'normal',{}); begin();
+  assert.equal(tracker.generation(ctx,'normal',{}),'normal');
+  assert.equal(tracker.generation(ctx,'normal',{}),'normal');
 });

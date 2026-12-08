@@ -946,8 +946,12 @@ export function createCastInteractionUI({
     const hiddenByPanel = Boolean(entrySnapshot.isOpen && !keepWithPanel);
     const panel = entrySnapshot.isOpen && keepWithPanel ? doc.getElementById('living-japan-viewport') : null;
     panelWatch.track(panel);
-    crowded = Boolean(panel && entrySnapshot.dockEdge && crowdedCastSide(visibleCastView(win),
+    const wasCrowded = crowded;
+    crowded = Boolean(settings.castTrackingEnabled !== false && panel && entrySnapshot.dockEdge && crowdedCastSide(visibleCastView(win),
       panel.getBoundingClientRect(), resolveDockSide(), entry.control.getBoundingClientRect()));
+    if (!wasCrowded && crowded && !entrySnapshot.edgeHidden && !entrySnapshot.dragging && !entrySnapshot.menuOpen && !entrySnapshot.helpOpen && !entrySnapshot.speechOpen) {
+      entry?.collapseToEdge?.();
+    }
     if (!crowded || settings.castTrackingEnabled === false) crowdExpanded = false;
     pcRoot.toggleAttribute('data-crowded', crowded);
     syncFrameOutside();

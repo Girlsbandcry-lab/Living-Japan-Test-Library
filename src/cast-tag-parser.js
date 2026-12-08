@@ -1,9 +1,13 @@
 // Phase 2 Step 1A: <ljworld_cast> 5th-channel parser, path resolver, per-floor snapshot tracker & native collapsible bubble formatter.
 import { foldSmartKey } from './smart-name-folding.js';
 import { structuredSceneFields } from './structured-scene-fields.js';
-import { createCastPathCache, extractAreaShortLabel, isPresentPathKeyword, isUnknownPathKeyword, resolveCastPlacePath, splitHierarchySegments, stripTrailingPlaceRemark } from './cast-place-path.js';
-export { extractAreaShortLabel, isPresentPathKeyword, isUnknownPathKeyword, resolveCastPlacePath, stripTrailingPlaceRemark } from './cast-place-path.js';
 import { createCastBookCache, isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
+import {
+  createCastPathCache, extractAreaShortLabel, isPresentPathKeyword, isUnknownPathKeyword,
+  resolveCastPlacePath, splitHierarchySegments, stripTrailingPlaceRemark,
+} from './cast-place-path.js';
+
+export { extractAreaShortLabel, isPresentPathKeyword, isUnknownPathKeyword, resolveCastPlacePath, stripTrailingPlaceRemark };
 
 const RULE_BLOCK_RE = /<ljworld_cast_rule\b[^>]*>[\s\S]*?<\/ljworld_cast_rule>/giu;
 const RAW_CAST_BLOCK_RE = /<ljworld_cast\b[^>]*>([\s\S]*?)<\/ljworld_cast>/giu;
@@ -563,12 +567,19 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     return null;
   }
 
-  async function refresh({ force = false } = {}) {
-    const ctx = getContext?.() || {};
+  function currentPathContext() {
     const engine = getEngine?.();
     const catalog = getCatalog?.();
-    const store = getStore?.();
     const prepareRequest = getPrepareRequest?.();
+    const saved = getSettings ? null : getStore?.()?.read?.();
+    const settings = getSettings?.() ?? (engine ? engine.normalizeSettings(saved?.livingJapanSettings) : {});
+    const settingsKey = getSettings ? settings : saved?.revision ?? JSON.stringify(saved?.livingJapanSettings || {});
+    const readPath = pathCache.forRefresh(catalog, engine, settings, settingsKey, prepareRequest);
+    return { engine, catalog, prepareRequest, settings, readPath };
+  }
+
+  async function refresh({ force = false } = {}) {
+    const ctx = getContext?.() || {};
     const chat = Array.isArray(ctx.chat) ? ctx.chat : [];
     const chatKey = currentChatKey(ctx);
     const identity = currentBookIdentity(ctx);
@@ -578,10 +589,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       if (force) pathCache.clear();
     }
     const serial = ++refreshSerial;
-    const saved = getSettings ? null : store?.read?.();
-    const settings = getSettings?.() ?? (engine ? engine.normalizeSettings(saved?.livingJapanSettings) : {});
-    const settingsKey = getSettings ? settings : saved?.revision ?? JSON.stringify(saved?.livingJapanSettings || {});
-    const readPath = pathCache.forRefresh(catalog, engine, settings, settingsKey, prepareRequest);
+    const { engine, catalog, prepareRequest, settings, readPath } = currentPathContext();
     const ov = overridesFor(chatKey);
     pruneRolledBackOverrides(chatKey, ov, chat);
 
@@ -951,17 +959,14 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
   }
 
   async function resolveSceneForChat(chatSlice = []) {
-    const engine = getEngine?.();
-    const catalog = getCatalog?.();
-    const store = getStore?.();
-    const prepareRequest = getPrepareRequest?.();
-    const settings = getSettings?.() ?? (engine ? engine.normalizeSettings(store?.read?.()?.livingJapanSettings) : {});
+    const { engine, catalog, prepareRequest, settings, readPath } = currentPathContext();
     return resolveCurrentMainScene({
       chat: Array.isArray(chatSlice) ? chatSlice : [],
       engine,
       settings,
       catalog,
       prepareRequest,
+      resolveRecentPath: path => readPath(path, null, false),
     });
   }
 

@@ -1,4 +1,5 @@
 import { userPackageId } from './baseline.js';
+import { createGroupRerollTracker } from './cast-group-reroll.js';
 import { injectionGuardKind, guardHasDate, worldbookGuardKind } from './guard-diagnostics.js';
 import { normalizeSurfacePlaceEntity } from './place-surface-names.js';
 import { projectLoadedText } from './text-resources.js';
@@ -70,6 +71,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   let castMacroContext = null;
   let clearImportSlots = null;
   const listeners = [];
+  const groupReroll = createGroupRerollTracker();
   const readContext = () => (typeof context === 'function' ? context() : context) || {};
   const messages = () => (readContext().chat || []).slice();
   const now = () => new Date().toISOString();
@@ -229,8 +231,9 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (dryRun && currentRequest && !currentRequest.dryRun) return;
     if (currentRequest?.ended) finishRequest(currentRequest);
     refreshCaches();
-    const gate = engine.requestGate(type, options, dryRun);
     const ctx = readContext();
+    if (!dryRun) type = groupReroll.generation(ctx, type, options);
+    const gate = engine.requestGate(type, options, dryRun);
     currentRequest = { id: ++requestSerial, type, automaticTrigger: Boolean(options?.automatic_trigger), gate, dryRun: Boolean(dryRun),
       chatId: ctx.chatId ?? ctx.getCurrentChatId?.(), priorLength: ctx.chat?.length || 0,
       parentStationSelectionCache: {}, interestSelectionCache: {}, peerPlaceSelectionCache: peerCache(settings) };
@@ -411,6 +414,12 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   }
 
   function onMessageMutated() {
+    groupReroll.observe(readContext());
+    notify('chat-mutated');
+  }
+
+  function onMessageDeleted(length) {
+    groupReroll.deleted(readContext(), length);
     notify('chat-mutated');
   }
 
@@ -452,6 +461,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (!request || type === 'first_message') return;
     if (request.awaitingReplyId != null && index !== request.awaitingReplyId) return;
     request.replyReceived = true;
+    if (!request.dryRun) groupReroll.observe(readContext());
     if (!request.dryRun) notify('reply-received', null, {requestType: request.type});
     if (request.ended && !request.endTimer) request.endTimer = setTimeout(() => finishRequest(request), 0);
   }
@@ -537,6 +547,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   }
 
   function onChatChanged() {
+    groupReroll.finish(readContext());
     onAbortPreSend?.();
     clearTimeout(currentRequest?.endTimer);
     guardKind = 'none';
@@ -668,6 +679,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     refreshCaches(Boolean(await prepareUserData?.(store.read())));
     await capturePersonalPlaces();
     const target = readContext();
+    groupReroll.finish(target);
     for (const [name, callback] of [
       ['GENERATION_AFTER_COMMANDS', handleGeneration],
       ['MESSAGE_SENT', onUserMessageSent],
@@ -677,7 +689,9 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       ['GENERATION_ENDED', onGenerationEnded],
       ['GENERATION_STOPPED', onGenerationStopped],
       ['CHAT_CHANGED', onChatChanged],
-      ['MESSAGE_DELETED', onMessageMutated],
+      ['GROUP_WRAPPER_STARTED', meta => groupReroll.begin(readContext(), meta)],
+      ['GROUP_WRAPPER_FINISHED', () => groupReroll.finish(readContext())],
+      ['MESSAGE_DELETED', onMessageDeleted],
       ['MESSAGE_SWIPED', onMessageMutated],
       ['MESSAGE_SWIPE_DELETED', onMessageMutated],
       ['MESSAGE_EDITED', onMessageMutated],
