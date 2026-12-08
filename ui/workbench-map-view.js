@@ -2,6 +2,7 @@ import { esc, SVG_ICONS, withPreservedScrollAndFocus } from './workbench-shell.j
 import { isOfficialPlaceNumber } from '../src/place-numbers.js';
 import { workbenchPlaceTypeMarkup } from './workbench-place-type.js';
 import { formatConditionSummary } from '../src/workbench-protocol.js';
+import {selectedCanvasPins} from './workbench-pin-selection.js';
 
 function makeBlueprintFloorSvg(title = '平面示意底图', theme = 'day') {
   const stroke = theme === 'night' ? '#3b5878' : '#b7c4d1';
@@ -12,7 +13,7 @@ function makeBlueprintFloorSvg(title = '平面示意底图', theme = 'day') {
     <line x1="36" y1="312" x2="964" y2="312" stroke="${sub}" stroke-width="1.5" stroke-dasharray="6 6"/>
     <line x1="500" y1="32" x2="500" y2="593" stroke="${sub}" stroke-width="1.5" stroke-dasharray="6 6"/>
     <rect x="140" y="96" width="720" height="432" rx="8" fill="none" stroke="${sub}" stroke-width="1.5"/>
-    <text x="500" y="66" text-anchor="middle" font-size="16" font-weight="600" fill="${textCol}">${esc(title)}（0~1 比例坐标画布 · 可随时换高清 WebP 底图）</text>
+    <text x="500" y="66" text-anchor="middle" font-size="16" font-weight="600" fill="${textCol}"><tspan data-map-el="blueprintTitle">${esc(title)}</tspan>（0~1 比例坐标画布 · 可随时换高清 WebP 底图）</text>
   </svg>`;
 }
 
@@ -33,6 +34,7 @@ export function createWorkbenchMapView({
     const activeContainer = places.find(p => p.id === state.selectedContainerId && p.hasSubMap) || null;
     const selectedNode = places.find(p => p.id === state.selectedNodeId) || places[0] || null;
     if (selectedNode) state.selectedNodeId = selectedNode.id;
+    const selectedPins = selectedCanvasPins(state);
 
     // Build tree hierarchy
     const byParent = new Map();
@@ -210,7 +212,7 @@ export function createWorkbenchMapView({
           </div>
 
           <div class="wb-canvas-well">
-            <div class="wb-canvas-board ${state.canvasTool === 'quickpin' ? 'is-quickpin' : ''}" data-map-el="canvasBoard">
+            <div class="wb-canvas-board ${state.canvasTool === 'quickpin' ? 'is-quickpin' : ''}" data-map-el="canvasBoard" style="touch-action:${state.canvasTool === 'select' ? 'none' : 'auto'}">
               ${customImgSrc
                 ? `<img class="wb-canvas-img" src="${esc(customImgSrc)}" alt="${esc(canvasTitle)}" />`
                 : `<div class="wb-canvas-svg">${makeBlueprintFloorSvg(canvasTitle, state.theme)}</div>`
@@ -219,10 +221,10 @@ export function createWorkbenchMapView({
                 ${canvasPins.map(pin => {
                   const u = Number.isFinite(pin.subMapPos?.u) ? pin.subMapPos.u : 0.5;
                   const v = Number.isFinite(pin.subMapPos?.v) ? pin.subMapPos.v : 0.5;
-                  const isSel = selectedNode?.id === pin.id;
+                  const isSel = selectedPins ? selectedPins.includes(pin.id) : selectedNode?.id === pin.id;
                   return `
                     <button type="button" class="wb-pin ${isSel ? 'is-selected' : ''} ${pin.hasSubMap ? 'is-submap' : ''}"
-                      data-pin-id="${esc(pin.id)}"
+                      data-pin-id="${esc(pin.id)}" aria-pressed="${isSel}"
                       style="left:${(u * 100).toFixed(2)}%;top:${(v * 100).toFixed(2)}%;"
                       title="${esc(pin.name)}${pin.hasSubMap ? '（双击进入子底图）' : ''}">
                       <span class="wb-pin-dot"></span>
@@ -249,9 +251,9 @@ export function createWorkbenchMapView({
           </div>
 
           <div class="wb-stage-bar" style="border-top:1px solid var(--wb-line);border-bottom:0;">
-            <span class="wb-help">${state.canvasTool === 'quickpin' ? '② 连点快建：单击画布任意位置即可落钉新建节点（支持回车连续创建）' : '① 选点防误移：仅当前选中的高亮图钉可拖动调整位置，双击带框容器图钉进入子底图'}</span>
+            <span class="wb-help">${state.canvasTool === 'quickpin' ? '② 连点快建：单击画布任意位置即可落钉新建节点（支持回车连续创建）' : '拖动空白处框选，拖动已选图钉移位；双击容器进入子底图'}</span>
             <span class="wb-help" data-map-el="coordReadout" style="font-family:var(--wb-font-mono);font-variant-numeric:tabular-nums;flex:none;">
-              ${selectedNode?.subMapPos ? `u:${Number(selectedNode.subMapPos.u).toFixed(3)}, v:${Number(selectedNode.subMapPos.v).toFixed(3)}` : 'u:0.500, v:0.500'}
+              ${selectedPins ? `已框选 ${selectedPins.length} 个` : selectedNode?.subMapPos ? `u:${Number(selectedNode.subMapPos.u).toFixed(3)}, v:${Number(selectedNode.subMapPos.v).toFixed(3)}` : 'u:0.500, v:0.500'}
             </span>
           </div>
         </div>
@@ -288,7 +290,7 @@ export function createWorkbenchMapView({
     return `
       <div style="padding:10px 14px;border-bottom:1px solid var(--wb-line);background:var(--wb-surface-alt);display:flex;flex-direction:column;gap:7px;flex:none;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <strong style="font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(node.name || `官方补丁 ${node.id}`)}</strong>
+          <strong data-map-el="formName" style="font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(node.name || `官方补丁 ${node.id}`)}</strong>
           <span class="wb-badge wb-badge-muted" style="font-family:var(--wb-font-mono);">${esc(node.id)}</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;">

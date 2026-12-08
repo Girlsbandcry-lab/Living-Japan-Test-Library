@@ -10,7 +10,7 @@ import {
   resolveActiveCharacterWorldbookName, readWorldbookConstantEntries,
 } from '../src/workbench-copilot.js';
 import { flashFeedback, esc } from './workbench-shell.js';
-import { createProjectViews, DEFAULT_WORKBENCH_NOTES } from './workbench-project-session.js';
+import { createProjectViews, DEFAULT_WORKBENCH_NOTES, stagingWarning } from './workbench-project-session.js';
 
 export function migrateDraftNamespace(draft, nextAuthorId, nextWorkId, state) {
   if (!draft || !Array.isArray(draft.places)) return;
@@ -133,7 +133,7 @@ export function createWorkbenchProjects({
   state, bridge, boardMapId, hostWin, notify, syncSaveBeacon, renderChrome, exportDialog,
   knownBoards, hostDoc, askWorkbenchModal, markDirty, renderActiveSector,
 }) {
-  const enterProjectView = createProjectViews(state);
+  const {enterProjectView, pendingCount} = createProjectViews(state);
   let characterRead = 0, summaryRead = 0;
   function draftKeyOf(authorId, workId) {
     return JSON.stringify([authorId, workId]);
@@ -595,7 +595,7 @@ export function createWorkbenchProjects({
       if (state.projects.has(key)) {
         const overwriteAns = await askWorkbenchModal({
           title: '覆盖已有同名草稿',
-          message: `工作台中已存在标识为 @${importedDraft.authorId}/${importedDraft.workId} 的工程《${state.projects.get(key)?.draft?.title || ''}》，是否用本次导入的文件覆盖它？`,
+          message: [stagingWarning(pendingCount(state.projects.get(key).draft)), `工作台中已存在标识为 @${importedDraft.authorId}/${importedDraft.workId} 的工程《${state.projects.get(key)?.draft?.title || ''}》，是否用本次导入的文件覆盖它？`].filter(Boolean).join('\n'),
           choices: [
             { id: 'cancel', label: '取消' },
             { id: 'overwrite', label: '覆盖现有草稿', primary: true },
@@ -620,7 +620,7 @@ export function createWorkbenchProjects({
   }
 
   return {
-    loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft,
+    loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft, pendingCount,
     syncSelectionForDraft, resolveHostContext, refreshConnectionProfiles,
     refreshCharacterWorldbook, refreshWorkshopSummaryWorldbook, reconcileSubApiBindings, persistCopilotFieldsOntoDraft,
     syncCopilotStateFromDraft, syncLivePreview, saveCurrentProject,

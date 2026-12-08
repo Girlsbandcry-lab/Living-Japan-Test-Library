@@ -1,4 +1,5 @@
 import {esc} from './dom.js';
+import {createPlaceTypeIcon} from './place-type-icon.js';
 import {searchPlaceTypes, typeSections} from '../src/place-type-choices.js';
 import {boardContainerChoices, createContainerPicker} from './board-container-picker.js';
 
@@ -34,7 +35,8 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
   const nav = backdrop.querySelector('nav');
   const leaves = backdrop.querySelector('.lj-type-sheet-leaves');
   const clear = backdrop.querySelector('[data-type-clear]');
-  const option = (row, path='') => `<button type="button" data-type-option="${esc(row.id)}" aria-pressed="${row.id===currentId}"><span>${esc(row.name)}${path ? `<small>${esc(path)}</small>` : ''}</span>${row.id===currentId?'✓':''}</button>`;
+  const icon = createPlaceTypeIcon(doc,backdrop);
+  const option = (row, path='') => `<button type="button" data-type-option="${esc(row.id)}" aria-pressed="${row.id===currentId}">${icon(row.id)}<span class="lj-type-option-label">${esc(row.name)}${path ? `<small>${esc(path)}</small>` : ''}</span>${row.id===currentId?'✓':''}</button>`;
   function browse() {
     nav.innerHTML = sections.map(key=>{
       const groups=roots.filter(row=>row.section===key);

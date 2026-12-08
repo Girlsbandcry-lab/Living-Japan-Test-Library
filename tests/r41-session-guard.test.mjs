@@ -122,6 +122,29 @@ test('修好绑定书只清除过期的山雀提醒，保留历史实发结果�
   assert.equal(runtime.getGuardKind(),'none');assert.equal(h.record(),null);
 });
 
+test('空展开只在本轮前置槽确认关闭时优先报槽位；正常非空发信不读书，切聊天丢弃旧结果', async () => {
+  let checks = 0, state = 'slot-closed', resolveLate;
+  const h = await host({inspectWorldbook: async () => {
+    checks++;
+    return state === 'wait' ? new Promise(resolve => { resolveLate = resolve; }) : {macroState:state};
+  }});
+  const turn = async () => { await h.start(); h.send(); h.received(); await h.end(); };
+  await turn();
+  assert.equal(checks, 0);
+  h.model.prompt = ''; h.model.diagnostics = {};
+  await turn();
+  assert.equal(h.record().status, 'expanded');
+  assert.equal(h.session.runtime.getGuardKind(), 'macro-slot-closed');
+  assert.equal(h.record().diagnostics.worldbookGuard, 'macro-slot-closed');
+  state = 'present'; await turn();
+  assert.equal(h.session.runtime.getGuardKind(), 'missing-both');
+  assert.equal(checks, 2);
+  state = 'wait'; await turn();
+  h.emit('CHAT_CHANGED'); resolveLate({macroState:'slot-closed'}); await delay(0);
+  assert.equal(h.session.runtime.getGuardKind(), 'none');
+  assert.equal(h.record(), null);
+});
+
 test('手写条目引用宏、时间栏或据点模板时，补入、重写据点及两种清理操作均保留原文', async () => {
   const manual = [
     {uid:1,comment:'写作规则',content:'前文 {{livingjapan}} 后还有作者私设',constant:true,disable:false,displayIndex:8},

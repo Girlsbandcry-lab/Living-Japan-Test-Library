@@ -15,7 +15,7 @@ export function newProjectView() {
     workshopSummaryEntries: [], blueListExpanded: false,
     includeChannelPreset: false, enableWebSearch: true,
     sliceRawConds: new Map(), selectedNodeId: null, selectedContainerId: null, selectedMaterialId: null,
-    editingSliceId: null, pendingPinPos: null, formExpanded: false,
+    editingSliceId: null, pendingPinPos: null, formExpanded: false, boxSelection: null,
   };
 }
 
@@ -23,7 +23,7 @@ export function newProjectView() {
 export function createProjectViews(state) {
   const views = new WeakMap();
   let active;
-  return draft => {
+  function enterProjectView(draft) {
     if (active === draft) return;
     if (active) {
       const view = views.get(active);
@@ -36,5 +36,17 @@ export function createProjectViews(state) {
     }
     Object.assign(state, views.get(draft));
     active = draft;
-  };
+  }
+  // LJ61D-STAGING-WARNING: active and parked queues share the lifetime of this open workshop.
+  function pendingCount(draft) {
+    if (draft) return (draft === active ? state : views.get(draft))?.stagingItems?.length || 0;
+    let total = 0;
+    for (const record of state.projects.values()) total += pendingCount(record.draft);
+    return total;
+  }
+  return {enterProjectView, pendingCount};
+}
+
+export function stagingWarning(count) {
+  return count ? `待审草稿台尚有 ${count} 条未导入内容。` : '';
 }

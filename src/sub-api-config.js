@@ -12,7 +12,7 @@ export const SUB_API_FORMATS = Object.freeze({
   openai_chat: '兼容 OpenAI',
   openai_responses: '兼容 OpenAI Responses',
   claude_messages: '兼容 Claude Messages',
-  gemini_interactions: '兼容 Gemini Interactions（generateContent）',
+  gemini_interactions: '兼容 Gemini（generateContent）',
 });
 
 export function normalizeSubApiConfig(raw = {}) {
@@ -23,7 +23,8 @@ export function normalizeSubApiConfig(raw = {}) {
     mode,
     profileId: mode === 'st_main' ? '__active__' : text(src.profileId) || (src.presetId ? '' : '__active__'),
     ...(text(src.presetId) ? { presetId: text(src.presetId) } : {}),
-    format: choice(src.format, Object.keys(SUB_API_FORMATS), 'openai_chat'),
+    format: ['gemini','gemini_generate_content'].includes(src.format) ? 'gemini_interactions'
+      : choice(src.format, Object.keys(SUB_API_FORMATS), 'openai_chat'),
     url: text(src.url),
     model: text(src.model),
     viaTavern: src.viaTavern !== false,

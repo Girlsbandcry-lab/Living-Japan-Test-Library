@@ -1,6 +1,7 @@
 import { METRO_POINT_CATEGORIES } from './metro-point-categories.js';
 import { resolvePlaceTaxonomyNode } from './place-taxonomy-v3.js';
 import { SOURCED_MAP_ICON_VECTORS } from './map-point-icon-vectors.js';
+import { V32_PLACE_ICONS } from './map-point-icon-v32.js';
 
 // LJ-ICON-SYSTEM-V3-20261126: 236 full-occupancy icons (187 mature designer vectors + 32 single-Kanji + 17 condensed English/numerals).
 const RAW_V3_ICONS = {
@@ -3345,7 +3346,7 @@ const RAW_V3_ICONS = {
 
 export const MAP_POINT_ICONS = Object.freeze(
   Object.fromEntries(
-    Object.entries(RAW_V3_ICONS).map(([id, def]) => [
+    Object.entries({...RAW_V3_ICONS,...V32_PLACE_ICONS}).map(([id, def]) => [
       id,
       Object.freeze({ ...def, paths: Object.freeze(def.paths || []) }),
     ])

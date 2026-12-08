@@ -8,6 +8,7 @@ import {
 import { bindWorkbenchPlaceType } from './workbench-place-type.js';
 import { flashFeedback } from './workbench-shell.js';
 import { createWorkbenchMapView } from './workbench-map-view.js';
+import { bindCanvasSelection } from './workbench-pin-selection.js';
 
 export function createWorkbenchMap({
   currentDraft, state, markDirty, renderActiveSector, ui, askWorkbenchModal, notify, bridge,
@@ -49,6 +50,7 @@ export function createWorkbenchMap({
       row.addEventListener('click', e => {
         if (e.target.closest('[data-map-drill]')) return;
         const nid = row.dataset.mapSelect;
+        state.boxSelection = null;
         const node = draft.places.find(p => p.id === nid);
         if (!node) return;
         state.selectedNodeId = node.id;
@@ -165,6 +167,7 @@ export function createWorkbenchMap({
     host.querySelectorAll('[data-map-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.canvasTool = btn.dataset.mapTool;
+        state.boxSelection = null;
         state.pendingPinPos = null;
         renderMapPanel();
       });
@@ -245,46 +248,14 @@ export function createWorkbenchMap({
         }
       });
 
-      pinEl.addEventListener('pointerdown', e => {
-        if (e.button !== 0) return;
-        e.stopPropagation();
-        const node = draft.places.find(p => p.id === pid);
-        if (!node) return;
-
-        // Only already-selected pin is draggable in 'select' mode (① 选点防误移!)
-        if (state.selectedNodeId !== pid || state.canvasTool !== 'select') {
-          state.selectedNodeId = pid;
-          state.editingSliceId = null;
-          renderMapPanel();
-          return;
-        }
-
-        const startX = e.clientX;
-        const startY = e.clientY;
-        let dragging = false;
-        const rect = boardEl.getBoundingClientRect();
-
-        const onMove = ev => {
-          const dx = ev.clientX - startX;
-          const dy = ev.clientY - startY;
-          if (!dragging && Math.hypot(dx, dy) < 6) return;
-          dragging = true;
-          const u = Number(Math.min(0.96, Math.max(0.04, (ev.clientX - rect.left) / rect.width)).toFixed(4));
-          const v = Number(Math.min(0.94, Math.max(0.06, (ev.clientY - rect.top) / rect.height)).toFixed(4));
-          node.subMapPos = { u, v };
-          pinEl.style.left = `${(u * 100).toFixed(2)}%`;
-          pinEl.style.top = `${(v * 100).toFixed(2)}%`;
-          if (coordReadout) coordReadout.textContent = `u:${u.toFixed(3)}, v:${v.toFixed(3)}`;
-        };
-        const onUp = () => {
-          hostWin.removeEventListener('pointermove', onMove);
-          hostWin.removeEventListener('pointerup', onUp);
-          if (dragging) markDirty();
-        };
-        hostWin.addEventListener('pointermove', onMove);
-        hostWin.addEventListener('pointerup', onUp);
+      if (state.canvasTool !== 'select') pinEl.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        state.selectedNodeId = pid;
+        state.editingSliceId = null;
+        renderMapPanel();
       });
     });
+    bindCanvasSelection({board:boardEl,readout:coordReadout,state,nodes:draft.places,render:renderMapPanel,markDirty});
 
     boardEl?.addEventListener('click', e => {
       if (state.canvasTool !== 'quickpin') return;
@@ -376,15 +347,24 @@ export function createWorkbenchMap({
         node[field] = inp.value;
         updateCharCount();
         markDirty();
-        if (field === 'name' || field === 'type' || field === 'subMapTitle') {
-          // Sync pin label & header without losing input focus!
-          const pinLbl = host.querySelector(`[data-pin-id="${CSS.escape(node.id)}"] .wb-pin-label`);
-          if (pinLbl && field === 'name') pinLbl.textContent = node.name || node.id;
+        if (field === 'name') {
+          const id = CSS.escape(node.id);
+          const labels = host.querySelectorAll(`[data-pin-id="${id}"] .wb-pin-label,[data-map-select="${id}"] .wb-tree-name span,[data-map-crumb="${id}"],[data-map-el="formName"]`);
+          for (const label of labels) label.textContent = node.name || node.id;
+          const pin = host.querySelector(`[data-pin-id="${id}"]`);
+          if (pin) pin.title = (node.name || node.id) + (node.hasSubMap ? '（双击进入子底图）' : '');
+        }
+        if (field === 'subMapTitle' || field === 'name') {
+          for (const btn of host.querySelectorAll(`.wb-stage-subbar [data-map-drill="${CSS.escape(node.id)}"]`)) btn.textContent = node.subMapTitle || node.name;
+          if (state.selectedContainerId === node.id) {
+            const title = node.subMapTitle || `${node.name} · 子底图`;
+            const label = host.querySelector('[data-map-el="blueprintTitle"]');
+            if (label) label.textContent = title;
+            const image = host.querySelector('.wb-canvas-img');
+            if (image) image.alt = title;
+          }
         }
       });
-      if (field === 'name' || field === 'type' || field === 'subMapTitle') {
-        inp.addEventListener('blur', () => renderMapPanel());
-      }
     });
 
     const syncGeoInputs = () => {

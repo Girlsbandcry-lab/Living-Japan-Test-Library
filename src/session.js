@@ -448,10 +448,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const text = expanded.prompt.trim();
     const contains = value => typeof value === 'string' ? value.includes(text)
       : Array.isArray(value) ? value.some(contains) : value && contains(value.content ?? value.text);
-    if (text && !contains(payload?.prompt ?? payload?.input ?? payload?.messages)) {
-      request.droppedAfterExpansion = true;
+    if (!text || !contains(payload?.prompt ?? payload?.input ?? payload?.messages)) {
+      // LJ-R61D-EMPTY-SLOT: capture the speaking card and preset before a group advances.
       if (inspectWorldbook) request.worldbookEvidence = inspectWorldbook().catch(() => null);
-      return;
+      if (text) {
+        request.droppedAfterExpansion = true;
+        return;
+      }
     }
     lastActualInjection = expanded;
     notify('actual');
@@ -469,15 +472,17 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   async function refreshWorldbookGuard({repaired = false, readiness} = {}) {
     const record = lastActualInjection;
-    if (!['macro_not_expanded', 'macro_dropped'].includes(record?.status)) return;
+    const emptyExpansion = record?.status === 'expanded' && !record.prompt.trim();
+    if (!emptyExpansion && !['macro_not_expanded', 'macro_dropped'].includes(record?.status)) return;
     const revision = ++guardRevision;
     let evidence = await readiness;
     if (evidence === undefined && inspectWorldbook) {
       try { evidence = await inspectWorldbook(); } catch { /* Keep the recorded send outcome. */ }
     }
     if (lastActualInjection !== record || revision !== guardRevision) return;
-    guardKind = worldbookGuardKind(record, evidence?.macroState, repaired);
-    if (!repaired && evidence?.macroState) {
+    guardKind = emptyExpansion && evidence?.macroState !== 'slot-closed'
+      ? injectionGuardKind(record) : worldbookGuardKind(record, evidence?.macroState, repaired);
+    if (!repaired && evidence?.macroState && (!emptyExpansion || evidence.macroState === 'slot-closed')) {
       lastDiagnostics = {...record.diagnostics, worldbookGuard: guardKind};
       lastActualInjection = {...record, diagnostics: lastDiagnostics};
     }
@@ -509,7 +514,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         lastActualInjection = { ...base, status, prompt: '', completedAt: now(), diagnostics: lastDiagnostics };
       }
       if (started && settings.masterEnabled !== false && !stopped && status !== 'error') {
-        if (['macro_not_expanded', 'macro_dropped'].includes(status)) void refreshWorldbookGuard({readiness: request.worldbookEvidence});
+        if (request.worldbookEvidence || ['macro_not_expanded', 'macro_dropped'].includes(status)) void refreshWorldbookGuard({readiness: request.worldbookEvidence});
         else {
           guardKind = injectionGuardKind(lastActualInjection);
           notify('generation-guard');

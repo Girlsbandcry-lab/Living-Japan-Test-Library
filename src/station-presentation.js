@@ -8,7 +8,6 @@ const identityIds = entity => unique([entity.legacyPlaceId, entity.id, ...(entit
 const bus = entity => ['bus_station', 'bus_stop'].includes(entity?.subtype) || entity?.categoryCode === 'bus' || /公交(?:车)?站|巴士站|公共汽车站|バス停/u.test(entity?.type || '');
 export const isRailStation = entity => !bus(entity) && (entity?.type === '车站' || entity?.kind === 'station' || ['train_station', 'light_rail_and_subway_station', 'rail_station'].includes(entity?.subtype));
 const isComplete = name => /(?:駅|站|驛|驿|\s+station)$/iu.test(String(name || '').trim());
-const completeName = name => isComplete(name) ? String(name).trim() : String(name || '').trim() + '站';
 const displayName = name => String(name || '').trim().replace(/(?:駅|站|驛|驿|\s+station)$/iu, '') + '站';
 
 export function buildStationNameRules(data = {}) {
@@ -60,13 +59,15 @@ export function createStationPresenter(rules = {}) {
     const official = entity.officialRail;
     const entries = unique(identityIds(entity).map(id => rules.identities?.[id])).map(key => rules.entries[key]);
     const physical = (entity.sourceRefs || []).filter(physicalSource);
-    const originalName = official?.nameJa || physical.map(ref => ref.tags?.['name:ja'] || ref.tags?.name || ref.name).find(Boolean) ||
-      entries.find(entry => entry.originalName)?.originalName || entity.originalName || entity.name;
+    const sourceName = official?.nameJa || physical.map(ref => ref.tags?.['name:ja'] || ref.tags?.name || ref.name).find(Boolean);
+    const originalName = sourceName || entries.find(entry => entry.originalName)?.originalName || entity.originalName;
     const provedName = identityIds(entity).map(id => rules.names?.[id]).find(Boolean) || entries.find(entry => entry.name)?.name || physical.map(ref => ref.tags?.['name:zh-Hans']).find(Boolean) || physical.map(ref => ref.tags?.['name:zh']).find(Boolean);
-    const name = displayName(official ? official.displayName || originalName : provedName ? converter.convert(provedName, 'simplified') : originalName);
+    // LJ-R61D-STATION-NAMES: archived spellings cannot supply a missing public name or trigger.
+    const surface = official?.displayName || (provedName && converter.convert(provedName,'simplified')) || entity.name || sourceName;
+    const name = surface ? displayName(surface) : '';
     const knownFullNames = unique(entries.flatMap(entry => entry.fullNames || []));
     // LJ-STATION-APPEND-NAME-20261030: append the displayed complete name; older complete names remain compatible on the same identity.
-    const previousName = knownFullNames.find(isComplete) || (isComplete(entity.activationName) ? entity.activationName : '') || entity.fullNames?.find(isComplete) || completeName(originalName);
+    const previousName = knownFullNames.find(isComplete) || (isComplete(entity.activationName) ? entity.activationName : '') || entity.fullNames?.find(isComplete);
     const activationName = name;
     const archivedOrig = (official ? originalName : entity.originalName || originalName) || '';
     const cleanOrig = archivedOrig && archivedOrig !== name ? archivedOrig : '';

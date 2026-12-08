@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import test from 'node:test';
 import {EX_PLACE_TAXONOMY_V3, IN_PLACE_TAXONOMY_V3, canonicalPlaceTypeNode} from '../src/place-taxonomy-v3.js';
 import {PLACE_EDIT_TYPES} from '../src/place-edits.js';
+import {V32_LEAF_ICON_OVERRIDES} from '../src/place-icon-overrides-v32.js';
 import {configuredAdultQuota, configuredQuota, effectivePeerQuota, normalizePeerScenes, peerScenes, quotaDifferences, sceneQuota} from '../src/peer-quota-profiles.js';
 import {editableGroupCategoryIds} from '../ui/peer-quota-controls.js';
 import {categoryScheduleKey, selectContextualPeerPlaces, TIME_SCHEDULES} from '../src/peer-time-weights.js';
@@ -26,9 +27,16 @@ test('V3.2 原包全部分类、文字、父子关系和时段逐字段一致；
   const ordered = nodes.slice().sort((a,b)=>a.id<b.id ? -1 : a.id>b.id ? 1 : 0);
   const fields = ordered.map(n=>[n.id,n.name,n.parentId,n.layer,n.nodeRole,n.prefix,n.iconId,n.isLeaf,n.isNewV32,
     n.blueprintNo??null,n.schedule??null,n.adult===true,n.isPrivatePlace,n.peerQuotaZero]);
-  // Generated independently from the upstream ZIP with the four root flags inherited by their descendants.
+  // Independently calculated from the 59B upstream ZIP and the approved 61D artwork.
+  const mapped = ordered.filter(n=>Object.hasOwn(V32_LEAF_ICON_OVERRIDES,n.id));
+  const unchanged = ordered.filter(n=>!Object.hasOwn(V32_LEAF_ICON_OVERRIDES,n.id));
+  assert.equal(mapped.length,127);
+  assert.equal(unchanged.length,923);
+  const iconHash = rows => createHash('sha256').update(JSON.stringify(rows.map(n=>[n.id,n.iconId]))).digest('hex');
+  assert.equal(iconHash(mapped),'f50a78245bda099f9820729e22cee3efc8642aff000e2b0b76abd64a057852fa');
+  assert.equal(iconHash(unchanged),'cfd085400367a351b081a2ca6e5008c18deb1294e2bee4ad8e9ff13ab93c1cf4');
   assert.equal(createHash('sha256').update(JSON.stringify(fields)).digest('hex'),
-    '8bfc767319216f654324fc02deb424daadc99afa4f423775ff6e94003b9bd97a');
+    'e08a54619034636c19ab3f5993a4ce65684996dad5bae14cdef6907a026c42e0');
   const choices = new Map(PLACE_EDIT_TYPES.map(r=>[r.id,r]));
   for (const n of nodes) {
     if (n.parentId) assert.ok(canonicalPlaceTypeNode(n.parentId));

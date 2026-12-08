@@ -6,7 +6,7 @@ import { createWorkbenchSourcePicker } from '../src/workbench-picker.js';
 import { readThemePreference } from '../src/ui-preferences.js';
 import { esc, createWorkbenchShell, bindWorkbenchWindowDrag } from './workbench-shell.js';
 import { createWorkbenchProjects } from './workbench-projects.js';
-import { DEFAULT_WORKBENCH_NOTES, newProjectView } from './workbench-project-session.js';
+import { DEFAULT_WORKBENCH_NOTES, newProjectView, stagingWarning } from './workbench-project-session.js';
 import { createWorkbenchCopilot } from './workbench-copilot-actions.js';
 import { createWorkbenchLibraryPanels } from './workbench-library-panels.js';
 import { createWorkbenchMap } from './workbench-map-actions.js';
@@ -114,7 +114,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   const { shell, exportDialog, el, panel, askWorkbenchModal, notify } = createWorkbenchShell({ hostDoc, state });
 
   const {
-    loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft,
+    loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft, pendingCount,
     syncSelectionForDraft, resolveHostContext, refreshConnectionProfiles,
     refreshCharacterWorldbook, refreshWorkshopSummaryWorldbook, reconcileSubApiBindings, persistCopilotFieldsOntoDraft,
     syncCopilotStateFromDraft, syncLivePreview, saveCurrentProject,
@@ -240,7 +240,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     try {
       const answer = await askWorkbenchModal({
         title:'删除工程',
-        message:`仅从制作台草稿库移除「${rec.draft.title}」。已导出的 .zip 作品包与日常个人存档均会保留。`,
+        message:[stagingWarning(pendingCount(rec.draft)), `仅从制作台草稿库移除「${rec.draft.title}」。已导出的 .zip 作品包与日常个人存档均会保留。`].filter(Boolean).join('\n'),
         choices:[{id:'cancel',label:'取消'},{id:'delete',label:'删除工程',danger:true}],
       });
       if (answer.id !== 'delete' || currentRecord() !== rec) return;
@@ -411,15 +411,16 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   });
 
   async function closeWorkbench({ force = false } = {}) {
-    if (!force && state.dirty) {
+    const warning = stagingWarning(pendingCount());
+    if (!force && (state.dirty || warning)) {
       const ans = await askWorkbenchModal({
-        title: '有未保存的修改',
-        message: '当前作品工程还有尚未保存的内容，请选择关闭方式：',
-        choices: [
+        title: state.dirty ? '有未保存的修改' : '关闭制作台',
+        message: [warning, state.dirty ? '当前作品工程还有尚未保存的内容，请选择关闭方式：' : '待审内容只在本次制作台中暂存。'].filter(Boolean).join('\n'),
+        choices: state.dirty ? [
           { id: 'cancel', label: '留在工作台' },
           { id: 'discard', label: '不保存直接关闭', danger: true },
           { id: 'save', label: '保存并关闭', primary: true },
-        ],
+        ] : [{ id: 'cancel', label: '留在工作台' }, { id: 'close', label: '关闭制作台', primary: true }],
       });
       if (ans.id === 'cancel') return false;
       if (ans.id === 'save') {

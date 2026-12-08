@@ -1,4 +1,5 @@
 import { V32_COMMERCE_NODES } from './place-taxonomy-v32-commerce.js';
+import { V32_LEAF_ICON_OVERRIDES } from './place-icon-overrides-v32.js';
 import { V32_COMMUNITY_NODES } from './place-taxonomy-v32-community.js';
 import { V32_PRIVATE_NODES } from './place-taxonomy-v32-private.js';
 import { V32_OUTDOOR_NODES } from './place-taxonomy-v32-outdoor.js';
@@ -16,7 +17,8 @@ export const LEGACY_CATEGORY_REDIRECTS = Object.freeze({"ex.residential": "ex.re
 const privateRoots = new Set(['in.private-home', 'in.storage-hideout', 'in.workplace-backstage', 'in.restricted-underground']);
 const canonicalNodes = [...V32_COMMERCE_NODES, ...V32_COMMUNITY_NODES, ...V32_PRIVATE_NODES, ...V32_OUTDOOR_NODES].map(row => {
   const isPrivatePlace = privateRoots.has(row.id.split('.').slice(0, 2).join('.'));
-  return {...row, isPrivatePlace, peerQuotaZero:isPrivatePlace || row.peerQuotaZero === true};
+  return {...row, iconId:V32_LEAF_ICON_OVERRIDES[row.id] || row.iconId,
+    isPrivatePlace, peerQuotaZero:isPrivatePlace || row.peerQuotaZero === true};
 });
 export const IN_PLACE_TAXONOMY_V3 = Object.freeze(canonicalNodes.filter(row => row.layer === 'IN'));
 export const EX_PLACE_TAXONOMY_V3 = Object.freeze(canonicalNodes.filter(row => row.layer === 'EX'));
