@@ -7,6 +7,7 @@ import {PublishedRegions} from './region-v2-maintain.mjs';
 import {decodePlaceRows} from '../../src/regional-place-codec.js';
 import {prepareSearchFields} from '../../src/search-text.js';
 import {IN_PLACE_TAXONOMY_V3,EX_PLACE_TAXONOMY_V3} from '../../src/place-taxonomy-v3.js';
+import {createMapContentLibrary} from '../../src/map-content-library.js';
 import {pack,sha,readJson,save,NATIONAL} from './region-v2-io.mjs';
 import {classifiedPackages,runtimePackage,zipJson} from './national-place-packs.mjs';
 
@@ -49,6 +50,11 @@ for(const [key,ref] of Object.entries(metManifest.files))if(!key.includes('/plac
 const withoutTypes=r=>Object.fromEntries(Object.entries(r).filter(([k])=>!['typeId','type','materialTypeId','classificationId','typePathIds','categoryCode','displayType'].includes(k)));
 const leaf=r=>r.typeId||r.materialTypeId||r.classificationId||r.typePathIds?.at(-1);
 const authorMap=new Map(readJson(v.derived).places.map(r=>[r.id,r]));
+const bundled=readJson(v.derived);
+const workLibrary=createMapContentLibrary({knownBoards:['japan'],transportFor:()=>({read:async()=>null}),
+  loadBundledPlaces:async()=>({work:bundled,favoriteIds:[]})});
+assert.ok((await workLibrary.list()).maps.some(map=>map.mapId==='japan'));
+assert.deepEqual(workLibrary.validate(bundled),{valid:true,errors:[]});
 for(const [id,s]of [['metro',old.core],['metro-reserve',old.reserve]]) {
   const spec=publication.manifests.get(id).nationalManifestFragment.canonicalPlaces;
   for(const t of s.placeTables){

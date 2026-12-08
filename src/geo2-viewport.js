@@ -43,7 +43,8 @@ export function createGeo2Viewport(index, read) {
     }
     const selected = showWater ? region.resources.filter(r => r.layer === 'water-green' && intersects(r.b,area)) : [];
     if (showRoads) selected.push(...region.resources.filter(r=>r.layer === 'roads').filter((r,i)=>(!roads || roads.has(i)) && intersects(r.b,area)));
-    const result = {park:[], river:[], water:[], roads:[], railways:await railView(spec.packageId,area,railLevel)};
+    const hasRailOverlay = mode !== 'schem' && spec.overlayCoverage?.railwaysComplete && spec.overlayParts?.length;
+    const result = {park:[], river:[], water:[], roads:[], railways:hasRailOverlay ? [] : await railView(spec.packageId,area,railLevel)};
     for (const resource of selected) {
       check(signal);
       for (const row of await records(resource)) {

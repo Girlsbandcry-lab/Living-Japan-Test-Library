@@ -4,6 +4,7 @@ import path from 'node:path';
 import {PublishedRegions} from './region-v2-maintain.mjs';
 import {RegionOutput, NATIONAL, pack, readJson, save} from './region-v2-io.mjs';
 import {encodeReserveRows} from './region-v2-encode.mjs';
+import {validateContentFile} from '../../src/content-file.js';
 
 const dogRuns=new Set(['032DU','0AR0E']);
 const leaf=row=>row.typeId || row.materialTypeId || row.classificationId || row.typePathIds?.at(-1);
@@ -102,9 +103,11 @@ export function finishMetro({base,entry,output,receipt,patches,authors,authorOut
   for(const row of authorFile.places) {
     const source=inherited.get(row.id);
     if(!source) {assert.ok(row.id>='0F0F9' && row.id<='0F0G7' && row.typeId,row.id);high++;continue;}
-    const type=leaf(source);assert.ok(type,row.id);row.typeId=type;row.categoryCode=source.categoryCode;row.type=source.displayType||source.type;
+    const type=leaf(source);assert.ok(type,row.id);row.typeId=type;row.type=source.displayType||source.type;
   }
   assert.equal(high,35);
+  const validation=validateContentFile(authorFile,{knownBoards:['japan']});
+  assert.ok(validation.valid,validation.errors.slice(0,3).join('\n'));
   const reference=readFileSync(authors,'utf8');
   const text=JSON.stringify(authorFile,null,2)+(reference.endsWith('\n')?'\n':'');
   save(authorOutput,Buffer.from(text));

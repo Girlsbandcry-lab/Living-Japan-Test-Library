@@ -53,3 +53,33 @@ test('只有首都圈配置精细图层时，明确查询外区不会误读首�
   await resources.config('metro');
   assert.deepEqual(calls,['metro.json']);
 });
+
+test('普通图逐档纳入公共走廊和地方轨迹，专业底图与仅行程可见的轨迹不重复绘制',async()=>{
+  const files=new Map();
+  const geo2Offline={common:{resources:[]},kinki:{resources:[]},metro:{resources:[]}};
+  const put=(zone,layer,records)=>{
+    const path='geo2/'+zone+'/'+layer+'.json';
+    geo2Offline[zone].resources.push({path:'data/national/'+path,layer});
+    files.set(path,{records});
+  };
+  const track=(id,start=1)=>({id,xy:[[start,2],[start+1,3]]});
+  put('common','rail-tracks',[track('corridor'),track('metro-ring'),track('route-only')]);
+  put('kinki','rail-tracks',[track('corridor'),track('commuter'),track('branch'),track('outside',500)]);
+  put('common','rail-lines',[{id:'ring',tracks:['-metro-ring']},{id:'route',tracks:['route-only']}]);
+  put('kinki','rail-lines',[{id:'suburban',tracks:['corridor','commuter','outside']},{id:'branch',tracks:['branch']}]);
+  put('common','visibility',[{lineLevels:{ring:1,suburban:2,branch:3,route:4},
+    routeOnlyTracks:['route-only'],corridors:[{level:0,tracks:['-corridor']}]}]);
+  const view=createGeo2Viewport({geo2Offline,projection:{xScale:2,yScale:-2,xOffset:0,yOffset:0}},async key=>files.get(key));
+  const district={packageId:'kinki',code:'kinki'}, box=[0,-10,10,0];
+  const expected=['corridor','metro-ring','commuter','branch'];
+  for(const [level,scale] of [.08,.2,3,18].entries()){
+    const rows=(await view(district,box,'map',scale)).railways;
+    assert.deepEqual(rows.map(r=>r.id).sort(),expected.slice(0,level+1).sort());
+    assert.deepEqual(rows[0].b,[2,-6,4,-4]);
+    assert.equal(rows[0].d,'M2.00,-4.00L4.00,-6.00');
+  }
+  const prefecture={...district,code:'27',overlayCoverage:{railwaysComplete:true},overlayParts:[{path:'verified.json'}]};
+  assert.deepEqual((await view(prefecture,box,'map',3)).railways,[]);
+  assert.equal((await view(prefecture,box,'schem',3)).railways.length,3);
+  assert.equal(await view({code:'metro',packageId:'metro'},box,'map',3),null);
+});

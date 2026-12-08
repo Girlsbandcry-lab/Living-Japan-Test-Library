@@ -2660,8 +2660,12 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       const rails = map.capitalRailVersion === 1 ? map.railways.filter(rail => capitalRailVisible(rail,level,scale,mode))
         : usePbf ? [] : mode === 'map' ? (map.railways || []).filter(r => /山手|中央|東海道|东海道|東北|东北|総武|总武|京浜|京滨/.test(r.n)) : map.railways || [];
       ctx.save();
+      if (overlays?.terrain?.railways?.length) {
+        ctx.globalAlpha = scale >= 18 ? 0.24 : mode === 'schem' ? 1 : 0.32;
+        for (const rail of overlays.terrain.railways) drawPath(rail,null,palette.rail,mode === 'schem' ? 1.8 : 0.85,overlayPaths);
+        ctx.globalAlpha = 1;
+      }
       if (map.capitalRailVersion === 1 && mode !== 'schem' && scale >= 18) ctx.globalAlpha = 0.38;
-      for (const rail of overlays?.terrain?.railways || []) drawPath(rail,null,palette.rail,mode === 'schem' ? 1.8 : 0.85,overlayPaths);
       for (const rail of rails) {
         const capital = map.capitalRailVersion === 1;
         const color = capital && mode !== 'schem' ? palette.rail : rail.c ? schematicLineColor(rail.c, theme) : palette.rail;
