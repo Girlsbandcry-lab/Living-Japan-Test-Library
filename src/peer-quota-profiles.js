@@ -3,6 +3,7 @@ import { METRO_POINT_CATEGORIES } from './metro-point-categories.js';
 import { MAP_POINT_CATEGORIES } from './map-point-categories.js';
 import { evaluateConditionWindow } from './material-conditions.js';
 import { canonicalPlaceTypeNode } from './place-taxonomy-v3.js';
+import { boardContainerLevel } from './board-region-containers.js';
 
 // LJ-PEER-SCENES-20261130
 export const peerScenes = [
@@ -59,7 +60,7 @@ export function normalizeQuotaValues(raw) {
 }
 export const quotaCategoryIds = [...new Set([...METRO_POINT_CATEGORIES,...MAP_POINT_CATEGORIES].map(row=>row.id).concat(['in.transport.station','in.transport.bus']))];
 const sceneIndex = new Map(peerScenes.map(([id],i)=>[id,i]));
-export const isPeerQuotaLocked = id => canonicalPlaceTypeNode(id)?.peerQuotaZero === true;
+export const isPeerQuotaLocked = id => Boolean(boardContainerLevel(id)) || canonicalPlaceTypeNode(id)?.peerQuotaZero === true;
 function builtinQuota(scene, id) {
   if (isPeerQuotaLocked(id)) return 0;
   const parts = (legacy[id] || id).split('.');

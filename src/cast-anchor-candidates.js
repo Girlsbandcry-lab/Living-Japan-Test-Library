@@ -199,6 +199,7 @@ export async function proposeCharacterAnchorCandidates({
   data = {},
   subApiConfig = {},
   apiKey = undefined,
+  readBatchApi = () => ({config:subApiConfig, apiKey}),
   targetCharacters = [],
   characterDossierText = '',
   selectedAreas = [],
@@ -292,11 +293,18 @@ export async function proposeCharacterAnchorCandidates({
       ? `（第 ${bIdx + 1}/${batches.length} 组：${batchChars.map(c => c.name).join('、')}）`
       : '';
 
+    let api;
+    try {
+      api = readBatchApi();
+    } catch (error) {
+      lastBatchError = error;
+      anyTruncated = true;
+      break;
+    }
     try {
       const reply = await sendSubApiRequest({
         context,
-        config: subApiConfig,
-        apiKey,
+        ...api,
         messages: [
           { role: 'system', content: STEPPED_CANDIDATES_PROPOSE_PROMPT },
           { role: 'user', content: userContent },

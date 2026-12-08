@@ -7,6 +7,19 @@ import {
   suggestCharacterLargeAreas,
 } from './cast-anchor-planner.js';
 import { foldSmartKey } from './smart-name-folding.js';
+import { requireNamedSubApiProfile, UNBOUND_SUB_API_ERROR } from './sub-api-bindings.js';
+
+export function anchorBatchConnection(binding, resolvePlannerApi, getContext, externalSender) {
+  return () => {
+    const api = resolvePlannerApi();
+    if (!api) throw new Error(UNBOUND_SUB_API_ERROR);
+    if (api.binding !== binding) throw new Error('本次据点操作的副接口预设已更换，后续批次已停止。请确认新预设后重试。');
+    if (api.config.mode === 'st_profile' && api.config.profileId !== '__active__') {
+      requireNamedSubApiProfile(getContext?.(), api.config.profileId, externalSender);
+    }
+    return {config:api.config, apiKey:api.apiKey};
+  };
+}
 
 export function splitAliases(raw) {
   if (Array.isArray(raw)) return raw.map(s => String(s || '').trim()).filter(Boolean);
@@ -238,6 +251,7 @@ export function createAnchorWorkflow({
   async function runAiQuickClassify({ forceRefresh = false } = {}) {
     if (modalState.classifyingDir || !modalState.wbEntries.length) return;
     const api = resolvePlannerApi();
+    if (!api) return;
     const activeEntries = modalState.wbEntries.filter(e => !e.disable);
     modalState.classifyingDir = true;
     modalState.classifyProgressText = `✦ 正在速览目录 (0/${activeEntries.length})…`;
@@ -247,8 +261,7 @@ export function createAnchorWorkflow({
       const tags = await aiQuickClassifyWorldbookEntries({
         entries: activeEntries,
         context: getContext?.(),
-        subApiConfig: api.config,
-        apiKey: api.apiKey,
+        readBatchApi: anchorBatchConnection(api.binding, resolvePlannerApi, getContext, Boolean(requests.customSender)),
         forceRefresh,
         onProgress: prog => {
           modalState.classifyProgressText = prog.batchTotal > 1
@@ -269,7 +282,9 @@ export function createAnchorWorkflow({
       }
       setStatus(`已完成世界书全量目录分类（仅发标题与触发词，共归类 ${tags.size} / ${activeEntries.length} 条）`, 'ok');
     } catch (err) {
-      setStatus(`目录分类未完成：${err.message || String(err)}`, 'error');
+      if (err.partialTags?.size) modalState.aiQuickTags = err.partialTags;
+      const retained = err.partialTags?.size ? `（已保留本次归类的 ${err.partialTags.size} 条）` : '';
+      setStatus(`目录分类未完成：${err.message || String(err)}${retained}`, 'error');
     } finally {
       modalState.classifyingDir = false;
       modalState.classifyProgressText = '';
@@ -287,6 +302,7 @@ export function createAnchorWorkflow({
     const s = currentSettings();
     const usePersona = s.castNarrativeIdentity === 'user_in_story' && modalState.includePersona;
     const api = resolvePlannerApi();
+    if (!api) return;
 
     requests.activeAbort?.abort();
     const ctrl = new AbortController();
@@ -429,6 +445,7 @@ export function createAnchorWorkflow({
     });
 
     const api = resolvePlannerApi();
+    if (!api) return;
     requests.activeAbort?.abort();
     const ctrl = new AbortController();
     requests.activeAbort = ctrl;
@@ -443,8 +460,7 @@ export function createAnchorWorkflow({
         context: getContext?.(),
         catalog: cat,
         data: engine?.data || {},
-        subApiConfig: api.config,
-        apiKey: api.apiKey,
+        readBatchApi: anchorBatchConnection(api.binding, resolvePlannerApi, getContext, Boolean(requests.customSender)),
         targetCharacters,
         characterDossierText: charDossier,
         selectedAreas: areasToDrill,

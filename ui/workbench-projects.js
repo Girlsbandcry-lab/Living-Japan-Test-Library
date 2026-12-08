@@ -1,3 +1,5 @@
+import { normalizeCopilotProjectBinding, subApiProfileInventory, UNBOUND_SUB_API_LABEL } from '../src/sub-api-bindings.js';
+import { normalizeSubApiPresets } from '../src/sub-api-client.js';
 import {
   sanitizeAsciiSlug, runWorkbenchPreflight, buildWorkZipBundle, readWorkZipBundle,
 } from '../src/workbench-zip.js';
@@ -154,6 +156,8 @@ export function createWorkbenchProjects({
   }
 
   function createUnsavedWizardProject() {
+    state.selectedProfileId = undefined;
+    refreshConnectionProfiles();
     const suffix = String(state.projects.size + 1).padStart(2, '0');
     const draft = createBlankDraft({
       mapId: boardMapId,
@@ -209,14 +213,30 @@ export function createWorkbenchProjects({
     const ctx = resolveHostContext();
     const liveSettings = bridge.store?.read?.()?.livingJapanSettings || null;
     const { profiles, defaultProfileId } = listCopilotConnectionProfiles(ctx, liveSettings);
-    state.connectionProfiles = profiles;
-    if (!profiles.some(p => p.id === state.selectedProfileId)) {
-      state.selectedProfileId = defaultProfileId || profiles[0]?.id || '__active__';
-    }
+    const sharedPool = Array.isArray(liveSettings?.subApiPresets) || Boolean(liveSettings?.subApiBindings);
+    if (state.selectedProfileId === undefined) state.selectedProfileId = defaultProfileId;
+    const presets = normalizeSubApiPresets(liveSettings?.subApiPresets, liveSettings?.subApi);
+    state.selectedProfileId = normalizeCopilotProjectBinding(state.selectedProfileId, presets, subApiProfileInventory(ctx), sharedPool);
+    state.connectionProfiles = profiles.some(p => p.id === state.selectedProfileId) ? profiles : [
+      { id: state.selectedProfileId, name: state.selectedProfileId ? '（所选酒馆连接暂不可用）' : UNBOUND_SUB_API_LABEL }, ...profiles,
+    ];
     const active = profiles.find(p => p.id === '__active__');
     if (active?.webSearchEnabled) {
       state.enableWebSearch = true;
     }
+  }
+
+  function reconcileSubApiBindings() {
+    const settings = bridge.store?.read?.()?.livingJapanSettings;
+    const sharedPool = Array.isArray(settings?.subApiPresets) || Boolean(settings?.subApiBindings);
+    const presets = normalizeSubApiPresets(settings?.subApiPresets, settings?.subApi);
+    const inventory = subApiProfileInventory(resolveHostContext());
+    for (const {draft} of state.projects.values()) {
+      const cfg = draft.workbenchCopilot;
+      if (cfg && Object.hasOwn(cfg, 'selectedProfileId')) cfg.selectedProfileId = normalizeCopilotProjectBinding(cfg.selectedProfileId, presets, inventory, sharedPool);
+    }
+    refreshConnectionProfiles();
+    if (state.activeSector === 'ai' && bridge.workbenchInstance?.shell?.hidden === false) renderActiveSector();
   }
 
   async function refreshCharacterWorldbook(explicitBookName = undefined) {
@@ -286,6 +306,7 @@ export function createWorkbenchProjects({
     else delete draft.workbenchChecklist;
 
     draft.workbenchCopilot = {
+      selectedProfileId: state.selectedProfileId ?? '',
       worldNotes: String(state.worldNotes || ''),
       surveyCustomText: String(state.surveyCustomText || ''),
       scaleLabel: String(state.surveyScaleLabel || ''),
@@ -308,6 +329,8 @@ export function createWorkbenchProjects({
   async function syncCopilotStateFromDraft(draft) {
     if (!draft) return;
     const cfg = draft.workbenchCopilot || {};
+    state.selectedProfileId = cfg.selectedProfileId;
+    refreshConnectionProfiles();
     state.checklist = Array.isArray(draft.workbenchChecklist)
       ? structuredClone(draft.workbenchChecklist)
       : [];
@@ -581,7 +604,7 @@ export function createWorkbenchProjects({
   return {
     loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft,
     syncSelectionForDraft, resolveHostContext, refreshConnectionProfiles,
-    refreshCharacterWorldbook, refreshWorkshopSummaryWorldbook, persistCopilotFieldsOntoDraft,
+    refreshCharacterWorldbook, refreshWorkshopSummaryWorldbook, reconcileSubApiBindings, persistCopilotFieldsOntoDraft,
     syncCopilotStateFromDraft, loadCharacterBlueWorldbook, syncLivePreview, saveCurrentProject,
     openExportDialog, importWorkIntoWorkbench, bindExportDialog,
   };

@@ -335,7 +335,7 @@ export function createWorkbenchMap({
     // Right Form Events
     const node = draft.places.find(p => p.id === state.selectedNodeId);
     if (!node) return;
-    bindWorkbenchPlaceType({host,node,bridge,onChange:()=>{markDirty();renderMapPanel();}});
+    bindWorkbenchPlaceType({host,node,draft,bridge,onChange:()=>{markDirty();renderMapPanel();}});
 
     const updateCharCount = () => {
       const cnt = host.querySelector('[data-node-el="charCounter"]');

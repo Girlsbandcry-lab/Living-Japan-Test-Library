@@ -466,7 +466,7 @@ export function createSubApiCastExtractor({
         const res = await sendSubApiRequest({
           context: getContext,
           config: subCfg,
-          apiKey: slotResolved.apiKey || undefined,
+          apiKey: slotResolved.apiKey,
           messages,
           maxTokens: Math.min(8192, Math.max(4096, Number(subCfg.maxTokens) || 4096)),
           temperature: Number.isFinite(Number(subCfg.temperature)) ? Number(subCfg.temperature) : 0.3,
@@ -942,7 +942,13 @@ export function createPreSendFastSemanticController({
 
     // Reuse cached fast-semantic resolution on Swipe / Regenerate of the exact same user input sentence!
     const ctx = getContext?.() || {};
-    const slotResolved = resolveSubApiSlotConfig(settings, 'fuzzyTimePlace', ctx);
+    let slotResolved;
+    try { slotResolved = resolveSubApiSlotConfig(settings, 'fuzzyTimePlace', ctx); }
+    catch (err) {
+      const error = String(err?.message || err);
+      lastRunDiagnostics = { applied: false, status: 'error', latencyMs: 0, error };
+      return { status: 'error', error, diagnostics: lastRunDiagnostics };
+    }
     const cacheKey = JSON.stringify([currentChatKeyFromContext(ctx), userIdx, slotResolved.binding, originalUserText]);
     if (retry) {
       const c = sameSentenceCache.get(cacheKey);
@@ -1102,7 +1108,7 @@ export function createPreSendFastSemanticController({
         const apiRes = await sendSubApiRequest({
           context: getContext,
           config: subCfg,
-          apiKey: slotResolved.apiKey || undefined,
+          apiKey: slotResolved.apiKey,
           messages: [
             { role: 'system', content: FAST_SEMANTIC_SYSTEM_PROMPT },
             { role: 'user', content: promptBody },

@@ -1,3 +1,4 @@
+import { SUB_API_PROFILE_UNAVAILABLE, UNBOUND_SUB_API_ERROR } from '../src/sub-api-bindings.js';
 import {
   sendIndependentCopilotRequest, defaultWorkshopWorldbookName, buildSurveyEvalMessages,
   parseSurveyEvalResponse, parseChecklistLines, runStatelessChecklistQueue,
@@ -132,6 +133,7 @@ export function createWorkbenchCopilot({
   function bindSharedWorldbookAndConnectionControls(host) {
     host.querySelector('[data-ai-sel="profileSelect"]')?.addEventListener('change', e => {
       state.selectedProfileId = e.target.value;
+      markDirty();
       renderAiPanel();
     });
 
@@ -245,6 +247,7 @@ export function createWorkbenchCopilot({
       await runCopilotJob('正在通过当前通道评估开局问卷并定制目标清单…', async signal => {
         try {
           const availablePacks = await listAllPackTitlesOnly();
+          if (signal.aborted || currentDraft() !== draft) return;
           const messages = buildSurveyEvalMessages({
             draft,
             themes,
@@ -262,10 +265,10 @@ export function createWorkbenchCopilot({
             maxTokens: 2400,
             signal,
             onStream: text => {
-              updateLiveStreamDom(text);
+              if (currentDraft() === draft) updateLiveStreamDom(text);
             },
           });
-          if (res?.aborted || signal.aborted) return;
+          if (res?.aborted || signal.aborted || currentDraft() !== draft) return;
           if (!String(res?.content || '').trim()) {
             throw new Error('模型未返回有效文本，请检查连接配置');
           }
@@ -286,6 +289,7 @@ export function createWorkbenchCopilot({
               : res.content.trim(),
           });
           await saveCurrentProject();
+          if (currentDraft() !== draft) return;
           state.aiSubMode = 'workspace';
           notify(`✦ AI 参谋已完成立项评估，排好 ${state.checklist.length} 项待写目标清单`);
         } catch (err) {
@@ -460,6 +464,7 @@ export function createWorkbenchCopilot({
     });
 
     const executeChecklistBatchRun = async (runAll = false) => {
+      const initialProfileId = state.selectedProfileId;
       const pending = state.checklist.filter(r => !r.done && cleanLabelField(r.name));
       if (!pending.length) {
         notify('清单中没有未完成的目标项（可新增目标或取消勾选已有项重跑）', true);
@@ -487,22 +492,22 @@ export function createWorkbenchCopilot({
                 renderAiPanel();
               },
               onBatchStream: ({ text }) => {
-                updateLiveStreamDom(text);
+                if (currentDraft() === draft) updateLiveStreamDom(text);
               },
               onBatchDone: ({ items }) => {
+                if (currentDraft() !== draft) return;
                 if (items.length) {
                   state.stagingItems = [...items, ...state.stagingItems];
                 }
                 markDirty();
                 renderAiPanel();
               },
-              sendBatch: ({ messages, signal: batchSignal, onStream }) => invokeCopilotChannel({
-                messages,
-                maxTokens: 3200,
-                signal: batchSignal,
-                onStream,
-              }),
+              sendBatch: ({ messages, signal: batchSignal, onStream }) => {
+                if (state.selectedProfileId !== initialProfileId) throw new Error(UNBOUND_SUB_API_ERROR);
+                return invokeCopilotChannel({ messages, maxTokens: 3200, signal: batchSignal, onStream });
+              },
             });
+            if (currentDraft() !== draft) return;
             if (result.itemsGenerated.length) {
               notify(`✦ 洁净生成完成：共解析 ${result.itemsGenerated.length} 个条目进入右侧待导入草稿台（0 过往正文污染）`);
             } else if (result.warnings.length) {
@@ -556,10 +561,10 @@ export function createWorkbenchCopilot({
             maxTokens: 2800,
             signal,
             onStream: text => {
-              updateLiveStreamDom(text);
+              if (currentDraft() === draft) updateLiveStreamDom(text);
             },
           });
-          if (res?.aborted && !String(res?.content || '').trim()) return;
+          if (currentDraft() !== draft || res?.aborted && !String(res?.content || '').trim()) return;
           const replyText = String(res?.content || '').trim();
           if (!replyText) {
             throw new Error('未收到模型返回内容');
@@ -632,8 +637,9 @@ export function createWorkbenchCopilot({
             messages,
             maxTokens: 1400,
             signal,
-            onStream: text => { state.aiStreamingPreview = text; },
+            onStream: text => { if (currentDraft() === draft) state.aiStreamingPreview = text; },
           });
+          if (currentDraft() !== draft || res?.aborted || signal.aborted) return;
           const parsed = parseSummaryDraftResponse(
             res?.content || '',
             `阶段共识：${draft.title.replace(/[《》]/gu, '')} 设定纪要`,
@@ -643,13 +649,15 @@ export function createWorkbenchCopilot({
           state.summaryDraftBody = parsed.body;
           state.summaryApprovalOpen = true;
           notify('已生成阶段总结草稿，请在审阅卡中核对修改后拍板写入世界书');
-        } catch {
+        } catch (error) {
+          if (currentDraft() !== draft || signal.aborted) return;
           // Even if offline / no LLM key, open the manual review card prefilled from transcript so author is never blocked!
           state.summaryDraftBook = defaultBook;
           state.summaryDraftTitle = `阶段共识：${draft.title.replace(/[《》]/gu, '')} 设定纪要`;
           state.summaryDraftBody = state.aiChatHistory.slice(-4).map(m => m.text).join('\n');
           state.summaryApprovalOpen = true;
-          notify('已打开阶段总结人工审阅卡，可直接审改文字后写入独立世界书');
+          if ([UNBOUND_SUB_API_ERROR, SUB_API_PROFILE_UNAVAILABLE].includes(error?.message)) notify(error.message, true);
+          else notify('已打开阶段总结人工审阅卡，可直接审改文字后写入独立世界书');
         }
       });
     });

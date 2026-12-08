@@ -1,3 +1,4 @@
+import { normalizeCopilotProjectBinding, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory, UNBOUND_SUB_API_ERROR } from './sub-api-bindings.js';
 // Living Japan Phase 2 · 独立作者制作台在线参谋、角色卡蓝灯常驻世界书与洁净无历史批跑引擎 (src/workbench-copilot.js)
 // 1. 复用酒馆 ConnectionManagerRequestService / ChatCompletionService / TextCompletionService 走同通道独立后台请求；
 //    绝不写入主聊天楼层 (context.chat)，绝不触发正则脚本、总结器或 {{livingjapan}} 宏展开。
@@ -80,11 +81,10 @@ function looksLikeSearchModel(label = '') {
  */
 export function listCopilotConnectionProfiles(context, settings = null) {
   const out = [];
-  const hasSharedPool = Boolean(settings && typeof settings === 'object' && Array.isArray(settings.subApiPresets));
+  const hasSharedPool = Boolean(Array.isArray(settings?.subApiPresets) || settings?.subApiBindings);
   if (hasSharedPool) {
     const presets = normalizeSubApiPresets(settings.subApiPresets, settings.subApi);
     for (const p of presets) {
-      if (!p.url && presets.length === 1 && !p.model) continue;
       out.push({
         id: `custom:${p.id}`,
         name: `★ ${p.name}${p.model ? ` · ${p.model}` : ''}`,
@@ -119,55 +119,23 @@ export function listCopilotConnectionProfiles(context, settings = null) {
     });
   }
 
-  let selectedProfileId = out[0]?.id || '__active__';
-  try {
-    const cm = context?.ConnectionManagerRequestService;
-    const disabled = context?.extensionSettings?.disabledExtensions?.includes?.('connection-manager');
-    if (cm && !disabled && typeof cm.getSupportedProfiles === 'function') {
-      const profiles = cm.getSupportedProfiles() || [];
-      const currentSelected = context?.extensionSettings?.connectionManager?.selectedProfile || '';
-      for (const p of profiles) {
-        if (!p?.id) continue;
-        const searchHint = looksLikeSearchModel(`${p.name || ''} ${p.model || ''} ${p.preset || ''}`);
-        const entryId = hasSharedPool ? `st_profile:${p.id}` : p.id;
-        out.push({
-          id: entryId,
-          name: `${hasSharedPool ? '🔗 ' : ''}${p.name || p.id}${p.model ? ` · ${p.model}` : ''}`,
-          api: p.api || 'openai',
-          model: p.model || '',
-          preset: p.preset || '',
-          searchHint,
-          webSearchEnabled: false,
-        });
-        if (!hasSharedPool && currentSelected && p.id === currentSelected) {
-          selectedProfileId = entryId;
-        } else if (hasSharedPool && !out[0]) {
-          selectedProfileId = entryId;
-        }
-      }
-    }
-  } catch {
-    // Connection Manager unavailable or unconfigured
+  const inventory = subApiProfileInventory(context);
+  for (const p of inventory.profiles) {
+    out.push({
+      id: hasSharedPool ? `st_profile:${p.id}` : p.id,
+      name: `${hasSharedPool ? '🔗 ' : ''}${p.name || p.id}${p.model ? ` · ${p.model}` : ''}`,
+      api: p.api || 'openai',
+      model: p.model || '',
+      preset: p.preset || '',
+      searchHint: looksLikeSearchModel(`${p.name || ''} ${p.model || ''} ${p.preset || ''}`),
+      webSearchEnabled: false,
+    });
   }
 
+  let selectedProfileId = inventory.profiles.find(p => p.id === context?.extensionSettings?.connectionManager?.selectedProfile)?.id || '__active__';
   if (hasSharedPool) {
-    const bound = String(settings?.subApiBindings?.authorWorkbench || '').trim();
-    if (bound && out.some(p => p.id === bound)) {
-      selectedProfileId = bound;
-    } else if (out.length) {
-      selectedProfileId = out[0].id;
-    } else {
-      out.push({
-        id: '__active__',
-        name: `酒馆当前连接${activeModel ? `（${activeModel}）` : ''}`,
-        api: activeApi,
-        model: activeModel,
-        preset: '',
-        searchHint: activeWebSearch || looksLikeSearchModel(activeModel),
-        webSearchEnabled: activeWebSearch,
-      });
-      selectedProfileId = '__active__';
-    }
+    const presets = normalizeSubApiPresets(settings.subApiPresets, settings.subApi);
+    selectedProfileId = normalizeSubApiBindings(settings.subApiBindings, presets, settings.subApi, inventory).authorWorkbench;
   }
 
   return { profiles: out, defaultProfileId: selectedProfileId };
@@ -199,11 +167,14 @@ export async function sendIndependentCopilotRequest({
     throw new Error('发送内容为空，请先输入指令或勾选待写目标。');
   }
 
-  const rawProfileStr = String(profileId || '__active__').trim();
+  const sharedPool = Array.isArray(settings?.subApiPresets) || Boolean(settings?.subApiBindings);
+  const presets = normalizeSubApiPresets(settings?.subApiPresets, settings?.subApi);
+  const rawProfileStr = normalizeCopilotProjectBinding(profileId, presets, subApiProfileInventory(context), sharedPool);
+  if (!rawProfileStr) throw new Error(UNBOUND_SUB_API_ERROR);
   if (!customSender && rawProfileStr.startsWith('custom:')) {
     const pid = rawProfileStr.slice('custom:'.length).trim();
-    const presets = normalizeSubApiPresets(settings?.subApiPresets, settings?.subApi);
-    const preset = presets.find(p => p.id === pid) || presets[0];
+    const preset = presets.find(p => p.id === pid);
+    if (!preset) throw new Error(UNBOUND_SUB_API_ERROR);
     try {
       const res = await sendSubApiRequest({
         context,
@@ -236,6 +207,10 @@ export async function sendIndependentCopilotRequest({
     ? rawProfileStr.slice('st_profile:'.length).trim()
     : rawProfileStr;
 
+  if (customSender && resolvedProfileId !== '__active__' && !rawProfileStr.startsWith('custom:')) {
+    requireNamedSubApiProfile(context, resolvedProfileId, true);
+  }
+
   const overridePayload = {};
   if (enableWebSearch !== undefined) {
     overridePayload.enable_web_search = Boolean(enableWebSearch);
@@ -253,7 +228,8 @@ export async function sendIndependentCopilotRequest({
         enableWebSearch,
         signal,
       });
-    } else if (resolvedProfileId && resolvedProfileId !== '__active__' && context?.ConnectionManagerRequestService?.sendRequest) {
+    } else if (resolvedProfileId && resolvedProfileId !== '__active__') {
+      requireNamedSubApiProfile(context, resolvedProfileId);
       rawResult = await context.ConnectionManagerRequestService.sendRequest(
         resolvedProfileId,
         normalizedMessages,

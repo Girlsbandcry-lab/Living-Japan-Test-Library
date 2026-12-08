@@ -1,5 +1,6 @@
 import {esc} from './dom.js';
 import {searchPlaceTypes, typeSections} from '../src/place-type-choices.js';
+import {boardContainerChoices, createContainerPicker} from './board-container-picker.js';
 
 export function openPlaceTypePicker({host, trigger, choices, currentId, currentLabel, onPick}) {
   if (!host?.isConnected || !trigger || trigger.disabled || host.querySelector('.lj-type-sheet-backdrop')) return;
@@ -15,6 +16,7 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
   const roots = choices.filter(row=>row.level===1);
   const isBoard = row => row.section==='board';
   const boarding = choices.filter(isBoard);
+  const containers = boarding.length ? createContainerPicker(isBoard(current || {}) ? currentId : '',currentLabel) : null;
   const byId = new Map(choices.map(row=>[row.id,row]));
   const sections = ['IN','EX','private'];
   let section = current?.section || 'IN';
@@ -39,8 +41,8 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
       const expanded=section===key;
       return `<button type="button" data-type-section="${key}" aria-expanded="${expanded}">${expanded?'▾':'▸'} ${typeSections[key]} <small>${groups.length}</small></button>`+
         (expanded ? '<div class="lj-type-root-list">'+groups.map(root=>`<button type="button" data-type-group="${esc(root.id)}" aria-pressed="${rootId===root.id}">${esc(root.name)}</button>`).join('')+'</div>' : '');
-    }).join('') + (boarding.length ? `<button type="button" data-type-section="board" aria-expanded="${section==='board'}">板块行政层级</button>` : '');
-    if (section==='board') { leaves.innerHTML=boarding.map(row=>option(row)).join(''); return; }
+    }).join('') + (containers ? `<button type="button" data-type-section="board" aria-expanded="${section==='board'}">${typeSections.board}</button>` : '');
+    if (section==='board' && containers) { leaves.innerHTML=containers.markup(); return; }
     const rows=choices.filter(row=>row.groupId===rootId && row.selectable);
     let lastMiddle='';
     leaves.innerHTML=rows.map(row=>{
@@ -53,21 +55,41 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     const term=query.value.trim();
     clear.disabled=!query.value;
     nav.hidden=Boolean(term);
+    backdrop.querySelector('.lj-type-sheet').classList.toggle('lj-type-board-open', !term && section==='board');
     if (term) {
       const hits=searchPlaceTypes(choices,term);
-      leaves.innerHTML=hits.map(row=>option(row,[typeSections[row.section],row.groupLabel,row.middleLabel].join(' › '))).join('') || '<p>没有匹配的分类</p>';
+      const boardHits=containers ? searchPlaceTypes(boardContainerChoices,term) : [];
+      leaves.innerHTML=hits.map(row=>option(row,[typeSections[row.section],row.groupLabel,row.middleLabel].join(' › '))).join('') +
+        boardHits.map(row=>containers.option(row,`${row.groupLabel} › ${row.middleLabel}`)).join('') || '<p>没有匹配的分类</p>';
     } else browse();
     leaves.scrollTop=0;
   }
   function close() {backdrop.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});}
+  function selectContainer(id,name) {
+    const row=byId.get(id);
+    if(!row || !isBoard(row) || !name.trim())return;
+    close();
+    onPick({...row,name:name.trim()});
+  }
   query.addEventListener('input',refresh);
+  leaves.addEventListener('input',event=>{
+    if(!event.target.hasAttribute('data-container-custom'))return;
+    containers.state.text=event.target.value;
+    leaves.querySelector('[data-container-use]').disabled=!containers.state.text.trim();
+  });
+  leaves.addEventListener('change',event=>{
+    if(event.target.hasAttribute('data-container-level'))containers.state.level=event.target.value;
+  });
   backdrop.addEventListener('keydown',event=>{
     if(event.isComposing)return;
     if(event.key==='Escape'){
       event.preventDefault();event.stopPropagation();
       if(query.value){query.value='';refresh();query.focus();}else close();
+    }else if(event.key==='Enter' && event.target.hasAttribute('data-container-custom')){
+      event.preventDefault();event.stopPropagation();
+      selectContainer(containers.state.level,containers.state.text);
     }else if(event.key==='Tab'){
-      const targets=[...backdrop.querySelectorAll('input,button:not(:disabled)')].filter(n=>n.getClientRects().length);
+      const targets=[...backdrop.querySelectorAll('input,select,button:not(:disabled)')].filter(n=>n.getClientRects().length);
       const first=targets[0],last=targets.at(-1);
       if(event.shiftKey && event.target===first){event.preventDefault();last.focus();}
       else if(!event.shiftKey && event.target===last){event.preventDefault();first.focus();}
@@ -79,7 +101,15 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     if(event.target===backdrop || btn?.hasAttribute('data-type-close')) { close();return; }
     if(!btn)return;
     if(btn.hasAttribute('data-type-clear')){query.value='';refresh();query.focus();return;}
-    if(btn.dataset.typeSection){
+    if(btn.hasAttribute('data-container-group')){
+      containers.state.group=Number(btn.dataset.containerGroup);
+      leaves.innerHTML=containers.markup();
+      leaves.querySelector('[data-container-group][aria-pressed="true"]').focus({preventScroll:true});
+    }else if(btn.hasAttribute('data-container-use')){
+      selectContainer(containers.state.level,containers.state.text);
+    }else if(btn.dataset.containerId){
+      selectContainer(btn.dataset.containerId,btn.dataset.containerName);
+    }else if(btn.dataset.typeSection){
       section=section===btn.dataset.typeSection ? '' : btn.dataset.typeSection;
       rootId=roots.find(row=>row.section===section)?.id;refresh();
       nav.querySelector(`[data-type-section="${btn.dataset.typeSection}"]`)?.focus({preventScroll:true});
@@ -88,11 +118,11 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
       nav.querySelector('[data-type-group][aria-pressed="true"]')?.focus({preventScroll:true});
     }else if(btn.dataset.typeOption){
       const row=byId.get(btn.dataset.typeOption);
-      if(row?.selectable || row && isBoard(row)){close();onPick(row);}
+      if(row?.selectable){close();onPick(row);}
     }
   });
   refresh();
   nav.querySelector('[data-type-group][aria-pressed="true"]')?.scrollIntoView({block:'nearest'});
-  leaves.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest'});
+  leaves.querySelector('[data-container-name][aria-pressed="true"],[data-type-option][aria-pressed="true"]')?.scrollIntoView({block:'nearest'});
   backdrop.querySelector('[data-type-close]').focus({preventScroll:true});
 }

@@ -80,7 +80,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
 
     // Online Copilot, Checklist & Summary Approval state
     connectionProfiles: [],
-    selectedProfileId: '__active__',
+    selectedProfileId: undefined,
     includeChannelPreset: false,
     enableWebSearch: true,
     aiBusy: false,
@@ -146,7 +146,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   const {
     loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft,
     syncSelectionForDraft, resolveHostContext, refreshConnectionProfiles,
-    refreshCharacterWorldbook, refreshWorkshopSummaryWorldbook, persistCopilotFieldsOntoDraft,
+    refreshCharacterWorldbook, refreshWorkshopSummaryWorldbook, reconcileSubApiBindings, persistCopilotFieldsOntoDraft,
     syncCopilotStateFromDraft, loadCharacterBlueWorldbook, syncLivePreview, saveCurrentProject,
     openExportDialog, importWorkIntoWorkbench, bindExportDialog,
   } = createWorkbenchProjects({
@@ -430,6 +430,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     exportDialog,
     state,
     sourcePicker,
+    reconcileSubApiBindings,
     show() {
       cancelMainMapPick();
       shell.hidden = false;

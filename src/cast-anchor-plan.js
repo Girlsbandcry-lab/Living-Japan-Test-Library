@@ -284,6 +284,7 @@ export async function planCharacterPermanentAnchors({
   data = {},
   subApiConfig = {},
   apiKey = undefined,
+  readBatchApi = () => ({config:subApiConfig, apiKey}),
   includePersona = false,
   userFeedback = '',
   previousAnchors = null,
@@ -332,8 +333,7 @@ export async function planCharacterPermanentAnchors({
 
   const hop1Reply = await sendSubApiRequest({
     context,
-    config: subApiConfig,
-    apiKey,
+    ...readBatchApi(),
     messages: [
       { role: 'system', content: LOCKED_ANCHOR_HOP1_PROMPT },
       {
@@ -393,8 +393,7 @@ export async function planCharacterPermanentAnchors({
 
     const subzoneReply = await sendSubApiRequest({
       context,
-      config: subApiConfig,
-      apiKey,
+      ...readBatchApi(),
       messages: [
         { role: 'system', content: LOCKED_ANCHOR_SUBZONE_PROMPT },
         {
@@ -458,8 +457,7 @@ export async function planCharacterPermanentAnchors({
 
   const hop2Reply = await sendSubApiRequest({
     context,
-    config: subApiConfig,
-    apiKey,
+    ...readBatchApi(),
     messages: [
       { role: 'system', content: LOCKED_ANCHOR_HOP2_PROMPT },
       {

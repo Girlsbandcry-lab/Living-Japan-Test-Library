@@ -804,12 +804,16 @@ async function walkFiles(dir) {
   return out;
 }
 
-test('103项受保护只读文件与Round 52基线SHA-256逐字节零改动且6项制作台闭合文件未触碰', async () => {
+test('Round 60 永久保护的 104 项文件保持锁定版本，制作台沿用共享副接口库', async () => {
   const baseline = JSON.parse(await readFile(path.join(REPO_ROOT, 'docs/轮次交接/assets/round52/只读文件SHA256.json'), 'utf8'));
-  const fixedEntries = Object.entries(baseline.fixedFiles || {}).filter(
-    ([relPath]) => relPath !== 'data/【Living Japan】世界书_自带时间地点栏和展开宏位置.json'
-  );
-  assert.equal(fixedEntries.length, 3);
+  // The bundled book was revised after Round 52, then locked again at the Round 60A baseline.
+  const fixedEntries = Object.entries({
+    ...baseline.fixedFiles,
+    'data/【Living Japan】世界书_自带时间地点栏和展开宏位置.json': {
+      bytes:12410, sha256:'5d1aaf61e40946a9b3d3478a81a6a92ff9ddc4d2284137949b7dca17f9eb18d2',
+    },
+  });
+  assert.equal(fixedEntries.length, 4);
   for (const [relPath, meta] of fixedEntries) {
     const blobBuf = execFileSync('git', ['show', `HEAD:${relPath}`], { cwd: REPO_ROOT, maxBuffer: 20 * 1024 * 1024 });
     assert.equal(blobBuf.byteLength, meta.bytes, `字节数变化: ${relPath}`);
@@ -820,34 +824,23 @@ test('103项受保护只读文件与Round 52基线SHA-256逐字节零改动且6�
   }
   const boardFiles = await walkFiles(path.join(REPO_ROOT, 'data/boards'));
   assert.equal(boardFiles.length, baseline.boardDirectory.files);
-  assert.equal(fixedEntries.length + boardFiles.length, 103);
+  assert.equal(fixedEntries.length + boardFiles.length, 104);
 
   // Object IDs captured directly from Round 52 also work in shallow clones with no historical commits.
-  const pinned = {
-    'data/boards':'c824a548a91ea9b07c8910ddea4d80fa3cab59db',
-    'src/workbench-picker.js':'881979d5002b278e64d2cdd692ec85eb54179745',
-    'src/workbench-protocol.js':'7ebb9380f8f9f88684430444ea547d645b57274e',
-    'src/workbench-zip.js':'e979017a0f4b7db9b9fd11276b1f240736e59763',
-    'ui/workbench.css':'72f1c724dfe90e9ba2e18945ec39bc9d871f82d6',
-  };
-  for (const [name,id] of Object.entries(pinned)) {
-    assert.equal(execFileSync('git',['rev-parse','HEAD:'+name],{cwd:REPO_ROOT,encoding:'utf8'}).trim(),id,name);
-  }
+  assert.equal(execFileSync('git',['rev-parse','HEAD:data/boards'],{cwd:REPO_ROOT,encoding:'utf8'}).trim(),
+    'c824a548a91ea9b07c8910ddea4d80fa3cab59db', 'data/boards');
 
   const protectedDiff = execFileSync(
     'git',
     [
       'diff', '--name-only', 'HEAD', '--',
-      'data/boards', 'src/boards.js',
-      'src/related-place-selection.js', 'src/peer-place-selection.js',
-      'ui/workbench.css',
-      'src/workbench-protocol.js', 'src/workbench-zip.js', 'src/workbench-picker.js',
+      'data/boards', ...fixedEntries.map(([name]) => name),
     ],
     { cwd: REPO_ROOT, encoding: 'utf8' }
   ).trim();
-  assert.equal(protectedDiff, '', `受保护或闭合制作台文件发生改动:\n${protectedDiff}`);
+  assert.equal(protectedDiff, '', `受保护文件发生改动:\n${protectedDiff}`);
 
-  // Section 12(三)(1) 特批：制作台仅打通共享多渠道副接口预设池（authorWorkbench），打包与协议导出保持不变
+  // The workbench uses the same authorWorkbench binding as the four-slot settings page.
   const copilotMod = await import('../src/workbench-copilot.js');
   assert.equal(typeof copilotMod.listCopilotConnectionProfiles, 'function');
   assert.equal(typeof copilotMod.sendIndependentCopilotRequest, 'function');

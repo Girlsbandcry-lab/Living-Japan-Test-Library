@@ -32,3 +32,23 @@
 .lj-type-sheet-backdrop .lj-type-sheet-leaves small,.lj-type-sheet-backdrop .lj-type-sheet-leaves p{display:block; color:var(--pt-muted); font-size:11px}
 .lj-type-sheet-backdrop .lj-type-sheet-leaves p{margin:8px}
 .lj-type-sheet-backdrop .lj-type-sheet-leaves small{margin-top:2px; line-height:1.35}
+
+.lj-type-sheet {container-type:inline-size}
+.lj-type-board-open .lj-type-sheet-leaves {padding:8px}
+.lj-container-groups,.lj-container-tier>div,.lj-container-custom>div {display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.lj-type-sheet-backdrop .lj-container-groups {padding-bottom:7px;border-bottom:1px solid var(--pt-line)}
+.lj-type-sheet-backdrop :is(.lj-container-groups,.lj-container-tier,.lj-container-custom) button {flex:none;width:auto;min-height:28px;border:1px solid var(--pt-line)}
+.lj-type-sheet-backdrop .lj-container-groups button {font-weight:600}
+.lj-container-tier {display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start;gap:5px;padding:5px 0;border-bottom:1px solid var(--pt-line)}
+.lj-type-sheet-backdrop .lj-container-tier>button {font-weight:700;color:var(--pt-accent);background:var(--pt-aside)}
+.lj-container-custom {display:flex;align-items:flex-end;flex-wrap:wrap;gap:5px;padding-top:8px}
+.lj-container-custom label {display:grid;gap:3px;font-size:12px;color:var(--pt-muted);flex:1 1 110px;min-width:0}
+.lj-container-custom :is(input,select) {box-sizing:border-box;min-width:0;height:30px;margin:0;padding:3px 5px;color:var(--pt-ink);background:var(--pt-aside);border:1px solid var(--pt-line);border-radius:4px;font:inherit;font-size:13px}
+.lj-container-custom input {width:100%}
+.lj-container-custom button:disabled {opacity:.55}
+@container (max-width:440px) {
+  .lj-type-board-open .lj-type-sheet-body {flex-direction:column}
+  .lj-type-board-open .lj-type-sheet-groups {flex:0 0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:2px;gap:1px;border-right:0;border-bottom:1px solid var(--pt-line)}
+  .lj-type-board-open .lj-type-sheet-groups>[data-type-section] {display:block;min-height:30px;padding:3px;font-size:11px;text-align:center;border:0}
+  .lj-type-board-open .lj-type-sheet-groups small {display:none}
+}

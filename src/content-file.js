@@ -7,6 +7,7 @@ import { text, label, identifier, shortId, boolean, list, record, inspect } from
 import { componentSchemas, validateComponentFile } from './portable-components.js';
 import { validateConditions } from './material-conditions.js';
 import { normalizeLivingAreaBoundary } from './living-area-draw.js';
+import { boardContainerTypeError } from './board-region-containers.js';
 
 const coordinate = record({
   latitude: { type: 'number', minimum: -90, maximum: 90 },
@@ -23,6 +24,7 @@ const spatialFields = {
   fullNames: list(label),
   searchAliases: list(label),
   type: label,
+  displayType: label,
   typeId: label,
   regionCode: label,
   coordinates: { ...coordinate, type: ['object', 'null'] },
@@ -137,6 +139,7 @@ const workbenchEvalPackSuggestion = record(
 );
 const workbenchCopilotConfig = record(
   {
+    selectedProfileId: text,
     worldNotes: text,
     surveyCustomText: text,
     scaleLabel: text,
@@ -309,10 +312,13 @@ export function validateContentFile(value, { knownBoards, strictWorkRelease = fa
   if (isMap && knownBoards?.includes(value.mapId) && value.mapId !== value.baseBoardId)
     errors.push({ path: '$.mapId', message: '这个地图标识已属于另一张内置底图' });
   const places = new Map(), checked = new Set(), workEntries = new Set();
+  const publishedScope={mapId:value.mapId};
   if (!isMap && value.reserveAnchors) {
     if (value.schemaVersion !== 2) errors.push({path:'$.schemaVersion',message:'随稿地点资料须使用第二版作品格式'});
     const ids = new Set();
     for (const [i,anchor] of value.reserveAnchors.entries()) {
+      const containerError=boardContainerTypeError(anchor.typeId,publishedScope);
+      if(containerError)errors.push({path:'$.reserveAnchors[' + i + '].typeId',message:containerError});
       for (const id of [anchor.id,...(anchor.referenceIds || [])]) {
         if (ids.has(id)) errors.push({path:'$.reserveAnchors[' + i + '].id',message:'随稿地点编号重复或旧号对应多个有效地点'});
         ids.add(id);
@@ -327,6 +333,8 @@ export function validateContentFile(value, { knownBoards, strictWorkRelease = fa
   }
   value.places.forEach((row, i) => {
     const issue = (field, message) => errors.push({ path: '$.places[' + i + '].' + field, message });
+    const containerError=boardContainerTypeError(row.typeId,publishedScope);
+    if(containerError)issue('typeId',containerError);
     if (!isOfficialPlaceNumber(row.id) && (isMap || !isWorkPlaceId(row.id))) issue('id', '地点编号占用了导航或个人地点的保留范围');
     if (places.has(row.id)) issue('id', '同图地点编号重复，首次位于第 ' + (places.get(row.id).index + 1) + ' 条');
     places.set(row.id, { row, index: i });

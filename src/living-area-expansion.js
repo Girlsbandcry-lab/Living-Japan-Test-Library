@@ -8,6 +8,7 @@ import { selectContextualPeerPlaces, storyTimeBand } from './peer-time-weights.j
 import { isFavoritePlace } from './place-favorites.js';
 import { isHiddenPlace, normalizeHiddenPlaceIds } from './place-hidden.js';
 import { isSpatialPlace } from './place-admin-context.js';
+import { boardContainerLabel, boardContainerLevel } from './board-region-containers.js';
 import {directSpaceParentIds,surfaceNameOf} from './place-surface-names.js';
 import { foldSmartKey } from './smart-name-folding.js';
 
@@ -487,6 +488,9 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
   }
   const adminNodes = data.canonicalPlaceContexts?.adminNodes || {};
   const adminName = row => {
+    const custom=(row.adminNodes || []).filter(node=>boardContainerLevel(node.typeId));
+    if(custom.length)return custom.filter(node=>node.id!==row.id && visible(node))
+      .map(node=>node.name+'（'+boardContainerLabel(node)+'）').join(' › ');
     const node = adminNodes[row.adminNodeId || row.adminPath?.at(-1)];
     if (!node || !visible(node)) return '';
     const parent = adminNodes[node.parentId];
@@ -528,6 +532,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
     if (directAncestorIds.has(entity.id)) nearby.add(target);
     else direct.add(target);
     if (!entry.showPlaceText || entry.administrativePlace) {
+      if(boardContainerLevel(entity.typeId))target.context=[adminName(entity),boardContainerLabel(entity)].filter(Boolean).join(' › ');
       target.show ||= Boolean(hasText(target));
       for (const parent of entry.materialParents) {
         const entryBlock = block(parent);

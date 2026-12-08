@@ -1,3 +1,4 @@
+import { subApiProfileInventory, UNBOUND_SUB_API_LABEL } from './sub-api-bindings.js';
 // Phase 2 Redesigned Unified Character Permanent Anchor Modal (src/cast-anchor-modal.js)
 // - Persistent top-layer <dialog data-lj-cast-anchor-modal> shell: zero innerHTML wipe on dialog, zero scroll jump,
 //   backdrop click never closes or aborts streaming, '✕' hides temporarily while preserving draft & streaming progress.
@@ -151,7 +152,8 @@ export function createCastAnchorPlannerModal({
 
   function resolvePlannerApi() {
     const ctx = getContext?.() || null;
-    return resolveSubApiSlotConfig(currentSettings(), 'anchorPlanner', ctx, keyStorage());
+    try { return resolveSubApiSlotConfig(currentSettings(), 'anchorPlanner', ctx, keyStorage()); }
+    catch (err) { setStatus(err.message || String(err), 'error'); return null; }
   }
 
   async function updatePlannerSlotBinding(targetValue) {
@@ -287,7 +289,7 @@ export function createCastAnchorPlannerModal({
   function buildPlannerSlotOptionsHtml() {
     const s = currentSettings();
     const presets = normalizeSubApiPresets(s.subApiPresets, s.subApi);
-    const bindings = normalizeSubApiBindings(s.subApiBindings, presets, s.subApi);
+    const bindings = normalizeSubApiBindings(s.subApiBindings, presets, s.subApi, subApiProfileInventory(getContext?.()));
     const selected = bindings.anchorPlanner;
     const { profiles } = listSubApiProfiles(getContext?.());
     const customHtml = presets.map(p => {
@@ -298,13 +300,20 @@ export function createCastAnchorPlannerModal({
       const ref = `st_profile:${p.id}`;
       return `<option value="${esc(ref)}"${ref === selected ? ' selected' : ''}>🔗 ${esc(p.rawName || p.name)}${p.model ? ` (${esc(p.model)})` : ''}</option>`;
     }).join('');
-    if (!customHtml && !profHtml) {
-      return `<option value="">未建副接口预设（可纯手动排点）</option>`;
-    }
-    return (
+    const listed = presets.some(p => 'custom:' + p.id === selected) || profiles.some(p => 'st_profile:' + p.id === selected);
+    const unavailable = listed ? '' : `<option value="${esc(selected || '')}" selected>${selected ? '（所选酒馆连接暂不可用）' : UNBOUND_SUB_API_LABEL}</option>`;
+    return unavailable + (
       (customHtml ? `<optgroup label="独立副接口预设">${customHtml}</optgroup>` : '') +
       (profHtml ? `<optgroup label="酒馆已保存连接">${profHtml}</optgroup>` : '')
     );
+  }
+
+  function refreshSubApiBindings() {
+    if (!dom.dialog?.open) return;
+    const fields = dom.dialog.querySelectorAll('select[data-anchor-slot-select="anchorPlanner"]');
+    if (!fields.length) return;
+    const options = buildPlannerSlotOptionsHtml();
+    for (const field of fields) field.innerHTML = options;
   }
 
   function extraInventoryBooks() {
@@ -632,5 +641,6 @@ export function createCastAnchorPlannerModal({
     destroy,
     isOpen: () => Boolean(dom.dialog?.open),
     getState: () => modalState,
+    refreshSubApiBindings,
   };
 }

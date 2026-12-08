@@ -286,10 +286,12 @@ export function createAuthorWorkshop({ transportFor, library, mapId, store, onPr
     if (JSON.stringify(await rawCatalog()) !== JSON.stringify(next)) throw new Error('草稿箱清单未确认保存，请重试。');
     catalog = next;
   }
-  async function persistDraft(file) {
-    const draft = await captureWorkAnchors(file,anchorSource);
+  async function writeCheckedDraft(draft) {
     await library.saveDraft(draft);
     if (JSON.stringify(await readFile(draft)) !== JSON.stringify(draft)) throw new Error('作品草稿未确认保存，请重试。');
+  }
+  async function persistDraft(file) {
+    await writeCheckedDraft(await captureWorkAnchors(file,anchorSource));
   }
   function serialized(action) {
     const result = queue.then(() => withFileWriteLock(catalogName, async () => {
@@ -357,6 +359,19 @@ export function createAuthorWorkshop({ transportFor, library, mapId, store, onPr
   return {
     async load() { catalog = await rawCatalog(); return copy(catalog.drafts); },
     list: () => copy(catalog.drafts),
+    reconcileCopilotProfiles(validate) {
+      return serialized(async () => {
+        for (const row of catalog.drafts) {
+          const file = await readRaw(row.key);
+          const copilot = file.workbenchCopilot;
+          if (!own(copilot, 'selectedProfileId')) continue;
+          const next = validate(copilot.selectedProfileId);
+          if (next === copilot.selectedProfileId) continue;
+          copilot.selectedProfileId = next;
+          await writeCheckedDraft(file);
+        }
+      });
+    },
     getPreviews, getPreviewError: () => previewError,
     async restorePreviews() { try { await refreshPreview(); return true; } catch { return false; } },
     getTarget() {

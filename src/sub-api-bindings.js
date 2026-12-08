@@ -1,0 +1,69 @@
+// LJ-R60B-SUB-API: an absent slot may inherit once; an explicitly detached slot stays detached.
+export const SUB_API_FUNCTION_SLOTS = Object.freeze(['anchorPlanner', 'postReplyCast', 'fuzzyTimePlace', 'authorWorkbench']);
+export const UNBOUND_SUB_API_LABEL = '（原预设已失效，请重新选择）';
+export const UNBOUND_SUB_API_ERROR = '当前功能绑定的副接口预设已失效或被删除，请先挂上有效的副接口预设后再试';
+
+export function validSubApiBinding(value, presets, inventory) {
+  const ref = typeof value === 'string' ? value.trim() : '';
+  if (ref.startsWith('custom:')) return presets.some(p => p.id === ref.slice(7)) ? ref : '';
+  if (ref.startsWith('st_profile:')) {
+    const id = ref.slice(11);
+    if (!id || id === '__active__') return '';
+    return !inventory?.authoritative || inventory.profiles.some(p => p.id === id) ? ref : '';
+  }
+  return '';
+}
+
+export function normalizeCopilotProjectBinding(value, presets, inventory, sharedPool) {
+  const ref = typeof value === 'string' ? value.trim() : '';
+  if (!ref || ref.startsWith('custom:')) return validSubApiBinding(ref, presets, inventory);
+  if (ref === '__active__') return sharedPool ? '' : ref;
+  // Older projects stored the host profile's bare ID. Keep the same profile when adopting shared slots.
+  const named = validSubApiBinding(ref.startsWith('st_profile:') ? ref : 'st_profile:' + ref, presets, inventory);
+  return named && !sharedPool ? named.slice(11) : named;
+}
+
+export function normalizeSubApiBindings(rawBindings, presets = [], legacy = null, inventory = null) {
+  const saved = rawBindings || {};
+  const prior = legacy?.mode === 'st_profile' && legacy.profileId && legacy.profileId !== '__active__';
+  const first = presets[0];
+  const initial = prior ? validSubApiBinding('st_profile:' + legacy.profileId, presets, inventory)
+    : first ? 'custom:' + first.id : inventory?.defaultProfileId ? 'st_profile:' + inventory.defaultProfileId : '';
+  return Object.fromEntries(SUB_API_FUNCTION_SLOTS.map(slot => [slot,
+    Object.hasOwn(saved, slot) ? validSubApiBinding(saved[slot], presets, inventory) : initial]));
+}
+
+export const SUB_API_PROFILE_UNAVAILABLE = '酒馆连接方案暂时无法读取，请等连接管理器就绪后再试。';
+
+export function subApiProfileInventory(context) {
+  const ctx = typeof context === 'function' ? context() : context;
+  const manager = ctx?.ConnectionManagerRequestService;
+  const unknown = { profiles: [], authoritative: false, defaultProfileId: '' };
+  if (!manager || ctx?.extensionSettings?.disabledExtensions?.includes('connection-manager')) return unknown;
+  const registry = ctx.extensionSettings?.connectionManager;
+  try {
+    const rows = manager.getSupportedProfiles ? manager.getSupportedProfiles() : registry?.profiles;
+    if (!Array.isArray(rows) || !rows.length && !Array.isArray(registry?.profiles)) return unknown;
+    const profiles = rows.filter(p => p?.id).map(({ id, name, model, api, preset }) => ({ id, name, model, api, preset }));
+    const selected = profiles.find(p => p.id === registry?.selectedProfile) || profiles[0];
+    return { profiles, authoritative: true, defaultProfileId: selected?.id || '' };
+  } catch {
+    return unknown;
+  }
+}
+
+export function requireNamedSubApiProfile(context, id, externalSender = false) {
+  const ctx = typeof context === 'function' ? context() : context;
+  const manager = ctx?.ConnectionManagerRequestService;
+  const inventory = subApiProfileInventory(ctx);
+  if (inventory.authoritative) {
+    if (!inventory.profiles.some(p => p.id === id)) throw new Error(UNBOUND_SUB_API_ERROR);
+    if (externalSender || typeof manager?.sendRequest === 'function') return;
+  } else if (manager && !manager.getSupportedProfiles && !ctx.extensionSettings?.disabledExtensions?.includes('connection-manager') &&
+      typeof manager.getProfile === 'function' && (externalSender || typeof manager.sendRequest === 'function')) {
+    try {
+      if (manager.getProfile(id)?.id === id) return;
+    } catch { /* An older host may not expose its inventory before startup completes. */ }
+  }
+  throw new Error(SUB_API_PROFILE_UNAVAILABLE);
+}

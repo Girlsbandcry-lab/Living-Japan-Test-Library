@@ -3,6 +3,7 @@ import { getIdentityOverride, sanitizeIdentity } from './place-identity-override
 import { displayRepresentativeId, isSecondaryDisplayPoint, augmentDisplayRepresentative } from './place-display-representatives.js';
 // LJ-CANONICAL-USER-IDENTITY-20261030: source identities share runtime lookup while personal records keep their original keys.
 import { presentStation } from './station-presentation.js';
+import { boardContainerLevel, boardContainerLabel } from './board-region-containers.js';
 import { isRetiredLivingArea } from './living-area-retirement.js';
 import { regionBackgroundRelations } from './region-selections.js';
 import { applyPlaceEdit, placeEditRecord } from './place-edits.js';
@@ -61,13 +62,13 @@ export function placeParentContexts(entity, data = {}) {
   for (const edge of source.related || []) {
     if (edge.kind !== 'within') continue;
     const parent = canonicalPlaceContext(edge.id, data);
-    if (parent && parent.id !== source.id) result.set(parent.id, { ...parent, relationKind: 'within' });
+    if (parent && parent.id !== source.id && !boardContainerLevel(parent.typeId)) result.set(parent.id, { ...parent, relationKind: 'within' });
   }
   const nodes = new Map([...(data.adminNodes || []), ...Object.values(data.canonicalPlaceContexts?.adminNodes || {}), ...(source.adminNodes || [])].map(node => [node.id, node]));
   for (const id of source.adminPath || []) {
     const node = nodes.get(typeof id === 'string' ? id : id.id);
-    if (!node || node.kind === 'country' || node.id === 'admin:jp' || node.id === source.id) continue;
-    result.set(node.id, { ...node, name: node.name || node.label || node.nameJa, type: '行政区', relationKind: 'administrative_parent' });
+    if (!node || node.kind === 'country' && !boardContainerLevel(node.typeId) || node.id === 'admin:jp' || node.id === source.id) continue;
+    result.set(node.id, { ...node, name: node.name || node.label || node.nameJa, type:boardContainerLabel(node) || '行政区', relationKind: 'administrative_parent' });
   }
   return [...result.values()];
 }

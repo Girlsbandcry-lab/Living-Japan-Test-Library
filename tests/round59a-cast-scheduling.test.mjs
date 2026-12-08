@@ -54,6 +54,7 @@ test('仅确认的本人新楼放行，空缓存连续右滑和完全重生成�
   }};
   let semanticSends = 0, positionSends = 0;
   const ctx = {
+    ConnectionManagerRequestService:{getSupportedProfiles:()=>[{id:'fixture'}]},
     chatId:'round59a-a', chat:[{is_user:true, mes:'明天在车站见。'},{is_user:false, mes:'候选一', swipe_id:0, swipes:['候选一']}],
     eventTypes:{MESSAGE_SENT:'MESSAGE_SENT'},
     eventSource:{on:(name, fn) => events.set(name,fn), removeListener:name => events.delete(name)},
@@ -108,7 +109,7 @@ test('仅确认的本人新楼放行，空缓存连续右滑和完全重生成�
 
 test('最近32条按聊天、楼层、预设和原文区分；继续生成从助手尾楼回找，刷新后不补调', async () => {
   let calls = 0;
-  const ctx = {chatId:'A'};
+  const ctx = {chatId:'A',ConnectionManagerRequestService:{getSupportedProfiles:()=>[{id:'f1'},{id:'f2'}]}};
   const settings = {preSendFastSemanticEnabled:true,subApiBindings:{fuzzyTimePlace:'st_profile:f1'}};
   const make = () => createPreSendFastSemanticController({document:null,getContext:()=>ctx,
     customSender:() => {calls++; return {content:'=== FAST_SEMANTIC ===\n折算天气: 晴\n=== END ==='};}});

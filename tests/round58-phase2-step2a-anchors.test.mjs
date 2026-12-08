@@ -203,6 +203,7 @@ test('Step 2A 独立公共副 API 双轨连接器：原样完整地址直连、�
   let capturedStCall = null;
   const fakeStContext = {
     ConnectionManagerRequestService: {
+      getSupportedProfiles: () => [{ id: 'prof-fast' }],
       sendRequest: async (profileId, msgs, maxTokens, opts, overridePayload) => {
         capturedStCall = {
           profileId,

@@ -4,6 +4,7 @@ import { validateContentFile } from './content-file.js';
 import { validateComponentFile } from './portable-components.js';
 import { isOfficialPlaceNumber, isWorkPlaceId, isWorkExclusiveId } from './place-numbers.js';
 import { parseHumanConditionText, cleanLabelField, cleanProseBody, splitMultiValues } from './workbench-protocol.js';
+import { boardContainerLevel, boardContainerLabel, boardContainerTypeError } from './board-region-containers.js';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -390,6 +391,8 @@ export function runWorkbenchPreflight(draft) {
 
   for (const row of places) {
     const label = row.name || row.id;
+    const containerError=boardContainerTypeError(row.typeId,draft);
+    if(containerError)gate1Issues.push(label+'：'+containerError);
     const isNewOwned = isWorkPlaceId(row.id) && row.id.startsWith(workPrefix);
     const isOfficialPatch = isOfficialPlaceNumber(row.id);
 
@@ -402,7 +405,7 @@ export function runWorkbenchPreflight(draft) {
       const hasBody = Boolean(String(row.body || '').trim());
       const hasExclusives = Boolean(row.exclusiveEntries?.some(e => String(e.body || '').trim()));
       const hasChildren = places.some(ch => ch.parentId === row.id);
-      if (!hasSummary && !hasBody && !hasExclusives && !(row.hasSubMap && hasChildren)) {
+      if (!hasSummary && !hasBody && !hasExclusives && !((row.hasSubMap || boardContainerLevel(row.typeId)) && hasChildren)) {
         gate1Issues.push(`新建地点「${label}」：一句话简介与常驻正文不可同时为空`);
       }
     } else if (isOfficialPatch) {
@@ -603,6 +606,7 @@ export async function buildWorkZipBundle(rawDraft, { fetcher = globalThis.fetch,
   // Normalize places for portable authorFileSchema
   const normalizedPlaces = draft.places.map(row => {
     const clean = { ...row };
+    if(boardContainerLevel(clean.typeId))clean.type=clean.displayType=boardContainerLabel(clean);
     if (typeof clean.body === 'string' && !clean.body.trim()) delete clean.body;
     if (clean.originalName === '') delete clean.originalName;
     if (typeof clean.type === 'string' && !clean.type.trim()) {

@@ -1,4 +1,5 @@
 import { administrativePlaceGroupId } from '../src/living-area-expansion.js';
+import { boardContainerLabel, boardContainerLevel } from '../src/board-region-containers.js';
 import {focusFavoriteIcon, focusFavoriteState, unassignedPlaceLabel} from './place-heading.js';
 import {renderCategoryStrip, updateCategoryOverflow} from './search-category-strip.js';
 import {drillButtonInnerHTML, renderDrillButton} from './drill-button.js';
@@ -319,15 +320,29 @@ export function mountBrowser(ui) {
     );
   }
 
+  function pathLabel(node) {
+    const name = node.name || node.label || node.nameJa || '';
+    if (!board || !boardContainerLevel(node.typeId)) return name;
+    const title = boardContainerLabel(node);
+    return title === name ? name : name + '（' + title + '）';
+  }
+
+  function adminPauseKey(entity) {
+    if (board) return boardContainerLevel(entity.typeId) ? administrativePlaceGroupId(entity.id) : '';
+    return entity.isAdministrative || entity.type === '行政区' ? administrativePlaceGroupId(entity.adminNodeId || entity.id) : '';
+  }
+
   function searchLocation(entity) {
     const declared = new Map((entity.adminNodes || []).map(node => [node.id, node])), seen = new Set();
     const path = entity.adminPath?.length ? entity.adminPath : [...declared.values()];
     return path.map(node => typeof node === 'string' ? declared.get(node) || catalog.get(node) : node).filter(node => {
-      if (!node || node.id === 'admin:jp' || node.kind === 'country' || node.id === entity.id || seen.has(node.id)) return false;
+      if (!node || node.id === 'admin:jp' || node.id === entity.id || seen.has(node.id)) return false;
+      if (board && boardContainerLevel(node.typeId)) { seen.add(node.id); return true; }
+      if (node.kind === 'country') return false;
       if (node.kind && !['prefecture', 'city', 'ward', 'special_ward', 'town', 'village', 'county', 'municipality', 'administrative'].includes(node.kind)) return false;
       if (node.browseOnly && node.type !== '行政区') return false;
       seen.add(node.id); return true;
-    }).map(node => node.label || node.name || node.nameJa || '').filter(Boolean).join(' › ');
+    }).map(node => board ? pathLabel(node) : node.label || node.name || node.nameJa || '').filter(Boolean).join(' › ');
   }
 
   const proseTitle = s => '独立常驻正文 ' + s.proseCount + ' 篇' +
@@ -364,7 +379,7 @@ export function mountBrowser(ui) {
     const subParts = query
       ? [placement ? '未分区 · ' + placement : searchLocation(subject), summarize(subject, { selected: true }).text, coordNote].filter(Boolean)
       : isAdmin
-        ? [adminIntro || (e.kind === 'navigation-region' ? '地理分区' : e.kind === 'browse-unassigned' ? '独立地点和暂缺上级的地点' : '行政区划')]
+        ? [adminIntro || (board && boardContainerLevel(subject.typeId) ? '' : e.kind === 'navigation-region' ? '地理分区' : e.kind === 'browse-unassigned' ? '独立地点和暂缺上级的地点' : '行政区划')]
         : [placement, cleanSummaryText(subject, preview?.text), coordNote].filter(Boolean);
     const subtitle = subParts.join(' · ');
     const bulkSummary = [meta, stats?.chars ? `正文 ${stats.chars}字` : stats?.hasProse ? '有正文' : '', stats?.boundCount ? `词条×${stats.boundCount}` : '', preview?.text || ''].filter(Boolean).join(' · ');
@@ -512,7 +527,7 @@ export function mountBrowser(ui) {
   function crumbLink(name, attributes, isCurrent = false) {
     return `<button type="button" class="lj-crumb-link${isCurrent ? ' is-current' : ''}" ${attributes} title="${esc(name)}"${isCurrent ? ' aria-current="location"' : ''}>${esc(name)}</button>`;
   }
-  function detailPathMarkup(trails) { return ancestorLinks(trails, (node, ids) => `<button type="button" class="lj-detail-ancestor" data-enter="${esc(node.id)}" ${pathAttribute(ids)}>${esc(node.name || node.label || node.nameJa)}</button>`); }
+  function detailPathMarkup(trails) { return ancestorLinks(trails, (node, ids) => `<button type="button" class="lj-detail-ancestor" data-enter="${esc(node.id)}" ${pathAttribute(ids)}>${esc(pathLabel(node))}</button>`); }
   function refreshBreadcrumbs() {
     for (const bar of crumbBars.values()) {
       bar.scroll.remember();
@@ -556,7 +571,7 @@ export function mountBrowser(ui) {
     const path = resolvedPath || await catalog.navigationPath(current, { pathIds }); if (ticket !== request) return;
     const parts = [
       crumbLink(rootName, `data-enter="${esc(top)}" ${pathAttribute([])}`, current === top),
-      ...path.map((n, i) => crumbLink(n.name || n.label || n.nameJa, `data-enter="${esc(n.id)}" ${pathAttribute(path.slice(0, i + 1).map(e => e.id))}`, n.id === current)),
+      ...path.map((n, i) => crumbLink(pathLabel(n), `data-enter="${esc(n.id)}" ${pathAttribute(path.slice(0, i + 1).map(e => e.id))}`, n.id === current)),
     ];
     const html = parts.join('<span class="lj-crumb-sep" aria-hidden="true">›</span>');
     const pathKey = JSON.stringify([current, ...path.map(node => node.id)]);
@@ -1002,7 +1017,7 @@ export function mountBrowser(ui) {
     const areaPart = isLivingArea(e) && catalog.hasLivingAreaBoundaryPart?.(e);
     const canMap = board ? Boolean(e.coordinates) : areaPart || navigationCoordinates(e) || catalog.district?.(e.id) || e.type === '行政区';
     const simple = interfaceMode(ui) === 'simple';
-    const editLabel = isAdminNode ? '✎ 区情备注' : '✎ 编辑资料';
+    const editLabel = isAdminNode && !boardContainerLevel(e.typeId) ? '✎ 区情备注' : '✎ 编辑资料';
     const editBtn = (!simple || e.unassigned) ? button(editLabel, 'browse-edit',
       `data-id="${esc(e.id)}"${e.unassigned ? ' data-unassigned-edit' : ''}`) : '';
     const addChildBtn = (!simple && !e.browseOnly && !e.unassigned)
@@ -1057,9 +1072,9 @@ export function mountBrowser(ui) {
       : '';
     const actionsBar = `<div class="lj-inline lj-detail-actions">${focusConfirmBtn}${button('＋追加名称', 'browse-append', `data-id="${esc(e.id)}" class="lj-button primary"`)}${mapJumpBtn}${drillBtn}${areaDrawButton(e)}${addChildBtn}${editBtn}${favoriteButton(e)}${hiddenButton(e)}${deleteBtn}</div>`;
     const bindingsCard = !isAdminNode ? bindingsCardMarkup(e, simple, hasIndependent) : '';
-    const adminKey = (e.isAdministrative || e.type === '行政区') && !board ? administrativePlaceGroupId(e.adminNodeId || e.id) : '';
+    const adminKey = adminPauseKey(e);
     const adminEnabled = adminKey && ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings).groups[adminKey] !== false;
-    const adminSwitch = adminKey ? `<button type="button" class="lj-button" data-action="browse-admin-switch" data-id="${esc(e.id)}" aria-pressed="${adminEnabled}">本行政区地点正文与专属词条 · ${adminEnabled ? '已开启' : '已暂停'}</button>` : '';
+    const adminSwitch = adminKey ? `<button type="button" class="lj-button" data-action="browse-admin-switch" data-id="${esc(e.id)}" aria-pressed="${adminEnabled}">${board ? '本区域' : '本行政区'}地点正文与专属词条 · ${adminEnabled ? '已开启' : '已暂停'}</button>` : '';
     const proseCard = inlineProseCardMarkup(e, isAdminNode, simple, prose);
     const exclusiveCard = renderPlaceExclusiveSection(ui, e, {context:'detail', simple, entries, compact:!desktop,
       heading:cardTitle('exclusive','点位专属条件词条'), cardFolded:foldedCards.has('exclusive')});
@@ -1404,7 +1419,8 @@ export function mountBrowser(ui) {
           return;
         }
         if (action === 'browse-admin-switch' && e) {
-          const key = administrativePlaceGroupId(e.adminNodeId || e.id);
+          const key = adminPauseKey(e);
+          if (!key) return;
           const settings = ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings);
           settings.groups[key] = settings.groups[key] === false;
           await ui.bridge.session.runtime.saveSettings(settings);
@@ -1437,7 +1453,7 @@ export function mountBrowser(ui) {
         if (action === 'browse-add') await ui.placeEditor.open(null, { isNew: true,
           parentId: current === top || current === catalog.unassignedId ? null : current });
         if (action === 'browse-add-child' && e) await ui.placeEditor.open(null, { isNew: true, parentId: e.id });
-        if (action === 'browse-edit') await ui.placeEditor.open(e, { tab: (e?.isAdministrative || e?.type === '行政区') ? 'text' : 'data' });
+        if (action === 'browse-edit') await ui.placeEditor.open(e, { tab: admin(e) && !boardContainerLevel(e.typeId) ? 'text' : 'data' });
         if (action === 'browse-delete' && e) {
           if (!await confirmPersonalPlaceDeletion(ui, e.id)) return;
           n.disabled = true;

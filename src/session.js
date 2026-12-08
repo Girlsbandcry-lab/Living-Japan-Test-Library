@@ -9,6 +9,7 @@ import { computeUserExclusiveOverlayForPlace, normalizePlaceExclusiveEntry, norm
   orderPlaceExclusiveEntries, sameExclusiveEntryContent, stablePlaceExclusiveEntryId, PLACE_EXCLUSIVE_ORDER_KEY, PLACE_EXCLUSIVE_STORAGE_KEY } from './place-exclusive-entries.js';
 import { migrateLegacyTextFile } from './personal-material-ids.js';
 import { applyPlaceEdit, isEditableRailStationType, livingAreaTypeRole, normalizePlaceEdits, placeEditRecord, placeEditPermissions, permitsPlaceField, placeEditValues, placeEditIdentityIds, placeEditSlotId, placeEditPackageId } from './place-edits.js';
+import { allowsBoardRegionContainers, boardContainerLevel, boardContainerTypeError } from './board-region-containers.js';
 import { canonicalPlaceContext, placeIdentityIds, placeBindingGroups } from './place-identities.js';
 import { placeIntroduction } from './place-metadata.js';
 import { reservePlaceNumber, isPlaceEntityId, legacyOfficialExclusiveId, parseLegacyOfficialExclusiveId, reserveWorkPlaceId, reserveWorkExclusiveId } from './place-numbers.js';
@@ -820,7 +821,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const body = ownBody(row) ? row.body || '' : publicBody || '';
     const personal = store.read();
     return {
-      id, hasBuiltin:Boolean(source), isNew:draftNew, canDeletePersonalPlace:false, personalPlace:false,
+      id, hasBuiltin:Boolean(source), isNew:draftNew, canDeletePersonalPlace:false, personalPlace:false, allowRegionContainers:allowsBoardRegionContainers(file),
       administrativeReferenceOnly: !engine.data.isolatedBoardRuntime && Boolean(source?.isAdministrative || source?.type === '行政区'),
       writeTarget, personalShadowed: hasPersonalPlaceWork(personal, id), values, builtin, bindings:[],
       overriddenFields:Object.keys(draftPlaceFields(row)), permissions:placeEditPermissions(original, draftNew || !source),
@@ -838,6 +839,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const model = await workshopPlaceModel(id, {...options,writeTarget:target});
     const input = draftPlaceFields(options.fields);
     await workshop.update(target.key, async file => {
+      const containerError=boardContainerTypeError(input.typeId,file);
+      if(containerError)throw new Error(containerError);
       const before = draftPlace(file, id);
       const patch = {...before};
       if (options.restoreAll && model.hasBuiltin) {
@@ -863,7 +866,9 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
           station.mapStationId || station.officialRail?.mapStationId && station.officialRail.mapStationId !== station.id)
           throw new Error('请选择一个有效的地图车站');
       }
-      if (!model.hasBuiltin && changesPlacement(model,input) && independentPlacement({...model.builtin,...patch})) {
+      if (boardContainerLevel(patch.typeId || model.values.typeId) && !patch.coordinates) {
+        if(!model.hasBuiltin)patch.coordinates=null;
+      } else if (!model.hasBuiltin && changesPlacement(model,input) && independentPlacement({...model.builtin,...patch})) {
         Object.assign(patch, {parentId:null,coordinates:null,regionCode:'00'});
       } else if (model.isNew && !patch.coordinates) throw new Error('请先在地图上选择地点落点');
       if (patch.boundaryGeometry && !Object.hasOwn(patch,'coordinates') && model.values.coordinates)
@@ -942,7 +947,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (placeIdentityIds(resolved || entity, engine.data).some(key => Object.hasOwn(state.materialLibrary?.places?.[key] || {}, 'summary')) && !overriddenFields.includes('summary')) overriddenFields.push('summary');
     if (bindings.length && !overriddenFields.includes('bindings')) overriddenFields.push('bindings');
     const editOwnerId=[...ids].find(key=>Object.hasOwn(state.placeEdits?.overrides || {},key)) || record?.id || id;
-    return { id, writeTarget:target, canDeletePersonalPlace, hasBuiltin:Boolean(builtinEntity && !builtinEntity.personalPlace && !draftNew && !existingCreated), personalPlace:Boolean(source.personalPlace), administrativeReferenceOnly: !engine.data.isolatedBoardRuntime && Boolean(source.isAdministrative || source.type === '行政区'), editOwnerId, identityIds: [...ids], isNew: draftNew, values, builtin, permissions: placeEditPermissions(builtinEntity || source, Boolean(existingCreated || draftNew)), bodyVariants, overriddenFields, bindings };
+    return { id, writeTarget:target, canDeletePersonalPlace, allowRegionContainers:allowsBoardRegionContainers(engine.data), hasBuiltin:Boolean(builtinEntity && !builtinEntity.personalPlace && !draftNew && !existingCreated), personalPlace:Boolean(source.personalPlace), administrativeReferenceOnly: !engine.data.isolatedBoardRuntime && Boolean(source.isAdministrative || source.type === '行政区'), editOwnerId, identityIds: [...ids], isNew: draftNew, values, builtin, permissions: placeEditPermissions(builtinEntity || source, Boolean(existingCreated || draftNew)), bodyVariants, overriddenFields, bindings };
   }
 
   async function savePlaceEdit(id, options = {}) {
@@ -958,10 +963,12 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const restoreFields = new Set(options.restoreFields || []);
     const parentStateKeys = ['parentIsNavigation','parentMembershipKind','adminNodeId', 'adminPath', 'adminNodes', 'regionCode','livingAreaSourceAdminId'];
     if (restoreFields.has('parentId')) for (const key of parentStateKeys) restoreFields.add(key);
-    if (restoreFields.has('type') || restoreFields.has('typeId')) for (const key of ['type', 'typeId', 'subtype']) restoreFields.add(key);
+    if (restoreFields.has('type') || restoreFields.has('typeId')) for (const key of ['type', 'displayType', 'typeId', 'subtype']) restoreFields.add(key);
     if (options.restoreAll && !created) for (const key of [...model.overriddenFields, 'summary', 'bindings']) restoreFields.add(key);
     for (const key of restoreFields) delete patch[key];
     const input = options.fields || {};
+    const containerError=boardContainerTypeError(input.typeId,engine.data);
+    if(containerError)throw new Error(containerError);
     for (const [key, value] of Object.entries(input)) {
       if (!permitsPlaceField(model.permissions, key)) continue;
       if (created || JSON.stringify(value) !== JSON.stringify(model.builtin[key])) patch[key] = clone(value);
@@ -987,7 +994,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       Object.assign(patch,parentFields(parent));
       delete patch.livingAreaSourceAdminId;
     }
-    if (created && !patch.coordinates) {
+    if (created && !patch.coordinates && !boardContainerLevel(patch.typeId)) {
       const changed = changesPlacement(model,input);
       if (changed && independentPlacement({...model.values,...patch})) {
         Object.assign(patch, parentFields(null), {parentId:null,coordinates:null,regionCode:'00'});

@@ -146,6 +146,7 @@ test('Section 12 类 MVU 落楼层与 Swipe / Re-roll 铁律：主宏零残留 +
   };
   const mockCtx = {
     chatId: 'chat-step2b-subcast',
+    ConnectionManagerRequestService: { getSupportedProfiles: () => [{ id: 'prof-test' }] },
     characterId: 0,
     saveChatDebounced: () => { saveChatDebouncedCount += 1; },
     characters: [
@@ -412,6 +413,7 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
   let registeredMacros = {};
   const mockCtx = {
     chatId: 'chat-fast-sem',
+    ConnectionManagerRequestService: { getSupportedProfiles: () => [{ id: 'fast-flash' }] },
     chat: liveChat,
     eventTypes,
     eventSource: {
@@ -1293,7 +1295,7 @@ test('Section 12 多渠道副接口预设库、密钥隔离、拉取模型列表
   assert.equal(bindings.anchorPlanner, 'custom:gemini_think');
   assert.equal(bindings.postReplyCast, 'st_profile:tavern-flash');
   assert.equal(bindings.fuzzyTimePlace, 'custom:ds_fast');
-  assert.equal(bindings.authorWorkbench, 'custom:ds_fast', '多渠道绑定必须彻底剔除 __active__ 并回退至左一独立预设');
+  assert.equal(bindings.authorWorkbench, '', '明确失效的多渠道绑定必须清空，等待重新选择');
 
   const resolvedPlanner = resolveSubApiSlotConfig({ subApiPresets: presets, subApiBindings: bindings }, 'anchorPlanner', null, memStorage);
   assert.equal(resolvedPlanner.config.mode, 'custom_direct');

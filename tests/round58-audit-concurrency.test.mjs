@@ -65,6 +65,7 @@ test('共享酒馆上下文的一次中止只释放本次标记，最后一次�
 function makeChat(chatId, text = '站在书架旁。') {
   return {
     chatId,
+    ConnectionManagerRequestService: { getSupportedProfiles: () => [{ id: 'fixture' }] },
     chat: [{ is_user: false, mes: text, swipe_id: 1, swipes: ['上一版正文', text], extra: { display_text: text } }],
     async saveChat() {},
   };

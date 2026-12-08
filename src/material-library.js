@@ -9,6 +9,7 @@ import { VENUE_MATERIAL_CATEGORIES } from './venue-material-catalog.js';
 import { ownCategory, purgeRetiredMaterialScaffolds } from './retired-material-migration.js';
 import { LEGACY_CATEGORY_REDIRECTS } from './place-taxonomy-v3.js';
 import { canonicalPlaceContext, placeIdentityIds, personalPlaceRecord } from './place-identities.js';
+import { isPausedBoardRegion } from './board-region-containers.js';
 import { chainPlaceIdentity, chainPlaceTriggers } from './chain-place-names.js';
 import { materialCalendarPhase, eventOccurrence, eventPhaseParagraphs, cleanMaterialFragment, supersededCalendarEvents } from './material-leaf-import.js';
 
@@ -527,7 +528,7 @@ export function selectMaterialFragments({ data, settings, eventVenueIds, eventSt
     const explicit = library.places[p.materialEntityId || p.placeId] || (p.placeId && !isPlaceEntityId(p.placeId) && Object.values(library.places).find(e => e.legacyPlaceId === p.placeId));
     const canonical = canonicalPlaceContext(source.entity?.id || p.placeId, data);
     const entity = canonical || source.entity || explicit || data.places.find(e => e.placeId === p.placeId);
-    if (!entity) continue;
+    if (!entity || isPausedBoardRegion(entity,settings)) continue;
     const entityId = canonical?.id || source.entity?.id || explicit?.id || p.placeId;
     const sourceIds = canonical ? placeIdentityIds(canonical, data) : [entityId];
     const personal = canonical ? personalPlaceRecord(canonical, data, 'climateRegionId') : null;

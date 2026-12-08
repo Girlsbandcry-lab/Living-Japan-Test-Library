@@ -5,13 +5,14 @@ import { METRO_POINT_CATEGORIES } from './metro-point-categories.js';
 import { MAP_POINT_CATEGORIES } from './map-point-categories.js';
 import { resolveCanonicalTypeId } from './place-taxonomy-v3.js';
 import { normalizeLivingAreaBoundary, withLivingAreaParentFallback } from './living-area-draw.js';
+import { boardContainerLevel, boardContainerLabel } from './board-region-containers.js';
 import { registeredActivationNames, registeredAliasesOf, surfaceActivationNames, surfaceContextActivationNames, surfaceNameOf, usesSurfaceNames } from './place-surface-names.js';
 
 // LJ-PERSONAL-PLACE-20261102: sparse personal fields always compose over the current builtin identity.
 const clone = value => value === undefined ? undefined : structuredClone(value);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const own = (value, key) => Object.hasOwn(value || {}, key);
-const fields = ['name', 'nameSurfaceVersion', 'originalName', 'searchAliases', 'type', 'typeId', 'subtype', 'fullNames', 'parentId', 'parentIsNavigation', 'parentMembershipKind', 'mapStationId', 'adminNodeId', 'adminPath', 'adminNodes', 'regionCode', 'coordinates', 'boundaryGeometry', 'livingAreaSourceAdminId', 'summary', 'bindings'];
+const fields = ['name', 'nameSurfaceVersion', 'originalName', 'searchAliases', 'type', 'displayType', 'typeId', 'subtype', 'fullNames', 'parentId', 'parentIsNavigation', 'parentMembershipKind', 'mapStationId', 'adminNodeId', 'adminPath', 'adminNodes', 'regionCode', 'coordinates', 'boundaryGeometry', 'livingAreaSourceAdminId', 'summary', 'bindings'];
 export const PLACE_EDIT_TYPES = [...METRO_POINT_CATEGORIES, ...MAP_POINT_CATEGORIES];
 const editableRailStations = new Set(['in.transport.rail-station.mega-terminal','in.transport.rail-station.commuter-station','in.transport.rail-station.unmanned-station']);
 export const isEditableRailStationType = id => editableRailStations.has(resolveCanonicalTypeId(id));
@@ -36,7 +37,7 @@ export function normalizePlaceEdits(raw = {}) {
       if (!id || !object(record)) throw new Error('个人地点编号或记录无效');
       const row = Object.fromEntries(fields.filter(field => own(record, field)).map(field => [field, clone(record[field])]));
       if (own(row, 'mapStationId') && row.mapStationId !== null && !isPlaceEntityId(row.mapStationId)) throw new Error('对应地图车站的地点编号无效');
-      for (const field of ['name', 'originalName', 'type', 'subtype', 'summary']) if (own(row, field) && typeof row[field] !== 'string') throw new Error('地点文字资料格式无效');
+      for (const field of ['name', 'originalName', 'type', 'displayType', 'subtype', 'summary']) if (own(row, field) && typeof row[field] !== 'string') throw new Error('地点文字资料格式无效');
       if (own(row, 'name') && (!row.name.trim() || isPlaceholderNone(row.name))) throw new Error('请填写地点表面名');
       if (own(row, 'originalName')) {
         row.originalName = isPlaceholderNone(row.originalName) ? '' : row.originalName.trim();
@@ -84,7 +85,7 @@ export function placeEditRecord(entity, state = {}) {
 }
 
 export function placeEditPermissions(builtin, isNew = false) {
-  if(!isNew&&!builtin?.personalPlace&&(builtin?.isAdministrative || builtin?.type==='行政区'))return {coordinates:false,structure:false,builtinStation:false,administrativeReferenceOnly:true};
+  if(!isNew&&!builtin?.personalPlace&&!boardContainerLevel(builtin?.typeId)&&(builtin?.isAdministrative || builtin?.type==='行政区'))return {coordinates:false,structure:false,builtinStation:false,administrativeReferenceOnly:true};
   const builtinStation = !isNew && isRailStation(builtin);
   return { coordinates: true, structure: !builtinStation, builtinStation, ...(usesSurfaceNames(builtin) ? {editableNames:true} : {}) };
 }
@@ -106,10 +107,18 @@ export function applyPlaceEdit(builtin, state = {}) {
   const allowed = placeEditPermissions(builtin, record.isNew), patch = withLivingAreaParentFallback(record.fields,state.activeWorkPlaces);
   const applied = Object.fromEntries(Object.entries(patch).filter(([key]) => key !== 'bindings' && permitsPlaceField(allowed, key)));
   const result = { ...builtin, ...clone(applied), personalEdited: true, builtinStationLocked: allowed.builtinStation, ...(record.isNew ? { personalPlace: true, userCreated: true, canonicalPlace: true } : {}) };
-  if (own(applied, 'type') || own(applied, 'typeId') || own(applied, 'subtype')) {
+  if (own(applied, 'type') || own(applied, 'displayType') || own(applied, 'typeId') || own(applied, 'subtype')) {
     result.displayType = result.type; delete result.typePathIds; delete result.materialTypeId; delete result.categoryCode;
     if ((own(applied, 'type') || own(applied, 'typeId')) && !own(applied, 'subtype')) result.subtype = '';
-    const selected = typeById.get(applied.typeId) || typeById.get(resolveCanonicalTypeId(applied.typeId)) || PLACE_EDIT_TYPES.find(row => row.label === result.type);
+    const level=boardContainerLevel(result.typeId);
+    if(level){
+      const label=boardContainerLabel({...result,displayType:applied.displayType || applied.type || builtin.displayType});
+      Object.assign(result,{type:label,displayType:label,kind:level.kind,isAdministrative:true});
+      delete result.livingAreaRole;
+    }else if(boardContainerLevel(builtin.typeId)){
+      result.isAdministrative=false;result.kind='content_object';
+    }
+    const selected = !level && (typeById.get(applied.typeId) || typeById.get(resolveCanonicalTypeId(applied.typeId)) || PLACE_EDIT_TYPES.find(row => row.label === result.type));
     if (selected) {
       result.typeId = selected.id; result.materialTypeId = selected.id; result.type = selected.label; result.displayType = selected.label;
       const role=livingAreaTypeRole(selected.id);
@@ -188,6 +197,7 @@ export function placeEditValues(entity = {}) {
     parentId, adminNodeId: entity.adminNodeId || entity.adminPath?.at(-1) || null, adminPath: clone(entity.adminPath || []), adminNodes: clone(entity.adminNodes || []),
     regionCode: entity.regionCode || '00', coordinates: clone(entity.coordinates || null),
     ...(own(entity,'boundaryGeometry') ? {boundaryGeometry:clone(entity.boundaryGeometry)} : {}),
+    ...(boardContainerLevel(entity.typeId) && {type:boardContainerLabel(entity),displayType:boardContainerLabel(entity)}),
     summary: typeof entity.summary === 'string' ? entity.summary : '',
     ...(isRailStation(entity) || isEditableRailStationType(entity.typeId) ? {mapStationId:own(entity,'mapStationId') ? entity.mapStationId : entity.officialRail?.mapStationId || null} : {}) };
 }
@@ -212,8 +222,9 @@ export function applyPlaceEditsToData(data, container = {}) {
   }
   if (data.isolatedBoardRuntime && data.boardFolderRegions) {
     for (const row of Object.values(contexts.rows)) {
-      row.adminNodeId = null; row.adminPath = []; row.adminNodes = [];
-      if (row.isAdministrative || row.type === '行政区') {
+      const containers=(row.adminNodes || []).filter(node=>boardContainerLevel(node.typeId));
+      row.adminNodeId = containers.at(-1)?.id || null; row.adminPath = containers.map(node=>node.id); row.adminNodes = containers;
+      if (!boardContainerLevel(row.typeId) && (row.isAdministrative || row.type === '行政区')) {
         row.kind = 'content_object'; row.isAdministrative = false; row.type = row.displayType || '地点';
       }
     }

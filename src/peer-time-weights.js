@@ -9,6 +9,7 @@ import { placeIntroduction } from './place-metadata.js';
 import { chainPlaceIdentity } from './chain-place-names.js';
 import { isFavoritePlace, normalizeFavoritePlaceIds } from './place-favorites.js';
 import { isHiddenPlace, normalizeHiddenPlaceIds } from './place-hidden.js';
+import { boardContainerLevel, isPausedBoardRegion } from './board-region-containers.js';
 
 const hm = (h, m = 0) => h * 60 + m;
 
@@ -383,7 +384,7 @@ export function selectContextualPeerPlaces(rows, {
   const quotaOpts = storyState !== undefined ? { storyState } : undefined;
   if (introducedOnly) contentIds ??= introducedPlaceIds(data, settings);
   for (const row of rows) {
-    if (isHiddenPlace(row, hidden, data)) continue;
+    if (boardContainerLevel(row.typeId) || isPausedBoardRegion(row,settings) || isHiddenPlace(row, hidden, data)) continue;
     const category = peerPlaceCategoryId(row);
     if (canonicalPlaceTypeNode(category)?.peerQuotaZero || canonicalPlaceTypeNode(row.typeId)?.peerQuotaZero) continue;
     if (settings && isAdultPeerCategory(category) && !effectivePeerQuota(settings, category, undefined, quotaOpts)) {

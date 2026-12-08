@@ -13,9 +13,8 @@ import { personalPlaceSnapshots } from './personal-place-data.js';
 import { cleanNameList, createSmartTextScanner } from './smart-name-folding.js';
 import { completePlaceNames, normalizeSurfacePlaceEntity, registeredAliasesOf, surfaceNameOf, searchableFullPlaceNames } from './place-surface-names.js';
 
-export const BOARD_ADMIN_LEVELS = [
-  ['country','国家／政权'], ['prefecture','州／省／道'], ['city','市'], ['county','郡／县'], ['ward','区']
-].map(([kind,label]) => ({id:'board-admin:'+kind, kind, label}));
+import { boardContainerLevel, boardContainerLabel, isPausedBoardRegion } from './board-region-containers.js';
+export { BOARD_ADMIN_LEVELS } from './board-region-containers.js';
 
 const SHORT_NAME_PREFIX_RE = /(?:去(?:了)?|到(?:了)?|在|从|從|往|向|回到?|返回|前往|来到|來到|抵达|抵達|路过|路過|经过|經過|住在|搬到|位于|位於|进入|進入|离开|離開|走进|走進|身处|身處|地点(?:是)?|地點(?:是)?|场景(?:在|是)?|場景(?:在|是)?|目的地(?:是)?|店名(?:是|叫)?|名叫|约在|約在)\s*[:：]?\s*$/u;
 const SHORT_NAME_TAIL_RE = /^\s*(?:(?:店|馆|館|楼|樓|城|国|國|州|郡|县|縣|市|区|區)(?=$|[\s\p{P}\p{S}]|的|里|裡|内|內|门口|門口|附近|周边|周邊)|附近|周边|周邊|门口|門口|里面|裡面|内部|內部|外面|吃|喝|用餐|看展|散步)/u;
@@ -37,13 +36,13 @@ export function createBoardCatalog(board, {data} = {}) {
   const root = {id:rootId, name:board.name, kind:'navigation-region', isNavigation:true, browseOnly:true};
   const builtins = new Map(), callbacks = new Map(), searchEpoch = new Map();
   for (const g of board.groups || []) {
-    builtins.set(g.id, normalizeSurfacePlaceEntity({...g, type:'行政区', isAdministrative:true, kind:g.kind || 'administrative'}));
+    builtins.set(g.id, normalizeSurfacePlaceEntity({...g, type:boardContainerLabel(g) || '行政区', isAdministrative:true, kind:g.kind || 'administrative'}));
   }
   const withdrawnIds = new Set(board.mapWithdrawals || []);
   for (const p of board.places || []) {
     if (!withdrawnIds.has(p.id)) {
       const {body,bodyId,bodySha256,defaultEnabled,...row} = p;
-      builtins.set(p.id, normalizeSurfacePlaceEntity({...row, type:p.type || '地点', kind:p.kind || 'content_object'}));
+      builtins.set(p.id, normalizeSurfacePlaceEntity({...row, type:boardContainerLabel(p) || p.type || '地点', kind:p.kind || 'content_object'}));
     }
   }
   const publicBuiltins = new Map(builtins);
@@ -96,8 +95,8 @@ export function createBoardCatalog(board, {data} = {}) {
       const parents = [...new Set(candidates.filter(pid => sources.has(pid) && pid !== e.id))];
       if (!parents.length) parents.push(sources.has(e.adminNodeId) && e.adminNodeId !== e.id ? e.adminNodeId : rootId);
       const parent = parents[0];
-      const level = BOARD_ADMIN_LEVELS.find(item => item.id === e.typeId);
-      rows.set(id, {...e, ...(level ? {type:'行政区', displayType:level.label, kind:level.kind, isAdministrative:true} : {}),
+      const level = boardContainerLevel(e.typeId), label=boardContainerLabel(e);
+      rows.set(id, {...e, ...(level ? {type:label, displayType:label, kind:level.kind, isAdministrative:true} : {}),
         regionCode:board.id, parentId:parent, parents:parents.map(pid => ({id:pid})), childCount:0, hasChildren:false});
     }
     for (const row of rows.values()) {
@@ -109,7 +108,8 @@ export function createBoardCatalog(board, {data} = {}) {
         if (ancestor.isAdministrative) {
           const {id, name, label, kind, parentId} = ancestor;
           const aliases = registeredAliasesOf(ancestor);
-          lineage.unshift({id, name, label:label || name, kind, parentId, searchAliases:aliases, aliases});
+          const type=boardContainerLabel(ancestor);
+          lineage.unshift({id, name, label:label || name, kind, parentId, ...(type && {type,displayType:type,typeId:ancestor.typeId}), searchAliases:aliases, aliases});
         }
         ancestor = rows.get(ancestor.parentId);
       }
@@ -119,7 +119,7 @@ export function createBoardCatalog(board, {data} = {}) {
     }
     // LJ-BOARD-FOLDER-ACTIVATION-20261119: board regions & materials remain strictly independent per board.
     if ((board.activationRule || 'folder') === 'folder') {
-      const contexts = {}, regions = {};
+      const contexts = {}, regions = {}, adminNodes = {};
       for (const row of rows.values()) {
         if (row === root) continue;
         let top = row;
@@ -127,12 +127,16 @@ export function createBoardCatalog(board, {data} = {}) {
         while (rows.has(top.parentId) && top.parentId !== rootId && !visited.has(top.parentId)) {
           top = rows.get(top.parentId); visited.add(top.id);
         }
-        const region = top.id;
-        row.climateRegionId = region;
-        regions[region] = { id: region, name: top.name, parentId: null };
+        const lineage=row.adminNodes.filter(node=>boardContainerLevel(node.typeId));
+        row.climateRegionId = lineage.at(-1)?.id || top.id;
+        regions[top.id] = { id: top.id, name: top.name, parentId: null };
+        for(const [index,node] of lineage.entries()){
+          regions[node.id]={id:node.id,name:node.name,parentId:lineage[index-1]?.id || (node.id===top.id?null:top.id)};
+          adminNodes[node.id]=node;
+        }
         const within = row.parentId === rootId ? [] : [{id:row.parentId, kind:'within'}];
-        const oldGroup = row.isAdministrative || row.type === '行政区';
-        contexts[row.id] = { ...row, nameSurfaceVersion:1, canonicalPlace:true, adminPath:[], adminNodes:[], adminNodeId:null,
+        const oldGroup = !boardContainerLevel(row.typeId) && (row.isAdministrative || row.type === '行政区');
+        contexts[row.id] = { ...row, nameSurfaceVersion:1, canonicalPlace:true, adminPath:lineage.map(node=>node.id), adminNodes:lineage, adminNodeId:lineage.at(-1)?.id || null,
           ...(oldGroup ? {kind:'content_object', isAdministrative:false, type:row.displayType || '地点'} : {}),
           related:within };
         if (row !== top && oldGroup) Object.assign(row, {kind:'content_object', isAdministrative:false, type:row.displayType || '地点'});
@@ -142,7 +146,7 @@ export function createBoardCatalog(board, {data} = {}) {
         if (parent) parent.related.push({id:row.id, kind:'contains'});
       }
       if (data) {
-        data.canonicalPlaceContexts = { aliases:{}, rows:contexts, adminNodes:{} };
+        data.canonicalPlaceContexts = { aliases:{}, rows:contexts, adminNodes };
         data.boardFolderRegions = regions;
       }
     }
@@ -282,7 +286,7 @@ export function createBoardCatalog(board, {data} = {}) {
       const normInput = scanner.normalizedInputs[0] || '';
       let end = -1, length = 0, hits = [];
       for (const row of rows.values()) {
-        if (row === root) continue;
+        if (row === root || isPausedBoardRegion(row,settings)) continue;
         for (const { term, isPrimary } of rowActivationSpecs(row)) {
           for (const rawSpan of scanner.matchedRawSpans(term)) {
             let from = normInput.length;
@@ -355,14 +359,14 @@ export function createBoardCatalog(board, {data} = {}) {
       }
       break;
     }
-    if (settings.masterEnabled && focusPlaceId && rows.has(focusPlaceId)) result.directPlaceIds = [...new Set([focusPlaceId,...result.directPlaceIds])];
+    if (settings.masterEnabled && focusPlaceId && rows.has(focusPlaceId) && !isPausedBoardRegion(rows.get(focusPlaceId),settings)) result.directPlaceIds = [...new Set([focusPlaceId,...result.directPlaceIds])];
     return { changed:false, directPlaceIds:result.directPlaceIds, placeMatchDiagnostics:result, focusPlace:rows.get(result.directPlaceIds[0]) };
   };
 
   prepare.resolve = async id => rows.get(id);
   prepare.resolveBuiltin = async id => {
     const row = builtins.get(id);
-    return row && (board.activationRule || 'folder') === 'folder' && (row.isAdministrative || row.type === '行政区')
+    return row && !boardContainerLevel(row.typeId) && (board.activationRule || 'folder') === 'folder' && (row.isAdministrative || row.type === '行政区')
       ? {...row, kind:'content_object', isAdministrative:false, type:row.displayType || '地点'}
       : row;
   };
@@ -386,7 +390,7 @@ export function createBoardCatalog(board, {data} = {}) {
       for (const id of withdrawn) if (!builtins.get(id)?.isAdministrative) builtins.delete(id);
       for (const record of places) {
         const {body, bodyId, bodySha256, defaultEnabled, ...row} = record;
-        builtins.set(row.id, normalizeSurfacePlaceEntity({...row, authorSupplement:true, canonicalPlace:true, type:row.type || '地点', kind:row.kind || 'content_object'}));
+        builtins.set(row.id, normalizeSurfacePlaceEntity({...row, authorSupplement:true, canonicalPlace:true, type:boardContainerLabel(row) || row.type || '地点', kind:row.kind || 'content_object'}));
       }
       signature = null;
       synchronize(latestState);

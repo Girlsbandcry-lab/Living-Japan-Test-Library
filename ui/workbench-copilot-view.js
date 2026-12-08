@@ -25,7 +25,7 @@ export function createWorkbenchCopilotView({
     if (state.aiSubMode === 'survey') {
       const customLocked = state.surveyCustomText.trim().length > 0;
       const checkedBlueCount = state.charBlueEntries.filter(e => e.checked !== false).length;
-      const activeProfile = state.connectionProfiles.find(p => p.id === state.selectedProfileId) || state.connectionProfiles[0];
+      const activeProfile = state.connectionProfiles.find(p => p.id === state.selectedProfileId);
 
       withPreservedScrollAndFocus(host, () => {
         host.innerHTML = `

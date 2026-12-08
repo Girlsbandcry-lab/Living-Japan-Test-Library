@@ -29,6 +29,7 @@ import { readThemePreference } from './ui-preferences.js';
 import { createPlaceReadingLookup } from './place-reading.js';
 import {effectiveFavoritePlaceIds} from './place-favorites.js';
 import { createAuthorWorkshop } from './author-workshop.js';
+import { watchSubApiBindings } from './sub-api-binding-sync.js';
 import { primaryPlacePackage } from './personal-place-data.js';
 import { placeIntroduction } from './place-metadata.js';
 
@@ -795,6 +796,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   }
   const workflowTour = workflowDemo ? null : createWorkflowTourHost({ baseUrl, store, layout, onOpen:prepareFirstMap });
   const bridge = {
+    reconcileSubApiBindings: () => bindingSync.refresh(),
     baseline, session, store, catalog, board, updates, updateNotices, get context() { return readContext(); }, baseUrl, state, fetcher, packages, interfacePreferences, localWorks, workshop, sharedMaterialTransportFor,
     activateDraftPreviews,
     clearDraftPreviews: () => activateDraftPreviews([]),
@@ -987,6 +989,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     guideHost: { document, openQuickMenu: () => entry.openMenu?.() },
     metrics: { startupMs: Math.round(performance.now() - started), baselineRelease: baseline.data.releaseId },
     destroy() {
+      bindingSync.destroy();
       castViewScheduler.destroy();
       castRefreshScheduler.destroy();
       for (const [event, listener] of bookEventListeners) (context.eventSource.off || context.eventSource.removeListener)?.call(context.eventSource, event, listener);
@@ -1012,5 +1015,13 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     if (splitHeightWrite === data.revision) return;
     emit();
   });
+  const bindingSync = watchSubApiBindings({ store, workshop, getContext:readContext,
+    refreshSelectors() {
+      const instance = bridge.workbenchInstance;
+      if (instance?.shell?.isConnected) instance.reconcileSubApiBindings?.();
+      anchorModal?.refreshSubApiBindings?.();
+    },
+  });
+  await bindingSync.refresh().catch(error => console.error('[Living Japan] 副接口引用清理未完成', error));
   return bridge;
 }

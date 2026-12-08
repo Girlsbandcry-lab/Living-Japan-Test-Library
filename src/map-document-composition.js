@@ -1,5 +1,6 @@
 import { orderPlaceExclusiveEntries } from './place-exclusive-entries.js';
 import { validatePlaceReferences } from './content-file.js';
+import { boardContainerTypeError } from './board-region-containers.js';
 import { normalizeSurfacePlaceEntity, registeredAliasesOf, searchableFullPlaceNames } from './place-surface-names.js';
 import { isOfficialPlaceNumber, isWorkPlaceId, legacyOfficialExclusiveId } from './place-numbers.js';
 import { workReferenceIds, placeFromWorkAnchor, effectiveWorkLayers } from './work-reserve-anchors.js';
@@ -216,6 +217,10 @@ export async function composeMapPlaces({
         if (administrative && ground)
           throw new Error('地图中的 ' + id + ' 已属于行政目录；请在地点作者稿填写行政节点正文');
         const merged = { ...base, ...ground, ...writing, id };
+        if (protectAdministrative && (!regionScope?.boardId || regionScope.boardId === 'japan')) {
+          const containerError = boardContainerTypeError(merged.typeId,{mapId:'japan'});
+          if (containerError) throw new Error(containerError);
+        }
         // The authored alias field replaces the lower legacy mirror as well.
         if (Object.hasOwn(writing || {},'searchAliases')) merged.aliases = writing.searchAliases;
         else if (Object.hasOwn(ground || {},'searchAliases')) merged.aliases = ground.searchAliases;

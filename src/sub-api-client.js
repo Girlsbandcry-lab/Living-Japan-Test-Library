@@ -7,15 +7,11 @@
 // - Supports `GET .../models` model list fetching (`fetchSubApiModels`) and optional SillyTavern preset head/tail anti-refusal framing (`borrowPresetFrame`)
 // - API Keys are isolated strictly in localStorage ('living_japan_sub_api_keys_v2' + legacy 'living_japan_sub_api_key') and NEVER enter livingJapanSettings or personal JSON backups.
 
+import { SUB_API_FUNCTION_SLOTS, UNBOUND_SUB_API_ERROR, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory } from './sub-api-bindings.js';
+export { SUB_API_FUNCTION_SLOTS, normalizeSubApiBindings };
+
 export const SUB_API_KEY_STORAGE_ID = 'living_japan_sub_api_key';
 export const SUB_API_PRESET_KEYS_STORAGE_ID = 'living_japan_sub_api_keys_v2';
-export const SUB_API_FUNCTION_SLOTS = Object.freeze([
-  'anchorPlanner',
-  'postReplyCast',
-  'fuzzyTimePlace',
-  'authorWorkbench',
-]);
-
 let memorySubApiKey = '';
 const memoryPresetKeys = new Map();
 
@@ -81,7 +77,7 @@ export function normalizeSubApiPresets(rawList, legacySubApi = null) {
       out.push(p);
     }
   }
-  if (!out.length) {
+  if (!Array.isArray(rawList)) {
     const leg = legacySubApi && typeof legacySubApi === 'object' ? legacySubApi : {};
     out.push(normalizeSubApiPreset({
       id: 'custom_default',
@@ -92,42 +88,6 @@ export function normalizeSubApiPresets(rawList, legacySubApi = null) {
       temperature: leg.temperature ?? 0.35,
       borrowPresetFrame: leg.borrowPresetFrame === true,
     }, 0));
-  }
-  return out;
-}
-
-export function normalizeSubApiBindings(rawBindings = {}, presets = [], legacySubApi = null) {
-  const src = rawBindings && typeof rawBindings === 'object' ? rawBindings : {};
-  const normalizedPresets = Array.isArray(presets) && presets.length ? presets : normalizeSubApiPresets([], legacySubApi);
-  const presetIds = new Set(normalizedPresets.map(p => p.id));
-  const firstCustom = `custom:${normalizedPresets[0].id}`;
-
-  let fallbackBinding = firstCustom;
-  if (legacySubApi && typeof legacySubApi === 'object') {
-    if (legacySubApi.mode === 'st_profile' && typeof legacySubApi.profileId === 'string' && legacySubApi.profileId.trim() && legacySubApi.profileId.trim() !== '__active__') {
-      fallbackBinding = `st_profile:${legacySubApi.profileId.trim()}`;
-    }
-  }
-
-  const normalizeOne = val => {
-    const clean = typeof val === 'string' ? val.trim() : '';
-    if (clean.startsWith('custom:')) {
-      const pid = clean.slice('custom:'.length).trim();
-      if (presetIds.has(pid)) return `custom:${pid}`;
-      return firstCustom;
-    }
-    if (clean.startsWith('st_profile:')) {
-      const profId = clean.slice('st_profile:'.length).trim();
-      // Completely disallow '__active__' ("跟随当前主聊天") in multi-channel bindings
-      if (profId && profId !== '__active__') return `st_profile:${profId}`;
-      return fallbackBinding;
-    }
-    return fallbackBinding;
-  };
-
-  const out = {};
-  for (const slot of SUB_API_FUNCTION_SLOTS) {
-    out[slot] = normalizeOne(src[slot]);
   }
   return out;
 }
@@ -606,14 +566,15 @@ export function listSubApiProfiles(context, { includeActiveMain = false } = {}) 
 export function resolveSubApiSlotConfig(settings = {}, slotKey = 'anchorPlanner', context = null, storage = undefined) {
   const src = settings && typeof settings === 'object' ? settings : {};
   const legacySub = src.subApi && typeof src.subApi === 'object' ? src.subApi : null;
-  const hasExplicitPool = Array.isArray(src.subApiPresets) && src.subApiPresets.length > 0;
+  const hasExplicitPool = Array.isArray(src.subApiPresets);
   const presets = normalizeSubApiPresets(src.subApiPresets, legacySub);
-  const bindings = normalizeSubApiBindings(src.subApiBindings, presets, legacySub);
-  const { profiles: stProfiles, defaultProfileId: stDefaultId } = listSubApiProfiles(context, { includeActiveMain: false });
+  const inventory = subApiProfileInventory(context);
+  const bindings = normalizeSubApiBindings(src.subApiBindings, presets, legacySub, inventory);
 
   // Backward compatibility for callers/tests that only set `settings.subApi` without `subApiPresets` / `subApiBindings`
   if (!hasExplicitPool && !src.subApiBindings && legacySub) {
     const cfg = normalizeSubApiConfig(legacySub);
+    if (cfg.mode === 'st_profile' && cfg.profileId !== '__active__' && inventory.authoritative && !inventory.profiles.some(p => p.id === cfg.profileId)) throw new Error(UNBOUND_SUB_API_ERROR);
     const key = cfg.mode === 'custom_direct' ? readSubApiKey(storage) : '';
     return {
       slotKey,
@@ -624,47 +585,19 @@ export function resolveSubApiSlotConfig(settings = {}, slotKey = 'anchorPlanner'
     };
   }
 
-  const rawBind = bindings[slotKey] || bindings.anchorPlanner || `custom:${presets[0].id}`;
+  const rawBind = bindings[slotKey];
+  if (!rawBind) throw new Error(UNBOUND_SUB_API_ERROR);
   if (rawBind.startsWith('st_profile:')) {
-    const profId = rawBind.slice('st_profile:'.length).trim();
-    const matched = stProfiles.find(p => p.id === profId);
-    const effectiveProfId = matched ? matched.id : (stDefaultId || profId);
-    if (effectiveProfId) {
-      return {
-        slotKey,
-        binding: `st_profile:${effectiveProfId}`,
-        config: normalizeSubApiConfig({
-          mode: 'st_profile',
-          profileId: effectiveProfId,
-          maxTokens: legacySub?.maxTokens ?? 8192,
-          temperature: legacySub?.temperature ?? 0.35,
-        }),
-        apiKey: '',
-        label: matched ? `🔗 ${matched.name}` : `🔗 ${effectiveProfId}`,
-      };
-    }
-  }
-
-  const presetId = rawBind.startsWith('custom:') ? rawBind.slice('custom:'.length).trim() : presets[0].id;
-  const preset = presets.find(p => p.id === presetId) || presets[0];
-
-  // If the bound custom preset hasn't been configured with a URL yet, and SillyTavern has a saved Connection Profile,
-  // gracefully fall back to the saved Connection Profile so out-of-the-box ST users work immediately!
-  if (!preset.url && stDefaultId) {
-    const matched = stProfiles.find(p => p.id === stDefaultId);
+    const profileId = rawBind.slice(11);
+    const matched = inventory.profiles.find(p => p.id === profileId);
     return {
-      slotKey,
-      binding: `st_profile:${stDefaultId}`,
-      config: normalizeSubApiConfig({
-        mode: 'st_profile',
-        profileId: stDefaultId,
-        maxTokens: preset.maxTokens || 8192,
-        temperature: preset.temperature ?? 0.35,
-      }),
-      apiKey: '',
-      label: matched ? `🔗 ${matched.name}` : `🔗 ${stDefaultId}`,
+      slotKey, binding: rawBind,
+      config: normalizeSubApiConfig({ mode: 'st_profile', profileId, maxTokens: legacySub?.maxTokens, temperature: legacySub?.temperature }),
+      apiKey: '', label: `🔗 ${matched?.name || profileId}`,
     };
   }
+  const preset = presets.find(p => 'custom:' + p.id === rawBind);
+  if (!preset) throw new Error(UNBOUND_SUB_API_ERROR);
 
   return {
     slotKey,
@@ -729,7 +662,8 @@ async function sendViaSillyTavernProfile({
   };
 
   let rawOut;
-  if (profileId && profileId !== '__active__' && ctx?.ConnectionManagerRequestService?.sendRequest) {
+  if (profileId && profileId !== '__active__') {
+    requireNamedSubApiProfile(ctx, profileId);
     rawOut = await ctx.ConnectionManagerRequestService.sendRequest(
       profileId,
       taggedMessages,
@@ -1054,6 +988,7 @@ export async function sendSubApiRequest({
 
   try {
     if (typeof customSender === 'function') {
+      if (normalized.mode === 'st_profile' && normalized.profileId !== '__active__') requireNamedSubApiProfile(context, normalized.profileId, true);
       rawPayload = await withSubApiPluginSkipGuard(context, ctx => customSender({
         context: ctx,
         mode: normalized.mode,

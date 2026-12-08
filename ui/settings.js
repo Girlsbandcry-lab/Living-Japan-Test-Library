@@ -1,3 +1,4 @@
+import { subApiProfileInventory, UNBOUND_SUB_API_LABEL } from '../src/sub-api-bindings.js';
 import { BUILTIN_WRAPPER_SET, resolveActiveWrapper, resolveWrapperChoices } from '../src/wrapper-modes.js';
 import { clampPlaceCount, expansionCountLimits, normalizePlaceExpansion } from '../src/place-expansion-options.js';
 import { MAP_POINT_CATEGORIES, MAP_POINT_GROUPS, normalizeMapPointVisibility } from '../src/map-point-categories.js';
@@ -391,10 +392,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       const ref = `st_profile:${p.id}`;
       return `<option value="${esc(ref)}"${ref === selectedId ? ' selected' : ''}>🔗 ${esc(p.rawName || p.name)}${p.model ? `（${esc(p.model)}）` : ''}</option>`;
     }).join('');
-    if (!customOpts && !profileOpts) {
-      return `<option value="">（尚未配置副接口预设，请先在下方新建）</option>`;
-    }
-    return (
+    const listed = presets.some(p => 'custom:' + p.id === selectedId) || profiles.some(p => 'st_profile:' + p.id === selectedId);
+    const unavailable = listed ? '' : `<option value="${esc(selectedId || '')}" selected>${selectedId ? '（所选酒馆连接暂不可用）' : UNBOUND_SUB_API_LABEL}</option>`;
+    return unavailable + (
       (customOpts ? `<optgroup label="独立副接口预设">${customOpts}</optgroup>` : '') +
       (profileOpts ? `<optgroup label="酒馆已保存的连接方案">${profileOpts}</optgroup>` : '')
     );
@@ -418,7 +418,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   function renderCastAndSubApiGroupsHtml(value, mode) {
     const castMode = resolveCastMode(value);
     const presets = normalizeSubApiPresets(value?.subApiPresets, value?.subApi);
-    const bindings = normalizeSubApiBindings(value?.subApiBindings, presets, value?.subApi);
+    const bindings = normalizeSubApiBindings(value?.subApiBindings, presets, value?.subApi, subApiProfileInventory(hostContext()));
     const { profiles: tavernProfiles } = listSubApiProfiles(hostContext());
 
     if (openSubApiDrawerId && !presets.some(p => p.id === openSubApiDrawerId)) {
@@ -1868,7 +1868,10 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       const preview = store.importBackup(await file.text()), s = preview.summary;
       const review = await backupReview(preview, ui);
       const choice = await ui.ask({ title: '导入用户备份', ...review, choices: [{ id: 'cancel', label: '取消' }, { id: 'import', label: '确认导入', primary: true }] });
-      if (choice === 'import') await saving(() => store.applyImport(preview, birdPreferences), s.settingsIncluded ? '用户备份已导入并读回确认。布局和窗口位置等偏好刷新网页后生效。' : '用户备份已导入并读回确认');
+      if (choice === 'import') await saving(async () => {
+        await store.applyImport(preview, birdPreferences);
+        if (s.settingsIncluded) await ui.bridge.reconcileSubApiBindings?.();
+      }, s.settingsIncluded ? '用户备份已导入并读回确认。布局和窗口位置等偏好刷新网页后生效。' : '用户备份已导入并读回确认');
     } catch (error) { message(error.message, 'error'); }
   });
 
@@ -2010,11 +2013,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
           }
           const nextList = [...normalizeSubApiPresets(next.subApiPresets, next.subApi), created];
           next.subApiPresets = nextList;
-          const curBindings = normalizeSubApiBindings(next.subApiBindings, nextList, next.subApi);
-          for (const slot of ['anchorPlanner', 'postReplyCast', 'fuzzyTimePlace', 'authorWorkbench']) {
-            if (!curBindings[slot]) curBindings[slot] = `custom:${created.id}`;
-          }
-          next.subApiBindings = curBindings;
+          next.subApiBindings = normalizeSubApiBindings(next.subApiBindings, nextList, next.subApi);
           openSubApiDrawer(created);
           await session.runtime.saveSettings(next);
         }, `已新建「${created.name}」并展开编辑`);
@@ -2095,15 +2094,16 @@ export function mountSettings(ui,{renderInitially=true}={}) {
         if (!subApiDraft) return;
         const delId = subApiDraft.id;
         const delName = subApiDraft.name || delId;
-        deleteSubApiPresetKey(delId, keyStorage());
-        subApiTestStatus.delete(`custom:${delId}`);
         await saving(async () => {
           const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
           const filtered = normalizeSubApiPresets(next.subApiPresets, next.subApi).filter(p => p.id !== delId);
           next.subApiPresets = normalizeSubApiPresets(filtered, null);
           next.subApiBindings = normalizeSubApiBindings(next.subApiBindings, next.subApiPresets, next.subApi);
-          openSubApiDrawer(null);
           await session.runtime.saveSettings(next);
+          deleteSubApiPresetKey(delId, keyStorage());
+          subApiTestStatus.delete(`custom:${delId}`);
+          openSubApiDrawer(null);
+          await ui.bridge.reconcileSubApiBindings?.();
         }, `已删除预设「${delName}」`);
       }
       else if (action === 'subapi-pull-models') {

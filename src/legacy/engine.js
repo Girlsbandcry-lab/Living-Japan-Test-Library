@@ -1,3 +1,4 @@
+import { normalizeSubApiBindings } from '../sub-api-bindings.js';
 import { createSmartTextScanner, foldSmartKey } from '../smart-name-folding.js';
 import { createEventVenueIndex, matchSceneEventVenues } from '../event-venues.js';
 import { readStoryClock, nextCalendarDay } from '../story-time-nodes.js';
@@ -1372,7 +1373,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         });
       }
     }
-    if (!subPresets.length) {
+    if (!Array.isArray(value.subApiPresets)) {
       subPresets.push({
         id: 'custom_default',
         name: defaults.subApi.model ? `独立接口 · ${defaults.subApi.model}` : '默认独立副接口预设',
@@ -1385,28 +1386,13 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       seenSubPresetIds.add('custom_default');
     }
     defaults.subApiPresets = subPresets;
-    const rawBindObj = value.subApiBindings && typeof value.subApiBindings === 'object' ? value.subApiBindings : {};
-    const fallbackSlotBind = (defaults.subApi.mode === 'st_profile' && defaults.subApi.profileId && defaults.subApi.profileId !== '__active__')
-      ? `st_profile:${defaults.subApi.profileId}`
-      : `custom:${subPresets[0].id}`;
-    const normSlotBind = rawVal => {
-      const s = typeof rawVal === 'string' ? rawVal.trim() : '';
-      if (s.startsWith('custom:')) {
-        const cid = s.slice(7).trim();
-        return seenSubPresetIds.has(cid) ? `custom:${cid}` : `custom:${subPresets[0].id}`;
-      }
-      if (s.startsWith('st_profile:')) {
-        const sid = s.slice(11).trim();
-        return (sid && sid !== '__active__') ? `st_profile:${sid}` : fallbackSlotBind;
-      }
-      return fallbackSlotBind;
-    };
-    defaults.subApiBindings = {
-      anchorPlanner: normSlotBind(rawBindObj.anchorPlanner),
-      postReplyCast: normSlotBind(rawBindObj.postReplyCast),
-      fuzzyTimePlace: normSlotBind(rawBindObj.fuzzyTimePlace),
-      authorWorkbench: normSlotBind(rawBindObj.authorWorkbench),
-    };
+    if (!Array.isArray(value.subApiPresets) && !value.subApiBindings &&
+        value.subApi?.mode === 'st_profile' && value.subApi.profileId === '__active__') {
+      delete defaults.subApiPresets;
+      delete defaults.subApiBindings;
+    } else {
+      defaults.subApiBindings = normalizeSubApiBindings(value.subApiBindings, subPresets, defaults.subApi);
+    }
     if (value.textScript === 'traditional' || value.textScript === 'simplified') defaults.textScript = value.textScript;
     // LJ-R30-BACKGROUND: an explicitly saved personal wrapper or derived profile takes precedence over the framework copy.
     for (const mode of Object.keys(DATA.wrappers)) {
@@ -3747,7 +3733,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       for (var admin of parents.filter(function (parent) { return parent.relationKind === 'administrative_parent'; })) {
         if (isHiddenPlace(admin, settings.hiddenPlaceIds, DATA)) continue;
         if (placeTextGroupBlockReason(settings, admin, [admin.id])) break;
-        regionPath.push({ id: admin.id, name: admin.name || admin.label });
+        regionPath.push({ id: admin.id, name: admin.name || admin.label, ...(admin.typeId?.startsWith('board-admin:') && {displayType:admin.displayType || admin.type}) });
       }
       if (regionPath.length) result.regions.push({ id: entity.id, name: isHiddenPlace(entity, settings.hiddenPlaceIds, DATA) ? '所属地区' : entity.name || entity.label, path: regionPath });
       parents.forEach(function (parent) {
@@ -4643,7 +4629,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       for (const row of introductions[key] || []) nearby.push(promptObject(row.name, role, [flattenPromptProse(row.summary)]));
     }
     for (const row of introductions.regions || []) {
-      const path = row.path?.map(node => node.name).join(' › ');
+      const path = row.path?.map(node => node.displayType ? node.name+'（'+node.displayType+'）' : node.name).join(' › ');
       if (path) nearby.push(promptObject(row.name, '所属地区', [path]));
     }
     if (interestNames.length) nearby.push('- 附近场所：\n' + interestNames.map(item => {

@@ -1,13 +1,14 @@
 import { canonicalPlaceTypeNode, resolveCanonicalTypeId } from './place-taxonomy-v3.js';
 import { syllables, phraseReadings } from './place-type-pronunciations.js';
 
-export const typeSections = {IN:'公开室内', EX:'公开户外', private:'私人与特殊非开放空间', board:'行政层级'};
+export const typeSections = {IN:'公开室内', EX:'公开户外', private:'私人与特殊非开放空间', board:'地域与行政容器'};
 export const typeBadges = {IN:'室内', EX:'户外', private:'私人与特殊', board:'行政'};
 const sounds = new Map(Object.entries(syllables).flatMap(([reading, chars]) => Array.from(chars, char => [char,reading])));
 const phrases = {...phraseReadings, '银行':'yin hang', '支行':'zhi hang', '投行':'tou hang', '器行':'qi hang', '车行':'che hang',
   '音乐':'yin yue', '乐器':'yue qi', '乐团':'yue tuan', '管乐':'guan yue', '奏乐':'zou yue',
   '调蓄':'tiao xu', '调音':'tiao yin', '调整':'tiao zheng', '调停':'tiao ting', '空调':'kong tiao',
-  '长期':'chang qi', '长途':'chang tu', '长廊':'chang lang', '长距':'chang ju', '长屋':'chang wu', '超长':'chao chang'};
+  '长期':'chang qi', '长途':'chang tu', '长廊':'chang lang', '长距':'chang ju', '长屋':'chang wu', '超长':'chao chang',
+  '王都':'wang du', '都市':'du shi'};
 const phrasePattern = new RegExp('('+Object.keys(phrases).sort((a,b)=>b.length-a.length).join('|')+')','g');
 const tokensByLabel = new Map();
 function searchForms(label) {

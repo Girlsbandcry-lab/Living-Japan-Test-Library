@@ -116,6 +116,7 @@ export async function aiQuickClassifyWorldbookEntries({
   context = null,
   subApiConfig = {},
   apiKey = undefined,
+  readBatchApi = () => ({config:subApiConfig, apiKey}),
   forceRefresh = false,
   chunkSize = 60,
   onProgress = null,
@@ -151,7 +152,6 @@ export async function aiQuickClassifyWorldbookEntries({
   }
 
   const CHUNK_SIZE = Math.max(20, Math.min(140, Number(chunkSize) || 60));
-  const effectiveMaxTokens = Math.max(8192, Number(subApiConfig?.maxTokens) || 8192);
   const tagByKey = new Map();
   const totalCount = validEntries.length;
   const batchTotal = Math.ceil(totalCount / CHUNK_SIZE);
@@ -198,16 +198,22 @@ export async function aiQuickClassifyWorldbookEntries({
       return `[${idx + 1}] ${e.bookName ? `《${e.bookName}》` : ''}${e.title} | 触发词: ${kw} | 约${e.estTokens || 0}t`;
     }).join('\n');
 
+    let api;
+    try {
+      api = readBatchApi();
+    } catch (error) {
+      error.partialTags = tagByKey;
+      throw error;
+    }
     try {
       const reply = await sendSubApiRequest({
         context,
-        config: subApiConfig,
-        apiKey,
+        ...api,
         messages: [
           { role: 'system', content: WB_DIRECTORY_QUICK_CLASSIFY_PROMPT },
           { role: 'user', content: lines },
         ],
-        maxTokens: effectiveMaxTokens,
+        maxTokens: Math.max(8192, Number(api.config.maxTokens) || 8192),
         requireEndMarker: false,
         fetcher,
         customSender,

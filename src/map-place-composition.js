@@ -23,7 +23,7 @@ export async function resolveMapContent(board, { baseData, baseUrl, fetcher, pac
       works: board.works,
       knownWorkPlaceIds:board.knownWorkPlaceIds,
       protectAdministrative: Boolean(terrain),
-      regionScope: index ? {japan:index,activePackIds:packSnapshot?.activePackIds} : {boardId:board.id},
+      regionScope: {boardId:board.mapId || board.id,...(index && {japan:index,activePackIds:packSnapshot?.activePackIds})},
       withdrawnIds: board.mapWithdrawals,
       reserveStatus: terrain?.reserveStatus,
       resolvePlaceAliases: terrain?.resolvePlaceAliases,

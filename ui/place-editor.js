@@ -1,5 +1,5 @@
 import { boardCoordinateLabel } from '../src/board-map.js';
-import { BOARD_ADMIN_LEVELS } from '../src/board-catalog.js';
+import { BOARD_ADMIN_LEVELS, allowsBoardRegionContainers, boardContainerLabel } from '../src/board-region-containers.js';
 import { $, esc, confirmTextDraftExit, pulseCue } from './dom.js';
 import { PLACE_EDIT_TYPES, permitsPlaceField, isEditableRailStationType, livingAreaTypeRole } from '../src/place-edits.js';
 import { resolveCanonicalTypeId } from '../src/place-taxonomy-v3.js';
@@ -104,9 +104,12 @@ export function placeDraftPayload(draft) {
 
 // LJ-PLACE-EDITOR-BATCH13: top-left direct back button, light clean/dirty exit guardrail, neutral POI wording & reserved exclusive-entry slot.
 export function createPlaceEditor(ui) {
-  const availableTypes = ui.bridge.board?.id && ui.bridge.board.id !== 'japan' ? [...BOARD_ADMIN_LEVELS, ...PLACE_EDIT_TYPES] : PLACE_EDIT_TYPES;
-  const typeChoices = placeTypeChoices(availableTypes);
-  const typeById = new Map(typeChoices.map(row => [row.id,row]));
+  const ordinaryTypes = placeTypeChoices(PLACE_EDIT_TYPES);
+  const allTypes = [...ordinaryTypes, ...placeTypeChoices(BOARD_ADMIN_LEVELS)];
+  const typeById = new Map(allTypes.map(row => [row.id,row]));
+  const choicesFor = draft => (draft.snapshot.allowRegionContainers ?? allowsBoardRegionContainers({
+    boardId:ui.bridge.board?.id || ui.bridge.board?.mapId,
+  })) ? allTypes : ordinaryTypes;
   if (!$('#ljPlaceEditorStyle')) {
     const link = document.createElement('link');
     link.id = 'ljPlaceEditorStyle'; link.rel = 'stylesheet'; link.href = new URL('./place-editor.css', import.meta.url).href;
@@ -282,7 +285,7 @@ export function createPlaceEditor(ui) {
   function fieldState(field) {
     const d = current(), value = field === 'bindings' ? d.bindings : d.values[field], builtin = d.snapshot.builtin?.[field];
     const restored = d.restoreFields.includes(field) && equal(value, builtin ?? (field === 'bindings' ? [] : null));
-    const changed = d.snapshot.overriddenFields.includes(field) || !equal(value, field === 'bindings' ? d.snapshot.bindings : d.snapshot.values[field]) || field === 'type' && (d.snapshot.overriddenFields.includes('typeId') || !equal(d.values.typeId, d.snapshot.values.typeId));
+    const changed = d.snapshot.overriddenFields.includes(field) || !equal(value, field === 'bindings' ? d.snapshot.bindings : d.snapshot.values[field]) || field === 'type' && ['typeId','displayType'].some(key => d.snapshot.overriddenFields.includes(key) || !equal(d.values[key], d.snapshot.values[key]));
     return { restored, changed };
   }
 
@@ -400,9 +403,10 @@ export function createPlaceEditor(ui) {
     const select = host.querySelector('[data-place-type]');
     const trigger = host.querySelector('.lj-place-type-trigger');
     if (!select || select.disabled) return;
-    const {typeId,type} = current().values;
-    openPlaceTypePicker({host,trigger,choices:typeChoices,currentId:typeId,currentLabel:type,onPick(row) {
+    const d = current(), {typeId,type} = d.values;
+    openPlaceTypePicker({host,trigger,choices:choicesFor(d),currentId:typeId,currentLabel:boardContainerLabel(d.values) || type,onPick(row) {
       select.value=row.id;
+      if(row.section==='board') select.selectedOptions[0].textContent=row.name;
       select.dispatchEvent(new Event('change',{bubbles:true}));
     }});
   }
@@ -446,8 +450,10 @@ export function createPlaceEditor(ui) {
     host.className = 'lj-place-editor';
     host.setAttribute('aria-label', d.isNew ? '新增地点' : '编辑地点资料');
     const desktop = ui.layout === 'desktop', v = d.values, locked = !d.snapshot.permissions.structure;
-    const renderedType = { type: v.type, typeId: v.typeId };
+    const renderedType = { type: v.type, typeId: v.typeId, displayType:v.displayType };
+    const typeChoices = choicesFor(d);
     const choice = typeById.get(v.typeId) || typeById.get(resolveCanonicalTypeId(v.typeId));
+    const currentTypeName = boardContainerLabel(v) || choice?.name || v.type || '具名地点';
     const selectedTypeId = choice?.id || '';
     if (desktop) { const dock = $('#loc10DetailBody'); if (!dock) return; dock.append(host); }
     else { $('#device').append(host); document.body.classList.add('lj-place-editing'); }
@@ -464,7 +470,7 @@ export function createPlaceEditor(ui) {
         && !d.snapshot.hasBuiltin && d.snapshot.permissions.coordinates && !v.boundaryGeometry;
       const clearCoordinate = canClearCoordinate
         ? '<button type="button" class="lj-button" data-place-edit="clear-coordinate">清空落点</button>' : '';
-      const typeField = `<div class="lj-place-field"><div class="lj-place-label"><label for="lj-place-type-trigger">点位类型</label>${restoreButton('type')}</div><button id="lj-place-type-trigger" class="lj-place-type-trigger" type="button" data-place-edit="open-type-sheet" aria-haspopup="dialog" ${locked ? 'disabled' : ''}><span data-type-name>${esc(choice?.name || v.type || '具名地点')}</span><small data-type-badge ${choice ? '' : 'hidden'}>${esc(typeBadges[choice?.section] || '')}</small><span>更换分类 ▾</span></button><select id="lj-place-type" data-place-type hidden ${locked ? 'disabled' : ''}><option value="" ${selectedTypeId ? '' : 'selected'}>${esc(v.type || '具名地点')}（当前）</option>${typeChoices.map(c => `<option value="${esc(c.id)}" ${selectedTypeId === c.id ? 'selected' : ''}>${esc(c.label || c.name)}</option>`).join('')}</select></div>`;
+      const typeField = `<div class="lj-place-field"><div class="lj-place-label"><label for="lj-place-type-trigger">点位类型</label>${restoreButton('type')}</div><button id="lj-place-type-trigger" class="lj-place-type-trigger" type="button" data-place-edit="open-type-sheet" aria-haspopup="dialog" ${locked ? 'disabled' : ''}><span data-type-name>${esc(currentTypeName)}</span><small data-type-badge ${choice ? '' : 'hidden'}>${esc(typeBadges[choice?.section] || '')}</small><span>更换分类 ▾</span></button><select id="lj-place-type" data-place-type hidden ${locked ? 'disabled' : ''}><option value="" ${selectedTypeId ? '' : 'selected'}>${esc(v.type || '具名地点')}（当前）</option>${typeChoices.map(c => `<option value="${esc(c.id)}" ${selectedTypeId === c.id ? 'selected' : ''}>${esc(c.label || c.name)}</option>`).join('')}</select></div>`;
       const beltRole = !ui.bridge.board?.id || ui.bridge.board.id==='japan' ? livingAreaTypeRole(v.typeId) : null;
       const coordField = `<div class="lj-place-field"><div class="lj-place-label"><label>地图落点</label>${restoreButton('coordinates')}</div><div class="lj-place-coord-box"><span class="lj-coord-badge ${hasCoord ? 'is-set' : 'is-unset'}">${esc(coordinates)}</span>${d.snapshot.permissions.coordinates ? '<button type="button" class="lj-pick-btn" data-place-edit="pick">📍 选点</button>' : '<small class="lj-place-note">固定锚点</small>'}${clearCoordinate}</div>${beltRole && d.snapshot.permissions.coordinates ? '<div class="lj-place-coordinate-actions"><button type="button" class="lj-button" data-place-edit="area-draw">'+(v.boundaryGeometry ? '调整大致范围圈' : '划定大致范围圈')+'</button>'+(v.boundaryGeometry ? restoreButton('boundaryGeometry') : '')+'</div>' : ''}</div>`;
 
@@ -619,8 +625,10 @@ export function createPlaceEditor(ui) {
       if (n.hasAttribute('data-place-type')) {
         const type = typeById.get(n.value);
         if (type && !type.selectable && type.section !== 'board') { n.value = renderedType.typeId || ''; return; }
-        if (type) { d.values.typeId = type.id; d.values.type = type.name; }
-        else if (!n.value) { d.values.typeId = renderedType.typeId; d.values.type = renderedType.type; }
+        if (type) {
+          const title=type.section==='board' ? n.selectedOptions[0].textContent : type.name;
+          Object.assign(d.values,{typeId:type.id,type:title,displayType:title});
+        } else if (!n.value) { Object.assign(d.values,renderedType); }
         const railChanged = isEditableRailStationType(d.values.typeId)!==isEditableRailStationType(renderedType.typeId);
         const previousBelt = livingAreaTypeRole(renderedType.typeId), nextBelt = livingAreaTypeRole(d.values.typeId);
         if (previousBelt && !nextBelt) {
@@ -638,7 +646,7 @@ export function createPlaceEditor(ui) {
         else {
           updateFieldState('type');
           const row=typeById.get(n.value) || choice;
-          host.querySelector('[data-type-name]').textContent=row?.name || d.values.type || '具名地点';
+          host.querySelector('[data-type-name]').textContent=boardContainerLabel(d.values) || row?.name || d.values.type || '具名地点';
           const badge=host.querySelector('[data-type-badge]'); badge.hidden=!row; badge.textContent=typeBadges[row?.section] || '';
         }
       }
@@ -712,7 +720,10 @@ export function createPlaceEditor(ui) {
         if (!d.restoreFields.includes('bindings')) d.restoreFields.push('bindings');
       } else {
         restorePlaceDraftField(d, n.dataset.field);
-        if (n.dataset.field === 'type') restorePlaceDraftField(d, 'typeId');
+        if (n.dataset.field === 'type') {
+          restorePlaceDraftField(d, 'typeId');
+          restorePlaceDraftField(d, 'displayType');
+        }
       }
       render();
     }
