@@ -4,14 +4,15 @@ import {
   sanitizeAsciiSlug, runWorkbenchPreflight, buildWorkZipBundle, readWorkZipBundle,
 } from '../src/workbench-zip.js';
 import { isOfficialPlaceNumber } from '../src/place-numbers.js';
-import { cleanLabelField, formatConditionSummary } from '../src/workbench-protocol.js';
+import { cleanLabelField, formatConditionSummary, workbenchItemAnnotations } from '../src/workbench-protocol.js';
 import {
   defaultWorkshopWorldbookName, listCopilotConnectionProfiles, loadAvailableWorldbooks,
   resolveActiveCharacterWorldbookName, readWorldbookConstantEntries,
 } from '../src/workbench-copilot.js';
 import { flashFeedback, esc } from './workbench-shell.js';
+import { createProjectViews, DEFAULT_WORKBENCH_NOTES } from './workbench-project-session.js';
 
-export function migrateDraftNamespace(draft, nextAuthorId, nextWorkId) {
+export function migrateDraftNamespace(draft, nextAuthorId, nextWorkId, state) {
   if (!draft || !Array.isArray(draft.places)) return;
   const targetPrefix = `@work:${nextAuthorId}/${nextWorkId}/`;
   const anyWorkPlaceRe = /^@work:[^/]+\/[^/]+\/(p\d{4,})$/u;
@@ -29,8 +30,11 @@ export function migrateDraftNamespace(draft, nextAuthorId, nextWorkId) {
     const m = anyWorkExRe.exec(id);
     return m && (!oldPrefix || id.startsWith('@work:author/')) ? targetPrefix + m[1] : id;
   };
+  const renamed = new Map();
   for (const p of draft.places) {
+    const previousId = p.id;
     p.id = remapPlaceId(p.id);
+    if (p.id !== previousId) renamed.set(previousId,p.id);
     if (p.parentId) p.parentId = remapPlaceId(p.parentId);
     if (p.mapStationId) p.mapStationId = remapPlaceId(p.mapStationId);
     for (const ex of p.exclusiveEntries || []) {
@@ -38,6 +42,20 @@ export function migrateDraftNamespace(draft, nextAuthorId, nextWorkId) {
     }
     if (Array.isArray(p.withdrawnExclusiveEntryIds)) {
       p.withdrawnExclusiveEntryIds = p.withdrawnExclusiveEntryIds.map(remapExId);
+    }
+    if (Array.isArray(p.exclusiveEntryOrder)) p.exclusiveEntryOrder = p.exclusiveEntryOrder.map(remapExId);
+  }
+  if (state && renamed.size) {
+    for (const field of ['targetNodeForAi','selectedNodeId','selectedContainerId']) {
+      if (renamed.has(state[field])) state[field] = renamed.get(state[field]);
+    }
+    for (const card of state.stagingItems || []) {
+      for (const field of ['focusId','fallbackParent','sliceHostId','parentRef','targetRef','destination']) {
+        if (renamed.has(card[field])) card[field] = renamed.get(card[field]);
+      }
+    }
+    for (const item of state.checklist || []) {
+      if (renamed.has(item.parent)) item.parent = renamed.get(item.parent);
     }
   }
 }
@@ -115,6 +133,8 @@ export function createWorkbenchProjects({
   state, bridge, boardMapId, hostWin, notify, syncSaveBeacon, renderChrome, exportDialog,
   knownBoards, hostDoc, askWorkbenchModal, markDirty, renderActiveSector,
 }) {
+  const enterProjectView = createProjectViews(state);
+  let characterRead = 0, summaryRead = 0;
   function draftKeyOf(authorId, workId) {
     return JSON.stringify([authorId, workId]);
   }
@@ -144,21 +164,18 @@ export function createWorkbenchProjects({
     if (state.projects.size > 0) {
       const first = [...state.projects.values()][0];
       state.activeKey = first.key;
-      state.aiSubMode = 'workspace';
       state.activeSector = first.draft.places.length ? 'map' : 'ai';
       state.livePreview = Boolean(first.preview);
-      syncSelectionForDraft(first.draft);
       await syncCopilotStateFromDraft(first.draft);
     } else {
-      createUnsavedWizardProject();
-      await syncCopilotStateFromDraft(currentDraft());
+      await createUnsavedWizardProject();
     }
   }
 
   function createUnsavedWizardProject() {
-    state.selectedProfileId = undefined;
-    refreshConnectionProfiles();
-    const suffix = String(state.projects.size + 1).padStart(2, '0');
+    let seq = state.projects.size + 1;
+    while (state.projects.has(draftKeyOf('author', 'stage-' + String(seq).padStart(2, '0')))) seq++;
+    const suffix = String(seq).padStart(2, '0');
     const draft = createBlankDraft({
       mapId: boardMapId,
       authorId: 'author',
@@ -171,21 +188,12 @@ export function createWorkbenchProjects({
     state.projects.set(key, { key, persistedInWorkshop: false, preview: false, draft });
     state.activeKey = key;
     state.activeSector = 'ai';
-    state.aiSubMode = 'survey';
-    state.selectedContainerId = null;
-    state.selectedNodeId = null;
-    state.selectedMaterialId = null;
-    state.checklist = [];
-    state.evalSummary = '';
-    state.evalPackSuggestions = [];
-    state.aiChatHistory = [];
-    state.summaryApprovalOpen = false;
-    state.workshopWorldbookName = defaultWorkshopWorldbookName(draft.title);
-    state.workshopSummaryEntries = [];
+    state.livePreview = false;
+    return syncCopilotStateFromDraft(draft);
   }
 
   function currentRecord() {
-    return state.projects.get(state.activeKey) || [...state.projects.values()][0] || null;
+    return state.projects.get(state.activeKey) || null;
   }
   function currentDraft() {
     return currentRecord()?.draft || null;
@@ -240,33 +248,34 @@ export function createWorkbenchProjects({
   }
 
   async function refreshCharacterWorldbook(explicitBookName = undefined) {
+    const read = ++characterRead;
+    const draft = currentDraft();
     const ctx = resolveHostContext();
     const wf = bridge.fetcher || hostWin.fetch?.bind(hostWin) || globalThis.fetch;
-    state.availableWorldbooks = await loadAvailableWorldbooks({ context: ctx, fetcher: wf });
-
     const targetBook = explicitBookName !== undefined
       ? String(explicitBookName || '').trim()
-      : (state.charWorldbookName || resolveActiveCharacterWorldbookName(ctx));
-
-    if (!targetBook) {
-      state.charWorldbookName = '';
+      : (state.charWorldbookName || (state.autoCharacterBook ? resolveActiveCharacterWorldbookName(ctx) : ''));
+    if (explicitBookName !== undefined) state.autoCharacterBook = false;
+    if (!targetBook || targetBook !== state.charWorldbookName) {
+      state.charWorldbookName = targetBook;
       state.charBlueEntries = [];
       state.charSkippedEntriesCount = 0;
-      return;
     }
-    const prevChecked = new Map(state.charBlueEntries.map(e => [String(e.uid), Boolean(e.checked)]));
-    const loaded = await readWorldbookConstantEntries({
-      bookName: targetBook,
-      context: ctx,
-      fetcher: wf,
-      previousCheckedMap: prevChecked,
-    });
+    const [books, loaded] = await Promise.all([
+      loadAvailableWorldbooks({ context: ctx, fetcher: wf }),
+      targetBook ? readWorldbookConstantEntries({bookName:targetBook, context:ctx, fetcher:wf,
+        previousCheckedMap:new Map(state.charBlueEntries.map(e => [String(e.uid), Boolean(e.checked)]))}) : null,
+    ]);
+    if (read !== characterRead || currentDraft() !== draft) return;
+    state.availableWorldbooks = books;
+    if (!loaded) return;
     state.charWorldbookName = loaded.bookName;
     state.charBlueEntries = loaded.entries;
     state.charSkippedEntriesCount = loaded.skippedCount;
   }
 
   async function refreshWorkshopSummaryWorldbook(explicitBookName = undefined) {
+    const read = ++summaryRead;
     const ctx = resolveHostContext();
     const wf = bridge.fetcher || hostWin.fetch?.bind(hostWin) || globalThis.fetch;
     const draft = currentDraft();
@@ -275,11 +284,9 @@ export function createWorkbenchProjects({
         ? explicitBookName
         : (state.workshopWorldbookName || defaultWorkshopWorldbookName(draft?.title)),
     ).trim();
+    if (state.workshopWorldbookName !== targetBook || !targetBook) state.workshopSummaryEntries = [];
     state.workshopWorldbookName = targetBook;
-    if (!targetBook) {
-      state.workshopSummaryEntries = [];
-      return;
-    }
+    if (!targetBook) return;
     const prevChecked = new Map(state.workshopSummaryEntries.map(e => [String(e.uid), Boolean(e.checked)]));
     const loaded = await readWorldbookConstantEntries({
       bookName: targetBook,
@@ -287,7 +294,7 @@ export function createWorkbenchProjects({
       fetcher: wf,
       previousCheckedMap: prevChecked,
     });
-    state.workshopSummaryEntries = loaded.entries;
+    if (read === summaryRead && currentDraft() === draft) state.workshopSummaryEntries = loaded.entries;
   }
 
   function persistCopilotFieldsOntoDraft(draft) {
@@ -328,13 +335,15 @@ export function createWorkbenchProjects({
 
   async function syncCopilotStateFromDraft(draft) {
     if (!draft) return;
+    enterProjectView(draft);
+    syncSelectionForDraft(draft);
     const cfg = draft.workbenchCopilot || {};
     state.selectedProfileId = cfg.selectedProfileId;
     refreshConnectionProfiles();
     state.checklist = Array.isArray(draft.workbenchChecklist)
       ? structuredClone(draft.workbenchChecklist)
       : [];
-    if (typeof cfg.worldNotes === 'string' && cfg.worldNotes) state.worldNotes = cfg.worldNotes;
+    state.worldNotes = typeof cfg.worldNotes === 'string' ? cfg.worldNotes : DEFAULT_WORKBENCH_NOTES;
     state.surveyCustomText = String(cfg.surveyCustomText || '');
     state.surveyScaleLabel = String(cfg.scaleLabel || '中型舞台（10～35 处点位与条件切片）');
     state.mountCharWorldbook = cfg.mountCharWorldbook !== false;
@@ -343,12 +352,6 @@ export function createWorkbenchProjects({
     state.batchSize = Math.max(1, Math.min(3, Math.floor(Number(cfg.batchSize) || 2)));
     state.evalSummary = String(cfg.evalSummary || '');
     state.evalPackSuggestions = Array.isArray(cfg.evalPackSuggestions) ? structuredClone(cfg.evalPackSuggestions) : [];
-    state.summaryApprovalOpen = false;
-    await refreshWorkshopSummaryWorldbook(state.workshopWorldbookName);
-  }
-
-  async function loadCharacterBlueWorldbook() {
-    refreshConnectionProfiles();
     await Promise.all([
       refreshCharacterWorldbook(),
       refreshWorkshopSummaryWorldbook(),
@@ -371,13 +374,25 @@ export function createWorkbenchProjects({
     }
   }
 
-  async function saveCurrentProject(triggerBtn = null) {
+  function saveCurrentProject(triggerBtn = null) {
     const rec = currentRecord();
-    if (!rec) return false;
+    if (!rec || rec.deleting) return Promise.resolve(false);
+    if (rec.saving) return rec.saving;
+    rec.saving = saveProject(rec, triggerBtn).finally(() => { delete rec.saving; });
+    return rec.saving;
+  }
+
+  async function saveProject(rec, triggerBtn) {
     const draft = rec.draft;
+    const revision = rec.editRevision;
     const nextAuthor = sanitizeAsciiSlug(draft.authorId, 'author');
     const nextWork = sanitizeAsciiSlug(draft.workId, 'stage');
-    migrateDraftNamespace(draft, nextAuthor, nextWork);
+    const newKey = draftKeyOf(nextAuthor, nextWork);
+    if (state.projects.has(newKey) && state.projects.get(newKey) !== rec) {
+      notify('该作者标识和作品标识已用于另一份工程，请换一个作品标识再保存。', true);
+      return false;
+    }
+    migrateDraftNamespace(draft, nextAuthor, nextWork, state);
     draft.authorId = nextAuthor;
     draft.workId = nextWork;
     draft.title = String(draft.title || '').trim() || '《未命名作品》';
@@ -386,9 +401,10 @@ export function createWorkbenchProjects({
     draft.targetBoardId = boardMapId;
     persistCopilotFieldsOntoDraft(draft);
 
-    const newKey = draftKeyOf(draft.authorId, draft.workId);
+    const preview = state.livePreview && draft.packKind !== 'standalone-board';
     if (bridge.workshop) {
       try {
+        const cleanSnapshot = sanitizeDraftForSchema(draft);
         const existingList = bridge.workshop.list();
         if (!existingList.some(r => r.key === newKey)) {
           await bridge.workshop.create({
@@ -402,14 +418,13 @@ export function createWorkbenchProjects({
           await bridge.workshop.setPreview?.(rec.key, false).catch(() => {});
         }
         rec.persistedInWorkshop = true;
-        const cleanSnapshot = sanitizeDraftForSchema(draft);
         await bridge.workshop.update(newKey, file => {
           for (const k of Object.keys(file)) {
             if (!(k in cleanSnapshot)) delete file[k];
           }
           Object.assign(file, cleanSnapshot);
         }, { refresh: false });
-        if (state.livePreview && draft.packKind !== 'standalone-board') {
+        if (preview && currentRecord() === rec && state.livePreview && !rec.deleting) {
           await bridge.workshop.setPreview(newKey, true).catch(() => {});
         }
       } catch (err) {
@@ -419,12 +434,14 @@ export function createWorkbenchProjects({
     }
 
     if (newKey !== rec.key) {
+      const wasActive = state.activeKey === rec.key;
       state.projects.delete(rec.key);
       rec.key = newKey;
       state.projects.set(newKey, rec);
-      state.activeKey = newKey;
+      if (wasActive) state.activeKey = newKey;
     }
-    state.dirty = false;
+    if (currentRecord() !== rec || rec.deleting) return true;
+    if (rec.editRevision === revision) state.dirty = false;
     syncSaveBeacon();
     if (state.livePreview) await syncLivePreview();
     if (triggerBtn) flashFeedback(triggerBtn, '✓ 已保存', 900, syncSaveBeacon);
@@ -551,6 +568,7 @@ export function createWorkbenchProjects({
               ch: cat?.layer || 'TN',
               branch: cat?.name || '导入支系',
               title: f.title || `词条_${idx + 1}`,
+              ...workbenchItemAnnotations(f),
               cond: formatConditionSummary(f.conditions),
               ...(f.eventPreview?.placeNames?.length ? { eventVenueNames: [...f.eventPreview.placeNames] } : {}),
               body: f.body || '',
@@ -588,10 +606,10 @@ export function createWorkbenchProjects({
       const alreadyPersisted = Boolean(bridge.workshop?.list?.().some(r => r.key === key));
       state.projects.set(key, { key, persistedInWorkshop: alreadyPersisted, preview: false, draft: importedDraft });
       state.activeKey = key;
-      state.aiSubMode = 'workspace';
       state.activeSector = 'map';
-      syncSelectionForDraft(importedDraft);
+      state.livePreview = false;
       await syncCopilotStateFromDraft(importedDraft);
+      if (currentDraft() !== importedDraft) return;
       markDirty();
       await saveCurrentProject();
       notify(`已载入《${importedDraft.title}》到工作台，可直接修改或继续打包`);
@@ -605,7 +623,7 @@ export function createWorkbenchProjects({
     loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft,
     syncSelectionForDraft, resolveHostContext, refreshConnectionProfiles,
     refreshCharacterWorldbook, refreshWorkshopSummaryWorldbook, reconcileSubApiBindings, persistCopilotFieldsOntoDraft,
-    syncCopilotStateFromDraft, loadCharacterBlueWorldbook, syncLivePreview, saveCurrentProject,
+    syncCopilotStateFromDraft, syncLivePreview, saveCurrentProject,
     openExportDialog, importWorkIntoWorkbench, bindExportDialog,
   };
 }

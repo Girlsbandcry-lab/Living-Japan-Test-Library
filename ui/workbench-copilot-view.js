@@ -1,10 +1,12 @@
 import { computeCopilotTokenBudget } from '../src/workbench-copilot.js';
 import { withPreservedScrollAndFocus, esc } from './workbench-shell.js';
 import { serializeDelimitedBlocks } from '../src/workbench-protocol.js';
+import { stagingCard, stagingHints } from './workbench-staging.js';
+import { mountStudioPanes } from './workbench-studio-panes.js';
 
 export function createWorkbenchCopilotView({
   panel, currentDraft, refreshConnectionProfiles, state, bindAiSurveyEvents,
-  bindAiWorkspaceEvents,
+  bindAiWorkspaceEvents, requestSources,
 }) {
   function renderAiPanel() {
     const host = panel('ai');
@@ -216,6 +218,7 @@ export function createWorkbenchCopilotView({
                   </div>
                   <div class="wb-help">AI 仅读取本机资料目录标题（0 字底表正文），评估后自动定制目录跳转按钮与「待写目标清单」${activeProfile?.searchHint ? ' · 已识别联网通道' : ' · 建议选用带联网搜索的模型核实街景细节'}。</div>
                 </div>
+                ${requestSources('survey')}
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
                   <button type="button" class="wb-btn" data-ai-el="btnBuiltinAdvice" data-ai-act="run-builtin-advice" ${customLocked || state.aiBusy ? 'disabled' : ''} title="${customLocked ? '已填写自定义设定补充，请使用右侧 AI 参谋评估或进入共创台' : ''}">仅看内置文字建议（0 Token）</button>
                   <button type="button" class="wb-btn wb-btn-primary" data-ai-act="run-ai-survey-eval" ${state.aiBusy ? 'disabled' : ''}>✦ 让 AI 参谋评估并排目标清单 ➔</button>
@@ -431,8 +434,8 @@ export function createWorkbenchCopilotView({
                 `}
               </div>
 
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--wb-line);">
-                <span class="wb-help" style="font-weight:600;color:var(--wb-accent);">0 历史正文残留 · 生成结果自动进右栏审改</span>
+              ${requestSources('batch')}
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                   ${pendingChecklistCount > state.batchSize ? `
                     <button type="button" class="wb-btn" data-ai-act="run-all-checklist-batches" ${state.aiBusy || !pendingChecklistCount ? 'disabled' : ''}>连续跑完剩余 ${pendingChecklistCount} 项</button>
@@ -493,7 +496,7 @@ export function createWorkbenchCopilotView({
                   </div>
                   <textarea data-ai-el="pasteBox" rows="6" placeholder="将外部模型生成的 === ITEM: PLACE | SLICE | MAT === 纯文本粘贴到这里…" style="width:100%;font-family:var(--wb-font-mono);font-size:13px;">${esc(state.rawPasteText)}</textarea>
                   ${state.compileWarnings.length ? `<div style="padding:6px 8px;border-radius:5px;background:var(--wb-warn-soft);border:1px solid var(--wb-warn);color:var(--wb-warn);font-size:13px;">${state.compileWarnings.map(esc).join('<br/>')}</div>` : ''}
-                  <button type="button" class="wb-btn wb-btn-primary" data-ai-act="compile-paste" style="width:100%;">解析纯文本块到右侧草稿台 ➔</button>
+                  <button type="button" class="wb-btn wb-btn-primary" data-ai-act="compile-paste" style="width:100%;">解析为待审草稿</button>
                 </div>
               ` : ''}
 
@@ -518,6 +521,7 @@ export function createWorkbenchCopilotView({
                 ` : ''}
               </div>
 
+              ${requestSources('discussion')}
               <div style="display:flex;flex-wrap:wrap;gap:5px;padding-top:4px;border-top:1px solid var(--wb-line);">
                 <button type="button" class="wb-btn" data-ai-quick-gen="plan-checklist" ${state.aiBusy ? 'disabled' : ''} style="min-height:28px;padding:0 8px;font-size:13px;">规划目标清单</button>
                 <button type="button" class="wb-btn" data-ai-quick-gen="tree-pack" ${state.aiBusy ? 'disabled' : ''} style="min-height:28px;padding:0 8px;font-size:13px;">生成目录树</button>
@@ -550,74 +554,24 @@ export function createWorkbenchCopilotView({
             ` : ''}
 
             <div class="wb-scroll" data-ai-el="stagingList" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px;">
-              ${state.stagingItems.length ? state.stagingItems.map(item => `
-                <div class="wb-card" style="padding:11px;display:flex;flex-direction:column;gap:8px;">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                    <label style="display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:14px;cursor:pointer;">
-                      <input type="checkbox" data-stg-chk="${esc(item.id)}" ${item.checked ? 'checked' : ''} style="width:16px;height:16px;" />
-                      <span>${item.kind === 'MAT' ? '通用词条 (MAT)' : item.kind === 'SLICE' ? '专属条件词条 (SLICE)' : '具名地点 (PLACE)'}</span>
-                    </label>
-                    <button type="button" class="wb-btn wb-btn-danger" data-stg-del="${esc(item.id)}" style="min-height:26px;padding:2px 8px;font-size:13px;">移除</button>
-                  </div>
-                  <div class="wb-grid-2">
-                    <label>
-                      <span class="wb-help" style="display:block;font-weight:600;">名称 / 标题</span>
-                      <input type="text" data-stg-id="${esc(item.id)}" data-stg-field="name" value="${esc(item.name)}" style="width:100%;font-weight:700;" />
-                    </label>
-                    ${item.kind === 'MAT' ? `
-                      <label>
-                        <span class="wb-help" style="display:block;font-weight:600;">所属通道</span>
-                        <select data-stg-id="${esc(item.id)}" data-stg-field="channel" style="width:100%;">
-                          <option value="TN" ${item.channel === 'TN' ? 'selected' : ''}>TN · 天气与四季</option>
-                          <option value="IN" ${(item.channel || 'IN') === 'IN' ? 'selected' : ''}>IN · 场馆与店铺</option>
-                          <option value="EX" ${item.channel === 'EX' ? 'selected' : ''}>EX · 街区与户外</option>
-                          <option value="EV" ${item.channel === 'EV' ? 'selected' : ''}>EV · 节庆与活动</option>
-                        </select>
-                      </label>
-                    ` : `
-                      <label>
-                        <span class="wb-help" style="display:block;font-weight:600;">${item.kind === 'PLACE' ? '原名留档（不搜不激）' : '所属地点名称'}</span>
-                        <input type="text" data-stg-id="${esc(item.id)}" data-stg-field="${item.kind === 'PLACE' ? 'origName' : 'parentRef'}" value="${esc(item.kind === 'PLACE' ? (item.origName || '') : (item.parentRef || ''))}" style="width:100%;" />
-                      </label>
-                    `}
-                  </div>
-                  <div class="wb-grid-2">
-                    <label>
-                      <span class="wb-help" style="display:block;font-weight:600;">${item.kind === 'MAT' ? '支系归档名' : '分类标签'}</span>
-                      <input type="text" data-stg-id="${esc(item.id)}" data-stg-field="category" value="${esc(item.kind === 'MAT' ? (item.category || item.parentRef || '') : (item.category || ''))}" style="width:100%;" />
-                    </label>
-                    <label>
-                      <span class="wb-help" style="display:block;font-weight:600;">${item.kind === 'PLACE' ? '上级容器（选填）' : '触发条件'}</span>
-                      <input type="text" data-stg-id="${esc(item.id)}" data-stg-field="${item.kind === 'PLACE' ? 'parentRef' : 'cond'}" value="${esc(item.kind === 'PLACE' ? (item.parentRef || '') : (item.cond || ''))}" placeholder="${item.kind === 'PLACE' ? '选填上级名称' : '如 19:00-02:00 · 雨'}" style="width:100%;" />
-                    </label>
-                  </div>
-                  ${item.kind === 'PLACE' ? `
-                    <label>
-                      <span class="wb-help" style="display:block;font-weight:600;">一句话简介</span>
-                      <input type="text" data-stg-id="${esc(item.id)}" data-stg-field="summary" value="${esc(item.summary || '')}" style="width:100%;" />
-                    </label>
-                  ` : ''}
-                  <label>
-                    <span class="wb-help" style="display:block;font-weight:600;">纯文本正文（<span class="wb-stat-green">${(item.body || '').length} 字</span>）</span>
-                    <textarea rows="3" data-stg-id="${esc(item.id)}" data-stg-field="body" style="width:100%;font-size:14px;">${esc(item.body || '')}</textarea>
-                  </label>
-                </div>
-              `).join('') : `
+              ${stagingHints(draft)}
+              ${state.stagingItems.length ? state.stagingItems.map(item=>stagingCard(item,draft)).join('') : `
                 <div class="wb-card" style="text-align:center;padding:24px 16px;">
                   <div style="font-weight:700;font-size:14.5px;margin-bottom:4px;">暂无待导入草稿</div>
-                  <div class="wb-help">点击中栏「✦ 洁净生产下一批」、在独立对话发送生成指令、或点「手贴 === ITEM ===」解析纯文本，即可在此逐字审改后导入工程。</div>
+                  <div class="wb-help">在「讨论与清单」生成条目或手贴纯文本后，即可在这里编辑和导入。</div>
                 </div>
               `}
             </div>
 
             <div style="padding-top:8px;border-top:1px solid var(--wb-line);display:flex;align-items:center;justify-content:space-between;gap:10px;">
-              <span class="wb-help">导入后自动分配正式 @work 编号</span>
+              <span class="wb-help">另建地点时分配作品编号</span>
               <button type="button" class="wb-btn wb-btn-primary ${state.stagingItems.some(i => i.checked) ? 'is-next-cue' : ''}" data-ai-act="commit-staging" ${state.stagingItems.length ? '' : 'disabled'}>确认导入勾选草稿至工程 ➔</button>
             </div>
           </div>
         </div>
       `;
     });
+    mountStudioPanes(host, draft);
     bindAiWorkspaceEvents(host);
   }
 

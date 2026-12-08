@@ -410,8 +410,10 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     void castTracker.refresh();
   }
   let shownComposition = composed;
+  let previewRequest = 0;
   // Workbench live map preview updates ONLY the UI map/browse catalog overlay — never session.replaceContent() or metroNames.
   async function activateDraftPreviews(drafts = []) {
+    const request = ++previewRequest;
     const layers = (drafts || []).filter(file => file?.places?.length || file?.withdrawnPlaceIds?.length || file?.defaultSettings);
     if (!layers.length) {
       if (shownComposition !== composed) {
@@ -426,6 +428,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       { ...publicBoard, works, work: works.at(-1) },
       { baseData: publicBaseline.data, baseUrl, fetcher, packSnapshot, terrainCatalog: externalBoard ? undefined : catalog },
     );
+    if (request !== previewRequest) return;
     const nextComposition = selection?.content || composed;
     const previous = shownComposition;
     try {

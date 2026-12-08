@@ -3,6 +3,13 @@ export const BOARD_ADMIN_LEVELS = [
   ['country','顶域'], ['prefecture','广域'], ['city','中域'], ['county','次域'], ['ward','基层'],
 ].map(([kind,label])=>({id:'board-admin:'+kind,kind,label}));
 
+export const BOARD_CONTAINER_WORD_GROUPS = [
+  ['现代跨国', ['国家','地区'], ['省','州','一级区'], ['市','都市圈'], ['县','郡','自治领'], ['区','镇','学区']],
+  ['古典历史', ['王朝','帝国','汗国'], ['行省','道','路'], ['府','州','藩'], ['郡','县','卫所'], ['坊','乡','市镇']],
+  ['奇幻／异界', ['大陆','位面','界域'], ['王国','公国','教国','宗门'], ['领地','伯爵领','封地'], ['城邦','王都','要塞城'], ['城区','聚落','魔法学区']],
+  ['科幻／赛博', ['星域','星系','联邦'], ['行星','轨道殖民地'], ['巨型都市','穹顶城'], ['扇区','环区','企业特区'], ['下层区','居住模块']],
+];
+
 const levels=new Map(BOARD_ADMIN_LEVELS.map(level=>[level.id,level]));
 export const boardContainerLevel=typeId=>levels.get(typeId) || null;
 

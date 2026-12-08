@@ -448,6 +448,11 @@ export function createSillyTavernTransport({ context, fetcher = globalThis.fetch
   const requestHeaders = () => ({ 'Content-Type': 'application/json', ...(context?.getRequestHeaders?.() || {}) });
   return {
     filename,
+    async remove() {
+      const response = await fetcher('/api/files/delete', { method:'POST', credentials:'same-origin',
+        headers:requestHeaders(), body:JSON.stringify({path:fileUrl.slice(1)}) });
+      if (!response.ok && response.status !== 404) throw storageError('DELETE_FAILED', `移除草稿文件失败（${response.status}）`);
+    },
     async read() {
       const response = await fetcher(fileUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin' });
       if (response.status === 404) return null;

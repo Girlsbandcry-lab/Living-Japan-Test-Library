@@ -711,6 +711,11 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
     select, setMapGeometry, useBundledWork, inspectWorkEnable, setWorkEnabled, moveEnabledWork, prepareDraftPreview, preflightDraftExport, upgradeDraftOfficialEntries, saveDraft, reservePlaceIds,
     readAuthorBody: releases.readBody, bundledFavoriteIds,isBundledPlaceLineage,
     readDraft: async (mapId, authorId, workId) => (await draftFile(mapId, authorId, workId)).read(),
+    async removeDraft(mapId, authorId, workId) {
+      const file = await draftFile(mapId, authorId, workId);
+      await file.remove();
+      if (await file.read() !== null) throw new Error('未确认草稿文件已移除，请重试。');
+    },
     validate:file=>validateContentFile(file,{knownBoards,officialLegacyEntries:bundledWork?.officialLegacyEntries ?? null}),
     exportFile(input) {
       const file = parseContent(input);

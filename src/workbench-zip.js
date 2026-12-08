@@ -3,7 +3,7 @@ import { packSha256, packBase64 } from './region-pack-resources.js';
 import { validateContentFile } from './content-file.js';
 import { validateComponentFile } from './portable-components.js';
 import { isOfficialPlaceNumber, isWorkPlaceId, isWorkExclusiveId } from './place-numbers.js';
-import { parseHumanConditionText, cleanLabelField, cleanProseBody, splitMultiValues } from './workbench-protocol.js';
+import { parseHumanConditionText, cleanLabelField, cleanProseBody, splitMultiValues, workbenchItemAnnotations } from './workbench-protocol.js';
 import { boardContainerLevel, boardContainerLabel, boardContainerTypeError } from './board-region-containers.js';
 
 const encoder = new TextEncoder();
@@ -342,6 +342,7 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
     const frag = {
       id: fragId,
       title: cleanLabelField(item.title) || `词条_${index + 1}`,
+      ...workbenchItemAnnotations(item),
       categoryId: catId,
       regionId: '@any',
       body: cleanProseBody(item.body),
@@ -628,6 +629,7 @@ export async function buildWorkZipBundle(rawDraft, { fetcher = globalThis.fetch,
             id: ex.id,
             title: ex.title,
             body: ex.body,
+            ...workbenchItemAnnotations(ex),
           };
           if (typeof ex.enabled === 'boolean') entry.enabled = ex.enabled;
           if (ex.conditions && Object.keys(ex.conditions).length) entry.conditions = ex.conditions;

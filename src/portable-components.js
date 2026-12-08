@@ -49,6 +49,7 @@ const eventPreview = record({
 });
 const fragment = record(
   { id: key, title: label, headingMode, displayTitle: text, categoryId: key, regionId: key, body: text, conditions: condition, calendar:eventCalendar, eventPreview,
+    typeId:label, type:label, summary:text,
     pendingCondition:boolean, sourcePath:text, dateTrigger:boolean, defaultEnabled:boolean, scopeNote:text },
   ['id', 'title', 'categoryId', 'regionId', 'body'],
 );

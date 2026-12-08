@@ -14,7 +14,7 @@ export function createWorkbenchLibraryPanels({
     const host = panel('picker');
     const draft = currentDraft();
     const packs = await sourcePicker.listPacks(state.pickerCategory);
-    if (seq !== pickerRenderSeq || state.activeSector !== 'picker') return;
+    if (seq !== pickerRenderSeq || state.activeSector !== 'picker' || currentDraft() !== draft) return;
 
     state.pickerPacks = packs;
     if (!packs.some(p => p.id === state.pickerSelectedPackId)) {
@@ -24,7 +24,7 @@ export function createWorkbenchLibraryPanels({
     const rawEntries = activePack
       ? await sourcePicker.loadPackEntries(activePack.id, { searchQuery: state.pickerSearch })
       : [];
-    if (seq !== pickerRenderSeq || state.activeSector !== 'picker') return;
+    if (seq !== pickerRenderSeq || state.activeSector !== 'picker' || currentDraft() !== draft) return;
 
     const q = state.pickerSearch.trim().toLowerCase();
     const filtered = q

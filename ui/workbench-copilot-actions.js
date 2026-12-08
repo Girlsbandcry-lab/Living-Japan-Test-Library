@@ -1,3 +1,5 @@
+import { captureWorkbenchRequest } from '../src/workbench-request.js';
+import { requestSourceContents, requestSourcesHtml } from './workbench-request-sources.js';
 import { SUB_API_PROFILE_UNAVAILABLE, UNBOUND_SUB_API_ERROR } from '../src/sub-api-bindings.js';
 import {
   sendIndependentCopilotRequest, defaultWorkshopWorldbookName, buildSurveyEvalMessages,
@@ -10,9 +12,10 @@ import { migrateDraftNamespace } from './workbench-projects.js';
 import { flashFeedback, esc } from './workbench-shell.js';
 import {
   assembleCopilotPrompt, cleanLabelField, parseDelimitedBlocks, SAMPLE_DELIMITED_TEMPLATE,
-  parseHumanConditionText, cleanProseBody, splitMultiValues,
+  splitMultiValues,
 } from '../src/workbench-protocol.js';
-import { reserveWorkPlaceId, reserveWorkExclusiveId } from '../src/place-numbers.js';
+import { stageWorkbenchItems, importWorkbenchItems } from '../src/workbench-staging.js';
+import { bindStagingTypePicker } from './workbench-staging.js';
 import { createWorkbenchCopilotView } from './workbench-copilot-view.js';
 
 export function createWorkbenchCopilot({
@@ -23,8 +26,10 @@ export function createWorkbenchCopilot({
 }) {
   const renderAiPanel = createWorkbenchCopilotView({
     panel, currentDraft, refreshConnectionProfiles, state, bindAiSurveyEvents,
-    bindAiWorkspaceEvents,
+    bindAiWorkspaceEvents, requestSources,
   });
+  let activeJob = null;
+
 
   // ===========================================================================
   // Sector 1: ✦ AI 参谋 (0-Token Survey + Online Same-Channel Copilot + Stateless Checklist + Human-Approved Worldbook + === ITEM === Staging)
@@ -48,12 +53,34 @@ export function createWorkbenchCopilot({
     return packs;
   }
 
-  async function runCopilotJob(labelText, runner) {
+  function requestSources(mode) {
+    const draft = currentDraft();
+    const running = activeJob?.draft === draft && activeJob.request.mode === mode && activeJob.request.draftKey === state.activeKey ? activeJob : null;
+    const snapshot = running?.request || captureWorkbenchRequest(mode, state, draft);
+    return requestSourcesHtml(snapshot, state.requestSourcesOpen?.[mode], running?.batchRows);
+  }
+
+  function isJobOwner(request, draft) {
+    return activeJob?.request === request && currentDraft() === draft && state.activeKey === request.draftKey;
+  }
+
+  function clearJob() {
+    activeJob = null;
+    state.aiBusy = false;
+    state.aiBusyLabel = '';
+    state.aiAbortController = null;
+    state.aiStreamingPreview = '';
+  }
+
+  async function runCopilotJob(request, draft, labelText, runner) {
     if (state.aiBusy) {
       notify('当前已有参谋请求正在进行，请等待完成或点击「停止请求」', true);
       return null;
     }
+    if (state.activeKey !== request.draftKey || currentDraft() !== draft) return null;
     const controller = new AbortController();
+    const job = {request,draft,controller};
+    activeJob = job;
     state.aiBusy = true;
     state.aiBusyLabel = labelText;
     state.aiAbortController = controller;
@@ -62,11 +89,10 @@ export function createWorkbenchCopilot({
     try {
       return await runner(controller.signal);
     } finally {
-      state.aiBusy = false;
-      state.aiBusyLabel = '';
-      state.aiAbortController = null;
-      state.aiStreamingPreview = '';
-      renderActiveSector();
+      if (activeJob === job) {
+        clearJob();
+        renderActiveSector();
+      }
     }
   }
 
@@ -77,24 +103,25 @@ export function createWorkbenchCopilot({
     });
   }
 
-  function stopActiveCopilotJob() {
+  function stopActiveCopilotJob(leavingProject = false) {
     if (state.aiAbortController) {
       state.aiAbortController.abort();
+      if (leavingProject) clearJob();
       notify('已停止当前后台请求（已生成的完整纯文本块仍予以保留）');
     }
   }
 
-  function invokeCopilotChannel({ messages, maxTokens = 2800, onStream = null, signal = null }) {
+  function invokeCopilotChannel(request, { messages, maxTokens = 2800, onStream = null, signal = null }) {
     return sendIndependentCopilotRequest({
       context: resolveHostContext(),
       settings: bridge.store?.read?.()?.livingJapanSettings || null,
       customSender: bridge.copilotSendRequest || null,
-      profileId: state.selectedProfileId,
+      profileId: request.profileId,
       messages,
       maxTokens,
-      includePreset: state.includeChannelPreset,
+      includePreset: request.includePreset,
       stream: true,
-      enableWebSearch: state.enableWebSearch,
+      enableWebSearch: request.enableWebSearch,
       signal,
       onStream,
     });
@@ -107,7 +134,7 @@ export function createWorkbenchCopilot({
     const prevDefaultBook = defaultWorkshopWorldbookName(draft.title);
     const nextAuthor = sanitizeAsciiSlug(host.querySelector('[data-ai-inp="authorId"]')?.value, 'author');
     const nextWork = sanitizeAsciiSlug(host.querySelector('[data-ai-inp="workId"]')?.value, 'stage');
-    migrateDraftNamespace(draft, nextAuthor, nextWork);
+    migrateDraftNamespace(draft, nextAuthor, nextWork, state);
     draft.title = rawTitle;
     draft.authorId = nextAuthor;
     draft.workId = nextWork;
@@ -130,7 +157,24 @@ export function createWorkbenchCopilot({
     return { themes, kindChoice };
   }
 
+  function updateRequestSources(host, mode, taskKind = '') {
+    if (activeJob?.request.mode === mode) return;
+    const details = host.querySelector(`[data-wb-request-sources="${mode}"]`);
+    if (!details) return;
+    const snapshot = captureWorkbenchRequest(mode, state, currentDraft(), {
+      taskKind, userMessage:mode === 'discussion' ? String(state.aiChatInput || '') : '',
+    });
+    details.innerHTML = requestSourceContents(snapshot);
+  }
+
   function bindSharedWorldbookAndConnectionControls(host) {
+    const bindingDraft = currentDraft();
+    for (const row of host.querySelectorAll('[data-wb-request-sources]')) {
+      row.addEventListener('toggle', () => {
+        if (row.isConnected === false || currentDraft() !== bindingDraft) return;
+        (state.requestSourcesOpen ||= {})[row.dataset.wbRequestSources] = row.open;
+      });
+    }
     host.querySelector('[data-ai-sel="profileSelect"]')?.addEventListener('change', e => {
       state.selectedProfileId = e.target.value;
       markDirty();
@@ -139,10 +183,12 @@ export function createWorkbenchCopilot({
 
     host.querySelector('[data-ai-chk="enableWebSearch"]')?.addEventListener('change', e => {
       state.enableWebSearch = e.target.checked;
+      for (const mode of ['discussion','batch','survey']) updateRequestSources(host, mode);
     });
 
     host.querySelector('[data-ai-chk="includeChannelPreset"]')?.addEventListener('change', e => {
       state.includeChannelPreset = e.target.checked;
+      for (const mode of ['discussion','batch','survey']) updateRequestSources(host, mode);
     });
 
     host.querySelector('[data-ai-chk="mountCharWorldbook"]')?.addEventListener('change', e => {
@@ -244,31 +290,23 @@ export function createWorkbenchCopilot({
     host.querySelector('[data-ai-act="run-ai-survey-eval"]')?.addEventListener('click', async () => {
       const { themes, kindChoice } = applySurveyFieldsToDraft(host);
       const draft = currentDraft();
-      await runCopilotJob('正在通过当前通道评估开局问卷并定制目标清单…', async signal => {
+      const request = captureWorkbenchRequest('survey', state, draft, {themes});
+      await runCopilotJob(request, draft, '正在通过当前通道评估开局问卷并定制目标清单…', async signal => {
         try {
           const availablePacks = await listAllPackTitlesOnly();
-          if (signal.aborted || currentDraft() !== draft) return;
-          const messages = buildSurveyEvalMessages({
-            draft,
-            themes,
-            scaleLabel: state.surveyScaleLabel,
-            customIdea: state.surveyCustomText,
-            worldNotes: state.worldNotes,
-            mountCharWorldbook: state.mountCharWorldbook,
-            blueEntries: state.charBlueEntries,
-            mountWorkshopWorldbook: state.mountWorkshopWorldbook,
-            workshopSummaryEntries: state.workshopSummaryEntries,
-            availablePacks,
-          });
-          const res = await invokeCopilotChannel({
+          if (signal.aborted || !isJobOwner(request,draft)) return;
+          request.catalogTitles = availablePacks.slice(0,48).map(p=>cleanLabelField(p.title));
+          const messages = buildSurveyEvalMessages({...request.input,availablePacks});
+          renderActiveSector();
+          const res = await invokeCopilotChannel(request, {
             messages,
             maxTokens: 2400,
             signal,
             onStream: text => {
-              if (currentDraft() === draft) updateLiveStreamDom(text);
+              if (isJobOwner(request,draft)) updateLiveStreamDom(text);
             },
           });
-          if (res?.aborted || signal.aborted || currentDraft() !== draft) return;
+          if (res?.aborted || signal.aborted || !isJobOwner(request,draft)) return;
           if (!String(res?.content || '').trim()) {
             throw new Error('模型未返回有效文本，请检查连接配置');
           }
@@ -280,7 +318,7 @@ export function createWorkbenchCopilot({
           if (parsed.packSuggestions.length) state.evalPackSuggestions = parsed.packSuggestions;
           if (parsed.checklist.length) state.checklist = parsed.checklist;
           if (parsed.items.length) {
-            state.stagingItems = [...parsed.items, ...state.stagingItems];
+            state.stagingItems = [...stageWorkbenchItems(draft,parsed.items,{targetNodeId:request.targetNodeId,containerId:request.containerId}), ...state.stagingItems];
           }
           state.aiChatHistory.push({
             role: 'assistant',
@@ -289,10 +327,12 @@ export function createWorkbenchCopilot({
               : res.content.trim(),
           });
           await saveCurrentProject();
-          if (currentDraft() !== draft) return;
+          // The survey may have renamed this same draft while saving its author/work ID.
+          if (activeJob?.request !== request || currentDraft() !== draft) return;
           state.aiSubMode = 'workspace';
           notify(`✦ AI 参谋已完成立项评估，排好 ${state.checklist.length} 项待写目标清单`);
         } catch (err) {
+          if (!isJobOwner(request,draft)) return;
           notify(`AI 评估请求未完成：${err.message || err}（可检查酒馆 API 连接，或点右上角「跳过问卷，直接进共创台」）`, true);
         }
       });
@@ -438,6 +478,8 @@ export function createWorkbenchCopilot({
         if (hit) {
           hit[inp.dataset.chkField] = inp.value;
           markDirty();
+          updateRequestSources(host,'batch');
+          updateRequestSources(host,'discussion');
         }
       });
     });
@@ -464,56 +506,55 @@ export function createWorkbenchCopilot({
     });
 
     const executeChecklistBatchRun = async (runAll = false) => {
-      const initialProfileId = state.selectedProfileId;
-      const pending = state.checklist.filter(r => !r.done && cleanLabelField(r.name));
+      const request = captureWorkbenchRequest('batch', state, draft);
+      const pending = request.input.checklist;
       if (!pending.length) {
         notify('清单中没有未完成的目标项（可新增目标或取消勾选已有项重跑）', true);
         return;
       }
-      await runCopilotJob(
+      await runCopilotJob(request, draft,
         runAll ? `正在洁净无历史分批生成剩余 ${pending.length} 项…` : `正在洁净单发下一批（最多 ${state.batchSize} 项）…`,
         async signal => {
           try {
             const result = await runStatelessChecklistQueue({
-              draft,
-              checklist: state.checklist,
-              batchSize: state.batchSize,
-              runAll,
-              worldNotes: [state.worldNotes, state.surveyCustomText].filter(Boolean).join('；'),
-              mountCharWorldbook: state.mountCharWorldbook,
-              blueEntries: state.charBlueEntries,
-              mountWorkshopWorldbook: state.mountWorkshopWorldbook,
-              workshopSummaryEntries: state.workshopSummaryEntries,
-              pickedTitles: [...state.pickedMap.values()].map(e => e.title),
+              ...request.input, batchSize:request.batchSize, runAll,
               signal,
               onBatchStart: ({ batchIndex, totalBatches, batchRows }) => {
+                if (!isJobOwner(request,draft)) return;
+                activeJob.batchRows = batchRows;
                 state.aiBusyLabel = `洁净单发第 ${batchIndex}/${totalBatches} 批：${batchRows.map(r => r.name).join('、')}`;
                 state.aiStreamingPreview = '';
                 renderAiPanel();
               },
               onBatchStream: ({ text }) => {
-                if (currentDraft() === draft) updateLiveStreamDom(text);
+                if (isJobOwner(request,draft)) updateLiveStreamDom(text);
               },
-              onBatchDone: ({ items }) => {
-                if (currentDraft() !== draft) return;
+              onBatchDone: ({ items, batchRows }) => {
+                if (!isJobOwner(request,draft)) return;
+                for (const row of batchRows.filter(row => row.done)) {
+                  const live = state.checklist.find(item => item.id === row.id);
+                  if (live && ['kind','name','parent','brief'].every(key => live[key] === row[key])) live.done = true;
+                }
                 if (items.length) {
-                  state.stagingItems = [...items, ...state.stagingItems];
+                  state.stagingItems = [...stageWorkbenchItems(draft,items,{targetNodeId:request.targetNodeId,containerId:request.containerId}), ...state.stagingItems];
                 }
                 markDirty();
                 renderAiPanel();
               },
               sendBatch: ({ messages, signal: batchSignal, onStream }) => {
-                if (state.selectedProfileId !== initialProfileId) throw new Error(UNBOUND_SUB_API_ERROR);
-                return invokeCopilotChannel({ messages, maxTokens: 3200, signal: batchSignal, onStream });
+                if (!isJobOwner(request,draft) || batchSignal.aborted) return {aborted:true,content:''};
+                if (state.selectedProfileId !== request.profileId) throw new Error(UNBOUND_SUB_API_ERROR);
+                return invokeCopilotChannel(request, { messages, maxTokens: 3200, signal: batchSignal, onStream });
               },
             });
-            if (currentDraft() !== draft) return;
+            if (!isJobOwner(request,draft)) return;
             if (result.itemsGenerated.length) {
               notify(`✦ 洁净生成完成：共解析 ${result.itemsGenerated.length} 个条目进入右侧待导入草稿台（0 过往正文污染）`);
             } else if (result.warnings.length) {
               notify(`返回文本未匹配到完整 === ITEM === 块：${result.warnings[0]}`, true);
             }
           } catch (err) {
+            if (!isJobOwner(request,draft)) return;
             notify(`洁净批跑中断：${err.message || err}`, true);
           }
         },
@@ -535,36 +576,24 @@ export function createWorkbenchCopilot({
         notify('请先输入想和参谋商量的内容，或点击上方快捷任务按钮', true);
         return;
       }
-      const targetNode = draft.places.find(p => p.id === state.targetNodeForAi) || null;
-      const messages = buildDiscussionTurnMessages({
-        draft,
-        worldNotes: [state.worldNotes, state.surveyCustomText].filter(Boolean).join('；'),
-        mountCharWorldbook: state.mountCharWorldbook,
-        blueEntries: state.charBlueEntries,
-        mountWorkshopWorldbook: state.mountWorkshopWorldbook,
-        workshopSummaryEntries: state.workshopSummaryEntries,
-        pickedTitles: [...state.pickedMap.values()].map(e => e.title),
-        checklist: state.checklist,
-        targetNode,
-        chatHistory: state.aiChatHistory,
-        userMessage,
-        taskKind,
-      });
+      if (state.aiBusy || currentDraft() !== draft) return;
+      const request = captureWorkbenchRequest('discussion', state, draft, {userMessage, taskKind});
+      const messages = buildDiscussionTurnMessages(request.input);
       const shownUserLabel = userMessage || messages[messages.length - 1]?.content || taskKind;
       state.aiChatHistory.push({ role: 'user', text: shownUserLabel });
       state.aiChatInput = '';
 
-      await runCopilotJob('参谋正在独立后台回复（不写聊天楼层）…', async signal => {
+      await runCopilotJob(request, draft, '参谋正在独立后台回复（不写聊天楼层）…', async signal => {
         try {
-          const res = await invokeCopilotChannel({
+          const res = await invokeCopilotChannel(request, {
             messages,
             maxTokens: 2800,
             signal,
             onStream: text => {
-              if (currentDraft() === draft) updateLiveStreamDom(text);
+              if (isJobOwner(request,draft)) updateLiveStreamDom(text);
             },
           });
-          if (currentDraft() !== draft || res?.aborted && !String(res?.content || '').trim()) return;
+          if (!isJobOwner(request,draft) || res?.aborted && !String(res?.content || '').trim()) return;
           const replyText = String(res?.content || '').trim();
           if (!replyText) {
             throw new Error('未收到模型返回内容');
@@ -574,7 +603,7 @@ export function createWorkbenchCopilot({
             ? parseChecklistLines(replyText)
             : [];
           if (items.length) {
-            state.stagingItems = [...items, ...state.stagingItems];
+            state.stagingItems = [...stageWorkbenchItems(draft,items,{targetNodeId:request.targetNodeId,containerId:request.containerId,directed:taskKind==='place-batch' && !request.input.userMessage.trim()}), ...state.stagingItems];
           }
           if (extraChecklist.length) {
             state.checklist.push(...extraChecklist);
@@ -589,6 +618,7 @@ export function createWorkbenchCopilot({
             notify(`参谋已回复${items.length ? ` · 提取 ${items.length} 项草稿至右栏` : ''}${extraChecklist.length ? ` · 新增 ${extraChecklist.length} 项清单目标` : ''}`);
           }
         } catch (err) {
+          if (!isJobOwner(request,draft)) return;
           notify(`独立后台对话未完成：${err.message || err}`, true);
         }
       });
@@ -610,6 +640,8 @@ export function createWorkbenchCopilot({
     });
 
     host.querySelectorAll('[data-ai-quick-gen]').forEach(btn => {
+      for (const event of ['focus','mouseenter']) btn.addEventListener(event, () => updateRequestSources(host,'discussion',btn.dataset.aiQuickGen));
+      for (const event of ['blur','mouseleave']) btn.addEventListener(event, () => updateRequestSources(host,'discussion'));
       btn.addEventListener('click', () => {
         void sendDiscussionTurn(btn.dataset.aiQuickGen);
       });
@@ -626,20 +658,17 @@ export function createWorkbenchCopilot({
         renderAiPanel();
         return;
       }
-      await runCopilotJob('正在提炼阶段共识草稿（不会自动写入世界书，提炼后交由你审改拍板）…', async signal => {
+      const request = captureWorkbenchRequest('summary', state, draft);
+      await runCopilotJob(request, draft, '正在提炼阶段共识草稿（不会自动写入世界书，提炼后交由你审改拍板）…', async signal => {
         try {
-          const messages = buildSummaryDraftMessages({
-            draft,
-            chatHistory: state.aiChatHistory,
-            worldNotes: state.worldNotes,
-          });
-          const res = await invokeCopilotChannel({
+          const messages = buildSummaryDraftMessages(request.input);
+          const res = await invokeCopilotChannel(request, {
             messages,
             maxTokens: 1400,
             signal,
-            onStream: text => { if (currentDraft() === draft) state.aiStreamingPreview = text; },
+            onStream: text => { if (isJobOwner(request,draft)) state.aiStreamingPreview = text; },
           });
-          if (currentDraft() !== draft || res?.aborted || signal.aborted) return;
+          if (!isJobOwner(request,draft) || res?.aborted || signal.aborted) return;
           const parsed = parseSummaryDraftResponse(
             res?.content || '',
             `阶段共识：${draft.title.replace(/[《》]/gu, '')} 设定纪要`,
@@ -650,11 +679,11 @@ export function createWorkbenchCopilot({
           state.summaryApprovalOpen = true;
           notify('已生成阶段总结草稿，请在审阅卡中核对修改后拍板写入世界书');
         } catch (error) {
-          if (currentDraft() !== draft || signal.aborted) return;
+          if (!isJobOwner(request,draft) || signal.aborted) return;
           // Even if offline / no LLM key, open the manual review card prefilled from transcript so author is never blocked!
           state.summaryDraftBook = defaultBook;
           state.summaryDraftTitle = `阶段共识：${draft.title.replace(/[《》]/gu, '')} 设定纪要`;
-          state.summaryDraftBody = state.aiChatHistory.slice(-4).map(m => m.text).join('\n');
+          state.summaryDraftBody = request.input.chatHistory.slice(-4).map(m => m.text).join('\n');
           state.summaryApprovalOpen = true;
           if ([UNBOUND_SUB_API_ERROR, SUB_API_PROFILE_UNAVAILABLE].includes(error?.message)) notify(error.message, true);
           else notify('已打开阶段总结人工审阅卡，可直接审改文字后写入独立世界书');
@@ -745,7 +774,7 @@ export function createWorkbenchCopilot({
       const { items, warnings } = parseDelimitedBlocks(state.rawPasteText);
       state.compileWarnings = warnings;
       if (items.length) {
-        state.stagingItems = [...items, ...state.stagingItems];
+        state.stagingItems = [...stageWorkbenchItems(draft,items,{targetNodeId:state.targetNodeForAi,containerId:state.selectedContainerId,directed:true}), ...state.stagingItems];
         notify(`已成功解析 ${items.length} 个纯文本块至右侧待导入草稿台`);
       }
       renderActiveSector();
@@ -766,12 +795,21 @@ export function createWorkbenchCopilot({
       });
     });
 
-    host.querySelectorAll('[data-stg-field]').forEach(inp => {
-      const evName = inp.tagName === 'SELECT' ? 'change' : 'input';
-      inp.addEventListener(evName, () => {
-        const hit = state.stagingItems.find(x => x.id === inp.dataset.stgId);
-        if (hit) hit[inp.dataset.stgField] = inp.value;
+    host.querySelectorAll('[data-stg-type]').forEach(trigger => {
+      const item=state.stagingItems.find(row=>row.id===trigger.dataset.stgType);
+      trigger.addEventListener('click',()=>bindStagingTypePicker(host,trigger,item,draft,renderAiPanel));
+    });
+    host.querySelectorAll('[data-stg-field]').forEach(input => {
+      const {stgId,stgField}=input.dataset;
+      const item=state.stagingItems.find(row=>row.id===stgId);
+      input.addEventListener(input.tagName==='SELECT'?'change':'input',()=>{
+        item[stgField]=stgField==='venues' ? splitMultiValues(input.value) : input.value;
+        item.suppliedFields=[...new Set([...(item.suppliedFields || []),stgField])];
+        item.editedFields=[...new Set([...(item.editedFields || []),stgField])];
+        if(stgField==='parentRef' && item.kind==='SLICE'){item.targetRef='';item.sliceHostId='';item.focusId='';}
+        if(stgField==='destination')renderAiPanel();
       });
+      if(item.kind==='PLACE' && ['name','parentRef'].includes(stgField))input.addEventListener('change',renderAiPanel);
     });
 
     host.querySelector('[data-ai-act="commit-staging"]')?.addEventListener('click', () => {
@@ -780,7 +818,18 @@ export function createWorkbenchCopilot({
         notify('请先勾选至少 1 项要导入的草稿', true);
         return;
       }
-      importStagingItemsIntoDraft(draft, chosen);
+      try {
+        const {selectedId}=importWorkbenchItems(draft,chosen);
+        if(selectedId) {
+          state.selectedNodeId=selectedId;
+          const row=draft.places.find(place=>place.id===selectedId);
+          if(row.hasSubMap || row.parentId)state.selectedContainerId=row.hasSubMap ? row.id : row.parentId;
+        }
+        syncSelectionForDraft(draft);
+      } catch(error) {
+        notify(error.message,true);
+        return;
+      }
       state.stagingItems = state.stagingItems.filter(i => !i.checked);
       markDirty();
       state.activeSector = 'map';
@@ -789,122 +838,6 @@ export function createWorkbenchCopilot({
     });
   }
 
-  function importStagingItemsIntoDraft(draft, items) {
-    draft.places ||= [];
-    draft.workbenchMaterials ||= [];
-    const fallbackContainer = draft.places.find(p => p.id === (state.targetNodeForAi || state.selectedContainerId)) || draft.places.find(p => p.hasSubMap) || null;
-    let lastCreatedPlaceId = null;
-
-    // Pass 1: PLACE items first so SLICE items in the same batch can match newly created places by name!
-    for (const item of items.filter(x => x.kind === 'PLACE')) {
-      const id = reserveWorkPlaceId(draft);
-      let parentId = null;
-      if (item.parentRef) {
-        const matchParent = draft.places.find(p => p.name === item.parentRef || p.id === item.parentRef);
-        if (matchParent) parentId = matchParent.id;
-      } else if (fallbackContainer) {
-        parentId = fallbackContainer.id;
-      }
-      const parsedCond = parseHumanConditionText(item.cond || '');
-      const exclusives = [];
-      if (item.cond && (Object.keys(parsedCond.conditions).length || parsedCond.activationKeywords.length) && item.summary) {
-        exclusives.push({
-          id: reserveWorkExclusiveId(draft),
-          title: `${item.name}·条件场景`,
-          enabled: true,
-          ...(Object.keys(parsedCond.conditions).length ? { conditions: parsedCond.conditions } : {}),
-          ...(parsedCond.activationKeywords.length ? { activationKeywords: parsedCond.activationKeywords } : {}),
-          body: cleanProseBody(item.body || item.summary),
-        });
-      }
-      draft.places.push({
-        id,
-        name: cleanLabelField(item.name) || '新建地点',
-        ...(item.origName ? { originalName: cleanLabelField(item.origName) } : {}),
-        ...(item.alias ? { searchAliases: splitMultiValues(item.alias) } : {}),
-        ...(item.fullNames ? { fullNames: splitMultiValues(item.fullNames) } : {}),
-        type: cleanLabelField(item.category) || '具名地点',
-        parentId,
-        hasSubMap: Boolean(item.hasSubMap),
-        ...(item.subMapTitle ? { subMapTitle: cleanLabelField(item.subMapTitle) } : {}),
-        coordinates: item.geo ? { latitude: item.geo.latitude, longitude: item.geo.longitude } : null,
-        subMapPos: {
-          u: Number.isFinite(item.u) ? item.u : 0.5,
-          v: Number.isFinite(item.v) ? item.v : 0.5,
-        },
-        summary: String(item.summary || '').trim() || (!cleanProseBody(item.body) ? '待补充简介' : ''),
-        ...(cleanProseBody(item.body) ? { body: cleanProseBody(item.body) } : {}),
-        defaultEnabled: true,
-        ...(exclusives.length ? { exclusiveEntries: exclusives } : {}),
-      });
-      lastCreatedPlaceId = id;
-    }
-
-    // Pass 2: SLICE items attach to matching place (or targetNode / lastCreatedPlace / new host place)
-    for (const item of items.filter(x => x.kind === 'SLICE')) {
-      let hostPlace = null;
-      if (item.parentRef) {
-        hostPlace = draft.places.find(p => p.name === item.parentRef || p.id === item.parentRef);
-      }
-      if (!hostPlace && state.targetNodeForAi) {
-        hostPlace = draft.places.find(p => p.id === state.targetNodeForAi);
-      }
-      if (!hostPlace && lastCreatedPlaceId) {
-        hostPlace = draft.places.find(p => p.id === lastCreatedPlaceId);
-      }
-      if (!hostPlace && draft.places.length) {
-        hostPlace = draft.places[draft.places.length - 1];
-      }
-      if (!hostPlace) {
-        const newHostId = reserveWorkPlaceId(draft);
-        hostPlace = {
-          id: newHostId,
-          name: cleanLabelField(item.parentRef) || '默认挂载地点',
-          type: '具名地点',
-          parentId: null,
-          coordinates: null,
-          subMapPos: { u: 0.5, v: 0.5 },
-          summary: `${cleanLabelField(item.name)} 所属地点`,
-          defaultEnabled: true,
-          exclusiveEntries: [],
-        };
-        draft.places.push(hostPlace);
-        lastCreatedPlaceId = newHostId;
-      }
-      hostPlace.exclusiveEntries ||= [];
-      const parsed = parseHumanConditionText(item.cond || '');
-      hostPlace.exclusiveEntries.push({
-        id: reserveWorkExclusiveId(draft),
-        title: cleanLabelField(item.name) || '专属场景',
-        enabled: true,
-        ...(Object.keys(parsed.conditions).length ? { conditions: parsed.conditions } : {}),
-        ...(parsed.activationKeywords.length ? { activationKeywords: parsed.activationKeywords } : {}),
-        body: cleanProseBody(item.body || item.summary || '待补充场景正文'),
-      });
-      lastCreatedPlaceId = hostPlace.id;
-    }
-
-    // Pass 3: MAT items -> workbenchMaterials
-    for (const item of items.filter(x => x.kind === 'MAT')) {
-      draft.workbenchMaterials.push({
-        id: `wbmat_${Date.now().toString(36)}_${draft.workbenchMaterials.length + 1}`,
-        ch: ['TN', 'IN', 'EX', 'EV'].includes(item.channel) ? item.channel : 'IN',
-        branch: cleanLabelField(item.category || item.parentRef) || '本包通用支系',
-        title: cleanLabelField(item.name) || '新建通用词条',
-        cond: String(item.cond || '').trim(),
-        body: cleanProseBody(item.body || item.summary || ''),
-        ...(item.venues?.length ? { eventVenueNames: [...item.venues] } : {}),
-      });
-    }
-
-    if (lastCreatedPlaceId) {
-      state.selectedNodeId = lastCreatedPlaceId;
-      const pl = draft.places.find(p => p.id === lastCreatedPlaceId);
-      if (pl?.hasSubMap) state.selectedContainerId = pl.id;
-      else if (pl?.parentId) state.selectedContainerId = pl.parentId;
-    }
-    syncSelectionForDraft(draft);
-  }
 
   return { renderAiPanel, stopActiveCopilotJob };
 }

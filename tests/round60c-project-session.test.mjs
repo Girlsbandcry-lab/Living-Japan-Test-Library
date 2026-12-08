@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createWorkbenchProjects, migrateDraftNamespace} from '../ui/workbench-projects.js';
+import {stageWorkbenchItems,importWorkbenchItems} from '../src/workbench-staging.js';
+import {DEFAULT_WORKBENCH_NOTES} from '../ui/workbench-project-session.js';
+
+function deferred() {
+  let resolve;
+  const promise = new Promise(done => { resolve = done; });
+  return {promise,resolve};
+}
+
+function workshopView({fetcher,workshop} = {}) {
+  const state = {projects:new Map()};
+  const json = value => ({ok:true,json:async()=>value});
+  const projects = createWorkbenchProjects({
+    state, boardMapId:'japan', hostWin:{}, bridge:{
+      workshop, context:{}, fetcher:fetcher || (async () => json({entries:{}})),
+    }, notify(){}, syncSaveBeacon(){}, renderChrome(){},
+  });
+  return {state,projects,async switchTo(key) {
+    projects.persistCopilotFieldsOntoDraft(projects.currentDraft());
+    state.activeKey = key;
+    await projects.syncCopilotStateFromDraft(projects.currentDraft());
+  }};
+}
+
+test('已有待审卡后改工程标识，引用跟随原节点改号，确认补写仍只更新原节点', () => {
+  const oldId='@work:sky/first/p0001', newId='@work:sky/second/p0001';
+  const draft={authorId:'sky',workId:'first',places:[{id:oldId,name:'旧楼',summary:'旧介绍'}]};
+  const cards=stageWorkbenchItems(draft,[{kind:'PLACE',name:'新楼名',summary:'新介绍',targetRef:oldId},
+    {kind:'SLICE',name:'晚间',parentRef:oldId,body:'晚间里传出钟声。'}],{targetNodeId:oldId});
+  const state={stagingItems:cards,selectedNodeId:oldId,targetNodeForAi:oldId,checklist:[{parent:oldId}]};
+  migrateDraftNamespace(draft,'sky','second',state);
+  draft.workId='second';
+  assert.equal(state.targetNodeForAi,newId);
+  assert.equal(state.checklist[0].parent,newId);
+  importWorkbenchItems(draft,cards);
+  assert.equal(draft.places.length,1);
+  assert.deepEqual([draft.places[0].id,draft.places[0].name,draft.places[0].exclusiveEntries[0].title],[newId,'新楼名','晚间']);
+});
+
+test('作者切工程后有各自的讨论、待审卡、来源勾选和未发文字，同编号的另一世界书条目不继承勾选', async () => {
+  const hold = deferred();
+  const fetcher = async (url,options) => {
+    const name = JSON.parse(options.body).name;
+    if (name === '迟到的角色书') await hold.promise;
+    const data = name ? {entries:{0:{uid:0,constant:true,comment:name,content:name+'正文'}}} : [];
+    return {ok:true,json:async()=>data};
+  };
+  const {state,projects,switchTo} = workshopView({fetcher});
+  await projects.loadInitialProjects();
+  const a = state.activeKey;
+  state.aiChatHistory = [{role:'user',text:'甲工程讨论'}];
+  state.stagingItems.push({kind:'PLACE',name:'甲地点'});
+  state.aiChatInput = '甲的输入';
+  state.pickedMap.set('title',{title:'甲来源'});
+  state.requestSourcesOpen.discussion = true;
+  state.worldNotes = '甲风格';
+  state.summaryApprovalOpen = true;
+  await projects.refreshCharacterWorldbook('甲角色书');
+  state.charBlueEntries[0].checked = false;
+  projects.persistCopilotFieldsOntoDraft(projects.currentDraft());
+  await projects.createUnsavedWizardProject();
+  const b = state.activeKey;
+  assert.deepEqual(state.aiChatHistory, []);
+  assert.deepEqual(state.stagingItems, []);
+  assert.equal(state.pickedMap.size,0);
+  assert.equal(state.aiChatInput,'');
+  assert.equal(state.worldNotes,DEFAULT_WORKBENCH_NOTES);
+  assert.equal(state.summaryApprovalOpen,false);
+  await projects.refreshCharacterWorldbook('乙角色书');
+  assert.equal(state.charBlueEntries[0].checked,true);
+  await switchTo(a);
+  assert.equal(state.aiChatHistory[0].text,'甲工程讨论');
+  assert.equal(state.stagingItems[0].name,'甲地点');
+  assert.equal(state.requestSourcesOpen.discussion,true);
+  assert.equal(state.pickedMap.get('title').title,'甲来源');
+  assert.equal(state.aiChatInput,'甲的输入');
+  assert.equal(state.worldNotes,'甲风格');
+  assert.equal(state.summaryApprovalOpen,true);
+  assert.equal(state.charBlueEntries[0].checked,false);
+  const oldRead = projects.refreshCharacterWorldbook('迟到的角色书');
+  await switchTo(b);
+  hold.resolve();
+  await oldRead;
+  assert.equal(state.charBlueEntries[0].content,'乙角色书正文');
+  assert.equal(state.charBlueEntries[0].checked,true);
+});
+
+test('保存中途换工程，仍写发起时版本，迟返不更改新工程的当前选择和待保存提示', async () => {
+  const started = deferred(), release = deferred();
+  const files = new Map();
+  const workshop = {load:async()=>[],list:()=>[],create:async()=>{started.resolve();await release.promise;},
+    update:async(key,write)=>{const file={};write(file);files.set(key,file);}};
+  const {state,projects} = workshopView({workshop});
+  await projects.loadInitialProjects();
+  const draft = projects.currentDraft();
+  draft.workId='renamed';
+  draft.title='甲保存时的名称';
+  const saving=projects.saveCurrentProject();
+  await started.promise;
+  draft.title='甲的新改动';
+  await projects.createUnsavedWizardProject();
+  const b=state.activeKey;
+  state.dirty=true;
+  release.resolve();
+  assert.equal(await saving,true);
+  assert.equal(state.activeKey,b);
+  assert.equal(state.dirty,true);
+  assert.equal(files.get(JSON.stringify(['author','renamed'])).title,'甲保存时的名称');
+  assert.equal(files.size,1);
+});

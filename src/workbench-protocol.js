@@ -2,6 +2,7 @@
 // Locked strictly to === ITEM: PLACE | SLICE | MAT === + === BODY === + === END === (SQL dropped per approved spec).
 
 const PLACEHOLDER_RE = /^(?:无|無|暂无|暫無|none|null|n\/a|-|—)$/iu;
+let stagingSequence = 0;
 
 export function cleanLabelField(raw) {
   const s = String(raw ?? '').trim();
@@ -14,6 +15,12 @@ export function cleanProseBody(raw) {
     .replace(/\r\n?/gu, '\n')
     .replace(/\n{3,}/gu, '\n\n')
     .trim();
+}
+
+// Optional author annotations are independent of the host place, material branch and activation conditions.
+export function workbenchItemAnnotations(item) {
+  const {typeId, type, summary} = item;
+  return {...(typeId && {typeId}), ...(type && {type}), ...(summary && {summary})};
 }
 
 export function splitMultiValues(raw) {
@@ -233,15 +240,18 @@ export function parseDelimitedBlocks(rawText, { requireClosedEnd = false } = {})
       return '';
     };
 
-    const name = cleanLabelField(get('NAME', 'TITLE', '名称', '标题')) || `待命名条目_${index}`;
-    const origName = cleanLabelField(get('ORIG', 'ORIGINAL_NAME', '原名'));
-    const alias = cleanLabelField(get('ALIAS', 'ALIASES', '别名'));
+    const name = cleanLabelField(get('NAME', 'TITLE', '名称', '标题'));
+    const origName = cleanLabelField(get('ORIG', 'ORIGINAL_NAME', 'ORIGINALNAME', '原名'));
+    const alias = cleanLabelField(get('ALIAS', 'ALIASES', 'SEARCH_ALIASES', 'SEARCHALIASES', '著名别名', '别名'));
     const fullNames = cleanLabelField(get('FULL_NAMES', 'FULLNAMES', '完整激活名'));
-    const category = cleanLabelField(get('TYPE', 'CATEGORY', 'BRANCH', '分类', '支系')) ||
-      (kind === 'MAT' ? '通用支系' : (forceSubMap ? '楼层平面 · 子底图容器' : '具名地点'));
+    const legacyCategory = cleanLabelField(get('CATEGORY', '分类'));
+    const category = cleanLabelField(get('TYPE', 'TYPE_ID', 'TYPEID')) || (kind === 'MAT' ? '' : legacyCategory);
+    const typeLabel = cleanLabelField(get('DISPLAY_TYPE','表层称谓'));
     const chRaw = cleanLabelField(get('CHANNEL', 'LAYER', 'CH', '通道')).toUpperCase();
     const channel = ['TN', 'IN', 'EX', 'EV'].includes(chRaw) ? chRaw : 'IN';
-    const parentRef = cleanLabelField(get('PARENT', 'TARGET', 'PLACE', '上级', '所属地点'));
+    const parentRef = cleanLabelField(get('PARENT', 'PARENT_ID', 'TARGET', 'PLACE', '上级', '所属地点'));
+    const branch = cleanLabelField(get('BRANCH','支系')) || (kind === 'MAT' ? legacyCategory || parentRef : '');
+    const targetRef = cleanLabelField(get('TARGET_ID', '目标编号'));
     const subMapFlag = forceSubMap || /^(?:true|yes|1|是|开启|容器)$/iu.test(cleanLabelField(get('SUBMAP', 'HAS_SUBMAP', '子底图')));
     const subMapTitle = cleanLabelField(get('SUBMAP_TITLE', '图幅名', '底图名'));
     const cond = cleanLabelField(get('COND', 'CONDITION', '条件'));
@@ -249,18 +259,26 @@ export function parseDelimitedBlocks(rawText, { requireClosedEnd = false } = {})
     const summary = cleanLabelField(get('SUMMARY', 'BRIEF', '简介'));
     const body = cleanProseBody(rawBody || get('BODY', '正文'));
     const coord = parseCoordinateField(get('COORD', 'UV', '坐标'));
+    const suppliedFields=Object.entries({
+      origName:['ORIG','ORIGINAL_NAME','ORIGINALNAME','原名'],alias:['ALIAS','ALIASES','SEARCH_ALIASES','SEARCHALIASES','著名别名','别名'],
+      fullNames:['FULL_NAMES','FULLNAMES','完整激活名'],summary:['SUMMARY','BRIEF','简介'],
+    }).filter(([,keys])=>keys.some(key=>headers.has(key))).map(([field])=>field);
 
     items.push({
-      id: `stg_${Date.now().toString(36)}_${index}`,
+      id: `stg_${Date.now().toString(36)}_${++stagingSequence}`,
       checked: true,
+      suppliedFields,
       kind,
       name,
       origName,
       alias,
       fullNames,
       category,
+      typeLabel,
+      branch,
       channel,
       parentRef,
+      targetRef,
       hasSubMap: subMapFlag,
       subMapTitle,
       cond,
@@ -286,9 +304,15 @@ export function serializeDelimitedBlocks(items = []) {
   return items.map(item => {
     const kind = ['PLACE', 'SLICE', 'MAT'].includes(item.kind) ? item.kind : (item.isMaterial ? 'MAT' : 'PLACE');
     const lines = [`=== ITEM: ${kind} ===`];
+    if (item.targetRef) lines.push(`TARGET_ID: ${item.targetRef}`);
+    const category=item.chosenType?.id || item.typeId || item.category || item.type;
+    if(category)lines.push(`TYPE: ${category}`);
+    const typeLabel=item.chosenType?.name || item.typeLabel || item.type;
+    if(category?.startsWith('board-admin:') && typeLabel)lines.push(`DISPLAY_TYPE: ${typeLabel}`);
+    if(item.summary)lines.push(`SUMMARY: ${item.summary}`);
     if (kind === 'MAT') {
       lines.push(`CHANNEL: ${item.channel || item.ch || 'TN'}`);
-      lines.push(`BRANCH: ${item.category || item.branch || '通用支系'}`);
+      lines.push(`BRANCH: ${item.branch || '通用支系'}`);
       lines.push(`TITLE: ${item.name || item.title || ''}`);
       if (item.cond) lines.push(`COND: ${item.cond}`);
       if (item.venues?.length || item.eventVenueNames?.length) {
@@ -301,14 +325,13 @@ export function serializeDelimitedBlocks(items = []) {
     } else {
       lines.push(`NAME: ${item.name || ''}`);
       if (item.origName || item.originalName) lines.push(`ORIG: ${item.origName || item.originalName}`);
-      if (item.alias) lines.push(`ALIAS: ${item.alias}`);
-      if (item.fullNames) lines.push(`FULL_NAMES: ${item.fullNames}`);
-      if (item.category || item.type) lines.push(`TYPE: ${item.category || item.type}`);
+      const aliases = item.alias || item.searchAliases?.join('、');
+      if (aliases) lines.push(`ALIAS: ${aliases}`);
+      if (item.fullNames?.length) lines.push(`FULL_NAMES: ${Array.isArray(item.fullNames) ? item.fullNames.join('、') : item.fullNames}`);
       if (item.parentRef || item.parentName) lines.push(`PARENT: ${item.parentRef || item.parentName}`);
       if (item.hasSubMap) lines.push('SUBMAP: true');
       if (item.subMapTitle) lines.push(`SUBMAP_TITLE: ${item.subMapTitle}`);
       if (item.cond) lines.push(`COND: ${item.cond}`);
-      if (item.summary) lines.push(`SUMMARY: ${item.summary}`);
     }
     lines.push('=== BODY ===');
     lines.push(cleanProseBody(item.body || item.text || ''));
@@ -321,7 +344,7 @@ export const SAMPLE_DELIMITED_TEMPLATE = `=== ITEM: PLACE ===
 NAME: 西侧应急医疗室
 ORIG: 第一救護室
 ALIAS: 地下医务室
-TYPE: 室内节点 · 医务室
+TYPE: 救命救急急诊抢救处置室与夜间急诊家属等候廊
 PARENT: 地下二层 · 环形核心设施层
 SUMMARY: 地下二层西扇区无窗应急处置间，配双锁不锈钢药械柜与折叠观察床。
 === BODY ===
@@ -405,6 +428,7 @@ export function assembleCopilotPrompt({
     `## 8. 严格输出格式（禁止输出 JSON 或 SQL，唯一使用 === ITEM === 纯文本定界块）`,
     `- 每个条目必须以 \`=== ITEM: PLACE ===\`、\`=== ITEM: SLICE ===\` 或 \`=== ITEM: MAT ===\` 开头，以 \`=== BODY ===\` 分隔多段纯文本正文，以 \`=== END ===\` 收尾。`,
     `- 严守命名红线：\`NAME\` 写自然中文表面名；未改译的异文原名填入 \`ORIG\`（仅供留档备查，绝不混入搜索或激活）；\`TITLE\` 支持 \`短标题·后台备注\`（圆点后备注不会发给聊天 AI）。`,
+    '- PLACE 的 ALIAS 写著名别名，FULL_NAMES 写完整激活名。三类条目均可填 SUMMARY、COND 与 TYPE。TYPE 可写 V3.2 细类中文名、四段编号，独立或非日本板块可写“地域容器:公国”等称谓。SLICE 的 PARENT 指明所属地点，MAT 的 CHANNEL、BRANCH 和 VENUE 分别是通道、归档支系与活动场地。',
     `- 正文要求：自然中文白描空间格局、材质细节、光线声响与动线，不写人物台词剧情，无需任何引号转义。`,
     '',
     '输出模板示例：',

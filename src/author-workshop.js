@@ -296,6 +296,7 @@ export function createAuthorWorkshop({ transportFor, library, mapId, store, onPr
   function serialized(action) {
     const result = queue.then(() => withFileWriteLock(catalogName, async () => {
       catalog = await rawCatalog();
+      if (catalog.removingDraftKey) await finishRemoval();
       return action();
     }));
     queue = result.catch(() => {});
@@ -317,6 +318,25 @@ export function createAuthorWorkshop({ transportFor, library, mapId, store, onPr
   }
   async function changed(key) {
     if (rowByKey(key)?.preview) await refreshPreview().catch(() => {});
+    onChange();
+  }
+  // LJ-R60C-PROJECT-REMOVE: finish the same draft removal after an interrupted file or catalog write.
+  async function finishRemoval() {
+    const previous = catalog, key = previous.removingDraftKey, row = rowByKey(key);
+    const {removingDraftKey,...clean} = previous;
+    const next = {...clean,drafts:clean.drafts.filter(item => item.key !== key),
+      previewKeys:(clean.previewKeys || clean.drafts.filter(item=>item.preview).map(item=>item.key)).filter(id=>id!==key)};
+    if (row) {
+      try {
+        await library.removeDraft(mapId,row.authorId,row.workId);
+      } catch (err) {
+        if (await readFile(row)) await persistCatalog(clean);
+        throw err;
+      }
+    }
+    await persistCatalog(next);
+    if (targetKey === key) targetKey = null;
+    if (row?.preview || previous.previewKeys?.includes(key)) await refreshPreview().catch(() => {});
     onChange();
   }
   async function createFile(file) {
@@ -357,8 +377,19 @@ export function createAuthorWorkshop({ transportFor, library, mapId, store, onPr
     return items;
   }
   return {
-    async load() { catalog = await rawCatalog(); return copy(catalog.drafts); },
+    async load() {
+      catalog = await rawCatalog();
+      if (catalog.removingDraftKey) return serialized(()=>copy(catalog.drafts));
+      return copy(catalog.drafts);
+    },
     list: () => copy(catalog.drafts),
+    removeProject(key) {
+      return serialized(async () => {
+        if (!rowByKey(key)) return;
+        await persistCatalog({...catalog,removingDraftKey:key});
+        await finishRemoval();
+      });
+    },
     reconcileCopilotProfiles(validate) {
       return serialized(async () => {
         for (const row of catalog.drafts) {

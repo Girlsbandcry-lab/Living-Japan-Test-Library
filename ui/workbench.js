@@ -6,6 +6,7 @@ import { createWorkbenchSourcePicker } from '../src/workbench-picker.js';
 import { readThemePreference } from '../src/ui-preferences.js';
 import { esc, createWorkbenchShell, bindWorkbenchWindowDrag } from './workbench-shell.js';
 import { createWorkbenchProjects } from './workbench-projects.js';
+import { DEFAULT_WORKBENCH_NOTES, newProjectView } from './workbench-project-session.js';
 import { createWorkbenchCopilot } from './workbench-copilot-actions.js';
 import { createWorkbenchLibraryPanels } from './workbench-library-panels.js';
 import { createWorkbenchMap } from './workbench-map-actions.js';
@@ -53,14 +54,12 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   // --- Workbench State ---
   const state = {
     theme: 'day',
-    sliceRawConds: new Map(), // ex.id -> transient raw condition string (never serialized onto ex!)
+    ...newProjectView(),
     fullscreen: false,
     winOffset: { x: 0, y: 0 },
     activeSector: 'ai', // 'ai' | 'picker' | 'map' | 'materials'
-    aiSubMode: 'survey', // 'survey' | 'workspace'
     jumpedFromAiGuide: false,
     livePreview: false,
-    dirty: false,
 
     projects: new Map(), // key -> { key, persistedInWorkshop, draft }
     activeKey: null,
@@ -69,44 +68,22 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     surveyCustomText: '',
     surveyScaleLabel: '中型舞台（10～35 处点位与条件切片）',
     mountCharWorldbook: true,
-    charWorldbookName: '',
-    charBlueEntries: [],
-    charSkippedEntriesCount: 0,
     availableWorldbooks: [],
     mountWorkshopWorldbook: true,
     workshopWorldbookName: '',
-    workshopSummaryEntries: [],
-    blueListExpanded: false,
 
     // Online Copilot, Checklist & Summary Approval state
     connectionProfiles: [],
     selectedProfileId: undefined,
-    includeChannelPreset: false,
-    enableWebSearch: true,
     aiBusy: false,
     aiBusyLabel: '',
     aiAbortController: null,
     aiStreamingPreview: '',
-    worldNotes: '自然中文白描空间格局、材质细节、照明与动线，禁写空洞抒情套话与人物台词。',
-    targetNodeForAi: null,
+    worldNotes: DEFAULT_WORKBENCH_NOTES,
     evalSummary: '',
     evalPackSuggestions: [],
     checklist: [],
     batchSize: 2,
-    checklistPasteOpen: false,
-    checklistPasteRaw: '',
-    aiChatHistory: [],
-    aiChatInput: '',
-    summaryApprovalOpen: false,
-    summaryDraftBook: '',
-    summaryDraftTitle: '',
-    summaryDraftBody: '',
-    manualPasteOpen: false,
-    showRawStagingSource: false,
-    rawPasteText: '',
-    compileWarnings: [],
-    stagingItems: [],
-    assembledPromptPreview: '',
 
     // Picker state
     pickerCategory: 'official-mat',
@@ -115,22 +92,15 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     pickerEntries: [],
     pickerSearch: '',
     pickerPreviewEntry: null,
-    pickedMap: new Map(), // entry.id -> entry
 
     // Map & Canvas state
     treeQuery: '',
-    selectedContainerId: null,
-    selectedNodeId: null,
     canvasTool: 'select', // 'select' | 'quickpin'
     splitFormOpen: true,
-    formExpanded: false,
-    editingSliceId: null,
-    pendingPinPos: null,
 
     // Materials state
     matChannel: 'ALL',
     matSearch: '',
-    selectedMaterialId: null,
   };
 
   function resolveTheme() {
@@ -147,7 +117,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft,
     syncSelectionForDraft, resolveHostContext, refreshConnectionProfiles,
     refreshCharacterWorldbook, refreshWorkshopSummaryWorldbook, reconcileSubApiBindings, persistCopilotFieldsOntoDraft,
-    syncCopilotStateFromDraft, loadCharacterBlueWorldbook, syncLivePreview, saveCurrentProject,
+    syncCopilotStateFromDraft, syncLivePreview, saveCurrentProject,
     openExportDialog, importWorkIntoWorkbench, bindExportDialog,
   } = createWorkbenchProjects({
     state, bridge, boardMapId, hostWin, notify, syncSaveBeacon, renderChrome, exportDialog,
@@ -172,6 +142,8 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   });
 
   function markDirty() {
+    const record = currentRecord();
+    if (record) record.editRevision = (record.editRevision || 0) + 1;
     state.dirty = true;
     persistCopilotFieldsOntoDraft(currentDraft());
     syncSaveBeacon();
@@ -260,6 +232,48 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   // ===========================================================================
   // Global Topbar Actions, Dragging & Esc Back Stack
   // ===========================================================================
+  let deletingProject = false;
+  async function removeCurrentProject() {
+    const rec = currentRecord();
+    if (!rec || deletingProject) return;
+    deletingProject = true;
+    try {
+      const answer = await askWorkbenchModal({
+        title:'删除工程',
+        message:`仅从制作台草稿库移除「${rec.draft.title}」。已导出的 .zip 作品包与日常个人存档均会保留。`,
+        choices:[{id:'cancel',label:'取消'},{id:'delete',label:'删除工程',danger:true}],
+      });
+      if (answer.id !== 'delete' || currentRecord() !== rec) return;
+      shell.inert = true;
+      rec.deleting = true;
+      if (state.aiBusy) stopActiveCopilotJob(true);
+      cancelMainMapPick();
+      await rec.saving;
+      if (rec.persistedInWorkshop) await bridge.workshop.removeProject(rec.key);
+      const wasPreviewing = state.livePreview;
+      state.projects.delete(rec.key);
+      state.activeKey = null;
+      state.livePreview = false;
+      state.dirty = false;
+      const nextKey = state.projects.keys().next().value;
+      if (nextKey !== undefined) await activateWorkbenchProject(nextKey);
+      else {
+        await createUnsavedWizardProject();
+        renderActiveSector();
+      }
+      if (bridge.workshop?.restorePreviews) await bridge.workshop.restorePreviews();
+      else if (wasPreviewing) await bridge.clearDraftPreviews?.();
+      const error = bridge.workshop?.getPreviewError?.();
+      notify(error ? `工程已删除，主图预览刷新失败：${error.message}` : '已从制作台草稿库删除工程',Boolean(error));
+    } catch (error) {
+      notify(`工程移除未完成：${error.message || error}`,true);
+    } finally {
+      delete rec.deleting;
+      shell.inert = false;
+      deletingProject = false;
+    }
+  }
+
   shell.addEventListener('click', async e => {
     const tabBtn = e.target.closest('[data-wb-tab]');
     if (tabBtn) {
@@ -274,13 +288,20 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     const act = actBtn.dataset.wbAct;
 
     if (act === 'new-project') {
-      if (state.aiBusy) stopActiveCopilotJob();
+      if (state.aiBusy) stopActiveCopilotJob(true);
       persistCopilotFieldsOntoDraft(currentDraft());
-      createUnsavedWizardProject();
+      cancelMainMapPick();
+      const loading = createUnsavedWizardProject();
+      const draft = currentDraft();
+      renderActiveSector();
+      await Promise.all([loading, syncLivePreview()]);
+      if (currentDraft() !== draft) return;
       notify('已开启新作品零消耗参谋问卷');
       renderActiveSector();
+    } else if (act === 'delete-project') {
+      await removeCurrentProject();
     } else if (act === 'import-work-file') {
-      if (state.aiBusy) stopActiveCopilotJob();
+      if (state.aiBusy) stopActiveCopilotJob(true);
       persistCopilotFieldsOntoDraft(currentDraft());
       await importWorkIntoWorkbench();
     } else if (act === 'save-project') {
@@ -315,23 +336,25 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     }
   });
 
-  el('projectSelect')?.addEventListener('change', async e => {
-    const nextKey = e.target.value;
-    if (!state.projects.has(nextKey)) return;
-    if (state.aiBusy) stopActiveCopilotJob();
-    persistCopilotFieldsOntoDraft(currentDraft());
+  async function activateWorkbenchProject(nextKey) {
+    const next = state.projects.get(nextKey);
+    if (!next || next.deleting) return;
+    if (state.aiBusy) stopActiveCopilotJob(true);
+    cancelMainMapPick();
+    persistCopilotFieldsOntoDraft(state.projects.get(state.activeKey)?.draft);
     state.activeKey = nextKey;
-    const draft = currentDraft();
-    syncSelectionForDraft(draft);
-    await syncCopilotStateFromDraft(draft);
-    state.aiSubMode = draft.places.length || draft.workbenchMaterials.length || draft.workbenchChecklist?.length ? 'workspace' : 'survey';
-    if (state.livePreview) await syncLivePreview();
+    state.livePreview = Boolean(next.preview);
+    const loading = syncCopilotStateFromDraft(next.draft);
     renderActiveSector();
-  });
+    await Promise.all([loading, syncLivePreview()]);
+    if (currentDraft() === next.draft) renderActiveSector();
+  }
+  el('projectSelect')?.addEventListener('change', e => activateWorkbenchProject(e.target.value));
 
   el('chkLivePreview')?.addEventListener('change', async e => {
     const rec = currentRecord();
     state.livePreview = e.target.checked;
+    if (rec) rec.preview = state.livePreview;
     if (!state.livePreview && rec?.persistedInWorkshop && bridge.workshop?.setPreview) {
       await bridge.workshop.setPreview(rec.key, false).catch(() => {});
     } else if (state.livePreview && rec?.persistedInWorkshop && rec.draft?.packKind !== 'standalone-board' && bridge.workshop?.setPreview) {
@@ -406,7 +429,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
         state.dirty = false;
       }
     }
-    if (state.aiBusy) stopActiveCopilotJob();
+    if (state.aiBusy) stopActiveCopilotJob(true);
     cancelMainMapPick();
     if (exportDialog.open) exportDialog.close();
     shell.hidden = true;
@@ -414,7 +437,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   }
 
   function destroyWorkbench() {
-    if (state.aiBusy) stopActiveCopilotJob();
+    if (state.aiBusy) stopActiveCopilotJob(true);
     cancelMainMapPick();
     void bridge.clearDraftPreviews?.();
     if (exportDialog.open) exportDialog.close();
@@ -447,7 +470,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   bridge.openWorkbench = () => api.show();
   bridge.closeWorkbench = opts => opts?.force ? (destroyWorkbench(), true) : closeWorkbench(opts);
 
-  await Promise.all([loadInitialProjects(), loadCharacterBlueWorldbook()]);
+  await loadInitialProjects();
   renderActiveSector();
   return api;
 }

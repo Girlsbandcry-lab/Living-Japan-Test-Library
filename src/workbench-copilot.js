@@ -565,6 +565,8 @@ async function appendStageSummaryEntry(cleanBook, cleanTitle, cleanBody, context
 // Zero-Prose-Leakage & Stateless Batch Prompt Builders
 // ============================================================================
 
+const WORKBENCH_ITEM_FIELDS = 'PLACE、SLICE、MAT 均可附 TYPE、SUMMARY、COND、BODY。TYPE 可填 V3.2 末级分类名、四段编号或“地域容器:自定义称谓”。SLICE 的 PARENT 指向宿主，其 TYPE 仅说明当前切片；MAT 的 TYPE 与 BRANCH、CHANNEL、VENUE 分别填写。';
+
 function formatCheckedLoreSystemSection({ mountCharWorldbook = true, blueEntries = [], mountWorkshopWorldbook = true, workshopSummaryEntries = [] }) {
   const sections = [];
   if (mountCharWorldbook) {
@@ -637,7 +639,7 @@ export function buildSurveyEvalMessages({
     customIdea.trim() ? `- 作者自定义设定补充：${customIdea.trim()}` : '',
     '',
     `## 本机可挑拣现成资料包目录标题（仅目录名，不含正文）`,
-    packCatalogLines.length ? packCatalogLines.join('\n') : '- official-mat | off-tn | 官方通用词条库（天气与四季 / 场馆 / 节庆）',
+    packCatalogLines.length ? packCatalogLines.join('\n') : '（本次没有可用的资料包目录）',
     '',
     `## 请严格按以下零转义纯文本标签格式返回（不要输出 JSON 或代码块外壳）：`,
     `=== EVAL ===`,
@@ -665,6 +667,7 @@ export function buildSurveyEvalMessages({
  */
 export function buildStatelessChecklistBatchMessages({
   draft,
+  spatialTitles,
   worldNotes = '',
   mountCharWorldbook = true,
   blueEntries = [],
@@ -679,11 +682,12 @@ export function buildStatelessChecklistBatchMessages({
   }
 
   const loreText = formatCheckedLoreSystemSection({ mountCharWorldbook, blueEntries, mountWorkshopWorldbook, workshopSummaryEntries });
-  const treeLines = buildTitlesOnlySpatialTree(draft?.places || []);
+  const treeLines = spatialTitles ?? buildTitlesOnlySpatialTree(draft?.places || []);
   const cleanPickedTitles = (pickedTitles || []).map(t => cleanLabelField(t)).filter(Boolean).slice(0, 50);
 
   const systemContent = [
     '你是 Living Japan 舞台空间与环境词条执笔参谋。',
+    WORKBENCH_ITEM_FIELDS,
     '请严格遵守以下写作与格式铁律：',
     '1. 唯一采用零转义纯文本定界块协议：`=== ITEM: PLACE | SLICE | MAT ===` 起头，键值行写元信息，`=== BODY ===` 下方直出自然中文多段纯文本正文，`=== END ===` 收尾；严禁输出 JSON、SQL 或 Markdown 代码块围栏。',
     '2. 命名规范：`NAME` 写自然中文表面名；外文或日文原名仅写入 `ORIG` 留档（绝不混入搜索名）；专属切片与词条 `TITLE` 可用 `短标题·后台备注`。',
@@ -719,6 +723,7 @@ export function buildStatelessChecklistBatchMessages({
  */
 export function buildDiscussionTurnMessages({
   draft,
+  spatialTitles,
   worldNotes = '',
   mountCharWorldbook = true,
   blueEntries = [],
@@ -732,7 +737,7 @@ export function buildDiscussionTurnMessages({
   taskKind = '',
 } = {}) {
   const loreText = formatCheckedLoreSystemSection({ mountCharWorldbook, blueEntries, mountWorkshopWorldbook, workshopSummaryEntries });
-  const treeLines = buildTitlesOnlySpatialTree(draft?.places || []);
+  const treeLines = spatialTitles ?? buildTitlesOnlySpatialTree(draft?.places || []);
   const cleanPickedTitles = (pickedTitles || []).map(t => cleanLabelField(t)).filter(Boolean).slice(0, 40);
   const pendingRows = (checklist || []).filter(r => !r.done).slice(0, 30);
 
@@ -752,6 +757,7 @@ export function buildDiscussionTurnMessages({
 
   const systemContent = [
     '你是 Living Japan 作者工作台的独立共创参谋（本对话运行于独立工作内存，不会写入主聊天楼层）。',
+    WORKBENCH_ITEM_FIELDS,
     '- 当作者与你商量架构或排期时：用简明自然中文回答；若需新增待写排期，可在回复末尾附上 `=== CHECKLIST ===` 与 `- [ ] PLACE|SLICE|MAT | 名称 | 上级归属 | 一句话切入点` 行。',
     '- 当作者要求直接生成或扩写地点、专属切片、通用词条时：统一使用零转义 `=== ITEM: PLACE | SLICE | MAT ===` + `=== BODY ===` + `=== END ===` 纯文本定界块（禁用 JSON / SQL），工作台会自动提取进右侧待导入草稿台供作者改字。',
     worldNotes.trim() ? `\n【文风与世界观底线】\n${worldNotes.trim()}` : '',
@@ -821,6 +827,7 @@ export function buildSummaryDraftMessages({ draft, chatHistory = [], worldNotes 
  */
 export async function runStatelessChecklistQueue({
   draft,
+  spatialTitles,
   checklist = [],
   batchSize = 2,
   runAll = false,
@@ -856,7 +863,7 @@ export async function runStatelessChecklistQueue({
 
     // Construct a 100% fresh stateless prompt — zero prior batch prose!
     const messages = buildStatelessChecklistBatchMessages({
-      draft,
+      draft, spatialTitles,
       worldNotes,
       mountCharWorldbook,
       blueEntries,

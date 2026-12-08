@@ -98,6 +98,7 @@ export function createWorkbenchShell({ hostDoc, state }) {
       <div class="wb-topbar-left">
         <div class="wb-brand" title="Living Japan 独立作者制作台">${SVG_ICONS.layers}<span>工作台</span></div>
         <select class="wb-project-select" data-wb-el="projectSelect" aria-label="切换当前作品工程"></select>
+        <button type="button" class="wb-btn" data-wb-act="delete-project">删除工程</button>
         <button type="button" class="wb-btn" data-wb-act="new-project" title="新建作品并打开零消耗开局参谋问卷">＋新建</button>
         <button type="button" class="wb-btn" data-wb-act="import-work-file" title="打开已有作品 JSON 或 ZIP 进工作台继续迭代">导入</button>
         <button type="button" class="wb-btn" data-wb-el="saveBtn" data-wb-act="save-project">保存</button>

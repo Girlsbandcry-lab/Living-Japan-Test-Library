@@ -1,0 +1,68 @@
+import { buildTitlesOnlySpatialTree, estimateTextTokens } from './workbench-copilot.js';
+import { cleanLabelField } from './workbench-protocol.js';
+
+const instructionLabels = {
+  discussion: '普通讨论', 'plan-checklist': '规划目标清单', 'tree-pack': '生成目录树',
+  'place-batch': '生成地点', 'slice-batch': '生成专属切片', 'general-mat': '生成通用词条',
+  survey: '开局评估', batch: '洁净独立单发', summary: '提炼阶段总结',
+};
+
+function mountedEntries(enabled, entries = []) {
+  if (!enabled) return [];
+  return entries
+    .filter(entry => entry?.checked !== false && String(entry?.content || '').trim())
+    .map(entry => ({ title: String(entry.title || ''), content: String(entry.content).trim() }));
+}
+
+function recentDiscussion(history = []) {
+  return history
+    .filter(row => ['user', 'assistant'].includes(row?.role) && String(row.text || row.content || '').trim())
+    .slice(-10)
+    .map(row => ({ role: row.role, text: String(row.text || row.content).trim() }));
+}
+
+// LJ-R60C-REQUEST: prompts and their source list use the same bounded, project-owned input.
+export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', taskKind = '', themes = [] } = {}) {
+  const discussion = mode === 'discussion';
+  const batch = mode === 'batch';
+  const survey = mode === 'survey';
+  const withLore = discussion || batch || survey;
+  const blueEntries = mountedEntries(withLore && state.mountCharWorldbook !== false, state.charBlueEntries);
+  const workshopSummaryEntries = mountedEntries(withLore && state.mountWorkshopWorldbook !== false, state.workshopSummaryEntries);
+  let chatHistory = [];
+  if (discussion) chatHistory = recentDiscussion(state.aiChatHistory);
+  if (mode === 'summary') chatHistory = (state.aiChatHistory || []).map(({role, text}) => ({role, text}));
+
+  let spatialTitles = [], pickedTitles = [], checklist = [];
+  if (discussion || batch) {
+    spatialTitles = buildTitlesOnlySpatialTree(draft?.places);
+    pickedTitles = [...(state.pickedMap?.values() || [])]
+      .map(row => cleanLabelField(row.title)).filter(Boolean).slice(0, discussion ? 40 : 50);
+    const pending = (state.checklist || []).filter(row => row && !row.done && (!batch || cleanLabelField(row.name)));
+    checklist = (discussion ? pending.slice(0, 30) : pending)
+      .map(({id, kind, name, parent, brief}) => ({id, kind, name, parent, brief, done: false}));
+  }
+
+  const target = draft?.places?.find(place => place.id === state.targetNodeForAi);
+  const targetNode = target ? {id: target.id, name: target.name, type: target.type} : null;
+  const profileId = state.selectedProfileId;
+  const instruction = discussion && !userMessage.trim() && instructionLabels[taskKind] ? taskKind : mode;
+  return {
+    mode, draftKey: state.activeKey, targetNodeId: target?.id || null,
+    containerId: state.selectedContainerId || null, profileId,
+    profileLabel: state.connectionProfiles?.find(profile => profile.id === profileId)?.name || profileId || '未挂载',
+    includePreset: Boolean(state.includeChannelPreset),
+    enableWebSearch: Boolean(state.enableWebSearch),
+    instruction: instructionLabels[instruction],
+    loreTokens: [...blueEntries, ...workshopSummaryEntries].reduce((sum, entry) => sum + estimateTextTokens(entry.title + '\n' + entry.content), 0),
+    historyRounds: chatHistory.filter(row => row.role === 'user').length + Number(chatHistory[0]?.role === 'assistant'),
+    batchSize: Math.max(1, Math.min(3, Math.floor(Number(state.batchSize) || 2))),
+    input: {
+      draft: {title: draft?.title, packKind: draft?.packKind, mapId: draft?.mapId},
+      worldNotes: survey || mode === 'summary' ? String(state.worldNotes || '') : [state.worldNotes, state.surveyCustomText].filter(Boolean).join('；'),
+      blueEntries, workshopSummaryEntries, spatialTitles, pickedTitles, checklist, targetNode, chatHistory,
+      userMessage: String(userMessage), taskKind, themes: [...themes],
+      scaleLabel: state.surveyScaleLabel, customIdea: String(state.surveyCustomText || ''),
+    },
+  };
+}
