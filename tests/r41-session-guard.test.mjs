@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createSession } from '../src/session.js';
 import { injectionGuardKind } from '../src/guard-diagnostics.js';
+import { cleanInjectedEntriesFromBoundCharacterBook, inspectCastEnvironmentReadiness, injectCompanionEntriesIntoBoundCharacterBook } from '../src/companion-worldbook.js';
+import { clearAllAnchorsFromPrimaryWorldbook, saveAnchorsToCharacterPrimaryWorldbook } from '../src/cast-anchor-planner.js';
 
 const date = { month: 4, day: 3 };
 const full = { channels:{ TN:{ state:{ date } } }, placeMatch:{ directPlaceIds:['shop'] } };
@@ -26,7 +28,7 @@ test('巡检按本轮实际展开快照判定六种提醒、普通地点、通�
   assert.equal(classify({channels:full.channels,livingAreaExpansion:{directPlaceIds:['ward']}}), 'none');
 });
 
-async function host({ modern = true, legacyMode = false } = {}) {
+async function host({ modern = true, legacyMode = false, inspectWorldbook = null } = {}) {
   const callbacks = new Map(), calls = [], notices = [];
   const eventTypes = Object.fromEntries(['GENERATION_AFTER_COMMANDS','GENERATION_ENDED','GENERATION_STOPPED','GENERATE_AFTER_DATA','MESSAGE_RECEIVED','CHAT_CHANGED'].map(n=>[n,n]));
   const model = {diagnostics:full, enabled:true, prompt:'从公园散步回来。', runs:0};
@@ -51,7 +53,7 @@ async function host({ modern = true, legacyMode = false } = {}) {
       return {prompt:model.prompt,packageIds:['p1'],diagnostics:model.diagnostics};
     },
   };
-  const session = createSession({ engine, context, store:{read:()=>({})}, onChange:event=>{
+  const session = createSession({ engine, context, inspectWorldbook, store:{read:()=>({})}, onChange:event=>{
     if (event.type==='generation-guard') notices.push(event.guardKind);
   }});
   await session.start();
@@ -62,6 +64,86 @@ async function host({ modern = true, legacyMode = false } = {}) {
   const received = () => emit('MESSAGE_RECEIVED',1,'normal');
   return {session,context,model,calls,notices,emit,start,send,received,end,macro:()=>macro(),record:session.runtime.getLastActualInjection};
 }
+
+test('绑定角色书补入后立即按宿主当前发言卡和前置槽核对，单次保存、读回不齐会报错', async () => {
+  const books = new Map([['active',{entries:{}}], ['other',{entries:{0:{content:'{{livingjapan}}',position:0}}}]]);
+  const speaker = {avatar:'a.png',data:{extensions:{world:'active',extra_worlds:['other']}}};
+  const second = {avatar:'b.png',data:{extensions:{world:'other'}}};
+  const order = [{identifier:'worldInfoBefore',enabled:true}];
+  let writes = 0;
+  const ctx = {
+    groupId:'g',groups:[{id:'g',members:['b.png','a.png']}],characterId:0,characters:[speaker,second],
+    mainApi:'openai', chatCompletionSettings:{prompt_order:[{character_id:100001,order}]},
+    extensionSettings:{world_info:{}}, getWorldInfoNames:()=>[...books.keys()],
+    loadWorldInfo:async n=>structuredClone(books.get(n)),saveWorldInfo:async(n,data)=>{ writes++;books.set(n,structuredClone(data)); },
+  };
+  const inspect = () => inspectCastEnvironmentReadiness(ctx,{doc:null});
+  assert.equal((await inspect()).macroState,'bound-inactive');
+  ctx.groups[0].members=['a.png'];
+  assert.equal((await inspect()).macroState,'absent');
+  ctx.extensionSettings.world_info.charLore=[{name:'a',extraBooks:['other']}];
+  assert.equal((await inspect()).macroBook,'other');
+  ctx.extensionSettings.world_info.charLore=[];
+  await injectCompanionEntriesIntoBoundCharacterBook(ctx,{doc:null});
+  assert.equal(writes,1);assert.equal(Object.keys(books.get('active').entries).length,3);
+  assert.equal((await inspect()).macroState,'present');
+  order[0].enabled=false;
+  assert.equal((await inspect()).macroState,'slot-closed');
+  books.get('active').entries[77]={content:'{{livingjapan}}',position:4};
+  assert.equal((await inspect()).macroState,'present');
+  books.set('active',{entries:{}});ctx.saveWorldInfo=async()=>{};
+  await assert.rejects(injectCompanionEntriesIntoBoundCharacterBook(ctx,{doc:null}),/酒馆回读/);
+  books.set('active',{entries:[]});
+  await assert.rejects(injectCompanionEntriesIntoBoundCharacterBook(ctx,{doc:null}),/停止写入/);
+  books.set('active',{entries:{0:{comment:'保留无 UID 条目'},2:{uid:1,comment:'保留异号条目'}}});
+  ctx.saveWorldInfo=async(n,data)=>books.set(n,structuredClone(data));
+  await injectCompanionEntriesIntoBoundCharacterBook(ctx,{doc:null});
+  const kept=books.get('active').entries;
+  assert.equal(kept[0].comment,'保留无 UID 条目');assert.equal(kept[2].comment,'保留异号条目');
+  assert.deepEqual(Object.keys(kept),['0','2','3','4','5']);
+});
+
+test('修好绑定书只清除过期的山雀提醒，保留历史实发结果，迟到的检查不会串到另一个聊天', async () => {
+  let state = 'absent', deferred;
+  const h = await host({inspectWorldbook:async()=>state === 'wait' ? new Promise(resolve=>{deferred=resolve;}) : {macroState:state}});
+  const runtime=h.session.runtime;
+  await h.start();h.send('普通请求');h.received();await h.end();
+  assert.equal(runtime.getGuardKind(),'macro-entry-absent');
+  await runtime.refreshWorldbookGuard({repaired:true,readiness:{macroState:'present'}});
+  assert.equal(runtime.getGuardKind(),'none');
+  assert.equal(h.record().status,'macro_not_expanded');
+  assert.equal(h.record().diagnostics.worldbookGuard,'macro-entry-absent');
+  state='slot-closed';
+  await h.start();h.macro();h.send('省略背景');h.received();await h.end();
+  assert.equal(h.record().status,'macro_dropped');assert.equal(runtime.getGuardKind(),'macro-slot-closed');
+  state='wait';
+  await h.start();h.send('普通请求');h.received();await h.end();
+  h.emit('CHAT_CHANGED');deferred({macroState:'absent'});await delay(0);
+  assert.equal(runtime.getGuardKind(),'none');assert.equal(h.record(),null);
+});
+
+test('手写条目引用宏、时间栏或据点模板时，补入、重写据点及两种清理操作均保留原文', async () => {
+  const manual = [
+    {uid:1,comment:'写作规则',content:'前文 {{livingjapan}} 后还有作者私设',constant:true,disable:false,displayIndex:8},
+    {uid:2,comment:'章节时序',content:'<time_loc> Time：11:00 Location：学校 </time_loc>，这是作者的记录',constant:false,disable:true},
+    {uid:3,comment:'参考资料',content:'[角色常驻活动据点] 在本书中还有其他意义',constant:false},
+    {uid:4,comment:'自用定位宏',content:'{{ljworldcast}}',constant:true,disable:false},
+    {uid:5,comment:'【Living Japan】展开宏&提示词注入位置',content:'{{livingjapan}} 与我修改的其他文字',constant:true,disable:false},
+  ];
+  let book={entries:Object.fromEntries(manual.map(e=>[e.uid,structuredClone(e)]))};
+  const ctx={characterId:0,characters:[{name:'测试卡',data:{extensions:{world:'my'}}}],
+    loadWorldInfo:async()=>structuredClone(book),saveWorldInfo:async(n,data)=>{assert.equal(n,'my');book=structuredClone(data);},
+    getWorldInfoNames:()=>['my']};
+  await injectCompanionEntriesIntoBoundCharacterBook(ctx,{doc:null});
+  const save=()=>saveAnchorsToCharacterPrimaryWorldbook({context:ctx,doc:null,characterAnchors:[{name:'测试人',home:{path:'千叶市'}}]});
+  await save();await save();
+  assert.equal((await clearAllAnchorsFromPrimaryWorldbook({context:ctx})).removed,1);
+  await save();
+  const fresh=Object.values(book.entries).find(e=>e.livingJapanOwned==='time');
+  delete fresh.livingJapanOwned; // A prior release's unmarked, canonical time rule.
+  assert.equal((await cleanInjectedEntriesFromBoundCharacterBook(ctx,{doc:null})).removedCount,2);
+  assert.deepEqual(Object.values(book.entries),manual);
+});
 
 test('成功回包中区分从未调用、被预设截断、正常、空展开以及流式先结束后回执',async()=>{
   const h=await host();

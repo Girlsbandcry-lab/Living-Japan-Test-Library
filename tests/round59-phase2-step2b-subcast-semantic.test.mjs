@@ -1504,6 +1504,37 @@ test('Section 12 主面板「专注选点联动模式」混合功能快筛、[�
       await new Promise(r => setTimeout(r, 20));
       check(pickedEntity?.id === 'P_HIGH', '点击选定应回传所选学校实体');
 
+      const district = await catalog.browseNode('G_MHM');
+      ui.state.castPlacePick = null;
+      document.body.dataset.castFocusPick = 'scope';
+      ui.state.castScopePick = {
+        selectedIds: new Set(),
+        scopeIndex: {
+          groups: [{ id: 'G_TEST', name: '千叶市', scopes: [district] }],
+          scopeById: new Map([[district.id, district]]),
+        },
+      };
+      ui.bridge.toggleCastScopePickIds = ([id], mode) => {
+        const selected = ui.state.castScopePick.selectedIds;
+        if (mode === 'remove' || (mode === 'toggle' && selected.has(id))) selected.delete(id);
+        else selected.add(id);
+        browse.syncCastScopeControls();
+      };
+      await browse.locate(district);
+      const scopeBox = regionPage.querySelector('input[data-cast-scope-checkbox="G_MHM"]');
+      const scopeRow = regionPage.querySelector('[data-entity-row="G_MHM"] [data-browse-scope-toggle]');
+      const scopeHead = regionPage.querySelector('#loc10DetailHead [data-browse-scope-toggle], .lj-mobile-detail-head [data-browse-scope-toggle]');
+      for (const [control, expected] of [[scopeRow, true], [scopeHead, false], [scopeBox, true]]) {
+        check(control && control.isConnected, '圈选操作必须保留原来的目录行、详情和勾选框');
+        control.click();
+        check(scopeBox.checked === expected, '顶部勾选框应与原位按钮同步');
+        check([scopeRow, scopeHead].every(el => el.getAttribute('aria-pressed') === String(expected)), '行内和详情勾选状态一致');
+        check(ui.state.castScopePick.selectedIds.has('G_MHM') === expected, '带回的地区与可见勾选匹配');
+      }
+      ui.state.castScopePick = null;
+      await browse.render();
+      check(!regionPage.querySelector('[data-browse-scope-toggle]'), '退出专注圈选后应移除原位按钮');
+
       browse.destroy?.();
     },
     { '/empty-runtime.json': emptyRuntime },

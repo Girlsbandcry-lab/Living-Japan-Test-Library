@@ -288,7 +288,7 @@ export function createSubApiCastExtractor({
   let activeJob = null;
   let jobSerial = 0;
   let lastResult = null;
-  // Map<`${chatId}#${floorIndex}#${swipeId}`, 'pending' | 'generating' | 'skipped'>
+  // LJ58-SWIPE-OWNER: a confirmation belongs to one chat, floor, branch and attempt.
   const pendingSwipeMap = new Map();
 
   function readSettings() {
@@ -320,14 +320,16 @@ export function createSubApiCastExtractor({
       return 'none';
     }
     const sw = swipeId !== undefined ? swipeId : currentSwipeIdOf(msg);
-    return pendingSwipeMap.get(swipeKey(chatId, floorIndex, sw)) || 'none';
+    const pending = pendingSwipeMap.get(swipeKey(chatId, floorIndex, sw));
+    return pending?.status || 'none';
   }
 
   function markPendingSwipesSkippedOnNextSend() {
+    const chatId = currentChatKeyFromContext(getContext?.() || {});
     let changed = false;
-    for (const [k, st] of pendingSwipeMap.entries()) {
-      if (st === 'pending') {
-        pendingSwipeMap.set(k, 'skipped');
+    for (const entry of pendingSwipeMap.values()) {
+      if (entry.chatId === chatId && entry.status === 'pending') {
+        entry.status = 'skipped';
         changed = true;
       }
     }
@@ -474,20 +476,43 @@ export function createSubApiCastExtractor({
         const liveCtx = getContext?.() || {};
         const liveChatId = currentChatKeyFromContext(liveCtx);
         const liveMsg = liveCtx?.chat?.[targetFloorIndex];
-        if (liveChatId !== chatId || !liveMsg || computeAssistantFloorSignature(liveMsg) !== floorSig) {
+        if (liveChatId !== chatId || !liveMsg || currentSwipeIdOf(liveMsg) !== targetSwipeId ||
+            String(liveMsg.mes ?? liveMsg.content ?? '').trim() !== mesText) {
           return { status: 'stale_floor' };
         }
 
         // Section 12 MVU-style floor writeback: write <ljworld_cast> with internal objective note directly to floor & swipe tail
         const tagBlock = formatFloorCastTagBlock(rows, { includeInternalNote: true });
+        let updatedSig = floorSig;
         if (writeToFloor && tagBlock) {
+          const field = 'mes' in liveMsg || !('content' in liveMsg) ? 'mes' : 'content';
+          const original = liveMsg[field], swipes = liveMsg.swipes, previousSwipe = swipes?.[targetSwipeId];
+          const previousLength = swipes?.length, extra = liveMsg.extra, previousDisplay = extra?.display_text;
           upsertFloorMessageCastTag(liveMsg, tagBlock);
+          const written = liveMsg[field], writtenSwipe = swipes?.[targetSwipeId], writtenDisplay = extra?.display_text;
+          updatedSig = computeAssistantFloorSignature(liveMsg) || floorSig;
+          const save = liveCtx.saveChatConditional || liveCtx.saveChat || liveCtx.saveChatDebounced;
+          try {
+            await save?.call(liveCtx);
+          } catch (error) {
+            if (currentSwipeIdOf(liveMsg) === targetSwipeId) {
+              if (liveMsg[field] === written) liveMsg[field] = original;
+              if (extra && extra.display_text === writtenDisplay && typeof previousDisplay === 'string') extra.display_text = previousDisplay;
+            }
+            if (Array.isArray(swipes) && swipes[targetSwipeId] === writtenSwipe) {
+              if (targetSwipeId < previousLength) swipes[targetSwipeId] = previousSwipe;
+              else if (swipes.length === targetSwipeId + 1) swipes.length = previousLength;
+            }
+            throw error;
+          }
+          const current = getContext?.() || {};
+          if (abortController.signal.aborted || serial !== jobSerial ||
+              currentChatKeyFromContext(current) !== chatId || current.chat?.[targetFloorIndex] !== liveMsg ||
+              currentSwipeIdOf(liveMsg) !== targetSwipeId || liveMsg[field] !== written) return { status: 'stale_floor' };
           try { liveCtx.updateMessageBlock?.(targetFloorIndex, liveMsg, { rerenderMessage: true }); } catch {}
-          try { await (liveCtx.saveChatConditional?.() ?? liveCtx.saveChat?.() ?? liveCtx.saveChatDebounced?.()); } catch {}
         }
 
         pendingSwipeMap.delete(swMapKey);
-        const updatedSig = computeAssistantFloorSignature(liveMsg) || floorSig;
         await tracker?.recordSubApiFloorCast?.(targetFloorIndex, rows, { chatId, floorSig: updatedSig });
         onSwipeStateChange?.();
 
@@ -495,10 +520,6 @@ export function createSubApiCastExtractor({
         lastResult = outcome;
         return outcome;
       } catch (err) {
-        if (pendingSwipeMap.get(swMapKey) === 'generating') {
-          pendingSwipeMap.set(swMapKey, 'pending');
-          onSwipeStateChange?.();
-        }
         if (err?.name === 'AbortError' || abortController.signal.aborted) {
           return { status: 'aborted' };
         }
@@ -534,20 +555,26 @@ export function createSubApiCastExtractor({
     const chatId = currentChatKeyFromContext(ctx);
     const sw = currentSwipeIdOf(msg);
     const key = swipeKey(chatId, floorIndex, sw);
-    pendingSwipeMap.set(key, 'generating');
+    if (pendingSwipeMap.get(key)?.status === 'generating' &&
+        activeJob?.chatId === chatId && activeJob.floorIndex === floorIndex &&
+        activeJob.floorSig === computeAssistantFloorSignature(msg)) return activeJob.promise;
+    const attempt = { status: 'generating', chatId, floorIndex, swipeId: sw };
+    pendingSwipeMap.set(key, attempt);
     onSwipeStateChange?.();
-    const res = await extractForLatestFloor({
-      force: true,
-      allowBeforeUser: true,
-      explicitFloorIndex: floorIndex,
-      writeToFloor: true,
-      senderOverride,
-    });
-    if (res?.status === 'disabled' && pendingSwipeMap.get(key) === 'generating') {
-      pendingSwipeMap.set(key, 'pending');
-      onSwipeStateChange?.();
+    try {
+      return await extractForLatestFloor({
+        force: true,
+        allowBeforeUser: true,
+        explicitFloorIndex: floorIndex,
+        writeToFloor: true,
+        senderOverride,
+      });
+    } finally {
+      if (pendingSwipeMap.get(key) === attempt) {
+        attempt.status = 'pending';
+        onSwipeStateChange?.();
+      }
     }
-    return res;
   }
 
   function onGenerationEnded(meta = {}) {
@@ -573,7 +600,7 @@ export function createSubApiCastExtractor({
       cancelActive();
       const chatId = currentChatKeyFromContext(ctx);
       const sw = currentSwipeIdOf(msg);
-      pendingSwipeMap.set(swipeKey(chatId, targetFloorIndex, sw), 'pending');
+      pendingSwipeMap.set(swipeKey(chatId, targetFloorIndex, sw), { status: 'pending', chatId, floorIndex: targetFloorIndex, swipeId: sw });
       onSwipeStateChange?.();
       return Promise.resolve({ status: 'pending_swipe_confirm', chatId, floorIndex: targetFloorIndex, swipeId: sw });
     }

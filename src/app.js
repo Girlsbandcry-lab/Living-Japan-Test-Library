@@ -191,15 +191,40 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   if (prepareUserData) await prepareUserData(store.read());
   const listeners = new Set();
   let viewRevision = 0, layoutWrite, splitHeightWrite;
-  const emit = () => { ++viewRevision; listeners.forEach(fn => fn()); };
+  const emit = change => {
+    if (change !== 'cast') ++viewRevision;
+    listeners.forEach(fn => fn(change));
+  };
   const unsubscribeInterface = interfacePreferences?.subscribe?.(key => { if (key !== 'keepBirdWithPanel' && key !== 'birdScale') emit(); });
   // Compiled once, after the pack mode, shared materials and the save's place contexts are all in the data.
   baseline.engine = createBaselineEngine(baseline.data);
   let ambient, castTracker, castUi, anchorModal, subApiCastExtractor, fastSemanticController;
+  function inspectWorldbook(opts = {}) {
+    const s = session.engine.normalizeSettings(store.read().livingJapanSettings);
+    return inspectCastEnvironmentReadiness(readContext, {
+      doc: document, castSourceMode: s.castSourceMode, masterEnabled: s.masterEnabled,
+      castTrackingEnabled: s.castTrackingEnabled, ...opts,
+    });
+  }
+  async function repairWorldbook(repair, opts) {
+    const ctx = readContext();
+    const res = await repair(ctx, {depth: session.engine.normalizeSettings(store.read().livingJapanSettings).castRuleDepth, doc: document, ...opts});
+    const sameChat = () => {
+      const live = readContext();
+      return live.chatId === ctx.chatId && live.groupId === ctx.groupId && live.characterId === ctx.characterId;
+    };
+    if (sameChat()) {
+      const readiness = await inspectWorldbook();
+      if (sameChat()) await session.runtime.refreshWorldbookGuard({readiness, repaired: true});
+      res.macroState = readiness.macroState;
+    }
+    return res;
+  }
   const session = createSession({
     engine: baseline.engine,
     store,
     context: readContext,
+    inspectWorldbook,
     canCapturePersonalPlaces: !packages?.required,
     workshop,
     preSendHook: opts => fastSemanticController?.runPreSend?.(opts),
@@ -248,13 +273,24 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   await session.start();
   installCastMessageFormatter(readContext(), { isEnabled: isCastUiEnabled });
   if (!workflowDemo) {
+    let castSettings, castSettingsEngine, castSettingsRevision;
+    const readCastSettings = () => {
+      const saved = store.read();
+      if (castSettingsEngine !== session.engine || castSettingsRevision !== saved.revision) {
+        castSettings = session.engine.normalizeSettings(saved.livingJapanSettings);
+        castSettingsEngine = session.engine;
+        castSettingsRevision = saved.revision;
+      }
+      return castSettings;
+    };
     castTracker = createCastFloorTracker({
       getContext: readContext,
       getCatalog: () => catalog,
       getEngine: () => session.engine,
       getStore: () => store,
+      getSettings: readCastSettings,
       getPrepareRequest: () => prepareUserData?.prepareRequest || null,
-      onChange: () => { castUi?.render(); if (shell && !shell.hidden) emit(); },
+      onChange: () => { castUi?.render(); if (shell && !shell.hidden) emit('cast'); },
     });
     castUi = createCastInteractionUI({
       document,
@@ -262,6 +298,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       store,
       entry,
       tracker: castTracker,
+      getSettings: readCastSettings,
       getContext: readContext,
       getEngine: () => session.engine,
       getCatalog: () => catalog,
@@ -854,31 +891,13 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       doc: document,
       ...opts,
     }),
-    injectBoundCharacterWorldbook: (opts = {}) => injectCompanionEntriesIntoBoundCharacterBook(readContext, {
-      depth: session.engine.normalizeSettings(store.read().livingJapanSettings).castRuleDepth,
-      doc: document,
-      ...opts,
-    }),
+    injectBoundCharacterWorldbook: (opts = {}) => repairWorldbook(injectCompanionEntriesIntoBoundCharacterBook, opts),
     cleanInjectedCharacterWorldbook: (opts = {}) => cleanInjectedEntriesFromBoundCharacterBook(readContext, {
       doc: document,
       ...opts,
     }),
-    mountGlobalCompanionWorldbook: (opts = {}) => ensureCompanionGlobalWorldbookMounted(readContext, {
-      depth: session.engine.normalizeSettings(store.read().livingJapanSettings).castRuleDepth,
-      doc: document,
-      fetcher,
-      ...opts,
-    }),
-    inspectEnvironmentReadiness: (opts = {}) => {
-      const s = session.engine.normalizeSettings(store.read().livingJapanSettings);
-      return inspectCastEnvironmentReadiness(readContext, {
-        doc: document,
-        castSourceMode: s.castSourceMode,
-        masterEnabled: s.masterEnabled,
-        castTrackingEnabled: s.castTrackingEnabled,
-        ...opts,
-      });
-    },
+    mountGlobalCompanionWorldbook: (opts = {}) => repairWorldbook(ensureCompanionGlobalWorldbookMounted, {fetcher, ...opts}),
+    inspectEnvironmentReadiness: inspectWorldbook,
     openPackages: (...args) => packages?.open(...args),
     canLeave: async ask => !frame?.contentWindow?.LivingJapanView?.leave || await frame.contentWindow.LivingJapanView.leave(ask),
     isOpen: () => Boolean(shell && !shell.hidden),

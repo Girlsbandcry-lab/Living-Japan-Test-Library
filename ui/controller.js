@@ -665,13 +665,16 @@ async function activateLayout(resume){
   seenRevision=saved.revision;
   detachTextareaHeights=mountTextareaHeights(document,bridge.store,saved.livingJapanUIPreferences,ui.notify);
   lastFocusModeKey = `${Boolean(ui.state.castPlacePick)}:${Boolean(ui.state.castScopePick)}`;
-  unsubscribe=bridge.subscribe(()=>{
+  unsubscribe=bridge.subscribe(change=>{
+    if (change === 'cast') {
+      if (ui.state.page === 'map') modules.map?.renderCastPositions();
+      return;
+    }
     const focusModeKey = `${Boolean(ui.state.castPlacePick)}:${Boolean(ui.state.castScopePick)}`;
     const focusModeChanged = focusModeKey !== lastFocusModeKey;
     const nowFocusPicking = Boolean(ui.state.castPlacePick || ui.state.castScopePick);
     lastFocusModeKey = focusModeKey;
     renderTools();
-    ui.renderContextReturn?.();
     if(ui.state.castPlacePick && !['map', 'region'].includes(ui.state.page)) {
       void ui.showPage('map');
     } else if(ui.state.castScopePick && !['map', 'region'].includes(ui.state.page)) {
@@ -682,7 +685,7 @@ async function activateLayout(resume){
       if (focusModeChanged) {
         modules.region?.render?.({ preserveList: nowFocusPicking });
       } else if (ui.state.castScopePick) {
-        modules.region?.syncCastScopeChecklist?.();
+        modules.region?.syncCastScopeControls?.();
       }
     }
     const revision=bridge.store.read().revision;
@@ -712,12 +715,12 @@ async function activateLayout(resume){
     retainedMap=null;
     const restoring=modules.map?.activateLayout();
     renderTools();
-    ui.renderContextReturn?.();
     if(restoring)await restoring;
     if(ticket!==activation)return;
     const targetPage = ui.state.page || ui.state.sessionViewMemory?.page || 'map';
     const rememberedSettingsTab = resume?.settingsTab || (targetPage === 'settings' ? ui.state.sessionViewMemory?.settingsTab : null);
     if(!reuse)await ui.displayPage(targetPage, rememberedSettingsTab);
+    else if(targetPage==='map')modules.map?.renderCastPositions();
     else if(ui.state.page==='region')modules.region?.refreshBreadcrumbs?.();
     if(ticket!==activation)return;
     if(targetPage === 'diagnostic' && ui.state.sessionViewMemory?.diagnosticTab) {

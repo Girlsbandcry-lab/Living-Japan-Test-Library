@@ -188,6 +188,11 @@ export function comparePhoneticHeadNames(aRaw = '', bRaw = '', direction = 'asc'
   return direction === 'desc' ? -cmp : cmp;
 }
 
+export function isOwnedAnchorWorldbookEntry(entry) {
+  return entry?.comment === ANCHOR_ENTRY_COMMENT &&
+    (entry.livingJapanOwned === 'anchor' || /^\[角色常驻活动据点\]\r?\n下面是各角色/u.test(String(entry.content || '')));
+}
+
 export function isInternalLivingJapanEntry(entry) {
   if (!entry || typeof entry !== 'object') return false;
   const comment = String(entry.comment || '').trim();

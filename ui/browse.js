@@ -128,6 +128,7 @@ export function mountBrowser(ui) {
     if (desktop) {
       $('#loc10DetailName').textContent = '选择点位或地区';
       $('#loc10DetailKind').textContent = '';
+      $('#loc10DetailHead [data-browse-scope-toggle]')?.remove();
       setDesktopLedger('');
       setDesktopDetailContent('<div class="lj-empty">点击中栏条目直读详情、关联词条与常驻正文；含下辖的条目可点右侧数量按钮继续进入。</div>');
     }
@@ -152,7 +153,10 @@ export function mountBrowser(ui) {
     ui.state.browser = { ...snapshot(), expanded: [...expanded], searchHistory: history.read() };
     if (ui.state.castScopePick || ui.state.castPlacePick) ui.renderContextReturn?.();
   };
-  scroll?.addEventListener('scroll', remember, { passive: true });
+  const rememberScroll = () => {
+    if (ui.state.browser) ui.state.browser.scrollTop = scroll.scrollTop;
+  };
+  scroll?.addEventListener('scroll', rememberScroll, { passive: true });
   function collectModifiedEntityIdList() {
     const storeData = ui.bridge.store.read() || {};
     return [...new Set([
@@ -383,7 +387,7 @@ export function mountBrowser(ui) {
     const focusPickBtn = (!isAdmin && !subject.browseOnly && ui.state.castPlacePick)
       ? `<button type="button" class="lj-button ${e.id === selectedId ? 'primary' : 'is-accent'} lj-mini-act lj-focus-row-pick" data-action="browse-cast-pick-place" data-id="${esc(e.id)}">${e.id === selectedId ? '✓ 已选' : '＋ 选入'}</button>`
       : '';
-    const favCell = focusPickBtn || rowFav || '<span class="lj-fav-slot-spacer" aria-hidden="true"></span>';
+    const favCell = scopeToggleMarkup(subject) || focusPickBtn || rowFav || '<span class="lj-fav-slot-spacer" aria-hidden="true"></span>';
     return `<li class="lj-row ${e.id === selectedId ? 'selected' : ''}${isAdmin ? ' is-admin-row' : ''}" data-entity-row="${esc(e.id)}"><button class="lj-namebutton" ${action}="${esc(e.id)}" title="${esc(name + (subtitle ? ' — ' + subtitle : ''))}"><span class="lj-name">${esc(name)}</span><span class="lj-place-subline"><i class="lj-place-chip" title="${esc(type)}">${esc(type)}</i><span class="lj-place-summary">${esc(subtitle)}</span>${badges ? '<span class="lj-row-badges-tail">' + badges + '</span>' : ''}</span></button>${rowHid}${children}${favCell}</li>`;
   }
 
@@ -616,19 +620,31 @@ export function mountBrowser(ui) {
   let browseScopePickRef = null;
   let browseScopeSortMode = 'default';
 
-  function syncCastScopeChecklist() {
-    if (!list) return;
-    const wrap = list.querySelector('[data-browse-scope-checklist]');
+  // LJ-R57-SCOPE-IN-PLACE: the directory and open detail share the picker's selection.
+  function scopeToggleMarkup(entity) {
     const pick = ui.state.castScopePick;
-    if (!wrap || !pick) return;
-    const selectedSet = pick.selectedIds instanceof Set ? pick.selectedIds : new Set(pick.selectedIds || []);
-    for (const box of wrap.querySelectorAll('input[data-cast-scope-checkbox]')) {
+    if (!pick?.scopeIndex?.scopeById?.has(entity.id)) return '';
+    const on = pick.selectedIds.has(entity.id);
+    return `<button type="button" class="lj-button lj-mini-act lj-scope-toggle" data-browse-scope-toggle="${esc(entity.id)}" aria-label="勾选${esc(entity.name || entity.label)}" aria-pressed="${on}">${on ? '✓ 已勾选' : '＋ 勾选此区'}</button>`;
+  }
+
+  function syncCastScopeControls() {
+    const pick = ui.state.castScopePick;
+    if (!root || !pick) return;
+    const selectedSet = pick.selectedIds;
+    for (const box of root.querySelectorAll('input[data-cast-scope-checkbox]')) {
       const sid = box.dataset.castScopeCheckbox;
       const on = Boolean(sid && selectedSet.has(sid));
       if (box.checked !== on) box.checked = on;
       box.closest('.lj-browse-scope-item')?.classList.toggle('is-on', on);
     }
-    const cntEl = wrap.querySelector('[data-browse-scope-count]');
+    for (const toggle of root.querySelectorAll('[data-browse-scope-toggle]')) {
+      const on = selectedSet.has(toggle.dataset.browseScopeToggle);
+      if (toggle.getAttribute('aria-pressed') === String(on)) continue;
+      toggle.setAttribute('aria-pressed', String(on));
+      toggle.textContent = on ? '✓ 已勾选' : '＋ 勾选此区';
+    }
+    const cntEl = root.querySelector('[data-browse-scope-count]');
     if (cntEl) cntEl.textContent = `已选 ${selectedSet.size} 区`;
   }
 
@@ -971,7 +987,7 @@ export function mountBrowser(ui) {
     const drillBtn = renderDrillButton(childCount, `data-enter="${esc(e.id)}" ${pathAttribute(selectedPath)}`, '下辖');
     const links = detailPathMarkup(trails), location = links ? `<nav class="lj-detail-path" aria-label="上级路径">${links}</nav>` : '';
     const placeLabel = esc(e.name || e.label || e.id);
-    const heading = (jumps = '', coordinate = '') => desktop ? '' : `<header class="lj-mobile-detail-head"><h3 title="${placeLabel}">${placeLabel}</h3><nav class="lj-detail-quick-nav" aria-label="跳到详情分区">${jumps}</nav><button type="button" class="lj-detail-close-top" data-action="browse-collapse-detail">收起 ▴</button></header><div class="lj-detail-meta-strip"><span class="lj-cat-tag">${esc(e.displayType || e.type || '地区')}</span>${coordinate}</div>`;
+    const heading = (jumps = '', coordinate = '') => desktop ? '' : `<header class="lj-mobile-detail-head"><h3 title="${placeLabel}">${placeLabel}</h3>${scopeToggleMarkup(e)}<nav class="lj-detail-quick-nav" aria-label="跳到详情分区">${jumps}</nav><button type="button" class="lj-detail-close-top" data-action="browse-collapse-detail">收起 ▴</button></header><div class="lj-detail-meta-strip"><span class="lj-cat-tag">${esc(e.displayType || e.type || '地区')}</span>${coordinate}</div>`;
     const closeBottom = desktop ? '' : `<button type="button" class="lj-detail-close-bottom" data-action="browse-collapse-detail">▴ 收起「${placeLabel}」详情</button>`;
 
     const relatedCard = `<details class="lj-detail-card lj-browse-related" data-browse-related ${relatedOpen ? 'open' : ''}><summary>相关地点</summary><div class="lj-related-panel"></div></details>`;
@@ -1092,6 +1108,8 @@ export function mountBrowser(ui) {
     if (ticket !== request || id !== selectedId) return;
     if (desktop) {
       $('#loc10DetailName').textContent = e.name || e.label;
+      $('#loc10DetailHead [data-browse-scope-toggle]')?.remove();
+      $('#loc10DetailKind').insertAdjacentHTML('afterend', scopeToggleMarkup(e));
       const numBadge = interfaceMode(ui) !== 'simple' && !e.browseOnly && isPlaceNumber(e.id) ? ` · #${e.id}` : '';
       $('#loc10DetailKind').textContent = (e.displayType || e.type || '地区') + numBadge;
       setDesktopDetailContent(detail(e, trails, deletable));
@@ -1217,19 +1235,7 @@ export function mountBrowser(ui) {
     const scopeBox = event.target.closest('input[data-cast-scope-checkbox]');
     if (scopeBox) {
       const sid = scopeBox.dataset.castScopeCheckbox;
-      if (sid) {
-        ui.bridge?.toggleCastScopePickIds?.([sid], scopeBox.checked ? 'add' : 'remove');
-        ui.renderContextReturn?.();
-        // Update checkbox highlight & count in place without re-sorting/jumping the list mid-click!
-        const itemEl = scopeBox.closest('.lj-browse-scope-item');
-        if (itemEl) itemEl.classList.toggle('is-on', Boolean(scopeBox.checked));
-        const cntEl = list?.querySelector('[data-browse-scope-count]');
-        if (cntEl) {
-          const rawSel = ui.state.castScopePick?.selectedIds;
-          const sz = rawSel instanceof Set ? rawSel.size : (Array.isArray(rawSel) ? rawSel.length : 0);
-          cntEl.textContent = `已选 ${sz} 区`;
-        }
-      }
+      if (sid) ui.bridge?.toggleCastScopePickIds?.([sid], scopeBox.checked ? 'add' : 'remove');
       return;
     }
     const scopeSortSel = event.target.closest('select[data-browse-scope-sort]');
@@ -1273,6 +1279,10 @@ export function mountBrowser(ui) {
     const n = event.target.closest('button'); if (!n) return;
     try {
       if (n.disabled) return;
+      if (n.dataset.browseScopeToggle) {
+        ui.bridge?.toggleCastScopePickIds?.([n.dataset.browseScopeToggle], 'toggle');
+        return;
+      }
       if (n.dataset.browseFold) {
         const folded = n.closest('section').classList.toggle('is-browse-folded');
         if (folded) foldedCards.add(n.dataset.browseFold); else foldedCards.delete(n.dataset.browseFold);
@@ -1600,7 +1610,8 @@ export function mountBrowser(ui) {
     await enter(parentId || top, 0, {skipEditorGuard:true});
     ui.notify('已删除自建点位');
   };
-  return { render, locate, refreshBreadcrumbs, syncCastScopeChecklist, destroy() {
+  return { render, locate, refreshBreadcrumbs, syncCastScopeControls, destroy() {
+    scroll?.removeEventListener('scroll', rememberScroll);
     for (const {scroll} of crumbBars.values()) scroll.destroy();
     crumbBars.clear();
   } };

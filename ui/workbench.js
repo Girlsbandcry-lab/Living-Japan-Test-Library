@@ -2177,6 +2177,9 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
 
     host.querySelector('[data-ai-act="commit-approved-summary"]')?.addEventListener('click', async e => {
       const btn = e.currentTarget;
+      if (state.summaryCommitPending) return;
+      state.summaryCommitPending = true;
+      btn.disabled = true;
       try {
         const result = await commitStageSummaryToWorldbook({
           bookName: state.summaryDraftBook,
@@ -2204,6 +2207,9 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
         renderAiPanel();
       } catch (err) {
         notify(`写入世界书未完成：${err.message || err}`, true);
+      } finally {
+        state.summaryCommitPending = false;
+        btn.disabled = false;
       }
     });
 

@@ -1,4 +1,5 @@
 import { MATERIAL_LAYER_LABELS as LABELS } from '../src/material-catalog.js';
+import {birdGuards} from '../src/bird-guard-copy.js';
 import { ambiguousAreaMessage } from './diagnostic-reasons.js';
 import {diagnosticEntries} from './diagnostic-entries.js';
 import {currentDisabledScopes} from './diagnostic-disabled.js';
@@ -298,9 +299,9 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
         return `<div data-diag-row-id="${esc(item.id)}" data-diag-kind="${esc(item.kind || '')}" class="check11-row check11-row-v4 is-status-${esc(item.status)}"><button type="button" class="check11-row-open" ${rowTarget}><span class="check11-name"><strong${placeName}>${esc(item.name)}</strong>${layerBadge(item, record)}</span><span class="check11-status ${item.status}">${esc(badgeText)}</span><span class="check11-source" title="${esc(item.source)}">${esc(item.source)}</span><span class="check11-reason" title="${esc(reasonBody)}"><span>${esc(reasonBody || '')}</span></span></button><span class="check11-fix-cell">${fixBtn}</span></div>`;
       }
       return `<div data-diag-row-id="${esc(item.id)}" data-diag-kind="${esc(item.kind || '')}" class="li lj-diagnostic-result lj-diag-row-v4 is-status-${esc(item.status)}${!desktop ? ' mobile-diag-result' : ''}"><button type="button" class="lj-diag-open-btn" ${rowTarget}><span class="lj-diag-title-line"><span class="name"${placeName}>${esc(item.name)}</span>${layerBadge(item, record)}</span><span class="meta">${esc(item.source)}</span>${reasonBody ? `<span class="reason"><span>${esc(reasonBody)}</span></span>` : ''}</button><div class="lj-diag-side-col"><span class="tag ${['closed', 'empty'].includes(item.status) ? 'warn' : item.status === 'injected' ? 'ok' : ''}">${esc(badgeText)}</span>${fixBtn}</div></div>`;
-    }).join('') : `<p class="${desktop ? 'check11-empty' : 'search-empty'}">${record?.diagnostics?.reason === 'macro_expanded_but_dropped'
+    }).join('') : `<p class="${desktop ? 'check11-empty' : 'search-empty'}">${esc(birdGuards[record?.diagnostics?.worldbookGuard]?.help || '') || (record?.diagnostics?.reason === 'macro_expanded_but_dropped'
       ? '酒馆已展开 {{livingjapan}}，但最终发送内容里没有这段背景。请在当前预设启用 World Info (↑Char / 角色定义之前)。自建世界书条目请打开蓝灯常驻，并勾选「忽略预算（Ignore Budget）」。'
-      : record ? (filter !== 'all' || query.trim() ? '没有符合当前筛选的内容。' : '这轮没有需要显示的内容。') : statusText(record)}</p>`;
+      : record ? (filter !== 'all' || query.trim() ? '没有符合当前筛选的内容。' : '这轮没有需要显示的内容。') : statusText(record))}</p>`;
   }
 
   let scopeData,scopePlaces=new Map();

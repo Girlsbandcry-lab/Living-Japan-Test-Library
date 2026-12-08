@@ -498,6 +498,7 @@ export function buildSubApiSkipMetadata() {
 }
 
 let activeSkipGuardCount = 0;
+const guardedContexts = new WeakMap();
 
 async function withSubApiPluginSkipGuard(context, task, signal = null) {
   const ctx = (typeof context === 'function' ? context() : context) || null;
@@ -505,7 +506,13 @@ async function withSubApiPluginSkipGuard(context, task, signal = null) {
   activeSkipGuardCount += 1;
   globalThis.__LJ_SUB_API_SKIP_HOOKS__ = true;
   if (ctx && typeof ctx === 'object') {
-    ctx.__ljSubApiSkipExternalHooks = buildSubApiSkipMetadata();
+    // LJ58-SUB-CONTEXT: overlapping calls can receive different host context objects.
+    const owner = guardedContexts.get(ctx);
+    if (owner) owner.count++;
+    else {
+      guardedContexts.set(ctx, { count: 1, previous: Object.getOwnPropertyDescriptor(ctx, '__ljSubApiSkipExternalHooks') });
+      ctx.__ljSubApiSkipExternalHooks = buildSubApiSkipMetadata();
+    }
   }
   const release = () => {
     if (released) return;
@@ -513,9 +520,12 @@ async function withSubApiPluginSkipGuard(context, task, signal = null) {
     activeSkipGuardCount = Math.max(0, activeSkipGuardCount - 1);
     if (activeSkipGuardCount === 0) {
       delete globalThis.__LJ_SUB_API_SKIP_HOOKS__;
-      if (ctx && typeof ctx === 'object') {
-        delete ctx.__ljSubApiSkipExternalHooks;
-      }
+    }
+    const owner = ctx && guardedContexts.get(ctx);
+    if (owner && --owner.count === 0) {
+      guardedContexts.delete(ctx);
+      if (owner.previous) Object.defineProperty(ctx, '__ljSubApiSkipExternalHooks', owner.previous);
+      else delete ctx.__ljSubApiSkipExternalHooks;
     }
   };
   if (signal?.aborted) {

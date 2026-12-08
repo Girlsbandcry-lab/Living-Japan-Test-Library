@@ -23,6 +23,7 @@ import {
   installCastMessageFormatter,
 } from '../src/cast-tag-parser.js';
 import { inputChannelPlaceText, buildLocationComment } from '../src/traffic-comment.js';
+
 import { MAP_POINT_CATEGORIES_V3 } from '../src/place-taxonomy-v3.js';
 import {
   ALL_46_PREFIXES,
@@ -33,6 +34,26 @@ import {
   injectActionIntoTextarea,
 } from '../src/cast-drama-actions.js';
 import { loadBaseline, createBaselineEngine } from '../src/baseline.js';
+
+test('同层等长右滑保留相同尾段时读取新名录，同次刷新只解析一次合住地点', async () => {
+  const text = name => `<ljworld_cast>\n${name} | 河原町团地 | 等人\n乙子 | 河原町团地 | 看书\n</ljworld_cast>\n${'尾段'.repeat(90)}`;
+  const floor = { is_user: false, mes: text('甲子') };
+  let searches = 0;
+  const place = {id: 'home', name: '河原町团地'};
+  const tracker = createCastFloorTracker({
+    getContext: () => ({chatId: 'cast-swipe', chat: [floor]}),
+    getCatalog: () => ({ search: async () => { searches++; return [place]; } }),
+    persistSubSnapshots: false,
+  });
+  for (const name of ['甲子', '丙子', '甲子']) {
+    floor.mes = text(name);
+    searches = 0;
+    const state = await tracker.refresh();
+    assert.deepEqual(state.characters.map(row => row.name), [name, '乙子']);
+    assert.deepEqual(state.characters.map(row => row.placeEntity?.id), ['home', 'home']);
+    assert.equal(searches, 1);
+  }
+});
 
 const LOCKED_FULL_RULE_PROMPT = `<ljworld_cast_rule>
 [角色位置与场外平行动态]

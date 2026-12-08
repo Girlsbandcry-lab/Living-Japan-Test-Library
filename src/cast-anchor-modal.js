@@ -378,7 +378,7 @@ export function createCastAnchorPlannerModal({
 
   function renderEnvBarHtml() {
     const r = modalState.readiness;
-    const primary = modalState.primaryWorldbookLabel;
+    const primary = r?.boundPrimaryBook ?? modalState.primaryWorldbookLabel;
     const hasCard = modalState.cards.length > 0;
     const isForbiddenPrimary = Boolean(
       primary && (modalState.forbiddenBookNames.has(primary) || modalState.forbiddenBookNames.has(primary.toLowerCase()))
@@ -409,16 +409,25 @@ export function createCastAnchorPlannerModal({
       );
     }
 
+    if (r?.macroState === 'slot-closed' || r?.macroState === 'unknown') {
+      const issue = r.macroState === 'slot-closed'
+        ? '宏条目已在书中。请在聊天补全预设里打开「World Info (↑Char)／角色定义之前」。'
+        : '当前世界书未能完整读取，请重试检测。';
+      return `<div class="lj-cmodal-envbar is-warn"><div class="lj-cmodal-env-copy"><strong>${esc(issue)}</strong></div>` +
+        '<button type="button" class="lj-cmodal-btn" data-anchor-action="refresh-readiness">↻ 重新检测</button></div>';
+    }
     if (r?.canReadWrite && (!r.hasMacro || !r.hasTimeLoc)) {
+      const issue = r.macroState === 'bound-inactive' ? `《${r.inactiveMacroBook}》有背景宏，但当前发言角色没有启用这本书。`
+        : r.hasMacro ? '背景宏已就位，缺少启用的时间地点栏。'
+        : '当前角色书和已启用的世界书里未找到开启的 {{livingjapan}} 条目。';
       return (
         `<div class="lj-cmodal-envbar is-warn">` +
           `<div class="lj-cmodal-env-copy">` +
-            `<strong>⚠ 尚未检测到 {{livingjapan}} 提示词展开位：</strong>` +
-            `<span>建议一键挂载全局配套世界书，或直接补入当前角色书</span>` +
+            `<strong>${esc(issue)}</strong>` +
           `</div>` +
           `<div class="lj-cmodal-env-actions">` +
             `<button type="button" class="lj-cmodal-btn is-primary" data-anchor-action="fix-mount-global" ${modalState.fixingEnv ? 'disabled' : ''}>一键挂载全局配套世界书</button>` +
-            `<button type="button" class="lj-cmodal-btn" data-anchor-action="fix-inject-bound" ${modalState.fixingEnv ? 'disabled' : ''}>直接补入当前角色书</button>` +
+            `<button type="button" class="lj-cmodal-btn" data-anchor-action="fix-inject-bound" ${modalState.fixingEnv || !r.boundPrimaryBook ? 'disabled' : ''}>直接补入当前角色书</button>` +
           `</div>` +
         `</div>`
       );
@@ -2146,7 +2155,7 @@ export function createCastAnchorPlannerModal({
       modalState.fixingEnv = true;
       render();
       try {
-        const res = await cleanInjectedCharacterWorldbook({ bookName: modalState.primaryWorldbookLabel });
+        const res = await cleanInjectedCharacterWorldbook({ bookName: modalState.readiness?.boundPrimaryBook ?? modalState.primaryWorldbookLabel });
         modalState.draftCharacters = [];
         await refreshReadinessOnly();
         await onSaved?.();

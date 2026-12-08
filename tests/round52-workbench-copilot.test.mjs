@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { runLayoutCheck, systemBrowser } from './helpers/browser-layouts.mjs';
 import { createCanonicalPlaces } from '../src/canonical-places.js';
 import { buildCapitalPlaceDirectory, applyCapitalPlaceDirectory } from '../src/capital-map-directory.js';
 import { validateContentFile } from '../src/content-file.js';
@@ -205,6 +206,81 @@ test('角色卡蓝灯常驻世界书读取过滤与阶段总结先审后写独�
   assert.equal(savedBook.entries['0'].disable, false);
   assert.match(savedBook.entries['0'].comment, /人工审定版/);
   assert.match(savedBook.entries['0'].content, /西侧设无窗医疗室/);
+});
+
+test('制作台读取目标书失败或拿到无效条目时中止，保留原书', async () => {
+  const failures = [
+    () => { throw Error('连接中断'); },
+    () => new Response('读取失败', { status: 500 }),
+    () => new Response('{'),
+    () => Response.json({ entries: [] }),
+    () => Response.json({}),
+  ];
+  for (const failedRead of failures) {
+    const calls = [];
+    await assert.rejects(commitStageSummaryToWorldbook({
+      bookName: '舞台制作记录', entryTitle: '排练', entryBody: '试读阶段。',
+      fetcher: async url => {
+        calls.push(url);
+        return failedRead();
+      },
+    }));
+    assert.deepEqual(calls, ['/api/worldinfo/get']);
+  }
+});
+
+test('制作台追加总结保留顶层元数据，并避开条目数字键与已声明 UID', async () => {
+  const book = {
+    title: '舞台制作记录', extensions: { authorNote: '手工保留' },
+    entries: {
+      '9': { comment: '旧条目漏了 UID', content: '原稿甲' },
+      '3': { uid: 7, comment: '旧条目键和 UID 不同', content: '原稿乙' },
+    },
+  };
+  let written;
+  const result = await commitStageSummaryToWorldbook({
+    bookName: '舞台制作记录', entryTitle: '排练', entryBody: '试读阶段。',
+    fetcher: async (url, options) => {
+      if (url === '/api/worldinfo/get') return Response.json(book);
+      assert.equal(url, '/api/worldinfo/edit');
+      written = JSON.parse(options.body).data;
+      return Response.json({});
+    },
+  });
+  assert.equal(result.uid, 10);
+  assert.equal(result.entryCount, 3);
+  assert.equal(written.entries[10].comment, '排练');
+  delete written.entries[10];
+  assert.deepEqual(written, book);
+});
+
+test('同一本制作台世界书并行追加两份不同总结，分别入库且保留旧条目', systemBrowser, async t => {
+  const result = await runLayoutCheck(t, ['desktop'],
+    "import { commitStageSummaryToWorldbook } from '/src/workbench-copilot.js';",
+    async () => {
+      let book = await fetch('/fixture/stage-book.json').then(response => response.json());
+      const fetcher = async (url, options) => {
+        if (url === '/api/worldinfo/get') {
+          const snapshot = Response.json(book);
+          await new Promise(done => setTimeout(done, 10));
+          return snapshot;
+        }
+        if (url !== '/api/worldinfo/edit') throw Error('意外请求');
+        book = JSON.parse(options.body).data;
+        return Response.json({});
+      };
+      const results = await Promise.all(['排练 A', '排练 B'].map(entryTitle =>
+        commitStageSummaryToWorldbook({bookName: '并发试读', entryTitle, entryBody: '试读阶段。', fetcher})
+      ));
+      if (new Set(results.map(result => result.uid)).size !== 2) throw Error('两次写入占用同一编号');
+      const titles = Object.values(book.entries).map(entry => entry.comment);
+      if (titles.length !== 3 || !['原稿','排练 A','排练 B'].every(title => titles.includes(title))) {
+        throw Error('并行保存后丢失条目：' + titles.join('、'));
+      }
+    },
+    { '/fixture/stage-book.json': {entries: {'0': {uid: 0, comment: '原稿'}}} }
+  );
+  assert.deepEqual(result, ['ok']);
 });
 
 test('开局评估零底表正文泄露 + 待写目标清单分批洁净无历史自动生产（绝不携带前序批次过往正文）', async () => {

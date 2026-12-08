@@ -11,10 +11,11 @@ import {
   estimateEntryTokens,
   isContainerCardName,
   isInternalLivingJapanEntry,
+  isOwnedAnchorWorldbookEntry,
   readActiveCastCharacters,
   resolveCharacterPrimaryWorldbookName,
 } from './cast-character-reader.js';
-import { companionWorldbookTitle } from './companion-worldbook.js';
+import { checkedEntries, companionWorldbookTitle, nextEntryUid } from './companion-worldbook.js';
 import { isLivingArea } from './living-area-map.js';
 import { isSpatialPlace, placeAdministrativeIdentity } from './place-admin-context.js';
 import { resolveSpatialParentChain, surfaceNameOf } from './place-surface-names.js';
@@ -2879,13 +2880,15 @@ function isCompanionMacroWorldbookData(bookData) {
     ? Object.values(bookData.entries).filter(e => e && typeof e === 'object')
     : [];
   if (!entries.length) return false;
-  const hasLjMacro = entries.some(e => /\{\{livingjapan\}\}/i.test(String(e.content || '')));
+  const macroOnly = /^\s*(?:---\s*)?\{\{livingjapan\}\}\s*(?:---)?\s*$/i;
+  const hasLjMacro = entries.some(e => macroOnly.test(String(e.content || '')));
   if (!hasLjMacro) return false;
   // Section 12(五)(1): If the character's own bound worldbook was explicitly patched via
   // "跳过挂全局，直接补入当前绑定角色书" ('【Living Japan】展开宏&提示词注入位置'), or already contains
   // character anchors or any non-internal character/world lore entries, it is NOT a standalone companion macro book!
   const explicitlyPatchedCharBook = entries.some(e =>
-    String(e.comment || '').trim() === '【Living Japan】展开宏&提示词注入位置'
+    ['macro','time','locator','anchor'].includes(e.livingJapanOwned)
+    || String(e.comment || '').trim() === '【Living Japan】展开宏&提示词注入位置'
     || String(e.comment || '').trim() === ANCHOR_ENTRY_COMMENT
     || String(e.content || '').includes('[角色常驻活动据点]')
   );
@@ -2893,6 +2896,7 @@ function isCompanionMacroWorldbookData(bookData) {
   const hasCharacterOrWorldLore = entries.some(e => {
     const cmt = String(e.comment || '').trim();
     if (cmt.includes('random池') || cmt.includes('别开')) return false;
+    if (/\{\{livingjapan\}\}/i.test(String(e.content || '')) && !macroOnly.test(e.content)) return true;
     return !isInternalLivingJapanEntry(e);
   });
   return !hasCharacterOrWorldLore;
@@ -2940,12 +2944,7 @@ function upsertTopAnchorEntryInBookData(bookData, contentText) {
   const entriesObj = data.entries && typeof data.entries === 'object' ? data.entries : {};
   data.entries = entriesObj;
 
-  const matchingKeys = Object.keys(entriesObj).filter(k => {
-    const e = entriesObj[k];
-    if (!e || typeof e !== 'object') return false;
-    return String(e.comment || '').trim() === ANCHOR_ENTRY_COMMENT
-      || String(e.content || '').includes('[角色常驻活动据点]');
-  });
+  const matchingKeys = Object.keys(entriesObj).filter(k => isOwnedAnchorWorldbookEntry(entriesObj[k]));
 
   // Deduplicate any accidental extra anchor entries so they never stack
   for (let i = 1; i < matchingKeys.length; i++) {
@@ -2957,6 +2956,7 @@ function upsertTopAnchorEntryInBookData(bookData, contentText) {
   if (matchingKeys.length > 0) {
     const targetKey = matchingKeys[0];
     const existing = entriesObj[targetKey];
+    existing.livingJapanOwned = 'anchor';
     existing.comment = ANCHOR_ENTRY_COMMENT;
     existing.content = contentText;
     existing.constant = true;
@@ -2974,8 +2974,7 @@ function upsertTopAnchorEntryInBookData(bookData, contentText) {
     return { data, createdNewEntry: false, uid: existing.uid };
   }
 
-  const existingUids = remainingEntries.map(e => Number(e.uid)).filter(Number.isFinite);
-  const nextUid = existingUids.length ? Math.max(...existingUids) + 1 : 0;
+  const nextUid = nextEntryUid(entriesObj);
 
   // Place visually at displayIndex 0 at top of World Info editor list
   const hasZeroDisplay = remainingEntries.some(e => Number(e.displayIndex) === 0);
@@ -2988,6 +2987,7 @@ function upsertTopAnchorEntryInBookData(bookData, contentText) {
   }
 
   entriesObj[String(nextUid)] = {
+    livingJapanOwned: 'anchor',
     uid: nextUid,
     key: [],
     keysecondary: [],
@@ -3102,11 +3102,8 @@ export async function saveAnchorsToCharacterPrimaryWorldbook({
   );
 
   if (targetBookName && !isForbiddenBook) {
-    try {
-      loadedData = await ctx.loadWorldInfo(targetBookName);
-    } catch {
-      loadedData = null;
-    }
+    loadedData = await ctx.loadWorldInfo(targetBookName);
+    checkedEntries(loadedData, targetBookName);
     // Section 12(五)(1): Only block pure standalone/renamed companion macro worldbooks that have zero character lore
     // and were NOT explicitly patched into the character's bound book via "直接补入当前角色书".
     if (loadedData && isCompanionMacroWorldbookData(loadedData)) {
@@ -3127,10 +3124,6 @@ export async function saveAnchorsToCharacterPrimaryWorldbook({
       await ctx.writeExtensionField(leadRef.chid, 'world', targetBookName);
     }
     syncBoundWorldDomIfActive(doc, Number(ctx.characterId) === Number(leadRef.chid), targetBookName);
-  }
-
-  if (!loadedData || typeof loadedData !== 'object') {
-    loadedData = { entries: {} };
   }
 
   const { data: updatedData, createdNewEntry, uid } = upsertTopAnchorEntryInBookData(loadedData, contentText);
@@ -3218,9 +3211,7 @@ export async function clearAllAnchorsFromPrimaryWorldbook({
   if (!data || typeof data.entries !== 'object' || !data.entries) return { ok: true, removed: 0, bookName };
   let removed = 0;
   for (const [k, entry] of Object.entries(data.entries)) {
-    const cmt = String(entry?.comment || '').trim();
-    const body = String(entry?.content || '');
-    if (cmt === ANCHOR_ENTRY_COMMENT || body.includes('[角色常驻活动据点]')) {
+    if (isOwnedAnchorWorldbookEntry(entry)) {
       delete data.entries[k];
       removed += 1;
     }

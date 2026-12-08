@@ -5757,6 +5757,8 @@ body:is([data-layout="portrait"], [data-layout="mobile"]) .lj-browse-scope-grid 
 .lj-browse-scope-item:hover { background: var(--hover); }
 .lj-browse-scope-item.is-on { background: var(--soft); color: var(--accent); }
 .lj-browse-scope-item input { accent-color: var(--accent); flex: none; }
+.lj-scope-toggle { flex: none; min-inline-size: 6em; white-space: nowrap; }
+.lj-scope-toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); color: var(--accent); }
 .lj-browse-scope-copy { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
 .lj-browse-scope-item strong { font-weight: 600; flex: none; white-space: nowrap; }
 .lj-browse-scope-item small { color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -5773,6 +5775,15 @@ body:is([data-layout="portrait"], [data-layout="mobile"]) .lj-browse-scope-grid 
 }
 .lj-map-cast-nameplate-hud.is-collapsed {
   padding: 0; border: none; background: transparent; box-shadow: none;
+}
+.lj-map-cast-nameplate-hud:not(.is-collapsed) {
+  box-sizing: border-box;
+  width: 28rem;
+  height: var(--lj-plate-height, fit-content);
+  max-height: min(var(--lj-plate-height, 16rem), calc(100% - var(--lj-plate-clearance, 68px)));
+  background: var(--panel);
+  overflow: hidden;
+  backdrop-filter: none;
 }
 .lj-nameplate-pill-toggle {
   appearance: none; min-height: 26px; padding: 2px 10px; border-radius: 999px;
@@ -5799,21 +5810,24 @@ body[data-layout="desktop"] .work7.side-off .lj-map-cast-nameplate-hud {
 }
 body:is([data-layout="portrait"], [data-layout="mobile"]) #mapCanvas .lj-map-cast-nameplate-hud {
   left: 48px; top: auto; bottom: 8px; max-width: calc(100% - 92px); padding: 4px 6px;
+  --lj-plate-clearance: 16px;
 }
 body:is([data-layout="portrait"], [data-layout="mobile"]) #fullMapCanvas .lj-map-cast-nameplate-hud {
   left: 48px; top: 48px; bottom: auto; max-width: calc(100% - 116px); padding: 4px 6px;
 }
 body:is([data-layout="portrait"], [data-layout="mobile"]) #fullMapCanvas:is(:has(.search-history:not([hidden]):not([data-covered="true"])), :has(.lj-map-breadcrumb:not([hidden]))) .lj-map-cast-nameplate-hud {
   top: 80px;
+  --lj-plate-clearance: 88px;
 }
 body:is([data-layout="portrait"], [data-layout="mobile"]) #fullMapCanvas:has(.search-history:not([hidden]):not([data-covered="true"])):has(.lj-map-breadcrumb:not([hidden])) .lj-map-cast-nameplate-hud {
   top: 112px;
+  --lj-plate-clearance: 120px;
 }
 body:is([data-layout="portrait"], [data-layout="mobile"]) .lj-map-cast-nameplate-hud.is-collapsed {
   padding: 0;
 }
 .lj-nameplate-modes {
-  display: inline-flex; align-items: center; gap: 3px; align-self: flex-start;
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; align-self: flex-start;
 }
 .lj-nameplate-modes button {
   appearance: none; min-height: 22px; padding: 1px 7px; border-radius: 4px;
@@ -5824,14 +5838,27 @@ body:is([data-layout="portrait"], [data-layout="mobile"]) .lj-map-cast-nameplate
   background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff);
 }
 .lj-nameplate-chips {
-  display: flex; flex-wrap: wrap; gap: 4px; max-height: 62px; overflow-y: auto;
+  display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto; min-height: 0;
+  align-content: flex-start; overflow-y: auto; overscroll-behavior: contain;
+}
+.lj-map-cast-nameplate-hud [data-plate-resize] {
+  appearance: none; border: 0; border-radius: 4px; background: transparent;
+  display: grid; place-items: center; width: 100%; height: 16px; padding: 0;
+  flex: none; touch-action: none; cursor: ns-resize;
+}
+.lj-map-cast-nameplate-hud [data-plate-resize]::after {
+  content: ''; width: 36px; height: 3px; border-radius: 3px; background: var(--muted);
+}
+body:is([data-layout="portrait"], [data-layout="mobile"]) #mapCanvas [data-plate-resize] {
+  order: -1;
 }
 .lj-map-nameplate-chip {
   appearance: none; display: inline-flex; align-items: center; gap: 3px;
   min-height: 23px; padding: 1px 8px; border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
   background: var(--panel); color: var(--ink);
-  font-size: 11.5px; font-weight: 650; cursor: pointer; white-space: nowrap;
+  font-size: 11.5px; font-weight: 650; cursor: pointer;
+  max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: start;
 }
 .lj-map-nameplate-chip:hover,
 .lj-map-nameplate-chip.is-active {

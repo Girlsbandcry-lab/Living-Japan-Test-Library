@@ -1,5 +1,5 @@
 import { userPackageId } from './baseline.js';
-import { injectionGuardKind, guardHasDate } from './guard-diagnostics.js';
+import { injectionGuardKind, guardHasDate, worldbookGuardKind } from './guard-diagnostics.js';
 import { normalizeSurfacePlaceEntity } from './place-surface-names.js';
 import { projectLoadedText } from './text-resources.js';
 import { refreshPlaceReadingBody } from './place-reading.js';
@@ -23,7 +23,7 @@ import {
 
 // LJ-EXT-SESSION
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
-export function createSession({ engine: initialEngine, store, context = {}, onChange = () => {}, prepareUserData, textResources, ensureSharedBodies, canCapturePersonalPlaces = true, workshop, preSendHook = null, onAbortPreSend = null } = {}) {
+export function createSession({ engine: initialEngine, store, context = {}, onChange = () => {}, prepareUserData, textResources, ensureSharedBodies, canCapturePersonalPlaces = true, workshop, preSendHook = null, onAbortPreSend = null, inspectWorldbook = null } = {}) {
   let engine = initialEngine;
   let usingDraftPreviews = false;
   const newPlaceDrafts = new Set();
@@ -62,6 +62,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   let lastDiagnostics = null;
   let lastActualInjection = null;
   let guardKind = 'none';
+  let guardRevision = 0;
   let lastPreview = null;
   const diagnosticSnapshotSources = new WeakMap();
   let previewSerial = 0;
@@ -429,12 +430,16 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (dryRun || !request || request.dryRun || !request.gate.allowed || request.outbound) return;
     request.outbound = true;
     const expanded = request.expansion;
-    if (!expanded) return;
+    if (!expanded) {
+      if (inspectWorldbook) request.worldbookEvidence = inspectWorldbook().catch(() => null);
+      return;
+    }
     const text = expanded.prompt.trim();
     const contains = value => typeof value === 'string' ? value.includes(text)
       : Array.isArray(value) ? value.some(contains) : value && contains(value.content ?? value.text);
     if (text && !contains(payload?.prompt ?? payload?.input ?? payload?.messages)) {
       request.droppedAfterExpansion = true;
+      if (inspectWorldbook) request.worldbookEvidence = inspectWorldbook().catch(() => null);
       return;
     }
     lastActualInjection = expanded;
@@ -447,6 +452,23 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (request.awaitingReplyId != null && index !== request.awaitingReplyId) return;
     request.replyReceived = true;
     if (request.ended && !request.endTimer) request.endTimer = setTimeout(() => finishRequest(request), 0);
+  }
+
+  async function refreshWorldbookGuard({repaired = false, readiness} = {}) {
+    const record = lastActualInjection;
+    if (!['macro_not_expanded', 'macro_dropped'].includes(record?.status)) return;
+    const revision = ++guardRevision;
+    let evidence = await readiness;
+    if (evidence === undefined && inspectWorldbook) {
+      try { evidence = await inspectWorldbook(); } catch { /* Keep the recorded send outcome. */ }
+    }
+    if (lastActualInjection !== record || revision !== guardRevision) return;
+    guardKind = worldbookGuardKind(record, evidence?.macroState, repaired);
+    if (!repaired && evidence?.macroState) {
+      lastDiagnostics = {...record.diagnostics, worldbookGuard: guardKind};
+      lastActualInjection = {...record, diagnostics: lastDiagnostics};
+    }
+    notify('generation-guard');
   }
 
   function finishRequest(request, stopped = false) {
@@ -474,8 +496,11 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         lastActualInjection = { ...base, status, prompt: '', completedAt: now(), diagnostics: lastDiagnostics };
       }
       if (started && settings.masterEnabled !== false && !stopped && status !== 'error') {
-        guardKind = injectionGuardKind(lastActualInjection);
-        notify('generation-guard');
+        if (['macro_not_expanded', 'macro_dropped'].includes(status)) void refreshWorldbookGuard({readiness: request.worldbookEvidence});
+        else {
+          guardKind = injectionGuardKind(lastActualInjection);
+          notify('generation-guard');
+        }
       }
     }
     notify('generation-ended', null, {
@@ -1236,6 +1261,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     getLastDiagnostics: () => clone(lastDiagnostics),
     getLastActualInjection: () => clone(lastActualInjection),
     getGuardKind: () => guardKind,
+    refreshWorldbookGuard,
     getLastPreview: () => clone(lastPreview),
     readDiagnosticRecord(kind, previousSnapshot) {
       const source = kind === 'preview' ? lastPreview : lastActualInjection;

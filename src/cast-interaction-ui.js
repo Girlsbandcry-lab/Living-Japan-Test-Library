@@ -134,6 +134,7 @@ export function createCastInteractionUI({
   tracker,
   getContext = () => null,
   getEngine,
+  getSettings,
   getCatalog,
   getBaseline = () => null,
   getBoard = () => null,
@@ -271,6 +272,7 @@ export function createCastInteractionUI({
   }
 
   function currentSettings() {
+    if (getSettings) return getSettings();
     const engine = getEngine?.();
     const raw = store.read()?.livingJapanSettings || {};
     return engine?.normalizeSettings ? engine.normalizeSettings(raw) : raw;

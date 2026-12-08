@@ -652,7 +652,7 @@ function writePersistedCastOverrides(chatOverrides) {
 }
 
 // Per-floor snapshot & rollback manager for <ljworld_cast> + Sub-API background cast snapshots + local character fallback + manual add/remove/rebind.
-export function createCastFloorTracker({ getContext, getCatalog, getEngine, getStore, getPrepareRequest, persistSubSnapshots = true, onChange = () => {} }) {
+export function createCastFloorTracker({ getContext, getCatalog, getEngine, getStore, getSettings, getPrepareRequest, persistSubSnapshots = true, onChange = () => {} }) {
   const floorCache = new Map();
   // Sub-API per-floor snapshots keyed by chatId -> Map<floorIndex, Map<floorSig, { rows, updatedAt }>>
   const subApiSnapshots = new Map();
@@ -775,12 +775,12 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     if (!rawMsg || rawMsg.is_user === true || rawMsg.role === 'user' || rawMsg.is_system) return null;
     const mesText = String(rawMsg.mes ?? rawMsg.content ?? '');
     if (/ljworld_cast/i.test(mesText)) {
-      const cacheKey = `${floorIndex}:${mesText.length}:${mesText.slice(-160)}`;
-      let rows = floorCache.get(cacheKey);
+      // LJ-R58-CAST-FLOOR: an equal-length swipe can change the cast while keeping the entire tail.
+      let rows = floorCache.get(mesText);
       if (!rows) {
         rows = parseLatestCastFromText(mesText);
         if (floorCache.size > 80) floorCache.clear();
-        floorCache.set(cacheKey, rows);
+        floorCache.set(mesText, rows);
       }
       if (rows.length) {
         return { rows, sourceKind: mesText.includes('后台自动附记') ? 'sub_api' : 'cast_tag' };
@@ -806,7 +806,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const store = getStore?.();
     const prepareRequest = getPrepareRequest?.();
     const chat = Array.isArray(ctx.chat) ? ctx.chat : [];
-    const settings = engine ? engine.normalizeSettings(store?.read?.()?.livingJapanSettings) : {};
+    const settings = getSettings?.() ?? (engine ? engine.normalizeSettings(store?.read?.()?.livingJapanSettings) : {});
     const chatKey = currentChatKey(ctx);
     const ov = overridesFor(chatKey);
     pruneRolledBackOverrides(chatKey, ov, chat);
@@ -929,6 +929,13 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
 
     // Resolve each character's place (applying manual floor rebind override only while no newer <ljworld_cast> floor has superseded it)
     const resolvedCharacters = [];
+    const floorPlaces = new Map();
+    function resolveFloorPlace(path) {
+      if (!floorPlaces.has(path)) {
+        floorPlaces.set(path, resolveCastPlacePath(path, { mainScenePlace: mainScene.place, catalog, prepareRequest, engine, settings }));
+      }
+      return floorPlaces.get(path);
+    }
     for (const row of workingRows) {
       const charKey = foldSmartKey(row.name, { compactSpaces: true }) || row.name;
       const manualBind = ov.placeOverrides.get(charKey);
@@ -962,23 +969,11 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
             matchedLevel: 'manual_place',
           };
         } else if (manualBind.placePath) {
-          resolved = await resolveCastPlacePath(manualBind.placePath, {
-            mainScenePlace: mainScene.place,
-            catalog,
-            prepareRequest,
-            engine,
-            settings,
-          });
+          resolved = await resolveFloorPlace(manualBind.placePath);
         }
       }
       if (!resolved) {
-        resolved = await resolveCastPlacePath(row.rawPlace || row.placePath, {
-          mainScenePlace: mainScene.place,
-          catalog,
-          prepareRequest,
-          engine,
-          settings,
-        });
+        resolved = await resolveFloorPlace(row.rawPlace || row.placePath);
       }
       if (serial !== refreshSerial) return latestState;
       resolvedCharacters.push({
@@ -1189,7 +1184,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const catalog = getCatalog?.();
     const store = getStore?.();
     const prepareRequest = getPrepareRequest?.();
-    const settings = engine ? engine.normalizeSettings(store?.read?.()?.livingJapanSettings) : {};
+    const settings = getSettings?.() ?? (engine ? engine.normalizeSettings(store?.read?.()?.livingJapanSettings) : {});
     return resolveCurrentMainScene({
       chat: Array.isArray(chatSlice) ? chatSlice : [],
       engine,

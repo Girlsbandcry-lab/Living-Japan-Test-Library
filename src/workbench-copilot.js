@@ -5,6 +5,7 @@
 // 3. 严格限缩 AI 视野：0 字节本地资料包正文泄露（仅发送目录标题名与已勾标题名）。
 // 4. 待写目标清单分批洁净无历史自动生产（每次 1~3 项全新无历史请求，绝不携带前序批次已生成的过往正文）。
 
+import { withFileWriteLock } from './file-write-lock.js';
 import {
   cleanLabelField,
   cleanProseBody,
@@ -502,23 +503,27 @@ export async function commitStageSummaryToWorldbook({
   if (!cleanTitle) throw new Error('请填写阶段总结标题。');
   if (!cleanBody) throw new Error('阶段总结正文不能为空。');
 
-  let bookData = { entries: {} };
-  try {
-    const getRes = await fetcher('/api/worldinfo/get', {
-      method: 'POST',
-      headers: buildHeaders(context),
-      body: JSON.stringify({ name: cleanBook }),
-    });
-    if (getRes.ok) {
-      const parsed = await getRes.json();
-      if (parsed && typeof parsed === 'object' && parsed.entries && typeof parsed.entries === 'object') {
-        bookData = parsed;
-      }
-    }
-  } catch {}
+  return withFileWriteLock('worldbook:' + cleanBook, () =>
+    appendStageSummaryEntry(cleanBook, cleanTitle, cleanBody, context, fetcher));
+}
 
-  const existingUids = Object.values(bookData.entries || {})
-    .map(e => Number(e?.uid))
+async function appendStageSummaryEntry(cleanBook, cleanTitle, cleanBody, context, fetcher) {
+  // LJ58-WORKSHOP-APPEND: edit replaces the entire book. Only append after a successful read or explicit absence.
+  const getRes = await fetcher('/api/worldinfo/get', {
+    method: 'POST',
+    headers: buildHeaders(context),
+    body: JSON.stringify({ name: cleanBook }),
+  });
+  if (!getRes.ok && getRes.status !== 404) {
+    throw new Error(`未能读取目标世界书（HTTP ${getRes.status}），本次总结仍在制作台。`);
+  }
+  const bookData = getRes.status === 404 ? { entries: {} } : await getRes.json();
+  if (!bookData?.entries || typeof bookData.entries !== 'object' || Array.isArray(bookData.entries)) {
+    throw new Error('目标世界书的条目格式无法读取，本次总结仍在制作台。');
+  }
+
+  const existingUids = Object.entries(bookData.entries)
+    .flatMap(([key, entry]) => [Number(key), Number(entry?.uid)])
     .filter(n => Number.isInteger(n) && n >= 0);
   const nextUid = existingUids.length ? Math.max(...existingUids) + 1 : 0;
 
