@@ -2627,6 +2627,11 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     ctx.drawImage(surface,left,top,(b[2]-b[0])*scale,(b[3]-b[1])*scale);
   }
   // Both the map and the paper's underlay use the same physical map at the same zoom.
+  function viewIncludesRegion(region) {
+    if (map?.regionCodes?.length) return map.regionCodes.includes(region);
+    // Earlier capital maps did not declare view membership; keep their offshore camera extent.
+    return code === 'metro' && ['11','12','13','14'].includes(region);
+  }
   function paintGeographicBase() {
     if (mode !== 'schem' || map.capitalRailVersion === 1) {
       paintLandSeams(ctx, bounds(), scale, palette);
@@ -2634,7 +2639,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       for (const land of overviewLand) if (!detailedCodes.has(land.code)) drawPath(land, palette.land, null, 0);
       for (const land of map.land || []) drawPath(land, palette.land, null, 0);
       if (map.capitalRailVersion===1 && scale<0.28) for (const land of overviewLand) {
-        if (['11','12','13','14'].includes(String(land.code))) drawPath(land,null,palette.boundary,0.8);
+        if (viewIncludesRegion(String(land.code))) drawPath(land,null,palette.boundary,0.8);
       }
     }
     if (mode === 'schem' && map.schematic) {
@@ -2646,6 +2651,9 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       if (mode !== 'schem' && !(map.capitalRailVersion === 1 && scale < 0.28)) {
         for (const park of map.parks || []) drawPath(park, palette.park, null, 0);
         for (const river of (map.rivers || []).filter(r => mode !== 'map' || !r.w || r.w >= 4)) drawPath(river, null, palette.river, 1.6);
+        for (const park of overlays?.terrain?.park || []) drawPath(park, palette.park, null, 0, overlayPaths);
+        for (const river of overlays?.terrain?.river || []) drawPath(river, null, palette.river, 1.6, overlayPaths);
+        for (const water of overlays?.terrain?.water || []) drawPath(water, palette.river, null, 0, overlayPaths);
       }
       const usePbf = mode !== 'schem' && map.pbfRailways;
       const level = capitalRailLevel(mode,scale);
@@ -2653,6 +2661,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
         : usePbf ? [] : mode === 'map' ? (map.railways || []).filter(r => /山手|中央|東海道|东海道|東北|东北|総武|总武|京浜|京滨/.test(r.n)) : map.railways || [];
       ctx.save();
       if (map.capitalRailVersion === 1 && mode !== 'schem' && scale >= 18) ctx.globalAlpha = 0.38;
+      for (const rail of overlays?.terrain?.railways || []) drawPath(rail,null,palette.rail,mode === 'schem' ? 1.8 : 0.85,overlayPaths);
       for (const rail of rails) {
         const capital = map.capitalRailVersion === 1;
         const color = capital && mode !== 'schem' ? palette.rail : rail.c ? schematicLineColor(rail.c, theme) : palette.rail;
@@ -3834,7 +3843,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       palette = map.capitalRailVersion === 1 ? capitalMapPalette(theme) : mapPalette(theme);
       const [w,n,e,s] = CAPITAL_FULL_BOUNDS;
       cameraIslands = (map.capitalRailVersion === 1 ? map.land || [] : []).filter(row =>
-        row.d && row.b?.length === 4 && /^(?:11|12|13|14)/.test(row.code) &&
+        row.d && row.b?.length === 4 && viewIncludesRegion(String(row.code).slice(0,2)) &&
         (row.b[0] < w || row.b[1] < n || row.b[2] > e || row.b[3] > s));
       if (map.capitalRailVersion === 1) Object.assign(map, capitalAdministrativeLabels(map));
       presentationAnchors = new Map([...(map.presentation?.regions || []), ...(map.presentation?.featured || [])].map(row => [row.id, row]));
@@ -3922,7 +3931,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       if (!boundary && !anchor) { releaseLivingFocus(); return 'no-area-location'; }
     }
     const targetRegion = boundary?.regionCode || entity.regionCode;
-    if (targetRegion && (targetRegion !== code || !map) && !(map && code === 'metro' && ['11', '12', '13', '14'].includes(targetRegion))) {
+    if (targetRegion && (targetRegion !== code || !map) && !viewIncludesRegion(targetRegion)) {
       if (!(await setRegion(targetRegion, ticket)) || !current()) return;
     }
     focusRegionCode = targetRegion;

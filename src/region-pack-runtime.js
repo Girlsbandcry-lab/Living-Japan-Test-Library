@@ -29,7 +29,12 @@ export function composeRegionIndex(core, snapshot = {}) {
   for (const row of regions.values()) if (!index.regions.some(item => item.code === row.code)) index.regions.push({...row, available:true});
   index.views = unique(fragments.flatMap(item => item.views || []), 'code').map(row=>({...row,available:true}));
   if (!index.views.some(row=>row.code==='metro')) index.views.unshift({code:'metro',name:'首都圈',regionCodes:['11','12','13','14'],packageId:'metro',available:false});
-  for (const fragment of fragments) for (const [key,value] of Object.entries(fragment)) if (!['regions','views','canonicalPlaces'].includes(key)) index[key]=clone(value);
+  for (const fragment of fragments) for (const [key,value] of Object.entries(fragment)) {
+    if (['regions','views','canonicalPlaces'].includes(key)) continue;
+    if (key === 'geo2Offline') index[key] = {...index[key], ...clone(value)};
+    else if (key === 'adminNodes' || key === 'navigationRegions') index[key] = unique([...(index[key] || []), ...clone(value)], 'id');
+    else index[key] = clone(value);
+  }
   const sources = fragments.map(item => item.canonicalPlaces).filter(source => source &&
     (source.placeTables?.length || source.parts?.length || source.aliasParts?.length || Object.entries(sections).some(([key, arrays]) => arrays.some(array => source[key]?.[array]?.length))));
   const canonical = index.canonicalPlaces = mergeIndex(sources, ['parts', 'aliasParts'], {}, sections);
@@ -116,6 +121,7 @@ export function createRuntimeFetcher({baseUrl,index,emptyRuntime,resourceFetcher
   };
   fetchRuntime.chunkFor = resourceFetcher.chunkFor;
   fetchRuntime.readJson = resourceFetcher.readJson;
+  fetchRuntime.regionIndex = index;
   return fetchRuntime;
 }
 export function preserveUnavailableSettings(previous={},normalized={},activePackageIds) {

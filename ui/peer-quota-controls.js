@@ -1,5 +1,5 @@
 import { clampPlaceCount } from '../src/place-expansion-options.js';
-import { defaultAdultModeQuota, editQuotaProfile, isAdultPeerCategory, peerScenes, quotaDifferences } from '../src/peer-quota-profiles.js';
+import { defaultAdultModeQuota, editQuotaProfile, isAdultPeerCategory, isPeerQuotaLocked, peerScenes, quotaDifferences } from '../src/peer-quota-profiles.js';
 
 export function quotaSceneControls(value,esc) {
   const options = [...peerScenes,...value.peerQuotaProfiles.map(p=>[p.id,p.name])];
@@ -10,7 +10,7 @@ export function quotaSceneControls(value,esc) {
 }
 export function editableGroupCategoryIds(categoryIds, value) {
   const adultLocked = !value?.adultPlacesMode || value.adultPlacesMode === 'hidden';
-  return adultLocked ? categoryIds.filter(id => !isAdultPeerCategory(id)) : categoryIds;
+  return categoryIds.filter(id => !isPeerQuotaLocked(id) && !(adultLocked && isAdultPeerCategory(id)));
 }
 export function quotaGroupControls(group,value,esc) {
   const editableIds = editableGroupCategoryIds(group.categoryIds, value);

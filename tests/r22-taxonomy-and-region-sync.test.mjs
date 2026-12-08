@@ -40,7 +40,7 @@ test('R22-01 十二类预置行的名称、类别和完整路径给出同一结�
 });
 test('R22-02 官方词条目录只留下正式组，直接载入旧稿也不复活空壳，三个手动街景切片可读',async()=>{
   const {base}=await officialData();const library=base.materialLibrary, model=buildMaterialsModel({data:base});
-  for(const [layer,n] of [['EX',10],['IN',16],['EV',13]]) assert.equal(model.nodes.get('layer:'+layer).children.filter(id=>model.nodes.get(id).kind==='material-category').length,n);
+  for(const [layer,n] of [['EX',10],['IN',20],['EV',13]]) assert.equal(model.nodes.get('layer:'+layer).children.filter(id=>model.nodes.get(id).kind==='material-category').length,n);
   assert.equal(ZERO_PROSE_PLACE_TYPE_IDS.size,14);assert.equal(RETIRED_LEGACY_SCAFFOLD_PREFIXES.length,11);
   for(const node of model.termNodes) assert.equal(ZERO_PROSE_PLACE_TYPE_IDS.has(model.nodes.get(node).categoryId),false);
   for(const id of RETIRED_LEGACY_SCAFFOLD_PREFIXES) assert.equal(library.categories[id],undefined);

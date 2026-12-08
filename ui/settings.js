@@ -3,7 +3,7 @@ import { clampPlaceCount, expansionCountLimits, normalizePlaceExpansion } from '
 import { MAP_POINT_CATEGORIES, MAP_POINT_GROUPS, normalizeMapPointVisibility } from '../src/map-point-categories.js';
 import { METRO_POINT_CATEGORIES, METRO_POINT_GROUPS, normalizeMetroPointVisibility } from '../src/metro-point-categories.js';
 import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
-import { configuredAdultQuota, configuredQuota, defaultAdultModeQuota, isAdultPeerCategory, peerScenes, quotaDifferences, sceneQuota, switchQuotaScene } from '../src/peer-quota-profiles.js';
+import { configuredAdultQuota, configuredQuota, defaultAdultModeQuota, isAdultPeerCategory, isPeerQuotaLocked, peerScenes, quotaDifferences, sceneQuota, switchQuotaScene } from '../src/peer-quota-profiles.js';
 import { placeExpansionCard, syncExpansionCount, syncExpansionCardDom, renderExpansionQuickviewInner, scopeForExpansionField } from './place-expansion-settings.js';
 import { mountQuotaActions, quotaGroupControls, quotaSceneControls } from './peer-quota-controls.js';
 import { PEER_PLACE_CATEGORIES, PEER_PLACE_GROUPS } from '../src/peer-place-selection.js';
@@ -764,10 +764,12 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const configuredFor = id => isAdultPeerCategory(id) ? configuredAdultQuota(quotas, id) : configuredQuota(quotas, id);
     const baselineFor = id => isAdultPeerCategory(id) ? defaultAdultModeQuota(quotas, id) : sceneQuota(quotas, id);
     const quotaControl = item => {
-      const locked = isAdultPeerCategory(item.id) && adultLocked;
+      const streetLocked = isPeerQuotaLocked(item.id);
+      const locked = streetLocked || (isAdultPeerCategory(item.id) && adultLocked);
       const shownVal = locked ? 0 : (quotaDrafts.has(item.id) ? quotaDrafts.get(item.id) : configuredFor(item.id));
       const edited = !locked && Number(shownVal) !== baselineFor(item.id);
-      const lockTip = locked ? ' title="已在上方「周边与下辖地点展开 → 成人场所」设为不出现（生效 0 个）"' : '';
+      const lockTip = streetLocked ? ' title="街边随机抽取固定为 0，可手动指定地点"' :
+        locked ? ' title="已在上方「周边与下辖地点展开 → 成人场所」设为不出现（生效 0 个）"' : '';
       return `<div class="lj-peer-quota-control"><label class="${edited ? 'has-quota-edit' : ''}"${lockTip}><input type="number" min="0" max="20" step="1" inputmode="numeric" data-peer-place-quota="${esc(item.id)}" value="${esc(shownVal)}"${locked ? ' disabled' : ''} aria-label="${esc(item.label)}附近名额"><span>个</span></label></div>`;
     };
     const groupAllAdult = isQuota && !query && current.categoryIds.every(isAdultPeerCategory);

@@ -5,11 +5,11 @@ import {EX_PLACE_TAXONOMY_V3,IN_PLACE_TAXONOMY_V3,resolvePlaceTaxonomyNode} from
 import {VENUE_MATERIAL_SOURCE} from '../src/venue-material-catalog.js';
 import {applyMetroPointFixesToRows} from '../scripts/apply-metro-point-fixes.mjs';
 
-test('the metro taxonomy has 567 leaves and all 150 explicit author assignments refer to the matching leaf',async()=>{
+test('all 605 metro stage assignments refer to their matching V3.2 leaf',async()=>{
   const rows=[...EX_PLACE_TAXONOMY_V3,...IN_PLACE_TAXONOMY_V3];
   const byId=new Map(rows.map(r=>[r.id,r])), parents=new Set(rows.map(r=>r.parentId));
-  assert.equal(byId.size,683);
-  assert.equal(rows.filter(r=>!parents.has(r.id)).length,567);
+  assert.equal(byId.size,1050);
+  assert.equal(rows.filter(r=>!parents.has(r.id)).length,906);
   for(const id of ['in.culture-leisure.sports-onsen.ball-court-ground','ex.historic-sando.castle-heritage.palace-villa-heritage',
     'in.retail.home-kiosk.general-specialty-shop','ex.historic-sando.kofun-ancient-ruins.monument-stele-ruins']){
     assert.ok(byId.has(id)&&!parents.has(id));
@@ -18,8 +18,11 @@ test('the metro taxonomy has 567 leaves and all 150 explicit author assignments 
   const data=JSON.parse(await readFile(new URL('../data/materials/japan-metro-places-SDQ20261130-v4.json',import.meta.url),'utf8'));
   assert.equal(data.version,4);assert.equal(data.places.length,605);
   const explicit=data.places.filter(r=>r.typeId);
-  assert.equal(explicit.length,150);
-  for(const r of explicit)assert.equal(byId.get(r.typeId)?.name,r.type,r.id);
+  assert.equal(explicit.length,605);
+  for(const r of explicit){
+    assert.ok(byId.has(r.typeId) && !parents.has(r.typeId),r.id);
+    assert.equal(byId.get(r.typeId).name,r.type,r.id);
+  }
   const deck=data.places.find(r=>r.id==='051XQ');
   assert.equal(deck.name,'东京铁塔展望台');
   assert.equal(resolvePlaceTaxonomyNode({...deck,typePathIds:['in.adult.video-dating.deai-cafe']}).name,'高塔与摩天楼展望台');

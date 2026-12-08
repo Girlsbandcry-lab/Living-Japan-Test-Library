@@ -1,6 +1,7 @@
 const independentPackage = pkg => Boolean(pkg && !pkg.materialFragmentId && !pkg.materialAnchor && (pkg.hasBody || String(pkg.body || '').trim()));
 import { createSmartTextScanner, foldSmartKey } from './smart-name-folding.js';
 import { createRegionalPlaceStore } from './regional-place-store.js';
+import { createGeo2Viewport } from './geo2-viewport.js';
 import { suggestPlaceCategories, placeCategoryPath } from './place-category-search.js';
 import { isPlaceEntityId, isWorkPlaceId, parseShortPlaceIdQuery } from './place-numbers.js';
 import {requestCache} from './request-cache.js';
@@ -180,6 +181,7 @@ export function createRegionService({ index, baseUrl, fetcher = globalThis.fetch
   const read = (path,bundled=false) => !bundled && districtStore?.has(path)
     ? districtStore.readTable(path) : readFile(path,bundled);
   const regionalMap = createRegionalMapResources({index,read,filterIds:districtStore?.filterAvailableIds});
+  const readGeo2Viewport = createGeo2Viewport(index,read);
   const mediumMap = regionalMap;
   const canonical = index.canonicalPlaces ? createCanonicalPlaces({
     index, read, project: point => projectCoordinates(point, projection), present: presentPoint,
@@ -491,6 +493,7 @@ export function createRegionService({ index, baseUrl, fetcher = globalThis.fetch
         station.railLines = capitalRailStationLines(station, map.railways);
         station.railLineCount = station.railLines.length;
       }
+      map.regionCodes = spec.regionCodes || index.views?.find(view => view.code === code)?.regionCodes || [code];
       const region = { code, raw, stores, stations, map, directory, renderAssets,curated,indoorOwners:directory ? capitalTenantOwners(directory) : null,
         metrics: { fetchDecodeMs: +(fetchedAt - start).toFixed(1), prepareMs: +(at() - fetchedAt).toFixed(1), rawBytes: spec.jsonBytes || 0 } };
       if (capitalRail) {
@@ -811,7 +814,9 @@ export function createRegionService({ index, baseUrl, fetcher = globalThis.fetch
     let roads = mode === 'ultra' && (maxX - minX) < 250 ? (region.raw.roads || []).filter(r => !r.b || !(r.b[2] < minX || r.b[0] > maxX || r.b[3] < minY || r.b[1] > maxY)).slice(0, 160).map(r => ({ d: r.d, k: r.k })) : [];
     const streetView = region.railStations && mode !== 'schem';
     let capitalLocalRoads=false;
-    if (index.metroRoadsPath && ['metro', '11', '12', '13', '14'].includes(region.code) && (policy.ordinary || streetView) && (maxX - minX < 250 || streetView && scale >= 5.2)) {
+    const capitalCodes = specs.get('metro')?.regionCodes || ['11','12','13','14'];
+    const capitalRoadRegion = region.code === 'metro' || specs.get(region.code)?.packageId === 'metro' || capitalCodes.includes(region.code);
+    if (index.metroRoadsPath && capitalRoadRegion && (policy.ordinary || streetView) && (maxX - minX < 250 || streetView && scale >= 5.2)) {
       roads = await localRoads(bounds, signal, streetView && scale >= 18,region);
       capitalLocalRoads=Boolean(streetView);
       if (mode === 'map') roads = roads.filter(road => ['mw','tr','pr'].includes(road.k) || road.id?.startsWith('local:'));
@@ -822,7 +827,14 @@ export function createRegionService({ index, baseUrl, fetcher = globalThis.fetch
       if (target) { const finer = await viewportRows(target.code, bounds, { limit, detail, mode, scale, includeOverlays: false, pointVisibility: visibility, signal }); for (const entity of finer.entities) { const xy = projectCoordinates(entity.coordinates, projection); if (xy) consider(...xy, () => entity); } roads = finer.roads; }
     }
     checkViewport(signal);
-    const overlays = includeOverlays ? await overlaysFor(region.code, bounds, mode, scale, signal, !region.railStations) : null;
+    let overlays = includeOverlays ? await overlaysFor(region.code, bounds, mode, scale, signal, !region.railStations) : null;
+    if (includeOverlays && index.geo2Offline) {
+      const terrain = await readGeo2Viewport(specs.get(region.code),bounds,mode,scale,signal);
+      if (terrain) {
+        roads = terrain.roads.length ? terrain.roads : roads;
+        overlays = {...overlays, terrain};
+      }
+    }
     checkViewport(signal);
     const combined = [...anchors, ...result];
     if (sourceLayers) combined.sort((a,b) => sourceLayers[a.id] - sourceLayers[b.id]);
@@ -1080,7 +1092,7 @@ export function createRegionService({ index, baseUrl, fetcher = globalThis.fetch
       return row ? presentPoint(row) : null;
     },
     activationCandidates: texts => canonical?.activationCandidates(texts) || [], nearby: (entity, options) => canonical?.nearby(entity, options) || [], cancelViewport,
-    clear() { for (const scope of searchJobs.keys()) cancelSearch(scope); for (const scope of viewportJobs.keys()) cancelViewport(scope); mapSearch?.clear(); textSearch?.clear(); recentViews.length = 0; regionalMap.clear(); curatedPositions = new WeakMap(); viewportStats = newViewportStats(); facilityMembers = new Map(); facilityReads = new Map(); canonical?.clear(); areaBoundaries.clear(); cache.clear(); pointCache.clear(); roadCache.clear(); roadsIndexPromise = null; localStreetIndexPromise = null; facilityFiles.clear(); landOverviewPromise = null; overlayCache.clear(); overviewSummary = null; }, stats() { return { ...viewportStats, viewportCacheEntries: recentViews.length, cachedRegions: [...cache.keys()], pendingRegions: [...pending.keys()], cachedPointBlocks: pointCache.size, cachedOverlayBlocks: overlayCache.size, cachedOverlayBytes: overlayBytes(), cachedOverlayViewBytes: overviewSummary?.bytes || 0, cachedOverviewBytes: overviewSummary?.value.level === 'overview' ? overviewSummary.bytes : 0 }; } };
+    clear() { for (const scope of searchJobs.keys()) cancelSearch(scope); for (const scope of viewportJobs.keys()) cancelViewport(scope); mapSearch?.clear(); textSearch?.clear(); recentViews.length = 0; regionalMap.clear(); curatedPositions = new WeakMap(); viewportStats = newViewportStats(); facilityMembers = new Map(); facilityReads = new Map(); canonical?.clear(); areaBoundaries.clear(); readGeo2Viewport.clear(); cache.clear(); pointCache.clear(); roadCache.clear(); roadsIndexPromise = null; localStreetIndexPromise = null; facilityFiles.clear(); landOverviewPromise = null; overlayCache.clear(); overviewSummary = null; }, stats() { return { ...viewportStats, viewportCacheEntries: recentViews.length, cachedRegions: [...cache.keys()], pendingRegions: [...pending.keys()], cachedPointBlocks: pointCache.size, cachedOverlayBlocks: overlayCache.size, cachedOverlayBytes: overlayBytes(), cachedOverlayViewBytes: overviewSummary?.bytes || 0, cachedOverviewBytes: overviewSummary?.value.level === 'overview' ? overviewSummary.bytes : 0 }; } };
 }
 
 function workerClient(index, baseUrl, names, packSnapshot, onSearchUpdate, onChunkError, startupThread) {

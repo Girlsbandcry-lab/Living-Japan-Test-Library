@@ -1,7 +1,7 @@
 import { IN_PLACE_TAXONOMY_V3, EX_PLACE_TAXONOMY_V3, resolveCanonicalTypeId, resolvePlaceTaxonomyNode } from './place-taxonomy-v3.js';
 
 export const METRO_POINT_CATEGORIES = [...IN_PLACE_TAXONOMY_V3, ...EX_PLACE_TAXONOMY_V3]
-  .map(({ id, name, parentId, layer, prefix, iconId }) => ({ id, label: name, parentId, layer, prefix, iconId }));
+  .map(({ name, ...node }) => ({ ...node, label: name }));
 
 const byId = new Map(METRO_POINT_CATEGORIES.map(row => [row.id, row]));
 const rootOf = row => row.parentId && byId.has(row.parentId) ? rootOf(byId.get(row.parentId)) : row;

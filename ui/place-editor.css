@@ -40,44 +40,6 @@ body[data-theme="night"] .lj-place-editor nav button[aria-pressed=true]:hover:no
 .lj-place-type-trigger [data-type-name]{min-width:0;overflow-wrap:anywhere}
 .lj-place-type-trigger [data-type-badge]{flex:none;padding:1px 5px;border-radius:4px;background:var(--soft);color:var(--accent);font-size:11px}
 .lj-place-type-trigger>span:last-child{flex:none;margin-left:auto;color:var(--accent);font-size:12px}
-.lj-type-sheet-backdrop{position:absolute;inset:0;z-index:3;display:flex;align-items:flex-end;background:rgba(12,23,32,.35)}
-.lj-type-sheet{width:100%;height:min(80%,550px);max-height:100%;min-height:min(260px,100%);box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-bottom:0;border-radius:11px 11px 0 0;box-shadow:0 -4px 18px var(--shadow)}
-.lj-type-sheet-head,.lj-type-sheet-search,.lj-type-sheet-tabs{display:flex;align-items:center;gap:5px;flex:none}
-.lj-type-sheet-head{justify-content:space-between;padding:7px 9px 4px}
-.lj-type-sheet-head strong{font:700 14px/1.35 var(--lj-font-ui);color:var(--ink)}
-.lj-place-editor .lj-type-sheet-head button{display:inline-flex;align-items:center;gap:3px;min-height:25px;padding:1px 7px;border:1px solid var(--control-line);border-radius:5px;background:var(--panel);color:var(--ink);font-size:12px;white-space:nowrap}
-.lj-type-sheet-head button span{font-size:16px;font-weight:400;line-height:1}
-.lj-type-sheet-search{height:30px;margin:0 9px 5px;padding:0 6px;border:1px solid var(--control-line);border-radius:6px;background:var(--panel);color:var(--muted)}
-.lj-type-sheet-search svg{flex:none}
-.lj-type-sheet-search:focus-within{border-color:var(--accent)}
-.lj-place-editor .lj-type-sheet-search input{flex:1;min-width:0;height:100%;min-height:0;padding:0;background:transparent;border:0;outline:0;box-shadow:none;color:var(--ink);font:400 12px/1.3 var(--lj-font-ui)}
-.lj-type-sheet-search input::placeholder{color:var(--muted)}
-.lj-type-sheet-search input::-webkit-search-cancel-button{display:none}
-.lj-place-editor .lj-type-sheet-search button{width:19px;min-height:19px;padding:0;border:0;border-radius:4px;background:var(--paper);color:var(--muted);font-size:13px;line-height:1}
-.lj-type-sheet-tabs{align-items:stretch;padding:0 9px 7px}
-.lj-place-editor .lj-type-sheet-tabs button{flex:1;min-width:0;min-height:27px;padding:3px 4px;border:1px solid var(--control-line);border-radius:5px;background:var(--panel);color:var(--ink);font-size:12px;line-height:1.35;white-space:normal}
-.lj-place-editor .lj-type-sheet-tabs [aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--soft)}
-.lj-type-sheet-body{display:flex;flex:1;min-height:0;border-top:1px solid var(--line)}
-.lj-type-sheet-groups,.lj-type-sheet-leaves{min-width:0;overflow:auto;overscroll-behavior:contain}
-.lj-type-sheet-groups{flex:0 0 clamp(88px,21.5%,148px);box-sizing:border-box;border-right:1px solid var(--line);background:var(--paper)}
-.lj-type-sheet-leaves{flex:1;box-sizing:border-box;padding:4px 8px 8px;background:var(--panel)}
-body[data-layout] .lj-type-sheet-groups button{display:flex;align-items:center;justify-content:space-between;gap:3px;width:100%;min-height:32px;padding:6px 5px;border:0;border-bottom:1px solid var(--line);border-left:3px solid transparent;border-radius:0;background:transparent;color:var(--ink);font-family:var(--lj-font-prose)!important;font-size:11.5px;font-weight:400!important;line-height:1.45;text-align:left;white-space:normal;overflow-wrap:anywhere}
-.lj-type-sheet-groups button small{flex:none;font-size:10px;font-variant-numeric:tabular-nums}
-body[data-layout] .lj-type-sheet-groups [aria-pressed=true]{border-left-color:var(--accent);background:var(--panel);color:var(--accent);font-weight:700!important}
-.lj-place-editor .lj-type-sheet-option{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-height:29px;box-sizing:border-box;margin:0 0 4px;padding:4px 8px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink);font-size:13px;line-height:1.38;text-align:left;white-space:normal;overflow-wrap:anywhere}
-.lj-type-sheet-option>span{min-width:0}
-.lj-type-sheet-option>b{flex:none;font-size:11px;line-height:1;color:var(--accent)}
-body[data-layout] .lj-place-editor .lj-type-sheet-option{font-weight:700!important}
-.lj-type-sheet-option small{display:block;color:var(--muted);font-size:11px;font-weight:400;line-height:1.4}
-.lj-place-editor .lj-type-sheet-option.is-heading,.lj-place-editor .lj-type-sheet-option.is-root{min-height:25px;margin:2px 0 3px;padding:4px 3px;border-color:transparent;background:transparent;color:var(--muted);font-size:12px}
-.lj-place-editor .lj-type-sheet-option.is-root{width:auto;margin-top:6px;border-color:var(--line);padding:3px 7px}
-.lj-place-editor .lj-type-sheet-option[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--soft)}
-.lj-type-sheet-empty{margin:12px 6px;color:var(--muted)}
-@container (max-width:380px){
-  .lj-type-sheet-groups{flex-basis:clamp(83px,28%,100px)}
-  .lj-type-sheet-leaves{padding:4px 5px 6px}
-  .lj-place-editor .lj-type-sheet-option{padding:4px 6px}
-}
 @container (max-width:350px){.lj-place-grid-2{grid-template-columns:minmax(0,1fr)}}
 
 .lj-place-field{margin-bottom:6px;min-width:0}

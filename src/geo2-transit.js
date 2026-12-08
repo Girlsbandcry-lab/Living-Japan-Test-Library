@@ -1,0 +1,210 @@
+// LJ-R59B-GEO2-TRANSIT: ordered services, signed track geometry and explicit inter-pack transfers from the offline router.
+const kinds = new Set(['groups','platforms','lines','tracks','arcs','services','transferLinks','airports','flights']);
+const bundleKeys = new WeakMap();
+const compiled = new WeakMap();
+let serial = 0;
+
+export function geo2TransitVersion(fetcher) {
+  const bundle = fetcher?.regionIndex?.geo2Offline;
+  if (!bundle) return 0;
+  if (!bundleKeys.has(bundle)) bundleKeys.set(bundle,++serial);
+  return bundleKeys.get(bundle);
+}
+
+export function loadGeo2Transit(fetcher) {
+  const version = geo2TransitVersion(fetcher);
+  if (!version) return Promise.resolve(null);
+  const prior = compiled.get(fetcher);
+  if (prior?.version === version) return prior.promise;
+  const regions = Object.values(fetcher.regionIndex.geo2Offline);
+  const paths = new Map();
+  for (const region of regions) for (const row of region.resources || []) {
+    if (row.layer?.startsWith('rail-') && kinds.has(row.layer.slice(5))) paths.set(row.path,row.layer.slice(5));
+  }
+  const promise = Promise.all([...paths].map(async ([path,kind]) => {
+    const part = await fetcher.readJson(path);
+    if (!Array.isArray(part?.records)) throw new Error('铁路资料缺少记录 '+path);
+    return [kind,part.records];
+  })).then(parts => parts.length ? createGeo2Transit(parts) : null).catch(error => {
+    if (compiled.get(fetcher)?.promise === promise) compiled.delete(fetcher);
+    throw error;
+  });
+  compiled.set(fetcher,{version,promise});
+  return promise;
+}
+
+class MinHeap {
+  items = [];
+  push(row) {
+    const heap = this.items;
+    let i = heap.length;
+    heap.push(row);
+    while (i) {
+      const parent = (i-1)>>1;
+      if (heap[parent].cost <= row.cost) break;
+      heap[i] = heap[parent]; i = parent;
+    }
+    heap[i] = row;
+  }
+  pop() {
+    const heap = this.items, head = heap[0], tail = heap.pop();
+    if (!heap.length) return head;
+    let i = 0;
+    while (2*i+1 < heap.length) {
+      let child = 2*i+1;
+      if (child+1 < heap.length && heap[child+1].cost < heap[child].cost) child++;
+      if (tail.cost <= heap[child].cost) break;
+      heap[i] = heap[child]; i = child;
+    }
+    heap[i] = tail;
+    return head;
+  }
+}
+
+const bare = ref => String(ref).replace(/^-/,'');
+const coordKey = (x,y) => x+','+y;
+const stationToleranceMetres = 150;
+
+export function createGeo2Transit(parts) {
+  const data = Object.fromEntries([...kinds].map(kind=>[kind,new Map()]));
+  const services = [], rides = new Set();
+  for (const [kind,rows] of parts) for (const row of rows) {
+    // Two packages may carry different legs of the same named service.
+    if (kind === 'services') services.push(row);
+    else data[kind].set(row.id,row);
+  }
+  const {groups,platforms,airports,tracks,arcs} = data;
+  const graph = new Map(), directory = new Map(), grid = new Map();
+  const platformExists = id => platforms.has(id) || airports.has(id);
+  function add(a,b,kind,row,service,reverse=false) {
+    if (!platformExists(a) || !platformExists(b) || !Number.isFinite(row.seconds) || row.seconds < 0) return;
+    if (!graph.has(a)) graph.set(a,[]);
+    graph.get(a).push({a,b,kind,row,service,reverse});
+  }
+  for (const service of services) {
+    const stops = service.stops || [];
+    const allowed = service.kind === 'local' ? null : new Set(stops.slice(1).map((b,i)=>stops[i]+'|'+b));
+    for (const leg of service.legs || []) {
+      if (allowed && !allowed.has(leg.a+'|'+leg.b)) continue;
+      const refs = leg.arcs || [];
+      if ((!refs.length && leg.geometryStatus !== 'unverified-freight-approach') || refs.some(id=>!arcs.has(bare(id)))) continue;
+      const key = [service.id,leg.a,leg.b,leg.seconds,refs.join('/')].join('|');
+      if (rides.has(key)) continue;
+      rides.add(key);
+      add(leg.a,leg.b,'rail',leg,service);
+      if (service.direction === 'both') add(leg.b,leg.a,'rail',leg,service,true);
+    }
+  }
+  for (const [kind,table] of [['transfer',data.transferLinks],['flight',data.flights]]) {
+    for (const row of table.values()) {
+      add(row.a,row.b,kind,row);
+      if (row.direction === 'both') add(row.b,row.a,kind,row,null,true);
+    }
+  }
+  function indexStop(id,row,nodes) {
+    const stop = {id,name:row.name,xy:row.xy,nodes};
+    directory.set(id,stop);
+    if (!row.xy?.every(Number.isFinite) || row.xy.length !== 2) return;
+    const key = coordKey(Math.floor(row.xy[0]*100),Math.floor(row.xy[1]*100));
+    if (!grid.has(key)) grid.set(key,[]);
+    grid.get(key).push(stop);
+  }
+  const grouped = new Map();
+  for (const p of platforms.values()) {
+    if (!grouped.has(p.group)) grouped.set(p.group,[]);
+    grouped.get(p.group).push(p.id);
+  }
+  for (const group of groups.values()) if (grouped.has(group.id)) indexStop(group.id,group,grouped.get(group.id));
+  for (const airport of airports.values()) indexStop(airport.id,airport,[airport.id]);
+
+  function stopFor(entity,point) {
+    const ids = [entity.airportId,entity.mapStationId,entity.railStationId,entity.stationId,...(entity.officialRail?.sourceGroupCodes || []),
+      entity.id,...(entity.sourceIds || []),...(entity.allSourceIds || [])];
+    for (const raw of ids) {
+      if (!raw) continue;
+      const id = String(raw).replace(/^(?:place:rail_station:)?n02_station_|^rail:mlit-station-/,'');
+      const platform = platforms.get(id);
+      if (platform && directory.has(platform.group)) return {...directory.get(platform.group),nodes:[id]};
+      const stop = directory.get(id);
+      if (stop && (!/^\d+$/.test(id) || raw !== entity.id || entity.kind === 'station' || entity.officialRail ||
+          ['station','车站','铁路车站'].includes(entity.type))) return stop;
+    }
+    if (!point) return null;
+    const x = Math.floor(point.longitude*100), y = Math.floor(point.latitude*100);
+    let closest = null, best = stationToleranceMetres;
+    for (let i=x-1;i<=x+1;i++) for (let j=y-1;j<=y+1;j++) {
+      for (const stop of grid.get(coordKey(i,j)) || []) {
+        const dx = (stop.xy[0]-point.longitude)*Math.cos(point.latitude*Math.PI/180), dy = stop.xy[1]-point.latitude;
+        const metres = 111195*Math.hypot(dx,dy);
+        if (metres < best) { closest = stop; best = metres; }
+      }
+    }
+    return closest;
+  }
+
+  function formatPath(path,seconds) {
+    const segments = [], geometryPaths = [];
+    let transfers = 0, containsFlight = false, edgeCount = 0;
+    const xy = id => platforms.get(id)?.xy || airports.get(id)?.xy;
+    for (const {edge,wait} of path) {
+      const {a,b,kind,row,service,reverse} = edge;
+      if (kind !== 'rail') {
+        if (xy(a) && xy(b)) geometryPaths.push({kind,schematic:true,points:[xy(a),xy(b)]});
+        if (kind === 'transfer') { transfers++; continue; }
+        containsFlight = true;
+      }
+      const lineId = service?.id || row.id, lineLabel = service?.name || row.name || '航班 '+row.id;
+      let segment = segments.at(-1);
+      if (!segment || segment.lineId !== lineId || kind === 'flight') {
+        segment = {lineId,lineLabel,kind,edgeIds:[],edgeCount:0,referenceTravelSeconds:0};
+        segments.push(segment);
+      }
+      segment.edgeCount++; edgeCount++;
+      segment.referenceTravelSeconds += row.seconds+wait;
+      const refs = row.arcs || [];
+      for (const ref of reverse ? refs.slice().reverse() : refs) {
+        const arc = arcs.get(bare(ref)), back = ref.startsWith('-') !== reverse;
+        segment.edgeIds.push(arc.id);
+        for (const signed of back ? arc.tracks.slice().reverse() : arc.tracks) {
+          const track = tracks.get(bare(signed));
+          if (!track) continue;
+          const points = signed.startsWith('-') !== back ? track.xy.slice().reverse() : track.xy;
+          geometryPaths.push({kind:'rail',trackId:track.id,points});
+        }
+      }
+    }
+    const modeLabel = containsFlight ? (segments.some(s=>s.kind === 'rail') ? '铁路＋航班' : '航班') : '电车';
+    return {ok:true,mode:'public_transit',minutes:Math.round(seconds/60),referenceSeconds:seconds,methodLabel:'离线交通参考',
+      modeLabel,routeSummary:segments.map(s=>s.lineLabel).join(' → '),
+      railPath:{lineSegments:segments,edgeCount,transferCount:transfers,geometryPaths}};
+  }
+
+  function route(from,to) {
+    if (!from || !to) return null;
+    const goals = new Set(to.nodes), heap = new MinHeap(), dist = new Map(), prev = new Map();
+    for (const id of from.nodes) {
+      const key = id+'|';
+      dist.set(key,0); heap.push({id,vehicle:'',cost:0,key});
+    }
+    while (heap.items.length) {
+      const here = heap.pop();
+      if (here.cost !== dist.get(here.key)) continue;
+      if (goals.has(here.id)) {
+        const path = [];
+        for (let step=prev.get(here.key);step;step=prev.get(step.parent)) path.push(step);
+        return path.length ? formatPath(path.reverse(),here.cost) : null;
+      }
+      for (const edge of graph.get(here.id) || []) {
+        const vehicle = edge.service?.id || '';
+        const wait = !vehicle || vehicle === here.vehicle ? 0 :
+          (['express','shinkansen'].includes(edge.service.kind) ? 480 : 180) + (here.vehicle ? 180 : 0);
+        const key = edge.b+'|'+vehicle, cost = here.cost+edge.row.seconds+wait;
+        if (cost >= (dist.get(key) ?? Infinity)) continue;
+        dist.set(key,cost); prev.set(key,{parent:here.key,edge,wait});
+        heap.push({id:edge.b,key,vehicle,cost});
+      }
+    }
+    return null;
+  }
+  return {stopFor,route};
+}

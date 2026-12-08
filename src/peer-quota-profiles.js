@@ -2,6 +2,7 @@ import { clampPlaceCount } from './place-expansion-options.js';
 import { METRO_POINT_CATEGORIES } from './metro-point-categories.js';
 import { MAP_POINT_CATEGORIES } from './map-point-categories.js';
 import { evaluateConditionWindow } from './material-conditions.js';
+import { canonicalPlaceTypeNode } from './place-taxonomy-v3.js';
 
 // LJ-PEER-SCENES-20261130
 export const peerScenes = [
@@ -58,7 +59,9 @@ export function normalizeQuotaValues(raw) {
 }
 export const quotaCategoryIds = [...new Set([...METRO_POINT_CATEGORIES,...MAP_POINT_CATEGORIES].map(row=>row.id).concat(['in.transport.station','in.transport.bus']))];
 const sceneIndex = new Map(peerScenes.map(([id],i)=>[id,i]));
+export const isPeerQuotaLocked = id => canonicalPlaceTypeNode(id)?.peerQuotaZero === true;
 function builtinQuota(scene, id) {
+  if (isPeerQuotaLocked(id)) return 0;
   const parts = (legacy[id] || id).split('.');
   const rules = options.get(scene);
   for (let i=parts.length-1;i>=2;i--) if (rules?.has(parts[i])) return rules.get(parts[i]);
@@ -77,6 +80,7 @@ export function normalizePeerScenes(settings) {
   };
 }
 export function sceneQuota(settings,id) {
+  if (isPeerQuotaLocked(id)) return 0;
   const scene = settings.peerQuotaScene || 'daily';
   if (scene === 'uniform') return clampPlaceCount(settings.peerUniformQuota, 20, 5);
   const custom = !sceneIndex.has(scene) && settings.peerQuotaProfiles?.find(p=>p.id===scene);
@@ -84,6 +88,7 @@ export function sceneQuota(settings,id) {
   return (tables[scene] || tables.daily)[id] ?? 1;
 }
 export function configuredQuota(settings,id) {
+  if (isPeerQuotaLocked(id)) return 0;
   const override = settings.peerPlaceQuotas?.[id];
   return typeof override === 'number' ? clampPlaceCount(override, 20) : sceneQuota(settings,id);
 }
@@ -102,11 +107,13 @@ export function defaultAdultModeQuota(settings, id) {
   return base;
 }
 export function configuredAdultQuota(settings, id) {
+  if (isPeerQuotaLocked(id)) return 0;
   const override = settings?.peerPlaceQuotas?.[id];
   if (typeof override === 'number') return clampPlaceCount(override, 20);
   return defaultAdultModeQuota(settings, id);
 }
 export function effectivePeerQuota(settings,id,internalLimit,options={}) {
+  if (isPeerQuotaLocked(id)) return 0;
   const adult = isAdultPeerCategory(id);
   if (!adult && internalLimit !== undefined && !settings.placeExpansion?.memberSceneQuotas) return internalLimit;
   let amount = configuredQuota(settings,id);
@@ -122,6 +129,7 @@ export function effectivePeerQuota(settings,id,internalLimit,options={}) {
 export function quotaDifferences(settings, edits) {
   const deltas = {...settings.peerPlaceQuotas};
   for (const [id,raw] of Object.entries(edits)) {
+    if (isPeerQuotaLocked(id)) continue;
     const value = clampPlaceCount(raw, 20);
     if (value === defaultAdultModeQuota(settings, id)) delete deltas[id];
     else deltas[id] = value;

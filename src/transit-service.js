@@ -3,6 +3,8 @@ import { buildTrafficComment } from './traffic-comment.js';
 import { canonicalPlaceContext } from './place-identities.js';
 import { navigationCoordinates } from './living-area-map.js';
 import { createRailLineModel } from './rail-line-edits.js';
+import { loadGeo2Transit } from './geo2-transit.js';
+export { geo2TransitVersion } from './geo2-transit.js';
 
 // LJ-METRO-TRANSIT-20261031: current place identities and access legs share the preserved reference estimator.
 const REGIONS = { '11': 'saitama', '12': 'chiba', '13': 'tokyo', '14': 'kanagawa' };
@@ -33,8 +35,8 @@ function mergeSupplement(original, additions, key, duplicates) {
   return merged;
 }
 
-export function createTransitService({ fields, baseData = {}, supplement = {}, railLineEdits = {}, effectivePlaces = [] }) {
-  const original = fields.transitTime;
+export function createTransitService({ fields, baseData = {}, supplement = {}, railLineEdits = {}, effectivePlaces = [], geo2 = null }) {
+  const original = fields?.transitTime || {railNetwork:{}};
   const duplicates = { stationIds: new Set(), lineIds: new Set(), edgeIds: new Set() };
   const originalData = {
     ...original,
@@ -49,6 +51,7 @@ export function createTransitService({ fields, baseData = {}, supplement = {}, r
   const coverage = { regionCodes: Object.keys(REGIONS), ...(supplement.coverage || {}),
     duplicateSupplementIds: Object.fromEntries(Object.entries(duplicates).map(([key, ids]) => [key, [...ids]])) };
   const railModel=createRailLineModel(originalData,railLineEdits,effectivePlaces);
+  const hasPersonalRail = Object.keys(railLineEdits).length > 0;
   const data=railModel.data;
   const estimator = transit.createEstimator(data);
   const stations = new Map(), byAlias = new Map();
@@ -106,15 +109,30 @@ export function createTransitService({ fields, baseData = {}, supplement = {}, r
 
   // LJ-DISTRICT-TRANSIT-20261031: explicit real anchors supply routes while selected districts keep their identity and full name.
   function resolveEndpoint(entity) {
-    if (isAdministrativeEndpoint(entity) || entity.transitResolved) return resolvePhysicalEndpoint(entity);
+    if (isAdministrativeEndpoint(entity)) return null;
+    if (entity.transitResolved) return entity;
     const ids = identifiers(entity), district = (baseData.mapRegions || []).find(row => ids.includes(row.id));
-    if (!district?.displayAnchorPlaceId) return resolvePhysicalEndpoint(entity);
-    const endpoint = resolvePhysicalEndpoint(canonicalPlaceContext(district.displayAnchorPlaceId, baseData));
-    return endpoint ? { ...endpoint, sourceId: entity.id, label: entity.name || entity.label || district.name } : null;
+    const anchor = district?.displayAnchorPlaceId ? canonicalPlaceContext(district.displayAnchorPlaceId, baseData) : entity;
+    const legacy = resolvePhysicalEndpoint(anchor);
+    if (!anchor) return null;
+    const stop = geo2?.stopFor(anchor.railAccessStation || anchor,physicalRouteCoordinates(anchor.railAccessStation || anchor));
+    if (!legacy && !stop) return null;
+    const endpoint = legacy || {transitResolved:true,type:'station',id:stop.id,sourceId:entity.id,label:entity.name || stop.name,
+      coordinates:{longitude:stop.xy[0],latitude:stop.xy[1]},stationIds:[]};
+    if (stop) endpoint.geo2Stop = stop;
+    return district?.displayAnchorPlaceId ? { ...endpoint,sourceId:entity.id,label:entity.name || entity.label || district.name } : endpoint;
   }
 
   function estimateAll({ origin: originEntity, destination: destinationEntity }) {
     const origin = resolveEndpoint(originEntity), destination = resolveEndpoint(destinationEntity);
+    const inMetro = endpoint => endpoint && Object.values(REGIONS).includes(endpoint.regionId);
+    // The national rail package contains no routable surface network. A pair of coordinates does not establish a road.
+    if (!fields?.transitTime || (geo2 && (!inMetro(origin) || !inMetro(destination)))) {
+      const unavailable = mode => ({ok:false,mode,reason:'已安装资料没有连接这两个端点的路线'});
+      const rail = geo2?.route(origin?.geo2Stop,destination?.geo2Stop);
+      return {origin,destination,coverage,estimates:{public_transit:rail || unavailable('public_transit'),
+        driving:unavailable('driving'),walking:unavailable('walking'),bicycle:unavailable('bicycle')}};
+    }
     const result = estimator.estimateAll({ origin, destination });
     // A displayed station may retain several official station groups; compare their existing routes without treating nearby unrelated stations as members.
     const options = endpoint => endpoint?.type === 'station' ? endpoint.stationIds.map(id => ({ ...endpoint, id, stationIds: [id] })) : [endpoint];
@@ -127,6 +145,13 @@ export function createTransitService({ fields, baseData = {}, supplement = {}, r
       if (value.ok && (!prior.ok || compare < 0)) result.estimates.public_transit = value;
     }
     const rail = result.estimates.public_transit;
+    if (geo2 && (!rail.ok || !hasPersonalRail)) {
+      const national = geo2.route(origin?.geo2Stop,destination?.geo2Stop);
+      if (national && (!rail.ok || national.referenceSeconds < rail.referenceSeconds)) {
+        result.estimates.public_transit = national;
+        return {origin,destination,estimates:result.estimates,coverage};
+      }
+    }
     const personalPaths=rail.ok && railModel.routePaths(rail.railPath);
     if(personalPaths)rail.railPath.displayPaths=personalPaths;
     if(rail.ok && rail.railPath?.lineSegments?.some(segment=>segment.edgeIds.some(id=>railModel.roughEdges.has(id))))rail.roughRailTime=true;
@@ -140,8 +165,16 @@ export function createTransitService({ fields, baseData = {}, supplement = {}, r
 }
 
 export async function loadTransitService({ baseline, baseData, baseUrl = new URL('../', import.meta.url), fetcher = globalThis.fetch.bind(globalThis),railLineEdits,effectivePlaces }) {
-  const [legacy, response] = await Promise.all([baseline.transitTime.load(), fetcher(new URL('data/metro-transit.json', baseUrl))]);
-  if (!response.ok) throw new Error(`首都圈铁路连接资料读取失败 (${response.status})`);
-  const supplement = await response.json();
-  return createTransitService({ fields: legacy.data, baseData, supplement,railLineEdits,effectivePlaces });
+  const packages = fetcher.regionIndex;
+  const hasMetro = !packages?.packageMode || (fetcher.chunkFor ? Boolean(fetcher.chunkFor('src/legacy/transit-data.json')) :
+    baseline?.transitTime?.load && packages.activeRegionCodes?.some(code=>Object.hasOwn(REGIONS,code)));
+  const hasSupplement = hasMetro && (!packages?.packageMode || !fetcher.chunkFor || fetcher.chunkFor('data/metro-transit.json'));
+  const [geo2,legacy,supplement] = await Promise.all([
+    loadGeo2Transit(fetcher),hasMetro ? baseline.transitTime.load() : null,
+    hasSupplement ? fetcher(new URL('data/metro-transit.json',baseUrl)).then(response=>{
+      if (!response.ok) throw new Error(`首都圈铁路连接资料读取失败 (${response.status})`);
+      return response.json();
+    }) : {},
+  ]);
+  return createTransitService({fields:legacy?.data,baseData,supplement,railLineEdits,effectivePlaces,geo2});
 }

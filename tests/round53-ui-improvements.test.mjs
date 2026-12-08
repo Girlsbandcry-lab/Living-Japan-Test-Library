@@ -67,14 +67,14 @@ test('5位短编号支持#前缀与大小写识别，且搜索严守原名origin
   assert.equal(byArchivalOriginal.length, 0, '存档原名严禁进入搜索命中');
 });
 
-test('学校三细类保持567末级分类不变，并在地图图钉层实现小/文/学士帽区分', () => {
+test('学校三细类在906末级分类中保持原位，并在地图图钉层实现小/文/学士帽区分', () => {
   const ELEM = 'in.education.nursery-elementary.elem-school';
   const MID_HIGH = 'in.education.middle-high.middle-high-school';
   const UNIV = 'in.education.university-vocational.university-campus';
 
   const allNodes = [...IN_PLACE_TAXONOMY_V3, ...EX_PLACE_TAXONOMY_V3];
   const parentIds = new Set(allNodes.map(r => r.parentId).filter(Boolean));
-  assert.equal(allNodes.filter(r => !parentIds.has(r.id)).length, 567);
+  assert.equal(allNodes.filter(r => !parentIds.has(r.id)).length, 906);
 
   assert.equal(IN_PLACE_TAXONOMY_V3.find(r => r.id === ELEM)?.iconId, 'school_wen');
   assert.equal(IN_PLACE_TAXONOMY_V3.find(r => r.id === MID_HIGH)?.iconId, 'school_wen');

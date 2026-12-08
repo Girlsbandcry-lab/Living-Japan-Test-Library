@@ -13,7 +13,7 @@ export function createRegionalMapResources({index,read,filterIds}) {
     return pending.get(key);
   }
   const config = code => {
-    const path = descriptors.get(code) || onlyDescriptor;
+    const path = code == null ? onlyDescriptor : descriptors.get(code);
     return path ? saved(path,()=>read(path)) : null;
   };
   async function select(code,choose,convert=value=>value) {

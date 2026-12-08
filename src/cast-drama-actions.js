@@ -382,6 +382,22 @@ const PREFIX_PRIMARY_SCENE = Object.freeze({
 
 export function mapTaxonomyToDramaSceneId(prefix, nodeId = '', typesText = '') {
   const id = String(nodeId || '').toLowerCase();
+  // The sign on a backstage room is often the sign of the public venue upstairs.
+  if (id.startsWith('in.private-home.')) return 's20';
+  if (id.startsWith('in.storage-hideout.')) return prefix === '住' ? 's20' : 's22a';
+  if (id.startsWith('in.workplace-backstage.')) {
+    if (/\.(idol-troupe-dance-lesson-room|pro-recording-control-booth|composer-dtm-radio-booth|orchestra-hall-luthier-shop)$/.test(id)) return 's09b';
+    return 's22a';
+  }
+  if (id.startsWith('in.restricted-underground.jsdf-usfj-base.') ||
+      id.startsWith('in.restricted-underground.security-forensic-royal.') ||
+      id.endsWith('.police-taped-crime-scene-kanshiki')) return 's17b';
+  if (id.startsWith('in.restricted-underground.')) {
+    if (prefix === '宗') return 's15a';
+    if (prefix === '医') return 's16';
+    if (prefix === '旧' || prefix === '趣') return 's06d';
+    return 's22a';
+  }
   const txt = String(typesText || '');
   switch (prefix) {
     case '甜':
@@ -507,6 +523,7 @@ export function computeCastTravelOptions({
     railEst.railPath.lineSegments.length > 0
   );
   const railMins = railHasTrain ? Math.max(1, Math.round(Number(railEst.minutes))) : null;
+  const transitLabel = railEst?.modeLabel || '电车';
   const driveMins = (driveEst?.ok && Number.isFinite(Number(driveEst.minutes)))
     ? Math.max(1, Math.round(Number(driveEst.minutes)))
     : null;
@@ -526,7 +543,7 @@ export function computeCastTravelOptions({
   }
 
   if (walkMins !== null && walkMins <= 35) {
-    if (railMins !== null) modes.push({ id: 'public_transit', label: `电车 ${railMins}分`, minutes: railMins });
+    if (railMins !== null) modes.push({ id: 'public_transit', label: `${transitLabel} ${railMins}分`, minutes: railMins });
     modes.push({ id: 'walking', label: `步行 ${walkMins}分`, minutes: walkMins });
     if (driveMins !== null) modes.push({ id: 'driving', label: `打车 ${driveMins}分`, minutes: driveMins });
     modes.push({ id: 'location_only', label: '仅地点' });
@@ -537,7 +554,7 @@ export function computeCastTravelOptions({
       modes,
       defaultMode,
       rosterBadge: {
-        text: railMins !== null ? `电车${railMins}分` : `步行${walkMins}分`,
+        text: railMins !== null ? `${transitLabel}${railMins}分` : `步行${walkMins}分`,
         tone: 'accent',
       },
       estimates,
@@ -545,13 +562,13 @@ export function computeCastTravelOptions({
   }
 
   // > 35 minutes or walk unavailable: hide multi-hour invalid walk
-  if (railMins !== null) modes.push({ id: 'public_transit', label: `电车 ${railMins}分`, minutes: railMins });
+  if (railMins !== null) modes.push({ id: 'public_transit', label: `${transitLabel} ${railMins}分`, minutes: railMins });
   if (driveMins !== null) modes.push({ id: 'driving', label: `打车 ${driveMins}分`, minutes: driveMins });
   modes.push({ id: 'location_only', label: '仅地点' });
 
   const defaultMode = railMins !== null ? 'public_transit' : (driveMins !== null ? 'driving' : 'location_only');
   const badgeText = railMins !== null
-    ? `电车${railMins}分`
+    ? `${transitLabel}${railMins}分`
     : (driveMins !== null ? `打车${driveMins}分` : '异地');
 
   return {

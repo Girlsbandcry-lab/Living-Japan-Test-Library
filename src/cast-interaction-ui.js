@@ -1,6 +1,6 @@
 // Phase 2 Step 1B: PC Shima three-tier scroll + Mobile/narrow multi-layer washi bottom bar
 // + V3.1 39-group drama actions & transit distance dynamic travel modes.
-import { loadTransitService } from './transit-service.js';
+import { geo2TransitVersion, loadTransitService } from './transit-service.js';
 import { readThemePreference } from './ui-preferences.js';
 import { MATERIAL_LAYER_LABELS } from './material-catalog.js';
 import {
@@ -219,6 +219,8 @@ export function createCastInteractionUI({
   let searchSerial = 0;
   let transitPromise = null;
   let transitRailKey = '';
+  let savedRailEdits = store.read()?.railLineEdits || {};
+  let railEditKey = JSON.stringify(savedRailEdits);
   const routeCache = new Map();
   const dismissedAnchorHintChats = new Set();
 
@@ -309,15 +311,17 @@ export function createCastInteractionUI({
     return false;
   }
 
-  async function ensureTransitService() {
+  function currentTransitKey() {
+    return geo2TransitVersion(fetcher)+'|'+railEditKey;
+  }
+
+  async function ensureTransitService(key) {
     if (suppliedTransitService) return suppliedTransitService;
     const board = getBoard?.();
     if (board?.id && board.id !== 'japan') return null;
     const baseline = getBaseline?.();
     const engine = getEngine?.();
     if (!baseline?.transitTime?.load || !engine?.data) return null;
-    const lineEdits = store.read()?.railLineEdits || {};
-    const key = JSON.stringify(lineEdits);
     if (transitPromise && transitRailKey === key) return transitPromise;
     transitRailKey = key;
     transitPromise = loadTransitService({
@@ -325,7 +329,7 @@ export function createCastInteractionUI({
       baseData: engine.data,
       baseUrl,
       fetcher,
-      railLineEdits: lineEdits,
+      railLineEdits: savedRailEdits,
       effectivePlaces: [],
     }).catch(() => {
       if (transitRailKey === key) transitPromise = null;
@@ -336,7 +340,8 @@ export function createCastInteractionUI({
 
   function getCachedTransitResult(originPlace, destinationPlace) {
     if (!originPlace?.id || !destinationPlace?.id || originPlace.id === destinationPlace.id) return null;
-    const cacheKey = `${originPlace.id}::${destinationPlace.id}::${transitRailKey}`;
+    const networkKey = currentTransitKey();
+    const cacheKey = `${originPlace.id}::${destinationPlace.id}::${networkKey}`;
     if (routeCache.has(cacheKey)) return routeCache.get(cacheKey);
     if (suppliedTransitService?.estimateAll) {
       try {
@@ -349,8 +354,8 @@ export function createCastInteractionUI({
     }
     // Kick off async transit calculation & re-render once ready
     routeCache.set(cacheKey, null);
-    void ensureTransitService().then(service => {
-      if (destroyed || !service?.estimateAll) return;
+    void ensureTransitService(networkKey).then(service => {
+      if (destroyed || networkKey !== currentTransitKey() || !service?.estimateAll) return;
       try {
         const res = service.estimateAll({ origin: originPlace, destination: destinationPlace });
         if (routeCache.size > 160) routeCache.clear();
@@ -2204,7 +2209,9 @@ export function createCastInteractionUI({
     },
   });
 
-  const unsubStore = store.subscribe?.(() => {
+  const unsubStore = store.subscribe?.(saved => {
+    savedRailEdits = (saved || store.read()).railLineEdits || {};
+    railEditKey = JSON.stringify(savedRailEdits);
     render();
     upgradeRenderedChatCastBlocks(doc, {
       isEnabled: () => currentSettings().castTrackingEnabled !== false,

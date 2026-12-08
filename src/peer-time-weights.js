@@ -3,7 +3,7 @@
 // Never overrides configured category max quotas (0 always means never appear) and never fabricates per-store hours.
 // Keeps protected src/peer-place-selection.js 100% untouched by composing selectContextualPeerPlaces on top of its public helpers.
 import { DEFAULT_PEER_PLACE_QUOTA, introducedPlaceIds, normalizePeerPlaceQuotas, peerPlaceCategoryId } from './peer-place-selection.js';
-import { resolveCanonicalTypeId } from './place-taxonomy-v3.js';
+import { canonicalPlaceTypeNode, resolveCanonicalTypeId } from './place-taxonomy-v3.js';
 import { effectivePeerQuota, isAdultPeerCategory } from './peer-quota-profiles.js';
 import { placeIntroduction } from './place-metadata.js';
 import { chainPlaceIdentity } from './chain-place-names.js';
@@ -248,6 +248,8 @@ export function categoryScheduleKey(categoryId) {
   if (!raw) return 'arcade_mall_commercial';
   if (LEGACY_SCHEDULE[raw]) return LEGACY_SCHEDULE[raw];
   const id = resolveCanonicalTypeId(raw) || raw;
+  const assigned = canonicalPlaceTypeNode(id)?.schedule;
+  if (assigned) return assigned;
   const leaf = id.split('.').at(-1);
   if (LEAF_SCHEDULE[leaf]) return LEAF_SCHEDULE[leaf];
   for (const [prefix, key] of PREFIX_SCHEDULE) {
@@ -383,6 +385,7 @@ export function selectContextualPeerPlaces(rows, {
   for (const row of rows) {
     if (isHiddenPlace(row, hidden, data)) continue;
     const category = peerPlaceCategoryId(row);
+    if (canonicalPlaceTypeNode(category)?.peerQuotaZero || canonicalPlaceTypeNode(row.typeId)?.peerQuotaZero) continue;
     if (settings && isAdultPeerCategory(category) && !effectivePeerQuota(settings, category, undefined, quotaOpts)) {
       adultIds.push(row.id);
       continue;

@@ -1,7 +1,7 @@
 // Living Japan Phase 2 · 独立作者制作台主控制器 (ui/workbench.js)
 // 按需懒加载并挂载于宿主页 body ([data-lj-workbench])，日常冷启动 0 字节开销。
 
-import { PLACE_EDIT_TYPES } from '../src/place-edits.js';
+import { workbenchPlaceTypeMarkup, bindWorkbenchPlaceType } from './workbench-place-type.js';
 import { BOARD_DEFINITIONS } from '../src/boards.js';
 import {
   isOfficialPlaceNumber,
@@ -275,7 +275,6 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
 
   const boardMapId = bridge.board?.mapId || bridge.board?.id || 'japan';
   const knownBoards = BOARD_DEFINITIONS.map(b => b.id);
-  const typeLabels = [...new Set(PLACE_EDIT_TYPES.map(t => t.label || t.name).filter(Boolean))];
 
   const sourcePicker = createWorkbenchSourcePicker({
     baseUrl: bridge.baseUrl,
@@ -665,7 +664,6 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
       <section role="tabpanel" aria-labelledby="wbTabMaterials" class="wb-sector" data-wb-panel="materials" hidden></section>
     </div>
 
-    <datalist id="wbV3TypeList">${typeLabels.map(t => `<option value="${esc(t)}"></option>`).join('')}</datalist>
     <div class="wb-toast" data-wb-el="toast" role="status" aria-live="polite" hidden></div>
   `;
 
@@ -2963,7 +2961,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
 
       <div class="wb-scroll" style="flex:1;min-height:0;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:12px;">
         <div class="wb-card" style="display:flex;flex-direction:column;gap:10px;">
-          <div class="wb-card-title" style="margin:0;">名称规则、V3.1 分类与归属</div>
+          <div class="wb-card-title" style="margin:0;">名称、细分类与归属</div>
           <div class="wb-grid-2">
             <label>
               <span class="wb-label">表面名${isOfficial ? '（选填覆写）' : '（必填 · 显示与激活）'}</span>
@@ -2977,10 +2975,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
               <span class="wb-label">著名别名（逗号分隔 · 搜激双通）</span>
               <input type="text" data-node-field="searchAliases" value="${esc((node.searchAliases || []).join('、'))}" placeholder="无则留空" style="width:100%;" />
             </label>
-            <label>
-              <span class="wb-label">V3.1 分类</span>
-              <input type="text" list="wbV3TypeList" data-node-field="type" value="${esc(node.type || '')}" placeholder="选择或输入分类…" style="width:100%;" />
-            </label>
+            ${workbenchPlaceTypeMarkup(node)}
             <label>
               <span class="wb-label">完整激活名（叠加生效）</span>
               <input type="text" data-node-field="fullNames" value="${esc((node.fullNames || []).join('、'))}" placeholder="留空默认表面名生效" style="width:100%;" />
@@ -3416,6 +3411,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     // Right Form Events
     const node = draft.places.find(p => p.id === state.selectedNodeId);
     if (!node) return;
+    bindWorkbenchPlaceType({host,node,bridge,onChange:()=>{markDirty();renderMapPanel();}});
 
     const updateCharCount = () => {
       const cnt = host.querySelector('[data-node-el="charCounter"]');

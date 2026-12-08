@@ -12,7 +12,7 @@ import { mountMapBottomSheet } from './map-bottom-sheet.js';
 import { mountMapSplitter } from './map-splitter.js';
 import {mapPagerMarkup,bindMapPager,closeMapPager} from './map-pager.js';
 import { compactTravelLabel, mountNarrowRouteDetails } from './narrow-route-details.js';
-import { isAdministrativeEndpoint, loadTransitService, physicalRouteCoordinates } from '../src/transit-service.js';
+import { geo2TransitVersion, isAdministrativeEndpoint, loadTransitService, physicalRouteCoordinates } from '../src/transit-service.js';
 import { canAppendRoute, isSameStationWalk } from '../src/traffic-comment.js';
 import { createSearchResultItem } from '../src/search-result.js';
 import { prepareInjectionEndpoints } from '../src/injection-names.js';
@@ -620,7 +620,7 @@ export function mountMap(ui, initialState = ui.state) {
     const lineEdits=saved.railLineEdits||{},placeEdits={...saved.placeEdits?.created,...saved.placeEdits?.overrides};
     const stationFields=Object.entries(placeEdits).filter(([,p])=>p.coordinates||p.name||p.mapStationId||isRailStation(p))
       .map(([id,p])=>[id,p.name,p.coordinates,p.mapStationId,p.type]);
-    const key=JSON.stringify([lineEdits,stationFields]);
+    const key=JSON.stringify([geo2TransitVersion(bridge.fetcher),lineEdits,stationFields]);
     if(key!==railKey){railKey=key;railInputs={lineEdits,stationFields};transitPromise=null;}
     return railInputs;
   }
@@ -635,7 +635,7 @@ export function mountMap(ui, initialState = ui.state) {
     return transitPromise;
   }
   const routeRefresh=createRouteRefresh({getState:()=>state,getLatest:entity=>remember(catalog.get(entity.id)||entity),loadService:transitService,
-    networkVersion:()=>[railKey,[state.routeOrigin,state.routeDestination].some(entity=>entity && !physicalRouteCoordinates(entity)) ? bridge.viewRevision : null],
+    networkVersion:()=>[geo2TransitVersion(bridge.fetcher),railKey,[state.routeOrigin,state.routeDestination].some(entity=>entity && !physicalRouteCoordinates(entity)) ? bridge.viewRevision : null],
     prepareEndpoint:entity=>resolveRouteEntity(entity,catalog),
     onChange(result){estimates=result.estimates;selectedEndpoints=result.selectedEndpoints;routeStatus=result.status;renderRoute();}});
   const refreshRoute=()=>routeRefresh.refresh();

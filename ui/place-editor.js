@@ -8,6 +8,9 @@ import { renderPlaceExclusiveSection, handlePlaceExclusiveAction, toggleExclusiv
 import { createPlaceMaterialsPanel, commitPendingMaterials } from './place-materials.js';
 import { placeProsePill } from './place-prose-pill.js';
 import { interfaceMode } from './interface-mode.js';
+import { openPlaceTypePicker } from './place-type-picker.js';
+import { placeTypeChoices, searchPlaceTypes, typeBadges } from '../src/place-type-choices.js';
+export { placeTypeChoices, searchPlaceTypes };
 import { unassignedPlaceLabel } from './place-heading.js';
 
 // LJ-R37-PERSONAL-DELETE: both entry points use the saved personal creation as their authority.
@@ -47,32 +50,6 @@ export async function confirmPersonalPlaceDeletion(ui, id) {
 const copy = value => value == null ? value : JSON.parse(JSON.stringify(value));
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-const typeSections = {IN:'室内场馆与店铺',EX:'户外街区与设施',board:'行政层级'};
-const typeBadges = {IN:'室内',EX:'户外',board:'行政'};
-
-// LJ-R20-PLACE-TYPE-SHEET: the picker and the tutorial use the same editable option IDs.
-export function placeTypeChoices(types) {
-  const byId = new Map(types.map(row => [row.id,row]));
-  return [...byId.values()].map(row => {
-    const admin = row.id.startsWith('board-admin:');
-    const canonical = byId.get(resolveCanonicalTypeId(row.id));
-    const section = admin ? 'board' : (canonical || row).layer;
-    const group = row.parentId && byId.get(row.parentId);
-    const root = group?.parentId ? byId.get(group.parentId) : group || row;
-    const name = row.label || row.name;
-    const groupId = admin ? 'board' : !row.layer ? 'common-'+section : root.id;
-    const groupLabel = admin ? typeSections.board : !row.layer ? '通用分类' : root.label;
-    const middle = group?.parentId ? group : row.layer && group ? row : null;
-    const level = !row.layer || admin ? 0 : !group ? 1 : middle === row ? 2 : 3;
-    return {id:row.id,name,section,groupId,groupLabel,middleId:middle?.id,middleLabel:middle?.label,level};
-  });
-}
-
-export function searchPlaceTypes(choices, query) {
-  const key = query.trim().toLocaleLowerCase();
-  return choices.filter(row => [row.name,row.groupLabel,row.middleLabel,typeSections[row.section]]
-    .some(label => label?.toLocaleLowerCase().includes(key)));
-}
 
 export function createPlaceDraft(snapshot) {
   return {
@@ -421,99 +398,13 @@ export function createPlaceEditor(ui) {
 
   function openTypeSheet() {
     const select = host.querySelector('[data-place-type]');
-    if (!select || select.disabled || host.querySelector('.lj-type-sheet')) return;
-    const selected = typeById.get(select.value) || typeById.get(resolveCanonicalTypeId(current().values.typeId));
-    let section = selected?.section || 'IN', groupId = selected?.groupId;
-    const backdrop = document.createElement('div'); backdrop.className = 'lj-type-sheet-backdrop';
-    const sections = Object.keys(typeSections).filter(id => typeChoices.some(row => row.section === id));
-    const fineTypes = typeChoices.filter(row => row.level === 3);
-    const sectionCount = id => (id === 'board' ? typeChoices : fineTypes).filter(row => row.section === id).length;
-    const groupCounts = new Map();
-    for (const row of typeChoices) {
-      if (row.level === 3 || row.level === 0) groupCounts.set(row.groupId,(groupCounts.get(row.groupId) || 0) + 1);
-    }
-    backdrop.innerHTML = `<section class="lj-type-sheet" role="dialog" aria-modal="true" aria-label="选择点位分类">
-      <div class="lj-type-sheet-head"><strong>选择点位分类（${fineTypes.length} 类）</strong><button type="button" data-type-close aria-label="关闭分类选择">收起 <span aria-hidden="true">×</span></button></div>
-      <div class="lj-type-sheet-search"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.5"/><path d="m10 10 4 4"/></svg><input type="search" data-type-query aria-label="搜索分类或组名" placeholder="输入关键词秒搜（如：拉面 / 书店 / 桥）"><button type="button" data-type-clear aria-label="清空分类搜索">×</button></div>
-      <div class="lj-type-sheet-tabs">${sections.map(id => `<button type="button" data-type-section="${id}">${typeSections[id]}（${sectionCount(id)}）</button>`).join('')}</div>
-      <div class="lj-type-sheet-body"><div class="lj-type-sheet-groups"></div><div class="lj-type-sheet-leaves"></div></div></section>`;
-    host.append(backdrop);
-    const query = backdrop.querySelector('[data-type-query]'), clear = backdrop.querySelector('[data-type-clear]');
-    const groupsList = backdrop.querySelector('.lj-type-sheet-groups'), leaves = backdrop.querySelector('.lj-type-sheet-leaves');
-    const option = (row, kind = '', path = '', label = row.name) => {
-      const accessible = row.level === 1 ? '选用大类：' + row.name : row.level === 2 ? '选用二级分类：' + row.name : row.name;
-      const checked = row.id === selected?.id;
-      return `<button type="button" class="lj-type-sheet-option ${kind}" data-type-option="${esc(row.id)}" title="${esc(accessible)}" aria-label="${esc(accessible)}" aria-pressed="${checked}"><span>${esc(label)}${path ? `<small>${esc(path)}</small>` : ''}</span>${checked ? '<b aria-hidden="true">✓</b>' : ''}</button>`;
-    };
-    function listGroups() {
-      const rows = typeChoices.filter(row => row.section === section);
-      const groups = new Map(rows.map(row => [row.groupId,row.groupLabel]));
-      if (!groups.has(groupId)) groupId = groups.keys().next().value;
-      groupsList.innerHTML = [...groups].map(([id,name]) => `<button type="button" data-type-group="${esc(id)}" aria-pressed="${id === groupId}"><span>${esc(name)}</span><small>${groupCounts.get(id) || 0}</small></button>`).join('');
-      for (const node of backdrop.querySelectorAll('[data-type-section]')) node.setAttribute('aria-pressed', String(node.dataset.typeSection === section));
-      const groupRows = rows.filter(row => row.groupId === groupId);
-      const root = groupRows.find(row => row.level === 1);
-      const sameNameHeadings = new Set(groupRows.filter(row => row.level === 3 && row.middleLabel === row.name).map(row => row.middleId));
-      leaves.innerHTML = groupRows.filter(row => row !== root).map(row => option(row, row.level === 2 ? 'is-heading' : '', '',
-        sameNameHeadings.has(row.id) ? row.name + '（二级分类）' : row.name)).join('')
-        + (root ? option(root, 'is-root', '', '选用此大类') : '');
-      leaves.scrollTop = 0;
-    }
-    function search() {
-      const term = query.value.trim();
-      clear.disabled = !query.value; groupsList.hidden = Boolean(term);
-      backdrop.querySelector('.lj-type-sheet-tabs').hidden = Boolean(term);
-      if (!term) { listGroups(); return; }
-      const rows = searchPlaceTypes(typeChoices,term);
-      leaves.innerHTML = rows.map(row => {
-        const path = [row.groupLabel,row.middleLabel].filter((part,i,all) => part && part !== row.name && all.indexOf(part) === i).join(' › ') || typeSections[row.section];
-        return option(row,'',row.level === 2 ? path + ' · 二级分类' : path);
-      }).join('')
-        || '<p class="lj-type-sheet-empty">没有匹配的分类</p>';
-      leaves.scrollTop = 0;
-    }
-    function close() {
-      backdrop.remove();
-      host?.querySelector('.lj-place-type-trigger')?.focus({preventScroll:true});
-    }
-    query.addEventListener('input',search);
-    query.addEventListener('keydown',event => {
-      if (event.key === 'Escape' && !event.isComposing && query.value) {
-        event.preventDefault(); event.stopPropagation(); query.value = ''; search(); query.focus();
-      }
-    });
-    backdrop.addEventListener('keydown',event => {
-      if (event.isComposing) return;
-      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); return; }
-      if (event.key === 'Tab') {
-        const buttons = [...backdrop.querySelectorAll('button:not(:disabled),input')].filter(n => n.getClientRects().length);
-        if (event.shiftKey && event.target === buttons[0]) { event.preventDefault(); buttons.at(-1)?.focus(); }
-        else if (!event.shiftKey && event.target === buttons.at(-1)) { event.preventDefault(); buttons[0]?.focus(); }
-      }
-    });
-    backdrop.addEventListener('click',event => {
-      event.stopPropagation();
-      const button = event.target.closest('button');
-      if (event.target === backdrop || button?.hasAttribute('data-type-close')) { close(); return; }
-      if (!button) return;
-      if (button.hasAttribute('data-type-clear')) { query.value=''; search(); query.focus(); return; }
-      if (button.dataset.typeSection) { section=button.dataset.typeSection; groupId=null; listGroups(); return; }
-      if (button.dataset.typeGroup) {
-        groupId=button.dataset.typeGroup; listGroups();
-        groupsList.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
-        return;
-      }
-      if (button.dataset.typeOption) {
-        close();
-        select.value=button.dataset.typeOption;
-        select.dispatchEvent(new Event('change',{bubbles:true}));
-        host?.querySelector('.lj-place-type-trigger')?.focus({preventScroll:true});
-      }
-    });
-    search();
-    groupsList.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest'});
-    leaves.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest'});
-    backdrop.querySelector('[data-type-close]').focus({preventScroll:true});
+    const trigger = host.querySelector('.lj-place-type-trigger');
+    if (!select || select.disabled) return;
+    const {typeId,type} = current().values;
+    openPlaceTypePicker({host,trigger,choices:typeChoices,currentId:typeId,currentLabel:type,onPick(row) {
+      select.value=row.id;
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+    }});
   }
 
   function stationField(d) {
@@ -726,8 +617,9 @@ export function createPlaceEditor(ui) {
     host.addEventListener('change', event => {
       const n = event.target;
       if (n.hasAttribute('data-place-type')) {
-        const type = availableTypes.find(row => row.id === n.value);
-        if (type) { d.values.typeId = type.id; d.values.type = type.label || type.name; }
+        const type = typeById.get(n.value);
+        if (type && !type.selectable && type.section !== 'board') { n.value = renderedType.typeId || ''; return; }
+        if (type) { d.values.typeId = type.id; d.values.type = type.name; }
         else if (!n.value) { d.values.typeId = renderedType.typeId; d.values.type = renderedType.type; }
         const railChanged = isEditableRailStationType(d.values.typeId)!==isEditableRailStationType(renderedType.typeId);
         const previousBelt = livingAreaTypeRole(renderedType.typeId), nextBelt = livingAreaTypeRole(d.values.typeId);

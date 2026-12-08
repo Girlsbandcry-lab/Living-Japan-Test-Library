@@ -511,7 +511,7 @@ test('三项整所学校末级分类：单轨树对齐、类型抽屉检索、�
 
   const allNodes = [...IN_PLACE_TAXONOMY_V3, ...EX_PLACE_TAXONOMY_V3];
   const parentIds = new Set(allNodes.map(r => r.parentId).filter(Boolean));
-  assert.equal(allNodes.filter(r => !parentIds.has(r.id)).length, 567);
+  assert.equal(allNodes.filter(r => !parentIds.has(r.id)).length, 906);
 
   const choices = placeTypeChoices(PLACE_EDIT_TYPES);
   for (const [id, expectedName, expectedPrefix, expectedIcon] of [

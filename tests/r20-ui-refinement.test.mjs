@@ -162,7 +162,7 @@ test('点位类型抽屉保留每个实际可选 ID，支持跨门类按大类�
   assert.deepEqual(rows.map(row => row.id), PLACE_EDIT_TYPES.map(row => row.id));
   const parents = new Set(PLACE_EDIT_TYPES.map(row => row.parentId));
   const leaves = PLACE_EDIT_TYPES.filter(row => row.layer && !parents.has(row.id));
-  assert.equal(leaves.length,567);
+  assert.equal(leaves.length,906);
   for (const row of leaves) assert.ok(searchPlaceTypes(rows,row.label).some(hit => hit.id===row.id),row.id);
   const bridgeId='ex.streets-bridges.bridge-fumikiri.river-bay-bridge';
   const bridge=rows.find(row=>row.id===bridgeId);
@@ -192,12 +192,13 @@ test('地点编辑的地图车站字段兼容旧车站、现行车站与存档�
 
 test('类型选择保留原生字段和真实 change 入口，说明导览和实操均通过可见按钮定位', () => {
   const editor=readTypeSource(new URL('../ui/place-editor.js',import.meta.url),'utf8');
+  const picker=readTypeSource(new URL('../ui/place-type-picker.js',import.meta.url),'utf8');
   const guide=readTypeSource(new URL('../ui/guide.js',import.meta.url),'utf8');
   const actions=readTypeSource(new URL('../ui/workflow-actions.js',import.meta.url),'utf8');
   const bars=readTypeSource(new URL('../ui/scrollbars.css',import.meta.url),'utf8');
   assert.match(editor,/<select id="lj-place-type" data-place-type hidden/);
   assert.match(editor,/select\.dispatchEvent\(new Event\('change',\{bubbles:true\}\)\)/);
-  assert.match(editor,/event\.key === 'Escape'\) \{ event\.preventDefault\(\); event\.stopPropagation\(\); close\(\)/);
+  assert.match(picker,/event\.key==='Escape'\)\{\s*event\.preventDefault\(\);event\.stopPropagation\(\);\s*if\(query.value\).*?else close\(\)/);
   assert.match(guide,/\.lj-place-type-trigger,\[data-place-type\]/);
   assert.match(actions,/await target\('\.lj-place-type-trigger'\)/);
   assert.match(bars,/\.lj-type-sheet-groups, \.lj-type-sheet-leaves/);
