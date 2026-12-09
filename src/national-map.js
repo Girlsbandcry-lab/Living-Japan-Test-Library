@@ -261,7 +261,7 @@ export function paintEntityCircleIcon(canvas,entity,theme='day') {
 }
 
 // LJ-NATIONAL-MAP-01: canvas viewport; selection and name append are separate actions.
-export function createNationalMap(container, { catalog, interactionViewport, viewportScope = 'map-viewport', preparationSize, getLivingAreaFrame = () => null, getCastFrame, getFocusFrame, onSelect = () => {}, onAppend = () => {}, onEmptyClick = () => {}, onError = () => {}, onViewChange = () => {}, onCameraFrame, onPickPosition = () => {}, onPickListChange, revealFacilityChildren, onEndpoint, getRouteEndpoints, onOpenDetail, onDeselect = null, getPickObstacles = () => [] } = {}) {
+export function createNationalMap(container, { catalog, interactionViewport, viewportScope = 'map-viewport', preparationSize, getLivingAreaFrame = () => null, getCastFrame, getFocusFrame, onSelect = () => {}, onAppend = () => {}, onEmptyClick = () => {}, isCastRosterOpen, onError = () => {}, onViewChange = () => {}, onCameraFrame, onPickPosition = () => {}, onPickListChange, revealFacilityChildren, onEndpoint, getRouteEndpoints, onOpenDetail, onDeselect = null, getPickObstacles = () => [] } = {}) {
   if (!container || !catalog) throw new Error('地图缺少容器或资料目录');
   const canvas = container.ownerDocument.createElement('canvas');
   canvas.setAttribute('aria-label', 'Living Japan 地图，可拖动、缩放和选择地点');
@@ -3745,7 +3745,8 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     cancelWheel();
     wheelActive=Boolean(awaitingWheel);
     const p = localPoint(event); touches.set(event.pointerId, p); canvas.setPointerCapture?.(event.pointerId);
-    drag = { id: event.pointerId, start: p, point: p, moved: false, inheritedPreview:Boolean(dragPreview), pickOpen: Boolean(pickLayer) }; canvas.style.cursor = 'grabbing';
+    drag = { id: event.pointerId, start: p, point: p, moved: false, rosterTap:isCastRosterOpen?.(), inheritedPreview:Boolean(dragPreview), pickOpen: Boolean(pickLayer) }; canvas.style.cursor = 'grabbing';
+    if (drag.rosterTap && touches.size>1) drag.moved=true;
     if (touches.size === 2) { beginDragPreview(); const [a, b] = [...touches.values()]; pinch = { distance: Math.hypot(a[0] - b[0], a[1] - b[1]), center: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; }
   });
   listen('pointermove', event => {
@@ -3764,10 +3765,11 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     }
     if (drag?.id !== event.pointerId) return;
     if (p[0] === drag.point[0] && p[1] === drag.point[1]) return;
-    beginDragPreview();
-    if (!drag.moved && Math.hypot(p[0] - drag.start[0], p[1] - drag.start[1]) > 4) {
+    if (!drag.moved && Math.hypot(p[0] - drag.start[0], p[1] - drag.start[1]) > (drag.rosterTap ? 6 : 4)) {
       drag.moved = true;
     }
+    if (drag.rosterTap && !drag.moved) return;
+    beginDragPreview();
     center[0] -= (p[0] - drag.point[0]) / scale; center[1] -= (p[1] - drag.point[1]) / scale; drag.point = p; changed(true, 100, event.timeStamp, drag.moved);
   });
   function finishRangePointer(event) {
@@ -3786,6 +3788,10 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
   const pointerEnd = event => {
     if (livingAreaDrawing) { finishRangePointer(event); return; }
     const was = drag; touches.delete(event.pointerId); canvas.releasePointerCapture?.(event.pointerId); if (touches.size < 2) pinch = null;
+    if (was?.rosterTap && was.id===event.pointerId) {
+      const end=localPoint(event);
+      if (Math.hypot(end[0]-was.start[0],end[1]-was.start[1])>6) was.moved=true;
+    }
     const committed = !touches.size && Boolean(dragPreview) && (was?.moved || !was?.inheritedPreview);
     // Chrome can send a native double-click after two short touch drags.
     if (was?.moved || event.type === 'pointercancel') {

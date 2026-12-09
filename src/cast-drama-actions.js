@@ -723,13 +723,13 @@ const TRAILING_GEO_COMMENTS_RE = /(\s*(?:<!--\s*(?:traffic|location)\s+info\s*[�
 // - Never overwrites existing user prose
 // - Zero trailing periods
 // - Places selection caret right after visible prose and right BEFORE <!--...-->
-export function injectActionIntoTextarea(textarea, spokenText, geoComment = '') {
+export function injectActionIntoTextarea(textarea, spokenText, geoComment = '', { preserveExisting = false } = {}) {
   if (!textarea) return { ok: false, error: '未找到聊天输入框' };
   const cleanSpoken = stripTrailingPeriods(spokenText);
   if (!cleanSpoken && !geoComment) return { ok: false, error: '无可注入内容' };
 
   const existing = String(textarea.value ?? '');
-  const tailMatch = TRAILING_GEO_COMMENTS_RE.exec(existing);
+  const tailMatch = !preserveExisting && TRAILING_GEO_COMMENTS_RE.exec(existing);
   const visibleBefore = tailMatch ? existing.slice(0, tailMatch.index) : existing;
   const existingGeoTail = tailMatch ? tailMatch[1].trim() : '';
 
@@ -746,6 +746,9 @@ export function injectActionIntoTextarea(textarea, spokenText, geoComment = '') 
     const EventCtor = textarea.ownerDocument?.defaultView?.Event || globalThis.Event;
     textarea.dispatchEvent?.(new EventCtor('input', { bubbles: true }));
   } catch {}
+  if (preserveExisting && (textarea.selectionStart !== caretPos || textarea.selectionEnd !== caretPos)) {
+    try { textarea.setSelectionRange?.(caretPos, caretPos); } catch {}
+  }
 
   return {
     ok: true,

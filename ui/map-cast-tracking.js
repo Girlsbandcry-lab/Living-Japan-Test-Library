@@ -1,21 +1,24 @@
-import { createMapCastRoster } from './map-cast-roster.js';
+import { createMapCastRoster, pinIcon } from './map-cast-roster.js';
 import { createMapCastPins } from './map-cast-pins.js';
-import { esc } from './dom.js';
+import { createMapCastRosterLayout } from './map-cast-roster-layout.js';
+import { bindMapCastRosterGestures } from './map-cast-roster-gestures.js';
+import { createMapCastDeparture } from './map-cast-departure.js';
 
 // LJ-R61B-MAP-CAST: camera frames move pins; roster changes never enter the place renderer.
 export function createMapCastTracking({ bridge, board, controls, getMap, isFull, getSelectedPlace,
-  isActive, allowTracking, focusIntent, focusCurrent, jumpAnchor, setDestination, notify }) {
+  isActive, allowTracking, focusIntent, focusCurrent, jumpAnchor, onFocusPlace, getRouteView, onEndpoint, onMode, onClear, onDepart, notify }) {
   const doc = controls[0].ownerDocument;
   const drawer = doc.createElement('section'), root = doc.createElement('div');
   drawer.className = 'lj-map-cast-drawer';
   drawer.id = 'lj-map-cast-drawer';
   drawer.hidden = true;
   drawer.setAttribute('aria-label','角色名录与指派');
-  drawer.innerHTML = '<header><strong>角色名录</strong><button type="button" data-cast-refine>角色定位</button><button type="button" data-cast-close aria-label="收起角色名录">×</button></header><div data-cast-assign></div>';
-  drawer.append(root);
-  const assignments = drawer.querySelector('[data-cast-assign]');
-  let opener, lastPlace, lastRows;
-  // LJ-R62D-ROSTER-DOCK: update the cached list on tracking changes; opening only reveals it.
+  drawer.innerHTML = '<header data-cast-roster-head><strong>角色名录</strong><small data-roster-count></small><button type="button" data-cast-pins></button><button type="button" data-cast-refine title="角色定位">定位</button><button type="button" data-cast-close aria-label="收起角色名录">×</button></header><div data-roster-focus hidden></div>';
+  const headerCount=drawer.querySelector('[data-roster-count]'), allPins=drawer.querySelector('[data-cast-pins]');
+  const focusStrip=drawer.querySelector('[data-roster-focus]'), footer=doc.createElement('footer');
+  drawer.append(root,footer);
+  let opener, lastFocus, lastFocusLabel;
+  const layout=createMapCastRosterLayout(drawer,isFull);
   const toggles = controls.map(host => {
     const button = doc.createElement('button');
     button.type = 'button'; button.className = 'lj-map-cast-toggle';
@@ -35,76 +38,60 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
   });
   let pins, renderer, snapshot, previousMap, previousEnabled, selectedId = '', rows = [], dead = false;
 
-  function placeDrawer() {
-    if (drawer.hidden || !opener) return;
-    const surface = opener.closest('.zoom,.zoom7').parentElement, bounds = surface.getBoundingClientRect();
-    const toolbar = opener.parentElement.getBoundingClientRect();
-    const sx = surface.clientWidth / (bounds.width || 1), sy = surface.clientHeight / (bounds.height || 1);
-    const right = Math.max(0,(bounds.right-toolbar.left)*sx + 5);
-    const width = Math.max(1,Math.min(314,surface.clientWidth-right-5));
-    const leftEdge=bounds.right-(right+width)/sx, rightEdge=bounds.right-right/sx;
-    const anchor=opener.getBoundingClientRect();
-    let top = 5, bottom = surface.clientHeight-5;
-    const page=surface.closest('[data-page-root]') || surface;
-    for(const reserved of page.querySelectorAll('.top7,.search7,.search-float,#placeDock,#mapCompact7')) {
-      const r=reserved.getBoundingClientRect();
-      if(!r.height || !r.width || r.right<=leftEdge || r.left>=rightEdge) continue;
-      if(r.bottom<=anchor.top)top=Math.max(top,(r.bottom-bounds.top)*sy+4);
-      else if(r.top>=anchor.bottom)bottom=Math.min(bottom,(r.top-bounds.top)*sy-4);
-    }
-    const room=Math.max(1,bottom-top);
-    drawer.style.width=width+'px'; drawer.style.maxHeight=room+'px';
-    drawer.style.right=right+'px';
-    drawer.style.top=Math.min(Math.max(top,(toolbar.top-bounds.top)*sy),Math.max(top,bottom-drawer.offsetHeight))+'px';
-  }
+  function placeDrawer() {layout.place(opener);}
   function showDrawer(button) {
     if (!button) return;
     opener = button;
     button.parentElement.after(drawer);
     drawer.hidden = false;
     for (const toggle of toggles) toggle.setAttribute('aria-expanded',String(toggle===button));
-    placeDrawer();
+    syncRoute();
   }
   function closeDrawer(restoreFocus=false) {
     drawer.hidden=true;
     for (const toggle of toggles) toggle.setAttribute('aria-expanded','false');
     if (restoreFocus) opener?.focus({preventScroll:true});
   }
-  function syncAssignment() {
-    const entity=getSelectedPlace();
-    if (entity===lastPlace && rows===lastRows) return;
-    lastPlace=entity; lastRows=rows;
-    assignments.hidden = !entity || !rows.length;
-    assignments.innerHTML = assignments.hidden ? '' : '<b>指派到：'+esc(entity.name || entity.label)+'</b><div>'+
-      rows.map(row=>{const here=row.entity?.id===entity.id;return '<button type="button" data-assign-id="'+esc(row.id)+'" aria-pressed="'+here+'"'+
-        (here ? (row.isManuallyBound ? ' data-clear-ready="true"' : ' disabled title="角色当前已在这里"') : '')+'>'+ (here?'✓ ':'')+esc(row.nickname)+'</button>';}).join('')+'</div>';
+  const manage=()=>{closeDrawer(); return run(()=>bridge.openCastAnchorPlanner?.());};
+  const departure=createMapCastDeparture({host:footer,onMode,onClear,onDepart,onManage:manage,onClose:()=>closeDrawer(true),isMobile:layout.isPhone});
+  function syncRoute() {
+    const entity=getSelectedPlace(), label=entity?.name || entity?.label || '';
+    if(entity?.id!==lastFocus || label!==lastFocusLabel) {
+      lastFocus=entity?.id; lastFocusLabel=label;
+      focusStrip.hidden=!entity;
+      focusStrip.textContent=entity?'当前焦点：'+label:'';
+      focusStrip.title=label;
+    }
+    const route=getRouteView?.() || {};
+    roster.setContext(entity,route); departure.update(route);
+    placeDrawer();
   }
   drawer.addEventListener('click', event=>{
     const button=event.target.closest('button');
     if (!button) return;
-    if (button.hasAttribute('data-cast-close')) return closeDrawer(true);
-    if (button.hasAttribute('data-cast-refine')) {closeDrawer();return run(()=>bridge.openCastAnchorPlanner?.());}
-    if (!button.hasAttribute('data-assign-id')) return;
-    const id=button.dataset.assignId, entity=getSelectedPlace();
-    if (entity) run(async()=>{
-      await bridge.castTracker.bindCharacterPlace(id,button.getAttribute('aria-pressed')==='true'?{}:{placeEntity:entity});
-      refresh();
-    });
+    if (button.hasAttribute('data-cast-close')) closeDrawer(true);
+    if (button.hasAttribute('data-cast-refine')) manage();
+    if (button.hasAttribute('data-cast-pins')) roster.toggleAll();
   });
-  const outside = event => {
-    if (!drawer.hidden && !drawer.contains(event.target) && !toggles.some(button=>button.contains(event.target)) &&
-      !event.target.closest?.('.lj-cast-pin-overlay')) closeDrawer();
-  };
-  const escape = event => {if(event.key==='Escape' && !drawer.hidden){event.preventDefault();closeDrawer(true);}};
-  doc.addEventListener('pointerdown',outside); doc.addEventListener('keydown',escape);
+  const gestures=bindMapCastRosterGestures({drawer,toggles,isPhone:layout.isPhone,isFull,close:closeDrawer,canDrag:layout.canDrag,dragBy:layout.dragBy});
   const observer=new ResizeObserver(placeDrawer);
   for(const host of controls) observer.observe(host.parentElement);
+  observer.observe(footer); observer.observe(focusStrip);
   function updateControls() {
     const available = rows.some(row => row.canFocus);
-    const present=rows.filter(row=>row.isPresent).length;
+    const visible=rows.filter(row=>row.visible).length;
+    const shown=rows.filter(row=>row.visible && row.canFocus).length;
+    headerCount.textContent=shown+'/'+rows.length;
+    headerCount.title='已显示图钉的已定位角色 / 全部追踪角色';
+    allPins.disabled=!rows.length;
+    const visibility=visible===rows.length && visible?'全显':visible?'部分':'已隐';
+    const label='图钉'+visibility;
+    if(allPins.dataset.visibility!==visibility) {allPins.innerHTML=pinIcon+'<span>'+label+'</span>';allPins.dataset.visibility=visibility;}
+    allPins.setAttribute('aria-label',label+'，点击'+(visibility==='全显'?'隐藏':'显示')+'全部');
+    allPins.setAttribute('aria-pressed',visibility==='部分'?'mixed':String(visibility==='全显'));
     for (const button of toggles) {
-      button.querySelector('span').textContent=String(present);
-      button.title='角色名录与指派 · 在场 '+present+' 人 / 全图追踪 '+rows.length+' 人';
+      button.querySelector('span').textContent=String(rows.length);
+      button.title='角色名录 · 追踪 '+rows.length+' 人';
       button.setAttribute('aria-label',button.title);
       button.hidden=!previousEnabled;
     }
@@ -116,8 +103,8 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
   function updatePoints(next) {
     rows = next;
     pins?.setPoints(rows.filter(row => row.entity));
-    syncAssignment();
     updateControls();
+    syncRoute();
   }
   const run = fn => Promise.resolve().then(fn).catch(error => { if (!dead) notify(error.message || String(error)); });
   async function focus(row) {
@@ -137,13 +124,18 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
   }
   const roster = createMapCastRoster({ root, bridge,
     onFocus: row => run(() => focus(row)),
-    onDestination: row => run(() => setDestination(row.entity)),
+    onEndpoint: (kind,row) => run(() => onEndpoint?.(kind,row)),
+    onAssign: (row,entity) => run(async()=>{
+      await bridge.castTracker.bindCharacterPlace(row.id,entity?{placeEntity:entity}:{});
+      refresh();
+    }),
     onJump: anchor => run(() => jumpAnchor(anchor)), onChange: updatePoints });
   for (const button of buttons) button.onclick = () => run(() => focus());
   function selectPin(id) {
     const row = rows.find(item => item.id === id);
     if (!row || !isActive()) return;
     selectedId = id;
+    if (row.entity && !layout.isPhone()) run(()=>onFocusPlace?.(row.entity));
     showDrawer(toggles.find(button=>button.offsetWidth && button.offsetHeight));
     roster.select(id, { reveal: true });
     pins?.setSelected(id);
@@ -160,7 +152,7 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     }
     const next = bridge.castTracker?.getState?.();
     const enabled = allowTracking();
-    if (!force && previousMap === map && snapshot === next && previousEnabled === enabled) { syncAssignment(); placeDrawer(); return; }
+    if (!force && previousMap === map && snapshot === next && previousEnabled === enabled) { syncRoute(); return; }
     if (snapshot?.chatId !== next?.chatId || !enabled) {
       selectedId = '';
       pins?.setSelected('');
@@ -172,18 +164,17 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     if (!enabled) closeDrawer();
     const nextRows = roster.update(enabled ? next : null, { mapId: board?.id || 'japan', selectedId,
       canFocus: entity => Boolean(map?.canLocateCast(entity)),
-      canDestination: entity => !board && entity && !entity.isAdministrative && !entity.isNavigation && entity.type !== '行政区' });
+      canDestination: entity => entity && !entity.isAdministrative && !entity.isNavigation && entity.type !== '行政区' });
     updatePoints(nextRows);
   }
   return {
-    refresh,
+    refresh, syncRoute, onEmptyTap:gestures.onEmptyTap, isOpen:()=>!drawer.hidden,
     frame(frame) { pins?.syncCamera(frame); },
     destroy() {
       dead = true;
       pins?.destroy();
       roster.destroy();
-      drawer.remove(); observer.disconnect();
-      doc.removeEventListener('pointerdown',outside); doc.removeEventListener('keydown',escape);
+      departure.destroy(); gestures.destroy(); drawer.remove(); observer.disconnect();
       for (const button of [...buttons,...toggles]) button.remove();
     },
   };

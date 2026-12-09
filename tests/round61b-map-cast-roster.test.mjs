@@ -53,14 +53,14 @@ test('三种窗口昼夜点选、修改图钉和头像、照片中心裁为64方
     document.body.dataset.layout=layout;frameElement.height=640;
     const link=document.createElement('link');link.rel='stylesheet';link.href='/ui/map-cast-roster.css';document.head.append(link);
     await new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=reject});
-    const root=document.createElement('section');root.style.width=layout==='desktop'?'290px':'220px';
+    const root=document.createElement('section');root.style.cssText='height:350px;width:'+(layout==='desktop'?'290px':'220px');
     document.body.replaceChildren(root);
     const values=new Map(), storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
     const context={characterId:0,characters:[{name:'主角',avatar:'a.png'}],chatId:'A',accountStorage:storage};
     const snap={chatId:'A',anchoredCharacters:[{name:'主角',home:{path:'东京·旧居',entityId:'fixed'}}],
       characters:Array.from({length:18},(_,i)=>({id:String(i),name:i?'第'+i+'名角色':'主角',status:'排练进行中',placeEntity:{id:'p'+i,name:'很长的排练活动地点名称',coordinates:[139,35]}}))};
     const events=[];
-    const api=createMapCastRoster({root,bridge:{context},onFocus:r=>events.push('focus'+r.id),onDestination:r=>events.push('dest'+r.id),
+    const api=createMapCastRoster({root,bridge:{context},onFocus:r=>events.push('focus'+r.id),onEndpoint:(kind,r)=>events.push(kind+r.id),
       onJump:p=>events.push('jump'+p.entityId),onOverview:()=>events.push('overview'),onChange:rows=>events.push('change'+rows[0].visible)});
     const query=s=>root.querySelector(s);
     const act=k=>query('[data-roster-act="'+k+'"]').click();
@@ -72,16 +72,18 @@ test('三种窗口昼夜点选、修改图钉和头像、照片中心裁为64方
         document.body.dataset.theme=theme;
         ok(root.scrollWidth<=root.clientWidth+1,'横溢 '+layout+theme);
         api.select('17',{reveal:true});
-        const selected=query('[data-current]'),list=query('.lj-roster-list');
+        const selected=query('[data-current]'),list=query('.lj-cast-roster-list');
         ok(selected.dataset.rosterId==='17'&&list.scrollTop>0,'长名录能定焦末行 '+layout+theme);
         ok(selected.getBoundingClientRect().bottom<=list.getBoundingClientRect().bottom+1,'末行遮盖');
         const scroll=list.scrollTop;
         root.hidden=true;root.hidden=false;
         ok(list.scrollTop===scroll&&selected.dataset.current==='true','重开名录保留滚动和选角');
-        api.select('0',{reveal:true});act('focus');act('destination');
+        api.select('0',{reveal:true});act('focus');act('origin');act('destination');
       }
-      ok(events.includes('focus0')&&events.includes('dest0'),'点击角色定焦并设终点');
-      query('[data-roster-option=visible]').click();ok(!api.getRows()[0].visible,'图钉关闭仍保留名录');
+      ok(events.includes('focus0')&&events.includes('origin0')&&events.includes('destination0'),'点击角色定焦并独立设起终点');
+      act('visible');ok(!api.getRows()[0].visible && query('[data-roster-act=visible]').getAttribute('aria-pressed')==='false','图钉关闭仍保留名录');
+      api.toggleAll();ok(api.getRows().every(r=>r.visible),'部分时总控恢复全显');
+      api.toggleAll();ok(api.getRows().every(r=>!r.visible),'再次总控隐藏全员');
       api.update({...snap,characters:[snap.characters[0]]});
       ok(api.getRows()[0].canFocus,'所有人物均隐钉，仍可鸟瞰被追踪者');
       api.update(snap);
@@ -108,7 +110,9 @@ test('三种窗口昼夜点选、修改图钉和头像、照片中心裁为64方
       ok(api.getRows()[0].visible&&!api.getRows()[0].hasUpload,'迟到上传不能写到B');
       query('.lj-roster-anchors summary').click();query('[data-roster-anchor]').click();ok(events.includes('jumpfixed'),'常驻点仍可跳');
       api.update({...snap,chatId:'B'},{mapId:'side',canFocus:()=>false,canDestination:()=>false});
-      ok(!query('[data-roster-act=destination]')&&query('[data-roster-act=focus]').disabled,'独立板块能力');
+      ok(query('[data-roster-act=destination]').disabled&&query('[data-roster-act=origin]').disabled&&query('[data-roster-act=focus]').disabled,'无有效端点时禁用');
+      api.update({...snap,chatId:'B'},{mapId:'side',canDestination:entity=>Boolean(entity)});
+      ok(!query('[data-roster-act=destination]').disabled,'有真实地点的独立板块也可以出发');
     }finally{api.destroy();}
   },{'/unused-fixture':{}}),['ok','ok','ok']);
 });

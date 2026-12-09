@@ -3,6 +3,8 @@ import {castAvatarScope, createCastAvatarPreferences, rasterizeCastAvatar} from 
 import {buildMapCastRows,collectCastAnchors} from './map-cast-roster-rows.js';
 export {buildMapCastRows};
 
+export const pinIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></svg>';
+
 function avatarOptions(row) {
   const option = (value,label,disabled) => '<option value="'+value+'"'+(row.avatarSource === value ? ' selected' : '')+(disabled?' disabled':'')+'>'+label+'</option>';
   return '<div class="lj-roster-avatar-options"><label>图钉样式 <select data-roster-option="source">'+
@@ -12,19 +14,27 @@ function avatarOptions(row) {
     (row.hasUpload?'<button type="button" data-clear-ready="true" data-roster-act="clear">清除自定义头像</button>':'')+
     (!row.cardUrl && row.avatarSource==='card'?'<span class="lj-roster-no-avatar">暂无对应头像，显示名字首字。</span>':'')+'</div>';
 }
-function rowHtml(row,selectedId,editingId,showDestination) {
+function rowHtml(row,selectedId,editingId,focus,route) {
   const selected = row.id === selectedId, editing = row.id === editingId;
-  const face = '<span aria-hidden="true">'+esc(Array.from(row.nickname.trim())[0] || '人')+'</span>'+(row.avatarUrl?'<img src="'+esc(row.avatarUrl)+'" alt="" decoding="async">':'');
-  const disabled = value => value ? '' : ' disabled';
+  const face = '<span class="lj-roster-face" data-cast-tone="'+row.tone+'" aria-hidden="true">'+esc(Array.from(row.nickname.trim())[0] || '人')+
+    (row.avatarUrl?'<img src="'+esc(row.avatarUrl)+'" alt="" decoding="async">':'')+'</span>';
+  function endpoint(kind,label,other) {
+    const chosen = route[kind+'Actor']?.id === row.id;
+    const guide = !route[kind] && route[other+'Actor'] && route[other+'Actor'].id !== row.id && row.canDestination;
+    return '<button type="button" data-roster-act="'+kind+'" aria-pressed="'+chosen+'"'+(guide?' data-guide':'')+
+      (chosen?' data-clear-ready="true"':'')+(row.canDestination?'':' disabled')+'>'+(chosen?'✓ '+label:'设为'+label)+'</button>';
+  }
+  const here=Boolean(focus && row.entity && row.entity.id===focus.id);
   return '<li data-roster-id="'+esc(row.id)+'"'+(selected?' data-current="true"':'')+'>'+
-    '<div class="lj-roster-identity"><button type="button" class="lj-roster-face" data-roster-act="avatar" aria-expanded="'+editing+
-      '" aria-label="设置'+esc(row.name)+'的头像" title="设置头像">'+face+'</button>'+
-    '<button type="button" class="lj-roster-copy" title="'+esc(row.name)+' · 定位到地图" data-roster-act="focus"'+disabled(row.canFocus)+'><b>'+esc(row.nickname)+'</b><span>'+esc(row.placeLabel)+'</span>'+
-    (row.activity?'<small>'+esc(row.activity)+'</small>':'')+'</button></div>'+
-    '<div class="lj-roster-actions">'+
-    (showDestination?'<button type="button" data-roster-act="destination"'+disabled(row.canDestination)+'>设为终点</button>':'')+
-    '<label><input type="checkbox" data-roster-option="visible"'+(row.visible?' checked':'')+'>显示图钉</label></div>'+
-    (editing?avatarOptions(row):'')+'</li>';
+    '<div class="lj-roster-identity"><button type="button" class="lj-roster-copy" data-roster-act="focus" title="'+
+    esc([row.name,row.placeLabel,row.activity].filter(Boolean).join(' · '))+'"'+(row.canFocus?'':' disabled')+'>'+face+
+    '<span class="lj-roster-text"><span class="lj-roster-name"><b>'+esc(row.nickname)+'</b>'+
+    (row.stamp?'<small class="lj-roster-stamp">'+esc(row.stamp)+'</small>':'')+'</span><span class="lj-roster-place">'+esc(row.placeLabel)+'</span></span></button>'+
+    '<button type="button" class="lj-roster-edit" data-roster-act="avatar" aria-expanded="'+editing+'" aria-label="设置'+esc(row.name)+'的头像" title="头像与指派设置">⋯</button>'+
+    '<button type="button" class="lj-roster-pin" data-roster-act="visible" aria-pressed="'+row.visible+'" title="'+(row.visible?'隐藏':'显示')+esc(row.name)+'的图钉">'+pinIcon+'</button></div>'+
+    '<div class="lj-roster-actions">'+endpoint('origin','起点','destination')+endpoint('destination','终点','origin')+
+    (focus?(here?'<span class="lj-roster-here">✓ 在此</span>':'<button type="button" data-roster-act="assign">移至此</button>'):'')+'</div>'+
+    (editing?avatarOptions(row)+(row.isManuallyBound?'<button type="button" data-roster-act="unbind" data-clear-ready="true">解除手动指派</button>':''):'')+'</li>';
 }
 function anchorsHtml(anchors,open) {
   if (!anchors.length) return '';
@@ -34,13 +44,13 @@ function anchorsHtml(anchors,open) {
 }
 
 // A drawer owns its list scroll, keyboard focus, file inputs and listeners.
-export function createMapCastRoster({root,bridge,onFocus,onDestination,onJump,onChange}) {
+export function createMapCastRoster({root,bridge,onFocus,onEndpoint,onAssign,onJump,onChange}) {
   const doc = root.ownerDocument;
   root.classList.add('lj-map-cast-roster');
   let rows=[], anchors=[], snapshot={}, options={}, selectedId='', editingId='', last='', scope='', preferences;
-  let alive=true, revision=0;
+  let alive=true, revision=0, focusPlace=null, routeView={};
   const rowViews=new Map();
-  root.innerHTML='<div data-roster-body><ul class="lj-roster-list"></ul><p class="lj-roster-empty">当前没有追踪角色。</p><div data-roster-anchors></div><span data-roster-error role="status"></span></div>';
+  root.innerHTML='<div data-roster-body class="lj-cast-roster-list lj-scroll"><ul class="lj-roster-list"></ul><p class="lj-roster-empty">当前没有追踪角色。</p><div data-roster-anchors></div><span data-roster-error role="status"></span></div>';
   const list=root.querySelector('.lj-roster-list'), anchorsHost=root.querySelector('[data-roster-anchors]');
   const pendingUploads=new Map();
   let accounts, storyChat='';
@@ -54,7 +64,7 @@ export function createMapCastRoster({root,bridge,onFocus,onDestination,onJump,on
     const chat = String(context.chatId || context.getCurrentChatId?.() || '');
     if (scope !== nextScope || accounts !== context.accountStorage || storyChat !== chat) {
       revision++; pendingUploads.clear(); editingId=''; selectedId=''; last=null;
-      rowViews.clear(); list.replaceChildren(); list.scrollTop=0; anchorsHost.replaceChildren();
+      rowViews.clear(); list.replaceChildren(); list.parentElement.scrollTop=0; anchorsHost.replaceChildren();
       accounts=context.accountStorage; scope=nextScope; storyChat=chat;
     }
     preferences = createCastAvatarPreferences(context,scope);
@@ -68,12 +78,15 @@ export function createMapCastRoster({root,bridge,onFocus,onDestination,onJump,on
     rows=buildMapCastRows(validSnapshot,{...options,mapId,context,anchors,preferences,selectedAvatar});
     if (!rows.some(r=>r.id===editingId)) editingId='';
     if (!rows.some(r=>r.id===selectedId)) selectedId='';
-    const showDestination = mapId==='japan' && Boolean(onDestination);
+    render();
+    return rows;
+  }
+  function render() {
     list.hidden=!rows.length;
     root.querySelector('.lj-roster-empty').hidden=Boolean(rows.length);
     const retained=new Set();
     for(const [index,row] of rows.entries()) {
-      const html=rowHtml(row,selectedId,editingId,showDestination);
+      const html=rowHtml(row,selectedId,editingId,focusPlace,routeView);
       let view=rowViews.get(row.id);
       if(!view || view.html!==html) {
         const active=doc.activeElement, wasFocused=view?.node.contains(active);
@@ -95,7 +108,6 @@ export function createMapCastRoster({root,bridge,onFocus,onDestination,onJump,on
       anchorsHost.innerHTML=markup;last=markup;
       if(open && anchorsHost.firstElementChild)anchorsHost.firstElementChild.open=true;
     }
-    return rows;
   }
   function findRow(id) { return rowViews.get(id)?.node; }
   function select(id,{reveal=false}={}) {
@@ -127,8 +139,11 @@ export function createMapCastRoster({root,bridge,onFocus,onDestination,onJump,on
     if (button.hasAttribute('data-roster-anchor')) { const anchor=anchors[Number(button.dataset.rosterAnchor)]; if(anchor) onJump?.(anchor); return; }
     if (!row) return;
     if (act==='focus' && row.canFocus) { select(row.id); onFocus?.(row); }
-    if (act==='destination' && row.canDestination) onDestination?.(row);
-    if (act==='avatar') { editingId=editingId===row.id?'':row.id; update(snapshot,options); }
+    if ((act==='origin'||act==='destination') && row.canDestination) onEndpoint?.(act,row);
+    if (act==='assign' && focusPlace) onAssign?.(row,focusPlace);
+    if (act==='unbind' && row.isManuallyBound) onAssign?.(row,null);
+    if (act==='visible') { try { save(row,{visible:!row.visible}); } catch(error) { showError(error); } }
+    if (act==='avatar') { editingId=editingId===row.id?'':row.id; render(); }
     if (act==='upload') button.closest('[data-roster-id]').querySelector('[data-roster-file]')?.click();
     if (act==='clear') {
       pendingUploads.delete(row.id);
@@ -151,13 +166,24 @@ export function createMapCastRoster({root,bridge,onFocus,onDestination,onJump,on
         if (ctx.accountStorage!==accounts || castAvatarScope(ctx,options.mapId || bridge?.board?.mapId || bridge?.board?.id || 'japan',options.workKey)!==scope ||
             String(ctx.chatId || ctx.getCurrentChatId?.() || '')!==storyChat) return;
         save(row,{source:'upload',upload:data});
-      } else if (target.dataset.rosterOption==='visible') save(row,{visible:target.checked});
-      else if (target.dataset.rosterOption==='source') { pendingUploads.delete(row.id); save(row,{source:target.value}); }
+      } else if (target.dataset.rosterOption==='source') { pendingUploads.delete(row.id); save(row,{source:target.value}); }
     } catch(error) { if(alive) showError(error); }
   }
   function imageError(event) {
     if (event.target.matches?.('.lj-roster-face img')) event.target.hidden=true;
   }
   root.addEventListener('click',click); root.addEventListener('change',change); root.addEventListener('error',imageError,true);
-  return {update,select,getRows:()=>rows,destroy(){alive=false;revision++;root.removeEventListener('click',click);root.removeEventListener('change',change);root.removeEventListener('error',imageError,true);root.replaceChildren();}};
+  function toggleAll() {
+    const visible=rows.some(row=>!row.visible);
+    try {
+      for (const row of rows) if (row.visible!==visible) preferences.change(row.characterKey,{visible});
+      update(snapshot,options); onChange?.(rows);
+    } catch(error) { showError(error); }
+  }
+  function setContext(focus,route={}) {
+    const changed=focus?.id!==focusPlace?.id || ['origin','destination','originActor','destinationActor'].some(key=>route[key]?.id!==routeView[key]?.id);
+    focusPlace=focus; routeView=route;
+    if (changed) render();
+  }
+  return {update,select,setContext,toggleAll,getRows:()=>rows,destroy(){alive=false;revision++;root.removeEventListener('click',click);root.removeEventListener('change',change);root.removeEventListener('error',imageError,true);root.replaceChildren();}};
 }

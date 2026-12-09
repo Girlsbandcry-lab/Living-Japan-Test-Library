@@ -15,6 +15,7 @@ import { compactTravelLabel, mountNarrowRouteDetails } from './narrow-route-deta
 import { geo2TransitVersion, isAdministrativeEndpoint, loadTransitService, physicalRouteCoordinates } from '../src/transit-service.js';
 import { canAppendRoute, isSameStationWalk } from '../src/traffic-comment.js';
 import { createSearchResultItem } from '../src/search-result.js';
+import { getCastDepartureView, departMapCastRoute } from '../src/map-cast-departure.js';
 import { prepareInjectionEndpoints } from '../src/injection-names.js';
 import { directSpaceParentIds, resolveSpatialParentChain } from '../src/place-surface-names.js';
 import { isLivingArea, navigationCoordinates } from '../src/living-area-map.js';
@@ -82,7 +83,7 @@ export function nextEndpoints(origin, destination, kind, entity) {
 }
 
 // LJ-ROUTE-ENDPOINT-REFRESH-20261103: latest catalog endpoints and their actual navigation inputs own the route cache.
-export function createRouteRefresh({ state: initialState, getState=()=>initialState, getLatest, loadService, prepareEndpoint, networkVersion=()=>'', onChange }) {
+export function createRouteRefresh({ state: initialState, getState=()=>initialState, getLatest, loadService, prepareEndpoint, networkVersion=()=>'', canEstimate=()=>true, onChange }) {
   let key=null,epoch=0,dead=false,result={estimates:{},selectedEndpoints:null,status:''};
   const input=entity=>{
     if(!entity)return null;
@@ -101,6 +102,10 @@ export function createRouteRefresh({ state: initialState, getState=()=>initialSt
     const nextKey=JSON.stringify([input(origin),input(destination),networkVersion()]);
     if(nextKey===key)return result;
     key=nextKey;const request=++epoch;
+    if (origin && destination && !canEstimate(origin, destination)) {
+      publish({estimates:{},selectedEndpoints:null,status:'仅记录目的地'});
+      return result;
+    }
     publish({estimates:{},selectedEndpoints:null,status:origin&&destination?'正在读取参考耗时':'选择起点和终点后估算'});
     if(!origin||!destination)return result;
     try {
@@ -525,6 +530,7 @@ export function mountMap(ui, initialState = ui.state) {
           const viewportHeight=interactionViewport && !local.full ? local.splitHeights?.[ui.layout] || Math.min(319,height*.45) : height;
           return {width,height,viewportHeight};
         },
+        isCastRosterOpen: () => Boolean(castTracking?.isOpen()),
         onCameraFrame: frame => { if (layoutActive) castTracking?.frame(frame); },
         getCastFrame: (...args) => livingAreaFitFrame(interactionViewport && !local.full ? interactionViewport : surface, ...args, ',.lj-map-cast-drawer:not([hidden])'),
         getLivingAreaFrame: (...args) => livingAreaFitFrame(interactionViewport && !local.full ? interactionViewport : surface, ...args),
@@ -570,7 +576,7 @@ export function mountMap(ui, initialState = ui.state) {
           if (open) setFullMapOverlay('pick');
           else if (local.fullPickOpen) setFullMapOverlay('none');
         },
-        onEmptyClick() { focusIntent(); dismissContextLivingOutline(); return closeMapPanel(); },
+        onEmptyClick() { if (castTracking?.onEmptyTap()) return true; focusIntent(); dismissContextLivingOutline(); return closeMapPanel(); },
         onDeselect: () => run(clearSelection),
         getPickObstacles: (width, height, reference=surface, watch) => mapControlBlocks(reference, width, height, watch) || [],
         onAppend(entity) { if (!state.placeEditor?.picker) ui.append(entity); },
@@ -644,6 +650,7 @@ export function mountMap(ui, initialState = ui.state) {
   }
   const routeRefresh=createRouteRefresh({getState:()=>state,getLatest:entity=>remember(catalog.get(entity.id)||entity),loadService:transitService,
     networkVersion:()=>[geo2TransitVersion(bridge.fetcher),railKey,[state.routeOrigin,state.routeDestination].some(entity=>entity && !physicalRouteCoordinates(entity)) ? bridge.viewRevision : null],
+    canEstimate:(origin,destination)=>!board && origin.id!==destination.id,
     prepareEndpoint:entity=>resolveRouteEntity(entity,catalog),
     onChange(result){estimates=result.estimates;selectedEndpoints=result.selectedEndpoints;routeStatus=result.status;renderRoute();}});
   const refreshRoute=()=>routeRefresh.refresh();
@@ -854,6 +861,7 @@ export function mountMap(ui, initialState = ui.state) {
     }
     for(const host of $$('.lj-map-unified'))relatedSelection.refreshEndpoints(host);
     narrowRouteDetails?.sync();
+    castTracking?.syncRoute();
   }
   const relatedSelection = createRelatedPanel({
     mapUnifiedRows:!board, paintRowIcon:paintEntityCircleIcon,
@@ -1644,17 +1652,77 @@ export function mountMap(ui, initialState = ui.state) {
     if (result === 'no-area-location') ui.notify(showAreaOutline ? '此生活带暂无轮廓或可用定位点' : '此生活带尚无可用定位点');
     state.regionCode = map.getView().regionCode; state.mapView = map.getView(); local.mode = state.mapView.mode; renderControls();
   }
-  async function endpoint(kind, entity) {
-    if (isAdministrativeEndpoint(entity)) return;
-    if(board) return;
-    const request = ++endpointRequests[kind];
-    const [resolved, service] = await Promise.all([resolveRouteEntity(entity, catalog), transitService()]);
-    if (dead || request !== endpointRequests[kind]) return;
-    if (!service.resolveEndpoint(resolved)) { ui.notify('此地点暂无可用的交通地理锚点'); return; }
-    entity = remember(resolved.railAccessStation || resolved.routeAnchor ? entity : resolved);
-    const next = nextEndpoints(state.routeOrigin, state.routeDestination, kind, entity); state.routeOrigin = next.origin; state.routeDestination = next.destination;
+  const routeChat = () => String(bridge.castTracker?.getState?.()?.chatId || bridge.context?.chatId || '');
+  function routeActor(kind) {
+    const who = state.castRouteActors?.[kind];
+    const place = kind === 'origin' ? state.routeOrigin : state.routeDestination;
+    return who && who.chat === routeChat() && who.placeId === place?.id ? who : null;
+  }
+  function rosterRoute() {
+    return getCastDepartureView({
+      origin:state.routeOrigin, destination:state.routeDestination,
+      originActor:routeActor('origin'), destinationActor:routeActor('destination'),
+      estimates, mode:state.castLocationOnly ? 'location_only' : state.travelMode,
+      pending:routeStatus.startsWith('正在'), independentBoard:Boolean(board),
+    });
+  }
+  function chooseTravel(mode) {
+    state.castLocationOnly = mode === 'location_only';
+    if (!state.castLocationOnly) state.travelMode = mode;
+    renderRoute();
+  }
+  async function clearEndpoints() {
+    ++endpointRequests.origin;
+    ++endpointRequests.destination;
+    state.routeOrigin = state.routeDestination = null;
+    state.castRouteActors = {};
+    state.castLocationOnly = false;
+    await refreshRoute();
+  }
+  async function departFromRoster() {
+    const view = rosterRoute(), chat = routeChat();
+    if (!view.ready) return {ok:false};
+    const selection = {origin:view.origin, destination:view.destination};
+    const endpoints = await prepareInjectionEndpoints(selectedEndpoints || selection, selection, ui.engine.data, catalog);
+    const now = rosterRoute();
+    if (dead || !layoutActive || !now.ready || chat !== routeChat() || view.mode !== now.mode ||
+        view.origin.id !== now.origin.id || view.destination.id !== now.destination.id ||
+        view.originActor !== now.originActor || view.destinationActor !== now.destinationActor) return {ok:false};
+    const settings = ui.engine.normalizeSettings(bridge.store.read().livingJapanSettings);
+    const textarea = (bridge.guideHost?.document || chatDocument || document).querySelector('#send_textarea');
+    const result = departMapCastRoute({view:now, endpoints, textarea,
+      prependUserMacro:settings.castNarrativeIdentity === 'user_in_story' && settings.castPrependUserMacro === true});
+    if (!result.ok && result.error) ui.notify(result.error, 'error');
+    return result;
+  }
+  async function endpoint(kind, entity, actor = null) {
+    if (!entity || isAdministrativeEndpoint(entity) || (board && !actor)) return;
+    const request = ++endpointRequests[kind], chat = routeChat();
+    if (!actor) {
+      const [resolved, service] = await Promise.all([resolveRouteEntity(entity, catalog), transitService()]);
+      if (dead || request !== endpointRequests[kind]) return;
+      if (!service.resolveEndpoint(resolved)) { ui.notify('此地点暂无可用的交通地理锚点'); return; }
+      entity = remember(resolved.railAccessStation || resolved.routeAnchor ? entity : resolved);
+    }
+    if (dead || chat !== routeChat()) return;
+    const previous = {origin:state.routeOrigin, destination:state.routeDestination};
+    const actors = state.castRouteActors ||= {};
+    if (actor) {
+      const alreadySet = routeActor(kind)?.id === actor.id && previous[kind]?.id === entity.id;
+      actors[kind] = alreadySet ? null : {id:actor.id, name:actor.name, placeId:entity.id, boardId:board?.id || 'japan', chat};
+      if (kind === 'origin') state.routeOrigin = alreadySet ? null : entity;
+      else state.routeDestination = alreadySet ? null : entity;
+    } else {
+      const next = nextEndpoints(previous.origin, previous.destination, kind, entity);
+      state.routeOrigin = next.origin;
+      state.routeDestination = next.destination;
+      actors[kind] = null;
+      if (!next.origin) actors.origin = null;
+      if (!next.destination) actors.destination = null;
+    }
     if (state.routeOrigin || state.routeDestination) dismissContextLivingOutline();
-    renderRoute(); await refreshRoute();
+    if (previous.origin?.id === state.routeOrigin?.id && previous.destination?.id === state.routeDestination?.id) renderRoute();
+    await refreshRoute();
   }
   // The reparented canvas must receive its new dimensions before fitting the selected search location.
   async function refreshFullSearchViewport() {
@@ -2326,8 +2394,8 @@ export function mountMap(ui, initialState = ui.state) {
       if (await ui.openReader(entity)) focusIntent();
     }
     else if (cmd === 'origin' || cmd === 'destination') { pulseCue(node, 'is-cue-pulse', 420); await endpoint(cmd, entity); }
-    else if (cmd === 'swap-route') { if (!state.routeOrigin && !state.routeDestination) return; ++endpointRequests.origin; ++endpointRequests.destination; const prevO = state.routeOrigin; state.routeOrigin = state.routeDestination; state.routeDestination = prevO; pulseCue(node, 'is-cue-pulse', 420); renderRoute(); await refreshRoute(); }
-    else if (cmd === 'clear-route') { ++endpointRequests.origin; ++endpointRequests.destination; state.routeOrigin = state.routeDestination = null; await refreshRoute(); }
+    else if (cmd === 'swap-route') { if (!state.routeOrigin && !state.routeDestination) return; ++endpointRequests.origin; ++endpointRequests.destination; const actors = state.castRouteActors || {}; state.castRouteActors = {origin:actors.destination, destination:actors.origin}; const prevO = state.routeOrigin; state.routeOrigin = state.routeDestination; state.routeDestination = prevO; pulseCue(node, 'is-cue-pulse', 420); renderRoute(); await refreshRoute(); }
+    else if (cmd === 'clear-route') await clearEndpoints();
     else if (cmd === 'mode') {
       const control = node.closest('[data-map-level-control]');
       if (control?.dataset.expanded === 'false' && node.dataset.mapMode === local.mode) {
@@ -2347,7 +2415,7 @@ export function mountMap(ui, initialState = ui.state) {
       local.mode=state.mapView.mode;
       renderControls();
     }
-    else if (cmd === 'travel') { state.travelMode = node.dataset.mapTravel; renderRoute(); }
+    else if (cmd === 'travel') chooseTravel(node.dataset.mapTravel);
     else if (cmd === 'depart') await depart();
     else if (cmd === 'full' || cmd === 'normal') await setFullMap(cmd === 'full' && !(local.full && state.page === 'map'));
     else if (cmd === 'details' || cmd === 'dock-count') {
@@ -2456,7 +2524,10 @@ export function mountMap(ui, initialState = ui.state) {
     isActive: () => layoutActive && !dead && state.page === 'map',
     allowTracking: () => !state.placeEditor?.picker && !local.areaDrawingActive &&
       (bridge.store.read()?.livingJapanSettings?.castTrackingEnabled !== false || !!state.castPlacePick),
-    focusIntent, focusCurrent, jumpAnchor: jumpCastAnchor, setDestination: entity => endpoint('destination', entity),
+    focusIntent, focusCurrent, jumpAnchor:jumpCastAnchor,
+    onFocusPlace:entity=>choose(entity,false,focusIntent(entity.id)),
+    getRouteView:rosterRoute, onEndpoint:(kind,row)=>endpoint(kind,row.entity,row),
+    onMode:chooseTravel, onClear:clearEndpoints, onDepart:departFromRoster,
     notify: message => ui.notify(message),
   });
   syncModeButtons();

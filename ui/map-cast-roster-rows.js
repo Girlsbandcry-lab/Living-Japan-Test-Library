@@ -50,6 +50,10 @@ export function buildMapCastRows(snapshot = {}, options = {}) {
     const livePlace = !guessed && !character.isUnknown ? character.placeEntity || (character.isPresent ? snapshot.mainPlace : null) : null;
     const entity = livePlace || null;
     const nickname = ac?.aliases?.[0] || name;
+    const kinds = [...new Set(attached.map(anchor => anchor.kind))];
+    const stamp = kinds.includes('学校') && kinds.includes('工作') ? '学校+工' :
+      kinds.find(kind => kind === '学校' || kind === '工作') || kinds[0] || '';
+    const tone = Array.from(name).reduce((sum, char) => sum + char.codePointAt(0), 0) % 4;
     rows.push({
       id, name, nickname, alias:nickname === name ? '' : nickname, characterKey, entity, visible:pref.visible,
       isPresent:Boolean(character.isPresent), isManuallyBound:Boolean(character.isManuallyBound),
@@ -59,7 +63,7 @@ export function buildMapCastRows(snapshot = {}, options = {}) {
       avatarUrl:pref.source === 'upload' ? pref.upload : pref.source === 'card' ? cardUrl : '',
       canFocus:Boolean(entity && (options.canFocus || hasCoordinates)(entity)),
       canDestination:Boolean(entity && (options.canDestination || hasCoordinates)(entity)),
-      anchors:attached,
+      anchors:attached, stamp, tone,
     });
   }
   return rows;

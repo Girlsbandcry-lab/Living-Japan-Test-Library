@@ -21,6 +21,7 @@ export function createMapCastPins({surface,project,getCameraFrame,onSelect}) {
     return {node:mark,img,fallback,url:''};
   }
   function updateMark(mark,row) {
+    mark.node.dataset.castTone=String(row.tone ?? 0);
     mark.fallback.textContent=Array.from(displayName(row).trim())[0] || '人';
     const url=row.avatarUrl || '';
     if (url!==mark.url) {

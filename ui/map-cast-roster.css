@@ -1,39 +1,96 @@
-.lj-map-cast-toggle{position:relative}
-.lj-map-cast-toggle>span{position:absolute;top:0;right:1px;min-width:12px;padding-inline:2px;border-radius:8px;background:var(--accent);color:var(--panel);font:700 9px/12px system-ui}
-.lj-map-cast-drawer{box-sizing:border-box;position:absolute;z-index:24;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;border:1px solid var(--control-line,var(--line));border-radius:9px;color:var(--ink);background:color-mix(in srgb,var(--panel) 95%,transparent);box-shadow:0 3px 14px #182c392d;backdrop-filter:blur(8px)}
-.lj-map-cast-drawer[hidden]{display:none!important}
-@media(prefers-reduced-motion:no-preference){.lj-map-cast-drawer:not([hidden]){animation:lj-cast-drawer-in .16s ease-out}@keyframes lj-cast-drawer-in{from{opacity:0;transform:translateX(8px)}}}
-.lj-map-cast-drawer>header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:6px;min-height:35px;padding:3px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
-.lj-map-cast-drawer>header strong{margin-inline-end:auto;font-size:14px}
-.lj-map-cast-drawer>header button,.lj-map-cast-drawer [data-assign-id]{border:1px solid var(--control-line,var(--line));border-radius:6px;background:var(--panel);color:var(--ink);min-height:27px;padding:3px 7px;font:inherit;font-size:12px;cursor:pointer}
-.lj-map-cast-drawer [data-cast-assign]{padding:6px 8px;border-bottom:1px solid var(--line);font-size:12px}
-.lj-map-cast-drawer [data-cast-assign] div{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.lj-map-cast-drawer [data-assign-id][aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:var(--accent)}
-.lj-map-cast-roster{min-width:0;color:var(--ink);font:inherit}
-.lj-map-cast-roster button,.lj-map-cast-roster select{color:var(--ink);background:var(--panel);border:1px solid var(--control-line,var(--line));border-radius:6px;font:inherit;cursor:pointer;line-height:1.25}
-.lj-map-cast-roster button:focus-visible,.lj-map-cast-roster select:focus-visible,.lj-map-cast-roster input:focus-visible,.lj-roster-anchors summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.lj-map-cast-roster button:disabled{color:var(--disabled,var(--muted));background:var(--disabled-bg,var(--panel));cursor:default}
-.lj-map-cast-roster button:not(:disabled):hover{background:var(--hover,var(--soft));border-color:var(--accent)}
-.lj-roster-actions,.lj-roster-avatar-options{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-.lj-roster-actions button,.lj-roster-avatar-options button,.lj-roster-avatar-options select{min-height:29px;padding:3px 8px;font-size:12px}
-.lj-roster-list,.lj-roster-anchors ul{margin:0;padding:0;list-style:none}
-.lj-roster-list{min-height:0;max-height:min(51vh,32rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
-.lj-roster-list>li{display:grid;gap:6px;padding:7px 8px;border-inline-start:3px solid transparent;border-bottom:1px solid var(--line)}
-.lj-roster-list>li[data-current]{border-inline-start-color:var(--accent);background:var(--soft)}
-.lj-roster-identity{display:flex;align-items:center;gap:8px;min-width:0}
-.lj-map-cast-roster .lj-roster-face{display:grid;place-items:center;position:relative;overflow:hidden;width:34px;height:34px;min-width:34px;padding:0;border-radius:50%;font-size:16px;background:var(--soft)}
-.lj-roster-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.lj-roster-face img[hidden]{display:none}
-.lj-map-cast-roster .lj-roster-copy{flex:1;display:grid;gap:1px;min-width:0;padding:3px 5px;border:0;background:transparent;text-align:start;line-height:1.35;overflow-wrap:anywhere}
-.lj-roster-copy b{font-size:14px}.lj-roster-copy span{font-size:13px}.lj-roster-copy small,.lj-roster-no-avatar{color:var(--muted);font-size:12px}
-.lj-roster-actions label,.lj-roster-avatar-options label{display:inline-flex;align-items:center;gap:4px;min-height:28px;font-size:12px;cursor:pointer}
-.lj-roster-actions label{margin-inline-start:auto}.lj-roster-actions input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
-.lj-roster-avatar-options{padding:6px 0 0;border-top:1px dashed var(--line)}
-.lj-roster-anchors{padding:6px 8px}.lj-roster-anchors summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:650}
-.lj-roster-anchors ul{max-height:14rem;overflow-y:auto;overscroll-behavior:contain}
-.lj-roster-anchors li button{display:flex;align-items:baseline;gap:6px;width:100%;text-align:start;overflow-wrap:anywhere;padding:5px 3px;border:0;border-bottom:1px solid var(--line);border-radius:0}
-.lj-roster-anchors li small{color:var(--muted)}.lj-roster-empty{margin:10px 8px;font-size:13px;color:var(--muted)}
-.lj-map-cast-roster [data-roster-error]:not(:empty){display:block;padding:5px 8px;color:var(--warn);font-size:12px}
-body[data-layout="mobile"] .lj-roster-list{max-height:min(45dvh,25rem)}
-body[data-layout="mobile"] :is(.lj-roster-actions,.lj-roster-head,.lj-roster-avatar-options) :is(button,select,label){min-height:34px}
-body[data-layout="mobile"] .lj-map-cast-roster .lj-roster-face{width:38px;height:38px;min-width:38px}
+@import url('./map-cast-departure.css');
+
+.lj-map-cast-toggle { position:relative }
+.lj-map-cast-toggle>span { position:absolute;top:0;right:1px;min-width:12px;padding-inline:2px;border-radius:8px;background:var(--accent);color:var(--panel);font:700 9px/12px system-ui }
+:is(.zoom,.zoom7) .lj-map-cast-toggle[aria-expanded=true] { color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 54%,transparent) }
+.lj-map-cast-drawer {
+  --roster-strip:rgba(244,238,227,.74);--roster-line:rgba(176,164,144,.28);--roster-hover:rgba(255,255,255,.38);
+  --roster-current:rgba(27,92,158,.1);--roster-ink:#1b5c9e;--roster-start:#994025;--roster-end:#246642;
+  position:absolute;z-index:24;display:flex;flex-direction:column;height:auto;min-height:0;min-width:0;
+  box-sizing:border-box;overflow:hidden;overscroll-behavior:contain;color:var(--ink);
+  border:1px solid rgba(176,164,144,.48);border-radius:12px;background:rgba(251,248,241,.78);
+  -webkit-backdrop-filter:blur(12px) saturate(1.08);backdrop-filter:blur(12px) saturate(1.08);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 28px rgba(27,44,61,.12);
+}
+body[data-theme=night] .lj-map-cast-drawer {
+  --roster-strip:rgba(11,19,31,.74);--roster-line:rgba(132,168,208,.15);--roster-hover:rgba(255,255,255,.07);
+  --roster-current:rgba(126,194,250,.13);--roster-ink:#86c8fc;--roster-start:#ffa48c;--roster-end:#9cdcb4;
+  background:rgba(15,25,39,.78);border-color:rgba(132,168,208,.24);
+  -webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 32px rgba(3,8,16,.46);
+}
+.lj-map-cast-drawer[hidden],.lj-map-cast-drawer [hidden] { display:none!important }
+.lj-cast-roster--fullmap,.lj-map-cast-drawer[data-roster-layout=mobile] { border-radius:14px }
+@media(prefers-reduced-motion:no-preference) {
+  .lj-map-cast-drawer:not([hidden]) { animation:lj-cast-drawer-in .14s ease-out }
+  @keyframes lj-cast-drawer-in { from{opacity:0;transform:translateX(5px)} }
+}
+.lj-map-cast-drawer>header { flex:none;display:flex;align-items:center;gap:4px;min-height:34px;box-sizing:border-box;padding:3px 7px;border-bottom:1px solid var(--roster-line);background:transparent;user-select:none }
+.lj-map-cast-drawer>header strong { color:var(--ink);font-size:14px;line-height:1.2;white-space:nowrap }
+.lj-map-cast-drawer>header small { margin-right:auto;color:var(--muted);font:600 12.5px/1.1 var(--lj-font-ui,system-ui);white-space:nowrap }
+.lj-cast-roster--fullmap[data-roster-layout=desktop]>header { cursor:grab;touch-action:none }
+.lj-cast-roster--fullmap[data-roster-layout=desktop]>header:active { cursor:grabbing }
+.lj-map-cast-drawer :is(button,select) { appearance:none;font:inherit;cursor:pointer;line-height:1.18;box-sizing:border-box }
+.lj-map-cast-drawer>header button,.lj-roster-avatar-options :is(button,select),.lj-map-cast-roster [data-roster-act=unbind] {
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:25px;border:1px solid var(--roster-line);border-radius:6px;padding:2px 5px;
+  color:var(--ink);font-size:12.5px;background:transparent;white-space:nowrap;
+}
+.lj-map-cast-drawer [data-cast-pins] { color:var(--roster-ink) }
+.lj-map-cast-drawer [data-cast-close] { border:0;font-size:19px;width:23px }
+.lj-map-cast-drawer [data-roster-focus] { flex:none;padding:4px 9px;font-size:12.5px;line-height:1.23;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--roster-ink);border-bottom:1px solid var(--roster-line);background:var(--roster-strip) }
+.lj-map-cast-roster { flex:1 1 auto;display:flex;flex-direction:column;min-width:0;min-height:0;color:var(--ink) }
+.lj-cast-roster-list { flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scroll-padding-block:3px }
+.lj-roster-list,.lj-roster-anchors ul { list-style:none;margin:0;padding:0 }
+.lj-roster-list>li { position:relative;display:grid;gap:3px;padding:4px 8px 5px;border-bottom:1px solid var(--roster-line);background:transparent;min-width:0 }
+.lj-roster-list>li[data-current] { background:var(--roster-current) }
+.lj-roster-list>li[data-current]::before { content:"";position:absolute;inset:7px auto 7px 1px;width:2.5px;border-radius:5px;background:var(--roster-ink) }
+@media(hover:hover) { .lj-roster-list>li:not([data-current]):hover,.lj-map-cast-drawer>header button:hover { background:var(--roster-hover) } }
+.lj-roster-identity,.lj-roster-actions,.lj-roster-avatar-options { display:flex;align-items:center;gap:4px;min-width:0 }
+.lj-map-cast-roster .lj-roster-copy { flex:1;display:flex;align-items:center;gap:7px;align-self:stretch;min-width:0;text-align:start;padding:0 2px;border:0;background:transparent;color:var(--ink) }
+.lj-roster-text { flex:1;display:grid;gap:1px;min-width:0 }
+.lj-roster-name { display:flex;align-items:center;gap:4px;min-width:0 }
+.lj-roster-name b,.lj-roster-place { overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.18 }
+.lj-roster-name b { font-size:14px }
+.lj-roster-place { color:var(--muted);font-size:13px }
+.lj-roster-stamp { display:none;flex:none;color:var(--muted);font:500 12.5px/1.1 inherit }
+.lj-cast-roster--fullmap[data-roster-layout=desktop] .lj-roster-stamp { display:inline;font-size:12.5px }
+[data-cast-tone="0"] { --cast-tone:#285d95;--cast-wash:#5281b8 }
+[data-cast-tone="1"] { --cast-tone:#92473e;--cast-wash:#bd6a5b }
+[data-cast-tone="2"] { --cast-tone:#316950;--cast-wash:#579b79 }
+[data-cast-tone="3"] { --cast-tone:#725789;--cast-wash:#977bb1 }
+body[data-theme=night] [data-cast-tone="0"] { --cast-tone:#a0ccfc;--cast-wash:#80ade3 }
+body[data-theme=night] [data-cast-tone="1"] { --cast-tone:#f5b2a2;--cast-wash:#df9989 }
+body[data-theme=night] [data-cast-tone="2"] { --cast-tone:#a6daba;--cast-wash:#84bb9d }
+body[data-theme=night] [data-cast-tone="3"] { --cast-tone:#d3beeb;--cast-wash:#b29acc }
+.lj-roster-face,.lj-cast-map-pin[data-cast-tone] .lj-cast-pin-mark {
+  box-sizing:border-box;color:var(--cast-tone);background:color-mix(in srgb,var(--cast-wash) 17%,transparent);border:1px solid color-mix(in srgb,var(--cast-wash) 36%,transparent)
+}
+.lj-roster-face { flex:none;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:50%;width:30px;height:30px;font-size:15px;font-weight:650 }
+.lj-roster-face img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover }
+.lj-roster-pin,.lj-roster-edit { flex:none;display:grid;place-items:center;min-width:24px;min-height:26px;padding:1px;border:0;background:transparent;color:var(--muted);font-size:16px }
+.lj-roster-pin[aria-pressed=true] { color:var(--roster-ink) }
+.lj-roster-pin[aria-pressed=false] { opacity:.6 }
+.lj-roster-actions { padding-left:1px }
+.lj-roster-actions button,.lj-roster-here { display:inline-flex;align-items:center;justify-content:center;min-height:23px;box-sizing:border-box;padding:2px 7px;border:1px solid var(--roster-line);border-radius:999px;white-space:nowrap;font-size:12.5px }
+.lj-roster-actions button[data-roster-act=origin] { color:var(--roster-start);border-color:rgba(200,75,49,.30);background:rgba(200,75,49,.11) }
+.lj-roster-actions button[data-roster-act=destination] { color:var(--roster-end);border-color:rgba(38,115,80,.30);background:rgba(38,115,80,.11) }
+.lj-roster-actions [data-roster-act=origin][aria-pressed=true] { background:rgba(194,70,45,.88);color:#fff }
+.lj-roster-actions [data-roster-act=destination][aria-pressed=true] { background:rgba(36,115,80,.88);color:#fff }
+.lj-roster-actions button[data-guide] { border-color:currentColor }
+.lj-roster-actions [data-roster-act=assign],.lj-roster-here { margin-left:auto;color:var(--roster-ink);background:transparent }
+.lj-roster-here { color:var(--roster-end);border-color:transparent }
+.lj-map-cast-drawer :is(button,select,summary):focus-visible { outline:2px solid var(--roster-ink);outline-offset:-2px }
+.lj-map-cast-roster button:disabled,.lj-map-cast-drawer>header button:disabled { opacity:.55;cursor:default }
+.lj-roster-avatar-options { flex-wrap:wrap;padding:5px 0 1px;border-top:1px solid var(--roster-line);font-size:12.5px }
+.lj-roster-avatar-options select { appearance:auto }
+.lj-roster-avatar-options label { display:inline-flex;align-items:center;gap:5px }
+.lj-roster-no-avatar { color:var(--muted);font-size:12.5px }
+.lj-roster-anchors { padding:5px 8px }
+.lj-roster-anchors summary { cursor:pointer;color:var(--roster-ink);font-size:12.5px }
+.lj-roster-anchors li button { display:flex;align-items:baseline;gap:6px;width:100%;padding:5px 2px;background:transparent;color:var(--ink);text-align:start;overflow-wrap:anywhere;border:0;border-bottom:1px solid var(--roster-line) }
+.lj-roster-anchors li small { color:var(--muted) }
+.lj-roster-empty,.lj-map-cast-roster [data-roster-error]:not(:empty) { margin:8px;font-size:13px;color:var(--muted) }
+.lj-map-cast-drawer>footer { flex:none;min-width:0 }
+.lj-map-cast-drawer[data-roster-layout=mobile]>header :is([data-cast-refine],[data-cast-close]) { display:none }
+.lj-map-cast-drawer[data-roster-layout=mobile] :is(.lj-roster-actions button,.lj-roster-here,.lj-roster-pin,.lj-roster-edit,header button) { min-height:28px }
+.lj-map-cast-drawer[data-roster-layout=mobile] :is(.lj-roster-pin,.lj-roster-edit) { min-width:28px }
