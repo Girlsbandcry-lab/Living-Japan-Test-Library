@@ -80,3 +80,38 @@ test('山雀占住右侧时缩放栏能避开地图档位，山雀离开后恢�
   assert.equal(bar.style.translate,'');
   controller.destroy();
 });
+
+test('宿主短签移入角色名录时横移保留列表空间，移开后恢复；工具条无须移动',systemBrowser,async t=>{
+  const imports="import {mountToolbarClearance} from './map-toolbar-clearance.js'; import {createMapCastRosterLayout} from './map-cast-roster-layout.js';";
+  const result=await runLayoutCheck(t,['portrait'],imports,async()=>{
+    frameElement.width=760;frameElement.height=680;
+    const surface=document.createElement('main');
+    surface.style.cssText='position:fixed;inset:0 auto auto 0;width:740px;height:610px';
+    surface.innerHTML='<div style="position:absolute;right:0;top:20px;width:36px;height:36px"><button>名录</button></div>'+
+      '<section class="lj-map-cast-drawer"><header>角色名录</header><div class="lj-map-cast-roster"><div class="lj-cast-roster-list"><ul class="lj-roster-list"></ul></div></div><footer>路线</footer></section>';
+    document.body.replaceChildren(surface);
+    const bar=surface.firstElementChild,drawer=surface.lastElementChild,list=drawer.querySelector('ul');
+    for(let i=0;i<20;i++) {const li=document.createElement('li');li.style.height='52px';li.textContent='角色'+i;list.append(li);}
+    const host=parent.document.createElement('section'),chip=parent.document.createElement('button');
+    host.id='living-japan-cast-pc';chip.className='lj-cast-micro';chip.style.cssText='position:fixed;left:-300px;top:0;width:70px;height:30px';
+    host.append(chip);parent.document.body.append(host);
+    const layout=createMapCastRosterLayout(drawer,()=>false), place=()=>layout.place(bar.firstElementChild);
+    place();
+    const original=drawer.getBoundingClientRect(), f=frameElement.getBoundingClientRect();
+    // Chrome's dump-dom virtual clock advances timers independently of its compositor.
+    const request=window.requestAnimationFrame, cancel=window.cancelAnimationFrame;
+    window.requestAnimationFrame=callback=>setTimeout(callback,1);window.cancelAnimationFrame=clearTimeout;
+    const controller=mountToolbarClearance([bar],place);
+    try {
+      const waitFor=async test=>{for(let i=0;i<50;i++){if(test())return;await new Promise(r=>setTimeout(r,20));}throw Error('名录未按宿主短签的新位置更新');};
+      await new Promise(r=>setTimeout(r,20));
+      chip.style.left=(f.left+frameElement.clientLeft+original.right-32)+'px';
+      chip.style.top=(f.top+frameElement.clientTop+original.top+original.height*.49)+'px';
+      await waitFor(()=>drawer.getBoundingClientRect().right<original.right-32);
+      if(drawer.getBoundingClientRect().height<original.height-1 || bar.style.translate) throw Error('短签应只横移名录并保留原高度');
+      chip.style.left='-300px';
+      await waitFor(()=>Math.abs(drawer.getBoundingClientRect().left-original.left)<1);
+    } finally {controller.destroy();host.remove();window.requestAnimationFrame=request;window.cancelAnimationFrame=cancel;}
+  });
+  assert.deepEqual(result,['ok']);
+});
