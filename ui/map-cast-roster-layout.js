@@ -17,6 +17,14 @@ export function createMapCastRosterLayout(drawer,isFull) {
     const W=surface.clientWidth,H=surface.clientHeight;
     sx=W/bounds.width; sy=H/bounds.height;
     const full=isFull(), phone=isPhone(), wide=desktop();
+    const frame=doc.defaultView.frameElement;
+    if(phone && frame?.offsetWidth) {
+      const scale=frame.getBoundingClientRect().width/frame.offsetWidth;
+      if(scale>0) {
+        drawer.style.setProperty('--lj-cast-touch',Math.ceil(38/scale)+'px');
+        drawer.style.setProperty('--lj-cast-close-wide',Math.ceil(72/scale)+'px');
+      }
+    }
     drawer.classList.toggle('lj-cast-roster--split',!full);
     drawer.classList.toggle('lj-cast-roster--fullmap',full);
     drawer.dataset.rosterLayout=phone?'mobile':wide?'desktop':'portrait';
