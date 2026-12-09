@@ -52,6 +52,9 @@ test('共享选择器三端日夜灯态、全量正反选、清空及悬浮抽�
     const tags=new Map(entries.map((e,i)=>[e.entryKey,i<160?'学院人物':'深夜送货事件']));
     for(const theme of ['day','night']){
       document.body.dataset.theme=theme;
+      const palette=theme==='day'?['#fcfaf4','#18293a','#43576b']:['#152437','#eee8dc','#b0c3d8'];
+      const paletteKeys=['--ljc-paper-bg','--ljc-ink','--ljc-ink-secondary'];
+      paletteKeys.forEach((key,i)=>host.style.setProperty(key,palette[i]));
       const selected=new Set();
       mountWorldbookPicker(host,{entries,tags,state:{},getPurpose:e=>selected.has(e.entryKey)?'selected':'',
         setPurpose:(e,v)=>{if(v)selected.add(e.entryKey);else selected.delete(e.entryKey);},onClassify:()=>{}});
@@ -61,6 +64,10 @@ test('共享选择器三端日夜灯态、全量正反选、清空及悬浮抽�
       const adjacent=host.querySelector('[data-wbp-list]');
       const rect=adjacent.getBoundingClientRect().toJSON();
       button('batch').click();check(host.querySelector('[popover]').matches(':popover-open'),'打开抽屉');
+      const rgb=hex=>'rgb('+[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).join(', ')+')';
+      const menuStyle=getComputedStyle(host.querySelector('[popover]')), metaStyle=getComputedStyle(host.querySelector('.lj-wbp-row small'));
+      check(menuStyle.backgroundColor===rgb(palette[0])&&getComputedStyle(button('all')).color===rgb(palette[1]),'批量浮层纸色与文字必须取自同一主题');
+      check(metaStyle.color===rgb(palette[2])&&metaStyle.opacity==='1','书名与 UID 应保留主题次文字的完整对比');
       check(JSON.stringify(rect)===JSON.stringify(adjacent.getBoundingClientRect().toJSON()),'列表移动');
       button('all').click();check(selected.size===200,'全选跨出第一页');
       host.querySelector('[data-wbp-filter="grey"]').click();button('batch').click();button('invert').click();check(selected.size===134,'灰灯反选');
