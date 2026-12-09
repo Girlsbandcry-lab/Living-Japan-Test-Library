@@ -42,7 +42,11 @@ export function createMapCastRosterLayout(drawer,isFull) {
       if(rail?.width && rail.height)leftPad=Math.max(leftPad,(rail.right-bounds.left)*sx+4);
     }
     const toolbarX=(toolbar.left-bounds.left)*sx;
-    const edge=Math.min(W-(phone?46:0),toolbarX-5);
+    let edge=Math.min(W-(phone?46:0),toolbarX-5);
+    if(phone && W<350) {
+      const rail=surface.querySelector('.level')?.getBoundingClientRect();
+      if(rail?.width) edge=Math.min(edge,(rail.left-bounds.left)*sx-6);
+    }
     const width=Math.max(1,Math.min(edge-leftPad,phone?276:wide?(full?328:284):full?284:264));
     const x0=edge-width;
     const targetX=clamp(x0+(canDrag()?dx:0),leftPad,Math.max(leftPad,edge-width));
@@ -55,14 +59,15 @@ export function createMapCastRosterLayout(drawer,isFull) {
       obstacles.push({left:(r.left-bounds.left)*sx,right:(r.right-bounds.left)*sx,top:(r.top-bounds.top)*sy,bottom:(r.bottom-bounds.top)*sy,modeRail:node.matches('.level,.density7')});
     }
     const xCandidates=[targetX];
-    if(wide) for(const r of obstacles) xCandidates.push(r.left-width-4,r.right+4);
+    if(!phone) for(const r of obstacles) xCandidates.push(r.left-width-(r.modeRail?6:4),r.right+4);
     const desiredY=full?(phone?H/2:44):topPad;
     let best;
     for(const x of xCandidates) {
       if(x<leftPad-0.5 || x+width>edge+0.5) continue;
       let spans=[[topPad,H-4]];
       for(const r of obstacles) {
-        if(r.right<=x || r.left>=x+width) continue;
+        // The rightward opening motion uses 5px. Keep it inside the gap before the mode buttons.
+        if(r.right<=x || r.left>=x+width+(r.modeRail?6:0)) continue;
         spans=spans.flatMap(([t,b])=>r.bottom+3<=t || r.top-3>=b?[[t,b]]:[[t,Math.min(b,r.top-3)],[Math.max(t,r.bottom+3),b]].filter(([a,z])=>z>a));
       }
       for(const [t,b] of spans) {
