@@ -31,11 +31,12 @@ export function createFavoritePlacePicker(doc,catalog,scope,onChoose){
     const {input,popup}=current, rect=input.getBoundingClientRect();
     if(rect.bottom<=0 || rect.top>=win.innerHeight){close();return;}
     const gap=4,margin=8, width=Math.min(win.innerWidth-2*margin,Math.max(300,rect.width));
-    const below=win.innerHeight-rect.bottom-margin-gap,above=rect.top-margin-gap,up=below<160 && above>below;
+    const rowBottom=input.closest('.lj-narrow-fav-row')?.getBoundingClientRect().bottom ?? rect.bottom;
+    const below=win.innerHeight-rowBottom-margin-gap,above=rect.top-margin-gap,up=below<160 && above>below;
     popup.style.width=width+'px';
     popup.style.maxHeight=Math.max(64,Math.min(275,up?above:below))+'px';
     popup.style.left=Math.max(margin,Math.min(rect.left,win.innerWidth-margin-width))+'px';
-    popup.style.top=up?'auto':rect.bottom+gap+'px';
+    popup.style.top=up?'auto':rowBottom+gap+'px';
     popup.style.bottom=up?win.innerHeight-rect.top+gap+'px':'auto';
   }
   function highlight(next){
