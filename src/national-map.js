@@ -313,7 +313,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     const railways=personalMapRailways(originalRails,personalRailways,([longitude,latitude])=>projectCoordinates({longitude,latitude},catalog.projection()));
     map={...map,railways};
   }
-  let selected = null, route = [null, null], routeEstimate = null, visible = [], roads = [], dead = false, regionEpoch = 0, viewEpoch = 0, pendingRefresh = null, frame = null;
+  let selected = null, route = [null, null], visible = [], roads = [], dead = false, regionEpoch = 0, viewEpoch = 0, pendingRefresh = null, frame = null;
   let railNetwork, railNetworkRead, railHits=[], retainRailCamera=false, railEnds=null;
   let journeyEstimate=null, journeyFrom=null, journeyTo=null, journey=null;
   const journeyOwners=new WeakMap();
@@ -2810,17 +2810,15 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     const displayed = displayPoints(controls);
     const endpointPosition = endpoint => xy(displayed.find(entry => sameMapPoint(entry.entity, endpoint))?.entity || endpoint);
     const a = endpointPosition(route[0]), b = endpointPosition(route[1]);
-    const geometry = routeEstimate?.ok ? routeEstimate.railPath?.displayPaths || routeEstimate.railPath?.geometryPaths || [] : [];
-    if (geometry.length) {
-      // LJ-MAP-RAIL-HIGHLIGHT-20261031: restore the original cased purple route along the actual rail geometry.
+    if (journey?.paths.length) {
+      // LJ-R62D-ROUTE-ACCESS: all map modes share the railway and its known access legs.
       ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      for (const section of geometry) {
-        const points=section.points||section;
-        if(section.schematic)ctx.setLineDash([6,4]);
+      for (const {points,schematic} of journey.paths) {
+        if(schematic)ctx.setLineDash([6,4]);
         ctx.beginPath(); points.forEach((point, i) => { const p = projectCoordinates({ longitude: point[0], latitude: point[1] }, catalog.projection()); if (!p) return; const [x, y] = screen(p); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
         ctx.strokeStyle = theme === 'night' ? '#192a30' : '#fffdf6'; ctx.lineWidth = 10; ctx.globalAlpha = 0.96; ctx.stroke();
         ctx.strokeStyle = theme === 'night' ? '#b28cff' : '#7c3aed'; ctx.lineWidth = 6; ctx.globalAlpha = 0.94; ctx.stroke();
-        if(section.schematic)ctx.setLineDash([]);
+        if(schematic)ctx.setLineDash([]);
       }
       ctx.restore();
     } else if (a && b) {
@@ -4175,7 +4173,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     setReadingFilter(value){if(readingFilter!==value){readingFilter=value;schedule();}},
     setTheme(value) { const next = value === 'night' ? 'night' : 'day'; if (next === theme) return; theme = next; palette = map?.capitalRailVersion === 1 ? capitalMapPalette(next) : mapPalette(next); if(pickState)renderCapitalPick();schedule(); },
     closePickList: hideCapitalPickList,
-    setRoute(origin, destination, estimate = null, anchors = null) { railEnds=anchors; route = [origin, destination]; routeEstimate = estimate; setRailJourney(origin,destination,estimate); if (pickState?.rowById) {
+    setRoute(origin, destination, estimate = null, anchors = null) { railEnds=anchors; route = [origin, destination]; setRailJourney(origin,destination,estimate); if (pickState?.rowById) {
         updateListRouteButtons(pickLayer,getRouteEndpoints?.(),id=>pickState.rowById.get(id));
         // The host updates its visible route panel after sending the new endpoints.
         pickLayer.ownerDocument.defaultView.requestAnimationFrame(positionCapitalPick);

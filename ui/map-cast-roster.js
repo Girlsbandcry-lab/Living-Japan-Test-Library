@@ -133,6 +133,22 @@ export function createMapCastRoster({root,bridge,onFocus,onEndpoint,onAssign,onJ
     preferences.change(row.characterKey,patch);
     update(snapshot,options); onChange?.(rows);
   }
+  // LJ-R62D-ROSTER-ENDPOINT: after a phone endpoint tap, keep the nearest pair of rows readable.
+  function showEndpointPair(id) {
+    const row=findRow(id), viewport=list.parentElement;
+    if (!row || !viewport.clientHeight) return;
+    const view=viewport.getBoundingClientRect();
+    let best=Infinity;
+    for(const [first,last] of [[row.previousElementSibling,row],[row,row.nextElementSibling]]) {
+      if (!first || !last) continue;
+      const bottom=last.getBoundingClientRect().bottom-view.bottom;
+      const top=first.getBoundingClientRect().top-view.top;
+      if (bottom>top+1) continue;
+      const delta=Math.min(top,Math.max(0,bottom));
+      if (Math.abs(delta)<Math.abs(best)) best=delta;
+    }
+    if (Number.isFinite(best) && Math.abs(best)>.5) viewport.scrollTop+=best;
+  }
   function targetRow(target){ return rows.find(row=>row.id===target.closest('[data-roster-id]')?.dataset.rosterId); }
   function click(event) {
     const button=event.target.closest('button');
@@ -141,7 +157,10 @@ export function createMapCastRoster({root,bridge,onFocus,onEndpoint,onAssign,onJ
     if (button.hasAttribute('data-roster-anchor')) { const anchor=anchors[Number(button.dataset.rosterAnchor)]; if(anchor) onJump?.(anchor); return; }
     if (!row) return;
     if (act==='focus' && row.canFocus) { select(row.id); onFocus?.(row); }
-    if ((act==='origin'||act==='destination') && row.canDestination) onEndpoint?.(act,row);
+    if ((act==='origin'||act==='destination') && row.canDestination) {
+      onEndpoint?.(act,row);
+      if (root.closest('[data-roster-layout="mobile"]')) doc.defaultView.requestAnimationFrame(()=>showEndpointPair(row.id));
+    }
     if (act==='assign' && focusPlace) onAssign?.(row,focusPlace);
     if (act==='unbind' && row.isManuallyBound) onAssign?.(row,null);
     if (act==='visible') { try { save(row,{visible:!row.visible}); } catch(error) { showError(error); } }

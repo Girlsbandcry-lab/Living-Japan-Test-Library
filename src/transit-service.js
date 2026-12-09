@@ -124,7 +124,7 @@ export function createTransitService({ fields, baseData = {}, supplement = {}, r
       endpoint.geo2Stop = stop;
       if (stop.routeLabel && (isRailStation(anchor) || anchor.mapRole === 'station' || anchor.officialRail)) endpoint.routeLabel = stop.routeLabel;
       const point = physicalRouteCoordinates(anchor);
-      if (point && anchor.id !== stop.id && !isRailStation(anchor) && !anchor.officialRail &&
+      if (anchor.id !== stop.id && !isRailStation(anchor) && !anchor.officialRail &&
         !['station','airport','铁路车站','机场'].includes(anchor.type) && anchor.kind !== 'airport' && anchor.mapRole !== 'station') {
         endpoint.geo2Place = {...point,label:endpoint.label};
       }

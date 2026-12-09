@@ -19,6 +19,8 @@ export function createMapCastDeparture({host,onMode,onClear,onDepart,onClose,isM
     button.type='button'; button.dataset.castRouteMode=id; button.textContent=label;
     chips.append(button); modes.set(id,button);
   }
+  const railTime=host.ownerDocument.createElement('small');
+  modes.get('public_transit').append(railTime);
   const mobile=()=>typeof isMobile==='function'?isMobile():Boolean(isMobile);
   let view={}, feedbackTimer, closeTimer, version=0, busy=false, alive=true;
   const ready=()=>Boolean(view.originActor && view.destinationActor && view.ready);
@@ -39,6 +41,8 @@ export function createMapCastDeparture({host,onMode,onClear,onDepart,onClose,isM
     summary.hidden=!hasAny; clear.hidden=!hasAny; close.hidden=!mobile();
     depart.disabled=busy || !ready();
     const options=complete && view.modes?.length?view.modes:missingPairModes;
+    const rail=view.estimates?.public_transit;
+    railTime.textContent=complete && view.ready && rail?.hasUntimedAccess ? '站间'+rail.minutes+'分' : '';
     for(const [id,button] of modes) {
       const option=options.find(item=>item.id===id);
       button.hidden=!option; button.disabled=!complete || !view.ready;

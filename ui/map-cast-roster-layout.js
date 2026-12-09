@@ -88,7 +88,7 @@ export function createMapCastRosterLayout(drawer,isFull) {
       addObstacle(r,6);
       // A short retreat clears the bird without drifting into the map center.
       const x=(r.left-bounds.left)*sx-width-6;
-      if(wide && x>=leftPad && x<targetX && targetX-x<=Math.min(80,width/3)) xCandidates.push(x);
+      if(wide && x>=leftPad && x<targetX && targetX-x<=width/3) xCandidates.push(x);
     }
     if(!wide && !phone) {
       for(const r of obstacles) for(const x of [r.left-width-(r.sideGap || 4),r.right+4]) {

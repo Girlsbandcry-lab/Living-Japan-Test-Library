@@ -5,6 +5,9 @@ import {createTransitService} from '../src/transit-service.js';
 import {stopPair} from '../src/rail-line-edits.js';
 import {buildTransitRouteOverlay as overlay} from '../src/transit-route-overlay.js';
 import {resolveRouteEntity} from '../ui/map.js';
+import {buildTrafficComment,inputChannelPlaceText} from '../src/traffic-comment.js';
+import {computeCastTravelOptions} from '../src/cast-drama-actions.js';
+import {compactTravelLabel} from '../ui/narrow-route-details.js';
 import {resolveNationalRailStation} from '../src/national-rail-skeleton.js';
 
 test('京都与山科的正式地点各自进入正确站群，同名歧义和店铺不扩大接驳范围',()=>{
@@ -150,6 +153,13 @@ test('全国近站角色、绑定上级车站的店面与机场末端接驳，�
       assert.deepEqual(r.paths.at(-1),{kind:'access',schematic:true,points:[end,b.coordinates]});
       assert.deepEqual(r.segments.map(s=>[s.label,s.minutes]),[['末端接驳',null],['干线',3],['末端接驳',null]]);
       assert.equal(r.durationLabel,'站间约 3 分钟');
+      const trip = {origin:{label:a.name},destination:{label:b.name},mode:'public_transit',estimate:e};
+      const comment = buildTrafficComment(trip);
+      assert.ok(comment.includes('站间约3分钟，未计入末端接驳时间'));
+      assert.equal(inputChannelPlaceText(comment,'EX',true),b.name+'。');
+      const travel = computeCastTravelOptions({originPlace:a,destinationPlace:b,transitResult:{estimates:{public_transit:e}}});
+      assert.equal(travel.modes[0].label,'电车 站间约3分');
+      assert.equal(compactTravelLabel('public_transit',e,true),'公交 站间3分');
     }
     const airportShop = {id:'terminal-shop',name:'机场商店',coordinates:[130.0003,31],regionCode:'13'};
     const air = overlay(plan(station('A'),airportShop));
@@ -159,7 +169,8 @@ test('全国近站角色、绑定上级车站的店面与机场末端接驳，�
       {...station('C'),coordinates:[140.0002,35]}]) {
       const e = plan(station('A'),entity);
       assert.equal(e.ok,true,'已明确的站到站行程仍可用');
-      assert.equal(e.hasUntimedAccess,undefined);
+      assert.equal(e.hasUntimedAccess,entity.kind === 'station' ? undefined : true);
+      assert.equal(overlay(e).durationLabel,entity.kind === 'station' ? '全程约 3 分钟' : '站间约 3 分钟');
       assert.ok(overlay(e).paths.every(p=>p.kind !== 'access'));
     }
     assert.equal(plan(origin,{id:'offshore',regionCode:'13',coordinates:[128,31]}).ok,false);

@@ -254,7 +254,8 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
         const last = terminalAccess(places.destination,to,steps.at(-1).to,true);
         if (first) steps.unshift(first);
         if (last) steps.push(last);
-        if (first || last) result.hasUntimedAccess = true;
+        // LJ-R62D-STATION-TIME: nationwide estimates cover the station pair even when a shop approach has no drawable coordinates.
+        if (places.origin || places.destination) result.hasUntimedAccess = true;
         return result;
       }
       for (const edge of graph.get(here.id) || []) {

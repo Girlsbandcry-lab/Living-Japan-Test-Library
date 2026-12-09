@@ -4,7 +4,7 @@ export function compactTravelLabel(mode, estimate, hasEndpoints) {
   if (!estimate?.ok) return shortModes[mode] + (hasEndpoints ? ' 暂无' : ' —');
   const minutes = estimate.minutes;
   const time = minutes > 180 ? (minutes / 60).toFixed(1) + 'h' : minutes + '分';
-  return shortModes[mode] + ' ' + time;
+  return shortModes[mode] + ' ' + (estimate.hasUntimedAccess ? '站间' : '') + time;
 }
 
 // LJ-NARROW-ROUTE-DETAIL-20261201: the clipped label and its paper popover read the same live title.

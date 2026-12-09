@@ -112,7 +112,10 @@ export function buildTrafficComment(input) {
     return item && item.verified === true && modeKinds.indexOf(item.kind) >= 0 && item.name;
   });
   if (verified.length) directions += '，将途经' + verified.map(function (item) { return item.name; }).join('、');
-  var tail = '（目的地），所需时间约' + Math.round(Number(estimate.minutes)) + '分钟';
+  var minutes = Math.round(Number(estimate.minutes));
+  var tail = '（目的地），' + (estimate.hasUntimedAccess
+    ? '站间约' + minutes + '分钟，未计入末端接驳时间'
+    : '所需时间约' + minutes + '分钟');
   if(estimate.roughRailTime)tail+='（含站间粗估）';
   var clean = function (text) { return String(text).replace(/[\r\n]+/g, ' ').replace(/--/g, '—'); };
   var parts = ['<!--traffic info： 从 ',clean(origin.label),clean(directions)+'，至 ',clean(destination.label),tail+' -->'];

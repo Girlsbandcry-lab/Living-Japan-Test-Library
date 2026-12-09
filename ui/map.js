@@ -781,7 +781,7 @@ export function mountMap(ui, initialState = ui.state) {
     $$('[data-lj-map="travel"]').forEach(node => {
       const id = node.dataset.mapTravel, value = estimates[id], name = TRAVEL.find(item => item[0] === id)?.[1] || id;
       node.classList.toggle('on', id === mode); node.classList.toggle('active', id === mode); node.setAttribute('aria-pressed', String(id === mode));
-      const text = value?.ok ? `${value.roughRailTime?'粗估':'约'}${value.minutes}分` : origin && destination ? '暂无' : '—';
+      const text = value?.ok ? `${value.hasUntimedAccess?'站间':''}${value.roughRailTime?'粗估':'约'}${value.minutes}分` : origin && destination ? '暂无' : '—';
       if (desktop) node.innerHTML = `<strong>${name}</strong><small>${text}</small>`;
       else node.textContent = compactTravelLabel(id, value, bothSet);
       node.title = value?.ok ? [value.methodLabel,value.formula].filter(Boolean).join('；') : origin && destination ? '当前参考资料未覆盖此路线' : '请先设起点和终点';

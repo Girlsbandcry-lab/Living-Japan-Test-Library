@@ -189,6 +189,26 @@ test('三种窗口昼夜点选、修改图钉和头像、照片中心裁为64方
     try {
       api.update(snap);
       ok(query('[data-roster-body]')&&!query('[data-roster-act=fold]'),'名录由地图按钮控制');
+      if(layout==='mobile') {
+        const area=query('[data-roster-body]'), all=[...query('ul').children];
+        const rowHeight=all[5].offsetHeight;
+        area.style.flex='none';area.style.height=(rowHeight*2)+'px';
+        const complete=()=>all.filter(li=>{
+          const r=li.getBoundingClientRect(),v=area.getBoundingClientRect();
+          return r.top>=v.top-1 && r.bottom<=v.bottom+1;
+        }).length;
+        area.scrollTop=5*rowHeight+17;
+        ok(complete()===1,'测试应从只露一整行开始');
+        for(const kind of ['origin','destination']) {
+          all[6].querySelector('[data-roster-act="'+kind+'"]').click();
+          await new Promise(done=>requestAnimationFrame(done));
+          ok(complete()>=2,'手机点起终后邻近两整行可读 '+kind);
+          area.scrollTop=5*rowHeight+17;
+          await new Promise(done=>setTimeout(done,30));
+          ok(complete()===1,'自行滚动未触发吸附');
+        }
+        area.style.flex='';area.style.height='';area.scrollTop=0;
+      }
       for (const theme of ['day','night']) {
         document.body.dataset.theme=theme;
         ok(root.scrollWidth<=root.clientWidth+1,'横溢 '+layout+theme);

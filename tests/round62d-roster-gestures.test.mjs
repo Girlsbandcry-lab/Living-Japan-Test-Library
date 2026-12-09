@@ -114,6 +114,10 @@ test('宿主短签移入角色名录时横移保留列表空间，移开后恢�
       await waitFor(()=>drawer.getBoundingClientRect().right<original.right-32);
       const shifted=drawer.getBoundingClientRect();
       if(shifted.height<original.height-1 || original.left-shifted.left>50 || bar.style.translate) throw Error('靠原锚点让开短签即可保住原行数，不应移到可以显示更多人的远侧：'+JSON.stringify({original,shifted}));
+      chip.style.left=(f.left+frameElement.clientLeft+original.right-78)+'px';
+      await waitFor(()=>drawer.getBoundingClientRect().right<original.right-80);
+      const expanded=drawer.getBoundingClientRect();
+      if(expanded.height<original.height-1 || original.left-expanded.left>original.width/3 || bar.style.translate) throw Error('展开的宿主控件旁仍有足够右侧空间，名单不应缩成一行');
       chip.style.left='-300px';
       await waitFor(()=>Math.abs(drawer.getBoundingClientRect().left-original.left)<1);
     } finally {controller.destroy();host.remove();window.requestAnimationFrame=request;window.cancelAnimationFrame=cancel;}
