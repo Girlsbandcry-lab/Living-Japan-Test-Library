@@ -807,6 +807,16 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     get missingWorkReserve() { return Boolean(shownComposition?.missingReserveIds?.length); },
     get missingWorkRegionPacks() { return shownComposition?.missingRegionPackIds || []; },
     get viewRevision() { return viewRevision; },
+    async saveMapSideWidth(width) {
+      try {
+        await store.update(data => {
+          const preferences = data.livingJapanUIPreferences ||= {};
+          if (Number.isFinite(width)) preferences.mapSideWidth = width;
+          else delete preferences.mapSideWidth;
+          splitHeightWrite = data.revision + 1;
+        });
+      } finally { splitHeightWrite = null; }
+    },
     async saveMapSplitHeight(layout, height) {
       try {
         await store.update(data => {

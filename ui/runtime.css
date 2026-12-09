@@ -4044,6 +4044,19 @@ body[data-layout="desktop"] #mapCompact7[data-collapsed="true"] .lj-full-detail 
 }
 
 /* 12B. Portrait & Mobile Map Splitter Enlarged Hit-Zone + Responsive Pinned/Scrollable `#mapFeed` */
+body[data-layout="desktop"] #work7>.lj-map-splitter {
+  position:absolute; right:var(--side); top:var(--lj-body-top,48px); bottom:0; z-index:16;
+  width:10px; transform:translateX(50%); cursor:ew-resize; touch-action:none; user-select:none;
+}
+body[data-layout="desktop"] #work7>.lj-map-splitter::before {
+  content:""; position:absolute; top:50%; left:50%; width:5px; height:30px; box-sizing:border-box;
+  transform:translate(-50%,-50%); border-inline:2px solid var(--muted); border-radius:1px;
+}
+body[data-layout="desktop"] #work7>.lj-map-splitter:is(:hover,:focus-visible)::before,
+body[data-layout="desktop"] #work7.lj-map-split-dragging>.lj-map-splitter::before {border-color:var(--accent)}
+body[data-layout="desktop"] #work7>.lj-map-splitter:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+body[data-layout="desktop"] #work7.side-off>.lj-map-splitter {display:none}
+
 body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-map-splitter {
   position: absolute !important;
   left: 0 !important;

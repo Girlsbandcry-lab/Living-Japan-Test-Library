@@ -26,3 +26,23 @@ test('框选按同层图钉中心划界，同组拖移留住间距，取消回�
  }),['ok','ok']);
 });
 
+test('地图名称框失焦后点下一控件只需一次，名称和图钉标签同步',systemBrowser,async t=>{
+ assert.deepEqual(await runLayoutCheck(t,['desktop','mobile'],'',async()=>{
+   const frame=document.createElement('iframe');document.body.append(frame);
+   const open=await new Promise((resolve,reject)=>{
+     frame.contentWindow.ready=resolve;frame.contentWindow.failed=reject;
+     const script=frame.contentDocument.createElement('script');
+     script.textContent="import('/ui/workbench.js').then(m=>window.ready(m.openAuthorWorkbench),window.failed)";
+     frame.contentDocument.body.append(script);
+   });
+   const api=await open({bridge:{board:{id:'japan'},baseUrl:location.origin+'/',context:{},fetcher:async()=>({ok:true,json:async()=>({world_names:[],entries:{}})})}});
+   try{
+     api.shell.querySelector('[data-wb-tab=map]').click();api.shell.querySelector('[data-map-act=create-root-node]').click();
+     const name=api.shell.querySelector('[data-node-field=name]'),picker=api.shell.querySelector('[data-wb-type-pick]');
+     name.focus();name.value='单次点开';name.dispatchEvent(new Event('input',{bubbles:true}));
+     picker.focus();if(!picker.isConnected || document.activeElement!==picker)throw Error('失焦替换了接收点击的按钮');
+     picker.click();if(!api.shell.querySelector('[data-type-query]'))throw Error('第一次点击没有打开分类');
+     if(api.shell.querySelector('.wb-pin-label')?.textContent!=='单次点开')throw Error('名称未原位更新');
+   }finally{api.destroy();frame.remove()}
+ }),['ok','ok']);
+});

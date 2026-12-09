@@ -2118,6 +2118,7 @@ export function mountMap(ui, initialState = ui.state) {
       local.fullPickOpen = false;
     }
     if (desktop) {
+      if (local.full) splitter?.finishDrag?.();
       $('#work7').classList.toggle('side-off', local.full);
       $('#ljFullMapPanels').hidden = !local.full;
       syncDesktopRouteHost();
@@ -2518,7 +2519,14 @@ export function mountMap(ui, initialState = ui.state) {
   touchEvents.signal.addEventListener('abort',()=>categoryResize.disconnect(),{once:true});
   local.fullMapDock = {...local.fullMapDock,...bridge.store.read().livingJapanUIPreferences?.fullMapDock};
   if (desktop && local.fullMapDock.desktop) local.details = !local.fullMapDock.desktop.collapsed;
-  if (!desktop) {
+  if (desktop) {
+    const page = $('#work7'), sidebar = $('.side7');
+    hosts[0].id = 'ljMapDesktopCanvas';
+    sidebar.id = 'ljMapDesktopSide';
+    const desktopSize = {desktop:bridge.store.read().livingJapanUIPreferences?.mapSideWidth};
+    splitter = mountMapSplitter({page,map:hosts[0],feed:sidebar,state:desktopSize,layout:'desktop',
+      onCommit:width => bridge.saveMapSideWidth(width).catch(error => ui.notify(error.message,'error'))});
+  } else {
     bottomSheet = mountMapBottomSheet({
       page:$('[data-page-root="fullmap"]'), dock:$('#placeDock'), footer:$('.full-route'),
       canYield:()=>layoutActive && local.full && (local.dockDetailLayout === ui.layout || !local.fullMapDock?.[ui.layout]?.collapsed),
@@ -2599,7 +2607,7 @@ export function mountMap(ui, initialState = ui.state) {
     state = ui.state; local = state.mapUi ||= local;
     local.fullMapDock = {...savedDock,...local.fullMapDock,...bridge.store.read().livingJapanUIPreferences?.fullMapDock};
     if (desktop && local.fullMapDock.desktop) local.details = !local.fullMapDock.desktop.collapsed;
-    if (splitter) splitter.useState(local.splitHeights ||= preparedHeights || {});
+    if (splitter && !desktop) splitter.useState(local.splitHeights ||= preparedHeights || {});
   }
   return { render, renderCastPositions, select, locate, clearSearch, focusIntent, focusCurrent, setRegion, setFullMap, renderBrandControl, beginPositionPick, previewPosition, beginLivingAreaDraw, cancelLivingAreaDraw, isLivingAreaDrawing:()=>Boolean(areaDrawing), prewarm, useLiveState, suspendLayout, activateLayout, destroy() { castTracking?.destroy(); areaDrawing?.control?.destroy(); clearTimeout(livingOutlineTimer); touchEvents.abort(); readResize?.disconnect(); ++focusRequest; dead = true; if (layoutActive) invalidateSearch(); composingInput = null; splitter?.destroy(); bottomSheet?.destroy(); parentSelection.destroy(); relatedSelection.destroy(); routeRefresh.destroy(); if (map && layoutActive) state.mapView = map.getView(); map?.destroy(); document.defaultView?.removeEventListener('blur', leaveMapWindow); document.removeEventListener('click', handleClick); document.removeEventListener('dblclick', doubleClick); document.removeEventListener('change', pageChange); document.removeEventListener('keydown', pageKeyDown); } };
 }
