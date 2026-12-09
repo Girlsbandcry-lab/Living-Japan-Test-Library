@@ -412,7 +412,7 @@ export function createAnchorViews({
             `<div class="lj-cmodal-char-btns">` +
               `<button type="button" class="lj-cmodal-btn" data-anchor-action="toggle-inline-scopes">${modalState.inlineScopeDrawerOpen ? '收起快选列表 ▴' : '列表快选行政区 ▾'}</button>` +
               (typeof beginScopePick === 'function'
-                ? `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="jump-main-scope-pick">🗺 跳去主面板地区页勾选行政区 ↗</button>`
+                ? `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="jump-main-scope-pick" aria-label="到主面板地区页勾选行政区" title="到主面板地区页勾选行政区">到地区页勾选 ↗</button>`
                 : '') +
             `</div>` +
           `</div>` +
