@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {mountToolbarClearance} from '../ui/map-toolbar-clearance.js';
 import {runLayoutCheck,systemBrowser} from './helpers/browser-layouts.mjs';
 
 test('名录净点、真实地图空白通知、多指、关闭键和手机列表手势',systemBrowser,async t=>{
@@ -55,4 +56,27 @@ test('名录净点、真实地图空白通知、多指、关闭键和手机列�
     check(!drawer.hidden,'销毁后卸掉侦听器');
   });
   assert.deepEqual(result,['ok']);
+});
+
+test('山雀占住右侧时缩放栏能避开地图档位，山雀离开后恢复原位',()=>{
+  const rect=(left,top,width,height)=>({left,top,width,height,right:left+width,bottom:top+height});
+  const view=rect(0,0,600,400), modes=rect(535,0,65,144);
+  let bird=rect(568,267,32,30), paint;
+  const node=r=>({getBoundingClientRect:()=>r});
+  class Observer {observe(){} disconnect(){}}
+  const doc={querySelectorAll:()=>[node(bird)],getElementById:()=>null};
+  const win={frameElement:{...node(view),ownerDocument:doc,clientWidth:600,clientHeight:400},
+    ResizeObserver:Observer,MutationObserver:Observer,requestAnimationFrame(fn){paint=fn;return 1},cancelAnimationFrame(){}};
+  const bar={ownerDocument:{defaultView:win},style:{},addEventListener(){},removeEventListener(){},
+    parentElement:{...node(view),querySelectorAll(selector){return selector.includes('.density7')?[node(modes)]:[]}},
+    getBoundingClientRect(){const [dx,dy]=(this.style.translate || '0 0').split(' ').map(parseFloat);return rect(565+dx,145+dy,35,128)}};
+  const overlaps=(a,b)=>a.right>b.left && a.left<b.right && a.bottom>b.top && a.top<b.bottom;
+  const controller=mountToolbarClearance([bar]);
+  paint();
+  assert.equal(overlaps(bar.getBoundingClientRect(),modes),false);
+  assert.equal(overlaps(bar.getBoundingClientRect(),bird),false);
+  bird=rect(0,0,0,0);
+  controller.refresh();paint();
+  assert.equal(bar.style.translate,'');
+  controller.destroy();
 });

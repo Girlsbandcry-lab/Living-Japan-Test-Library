@@ -23,12 +23,13 @@ export function mountToolbarClearance(bars, onMove) {
       const left = rect.left-last.x, top = rect.top-last.y;
       const box = (x,y) => ({left:x,top:y,right:x+rect.width,bottom:y+rect.height});
       let x=left, y=top;
-      if (obstacles.some(r=>intersects(box(left,top),r))) {
+      const controls = bar.parentElement.querySelectorAll('.density7,.level,.top7,.search-float>.search,.search7,.lj-map-breadcrumb,.fav,.fav7,#mapCompact7,#placeDock');
+      const fixed = [...controls].map(n=>n.getBoundingClientRect()).filter(r=>r.width && r.height);
+      const avoid = [...obstacles,...fixed];
+      if (avoid.some(r=>intersects(box(left,top),r))) {
         const map = bar.parentElement.getBoundingClientRect();
-        const fixed = [...bar.parentElement.querySelectorAll('.top7,.search-float>.search,.search7,.lj-map-breadcrumb,.fav,.fav7')].map(n=>n.getBoundingClientRect()).filter(r=>r.width && r.height);
-        const avoid = [...obstacles,...fixed];
-        const ys = [top, ...avoid.flatMap(r=>[r.top-rect.height,r.bottom])].map(v=>clamp(v,map.top+3,map.bottom-rect.height-3));
-        const xs = [left, ...obstacles.flatMap(r=>[r.left-rect.width,r.right])].map(v=>clamp(v,map.left+3,map.right-rect.width-3));
+        const ys = [top,...avoid.flatMap(r=>[r.top-rect.height-2,r.bottom+2]).map(v=>clamp(v,map.top+3,map.bottom-rect.height-3))];
+        const xs = [left,...avoid.flatMap(r=>[r.left-rect.width-2,r.right+2]).map(v=>clamp(v,map.left+3,map.right-rect.width-3))];
         let best = Infinity;
         for (const px of xs) for (const py of ys) {
           const cost = (px===left ? 0 : 10000+Math.abs(px-left)) + Math.abs(py-top);
