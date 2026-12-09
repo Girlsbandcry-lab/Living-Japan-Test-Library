@@ -217,6 +217,9 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     bubble.dataset.speechKind = guard ? 'guard' : 'update';
     const speech = guard?.speech ?? updateText;
     if (announcement.textContent !== speech) {
+      // Size when the message changes, so dragging the bird only needs to reposition the bubble.
+      const units = Array.from(speech).reduce((sum, char) => sum + (char.charCodeAt(0) < 128 ? 0.55 : 1), 0);
+      bubble.style.setProperty('--lj-speech-width', Math.min(19, Math.max(8, 2.8 + Math.sqrt(units * 3.5))) + 'em');
       const parts = speech.split(/(\{\{livingjapan\}\}|1992年|2077)/g);
       announcement.replaceChildren(...parts.map((part, index) =>
         index % 2 ? make('span', 'lj-shima-nowrap', part) : document.createTextNode(part)));
