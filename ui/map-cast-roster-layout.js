@@ -21,6 +21,7 @@ export function createMapCastRosterLayout(drawer,isFull) {
     if(phone && frame?.offsetWidth) {
       const scale=frame.getBoundingClientRect().width/frame.offsetWidth;
       if(scale>0) {
+        drawer.style.setProperty('--lj-cast-row-touch',Math.ceil(28/scale)+'px');
         drawer.style.setProperty('--lj-cast-touch',Math.ceil(38/scale)+'px');
         drawer.style.setProperty('--lj-cast-close-wide',Math.ceil(72/scale)+'px');
       }
