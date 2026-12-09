@@ -28,15 +28,15 @@
 .lj-cast-route-compact { display:none;position:relative;min-width:0;margin-right:auto; }
 .lj-cast-route-compact [data-route-mode-picker] { white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis; }
 .lj-cast-route-options { position:absolute;left:0;bottom:calc(100% + 3px);z-index:1;display:flex;flex-wrap:wrap;gap:3px;width:max-content;max-width:190px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:6px; }
-@container cast-departure (max-width: 310px) {
+@container cast-departure (max-width: 330px) {
   [data-mobile="true"][data-mode-count="4"] .lj-cast-route-modes { display:none; }
   [data-mobile="true"][data-mode-count="4"] .lj-cast-route-compact { display:block; }
 }
-@container cast-departure (max-width: 260px) {
+@container cast-departure (max-width: 285px) {
   [data-mobile="true"][data-mode-count="3"] .lj-cast-route-modes { display:none; }
   [data-mobile="true"][data-mode-count="3"] .lj-cast-route-compact { display:block; }
 }
-@container cast-departure (max-width: 225px) {
+@container cast-departure (max-width: 240px) {
   [data-mobile="true"][data-mode-count="2"] .lj-cast-route-modes { display:none; }
   [data-mobile="true"][data-mode-count="2"] .lj-cast-route-compact { display:block; }
 }
