@@ -152,6 +152,8 @@ body:not([data-layout=desktop]) .lj-place-editor footer{padding-bottom:max(6px,e
 :is(.lj-place-editor,.lj-bulk-picker-dialog) .lj-pm-meta-pill.is-sub{background:var(--surface-alt);color:var(--muted);border:1px solid var(--line)}
 :is(.lj-place-editor,.lj-bulk-picker-dialog) .lj-pm-meta-pill.is-cov{background:color-mix(in srgb,var(--ok) 12%,var(--panel));color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 32%,var(--line))}
 :is(.lj-place-editor,.lj-bulk-picker-dialog) .lj-material-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:none;flex-wrap:wrap}
+body[data-layout="desktop"] .lj-place-editor .lj-material-linked-main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+body[data-layout="desktop"] .lj-place-editor .lj-material-linked-main .lj-material-actions{justify-content:flex-start}
 :is(.lj-place-editor,.lj-bulk-picker-dialog) .lj-material-actions button:not(.lj-drill-down-btn){min-height:25px;height:25px;padding:0 7px;font-size:11.5px}
 :is(.lj-place-editor,.lj-bulk-picker-dialog) .lj-material-actions button.lj-cross-jump-btn{
   border-radius:4px!important;
