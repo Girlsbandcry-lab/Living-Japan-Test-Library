@@ -395,7 +395,7 @@ export function mountMap(ui, initialState = ui.state) {
   }
   function prepare() {
     $(desktop ? '.side7 .side-head7' : '#mapFeed .place-head').insertAdjacentHTML('beforebegin',
-      '<div class="lj-search-return" data-map-resume-bar hidden><button type="button" data-lj-map="resume-search"></button><button type="button" data-clear-ready="true" data-lj-map="exit-search">× 清空</button></div>');
+      '<div class="lj-search-return" data-map-resume-bar hidden><button type="button" data-lj-map="resume-search"></button><button type="button" data-lj-map="exit-search">× 清空</button></div>');
     if (desktop) {
       $('.map7 .map-art7')?.remove(); $('.map7')?.prepend(surface);
       const input = $('#search7'); input.dataset.mapQuery = ''; input.placeholder = '搜索地点名、分类或5位短号';
@@ -1160,6 +1160,7 @@ export function mountMap(ui, initialState = ui.state) {
     });
     $$('[data-map-query]').forEach(input => { if (input !== composingInput && input.value !== local.query) input.value = local.query; });
     $$('[data-lj-map="exit-search"]').forEach(node => {
+      node.dataset.clearReady = String(Boolean(local.query));
       if (!node.classList.contains('map-compact-close') && !node.classList.contains('lj-search-exit7')) node.hidden = !local.query;
     });
   }
@@ -1354,7 +1355,7 @@ export function mountMap(ui, initialState = ui.state) {
     const items = result?.items || [], models = items.map(item => createSearchResultItem(item.entity || item));
     const busy = searchState.busy || searchState.paging;
     const empty = complete ? (local.searchCategoryId ? '这个地区没有该分类的地点' : '没有匹配的地点') : searchState.error ? '搜索未完成，请重试' : '正在搜索…';
-    const markup = () => `<div class="lj-search-category-strip" data-map-category-options></div><div class="lj-search-status" role="status"><span class="lj-search-summary"></span><i class="lj-search-busy" aria-label="正在搜索"></i><button type="button" class="lj-feed-search-exit" data-clear-ready="true" data-lj-map="exit-search">× 退出</button></div><div class="lj-search-list" data-map-search-list></div><div class="lj-search-pages">${mapPagerMarkup({extra:'<button type="button" data-lj-map="search-fit" title="总览本页" aria-label="总览本页">总</button>'})}</div>`;
+    const markup = () => `<div class="lj-search-category-strip" data-map-category-options></div><div class="lj-search-status" role="status"><span class="lj-search-summary"></span><i class="lj-search-busy" aria-label="正在搜索"></i><button type="button" class="lj-feed-search-exit" data-lj-map="exit-search">× 退出</button></div><div class="lj-search-list" data-map-search-list></div><div class="lj-search-pages">${mapPagerMarkup({extra:'<button type="button" data-lj-map="search-fit" title="总览本页" aria-label="总览本页">总</button>'})}</div>`;
     const audit = { query: searchState.query || local.query.trim(), queryId: searchState.queryId, total: complete ? result.total : null, matchedSoFar: found, located, unlocated: progress.unlocated ?? result?.unlocated ?? null, boundaryCount: progress.boundaryCount ?? result?.boundaryCount ?? 0, near, outside, page, pages: pages ?? null, pageSize: result?.pageSize || 40, complete, busy, scope: result?.region || searchState.regionCode || local.regionCode,
       priorityBounds: result?.priorityBounds ?? searchState.priorityBounds ?? null, regionCounts, sourceCounts: progress.sourceCounts ?? result?.sourceCounts ?? {}, reusedCache: Boolean(result?.reusedCache), scanned: progress.scanned ?? result?.scanned ?? 0, scanMs: result?.scanMs ?? null, priorityMs: result?.priorityMs ?? null,
       phase: progress.phase ?? result?.phase ?? null, requestVersion: result?.requestVersion ?? searchState.requestVersion ?? null, firstResultMs: progress.firstResultMs ?? result?.firstResultMs ?? null, counts: searchState.counts };
