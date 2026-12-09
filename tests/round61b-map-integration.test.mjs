@@ -78,19 +78,36 @@ test('实际地图普通与全屏共用一份名录，三种布局日夜均可�
     const map=mountMap(ui);
     try{
       await map.render();
-      const panel=document.querySelector('.lj-map-cast-roster-slot'),buttons=[...document.querySelectorAll('.lj-map-cast-overview')];
-      check(panel&&buttons.length&&buttons.every(b=>b.disabled),'空位置鸟瞰应置灰');
-      snapshot={chatId:'A',characters:[{id:'r',name:'测试演员',placeEntity:place,shortLabel:'广场',status:'排练'}]};
+      const buttons=[...document.querySelectorAll('.lj-map-cast-overview')];
+      check(!document.querySelector('.lj-map-cast-drawer:not([hidden])')&&buttons.length&&buttons.every(b=>b.disabled),'空位置鸟瞰应置灰');
+      snapshot={chatId:'A',characters:[{id:'r',name:'测试演员',isPresent:true,placeEntity:place,shortLabel:'广场',status:'排练'}]};
       map.renderCastPositions();
       for(const theme of ['day','night']){
         document.body.dataset.theme=theme;
         for(const full of [true,false]){
           await map.setFullMap(full);
-          const parent=full?(layout==='desktop'?'#mapCompact7 .lj-full-detail':'#dockScroll'):(layout==='desktop'?'.side7':'#mapFeed');
-          check(panel.parentNode.matches(parent)&&document.querySelectorAll('.lj-map-cast-roster-slot').length===1,'普通和全屏名录归属 '+layout+full);
+          const toggle=[...document.querySelectorAll('.lj-map-cast-toggle')].find(n=>n.offsetWidth && n.offsetHeight);
+          check(toggle.querySelector('span').textContent==='1','按钮在场人数');
+          const card=document.querySelector('[data-map-title]'),search=document.querySelector('[data-map-query]');
+          const coord=n=>JSON.stringify(n.getBoundingClientRect().toJSON());
+          const before=[coord(card),coord(search)];
+          if(toggle.getAttribute('aria-expanded')==='true')toggle.click();
+          toggle.click();
+          const panel=document.querySelector('.lj-map-cast-drawer');
+          check(panel.previousElementSibling===toggle.parentElement&&document.querySelectorAll('.lj-map-cast-drawer').length===1,'普通与全屏共享工具条名录 '+layout+full);
+          check(coord(card)===before[0]&&coord(search)===before[1],'工具浮层零挤压');
+          const cached=panel.querySelector('[data-roster-id]');
+          panel.querySelector('[data-cast-close]').click();toggle.click();
+          check(cached===panel.querySelector('[data-roster-id]'),'开启名录不重建已缓存行');
+          panel.querySelector('[data-cast-close]').click();
           check(buttons.every(b=>!b.disabled),'已定位角色可鸟瞰 '+full);
+          buttons.find(b=>b.offsetWidth&&b.offsetHeight).click();
           const pin=document.querySelector('[data-cast-pin-id="r"]');
           check(pin,'地图角色图钉应存在');
+          for(let i=0;pin.hidden && i<70;i++)await new Promise(resolve=>setTimeout(resolve,20));
+          const caption=pin.querySelector('.lj-cast-pin-name');
+          check(caption.clientWidth>0&&caption.scrollWidth<=caption.clientWidth+1&&caption.textContent==='测试演员','图钉名牌有宽度且完整 '+[full,pin.hidden,caption.clientWidth,caption.scrollWidth,caption.textContent,getComputedStyle(caption.parentElement).width]);
+          check(pin.querySelector('.lj-cast-pin-symbol').textContent==='测','头像缺失采用首字');
           pin.click();
           const selected=panel.querySelector('[data-roster-id="r"][data-current="true"]');
           check(selected,'地图钉联动抽屉选中');
@@ -100,9 +117,9 @@ test('实际地图普通与全屏共用一份名录，三种布局日夜均可�
         }
       }
       snapshot={chatId:'B',characters:[]};ui.bridge.context.chatId='B';map.renderCastPositions();
-      check(!panel.querySelector('[data-roster-id]')&&!document.querySelector('[data-cast-pin-id]')&&buttons.every(b=>b.disabled),'切聊天后移除旧角色');
+      check(!document.querySelector('.lj-map-cast-drawer [data-roster-id]')&&!document.querySelector('[data-cast-pin-id]')&&buttons.every(b=>b.disabled),'切聊天后移除旧角色');
     } finally {map.destroy();}
-    check(!document.querySelector('.lj-map-cast-roster-slot,.lj-cast-pin-overlay,.lj-map-cast-overview'),'卸载应移除名录、图层和按钮');
+    check(!document.querySelector('.lj-map-cast-drawer,.lj-cast-pin-overlay,.lj-map-cast-overview,.lj-map-cast-toggle'),'卸载应移除名录、图层和按钮');
   });
   assert.deepEqual(result,['ok','ok','ok']);
 });

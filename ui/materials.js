@@ -281,7 +281,7 @@ export function mountMaterials(ui) {
   const pageSize = desktop ? 48 : 24;
   if (!select('ljMaterialsStyle')) { const style = doc.createElement('link'); style.id = 'ljMaterialsStyle'; style.rel = 'stylesheet'; style.href = new URL('./materials.css', import.meta.url).href; doc.head.append(style); }
   const searchBar = doc.createElement('div'); searchBar.className = desktop ? 'pkg10-searchfield lj-material-search' : 'mv-search lj-material-search';
-  searchBar.innerHTML = '<span aria-hidden="true">⌕</span><input type="search" aria-label="搜索词条名称或类型" placeholder="搜索词条或未分区地点"><button type="button" data-material-action="clear" aria-label="退出词条搜索">×</button>';
+  searchBar.innerHTML = '<span aria-hidden="true">⌕</span><input type="search" aria-label="搜索词条名称或类型" placeholder="搜索词条或未分区地点"><button type="button" data-clear-ready="true" data-material-action="clear" aria-label="退出词条搜索">×</button>';
   const head = desktop ? root.querySelector('.loc10-pagehead') : roots;
   if (desktop) head?.insertBefore(searchBar, head.lastElementChild);
   else {
@@ -690,7 +690,7 @@ export function mountMaterials(ui) {
     }
     toolbar.innerHTML = currentMode === 'search'
       ? (state.multi
-        ? `<span data-selected-count>已选 ${selected.length} 项</span>${button('全选', 'all')}${button('清空', 'none')}${button('开启所选', 'bulk-on', `class="lj-button is-accent" ${selected.length && !busy ? '' : 'disabled'}`)}${button('关闭所选', 'bulk-off', selected.length && !busy ? '' : 'disabled')}${button('完成', 'multi')}`
+        ? `<span data-selected-count>已选 ${selected.length} 项</span>${button('全选', 'all')}${button('清空', 'none', `data-clear-ready="${Boolean(selected.length)}"`)}${button('开启所选', 'bulk-on', `class="lj-button is-accent" ${selected.length && !busy ? '' : 'disabled'}`)}${button('关闭所选', 'bulk-off', selected.length && !busy ? '' : 'disabled')}${button('完成', 'multi')}`
         : `<span>全库 · ${allRows.length} 项匹配</span>${button('批量开关', 'multi', 'class="lj-button is-accent"')}`)
       : `<span>${currentMode === 'modified' ? '全部修改稿' : esc(current.name)} · ${allRows.length} 项</span>${bodyTools}${userNodeBtns}${canAdd && currentMode === 'normal' ? `<button type="button" class="lj-button lj-material-add" data-material-action="add">＋新增</button>` : ''}`;
     if (authorMode && currentMode === 'normal' && ui.bridge.sharedMaterials) toolbar.insertAdjacentHTML('beforeend', button('词条收稿', 'receipts'));

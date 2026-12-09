@@ -73,6 +73,8 @@
   transform: translateY(-50%);
   display: grid;
   gap: 1px;
+  width: max-content;
+  min-width: 1.8em;
   max-width: 8.5em;
   padding: 2px 5px;
   border: 1px solid var(--control-line,#789493);
@@ -111,7 +113,7 @@
 .lj-cast-map-pin.is-fanned .lj-cast-pin-caption {
   left:50%;
   top:calc(100% - 5px);
-  max-width:4.1em;
+  max-width:8.5em;
   transform:translateX(-50%);
   padding:1px 3px;
   font-size:10px;

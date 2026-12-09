@@ -1,3 +1,4 @@
+@import url("./clear-actions.css");
 @import url("./sub-api-frame-picker.css");
 @import url("../src/update-colors.css");
 @import url("./scrollbars.css");
@@ -5622,27 +5623,6 @@ body[data-layout="portrait"] #fullMapCanvas .lj-cast-map-pick-bar{
 .lj-side7-cast-strip{margin:0 20px 9px}
 .lj-narrow-cast-strip{margin:0 13px 8px}
 .lj-dock-cast-strip{margin-top:7px}
-.lj-map-cast-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.lj-map-cast-here{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
-.lj-map-cast-here.is-muted{color:var(--muted)}
-.lj-map-cast-here b{font-weight:700;color:var(--ok)}
-.lj-cast-assign-toggle{
-  appearance:none;flex:none;min-height:26px!important;padding:2px 8px!important;
-  border:1px solid var(--control-line)!important;border-radius:5px!important;
-  background:var(--panel)!important;color:var(--accent)!important;
-  font-size:12px!important;font-weight:650;cursor:pointer;white-space:nowrap;
-}
-.lj-cast-assign-toggle:hover{background:var(--hover)!important;border-color:var(--accent)!important}
-.lj-map-cast-chips{display:flex;flex-wrap:wrap;gap:5px}
-.lj-cast-assign-chip{
-  appearance:none;display:inline-flex;align-items:center;gap:3px;
-  min-height:26px!important;padding:2px 9px!important;
-  border:1px solid var(--control-line)!important;border-radius:999px!important;
-  background:var(--panel)!important;color:var(--ink)!important;
-  font-size:12px!important;font-weight:600;cursor:pointer;
-}
-.lj-cast-assign-chip:hover{border-color:var(--accent)!important;color:var(--accent)!important;background:var(--hover)!important}
-.lj-cast-assign-chip.is-here{border-color:var(--ok)!important;color:var(--ok)!important;background:color-mix(in srgb,var(--ok) 12%,var(--panel))!important}
 .lj-map-cast-pick-row{display:flex;align-items:center;gap:6px}
 .lj-cast-card-bind-btn{flex:1;justify-content:center}
 

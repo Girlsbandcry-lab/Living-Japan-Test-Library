@@ -1,6 +1,8 @@
 // LJ-R59B-GEO2-TRANSIT: ordered services, signed track geometry and explicit inter-pack transfers from the offline router.
 import {foldSmartKey} from './smart-name-folding.js';
 import {isRailStation} from './station-presentation.js';
+import {cleanTrainServiceName} from './traffic-comment.js';
+import {throughShinkansenServices} from '../data/shinkansen-through-services.js';
 
 const kinds = new Set(['groups','platforms','lines','tracks','arcs','services','transferLinks','airports','flights']);
 const bundleKeys = new WeakMap();
@@ -42,13 +44,17 @@ export function loadGeo2Transit(fetcher) {
 
 class MinHeap {
   items = [];
+  sequence = 0;
+  // Keep the published service order when two coupled trains have identical timings.
+  compare(a,b) { return a.cost - b.cost || a.sequence - b.sequence; }
   push(row) {
+    row.sequence = this.sequence++;
     const heap = this.items;
     let i = heap.length;
     heap.push(row);
     while (i) {
       const parent = (i-1)>>1;
-      if (heap[parent].cost <= row.cost) break;
+      if (this.compare(heap[parent],row) <= 0) break;
       heap[i] = heap[parent]; i = parent;
     }
     heap[i] = row;
@@ -59,8 +65,8 @@ class MinHeap {
     let i = 0;
     while (2*i+1 < heap.length) {
       let child = 2*i+1;
-      if (child+1 < heap.length && heap[child+1].cost < heap[child].cost) child++;
-      if (tail.cost <= heap[child].cost) break;
+      if (child+1 < heap.length && this.compare(heap[child+1],heap[child]) < 0) child++;
+      if (this.compare(tail,heap[child]) <= 0) break;
       heap[i] = heap[child]; i = child;
     }
     heap[i] = tail;
@@ -101,7 +107,7 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
     if (!graph.has(a)) graph.set(a,[]);
     graph.get(a).push({a,b,kind,row,service,reverse});
   }
-  for (const service of services) {
+  for (const service of [...services,...throughShinkansenServices]) {
     const stops = service.stops || [];
     const allowed = service.kind === 'local' ? null : new Set(stops.slice(1).map((b,i)=>stops[i]+'|'+b));
     for (const leg of service.legs || []) {
@@ -123,6 +129,8 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
   }
   function indexStop(id,row,nodes) {
     const stop = {id,name:row.name,xy:row.xy,nodes};
+    const published = resolvePublishedStation?.(id);
+    if (published?.routeLabel) stop.routeLabel = published.routeLabel;
     directory.set(id,stop);
     if (!row.xy?.every(Number.isFinite) || row.xy.length !== 2) return;
     const key = coordKey(Math.floor(row.xy[0]*100),Math.floor(row.xy[1]*100));
@@ -170,20 +178,25 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
     return named || closest;
   }
 
-  function formatPath(path,seconds) {
+  function formatPath(path) {
     const segments = [], geometryPaths = [], routeSteps = [];
-    let transfers = 0, containsFlight = false, edgeCount = 0;
+    let transfers = 0, containsFlight = false, edgeCount = 0, seconds = 0, boarded = false;
     const xy = id => platforms.get(id)?.xy || airports.get(id)?.xy;
     function stop(id) {
       const platform = platforms.get(id);
       return {point:xy(id), stationId:platform?.group || id, airport:airports.has(id),
         label:groups.get(platform?.group)?.name || airports.get(id)?.name || platform?.name || id};
     }
-    for (const {edge,wait} of path) {
+    for (const {edge,wait:searchWait,dwell} of path) {
       const {a,b,kind,row,service,reverse} = edge;
       const lineId = service?.id || row.id;
-      const lineLabel = service?.name || row.name || (kind === 'transfer' ? '换乘接驳' : '航班 '+row.id);
-      const step = {kind,lineId,label:lineLabel,from:stop(a),to:stop(b),seconds:row.seconds,waitSeconds:wait,paths:[]};
+      // Search uses frequency to rank boarding options. Travel time begins with the first ride.
+      const wait = boarded ? searchWait : 0;
+      const travelSeconds = row.seconds + dwell;
+      seconds += travelSeconds + wait;
+      if (kind !== 'transfer') boarded = true;
+      const lineLabel = (service && cleanTrainServiceName(service.name)) || row.name || (kind === 'transfer' ? '换乘接驳' : '航班 '+row.id);
+      const step = {kind,lineId,label:lineLabel,from:stop(a),to:stop(b),seconds:travelSeconds,waitSeconds:wait,paths:[]};
       routeSteps.push(step);
       if (kind !== 'rail') {
         if (xy(a) && xy(b)) {
@@ -195,12 +208,13 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
         containsFlight = true;
       }
       let segment = segments.at(-1);
+      if (segment && segment.lineId !== lineId && routeSteps.at(-2)?.kind !== 'transfer') transfers++;
       if (!segment || segment.lineId !== lineId || kind === 'flight') {
         segment = {lineId,lineLabel,kind,edgeIds:[],edgeCount:0,referenceTravelSeconds:0};
         segments.push(segment);
       }
       segment.edgeCount++; edgeCount++;
-      segment.referenceTravelSeconds += row.seconds+wait;
+      segment.referenceTravelSeconds += travelSeconds+wait;
       const refs = row.arcs || [];
       for (const ref of reverse ? refs.slice().reverse() : refs) {
         const arc = arcs.get(bare(ref)), back = ref.startsWith('-') !== reverse;
@@ -235,7 +249,7 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
         const path = [];
         for (let step=prev.get(here.key);step;step=prev.get(step.parent)) path.push(step);
         if (!path.length) return null;
-        const result = formatPath(path.reverse(),here.cost), steps = result.railPath.routeSteps;
+        const result = formatPath(path.reverse()), steps = result.railPath.routeSteps;
         const first = terminalAccess(places.origin,from,steps[0].from,false);
         const last = terminalAccess(places.destination,to,steps.at(-1).to,true);
         if (first) steps.unshift(first);
@@ -247,9 +261,10 @@ export function createGeo2Transit(parts, resolvePublishedStation) {
         const vehicle = edge.service?.id || '';
         const wait = !vehicle || vehicle === here.vehicle ? 0 :
           (['express','shinkansen'].includes(edge.service.kind) ? 480 : 180) + (here.vehicle ? 180 : 0);
-        const key = edge.b+'|'+vehicle, cost = here.cost+edge.row.seconds+wait;
+        const dwell = vehicle && vehicle === here.vehicle ? (edge.row.dwellSeconds || 0) : 0;
+        const key = edge.b+'|'+vehicle, cost = here.cost+edge.row.seconds+dwell+wait;
         if (cost >= (dist.get(key) ?? Infinity)) continue;
-        dist.set(key,cost); prev.set(key,{parent:here.key,edge,wait});
+        dist.set(key,cost); prev.set(key,{parent:here.key,edge,wait,dwell});
         heap.push({id:edge.b,key,vehicle,cost});
       }
     }

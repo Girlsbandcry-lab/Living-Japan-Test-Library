@@ -395,7 +395,7 @@ export function mountMap(ui, initialState = ui.state) {
   }
   function prepare() {
     $(desktop ? '.side7 .side-head7' : '#mapFeed .place-head').insertAdjacentHTML('beforebegin',
-      '<div class="lj-search-return" data-map-resume-bar hidden><button type="button" data-lj-map="resume-search"></button><button type="button" data-lj-map="exit-search">× 清空</button></div>');
+      '<div class="lj-search-return" data-map-resume-bar hidden><button type="button" data-lj-map="resume-search"></button><button type="button" data-clear-ready="true" data-lj-map="exit-search">× 清空</button></div>');
     if (desktop) {
       $('.map7 .map-art7')?.remove(); $('.map7')?.prepend(surface);
       const input = $('#search7'); input.dataset.mapQuery = ''; input.placeholder = '搜索地点名、分类或5位短号';
@@ -526,7 +526,7 @@ export function mountMap(ui, initialState = ui.state) {
           return {width,height,viewportHeight};
         },
         onCameraFrame: frame => { if (layoutActive) castTracking?.frame(frame); },
-        getCastFrame: (...args) => livingAreaFitFrame(interactionViewport && !local.full ? interactionViewport : surface, ...args, ',.lj-map-cast-roster-slot'),
+        getCastFrame: (...args) => livingAreaFitFrame(interactionViewport && !local.full ? interactionViewport : surface, ...args, ',.lj-map-cast-drawer:not([hidden])'),
         getLivingAreaFrame: (...args) => livingAreaFitFrame(interactionViewport && !local.full ? interactionViewport : surface, ...args),
         getFocusFrame:(width,height)=>capitalFocusFrame(surface, desktop && !local.full ? $('#work7 .side7') : null, width, height),
         onSelect(entity, origin) {
@@ -649,6 +649,8 @@ export function mountMap(ui, initialState = ui.state) {
   const refreshRoute=()=>routeRefresh.refresh();
   function renderRoute() {
     const origin = state.routeOrigin, destination = state.routeDestination, selected = current(), mode = state.travelMode || 'public_transit', estimate = estimates[mode];
+    const fromLabel = origin?.routeLabel || selectedEndpoints?.origin?.routeLabel || origin?.name;
+    const toLabel = destination?.routeLabel || selectedEndpoints?.destination?.routeLabel || destination?.name;
     const idle = !origin && !destination;
     const halfStep = !idle && (!origin || !destination);
     const durationLabel = estimate?.ok ? (estimate.hasUntimedAccess ? '站间约 ' : '约 ') + estimate.minutes + ' 分钟' : '';
@@ -656,8 +658,8 @@ export function mountMap(ui, initialState = ui.state) {
     const names = idle
       ? '路线未设 · 点「设为起点／终点」估算耗时'
       : halfStep
-        ? `${origin ? origin.name : '待选起点'} → ${destination ? destination.name : '待选终点'}`
-        : `${origin.name} → ${destination.name}`;
+        ? `${fromLabel || '待选起点'} → ${toLabel || '待选终点'}`
+        : `${fromLabel} → ${toLabel}`;
     const detail = idle
       ? ''
       : halfStep
@@ -760,6 +762,7 @@ export function mountMap(ui, initialState = ui.state) {
     $$('[data-lj-map="clear-route"]').forEach(btn => {
       if (btn.classList.contains('lj-side-route-clear')) { btn.hidden = true; return; }
       btn.hidden = idle;
+      btn.dataset.clearReady = String(!idle);
       btn.classList.toggle('is-route-active-clear', !idle);
       btn.classList.toggle('is-both-set-clear', bothSet);
       btn.textContent = !desktop && btn.id === 'fullRouteClear' ? '×' : bothSet ? '× 清空' : '清空';
@@ -1061,53 +1064,27 @@ export function mountMap(ui, initialState = ui.state) {
     host.append(bar);
   }
 
-  function renderFocusCardCastStrip(entity = current(), castEnabled = bridge.store.read()?.livingJapanSettings?.castTrackingEnabled !== false) {
+  function renderFocusCardCastStrip(entity = current()) {
     ensureNarrowCastStrips();
     const strips = $$('[data-map-cast-strip]');
     if (!strips.length) return;
     const pick = state.castPlacePick;
     const canBind = isBindableCastPlace(entity);
-    if (state.placeEditor?.picker || !canBind || (!pick && !castEnabled)) {
+    if (state.placeEditor?.picker || !canBind || !pick) {
       for (const s of strips) { s.hidden = true; s.replaceChildren(); }
       return;
     }
-    if (pick) {
-      const targetLabel = pick.slotLabel ? `${pick.charName}（${pick.slotLabel}）` : pick.charName;
-      const html =
-        `<div class="lj-map-cast-pick-row">` +
-          `<button type="button" class="lj-button primary lj-cast-card-bind-btn" data-lj-map="cast-pick-confirm">✓ 选定此地点给 ${esc(targetLabel)}</button>` +
-          `<button type="button" class="lj-button" data-go="region">去地区目录</button>` +
-        `</div>`;
-      for (const s of strips) { s.hidden = false; s.innerHTML = html; }
-      return;
-    }
-    const castChars = bridge.castTracker?.getState?.()?.characters || [];
-    if (!castChars.length) {
-      for (const s of strips) { s.hidden = true; s.replaceChildren(); }
-      return;
-    }
-    const hereChars = castChars.filter(c => c.placeEntity?.id === entity.id);
-    const open = Boolean(local.castAssignOpen);
-    const statusHtml = hereChars.length
-      ? `<span class="lj-map-cast-here">在此：<b>${hereChars.map(c => esc(c.name)).join('、')}</b></span>`
-      : `<span class="lj-map-cast-here is-muted">角色定位</span>`;
-    const chipsHtml = open
-      ? `<div class="lj-map-cast-chips" role="group" aria-label="指派角色到此地点">` +
-          castChars.map(c => {
-            const isHere = c.placeEntity?.id === entity.id;
-            return `<button type="button" class="lj-cast-assign-chip${isHere ? ' is-here' : ''}" data-lj-map="assign-char-here" data-char-id="${esc(c.id)}">${isHere ? '✓ ' : ''}${esc(c.name)}</button>`;
-          }).join('') +
-        `</div>`
-      : '';
+    const targetLabel = pick.slotLabel ? `${pick.charName}（${pick.slotLabel}）` : pick.charName;
     const html =
-      `<div class="lj-map-cast-head">${statusHtml}<button type="button" class="lj-cast-assign-toggle" data-lj-map="toggle-cast-assign" aria-expanded="${open}">${open ? '收起 ▴' : '指派角色到此 ▾'}</button></div>` +
-      chipsHtml;
+      `<div class="lj-map-cast-pick-row">` +
+        `<button type="button" class="lj-button primary lj-cast-card-bind-btn" data-lj-map="cast-pick-confirm">✓ 选定此地点给 ${esc(targetLabel)}</button>` +
+        `<button type="button" class="lj-button" data-go="region">去地区目录</button>` +
+      `</div>`;
     for (const s of strips) { s.hidden = false; s.innerHTML = html; }
   }
 
   function renderCastPositions(entity = current()) {
-    const enabled = bridge.store.read()?.livingJapanSettings?.castTrackingEnabled !== false;
-    renderFocusCardCastStrip(entity, enabled);
+    renderFocusCardCastStrip(entity);
     if (layoutActive) castTracking?.refresh();
   }
 
@@ -1377,7 +1354,7 @@ export function mountMap(ui, initialState = ui.state) {
     const items = result?.items || [], models = items.map(item => createSearchResultItem(item.entity || item));
     const busy = searchState.busy || searchState.paging;
     const empty = complete ? (local.searchCategoryId ? '这个地区没有该分类的地点' : '没有匹配的地点') : searchState.error ? '搜索未完成，请重试' : '正在搜索…';
-    const markup = () => `<div class="lj-search-category-strip" data-map-category-options></div><div class="lj-search-status" role="status"><span class="lj-search-summary"></span><i class="lj-search-busy" aria-label="正在搜索"></i><button type="button" class="lj-feed-search-exit" data-lj-map="exit-search">× 退出</button></div><div class="lj-search-list" data-map-search-list></div><div class="lj-search-pages">${mapPagerMarkup({extra:'<button type="button" data-lj-map="search-fit" title="总览本页" aria-label="总览本页">总</button>'})}</div>`;
+    const markup = () => `<div class="lj-search-category-strip" data-map-category-options></div><div class="lj-search-status" role="status"><span class="lj-search-summary"></span><i class="lj-search-busy" aria-label="正在搜索"></i><button type="button" class="lj-feed-search-exit" data-clear-ready="true" data-lj-map="exit-search">× 退出</button></div><div class="lj-search-list" data-map-search-list></div><div class="lj-search-pages">${mapPagerMarkup({extra:'<button type="button" data-lj-map="search-fit" title="总览本页" aria-label="总览本页">总</button>'})}</div>`;
     const audit = { query: searchState.query || local.query.trim(), queryId: searchState.queryId, total: complete ? result.total : null, matchedSoFar: found, located, unlocated: progress.unlocated ?? result?.unlocated ?? null, boundaryCount: progress.boundaryCount ?? result?.boundaryCount ?? 0, near, outside, page, pages: pages ?? null, pageSize: result?.pageSize || 40, complete, busy, scope: result?.region || searchState.regionCode || local.regionCode,
       priorityBounds: result?.priorityBounds ?? searchState.priorityBounds ?? null, regionCounts, sourceCounts: progress.sourceCounts ?? result?.sourceCounts ?? {}, reusedCache: Boolean(result?.reusedCache), scanned: progress.scanned ?? result?.scanned ?? 0, scanMs: result?.scanMs ?? null, priorityMs: result?.priorityMs ?? null,
       phase: progress.phase ?? result?.phase ?? null, requestVersion: result?.requestVersion ?? searchState.requestVersion ?? null, firstResultMs: progress.firstResultMs ?? result?.firstResultMs ?? null, counts: searchState.counts };
@@ -2266,23 +2243,6 @@ export function mountMap(ui, initialState = ui.state) {
       }
       return;
     }
-    if(cmd==='toggle-cast-assign'){
-      local.castAssignOpen = !local.castAssignOpen;
-      renderFocusCardCastStrip();
-      return;
-    }
-    if(cmd==='assign-char-here'){
-      const charId = node.dataset.charId || '';
-      const targetPlace = current();
-      if (charId && isBindableCastPlace(targetPlace) && bridge.castTracker?.bindCharacterPlace) {
-        const ch = (bridge.castTracker.getState()?.characters || []).find(c => c.id === charId);
-        await bridge.castTracker.bindCharacterPlace(charId, { placeEntity: targetPlace });
-        local.castAssignOpen = false;
-        renderFocusCardCastStrip(targetPlace);
-        ui.notify(`已将「${ch?.name || charId}」位置设为「${targetPlace.name}」`);
-      }
-      return;
-    }
     if(state.placeEditor?.picker){if(['read','locate-region','append','origin','destination','depart','clear-route','swap-route'].includes(cmd))return;if(['full','normal'].includes(cmd)){await finishPositionPick(false);return;}if(cmd==='mode'&&node.dataset.mapMode==='schem')return;if(['choose','history','search-choose'].includes(cmd)){await locate(entity,ticket,false);return;}}
     if (cmd === 'search-choose') {
       if (entity?.unassigned && !map?.hasAnchor(entity)) {
@@ -2492,23 +2452,13 @@ export function mountMap(ui, initialState = ui.state) {
   prepare();
   castTracking = createMapCastTracking({
     bridge, board, controls: $$(desktop ? '.zoom7' : '.zoom'),
-    normal: desktop ? { host: $('.side7'), before: $('.side7 .detail7') } : { host: $('#mapFeed'), before: $('#mapFeed .place-head') },
-    full: { host: $(desktop ? '#mapCompact7 .lj-full-detail' : '#dockScroll') },
+    getSelectedPlace: () => isBindableCastPlace(current()) ? current() : null,
     getMap: () => mapReady ? map : null, isFull: () => !!local.full,
     isActive: () => layoutActive && !dead && state.page === 'map',
     allowTracking: () => !state.placeEditor?.picker && !local.areaDrawingActive &&
       (bridge.store.read()?.livingJapanSettings?.castTrackingEnabled !== false || !!state.castPlacePick),
     focusIntent, focusCurrent, jumpAnchor: jumpCastAnchor, setDestination: entity => endpoint('destination', entity),
     notify: message => ui.notify(message),
-    revealDrawer() {
-      if (local.full) {
-        if (!desktop) setFullMapOverlay('card');
-        if (dockCollapsed()) { local.dockYielded = false; local.dockDetailLayout = ui.layout; renderSelection(); }
-      } else if (!desktop && local.query.trim() && !local.normalSearchSuspended) {
-        local.normalSearchSuspended = true;
-        renderSearch();
-      }
-    },
   });
   syncModeButtons();
   if (desktop) $('.density7').hidden = false;

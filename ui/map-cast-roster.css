@@ -1,16 +1,21 @@
-.lj-map-cast-roster{min-width:0;color:var(--ink);background:var(--panel);font:inherit}
+.lj-map-cast-toggle{position:relative}
+.lj-map-cast-toggle>span{position:absolute;top:0;right:1px;min-width:12px;padding-inline:2px;border-radius:8px;background:var(--accent);color:var(--panel);font:700 9px/12px system-ui}
+.lj-map-cast-drawer{box-sizing:border-box;position:absolute;z-index:24;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;border:1px solid var(--control-line,var(--line));border-radius:9px;color:var(--ink);background:color-mix(in srgb,var(--panel) 95%,transparent);box-shadow:0 3px 14px #182c392d;backdrop-filter:blur(8px)}
+.lj-map-cast-drawer[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.lj-map-cast-drawer:not([hidden]){animation:lj-cast-drawer-in .16s ease-out}@keyframes lj-cast-drawer-in{from{opacity:0;transform:translateX(8px)}}}
+.lj-map-cast-drawer>header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:6px;min-height:35px;padding:3px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
+.lj-map-cast-drawer>header strong{margin-inline-end:auto;font-size:14px}
+.lj-map-cast-drawer>header button,.lj-map-cast-drawer [data-assign-id]{border:1px solid var(--control-line,var(--line));border-radius:6px;background:var(--panel);color:var(--ink);min-height:27px;padding:3px 7px;font:inherit;font-size:12px;cursor:pointer}
+.lj-map-cast-drawer [data-cast-assign]{padding:6px 8px;border-bottom:1px solid var(--line);font-size:12px}
+.lj-map-cast-drawer [data-cast-assign] div{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.lj-map-cast-drawer [data-assign-id][aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:var(--accent)}
+.lj-map-cast-roster{min-width:0;color:var(--ink);font:inherit}
 .lj-map-cast-roster button,.lj-map-cast-roster select{color:var(--ink);background:var(--panel);border:1px solid var(--control-line,var(--line));border-radius:6px;font:inherit;cursor:pointer;line-height:1.25}
 .lj-map-cast-roster button:focus-visible,.lj-map-cast-roster select:focus-visible,.lj-map-cast-roster input:focus-visible,.lj-roster-anchors summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .lj-map-cast-roster button:disabled{color:var(--disabled,var(--muted));background:var(--disabled-bg,var(--panel));cursor:default}
 .lj-map-cast-roster button:not(:disabled):hover{background:var(--hover,var(--soft));border-color:var(--accent)}
-.lj-roster-head,.lj-roster-actions,.lj-roster-avatar-options{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-.lj-roster-head{justify-content:space-between;padding:6px 7px 7px;border-bottom:1px solid var(--line)}
-.lj-map-cast-roster .lj-roster-head [data-roster-act="fold"]{display:inline-flex;gap:4px;align-items:center;font-size:14px;font-weight:700;background:transparent;border:0;padding-inline-start:0}
-.lj-roster-head [data-roster-act="fold"]::before{content:"▸";width:12px;color:var(--accent);font-size:12px}
-.lj-roster-head [aria-expanded="true"]::before{transform:rotate(90deg)}
-.lj-roster-head small{color:var(--muted);font-weight:500}
-.lj-map-cast-roster [data-roster-body][hidden]{display:none}
-.lj-roster-head button,.lj-roster-actions button,.lj-roster-avatar-options button,.lj-roster-avatar-options select{min-height:29px;padding:3px 8px;font-size:12px}
+.lj-roster-actions,.lj-roster-avatar-options{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.lj-roster-actions button,.lj-roster-avatar-options button,.lj-roster-avatar-options select{min-height:29px;padding:3px 8px;font-size:12px}
 .lj-roster-list,.lj-roster-anchors ul{margin:0;padding:0;list-style:none}
 .lj-roster-list{min-height:0;max-height:min(51vh,32rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 .lj-roster-list>li{display:grid;gap:6px;padding:7px 8px;border-inline-start:3px solid transparent;border-bottom:1px solid var(--line)}
@@ -19,7 +24,7 @@
 .lj-map-cast-roster .lj-roster-face{display:grid;place-items:center;position:relative;overflow:hidden;width:34px;height:34px;min-width:34px;padding:0;border-radius:50%;font-size:16px;background:var(--soft)}
 .lj-roster-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .lj-roster-face img[hidden]{display:none}
-.lj-roster-copy{display:grid;gap:1px;min-width:0;line-height:1.35;overflow-wrap:anywhere}
+.lj-map-cast-roster .lj-roster-copy{flex:1;display:grid;gap:1px;min-width:0;padding:3px 5px;border:0;background:transparent;text-align:start;line-height:1.35;overflow-wrap:anywhere}
 .lj-roster-copy b{font-size:14px}.lj-roster-copy span{font-size:13px}.lj-roster-copy small,.lj-roster-no-avatar{color:var(--muted);font-size:12px}
 .lj-roster-actions label,.lj-roster-avatar-options label{display:inline-flex;align-items:center;gap:4px;min-height:28px;font-size:12px;cursor:pointer}
 .lj-roster-actions label{margin-inline-start:auto}.lj-roster-actions input{width:15px;height:15px;margin:0;accent-color:var(--accent)}

@@ -181,6 +181,8 @@ def build(packdir):
                     for row in rows:
                         table[row['id']]=row
                         if parts[-2]=='rail-platforms' and row.get('pref'):pref_groups[row['group']].add(str(row['pref']))
+    framework = json.loads((Path(__file__).resolve().parents[1]/'data'/'region-framework.json').read_bytes())
+    admin_nodes = {n['id']:n for n in framework['nationalManifest']['adminNodes']}
     stations=[]
     for i,(pref,ja,cn,rank) in enumerate(GATEWAYS+HUBS):
         candidates=[]
@@ -196,7 +198,9 @@ def build(packdir):
                 if known or d<=450:candidates.append((not known,d,row['id'],group['id'],row,x,y))
         if not candidates: raise ValueError('Missing official gate '+pref+' '+ja+' '+cn)
         _,dist,_,gid,row,x,y=min(candidates,key=lambda a:a[:4])
-        station={'id':row['id'],'group':gid,'name':row['name'],'pref':pref,'rank':rank,'gateway':i<len(GATEWAYS),'xy':[round(x,5),round(y,5)]}
+        admin = [admin_nodes[k]['name'] for k in row['adminPath'] if admin_nodes[k]['kind'] != 'country']
+        name = ('那霸机场' if ja == '那覇空港' else cn) + '站'
+        station={'id':row['id'],'group':gid,'name':name,'railAlias':ja,'admin':admin,'pref':pref,'rank':rank,'gateway':i<len(GATEWAYS),'xy':[round(x,5),round(y,5)]}
         aliases=sorted(set(row.get('officialRail',{}).get('sourceGroupCodes',[]))-{gid})
         if aliases:station['otherGroups']=aliases
         stations.append(station)

@@ -680,10 +680,12 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
     check(getComputedStyle(rosterList, '::-webkit-scrollbar').width === '6px', 'Custom scrollbar width missing');
     check(getComputedStyle(rosterList, '::-webkit-scrollbar-button').display === 'none', 'Native scrollbar arrow buttons must be hidden');
 
-    // 2) Slow roll-up timing ("让人有心理准备"): NOT closed at 1.2s or 4.0s; enters 1250ms slow closing at 4.2s; hover cancels mid-roll!
+    // 2) Slow roll-up timing ("让人有心理准备"): NOT closed at 1.2s or 4.0s; begins closing at 5.2s; hover cancels mid-roll!
     advance(4000);
     check(!document.querySelector('#living-japan-cast-pc .lj-closed-scroll'), 'Must NOT snap closed quickly after 4.0s');
-    advance(300); // 4300ms -> inside 1250ms slow roll-up animation!
+    advance(1150);
+    check(!document.querySelector('#living-japan-cast-pc [data-closing]'), '5 秒内卷轴仍然可用');
+    advance(150); // 5300 ms, inside the visible roll-up.
     const closingLevel1 = document.querySelector('#living-japan-cast-pc .lj-level1-scroll');
     check(closingLevel1?.getAttribute('data-closing') === 'auto', 'Must enter slow visible auto-closing phase before collapsing');
     check(getComputedStyle(closingLevel1).animationTimingFunction === 'linear',
@@ -699,8 +701,8 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
     check(!closingLevel1.hasAttribute('data-closing'), 'Hovering mid-roll must immediately cancel closing');
     document.getElementById('living-japan-cast-pc').dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
 
-    // Let full 4200ms idle + 880ms linear roll-up complete -> single 54px cylindrical Scroll of Seals (.lj-closed-scroll) with dual-column plaque
-    advance(5600);
+    // Let full 5200ms idle + 500ms linear roll-up complete -> single 54px cylindrical Scroll of Seals (.lj-closed-scroll) with dual-column plaque
+    advance(5800);
     const closedScroll = document.querySelector('#living-japan-cast-pc .lj-closed-scroll');
     check(closedScroll && closedScroll.querySelector('.lj-closed-plaque') && closedScroll.querySelectorAll('.lj-closed-rod-slim').length === 0,
       'Edge idle must settle into single cylindrical Scroll of Seals');
@@ -763,13 +765,15 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
     check(document.querySelector('#living-japan-cast-pc .lj-level1-scroll') === unfurledLevel1 && !document.querySelector('#living-japan-cast-pc .lj-level2-pure-paper'),
       'Closing Level-2 drawer must never rebuild Level-1 scroll');
 
-    // Focus moved to #send_textarea + pointer left pcRoot + outside click -> MUST NOT collapse because user interacted with scroll!
-    document.getElementById('living-japan-cast-pc').dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
-    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    // A trip to the chat input leaves enough time to return, then the roster settles by itself.
+    document.getElementById('living-japan-cast-pc').dispatchEvent(new PointerEvent('pointerleave', {bubbles:true}));
+    document.body.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true}));
     sendTa.focus();
-    advance(9000);
-    check(!document.querySelector('#living-japan-cast-pc .lj-closed-scroll'),
-      'Active scroll must NOT collapse when clicking outside or moving focus to #send_textarea');
+    advance(5000);
+    check(!document.querySelector('#living-japan-cast-pc .lj-closed-scroll'), '输入框获得焦点后保留五秒');
+    advance(900);
+    check(Boolean(document.querySelector('#living-japan-cast-pc .lj-closed-scroll')), '离开后六秒内自然收回');
+    document.querySelector('#living-japan-cast-pc [data-cast-action="expand-edge"]').click();
 
     // Manual collapse button plays 520ms smooth roll-up, then reopening restores scrollTop = 108 (until new cast floor scanned)
     document.querySelector('#living-japan-cast-pc [data-cast-action="collapse-edge"]').click();
@@ -895,7 +899,10 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
       paper.querySelector('.lj-roster-back').click();
       check(!roster.inert && list.scrollTop === 108, '返回原名录应保留翻到的位置');
       innerFrame.contentDocument.body.dispatchEvent(new Event('pointerdown', {bubbles:true}));
-      check(Boolean(castUi.pcRoot.querySelector('.lj-cast-micro')), '点击工作区内部应收回微签');
+      advance(5000);
+      check(!castUi.pcRoot.querySelector('.lj-cast-micro'), '点击工作区后保留五秒');
+      advance(650);
+      check(Boolean(castUi.pcRoot.querySelector('.lj-cast-micro')), '离开后六秒内收回微签');
       const fixed = entry.control.getBoundingClientRect();
       check(fixed.x === birdAnchor.x && fixed.y === birdAnchor.y, '展开、进入行动、返回与收回应保持鸟的位置');
     }

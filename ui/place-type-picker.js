@@ -55,7 +55,7 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
   }
   function refresh() {
     const term=query.value.trim();
-    clear.disabled=!query.value;
+    clear.disabled=!query.value; clear.dataset.clearReady=String(!clear.disabled);
     nav.hidden=Boolean(term);
     backdrop.querySelector('.lj-type-sheet').classList.toggle('lj-type-board-open', !term && section==='board');
     if (term) {

@@ -56,8 +56,8 @@ test('全国实算只取本次所经支线；反向弯折、换目的地、缓�
   const first = estimate('A','C'), a = overlay(first);
   assert.strictEqual(overlay(first),a);
   assert.deepEqual(a.paths.map(p=>p.points),[[coords.A,bend,coords.B],[coords.B,coords.C]]);
-  assert.deepEqual(a.segments.map(s=>[s.label,s.minutes]),[['干线',6]]);
-  assert.equal(a.minutes,6);
+  assert.deepEqual(a.segments.map(s=>[s.label,s.minutes]),[['干线',3]]);
+  assert.equal(a.minutes,3);
   assert.deepEqual(overlay(estimate('D','A')).paths.map(p=>p.points),[[coords.D,coords.B],[coords.B,bend,coords.A]]);
   for (const empty of [null,estimate('H','A'),{ok:false,railPath:first.railPath},{...first,mode:'walking'}]) {
     const cleared = overlay(empty);
@@ -71,8 +71,8 @@ test('铁路换机场与同机场换航班都有落点，国内航段和显式�
   assert.deepEqual(r.paths.map(p=>[p.kind,p.schematic]),[['rail',false],['rail',false],['transfer',true],['flight',true],['flight',true]]);
   assert.deepEqual(r.transfers.map(s=>s.point),[coords.C,coords.G]);
   assert.deepEqual(r.transfers.map(s=>s.stationId),['C','G']);
-  assert.deepEqual(r.segments.map(s=>s.minutes),[6,5,60,90]);
-  assert.equal(r.minutes,161);
+  assert.deepEqual(r.segments.map(s=>s.minutes),[3,5,60,90]);
+  assert.equal(r.minutes,158);
   assert.deepEqual(r.paths.at(-1).points,[coords.G,coords.H]);
   assert.ok(r.segments.every(s=>s.point.every(Number.isFinite)));
 });
@@ -143,18 +143,18 @@ test('全国近站角色、绑定上级车站的店面与机场末端接驳，�
     const plan = (a,b) => service.estimateAll({origin:a,destination:b}).estimates.public_transit;
     for (const [a,b,start,end] of [[origin,store,coords.A,coords.C],[store,origin,coords.C,coords.A]]) {
       const e = plan(a,b), r = overlay(e);
-      assert.equal(e.referenceSeconds,360);
+      assert.equal(e.referenceSeconds,180);
       assert.equal(e.hasUntimedAccess,true);
       assert.deepEqual(r.paths.map(p=>p.kind),['access','rail','rail','access']);
       assert.deepEqual(r.paths[0],{kind:'access',schematic:true,points:[a.coordinates,start]});
       assert.deepEqual(r.paths.at(-1),{kind:'access',schematic:true,points:[end,b.coordinates]});
-      assert.deepEqual(r.segments.map(s=>[s.label,s.minutes]),[['末端接驳',null],['干线',6],['末端接驳',null]]);
-      assert.equal(r.durationLabel,'站间约 6 分钟');
+      assert.deepEqual(r.segments.map(s=>[s.label,s.minutes]),[['末端接驳',null],['干线',3],['末端接驳',null]]);
+      assert.equal(r.durationLabel,'站间约 3 分钟');
     }
     const airportShop = {id:'terminal-shop',name:'机场商店',coordinates:[130.0003,31],regionCode:'13'};
     const air = overlay(plan(station('A'),airportShop));
     assert.deepEqual(air.paths.at(-1),{kind:'access',points:[coords.H,airportShop.coordinates],schematic:true});
-    assert.equal(air.minutes,161);
+    assert.equal(air.minutes,158);
     for (const entity of [{...store,coordinates:[128,31]}, {...store,coordinates:undefined},
       {...station('C'),coordinates:[140.0002,35]}]) {
       const e = plan(station('A'),entity);

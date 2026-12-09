@@ -51,6 +51,7 @@ export function injectionName(entity, data = {}) {
 }
 
 export function qualifiedInjectionName(entity, data = {}, name = injectionName(entity, data)) {
+  if (entity?.routeLabel && entity.mapRole === 'station') return entity.routeLabel;
   const admin = name && placeAdministrativeIdentity(entity, data);
   const administrative = !isSpatialPlace(entity, data.canonicalPlaceContexts?.adminNodes);
   if (usesSurfaceNames(entity) && !administrative) {
@@ -99,6 +100,13 @@ export async function prepareInjectionPlace(entity, catalog) {
 export async function prepareInjectionEndpoints(endpoints, selection, data, catalog) {
   const [origin, destination] = await Promise.all([selection.origin, selection.destination].map(entity => prepareInjectionPlace(entity,catalog)));
   const route = injectionEndpoints(endpoints, {origin,destination}, data);
+  if ([origin,destination].some(e => e && (isRailStation(e) || e.mapRole === 'station' || e.officialRail))) {
+    const {resolveNationalRailStation} = await import('./national-rail-skeleton.js');
+    for (const [side,entity] of Object.entries({origin,destination})) {
+      const station = resolveNationalRailStation(entity?.id) || resolveNationalRailStation(entity?.stationId);
+      if (route[side] && station) route[side].label = station.routeLabel;
+    }
+  }
   if (usesSurfaceNames(origin) && route.origin) route.origin.preservePlaceName = true;
   if (usesSurfaceNames(destination) && route.destination) route.destination.preservePlaceName = true;
   return route;

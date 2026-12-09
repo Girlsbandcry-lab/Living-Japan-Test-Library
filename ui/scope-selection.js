@@ -7,11 +7,11 @@ function scopeCategories(group, scope) {
   return [group.regionName, group.name, scope.cityName, kind].filter(Boolean);
 }
 
-export function scopeBulkControls(groups) {
+export function scopeBulkControls(groups, anySelected) {
   const categories = new Set();
   for (const g of groups) for (const sc of g.scopes) for (const tag of scopeCategories(g, sc)) categories.add(tag);
   return `<span class="lj-scope-bulk"><button type="button" data-scope-batch="add">全选本层</button>
-    <button type="button" data-scope-batch="invert">反选</button><button type="button" data-scope-batch="remove">清空本层</button>
+    <button type="button" data-scope-batch="invert">反选</button><button type="button" data-scope-batch="remove" data-clear-ready="${Boolean(anySelected)}">清空本层</button>
     <select data-scope-category aria-label="按地区或类型勾选"><option value="">分类勾选</option>${[...categories].map(tag => `<option value="${esc(tag)}">${esc(tag)}</option>`).join('')}</select></span>`;
 }
 

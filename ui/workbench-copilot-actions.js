@@ -852,7 +852,10 @@ export function createWorkbenchCopilot({
     });
 
     const pasteBox = host.querySelector('[data-ai-el="pasteBox"]');
-    pasteBox?.addEventListener('input', () => { state.rawPasteText = pasteBox.value; });
+    pasteBox?.addEventListener('input', () => {
+      state.rawPasteText = pasteBox.value;
+      host.querySelector('[data-ai-act="clear-paste"]').dataset.clearReady = String(Boolean(state.rawPasteText));
+    });
 
     host.querySelector('[data-ai-act="fill-sample"]')?.addEventListener('click', () => {
       state.rawPasteText = SAMPLE_DELIMITED_TEMPLATE;

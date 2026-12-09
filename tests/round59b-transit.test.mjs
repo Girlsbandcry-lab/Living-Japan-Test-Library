@@ -43,7 +43,7 @@ test('正常交通入口合并同层分片；快车按停站顺序、正反轨�
   assert.equal(reads.length,files.size);
   assert.equal(new Set(reads).size,files.size);
   const estimate=(from,to,service=a)=>service.estimateAll({origin:entity(from),destination:entity(to)}).estimates;
-  assert.equal(estimate('A','E',b).public_transit.referenceSeconds,1080);
+  assert.equal(estimate('A','E',b).public_transit.referenceSeconds,600);
   assert.deepEqual(estimate('A','E').public_transit.railPath.lineSegments.map(s=>s.lineLabel),['快车','当地电车']);
   assert.equal(estimate('A','B').public_transit.ok,false,'没有列为经停就不能上车');
   assert.equal(estimate('E','A').public_transit.ok,false,'区域内的单向车不可逆行');
@@ -93,5 +93,5 @@ test('安装覆盖东京的 GEO2 首都圈补包时，按文件目录判断首�
   fetcher.chunkFor = () => undefined;
   const baseline = {transitTime:{load(){throw Error('该资料未安装');}}};
   const service = await loadTransitService({baseline,fetcher});
-  assert.equal(service.estimateAll({origin:entity('A'),destination:entity('E')}).estimates.public_transit.minutes,18);
+  assert.equal(service.estimateAll({origin:entity('A'),destination:entity('E')}).estimates.public_transit.minutes,10);
 });

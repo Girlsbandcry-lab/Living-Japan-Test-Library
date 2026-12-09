@@ -77,7 +77,7 @@ export function createAnchorViews({
         `<button type="button" class="lj-cmodal-btn" data-anchor-action="jump-extra-books">📘 绑定额外参考世界书（已绑 ${modalState.extraLoadedBooks.length} / 共 ${extras.length} 本）</button>` +
         `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="reset-picks">重置本轮勾选</button><button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="open-manual-create">＋ 纯手动建角色（零 AI 直选地图）</button>` +
       `</div>` +
-      (list.length ? `<div class="lj-cmodal-overview-tools"><button type="button" class="lj-cmodal-btn" data-anchor-action="delete-selected" ${modalState.deleteSelection?.size ? '' : 'disabled'}>删除勾选人物</button><button type="button" class="lj-cmodal-btn is-danger-subtle" data-anchor-action="clear-people">清空面板人物</button></div>` : '') +
+      (list.length ? `<div class="lj-cmodal-overview-tools"><button type="button" class="lj-cmodal-btn" data-anchor-action="delete-selected" ${modalState.deleteSelection?.size ? '' : 'disabled'}>删除勾选人物</button><button type="button" class="lj-cmodal-btn is-danger-subtle" data-clear-ready="true" data-anchor-action="clear-people">清空面板人物</button></div>` : '') +
       cardsHtml +
       (modalState.bookContainsAnchors ? `<details class="lj-cmodal-card" ${modalState.confirmBookCleanup ? 'open' : ''}><summary>世界书维护</summary>` +
         (modalState.confirmBookCleanup ? `<p>从《${esc(modalState.primaryWorldbookLabel)}》移除已注入的据点条目？面板人物会保留。</p><button type="button" class="lj-cmodal-btn" data-anchor-action="cancel-book-cleanup">返回</button> <button type="button" class="lj-cmodal-btn is-danger-subtle" data-anchor-action="clean-injected-wb">确认移除据点条目</button>` :
@@ -113,7 +113,7 @@ export function createAnchorViews({
               `<div class="lj-cmodal-slot-bound">${slotObj?.path ? `已选实景路径：<b>${esc(slotObj.path)}</b>` : '<span class="lj-cmodal-muted">尚未选定地图点位，请点右侧去地图挑点或直接搜索</span>'}</div>` +
             `</div>` +
             `<div class="lj-cmodal-char-btns">` +
-              (slotObj?.path || slotKey.startsWith('hangout-') ? `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="clear-manual-slot" data-slot="${slotKey}">${slotKey.startsWith('hangout-') ? '移除' : '清空'}</button>` : '') +
+              (slotObj?.path || slotKey.startsWith('hangout-') ? `<button type="button" class="lj-cmodal-btn is-mini" data-clear-ready="true" data-anchor-action="clear-manual-slot" data-slot="${slotKey}">${slotKey.startsWith('hangout-') ? '移除' : '清空'}</button>` : '') +
               `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="toggle-manual-search" data-slot="${slotKey}">${searchingThis ? '收起快搜' : '快搜地点'}</button>` +
               `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="manual-map-pick" data-slot="${slotKey}">🗺 去地图／地区页挑点 ↗</button>` +
             `</div>` +
@@ -200,7 +200,7 @@ export function createAnchorViews({
               `<button type="button" class="${modalState.extraBooksFilter === 'checked' ? 'is-on' : ''}" data-anchor-action="set-extra-filter" data-filter="checked">已勾 (${modalState.extraLoadedBooks.length})</button>` +
             `</div>` +
             (modalState.extraLoadedBooks.length
-              ? `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="clear-extra-books">清空已绑</button>`
+              ? `<button type="button" class="lj-cmodal-btn is-mini" data-clear-ready="true" data-anchor-action="clear-extra-books">清空已绑</button>`
               : '') +
           `</div>` +
           `<div class="lj-cmodal-extra-list">${renderExtraBooksChecklistRowsHtml()}</div>` +
@@ -421,7 +421,7 @@ export function createAnchorViews({
           (modalState.inlineScopeDrawerOpen
             ? `<div class="lj-cmodal-extra-drawer">` +
                 `<div class="lj-cmodal-extra-head">` +
-                  scopeBulkControls(modalState.scopeIndex?.groups || []) +
+                  scopeBulkControls(modalState.scopeIndex?.groups || [], modalState.selectedScopeIds.size) +
                   `<input type="search" class="lj-cmodal-input" data-inline-scope-search value="${esc(modalState.scopeQuery)}" placeholder="搜索都县或市区町村名称…" aria-label="搜索行政区" />` +
                   `<select class="lj-cmodal-select is-mini" data-inline-scope-sort aria-label="行政区排序">` +
                     `<option value="default"${modalState.scopeSortMode === 'default' ? ' selected' : ''}>默认排序</option>` +

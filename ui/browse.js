@@ -540,7 +540,7 @@ export function mountBrowser(ui) {
     if (!head) return;
     let bar = crumbBars.get(id);
     if (!bar) {
-      const capsule = '<span class="lj-search-return-capsule" hidden><button type="button" class="lj-nav-back-accent" data-action="browse-search-back">← 搜索</button><button type="button" class="lj-nav-back-accent" data-action="browse-search-clear" title="结束搜索并留在当前目录" aria-label="结束搜索">×</button></span>';
+      const capsule = '<span class="lj-search-return-capsule" hidden><button type="button" class="lj-nav-back-accent" data-action="browse-search-back">← 搜索</button><button type="button" class="lj-nav-back-accent" data-clear-ready="true" data-action="browse-search-clear" title="结束搜索并留在当前目录" aria-label="结束搜索">×</button></span>';
       head.innerHTML = `${capsule}<div class="lj-crumb-strip">${html}</div>${hasTools ? '<span class="lj-region-head-tools" data-region-head-tools></span>' : ''}`;
       const strip = head.querySelector('.lj-crumb-strip');
       bar = { strip, html, capsule:head.firstElementChild, tools:head.querySelector('[data-region-head-tools]'),
@@ -660,6 +660,8 @@ export function mountBrowser(ui) {
       toggle.setAttribute('aria-pressed', String(on));
       toggle.textContent = on ? '✓ 已勾选' : '＋ 勾选此区';
     }
+    const clear = root.querySelector('[data-scope-batch="remove"]');
+    if (clear) clear.dataset.clearReady = String(Boolean(root.querySelector('[data-cast-scope-checkbox]:checked')));
     const cntEl = root.querySelector('[data-browse-scope-count]');
     if (cntEl) cntEl.textContent = `已选 ${selectedSet.size} 区`;
   }
@@ -713,7 +715,7 @@ export function mountBrowser(ui) {
       `<div class="lj-browse-scope-checklist" data-browse-scope-checklist>` +
         `<div class="lj-browse-scope-head">` +
           `<strong>${esc(curGroup ? `${curGroup.name} · 紧凑单行勾选列表` : '全部行政区 · 紧凑单行勾选列表')}</strong>` +
-          `<div class="lj-browse-scope-tools">` + scopeBulkControls(visibleGroups) +
+          `<div class="lj-browse-scope-tools">` + scopeBulkControls(visibleGroups, filtered.some(s=>selectedSet.has(s.id))) +
             `<span data-browse-scope-count>已选 ${selectedSet.size} 区</span>` +
             `<select class="lj-scope-sort-select" data-browse-scope-sort aria-label="行政区列表排序">` +
               `<option value="default"${browseScopeSortMode === 'default' ? ' selected' : ''}>默认顺序</option>` +

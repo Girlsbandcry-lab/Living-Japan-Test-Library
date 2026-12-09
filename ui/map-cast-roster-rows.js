@@ -52,6 +52,7 @@ export function buildMapCastRows(snapshot = {}, options = {}) {
     const nickname = ac?.aliases?.[0] || name;
     rows.push({
       id, name, nickname, alias:nickname === name ? '' : nickname, characterKey, entity, visible:pref.visible,
+      isPresent:Boolean(character.isPresent), isManuallyBound:Boolean(character.isManuallyBound),
       activity:character.status || (!guessed ? character.remark : '') || '',
       placeLabel: entity?.name || entity?.label || (!guessed && !character.isUnknown ? character.shortLabel : '') || '位置待确认',
       cardUrl, hasUpload:Boolean(pref.upload), avatarSource:pref.source,

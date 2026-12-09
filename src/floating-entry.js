@@ -360,8 +360,8 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     }
   }
   function scheduleIdle() {
-    if (castCrowded && control.hasAttribute('data-edge-hidden')) { clear('idle'); return; }
-    reveal();
+    clear('idle');
+    if (control.hasAttribute('data-edge-hidden')) return;
     const blockedByOpen = isOpen && !control.hasAttribute('data-keep-with-panel');
     if (destroyed || gesture || hovered || focused || castCompanion?.blocksIdle?.() || blockedByOpen || !menu.hidden || !helpCard.hidden || !bubble.hidden) return;
     const initialEdge = savedEdge || nearestEdge();
@@ -629,10 +629,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     setCrowdedMode(value) {
       castCrowded = value;
       if (!value) {
-        if (control.hasAttribute('data-keep-default-anchor')) {
-          control.removeAttribute('data-keep-default-anchor');
-          reveal();
-        }
+        control.removeAttribute('data-keep-default-anchor');
         return;
       }
       const edge = savedEdge || nearestEdge();
@@ -675,12 +672,17 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     },
     getCompanionSnapshot: companionSnapshot,
     setOpen(value) {
+      const leavingPanel = isOpen && !value;
       isOpen = Boolean(value);
       control.setAttribute('data-panel-open', String(isOpen));
       positionInViewport();
       if (isOpen && !control.hasAttribute('data-keep-with-panel')) { closeHelp(); hideSpeech(); }
       else if (pendingSpeech) showSpeech(true);
-      if (isOpen && !menu.hidden) closeMenu(false);
+      if (leavingPanel && castCompanion && (savedEdge || nearestEdge())) {
+        clear('idle');
+        control.setAttribute('data-edge-hidden', savedEdge || nearestEdge());
+        render();
+      } else if (isOpen && !menu.hidden) closeMenu(false);
       else scheduleIdle();
       notifyCompanion();
     },

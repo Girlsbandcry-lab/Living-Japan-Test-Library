@@ -439,7 +439,7 @@ export function createWorkbenchCopilotView({
                     <strong style="font-size:13.5px;">粘贴外部 === ITEM: PLACE | SLICE | MAT === 纯文本手动编译</strong>
                     <div style="display:flex;gap:5px;">
                       <button type="button" class="wb-btn" data-ai-act="fill-sample" style="min-height:26px;padding:0 7px;font-size:13px;">填入示例模板</button>
-                      <button type="button" class="wb-btn" data-ai-act="clear-paste" style="min-height:26px;padding:0 7px;font-size:13px;">清空</button>
+                      <button type="button" class="wb-btn" data-ai-act="clear-paste" data-clear-ready="${Boolean(state.rawPasteText)}" style="min-height:26px;padding:0 7px;font-size:13px;">清空</button>
                     </div>
                   </div>
                   <textarea data-ai-el="pasteBox" rows="6" placeholder="将外部模型生成的 === ITEM: PLACE | SLICE | MAT === 纯文本粘贴到这里…" style="width:100%;font-family:var(--wb-font-mono);font-size:13px;">${esc(state.rawPasteText)}</textarea>

@@ -1490,6 +1490,17 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     if (baseline.length < limit) baseline.push(...(await personalFallbacks({ query: categoryId ? '' : query, regionCode, entityIds, isCurrent })).filter(row=>!categoryId || matches(row)).slice(0, limit - baseline.length));
     if (!isCurrent()) return [];
     const seen = new Set(baseline.map(row => row.id));
+    if (acrossAddons && !categoryId && query) {
+      const {getNationalRailSkeleton} = await import('./national-rail-skeleton.js');
+      const surface = normalizeActivation(query).replace(/[站駅]$/u,'');
+      for (const station of getNationalRailSkeleton().stations) {
+        if (!surface || baseline.length >= limit || seen.has(station.id) || allowed && !allowed.has(station.id)) continue;
+        if (regionCode && regionCode !== '00' && !(viewRegions || [regionKey(regionCode)]).includes(station.regionCode)) continue;
+        if (![station.name, ...station.aliases].some(label => normalizeActivation(label).replace(/[站駅]$/u,'') === surface)) continue;
+        baseline.push({...entities.get(station.id), ...station});
+        seen.add(station.id);
+      }
+    }
     const {isolated} = await placePlacements();
     for (const [id,node] of isolated) {
       if (baseline.length >= limit) break;

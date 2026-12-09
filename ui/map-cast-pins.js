@@ -13,13 +13,14 @@ export function createMapCastPins({surface,project,getCameraFrame,onSelect}) {
   const reduced=()=>doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   function makeMark() {
     const mark=el('span','lj-cast-pin-mark');
-    const fallback=el('span','lj-cast-pin-symbol');fallback.textContent='📌';
+    const fallback=el('span','lj-cast-pin-symbol');
     const img=el('img','lj-cast-pin-image');img.alt='';img.hidden=true;img.draggable=false;
     img.onerror=()=>{img.hidden=true;};
     mark.setAttribute('aria-hidden','true');mark.append(fallback,img);
     return {node:mark,img,fallback,url:''};
   }
   function updateMark(mark,row) {
+    mark.fallback.textContent=Array.from(displayName(row).trim())[0] || '人';
     const url=row.avatarUrl || '';
     if (url!==mark.url) {
       mark.url=url;
@@ -98,7 +99,6 @@ export function createMapCastPins({surface,project,getCameraFrame,onSelect}) {
       members.slice(0,3).forEach((p,index)=>{
         if (!group.marks[index]) {group.marks[index]=makeMark();group.stack.append(group.marks[index].node);}
         const person=rows.get(p.id).data;
-        group.marks[index].fallback.textContent=Array.from(displayName(person))[0];
         updateMark(group.marks[index],person);
       });
       renderGroup(key,group);

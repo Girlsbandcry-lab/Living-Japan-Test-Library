@@ -77,7 +77,11 @@ test('实际 Chromium 三端日夜：12人扇出可逐个点、悬停/触摸/键
         check(oldStack.getAttribute('aria-expanded')==='true','轻触打开聚合');
         click(oldStack,true);check(first.hidden,'再点聚合收回');
         click(oldStack,true);
-        for(const point of points) click(pin(point.id),true);
+        for(const point of points) {
+          const name=pin(point.id).querySelector('.lj-cast-pin-name');
+          check(name.clientWidth>0 && name.scrollWidth<=name.clientWidth+1 && name.textContent===point.name,'聚簇展开后名牌全文可读 '+point.id);
+          click(pin(point.id),true);
+        }
         check(selected.slice(-12).join(',')===points.map(p=>p.id).join(','),'扇出12个角色能逐一独立选择');
         blank();check(pin('1').hidden && oldStack.getAttribute('aria-expanded')==='false','轻触空白收回');
         oldStack.dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}));

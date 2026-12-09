@@ -85,13 +85,13 @@ export function createWorkbenchLibraryPanels({
             <strong style="font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(activePack?.title || '条目列表')}</strong>
             <div style="display:flex;gap:5px;flex:none;">
               <button type="button" class="wb-btn" data-pk-act="select-visible" style="min-height:28px;padding:2px 8px;">全选本列表</button>
-              <button type="button" class="wb-btn" data-pk-act="clear-pack" style="min-height:28px;padding:2px 8px;">清空本包</button>
+              <button type="button" class="wb-btn" data-pk-act="clear-pack" data-clear-ready="${[...state.pickedMap.values()].some(x=>x.sourcePackId === activePack?.id)}" style="min-height:28px;padding:2px 8px;">清空本包</button>
             </div>
           </div>
 
           <div class="wb-search-wrap" style="flex:none;">
             <input type="text" data-pk-el="search" value="${esc(state.pickerSearch)}" placeholder="搜索本包条目名称、简介或正文关键词…" />
-            ${state.pickerSearch ? `<button type="button" class="wb-search-clear" data-pk-act="clear-search" aria-label="清空搜索" title="一键清空搜索">✕</button>` : ''}
+            ${state.pickerSearch ? `<button type="button" class="wb-search-clear" data-clear-ready="true" data-pk-act="clear-search" aria-label="清空搜索" title="一键清空搜索">✕</button>` : ''}
           </div>
 
           <div class="wb-scroll" data-pk-el="entryList" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px;">
@@ -320,7 +320,7 @@ export function createWorkbenchLibraryPanels({
             </div>
             <div class="wb-search-wrap" style="flex:none;">
               <input type="text" data-mat-el="search" value="${esc(state.matSearch)}" placeholder="搜索词条标题、支系或正文…" />
-              ${state.matSearch ? `<button type="button" class="wb-search-clear" data-mat-act="clear-search" aria-label="清空搜索">✕</button>` : ''}
+              ${state.matSearch ? `<button type="button" class="wb-search-clear" data-clear-ready="true" data-mat-act="clear-search" aria-label="清空搜索">✕</button>` : ''}
             </div>
           </div>
 

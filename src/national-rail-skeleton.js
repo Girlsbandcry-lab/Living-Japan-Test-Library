@@ -5,6 +5,7 @@ const stations = data.stations.map(row => ({
   id: row.id, name: row.name, label: row.name, kind:'station', mapRole:'station', type:'车站',
   stationId:'n02_station_'+row.group, railStationId:'n02_station_'+row.group, sourceGroupCode:row.group,
   coordinates:row.xy, regionCode:row.pref, prefCode:row.pref, rank:row.rank, importance:row.rank,
+  aliases:[row.railAlias, row.railAlias+'駅'], routeLabel:[...row.admin,row.name].join(' '),
   gateway:row.gateway, officialRail:{sourceGroupCodes:[row.group,...(row.otherGroups || [])]},
 }));
 const stationsById = new Map();

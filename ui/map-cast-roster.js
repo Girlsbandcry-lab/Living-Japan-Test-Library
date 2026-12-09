@@ -6,22 +6,22 @@ export {buildMapCastRows};
 function avatarOptions(row) {
   const option = (value,label,disabled) => '<option value="'+value+'"'+(row.avatarSource === value ? ' selected' : '')+(disabled?' disabled':'')+'>'+label+'</option>';
   return '<div class="lj-roster-avatar-options"><label>图钉样式 <select data-roster-option="source">'+
-    option('card','酒馆头像',false)+option('upload','自定义头像',!row.hasUpload)+option('pin','纯图钉 📌',false)+'</select></label>'+
+    option('card','酒馆头像',false)+option('upload','自定义头像',!row.hasUpload)+option('pin','名字首字',false)+'</select></label>'+
     '<button type="button" data-roster-act="upload">'+(row.hasUpload?'替换头像':'上传头像')+'</button>'+
     '<input type="file" data-roster-file accept="image/*" hidden>'+
-    (row.hasUpload?'<button type="button" data-roster-act="clear">清除自定义头像</button>':'')+
-    (!row.cardUrl && row.avatarSource==='card'?'<span class="lj-roster-no-avatar">暂无对应头像，显示图钉。</span>':'')+'</div>';
+    (row.hasUpload?'<button type="button" data-clear-ready="true" data-roster-act="clear">清除自定义头像</button>':'')+
+    (!row.cardUrl && row.avatarSource==='card'?'<span class="lj-roster-no-avatar">暂无对应头像，显示名字首字。</span>':'')+'</div>';
 }
 function rowHtml(row,selectedId,editingId,showDestination) {
   const selected = row.id === selectedId, editing = row.id === editingId;
-  const face = '<span aria-hidden="true">📌</span>'+(row.avatarUrl?'<img src="'+esc(row.avatarUrl)+'" alt="" decoding="async">':'');
+  const face = '<span aria-hidden="true">'+esc(Array.from(row.nickname.trim())[0] || '人')+'</span>'+(row.avatarUrl?'<img src="'+esc(row.avatarUrl)+'" alt="" decoding="async">':'');
   const disabled = value => value ? '' : ' disabled';
   return '<li data-roster-id="'+esc(row.id)+'"'+(selected?' data-current="true"':'')+'>'+
     '<div class="lj-roster-identity"><button type="button" class="lj-roster-face" data-roster-act="avatar" aria-expanded="'+editing+
       '" aria-label="设置'+esc(row.name)+'的头像" title="设置头像">'+face+'</button>'+
-    '<div class="lj-roster-copy"><b title="'+esc(row.name)+'">'+esc(row.nickname)+'</b><span>'+esc(row.placeLabel)+'</span>'+
-    (row.activity?'<small>'+esc(row.activity)+'</small>':'')+'</div></div>'+
-    '<div class="lj-roster-actions"><button type="button" data-roster-act="focus"'+disabled(row.canFocus)+'>定焦</button>'+
+    '<button type="button" class="lj-roster-copy" title="'+esc(row.name)+' · 定位到地图" data-roster-act="focus"'+disabled(row.canFocus)+'><b>'+esc(row.nickname)+'</b><span>'+esc(row.placeLabel)+'</span>'+
+    (row.activity?'<small>'+esc(row.activity)+'</small>':'')+'</button></div>'+
+    '<div class="lj-roster-actions">'+
     (showDestination?'<button type="button" data-roster-act="destination"'+disabled(row.canDestination)+'>设为终点</button>':'')+
     '<label><input type="checkbox" data-roster-option="visible"'+(row.visible?' checked':'')+'>显示图钉</label></div>'+
     (editing?avatarOptions(row):'')+'</li>';
@@ -34,13 +34,15 @@ function anchorsHtml(anchors,open) {
 }
 
 // A drawer owns its list scroll, keyboard focus, file inputs and listeners.
-export function createMapCastRoster({root,bridge,onFocus,onOverview,onDestination,onJump,onChange}) {
+export function createMapCastRoster({root,bridge,onFocus,onDestination,onJump,onChange}) {
   const doc = root.ownerDocument;
   root.classList.add('lj-map-cast-roster');
   let rows=[], anchors=[], snapshot={}, options={}, selectedId='', editingId='', last='', scope='', preferences;
-  let alive=true, revision=0, listScroll=0;
+  let alive=true, revision=0;
+  const rowViews=new Map();
+  root.innerHTML='<div data-roster-body><ul class="lj-roster-list"></ul><p class="lj-roster-empty">当前没有追踪角色。</p><div data-roster-anchors></div><span data-roster-error role="status"></span></div>';
+  const list=root.querySelector('.lj-roster-list'), anchorsHost=root.querySelector('[data-roster-anchors]');
   const pendingUploads=new Map();
-  let expanded=doc.body?.dataset.layout==='desktop';
   let accounts, storyChat='';
   const showError = error => { const n=root.querySelector('[data-roster-error]'); if (n) n.textContent=error.message || String(error); };
   function update(nextSnapshot = {}, nextOptions = {}) {
@@ -51,7 +53,9 @@ export function createMapCastRoster({root,bridge,onFocus,onOverview,onDestinatio
     const nextScope = castAvatarScope(context,mapId,options.workKey);
     const chat = String(context.chatId || context.getCurrentChatId?.() || '');
     if (scope !== nextScope || accounts !== context.accountStorage || storyChat !== chat) {
-      revision++; pendingUploads.clear(); editingId=''; selectedId=''; last=''; accounts=context.accountStorage; scope=nextScope; storyChat=chat;
+      revision++; pendingUploads.clear(); editingId=''; selectedId=''; last=null;
+      rowViews.clear(); list.replaceChildren(); list.scrollTop=0; anchorsHost.replaceChildren();
+      accounts=context.accountStorage; scope=nextScope; storyChat=chat;
     }
     preferences = createCastAvatarPreferences(context,scope);
     if (Object.hasOwn(options,'selectedId')) selectedId = options.selectedId || '';
@@ -65,49 +69,43 @@ export function createMapCastRoster({root,bridge,onFocus,onOverview,onDestinatio
     if (!rows.some(r=>r.id===editingId)) editingId='';
     if (!rows.some(r=>r.id===selectedId)) selectedId='';
     const showDestination = mapId==='japan' && Boolean(onDestination);
-    const overviewDisabled = !onOverview || !rows.some(r=>r.canFocus);
-    const markup = '<div class="lj-roster-head"><button type="button" data-roster-act="fold" aria-expanded="'+expanded+'">角色名录 <small>'+rows.length+'</small></button>'+
-      '<button type="button" data-roster-act="overview"'+(overviewDisabled?' disabled':'')+'>鸟瞰角色</button></div>'+
-      '<div data-roster-body'+(expanded?'':' hidden')+'>'+
-      (rows.length?'<ul class="lj-roster-list">'+rows.map(r=>rowHtml(r,selectedId,editingId,showDestination)).join('')+'</ul>':'<p class="lj-roster-empty">当前没有追踪角色。</p>')+
-      anchorsHtml(anchors,false)+'<span data-roster-error role="status"></span></div>';
-    if (markup!==last) {
-      const list=root.querySelector('.lj-roster-list');
-      if (list?.clientHeight) listScroll=list.scrollTop;
-      const open=Boolean(root.querySelector('.lj-roster-anchors')?.open);
-      const focused=doc.activeElement, focusRow=focused?.closest('[data-roster-id]')?.dataset.rosterId;
-      const token=focused?.dataset.rosterAct || focused?.dataset.rosterOption;
-      root.innerHTML=markup;
-      last=markup;
-      const fresh=root.querySelector('.lj-roster-list'); if (fresh && expanded) fresh.scrollTop=listScroll;
-      const details=root.querySelector('.lj-roster-anchors'); if (details) details.open=open;
-      if (token && root.contains(focused)===false && focusRow) {
-        const item=findRow(focusRow);
-        const target=[...(item?.querySelectorAll('button,input,select') || [])].find(n=>n.dataset.rosterAct===token || n.dataset.rosterOption===token);
-        target?.focus({preventScroll:true});
+    list.hidden=!rows.length;
+    root.querySelector('.lj-roster-empty').hidden=Boolean(rows.length);
+    const retained=new Set();
+    for(const [index,row] of rows.entries()) {
+      const html=rowHtml(row,selectedId,editingId,showDestination);
+      let view=rowViews.get(row.id);
+      if(!view || view.html!==html) {
+        const active=doc.activeElement, wasFocused=view?.node.contains(active);
+        const token=active?.dataset.rosterAct || active?.dataset.rosterOption;
+        const item=doc.createElement('template');item.innerHTML=html;
+        const node=item.content.firstElementChild;
+        view?.node.replaceWith(node);
+        view={node,html};rowViews.set(row.id,view);
+        if(wasFocused && token) [...node.querySelectorAll('button,input,select')]
+          .find(n=>n.dataset.rosterAct===token || n.dataset.rosterOption===token)?.focus({preventScroll:true});
       }
+      if(list.children[index]!==view.node)list.insertBefore(view.node,list.children[index] || null);
+      retained.add(row.id);
+    }
+    for(const [id,view] of rowViews) if(!retained.has(id)){view.node.remove();rowViews.delete(id);}
+    const markup=anchorsHtml(anchors,false);
+    if(markup!==last) {
+      const open=anchorsHost.querySelector('details')?.open;
+      anchorsHost.innerHTML=markup;last=markup;
+      if(open && anchorsHost.firstElementChild)anchorsHost.firstElementChild.open=true;
     }
     return rows;
   }
-  function findRow(id) { return [...root.querySelectorAll('[data-roster-id]')].find(n=>n.dataset.rosterId===id); }
-  function setExpanded(next) {
-    const list=root.querySelector('.lj-roster-list');
-    if (expanded && list?.clientHeight) listScroll=list.scrollTop;
-    expanded=next;
-    const body=root.querySelector('[data-roster-body]');
-    if (body) body.hidden=!expanded;
-    root.querySelector('[data-roster-act="fold"]')?.setAttribute('aria-expanded',String(expanded));
-    if (list && expanded) list.scrollTop=listScroll;
-  }
+  function findRow(id) { return rowViews.get(id)?.node; }
   function select(id,{reveal=false}={}) {
     selectedId=rows.some(r=>r.id===id) ? id : '';
     options={...options,selectedId};
     for(const li of root.querySelectorAll('[data-roster-id]')) {
       if (li.dataset.rosterId===selectedId) li.dataset.current='true'; else delete li.dataset.current;
     }
-    const node=findRow(selectedId), list=node?.parentElement;
-    if (reveal && list) {
-      setExpanded(true);
+    const node=findRow(selectedId);
+    if (reveal && node) {
       for (let parent=list; parent && parent!==doc.body; parent=parent.parentElement) {
         if (!/(?:auto|scroll)/u.test(doc.defaultView.getComputedStyle(parent).overflowY)) continue;
         const box=parent.getBoundingClientRect(), target=node.getBoundingClientRect();
@@ -127,8 +125,6 @@ export function createMapCastRoster({root,bridge,onFocus,onOverview,onDestinatio
     if (!button || !root.contains(button) || button.disabled) return;
     const row=targetRow(button), act=button.dataset.rosterAct;
     if (button.hasAttribute('data-roster-anchor')) { const anchor=anchors[Number(button.dataset.rosterAnchor)]; if(anchor) onJump?.(anchor); return; }
-    if (act==='fold') { setExpanded(!expanded); return; }
-    if (act==='overview') { onOverview?.(); return; }
     if (!row) return;
     if (act==='focus' && row.canFocus) { select(row.id); onFocus?.(row); }
     if (act==='destination' && row.canDestination) onDestination?.(row);

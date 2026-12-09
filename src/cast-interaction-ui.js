@@ -197,7 +197,6 @@ export function createCastInteractionUI({
   const uiState = {
     selectedCharId: '',
     pcDrawerOpen: false,
-    pcPinnedOpen: false,
     mobileStep: 'bar', // 'bar' | 'controls' | 'roster' | 'action'
     selectedModeByChar: new Map(),
     pcCustomDraft: '',
@@ -479,7 +478,7 @@ export function createCastInteractionUI({
     closingMode = mode;
     closingLockedLeft = level1El.style.left || '';
     closingLockedTop = level1El.style.top || '';
-    const durationMs = mode === 'manual' ? 500 : 880;
+    const durationMs = mode === 'manual' ? 220 : 500;
     const level2El = level2Slot.querySelector('.lj-level2-pure-paper');
     if (level2El) level2El.hidden = true;
     level1El.removeAttribute('data-unfurling');
@@ -547,7 +546,7 @@ export function createCastInteractionUI({
     const manageRowHtml = (hasRoster || hiddenCount > 0 || hasCleared)
       ? '<div class="lj-inline-manage-row">' +
           (hasRoster
-            ? '<button type="button" class="lj-mini-btn" data-tone="danger" data-cast-action="clear-tracked-cast" title="忽略旧楼层残留的角色记录，一键清空当前名录">清空当前名录</button>'
+            ? '<button type="button" class="lj-mini-btn" data-tone="danger" data-clear-ready="true" data-cast-action="clear-tracked-cast" title="忽略旧楼层残留的角色记录，一键清空当前名录">清空当前名录</button>'
             : '') +
           ((hiddenCount > 0 || hasCleared)
             ? '<button type="button" class="lj-mini-btn" data-cast-action="restore-hidden-cast" title="恢复此前设为不再追踪或已清空的历史角色">恢复已隐藏' + (hiddenCount > 0 ? ' (' + hiddenCount + ')' : '') + '</button>'
@@ -864,18 +863,31 @@ export function createCastInteractionUI({
     entry?.setCrowdedMode?.(next);
   }
 
+  // LJ-R62D-QUIET-SCROLL: outside activity starts the same grace period as leaving the paper.
+  let crowdedIdleTimer;
+  function scheduleCrowdedCollapse() {
+    win.clearTimeout(crowdedIdleTimer);
+    if (crowdExpanded) crowdedIdleTimer = win.setTimeout(() => {
+      if (!pointerInsidePc && !focusInsidePc) closeCrowdedOverlay();
+    }, 5500);
+  }
+  function leaveForFrame() {
+    pointerInsidePc = false;
+    focusInsidePc = false;
+    scheduleCrowdedCollapse();
+  }
   function syncFrameOutside() {
     const frames = crowdExpanded
       ? Array.from(doc.querySelectorAll('#living-japan-viewport iframe'), frame => frame.contentDocument).filter(Boolean)
       : [];
     for (const child of frameOutside) {
       if (frames.includes(child)) continue;
-      child.removeEventListener('pointerdown', closeCrowdedOverlay, true);
+      child.removeEventListener('pointerdown', leaveForFrame, true);
       frameOutside.delete(child);
     }
     for (const child of frames) {
       if (frameOutside.has(child)) continue;
-      child.addEventListener('pointerdown', closeCrowdedOverlay, true);
+      child.addEventListener('pointerdown', leaveForFrame, true);
       frameOutside.add(child);
     }
   }
@@ -883,7 +895,6 @@ export function createCastInteractionUI({
   function closeCrowdedOverlay() {
     if (!crowded || !crowdExpanded) return;
     crowdExpanded = false;
-    uiState.pcPinnedOpen = false;
     uiState.pcDrawerOpen = false;
     uiState.addCharOpen = false;
     uiState.rebindOpen = false;
@@ -986,7 +997,6 @@ export function createCastInteractionUI({
       }
       focusInsidePc = false;
       uiState.pcDrawerOpen = false;
-      uiState.pcPinnedOpen = false;
       entry?.setPerchedMode?.(false);
 
       const shouldSettle = wasPcEdgeClosed === false;
@@ -1638,20 +1648,17 @@ export function createCastInteractionUI({
 
     if (pcRoot.contains(btn) && action !== 'collapse-edge') {
       cancelSlowCollapse();
-      uiState.pcPinnedOpen = true;
     }
 
     if (action === 'expand-edge') {
       if (crowded) { crowdExpanded = true; render(); return; }
       requireLeaveAfterManualClose = false;
-      uiState.pcPinnedOpen = true;
       entry?.revealFromCompanion?.();
       return;
     }
     if (action === 'collapse-edge') {
       if (crowded) { closeCrowdedOverlay(); return; }
       requireLeaveAfterManualClose = true;
-      uiState.pcPinnedOpen = false;
       uiState.pcDrawerOpen = false;
       uiState.addCharOpen = false;
       uiState.rebindOpen = false;
@@ -1863,6 +1870,7 @@ export function createCastInteractionUI({
       return;
     }
     if (action === 'open-anchor-planner') {
+      if (pcRoot.contains(btn)) entry?.collapseToEdge?.();
       if (uiState.mobileStep !== 'bar') {
         uiState.mobileStep = 'bar';
         render();
@@ -2080,8 +2088,10 @@ export function createCastInteractionUI({
   pcRoot.addEventListener('pointerover', handlePointerOver);
 
   const onPcEnter = () => {
-    if (closingMode === 'manual' || crowded) return;
+    if (closingMode === 'manual') return;
     pointerInsidePc = true;
+    win.clearTimeout(crowdedIdleTimer);
+    if (crowded) return;
     if (requireLeaveAfterManualClose && entrySnapshot.edgeHidden) return;
     cancelSlowCollapse();
     if (entrySnapshot.edgeHidden) entry?.revealFromCompanion?.();
@@ -2089,25 +2099,26 @@ export function createCastInteractionUI({
   const onPcLeave = () => {
     pointerInsidePc = false;
     requireLeaveAfterManualClose = false;
+    if (crowdExpanded) scheduleCrowdedCollapse();
     if (!closingTimer && !entrySnapshot.edgeHidden) entry?.scheduleCompanionIdle?.();
   };
   const onPcFocusIn = () => {
     if (isRenderingDom || closingMode === 'manual') return;
     focusInsidePc = true;
+    win.clearTimeout(crowdedIdleTimer);
     cancelSlowCollapse();
-    uiState.pcPinnedOpen = true;
   };
   const onPcFocusOut = event => {
     focusInsidePc = Boolean(event.relatedTarget && pcRoot.contains(event.relatedTarget));
     if (isRenderingDom || suppressFocusOutIdle || closingTimer || entrySnapshot.edgeHidden) return;
-    if (!focusInsidePc && !pointerInsidePc) entry?.scheduleCompanionIdle?.();
+    if (!focusInsidePc && !pointerInsidePc) {
+      if (crowdExpanded) scheduleCrowdedCollapse();
+      else entry?.scheduleCompanionIdle?.();
+    }
   };
   const onPcPointerDown = event => {
     if (event.button !== undefined && event.button !== 0) return;
     cancelSlowCollapse();
-    if (!event.target?.closest?.('.lj-closed-scroll, [data-cast-action="collapse-edge"]')) {
-      uiState.pcPinnedOpen = true;
-    }
     const handle = event.target?.closest?.('.lj-level1-head, .lj-single-roller');
     if (!handle) return;
     if (event.target?.closest?.('button, input, textarea, select, a, [data-cast-action]')) return;
@@ -2123,7 +2134,12 @@ export function createCastInteractionUI({
 
   const onDocPointerDown = event => {
     const target = event.target;
-    if (crowdExpanded && !pcRoot.contains(target) && !entry.control.contains(target)) closeCrowdedOverlay();
+    if (!pcRoot.contains(target) && !entry.control.contains(target)) {
+      pointerInsidePc = false;
+      focusInsidePc = false;
+      if (crowdExpanded) scheduleCrowdedCollapse();
+      else if (!entrySnapshot.edgeHidden && !closingTimer) entry?.scheduleCompanionIdle?.();
+    }
     if (uiState.mobileStep !== 'bar' && !mobileRoot.hidden && !mobileRoot.contains(target)) {
       uiState.mobileStep = 'bar';
       render();
@@ -2135,6 +2151,15 @@ export function createCastInteractionUI({
       dragLockDockSide = '';
     }
   };
+  const onEscapeScroll = event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || isMobileSurface() || pcRoot.hidden || level1Slot.hidden ||
+        doc.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    requireLeaveAfterManualClose = true;
+    if (crowdExpanded) closeCrowdedOverlay();
+    else entry?.collapseToEdge?.();
+  };
+  doc.addEventListener('keydown', onEscapeScroll);
   doc.addEventListener('pointerdown', onDocPointerDown);
   doc.addEventListener('pointerup', onDocPointerEnd);
   doc.addEventListener('pointercancel', onDocPointerEnd);
@@ -2151,9 +2176,9 @@ export function createCastInteractionUI({
 
   entry?.attachCastCompanion?.({
     getEdgeSnapGap: () => (isPcScrollActive() ? 16 : 24),
-    getIdleHideMs: () => (isPcScrollActive() ? 4200 : 1100),
+    getIdleHideMs: () => (isPcScrollActive() ? 5200 : 1100),
     blocksIdle: () => isPcScrollActive() && Boolean(
-      pointerInsidePc || focusInsidePc || uiState.pcPinnedOpen || uiState.pcDrawerOpen || uiState.addCharOpen || uiState.rebindOpen
+      pointerInsidePc || focusInsidePc
     ),
     beginSlowAutoCollapse(edge, commit) {
       if (!isPcScrollActive() || !edge) return false;
@@ -2179,9 +2204,6 @@ export function createCastInteractionUI({
         pendingCompanionDragSide = '';
         if (prevDragging) {
           dragLockDockSide = '';
-          if (nextSnap.dockEdge && !uiState.pcDrawerOpen) {
-            uiState.pcPinnedOpen = false;
-          }
         }
       }
       entrySnapshot = nextSnap;
@@ -2226,7 +2248,6 @@ export function createCastInteractionUI({
       uiState.mobileStep = 'action';
     } else {
       entry?.revealFromCompanion?.();
-      uiState.pcPinnedOpen = true;
       uiState.pcDrawerOpen = true;
     }
     render();
@@ -2247,6 +2268,8 @@ export function createCastInteractionUI({
     syncFrameOutside();
     unsubStore?.();
     entry?.attachCastCompanion?.(null);
+    win.clearTimeout(crowdedIdleTimer);
+    doc.removeEventListener('keydown', onEscapeScroll);
     doc.removeEventListener('pointerdown', onDocPointerDown);
     doc.removeEventListener('pointerup', onDocPointerEnd);
     doc.removeEventListener('pointercancel', onDocPointerEnd);

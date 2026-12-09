@@ -57,9 +57,15 @@ export function buildLocationComment(destinationLabel) {
   if (!clean) return '';
   return `<!--location info： ${clean}（目的地） -->`;
 }
+// LJ-R62D-TRAIN-LABEL: remove timetable clustering labels before presenting a service.
+export function cleanTrainServiceName(value) {
+  return String(value || '').trim()
+    .replace(/(?:[ ·・－-]+(?:东海道区间|山阳区间|主要停靠型|站站停型|東海道区間|山陽区間))+$/u, '')
+    .replace(/^(.*(?:はやぶさ|こまち|やまびこ|なすの|はやて|とき|たにがわ|かがやき|はくたか|あさま|つるぎ|のぞみ|ひかり|こだま|みずほ|さくら|つばめ|かもめ))\s+\d+$/u, '$1').trim();
+}
 function compactRailLineLabel(value) {
   // LJ-V3-TRAFFIC-LINE-20261024：交通注释只使用最终路线中的具体线路名。
-  var label = String(value || '').trim();
+  var label = cleanTrainServiceName(value);
   if (!label) return '';
   label = label.replace(/^[^・]+・/u, '');
   var withoutRouteNumber = label.replace(/^\d+号線(?=.+線$)/u, '');
