@@ -739,6 +739,7 @@ export function injectActionIntoTextarea(textarea, spokenText, geoComment = '', 
   const nextGeo = geoComment || existingGeoTail;
 
   textarea.value = nextVisible + nextGeo;
+  const writtenAt = preserveExisting ? Date.now() : undefined;
   const caretPos = nextVisible.length;
   try { textarea.focus?.(); } catch {}
   try { textarea.setSelectionRange?.(caretPos, caretPos); } catch {}
@@ -752,6 +753,7 @@ export function injectActionIntoTextarea(textarea, spokenText, geoComment = '', 
 
   return {
     ok: true,
+    ...(preserveExisting ? {writtenAt} : {}),
     value: textarea.value,
     caretPos,
     spokenText: cleanSpoken,

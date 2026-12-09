@@ -32,7 +32,7 @@ test('A B C 与仅地点各自组句，保留全部已有输入并在宿主 inpu
     const textarea={value:prefix,setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end;},
       dispatchEvent(event){assert.equal(event.type,'input');this.selectionStart=this.selectionEnd=this.value.length;}};
     const out=departMapCastRoute({view,textarea,endpoints,prependUserMacro:macro});
-    assert.equal(out.ok,true);assert(textarea.value.startsWith(prefix));
+    assert.equal(out.ok,true);assert(Number.isFinite(out.writtenAt));assert(textarea.value.startsWith(prefix));
     assert.equal(textarea.selectionStart,textarea.value.lastIndexOf('<!--'));
     assert.equal(textarea.selectionEnd,textarea.selectionStart);
     assert(!/[。.!！?？]$/.test(out.spokenText));
@@ -54,8 +54,8 @@ test('手机出发成功180ms后收起，失败和桌面保持展开，原位回
     "import {createMapCastDeparture} from '/ui/map-cast-departure.js';",async()=>{
       const mobile=document.body.dataset.layout==='mobile';const host=document.createElement('footer');document.body.append(host);
       const css=document.createElement('link');css.rel='stylesheet';css.href='/ui/map-cast-departure.css';await new Promise(resolve=>{css.onload=resolve;document.head.append(css);});
-      let count=0,ok=false,focus,chosen;
-      const footer=createMapCastDeparture({host,isMobile:()=>mobile,onDepart:()=>({ok}),onClose:restore=>{count++;focus=restore;},onMode:id=>{chosen=id;}});
+      let count=0,ok=false,focus,chosen,hostWork=0;
+      const footer=createMapCastDeparture({host,isMobile:()=>mobile,onDepart:()=>({ok,writtenAt:Date.now()-hostWork}),onClose:restore=>{count++;focus=restore;},onMode:id=>{chosen=id;}});
       const view={origin:{id:'1',name:'甲地'},destination:{id:'2',name:'乙地'},mode:'location_only',modes:[{id:'location_only',label:'仅地点'}],ready:true};
       const btn=host.querySelector('[data-cast-route-action="depart"]'), close=host.querySelector('[data-cast-route-action="close"]');
       if(mobile&&close.getBoundingClientRect().width<72)throw Error('无路线底栏收起过窄');
@@ -68,6 +68,7 @@ test('手机出发成功180ms后收起，失败和桌面保持展开，原位回
         btn.click();await new Promise(r=>setTimeout(r,20));footer.cancelAutoClose();await new Promise(r=>setTimeout(r,185));
         if(count!==1)throw Error('旧计时器关闭重开的名录');
         close.click();if(count!==2||focus!==true)throw Error('手动收起焦点错误');
+        hostWork=80;btn.click();await new Promise(r=>setTimeout(r,125));if(count!==3||focus!==false)throw Error('未扣除宿主写入后的处理耗时');
         host.style.width='230px';
         const modes=[{id:'public_transit',label:'电车 20分'},{id:'driving',label:'打车 18分'},...view.modes];footer.update({...view,modes});
         const picker=host.querySelector('[data-route-mode-picker]'),chip=host.querySelector('.lj-cast-route-modes button');

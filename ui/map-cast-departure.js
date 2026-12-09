@@ -85,7 +85,10 @@ export function createMapCastDeparture({host,onMode,onClear,onDepart,onManage,on
         }
         depart.textContent = '✓ 已填入'; depart.dataset.feedback = 'true';
         feedbackTimer = setTimeout(resetFeedback,1200);
-        if (mobile() && version === closeVersion) closeTimer = setTimeout(()=>onClose?.(false),180);
+        if (mobile() && version === closeVersion) {
+          const remaining = Math.max(0,(result.writtenAt ?? Date.now()) + 180 - Date.now());
+          closeTimer = setTimeout(()=>onClose?.(false),remaining);
+        }
         break;
       }
     }
