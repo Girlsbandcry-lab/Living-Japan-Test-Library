@@ -158,7 +158,7 @@ export function createWorkbenchMapView({
                   ${[...withdrawnSet].map(wid => `
                     <span class="wb-badge" style="background:var(--wb-panel);color:var(--wb-danger);border-color:var(--wb-danger);">
                       ${esc(wid)}
-                      <button type="button" data-map-unwithdraw="${esc(wid)}" style="border:0;background:transparent;color:inherit;cursor:pointer;padding:0 2px;font-weight:700;" title="取消撤下并恢复显示">✕</button>
+                      <button type="button" data-clear-ready="true" data-map-unwithdraw="${esc(wid)}" style="border:0;background:transparent;color:inherit;cursor:pointer;padding:0 2px;font-weight:700;" title="取消撤下并恢复显示">✕</button>
                     </span>
                   `).join('')}
                 </div>
@@ -193,7 +193,7 @@ export function createWorkbenchMapView({
                 <span>换 WebP 底图</span>
                 <input type="file" accept="image/*" data-map-el="uploadSubmapInput" hidden />
               </label>
-              ${customImgSrc ? `<button type="button" class="wb-btn" data-map-act="clear-submap-img" style="min-height:29px;padding:3px 9px;">恢复示意</button>` : ''}
+              ${customImgSrc ? `<button type="button" class="wb-btn" data-map-act="clear-submap-img" data-clear-ready="true" style="min-height:29px;padding:3px 9px;">恢复示意</button>` : ''}
               <button type="button" class="wb-btn" data-map-act="toggle-right-pane" style="min-height:29px;padding:3px 9px;">${state.splitFormOpen ? '收起右栏 ▸' : '◂ 展开右栏'}</button>
             </div>
           </div>

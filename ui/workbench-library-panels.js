@@ -136,7 +136,7 @@ export function createWorkbenchLibraryPanels({
                 ${state.pickedMap.size ? [...state.pickedMap.values()].map(item => `
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;border-radius:4px;border:1px solid var(--wb-line);background:var(--wb-editor-bg);font-size:13px;">
                     <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">✓ [${esc(item.kind)}] ${esc(item.title)}</span>
-                    <button type="button" class="wb-btn" data-pk-rm="${esc(item.id)}" style="min-height:24px;padding:0 6px;font-size:13px;">移除</button>
+                    <button type="button" class="wb-btn" data-clear-ready="true" data-pk-rm="${esc(item.id)}" style="min-height:24px;padding:0 6px;font-size:13px;">移除</button>
                   </div>
                 `).join('') : `<div class="wb-help">尚未勾选条目</div>`}
               </div>

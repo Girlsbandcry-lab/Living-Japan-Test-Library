@@ -32,7 +32,7 @@ export function stagingCard(item,draft) {
   const type='<label><span class="wb-label">地点分类</span><button type="button" class="wb-btn" data-stg-type="'+id+'" aria-haspopup="dialog">'+esc(typeName)+' ▾</button>'+
     (resolved.error?'<span class="wb-help">'+esc(resolved.error)+'</span>':'')+'</label>';
   return '<div class="wb-card wb-staging-card"><div class="wb-staging-heading"><label><input type="checkbox" data-stg-chk="'+id+'" '+(item.checked?'checked':'')+'> '+({PLACE:'地点',SLICE:'专属切片',MAT:'通用词条'})[item.kind]+'</label>'+
-    '<button type="button" class="wb-btn wb-btn-danger" data-stg-del="'+id+'">移除</button></div>'+
+    '<button type="button" class="wb-btn wb-btn-danger" data-clear-ready="true" data-stg-del="'+id+'">移除</button></div>'+
     '<div class="wb-grid-2">'+field(item,'name',place?'表面名称':'标题',item.name)+target+'</div>'+
     '<div class="wb-grid-2">'+type+(place?field(item,'parentRef','上级归属',item.parentRef,'list="wb-staging-place-ids"'):field(item,'summary','一句话简介',item.summary))+'</div>'+
     (place?

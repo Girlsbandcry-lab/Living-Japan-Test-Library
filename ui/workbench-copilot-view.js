@@ -16,7 +16,7 @@ export function createWorkbenchCopilotView({
         <button type="button" class="wb-btn" data-ai-act="refresh-worldbooks">刷新</button></div>
       <div class="wb-book-add"><select data-ai-sel="charWorldbookSelect" aria-label="添加世界书"><option value="">＋ 添加世界书</option>${options.map(b=>`<option value="${esc(b.name)}">${esc(b.displayName || b.name)}</option>`).join('')}</select>
         ${state.bookNames !== null ? '<button type="button" class="wb-btn" data-ai-act="bound-books">跟随角色卡</button>' : ''}</div>
-      <div class="wb-book-chips">${names.map(name=>`<button type="button" class="wb-btn" data-wb-remove-book="${esc(name)}" aria-label="移除世界书 ${esc(name)}">${esc(name)} ×</button>`).join('')}</div>
+      <div class="wb-book-chips">${names.map(name=>`<button type="button" class="wb-btn" data-clear-ready="true" data-wb-remove-book="${esc(name)}" aria-label="移除世界书 ${esc(name)}">${esc(name)} ×</button>`).join('')}</div>
       ${names.length ? '<div data-wb-book-picker></div>' : '<span class="wb-help">可从上方选择世界书。</span>'}
     </section>`;
   }
@@ -181,10 +181,10 @@ export function createWorkbenchCopilotView({
               ` : ''}
 
               <div class="wb-card" style="background:var(--wb-surface-alt);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
-                <div style="display:flex;flex-direction:column;gap:4px;">
+                <div style="display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%;">
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <strong style="font-size:14px;">当前后台通道：</strong>
-                    <select data-ai-sel="profileSelect" aria-label="选择酒馆连接配置" style="min-width:220px;height:31px;min-height:31px;padding:0 8px;font-size:13px;">
+                    <select data-ai-sel="profileSelect" aria-label="选择酒馆连接配置" style="min-width:min(220px,100%);max-width:100%;box-sizing:border-box;height:31px;min-height:31px;padding:0 8px;font-size:13px;">
                       ${state.connectionProfiles.map(p => `
                         <option value="${esc(p.id)}" ${p.id === state.selectedProfileId ? 'selected' : ''}>${p.searchHint ? '🌐 ' : ''}${esc(p.name)}</option>
                       `).join('')}
@@ -371,7 +371,7 @@ export function createWorkbenchCopilotView({
                     <input type="text" data-chk-id="${esc(row.id)}" data-chk-field="brief" value="${esc(row.brief || '')}" placeholder="一句话切入点" style="flex:1.35;min-width:96px;" />
                     <button type="button" class="wb-btn" data-chk-move="${esc(row.id)}" data-chk-dir="-1" ${idx === 0 ? 'disabled' : ''} title="上移" style="min-height:27px;padding:0 5px;font-size:13px;">↑</button>
                     <button type="button" class="wb-btn" data-chk-move="${esc(row.id)}" data-chk-dir="1" ${idx === state.checklist.length - 1 ? 'disabled' : ''} title="下移" style="min-height:27px;padding:0 5px;font-size:13px;">↓</button>
-                    <button type="button" class="wb-btn wb-btn-danger" data-chk-del="${esc(row.id)}" title="移除此目标" style="min-height:27px;padding:0 6px;font-size:13px;">✕</button>
+                    <button type="button" class="wb-btn wb-btn-danger" data-clear-ready="true" data-chk-del="${esc(row.id)}" title="移除此目标" style="min-height:27px;padding:0 6px;font-size:13px;">✕</button>
                   </div>
                 `).join('') : `
                   <div class="wb-help" style="padding:10px;text-align:center;border:1px dashed var(--wb-line);border-radius:5px;">
@@ -427,7 +427,7 @@ export function createWorkbenchCopilotView({
                     <textarea rows="3" data-ai-inp="summaryBody" style="width:100%;font-size:13.8px;">${esc(state.summaryDraftBody)}</textarea>
                   </label>
                   <div style="display:flex;justify-content:flex-end;gap:8px;">
-                    <button type="button" class="wb-btn wb-btn-primary" data-ai-act="commit-approved-summary" ${state.aiBusy ? 'disabled' : ''}>✓ 拍板写入独立世界书并清空旧流水</button>
+                    <button type="button" class="wb-btn wb-btn-primary" data-ai-act="commit-approved-summary" data-clear-ready="${Boolean(state.aiChatHistory?.length)}" ${state.aiBusy ? 'disabled' : ''}>✓ 拍板写入独立世界书并清空旧流水</button>
                   </div>
                 </div>
               ` : ''}

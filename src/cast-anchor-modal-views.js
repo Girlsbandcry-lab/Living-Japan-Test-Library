@@ -32,6 +32,8 @@ export function createAnchorViews({
   function renderOverviewBodyAndFoot() {
     const extras = extraInventoryBooks();
     const list = modalState.draftCharacters;
+    const hasPicks = Boolean(modalState.selectedWorldKeys.size || modalState.selectedCharKeys.size || modalState.selectedScopeIds.size ||
+      modalState.extraLoadedBooks.length || modalState.includeCardBio || modalState.includePersona || modalState.suggestedCharacters.length || modalState.batchCandidates.length);
     const cardsHtml = list.length
       ? `<div class="lj-cmodal-anchor-grid">` +
           list.map((c, idx) => {
@@ -48,7 +50,7 @@ export function createAnchorViews({
                   `</div>` +
                   `<div class="lj-cmodal-char-btns">` +
                     `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="open-manual-edit" data-char-idx="${idx}">编辑</button>` +
-                    `<button type="button" class="lj-cmodal-btn is-mini is-danger-subtle" data-anchor-action="delete-overview-char" data-char-idx="${idx}">删除</button>` +
+                    `<button type="button" class="lj-cmodal-btn is-mini is-danger-subtle" data-anchor-action="delete-overview-char" data-clear-ready="true" data-char-idx="${idx}">删除</button>` +
                   `</div>` +
                 `</div>` +
                 `<div class="lj-cmodal-slot-line">` +
@@ -79,13 +81,13 @@ export function createAnchorViews({
     const body =
       `<div class="lj-cmodal-overview-tools">` +
         `<button type="button" class="lj-cmodal-btn" data-anchor-action="jump-extra-books">📘 绑定额外参考世界书（已绑 ${modalState.extraLoadedBooks.length} / 共 ${extras.length} 本）</button>` +
-        `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="reset-picks">重置本轮勾选</button><button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="open-manual-create">＋ 纯手动建角色（零 AI 直选地图）</button>` +
+        `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="reset-picks" data-clear-ready="${hasPicks}">重置本轮勾选</button><button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="open-manual-create">＋ 纯手动建角色（零 AI 直选地图）</button>` +
       `</div>` +
-      (list.length ? `<div class="lj-cmodal-overview-tools"><button type="button" class="lj-cmodal-btn" data-anchor-action="delete-selected" ${modalState.deleteSelection?.size ? '' : 'disabled'}>删除勾选人物</button><button type="button" class="lj-cmodal-btn is-danger-subtle" data-clear-ready="true" data-anchor-action="clear-people">清空面板人物</button></div>` : '') +
+      (list.length ? `<div class="lj-cmodal-overview-tools"><button type="button" class="lj-cmodal-btn" data-anchor-action="delete-selected" data-clear-ready="${Boolean(modalState.deleteSelection?.size)}" ${modalState.deleteSelection?.size ? '' : 'disabled'}>删除勾选人物</button><button type="button" class="lj-cmodal-btn is-danger-subtle" data-clear-ready="true" data-anchor-action="clear-people">清空面板人物</button></div>` : '') +
       cardsHtml +
       (modalState.bookContainsAnchors ? `<details class="lj-cmodal-card" ${modalState.confirmBookCleanup ? 'open' : ''}><summary>世界书维护</summary>` +
-        (modalState.confirmBookCleanup ? `<p>从《${esc(modalState.primaryWorldbookLabel)}》移除已注入的据点条目？面板人物会保留。</p><button type="button" class="lj-cmodal-btn" data-anchor-action="cancel-book-cleanup">返回</button> <button type="button" class="lj-cmodal-btn is-danger-subtle" data-anchor-action="clean-injected-wb">确认移除据点条目</button>` :
-          `<button type="button" class="lj-cmodal-btn" data-anchor-action="request-book-cleanup">清理世界书内已注入据点条目</button>`) + '</details>' : '');
+        (modalState.confirmBookCleanup ? `<p>从《${esc(modalState.primaryWorldbookLabel)}》移除已注入的据点条目？面板人物会保留。</p><button type="button" class="lj-cmodal-btn" data-anchor-action="cancel-book-cleanup">返回</button> <button type="button" class="lj-cmodal-btn is-danger-subtle" data-anchor-action="clean-injected-wb" data-clear-ready="true">确认移除据点条目</button>` :
+          `<button type="button" class="lj-cmodal-btn" data-anchor-action="request-book-cleanup" data-clear-ready="true">清理世界书内已注入据点条目</button>`) + '</details>' : '');
 
     const back = getBackNavigation();
     const resumeLabel = modalState.resumeView === 'reader' ? '继续阅读上次的条目' :
@@ -221,7 +223,7 @@ export function createAnchorViews({
             `<span class="lj-cmodal-muted">当前参考世界书：</span>` +
             `<span class="lj-cmodal-pill is-ok">主书：${esc(modalState.primaryWorldbookLabel || '未绑定')}</span>` +
             modalState.extraLoadedBooks.map(b =>
-              `<span class="lj-cmodal-pill">＋ ${esc(b)} <button type="button" class="lj-cmodal-pill-x" data-anchor-action="remove-extra-book" data-book="${esc(b)}" aria-label="移除${esc(b)}">×</button></span>`
+              `<span class="lj-cmodal-pill">＋ ${esc(b)} <button type="button" class="lj-cmodal-pill-x" data-anchor-action="remove-extra-book" data-clear-ready="true" data-book="${esc(b)}" aria-label="移除${esc(b)}">×</button></span>`
             ).join('') +
           `</div>` +
           `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="toggle-extra-books">` +
@@ -283,7 +285,7 @@ export function createAnchorViews({
           `<div class="lj-cmodal-seg">` +
             `<button type="button" class="${isWorld ? 'is-on-world' : ''}" data-anchor-action="set-entry-role" data-entry-key="${esc(e.entryKey)}" data-role="world">作为世界观背景</button>` +
             `<button type="button" class="${isChar ? 'is-on' : ''}" data-anchor-action="set-entry-role" data-entry-key="${esc(e.entryKey)}" data-role="char">纳入本次排角色</button>` +
-            `<button type="button" class="${!isWorld && !isChar ? 'is-on-none' : ''}" data-anchor-action="set-entry-role" data-entry-key="${esc(e.entryKey)}" data-role="none">不选</button>` +
+            `<button type="button" class="${!isWorld && !isChar ? 'is-on-none' : ''}" data-anchor-action="set-entry-role" data-entry-key="${esc(e.entryKey)}" data-role="none" data-clear-ready="${isWorld || isChar}">不选</button>` +
           `</div>` +
         `</div>` +
       `</section>` +
@@ -417,7 +419,7 @@ export function createAnchorViews({
           `<div class="lj-cmodal-scope-pills">` +
             (selectedScopes.length
               ? selectedScopes.map(sc =>
-                  `<span class="lj-cmodal-pill is-ok">${esc(sc.fullLabel || sc.name)} <button type="button" class="lj-cmodal-pill-x" data-anchor-action="remove-scope" data-scope-id="${esc(sc.id)}">×</button></span>`
+                  `<span class="lj-cmodal-pill is-ok">${esc(sc.fullLabel || sc.name)} <button type="button" class="lj-cmodal-pill-x" data-anchor-action="remove-scope" data-clear-ready="true" data-scope-id="${esc(sc.id)}">×</button></span>`
                 ).join('')
               : `<span class="lj-cmodal-muted">暂未勾选行政区，请点右上方按钮从地区目录勾选</span>`) +
           `</div>` +
@@ -473,7 +475,7 @@ export function createAnchorViews({
               return (
                 `<span class="lj-cmodal-pill is-ok" title="${esc(reason)}">` +
                   `${esc(label)}${reason ? ` <small>· ${esc(reason.slice(0, 14))}</small>` : ''}` +
-                  `<button type="button" class="lj-cmodal-pill-x" data-anchor-action="remove-char-area" data-char-idx="${cIdx}" data-slot-field="${slotField}" data-area-key="${esc(ak)}">×</button>` +
+                  `<button type="button" class="lj-cmodal-pill-x" data-anchor-action="remove-char-area" data-clear-ready="true" data-char-idx="${cIdx}" data-slot-field="${slotField}" data-area-key="${esc(ak)}">×</button>` +
                 `</span>`
               );
             }).join('') +
