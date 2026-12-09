@@ -43,8 +43,12 @@ export function mountToolbarClearance(bars, onMove) {
     }
   }
   const queue = () => { if (!pending) pending=win.requestAnimationFrame(place); };
+  const settled = event => { if (event.target === event.currentTarget && event.propertyName === 'right') queue(); };
   const sizes = new win.ResizeObserver(queue), changes = new win.MutationObserver(queue);
-  for (const bar of bars) { sizes.observe(bar); sizes.observe(bar.parentElement); }
+  for (const bar of bars) {
+    sizes.observe(bar); sizes.observe(bar.parentElement);
+    bar.addEventListener('transitionend',settled);
+  }
   const bird = host.getElementById('living-japan-floating-control');
   if (bird) { sizes.observe(bird); changes.observe(bird,{attributes:true,attributeFilter:['style','data-dock-edge','hidden']}); }
   const pc = host.getElementById('living-japan-cast-pc');
@@ -52,5 +56,8 @@ export function mountToolbarClearance(bars, onMove) {
   const panel = host.getElementById('living-japan-viewport');
   if (panel) changes.observe(panel,{attributes:true,attributeFilter:['style','hidden','data-layout']});
   queue();
-  return { refresh:queue, destroy() { sizes.disconnect(); changes.disconnect(); win.cancelAnimationFrame(pending); } };
+  return { refresh:queue, destroy() {
+    sizes.disconnect(); changes.disconnect(); win.cancelAnimationFrame(pending);
+    for (const bar of bars) bar.removeEventListener('transitionend',settled);
+  } };
 }
