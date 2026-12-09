@@ -131,6 +131,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const normalized = normalize(requested);
     await store.update(draft => {
       const before = isSettings ? engine.normalizeSettings(draft[key]) : null;
+      // LJ-R62A-BINDINGS: a waiting save owns only the preset or slot changes that its caller actually requested.
+      if (before) {
+        for (const field of ['subApiBindings', 'subApiPresets']) {
+          if (Object.hasOwn(outerBefore, field)) before[field] = outerBefore[field];
+          else delete before[field];
+        }
+      }
       draft[key] = before ? updateSparseSettings(draft[key], before, normalized) : normalized;
       if(before)for(const [packageId,enabled]of Object.entries(normalized.packages || {})){
         if(enabled===before.packages?.[packageId])continue;

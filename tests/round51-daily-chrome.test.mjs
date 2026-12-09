@@ -86,7 +86,7 @@ test('日常设置资料与作品管理收口移除旧内嵌作品草稿箱按�
   for (const mode of ['simple','author']) for (const desktop of [true,false]) {
     const html = runInNewContext(source.slice(begin, end)+'\ncommonHtml()', {
       store:{read:()=>({})}, settings:()=>({}), interfaceMode:()=>mode, keepBirdWithPanel:()=>false,
-      desktop, ui:{bridge:{localWorks:true}}, toggle:()=>'', select:()=>'', controlButtons:()=>'', readThemePreference:()=>'', CHANNELS:[],
+      desktop, renderCastAndSubApiGroupsHtml:()=>'', ui:{bridge:{localWorks:true}}, toggle:()=>'', select:()=>'', controlButtons:()=>'', readThemePreference:()=>'', CHANNELS:[],
       row:(_label,content)=>content, group:(_label,_note,content)=>content, button:(_action,label)=>label,
     });
     assert.match(html, /载入文件.*选择作品/);

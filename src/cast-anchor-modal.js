@@ -159,7 +159,7 @@ export function createCastAnchorPlannerModal({
   async function updatePlannerSlotBinding(targetValue) {
     const cur = currentSettings();
     const presets = normalizeSubApiPresets(cur.subApiPresets, cur.subApi);
-    const nextBindings = normalizeSubApiBindings({ ...(cur.subApiBindings || {}), anchorPlanner: targetValue }, presets, cur.subApi);
+    const nextBindings = normalizeSubApiBindings({ ...(cur.subApiBindings || {}), anchorPlanner: targetValue }, presets, cur.subApi, subApiProfileInventory(getContext?.()));
     if (typeof saveSettingsPatch === 'function') {
       await saveSettingsPatch({ subApiBindings: nextBindings });
     } else if (store?.update) {

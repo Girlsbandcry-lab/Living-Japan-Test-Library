@@ -3,7 +3,7 @@ import test from 'node:test';
 import {readFile} from 'node:fs/promises';
 import {runLayoutCheck,systemBrowser} from './helpers/browser-layouts.mjs';
 
-test('实际设置页预设抽屉在横屏和手机昼夜均可点击，三种方式、四种协议与三栏错误行可修正后保存',systemBrowser,async t=>{
+test('实际设置页预设抽屉在横版、电脑竖版、手机昼夜均可点击，三种方式、四种协议与三栏错误行可修正后保存',systemBrowser,async t=>{
   const runtime=JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url),'utf8'));
   const imports="import {createBaselineEngine} from '/src/baseline.js';import {mountSettings} from '/ui/settings.js';import {applyTheme,esc} from '/ui/dom.js';";
   const layouts=['desktop','portrait','mobile'];
@@ -43,7 +43,6 @@ test('实际设置页预设抽屉在横屏和手机昼夜均可点击，三种�
     }
     try {
       const expand=host.querySelector('[data-settings-action="subapi-toggle-drawer"]');
-      if(layout==='portrait'){ok(!expand,'电脑竖版仍是浏览侧栏');return;}
       ok(expand,'设置有预设抽屉');expand.click();await pause();
       for(const theme of ['day','night']) {
         applyTheme(theme);
@@ -61,7 +60,7 @@ test('实际设置页预设抽屉在横屏和手机昼夜均可点击，三种�
         }
         const check=field('sendTemperature');
         if(!check.checked)check.click();
-        field('sendTemperature').click();await pause();ok(field('temperature').disabled,'停发温度');
+        field('sendTemperature').click();await pause();ok(!field('temperature').disabled,'关闭发送仍可编辑温度');
         field('sendTemperature').click();await pause();ok(!field('temperature').disabled,'启用温度');
         const via=field('viaTavern');if(!via.checked)via.click();
         field('viaTavern').click();await pause();ok(host.querySelector('.lj-api-drawer-body').textContent.includes('跨域'),'直连提醒');
@@ -99,7 +98,7 @@ test('实际设置页预设抽屉在横屏和手机昼夜均可点击，三种�
 test('预设模型加载完成或失败后可再点，重绘、切抽屉和同一抽屉重开时旧结果均不串入',systemBrowser,async t=>{
   const runtime=JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url),'utf8'));
   const imports="import {createBaselineEngine} from '/src/baseline.js';import {mountSettings} from '/ui/settings.js';import {esc} from '/ui/dom.js';";
-  const layouts=['desktop','mobile'];
+  const layouts=['desktop','portrait','mobile'];
   const results=await runLayoutCheck(t,layouts,imports,async()=>{
     const layout=new URL(location.href).searchParams.get('layout'),desktop=layout==='desktop';
     const engine=createBaselineEngine(await (await fetch('/fixture/models-runtime.json')).json());
@@ -113,7 +112,7 @@ test('预设模型加载完成或失败后可再点，重绘、切抽屉和同�
     const fetcher=(url,options)=>new Promise(resolve=>requests.push({url,signal:options.signal,
       finish:(ids,status=200)=>resolve(new Response(JSON.stringify({data:ids.map(id=>({id}))}),{status}))}));
     const page=mountSettings({layout:desktop?'desktop':'portrait',engine,esc,notify(){},ask:async()=>'discard',state:{regionCode:'00'},
-      bridge:{engine,store,fetcher,context:{},phoneLayoutOnly:!desktop,catalog:{availability:()=>({available:true})},session:{engine,runtime:{}}}});
+      bridge:{engine,store,fetcher,context:{},phoneLayoutOnly:layout==='mobile',catalog:{availability:()=>({available:true})},session:{engine,runtime:{}}}});
     const host=root.querySelector(desktop?'#set12Content':'#settingsScroll');
     const drawer=id=>host.querySelector('[data-settings-action="subapi-toggle-drawer"][data-preset-id="'+id+'"]');
     const pull=()=>host.querySelector('[data-settings-action="subapi-pull-models"]'), wait=()=>new Promise(done=>setTimeout(done,20));
@@ -121,11 +120,20 @@ test('预设模型加载完成或失败后可再点，重绘、切抽屉和同�
     const ok=(v,m)=>{if(!v)throw Error(layout+' '+m);};
     const unlocked=()=>!pull().disabled && [...host.querySelectorAll('[data-settings-action="subapi-test-conn"]')].every(b=>!b.disabled);
     try{
-      drawer('a').click();await wait();pull().click();await wait();
+      drawer('a').click();await wait();
+      const neighbor=()=>host.querySelector('[data-subapi-field="maxTokens"]').getBoundingClientRect();
+      const before=neighbor();
+      pull().click();await wait();
       ok(pull().disabled && requests.length===1,'锁住当前拉取');
       page.render(true);
       ok(pull().disabled && pull().textContent.includes('拉取中'),'重绘保持在途反馈');
-      requests[0].finish(['a-first']);await wait();ok(unlocked() && models().join()==='a-first','成功后新按钮可再点');
+      requests[0].finish(['deepseek-ai/DeepSeek-V3','zai-org/GLM-5.3']);await wait();
+      ok(unlocked() && models().length===2,'成功后新按钮可再点');
+      const after=neighbor(),pop=host.querySelector('[data-subapi-model-pop]');
+      ok(before.x===after.x && before.y===after.y,'展开模型时相邻输入框不移动');
+      ok(pop.matches(':popover-open') && pop.scrollWidth===pop.clientWidth,'模型浮层完整显示长名称');
+      pop.querySelector('input').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+      ok(pop.hidden,'Escape 收起模型浮层');
       pull().click();await wait();page.render(true);
       requests[1].finish([],503);await wait();ok(unlocked(),'失败并重绘后也能再点');
       pull().click();await wait();drawer('b').click();await wait();ok(requests[2].signal.aborted && unlocked(),'切换后撤销A并解锁B');

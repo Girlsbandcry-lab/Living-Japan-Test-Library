@@ -142,6 +142,7 @@ const workbenchEvalPackSuggestion = record(
 const workbenchCopilotConfig = record(
   {
     selectedProfileId: text,
+    followSharedProfile: boolean,
     worldNotes: text,
     surveyCustomText: text,
     scaleLabel: text,

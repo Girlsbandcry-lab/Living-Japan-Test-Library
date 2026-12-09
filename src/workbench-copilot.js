@@ -1,3 +1,5 @@
+import { assemblePresetFrame } from './sub-api-preset-frame.js';
+import { taskSystemPrompt } from './task-system-prompts.js';
 import { describeSubApiPreset } from './sub-api-config.js';
 import { validSubApiBinding, normalizeCopilotProjectBinding, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory, UNBOUND_SUB_API_ERROR } from './sub-api-bindings.js';
 // Living Japan Phase 2 · 独立作者制作台在线参谋、角色卡蓝灯常驻世界书与洁净无历史批跑引擎 (src/workbench-copilot.js)
@@ -174,13 +176,14 @@ export async function sendIndependentCopilotRequest({
   const presets = normalizeSubApiPresets(settings?.subApiPresets, settings?.subApi);
   const rawProfileStr = normalizeCopilotProjectBinding(profileId, presets, subApiProfileInventory(context), sharedPool);
   if (!rawProfileStr) throw new Error(UNBOUND_SUB_API_ERROR);
+  const preset = rawProfileStr.startsWith('custom:') ? presets.find(p => 'custom:' + p.id === rawProfileStr) : null;
+  const frame = includePreset && preset?.mode === 'custom_direct' && preset.presetFrame.mode === 'off'
+    ? {mode:'live'} : preset?.presetFrame;
   if (!customSender) {
-    const preset = rawProfileStr.startsWith('custom:') ? presets.find(p => 'custom:' + p.id === rawProfileStr) : null;
     const named = rawProfileStr.replace(/^st_profile:/u, '');
     const selected = preset ? resolveSubApiSlotConfig({ ...settings,
       subApiBindings: { ...settings?.subApiBindings, authorWorkbench: rawProfileStr } }, 'authorWorkbench', context) : null;
-    const config = selected ? { ...selected.config, borrowPresetFrame: Boolean(selected.config.borrowPresetFrame
-      || (includePreset && selected.config.mode === 'custom_direct')) }
+    const config = selected ? { ...selected.config, presetFrame:frame }
       : { mode: named === '__active__' ? 'st_main' : 'st_profile', profileId: named, maxTokens };
     let partial = '';
     let reasoning = '';
@@ -210,8 +213,8 @@ export async function sendIndependentCopilotRequest({
 
   let rawResult;
   try {
-    rawResult = await customSender({ profileId: resolvedProfileId, messages: normalizedMessages,
-      maxTokens, includePreset, stream, enableWebSearch, signal });
+    rawResult = await customSender({ profileId: resolvedProfileId, messages: assemblePresetFrame(normalizedMessages, context, frame),
+      maxTokens, includePreset: Boolean(includePreset && (!frame || frame.mode === 'off')), stream, enableWebSearch, signal });
   } catch (err) {
     if (signal?.aborted || err?.name === 'AbortError' || err?.cause?.name === 'AbortError') {
       return { content: '', reasoning: '', aborted: true };
@@ -471,7 +474,6 @@ async function appendStageSummaryEntry(cleanBook, cleanTitle, cleanBody, context
 // Zero-Prose-Leakage & Stateless Batch Prompt Builders
 // ============================================================================
 
-const WORKBENCH_ITEM_FIELDS = 'PLACE、SLICE、MAT 均可附 TYPE、SUMMARY、COND、BODY。TYPE 可填 V3.2 末级分类名、四段编号或“地域容器:自定义称谓”。SLICE 的 PARENT 指向宿主，其 TYPE 仅说明当前切片；MAT 的 TYPE 与 BRANCH、CHANNEL、VENUE 分别填写。';
 
 function formatCheckedLoreSystemSection({ mountCharWorldbook = true, blueEntries = [], mountWorkshopWorldbook = true, workshopSummaryEntries = [] }) {
   const sections = [];
@@ -510,6 +512,7 @@ export function buildTitlesOnlySpatialTree(places = []) {
  * Survey Evaluation Request: receives ONLY pack directory titles (0 bytes of local pack prose!).
  */
 export function buildSurveyEvalMessages({
+  settings,
   draft,
   themes = [],
   scaleLabel = '中型舞台（10～35 处点位与切片）',
@@ -527,11 +530,7 @@ export function buildSurveyEvalMessages({
   );
 
   const systemContent = [
-    '你是 Living Japan 作者独立制作台的空间架构参谋。',
-    '你的任务是根据作者填写的开局问卷与常驻世界观，完成三件事：',
-    '1. 判断推荐包形态（`board-addon` 挂靠现有城市母底图，或 `standalone-board` 物理隔离现代四万店铺的独立地区块）；',
-    '2. 仅根据下方「本机已装资料目录标题清单」（你看不到任何本地词条正文），挑出 1～3 个最值得作者点开审阅勾选的现成资料包；',
-    '3. 拟定一份轻量、结构清晰的「待写目标清单」（每行只写类别、名称、上级归属、一句话切入点，不要在评估阶段一口气长篇堆砌全部正文）。',
+    taskSystemPrompt(settings, 'workbenchSurvey'),
     worldNotes.trim() ? `\n【文风与世界观底线】\n${worldNotes.trim()}` : '',
     loreText ? `\n【常驻世界观底座】\n${loreText}` : '',
   ].filter(Boolean).join('\n');
@@ -572,6 +571,7 @@ export function buildSurveyEvalMessages({
  * - NEVER carries `aiChatHistory`, NEVER carries prior batches' generated prose, NEVER carries existing `place.body`!
  */
 export function buildStatelessChecklistBatchMessages({
+  settings,
   draft,
   spatialTitles,
   worldNotes = '',
@@ -592,12 +592,7 @@ export function buildStatelessChecklistBatchMessages({
   const cleanPickedTitles = (pickedTitles || []).map(t => cleanLabelField(t)).filter(Boolean).slice(0, 50);
 
   const systemContent = [
-    '你是 Living Japan 舞台空间与环境词条执笔参谋。',
-    WORKBENCH_ITEM_FIELDS,
-    '请严格遵守以下写作与格式铁律：',
-    '1. 唯一采用零转义纯文本定界块协议：`=== ITEM: PLACE | SLICE | MAT ===` 起头，键值行写元信息，`=== BODY ===` 下方直出自然中文多段纯文本正文，`=== END ===` 收尾；严禁输出 JSON、SQL 或 Markdown 代码块围栏。',
-    '2. 命名规范：`NAME` 写自然中文表面名；外文或日文原名仅写入 `ORIG` 留档（绝不混入搜索名）；专属切片与词条 `TITLE` 可用 `短标题·后台备注`。',
-    '3. 环境白描质感：写清场所身份、整体轮廓、入口动线、材质肌理、照明与声响细节；禁写空洞抒情套话、广告语或具体剧情台词。若当前通道支持联网搜索，对现实街区与场馆请先核实方位与空间特征。',
+    taskSystemPrompt(settings, 'workbenchChecklist'),
     worldNotes.trim() ? `\n【本项目文风与世界观底线】\n${worldNotes.trim()}` : '',
     loreText ? `\n【常驻世界观底座】\n${loreText}` : '',
   ].filter(Boolean).join('\n');
@@ -628,6 +623,7 @@ export function buildStatelessChecklistBatchMessages({
  * Independent Copilot Discussion Turn (used for planning checklist, discussing layout, or single-item drafting).
  */
 export function buildDiscussionTurnMessages({
+  settings,
   draft,
   spatialTitles,
   worldNotes = '',
@@ -662,10 +658,7 @@ export function buildDiscussionTurnMessages({
   const finalUserText = String(userMessage || '').trim() || taskQuickPrompts[taskKind] || taskQuickPrompts['place-batch'];
 
   const systemContent = [
-    '你是 Living Japan 作者工作台的独立共创参谋（本对话运行于独立工作内存，不会写入主聊天楼层）。',
-    WORKBENCH_ITEM_FIELDS,
-    '- 当作者与你商量架构或排期时：用简明自然中文回答；若需新增待写排期，可在回复末尾附上 `=== CHECKLIST ===` 与 `- [ ] PLACE|SLICE|MAT | 名称 | 上级归属 | 一句话切入点` 行。',
-    '- 当作者要求直接生成或扩写地点、专属切片、通用词条时：统一使用零转义 `=== ITEM: PLACE | SLICE | MAT ===` + `=== BODY ===` + `=== END ===` 纯文本定界块（禁用 JSON / SQL），工作台会自动提取进右侧待导入草稿台供作者改字。',
+    taskSystemPrompt(settings, 'workbenchDiscussion'),
     worldNotes.trim() ? `\n【文风与世界观底线】\n${worldNotes.trim()}` : '',
     loreText ? `\n【常驻世界观底座】\n${loreText}` : '',
     `\n【当前工程骨架（仅目录标题，0 字本地包正文）】\n作品：${draft?.title || '《未命名作品》'}（${draft?.packKind || 'board-addon'}）`,
@@ -693,7 +686,9 @@ export function buildDiscussionTurnMessages({
 /**
  * Stage Summary Distillation Request (produces editable draft for human approval card; NEVER writes to World Info directly!).
  */
-export function buildSummaryDraftMessages({ draft, chatHistory = [], worldNotes = '' } = {}) {
+export function buildSummaryDraftMessages({
+  settings, draft, chatHistory = [], worldNotes = '',
+} = {}) {
   const transcript = (chatHistory || [])
     .filter(m => m && String(m.text || m.content || '').trim())
     .map(m => `[${m.role === 'user' ? '作者' : 'AI参谋'}] ${String(m.text || m.content).trim()}`)
@@ -703,9 +698,7 @@ export function buildSummaryDraftMessages({ draft, chatHistory = [], worldNotes 
     {
       role: 'system',
       content: [
-        '你是 Living Japan 作者工坊的阶段总结提炼助手。',
-        '请将下方工作讨论中已经敲定的空间结构、动线规则、材质基调与命名共识，浓缩为一条可长期挂载到工坊世界书的常驻设定摘要。',
-        '只保留明确结论与空间硬规则，剔除寒暄废话。',
+        taskSystemPrompt(settings, 'workbenchSummary'),
         worldNotes.trim() ? `文风底线：${worldNotes.trim()}` : '',
       ].filter(Boolean).join('\n'),
     },
@@ -732,6 +725,7 @@ export function buildSummaryDraftMessages({ draft, chatHistory = [], worldNotes 
  * Enforces `batchSize` in `1..3` and constructs a fresh, zero-history message array per batch.
  */
 export async function runStatelessChecklistQueue({
+  settings,
   draft,
   spatialTitles,
   checklist = [],
@@ -769,6 +763,7 @@ export async function runStatelessChecklistQueue({
 
     // Construct a 100% fresh stateless prompt — zero prior batch prose!
     const messages = buildStatelessChecklistBatchMessages({
+      settings,
       draft, spatialTitles,
       worldNotes,
       mountCharWorldbook,

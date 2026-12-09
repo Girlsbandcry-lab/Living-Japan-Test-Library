@@ -42,7 +42,7 @@ export function presetEditorHtml({draft, profiles, modelPicker}) {
   const basics = [input('timeoutSec','请求超时（秒）','number','min="1" max="86400"'),
     input('maxTokens','最大回复长度（Token）','number','min="64" step="1"'),
     select('promptPostprocess','提示词后处理',[['default','默认（不额外改写）'],['merge','合并相同角色连续的发言'],['strict','严格（强制轮流、用户先说）']]),
-    input('temperature','温度','number','min="0" max="2" step="0.01"' + (draft.sendTemperature ? '' : ' disabled')),
+    input('temperature','温度','number','min="0" max="2" step="0.01"'),
     providerOptions ? select('reasoningEffort','思维强度',[['low','低'],['medium','中'],['high','高'],['none','不发送']])
       : '<div class="lj-api-field"><span>思维强度</span><span>由酒馆连接管理</span></div>'];
   const controls = (custom ? check('viaTavern','通过酒馆渠道发送') : '') +

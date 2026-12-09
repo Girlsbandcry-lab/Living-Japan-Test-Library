@@ -175,9 +175,26 @@ export function createWorkbenchCopilot({
         (state.requestSourcesOpen ||= {})[row.dataset.wbRequestSources] = row.open;
       });
     }
-    host.querySelector('[data-ai-sel="profileSelect"]')?.addEventListener('change', e => {
-      state.selectedProfileId = e.target.value;
-      markDirty();
+    host.querySelector('[data-ai-sel="profileSelect"]')?.addEventListener('change', async e => {
+      const selected = e.target.value;
+      const shared = bridge.store?.read?.()?.livingJapanSettings;
+      const oldProfile = state.selectedProfileId;
+      const wasFollowing = state.followSharedProfile;
+      state.selectedProfileId = selected;
+      state.followSharedProfile = false;
+      try {
+        if (bridge.store?.update && (shared?.subApiBindings || Array.isArray(shared?.subApiPresets))) {
+          await bridge.store.update(draft => {
+            const settings = draft.livingJapanSettings;
+            (settings.subApiBindings ||= {}).authorWorkbench = selected;
+          });
+        }
+        markDirty();
+      } catch (error) {
+        state.selectedProfileId = oldProfile;
+        state.followSharedProfile = wasFollowing;
+        notify('副接口选择保存失败：' + (error.message || error), true);
+      }
       renderAiPanel();
     });
 
@@ -296,7 +313,7 @@ export function createWorkbenchCopilot({
           const availablePacks = await listAllPackTitlesOnly();
           if (signal.aborted || !isJobOwner(request,draft)) return;
           request.catalogTitles = availablePacks.slice(0,48).map(p=>cleanLabelField(p.title));
-          const messages = buildSurveyEvalMessages({...request.input,availablePacks});
+          const messages = buildSurveyEvalMessages({...request.input, availablePacks, settings: bridge.store?.read?.()?.livingJapanSettings});
           renderActiveSector();
           const res = await invokeCopilotChannel(request, {
             messages,
@@ -518,6 +535,7 @@ export function createWorkbenchCopilot({
           try {
             const result = await runStatelessChecklistQueue({
               ...request.input, batchSize:request.batchSize, runAll,
+              settings: bridge.store?.read?.()?.livingJapanSettings,
               signal,
               onBatchStart: ({ batchIndex, totalBatches, batchRows }) => {
                 if (!isJobOwner(request,draft)) return;
@@ -578,7 +596,7 @@ export function createWorkbenchCopilot({
       }
       if (state.aiBusy || currentDraft() !== draft) return;
       const request = captureWorkbenchRequest('discussion', state, draft, {userMessage, taskKind});
-      const messages = buildDiscussionTurnMessages(request.input);
+      const messages = buildDiscussionTurnMessages({...request.input, settings: bridge.store?.read?.()?.livingJapanSettings});
       const shownUserLabel = userMessage || messages[messages.length - 1]?.content || taskKind;
       state.aiChatHistory.push({ role: 'user', text: shownUserLabel });
       state.aiChatInput = '';
@@ -661,7 +679,7 @@ export function createWorkbenchCopilot({
       const request = captureWorkbenchRequest('summary', state, draft);
       await runCopilotJob(request, draft, '正在提炼阶段共识草稿（不会自动写入世界书，提炼后交由你审改拍板）…', async signal => {
         try {
-          const messages = buildSummaryDraftMessages(request.input);
+          const messages = buildSummaryDraftMessages({...request.input, settings: bridge.store?.read?.()?.livingJapanSettings});
           const res = await invokeCopilotChannel(request, {
             messages,
             maxTokens: 1400,

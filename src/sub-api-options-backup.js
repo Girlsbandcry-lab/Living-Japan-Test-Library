@@ -1,7 +1,9 @@
 import {cleanBody, isRecord, isSecretField, parseAdvancedFields} from './sub-api-advanced-fields.js';
 
+import {normalizePresetFrame} from './sub-api-preset-frame.js';
+
 const publicPresetFields = ['id','name','mode','profileId','presetId','url','model','maxTokens','temperature',
-  'borrowPresetFrame','format','viaTavern','timeoutSec','reasoningEffort','stream','sendTemperature','promptPostprocess'];
+  'format','viaTavern','timeoutSec','reasoningEffort','stream','sendTemperature','promptPostprocess'];
 const textFields = ['extraBody','excludeBody'];
 const localKeyField = key => isSecretField(key) ||
   /^(?:livingjapan)?subapi(?:preset)?(?:keys?|headers?)(?:v\d+)?$/i.test(key.replace(/[-_]/g,''));
@@ -33,6 +35,7 @@ export function portablePreset(preset) {
   if (!isRecord(preset)) return {};
   const knownKey=String(preset.apiKey || preset.api_key || '').trim();
   const copy = {};
+  if (isRecord(preset.presetFrame)) copy.presetFrame = normalizePresetFrame(preset.presetFrame);
   for (const field of publicPresetFields) {
     if (!Object.hasOwn(preset,field)) continue;
     const value = preset[field];

@@ -1,3 +1,5 @@
+import { taskSystemPrompt } from './task-system-prompts.js';
+export { STEPPED_CANDIDATES_PROPOSE_PROMPT } from './task-system-prompts.js';
 // Stepped candidate proposals, selected anchors and per-character merge.
 import { isContainerCardName } from './cast-character-reader.js';
 import { sendSubApiRequest } from './sub-api-client.js';
@@ -6,32 +8,6 @@ import { sanitizePlainNote } from './cast-anchor-worldbook.js';
 import { buildHybridAreaDrilldownDirectory } from './cast-anchor-region-directory.js';
 import { splitStructuredCharacterBlocks } from './cast-anchor-area-suggestion.js';
 import { parseAnchorSlotLine, inferWorkOrSchoolKind } from './cast-anchor-plan.js';
-
-export const STEPPED_CANDIDATES_PROPOSE_PROMPT = [
-  '你是角色生活空间选址助手。请根据下方【待选址角色画像与设定】和已下钻展开的【候选片区小生活带与正式地点清单】，为每名角色的「住处」「上学或工作地点」「休闲常去处」分别提供 2～3 个贴合人设的候选点供玩家挑选。',
-  '',
-  '选址颗粒度与候选规则：',
-  '1. 住处候选（提供 2～3 个不同侧重的候选）：普通民宅公寓不在单店库内，必须从【小生活带/街区（B编号）或车站节点】中挑选最符合角色居住档次的锚点，附上 14 字内居住形态与贴合理由（如“离站步行七分钟的安静木造公寓”），严禁把住处绑进商铺、餐馆、学校或公园单店。',
-  '2. 单位类型与学校/工作候选（先填 `单位类型: 学校` 或 `工作` 或 `无`；若非“无”，提供 1～3 个候选）：若清单里有吻合的实名学校、大学、场馆或打工店铺，优先选该具体点位（P编号）；若是虚构学校或架空公司（如“总武高中”），可投影选定清单中最贴合的真实学校或所在小生活带（P/B编号），并在备注前加上 `故事称呼=虚构校名/单位名 | `（例如：`P005 | 故事称呼=总武高中 | 临海填海区公立高中原型`）。',
-  '3. 常去候选（提供 2～4 个不同风味的休闲兴趣点候选）：角色放学下班或周末常去的书店、咖啡馆、商场、公园、商店街、食堂酒场等，优先选具体场所（P编号），附上 14 字内平时去做什么。',
-  '4. 每名角色必须独立占一段 `=== CANDIDATES ===` 至 `=== END ===`，严禁把多名角色的住处或学校混进同一角色名下；内部思考请保持简明扼要，不要过度展开长篇推理，优先保证所有角色完整输出。',
-  '5. 语言要求：所有备注统一用干净自然的现代白话，禁用文言词与方言词。',
-  '',
-  '严格按下面的纯文本块格式输出（只填清单中真实存在的 B/P 编号，不要输出多余解释）：',
-  '',
-  '=== CANDIDATES ===',
-  '角色全名: ',
-  '常用简称: （逗号分隔，没有填 无）',
-  '单位类型: 学校',
-  '住处候选1: B01 | 14字内居住形态与贴合理由',
-  '住处候选2: B02 | 14字内居住形态与贴合理由',
-  '学校或工作候选1: P005 | 故事称呼=原设校名（实名相同时可省略） | 14字内贴合理由',
-  '学校或工作候选2: B01 | 14字内备选校区或办公街区理由',
-  '常去候选1: P002 | 14字内日常休闲习惯',
-  '常去候选2: P008 | 14字内日常休闲习惯',
-  '常去候选3: P011 | 14字内日常休闲习惯',
-  '=== END ===',
-].join('\n');
 
 export async function parseProposedCandidatesResponse(rawText, validNodeMap = new Map(), {
   catalog = null,
@@ -197,6 +173,7 @@ export async function proposeCharacterAnchorCandidates({
   context = null,
   catalog,
   data = {},
+  settings = null,
   subApiConfig = {},
   apiKey = undefined,
   readBatchApi = () => ({config:subApiConfig, apiKey}),
@@ -306,7 +283,7 @@ export async function proposeCharacterAnchorCandidates({
         context,
         ...api,
         messages: [
-          { role: 'system', content: STEPPED_CANDIDATES_PROPOSE_PROMPT },
+          { role: 'system', content: taskSystemPrompt(settings, 'castPlaces') },
           { role: 'user', content: userContent },
         ],
         requireEndMarker: false,

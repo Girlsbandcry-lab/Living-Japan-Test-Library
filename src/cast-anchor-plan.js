@@ -1,3 +1,5 @@
+import { taskSystemPrompt } from './task-system-prompts.js';
+export { LOCKED_ANCHOR_HOP1_PROMPT, LOCKED_ANCHOR_SUBZONE_PROMPT, LOCKED_ANCHOR_HOP2_PROMPT } from './task-system-prompts.js';
 // Original adaptive two- or three-step character anchor planner.
 import { isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
 import { sendSubApiRequest } from './sub-api-client.js';
@@ -11,52 +13,6 @@ import {
 } from './cast-anchor-spatial-catalog.js';
 import { sanitizePlainNote, buildAnchorWorldbookEntryText } from './cast-anchor-worldbook.js';
 import { assembleCharacterDossierText } from './cast-anchor-area-suggestion.js';
-
-export const LOCKED_ANCHOR_HOP1_PROMPT = [
-  '你是角色生活空间规划助手。请阅读下方的【角色卡与世界书资料】和【当前可用地区大生活带目录】，识别本卡需要追踪的核心登场角色（忽略纯背景路人；如果主卡名称本身是“旁白/模拟器/群像舞台”这类非人物容器，请忽略容器名，只提取故事里实际登场的核心人物），为每名角色规划日常活动大区。',
-  '',
-  '规则：',
-  '1. 原设优先：如果资料里已经明确写明某角色居住、上学、工作或常去的真实日本街区与店铺，优先在目录里匹配对应的大生活带；如果原设明确锁定的城市不在当前目录内，在 `WARN:` 行如实说明，不要强行乱配。',
-  '2. 人设契合：原设没有指定具体地名时，结合角色的年龄身份、经济条件（租房居住档次）、上学上班合理距离和兴趣爱好，从目录里挑选 1～3 个最合适的大生活带编号（涵盖居住、上学或工作、休闲方向；生活圈集中的角色选 1～2 个就可以）。',
-  '3. 严格按下面的纯文本块格式输出，只填目录里真实存在的编号，使用干净平实的现代白话，不要写多余解释：',
-  '',
-  'WARN: 无（如果有跨地区冲突就写具体说明）',
-  '=== CHAR ===',
-  '角色全名: ',
-  '画像提炼: （30字内概括身份、居住经济档次、日常作息和核心爱好，并注明原设有没有指定具体地名）',
-  '候选大带: A01, A05',
-  '=== END ===',
-].join('\n');
-
-export const LOCKED_ANCHOR_SUBZONE_PROMPT = [
-  '候选大生活带下辖点位比较多，请先根据【角色画像提炼】和下方【超大带下属小生活带目录】，为对应角色缩小范围，挑选 1～3 个最合适的小生活带编号（只填真实存在的 B 编号，不要写多余解释）：',
-  '',
-  '=== SUBZONE ===',
-  '角色全名: ',
-  '候选小带: B02, B07',
-  '=== END ===',
-].join('\n');
-
-export const LOCKED_ANCHOR_HOP2_PROMPT = [
-  '请根据【角色画像提炼】和下方展开的【候选区域小生活带及下辖地点目录】，为每名角色绑定日常常驻据点。',
-  '',
-  '选址颗粒度规则：',
-  '1. 住处（必填 1 处）：普通民宅公寓不在单店库内，必须选择最符合角色居住档次的【小生活带、住宅街或车站周边】编号作为地理锚点，并在备注里用 12 字内写明建筑居住形态（如“离车站步行八分钟的木造公寓”），严禁把住处绑进商铺、餐馆或公园单店节点。',
-  '2. 学校或工作（选填 0～1 处，没有固定单位可填“无”）：如果目录里有完全吻合的实名高校、场馆或角色打工的具体店铺，直接选该【具体点位】编号；如果是普通架空公司或虚构学校，选择所在【小生活带、办公街区或最近车站】编号并备注单位形态。',
-  '3. 常去处（必填 1～2 处）：角色下班放学或休息日常去的场所（如咖啡馆、食堂酒场、书店、商业设施、公园、商店街等），优先选择【具体单店或场馆】编号，并在备注里用 12 字内写明平时去做什么。',
-  '4. 原设已经点名的具体街区或店铺如果在目录里存在，必须优先命中。',
-  '5. 语言要求：备注统一使用干净平实的现代标准白话，禁用文言字词（如“栖身”“寻觅”“距站”“任职”）与方言土语（如“歇脚”“揣着”“琢磨”）。',
-  '',
-  '严格按下面的纯文本块格式输出（只填编号与简短备注，由系统自动还原标准路径）：',
-  '',
-  '=== ANCHOR ===',
-  '角色全名: ',
-  '住处: 节点编号 | 12字内居住形态备注',
-  '学校或工作: 节点编号 | 12字内身份或单位备注（没有就填 无）',
-  '常去1: 节点编号 | 12字内日常习惯备注',
-  '常去2: 节点编号 | 12字内日常习惯备注（没有就填 无）',
-  '=== END ===',
-].join('\n');
 
 export function parseHop1Response(rawText, validAreaMap = new Map()) {
   const text = String(rawText || '').trim();
@@ -282,6 +238,7 @@ export async function planCharacterPermanentAnchors({
   context,
   catalog,
   data = {},
+  settings = null,
   subApiConfig = {},
   apiKey = undefined,
   readBatchApi = () => ({config:subApiConfig, apiKey}),
@@ -335,7 +292,7 @@ export async function planCharacterPermanentAnchors({
     context,
     ...readBatchApi(),
     messages: [
-      { role: 'system', content: LOCKED_ANCHOR_HOP1_PROMPT },
+      { role: 'system', content: taskSystemPrompt(settings, 'autoAreas') },
       {
         role: 'user',
         content: `【角色卡与世界书资料】\n${dossierText}\n\n【当前可用地区大生活带目录】\n${hop1CatalogText}`,
@@ -394,7 +351,7 @@ export async function planCharacterPermanentAnchors({
       context,
       ...readBatchApi(),
       messages: [
-        { role: 'system', content: LOCKED_ANCHOR_SUBZONE_PROMPT },
+        { role: 'system', content: taskSystemPrompt(settings, 'autoSubzones') },
         {
           role: 'user',
           content: `【角色画像提炼】\n${affectedProfilesText}${feedbackSuffix}\n\n【超大带下属小生活带目录】\n${megaPrep.text}`,
@@ -457,7 +414,7 @@ export async function planCharacterPermanentAnchors({
     context,
     ...readBatchApi(),
     messages: [
-      { role: 'system', content: LOCKED_ANCHOR_HOP2_PROMPT },
+      { role: 'system', content: taskSystemPrompt(settings, 'autoPlaces') },
       {
         role: 'user',
         content: `【角色画像提炼】\n${allProfilesText}${hop2FeedbackBlock}\n\n【候选区域小生活带及下辖地点目录】\n${hop2Directory.text}`,

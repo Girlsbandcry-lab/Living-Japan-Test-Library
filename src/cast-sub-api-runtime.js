@@ -1,3 +1,5 @@
+import { taskSystemPrompt } from './task-system-prompts.js';
+export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task-system-prompts.js';
 // Phase 2 Step 2B:
 // 1) Optional Background Sub-API Cast Positioning (castSourceMode === 'sub_api'):
 //    - Reuses src/sub-api-client.js dual-track connector (st_profile & custom_direct).
@@ -41,41 +43,6 @@ const RULE_BLOCK_RE = /<ljworld_cast_rule\b[^>]*>[\s\S]*?<\/ljworld_cast_rule>/g
 const GEO_COMMENT_TEST_RE = /<!--\s*(?:traffic|location)\s+info\s*[：:]([\s\S]*?)-->/iu;
 const GEO_COMMENT_GLOBAL_RE = /<!--\s*(?:traffic|location)\s+info\s*[：:]([\s\S]*?)-->/giu;
 const TIME_OR_WEATHER_CUE_RE = /(?:\d+\s*(?:天|日|周|星期|礼拜|个月|月|年|小时|钟头|点|时|分|刻)|明[天日早晚]|后天|大后天|昨[天日晚]|前天|下个?(?:周|星期|礼拜|月)|上个?(?:周|星期|礼拜)|这(?:周|星期|礼拜)[一二三四五六日天末]|周末|月初|月中|月底|月末|年初|年底|岁末|除夕|大晦日|元旦|正月|新年|春节|元宵|情人节|白色情人节|女儿节|清明|黄金周|端午|儿童节|七夕|盂兰盆|中秋|万圣节|平安夜|圣诞|跨年|夏至|冬至|春分|秋分|立春|立夏|立秋|立冬|梅雨|清晨|早晨|早上|上午|正午|中午|午后|下午|傍晚|黄昏|入夜|夜晚|晚上|深夜|午夜|凌晨|半小时后|一小时后|两小时后|几小时后|过了一会|次日|隔天|翌日|转天|昭和|平成|令和|大正|明治|放晴|雨停|停雨|转晴|转阴|变天|起风|刮风|下雨|飘雨|暴雨|雷雨|下雪|初雪|飘雪|暴雪|台风)/u;
-
-export const SUB_API_CAST_EXTRACT_PROMPT = [
-  '你是后台角色位置与场外平行动态提取助手。请阅读下方的【当前已确认主场景与时间天气】、【核心登场角色与常驻据点参考】、【上一轮已知角色位置基线】以及【最近对话进展】，提取最新一轮回复结束时在场与场外活跃角色的客观位置与简短状态。',
-  '',
-  '规则：',
-  '1. 收录范围：每次最多记录 3～5 名角色，包括本轮主场景的在场角色，以及本轮未出场但近期和当前主线有关联的角色；忽略纯背景路人，跳过“旁白/系统/模拟器/群像舞台”等非人物容器名。',
-  '2. 地点路径：',
-  '   - 处于本轮主场景现场的角色，第二栏统一填 `在场`（结伴同行填 `同行` 也可）；若同在一片街区但已分头进入不同具体场所，分别写出各自场所路径。',
-  '   - 场外角色结合当前时间、星期、天气、上一轮位置基线与常驻据点，按从大到小层级填写具体街区、车站或店铺标准路径（如 `东京都·新宿区·新宿东口一带·纪伊国屋书店新宿本店`），不要只填“家里”“学校”“公司”等指代词，也不要只写到市区町村大框；移动距离须与经过时间合拍，不要无故瞬移凑场。',
-  '   - 仅当剧情明确失联或刻意留白悬念时，第二栏才填 `位置未明`。',
-  '3. 状态尺度：第三栏用 1 句干净平实的现代白话写清角色此刻的行动、情绪或前文余波；场外角色按自身日常作息独立生活，不要替故事里登场的玩家角色做决定。',
-  '4. 严格按以下格式输出并收尾，不要输出多余解释：',
-  '',
-  '<ljworld_cast>',
-  '角色全名 | 地点路径 | 当前状态与动向',
-  '</ljworld_cast>',
-  '=== END ===',
-].join('\n');
-
-export const FAST_SEMANTIC_SYSTEM_PROMPT = [
-  '你是发送前轻量语义快读助手。请结合【当前已确认故事时空】、【近期简短上下文】与【本地缩圈候选地点单】，快速消解【本轮玩家输入】中的模糊地点指代（如“回老地方”“去她住处附近”“去刚才说的书店”）以及特殊时间或天气说法（如“三天后”“下周六傍晚”“除夕夜”“圣诞夜”“两小时后”“架空或年号纪年折算”“雨停放晴”）。',
-  '',
-  '规则：',
-  '1. 地点指代：如果【本轮玩家输入】指向【本地缩圈候选地点单】中的某处地点，在 `命中候选:` 填写对应编号（如 `P03`）；如果没有地点转移/指代，或候选单均不匹配，填 `无`。仅当玩家明确指向某真实具体街区或场所且不在候选单内时，才在 `补充地点路径:` 填写从大到小的标准路径（如 `东京都·台东区·浅草寺`），否则填 `无`。',
-  '2. 时间折算：仅当【本轮玩家输入】含有相对时间跨度、节假日俗称、模糊时段推进或特殊纪年说法时，结合当前已确认故事日期、星期与钟点折算为标准公历时间（如 `12月12日 周六 17:30` 或 `19:00` 或 `12月31日 傍晚`）；若本轮无时间推进或已是直白公历时间，填 `无`。',
-  '3. 天气折算：仅当【本轮玩家输入】明确提到天气变化（如“雨停放晴”“下起初雪”“下起大雨”）时，填简短标准天气词（如 `晴`、`多云`、`小雨`、`大雨`、`小雪`、`大雪`、`强风`）；否则填 `无`。',
-  '4. 严禁编造玩家未提及的剧情，严格按以下纯文本块输出并收尾：',
-  '',
-  '=== FAST_SEMANTIC ===',
-  '命中候选: 无',
-  '补充地点路径: 无',
-  '折算时间: 无',
-  '折算天气: 无',
-  '=== END ===',
-].join('\n');
 
 function cleanMessageExcerpt(rawText, maxChars = 900) {
   let text = stripReasoningBlocks(String(rawText ?? ''));
@@ -175,6 +142,7 @@ export function parseFastSemanticReply(rawText) {
 }
 
 function buildCastExtractionMessages({
+  settings,
   chat = [],
   targetFloorIndex = -1,
   castState = {},
@@ -271,7 +239,7 @@ function buildCastExtractionMessages({
   ].join('\n');
 
   return [
-    { role: 'system', content: SUB_API_CAST_EXTRACT_PROMPT },
+    { role: 'system', content: taskSystemPrompt(settings, 'castExtract') },
     { role: 'user', content: userPayload },
   ];
 }
@@ -453,6 +421,7 @@ export function createSubApiCastExtractor({
         // Exclude current targetFloorIndex so Re-roll/Swipe never reads a discarded draft as previous baseline
         const previousRows = tracker?.listPreviousFloorRows?.(targetFloorIndex, { chatId }) || [];
         const messages = buildCastExtractionMessages({
+          settings,
           chat,
           targetFloorIndex,
           castState,
@@ -1108,7 +1077,7 @@ export function createPreSendFastSemanticController({
           config: subCfg,
           apiKey: slotResolved.apiKey,
           messages: [
-            { role: 'system', content: FAST_SEMANTIC_SYSTEM_PROMPT },
+            { role: 'system', content: taskSystemPrompt(settings, 'timePlace') },
             { role: 'user', content: promptBody },
           ],
           requireEndMarker: true,

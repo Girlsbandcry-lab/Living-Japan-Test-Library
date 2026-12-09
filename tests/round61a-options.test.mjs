@@ -2,9 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyAdvancedBody, applyAdvancedHeaders, normalizeAdvancedOptions, parseAdvancedFields, postProcessSubApiMessages} from '../src/sub-api-options.js';
 import {createUserStore} from '../src/storage.js';
+import {normalizeSubApiPreset} from '../src/sub-api-config.js';
 import {sendSubApiRequest} from '../src/sub-api-client.js';
 import {restoreSubApiLocalFields,saveSubApiLocalFields,splitSubApiLocalFields} from '../src/sub-api-options-local.js';
 import {readSubApiPresetKey, readSubApiPresetHeaders, writeSubApiPresetKey, writeSubApiPresetHeaders, SUB_API_PRESET_KEYS_STORAGE_ID} from '../src/sub-api-credentials.js';
+
+test('新建、副本与旧内置种子的四项参数各自保留正确的选择',()=>{
+  const read = preset => [preset.maxTokens, preset.sendTemperature, preset.temperature, preset.promptPostprocess];
+  const now = [60000,false,1,'merge'], old = [8192,true,0.35,'default'];
+  const seed = {id:'custom_default',name:'默认独立副接口预设',maxTokens:8192,sendTemperature:true,temperature:0.35,promptPostprocess:'default'};
+  assert.deepEqual(read(normalizeSubApiPreset({})),now);
+  const updated = normalizeSubApiPreset(seed);
+  assert.deepEqual(read(updated),now);
+  assert.deepEqual(read(normalizeSubApiPreset({...updated,...seed})),old);
+  assert.deepEqual(read(normalizeSubApiPreset({...seed,id:'my-preset'})),old);
+  assert.deepEqual(read(normalizeSubApiPreset({...seed,temperature:0.5})),[8192,true,0.5,'default']);
+});
 
 test('JSON 三栏解析保护宿主和协议头，私有供应商头、正文凭据和正常模型参数允许随请求发出',()=>{
   const fields = {extraBody:'{"reasoning":{"effort":"high","api_key":"internal-fake"},"max_tokens":800}',
@@ -13,7 +26,7 @@ test('JSON 三栏解析保护宿主和协议头，私有供应商头、正文凭
       'cookie':'unit','Content-Length':'2','content-type':'text/plain'})};
   assert.deepEqual(parseAdvancedFields(fields),{extraBody:{reasoning:{effort:'high',api_key:'internal-fake'},max_tokens:800},
     excludeBody:['temperature','reasoning.effort'],extraHeaders:{'x-metrics':'unit','X-Account-Token':'Bearer local-unit'}});
-  assert.deepEqual(normalizeAdvancedOptions({}).promptPostprocess,'default');
+  assert.deepEqual(normalizeAdvancedOptions({}).promptPostprocess,'merge');
   assert.equal(normalizeAdvancedOptions({sendTemperature:false}).sendTemperature,false);
   assert.throws(()=>parseAdvancedFields({extraHeaders:'{\n "valid": "one",\n "bad header": "private-input"\n}'}),
     err=>err.field==='extraHeaders' && err.line===3 && err.column===1 && !err.message.includes('private-input'));

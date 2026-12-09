@@ -1,3 +1,5 @@
+import { taskSystemPrompt } from './task-system-prompts.js';
+export { WB_DIRECTORY_QUICK_CLASSIFY_PROMPT, STEPPED_AREA_SUGGEST_PROMPT } from './task-system-prompts.js';
 // Character dossiers, worldbook entry classification and broad-area suggestions.
 import { isContainerCardName } from './cast-character-reader.js';
 import { sendSubApiRequest } from './sub-api-client.js';
@@ -71,49 +73,12 @@ export function assembleCharacterDossierText(castSnapshot, {
   return parts.join('\n\n====================\n\n');
 }
 
-export const STEPPED_AREA_SUGGEST_PROMPT = [
-  '你是角色生活空间规划助手。请阅读玩家本次勾选的【世界观框架】、【本次待分析的角色设定】以及【所选范围大生活带目录（含一句话介绍）】，只为本次待分析的角色规划建议下钻的大生活带（忽略未勾选的路人或“旁白/模拟器/群像舞台”等非人物容器名）。',
-  '',
-  '规则：',
-  '1. 原设优先与实景投影：如果设定里写到了某角色居住、上学、上班或常去的真实街区、学校、车站或城市，优先匹配对应的大生活带编号；若设定里的学校或舞台是虚构名称（如“总武高中”“秀知院学园”等），请结合其地理原型或环境特征投影到当前目录中最吻合的真实大生活带；若原设明确锁定的城市完全不在本次目录内，在 `WARN:` 行用一句话如实提醒。',
-  '2. 三槽分开推荐：结合角色的年龄身份、居住经济条件、通勤上学距离与日常爱好，为每名角色判断 `单位类型: 学校` 或 `工作` 或 `无`，并分别为「居住大带」「学校或工作大带（无校/职填 无）」「休闲大带」挑选 1～2 个最合适的大生活带编号及简短理由；同时提取该角色在故事里最常用的简称或名字（如“雪之下雪乃”提炼“雪乃, 雪之下”）。',
-  '3. 每名角色必须独立占一段 `=== CHAR_AREA ===` 至 `=== END ===`，严禁把多名角色合并进同一段；内部思考请保持简练扼要，不要耗费过多字数反复纠结，优先确保把所有勾选角色的正文块完整输出。',
-  '4. 严格按下面的纯文本块格式输出，只填目录中真实存在的 A 编号，使用平实自然的现代白话，不要输出多余寒暄：',
-  '',
-  'WARN: 无（若有跨城市或目录外提醒就写一句说明）',
-  '=== CHAR_AREA ===',
-  '角色全名: ',
-  '常用简称: （逗号分隔，没有填 无）',
-  '单位类型: 学校',
-  '画像提炼: （35字内概括身份、居住经济档次、日常作息与核心爱好）',
-  '居住大带: A01（简短推荐理由）',
-  '学校或工作大带: A02（简短推荐理由；无校/职填 无）',
-  '休闲大带: A03（简短推荐理由）',
-  '推荐大带: A01（简短推荐理由）; A02（简短推荐理由）; A03（简短推荐理由）',
-  '=== END ===',
-].join('\n');
-
 const WB_QUICK_CLASSIFY_STORAGE_ID = 'living_japan_wb_quick_tags_v2';
-
-export const WB_DIRECTORY_QUICK_CLASSIFY_PROMPT = [
-  '你是世界书目录速览助手。下方是一份世界书的【纯标题与触发词简表】（不含正文）。',
-  '请根据条目标题与触发词，把每一行准确归入以下 6 个短分类之一：',
-  '- 世界观舞台（全局世界观、时代背景、学校/组织整体设定、历法、阵营总览）',
-  '- 地点与场景（具体空间、地点、部室、活动室、教室、实验室、走廊、逃生梯、住宅、店铺、街区等场景条目）',
-  '- 核心角色（单个主要登场人物的个人档案、人设、性格、外貌与背景；注意：仅限人物本体设定！）',
-  '- 配角与关系（次要配角、家人、群像名录、人物关系网）',
-  '- 剧情与事件（事件详情、委托、特训、合宿、打工、评鉴、日常事件、章节剧情、时空/叙事补充等；注意：即使标题里带角色名字，只要写的是具体事件/委托/剧情，一律归入“剧情与事件”，严禁归入角色！）',
-  '- 系统与格式（状态栏、输出规则、思维链、变量指令、好感度机制、正则样式）',
-  '',
-  '思考保持极简（每条直接定类，禁止逐条展开长篇分析），严格按每行 `序号: 分类名` 输出，不要漏行，不要写任何多余解释：',
-  '1: 世界观舞台',
-  '2: 地点与场景',
-  '3: 核心角色',
-].join('\n');
 
 export async function aiQuickClassifyWorldbookEntries({
   entries = [],
   context = null,
+  settings = null,
   subApiConfig = {},
   apiKey = undefined,
   readBatchApi = () => ({config:subApiConfig, apiKey}),
@@ -210,7 +175,7 @@ export async function aiQuickClassifyWorldbookEntries({
         context,
         ...api,
         messages: [
-          { role: 'system', content: WB_DIRECTORY_QUICK_CLASSIFY_PROMPT },
+          { role: 'system', content: taskSystemPrompt(settings, 'worldbookCatalog') },
           { role: 'user', content: lines },
         ],
         requireEndMarker: false,
@@ -511,6 +476,7 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
 
 export async function suggestCharacterLargeAreas({
   context = null,
+  settings = null,
   subApiConfig = {},
   apiKey = undefined,
   cards = [],
@@ -556,7 +522,7 @@ export async function suggestCharacterLargeAreas({
     config: subApiConfig,
     apiKey,
     messages: [
-      { role: 'system', content: STEPPED_AREA_SUGGEST_PROMPT },
+      { role: 'system', content: taskSystemPrompt(settings, 'castAreas') },
       {
         role: 'user',
         content: `${dossier}\n\n====================\n\n【所选范围大生活带目录（含一句话介绍）】\n${areaCatalogText}`,

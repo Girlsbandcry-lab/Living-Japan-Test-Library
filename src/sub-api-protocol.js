@@ -88,8 +88,8 @@ function effortFor(value) {
 }
 
 export function buildSubApiProtocolRequest({
-  format='openai_chat',url,model,apiKey,messages=[],stream=false,maxTokens=8192,
-  sendTemperature=true,temperature=0.35,reasoningEffort='low',
+  format='openai_chat',url,model,apiKey,messages=[],stream=false,maxTokens=60000,
+  sendTemperature=false,temperature=1,reasoningEffort='low',
 }={}) {
   format=protocol(format);
   model=String(model || '').trim();

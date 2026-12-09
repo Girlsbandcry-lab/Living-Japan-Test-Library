@@ -259,6 +259,7 @@ export function createAnchorWorkflow({
     render();
     try {
       const tags = await aiQuickClassifyWorldbookEntries({
+        settings: currentSettings(),
         entries: activeEntries,
         context: getContext?.(),
         readBatchApi: anchorBatchConnection(api.binding, resolvePlannerApi, getContext, Boolean(requests.customSender)),
@@ -319,6 +320,7 @@ export function createAnchorWorkflow({
 
     try {
       const res = await suggestCharacterLargeAreas({
+        settings: currentSettings(),
         context: getContext?.(),
         subApiConfig: api.config,
         apiKey: api.apiKey,
@@ -457,6 +459,7 @@ export function createAnchorWorkflow({
 
     try {
       const res = await proposeCharacterAnchorCandidates({
+        settings: currentSettings(),
         context: getContext?.(),
         catalog: cat,
         data: engine?.data || {},

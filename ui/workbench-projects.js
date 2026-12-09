@@ -134,7 +134,7 @@ export function createWorkbenchProjects({
   knownBoards, hostDoc, askWorkbenchModal, markDirty, renderActiveSector,
 }) {
   const {enterProjectView, pendingCount} = createProjectViews(state);
-  let characterRead = 0, summaryRead = 0;
+  let characterRead = 0, summaryRead = 0, previousDefaultProfile;
   function draftKeyOf(authorId, workId) {
     return JSON.stringify([authorId, workId]);
   }
@@ -222,7 +222,10 @@ export function createWorkbenchProjects({
     const liveSettings = bridge.store?.read?.()?.livingJapanSettings || null;
     const { profiles, defaultProfileId } = listCopilotConnectionProfiles(ctx, liveSettings);
     const sharedPool = Array.isArray(liveSettings?.subApiPresets) || Boolean(liveSettings?.subApiBindings);
-    if (state.selectedProfileId === undefined) state.selectedProfileId = defaultProfileId;
+    if (state.selectedProfileId === undefined || (state.followSharedProfile && state.selectedProfileId === previousDefaultProfile)) {
+      state.selectedProfileId = defaultProfileId;
+    }
+    previousDefaultProfile = defaultProfileId;
     const presets = normalizeSubApiPresets(liveSettings?.subApiPresets, liveSettings?.subApi);
     state.selectedProfileId = normalizeCopilotProjectBinding(state.selectedProfileId, presets, subApiProfileInventory(ctx), sharedPool);
     state.connectionProfiles = profiles.some(p => p.id === state.selectedProfileId) ? profiles : [
@@ -314,6 +317,7 @@ export function createWorkbenchProjects({
 
     draft.workbenchCopilot = {
       selectedProfileId: state.selectedProfileId ?? '',
+      ...(state.followSharedProfile && state.selectedProfileId === previousDefaultProfile ? { followSharedProfile: true } : {}),
       worldNotes: String(state.worldNotes || ''),
       surveyCustomText: String(state.surveyCustomText || ''),
       scaleLabel: String(state.surveyScaleLabel || ''),
@@ -338,7 +342,8 @@ export function createWorkbenchProjects({
     enterProjectView(draft);
     syncSelectionForDraft(draft);
     const cfg = draft.workbenchCopilot || {};
-    state.selectedProfileId = cfg.selectedProfileId;
+    state.followSharedProfile = cfg.followSharedProfile === true || cfg.selectedProfileId === undefined;
+    state.selectedProfileId = state.followSharedProfile ? undefined : cfg.selectedProfileId;
     refreshConnectionProfiles();
     state.checklist = Array.isArray(draft.workbenchChecklist)
       ? structuredClone(draft.workbenchChecklist)

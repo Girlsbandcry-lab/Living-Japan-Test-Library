@@ -1,3 +1,4 @@
+import { normalizeTaskSystemPrompts } from '../task-system-prompts.js';
 import { normalizeSubApiBindings } from '../sub-api-bindings.js';
 import { normalizeSubApiConfig, normalizeSubApiPresets } from '../sub-api-config.js';
 import { createSmartTextScanner, foldSmartKey } from '../smart-name-folding.js';
@@ -1341,6 +1342,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     defaults.preSendFastSemanticTimeoutSec = Number.isFinite(rawFastTimeout)
       ? Math.min(20, Math.max(2, Math.round(rawFastTimeout)))
       : 6;
+    defaults.taskSystemPrompts = normalizeTaskSystemPrompts(value.taskSystemPrompts);
     const rawSub = value.subApi && typeof value.subApi === 'object' ? value.subApi : (defaults.subApi || {});
     defaults.subApi = normalizeSubApiConfig(rawSub);
     const subPresets = normalizeSubApiPresets(value.subApiPresets, defaults.subApi);

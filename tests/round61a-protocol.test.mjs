@@ -5,7 +5,7 @@ import {
   resolveSubApiProtocolUrl,parseSubApiProtocolReply,readSubApiProtocolResponse,parseSubApiModelIds,
 } from '../src/sub-api-protocol.js';
 
-const fixture={url:'https://gateway.invalid/tenant/v2?sig=x%2Fy%2Bz',model:'sample',apiKey:'fixture-key',maxTokens:64000,temperature:.75,
+const fixture={url:'https://gateway.invalid/tenant/v2?sig=x%2Fy%2Bz',model:'sample',apiKey:'fixture-key',maxTokens:64000,sendTemperature:true,temperature:.75,
   stream:true,messages:[{role:'system',content:'场景'},{role:'user',content:'写一行'},{role:'assistant',content:'好的。'}]};
 const formats=SUB_API_PROTOCOL_FORMATS;
 const generate=(format,more={})=>buildSubApiProtocolRequest({...fixture,format,...more});

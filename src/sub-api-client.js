@@ -1,3 +1,4 @@
+import { assemblePresetFrame } from './sub-api-preset-frame.js';
 import { checkNamedPresetTemperature, namedProfileOverrides, processMainProfileRequest } from './sub-api-host-profile.js';
 import { restoreSubApiLocalFields } from './sub-api-options-local.js';
 import { normalizeSubApiConfig, normalizeSubApiPreset, normalizeSubApiPresets } from './sub-api-config.js';
@@ -38,44 +39,6 @@ export function mergeConsecutiveRoleMessages(messages = []) {
   const result = postProcessSubApiMessages(messages, 'merge');
   if (result.length === 1 && result[0].role === 'system') return [{ ...result[0], role: 'user' }];
   return result;
-}
-
-/**
- * Optionally borrows the head & tail anti-refusal framing prompts from SillyTavern's active preset,
- * stripping middle CoT / status / worldinfo / chat history blocks so structured Sub-API tasks stay clean.
- */
-export function applyBorrowedTavernPresetFrame(messages = [], context = null) {
-  const ctx = (typeof context === 'function' ? context() : context) || null;
-  const oai = ctx?.chatCompletionSettings;
-  const prompts = Array.isArray(oai?.prompts) ? oai.prompts : [];
-  if (!prompts.length) return messages;
-
-  const SKIP_IDENTIFIERS = new Set([
-    'worldInfoBefore', 'worldInfoAfter', 'personaDescription', 'charDescription',
-    'charPersonality', 'scenario', 'dialogueExamples', 'chatHistory', 'enhanceDefinitions',
-  ]);
-  const SKIP_CONTENT_RE = /(?:<think|<cot|思维链|状态栏|好感度|变量更新|mvu_update|\{\{livingjapan\}\}|\{\{ljworldcast\}\}|<time_loc>)/iu;
-
-  const activeSystemBlocks = prompts.filter(p => {
-    if (!p || typeof p !== 'object') return false;
-    if (p.marker === true || p.enabled === false) return false;
-    if (SKIP_IDENTIFIERS.has(String(p.identifier || ''))) return false;
-    const txt = String(p.content || '').trim();
-    if (!txt || txt.length > 900 || SKIP_CONTENT_RE.test(txt)) return false;
-    return true;
-  });
-
-  if (!activeSystemBlocks.length) return messages;
-  const headText = String(activeSystemBlocks[0]?.content || '').trim();
-  const tailText = activeSystemBlocks.length > 1
-    ? String(activeSystemBlocks.at(-1)?.content || '').trim()
-    : '';
-
-  const out = [];
-  if (headText) out.push({ role: 'system', content: headText });
-  out.push(...(Array.isArray(messages) ? messages : []));
-  if (tailText && tailText !== headText) out.push({ role: 'user', content: tailText });
-  return out;
 }
 
 export function extractInlineThinkBlocks(rawText) {
@@ -477,9 +440,8 @@ export async function sendSubApiRequest({
     includePreset: config.includePreset === true, enableWebSearch: config.enableWebSearch };
   if (normalized.mode === 'st_profile' && (!normalized.profileId || (normalized.presetId && normalized.profileId === '__active__'))) throw new Error(UNBOUND_SUB_API_ERROR);
   stream = stream !== false && normalized.stream;
-  const framedInput = normalized.borrowPresetFrame
-    ? applyBorrowedTavernPresetFrame(messages, context)
-    : messages;
+  const framedInput = assemblePresetFrame(messages, context, normalized.presetFrame);
+  if (normalized.presetFrame.mode !== 'off') normalized.includePreset = false;
   const mergedMessages = postProcessSubApiMessages(framedInput, normalized.promptPostprocess);
   if (!mergedMessages.length) {
     throw new Error('发送给副接口的消息内容为空。');

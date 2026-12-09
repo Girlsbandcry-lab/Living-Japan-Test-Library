@@ -69,7 +69,7 @@ test('Step 2B 设置默认值与边界归一化：快读语义默认关闭、宽
   const engine = await createTestEngine();
   const def = engine.normalizeSettings({});
   assert.equal(def.castSourceMode, 'main_tag');
-  assert.equal(def.subApi.maxTokens, 8192, '思考模型兼容默认 subApi.maxTokens 应对齐为 8192');
+  assert.equal(def.subApi.maxTokens, 60000, '新预设默认最大回复长度为 60000');
   assert.equal(def.preSendFastSemanticEnabled, false, '发送前快读语义模式必须默认关闭');
   assert.equal(def.preSendFastSemanticTimeoutSec, DEFAULT_FAST_SEMANTIC_TIMEOUT_SEC);
   assert.ok(def.preSendFastSemanticTimeoutSec >= 5 && def.preSendFastSemanticTimeoutSec <= 8, '默认超时须落在 5~8 秒区间');
@@ -795,10 +795,6 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
       const rootEl = document.getElementById(layout === 'desktop' ? 'set12Content' : 'settingsScroll');
       check(Boolean(rootEl), '设置容器应存在');
 
-      const isFullCastLayout = layout === 'desktop' || layout === 'mobile';
-
-      if (isFullCastLayout) {
-        // Desktop & Mobile Narrow: full 3 groups (角色定位与故事视角 / 聊天读取与时间地点识别 / 多渠道副接口预设库) + mode auto-collapse
         check(Boolean(rootEl.querySelector('#lj-settings-cast-group')), `${layout} 必须渲染「角色定位与故事视角」分组`);
         check(Boolean(rootEl.querySelector('#lj-settings-chatread-group')), `${layout} 必须渲染「聊天读取与时间地点识别」分组`);
         check(Boolean(rootEl.querySelector('#lj-settings-subapi-group')), `${layout} 必须渲染「多渠道副接口预设库」分组`);
@@ -823,12 +819,6 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
         await new Promise(r => setTimeout(r, 25));
         check(storeState.livingJapanSettings.preSendFastSemanticEnabled === true, '点击开关应开启模糊时间与地点辅助识别');
         check(Boolean(rootEl.querySelector('[data-subapi-slot="fuzzyTimePlace"]')), '开启模糊识别后必须展开其专属副接口与等待秒数');
-      } else {
-        // PC Vertical ('portrait' without phoneLayoutOnly): strictly browsing-focused per 2026-12-08 拍板记录(1), no multi-channel preset drawers
-        check(!rootEl.querySelector('#lj-settings-subapi-group'), '电脑竖版仅承载聊天侧栏浏览职责，不应平铺多渠道副接口预设抽屉');
-        check(Boolean(rootEl.querySelector('[data-settings-action="open-cast-panel"]')), '电脑竖版仍保留打开常驻据点入口');
-      }
-
       // 1B) Verify Quick Controls syncs immediately back into Settings auto-collapse!
       const quickMenuHost = document.createElement('div');
       document.body.appendChild(quickMenuHost);
@@ -846,9 +836,7 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
       quickMenuHost.querySelector('[data-cast-mode="inline"]').click();
       await new Promise(r => setTimeout(r, 30));
       check(storeState.livingJapanSettings.castTrackingEnabled === true && storeState.livingJapanSettings.castSourceMode === 'main_tag', '快捷控制菜单应同步切回正文顺带模式');
-      if (isFullCastLayout) {
-        check(Boolean(rootEl.querySelector('[data-settings-common="castNarrativeIdentity"]')), '从快捷菜单开启角色定位后，常用设置必须实时同步展开子项');
-      }
+      check(Boolean(rootEl.querySelector('[data-settings-common="castNarrativeIdentity"]')), '从快捷菜单开启角色定位后，常用设置必须实时同步展开子项');
 
       // 1C) Verify 设置 -> 资料与管理 -> 配套世界书 foolproof ask dialog when global worldbook/{{livingjapan}} is missing
       settingsMod.openTab('backup');
@@ -1276,7 +1264,7 @@ test('Section 12 多渠道副接口预设库、密钥隔离、拉取模型列表
 
   const presets = normalizeSubApiPresets([
     { id: 'ds_fast', name: 'DeepSeek 快读', url: 'https://api.deepseek.example/v1', model: 'deepseek-chat', apiKey: 'sk-should-be-stripped' },
-    { id: 'gemini_think', name: 'Gemini 选址', url: 'https://api.gemini.example/v1beta/openai', model: 'gemini-2.5-pro', borrowPresetFrame: true },
+    { id: 'gemini_think', name: 'Gemini 选址', url: 'https://api.gemini.example/v1beta/openai', model: 'gemini-2.5-pro', presetFrame: {mode:'live'} },
   ]);
   assert.equal(presets.length, 2);
   assert.equal('apiKey' in presets[0], false, '预设配置对象严禁保留明文 apiKey 以免混入个人备份 JSON');
@@ -1300,7 +1288,7 @@ test('Section 12 多渠道副接口预设库、密钥隔离、拉取模型列表
   const resolvedPlanner = resolveSubApiSlotConfig({ subApiPresets: presets, subApiBindings: bindings }, 'anchorPlanner', null, memStorage);
   assert.equal(resolvedPlanner.config.mode, 'custom_direct');
   assert.equal(resolvedPlanner.config.model, 'gemini-2.5-pro');
-  assert.equal(resolvedPlanner.config.borrowPresetFrame, true);
+  assert.equal(resolvedPlanner.config.presetFrame.mode, 'live');
   assert.equal(resolvedPlanner.apiKey, 'sk-gm-secret');
 
   // Model list fetching (`GET .../models`)
@@ -1320,7 +1308,7 @@ test('Section 12 多渠道副接口预设库、密钥隔离、拉取模型列表
   });
   assert.deepEqual(models.models, ['deepseek-chat', 'deepseek-reasoner']);
 
-  // Live SSE streaming (`stream: true`) with reasoning + content progress callbacks + borrowPresetFrame
+  // Live SSE streaming (`stream: true`) with reasoning + content progress callbacks + current preset prompt order
   const progressEvents = [];
   const sseChunks = [
     'data: {"choices":[{"delta":{"reasoning_content":"先核对千叶海滨新都心"}}]}\n\n',
@@ -1371,8 +1359,8 @@ test('Section 12 多渠道副接口预设库、密钥隔离、拉取模型列表
     },
   });
   assert.equal(seenBody.stream, true);
-  assert.ok(seenBody.messages.some(m => m.content.includes('【破限首框】')), 'borrowPresetFrame 应借用首尾防拒答外框');
-  assert.ok(!seenBody.messages.some(m => m.content.includes('<thinking>')), 'borrowPresetFrame 必须智能剥离中间思维链块');
+  assert.ok(seenBody.messages.some(m => m.content.includes('【破限首框】')), '跟随酒馆的当前预设应发送已启用的第一块');
+  assert.ok(seenBody.messages.some(m => m.content.includes('<thinking>')), '跟随模式应保留中间已启用的文本块');
   assert.ok(progressEvents.length >= 2 && progressEvents.some(p => p.reasoningChars > 0 && p.contentChars > 0), 'SSE 流式过程必须实时回调思考与输出字数');
   assert.match(streamRes.text, /雪之下雪乃/);
 

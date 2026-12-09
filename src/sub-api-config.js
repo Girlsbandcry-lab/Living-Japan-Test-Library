@@ -1,3 +1,4 @@
+import { normalizePresetFrame } from './sub-api-preset-frame.js';
 import { normalizeAdvancedOptions } from './sub-api-options.js';
 
 // LJ-R61A-PRESETS: the stored preset and the sending client share the same field contract.
@@ -30,11 +31,11 @@ export function normalizeSubApiConfig(raw = {}) {
     viaTavern: src.viaTavern !== false,
     timeoutSec: Math.round(bounded(src.timeoutSec, 300, 1, 86400)),
     stream: src.stream !== false,
-    maxTokens: Math.round(bounded(src.maxTokens, 8192, 64, Number.MAX_SAFE_INTEGER)),
-    temperature: Math.round(bounded(src.temperature, 0.35, 0, 2) * 100) / 100,
+    maxTokens: Math.round(bounded(src.maxTokens, 60000, 64, Number.MAX_SAFE_INTEGER)),
+    temperature: Math.round(bounded(src.temperature, 1, 0, 2) * 100) / 100,
     ...advanced,
     reasoningEffort: choice(src.reasoningEffort, ['low', 'medium', 'high', 'none'], 'low'),
-    borrowPresetFrame: src.borrowPresetFrame === true,
+    presetFrame: normalizePresetFrame(src.presetFrame),
   };
 }
 
@@ -42,8 +43,13 @@ export function normalizeSubApiPreset(raw = {}, index = 0) {
   const src = raw || {};
   const id = text(src.id).replace(/[^a-zA-Z0-9_-]/gu, '_') || (index ? 'custom_' + (index + 1) : 'custom_default');
   const name = (text(src.name) || '独立副接口预设 ' + (index + 1)).slice(0, 48);
-  const { presetId, ...fields } = normalizeSubApiConfig({ ...src, mode: src.mode || 'custom_direct', presetId: id });
-  return { id, name, ...fields };
+  // LJ-R62A-DEFAULTS: migrate only the original seed, and remember when it has adopted these defaults.
+  const seed = id === 'custom_default' && name === '默认独立副接口预设';
+  const oldSeed = seed && !src.defaultsRevision && src.maxTokens === 8192 && src.temperature === 0.35 &&
+    src.sendTemperature === true && src.promptPostprocess === 'default';
+  const values = oldSeed ? { ...src, maxTokens: undefined, temperature: undefined, sendTemperature: undefined, promptPostprocess: undefined } : src;
+  const { presetId, ...fields } = normalizeSubApiConfig({ ...values, mode: src.mode || 'custom_direct', presetId: id });
+  return { id, name, ...(seed ? { defaultsRevision: 2 } : {}), ...fields };
 }
 
 export function normalizeSubApiPresets(rawList, legacy = null) {
