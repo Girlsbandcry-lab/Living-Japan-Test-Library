@@ -7,28 +7,33 @@ export const pinIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="16" h
 
 function avatarOptions(row) {
   const option = (value,label,disabled) => '<option value="'+value+'"'+(row.avatarSource === value ? ' selected' : '')+(disabled?' disabled':'')+'>'+label+'</option>';
-  return '<div class="lj-roster-avatar-options"><label>图钉样式 <select data-roster-option="source">'+
+  return '<div class="lj-roster-avatar-options"><button type="button" data-roster-act="visible" aria-pressed="'+row.visible+
+    '" aria-label="'+esc((row.visible?'隐藏':'显示')+row.name+'的图钉')+'">'+(row.visible?'隐藏图钉':'显示图钉')+'</button><label>图钉样式 <select data-roster-option="source">'+
     option('card','酒馆头像',false)+option('upload','自定义头像',!row.hasUpload)+option('pin','名字首字',false)+'</select></label>'+
     '<button type="button" data-roster-act="upload">'+(row.hasUpload?'替换头像':'上传头像')+'</button>'+
     '<input type="file" data-roster-file accept="image/*" hidden>'+
     (row.hasUpload?'<button type="button" data-clear-ready="true" data-roster-act="clear">清除自定义头像</button>':'')+
+    (row.isManuallyBound?'<button type="button" data-roster-act="unbind" data-clear-ready="true">解除手动指派</button>':'')+
     (!row.cardUrl && row.avatarSource==='card'?'<span class="lj-roster-no-avatar">暂无对应头像，显示名字首字。</span>':'')+'</div>';
 }
+// LJ-CAST-ROSTER-ROW: one actor, independent map, route and avatar actions.
 function rowHtml(row,editingId) {
   const editing = row.id === editingId;
-  const face = '<span class="lj-roster-face" data-cast-tone="'+row.tone+'" aria-hidden="true">'+esc(Array.from(row.nickname.trim())[0] || '人')+
-    (row.avatarUrl?'<img src="'+esc(row.avatarUrl)+'" alt="" decoding="async">':'')+'</span>';
-  const endpoint=kind=>'<button type="button" data-roster-act="'+kind+'"'+(row.canDestination?'':' disabled')+'></button>';
+  const face = '<button type="button" class="lj-roster-face" data-roster-act="avatar" data-cast-tone="'+row.tone+
+    '" aria-expanded="'+editing+'" aria-label="'+esc(row.name+'的头像与图钉设置')+'" title="头像与图钉设置">'+esc(Array.from(row.nickname.trim())[0] || '人')+
+    (row.avatarUrl?'<img src="'+esc(row.avatarUrl)+'" alt="" decoding="async">':'')+'</button>';
+  const endpoint=(kind,short)=>'<button type="button" data-roster-act="'+kind+'"'+(row.canDestination?'':' disabled')+'>'+short+'</button>';
+  const focusAttrs=' data-roster-act="focus" aria-label="'+esc('快速定位'+row.name)+'"'+(row.canFocus?'':' disabled');
   return '<li data-roster-id="'+esc(row.id)+'">'+
-    '<div class="lj-roster-identity"><button type="button" class="lj-roster-copy" data-roster-act="focus" title="'+
-    esc([row.name,row.placeLabel,row.activity].filter(Boolean).join(' · '))+'"'+(row.canFocus?'':' disabled')+'>'+face+
-    '<span class="lj-roster-text"><span class="lj-roster-name"><b>'+esc(row.nickname)+'</b>'+
-    (row.stamp?'<small class="lj-roster-stamp">'+esc(row.stamp)+'</small>':'')+'</span><span class="lj-roster-place">'+esc(row.placeLabel)+'</span></span></button>'+
-    '<button type="button" class="lj-roster-edit" data-roster-act="avatar" aria-expanded="'+editing+'" aria-label="设置'+esc(row.name)+'的头像" title="头像与指派设置">⋯</button>'+
-    '<button type="button" class="lj-roster-pin" data-roster-act="visible" aria-pressed="'+row.visible+'" title="'+(row.visible?'隐藏':'显示')+esc(row.name)+'的图钉">'+pinIcon+'</button></div>'+
-    '<div class="lj-roster-actions">'+endpoint('origin')+endpoint('destination')+
-    '<button type="button" data-roster-act="assign" hidden>移至此</button></div>'+
-    (editing?avatarOptions(row)+(row.isManuallyBound?'<button type="button" data-roster-act="unbind" data-clear-ready="true">解除手动指派</button>':''):'')+'</li>';
+    '<div class="lj-roster-identity">'+face+'<button type="button" class="lj-roster-copy lj-roster-name"'+focusAttrs+
+    ' title="'+esc([row.name,row.stamp,row.placeLabel].filter(Boolean).join(' · '))+'"><b>'+esc(row.nickname)+'</b></button>'+
+    endpoint('origin','起')+endpoint('destination','终')+
+    '<button type="button" class="lj-roster-quick-focus"'+focusAttrs+' title="'+esc('快速定位'+row.name)+'">'+pinIcon+'</button></div>'+
+    '<div class="lj-roster-location">'+(row.placeType?'<span class="lj-place-chip lj-roster-type" title="'+esc(row.placeType)+'">'+esc(row.placeType)+'</span>':'')+
+    '<span class="lj-roster-place" title="'+esc(row.placeLabel)+'">'+esc(row.placeLabel)+'</span>'+
+    '<button type="button" data-roster-act="assign" hidden>移到这</button></div>'+
+    (row.intro?'<span class="lj-roster-intro" title="'+esc(row.intro)+'">'+esc(row.intro)+'</span>':'')+
+    (editing?avatarOptions(row):'')+'</li>';
 }
 function anchorsHtml(anchors,open) {
   if (!anchors.length) return '';
@@ -89,10 +94,11 @@ export function createMapCastRoster({root,bridge,onFocus,onEndpoint,onAssign,onJ
         const fresh=item.content.firstElementChild, node=view?.node || fresh;
         if(view) node.replaceChildren(...fresh.childNodes);
         view={node,html};rowViews.set(row.id,view);
-        applyContext(row,node);
         if(wasFocused && token) [...node.querySelectorAll('button,input,select')]
           .find(n=>n.dataset.rosterAct===token || n.dataset.rosterOption===token)?.focus({preventScroll:true});
       }
+      const placeId=row.entity?.id || '';
+      if(view.placeId!==placeId) {view.placeId=placeId;applyContext(row,view.node);}
       if (row.id===selectedId) view.node.dataset.current='true'; else delete view.node.dataset.current;
       if(list.children[index]!==view.node)list.insertBefore(view.node,list.children[index] || null);
       retained.add(row.id);
@@ -187,7 +193,9 @@ export function createMapCastRoster({root,bridge,onFocus,onEndpoint,onAssign,onJ
       const chosen=routeView[kind+'Actor']?.id===row.id;
       if(button.getAttribute('aria-pressed')!==String(chosen)) {
         button.setAttribute('aria-pressed',String(chosen));
-        button.textContent=chosen?'✓ '+label:'设为'+label;
+        const description=(chosen?'取消':'设为')+label+'：'+row.name;
+        button.setAttribute('aria-label',description);
+        button.title=description;
         if(chosen)button.dataset.clearReady='true';else delete button.dataset.clearReady;
       }
       button.toggleAttribute('data-guide',Boolean(row.canDestination && !routeView[kind] && routeView[other+'Actor'] && routeView[other+'Actor'].id!==row.id));
@@ -197,7 +205,7 @@ export function createMapCastRoster({root,bridge,onFocus,onEndpoint,onAssign,onJ
     assign.hidden=!focusPlace;
     assign.disabled=here;
     assign.classList.toggle('lj-roster-here',here);
-    const label=here?'✓ 在此':'移至此';
+    const label=here?'✓ 在此':'移到这';
     if(assign.textContent!==label)assign.textContent=label;
   }
   return {update,select,setContext,toggleAll,getRows:()=>rows,destroy(){alive=false;revision++;root.removeEventListener('click',click);root.removeEventListener('change',change);root.removeEventListener('error',imageError,true);root.replaceChildren();}};

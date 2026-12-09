@@ -14,6 +14,18 @@ const place={id:'P1',name:'舞台',coordinates:[139.7,35.6]};
 const snapshot={characters:[{id:'yuzu',name:'柚子',placeEntity:place,status:'正收拾琴盒'},{id:'npc',name:'其他卡',isUnknown:true}],
   anchoredCharacters:[{name:'柚子',aliases:['小柚'],home:{path:'东京·家',entityId:'HOME'}}]};
 
+test('名录只用已有地点类型和一句话，省略重复内容，不用推测据点补位置',()=>{
+  const characters=[
+    {name:'琴音',placeEntity:{...place,displayType:'练习室',shortIntro:'午后开放。周末预约。'},status:'正在排练'},
+    {name:'千代',placeEntity:{...place,type:'剧场',summary:'舞台'},status:'收拾道具'},
+    {name:'晴',isUnknown:true,shortLabel:'旧家'},
+  ];
+  const [first,second,unknown]=buildMapCastRows({characters});
+  assert.equal(first.placeType,'练习室');assert.equal(first.intro,'午后开放。');
+  assert.equal(second.placeType,'剧场');assert.equal(second.intro,'收拾道具');
+  assert.equal(unknown.placeLabel,'位置待确认');assert.equal(unknown.placeType,'');assert.equal(unknown.intro,'');
+});
+
 test('头像只取当前卡/群成员及明确玩家人格；头像与显隐按账号、角色、故事、板块及显式作品隔离',()=>{
   const userStore=account(), otherStore=account();
   const context={...ctx,accountStorage:userStore};
@@ -180,10 +192,19 @@ test('三种窗口昼夜点选、修改图钉和头像、照片中心裁为64方
       const nextButton=another.querySelector('[data-roster-act=destination]'), scroll=query('.lj-cast-roster-list');
       scroll.scrollTop=120;
       api.setContext(snap.characters[0].placeEntity,{origin:snap.characters[0].placeEntity,originActor:{id:'0'}});
-      ok(first.querySelector('[data-roster-act=origin]').textContent==='✓ 起点'&&first.querySelector('.lj-roster-here').disabled,'现有起点勾选且同地指派安静');
+      const origin=first.querySelector('[data-roster-act=origin]'), top=first.querySelector('.lj-roster-identity');
+      ok(origin.textContent==='起'&&origin.getAttribute('aria-pressed')==='true'&&first.querySelector('.lj-roster-here').disabled,'起点简写、高亮且同地指派安静');
+      ok(top.contains(origin)&&top.contains(first.querySelector('[data-roster-act=destination]'))&&top.contains(first.querySelector('.lj-roster-quick-focus')),'头像、姓名、起终和定位同排');
+      ok(!first.querySelector('[data-roster-act=go]')&&!first.textContent.includes('⋯'),'行内无需重复出发按钮及头像菜单按钮');
+      ok(first.querySelector('.lj-roster-location').contains(first.querySelector('.lj-roster-place'))&&first.querySelector('.lj-roster-intro').textContent==='排练进行中','第二行为真实地点，第三行为已知的一句话');
+      first.querySelector('.lj-roster-quick-focus').click();ok(events.at(-1)==='focus0'&&first.querySelector('.lj-roster-quick-focus').getAttribute('aria-label').includes('定位'),'独立快速定位同步选中角色');
       ok(nextButton.hasAttribute('data-guide')&&nextButton===another.querySelector('[data-roster-act=destination]'),'终点引导保留原按钮');
       api.setContext(null,{});ok(nextButton===another.querySelector('[data-roster-act=destination]')&&first===query('[data-roster-id="0"]')&&scroll.scrollTop===120,'清空后原行、控件与滚动位置保留');
+      ok(!query('[data-roster-act=visible]'),'单人图钉收在头像设置里');
+      const focusEvents=events.filter(e=>e==='focus0').length;act('avatar');
+      ok(events.filter(e=>e==='focus0').length===focusEvents,'编辑头像不触发快速定位');
       act('visible');ok(!api.getRows()[0].visible && query('[data-roster-act=visible]').getAttribute('aria-pressed')==='false','图钉关闭仍保留名录');
+      act('avatar');
       api.toggleAll();ok(api.getRows().every(r=>r.visible),'部分时总控恢复全显');
       api.toggleAll();ok(api.getRows().every(r=>!r.visible),'再次总控隐藏全员');
       api.update({...snap,characters:[snap.characters[0]]});
@@ -215,6 +236,11 @@ test('三种窗口昼夜点选、修改图钉和头像、照片中心裁为64方
       ok(query('[data-roster-act=destination]').disabled&&query('[data-roster-act=origin]').disabled&&query('[data-roster-act=focus]').disabled,'无有效端点时禁用');
       api.update({...snap,chatId:'B'},{mapId:'side',canDestination:entity=>Boolean(entity)});
       ok(!query('[data-roster-act=destination]').disabled,'有真实地点的独立板块也可以出发');
+      const ch=snap.characters[0],sameName={...ch.placeEntity,id:'另一个同名地点'};
+      api.setContext(sameName,{});ok(!query('[data-roster-act=assign]').disabled,'同名地点不能当作在此');
+      const target=query('[data-roster-id="0"]');
+      api.update({...snap,chatId:'B',characters:[{...ch,placeEntity:sameName}]},{mapId:'side'});
+      ok(query('[data-roster-id="0"]')===target&&query('[data-roster-act=assign]').disabled,'同名同类型的地点改派按实体编号刷新在此');
     }finally{api.destroy();}
   },{'/unused-fixture':{}}),['ok','ok','ok']);
 });

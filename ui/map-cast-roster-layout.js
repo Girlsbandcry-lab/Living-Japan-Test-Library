@@ -80,6 +80,7 @@ export function createMapCastRosterLayout(drawer,isFull) {
     const range=b-t;
     const header=drawer.querySelector('header'), footer=drawer.querySelector('footer'), focus=drawer.querySelector('[data-roster-focus]');
     drawer.classList.toggle('lj-cast-roster--tight',phone && range<220);
+    drawer.style.width=width+'px';
     const fixed=header.offsetHeight+(focus?.offsetHeight || 0)+(footer?.offsetHeight || 0)+2;
     let bottom=full && phone && range>fixed+120?Math.min(b,H-44):b;
     let mapTop=t;
@@ -95,13 +96,16 @@ export function createMapCastRosterLayout(drawer,isFull) {
       full && !wide?Math.max(t,Math.min(44,bottom-fixed-76)):t;
     if(full && !phone && !wide) bottom=Math.min(bottom,Math.max(H*.55,top+fixed+76));
     const maxHeight=Math.max(1,bottom-top);
-    drawer.style.width=width+'px';
     drawer.style.maxHeight=maxHeight+'px';
     const row=drawer.querySelector('.lj-roster-list>li');
     if(row && list && list.scrollHeight>list.clientHeight+2 && !drawer.querySelector('[data-roster-act=avatar][aria-expanded=true]')) {
-      const rowHeight=row.offsetHeight;
-      const count=Math.floor((maxHeight-fixed)/rowHeight);
-      if(count>=1) drawer.style.maxHeight=(fixed+count*rowHeight)+'px';
+      let used=0;
+      for(let item=row;item;item=item.nextElementSibling) {
+        const height=item.offsetHeight;
+        if(used+height>maxHeight-fixed) break;
+        used+=height;
+      }
+      if(used) drawer.style.maxHeight=(fixed+used)+'px';
     }
     const height=drawer.offsetHeight;
     const y=phone && full?bottom-height:clamp(desiredY+(canDrag()?dy:0),top,Math.max(top,bottom-height));

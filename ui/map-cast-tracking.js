@@ -6,14 +6,14 @@ import { createMapCastDeparture } from './map-cast-departure.js';
 
 // LJ-R61B-MAP-CAST: camera frames move pins; roster changes never enter the place renderer.
 export function createMapCastTracking({ bridge, board, controls, getMap, isFull, getSelectedPlace,
-  isActive, allowTracking, focusIntent, focusCurrent, jumpAnchor, onFocusPlace, getRouteView, onEndpoint, onMode, onClear, onDepart, notify }) {
+  isActive, allowTracking, focusIntent, focusCurrent, jumpAnchor, onFocusPlace, getRouteView, onRowsChange, onEndpoint, onMode, onClear, onDepart, notify }) {
   const doc = controls[0].ownerDocument;
   const drawer = doc.createElement('section'), root = doc.createElement('div');
   drawer.className = 'lj-map-cast-drawer';
   drawer.id = 'lj-map-cast-drawer';
   drawer.hidden = true;
   drawer.setAttribute('aria-label','角色名录与指派');
-  drawer.innerHTML = '<header data-cast-roster-head><strong>角色名录</strong><small data-roster-count></small><button type="button" data-cast-pins></button><button type="button" data-cast-refine title="角色定位">定位</button><button type="button" data-cast-close aria-label="收起角色名录">×</button></header><div data-roster-focus hidden></div>';
+  drawer.innerHTML = '<header data-cast-roster-head><strong>角色名录</strong><small data-roster-count></small><button type="button" data-cast-pins></button><button type="button" data-cast-close aria-label="收起角色名录">×</button></header><div data-roster-focus hidden></div>';
   const headerCount=drawer.querySelector('[data-roster-count]'), allPins=drawer.querySelector('[data-cast-pins]');
   const focusStrip=drawer.querySelector('[data-roster-focus]'), footer=doc.createElement('footer');
   drawer.append(root,footer);
@@ -59,8 +59,7 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     for (const toggle of toggles) toggle.setAttribute('aria-expanded','false');
     if (restoreFocus) opener?.focus({preventScroll:true});
   }
-  const manage=()=>{closeDrawer(); return run(()=>bridge.openCastAnchorPlanner?.());};
-  const departure=createMapCastDeparture({host:footer,onMode,onClear,onDepart,onManage:manage,onClose:closeDrawer,isMobile:layout.isPhone});
+  const departure=createMapCastDeparture({host:footer,onMode,onClear,onDepart,notify,onClose:closeDrawer,isMobile:layout.isPhone});
   function syncRoute() {
     const entity=getSelectedPlace(), label=entity?.name || entity?.label || '';
     if(entity?.id!==lastFocus || label!==lastFocusLabel) {
@@ -71,15 +70,14 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     }
     const route=getRouteView?.() || {};
     roster.setContext(entity,route);
-    const key=JSON.stringify([route.origin?.id, route.destination?.id, route.originActor?.name,route.destinationActor?.name,
-      route.origin?.name,route.destination?.name,route.mode,route.modes,route.pending,route.ready,layout.isPhone()]);
+    const key=JSON.stringify([route.originActor?.id,route.destinationActor?.id,route.originActor?.name,route.destinationActor?.name,
+      route.originActor?.displayName,route.destinationActor?.displayName,route.mode,route.modes,route.pending,route.ready,layout.isPhone()]);
     if(key!==lastRouteKey) {lastRouteKey=key;departure.update(route);}
   }
   drawer.addEventListener('click', event=>{
     const button=event.target.closest('button');
     if (!button) return;
     if (button.hasAttribute('data-cast-close')) closeDrawer(true);
-    if (button.hasAttribute('data-cast-refine')) manage();
     if (button.hasAttribute('data-cast-pins')) roster.toggleAll();
   });
   const gestures=bindMapCastRosterGestures({drawer,toggles,isPhone:layout.isPhone,isFull,close:closeDrawer,canDrag:layout.canDrag,dragBy:layout.dragBy});
@@ -111,6 +109,7 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     rows = next;
     pins?.setPoints(rows.filter(row => row.entity));
     updateControls();
+    if (isActive() && allowTracking() && snapshot) onRowsChange?.(rows,snapshot.chatId);
     syncRoute();
   }
   const run = fn => Promise.resolve().then(fn).catch(error => { if (!dead) notify(error.message || String(error)); });
@@ -167,6 +166,7 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     const enabled = allowTracking();
     if (!force && previousMap === map && snapshot === next && previousEnabled === enabled) { syncRoute(); return; }
     if (snapshot?.chatId !== next?.chatId || !enabled) {
+      departure.cancelAutoClose();
       selectedId = '';
       pins?.setSelected('');
       map?.cancelCastFlight?.();
