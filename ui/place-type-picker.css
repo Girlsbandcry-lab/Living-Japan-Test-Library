@@ -11,6 +11,8 @@
 .lj-type-sheet-backdrop .lj-type-sheet [hidden]{display:none!important}
 .lj-type-sheet-backdrop .lj-type-sheet-head,.lj-type-sheet-backdrop .lj-type-sheet-search{display:flex; align-items:center; gap:6px; flex:none; margin:0; padding:5px 9px}
 .lj-type-sheet-backdrop .lj-type-sheet-head{justify-content:space-between}
+body[data-layout="desktop"] .lj-place-editor .lj-type-sheet-head{justify-content:flex-start}
+body[data-layout="desktop"] .lj-place-editor .lj-type-sheet-search [data-type-clear]{order:-1}
 .lj-type-sheet-backdrop .lj-type-sheet-head strong{font-size:14px}
 .lj-type-sheet-backdrop .lj-type-sheet-search input{flex:1; min-width:0; max-width:100%; margin:0; min-height:30px; padding:4px 7px; color:var(--pt-ink); background:var(--pt-aside); border:1px solid var(--pt-line); border-radius:4px}
 .lj-type-sheet-backdrop .lj-type-sheet button{width:auto; min-width:0; height:auto; min-height:28px; padding:4px 7px; border:1px solid var(--pt-line); border-radius:4px; background:var(--pt-bg); color:var(--pt-ink); font:inherit; font-size:12px; text-shadow:none; line-height:1.4; cursor:pointer; white-space:normal; overflow-wrap:anywhere}
