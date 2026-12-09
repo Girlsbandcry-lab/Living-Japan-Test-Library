@@ -95,6 +95,7 @@ export function createAnchorEvents({
       modalState.selectedWorldKeys.clear();
       modalState.selectedCharKeys.clear();
       modalState.includePersona = false;
+      modalState.includeMainStory = false;
       modalState.includeCardBio = false;
       modalState.selectedScopeIds.clear();
       modalState.suggestedCharacters = [];

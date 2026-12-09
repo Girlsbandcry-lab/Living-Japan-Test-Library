@@ -103,6 +103,7 @@ export function createCastAnchorPlannerModal({
     pickerState: {},
     customSummaryOpen: false,
     customSummaryText: '',
+    includeMainStory: false,
     includeCardBio: false,
     personaInfo: null,
     includePersona: false,

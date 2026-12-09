@@ -36,6 +36,9 @@ test('问卷只收选中标题，首次参谋聊天后批写可继续使用亲�
   const first=captureWorkbenchRequest('discussion',state,draft,{taskKind:'plan-checklist'});
   assert.equal(first.startsDiscussion,true);
   assert.deepEqual(first.input.blueEntries,[{title:'兼职排班',content:'礼拜三晚上值班',position:1}]);
+  state.includeMainStory=true;
+  assert.equal(captureWorkbenchRequest('discussion',state,draft).includeStory,true);
+  assert.equal(captureWorkbenchRequest('survey',state,draft).includeStory,false);
   state.discussionStarted=true;
   assert.deepEqual(captureWorkbenchRequest('batch',state,draft).input.blueEntries,first.input.blueEntries);
 });
@@ -60,7 +63,10 @@ test('摘要与讨论真实消息使用同一过滤、截断、轮数与 Token �
   assert.equal(request.input.spatialTitles.length,100);
   assert.equal(request.input.pickedTitles.length,40);
   assert.equal(request.input.checklist.length,30);
-  assert.deepEqual(messages.slice(1,-1).map(m=>m.content),state.aiChatHistory.slice(2,12).map(m=>m.text));
+  assert.deepEqual(messages.slice(0,3).map(m=>m.role),['system','system','user']);
+  assert.match(messages[2].content,/所选世界书设定/);
+  assert.equal(messages.at(-1).content,'今天的讨论');
+  assert.deepEqual(messages.slice(3,-1).map(m=>m.content),state.aiChatHistory.slice(2,12).map(m=>m.text));
   for(const term of ['目录号99','素材号39','目标号29','已勾角色','已勾总结']) assert.ok(html.includes(term)&&joined.includes(term),term);
   for(const term of ['目录号100','素材号40','目标号30','未勾角色','空蓝灯','原名甲','本地正文甲','本地正文乙','外来系统字句']) assert.ok(!html.includes(term)&&!joined.includes(term),term);
   assert.match(html,/5 轮（10 条）/u); assert.match(html,/本地底表词条正文 0 B/u);

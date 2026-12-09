@@ -1,4 +1,4 @@
-import {availableFramePresets, framePresetBlocks, frameSlotLabel, normalizePresetFrame, orderFrameBlocks} from '../src/sub-api-preset-frame.js';
+import {availableFramePresets, frameBoundary, framePresetBlocks, frameSlotLabel, normalizePresetFrame, orderFrameBlocks} from '../src/sub-api-preset-frame.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/gu, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
@@ -9,7 +9,7 @@ export function frameEditorHtml(frame) {
     ${current.mode === 'off' ? '' : `<div class="lj-frame-mode">
       <select data-frame-mode aria-label="套用方式"><option value="selected" ${current.mode === 'selected' ? 'selected' : ''}>精选一份（挑块组装）</option><option value="live" ${current.mode === 'live' ? 'selected' : ''}>跟酒馆实时走</option></select>
       ${current.mode === 'selected' ? `<button type="button" class="lj-api-mini-btn" data-settings-action="subapi-pick-frame">挑块 / 编辑保留块</button><span>${escape(current.name)}</span>` : ''}
-      <label>制作台聊天历史 <input type="number" min="0" step="1" data-frame-depth value="${current.historyDepth || 0}" aria-label="制作台读取最近几条酒馆聊天"> 条，0 为全部</label>
+      <label>只读主聊天摘录 <input type="number" min="0" step="1" data-frame-depth value="${current.historyDepth ?? 5}" aria-label="读取最近几条主聊天摘录"> 条，0 为全部</label>
     </div><small>${current.mode === 'live' ? '每次使用酒馆当前预设已启用的块。' : '固定用所选预设的勾选块。'}预设越长，模型越容易分心。</small>`}
   </div>`;
 }
@@ -22,7 +22,7 @@ export function pickFrameBlocks(doc, context, frame) {
   dialog.setAttribute('aria-label', '挑块组装酒馆预设');
   dialog.innerHTML = `<header><strong>挑块组装酒馆预设</strong><button type="button" data-close aria-label="关闭">×</button></header>
     <div class="lj-frame-source"><label>聊天预设 <select data-source aria-label="聊天预设"></select></label>
-      <small>拖动把手或使用上下按钮调整顺序。任务材料只填入一次。</small></div>
+      <small>拖动把手或使用上下按钮调整外框顺序。</small></div>
     <ol class="lj-frame-rows"></ol><footer><output aria-live="polite"></output><div><button type="button" data-reset>重置默认</button><button type="button" data-close>取消</button><button type="button" data-save>保存并使用</button></div></footer>`;
   const source = dialog.querySelector('[data-source]');
   source.innerHTML = inventory.names.map(name => `<option>${escape(name)}</option>`).join('');
@@ -40,13 +40,14 @@ export function pickFrameBlocks(doc, context, frame) {
   function summarize() {
     const chosen = blocks.filter(b => selected.has(b.id));
     const slots = chosen.filter(b => b.slot).length;
-    output.textContent = `保留 ${chosen.length - slots} 块 + ${slots} 插槽 · 约 ${chosen.reduce((sum,b) => sum + (b.slot ? 0 : b.content.length),0)} 字`;
+    output.textContent = `保留 ${chosen.length - slots} 块文字 · ${slots} 个动态插槽跳过 · 约 ${chosen.reduce((sum,b) => sum + (b.slot ? 0 : b.content.length),0)} 字`;
   }
   function draw(focusIndex = -1, which) {
+    const boundary = frameBoundary(blocks);
     list.innerHTML = blocks.map((b,index) => `<li data-row="${index}">
       <span class="lj-frame-handle" draggable="true" title="拖动调整顺序">⠿</span>
       <label><input type="checkbox" ${selected.has(b.id) ? 'checked' : ''}><span>${escape(b.label)}</span></label>
-      <small>${b.slot ? frameSlotLabel(b.id) : '指令'}${b.enabled ? '' : ' · 预设已停用'} · ${b.content.length} 字</small>
+      <small>${b.slot ? frameSlotLabel(b.id) : (index < boundary ? '外框头' : '外框尾') + (b.absolute ? ' · 原深度 ' + escape(b.depth ?? 0) + '，按外框文字发送' : ' · 文字')}${b.enabled ? '' : ' · 预设已停用'} · ${b.content.length} 字</small>
       <div><button type="button" data-move="-1" aria-label="上移 ${escape(b.label)}" ${index ? '' : 'disabled'}>↑</button><button type="button" data-move="1" aria-label="下移 ${escape(b.label)}" ${index === blocks.length - 1 ? 'disabled' : ''}>↓</button></div></li>`).join('');
     if (!blocks.length) list.textContent = source.value ? '此预设没有可选的提示块。' : '酒馆中尚无可读的聊天补全预设。';
     dialog.querySelector('[data-save]').disabled = !blocks.length;

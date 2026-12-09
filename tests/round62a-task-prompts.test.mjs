@@ -11,13 +11,15 @@ test('四种制作台请求替换系统指令，保留作者本轮选择的资�
   for (const [key, build] of Object.entries(builders)) {
     const settings = { taskSystemPrompts: { [key]: '本轮测试指令' } };
     const input = { settings, draft: { title: '小说场景工程' }, worldNotes: '本工程素材', batchRows: [{ kind: 'PLACE', name: '便利店' }] };
-    const [system, ...work] = build(input);
+    const [identity, system, material, ...work] = build(input);
+    assert.match(identity.content,/戏外任务助手/);
     assert.equal(system.role, 'system');
     assert.ok(system.content.startsWith('本轮测试指令'));
-    assert.ok(system.content.includes('本工程素材'));
+    assert.ok(!system.content.includes('本工程素材'));
+    assert.ok(material.content.includes('本工程素材') && material.role==='user');
     assert.ok(!system.content.includes(TASK_SYSTEM_PROMPTS[key].text));
     assert.ok(work.some(m => m.role === 'user' && m.content));
-    assert.ok(build({ ...input, settings: {} })[0].content.startsWith(TASK_SYSTEM_PROMPTS[key].text));
+    assert.ok(build({ ...input, settings: {} })[1].content.startsWith(TASK_SYSTEM_PROMPTS[key].text));
   }
 });
 

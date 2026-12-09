@@ -178,7 +178,10 @@ test('角色卡世界书全灯可选，阶段总结先审后写独立世界书',
       { role: 'assistant', text: '明白，已按同心圆双回廊与北向核心筒定稿。' },
     ],
   });
-  assert.equal(draftMsgs.length, 2);
+  assert.deepEqual(draftMsgs.map(m => m.role), ['system','system','user','user']);
+  assert.match(draftMsgs[0].content,/戏外任务助手/);
+  assert.match(draftMsgs[2].content,/【待提炼讨论原文】\n\[作者\] 地下二层/);
+  assert.match(draftMsgs.at(-1).content,/提炼已拍板的阶段共识/);
   assert.equal(editCallCount, 0, '提炼草稿阶段严禁自动写入世界书');
 
   const parsedSummary = parseSummaryDraftResponse(

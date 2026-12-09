@@ -1,5 +1,5 @@
 import { postProcessSubApiMessages } from './sub-api-options.js';
-import { assemblePresetFrame, makeSlottedMessage } from './sub-api-preset-frame.js';
+import { assemblePresetFrame, buildTaskMessages, worldbookFramePart } from './sub-api-preset-frame.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 import { describeSubApiPreset } from './sub-api-config.js';
 import { validSubApiBinding, normalizeCopilotProjectBinding, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory, UNBOUND_SUB_API_ERROR } from './sub-api-bindings.js';
@@ -153,24 +153,22 @@ export function listCopilotConnectionProfiles(context, settings = null) {
  * - Never appends to `context.chat` or touches DOM chat floors
  * - Never triggers chat regex scripts, summarizers, or `{{livingjapan}}` macro expansion
  */
-function copilotPreset(settings, context, profileId, includePreset) {
+function copilotPreset(settings, context, profileId) {
   const sharedPool = Array.isArray(settings?.subApiPresets) || Boolean(settings?.subApiBindings);
   const presets = normalizeSubApiPresets(settings?.subApiPresets, settings?.subApi);
   const rawProfileStr = normalizeCopilotProjectBinding(profileId, presets, subApiProfileInventory(context), sharedPool);
   const preset = rawProfileStr.startsWith('custom:') ? presets.find(p => 'custom:' + p.id === rawProfileStr) : null;
-  const frame = includePreset && preset?.mode === 'custom_direct' && preset.presetFrame.mode === 'off'
-    ? {mode:'live'} : preset?.presetFrame;
-  return {rawProfileStr, preset, frame};
+  return {rawProfileStr, preset, frame:preset?.presetFrame};
 }
 
-export function prepareCopilotMessages({messages,context,settings,profileId,includePreset,latestInput,includeStory=true,frameSources={}}) {
-  const {preset,frame} = copilotPreset(settings,context,profileId,includePreset);
-  const framed = assemblePresetFrame(messages,context,frame,{workbench:includeStory,latestInput,...frameSources});
+export function prepareCopilotMessages({messages,context,settings,profileId,includeStory=false,frameSources={}}) {
+  const {preset,frame} = copilotPreset(settings,context,profileId);
+  const framed = assemblePresetFrame(messages,context,frame,{workbench:includeStory,...frameSources});
   return postProcessSubApiMessages(framed,preset?.promptPostprocess || 'strict');
 }
 
 export async function sendIndependentCopilotRequest({
-  latestInput = '', includeStory = true, frameSources = {},
+  includeStory = false, frameSources = {},
   context,
   settings = null,
   customSender = null,
@@ -191,7 +189,7 @@ export async function sendIndependentCopilotRequest({
     throw new Error('发送内容为空，请先输入指令或勾选待写目标。');
   }
 
-  const {rawProfileStr,preset,frame} = copilotPreset(settings,context,profileId,includePreset);
+  const {rawProfileStr,preset,frame} = copilotPreset(settings,context,profileId);
   if (!rawProfileStr) throw new Error(UNBOUND_SUB_API_ERROR);
   if (!customSender) {
     const named = rawProfileStr.replace(/^st_profile:/u, '');
@@ -204,7 +202,7 @@ export async function sendIndependentCopilotRequest({
     try {
       const res = await sendSubApiRequest({ context, config: { ...config, includePreset, enableWebSearch },
         apiKey: selected?.apiKey || '',
-        messages: normalizedMessages, frameSources:{workbench:includeStory,latestInput,...frameSources}, stream, requireEndMarker: false, signal,
+        messages: normalizedMessages, frameSources:{workbench:includeStory,...frameSources}, stream, requireEndMarker: false, signal,
         onProgress: info => {
           reasoning = info.reasoningText;
           const next = info.rawPartialText || info.partialText || '';
@@ -227,7 +225,7 @@ export async function sendIndependentCopilotRequest({
 
   let rawResult;
   try {
-    rawResult = await customSender({ profileId: resolvedProfileId, messages: prepareCopilotMessages({messages:normalizedMessages,context,settings,profileId,includePreset,latestInput,includeStory,frameSources}),
+    rawResult = await customSender({ profileId: resolvedProfileId, messages: prepareCopilotMessages({messages:normalizedMessages,context,settings,profileId,includeStory,frameSources}),
       maxTokens, includePreset: Boolean(includePreset && !frameSources.directoryOnly && (!frame || frame.mode === 'off')), stream, enableWebSearch, signal });
   } catch (err) {
     if (signal?.aborted || err?.name === 'AbortError' || err?.cause?.name === 'AbortError') {
@@ -466,8 +464,7 @@ function selectedLoreParts({mountCharWorldbook, blueEntries, mountWorkshopWorldb
     if (!enabled) continue;
     for (const entry of entries || []) {
       if (!entry || entry.checked === false || !String(entry.content || '').trim()) continue;
-      parts.push({slot:Number(entry.position) === 1 ? 'worldInfoAfter' : 'worldInfoBefore',
-        content:'[' + label + ' · ' + entry.title + ']\n' + String(entry.content).trim()});
+      parts.push(worldbookFramePart(entry,'[' + label + ' · ' + entry.title + ']'));
     }
   }
   return parts;
@@ -504,23 +501,21 @@ export function buildSurveyEvalMessages({
     `- ${p.category} | ${p.id} | ${cleanLabelField(p.title)}${p.badge ? `（${cleanLabelField(p.badge)}）` : ''}`,
   );
 
-  const systemParts = [
-    taskSystemPrompt(settings, 'workbenchSurvey'),
+  const materials = [
     worldNotes.trim() ? `\n【文风与世界观底线】\n${worldNotes.trim()}` : '',
     bookTitles.length ? `已勾选的世界书目录：${bookTitles.join('、')}` : '',
-  ];
 
-  const userContent = [
     `## 作者开局立项问卷`,
     `- 暂定作品名：${draft?.title || '《新建舞台作品》'}`,
     `- 勾选题材倾向：${themes.length ? themes.join(' ＋ ') : '未限定'}`,
     `- 作者当前包形态选择：${draft?.packKind || 'board-addon'}`,
     `- 预估体量规模：${scaleLabel}`,
-    customIdea.trim() ? `- 作者自定义设定补充：${customIdea.trim()}` : '',
     '',
     `## 本机可挑拣现成资料包目录标题（仅目录名，不含正文）`,
     packCatalogLines.length ? packCatalogLines.join('\n') : '（本次没有可用的资料包目录）',
     '',
+  ];
+  const format = [
     `## 请严格按以下零转义纯文本标签格式返回（不要输出 JSON 或代码块外壳）：`,
     `=== EVAL ===`,
     `PACK_KIND: board-addon 或 standalone-board`,
@@ -534,10 +529,11 @@ export function buildSurveyEvalMessages({
     `=== END_EVAL ===`,
   ].filter(Boolean).join('\n');
 
-  return [
-    makeSlottedMessage('system',systemParts),
-    { role: 'user', content: userContent },
-  ];
+  return buildTaskMessages({
+    instructions:[taskSystemPrompt(settings,'workbenchSurvey'),format].join('\n\n'),
+    materials,
+    command:['评估本次开局问卷，给出建议与待写清单。',customIdea].filter(Boolean).join('\n'),
+  });
 }
 
 /**
@@ -566,13 +562,10 @@ export function buildStatelessChecklistBatchMessages({
   const treeLines = spatialTitles ?? buildTitlesOnlySpatialTree(draft?.places || []);
   const cleanPickedTitles = (pickedTitles || []).map(t => cleanLabelField(t)).filter(Boolean).slice(0, 50);
 
-  const systemParts = [
-    taskSystemPrompt(settings, 'workbenchChecklist'),
+  const materials = [
     worldNotes.trim() ? `\n【本项目文风与世界观底线】\n${worldNotes.trim()}` : '',
     ...loreParts,
-  ];
 
-  const userContent = [
     `## 当前作品工程骨架（洁净无历史单批模式 · 不含过往正文）`,
     `- 作品名称：${draft?.title || '《未命名作品》'}`,
     `- 包形态：${draft?.packKind === 'standalone-board' ? 'standalone-board（独立地区块）' : `board-addon（补充包 · 目标底图 ${draft?.mapId || 'japan'}）`}`,
@@ -581,17 +574,20 @@ export function buildStatelessChecklistBatchMessages({
     treeLines.length ? treeLines.join('\n') : '- （当前尚无已导入地点，若目标含顶层容器请先建顶层）',
     cleanPickedTitles.length ? `\n## 已勾选参考素材标题（仅标题）\n${cleanPickedTitles.map(t => `- ${t}`).join('\n')}` : '',
     '',
+  ];
+  const command = [
     `## 本批唯一待生成目标（共 ${rows.length} 项，请逐项完整输出 === ITEM === 定界块）`,
     rows.map((r, idx) => `${idx + 1}. 类别：${r.kind} ｜ 名称：${r.name} ｜ 上级/支系：${r.parent || '顶层'} ｜ 切入点：${r.brief || '按舞台设定展开空间细节'}`).join('\n'),
     '',
+  ].filter(Boolean).join('\n');
+  const format = [
     '标准定界块格式参考（注意 PLACE 若作为包含下属房间的楼层/园区平面容器，请加一行 `SUBMAP: true`）：',
     SAMPLE_DELIMITED_TEMPLATE,
   ].filter(Boolean).join('\n');
 
-  return [
-    makeSlottedMessage('system',systemParts),
-    { role: 'user', content: userContent },
-  ];
+  return buildTaskMessages({
+    instructions:[taskSystemPrompt(settings,'workbenchChecklist'),format].join('\n\n'), materials, command,
+  });
 }
 
 /**
@@ -630,10 +626,9 @@ export function buildDiscussionTurnMessages({
     'plan-checklist': '请帮我增补或优化「待写目标清单」，每行按 `- [ ] PLACE|SLICE|MAT | 名称 | 上级归属 | 一句话切入点` 输出，暂不展开长正文。',
   };
 
-  const finalUserText = String(userMessage || '').trim() || taskQuickPrompts[taskKind] || taskQuickPrompts['place-batch'];
+  const finalUserText = String(userMessage || '').trim() ? userMessage : taskQuickPrompts[taskKind] || taskQuickPrompts['place-batch'];
 
-  const systemParts = [
-    taskSystemPrompt(settings, 'workbenchDiscussion'),
+  const materials = [
     worldNotes.trim() ? `\n【文风与世界观底线】\n${worldNotes.trim()}` : '',
     ...loreParts,
     `\n【当前工程骨架（仅目录标题，0 字本地包正文）】\n作品：${draft?.title || '《未命名作品》'}（${draft?.packKind || 'board-addon'}）`,
@@ -648,14 +643,11 @@ export function buildDiscussionTurnMessages({
     .slice(-10)
     .map(m => ({
       role: m.role,
-      content: String(m.text || m.content).trim(),
+      content: String(m.text || m.content),
     }));
 
-  return [
-    makeSlottedMessage('system',systemParts),
-    ...recentTurns,
-    { role: 'user', content: finalUserText },
-  ];
+  return buildTaskMessages({instructions:taskSystemPrompt(settings,'workbenchDiscussion'), materials,
+    history:recentTurns, command:finalUserText, latestQuestion:finalUserText});
 }
 
 /**
@@ -665,34 +657,17 @@ export function buildSummaryDraftMessages({
   settings, draft, chatHistory = [], worldNotes = '',
 } = {}) {
   const transcript = (chatHistory || [])
-    .filter(m => m && String(m.text || m.content || '').trim())
-    .map(m => `[${m.role === 'user' ? '作者' : 'AI参谋'}] ${String(m.text || m.content).trim()}`)
+    .filter(m => ['user','assistant'].includes(m?.role) && String(m.text || m.content || '').trim())
+    .map(m => `[${m.role === 'user' ? '作者' : 'AI参谋'}] ${String(m.text || m.content)}`)
     .join('\n\n');
 
-  return [
-    {
-      role: 'system',
-      content: [
-        taskSystemPrompt(settings, 'workbenchSummary'),
-        worldNotes.trim() ? `文风底线：${worldNotes.trim()}` : '',
-      ].filter(Boolean).join('\n'),
-    },
-    {
-      role: 'user',
-      content: [
-        `作品名称：${draft?.title || '《未命名作品》'}`,
-        '',
-        '待提炼讨论记录：',
-        transcript || '（当前讨论流为空，请根据作品标题拟定初始空间共识框架）',
-        '',
-        '请严格按以下格式输出，供作者人工审改确认：',
-        'TITLE: 阶段共识：一句话概括本轮敲定的核心空间规则',
-        '=== BODY ===',
-        '1. 分条列出已拍板的空间层级、材质照明或特殊运行规则…',
-        '=== END ===',
-      ].join('\n'),
-    },
-  ];
+  return buildTaskMessages({
+    instructions:[taskSystemPrompt(settings,'workbenchSummary'),
+      '输出格式：TITLE: 阶段共识：一句话概括本轮敲定的核心空间规则\n=== BODY ===\n分条列出已拍板的空间层级、材质基调与命名共识。\n=== END ==='].join('\n\n'),
+    materials:[`作品名称：${draft?.title || '《未命名作品》'}`,
+      worldNotes.trim() && `文风底线：${worldNotes}`, '【待提炼讨论原文】\n' + transcript],
+    command:'请从上述讨论中提炼已拍板的阶段共识，供作者审改确认。',
+  });
 }
 
 /**

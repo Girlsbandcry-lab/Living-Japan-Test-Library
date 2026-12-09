@@ -223,7 +223,7 @@ export function worldbookPickerEntries(bookName, bookData) {
   for (const [storedUid,e] of rows) {
     if (isInternalLivingJapanEntry(e)) continue;
     const uid = e.uid ?? storedUid;
-    const content = String(e.content || '').trim();
+    const content = String(e.content ?? '');
     const comment = String(e.comment || '').trim();
     const keys = Array.isArray(e.key) ? e.key.map(k => String(k || '').trim()).filter(Boolean) : [];
     const title = comment || keys.slice(0,3).join(' / ') || '条目 #' + uid;
@@ -378,7 +378,7 @@ export function createCastBookCache(load = (name, ctx) => ctx.loadWorldInfo(name
         String(e.comment || '').trim() === ANCHOR_ENTRY_COMMENT || String(e.content || '').includes('[角色常驻活动据点]')
       ));
       const loreEntries = activeWorldbookEntries(bookData).map(e => ({
-        uid: e.uid, comment: String(e.comment || '').trim(), content: String(e.content || '').trim(),
+        uid: e.uid, comment: String(e.comment || '').trim(), content: String(e.content ?? ''),
         constant: Boolean(e.constant), keys: Array.isArray(e.key) ? e.key.filter(Boolean) : [],
       })).filter(e => e.content);
       return {
@@ -418,7 +418,7 @@ export async function readActiveUserPersona(context = {}, books = createCastBook
 
   const descriptor = (avatarId && descriptions[avatarId]) || {};
   const name = String((avatarId && personas[avatarId]) || ctx.name1 || '').trim();
-  const description = String(descriptor.description ?? power.persona_description ?? '').trim();
+  const description = String(descriptor.description ?? power.persona_description ?? '');
   const title = String(descriptor.title ?? '').trim();
   const lorebook = String(descriptor.lorebook ?? power.persona_description_lorebook ?? '').trim();
 
@@ -486,11 +486,11 @@ export async function readActiveCastCharacters(context = {}, { includeWorldbooks
       name,
       avatar: String(card?.avatar || ''),
       isContainer,
-      description: String(card?.description ?? card?.data?.description ?? '').trim(),
-      personality: String(card?.personality ?? card?.data?.personality ?? '').trim(),
-      scenario: String(card?.scenario ?? card?.data?.scenario ?? '').trim(),
-      firstMessage: String(card?.first_mes ?? card?.data?.first_mes ?? '').trim(),
-      mesExample: String(card?.mes_example ?? card?.data?.mes_example ?? '').trim(),
+      description: String(card?.description ?? card?.data?.description ?? ''),
+      personality: String(card?.personality ?? card?.data?.personality ?? ''),
+      scenario: String(card?.scenario ?? card?.data?.scenario ?? ''),
+      firstMessage: String(card?.first_mes ?? card?.data?.first_mes ?? ''),
+      mesExample: String(card?.mes_example ?? card?.data?.mes_example ?? ''),
       primaryWorldbook,
       extraWorlds,
       hasAnchorEntry: cardHasAnchorEntry,

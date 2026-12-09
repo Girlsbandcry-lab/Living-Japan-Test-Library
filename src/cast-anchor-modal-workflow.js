@@ -1,5 +1,5 @@
 import { anchorDraftId, readAnchorDraft, restoreAnchorDraft, saveAnchorDraft } from './cast-anchor-draft.js';
-import { makeSlottedMessage, worldbookFramePart } from './sub-api-preset-frame.js';
+import { worldbookFramePart } from './sub-api-preset-frame.js';
 import {cachedWorldbookCategories, UNCATEGORIZED} from './worldbook-categories.js';
 import { createAnchorBudgetSource } from './cast-anchor-request-budget.js';
 import { buildAreaSuggestionMessages } from './cast-anchor-area-suggestion.js';
@@ -161,6 +161,7 @@ export function createAnchorWorkflow({
       modalState.selectedCharKeys = new Set([...modalState.selectedCharKeys].filter(k => validKeys.has(k)));
       if (!sameChat && !saved) {
         modalState.includeCardBio = Boolean(wbCat.defaultIncludeCardBio);
+        modalState.includeMainStory = false;
         modalState.draftCharacters = (wbCat.anchoredCharacters || []).map(cloneAnchor);
       }
       const cat = getCatalog?.();
@@ -316,6 +317,7 @@ export function createAnchorWorkflow({
       characterEntries,
       customSummaryText: modalState.customSummaryText,
       includeCardBio: modalState.includeCardBio,
+      includeStory: modalState.includeMainStory,
       includePersona: usePersona,
       persona: modalState.personaInfo,
       selectedAreas: modalState.scopedAreas,
@@ -432,9 +434,9 @@ export function createAnchorWorkflow({
     const charDossierParts = [
       ...worldEntries.map(e => worldbookFramePart(e,`[世界观：${e.title}]`)),
       ...characterEntries.map(e => worldbookFramePart(e,`[角色设定：${e.title}]`)),
-      modalState.customSummaryText.trim() ? `[补充说明]\n${modalState.customSummaryText.trim()}` : '',
+      modalState.customSummaryText.trim() ? `[补充说明]\n${modalState.customSummaryText}` : '',
     ].filter(Boolean);
-    const charDossier = makeSlottedMessage('user',charDossierParts,'\n\n').content;
+    const charDossier = charDossierParts.join('\n\n');
 
     const targetCharacters = sourceChars.map(c => {
       const charBoundKeys = [
@@ -449,12 +451,13 @@ export function createAnchorWorkflow({
         '工作／兼职片区=' + areaNames(c.workAreaKeys),
         '休闲片区=' + areaNames(c.leisureAreaKeys),
       ];
-      if (c.prefText?.trim()) slotDesc.push('单人要求=' + c.prefText.trim());
+
       return {
         name: c.name,
         aliases: splitAliases(c.aliasesText),
         isPlayerPersona: Boolean(c.isPlayerPersona),
-        profile: [c.profile, slotDesc.join('；')].filter(Boolean).join('｜'),
+        profile: c.profile,
+        preference: c.prefText,
         boundAreaLabels: slotDesc,
         boundAreaKeys: [...new Set(charBoundKeys)],
       };
@@ -466,6 +469,7 @@ export function createAnchorWorkflow({
       characterDossierText: charDossier, characterDossierParts: charDossierParts,
       selectedAreas: areasToDrill,
       userFeedback: modalState.step2PreferenceText,
+      includeStory: modalState.includeMainStory,
     };
   }
 

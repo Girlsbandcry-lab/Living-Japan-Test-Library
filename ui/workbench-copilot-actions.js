@@ -60,7 +60,7 @@ export function createWorkbenchCopilot({
   function requestPreview(mode, taskKind = '', host) {
     const themes = mode === 'survey' && host ? [...host.querySelectorAll('.wb-q-theme:checked')].map(n=>n.value) : [];
     const snapshot = captureWorkbenchRequest(mode,state,currentDraft(),{
-      themes,taskKind,userMessage:mode === 'discussion' ? String(state.aiChatInput || '').trim() : '',
+      themes,taskKind,userMessage:mode === 'discussion' ? String(state.aiChatInput || '') : '',
     });
     if (mode === 'survey' && host) {
       const field = key => host.querySelector('[data-ai-inp="'+key+'"]')?.value;
@@ -90,7 +90,7 @@ export function createWorkbenchCopilot({
     else messages=buildDiscussionTurnMessages(input);
     try {
       const sent=prepareCopilotMessages({messages,context:resolveHostContext(),settings,profileId:request.profileId,
-        includePreset:request.includePreset,includeStory:request.includeStory,latestInput:input.userMessage || input.customIdea || ''});
+        includeStory:request.includeStory});
       request.estimatedTokens=sent.reduce((sum,row)=>sum+estimateTextTokens(row.content)+4,0);
     } catch {request.estimatedTokens=null;}
   }
@@ -160,7 +160,6 @@ export function createWorkbenchCopilot({
       settings: bridge.store?.read?.()?.livingJapanSettings || null,
       customSender: bridge.copilotSendRequest || null,
       profileId: request.profileId,
-      latestInput: request.input.userMessage || request.input.customIdea || '',
       includeStory: request.includeStory,
       messages,
       maxTokens,
@@ -250,6 +249,12 @@ export function createWorkbenchCopilot({
     host.querySelector('[data-ai-chk="includeChannelPreset"]')?.addEventListener('change', e => {
       state.includeChannelPreset = e.target.checked;
       for (const mode of ['discussion','batch','survey']) updateRequestSources(host, mode);
+    });
+
+    host.querySelector('[data-ai-chk="includeMainStory"]')?.addEventListener('change', event => {
+      state.includeMainStory = event.target.checked;
+      markDirty();
+      renderAiPanel();
     });
 
     host.querySelector('[data-ai-chk="mountCharWorldbook"]')?.addEventListener('change', e => {
@@ -665,15 +670,15 @@ export function createWorkbenchCopilot({
     // --- Independent Copilot Discussion & Stage Summary Human Review ---
     const sendDiscussionTurn = async (taskKind = '') => {
       const promptInp = host.querySelector('[data-ai-inp="chatPromptInput"]');
-      const userMessage = String(promptInp?.value ?? state.aiChatInput).trim();
-      if (!userMessage && !taskKind) {
+      const userMessage = String(promptInp?.value ?? state.aiChatInput ?? '');
+      if (!userMessage.trim() && !taskKind) {
         notify('请先输入想和参谋商量的内容，或点击上方快捷任务按钮', true);
         return;
       }
       if (state.aiBusy || currentDraft() !== draft) return;
       const request = captureWorkbenchRequest('discussion', state, draft, {userMessage, taskKind});
       const messages = buildDiscussionTurnMessages({...request.input, settings: bridge.store?.read?.()?.livingJapanSettings});
-      const shownUserLabel = userMessage || messages[messages.length - 1]?.content || taskKind;
+      const shownUserLabel = messages.at(-1).content;
       state.discussionStarted = true;
       state.aiChatHistory.push({ role: 'user', text: shownUserLabel });
       state.aiChatInput = '';

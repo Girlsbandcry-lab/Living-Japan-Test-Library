@@ -2,6 +2,7 @@ import { taskSystemPrompt } from './task-system-prompts.js';
 export { LOCKED_ANCHOR_HOP1_PROMPT, LOCKED_ANCHOR_SUBZONE_PROMPT, LOCKED_ANCHOR_HOP2_PROMPT } from './task-system-prompts.js';
 // Original adaptive two- or three-step character anchor planner.
 import { isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
+import { buildTaskMessages } from './sub-api-preset-frame.js';
 import { sendSubApiRequest } from './sub-api-client.js';
 import {
   SCHOOL_KEYWORD_RE,
@@ -238,6 +239,7 @@ export async function planCharacterPermanentAnchors({
   apiKey = undefined,
   readBatchApi = () => ({config:subApiConfig, apiKey}),
   includePersona = false,
+  includeStory = false,
   userFeedback = '',
   previousAnchors = null,
   customDossierText = '',
@@ -258,22 +260,19 @@ export async function planCharacterPermanentAnchors({
 
   const dossierText = String(customDossierText || '').trim()
     ? [
-        String(customDossierText).trim(),
+        String(customDossierText),
         Array.isArray(previousAnchors) && previousAnchors.length
           ? `### 上一版选址草稿（供按玩家意见调整参考）\n${buildAnchorWorldbookEntryText(previousAnchors)}`
-          : '',
-        String(userFeedback || '').trim()
-          ? `### 玩家补充调整意见（本轮必须优先按此意见调整选址与备注）\n${String(userFeedback).trim()}`
           : '',
       ].filter(Boolean).join('\n\n====================\n\n')
     : assembleCharacterDossierText(castSnapshot, {
         includePersona,
-        userFeedback,
         previousAnchors,
       });
+  const feedback = String(userFeedback || '').trim() ? '\n【玩家补充调整意见】\n' + userFeedback : '';
   const spatialCatalog = await buildSpatialAnchorCatalog(catalog, {
     data,
-    rawHintText: dossierText,
+    rawHintText: [dossierText, userFeedback].filter(Boolean).join('\n'),
   });
 
   if (!spatialCatalog.areaEntries.length) {
@@ -286,13 +285,11 @@ export async function planCharacterPermanentAnchors({
   const hop1Reply = await sendSubApiRequest({
     context,
     ...readBatchApi(),
-    messages: [
-      { role: 'system', content: taskSystemPrompt(settings, 'autoAreas') },
-      {
-        role: 'user',
-        content: `【角色卡与世界书资料】\n${dossierText}\n\n【当前可用地区大生活带目录】\n${hop1CatalogText}`,
-      },
-    ],
+    messages: buildTaskMessages({
+      instructions: taskSystemPrompt(settings, 'autoAreas'), includeStory,
+      materials: [ '【角色卡与世界书资料】\n' + dossierText, '【当前可用地区大生活带目录】\n' + hop1CatalogText ],
+      command: '从本次生活带目录初选每名角色的活动范围。' + feedback,
+    }),
     requireEndMarker: true,
     allowWarnOnly: true,
     fetcher,
@@ -338,20 +335,15 @@ export async function planCharacterPermanentAnchors({
       .filter(c => c.areaCodes.some(code => megaCodeSet.has(code)))
       .map(c => `- ${c.name}：${c.profile || '按角色设定匹配'}（候选大带：${c.areaCodes.join(', ')}）`)
       .join('\n');
-    const feedbackSuffix = String(userFeedback || '').trim()
-      ? `\n\n【玩家补充调整意见】\n${String(userFeedback).trim()}`
-      : '';
 
     const subzoneReply = await sendSubApiRequest({
       context,
       ...readBatchApi(),
-      messages: [
-        { role: 'system', content: taskSystemPrompt(settings, 'autoSubzones') },
-        {
-          role: 'user',
-          content: `【角色画像提炼】\n${affectedProfilesText}${feedbackSuffix}\n\n【超大带下属小生活带目录】\n${megaPrep.text}`,
-        },
-      ],
+      messages: buildTaskMessages({
+        instructions: taskSystemPrompt(settings, 'autoSubzones'), includeStory,
+        materials: [ '【角色画像提炼】\n' + affectedProfilesText, '【超大带下属小生活带目录】\n' + megaPrep.text ],
+        command: '从对应大区挑选小生活带。' + feedback,
+      }),
       requireEndMarker: true,
       fetcher,
       customSender,
@@ -401,20 +393,15 @@ export async function planCharacterPermanentAnchors({
   const allProfilesText = hop1Parsed.characters
     .map(c => `- ${c.name}：${c.profile || '按原设匹配'}`)
     .join('\n');
-  const hop2FeedbackBlock = String(userFeedback || '').trim()
-    ? `\n\n【玩家补充调整意见（必须优先满足）】\n${String(userFeedback).trim()}`
-    : '';
 
   const hop2Reply = await sendSubApiRequest({
     context,
     ...readBatchApi(),
-    messages: [
-      { role: 'system', content: taskSystemPrompt(settings, 'autoPlaces') },
-      {
-        role: 'user',
-        content: `【角色画像提炼】\n${allProfilesText}${hop2FeedbackBlock}\n\n【候选区域小生活带及下辖地点目录】\n${hop2Directory.text}`,
-      },
-    ],
+    messages: buildTaskMessages({
+      instructions: taskSystemPrompt(settings, 'autoPlaces'), includeStory,
+      materials: [ '【角色画像提炼】\n' + allProfilesText, '【候选区域小生活带及下辖地点目录】\n' + hop2Directory.text ],
+      command: '为每名角色确认各类可用地点。' + feedback,
+    }),
     requireEndMarker: true,
     fetcher,
     customSender,

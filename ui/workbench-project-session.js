@@ -14,7 +14,7 @@ export function newProjectView() {
     bookNames: null, loadedBookNames: [], charBlueEntries: [], checkedBookKeys: null, booksRestored: false,
     bookPickerState: {}, bookCategories: new Map(), discussionStarted:false,
     workshopSummaryEntries: [],
-    includeChannelPreset: false, enableWebSearch: true,
+    includeChannelPreset: false, includeMainStory: false, enableWebSearch: true,
     sliceRawConds: new Map(), selectedNodeId: null, selectedContainerId: null, selectedMaterialId: null,
     editingSliceId: null, pendingPinPos: null, formExpanded: false, boxSelection: null,
   };

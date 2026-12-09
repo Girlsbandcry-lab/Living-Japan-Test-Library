@@ -254,6 +254,7 @@ export function createWorkbenchCopilotView({
                 <input type="checkbox" data-ai-chk="includeChannelPreset" ${state.includeChannelPreset ? 'checked' : ''} />
                 <span>附带当前通道采样预设参数</span>
               </label>
+              <label><input type="checkbox" data-ai-chk="includeMainStory" ${state.includeMainStory ? 'checked' : ''}> 附带只读主聊天摘录</label>
               ${state.aiBusy ? `
                 <div style="padding:7px 9px;border-radius:5px;border:1px solid var(--wb-copper);background:var(--wb-warn-soft);display:flex;align-items:center;justify-content:space-between;gap:6px;">
                   <span style="font-size:13px;font-weight:700;color:var(--wb-copper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(state.aiBusyLabel || '请求中…')}</span>

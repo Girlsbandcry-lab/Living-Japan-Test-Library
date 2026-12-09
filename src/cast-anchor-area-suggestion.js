@@ -1,4 +1,4 @@
-import { makeSlottedMessage, worldbookFramePart } from './sub-api-preset-frame.js';
+import { buildTaskMessages, worldbookFramePart } from './sub-api-preset-frame.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 export { WB_DIRECTORY_QUICK_CLASSIFY_PROMPT, STEPPED_AREA_SUGGEST_PROMPT } from './task-system-prompts.js';
 // Character dossiers, worldbook entry classification and broad-area suggestions.
@@ -7,11 +7,9 @@ import { sendSubApiRequest } from './sub-api-client.js';
 import { SCHOOL_KEYWORD_RE } from './cast-anchor-spatial-catalog.js';
 import { sanitizePlainNote, buildAnchorWorldbookEntryText } from './cast-anchor-worldbook.js';
 
-function truncateMaterialField(label, value, maxChars = 6500) {
-  const clean = String(value || '').trim();
-  if (!clean) return '';
-  const body = clean.length > maxChars ? `${clean.slice(0, maxChars)}…` : clean;
-  return `${label}：\n${body}`;
+function materialField(label, value) {
+  const text = String(value ?? '');
+  return text.trim() ? label + '：\n' + text : '';
 }
 
 export function assembleCharacterDossierText(castSnapshot, {
@@ -28,16 +26,16 @@ export function assembleCharacterDossierText(castSnapshot, {
       : `### 角色卡：${card.name}`;
     const fields = [
       header,
-      truncateMaterialField('角色描述', card.description, 6000),
-      truncateMaterialField('性格特征', card.personality, 2500),
-      truncateMaterialField('场景背景', card.scenario, 3000),
-      truncateMaterialField('开场白参考', card.firstMessage, 2500),
+      materialField('角色描述', card.description),
+      materialField('性格特征', card.personality),
+      materialField('场景背景', card.scenario),
+      materialField('开场白参考', card.firstMessage),
     ].filter(Boolean);
 
     if (Array.isArray(card.constantEntries) && card.constantEntries.length) {
-      const wbLines = card.constantEntries.slice(0, 18).map(e => {
+      const wbLines = card.constantEntries.map(e => {
         const title = e.comment ? `[${e.comment}] ` : '';
-        const text = e.content.length > 1800 ? `${e.content.slice(0, 1800)}…` : e.content;
+        const text = e.content;
         return `${title}${text}`;
       });
       fields.push(`角色常驻世界书设定：\n${wbLines.join('\n---\n')}`);
@@ -49,12 +47,12 @@ export function assembleCharacterDossierText(castSnapshot, {
   if (includePersona && persona?.name && !isContainerCardName(persona.name)) {
     const pFields = [
       `### 当前登场玩家角色（{{user}}，需一并作为核心登场角色安排住处与常去处）：${persona.name}`,
-      truncateMaterialField('玩家人设描述', persona.description, 4000),
+      materialField('玩家人设描述', persona.description),
     ].filter(Boolean);
     if (Array.isArray(persona.loreEntries) && persona.loreEntries.length) {
-      const pWb = persona.loreEntries.slice(0, 12).map(e => {
+      const pWb = persona.loreEntries.map(e => {
         const title = e.comment ? `[${e.comment}] ` : '';
-        const text = e.content.length > 1400 ? `${e.content.slice(0, 1400)}…` : e.content;
+        const text = e.content;
         return `${title}${text}`;
       });
       pFields.push(`玩家人设绑定世界书：\n${pWb.join('\n---\n')}`);
@@ -91,7 +89,6 @@ function steppedDossierParts({
   includeCardBio = false,
   includePersona = false,
   persona = null,
-  userHint = '',
 } = {}) {
   const worldParts = [];
   for (const e of worldEntries || []) {
@@ -99,9 +96,9 @@ function steppedDossierParts({
     if (!text) continue;
     worldParts.push(worldbookFramePart(e,`[世界观 · ${e.title || e.comment || e.uid}]`));
   }
-  const cleanCustomSummary = String(customSummaryText || '').trim();
-  if (cleanCustomSummary) {
-    worldParts.push(`[玩家自填设定与人物大总结]\n${cleanCustomSummary.slice(0, 6000)}`);
+  const cleanCustomSummary = String(customSummaryText ?? '');
+  if (cleanCustomSummary.trim()) {
+    worldParts.push(`[玩家自填设定与人物大总结]\n${cleanCustomSummary}`);
   }
 
   const charParts = [];
@@ -111,9 +108,9 @@ function steppedDossierParts({
         card.isContainer
           ? `### 主卡容器（非单人角色名，请只提取设定中的具体人物）：${card.name || '舞台'}`
           : `### 角色卡本体：${card.name}`,
-        truncateMaterialField('角色描述', card.description, 4500),
-        truncateMaterialField('性格特征', card.personality, 2000),
-        truncateMaterialField('场景背景', card.scenario, 2200),
+        materialField('角色描述', card.description),
+        materialField('性格特征', card.personality),
+        materialField('场景背景', card.scenario),
       ].filter(Boolean);
       if (fields.length > 1) charParts.push(fields.join('\n'));
     }
@@ -128,11 +125,11 @@ function steppedDossierParts({
 
   if (includePersona && persona?.name && !isContainerCardName(persona.name)) {
     const pLines = [`### 当前玩家角色（{{user}}，需一并作为分析角色）：${persona.name}`];
-    if (persona.description) pLines.push(truncateMaterialField('人设描述', persona.description, 3200));
+    if (persona.description) pLines.push(materialField('人设描述', persona.description));
     if (Array.isArray(persona.loreEntries) && persona.loreEntries.length) {
-      const pWb = persona.loreEntries.slice(0, 8).map(le => {
+      const pWb = persona.loreEntries.map(le => {
         const t = le.comment ? `[${le.comment}] ` : '';
-        const b = le.content.length > 1200 ? `${le.content.slice(0, 1200)}…` : le.content;
+        const b = le.content;
         return `${t}${b}`;
       });
       pLines.push(`人设世界书：\n${pWb.join('\n---\n')}`);
@@ -143,12 +140,11 @@ function steppedDossierParts({
   return [
     '【所选世界观与背景框架】', ...worldParts,
     '【本次待分析的角色设定（请只为以下角色规划）】', ...charParts,
-    String(userHint || '').trim() && '【玩家补充偏好与说明】\n' + String(userHint).trim(),
   ];
 }
 
 export function assembleSteppedWorldbookDossier(input) {
-  return makeSlottedMessage('user',steppedDossierParts(input),'\n\n').content;
+  return steppedDossierParts(input).filter(Boolean).join('\n\n');
 }
 
 /**
@@ -331,10 +327,11 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
 export function buildAreaSuggestionMessages(input) {
   const dossier = steppedDossierParts(input);
   const areaCatalogText = formatSelectedLargeAreasCatalog(input.selectedAreas);
-  return [
-    { role: 'system', content: taskSystemPrompt(input.settings, 'castAreas') },
-    makeSlottedMessage('user',[...dossier, `【所选范围大生活带目录（含一句话介绍）】\n${areaCatalogText}`], '\n\n'),
-  ];
+  return buildTaskMessages({
+    instructions:taskSystemPrompt(input.settings,'castAreas'), includeStory:input.includeStory,
+    materials:[...dossier, '【所选范围大生活带目录（含一句话介绍）】\n' + areaCatalogText],
+    command:['请按本次目录为所选人物推荐片区。',input.userHint].filter(Boolean).join('\n'),
+  });
 }
 
 export async function suggestCharacterLargeAreas({
@@ -346,7 +343,7 @@ export async function suggestCharacterLargeAreas({
   worldEntries = [],
   characterEntries = [],
   customSummaryText = '',
-  includeCardBio = false,
+  includeCardBio = false, includeStory = false,
   includePersona = false,
   persona = null,
   selectedAreas = [],
@@ -374,7 +371,7 @@ export async function suggestCharacterLargeAreas({
     config: subApiConfig,
     apiKey,
     messages: buildAreaSuggestionMessages({ settings, cards, worldEntries, characterEntries, customSummaryText,
-      includeCardBio, includePersona, persona, userHint, selectedAreas }),
+      includeCardBio, includeStory, includePersona, persona, userHint, selectedAreas }),
     requireEndMarker: false,
     allowWarnOnly: true,
     onProgress,

@@ -11,14 +11,20 @@ function mountedEntries(enabled, entries = []) {
   if (!enabled) return [];
   return entries
     .filter(entry => entry?.checked !== false && String(entry?.content || '').trim())
-    .map(entry => ({ title: String(entry.title || ''), content: String(entry.content).trim(), ...(entry.position != null ? {position:entry.position} : {}) }));
+    .map(entry => ({
+      title: String(entry.title || ''),
+      content: String(entry.content),
+      ...(entry.bookName && {bookName:entry.bookName}),
+      ...(entry.uid != null && {uid:entry.uid}),
+      ...(entry.position != null && {position:entry.position}),
+    }));
 }
 
 function recentDiscussion(history = []) {
   return history
     .filter(row => ['user', 'assistant'].includes(row?.role) && String(row.text || row.content || '').trim())
     .slice(-10)
-    .map(row => ({ role: row.role, text: String(row.text || row.content).trim() }));
+    .map(row => ({ role: row.role, text: String(row.text || row.content) }));
 }
 
 // LJ-R60C-REQUEST: prompts and their source list use the same bounded, project-owned input.
@@ -34,7 +40,9 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
   const workshopSummaryEntries = mountedEntries(withLore && state.mountWorkshopWorldbook !== false, state.workshopSummaryEntries);
   let chatHistory = [];
   if (discussion) chatHistory = recentDiscussion(state.aiChatHistory);
-  if (mode === 'summary') chatHistory = (state.aiChatHistory || []).map(({role, text}) => ({role, text}));
+  if (mode === 'summary') chatHistory = (state.aiChatHistory || []).filter(row =>
+    ['user','assistant'].includes(row?.role) && String(row.text || row.content || '').trim())
+    .map(row => ({role:row.role, text:String(row.text || row.content)}));
 
   let spatialTitles = [], pickedTitles = [], checklist = [];
   if (discussion || batch) {
@@ -51,7 +59,7 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
   const profileId = state.selectedProfileId;
   const instruction = discussion && !userMessage.trim() && instructionLabels[taskKind] ? taskKind : mode;
   return {
-    mode, includeStory: discussion || ((batch || mode === 'summary') && Boolean(started)), draftKey: state.activeKey, targetNodeId: target?.id || null,
+    mode, includeStory: !survey && state.includeMainStory === true, draftKey: state.activeKey, targetNodeId: target?.id || null,
     containerId: state.selectedContainerId || null, profileId,
     profileLabel: state.connectionProfiles?.find(profile => profile.id === profileId)?.name || profileId || '未挂载',
     includePreset: Boolean(state.includeChannelPreset),

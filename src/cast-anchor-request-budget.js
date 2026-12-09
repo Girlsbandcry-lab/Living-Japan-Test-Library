@@ -8,7 +8,7 @@ export function createAnchorBudgetSource({areaRequestInput, candidateRequestInpu
   let last;
   function candidateBatch(input) {
     const key = JSON.stringify([input.targetCharacters, input.characterDossierParts ?? input.characterDossierText,
-      input.selectedAreas.map(a => [a.areaKey,a.code]), input.userFeedback, input.maxTokenBudget ?? 22000,
+      input.selectedAreas.map(a => [a.areaKey,a.code]), input.userFeedback, input.includeStory, input.maxTokenBudget ?? 22000,
       taskSystemPrompt(input.settings,'castPlaces')]);
     if (!last || last.catalog !== input.catalog || last.data !== input.data || last.key !== key) {
       const record = {catalog:input.catalog, data:input.data, key};

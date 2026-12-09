@@ -13,11 +13,11 @@ export function requestSourceContents(request, batchRows) {
   const amount = request.estimatedTokens;
   const formatted = amount >= 10000 ? (amount / 10000).toFixed(1)+'w' : Number(amount || 0).toLocaleString();
   const estimate = amount == null ? '待选择连接' : formatted+' tokens';
-  const history = batch ? '前序批次历史正文 0 B · 侧聊记录 0 轮'
+  const history = mode === 'summary' ? '待提炼讨论原文 ' + input.chatHistory.length + ' 条 · 侧聊历史 0 轮' : batch ? '前序批次历史正文 0 B · 侧聊记录 0 轮'
     : survey ? '侧聊记录 0 轮' : `最近侧聊 ${request.historyRounds} 轮（${input.chatHistory.length} 条）`;
   const refs = batch ? `本批 ${targets.length} 项：${targets.map(row=>row.name).join('、') || '暂无待写项'}` : '';
   return `<summary style="cursor:pointer;overflow-wrap:anywhere;line-height:1.5"><span class="wb-token-estimate" data-estimated-tokens="${amount ?? ''}">本次预估 ${esc(estimate)}</span> <strong>本次请求取材清单</strong>　${esc(request.instruction)}${request.startsDiscussion ? '（开始与助手聊天）' : ''} · ${esc(request.profileLabel)}
-      <span style="display:block">${esc(history)} · ${esc(counts)}</span>
+      <span style="display:block">${esc(history)} · ${request.includeStory ? '已附只读主聊天摘录 · ' : ''}${esc(counts)}</span>
       <span style="display:block">${refs ? esc(refs)+' · ' : ''}${survey ? '' : '防撞名目录 '+input.spatialTitles.length+' 个 · '}本地底表词条正文 0 B</span></summary>
     <div style="padding:5px 0 0;line-height:1.6;max-height:12rem;overflow:auto;overflow-wrap:anywhere">
       ${names('连接', [request.profileLabel, request.includePreset ? '附带通道采样预设' : '独立采样', request.enableWebSearch ? '允许联网搜索' : '关闭联网搜索'])}

@@ -76,6 +76,7 @@ test('作者切工程后有各自的讨论、待审卡、来源勾选和未发�
   state.aiChatHistory = [{role:'user',text:'甲工程讨论'}];
   state.stagingItems.push({kind:'PLACE',name:'甲地点'});
   state.aiChatInput = '甲的输入';
+  state.includeMainStory = true;
   state.pickedMap.set('title',{title:'甲来源'});
   state.requestSourcesOpen.discussion = true;
   state.worldNotes = '甲风格';
@@ -89,6 +90,7 @@ test('作者切工程后有各自的讨论、待审卡、来源勾选和未发�
   assert.deepEqual(state.stagingItems, []);
   assert.equal(state.pickedMap.size,0);
   assert.equal(state.aiChatInput,'');
+  assert.equal(state.includeMainStory,false);
   assert.equal(state.worldNotes,DEFAULT_WORKBENCH_NOTES);
   assert.equal(state.summaryApprovalOpen,false);
   await projects.refreshCharacterWorldbook('乙角色书');
@@ -99,6 +101,7 @@ test('作者切工程后有各自的讨论、待审卡、来源勾选和未发�
   assert.equal(state.requestSourcesOpen.discussion,true);
   assert.equal(state.pickedMap.get('title').title,'甲来源');
   assert.equal(state.aiChatInput,'甲的输入');
+  assert.equal(state.includeMainStory,true);
   assert.equal(state.worldNotes,'甲风格');
   assert.equal(state.summaryApprovalOpen,true);
   assert.equal(state.charBlueEntries[0].checked,false);

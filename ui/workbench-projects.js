@@ -312,6 +312,7 @@ export function createWorkbenchProjects({
       surveyCustomText: String(state.surveyCustomText || ''),
       scaleLabel: String(state.surveyScaleLabel || ''),
       ...(state.discussionStarted ? {discussionStarted:true} : {}),
+      includeMainStory: Boolean(state.includeMainStory),
       mountCharWorldbook: Boolean(state.mountCharWorldbook),
       ...(state.bookNames ? { bookNames: [...state.bookNames] } : {}),
       ...(state.checkedBookKeys || state.charBlueEntries?.length ? {checkedBookKeys: (state.charBlueEntries || []).filter(e => e.checked).map(e => e.entryKey)} : {}),
@@ -344,6 +345,7 @@ export function createWorkbenchProjects({
     state.worldNotes = typeof cfg.worldNotes === 'string' ? cfg.worldNotes : DEFAULT_WORKBENCH_NOTES;
     state.surveyCustomText = String(cfg.surveyCustomText || '');
     state.surveyScaleLabel = String(cfg.scaleLabel || '中型舞台（10～35 处点位与条件切片）');
+    state.includeMainStory = cfg.includeMainStory === true;
     state.mountCharWorldbook = cfg.mountCharWorldbook !== false;
     if (!state.booksRestored) {
       state.bookNames = Array.isArray(cfg.bookNames) ? [...cfg.bookNames] : null;

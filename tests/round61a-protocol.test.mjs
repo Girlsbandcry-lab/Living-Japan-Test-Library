@@ -59,6 +59,24 @@ test('Responses 提取连续起始指令并保留晚到指令的位置，Claude 
     {role:'user',content:'D\n\nE\n\nF'},{role:'assistant',content:'G'}]);
 });
 
+test('四种最终发送格式都将晚到的系统尾保留在命令后，Gemini 只提取开头连续指令',()=>{
+  const messages = [{role:'system',content:'外框头'},{role:'system',content:'身份和任务规则'},
+    {role:'user',content:'任务资料'},{role:'assistant',content:'参谋称述'},{role:'user',content:'最新命令'},
+    {role:'system',content:'明确尾句'}];
+  const chat=generate('openai_chat',{messages}).body;
+  assert.deepEqual(chat.messages,messages);
+  const responses=generate('openai_responses',{messages}).body;
+  assert.equal(responses.instructions,'外框头\n\n身份和任务规则');
+  assert.deepEqual(responses.input,messages.slice(2));
+  const claude=generate('claude_messages',{messages}).body;
+  assert.deepEqual(claude.system.map(x=>x.text),['外框头','身份和任务规则']);
+  assert.deepEqual(claude.messages,[...messages.slice(2,4),{role:'user',content:'最新命令\n\n明确尾句'}]);
+  const gemini=generate('gemini_interactions',{messages}).body;
+  assert.deepEqual(gemini.systemInstruction.parts.map(x=>x.text),['外框头','身份和任务规则']);
+  assert.deepEqual(gemini.contents.map(x=>[x.role,x.parts[0].text]),[
+    ['user','任务资料'],['model','参谋称述'],['user','最新命令'],['user','明确尾句']]);
+});
+
 test('地址精确标记、基础地址查询串、百度 Token Plan、Gemini 方法/模型列表独立，保留旧兼容路径',()=>{
   const exact='https://gateway.invalid/signed/%2f?sig=AA%2b%2F&fmt=a%20b';
   for(const format of formats) {

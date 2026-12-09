@@ -29,6 +29,29 @@ test('为角色估算实际预设排列后的整条请求，重复发送复用�
   opts.selectedAreas=[];assert.deepEqual(await source.previewRequest('places'),{messages:[],tokens:0});
 });
 
+test('选中世界书在片区与地点步骤保留原文和书名；只读摘录可独立启用，补充要求在最后',async()=>{
+  const raw=' \t{{user}}\r\n' + '留'.repeat(7001) + '\u00a0 ';
+  const sample={bookName:'来源书',uid:0,title:'日程',content:raw};
+  const ctx={chat:[{is_user:true,mes:'主聊只读原文 {{user}}'}], substituteParams(){throw Error('正文不得展开宏');}};
+  const area={areaKey:'a',code:'A01',label:'测试地区',kind:'flat_bucket',entity:{id:'a',name:'地区'},directLeaves:[]};
+  const first={includeStory:true,worldEntries:[sample],characterEntries:[],cards:[{name:'测试人',description:raw}],
+    includeCardBio:true, selectedAreas:[area],userHint:'只为这名人物安排'};
+  const api={presetFrame:{mode:'off'},promptPostprocess:'default'};
+  const msgs=prepareSubApiMessages(buildAreaSuggestionMessages(first),ctx,api);
+  assert.ok(msgs[2].content.includes('来源书 · UID 0）\n'+raw));
+  assert.ok(msgs[2].content.includes('角色描述：\n'+raw));
+  assert.match(msgs.at(-2).content,/【只读主聊天摘录】\n\[用户\] 主聊只读原文 \{\{user\}\}/);
+  assert.ok(msgs.at(-1).content.endsWith(first.userHint));
+  assert.ok(!msgs[2].content.includes(first.userHint));
+  const batch=await prepareCandidateBatch({catalog:{browsePage:async()=>({items:[]})},selectedAreas:[area],
+    targetCharacters:[{name:'甲',preference:'办公室',boundAreaKeys:['a']}],characterDossierParts:[msgs[2].content],
+    userFeedback:'全局要求'});
+  const candidates=prepareSubApiMessages(batch.messages,ctx,api);
+  assert.ok(candidates[2].content.includes(raw));
+  assert.doesNotMatch(candidates.map(m=>m.content).join(''),/主聊只读原文/);
+  assert.ok(candidates.at(-1).content.endsWith('甲：办公室\n全局要求'));
+});
+
 test('红字胶囊使用紧凑万位数，点击显示完整待发材料并按原文展示特殊字符',systemBrowser,async t=>{
   const result=await runLayoutCheck(t,['desktop','portrait','mobile'],
     "import {createAnchorBudgetDisplay,anchorBudgetButton} from '/src/cast-anchor-request-budget.js';",async()=>{

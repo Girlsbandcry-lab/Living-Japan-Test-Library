@@ -68,14 +68,6 @@ function textOf(message) {
   if(typeof message?.content==='string')return message.content;
   return (Array.isArray(message?.content) ? message.content : []).map(part=>typeof part==='string' ? part : part?.text || '').join('');
 }
-function separateSystem(messages) {
-  const system=[],turns=[];
-  for(const message of messages) {
-    if(message.role==='system' || message.role==='developer')system.push(textOf(message));
-    else turns.push(message);
-  }
-  return {system,turns};
-}
 function leadingInstructions(messages) {
   let firstTurn=0;
   while(firstTurn<messages.length && ['system','developer'].includes(messages[firstTurn].role))firstTurn++;
@@ -121,7 +113,7 @@ export function buildSubApiProtocolRequest({
         }
       }
     }else{
-      const {system,turns}=separateSystem(messages);
+      const {system,turns}=leadingInstructions(messages);
       const modern=/(?:^|\/)gemini-[3-9](?:[.-]|$)/iu.test(model);
       body={contents:turns.map(message=>({role:message.role==='assistant'?'model':'user',parts:[{text:textOf(message)}]})),
         generationConfig:{maxOutputTokens:maxTokens,...temp}};
