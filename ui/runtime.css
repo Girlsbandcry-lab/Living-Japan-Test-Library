@@ -4888,7 +4888,7 @@ body[data-theme="night"]{--lj-map-paper:rgba(16,29,44,.88)}
 body[data-layout] :is(#ljMapPage,[data-page-root="map"],[data-page-root="fullmap"]) :is(
   #mapFeed,#placeDock,#mapCompact7,#mapFullSearch7,#ljMapRouteTools,.side7,.search7,.fav7,.recent7,.density7,.zoom7,
   .map .search-float>.search,.map .search-history,.map .fav,.map .level,.map .zoom,.map .search-results,
-  .full-route,.routebar,.lj-map-breadcrumb,.lj-map-pick-list,.lj-map-menu,.lj-map-recenter,
+  .full-route,.routebar,.lj-map-breadcrumb,.lj-map-pick-list,.lj-map-cast-drawer,.lj-map-menu,.lj-map-recenter,
   .lj-map-surface .lj-map-breadcrumb,.lj-map-surface .lj-map-pick-list){
   background:var(--lj-map-paper)!important;
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;

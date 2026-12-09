@@ -43,8 +43,10 @@ test('带搜索返回后先复现本页结果和焦点，再按正常窗口尺�
   assert.deepEqual(events,['normal','station',1,'split','split']);
   assert.equal(local.query,'三鹰');assert.equal(searchState.queryId,'search:2');assert.equal(searchState.result.items[0].id,local.searchFocusId);
 });
-test('地图浮层使用日夜同一份半透纸底，目录只让地点列表滚动，阅读保持实底',()=>{
-  for(const code of [css,portrait,desktop])assert.doesNotMatch(code,/(?:-webkit-)?backdrop-filter\s*:\s*blur\(/);
+test('地图浮层使用日夜同一份半透纸底，目录只让地点列表滚动，阅读保持实底',async()=>{
+  const rosterStyles=await Promise.all(['map-cast-roster.css','map-cast-departure.css'].map(read));
+  assert.match(css,/\.lj-map-pick-list,\.lj-map-cast-drawer,[^{}]+\)\s*\{\s*background:var\(--lj-map-paper\)/);
+  for(const code of [css,portrait,desktop,...rosterStyles])assert.doesNotMatch(code,/(?:-webkit-)?backdrop-filter\s*:\s*blur\(/);
   assert.match(css,/--lj-map-paper:rgba\(251,249,244,\.88\)/);
   assert.match(css,/--lj-map-paper:rgba\(16,29,44,\.88\)/);
   assert.match(css,/#mapFeed,#placeDock,#mapCompact7,#mapFullSearch7,#ljMapRouteTools/);
