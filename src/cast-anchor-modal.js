@@ -1,3 +1,4 @@
+import {mountWorldbookPicker} from '../ui/worldbook-picker.js';
 import { subApiProfileInventory, UNBOUND_SUB_API_LABEL } from './sub-api-bindings.js';
 // Phase 2 Redesigned Unified Character Permanent Anchor Modal (src/cast-anchor-modal.js)
 // - Persistent top-layer <dialog data-lj-cast-anchor-modal> shell: zero innerHTML wipe on dialog, zero scroll jump,
@@ -90,12 +91,8 @@ export function createCastAnchorPlannerModal({
     wbEntries: [],
     wbByKey: new Map(),
     aiQuickTags: new Map(),
-    classifyProgressText: '',
     routeGroups: [],
-    wbFilter: 'all', // 'all' | 'selected' | 'world' | 'character' | 'ai:<tag>'
-    wbSortMode: 'default', // 'default' | 'phonetic_asc' | 'phonetic_desc' | 'core_asc'
-    wbQuery: '',
-    batchMenuOpen: false,
+    pickerState: {},
     customSummaryOpen: false,
     customSummaryText: '',
     includeCardBio: false,
@@ -498,6 +495,23 @@ export function createCastAnchorPlannerModal({
 
     dom.bodyScroll.innerHTML = viewOut.body;
     dom.footHost.innerHTML = viewOut.foot;
+    const picker = dom.bodyScroll.querySelector('[data-anchor-worldbook-picker]');
+    if (picker) mountWorldbookPicker(picker, {
+      entries:modalState.wbEntries,tags:modalState.aiQuickTags,state:modalState.pickerState,busy:modalState.classifyingDir,
+      purposes:[['char','排角色'],['world','世界观']],
+      getPurpose:e=>modalState.selectedCharKeys.has(e.entryKey)?'char':modalState.selectedWorldKeys.has(e.entryKey)?'world':'',
+      setPurpose:(e,value)=>{
+        modalState.selectedCharKeys.delete(e.entryKey); modalState.selectedWorldKeys.delete(e.entryKey);
+        if(value==='world') modalState.selectedWorldKeys.add(e.entryKey);
+        if(value==='char') modalState.selectedCharKeys.add(e.entryKey);
+      },
+      onSelectionChange:()=>{dom.footHost.innerHTML=views.renderWizardStep1BodyAndFoot().foot;},
+      onClassify:forceRefresh=>workflow.runAiQuickClassify({forceRefresh}),
+      onRead:e=>{
+        rememberScrolls();modalState.readingEntryKey=e.entryKey;modalState.lastReadEntryKey=e.entryKey;
+        modalState.subView='reader';render({preserveScroll:false});
+      },
+    });
     if (preserveScroll) restoreScrolls();
     else dom.bodyScroll.scrollTop = 0;
   }

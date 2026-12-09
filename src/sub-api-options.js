@@ -5,7 +5,7 @@ export function normalizeAdvancedOptions(raw={}) {
   const asText = value => typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value, null, 2);
   return {
     extraBody:asText(raw.extraBody), excludeBody:asText(raw.excludeBody), extraHeaders:asText(raw.extraHeaders),
-    promptPostprocess:['default','strict'].includes(raw.promptPostprocess) ? raw.promptPostprocess : 'merge',
+    promptPostprocess:['default','merge'].includes(raw.promptPostprocess) ? raw.promptPostprocess : 'strict',
     sendTemperature:raw.sendTemperature === true,
   };
 }

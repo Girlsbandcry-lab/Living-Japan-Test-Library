@@ -19,3 +19,4 @@
 .lj-frame-dialog button:disabled{opacity:.4}
 .lj-frame-dialog [data-save]{background:var(--accent);color:var(--on-accent)}
 @media(max-width:480px){.lj-frame-rows li{grid-template-columns:auto minmax(0,1fr) auto;gap:2px 7px}.lj-frame-rows small{grid-column:2}.lj-frame-rows li div{grid-column:3;grid-row:1/3}.lj-frame-dialog footer{gap:4px}.lj-frame-dialog footer div{margin-left:auto}}
+.lj-frame-config [data-frame-depth] {width:5em;min-width:3.5em}

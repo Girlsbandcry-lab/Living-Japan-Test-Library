@@ -24,7 +24,7 @@ import {
   listCopilotConnectionProfiles,
   sendIndependentCopilotRequest,
   loadAvailableWorldbooks,
-  readWorldbookConstantEntries,
+  readWorkbenchWorldbook,
   commitStageSummaryToWorldbook,
   buildSurveyEvalMessages,
   buildSummaryDraftMessages,
@@ -122,7 +122,7 @@ test('同通道独立后台请求：支持 ConnectionManager 流式/中断与主
   assert.match(abortedRes.content, /已闭合节点/);
 });
 
-test('角色卡蓝灯常驻世界书读取过滤与阶段总结先审后写独立世界书', async () => {
+test('角色卡世界书全灯可选，阶段总结先审后写独立世界书', async () => {
   const worldBooksDb = new Map([
     [
       '箱根财阀设定书',
@@ -153,13 +153,14 @@ test('角色卡蓝灯常驻世界书读取过滤与阶段总结先审后写独�
     throw new Error(`Unexpected URL: ${url}`);
   };
 
-  const loaded = await readWorldbookConstantEntries({
+  const loaded = await readWorkbenchWorldbook({
     bookName: '箱根财阀设定书',
     fetcher: mockFetcher,
   });
-  assert.equal(loaded.entries.length, 2, '严格只提取 constant === true && !disable 的蓝色常驻项');
-  assert.equal(loaded.skippedCount, 2, '准确统计跳过的绿灯与禁用条目');
-  assert.deepEqual(loaded.entries.map(e => e.title), ['时代与建筑基调', '地下停电规范']);
+  assert.deepEqual(loaded.map(e=>[e.uid,e.light,e.checked]),[
+    [0,'blue',true],[1,'green',false],[2,'grey',false],[3,'blue',true],
+  ]);
+  assert.deepEqual(loaded.filter(e=>e.checked).map(e=>e.title),['时代与建筑基调', '地下停电规范']);
 
   // Verify 50k Token sweet-spot warning (soft reminder, non-blocking)
   const overBudget = computeCopilotTokenBudget({

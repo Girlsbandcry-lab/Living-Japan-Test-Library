@@ -422,6 +422,7 @@ async function sendViaSillyTavernProfile({
 }
 
 export async function sendSubApiRequest({
+  frameSources = {},
   context = null,
   config = {},
   apiKey = undefined,
@@ -440,7 +441,7 @@ export async function sendSubApiRequest({
     includePreset: config.includePreset === true, enableWebSearch: config.enableWebSearch };
   if (normalized.mode === 'st_profile' && (!normalized.profileId || (normalized.presetId && normalized.profileId === '__active__'))) throw new Error(UNBOUND_SUB_API_ERROR);
   stream = stream !== false && normalized.stream;
-  const framedInput = assemblePresetFrame(messages, context, normalized.presetFrame);
+  const framedInput = assemblePresetFrame(messages, context, normalized.presetFrame, frameSources);
   if (normalized.presetFrame.mode !== 'off') normalized.includePreset = false;
   const mergedMessages = postProcessSubApiMessages(framedInput, normalized.promptPostprocess);
   if (!mergedMessages.length) {

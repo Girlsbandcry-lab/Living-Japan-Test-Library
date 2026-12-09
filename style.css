@@ -1,3 +1,4 @@
+@import url("./ui/worldbook-picker.css");
 @import url("./ui/scrollbars.css");
 .lj-program-update-dialog{
   --lj-reload-ink:#23364a;--lj-reload-paper:#fbf9f4;--lj-reload-line:#c4cdd4;

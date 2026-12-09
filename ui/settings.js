@@ -1494,11 +1494,11 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     }, `已删除档位「${active.label}」`);
   }
 
-  async function changeFrame(mode, edit = false) {
+  async function changeFrame(mode, edit = false, patch = {}) {
     if (!subApiDraft) return;
     const id = subApiDraft.id;
     const previous = subApiDraft.presetFrame || {};
-    let frame = { ...previous, mode };
+    let frame = { ...previous, mode, ...patch };
     if (mode === 'selected' && (edit || !frame.name)) {
       frame = await pickFrameBlocks(content.ownerDocument, hostContext(), frame);
       if (!frame) { render(true); return; }
@@ -1888,6 +1888,12 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       state.groups[state.scope] = input.value;
       refreshCategoryPanel(card);
       try { await persistCategoryView(); } catch (error) { message(error.message, 'error'); }
+      return;
+    }
+    if (input.matches('[data-frame-depth]')) {
+      if (!input.validity.valid) return;
+      try { await changeFrame(subApiDraft.presetFrame.mode, false, {historyDepth:Math.max(0,Math.floor(Number(input.value) || 0))}); }
+      catch (error) { message(error.message, 'error'); }
       return;
     }
     if (input.matches('[data-frame-enable], [data-frame-mode]')) {

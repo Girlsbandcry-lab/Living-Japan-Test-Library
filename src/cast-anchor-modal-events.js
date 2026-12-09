@@ -10,12 +10,12 @@ export function createAnchorEvents({
   currentSettings, updatePlannerSlotBinding, setStatus, rememberScrolls, restoreScrolls, render, close,
 }) {
   const {
-    filteredStep1Entries, renderExtraBooksChecklistRowsHtml, renderStep1EntryRowsHtml,
+    renderExtraBooksChecklistRowsHtml,
     renderInlineScopesChecklistHtml, collectPeerReuseTargets,
   } = views;
   const {
     refreshScopedLargeAreas, refreshReadinessOnly, refreshChatCardContext, resolvePickedEntityToSlot,
-    suspendDialogForFocusPick, persistAnchorsToPrimaryBook, runAiQuickClassify, runStep2AreaSuggest,
+    suspendDialogForFocusPick, persistAnchorsToPrimaryBook, runStep2AreaSuggest,
     runStep3CandidatesPropose, runManualPlaceSearch, openManualForm,
   } = workflow;
 
@@ -326,26 +326,8 @@ export function createAnchorEvents({
       await refreshChatCardContext({ preserveExistingDraft: true, extraBooksOverride: nextList });
       return;
     }
-    if (act === 'ai-quick-classify') {
-      await runAiQuickClassify({ forceRefresh: false });
-      return;
-    }
-    if (act === 'ai-quick-classify-force') {
-      await runAiQuickClassify({ forceRefresh: true });
-      return;
-    }
-    if (act === 'toggle-batch-menu') {
-      modalState.batchMenuOpen = !modalState.batchMenuOpen;
-      render();
-      return;
-    }
     if (act === 'toggle-custom-summary') {
       modalState.customSummaryOpen = !modalState.customSummaryOpen;
-      render();
-      return;
-    }
-    if (act === 'set-wb-filter') {
-      modalState.wbFilter = btn.dataset.filter || 'all';
       render();
       return;
     }
@@ -356,17 +338,6 @@ export function createAnchorEvents({
       modalState.selectedCharKeys.delete(ek);
       if (role === 'world') modalState.selectedWorldKeys.add(ek);
       else if (role === 'char') modalState.selectedCharKeys.add(ek);
-      render();
-      return;
-    }
-    if (act === 'batch-mark') {
-      const role = btn.dataset.role || 'none';
-      for (const e of filteredStep1Entries()) {
-        modalState.selectedWorldKeys.delete(e.entryKey);
-        modalState.selectedCharKeys.delete(e.entryKey);
-        if (role === 'world') modalState.selectedWorldKeys.add(e.entryKey);
-        else if (role === 'char') modalState.selectedCharKeys.add(e.entryKey);
-      }
       render();
       return;
     }
@@ -602,12 +573,6 @@ export function createAnchorEvents({
       if (box) box.innerHTML = renderExtraBooksChecklistRowsHtml();
       return;
     }
-    if (t.hasAttribute('data-wb-entry-search')) {
-      modalState.wbQuery = t.value;
-      const scrollEl = dom.bodyScroll?.querySelector('.lj-cmodal-entry-scroll');
-      if (scrollEl) scrollEl.innerHTML = renderStep1EntryRowsHtml(filteredStep1Entries());
-      return;
-    }
     if (t.dataset.anchorTextarea === 'customSummaryText') {
       modalState.customSummaryText = t.value;
       return;
@@ -688,12 +653,6 @@ export function createAnchorEvents({
     if (t.dataset.anchorCheck) {
       modalState[t.dataset.anchorCheck] = Boolean(t.checked);
       render();
-      return;
-    }
-    if (t.hasAttribute('data-wb-sort-select')) {
-      modalState.wbSortMode = t.value || 'default';
-      const scrollEl = dom.bodyScroll?.querySelector('.lj-cmodal-entry-scroll');
-      if (scrollEl) scrollEl.innerHTML = renderStep1EntryRowsHtml(filteredStep1Entries());
       return;
     }
     if (t.hasAttribute('data-inline-scope-sort')) {

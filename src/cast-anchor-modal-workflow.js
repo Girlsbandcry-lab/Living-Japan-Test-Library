@@ -1,3 +1,5 @@
+import { makeSlottedMessage, worldbookFramePart } from './sub-api-preset-frame.js';
+import {cachedWorldbookCategories} from './worldbook-categories.js';
 import { esc } from '../ui/dom.js';
 import { readCharacterWorldbookCatalog } from './cast-character-reader.js';
 import {
@@ -121,6 +123,8 @@ export function createAnchorWorkflow({
       modalState.availableWorldbooks = wbCat.availableWorldbooks || [];
       modalState.extraLoadedBooks = nextExtras;
       modalState.wbEntries = wbCat.entries || [];
+      modalState.aiQuickTags = cachedWorldbookCategories(modalState.wbEntries,currentSettings(),keyStorage()) || new Map();
+      if (!sameChat && !extraBooksOverride) modalState.pickerState={};
       modalState.wbByKey = new Map(modalState.wbEntries.map(e => [e.entryKey, e]));
       modalState.routeGroups = wbCat.routeGroups || [];
       modalState.personaInfo = wbCat.persona || null;
@@ -252,43 +256,26 @@ export function createAnchorWorkflow({
     if (modalState.classifyingDir || !modalState.wbEntries.length) return;
     const api = resolvePlannerApi();
     if (!api) return;
-    const activeEntries = modalState.wbEntries.filter(e => !e.disable);
+    const activeEntries = modalState.wbEntries;
+    const owner = modalState.chatSignature;
     modalState.classifyingDir = true;
-    modalState.classifyProgressText = `✦ 正在速览目录 (0/${activeEntries.length})…`;
-    setStatus('', 'info');
+    setStatus('正在整理 '+activeEntries.length+' 条世界书目录…','info');
     render();
     try {
       const tags = await aiQuickClassifyWorldbookEntries({
-        settings: currentSettings(),
-        entries: activeEntries,
-        context: getContext?.(),
-        readBatchApi: anchorBatchConnection(api.binding, resolvePlannerApi, getContext, Boolean(requests.customSender)),
-        forceRefresh,
-        onProgress: prog => {
-          modalState.classifyProgressText = prog.batchTotal > 1
-            ? `✦ 正在速览目录 (${prog.doneCount}/${prog.totalCount} · 第${prog.batchIndex}/${prog.batchTotal}批)…`
-            : `✦ 正在速览目录 (${prog.totalCount} 条)…`;
-          const btn = dom.bodyScroll?.querySelector('[data-anchor-action="ai-quick-classify"]');
-          if (btn) btn.textContent = modalState.classifyProgressText;
-        },
-        storage: keyStorage(),
-        fetcher,
-        customSender: requests.customSender,
+        settings:currentSettings(), entries:activeEntries, context:getContext?.(),
+        readBatchApi:anchorBatchConnection(api.binding,resolvePlannerApi,getContext,Boolean(requests.customSender)),
+        forceRefresh, storage:keyStorage(), fetcher, customSender:requests.customSender,
       });
-      modalState.aiQuickTags = tags;
-      if (modalState.wbFilter.startsWith('ai:')) {
-        const want = modalState.wbFilter.slice(3);
-        const stillExists = [...tags.values()].includes(want);
-        if (!stillExists) modalState.wbFilter = 'all';
-      }
-      setStatus(`已完成世界书全量目录分类（仅发标题与触发词，共归类 ${tags.size} / ${activeEntries.length} 条）`, 'ok');
+      if (owner!==modalState.chatSignature || activeEntries!==modalState.wbEntries) return;
+      modalState.aiQuickTags=tags;
+      modalState.pickerState ||= {};
+      if (!modalState.pickerState.sortChosen) modalState.pickerState.sort='groups';
+      setStatus('已按 UID 核对全部 '+tags.size+' 条，共 '+new Set(tags.values()).size+' 个细类。','ok');
     } catch (err) {
-      if (err.partialTags?.size) modalState.aiQuickTags = err.partialTags;
-      const retained = err.partialTags?.size ? `（已保留本次归类的 ${err.partialTags.size} 条）` : '';
-      setStatus(`目录分类未完成：${err.message || String(err)}${retained}`, 'error');
+      if (owner===modalState.chatSignature && activeEntries===modalState.wbEntries) setStatus('目录分类未完成：'+(err.message||err),'error');
     } finally {
       modalState.classifyingDir = false;
-      modalState.classifyProgressText = '';
       render();
     }
   }
@@ -418,11 +405,12 @@ export function createAnchorWorkflow({
 
     const worldEntries = [...modalState.selectedWorldKeys].map(k => modalState.wbByKey.get(k)).filter(Boolean);
     const characterEntries = [...modalState.selectedCharKeys].map(k => modalState.wbByKey.get(k)).filter(Boolean);
-    const charDossier = [
-      ...worldEntries.map(e => `[世界观：${e.title}]\n${e.content.slice(0, 1400)}`),
-      ...characterEntries.map(e => `[角色设定：${e.title}]\n${e.content.slice(0, 2000)}`),
+    const charDossierParts = [
+      ...worldEntries.map(e => worldbookFramePart(e,`[世界观：${e.title}]`)),
+      ...characterEntries.map(e => worldbookFramePart(e,`[角色设定：${e.title}]`)),
       modalState.customSummaryText.trim() ? `[补充说明]\n${modalState.customSummaryText.trim()}` : '',
-    ].filter(Boolean).join('\n\n---\n\n');
+    ].filter(Boolean);
+    const charDossier = makeSlottedMessage('user',charDossierParts,'\n\n').content;
 
     const targetCharacters = sourceChars.map(c => {
       const charBoundKeys = [
@@ -465,7 +453,7 @@ export function createAnchorWorkflow({
         data: engine?.data || {},
         readBatchApi: anchorBatchConnection(api.binding, resolvePlannerApi, getContext, Boolean(requests.customSender)),
         targetCharacters,
-        characterDossierText: charDossier,
+        characterDossierText: charDossier, characterDossierParts: charDossierParts,
         selectedAreas: areasToDrill,
         userFeedback: modalState.step2PreferenceText,
         fetcher,

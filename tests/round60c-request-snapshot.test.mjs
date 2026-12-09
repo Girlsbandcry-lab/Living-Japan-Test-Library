@@ -22,6 +22,24 @@ function makeState() {
   };
 }
 
+test('问卷只收选中标题，首次参谋聊天后批写可继续使用亲自勾选的正文',()=>{
+  const state=makeState(),draft=makeDraft('来源');
+  state.aiChatHistory=[{role:'assistant',text:'已读问卷'}];
+  state.charBlueEntries=[{title:'兼职排班',checked:true,content:'礼拜三晚上值班',position:1},
+    {title:'隐去的条目',checked:false,content:'不应进入助手'}];
+  const before=captureWorkbenchRequest('batch',state,draft);
+  assert.deepEqual(before.input.blueEntries,[]);
+  assert.equal(before.includeStory,false);
+  const survey=captureWorkbenchRequest('survey',state,draft);
+  assert.deepEqual(survey.input.bookTitles,['兼职排班']);
+  assert.deepEqual(survey.input.blueEntries,[]);
+  const first=captureWorkbenchRequest('discussion',state,draft,{taskKind:'plan-checklist'});
+  assert.equal(first.startsDiscussion,true);
+  assert.deepEqual(first.input.blueEntries,[{title:'兼职排班',content:'礼拜三晚上值班',position:1}]);
+  state.discussionStarted=true;
+  assert.deepEqual(captureWorkbenchRequest('batch',state,draft).input.blueEntries,first.input.blueEntries);
+});
+
 test('摘要与讨论真实消息使用同一过滤、截断、轮数与 Token 数据，批次零历史零底库正文', () => {
   const state=makeState(), draft=makeDraft('A');
   state.aiChatHistory=Array.from({length:12},(_,i)=>({role:i%2?'assistant':'user',text:'侧聊标记-'+i}));
@@ -105,8 +123,8 @@ test('点击评估后等待目录期间改书、改问卷与改选连接，本�
     assert.equal(sent.length,1);assert.equal(sent[0].profileId,'custom:a');
     assert.equal(wb.state.aiSubMode,'workspace');
     const text=sent[0].messages.map(m=>m.content).join('\n');
-    for(const word of ['点击时标题','点击时蓝灯正文','原始设定','第一版问卷','测试资料目录']) assert.ok(text.includes(word),word);
-    for(const word of ['已改标题','等待中修改的蓝灯','不同设定','新版问卷','不读目录正文']) assert.ok(!text.includes(word),word);
+    for(const word of ['点击时标题','原角色','原始设定','第一版问卷','测试资料目录']) assert.ok(text.includes(word),word);
+    for(const word of ['已改标题','点击时蓝灯正文','等待中修改的蓝灯','不同设定','新版问卷','不读目录正文']) assert.ok(!text.includes(word),word);
   }
 });
 
@@ -196,10 +214,13 @@ test('三个宽度和两种主题可点开取材清单，实际发出的讨论�
           ok(row.querySelector('summary').textContent.includes(mode==='discussion'?'1 轮（2 条）':'侧聊记录 0 轮'),'侧聊轮数');
           if(mode==='discussion'){
             const field=find('[data-ai-inp="chatPromptInput"]');field.value='这次的对话';field.dispatchEvent(new Event('input',{bubbles:true}));
-            find('[data-ai-act="send-chat-turn"]').click();
-          }else find('[data-ai-act="run-next-checklist-batch"]').click();
+          }
+          const predicted=Number(row.querySelector('[data-estimated-tokens]').dataset.estimatedTokens);
+          find(mode==='discussion' ? '[data-ai-act="send-chat-turn"]' : '[data-ai-act="run-next-checklist-batch"]').click();
           while(api.state.aiBusy)await tick();
           const req=sent.at(-1), prompt=req.messages.map(m=>m.content).join('\n');
+          const {estimateTextTokens}=await import('/src/workbench-copilot.js');
+          ok(predicted===req.messages.reduce((sum,row)=>sum+estimateTextTokens(row.content)+4,0),'胶囊与实发消息估值不一致 '+mode);
           ok(req.profileId==='custom:demo' && prompt.includes('蓝灯实际内容') && prompt.includes('总结实际内容') && prompt.includes('工程目录'),'请求与来源一致');
           ok(prompt.includes('历史问句')===(mode==='discussion') && !prompt.includes('底库正文隔离标记'),'实际携带的历史和底库正文');
         }

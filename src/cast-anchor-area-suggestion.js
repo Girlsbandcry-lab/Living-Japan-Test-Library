@@ -1,3 +1,4 @@
+import { makeSlottedMessage, worldbookFramePart } from './sub-api-preset-frame.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 export { WB_DIRECTORY_QUICK_CLASSIFY_PROMPT, STEPPED_AREA_SUGGEST_PROMPT } from './task-system-prompts.js';
 // Character dossiers, worldbook entry classification and broad-area suggestions.
@@ -73,151 +74,7 @@ export function assembleCharacterDossierText(castSnapshot, {
   return parts.join('\n\n====================\n\n');
 }
 
-const WB_QUICK_CLASSIFY_STORAGE_ID = 'living_japan_wb_quick_tags_v2';
-
-export async function aiQuickClassifyWorldbookEntries({
-  entries = [],
-  context = null,
-  settings = null,
-  subApiConfig = {},
-  apiKey = undefined,
-  readBatchApi = () => ({config:subApiConfig, apiKey}),
-  forceRefresh = false,
-  chunkSize = 60,
-  onProgress = null,
-  storage = globalThis.localStorage,
-  fetcher = globalThis.fetch,
-  customSender = null,
-  signal = null,
-} = {}) {
-  const validEntries = (Array.isArray(entries) ? entries : []).filter(e => e && e.entryKey);
-  if (!validEntries.length) return new Map();
-
-  const fingerprint = validEntries
-    .map(e => `${e.entryKey}:${e.title}:${(e.keys || []).slice(0, 3).join(',')}`)
-    .join('|');
-  let hash = 2166136261;
-  for (let i = 0; i < fingerprint.length; i += 1) {
-    hash ^= fingerprint.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  const cacheKey = `fp2_${(hash >>> 0).toString(36)}_${validEntries.length}`;
-
-  if (!forceRefresh) {
-    try {
-      const rawCache = storage?.getItem?.(WB_QUICK_CLASSIFY_STORAGE_ID);
-      if (rawCache) {
-        const parsed = JSON.parse(rawCache);
-        if (parsed && typeof parsed[cacheKey] === 'object' && parsed[cacheKey]) {
-          const cachedMap = new Map(Object.entries(parsed[cacheKey]));
-          if (cachedMap.size > 0) return cachedMap;
-        }
-      }
-    } catch {}
-  }
-
-  const CHUNK_SIZE = Math.max(20, Math.min(140, Number(chunkSize) || 60));
-  const tagByKey = new Map();
-  const totalCount = validEntries.length;
-  const batchTotal = Math.ceil(totalCount / CHUNK_SIZE);
-  let lastClassifyErr = null;
-
-  const parseChunkLinesIntoTags = (textOut, chunk) => {
-    for (const rawLine of String(textOut || '').split(/\r?\n/)) {
-      const m = /^\s*\[?(\d+)\]?\s*[:：\-→]\s*(.+?)\s*$/u.exec(rawLine);
-      if (!m) continue;
-      const idx = Number(m[1]) - 1;
-      if (idx < 0 || idx >= chunk.length) continue;
-      const targetEntry = chunk[idx];
-      let tag = m[2].trim();
-      if (/地点|场景|场所|教室|部室|设施|空间|建筑/u.test(tag)) tag = '地点与场景';
-      else if (/剧情|事件|委托|日常|章节|叙事|活动/u.test(tag)) tag = '剧情与事件';
-      else if (/世界观|舞台|地理|背景/u.test(tag)) tag = '世界观舞台';
-      else if (/配角|家人|关系|阵营/u.test(tag)) tag = '配角与关系';
-      else if (/系统|格式|规则|变量|状态/u.test(tag)) tag = '系统与格式';
-      else if (/核心角色|主角|女主|男主|人物|角色/u.test(tag)) tag = '核心角色';
-      else tag = '剧情与事件';
-
-      // Guardrail: never allow explicit _地点_ / world or _事件详情_ entries to be mislabeled as 核心角色
-      if ((tag === '核心角色' || tag === '配角与关系') && targetEntry.role === 'event') {
-        tag = '剧情与事件';
-      } else if ((tag === '核心角色' || tag === '配角与关系') && (targetEntry.role === 'world' || /(?:^|[_｜|·\-:：\s])(?:地点|场景|场所)(?:[_｜|·\-:：\s]|$)/u.test(targetEntry.title))) {
-        tag = '地点与场景';
-      }
-      tagByKey.set(targetEntry.entryKey, tag);
-    }
-  };
-
-  for (let batchIdx = 0; batchIdx < batchTotal; batchIdx += 1) {
-    if (signal?.aborted) break;
-    const chunk = validEntries.slice(batchIdx * CHUNK_SIZE, (batchIdx + 1) * CHUNK_SIZE);
-    onProgress?.({
-      doneCount: tagByKey.size,
-      totalCount,
-      batchIndex: batchIdx + 1,
-      batchTotal,
-    });
-
-    const lines = chunk.map((e, idx) => {
-      const kw = Array.isArray(e.keys) && e.keys.length ? e.keys.slice(0, 4).join('、') : '常驻/无词';
-      return `[${idx + 1}] ${e.bookName ? `《${e.bookName}》` : ''}${e.title} | 触发词: ${kw} | 约${e.estTokens || 0}t`;
-    }).join('\n');
-
-    let api;
-    try {
-      api = readBatchApi();
-    } catch (error) {
-      error.partialTags = tagByKey;
-      throw error;
-    }
-    try {
-      const reply = await sendSubApiRequest({
-        context,
-        ...api,
-        messages: [
-          { role: 'system', content: taskSystemPrompt(settings, 'worldbookCatalog') },
-          { role: 'user', content: lines },
-        ],
-        requireEndMarker: false,
-        fetcher,
-        customSender,
-        signal,
-      });
-      parseChunkLinesIntoTags(reply?.text, chunk);
-    } catch (err) {
-      if (err?.name === 'AbortError' || signal?.aborted) throw err;
-      lastClassifyErr = err;
-      if (err?.partialText || err?.rawText) {
-        parseChunkLinesIntoTags(err.partialText || err.rawText, chunk);
-      }
-    }
-  }
-
-  if (tagByKey.size === 0 && lastClassifyErr) {
-    throw lastClassifyErr;
-  }
-
-  onProgress?.({
-    doneCount: tagByKey.size,
-    totalCount,
-    batchIndex: batchTotal,
-    batchTotal,
-  });
-
-  if (tagByKey.size > 0) {
-    try {
-      let existing = {};
-      const rawCache = storage?.getItem?.(WB_QUICK_CLASSIFY_STORAGE_ID);
-      if (rawCache) existing = JSON.parse(rawCache) || {};
-      const keys = Object.keys(existing);
-      if (keys.length >= 12) delete existing[keys[0]];
-      existing[cacheKey] = Object.fromEntries(tagByKey);
-      storage?.setItem?.(WB_QUICK_CLASSIFY_STORAGE_ID, JSON.stringify(existing));
-    } catch {}
-  }
-
-  return tagByKey;
-}
+export { aiQuickClassifyWorldbookEntries } from './worldbook-categories.js';
 
 export function formatSelectedLargeAreasCatalog(areas = []) {
   return (Array.isArray(areas) ? areas : []).map(a => {
@@ -226,7 +83,7 @@ export function formatSelectedLargeAreasCatalog(areas = []) {
   }).join('\n');
 }
 
-export function assembleSteppedWorldbookDossier({
+function steppedDossierParts({
   cards = [],
   worldEntries = [],
   characterEntries = [],
@@ -240,8 +97,7 @@ export function assembleSteppedWorldbookDossier({
   for (const e of worldEntries || []) {
     const text = String(e?.content || '').trim();
     if (!text) continue;
-    const body = text.length > 4500 ? `${text.slice(0, 4500)}…` : text;
-    worldParts.push(`[${e.title || e.comment || `条目 #${e.uid}`}]\n${body}`);
+    worldParts.push(worldbookFramePart(e,`[世界观 · ${e.title || e.comment || e.uid}]`));
   }
   const cleanCustomSummary = String(customSummaryText || '').trim();
   if (cleanCustomSummary) {
@@ -266,9 +122,8 @@ export function assembleSteppedWorldbookDossier({
   for (const e of characterEntries || []) {
     const text = String(e?.content || '').trim();
     if (!text) continue;
-    const body = text.length > 4500 ? `${text.slice(0, 4500)}…` : text;
     const keyHint = Array.isArray(e.keys) && e.keys.length ? `（关键词：${e.keys.slice(0, 4).join('、')}）` : '';
-    charParts.push(`### 角色条目：${e.title || e.comment || `条目 #${e.uid}`}${keyHint}\n${body}`);
+    charParts.push(worldbookFramePart(e,`### 角色条目：${e.title || e.comment || e.uid}${keyHint}`));
   }
 
   if (includePersona && persona?.name && !isContainerCardName(persona.name)) {
@@ -285,17 +140,15 @@ export function assembleSteppedWorldbookDossier({
     charParts.push(pLines.join('\n'));
   }
 
-  const sections = [];
-  sections.push(
-    `【所选世界观与背景框架】\n${worldParts.length ? worldParts.join('\n\n---\n\n') : '（未单独勾选世界观条目，请结合角色设定直接判断）'}`
-  );
-  sections.push(
-    `【本次待分析的角色设定（请只为以下角色规划）】\n${charParts.length ? charParts.join('\n\n---\n\n') : '（未勾选角色条目）'}`
-  );
-  if (String(userHint || '').trim()) {
-    sections.push(`【玩家补充偏好与说明（优先满足）】\n${String(userHint).trim()}`);
-  }
-  return sections.join('\n\n====================\n\n');
+  return [
+    '【所选世界观与背景框架】', ...worldParts,
+    '【本次待分析的角色设定（请只为以下角色规划）】', ...charParts,
+    String(userHint || '').trim() && '【玩家补充偏好与说明】\n' + String(userHint).trim(),
+  ];
+}
+
+export function assembleSteppedWorldbookDossier(input) {
+  return makeSlottedMessage('user',steppedDossierParts(input),'\n\n').content;
 }
 
 /**
@@ -504,7 +357,7 @@ export async function suggestCharacterLargeAreas({
     throw new Error('请先勾选想分析的角色条目、填写自拟大总结，或勾选角色卡本体／玩家人设。');
   }
 
-  const dossier = assembleSteppedWorldbookDossier({
+  const dossier = steppedDossierParts({
     cards,
     worldEntries,
     characterEntries,
@@ -523,10 +376,7 @@ export async function suggestCharacterLargeAreas({
     apiKey,
     messages: [
       { role: 'system', content: taskSystemPrompt(settings, 'castAreas') },
-      {
-        role: 'user',
-        content: `${dossier}\n\n====================\n\n【所选范围大生活带目录（含一句话介绍）】\n${areaCatalogText}`,
-      },
+      makeSlottedMessage('user',[...dossier, `【所选范围大生活带目录（含一句话介绍）】\n${areaCatalogText}`], '\n\n'),
     ],
     requireEndMarker: false,
     allowWarnOnly: true,

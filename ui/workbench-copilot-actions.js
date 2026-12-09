@@ -1,3 +1,5 @@
+import { mountWorldbookPicker } from './worldbook-picker.js';
+import { aiQuickClassifyWorldbookEntries } from '../src/worldbook-categories.js';
 import { captureWorkbenchRequest } from '../src/workbench-request.js';
 import { requestSourceContents, requestSourcesHtml } from './workbench-request-sources.js';
 import { SUB_API_PROFILE_UNAVAILABLE, UNBOUND_SUB_API_ERROR } from '../src/sub-api-bindings.js';
@@ -5,6 +7,7 @@ import {
   sendIndependentCopilotRequest, defaultWorkshopWorldbookName, buildSurveyEvalMessages,
   parseSurveyEvalResponse, parseChecklistLines, runStatelessChecklistQueue,
   buildDiscussionTurnMessages, buildSummaryDraftMessages, parseSummaryDraftResponse,
+  buildStatelessChecklistBatchMessages, prepareCopilotMessages, estimateTextTokens,
   commitStageSummaryToWorldbook,
 } from '../src/workbench-copilot.js';
 import { sanitizeAsciiSlug } from '../src/workbench-zip.js';
@@ -53,10 +56,50 @@ export function createWorkbenchCopilot({
     return packs;
   }
 
+  let surveyCatalog = [], catalogRead;
+  function requestPreview(mode, taskKind = '', host) {
+    const themes = mode === 'survey' && host ? [...host.querySelectorAll('.wb-q-theme:checked')].map(n=>n.value) : [];
+    const snapshot = captureWorkbenchRequest(mode,state,currentDraft(),{
+      themes,taskKind,userMessage:mode === 'discussion' ? String(state.aiChatInput || '').trim() : '',
+    });
+    if (mode === 'survey' && host) {
+      const field = key => host.querySelector('[data-ai-inp="'+key+'"]')?.value;
+      snapshot.input.draft.title = field('title')?.trim() || snapshot.input.draft.title;
+      snapshot.input.worldNotes = field('worldNotes') ?? snapshot.input.worldNotes;
+      snapshot.input.customIdea = field('surveyCustom') ?? snapshot.input.customIdea;
+      snapshot.input.scaleLabel = host.querySelector('input[name="wbSurveyScale"]:checked')?.value || snapshot.input.scaleLabel;
+      const kind = host.querySelector('input[name="wbSurveyPackKind"]:checked')?.value || 'auto';
+      snapshot.input.draft.packKind = kind==='standalone-board' || (kind==='auto' && themes.some(t=>t.includes('年代') || t.includes('特殊'))) ? 'standalone-board' : 'board-addon';
+    }
+    return snapshot;
+  }
+  function estimateRequest(request, batchRows) {
+    if (request.mode === 'summary' && !request.input.chatHistory.length) { request.estimatedTokens = 0; return; }
+    const settings = bridge.store?.read?.()?.livingJapanSettings;
+    const input = {...request.input,settings};
+    let messages;
+    if (request.mode === 'survey') {
+      const availablePacks=request.availablePacks || surveyCatalog;
+      request.catalogTitles=availablePacks.slice(0,48).map(p=>cleanLabelField(p.title));
+      messages=buildSurveyEvalMessages({...input,availablePacks});
+    } else if (request.mode === 'batch') {
+      const rows=batchRows || input.checklist.slice(0,request.batchSize);
+      if (!rows.length) { request.estimatedTokens=0;return; }
+      messages=buildStatelessChecklistBatchMessages({...input,batchRows:rows});
+    } else if (request.mode === 'summary') messages=buildSummaryDraftMessages(input);
+    else messages=buildDiscussionTurnMessages(input);
+    try {
+      const sent=prepareCopilotMessages({messages,context:resolveHostContext(),settings,profileId:request.profileId,
+        includePreset:request.includePreset,includeStory:request.includeStory,latestInput:input.userMessage || input.customIdea || ''});
+      request.estimatedTokens=sent.reduce((sum,row)=>sum+estimateTextTokens(row.content)+4,0);
+    } catch {request.estimatedTokens=null;}
+  }
+
   function requestSources(mode) {
     const draft = currentDraft();
     const running = activeJob?.draft === draft && activeJob.request.mode === mode && activeJob.request.draftKey === state.activeKey ? activeJob : null;
-    const snapshot = running?.request || captureWorkbenchRequest(mode, state, draft);
+    const snapshot = running?.request || requestPreview(mode);
+    estimateRequest(snapshot,running?.batchRows);
     return requestSourcesHtml(snapshot, state.requestSourcesOpen?.[mode], running?.batchRows);
   }
 
@@ -117,6 +160,8 @@ export function createWorkbenchCopilot({
       settings: bridge.store?.read?.()?.livingJapanSettings || null,
       customSender: bridge.copilotSendRequest || null,
       profileId: request.profileId,
+      latestInput: request.input.userMessage || request.input.customIdea || '',
+      includeStory: request.includeStory,
       messages,
       maxTokens,
       includePreset: request.includePreset,
@@ -161,9 +206,8 @@ export function createWorkbenchCopilot({
     if (activeJob?.request.mode === mode) return;
     const details = host.querySelector(`[data-wb-request-sources="${mode}"]`);
     if (!details) return;
-    const snapshot = captureWorkbenchRequest(mode, state, currentDraft(), {
-      taskKind, userMessage:mode === 'discussion' ? String(state.aiChatInput || '') : '',
-    });
+    const snapshot = requestPreview(mode,taskKind,host);
+    estimateRequest(snapshot);
     details.innerHTML = requestSourceContents(snapshot);
   }
 
@@ -220,24 +264,55 @@ export function createWorkbenchCopilot({
       renderAiPanel();
     });
 
-    host.querySelector('[data-ai-sel="charWorldbookSelect"]')?.addEventListener('change', async e => {
-      await refreshCharacterWorldbook(e.target.value);
-      renderAiPanel();
-    });
-
-    host.querySelectorAll('[data-ai-blue-uid]').forEach(chk => {
-      chk.addEventListener('change', () => {
-        const hit = state.charBlueEntries.find(x => String(x.uid) === chk.dataset.aiBlueUid);
-        if (hit) hit.checked = chk.checked;
+    const bookPicker = host.querySelector('[data-wb-book-picker]');
+    async function changeBooks(names) {
+      try {
+        await refreshCharacterWorldbook(names);
+        if (currentDraft() !== bindingDraft) return;
+        markDirty();
         renderAiPanel();
-      });
+      } catch (error) { notify(error.message || String(error),true); }
+    }
+    host.querySelector('[data-ai-sel="charWorldbookSelect"]')?.addEventListener('change', e => {
+      if (e.target.value) void changeBooks([...(state.loadedBookNames || []),e.target.value]);
     });
+    host.querySelector('[data-ai-act="bound-books"]')?.addEventListener('click', () => void changeBooks(null));
+    for (const button of host.querySelectorAll('[data-wb-remove-book]')) {
+      button.addEventListener('click',()=>void changeBooks(state.loadedBookNames.filter(name=>name!==button.dataset.wbRemoveBook)));
+    }
+    if (bookPicker) {
+      const entries = state.charBlueEntries, pickerState = state.bookPickerState;
+      mountWorldbookPicker(bookPicker,{
+        entries,tags:state.bookCategories,state:pickerState,busy:pickerState.classifying,
+        getPurpose:entry=>entry.checked ? 'selected' : '',
+        setPurpose:(entry,purpose)=>{entry.checked=Boolean(purpose);},
+        onSelectionChange:()=>{
+          state.checkedBookKeys = new Set(entries.filter(e=>e.checked).map(e=>e.entryKey));
+          markDirty();
+          for (const mode of ['discussion','batch','survey']) updateRequestSources(host,mode);
+        },
+        onClassify:async forceRefresh=>{
+          if (pickerState.classifying) return;
+          const context=resolveHostContext();
+          const settings=bridge.store?.read?.()?.livingJapanSettings, profileId=state.selectedProfileId;
+          pickerState.classifying = true;
+          renderAiPanel();
+          try {
+            const tags=await aiQuickClassifyWorldbookEntries({entries,settings,forceRefresh,storage:hostWin.localStorage,
+              send:({messages,signal,frameSources})=>sendIndependentCopilotRequest({messages,signal,frameSources,directoryOnly:true,includeStory:false,context,settings,profileId,
+                customSender:bridge.copilotSendRequest,stream:false,includePreset:false,maxTokens:60000})});
+            if (currentDraft()===bindingDraft && state.charBlueEntries===entries) state.bookCategories=tags;
+          } catch (error) {notify(error.message || String(error),true);}
+          finally {pickerState.classifying=false;if (currentDraft()===bindingDraft) renderAiPanel();}
+        },
+      });
+    }
 
     host.querySelector('[data-ai-act="refresh-worldbooks"]')?.addEventListener('click', async e => {
       const btn = e.currentTarget;
       refreshConnectionProfiles();
       await Promise.all([
-        refreshCharacterWorldbook(state.charWorldbookName || undefined),
+        refreshCharacterWorldbook(),
         refreshWorkshopSummaryWorldbook(state.workshopWorldbookName),
       ]);
       flashFeedback(btn, '✓ 已刷新');
@@ -251,6 +326,11 @@ export function createWorkbenchCopilot({
 
   function bindAiSurveyEvents(host) {
     bindSharedWorldbookAndConnectionControls(host);
+    if (!catalogRead) catalogRead=listAllPackTitlesOnly().then(packs=>{surveyCatalog=packs;});
+    catalogRead.then(()=>{if (state.aiSubMode==='survey') updateRequestSources(host,'survey');});
+    for (const control of host.querySelectorAll('input[data-ai-inp], input.wb-q-theme, input[name="wbSurveyPackKind"], input[name="wbSurveyScale"]')) {
+      control.addEventListener('input',()=>updateRequestSources(host,'survey'));
+    }
 
     const customInp = host.querySelector('[data-ai-inp="surveyCustom"]');
     customInp?.addEventListener('input', () => {
@@ -312,7 +392,7 @@ export function createWorkbenchCopilot({
         try {
           const availablePacks = await listAllPackTitlesOnly();
           if (signal.aborted || !isJobOwner(request,draft)) return;
-          request.catalogTitles = availablePacks.slice(0,48).map(p=>cleanLabelField(p.title));
+          request.availablePacks = availablePacks;
           const messages = buildSurveyEvalMessages({...request.input, availablePacks, settings: bridge.store?.read?.()?.livingJapanSettings});
           renderActiveSector();
           const res = await invokeCopilotChannel(request, {
@@ -365,13 +445,9 @@ export function createWorkbenchCopilot({
       renderActiveSector();
     });
 
-    host.querySelector('[data-ai-act="toggle-blue-list"]')?.addEventListener('click', () => {
-      state.blueListExpanded = !state.blueListExpanded;
-      renderAiPanel();
-    });
-
     host.querySelector('[data-ai-inp="worldNotesStudio"]')?.addEventListener('input', e => {
       state.worldNotes = e.target.value;
+      for (const mode of ['discussion','summary','batch']) updateRequestSources(host,mode);
       markDirty();
     });
 
@@ -425,7 +501,7 @@ export function createWorkbenchCopilot({
             tmp.remove();
           }
           flashFeedback(btn, '✓ 已复制提示词');
-          notify('已复制洁净组装提示词（含已勾蓝灯常驻与目录树，0 字底表正文泄露）');
+          notify('已复制洁净组装提示词（含所选世界书与目录树，0 字底表正文泄露）');
         } catch {
           state.manualPasteOpen = true;
           state.rawPasteText = promptText;
@@ -598,6 +674,7 @@ export function createWorkbenchCopilot({
       const request = captureWorkbenchRequest('discussion', state, draft, {userMessage, taskKind});
       const messages = buildDiscussionTurnMessages({...request.input, settings: bridge.store?.read?.()?.livingJapanSettings});
       const shownUserLabel = userMessage || messages[messages.length - 1]?.content || taskKind;
+      state.discussionStarted = true;
       state.aiChatHistory.push({ role: 'user', text: shownUserLabel });
       state.aiChatInput = '';
 
@@ -645,6 +722,7 @@ export function createWorkbenchCopilot({
     const chatInp = host.querySelector('[data-ai-inp="chatPromptInput"]');
     chatInp?.addEventListener('input', () => {
       state.aiChatInput = chatInp.value;
+      updateRequestSources(host,'discussion');
     });
     chatInp?.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.isComposing) {
@@ -747,7 +825,7 @@ export function createWorkbenchCopilot({
           },
         ];
         await Promise.all([
-          refreshCharacterWorldbook(state.charWorldbookName || undefined),
+          refreshCharacterWorldbook(),
           refreshWorkshopSummaryWorldbook(result.bookName),
         ]);
         markDirty();

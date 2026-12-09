@@ -1,14 +1,16 @@
-import { assemblePresetFrame } from './sub-api-preset-frame.js';
+import { postProcessSubApiMessages } from './sub-api-options.js';
+import { assemblePresetFrame, makeSlottedMessage } from './sub-api-preset-frame.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 import { describeSubApiPreset } from './sub-api-config.js';
 import { validSubApiBinding, normalizeCopilotProjectBinding, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory, UNBOUND_SUB_API_ERROR } from './sub-api-bindings.js';
-// Living Japan Phase 2 · 独立作者制作台在线参谋、角色卡蓝灯常驻世界书与洁净无历史批跑引擎 (src/workbench-copilot.js)
+// Living Japan Phase 2 · 独立作者制作台在线参谋、角色卡世界书与洁净无历史批跑引擎 (src/workbench-copilot.js)
 // 1. 复用酒馆 ConnectionManagerRequestService / ChatCompletionService / TextCompletionService 走同通道独立后台请求；
 //    绝不写入主聊天楼层 (context.chat)，绝不触发正则脚本、总结器或 {{livingjapan}} 宏展开。
-// 2. 经 POST /api/worldinfo/list|get|edit 读取角色卡蓝色常驻世界书 (constant === true && !disable) 与审后写入工坊独立世界书。
+// 2. 经 POST /api/worldinfo/list|get|edit 读取角色卡和手选世界书 与审后写入工坊独立世界书。
 // 3. 严格限缩 AI 视野：0 字节本地资料包正文泄露（仅发送目录标题名与已勾标题名）。
 // 4. 待写目标清单分批洁净无历史自动生产（每次 1~3 项全新无历史请求，绝不携带前序批次已生成的过往正文）。
 
+import { worldbookPickerEntries } from './cast-character-reader.js';
 import { withFileWriteLock } from './file-write-lock.js';
 import {
   cleanLabelField,
@@ -151,7 +153,24 @@ export function listCopilotConnectionProfiles(context, settings = null) {
  * - Never appends to `context.chat` or touches DOM chat floors
  * - Never triggers chat regex scripts, summarizers, or `{{livingjapan}}` macro expansion
  */
+function copilotPreset(settings, context, profileId, includePreset) {
+  const sharedPool = Array.isArray(settings?.subApiPresets) || Boolean(settings?.subApiBindings);
+  const presets = normalizeSubApiPresets(settings?.subApiPresets, settings?.subApi);
+  const rawProfileStr = normalizeCopilotProjectBinding(profileId, presets, subApiProfileInventory(context), sharedPool);
+  const preset = rawProfileStr.startsWith('custom:') ? presets.find(p => 'custom:' + p.id === rawProfileStr) : null;
+  const frame = includePreset && preset?.mode === 'custom_direct' && preset.presetFrame.mode === 'off'
+    ? {mode:'live'} : preset?.presetFrame;
+  return {rawProfileStr, preset, frame};
+}
+
+export function prepareCopilotMessages({messages,context,settings,profileId,includePreset,latestInput,includeStory=true,frameSources={}}) {
+  const {preset,frame} = copilotPreset(settings,context,profileId,includePreset);
+  const framed = assemblePresetFrame(messages,context,frame,{workbench:includeStory,latestInput,...frameSources});
+  return postProcessSubApiMessages(framed,preset?.promptPostprocess || 'strict');
+}
+
 export async function sendIndependentCopilotRequest({
+  latestInput = '', includeStory = true, frameSources = {},
   context,
   settings = null,
   customSender = null,
@@ -166,19 +185,14 @@ export async function sendIndependentCopilotRequest({
 } = {}) {
   const normalizedMessages = (Array.isArray(messages) ? messages : [{ role: 'user', content: String(messages || '') }])
     .filter(m => m && String(m.content || '').trim())
-    .map(m => ({ role: m.role || 'user', content: String(m.content) }));
+    .map(m => m.role && typeof m.content === 'string' ? m : {role:m.role || 'user',content:String(m.content)});
 
   if (!normalizedMessages.length) {
     throw new Error('发送内容为空，请先输入指令或勾选待写目标。');
   }
 
-  const sharedPool = Array.isArray(settings?.subApiPresets) || Boolean(settings?.subApiBindings);
-  const presets = normalizeSubApiPresets(settings?.subApiPresets, settings?.subApi);
-  const rawProfileStr = normalizeCopilotProjectBinding(profileId, presets, subApiProfileInventory(context), sharedPool);
+  const {rawProfileStr,preset,frame} = copilotPreset(settings,context,profileId,includePreset);
   if (!rawProfileStr) throw new Error(UNBOUND_SUB_API_ERROR);
-  const preset = rawProfileStr.startsWith('custom:') ? presets.find(p => 'custom:' + p.id === rawProfileStr) : null;
-  const frame = includePreset && preset?.mode === 'custom_direct' && preset.presetFrame.mode === 'off'
-    ? {mode:'live'} : preset?.presetFrame;
   if (!customSender) {
     const named = rawProfileStr.replace(/^st_profile:/u, '');
     const selected = preset ? resolveSubApiSlotConfig({ ...settings,
@@ -190,7 +204,7 @@ export async function sendIndependentCopilotRequest({
     try {
       const res = await sendSubApiRequest({ context, config: { ...config, includePreset, enableWebSearch },
         apiKey: selected?.apiKey || '',
-        messages: normalizedMessages, stream, requireEndMarker: false, signal,
+        messages: normalizedMessages, frameSources:{workbench:includeStory,latestInput,...frameSources}, stream, requireEndMarker: false, signal,
         onProgress: info => {
           reasoning = info.reasoningText;
           const next = info.rawPartialText || info.partialText || '';
@@ -213,7 +227,7 @@ export async function sendIndependentCopilotRequest({
 
   let rawResult;
   try {
-    rawResult = await customSender({ profileId: resolvedProfileId, messages: assemblePresetFrame(normalizedMessages, context, frame),
+    rawResult = await customSender({ profileId: resolvedProfileId, messages: prepareCopilotMessages({messages:normalizedMessages,context,settings,profileId,includePreset,latestInput,includeStory,frameSources}),
       maxTokens, includePreset: Boolean(includePreset && (!frame || frame.mode === 'off')), stream, enableWebSearch, signal });
   } catch (err) {
     if (signal?.aborted || err?.name === 'AbortError' || err?.cause?.name === 'AbortError') {
@@ -311,63 +325,31 @@ export async function loadAvailableWorldbooks({ context, fetcher = globalThis.fe
   return (Array.isArray(fallbackNames) ? fallbackNames : []).map(n => ({ name: String(n).trim(), displayName: String(n).trim() })).filter(x => x.name);
 }
 
-/**
- * Reads a SillyTavern World Info book via `POST /api/worldinfo/get` and returns ONLY
- * `constant === true && !disable` blue-light entries by default.
- */
-export async function readWorldbookConstantEntries({
-  bookName,
-  context,
-  fetcher = globalThis.fetch,
-  previousCheckedMap = null,
-} = {}) {
-  const cleanName = String(bookName || '').trim();
-  if (!cleanName) {
-    return { bookName: '', exists: false, entries: [], totalEntries: 0, skippedCount: 0 };
+// LJ-R62B-WORKSHOP-BOOKS: resolve each selection by its book and UID.
+export async function boundWorkbenchWorldbooks(context) {
+  const card = context?.characters?.[context?.characterId];
+  if (!card) return [];
+  let charLore = context.extensionSettings?.world_info?.charLore;
+  if (context.loadWorldInfo && context.loadWorldInfo === globalThis.SillyTavern?.getContext?.()?.loadWorldInfo) {
+    charLore = (await import('/scripts/world-info.js')).world_info?.charLore;
   }
-  try {
-    const res = await fetcher('/api/worldinfo/get', {
-      method: 'POST',
-      headers: buildHeaders(context),
-      body: JSON.stringify({ name: cleanName }),
-    });
-    if (!res.ok) {
-      return { bookName: cleanName, exists: false, entries: [], totalEntries: 0, skippedCount: 0 };
-    }
-    const data = await res.json();
-    const rawEntries = Object.values(data?.entries || {}).filter(Boolean);
-    const constantEntries = [];
-    let skippedCount = 0;
+  const avatar = card.avatar?.replace(/\.[^/.]+$/u, '');
+  const extras = charLore?.find(row => row.name === avatar)?.extraBooks || [];
+  return [...new Set([resolveActiveCharacterWorldbookName(context), ...(card.data?.extensions?.extra_worlds || []), ...extras]
+    .map(name => String(name || '').trim()).filter(Boolean))];
+}
 
-    for (const e of rawEntries) {
-      if (e.constant === true && !e.disable) {
-        const uidKey = String(e.uid ?? constantEntries.length);
-        const content = String(e.content || '').trim();
-        const title = String(e.comment || (Array.isArray(e.key) ? e.key.filter(Boolean).join('、') : '') || `常驻条目 #${uidKey}`).trim();
-        constantEntries.push({
-          uid: e.uid ?? constantEntries.length,
-          title,
-          content,
-          tokens: Math.max(20, estimateTextTokens(`${title}\n${content}`)),
-          checked: previousCheckedMap instanceof Map && previousCheckedMap.has(uidKey)
-            ? Boolean(previousCheckedMap.get(uidKey))
-            : true,
-        });
-      } else {
-        skippedCount += 1;
-      }
-    }
-
-    return {
-      bookName: cleanName,
-      exists: rawEntries.length > 0 || Boolean(data && typeof data === 'object' && 'entries' in data),
-      entries: constantEntries,
-      totalEntries: rawEntries.length,
-      skippedCount,
-    };
-  } catch {
-    return { bookName: cleanName, exists: false, entries: [], totalEntries: 0, skippedCount: 0 };
-  }
+export async function readWorkbenchWorldbook({bookName, context, fetcher = globalThis.fetch} = {}) {
+  if (!bookName) return [];
+  const response = await fetcher('/api/worldinfo/get', {
+    method: 'POST', headers: buildHeaders(context), body: JSON.stringify({name:bookName}),
+  });
+  if (response.status === 404) return [];
+  if (!response.ok) throw new Error('无法读取世界书《' + bookName + '》');
+  return worldbookPickerEntries(bookName, await response.json()).map(entry => ({
+    ...entry, checked: entry.light === 'blue',
+    tokens: Math.max(1, estimateTextTokens(entry.title + '\n' + entry.content)),
+  }));
 }
 
 /**
@@ -475,23 +457,20 @@ async function appendStageSummaryEntry(cleanBook, cleanTitle, cleanBody, context
 // ============================================================================
 
 
-function formatCheckedLoreSystemSection({ mountCharWorldbook = true, blueEntries = [], mountWorkshopWorldbook = true, workshopSummaryEntries = [] }) {
-  const sections = [];
-  if (mountCharWorldbook) {
-    for (const e of blueEntries || []) {
-      if (e && e.checked !== false && String(e.content || '').trim()) {
-        sections.push(`[角色卡常驻设定 · ${e.title}]\n${String(e.content).trim()}`);
-      }
+function selectedLoreParts({mountCharWorldbook, blueEntries, mountWorkshopWorldbook, workshopSummaryEntries}) {
+  const parts = [];
+  for (const [enabled, entries, label] of [
+    [mountCharWorldbook, blueEntries, '所选世界书设定'],
+    [mountWorkshopWorldbook, workshopSummaryEntries, '工坊已审阶段总结'],
+  ]) {
+    if (!enabled) continue;
+    for (const entry of entries || []) {
+      if (!entry || entry.checked === false || !String(entry.content || '').trim()) continue;
+      parts.push({slot:Number(entry.position) === 1 ? 'worldInfoAfter' : 'worldInfoBefore',
+        content:'[' + label + ' · ' + entry.title + ']\n' + String(entry.content).trim()});
     }
   }
-  if (mountWorkshopWorldbook) {
-    for (const e of workshopSummaryEntries || []) {
-      if (e && e.checked !== false && String(e.content || '').trim()) {
-        sections.push(`[工坊已审阶段总结 · ${e.title}]\n${String(e.content).trim()}`);
-      }
-    }
-  }
-  return sections.join('\n\n');
+  return parts;
 }
 
 /**
@@ -518,22 +497,18 @@ export function buildSurveyEvalMessages({
   scaleLabel = '中型舞台（10～35 处点位与切片）',
   customIdea = '',
   worldNotes = '',
-  mountCharWorldbook = true,
-  blueEntries = [],
-  mountWorkshopWorldbook = true,
-  workshopSummaryEntries = [],
+  bookTitles = [],
   availablePacks = [],
 } = {}) {
-  const loreText = formatCheckedLoreSystemSection({ mountCharWorldbook, blueEntries, mountWorkshopWorldbook, workshopSummaryEntries });
   const packCatalogLines = (availablePacks || []).slice(0, 48).map(p =>
     `- ${p.category} | ${p.id} | ${cleanLabelField(p.title)}${p.badge ? `（${cleanLabelField(p.badge)}）` : ''}`,
   );
 
-  const systemContent = [
+  const systemParts = [
     taskSystemPrompt(settings, 'workbenchSurvey'),
     worldNotes.trim() ? `\n【文风与世界观底线】\n${worldNotes.trim()}` : '',
-    loreText ? `\n【常驻世界观底座】\n${loreText}` : '',
-  ].filter(Boolean).join('\n');
+    bookTitles.length ? `已勾选的世界书目录：${bookTitles.join('、')}` : '',
+  ];
 
   const userContent = [
     `## 作者开局立项问卷`,
@@ -560,7 +535,7 @@ export function buildSurveyEvalMessages({
   ].filter(Boolean).join('\n');
 
   return [
-    { role: 'system', content: systemContent },
+    makeSlottedMessage('system',systemParts),
     { role: 'user', content: userContent },
   ];
 }
@@ -587,15 +562,15 @@ export function buildStatelessChecklistBatchMessages({
     throw new Error('当前批次没有待生成的目标项。');
   }
 
-  const loreText = formatCheckedLoreSystemSection({ mountCharWorldbook, blueEntries, mountWorkshopWorldbook, workshopSummaryEntries });
+  const loreParts = selectedLoreParts({ mountCharWorldbook, blueEntries, mountWorkshopWorldbook, workshopSummaryEntries });
   const treeLines = spatialTitles ?? buildTitlesOnlySpatialTree(draft?.places || []);
   const cleanPickedTitles = (pickedTitles || []).map(t => cleanLabelField(t)).filter(Boolean).slice(0, 50);
 
-  const systemContent = [
+  const systemParts = [
     taskSystemPrompt(settings, 'workbenchChecklist'),
     worldNotes.trim() ? `\n【本项目文风与世界观底线】\n${worldNotes.trim()}` : '',
-    loreText ? `\n【常驻世界观底座】\n${loreText}` : '',
-  ].filter(Boolean).join('\n');
+    ...loreParts,
+  ];
 
   const userContent = [
     `## 当前作品工程骨架（洁净无历史单批模式 · 不含过往正文）`,
@@ -614,7 +589,7 @@ export function buildStatelessChecklistBatchMessages({
   ].filter(Boolean).join('\n');
 
   return [
-    { role: 'system', content: systemContent },
+    makeSlottedMessage('system',systemParts),
     { role: 'user', content: userContent },
   ];
 }
@@ -638,7 +613,7 @@ export function buildDiscussionTurnMessages({
   userMessage = '',
   taskKind = '',
 } = {}) {
-  const loreText = formatCheckedLoreSystemSection({ mountCharWorldbook, blueEntries, mountWorkshopWorldbook, workshopSummaryEntries });
+  const loreParts = selectedLoreParts({ mountCharWorldbook, blueEntries, mountWorkshopWorldbook, workshopSummaryEntries });
   const treeLines = spatialTitles ?? buildTitlesOnlySpatialTree(draft?.places || []);
   const cleanPickedTitles = (pickedTitles || []).map(t => cleanLabelField(t)).filter(Boolean).slice(0, 40);
   const pendingRows = (checklist || []).filter(r => !r.done).slice(0, 30);
@@ -657,16 +632,16 @@ export function buildDiscussionTurnMessages({
 
   const finalUserText = String(userMessage || '').trim() || taskQuickPrompts[taskKind] || taskQuickPrompts['place-batch'];
 
-  const systemContent = [
+  const systemParts = [
     taskSystemPrompt(settings, 'workbenchDiscussion'),
     worldNotes.trim() ? `\n【文风与世界观底线】\n${worldNotes.trim()}` : '',
-    loreText ? `\n【常驻世界观底座】\n${loreText}` : '',
+    ...loreParts,
     `\n【当前工程骨架（仅目录标题，0 字本地包正文）】\n作品：${draft?.title || '《未命名作品》'}（${draft?.packKind || 'board-addon'}）`,
     treeLines.length ? `已有节点：\n${treeLines.join('\n')}` : '已有节点：（尚无）',
     cleanPickedTitles.length ? `已勾参考目录名：${cleanPickedTitles.join('、')}` : '',
     targetNode ? `当前聚焦节点：${targetNode.name}（${targetNode.type || '具名地点'}）` : '',
     pendingRows.length ? `当前待写清单：\n${formatChecklistLines(pendingRows)}` : '',
-  ].filter(Boolean).join('\n');
+  ];
 
   const recentTurns = (chatHistory || [])
     .filter(m => m && (m.role === 'user' || m.role === 'assistant') && String(m.text || m.content || '').trim())
@@ -677,7 +652,7 @@ export function buildDiscussionTurnMessages({
     }));
 
   return [
-    { role: 'system', content: systemContent },
+    makeSlottedMessage('system',systemParts),
     ...recentTurns,
     { role: 'user', content: finalUserText },
   ];

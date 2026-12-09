@@ -8,6 +8,18 @@ export function createWorkbenchCopilotView({
   panel, currentDraft, refreshConnectionProfiles, state, bindAiSurveyEvents,
   bindAiWorkspaceEvents, requestSources,
 }) {
+  function worldbookSources() {
+    const names = state.loadedBookNames || [];
+    const options = (state.availableWorldbooks || []).filter(b => !names.includes(b.name));
+    return `<section class="wb-book-sources">
+      <div class="wb-book-head"><label><input type="checkbox" data-ai-chk="mountCharWorldbook" ${state.mountCharWorldbook ? 'checked' : ''}> 使用勾选的世界书</label>
+        <button type="button" class="wb-btn" data-ai-act="refresh-worldbooks">刷新</button></div>
+      <div class="wb-book-add"><select data-ai-sel="charWorldbookSelect" aria-label="添加世界书"><option value="">＋ 添加世界书</option>${options.map(b=>`<option value="${esc(b.name)}">${esc(b.displayName || b.name)}</option>`).join('')}</select>
+        ${state.bookNames !== null ? '<button type="button" class="wb-btn" data-ai-act="bound-books">跟随角色卡</button>' : ''}</div>
+      <div class="wb-book-chips">${names.map(name=>`<button type="button" class="wb-btn" data-wb-remove-book="${esc(name)}" aria-label="移除世界书 ${esc(name)}">${esc(name)} ×</button>`).join('')}</div>
+      ${names.length ? '<div data-wb-book-picker></div>' : '<span class="wb-help">可从上方选择世界书。</span>'}
+    </section>`;
+  }
   function renderAiPanel() {
     const host = panel('ai');
     const draft = currentDraft();
@@ -26,7 +38,6 @@ export function createWorkbenchCopilotView({
 
     if (state.aiSubMode === 'survey') {
       const customLocked = state.surveyCustomText.trim().length > 0;
-      const checkedBlueCount = state.charBlueEntries.filter(e => e.checked !== false).length;
       const activeProfile = state.connectionProfiles.find(p => p.id === state.selectedProfileId);
 
       withPreservedScrollAndFocus(host, () => {
@@ -143,41 +154,8 @@ export function createWorkbenchCopilotView({
               </div>
 
               <div class="wb-card">
-                <div class="wb-card-title">3. 世界观与角色卡蓝色常驻底座（同通道后台直连 · 不污染主聊天楼层）</div>
-                <div style="padding:10px 12px;border-radius:6px;border:1px solid var(--wb-line);background:var(--wb-surface-alt);display:flex;flex-direction:column;gap:9px;">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                    <label style="display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;cursor:pointer;">
-                      <input type="checkbox" data-ai-chk="mountCharWorldbook" ${state.mountCharWorldbook ? 'checked' : ''} />
-                      <span>挂载角色卡蓝色常驻世界书</span>
-                    </label>
-                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                      <select data-ai-sel="charWorldbookSelect" aria-label="选择要读取蓝灯常驻的世界书" style="min-width:190px;height:31px;min-height:31px;padding:0 8px;font-size:13px;">
-                        <option value="">（不挂载 / 未绑定角色卡世界书）</option>
-                        ${state.charWorldbookName && !state.availableWorldbooks.some(b => b.name === state.charWorldbookName)
-                          ? `<option value="${esc(state.charWorldbookName)}" selected>《${esc(state.charWorldbookName)}》</option>`
-                          : ''}
-                        ${state.availableWorldbooks.map(b => `
-                          <option value="${esc(b.name)}" ${b.name === state.charWorldbookName ? 'selected' : ''}>《${esc(b.displayName || b.name)}》</option>
-                        `).join('')}
-                      </select>
-                      <button type="button" class="wb-btn" data-ai-act="refresh-worldbooks" title="重新读取角色卡与酒馆世界书列表">↻ 刷新</button>
-                      <span class="wb-badge ${budget.overSweetSpot ? 'wb-badge-warn' : 'wb-badge-blue'}">
-                        蓝灯已勾 ${checkedBlueCount}/${state.charBlueEntries.length} 条 · 跳过非常驻 ${state.charSkippedEntriesCount} 条 · 约 ${(budget.totalTokens / 10000).toFixed(1)} 万 Token${budget.overSweetSpot ? '（超5万提醒）' : ''}
-                      </span>
-                    </div>
-                  </div>
-                  <div class="wb-help">默认严格只勾选蓝色常驻有效项（自动跳过绿灯碎触发词与禁用旧稿）；也可取消勾选制作白板独立设定。</div>
-                  ${state.charBlueEntries.length ? `
-                    <div class="wb-blue-grid">
-                      ${state.charBlueEntries.map(ent => `
-                        <label class="wb-blue-item" title="${esc(ent.title)}">
-                          <input type="checkbox" data-ai-blue-uid="${esc(ent.uid)}" ${ent.checked !== false ? 'checked' : ''} ${state.mountCharWorldbook ? '' : 'disabled'} />
-                          <span>🔵 ${esc(ent.title)}</span>
-                        </label>
-                      `).join('')}
-                    </div>
-                  ` : `<div class="wb-help">${state.charWorldbookName ? '该世界书暂无开启的蓝色常驻条目，可在下方直接填写世界观备注。' : '当前未选角色卡世界书，可在右上拉框手动指定，或直接填写下方世界观备注。'}</div>`}
-                </div>
+                <div class="wb-card-title">3. 世界书与写作设定</div>
+                ${worldbookSources()}
                 <div style="margin-top:10px;">
                   <span class="wb-label">世界观与文风底线备注（所有后台请求与提示词自动附带）：</span>
                   <input type="text" data-ai-inp="worldNotes" value="${esc(state.worldNotes)}" style="width:100%;" />
@@ -235,7 +213,6 @@ export function createWorkbenchCopilotView({
     // Sub-mode B: Three-Column AI Copilot Studio (Connection + Blue Lore | Guide + Stateless Checklist + Independent Chat & Summary Review | Editable Staging Bench)
     const pickedEntries = [...state.pickedMap.values()];
     const targetNode = draft.places.find(p => p.id === state.targetNodeForAi) || null;
-    const checkedBlueCount = state.charBlueEntries.filter(e => e.checked !== false).length;
     const checkedSummaryCount = state.workshopSummaryEntries.filter(e => e.checked !== false).length;
     const doneChecklistCount = state.checklist.filter(r => r.done).length;
     const pendingChecklistCount = state.checklist.length - doneChecklistCount;
@@ -287,42 +264,11 @@ export function createWorkbenchCopilotView({
 
             <div class="wb-card" style="padding:11px;display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-                <strong style="font-size:14px;">常驻世界观底座</strong>
-                <span class="wb-badge ${budget.overSweetSpot ? 'wb-badge-warn' : 'wb-badge-ok'}" title="超过 5 万 Token 仅提醒，绝不硬锁拦截">
-                  约 ${(budget.totalTokens / 10000).toFixed(1)} 万${budget.overSweetSpot ? ' · 超甜区提醒' : ' · 甜区'}
-                </span>
+                <strong style="font-size:14px;">世界书与写作设定</strong>
+
               </div>
 
-              <div style="padding:7px 9px;border-radius:5px;border:1px solid var(--wb-line);background:var(--wb-editor-bg);display:flex;flex-direction:column;gap:6px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                  <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;cursor:pointer;min-width:0;">
-                    <input type="checkbox" data-ai-chk="mountCharWorldbook" ${state.mountCharWorldbook ? 'checked' : ''} />
-                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🔵 角色卡蓝灯常驻（${checkedBlueCount}/${state.charBlueEntries.length}）</span>
-                  </label>
-                  ${state.charBlueEntries.length ? `
-                    <button type="button" class="wb-btn" data-ai-act="toggle-blue-list" style="min-height:24px;padding:0 6px;font-size:13px;">${state.blueListExpanded ? '收起' : '选条'}</button>
-                  ` : ''}
-                </div>
-                <select data-ai-sel="charWorldbookSelect" aria-label="选择角色卡世界书" style="width:100%;min-height:29px;height:29px;padding:0 6px;font-size:13px;">
-                  <option value="">（未选角色卡世界书）</option>
-                  ${state.charWorldbookName && !state.availableWorldbooks.some(b => b.name === state.charWorldbookName)
-                    ? `<option value="${esc(state.charWorldbookName)}" selected>《${esc(state.charWorldbookName)}》</option>`
-                    : ''}
-                  ${state.availableWorldbooks.map(b => `
-                    <option value="${esc(b.name)}" ${b.name === state.charWorldbookName ? 'selected' : ''}>《${esc(b.displayName || b.name)}》</option>
-                  `).join('')}
-                </select>
-                ${state.blueListExpanded && state.charBlueEntries.length ? `
-                  <div style="display:flex;flex-direction:column;gap:4px;max-height:130px;overflow-y:auto;" class="wb-scroll">
-                    ${state.charBlueEntries.map(ent => `
-                      <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
-                        <input type="checkbox" data-ai-blue-uid="${esc(ent.uid)}" ${ent.checked !== false ? 'checked' : ''} ${state.mountCharWorldbook ? '' : 'disabled'} />
-                        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(ent.title)}</span>
-                      </label>
-                    `).join('')}
-                  </div>
-                ` : ''}
-              </div>
+              ${worldbookSources()}
 
               <label style="padding:7px 9px;border-radius:5px;border:1px solid var(--wb-line);background:var(--wb-editor-bg);display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;">
                 <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;min-width:0;">
@@ -357,7 +303,7 @@ export function createWorkbenchCopilotView({
                   </button>
                 `).join('') || '<div class="wb-help">尚无地点，可按清单批跑或手贴编译</div>'}
               </div>
-              <button type="button" class="wb-btn" data-ai-copy-prompt="place-batch" style="width:100%;" title="无需在线 API 时，一键复制含蓝灯设定与目录树的零转义提示词到外部模型">一键复制洁净组装提示词</button>
+              <button type="button" class="wb-btn" data-ai-copy-prompt="place-batch" style="width:100%;" title="无需在线 API 时，一键复制含勾选的世界书设定与目录树的零转义提示词到外部模型">一键复制洁净组装提示词</button>
             </div>
           </aside>
 
@@ -400,7 +346,7 @@ export function createWorkbenchCopilotView({
                   <button type="button" class="wb-btn" data-ai-act="toggle-checklist-paste" style="min-height:28px;padding:0 8px;font-size:13px;">${state.checklistPasteOpen ? '收起批量贴入' : '批量贴入行'}</button>
                 </div>
               </div>
-              <div class="wb-help">每批发起全新无历史独立请求，仅挂载「固定规则＋已勾蓝灯常驻＋简短目录标题树＋本批 ${state.batchSize} 项任务」，绝不携带前序批次已生成的过往正文：</div>
+              <div class="wb-help">每批发起全新无历史独立请求，仅挂载「固定规则＋已勾世界书条目＋简短目录标题树＋本批 ${state.batchSize} 项任务」，绝不携带前序批次已生成的过往正文：</div>
 
               ${state.checklistPasteOpen ? `
                 <div style="padding:8px;border-radius:5px;border:1px solid var(--wb-line);background:var(--wb-surface-alt);display:flex;flex-direction:column;gap:6px;">
@@ -456,6 +402,8 @@ export function createWorkbenchCopilotView({
                   <button type="button" class="wb-btn ${state.manualPasteOpen ? 'wb-btn-soft' : ''}" data-ai-act="toggle-manual-paste">${state.manualPasteOpen ? '收起手贴编译' : '手贴 === ITEM ==='}</button>
                 </div>
               </div>
+
+              ${requestSources('summary')}
 
               <!-- ✋ 人类先审后写世界书确认卡（前置第三关硬规则：必须经人类审改拍板才写世界书！） -->
               ${state.summaryApprovalOpen ? `

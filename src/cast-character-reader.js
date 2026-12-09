@@ -133,14 +133,6 @@ export function estimateEntryTokens(text = '') {
   return Math.max(1, Math.round(cjk * 1.15 + ascii * 0.3));
 }
 
-const SYSTEM_MECHANIC_ENTRY_RE = /(?:^\[mvu|mvu_update|mvu_plot|变量输出|输出格式|更新规则|逻辑审查|好感度系统|告白意愿|攻略范围|称呼体系|状态栏|statusplaceholder|prompt_template|正则|regex|<style\b|```css)/iu;
-const WORLD_SETTING_ENTRY_RE = /(?:全局背景|世界观|时代背景|校园空间|学院背景|学园背景|学校背景|历法|行事历|地理背景|城市背景|街区背景|舞台背景|舞台设定|阵营与人员分布)/u;
-const CHARACTER_PROFILE_ENTRY_RE = /(?:角色简介|角色详情|角色设定|角色档案|人物简介|人物详情|人物设定|人物档案|女主|男主|主角|配角|人设|登场人物|主要人物)/u;
-const LOCATION_SCENE_TITLE_RE = /(?:(?:^|[_｜|·\-:：\s【\[(（])(?:地点|场景|场所|地图|区域|街区|建筑|设施|校区|校舍|据点|房间|店铺)(?:[_｜|·\-:：\s】\])）]|$)|(?:活动室|部室|社办|教室|实验室|音乐室|美术室|保健室|学生会室|图书室|图书馆|体育馆|游泳池|食堂|宿舍|公寓|宅邸|逃生梯|走廊|露天平台|天台|屋顶|中庭|校门|车站|站前|商店街|公园|神社|咖啡厅|茶馆|书店)\s*$)/u;
-const LOCATION_SCENE_HEAD_RE = /(?:^|\n)\s*(?:【?(?:地点名称|场所类型|所在区域|空间结构|环境描写|场景说明|地理位置)】?\s*[:：])/u;
-const STORY_EVENT_TITLE_RE = /(?:(?:^|[_｜|·\-:：\s【\[(（])(?:事件详情|事件|剧情|日常|章节|支线|主线|叙事补充|叙事|番外|结局|幕间|序章|终章|回忆|剧场|事件簿|剧情线|分支|委托|任务|活动记录|时空错乱|时间循环)(?:[_｜|·\-:：\s】\])）]|$)|(?:的|_)(?:委托|曲奇委托|特训|网球特训|评鉴|打工|深夜打工|见习|职场见习|连锁邮件|合宿|孤立者|旅行|约会|祭典|文化祭|体育祭|学园祭|考试|测验|比赛|对决|冲突|危机|风波|骚动|时间循环|循环|重逢|迷失|抉择|平行世界)\s*$)/u;
-const STORY_EVENT_HEAD_RE = /(?:^|\n)\s*(?:【?(?:触发条件|前置条件|事件经过|剧情梗概|事件详情|发生时间|参与人物|事件节点|剧情走向)】?\s*[:：])/u;
-
 const PHONETIC_COLLATOR = (() => {
   try {
     return new Intl.Collator(['zh-Hans-u-co-pinyin', 'ja'], { numeric: true, sensitivity: 'base' });
@@ -206,35 +198,6 @@ export function isInternalLivingJapanEntry(entry) {
   return false;
 }
 
-export function classifyWorldbookEntryRole(entry) {
-  const comment = String(entry?.comment || '').trim();
-  const head = `${comment}\n${String(entry?.content || '').slice(0, 260)}`;
-  if (SYSTEM_MECHANIC_ENTRY_RE.test(comment) || SYSTEM_MECHANIC_ENTRY_RE.test(head)) {
-    return 'system';
-  }
-  const hasExplicitCharTag = CHARACTER_PROFILE_ENTRY_RE.test(comment);
-  const isExplicitEvent = STORY_EVENT_TITLE_RE.test(comment) || (!hasExplicitCharTag && STORY_EVENT_HEAD_RE.test(head));
-  if (isExplicitEvent && !/(?:角色简介|角色详情|角色设定|角色档案|人物简介|人物详情|人物设定|人物档案|人设)/u.test(comment)) {
-    return 'event';
-  }
-  const isExplicitLocation = LOCATION_SCENE_TITLE_RE.test(comment) || (!hasExplicitCharTag && LOCATION_SCENE_HEAD_RE.test(head));
-  if (WORLD_SETTING_ENTRY_RE.test(comment) || (isExplicitLocation && !hasExplicitCharTag)) {
-    return 'world';
-  }
-  if (hasExplicitCharTag) {
-    return 'character';
-  }
-  const keys = Array.isArray(entry?.key) ? entry.key.map(k => String(k || '').trim()).filter(Boolean) : [];
-  if (!entry?.constant && keys.length > 0 && keys.length <= 5 && keys.every(k => k.length >= 2 && k.length <= 16)) {
-    // Exclude trigger keys containing explicit location/event slugs (e.g. ['雪乃', '侍奉部活动室'])
-    const hasNonCharSlugKey = keys.some(k => STORY_EVENT_TITLE_RE.test(k) || LOCATION_SCENE_TITLE_RE.test(k));
-    if (!hasNonCharSlugKey) {
-      return 'character';
-    }
-  }
-  return 'other';
-}
-
 function extractEntryRouteGroup(title = '') {
   const clean = String(title || '').trim();
   if (!clean) return '';
@@ -243,6 +206,25 @@ function extractEntryRouteGroup(title = '') {
   const prefix = m[1].trim();
   if (/^(?:条目|设定|补充|说明|备注|附录|\d+)$/u.test(prefix)) return '';
   return prefix;
+}
+
+export function worldbookPickerEntries(bookName, bookData) {
+  const rows = Object.entries(bookData?.entries || {}).filter(([,e]) => e && typeof e === 'object');
+  rows.sort((a,b) => (a[1].displayIndex ?? Number.MAX_SAFE_INTEGER) - (b[1].displayIndex ?? Number.MAX_SAFE_INTEGER));
+  const result = [];
+  for (const [storedUid,e] of rows) {
+    if (isInternalLivingJapanEntry(e)) continue;
+    const uid = e.uid ?? storedUid;
+    const content = String(e.content || '').trim();
+    const comment = String(e.comment || '').trim();
+    const keys = Array.isArray(e.key) ? e.key.map(k => String(k || '').trim()).filter(Boolean) : [];
+    const title = comment || keys.slice(0,3).join(' / ') || '条目 #' + uid;
+    const disable = e.disable === true, constant = Boolean(e.constant);
+    result.push({entryKey:bookName+'::'+uid, bookName,uid,order:Number(e.order)||0,position:Number(e.position)||0,title,comment,keys,
+      light:disable ? 'grey' : constant ? 'blue' : 'green',disable,constant,rawPrefix:extractEntryRouteGroup(comment),routeGroup:'',
+      charCount:content.length,estTokens:estimateEntryTokens(title+'\n'+content),content});
+  }
+  return result;
 }
 
 export function listInventoryWorldbookNames(context = {}, doc = globalThis.document) {
@@ -323,53 +305,11 @@ export async function readCharacterWorldbookCatalog(context = {}, {
 
   const entries = [];
   const prefixCounts = new Map();
-
   for (const bookName of bookNames) {
-    const bookData = await loadBookOnce(bookName);
-    if (!bookData || typeof bookData.entries !== 'object' || !bookData.entries) continue;
-    const rawList = Object.values(bookData.entries)
-      .filter(e => e && typeof e === 'object')
-      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0) || (Number(a.uid) || 0) - (Number(b.uid) || 0));
-
-    for (const e of rawList) {
-      if (isInternalLivingJapanEntry(e)) continue;
-      const content = String(e.content || '').trim();
-      if (!content) continue;
-      const uid = e.uid ?? entries.length;
-      const comment = String(e.comment || '').trim();
-      const keys = Array.isArray(e.key)
-        ? e.key.map(k => String(k || '').trim()).filter(Boolean)
-        : [];
-      const title = comment || (keys.length ? keys.slice(0, 3).join(' / ') : `条目 #${uid}`);
-      const disable = e.disable === true;
-      const constant = Boolean(e.constant);
-      const light = disable ? 'grey' : (constant ? 'blue' : 'green');
-      const role = classifyWorldbookEntryRole(e);
-      const rawPrefix = extractEntryRouteGroup(comment);
-      if (!disable && rawPrefix) {
-        prefixCounts.set(rawPrefix, (prefixCounts.get(rawPrefix) || 0) + 1);
-      }
-      entries.push({
-        entryKey: `${bookName}::${uid}`,
-        bookName,
-        uid,
-        order: Number(e.order) || 0,
-        title,
-        comment,
-        keys,
-        light,
-        disable,
-        constant,
-        role,
-        rawPrefix,
-        routeGroup: '',
-        charCount: content.length,
-        estTokens: estimateEntryTokens(`${title}\n${content}`),
-        content,
-      });
-    }
+    const items = worldbookPickerEntries(bookName, await loadBookOnce(bookName));
+    entries.push(...items);
+    for (const e of items) if (!e.disable && e.rawPrefix) prefixCounts.set(e.rawPrefix,(prefixCounts.get(e.rawPrefix)||0)+1);
   }
-
   const routeGroups = [...prefixCounts.entries()]
     .filter(([, count]) => count >= 2)
     .sort((a, b) => b[1] - a[1])
@@ -379,50 +319,6 @@ export async function readCharacterWorldbookCatalog(context = {}, {
   for (const item of entries) {
     if (item.rawPrefix && validGroupSet.has(item.rawPrefix)) {
       item.routeGroup = item.rawPrefix;
-    }
-  }
-
-  // Safe anti-explosion default selection:
-  // 1) World framework: at most 4 compact enabled blue 'world' entries totaling <= 2,400 tokens (never 'system' entries).
-  const enabledNonSystem = entries.filter(e => !e.disable && e.role !== 'system');
-  const defaultWorldKeys = [];
-  let worldTokenSum = 0;
-  const worldCandidates = enabledNonSystem.filter(e => e.constant && e.role === 'world');
-  for (const e of worldCandidates) {
-    if (defaultWorldKeys.length >= 4) break;
-    if (worldTokenSum + e.estTokens > 2400) continue;
-    defaultWorldKeys.push(e.entryKey);
-    worldTokenSum += e.estTokens;
-  }
-  if (!defaultWorldKeys.length && enabledNonSystem.length > 0 && enabledNonSystem.length <= 4) {
-    const tinyWorld = enabledNonSystem.filter(e => e.constant && e.role !== 'character');
-    for (const e of tinyWorld) {
-      if (worldTokenSum + e.estTokens <= 2400) {
-        defaultWorldKeys.push(e.entryKey);
-        worldTokenSum += e.estTokens;
-      }
-    }
-  }
-
-  // 2) Character entries: only pre-check when the entire enabled book is small (<= 4 character entries & <= 2,800 tokens).
-  //    On multi-route / multi-character books (like 680-character crossover books), start at 0 checked so the player picks 1~5 characters cleanly!
-  const defaultCharKeys = [];
-  const enabledCharEntries = enabledNonSystem.filter(e => e.role === 'character');
-  if (enabledCharEntries.length > 0 && enabledCharEntries.length <= 4) {
-    let charTokenSum = 0;
-    for (const e of enabledCharEntries) {
-      if (charTokenSum + e.estTokens <= 2800) {
-        defaultCharKeys.push(e.entryKey);
-        charTokenSum += e.estTokens;
-      }
-    }
-  } else if (enabledCharEntries.length === 0 && enabledNonSystem.length > 0 && enabledNonSystem.length <= 3) {
-    let charTokenSum = 0;
-    for (const e of enabledNonSystem) {
-      if (!defaultWorldKeys.includes(e.entryKey) && charTokenSum + e.estTokens <= 2800) {
-        defaultCharKeys.push(e.entryKey);
-        charTokenSum += e.estTokens;
-      }
     }
   }
 
@@ -436,8 +332,8 @@ export async function readCharacterWorldbookCatalog(context = {}, {
     availableWorldbooks,
     entries,
     routeGroups,
-    defaultWorldKeys,
-    defaultCharKeys,
+    defaultWorldKeys: [],
+    defaultCharKeys: [],
     defaultIncludeCardBio: hasSinglePlayableCardBio,
   };
 }

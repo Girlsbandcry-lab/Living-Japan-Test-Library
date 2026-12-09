@@ -25,6 +25,28 @@ function workshopView({fetcher,workshop} = {}) {
   }};
 }
 
+test('制作台同号跨书勾选按工程恢复，绿灯可独立选用，条目正文不写入工程',async()=>{
+  const fetcher=async(url,options)=>{
+    const name=JSON.parse(options.body).name;
+    return {ok:true,json:async()=>name?{entries:{7:{uid:7,comment:'日常事件',content:name+'私有正文',constant:false,position:1}}}:['甲书','乙书']};
+  };
+  const one=workshopView({fetcher});
+  await one.projects.loadInitialProjects();
+  await one.projects.refreshCharacterWorldbook(['甲书','乙书']);
+  assert.deepEqual(one.state.charBlueEntries.map(e=>e.checked),[false,false]);
+  one.state.charBlueEntries[1].checked=true;
+  const draft=one.projects.currentDraft();
+  one.projects.persistCopilotFieldsOntoDraft(draft);
+  assert.deepEqual(draft.workbenchCopilot.checkedBookKeys,['乙书::7']);
+  assert.ok(!JSON.stringify(draft.workbenchCopilot).includes('私有正文'));
+  const copy=structuredClone(draft),two=workshopView({fetcher});
+  await two.projects.loadInitialProjects();
+  two.state.projects.set('reopened',{key:'reopened',draft:copy});
+  two.state.activeKey='reopened';
+  await two.projects.syncCopilotStateFromDraft(copy);
+  assert.deepEqual(two.state.charBlueEntries.map(e=>[e.bookName,e.uid,e.checked]),[['甲书',7,false],['乙书',7,true]]);
+});
+
 test('已有待审卡后改工程标识，引用跟随原节点改号，确认补写仍只更新原节点', () => {
   const oldId='@work:sky/first/p0001', newId='@work:sky/second/p0001';
   const draft={authorId:'sky',workId:'first',places:[{id:oldId,name:'旧楼',summary:'旧介绍'}]};

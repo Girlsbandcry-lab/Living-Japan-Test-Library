@@ -28,12 +28,12 @@ function delayedTransport(reply) {
 }
 
 for(const action of ['删除','改挂','原编号更新']){
-  test(`据点向导的61条目录分两批：首批在途时${action}预设，归类保留并在下一次发送前重新核对`,async()=>{
+  test(`据点向导的61条目录单次发送，在途时${action}预设，已发送的请求用原连接完成`,async()=>{
     const {resolve,preset,settings,storage}=setup(), statuses=[];
-    const entries=Array.from({length:61},(_,i)=>({entryKey:'entry'+i,title:'词条'+i}));
+    const entries=Array.from({length:61},(_,i)=>({bookName:'书',uid:i,entryKey:'书::'+i,light:'blue',title:'词条'+i}));
     const modalState={wbEntries:entries,wbFilter:'all',aiQuickTags:new Map()};
-    const tx=delayedTransport(n=>Array.from({length:n===1?60:1},(_,i)=>(i+1)+': 地点与场景').join('\n'));
-    const workflow=createAnchorWorkflow({modalState,dom:{},requests:{},fetcher:tx.fetcher,keyStorage:()=>storage,
+    const tx=delayedTransport(()=>'B1|校园生活圈|0-60');
+    const workflow=createAnchorWorkflow({modalState,dom:{},requests:{},currentSettings:()=>settings,fetcher:tx.fetcher,keyStorage:()=>storage,
       getContext:()=>null,resolvePlannerApi:()=>{try{return resolve()}catch{return null}},
       setStatus:(text,tone)=>statuses.push({text,tone}),render(){}});
     const run=workflow.runAiQuickClassify({forceRefresh:true});
@@ -46,18 +46,9 @@ for(const action of ['删除','改挂','原编号更新']){
     }
     tx.release();await run;
     assert.deepEqual(tx.calls[0],{url:'https://old.example.invalid/v1/chat/completions',model:'old',key:'Bearer test-key-1',tokens:12000});
-    if(action==='原编号更新'){
-      assert.equal(tx.calls.length,2);
-      assert.deepEqual(tx.calls[1],{url:'https://new.example.invalid/v1/chat/completions',model:'new',key:'Bearer test-key-2',tokens:14000});
-      assert.equal(modalState.aiQuickTags.size,61);
-      assert.equal(statuses.at(-1).tone,'ok');
-    } else {
-      assert.equal(tx.calls.length,1);
-      assert.equal(modalState.aiQuickTags.size,60);
-      assert.equal(statuses.at(-1).tone,'error');
-      assert.match(statuses.at(-1).text,action==='删除'?/失效/:/更换/);
-      assert.match(statuses.at(-1).text,/保留.*60/);
-    }
+    assert.equal(tx.calls.length,1);
+    assert.equal(modalState.aiQuickTags.size,61);
+    assert.equal(statuses.at(-1).tone,'ok');
   });
 }
 

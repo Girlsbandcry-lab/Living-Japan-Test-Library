@@ -8,7 +8,7 @@ import { runLayoutCheck, systemBrowser } from './helpers/browser-layouts.mjs';
 import { createBaselineEngine } from '../src/baseline.js';
 import {
   ANCHOR_ENTRY_COMMENT,
-  classifyWorldbookEntryRole,
+  worldbookPickerEntries,
   comparePhoneticHeadNames,
   readCharacterWorldbookCatalog,
 } from '../src/cast-character-reader.js';
@@ -869,9 +869,9 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
       // Enter AI 3-Step Wizard -> Step 1: Reader subpage scrollTop preservation & Step 2 main-panel region scope linkage!
       dlg.querySelector('[data-anchor-action="enter-wizard"]').click();
       await new Promise(r => setTimeout(r, 40));
-      const firstReaderBtn = dlg.querySelector('[data-anchor-action="open-reader"]');
+      const firstReaderBtn = dlg.querySelector('[data-wbp-act="read"]');
       check(Boolean(firstReaderBtn), '步骤①条目行必须提供 [看全文 ↗] 独立阅读子页按钮');
-      const readKey = firstReaderBtn.dataset.entryKey;
+      const readKey = firstReaderBtn.closest('[data-wbp-row]').dataset.wbpRow;
       const bodyEl = dlg.querySelector('.lj-cmodal-body');
       bodyEl.scrollTop = 0;
       firstReaderBtn.click();
@@ -881,7 +881,7 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
       await new Promise(r => setTimeout(r, 15));
       dlg.querySelector('.lj-cmodal-foot .is-primary').click();
       await new Promise(r => setTimeout(r, 25));
-      check(Boolean(dlg.querySelector(`.lj-cmodal-entry-row.is-last-read[data-entry-key="${readKey}"]`)), '从全文阅读子页返回后必须高亮刚读完的条目行');
+      check(Boolean(dlg.querySelector(`.lj-wbp-row.is-last-read[data-wbp-row="${readKey}"]`)), '从全文阅读子页返回后必须高亮刚读完的条目行');
 
       // Advance to Step 2 -> verify Stage Projection toggle & Main-panel Focus Scope Pick round-trip
       dlg.querySelector('[data-anchor-action="step1-next"]').click();
@@ -1028,7 +1028,7 @@ test('分步世界书与大生活带下钻引擎：蓝灯/绿灯按需勾选防�
   assert.ok(wbCat.entries.some(e => e.comment === '自备人物补充_一色彩羽' && e.light === 'green'));
   // Anti-explosion defaults: MVU & affection system entries NOT checked; >4 character pool starts at 0 checked!
   assert.equal(wbCat.defaultWorldKeys.some(k => k.endsWith('::1') || k.endsWith('::2')), false, '系统变量与好感度条目绝不能默认勾选');
-  assert.ok(wbCat.defaultWorldKeys.includes('综漫主世界书::0'), '紧凑世界观条目可温和预选');
+  assert.deepEqual(wbCat.defaultWorldKeys, [], '新的目录在手动选择前不推测用途');
   assert.equal(wbCat.defaultCharKeys.length, 0, '多角色大世界书默认不强塞全员，由玩家分批勾选 1~5 人');
   assert.ok(wbCat.routeGroups.some(g => g.name === '春物线'), '应自动识别多线路前缀供一键筛出');
 
@@ -1708,7 +1708,7 @@ test('独立审计 12 项回归核销：Gemini /v1beta/openai 地址、总览既
       // P0 #1 verified: Enter Wizard -> Step 1 -> Step 2 loads makuhariArea (1 个大生活带) and enables primary suggest button!
       dlg.querySelector('[data-anchor-action="enter-wizard"]').click();
       await new Promise(r => setTimeout(r, 20));
-      dlg.querySelector('[data-anchor-action="set-entry-role"][data-role="char"]').click();
+      const use=dlg.querySelector('[data-wbp-row-purpose]');use.value='char';use.dispatchEvent(new Event('change',{bubbles:true}));
       await new Promise(r => setTimeout(r, 15));
       dlg.querySelector('[data-anchor-action="step1-next"]').click();
       await new Promise(r => setTimeout(r, 50));
@@ -1721,28 +1721,12 @@ test('独立审计 12 项回归核销：Gemini /v1beta/openai 地址、总览既
   assert.deepEqual(results, ['ok']);
 });
 
-test('8964 真机试用六项专项修复：世界书地点/事件防误入人设、全量分批重分类与音序排序、311 行政区 60 字内简介、5 角色单块防串人设与截断抢救、折叠思维链与不再追踪/清空名录', async () => {
-  // 1) 图1 & 图2：绿灯地点/事件条目绝不误判为 character，真角色保持 character
-  assert.notEqual(
-    classifyWorldbookEntryRole({ comment: '春物线_地点_总武·侍奉部活动室', key: ['总武·侍奉部活动室', '侍奉部'], constant: false, content: '活动室摆着长桌与茶具。' }),
-    'character',
-  );
-  assert.notEqual(
-    classifyWorldbookEntryRole({ comment: '败犬线_地点_石蕗·逃生梯', key: ['石蕗·逃生梯', '石蕗逃生梯'], constant: false, content: '校舍外侧安静的逃生楼梯。' }),
-    'character',
-  );
-  assert.equal(
-    classifyWorldbookEntryRole({ comment: '春物线_事件详情_结衣的曲奇委托', key: ['春物_结衣的曲奇委托'], constant: false, content: '结衣来到侍奉部请求帮忙做曲奇。' }),
-    'event',
-  );
-  assert.equal(
-    classifyWorldbookEntryRole({ comment: '青猪线_时空错乱_叙事补充', key: ['小恶魔学妹的时间循环'], constant: false, content: '同一天不断重复。' }),
-    'event',
-  );
-  assert.equal(
-    classifyWorldbookEntryRole({ comment: '五等分_中野五月', key: ['中野五月', '五月'], constant: false, content: '认真好学又爱吃肉包的高中女生。' }),
-    'character',
-  );
+test('8964 真机试用六项专项修复：世界书地点/事件防误入人设、单发 UID 细分类与音序排序、311 行政区 60 字内简介、5 角色单块防串人设与截断抢救、折叠思维链与不再追踪/清空名录', async () => {
+  const examples=worldbookPickerEntries('作品书',{entries:{
+    31:{comment:'春物线_地点_总武·侍奉部活动室',key:['雪乃'],content:'社团地点素材'},
+    40:{comment:'青猪线_时空错乱',key:['雪乃'],content:'事件素材'},
+  }});
+  assert.deepEqual(examples.map(e=>[e.uid,e.light,Object.hasOwn(e,'role')]),[['31','green',false],['40','green',false]]);
 
   // 音序排序（汉字/日文头字排在符号数字前面，支持正序、倒序、跳路线前缀）
   const sampleTitles = ['[1] 系统说明', '春物线_角色_雪之下雪乃', '败犬线_角色_八奈见杏菜', '辉夜线_角色_白银御行'];
@@ -1752,47 +1736,21 @@ test('8964 真机试用六项专项修复：世界书地点/事件防误入人�
   // 八(ba) / 白(bai) before 雪(xue)
   assert.ok(coreAsc.indexOf('败犬线_角色_八奈见杏菜') < coreAsc.indexOf('春物线_角色_雪之下雪乃'));
 
-  // AI 目录速览支持突破 140 条限制分批全量分类 + forceRefresh 重新生成
-  const bigEntries = Array.from({ length: 165 }, (_, i) => ({
-    entryKey: `book::${i}`,
-    bookName: '综漫大书',
-    title: i === 0 ? '春物线_地点_侍奉部活动室' : i === 1 ? '春物线_事件详情_曲奇委托' : `角色_${i}`,
-    role: i === 1 ? 'event' : 'character',
-    keys: [`词${i}`],
-    estTokens: 100,
-  }));
-  const memStore = (() => {
-    const m = new Map();
-    return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) };
-  })();
-  let batchCalls = 0;
-  const tags1 = await aiQuickClassifyWorldbookEntries({
-    entries: bigEntries,
-    storage: memStore,
-    customSender: async ({ messages }) => {
-      batchCalls += 1;
-      const userLines = messages[1].content.split('\n');
-      return userLines.map((_, idx) => `${idx + 1}: ${batchCalls === 1 && idx === 0 ? '地点与场景' : '核心角色'}`).join('\n');
-    },
-  });
-  assert.equal(batchCalls, 3, '165 条目录应按每批 60 条自动分成 3 批全量分类，防长思考模型耗光单次字数且不截断在 140 条');
-  assert.equal(tags1.size, 165);
-  assert.equal(tags1.get('book::0'), '地点与场景');
-  assert.equal(tags1.get('book::1'), '剧情与事件', '事件条目即使模型误标角色也会被护栏纠正为剧情与事件');
-
-  // 默认走缓存，forceRefresh=true 强制重新请求副接口
-  await aiQuickClassifyWorldbookEntries({ entries: bigEntries, storage: memStore, customSender: async () => { batchCalls += 1; return ''; } });
-  assert.equal(batchCalls, 3, '未传 forceRefresh 时应命中缓存');
-  await aiQuickClassifyWorldbookEntries({
-    entries: bigEntries,
-    storage: memStore,
-    forceRefresh: true,
-    customSender: async ({ messages }) => {
-      batchCalls += 1;
-      return messages[1].content.split('\n').map((_, idx) => `${idx + 1}: 核心角色`).join('\n');
-    },
-  });
-  assert.equal(batchCalls, 6, 'forceRefresh=true 必须跳过旧缓存重新生成全部分类');
+  const bigEntries = Array.from({length:165},(_,i)=>({entryKey:'book::'+i,uid:i,bookName:'综漫大书',light:'green',
+    title:i===0?'侍奉部活动室':i===1?'结衣的曲奇委托':'角色_'+i,keys:['雪乃'],content:'不得发送的正文'}));
+  const memory=new Map(), storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)};
+  let calls=0;
+  const send=async ({messages,frameSources})=>{
+    calls++;
+    assert.deepEqual(frameSources,{directoryOnly:true});
+    assert.ok(messages[1].content.includes('164|角色_164|绿|雪乃'));
+    assert.ok(!messages.some(m=>m.content.includes('不得发送的正文')));
+    return 'B1|校园空间|0\nB1|社团日常委托|1\nB1|本篇人物档案|2-164';
+  };
+  const tags1=await aiQuickClassifyWorldbookEntries({entries:bigEntries,storage,send});
+  assert.equal(calls,1);assert.equal(tags1.size,165);assert.equal(tags1.get('book::1'),'社团日常委托');
+  await aiQuickClassifyWorldbookEntries({entries:bigEntries,storage,send});assert.equal(calls,1);
+  await aiQuickClassifyWorldbookEntries({entries:bigEntries,storage,send,forceRefresh:true});assert.equal(calls,2);
 
   // 2) 图3：全国大区 + 47 都道府县 + 首都圈全部市区町村共 311 处行政区一句话介绍 <= 60 字
   const rfRaw = JSON.parse(await readFile(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data/region-framework.json'), 'utf8'));

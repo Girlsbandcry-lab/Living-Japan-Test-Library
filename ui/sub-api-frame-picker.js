@@ -1,4 +1,4 @@
-import {availableFramePresets, framePresetBlocks, frameTaskSlot, normalizePresetFrame, orderFrameBlocks} from '../src/sub-api-preset-frame.js';
+import {availableFramePresets, framePresetBlocks, frameSlotLabel, normalizePresetFrame, orderFrameBlocks} from '../src/sub-api-preset-frame.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/gu, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
@@ -9,7 +9,8 @@ export function frameEditorHtml(frame) {
     ${current.mode === 'off' ? '' : `<div class="lj-frame-mode">
       <select data-frame-mode aria-label="套用方式"><option value="selected" ${current.mode === 'selected' ? 'selected' : ''}>精选一份（挑块组装）</option><option value="live" ${current.mode === 'live' ? 'selected' : ''}>跟酒馆实时走</option></select>
       ${current.mode === 'selected' ? `<button type="button" class="lj-api-mini-btn" data-settings-action="subapi-pick-frame">挑块 / 编辑保留块</button><span>${escape(current.name)}</span>` : ''}
-    </div><small>${current.mode === 'live' ? '每次使用酒馆当前预设已启用的块。' : '固定用所选预设的勾选块。'}仅在任务需要时开启，预设越长模型越容易分心。</small>`}
+      <label>制作台聊天历史 <input type="number" min="0" step="1" data-frame-depth value="${current.historyDepth || 0}" aria-label="制作台读取最近几条酒馆聊天"> 条，0 为全部</label>
+    </div><small>${current.mode === 'live' ? '每次使用酒馆当前预设已启用的块。' : '固定用所选预设的勾选块。'}预设越长，模型越容易分心。</small>`}
   </div>`;
 }
 
@@ -39,9 +40,8 @@ export function pickFrameBlocks(doc, context, frame) {
   function summarize() {
     const chosen = blocks.filter(b => selected.has(b.id));
     const slots = chosen.filter(b => b.slot).length;
-    const usedSlot = frameTaskSlot(chosen);
     for (const chip of list.querySelectorAll('[data-slot-label]')) {
-      chip.textContent = blocks[Number(chip.closest('li').dataset.row)] === usedSlot ? '插槽 · 填入任务' : '插槽';
+      chip.textContent = '插槽 · ' + frameSlotLabel(blocks[Number(chip.closest('li').dataset.row)].id);
     }
     output.textContent = `保留 ${chosen.length - slots} 块 + ${slots} 插槽 · 约 ${chosen.reduce((sum,b) => sum + (b.slot ? 0 : b.content.length),0)} 字`;
   }
@@ -100,7 +100,7 @@ export function pickFrameBlocks(doc, context, frame) {
     }
     if (event.target.closest('[data-reset]')) return reset(false);
     if (event.target.closest('[data-save]')) {
-      result = { mode:'selected', name:source.value, order:blocks.map(b => b.id), selected:blocks.filter(b => selected.has(b.id)).map(b => b.id) };
+    result = { ...saved, mode:'selected', name:source.value, order:blocks.map(b => b.id), selected:blocks.filter(b => selected.has(b.id)).map(b => b.id) };
       dialog.close();
     }
   });

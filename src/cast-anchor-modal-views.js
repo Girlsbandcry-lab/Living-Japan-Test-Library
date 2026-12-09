@@ -166,51 +166,6 @@ export function createAnchorViews({
     return { body, foot };
   }
 
-  function filteredStep1Entries() {
-    const q = modalState.wbQuery.trim().toLowerCase();
-    const f = modalState.wbFilter;
-    const filtered = modalState.wbEntries.filter(e => {
-      if (e.disable && !modalState.selectedWorldKeys.has(e.entryKey) && !modalState.selectedCharKeys.has(e.entryKey)) {
-        return false;
-      }
-      const aiTag = modalState.aiQuickTags.get(e.entryKey) || '';
-      if (f === 'selected' && !modalState.selectedWorldKeys.has(e.entryKey) && !modalState.selectedCharKeys.has(e.entryKey)) return false;
-      if (f === 'world' && !modalState.selectedWorldKeys.has(e.entryKey)) {
-        const isWorldMatch = aiTag
-          ? (aiTag === '世界观舞台' || aiTag === '地点与场景')
-          : e.role === 'world';
-        if (!isWorldMatch) return false;
-      }
-      if (f === 'character' && !modalState.selectedCharKeys.has(e.entryKey)) {
-        const isCharMatch = aiTag
-          ? (aiTag === '核心角色' || aiTag === '配角与关系')
-          : e.role === 'character';
-        if (!isCharMatch) return false;
-      }
-      if (f.startsWith('ai:')) {
-        const wantTag = f.slice(3);
-        if (aiTag !== wantTag) return false;
-      }
-      if (q) {
-        const hay = `${e.title} ${e.bookName} ${(e.keys || []).join(' ')} ${aiTag}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
-    const sortMode = modalState.wbSortMode || 'default';
-    if (sortMode === 'phonetic_asc') {
-      return [...filtered].sort((a, b) => comparePhoneticHeadNames(a.title, b.title, 'asc'));
-    }
-    if (sortMode === 'phonetic_desc') {
-      return [...filtered].sort((a, b) => comparePhoneticHeadNames(a.title, b.title, 'desc'));
-    }
-    if (sortMode === 'core_asc') {
-      return [...filtered].sort((a, b) => comparePhoneticHeadNames(a.title, b.title, 'asc', { stripRoutePrefix: true }));
-    }
-    return filtered;
-  }
-
   function renderExtraBooksChecklistRowsHtml() {
     const extras = extraInventoryBooks();
     const q = modalState.extraBooksQuery.trim().toLowerCase();
@@ -233,50 +188,11 @@ export function createAnchorViews({
     }).join('');
   }
 
-  function renderStep1EntryRowsHtml(entries) {
-    if (!entries.length) {
-      return `<div class="lj-cmodal-empty-inline">当前筛选下暂无世界书条目；可点上方「＋ 绑定额外参考世界书」或展开「＋ 手填补充背景」。</div>`;
-    }
-    const multiBooks = new Set(modalState.wbEntries.map(e => e.bookName)).size > 1;
-    return entries.map(e => {
-      const isWorld = modalState.selectedWorldKeys.has(e.entryKey);
-      const isChar = modalState.selectedCharKeys.has(e.entryKey);
-      const isLastRead = modalState.lastReadEntryKey === e.entryKey;
-      const aiTag = modalState.aiQuickTags.get(e.entryKey) || '';
-      const kw = e.keys?.length ? e.keys.slice(0, 4).join('、') : (e.constant ? '常驻蓝灯' : '无触发词');
-      return (
-        `<div class="lj-cmodal-entry-row${isChar ? ' is-char' : isWorld ? ' is-world' : ''}${isLastRead ? ' is-last-read' : ''}" data-entry-key="${esc(e.entryKey)}">` +
-          `<div class="lj-cmodal-seg is-compact">` +
-            `<button type="button" class="${isWorld ? 'is-on-world' : ''}" data-anchor-action="set-entry-role" data-entry-key="${esc(e.entryKey)}" data-role="world">世界观</button>` +
-            `<button type="button" class="${isChar ? 'is-on' : ''}" data-anchor-action="set-entry-role" data-entry-key="${esc(e.entryKey)}" data-role="char">排角色</button>` +
-            `<button type="button" class="${!isWorld && !isChar ? 'is-on-none' : ''}" data-anchor-action="set-entry-role" data-entry-key="${esc(e.entryKey)}" data-role="none">不选</button>` +
-          `</div>` +
-          `<div class="lj-cmodal-entry-main">` +
-            `<div class="lj-cmodal-entry-title">` +
-              `<i class="lj-cmodal-light" data-light="${esc(e.light)}"></i>` +
-              `<strong>${esc(e.title)}</strong>` +
-              (multiBooks ? `<span class="lj-cmodal-pill is-muted">${esc(e.bookName)}</span>` : '') +
-              (aiTag ? `<span class="lj-cmodal-pill">${esc(aiTag)}</span>` : '') +
-            `</div>` +
-            `<div class="lj-cmodal-entry-sub">触发词：${esc(kw)} · 约 ${e.estTokens}t</div>` +
-          `</div>` +
-          `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="open-reader" data-entry-key="${esc(e.entryKey)}">看全文 ↗</button>` +
-        `</div>`
-      );
-    }).join('');
-  }
-
   function renderWizardStep1BodyAndFoot() {
     const s = currentSettings();
     const userInStory = s.castNarrativeIdentity === 'user_in_story';
     const extras = extraInventoryBooks();
-    const visibleEntries = filteredStep1Entries();
     const hasCardBio = modalState.cards.some(c => Boolean(c.description || c.personality || c.scenario));
-    const aiTagCounts = new Map();
-    for (const tag of modalState.aiQuickTags.values()) {
-      aiTagCounts.set(tag, (aiTagCounts.get(tag) || 0) + 1);
-    }
-
     let selectedTokens = 0;
     for (const k of modalState.selectedWorldKeys) selectedTokens += modalState.wbByKey.get(k)?.estTokens || 0;
     for (const k of modalState.selectedCharKeys) selectedTokens += modalState.wbByKey.get(k)?.estTokens || 0;
@@ -298,14 +214,6 @@ export function createAnchorViews({
         `</div>`
       : '';
 
-    const filterChips = [
-      ['all', `全部 (${modalState.wbEntries.filter(e => !e.disable).length})`],
-      ['selected', `已勾选 (${modalState.selectedWorldKeys.size + modalState.selectedCharKeys.size})`],
-      ['world', '世界观'],
-      ['character', '角色人设'],
-      ...[...aiTagCounts.entries()].map(([t, cnt]) => [`ai:${t}`, `✦ ${t} (${cnt})`]),
-    ];
-
     const body =
       `<section class="lj-cmodal-card">` +
         `<div class="lj-cmodal-refbooks-bar">` +
@@ -324,30 +232,8 @@ export function createAnchorViews({
       `</section>` +
 
       `<section class="lj-cmodal-card lj-cmodal-entries-card">` +
-        `<div class="lj-cmodal-entries-toolbar">` +
-          `<input type="search" class="lj-cmodal-input lj-cmodal-entry-search" data-wb-entry-search value="${esc(modalState.wbQuery)}" placeholder="搜条目名或触发词…" aria-label="搜索世界书条目" />` +
-          `<select class="lj-cmodal-select is-mini" data-wb-sort-select aria-label="世界书条目排序">` +
-            `<option value="default"${modalState.wbSortMode === 'default' ? ' selected' : ''}>原书默认顺序</option>` +
-            `<option value="phonetic_asc"${modalState.wbSortMode === 'phonetic_asc' ? ' selected' : ''}>头字表音正序 (A→Z)</option>` +
-            `<option value="phonetic_desc"${modalState.wbSortMode === 'phonetic_desc' ? ' selected' : ''}>头字表音倒序 (Z→A)</option>` +
-            `<option value="core_asc"${modalState.wbSortMode === 'core_asc' ? ' selected' : ''}>跳前缀表音正序</option>` +
-          `</select>` +
-          `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="ai-quick-classify" ${modalState.classifyingDir ? 'disabled' : ''}>` +
-            `${modalState.classifyingDir ? esc(modalState.classifyProgressText || '✦ 正在速览目录…') : (modalState.aiQuickTags.size ? `✦ 已分类 ${modalState.aiQuickTags.size} 条` : '✦ 让 AI 速览目录生成分类快筛')}` +
-          `</button>` +
-          (modalState.aiQuickTags.size && !modalState.classifyingDir
-            ? `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="ai-quick-classify-force" title="忽略本地分类缓存，让当前副接口重新生成全书目录分类">↻ 重新分类</button>`
-            : '') +
-          `<button type="button" class="lj-cmodal-btn" data-anchor-action="toggle-batch-menu">批量标记 ${modalState.batchMenuOpen ? '▴' : '▾'}</button>` +
-          `<button type="button" class="lj-cmodal-btn" data-anchor-action="toggle-custom-summary">${modalState.customSummaryOpen || modalState.customSummaryText.trim() ? '✎ 补充背景' : '＋ 手填补充背景'}</button>` +
-        `</div>` +
-
         `<div class="lj-cmodal-filter-row">` +
-          `<div class="lj-cmodal-chip-strip">` +
-            filterChips.map(([fid, flbl]) =>
-              `<button type="button" class="lj-cmodal-filter-chip${modalState.wbFilter === fid ? ' is-on' : ''}" data-anchor-action="set-wb-filter" data-filter="${esc(fid)}">${esc(flbl)}</button>`
-            ).join('') +
-          `</div>` +
+          `<button type="button" class="lj-cmodal-btn" data-anchor-action="toggle-custom-summary">${modalState.customSummaryOpen || modalState.customSummaryText.trim() ? '✎ 补充背景' : '＋ 手填补充背景'}</button>` +
           `<div class="lj-cmodal-extra-checks">` +
             (hasCardBio
               ? `<label class="lj-cmodal-inline-check"><input type="checkbox" data-anchor-check="includeCardBio" ${modalState.includeCardBio ? 'checked' : ''} /><span>含角色卡本体描述</span></label>`
@@ -358,22 +244,13 @@ export function createAnchorViews({
           `</div>` +
         `</div>` +
 
-        (modalState.batchMenuOpen
-          ? `<div class="lj-cmodal-batch-bar">` +
-              `<span>对当前筛选出的 ${visibleEntries.length} 条：</span>` +
-              `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="batch-mark" data-role="char">全标为「排角色」</button>` +
-              `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="batch-mark" data-role="world">全标为「世界观」</button>` +
-              `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="batch-mark" data-role="none">清空当前列表勾选</button>` +
-            `</div>`
-          : '') +
-
         (modalState.customSummaryOpen
           ? `<div class="lj-cmodal-custom-box">` +
               `<textarea class="lj-cmodal-textarea" rows="3" data-anchor-textarea="customSummaryText" placeholder="没写世界书、或想额外补充角色关系／学校住处背景时可直接写在这里…">${esc(modalState.customSummaryText)}</textarea>` +
             `</div>`
           : '') +
 
-        `<div class="lj-cmodal-entry-scroll">${renderStep1EntryRowsHtml(visibleEntries)}</div>` +
+        `<div data-anchor-worldbook-picker></div>` +
       `</section>`;
 
     const back = getBackNavigation();
@@ -882,7 +759,7 @@ export function createAnchorViews({
   return {
     renderOverviewBodyAndFoot, renderManualEditBodyAndFoot, renderWizardStep1BodyAndFoot,
     renderReaderBodyAndFoot, renderWizardStep2BodyAndFoot, renderWizardStep3BodyAndFoot,
-    renderReceiptBodyAndFoot, filteredStep1Entries, renderExtraBooksChecklistRowsHtml,
-    renderStep1EntryRowsHtml, renderInlineScopesChecklistHtml, collectPeerReuseTargets,
+    renderReceiptBodyAndFoot, renderExtraBooksChecklistRowsHtml,
+    renderInlineScopesChecklistHtml, collectPeerReuseTargets,
   };
 }

@@ -1,3 +1,4 @@
+@import url('./worldbook-picker.css');
 /* ============================================================================
    Living Japan Phase 2 · 独立作者制作台样式表 (ui/workbench.css)
    夏日海街和纸（日间）/ 深海夜航（夜间）双档配色 · 字号保底 13px · 原版细滚动条同源继承
@@ -905,28 +906,15 @@ dialog[data-lj-workbench-dialog][data-theme="night"] .wb-btn {
   }
 }
 
-.wb-blue-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 7px;
-}
-.wb-blue-item {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 9px;
-  border-radius: 5px;
-  border: 1px solid var(--wb-line);
-  background: var(--wb-editor-bg);
-  font-size: 13px;
-  cursor: pointer;
-  min-width: 0;
-}
-.wb-blue-item span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.wb-token-estimate{display:inline-block;padding:1px 7px;border:1px solid currentColor;border-radius:999px;color:var(--wb-danger,#aa3e39);font-weight:650;white-space:nowrap}
+.wb-book-sources{display:grid;gap:6px;min-width:0}
+.wb-book-head,.wb-book-add,.wb-book-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wb-book-head{justify-content:space-between}
+.wb-book-head label{display:inline-flex;align-items:center;gap:6px;font-weight:650}
+.wb-book-add select{flex:1;min-width:6rem;max-width:100%}
+.wb-book-chips:empty{display:none}
+.wb-book-chips button{max-width:100%;overflow-wrap:anywhere}
+
 
 .wb-chk-row {
   display: flex;

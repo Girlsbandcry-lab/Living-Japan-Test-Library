@@ -6,6 +6,7 @@ export function normalizePresetFrame(frame = {}) {
     name: typeof frame?.name === 'string' ? frame.name : '',
     order: strings(frame?.order),
     selected: strings(frame?.selected),
+    ...(Number.isInteger(frame?.historyDepth) && frame.historyDepth >= 0 ? {historyDepth:frame.historyDepth} : {}),
   };
 }
 
@@ -56,12 +57,39 @@ export function orderFrameBlocks(blocks, order = []) {
   return strings([...order, ...byId.keys()]).map(id => byId.get(id)).filter(Boolean);
 }
 
-export function frameTaskSlot(blocks) {
-  return blocks.find(b => b.slot && b.id === 'chatHistory') || blocks.find(b => b.slot);
+// Keep the ordinary message and its selected source parts together until the final provider is chosen.
+export function worldbookFramePart(entry, title) {
+  return {slot:Number(entry.position) === 1 ? 'worldInfoAfter' : 'worldInfoBefore',
+    content:title + '\n' + String(entry.content || '').trim()};
+}
+
+const sourceParts = Symbol('Living Japan selected message sources');
+export function makeSlottedMessage(role, parts, separator = '\n') {
+  const used = parts.filter(part => typeof part === 'string' ? part.trim() : part?.content?.trim());
+  const message = {role, content:used.map(part => typeof part === 'string' ? part : part.content).join(separator)};
+  if (used.some(part => typeof part !== 'string')) Object.defineProperty(message,sourceParts,{value:{used,separator}});
+  return message;
+}
+
+const cardSlots = {personaDescription:'persona',charDescription:'description',charPersonality:'personality',scenario:'scenario',dialogueExamples:'mesExamples'};
+export function frameSlotLabel(id) {
+  return ({worldInfoBefore:'前置世界书',worldInfoAfter:'后置世界书',chatHistory:'聊天与当前任务',personaDescription:'玩家人设',
+    charDescription:'角色描述',charPersonality:'角色性格',scenario:'情景',dialogueExamples:'对话示例'})[id] || '插槽';
+}
+
+function expandFrameText(text, ctx, latestInput) {
+  const pieces = String(text).split(/(\{\{lastUserMessage\}\})/giu);
+  return pieces.map(piece => /^\{\{lastUserMessage\}\}$/iu.test(piece) ? latestInput :
+    (piece && typeof ctx.substituteParams === 'function' ? ctx.substituteParams(piece) : piece)).join('');
+}
+
+function storyTurns(ctx, depth) {
+  const rows = (Array.isArray(ctx.chat) ? ctx.chat : []).filter(row => !row?.is_system && !row?.extra?.isHidden && String(row?.mes || '').trim());
+  return (depth ? rows.slice(-depth) : rows).map(row => ({role:row.is_user ? 'user' : 'assistant', content:String(row.mes)}));
 }
 
 // LJ-R62A-PRESET-BLOCKS: only the current task fills slots; neither prompts nor host prompt_order are mutated.
-export function assemblePresetFrame(messages, context, frame) {
+export function assemblePresetFrame(messages, context, frame, sources = {}) {
   const config = normalizePresetFrame(frame);
   if (config.mode === 'off') return messages;
   const live = config.mode === 'live';
@@ -69,15 +97,52 @@ export function assemblePresetFrame(messages, context, frame) {
   if (!blocks.length) throw new Error(live ? '当前酒馆聊天预设没有可用提示块。' : '所选聊天预设已移除或没有提示块，请重新挑选。');
   const selected = new Set(config.selected);
   const picked = orderFrameBlocks(blocks, live ? [] : config.order).filter(b => live ? b.enabled : selected.has(b.id));
-  const taskSlot = frameTaskSlot(picked);
-  const result = [];
-  for (const block of picked) {
-    if (!block.slot) {
-      if (block.content.trim()) result.push({ role: block.role, content: block.content });
-    } else if (block === taskSlot) {
-      result.push(...messages);
+  const ctx = hostContext(context);
+  const slots = new Set(picked.filter(block=>block.slot).map(block=>block.id));
+  const material = new Map();
+  const task = [];
+  for (const message of messages) {
+    const parts = message[sourceParts];
+    if (!parts) {task.push({role:message.role,content:message.content});continue;}
+    const remaining = [];
+    for (const part of parts.used) {
+      if (typeof part === 'string') {remaining.push(part);continue;}
+      let id = part.slot;
+      if (!slots.has(id) && ['worldInfoBefore','worldInfoAfter'].includes(id)) id = ['worldInfoBefore','worldInfoAfter'].find(key=>slots.has(key));
+      if (!id || !slots.has(id)) {remaining.push(part.content);continue;}
+      if (!material.has(id)) material.set(id,[]);
+      material.get(id).push({role:'system',content:part.content});
     }
+    if (remaining.length) task.push({role:message.role,content:remaining.join(parts.separator)});
   }
-  if (!taskSlot) result.push(...messages);
+  const turns = sources.workbench && !sources.directoryOnly && slots.has('chatHistory') ? storyTurns(ctx,config.historyDepth) : [];
+  const latestInput = String(sources.latestInput || task.findLast(m=>m.role === 'user')?.content || '');
+  const card = sources.workbench && !sources.directoryOnly && picked.some(b=>b.slot && Object.hasOwn(cardSlots,b.id)) ? ctx.getCharacterCardFields?.() || {} : {};
+  const result = [];
+  const savedVars = [];
+  try {
+    for (const holder of [ctx.chatMetadata,ctx.extensionSettings?.variables]) {
+      if (!holder) continue;
+      const key = holder === ctx.chatMetadata ? 'variables' : 'global';
+      const original = holder[key];
+      if (original && typeof original === 'object') {holder[key] = structuredClone(original);savedVars.push([holder,key,original]);}
+    }
+    for (const block of picked) {
+      if (!block.slot) {
+        const content = expandFrameText(block.content,sources.directoryOnly ? {} : ctx,latestInput);
+        if (content.trim()) result.push({role:block.role,content});
+      } else if (block.id === 'chatHistory') {
+        const leading = task[0]?.role === 'system' ? 1 : 0;
+        result.push(...task.slice(0,leading),...turns,...task.slice(leading));
+      } else if (material.has(block.id)) {
+        result.push(...material.get(block.id));
+      } else if (Object.hasOwn(cardSlots,block.id) && card[cardSlots[block.id]]) {
+        result.push({role:'system',content:expandFrameText(card[cardSlots[block.id]],ctx,latestInput)});
+      }
+    }
+  } finally {
+    for (const [holder,key,original] of savedVars.reverse()) holder[key]=original;
+  }
+  if (!slots.has('chatHistory')) result.push(...task);
   return result;
 }

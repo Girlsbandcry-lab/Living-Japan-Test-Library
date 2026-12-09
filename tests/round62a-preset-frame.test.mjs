@@ -3,6 +3,36 @@ import test from 'node:test';
 import {availableFramePresets, framePresetBlocks, assemblePresetFrame} from '../src/sub-api-preset-frame.js';
 import {sendSubApiRequest, normalizeSubApiConfig} from '../src/sub-api-client.js';
 import {portableSubApiSettings} from '../src/sub-api-options-backup.js';
+import {buildDiscussionTurnMessages,prepareCopilotMessages,sendIndependentCopilotRequest} from '../src/workbench-copilot.js';
+
+test('制作台将前后世界书、故事记录、参谋对话与最新提问放进所选插槽，目录任务只读取目录',async()=>{
+  const order=['worldInfoBefore','marker-text','chatHistory','worldInfoAfter','latest'];
+  const prompts=order.map(id=>['marker-text','latest'].includes(id)
+    ? {identifier:id,content:id==='latest'?'本次提问 {{lastUserMessage}}':'分界',role:'assistant'}
+    : {identifier:id,marker:true});
+  const ctx={chatCompletionSettings:{prompts},chat:[{is_user:true,mes:'旧剧情'},{is_system:true,mes:'隐藏页'},
+    {is_user:false,mes:'上一幕'}]};
+  const frame={mode:'live',historyDepth:1};
+  const settings={subApiPresets:[{id:'one',presetFrame:frame,promptPostprocess:'default'}]};
+  const messages=buildDiscussionTurnMessages({chatHistory:[{role:'user',text:'另一轮参谋讨论'}],userMessage:'本轮提问',
+    blueEntries:[{title:'前',content:'前置原文',position:0},{title:'后',content:'后置原文',position:1},
+      {title:'略',content:'未选原文',checked:false}]});
+  const input={messages,context:ctx,settings,profileId:'custom:one',latestInput:'本轮提问'};
+  const prepared=prepareCopilotMessages(input).map(m=>m.content);
+  assert.match(prepared[0],/前置原文/);
+  assert.deepEqual(prepared.slice(3,6),['上一幕','另一轮参谋讨论','本轮提问']);
+  assert.match(prepared.at(-2),/后置原文/);
+  assert.equal(prepared.at(-1),'本次提问 本轮提问');
+  for (const text of ['前置原文','后置原文','上一幕','另一轮参谋讨论']) assert.equal(prepared.filter(s=>s.includes(text)).length,1);
+  assert.doesNotMatch(prepared.join(''),/未选原文|隐藏页|旧剧情/);
+  let actual;
+  await sendIndependentCopilotRequest({...input,customSender:async request=>{actual=request.messages;return '收到';}});
+  assert.deepEqual(actual.map(m=>m.content),prepared);
+  const directory=prepareCopilotMessages({...input,messages:[{role:'user',content:'目录 42 标题'}],latestInput:'',
+    frameSources:{directoryOnly:true}}).map(m=>m.content).join(' ');
+  assert.match(directory,/目录 42 标题/);
+  assert.doesNotMatch(directory,/另一轮参谋讨论|上一幕|旧剧情|原文/);
+});
 
 test('独立挑块以保存的顺序组装；完整任务占一个槽，未启用块可手选，宿主预设保持原样', async () => {
   const preset = {

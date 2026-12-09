@@ -7,8 +7,9 @@ import { isOfficialPlaceNumber } from '../src/place-numbers.js';
 import { cleanLabelField, formatConditionSummary, workbenchItemAnnotations } from '../src/workbench-protocol.js';
 import {
   defaultWorkshopWorldbookName, listCopilotConnectionProfiles, loadAvailableWorldbooks,
-  resolveActiveCharacterWorldbookName, readWorldbookConstantEntries,
+  boundWorkbenchWorldbooks, readWorkbenchWorldbook,
 } from '../src/workbench-copilot.js';
+import { cachedWorldbookCategories } from '../src/worldbook-categories.js';
 import { flashFeedback, esc } from './workbench-shell.js';
 import { createProjectViews, DEFAULT_WORKBENCH_NOTES, stagingWarning } from './workbench-project-session.js';
 
@@ -250,31 +251,23 @@ export function createWorkbenchProjects({
     if (state.activeSector === 'ai' && bridge.workbenchInstance?.shell?.hidden === false) renderActiveSector();
   }
 
-  async function refreshCharacterWorldbook(explicitBookName = undefined) {
-    const read = ++characterRead;
-    const draft = currentDraft();
-    const ctx = resolveHostContext();
-    const wf = bridge.fetcher || hostWin.fetch?.bind(hostWin) || globalThis.fetch;
-    const targetBook = explicitBookName !== undefined
-      ? String(explicitBookName || '').trim()
-      : (state.charWorldbookName || (state.autoCharacterBook ? resolveActiveCharacterWorldbookName(ctx) : ''));
-    if (explicitBookName !== undefined) state.autoCharacterBook = false;
-    if (!targetBook || targetBook !== state.charWorldbookName) {
-      state.charWorldbookName = targetBook;
-      state.charBlueEntries = [];
-      state.charSkippedEntriesCount = 0;
-    }
+  async function refreshCharacterWorldbook(selection) {
+    const read = ++characterRead, draft = currentDraft();
+    const context = resolveHostContext();
+    const fetcher = bridge.fetcher || hostWin.fetch?.bind(hostWin) || globalThis.fetch;
+    if (selection !== undefined) state.bookNames = selection === null ? null : [...new Set([].concat(selection).filter(Boolean))];
+    const names = state.bookNames || await boundWorkbenchWorldbooks(context);
     const [books, loaded] = await Promise.all([
-      loadAvailableWorldbooks({ context: ctx, fetcher: wf }),
-      targetBook ? readWorldbookConstantEntries({bookName:targetBook, context:ctx, fetcher:wf,
-        previousCheckedMap:new Map(state.charBlueEntries.map(e => [String(e.uid), Boolean(e.checked)]))}) : null,
+      loadAvailableWorldbooks({context,fetcher}), Promise.all(names.map(bookName => readWorkbenchWorldbook({bookName,context,fetcher}))),
     ]);
     if (read !== characterRead || currentDraft() !== draft) return;
+    const previous = new Map((state.charBlueEntries || []).map(e => [e.entryKey, e.checked]));
     state.availableWorldbooks = books;
-    if (!loaded) return;
-    state.charWorldbookName = loaded.bookName;
-    state.charBlueEntries = loaded.entries;
-    state.charSkippedEntriesCount = loaded.skippedCount;
+    state.loadedBookNames = names;
+    state.charBlueEntries = loaded.flat().map(entry => ({
+      ...entry, checked: previous.get(entry.entryKey) ?? (state.checkedBookKeys ? state.checkedBookKeys.has(entry.entryKey) : entry.checked),
+    }));
+    state.bookCategories = cachedWorldbookCategories(state.charBlueEntries, bridge.store?.read?.()?.livingJapanSettings, hostWin.localStorage) || new Map();
   }
 
   async function refreshWorkshopSummaryWorldbook(explicitBookName = undefined) {
@@ -291,13 +284,10 @@ export function createWorkbenchProjects({
     state.workshopWorldbookName = targetBook;
     if (!targetBook) return;
     const prevChecked = new Map(state.workshopSummaryEntries.map(e => [String(e.uid), Boolean(e.checked)]));
-    const loaded = await readWorldbookConstantEntries({
-      bookName: targetBook,
-      context: ctx,
-      fetcher: wf,
-      previousCheckedMap: prevChecked,
-    });
-    if (read === summaryRead && currentDraft() === draft) state.workshopSummaryEntries = loaded.entries;
+    const loaded = await readWorkbenchWorldbook({bookName:targetBook,context:ctx,fetcher:wf});
+    if (read === summaryRead && currentDraft() === draft) {
+      state.workshopSummaryEntries = loaded.filter(e => e.light === 'blue').map(e => ({...e,checked:prevChecked.get(String(e.uid)) ?? true}));
+    }
   }
 
   function persistCopilotFieldsOntoDraft(draft) {
@@ -321,7 +311,10 @@ export function createWorkbenchProjects({
       worldNotes: String(state.worldNotes || ''),
       surveyCustomText: String(state.surveyCustomText || ''),
       scaleLabel: String(state.surveyScaleLabel || ''),
+      ...(state.discussionStarted ? {discussionStarted:true} : {}),
       mountCharWorldbook: Boolean(state.mountCharWorldbook),
+      ...(state.bookNames ? { bookNames: [...state.bookNames] } : {}),
+      ...(state.checkedBookKeys || state.charBlueEntries?.length ? {checkedBookKeys: (state.charBlueEntries || []).filter(e => e.checked).map(e => e.entryKey)} : {}),
       mountWorkshopWorldbook: Boolean(state.mountWorkshopWorldbook),
       workshopWorldbookName: String(state.workshopWorldbookName || ''),
       batchSize: Math.max(1, Math.min(3, Math.floor(Number(state.batchSize) || 2))),
@@ -352,6 +345,12 @@ export function createWorkbenchProjects({
     state.surveyCustomText = String(cfg.surveyCustomText || '');
     state.surveyScaleLabel = String(cfg.scaleLabel || '中型舞台（10～35 处点位与条件切片）');
     state.mountCharWorldbook = cfg.mountCharWorldbook !== false;
+    if (!state.booksRestored) {
+      state.bookNames = Array.isArray(cfg.bookNames) ? [...cfg.bookNames] : null;
+      state.checkedBookKeys = Array.isArray(cfg.checkedBookKeys) ? new Set(cfg.checkedBookKeys) : null;
+      state.discussionStarted = cfg.discussionStarted === true;
+      state.booksRestored = true;
+    }
     state.mountWorkshopWorldbook = cfg.mountWorkshopWorldbook !== false;
     state.workshopWorldbookName = String(cfg.workshopWorldbookName || defaultWorkshopWorldbookName(draft.title));
     state.batchSize = Math.max(1, Math.min(3, Math.floor(Number(cfg.batchSize) || 2)));

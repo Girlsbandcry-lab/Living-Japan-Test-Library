@@ -1,3 +1,4 @@
+import { makeSlottedMessage } from './sub-api-preset-frame.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 export { STEPPED_CANDIDATES_PROPOSE_PROMPT } from './task-system-prompts.js';
 // Stepped candidate proposals, selected anchors and per-character merge.
@@ -179,6 +180,7 @@ export async function proposeCharacterAnchorCandidates({
   readBatchApi = () => ({config:subApiConfig, apiKey}),
   targetCharacters = [],
   characterDossierText = '',
+  characterDossierParts = null,
   selectedAreas = [],
   userFeedback = '',
   maxTokenBudget = 22000,
@@ -254,17 +256,17 @@ export async function proposeCharacterAnchorCandidates({
       ? `\n\n【玩家具体选址要求（必须优先满足）】\n${String(userFeedback).trim()}`
       : '';
 
-    const userContent = [
+    const userMessage = makeSlottedMessage('user',[
       '【本次待选址角色画像与设定（请只为以下角色生成独立候选块，每人一段 === CANDIDATES === ... === END ===）】',
       profileLines || '（请根据下方角色设定提取）',
-      characterDossierText ? `\n${characterDossierText}` : '',
+      ...(characterDossierParts || [characterDossierText]),
       feedbackSection,
       '',
       '====================',
       '',
       '【候选片区小生活带与正式地点清单】',
       drilldown.text,
-    ].filter(Boolean).join('\n');
+    ]);
 
     const batchPrefixLabel = batches.length > 1
       ? `（第 ${bIdx + 1}/${batches.length} 组：${batchChars.map(c => c.name).join('、')}）`
@@ -284,7 +286,7 @@ export async function proposeCharacterAnchorCandidates({
         ...api,
         messages: [
           { role: 'system', content: taskSystemPrompt(settings, 'castPlaces') },
-          { role: 'user', content: userContent },
+          userMessage,
         ],
         requireEndMarker: false,
         onProgress: typeof onProgress === 'function'

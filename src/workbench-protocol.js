@@ -394,7 +394,7 @@ export function assembleCopilotPrompt({
   });
 
   const activeLoreBlocks = [
-    ...(blueEntries || []).filter(e => e?.checked !== false && e?.content).map(e => `### [角色卡常驻] ${e.title}\n${String(e.content).trim()}`),
+    ...(blueEntries || []).filter(e => e?.checked !== false && e?.content).map(e => `### [所选世界书] ${e.title}\n${String(e.content).trim()}`),
     ...(workshopSummaryEntries || []).filter(e => e?.checked !== false && e?.content).map(e => `### [工坊阶段共识] ${e.title}\n${String(e.content).trim()}`),
   ];
 

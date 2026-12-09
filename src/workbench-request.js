@@ -11,7 +11,7 @@ function mountedEntries(enabled, entries = []) {
   if (!enabled) return [];
   return entries
     .filter(entry => entry?.checked !== false && String(entry?.content || '').trim())
-    .map(entry => ({ title: String(entry.title || ''), content: String(entry.content).trim() }));
+    .map(entry => ({ title: String(entry.title || ''), content: String(entry.content).trim(), ...(entry.position != null ? {position:entry.position} : {}) }));
 }
 
 function recentDiscussion(history = []) {
@@ -26,7 +26,10 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
   const discussion = mode === 'discussion';
   const batch = mode === 'batch';
   const survey = mode === 'survey';
-  const withLore = discussion || batch || survey;
+  const started = state.discussionStarted || (state.aiChatHistory || []).some(row=>row.role==='user');
+  const withLore = discussion || (batch && started);
+  const bookTitles = survey && state.mountCharWorldbook !== false
+    ? (state.charBlueEntries || []).filter(e=>e?.checked!==false).map(e=>e.title).filter(Boolean) : [];
   const blueEntries = mountedEntries(withLore && state.mountCharWorldbook !== false, state.charBlueEntries);
   const workshopSummaryEntries = mountedEntries(withLore && state.mountWorkshopWorldbook !== false, state.workshopSummaryEntries);
   let chatHistory = [];
@@ -48,19 +51,20 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
   const profileId = state.selectedProfileId;
   const instruction = discussion && !userMessage.trim() && instructionLabels[taskKind] ? taskKind : mode;
   return {
-    mode, draftKey: state.activeKey, targetNodeId: target?.id || null,
+    mode, includeStory: discussion || ((batch || mode === 'summary') && Boolean(started)), draftKey: state.activeKey, targetNodeId: target?.id || null,
     containerId: state.selectedContainerId || null, profileId,
     profileLabel: state.connectionProfiles?.find(profile => profile.id === profileId)?.name || profileId || '未挂载',
     includePreset: Boolean(state.includeChannelPreset),
     enableWebSearch: Boolean(state.enableWebSearch),
     instruction: instructionLabels[instruction],
+    startsDiscussion: discussion && !started,
     loreTokens: [...blueEntries, ...workshopSummaryEntries].reduce((sum, entry) => sum + estimateTextTokens(entry.title + '\n' + entry.content), 0),
     historyRounds: chatHistory.filter(row => row.role === 'user').length + Number(chatHistory[0]?.role === 'assistant'),
     batchSize: Math.max(1, Math.min(3, Math.floor(Number(state.batchSize) || 2))),
     input: {
       draft: {title: draft?.title, packKind: draft?.packKind, mapId: draft?.mapId},
       worldNotes: survey || mode === 'summary' ? String(state.worldNotes || '') : [state.worldNotes, state.surveyCustomText].filter(Boolean).join('；'),
-      blueEntries, workshopSummaryEntries, spatialTitles, pickedTitles, checklist, targetNode, chatHistory,
+      bookTitles, blueEntries, workshopSummaryEntries, spatialTitles, pickedTitles, checklist, targetNode, chatHistory,
       userMessage: String(userMessage), taskKind, themes: [...themes],
       scaleLabel: state.surveyScaleLabel, customIdea: String(state.surveyCustomText || ''),
     },
