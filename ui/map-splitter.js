@@ -1,5 +1,5 @@
 // LJ-NARROW-MAP-SPLITTER: free smooth resize across 0..N child rows, scale-safe window drag, dblclick reset.
-export function mountMapSplitter({ page, map, feed, related, route, state, layout, onCommit = () => {}, onResizeGesture = () => {} }) {
+export function mountMapSplitter({ page, map, feed, related, route, state, layout, getMinMapHeight = () => 0, onCommit = () => {}, onResizeGesture = () => {} }) {
   const document = page.ownerDocument, view = document.defaultView;
   const handle = document.createElement('div'), originalGrid = page.style.gridTemplateRows;
   const desktop = layout === 'desktop', axis = desktop ? 'clientX' : 'clientY';
@@ -28,9 +28,10 @@ export function mountMapSplitter({ page, map, feed, related, route, state, layou
     const toolbarStyle = view.getComputedStyle(zoom);
     const toolsBottom = parseFloat(toolbarStyle.bottom) || 0;
     const modesGap = parseFloat(toolbarStyle.getPropertyValue('--lj-map-mode-gap')) || 5;
-    const min = Math.max(104, level.offsetTop + level.offsetHeight + zoom.offsetHeight + toolsBottom + modesGap);
+    const toolsFloor = Math.max(104, level.offsetTop + level.offsetHeight + zoom.offsetHeight + toolsBottom + modesGap);
     const minFeedFloor = feed.classList.contains('is-searching') ? 164 : 140;
-    const max = Math.round(Math.max(min + 36, available - minFeedFloor));
+    const min = Math.max(toolsFloor,Math.min(getMinMapHeight(),available-minFeedFloor));
+    const max = Math.round(Math.max(toolsFloor + 36, available - minFeedFloor));
     const height = map.getBoundingClientRect().height / scale;
     return { min, max, scale, size:height };
   }

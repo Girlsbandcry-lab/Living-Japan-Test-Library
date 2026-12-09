@@ -6,7 +6,7 @@ import { createMapCastDeparture } from './map-cast-departure.js';
 
 // LJ-R61B-MAP-CAST: camera frames move pins; roster changes never enter the place renderer.
 export function createMapCastTracking({ bridge, board, controls, getMap, isFull, getSelectedPlace,
-  isActive, allowTracking, focusIntent, focusCurrent, jumpAnchor, onFocusPlace, getRouteView, onRowsChange, onEndpoint, onMode, onClear, onDepart, notify }) {
+  isActive, allowTracking, focusIntent, focusCurrent, jumpAnchor, onFocusPlace, getRouteView, onRowsChange, onCapacityChange, onEndpoint, onMode, onClear, onDepart, notify }) {
   const doc = controls[0].ownerDocument;
   const drawer = doc.createElement('section'), root = doc.createElement('div');
   drawer.className = 'lj-map-cast-drawer';
@@ -106,7 +106,9 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     }
   }
   function updatePoints(next) {
+    const capacityChanged=(rows.length>=2)!==(next.length>=2);
     rows = next;
+    if(capacityChanged) onCapacityChange?.();
     pins?.setPoints(rows.filter(row => row.entity));
     updateControls();
     if (isActive() && allowTracking() && snapshot) onRowsChange?.(rows,snapshot.chatId);
@@ -181,6 +183,17 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     updatePoints(nextRows);
   }
   return {
+    minMapHeight() {
+      if(!layout.isPhone() || rows.length<2) return 0;
+      const surface=controls[0].parentElement, frame=doc.defaultView.frameElement;
+      const scale=frame?.offsetWidth ? frame.getBoundingClientRect().width/frame.offsetWidth : 1;
+      if(!scale) return 0;
+      const search=surface.querySelector('.search-float>.search'), history=surface.querySelector('[data-map-history]');
+      const barHeight=(search?.offsetHeight || 0)+Math.max(30,history?.offsetHeight || 0);
+      const compactRow=2*Math.max(30,Math.ceil(28/scale))+6;
+      const headAndFocus=50, directionAndPadding=26, gutter=10;
+      return barHeight+headAndFocus+directionAndPadding+Math.ceil(32/scale)+2*compactRow+gutter;
+    },
     refresh, syncRoute, reposition:placeDrawer, onEmptyTap:gestures.onEmptyTap, isOpen:()=>!drawer.hidden,
     frame(frame) { pins?.syncCamera(frame); },
     destroy() {

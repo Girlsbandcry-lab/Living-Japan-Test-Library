@@ -2538,7 +2538,7 @@ export function mountMap(ui, initialState = ui.state) {
       (bridge.store.read()?.livingJapanSettings?.castTrackingEnabled !== false || !!state.castPlacePick),
     focusIntent, focusCurrent, jumpAnchor:jumpCastAnchor,
     onFocusPlace:(entity,ticket)=>choose(entity,false,ticket),
-    getRouteView:rosterRoute, onEndpoint:castEndpoint, onRowsChange:updateCastRows,
+    getRouteView:rosterRoute, onEndpoint:castEndpoint, onRowsChange:updateCastRows, onCapacityChange:()=>splitter?.refresh(),
     onMode:chooseCastTravel, onClear:clearCastEndpoints, onDepart:departFromRoster,
     notify: message => ui.notify(message),
   });
@@ -2571,7 +2571,7 @@ export function mountMap(ui, initialState = ui.state) {
     local.splitHeights ||= {};
     const saved = bridge.store.read().livingJapanUIPreferences?.mapSplitHeights || {};
     for (const mode of ['portrait', 'mobile']) if (!Number.isFinite(local.splitHeights[mode]) && Number.isFinite(saved[mode]) && saved[mode] >= 104 && saved[mode] <= 700) local.splitHeights[mode] = saved[mode];
-    splitter = mountMapSplitter({ page: $('[data-page-root="map"]'), map: $('#mapCanvas'), feed: $('#mapFeed'), related: $('#mapRelated'), route: $('#mapFeed>.routebar') || $('[data-page-root="map"]>.routebar'), state: local.splitHeights, layout: ui.layout,
+    splitter = mountMapSplitter({ page: $('[data-page-root="map"]'), map: $('#mapCanvas'), feed: $('#mapFeed'), related: $('#mapRelated'), route: $('#mapFeed>.routebar') || $('[data-page-root="map"]>.routebar'), state: local.splitHeights, layout: ui.layout, getMinMapHeight:()=>castTracking.minMapHeight(),
       // LJ-R28-BOARD-SPLIT: only the capital renderer needs a frozen preview while the divider moves.
       onResizeGesture: (active, commitView) => map?.setSplitResizing?.(active, commitView),
       onCommit: height => bridge.saveMapSplitHeight(ui.layout, height).catch(error => ui.notify(error.message, 'error')),

@@ -80,7 +80,7 @@ export function createMapCastRosterLayout(drawer,isFull) {
     const {x,t,b}=best || {x:targetX,t:topPad,b:H-4};
     const range=b-t;
     const header=drawer.querySelector('header'), footer=drawer.querySelector('footer'), focus=drawer.querySelector('[data-roster-focus]');
-    drawer.classList.toggle('lj-cast-roster--tight',phone && range<220);
+    drawer.classList.toggle('lj-cast-roster--tight',phone && range<290);
     drawer.style.width=width+'px';
     const fixed=Math.ceil((header.getBoundingClientRect().height+(focus?.getBoundingClientRect().height || 0)+(footer?.getBoundingClientRect().height || 0))*sy+2);
     const row=drawer.querySelector('.lj-roster-list>li');

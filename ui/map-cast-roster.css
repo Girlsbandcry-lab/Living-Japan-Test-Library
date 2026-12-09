@@ -14,7 +14,7 @@ body[data-theme=night] .lj-map-cast-drawer {
   --roster-line:rgba(132,168,208,.15);--roster-hover:rgba(255,255,255,.07);
   --roster-current:rgba(126,194,250,.13);--roster-ink:#86c8fc;--roster-start:#ffa48c;--roster-end:#9cdcb4;
 }
-.map:has(>.lj-map-cast-drawer[data-roster-layout=mobile]:not([hidden])) .lj-map-breadcrumb { display:none!important }
+:is([data-page-root=map],[data-page-root=fullmap]):has(.lj-map-cast-drawer[data-roster-layout=mobile]:not([hidden])) .lj-map-breadcrumb { display:none!important }
 .lj-map-cast-drawer[hidden],.lj-map-cast-drawer [hidden] { display:none!important }
 @media(prefers-reduced-motion:no-preference) {
   .lj-map-cast-drawer { transition:opacity .13s ease,transform .13s ease,display .13s allow-discrete }
