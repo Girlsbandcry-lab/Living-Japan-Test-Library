@@ -34,13 +34,13 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message }
       <label class="lj-persona-toggle"><input type="checkbox" role="switch" aria-label="启用 AI 人格定位" data-persona-enabled${current.subApiPersonaEnabled === true ? ' checked' : ''}>启用</label></div>
       <div class="lj-wrapper-field"><textarea id="lj-task-persona-text" rows="3" data-persona-text aria-describedby="lj-task-persona-note">${esc(personaDraft ?? current.subApiPersona ?? '')}</textarea></div>
       <div class="lj-task-prompt-footer lj-persona-footer"><small id="lj-task-persona-note">启用后放在本阶段资料前。预设自带的人格会保留。</small>
-      <div class="lj-persona-actions"><button type="button" class="lj-button" data-persona-action="reset" aria-label="恢复默认人格">↻ 恢复默认</button>
+      <div class="lj-prompt-actions"><button type="button" class="lj-button" data-persona-action="reset" aria-label="恢复默认人格">↻ 恢复默认</button>
       <button type="button" class="lj-button is-accent" data-persona-action="save">保存人格</button></div></div>
       <div class="lj-task-prompt-toolbar"><label class="lj-wrapper-field"><span>任务模式</span><select data-task-prompt-select>${options}</select></label>
-      <button type="button" class="lj-button" data-task-prompt-action="reset">↻ 恢复默认</button></div>
-      <label class="lj-wrapper-field"><span>系统提示词</span><textarea rows="8" data-task-prompt-text>${esc(value)}</textarea></label>
-      <div class="lj-task-prompt-footer"><small>这是该模式的内置提示词，可直接改。未改过的模式会随扩展更新自动升级。</small>
-      <button type="button" class="lj-button is-accent" data-task-prompt-action="save">保存修改</button></div>`;
+      <div class="lj-prompt-actions"><button type="button" class="lj-button" data-task-prompt-action="reset">↻ 恢复默认</button>
+      <button type="button" class="lj-button is-accent" data-task-prompt-action="save">保存修改</button></div></div>
+      <small class="lj-task-prompt-help">这是该模式的内置提示词，可直接改。未改过的模式会随扩展更新自动升级。</small>
+      <label class="lj-wrapper-field"><span>系统提示词</span><textarea rows="8" data-task-prompt-text>${esc(value)}</textarea></label>`;
   }
   function html() {
     return `<details class="lj-task-prompt-editor" data-task-prompt-editor${open ? ' open' : ''}><summary>AI 人格与各模式的系统提示词（进阶）</summary><div data-task-prompt-fields>${open ? fields() : ''}</div></details>`;
