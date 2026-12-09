@@ -36,13 +36,21 @@ test('透明控件裁去角色层及命中区，交叠处、平移、移动控�
       pins.setPoints(ids.map(([id,x])=>({id,name:id,entity:{x,y:115}})));
       pins.setSelected('both',{pulse:true});await settle();
       check(!pinAt(45)&&!pinAt(110)&&!pinAt(160)&&pinAt(220)==='free','两块及重叠处都应被裁掉');
+      const cover=id=>getComputedStyle(surface.querySelector('[data-cast-pin-id="'+id+'"]')).visibility==='hidden';
+      check(cover('both') && !cover('free'),'中心被挡的整枚人物标记连名签收起');
       const before=projections, startReads=reads;
       frame={...frame,offsetX:30};pins.syncCamera(frame);
       check(projections===before && reads===startReads && pinAt(190)==='right' && !pinAt(140),'平移复用固定的控件裁切');
+      check(!cover('right') && cover('both'),'头像中心移出控件后马上恢复');
       a.style.left='175px';await settle();
       check(pinAt(75)==='left'&&!pinAt(190)&&!pinAt(250),'移动控件后命中区也要移动');
       a.hidden=b.hidden=true;await settle();
       check(ids.every(([id,x])=>pinAt(x+30)===id),'收起后全部角色在原地图坐标可点');
+      pins.setPoints(['first','second'].map(id=>({id,name:id,entity:{x:190,y:115}})));
+      a.hidden=false;await settle();
+      const stack=surface.querySelector('[data-cast-pin-group]');
+      check(stack && getComputedStyle(stack).visibility==='hidden','头像叠放钮与散点使用同样的隐藏规则');
+      a.hidden=true;await settle();check(getComputedStyle(stack).visibility==='visible','叠放钮依原位还原');
     } finally {pins.destroy();}
   },{'/fixture/pin-clip.json':{}});
   assert.deepEqual(result,['ok']);

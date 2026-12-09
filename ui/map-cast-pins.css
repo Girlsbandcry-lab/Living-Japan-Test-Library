@@ -33,6 +33,7 @@
   touch-action: manipulation;
 }
 .lj-cast-pin-overlay [hidden] {display:none!important}
+.lj-cast-pin-overlay .lj-cast-pin-covered {visibility:hidden}
 .lj-cast-pin-mark {
   position: relative;
   display: grid;

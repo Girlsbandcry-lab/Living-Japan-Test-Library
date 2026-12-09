@@ -46,7 +46,7 @@ export function createMapCastPins({surface,project,getCameraFrame,onSelect,getOb
     button.append(stack,badge);plane.append(button);
     return {button,stack,badge,marks:[],members:[]};
   }
-  function locate(node,x,y) {node.style.transform=transform(x,y);}
+  function locate(node,x,y) {node.style.transform=transform(x,y);clip?.position(node,x,y);}
   const nearRightEdge=(x,width)=>width-x<110 && x>width/2;
   function orientCaption(button,screenX,width) {
     button.classList.toggle('is-near-right',nearRightEdge(screenX,width));
@@ -62,10 +62,9 @@ export function createMapCastPins({surface,project,getCameraFrame,onSelect,getOb
       const row=rows.get(point.id),button=row.button;
       button.hidden=!open;button.classList.toggle('is-fanned',open);
       if (!open) return;
-      const end=transform(group.x+offsets[index].x,group.y+offsets[index].y);
-      button.style.transform=end;
+      locate(button,group.x+offsets[index].x,group.y+offsets[index].y);
       orientCaption(button,group.x+offsets[index].x+shiftX,frame?.width || surface.clientWidth);
-      if (animate && !reduced()) button.animate?.([{transform:transform(group.x,group.y),opacity:.2},{transform:end,opacity:1}],{duration:155,easing:'ease-out'});
+      if (animate && !reduced()) button.animate?.([{transform:transform(group.x,group.y),opacity:.2},{transform:button.style.transform,opacity:1}],{duration:155,easing:'ease-out'});
     });
   }
   function expand(key,animate=true) {
@@ -111,7 +110,7 @@ export function createMapCastPins({surface,project,getCameraFrame,onSelect,getOb
       renderGroup(key,group);
     }
     for (const [key,group] of groups) if (!nextGroups.has(key)) {
-      group.button.remove();groups.delete(key);if (openKey===key) openKey='';
+      clip?.forget(group.button);group.button.remove();groups.delete(key);if (openKey===key) openKey='';
     }
   }
   function syncCamera(nextFrame=getCameraFrame?.(),force=false) {
@@ -126,11 +125,11 @@ export function createMapCastPins({surface,project,getCameraFrame,onSelect,getOb
           if (nearTop!==(point.y+shiftY<captionTopClearance)) button.classList.toggle('is-near-top',nearTop);
           if (nearRight!==nearRightEdge(point.x+shiftX,frame.width)) button.classList.toggle('is-near-right',nearRight);
         }
-        shiftX=x;shiftY=y;plane.style.transform=transform(x,y);
+        shiftX=x;shiftY=y;plane.style.transform=transform(x,y);clip?.pan(x,y);
       }
       return;
     }
-    if (shiftX || shiftY) plane.style.transform='';
+    if (shiftX || shiftY) {plane.style.transform='';clip?.pan(0,0);}
     shiftX=shiftY=0;base=frame && {...frame};
     layout();
   }
@@ -149,7 +148,7 @@ export function createMapCastPins({surface,project,getCameraFrame,onSelect,getOb
       row.button.title=label;row.button.setAttribute('aria-label',label);row.button.setAttribute('aria-pressed',String(activeId===id));
       updateMark(row.mark,point);
     }
-    for (const [id,row] of rows) if (!keep.has(id)) {changed=true;row.button.remove(); rows.delete(id);}
+    for (const [id,row] of rows) if (!keep.has(id)) {changed=true;clip?.forget(row.button);row.button.remove();rows.delete(id);}
     if (!keep.has(activeId)) activeId='';
     if (changed) syncCamera(getCameraFrame?.() || frame,true);
   }
