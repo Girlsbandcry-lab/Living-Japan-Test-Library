@@ -208,6 +208,7 @@ test('三种窗口昼夜点选、修改图钉和头像、照片中心裁为64方
           ok(complete()===1,'自行滚动未触发吸附');
         }
         area.style.flex='';area.style.height='';area.scrollTop=0;
+        await Promise.all(drawer.getAnimations().map(animation=>animation.finished));
       }
       for (const theme of ['day','night']) {
         document.body.dataset.theme=theme;
