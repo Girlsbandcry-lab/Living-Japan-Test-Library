@@ -60,6 +60,13 @@ test('实际 Chromium 三端日夜：12人扇出可逐个点、悬停/触摸/键
         frame={...frame,offsetX:0};pins.syncCamera(frame);
         pins.setPoints([points[0]]);
         const first=pin('0');check(!first.hidden && !stack() && first.querySelector('img').getAttribute('src'),'单枚头像');
+        const singleLabel=first.querySelector('.lj-cast-pin-caption');
+        check(singleLabel.getBoundingClientRect().bottom<=first.getBoundingClientRect().bottom-10,'单人名牌遮住同点路线标签');
+        const beforeTopPan=projections;frame={...frame,offsetX:width-182,offsetY:-120};pins.syncCamera(frame);
+        const edgeBox=singleLabel.getBoundingClientRect(),surfaceBox=surface.getBoundingClientRect();
+        check(edgeBox.top>=first.getBoundingClientRect().bottom+12 && edgeBox.top>=surfaceBox.top && edgeBox.bottom<=surfaceBox.bottom && edgeBox.right<=surfaceBox.right,'地图右上边缘裁切单人名牌');
+        frame={...frame,offsetX:0,offsetY:0};pins.syncCamera(frame);
+        check(projections===beforeTopPan && singleLabel.getBoundingClientRect().bottom<=first.getBoundingClientRect().bottom-10,'拖回中央后未恢复名牌位置');
         const nick={...points[0],nickname:'小澄'};
         pins.setPoints([nick]);check(pin('0')===first && first.querySelector('.lj-cast-pin-name').textContent==='小澄' &&
           first.getAttribute('aria-label')==='小澄 · 试验场','更新昵称不会重建图钉');

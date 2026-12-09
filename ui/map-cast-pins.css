@@ -69,7 +69,7 @@
 .lj-cast-pin-caption {
   position: absolute;
   left: 100%;
-  top: 50%;
+  top: 0;
   transform: translateY(-50%);
   display: grid;
   gap: 1px;
@@ -89,6 +89,7 @@
 .lj-cast-pin-place {color:var(--muted,#526a70);font-size:10px;font-weight:500}
 .lj-cast-pin-place:empty {display:none}
 .lj-cast-map-pin.is-near-right:not(.is-fanned) .lj-cast-pin-caption {left:auto;right:100%}
+.lj-cast-map-pin.is-near-top:not(.is-fanned) .lj-cast-pin-caption {top:calc(100% + 14px);transform:none}
 .lj-cast-stack-faces {position:relative;display:block;width:30px;height:25px}
 .lj-cast-stack-faces .lj-cast-pin-mark {position:absolute;left:0;top:0;width:21px;height:21px}
 .lj-cast-stack-faces .lj-cast-pin-mark:nth-child(2) {left:5px;top:2px}
