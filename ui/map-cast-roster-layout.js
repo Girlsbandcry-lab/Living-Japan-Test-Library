@@ -4,7 +4,7 @@ const occupied='.top7,.side7,.search7,.recent7,.search-float>.search,.search-flo
 
 export function createMapCastRosterLayout(drawer,isFull) {
   const doc=drawer.ownerDocument;
-  const isPhone=()=>doc.body.dataset.windowLayout==='mobile' || doc.body.dataset.layout==='mobile';
+  const isPhone=()=> (doc.defaultView.frameElement?.dataset.layout || doc.body.dataset.layout)==='mobile';
   const desktop=()=>!isPhone() && doc.body.dataset.layout==='desktop';
   const canDrag=()=>desktop() && isFull();
   let opener, dx=0, dy=0, sx=1, sy=1;
@@ -23,7 +23,7 @@ export function createMapCastRosterLayout(drawer,isFull) {
     const leftPad=phone?10:5, topPad=phone?6:wide?12:8;
     const toolbarX=(toolbar.left-bounds.left)*sx;
     const edge=Math.min(W-(phone?46:0),toolbarX-5);
-    const width=Math.max(1,Math.min(edge-leftPad,phone?(full?W:276):wide?(full?328:284):full?284:264));
+    const width=Math.max(1,Math.min(edge-leftPad,phone?276:wide?(full?328:284):full?284:264));
     const x0=edge-width;
     const targetX=clamp(x0+(canDrag()?dx:0),leftPad,Math.max(leftPad,edge-width));
     const page=surface.closest('[data-page-root]') || surface;
@@ -74,5 +74,10 @@ export function createMapCastRosterLayout(drawer,isFull) {
     drawer.style.left=Math.round(x)+'px'; drawer.style.top=Math.round(y)+'px';
     if(canDrag()) {dx=x-x0;dy=y-desiredY;}
   }
-  return {place,isPhone,canDrag,dragBy(x,y){dx+=x*sx;dy+=y*sy;place();}};
+  function watch(button,observer) {
+    observer.disconnect();
+    const surface=button.parentElement.parentElement, page=surface.closest('[data-page-root]') || surface;
+    for(const node of [surface,button.parentElement,...page.querySelectorAll(occupied),...drawer.querySelectorAll('header,footer,[data-roster-focus],.lj-roster-list,[data-roster-anchors]')]) observer.observe(node);
+  }
+  return {place,watch,isPhone,canDrag,dragBy(x,y){dx+=x*sx;dy+=y*sy;place();}};
 }

@@ -17,7 +17,7 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
   const headerCount=drawer.querySelector('[data-roster-count]'), allPins=drawer.querySelector('[data-cast-pins]');
   const focusStrip=drawer.querySelector('[data-roster-focus]'), footer=doc.createElement('footer');
   drawer.append(root,footer);
-  let opener, lastFocus, lastFocusLabel;
+  let opener, lastFocus, lastFocusLabel, lastRouteKey;
   const layout=createMapCastRosterLayout(drawer,isFull);
   const toggles = controls.map(host => {
     const button = doc.createElement('button');
@@ -41,19 +41,26 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
   function placeDrawer() {layout.place(opener);}
   function showDrawer(button) {
     if (!button) return;
+    departure.cancelAutoClose?.();
     opener = button;
     button.parentElement.after(drawer);
     drawer.hidden = false;
+    drawer.inert=false;
     for (const toggle of toggles) toggle.setAttribute('aria-expanded',String(toggle===button));
     syncRoute();
+    layout.watch(button,observer);
+    placeDrawer();
   }
   function closeDrawer(restoreFocus=false) {
+    departure.cancelAutoClose?.();
+    observer.disconnect();
     drawer.hidden=true;
+    drawer.inert=true;
     for (const toggle of toggles) toggle.setAttribute('aria-expanded','false');
     if (restoreFocus) opener?.focus({preventScroll:true});
   }
   const manage=()=>{closeDrawer(); return run(()=>bridge.openCastAnchorPlanner?.());};
-  const departure=createMapCastDeparture({host:footer,onMode,onClear,onDepart,onManage:manage,onClose:()=>closeDrawer(true),isMobile:layout.isPhone});
+  const departure=createMapCastDeparture({host:footer,onMode,onClear,onDepart,onManage:manage,onClose:closeDrawer,isMobile:layout.isPhone});
   function syncRoute() {
     const entity=getSelectedPlace(), label=entity?.name || entity?.label || '';
     if(entity?.id!==lastFocus || label!==lastFocusLabel) {
@@ -63,8 +70,10 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
       focusStrip.title=label;
     }
     const route=getRouteView?.() || {};
-    roster.setContext(entity,route); departure.update(route);
-    placeDrawer();
+    roster.setContext(entity,route);
+    const key=JSON.stringify([route.origin?.id, route.destination?.id, route.originActor?.name,route.destinationActor?.name,
+      route.origin?.name,route.destination?.name,route.mode,route.modes,route.pending,route.ready,layout.isPhone()]);
+    if(key!==lastRouteKey) {lastRouteKey=key;departure.update(route);}
   }
   drawer.addEventListener('click', event=>{
     const button=event.target.closest('button');
@@ -75,8 +84,6 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
   });
   const gestures=bindMapCastRosterGestures({drawer,toggles,isPhone:layout.isPhone,isFull,close:closeDrawer,canDrag:layout.canDrag,dragBy:layout.dragBy});
   const observer=new ResizeObserver(placeDrawer);
-  for(const host of controls) observer.observe(host.parentElement);
-  observer.observe(footer); observer.observe(focusStrip);
   function updateControls() {
     const available = rows.some(row => row.canFocus);
     const visible=rows.filter(row=>row.visible).length;
@@ -168,7 +175,7 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     updatePoints(nextRows);
   }
   return {
-    refresh, syncRoute, onEmptyTap:gestures.onEmptyTap, isOpen:()=>!drawer.hidden,
+    refresh, syncRoute, reposition:placeDrawer, onEmptyTap:gestures.onEmptyTap, isOpen:()=>!drawer.hidden,
     frame(frame) { pins?.syncCamera(frame); },
     destroy() {
       dead = true;

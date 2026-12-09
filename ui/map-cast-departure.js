@@ -7,16 +7,22 @@ export function createMapCastDeparture({host,onMode,onClear,onDepart,onManage,on
   host.classList.add('lj-cast-route-footer');
   host.innerHTML = '<div class="lj-cast-route-summary" aria-live="polite"></div>' +
     '<div class="lj-cast-route-line"><div class="lj-cast-route-modes" role="group" aria-label="出行方式"></div>' +
-    '<select class="lj-cast-route-select" aria-label="出行方式"></select>' +
+    '<div class="lj-cast-route-compact"><button type="button" data-route-mode-picker aria-label="选择出行方式" aria-expanded="false"></button><div class="lj-cast-route-options" role="group" aria-label="出行方式" hidden></div></div>' +
     '<button type="button" data-cast-route-action="manage">角色定位</button>' +
     '<button type="button" data-cast-route-action="clear" data-clear-ready="true">清空</button>' +
     '<button type="button" data-cast-route-action="depart">出发 ↳</button>' +
     '<button type="button" data-cast-route-action="close" aria-label="收起名录"></button></div>';
   const get = key => host.querySelector('[data-cast-route-action="'+key+'"]');
   const summary = host.querySelector('.lj-cast-route-summary'), chips = host.querySelector('.lj-cast-route-modes');
-  const select = host.querySelector('select'), depart = get('depart'), close = get('close');
-  let view, lastModes = '', feedbackTimer = 0, closeTimer = 0, busy = false, alive = true;
+  const compact = host.querySelector('.lj-cast-route-compact'), picker = host.querySelector('[data-route-mode-picker]');
+  const optionsBox = host.querySelector('.lj-cast-route-options'), depart = get('depart'), close = get('close');
+  let view, lastModes = '', feedbackTimer = 0, closeTimer = 0, closeVersion = 0, busy = false, alive = true;
   const mobile = () => typeof isMobile === 'function' ? Boolean(isMobile()) : Boolean(isMobile);
+  function showModes(open) {
+    optionsBox.hidden = !open;
+    picker.setAttribute('aria-expanded',String(open));
+  }
+  function cancelAutoClose() { clearTimeout(closeTimer); closeVersion++; showModes(false); }
 
   function update(next = {}) {
     view = next;
@@ -35,32 +41,38 @@ export function createMapCastDeparture({host,onMode,onClear,onDepart,onManage,on
     depart.disabled = !view.ready || busy;
     close.hidden = !phone;
     close.textContent = complete ? '›' : '收起 ›';
-    chips.hidden = !complete || phone;
-    select.hidden = !complete || !phone;
+    chips.hidden = !complete;
+    compact.hidden = !complete || !phone || options.length < 2;
+    host.dataset.modeCount = String(options.length);
     const modeKey = JSON.stringify([view.mode,options]);
     if (lastModes !== modeKey) {
       lastModes = modeKey;
-      chips.innerHTML = options.map(({id,label})=>'<button type="button" data-cast-route-mode="'+esc(id)+'" aria-pressed="'+(view.mode===id)+'" title="'+esc(label)+'">'+esc(modeNames[id] || label.split(' ')[0])+'</button>').join('');
-      select.innerHTML = options.map(({id,label})=>'<option value="'+esc(id)+'">'+esc(label)+'</option>').join('');
-      select.value = view.mode || '';
+      function modeButton({id,label},full) {
+        return '<button type="button" data-cast-route-mode="'+esc(id)+'" aria-pressed="'+(view.mode===id)+'" title="'+esc(label)+'">'+esc(full ? label : modeNames[id] || label.split(' ')[0])+'</button>';
+      }
+      chips.innerHTML = options.map(option=>modeButton(option,false)).join('');
+      optionsBox.innerHTML = options.map(option=>modeButton(option,true)).join('');
+      picker.textContent = (options.find(option=>option.id===view.mode)?.label || '方式')+' ▴';
+      showModes(false);
     }
   }
 
   function resetFeedback() {
-    clearTimeout(feedbackTimer); clearTimeout(closeTimer);
+    clearTimeout(feedbackTimer); cancelAutoClose();
     depart.textContent = '出发 ↳'; delete depart.dataset.feedback;
   }
   async function click(event) {
     const button = event.target.closest('button');
     if (!button || !host.contains(button) || button.disabled) return;
-    if (button.dataset.castRouteMode) { onMode?.(button.dataset.castRouteMode); return; }
+    if (button===picker) { showModes(optionsBox.hidden); return; }
+    if (button.dataset.castRouteMode) { showModes(false); onMode?.(button.dataset.castRouteMode); return; }
     switch (button.dataset.castRouteAction) {
       case 'manage': onManage?.(); break;
-      case 'close': resetFeedback(); onClose?.(); break;
+      case 'close': resetFeedback(); onClose?.(true); break;
       case 'clear': resetFeedback(); onClear?.(); break;
       case 'depart': {
         if (busy || !view.ready) return;
-        resetFeedback(); busy = true; depart.disabled = true;
+        resetFeedback(); const version = closeVersion; busy = true; depart.disabled = true;
         let result;
         try { result = await onDepart?.(); }
         catch (error) { result = {ok:false,error:error.message}; }
@@ -73,16 +85,19 @@ export function createMapCastDeparture({host,onMode,onClear,onDepart,onManage,on
         }
         depart.textContent = '✓ 已填入'; depart.dataset.feedback = 'true';
         feedbackTimer = setTimeout(resetFeedback,1200);
-        if (mobile()) closeTimer = setTimeout(()=>onClose?.(),180);
+        if (mobile() && version === closeVersion) closeTimer = setTimeout(()=>onClose?.(false),180);
         break;
       }
     }
   }
-  const change = () => onMode?.(select.value);
-  host.addEventListener('click',click); select.addEventListener('change',change);
+  const blur = event => { if (!compact.contains(event.relatedTarget)) showModes(false); };
+  const keydown = event => {
+    if (event.key === 'Escape' && !optionsBox.hidden) { event.stopPropagation(); showModes(false); picker.focus(); }
+  };
+  host.addEventListener('click',click); compact.addEventListener('focusout',blur); compact.addEventListener('keydown',keydown);
   update();
-  return {update, destroy() {
+  return {update, cancelAutoClose, destroy() {
     alive = false; clearTimeout(feedbackTimer); clearTimeout(closeTimer);
-    host.removeEventListener('click',click); select.removeEventListener('change',change);
+    host.removeEventListener('click',click); compact.removeEventListener('focusout',blur); compact.removeEventListener('keydown',keydown);
   }};
 }

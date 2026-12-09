@@ -9,11 +9,12 @@ export function bindMapCastRosterGestures({drawer, toggles, isPhone, isFull, clo
   const list=()=>drawer.querySelector('.lj-cast-roster-list');
   const interactive='button,a,input,textarea,select,label,summary,[role="button"]';
   const head=node=>node.closest?.('[data-cast-roster-head],header');
+  const visible=()=>!drawer.hidden && drawer.getClientRects().length>0 && (!view.frameElement || view.frameElement.getClientRects().length>0);
 
   function down(event) {
     lastUp=null;
     suppressPinClick=false;
-    if (drawer.hidden || event.button!==0) return;
+    if (event.button!==0 || !visible()) return;
     pointers.add(event.pointerId);
     if (pointers.size!==1 || event.isPrimary===false) {
       gesture=null; swipe=null; return;
@@ -56,7 +57,7 @@ export function bindMapCastRosterGestures({drawer, toggles, isPhone, isFull, clo
     pointers.delete(event.pointerId); gesture=null; lastUp=null;
   }
   function key(event) {
-    if (event.key!=='Escape' || drawer.hidden || event.defaultPrevented) return;
+    if (event.key!=='Escape' || event.defaultPrevented || !visible()) return;
     event.preventDefault(); event.stopPropagation(); close(true);
   }
   function click(event) {

@@ -54,16 +54,28 @@ test('手机出发成功180ms后收起，失败和桌面保持展开，原位回
     "import {createMapCastDeparture} from '/ui/map-cast-departure.js';",async()=>{
       const mobile=document.body.dataset.layout==='mobile';const host=document.createElement('footer');document.body.append(host);
       const css=document.createElement('link');css.rel='stylesheet';css.href='/ui/map-cast-departure.css';await new Promise(resolve=>{css.onload=resolve;document.head.append(css);});
-      let count=0,ok=false;
-      const footer=createMapCastDeparture({host,isMobile:()=>mobile,onDepart:()=>({ok}),onClose:()=>{count++;}});
+      let count=0,ok=false,focus,chosen;
+      const footer=createMapCastDeparture({host,isMobile:()=>mobile,onDepart:()=>({ok}),onClose:restore=>{count++;focus=restore;},onMode:id=>{chosen=id;}});
       const view={origin:{id:'1',name:'甲地'},destination:{id:'2',name:'乙地'},mode:'location_only',modes:[{id:'location_only',label:'仅地点'}],ready:true};
       const btn=host.querySelector('[data-cast-route-action="depart"]'), close=host.querySelector('[data-cast-route-action="close"]');
       if(mobile&&close.getBoundingClientRect().width<72)throw Error('无路线底栏收起过窄');
       footer.update(view);if(mobile&&close.getBoundingClientRect().width!==38)throw Error('路线底栏关闭按钮尺寸错误');
       const width=btn.offsetWidth;btn.click();await new Promise(r=>setTimeout(r,185));if(count)throw Error('失败错误收起');
       ok=true;btn.click();await new Promise(r=>setTimeout(r,140));if(count||!btn.textContent.includes('已填入')||btn.offsetWidth!==width)throw Error('回馈/定宽/延迟错误');
-      await new Promise(r=>setTimeout(r,55));if(count!==(mobile?1:0))throw Error('手机未收起或桌面错误收起');
+      await new Promise(r=>setTimeout(r,55));if(count!==(mobile?1:0)||mobile&&focus!==false)throw Error('手机未收起或抢走输入焦点');
       await new Promise(r=>setTimeout(r,1100));if(btn.textContent!=='出发 ↳')throw Error('未恢复按钮');
+      if(mobile){
+        btn.click();await new Promise(r=>setTimeout(r,20));footer.cancelAutoClose();await new Promise(r=>setTimeout(r,185));
+        if(count!==1)throw Error('旧计时器关闭重开的名录');
+        close.click();if(count!==2||focus!==true)throw Error('手动收起焦点错误');
+        host.style.width='230px';
+        const modes=[{id:'public_transit',label:'电车 20分'},{id:'driving',label:'打车 18分'},...view.modes];footer.update({...view,modes});
+        const picker=host.querySelector('[data-route-mode-picker]'),chip=host.querySelector('.lj-cast-route-modes button');
+        if(!picker.offsetWidth||chip.offsetWidth)throw Error('小宽度未折叠为方式签');
+        picker.click();const choice=host.querySelector('.lj-cast-route-options button');if(!choice.offsetWidth)throw Error('方式签没有展开');
+        choice.click();if(chosen!=='public_transit'||picker.getAttribute('aria-expanded')!=='false')throw Error('方式选择无效');
+        host.style.width='380px';if(picker.offsetWidth||!chip.offsetWidth)throw Error('足宽未展开方式签');
+      }
       footer.destroy();
     });
   assert.deepEqual(result,['ok','ok','ok']);

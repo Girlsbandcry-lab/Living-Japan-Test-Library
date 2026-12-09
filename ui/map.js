@@ -15,6 +15,7 @@ import { compactTravelLabel, mountNarrowRouteDetails } from './narrow-route-deta
 import { geo2TransitVersion, isAdministrativeEndpoint, loadTransitService, physicalRouteCoordinates } from '../src/transit-service.js';
 import { canAppendRoute, isSameStationWalk } from '../src/traffic-comment.js';
 import { createSearchResultItem } from '../src/search-result.js';
+import { mountToolbarClearance } from './map-toolbar-clearance.js';
 import { getCastDepartureView, departMapCastRoute } from '../src/map-cast-departure.js';
 import { prepareInjectionEndpoints } from '../src/injection-names.js';
 import { directSpaceParentIds, resolveSpatialParentChain } from '../src/place-surface-names.js';
@@ -2530,6 +2531,7 @@ export function mountMap(ui, initialState = ui.state) {
     onMode:chooseTravel, onClear:clearEndpoints, onDepart:departFromRoster,
     notify: message => ui.notify(message),
   });
+  const stopToolbarClearance = mountToolbarClearance($$(desktop ? '.zoom7' : '.zoom'), () => castTracking.reposition());
   syncModeButtons();
   if (desktop) $('.density7').hidden = false;
   const categoryResize=new ResizeObserver(entries=>{
@@ -2629,5 +2631,5 @@ export function mountMap(ui, initialState = ui.state) {
     if (desktop && local.fullMapDock.desktop) local.details = !local.fullMapDock.desktop.collapsed;
     if (splitter && !desktop) splitter.useState(local.splitHeights ||= preparedHeights || {});
   }
-  return { render, renderCastPositions, select, locate, clearSearch, focusIntent, focusCurrent, setRegion, setFullMap, renderBrandControl, beginPositionPick, previewPosition, beginLivingAreaDraw, cancelLivingAreaDraw, isLivingAreaDrawing:()=>Boolean(areaDrawing), prewarm, useLiveState, suspendLayout, activateLayout, destroy() { castTracking?.destroy(); areaDrawing?.control?.destroy(); clearTimeout(livingOutlineTimer); touchEvents.abort(); readResize?.disconnect(); ++focusRequest; dead = true; if (layoutActive) invalidateSearch(); composingInput = null; splitter?.destroy(); bottomSheet?.destroy(); parentSelection.destroy(); relatedSelection.destroy(); routeRefresh.destroy(); if (map && layoutActive) state.mapView = map.getView(); map?.destroy(); document.defaultView?.removeEventListener('blur', leaveMapWindow); document.removeEventListener('click', handleClick); document.removeEventListener('dblclick', doubleClick); document.removeEventListener('change', pageChange); document.removeEventListener('keydown', pageKeyDown); } };
+  return { render, renderCastPositions, select, locate, clearSearch, focusIntent, focusCurrent, setRegion, setFullMap, renderBrandControl, beginPositionPick, previewPosition, beginLivingAreaDraw, cancelLivingAreaDraw, isLivingAreaDrawing:()=>Boolean(areaDrawing), prewarm, useLiveState, suspendLayout, activateLayout, destroy() { stopToolbarClearance(); castTracking?.destroy(); areaDrawing?.control?.destroy(); clearTimeout(livingOutlineTimer); touchEvents.abort(); readResize?.disconnect(); ++focusRequest; dead = true; if (layoutActive) invalidateSearch(); composingInput = null; splitter?.destroy(); bottomSheet?.destroy(); parentSelection.destroy(); relatedSelection.destroy(); routeRefresh.destroy(); if (map && layoutActive) state.mapView = map.getView(); map?.destroy(); document.defaultView?.removeEventListener('blur', leaveMapWindow); document.removeEventListener('click', handleClick); document.removeEventListener('dblclick', doubleClick); document.removeEventListener('change', pageChange); document.removeEventListener('keydown', pageKeyDown); } };
 }

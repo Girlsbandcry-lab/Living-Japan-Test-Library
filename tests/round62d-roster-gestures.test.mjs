@@ -37,6 +37,11 @@ test('名录净点、真实地图空白通知、多指、关闭键和手机列�
     drawer.hidden=false;swipe(5,70);check(!drawer.hidden,'常规版上下滚列表');
     full=true;list.scrollTop=30;swipe(2,55);check(!drawer.hidden,'大图已滚动不吃掉下滑');
     list.scrollTop=0;swipe(2,36);check(drawer.hidden,'大图从列表顶端下拉');
+    drawer.hidden=false;outside.hidden=true;
+    const escape=new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true});
+    parent.document.dispatchEvent(escape);
+    check(!escape.defaultPrevented && !drawer.hidden,'隐藏工作区不拦截酒馆的Esc');
+    outside.hidden=false;
     drawer.hidden=false;control.destroy();pointer('pointerdown',38);pointer('pointerup',38);
     check(!drawer.hidden,'销毁后卸掉侦听器');
   });
