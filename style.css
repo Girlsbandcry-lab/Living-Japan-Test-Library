@@ -29,6 +29,7 @@
 @keyframes lj-program-reload{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.lj-program-reload-progress::before{animation:none}}
 #living-japan-viewport{position:fixed;z-index:30001;box-sizing:border-box;padding:4px;overflow:hidden}
+#living-japan-viewport:has(iframe[data-lj-ask-open]:not([hidden])){z-index:30004}
 #living-japan-scroll{overflow:auto;overscroll-behavior:contain}
 #living-japan-shell{position:relative;box-sizing:border-box;background:#fbf9f4;box-shadow:0 12px 34px rgba(15,32,52,.22);border:1px solid #a3b2c1;border-radius:9px;overflow:hidden;transition:background-color .15s ease,border-color .15s ease}
 #living-japan-viewport[data-theme="night"] #living-japan-shell{background:#0b1421;border-color:#365270;box-shadow:0 16px 42px rgba(0,0,0,.58)}

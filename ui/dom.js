@@ -37,6 +37,9 @@ export function ask({ title, message, choices, fields = [], sections = [], tabs 
     const dialog = document.createElement('dialog');
     dialog.className = 'lj-dialog' + (layout === 'conditions' ? ' lj-condition-dialog' : '') + (tabs.length ? ' lj-tabbed-dialog' : '');
 
+    dialog.dataset.ljAsk = '';
+    const frame = document.defaultView?.frameElement;
+
     const monthMatrixHTML = field => {
       const selected = new Set(parseMonthNums(field.value));
       const presets = SEASON_PRESETS.map(([label, val]) =>
@@ -225,6 +228,7 @@ export function ask({ title, message, choices, fields = [], sections = [], tabs 
       const values = readValues();
       dialog.close();
       dialog.remove();
+      frame?.toggleAttribute('data-lj-ask-open', Boolean(document.querySelector('dialog[data-lj-ask][open]')));
       resolve(fields.length ? { id, tab: currentTab, values } : id);
     };
 
@@ -319,6 +323,7 @@ export function ask({ title, message, choices, fields = [], sections = [], tabs 
     dialog.addEventListener('cancel', event => { event.preventDefault(); void cancel(); });
     document.body.append(dialog);
     dialog.showModal();
+    frame?.setAttribute('data-lj-ask-open', '');
   });
 }
 
