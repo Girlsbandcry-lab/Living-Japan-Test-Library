@@ -7,7 +7,7 @@ import { isPlaceEntityId, isWorkPlaceId, parseShortPlaceIdQuery } from './place-
 import {requestCache} from './request-cache.js';
 import {mergePlaceTopology} from './place-topology.js';
 import { hiddenPlaceId, normalizeHiddenPlaceIds } from './place-hidden.js';
-import { usesSurfaceNames, surfaceNameOf, registeredAliasesOf, completePlaceNames, searchableFullPlaceNames } from './place-surface-names.js';
+import { usesSurfaceNames, surfaceNameOf, registeredAliasesOf, completePlaceNames, legacyPlaceActivationNames, searchableFullPlaceNames } from './place-surface-names.js';
 import { extractLivingAreaStems } from './living-area-stems.js';
 import { createLivingAreaBoundaryReader, isLivingArea, livingAreaGeometryParts } from './living-area-map.js';
 import { isLivingAreaDistrict, withLivingAreaParentFallback } from './living-area-draw.js';
@@ -1161,7 +1161,7 @@ export function notableTenantCounts(markedIds, memberParents, favoriteParents, w
   return counts;
 }
 
-export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fetch, useWorker = true, packSnapshot, onChunkError, placeCacheFormat, startupThread } = {}) {
+export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fetch, useWorker = true, packSnapshot, onChunkError, placeCacheFormat, startupThread, warmChatNames = false } = {}) {
   const entities = new Map(), baselineIds = new Set(), regionViews = new Map(), loaded = new Map();
   const builtinEntities = new Map();
   // LJ-050: Keep readily reloadable catalog records bounded separately from pinned author and administrative rows.
@@ -1222,7 +1222,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
   const normalizeActivation = value => String(value || '').normalize('NFKC').toLocaleLowerCase();
   const activationNames = row => (usesSurfaceNames(row)
     ? [...completePlaceNames(row), ...extractLivingAreaStems(row).map(s => s.term), ...(row.chainBrand ? [row.chainBrand, ...(row.chainBrandAliases || []), surfaceNameOf(row).replace(/\s+/gu, '')] : [])]
-    : row.personalFullTriggers ?? [row.activationName || row.name, ...(row.fullNames || [])]).filter(Boolean).map(normalizeActivation);
+    : legacyPlaceActivationNames(row)).filter(Boolean).map(normalizeActivation);
   const append = (map, key, item) => {
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(item);
@@ -1452,7 +1452,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       entity.displayType, ...placeCategoryPath(entity).map(id=>categoryNames.get(id)),
     ];
     return [entity.name, entity.nameJa, entity.activationName, entity.shortName,
-      ...(entity.aliases || []), ...(entity.searchAliases || []), ...(entity.fullNames || []), ...(entity.chainSearchOnlyNames || []),
+      ...(entity.aliases || []), ...(entity.searchAliases || []), ...searchableFullPlaceNames(entity), ...(entity.chainSearchOnlyNames || []),
       entity.type, entity.displayType, entity.subtype].filter(Boolean);
   }
   function supplementContextFields(entity) {
@@ -1733,6 +1733,10 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
         const names = { stationNames, placeMetadata: baseData.placeMetadata, metroNames: currentMetroNames() };
         remote = workerClient(index, String(baseUrl || new URL('../', import.meta.url).href), names, packSnapshot, publishSearchUpdate, onChunkError, startupThread);
         await remote.ready;
+        // Prime only the installed chat dictionary. A concurrent send joins its pending load.
+        if (warmChatNames && index.canonicalPlaces?.placeActivationPaths?.length) {
+          void remote.call('activationCandidates', []).catch(() => {}); // A failed read is retried by the next send.
+        }
         if (packSnapshot && placeCacheFormat) {
           const identity = packSha256(packJsonBytes([placeCacheFormat,packSnapshot.schemaVersion,
             packSnapshot.manifests?.map(pack=>[pack.id,pack.contentSha256 || pack.version]),names]));
@@ -2666,6 +2670,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
         const { body, bodyId, bodySha256, defaultEnabled, ...row } = record;
         if (withdrawnPlaces.has(row.id) && !admin?.nodes.has(row.id)) continue;
         const entity = { ...row, canonicalPlace: true, type: row.type || '地点', kind: row.kind || 'content_object',
+          ...(Array.isArray(row.fullNames) ? {declaredFullNames:row.fullNames} : {}),
           packageIds: [...new Set([...(row.packageIds || []), ...(byPlace.get(row.id) || [])])] };
         authorPlaces.set(row.id, entity);
         if (!admin?.nodes.has(row.id)) { rawBuiltinEntities.delete(row.id); builtinEntities.set(row.id, entity); }
@@ -2756,7 +2761,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       const matches = row => {
         const rawTerms = usesSurfaceNames(row)
           ? [...completePlaceNames(row), ...extractLivingAreaStems(row).map(s => s.term), ...(row.chainBrand ? [row.chainBrand, ...(row.chainBrandAliases || []), surfaceNameOf(row).replace(/\s+/gu, '')] : [])]
-          : (row.personalFullTriggers ?? [row.activationName || row.name, ...(row.fullNames || [])]);
+          : legacyPlaceActivationNames(row);
         return rawTerms.some(term => term && scanner.hasMatch(term));
       };
       const authored = new Set();

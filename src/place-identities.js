@@ -20,7 +20,7 @@ import { channelVenueIntents, boostedCategorySetFromIntents } from './generic-ve
 import { placeScanText } from './structured-scene-fields.js';
 import { resolveScopedReserveMatch } from './reserve-chat.js';
 import { savedNumberReferences, projectSavedNumbers } from './personal-place-aliases.js';
-import { mergePlaceExclusiveMaps } from './place-exclusive-entries.js';
+import { mergePlaceExclusiveEntriesForPlace } from './place-exclusive-entries.js';
 import { compactBrandKey, completePersonalMatchParents, guardPersonalActivationNames, surfaceNameOf } from './place-surface-names.js';
 const unique = values => [...new Set(values.filter(value => typeof value === 'string' && value))];
 const ownIds = entity => unique([entity?.legacyPlaceId, entity?.id, ...(entity?.sourceIds || []), ...(entity?.allSourceIds || [])]);
@@ -462,7 +462,7 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     let storyState = undefined;
     const useClock = settings.placeExpansion?.timeOfDayWeighting !== false || settings.adultPlacesMode === 'night_open';
     if (useClock && Array.isArray(messages) && engine?.collectChannelEntries && engine?.resolveTimeStateDetailed) {
-      const tnEntries = engine.collectChannelEntries(messages, 'TN', settings.historyDepth, 'preview', settings)
+      const tnEntries = engine.collectChannelEntries(messages, 'TN', settings.historyDepth, 'preview', settings, normalizedSettings)
         .map(entry => ({ ...entry, text: engine.maskTrafficDurationForTimeChannel ? engine.maskTrafficDurationForTimeChannel(entry.text) : entry.text }));
       storyState = (tnEntries[0]?.source === 'current_user' && engine.plannedStoryTime?.(tnEntries)?.anchor?.state) ||
         engine.resolveTimeStateDetailed(tnEntries).state;
@@ -497,7 +497,7 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     if (settings.masterEnabled === false) return { directPlaceIds: [], changed: false,
       placeMatchDiagnostics: { directPlaceIds: [], matches: [], stopReason: 'master_disabled' } };
     if(calendarTrial && focusPlaceId)return prepareCalendarFocus(focusPlaceId,settings,engine,peerPlaceSelectionCache,calendarLocation,normalizedSettings,messages);
-    const entries = engine.collectChannelEntries(messages, 'EX', settings.historyDepth, requestType, settings);
+    const entries = engine.collectChannelEntries(messages, 'EX', settings.historyDepth, requestType, settings, normalizedSettings);
     const currentEntry = entries[0]?.source === 'current_user' ? entries[0] : null;
     const sharedEntry = timeNode?.sharedPlaceText && currentEntry ? {...currentEntry,text:timeNode.sharedPlaceText} : null;
     if (timeNode && currentEntry) currentEntry.itineraryDestination = true;
@@ -509,10 +509,10 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
       return unassigned ? {...row,unassigned,adminNodeId:row.adminNodeId || unassigned.adminNodeId} : row;
     })) : guarded;
     let storyState = timeNode?.state, timeEntries;
-    const needTimeForExpansion = settings.placeExpansion?.timeOfDayWeighting !== false || settings.adultPlacesMode === 'night_open';
+    const needTimeForExpansion = !matchOnly && (settings.placeExpansion?.timeOfDayWeighting !== false || settings.adultPlacesMode === 'night_open');
     if (storyState === undefined && (candidates.some(row => row.dateConditionalTriggers?.length) || needTimeForExpansion) &&
         engine?.collectChannelEntries && engine?.resolveTimeStateDetailed) {
-      timeEntries = engine.collectChannelEntries(messages, 'TN', settings.historyDepth, requestType, settings)
+      timeEntries = engine.collectChannelEntries(messages, 'TN', settings.historyDepth, requestType, settings, normalizedSettings)
         .map(entry => ({ ...entry, text: engine.maskTrafficDurationForTimeChannel ? engine.maskTrafficDurationForTimeChannel(entry.text) : entry.text }));
       storyState = (timeEntries[0]?.source === 'current_user' && engine.plannedStoryTime?.(timeEntries)?.anchor?.state) ||
         engine.resolveTimeStateDetailed(timeEntries).state;
@@ -523,23 +523,27 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     for (const [pid, branches] of Object.entries(personalContainer?.placeBodyOverrides || {})) {
       if (Object.values(branches || {}).some(rec => typeof rec?.body === 'string' && rec.body.trim())) authoredBodyPlaceIds.add(pid);
     }
-    const mergedExclusive = mergePlaceExclusiveMaps(
-      engine?.data?.authorPlaceExclusiveEntries || engine?.data?.placeExclusiveEntries || {},
-      personalContainer?.placeExclusiveEntries || {}
-    );
-    for (const [pid, list] of Object.entries(mergedExclusive)) {
-      const arr = Array.isArray(list) ? list : Object.values(list || {});
-      if (arr.some(item => item && item.enabled !== false && typeof item.body === 'string' && item.body.trim())) authoredBodyPlaceIds.add(pid);
+    const authorEntries = engine.data?.authorPlaceExclusiveEntries || engine.data?.placeExclusiveEntries || {};
+    const userEntries = personalContainer?.placeExclusiveEntries || {};
+    const exclusiveById = new Map();
+    function exclusiveFor(id) {
+      if (!isPlaceEntityId(id)) return [];
+      if (!exclusiveById.has(id)) exclusiveById.set(id, mergePlaceExclusiveEntriesForPlace(id,authorEntries[id],userEntries[id]));
+      return exclusiveById.get(id);
+    }
+    function hasExclusiveBody(id) {
+      return (authorEntries[id] || userEntries[id]) && exclusiveFor(id).some(item => item.enabled !== false && item.body.trim());
     }
     for (const item of engine.data?.packages || []) {
       if (item?.placeId && !item.materialFragmentId && !item.materialAnchor && ['EX', 'IN'].includes(item.layer)) authoredBodyPlaceIds.add(item.placeId);
     }
     for (const row of candidates) {
-      if (row?.id && row.bodyStatus && row.bodyStatus !== 'empty') authoredBodyPlaceIds.add(row.id);
+      if (row?.id && ((row.bodyStatus && row.bodyStatus !== 'empty') || hasExclusiveBody(row.id))) authoredBodyPlaceIds.add(row.id);
     }
-    const matchOptions = { favoritePlaceIds, authoredBodyPlaceIds: [...authoredBodyPlaceIds], adminNodes: contexts.adminNodes };
     const match = (list, extra = []) => {
       const rows = extra.length ? [...candidates,...extra.filter(row=>!candidates.some(candidate=>candidate.id===row.id))] : candidates;
+      for (const row of extra) if (hasExclusiveBody(row.id)) authoredBodyPlaceIds.add(row.id);
+      const matchOptions = { favoritePlaceIds, authoredBodyPlaceIds: [...authoredBodyPlaceIds], adminNodes: contexts.adminNodes };
       return engine.resolveCanonicalPlaceMatchDetailed
         ? engine.resolveCanonicalPlaceMatchDetailed(list, rows, storyState, matchOptions)
         : { directPlaceIds: engine.resolveCanonicalPlaceMatches(list, rows), matches: [] };
@@ -556,7 +560,7 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     }
     const placeMatchDiagnostics = await applyStreetRange(matchDiagnostics, engine);
     const admin = placeMatchDiagnostics.activeAdministrativeContext;
-    const explicitAdministrativePlace = !placeMatchDiagnostics.directPlaceIds.length && admin && authoredBodyPlaceIds.has(admin.id) ? admin : null;
+    const explicitAdministrativePlace = !placeMatchDiagnostics.directPlaceIds.length && admin && (authoredBodyPlaceIds.has(admin.id) || hasExclusiveBody(admin.id)) ? admin : null;
     if (explicitAdministrativePlace) {
       const selectedEntry = entries.find(entry => entry.historyIndex === admin.evidence?.historyIndex && entry.source === admin.evidence?.source);
       placeMatchDiagnostics.directPlaceIds = [admin.id];
@@ -569,7 +573,7 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     if (matchOnly) return {directPlaceIds, placeMatchDiagnostics, changed:revision!==before,
       focusPlace:scoped.rows?.find(row=>row.id===directPlaceIds[0]) || candidates.find(row=>row.id===directPlaceIds[0]) || admin};
     // LJ-030: use the same canonical resolver on each relevant older floor, with the context available at that point.
-    if (directPlaceIds.some(id => mergedExclusive[id]?.some(entry => entry.enabled !== false && entry.activationKeywords?.length))) {
+    if (directPlaceIds.some(id => (authorEntries[id] || userEntries[id]) && exclusiveFor(id).some(entry => entry.enabled !== false && entry.activationKeywords?.length))) {
       const stayDirectLocations = [];
       for (let index = 0; index < entries.length; index++) {
         const entry = entries[index];
@@ -581,14 +585,14 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
       }
       placeMatchDiagnostics.stayDirectLocations = stayDirectLocations;
     }
-    const inEntries = settings.layers?.IN === false ? [] : engine.collectChannelEntries(messages, 'IN', settings.historyDepth, requestType, settings);
+    const inEntries = settings.layers?.IN === false ? [] : engine.collectChannelEntries(messages, 'IN', settings.historyDepth, requestType, settings, normalizedSettings);
     const genericVenueIntents = channelVenueIntents(inEntries, settings.layers?.EX === false ? [] : entries);
     const boostedPeerCategories = boostedCategorySetFromIntents(genericVenueIntents);
-    const livingExpansion=await prepareLivingRequest(directPlaceIds,settings,engine,peerPlaceSelectionCache,explicitAdministrativePlace,null,false,boostedPeerCategories,storyState);
+    const livingExpansion=await prepareLivingRequest(directPlaceIds,settings,engine,peerPlaceSelectionCache,explicitAdministrativePlace,null,normalizedSettings,boostedPeerCategories,storyState);
     livingExpansion.genericVenueIntents = genericVenueIntents;
     const current = !timeNode && entries[0]?.source === 'current_user' ? messages[entries[0].messageIndex] : null;
     if (current && storyDatesIn(String(current.mes ?? current.content ?? current.text ?? ''),2).length === 2) {
-      timeEntries ||= engine.collectChannelEntries(messages,'TN',settings.historyDepth,requestType,settings);
+      timeEntries ||= engine.collectChannelEntries(messages,'TN',settings.historyDepth,requestType,settings,normalizedSettings);
       const timeline = engine.plannedStoryTime?.(timeEntries);
       if (timeline) {
         livingExpansion.timeNodePlaces = {};
@@ -596,7 +600,7 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
           const messagesForNode = messages.slice(), last = messagesForNode.at(-1);
           if (!last || typeof last !== 'object') continue;
           messagesForNode[messagesForNode.length-1] = {...last,mes:node.text,content:node.text,text:node.text};
-          const result = await prepare.prepareRequest(messagesForNode,settings,{engine,requestType,peerPlaceSelectionCache,timeNode:node});
+          const result = await prepare.prepareRequest(messagesForNode,settings,{engine,requestType,peerPlaceSelectionCache,timeNode:node,normalizedSettings});
           livingExpansion.timeNodePlaces[node.key] = {directPlaceIds:result.directPlaceIds,placeMatchDiagnostics:result.placeMatchDiagnostics,livingExpansion:result.livingExpansion};
         }
       }

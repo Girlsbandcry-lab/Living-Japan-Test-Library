@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { NATIONAL, pack, sha } from './region-v2-io.mjs';
-import { writeTable, searchBytes } from './region-v2-places.mjs';
-import { normalizeSurfacePlaceEntity } from '../../src/place-surface-names.js';
+import { writeTable, searchBytes, activationModeWithNames } from './region-v2-places.mjs';
+import { normalizeSurfacePlaceEntity, storedPlaceNames } from '../../src/place-surface-names.js';
 import { createStationPresenter } from '../../src/station-presentation.js';
 import { prepareSearchFields } from '../../src/search-text.js';
 import { IN_PLACE_TAXONOMY_V3,EX_PLACE_TAXONOMY_V3,canonicalPlaceTypeNode } from '../../src/place-taxonomy-v3.js';
@@ -109,8 +109,10 @@ export function compileRegionalPlaces({name,zip,admins,projection,main,optional,
       districtOf.set(raw.id,raw.adminCode);links.push([raw.id,raw.parentId]);
       locatorRows.push([parseInt(raw.id,36),raw.adminCode,lane]);
       const words=returned?acceptedWords(name,row.searchAliases):[name];
+      const declared=storedPlaceNames({name,originalName:row.originalName,fullNames:returned?.fullNames ?? raw.declaredFullNames ?? raw.fullNames});
+      if(declared.length) row.fullNames=declared;
       vocab.push([raw.id,prepareSearchFields(words),type,admin.id,role]);
-      if(!lane && name) activation.push({id:row.id,name,fullNames:words,lookupTerms:words,regionCode:row.regionCode,adminNodeId:admin.id,kind:row.kind,xy:[x,y]});
+      if(!lane && name) activation.push(activationModeWithNames({id:row.id,name,fullNames:words,lookupTerms:words,regionCode:row.regionCode,adminNodeId:admin.id,kind:row.kind,xy:[x,y]},row));
       audit.publishedNames+=Number(!!name); audit.draftNames+=Number(!!raw.draftName);
       audit.draftEqualsOriginal+=Number(!!raw.draftName && raw.draftName===raw.originalName); audit.coordinates++;
     }

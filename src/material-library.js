@@ -1,4 +1,4 @@
-import { completePlaceNames, normalizeSurfacePlaceEntity, surfaceActivationNames, usesSurfaceNames } from './place-surface-names.js';
+import { completePlaceNames, normalizeSurfacePlaceEntity, storedPlaceNames, surfaceActivationNames, usesSurfaceNames } from './place-surface-names.js';
 import { GENERIC_IN_FALLBACK_LIMIT, GENERIC_EX_FALLBACK_LIMIT } from './generic-venue-intents.js';
 import { isSharedMaterialId } from './material-identifiers.js';
 import { isPlaceEntityId } from './place-numbers.js';
@@ -375,7 +375,7 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
     const fullNames = surfaceMode ? completePlaceNames(normPlace) : chainPlaceTriggers(chain, [place.name, ...(place.fullNames || []), ...(place.aliases || [])]);
     const directNames = surfaceMode ? surfaceActivationNames(normPlace) : fullNames;
     data.packages.push({ id, order: order++, layer: 'EX', uiGroupId: null, displayName: name, matchMode: 'direct', activation: null,
-      directTriggers: directNames, fullTriggers: fullNames, ...(surfaceMode ? { nameSurfaceVersion: 1, inputDirectForms: directNames } : {}), aliasTriggers: [], conditionalTriggers: [], blockedTerms: [], links: [], triggerLinks: [], controlGroupIds: [],
+      directTriggers: directNames, fullTriggers: fullNames, declaredFullNames:storedPlaceNames(normPlace), ...(surfaceMode ? { nameSurfaceVersion: 1, inputDirectForms: directNames } : {}), aliasTriggers: [], conditionalTriggers: [], blockedTerms: [], links: [], triggerLinks: [], controlGroupIds: [],
       body: '', allowEmptyBody: true, materialAnchor: true, materialEntityId: place.id, placeId, placeKind: 'content_object',
       conflictGroup: place.type === '行政区' ? 'EX_MATERIAL_ADMIN' : 'EX_NAMED_VENUE', sourceObjectId: 'material:' + place.id, defaultEnabled: true });
     data.defaultSettings.packages[id] = true;

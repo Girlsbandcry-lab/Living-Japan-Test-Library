@@ -33,6 +33,8 @@ export function spokenPlaceGreeting(text, start, end) {
 }
 
 const addressJoin = /^[\t ・·/／｜|的]*$/u;
+const addressSeparator = /[\s\p{P}\p{S}]/u;
+const adminShortSuffix = {prefecture:/[都府县縣県]$/u, city:/市$/u, ward:/[区區]$/u, special_ward:/[区區]$/u};
 
 const localKinds = new Set(['city', 'ward', 'special_ward', 'town', 'village']);
 const directoryKinds = new Set([...administrativeKinds, 'district', 'administrative', 'navigation-region', 'country', 'county']);
@@ -51,7 +53,7 @@ function administrativeNodes(data, entities = []) {
   return nodes;
 }
 
-export function placeAdministrativeIdentity(entity, data = {}) {
+export function placeAdministrativeIdentity(entity, data = {}, knownNodes) {
   if (!entity) return null;
   if (typeof entity === 'string') entity = { id: entity };
   const exact = isPlaceEntityId(entity.placeId || entity.id), ids = exact ? [entity.placeId || entity.id] : idsOf(entity), contexts = data.canonicalPlaceContexts || {};
@@ -61,18 +63,28 @@ export function placeAdministrativeIdentity(entity, data = {}) {
   const editedId = allIds.find(id => Object.hasOwn(data.placeEdits?.created || {}, id) || Object.hasOwn(data.placeEdits?.overrides || {}, id));
   const edit = data.placeEdits?.created?.[editedId] || data.placeEdits?.overrides?.[editedId];
   const source = { ...place, ...canonical, ...entity, ...edit };
-  const nodes = administrativeNodes(data, [place, canonical, entity, edit]);
+  const nodes = knownNodes || administrativeNodes(data, [place, canonical, entity, edit]);
+  // A local override may attach its own parent or label even when the shared directory already knows this ID.
+  let local;
+  if (knownNodes) for (const row of [place,canonical,entity,edit]) {
+    for (const node of [...(row?.adminNodes || []),...(row?.adminPath || [])]) {
+      if (!node?.id) continue;
+      local ||= new Map();
+      local.set(node.id,{...(local.get(node.id) || nodes.get(node.id)),...node});
+    }
+  }
+  const nodeFor = id => local?.get(id) || nodes.get(id);
   const pathIds = (source.adminPath || []).map(value => typeof value === 'string' ? value : value?.id).filter(Boolean);
   const personalAssignment = edit && (Object.hasOwn(edit, 'adminNodeId') || Object.hasOwn(edit, 'adminPath'));
   const id = personalAssignment ? edit.adminNodeId || (edit.adminPath || []).map(value => typeof value === 'string' ? value : value?.id).filter(Boolean).at(-1)
     : source.adminNodeId || source.administrativeNodeId || pathIds.at(-1) || (nodes.has(source.id) ? source.id : null);
-  const node = nodes.get(id);
+  const node = nodeFor(id);
   if (!node || !displayName(node) || !localKinds.has(node.kind)) return null;
   const path = [], seen = new Set();
   let current = node;
-  while (current && !seen.has(current.id)) { seen.add(current.id); path.unshift(current); current = nodes.get(current.parentId); }
+  while (current && !seen.has(current.id)) { seen.add(current.id); path.unshift(current); current = nodeFor(current.parentId); }
   if (pathIds.length) {
-    const explicit = pathIds.map(value => nodes.get(value)).filter(Boolean);
+    const explicit = pathIds.map(nodeFor).filter(Boolean);
     if (explicit.at(-1)?.id === id && explicit.length > path.length) path.splice(0, path.length, ...explicit);
   }
   const label = path.filter(value => administrativeKinds.has(value.kind)).map(displayName).filter(Boolean).filter((value, index, names) => !index || value !== names[index - 1]).join(' ');
@@ -80,7 +92,7 @@ export function placeAdministrativeIdentity(entity, data = {}) {
 }
 
 export function createAdministrativePlaceMatcher(entries, candidates, data = {}, fullNameSpans = [], converter = textScript.createConverter(data.textConversion || {}), vocabulary) {
-  const nodes = vocabulary?.nodes || administrativeNodes(data, [...candidates, ...(data.places || [])]), identities = vocabulary?.identities || new Map();
+  const nodes = vocabulary?.nodes || administrativeNodes(data, [...candidates, ...(data.places || [])]), identities = vocabulary?.identities || new WeakMap();
   const normalize = value => String(value || '').normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '').toLocaleLowerCase();
   const names = new Map(), ancestry = vocabulary?.ancestry || new Map();
   const pathFor = id => {
@@ -89,17 +101,19 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
     while (node && !seen.has(node.id)) { seen.add(node.id); path.unshift(node.id); node = nodes.get(node.parentId); }
     ancestry.set(id, path); return path;
   };
-  let records = vocabulary?.records, byInitial = vocabulary?.byInitial;
+  let records = vocabulary?.records, byPrefix = vocabulary?.byPrefix;
   if (!records) {
-    records = []; byInitial = new Map();
+    records = []; byPrefix = new Map();
     const keys = new Map();
     for (const node of nodes.values()) {
       if (!administrativeKinds.has(node.kind)) continue;
       const aliases = [node.name, node.label, ...(node.searchAliases || []), ...(node.aliases || []),
         ...(data.placeNameAliases?.administrativeNames?.[node.name] || [])].filter(Boolean);
-      if ((node.kind === 'ward' || node.kind === 'special_ward') && String(node.name || '').endsWith('区') && node.name.length >= 3) aliases.push(node.name.slice(0,-1));
+      const short = node.name?.length >= 3 && adminShortSuffix[node.kind]?.test(node.name) ? node.name.slice(0,-1) : '';
+      if (short) aliases.push(short);
       const surface = new Set(aliases.flatMap(value => [value, converter.toSimplified(value), converter.toTraditional(value)]).map(normalize));
-      const record = {id:node.id, aliases:[...new Set(aliases)], surface};
+      const shortForms = short ? new Set([short,converter.toSimplified(short),converter.toTraditional(short)].map(normalize)) : null;
+      const record = {id:node.id, aliases:[...new Set(aliases)], surface, shortForms};
       records.push(record);
       if (vocabulary) {
         const possible = new Set(surface);
@@ -109,31 +123,33 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
           possible.add(key);
         }
         for (const name of possible) {
-          const initial = [...name][0];
-          if (!byInitial.has(initial)) byInitial.set(initial,new Set());
-          byInitial.get(initial).add(record);
+          const prefix = [...name].slice(0,2).join('');
+          if (!byPrefix.has(prefix)) byPrefix.set(prefix,new Set());
+          byPrefix.get(prefix).add(record);
         }
       }
     }
-    if (vocabulary) Object.assign(vocabulary,{nodes,records,keys,byInitial,ancestry,identities});
+    if (vocabulary) Object.assign(vocabulary,{nodes,records,keys,byPrefix,ancestry,identities});
   }
   const adminScanner = createSmartTextScanner((entries || []).map(e => e?.text || ''),vocabulary?.keys);
   let possible;
   if (vocabulary) {
     possible = new Set();
-    const initials = adminScanner.dictionaryInitials();
-    for (const text of adminScanner.normalizedInputs) for (const char of text) initials.add(char);
-    for (const char of initials) for (const record of byInitial.get(char) || []) possible.add(record);
+    for (const prefix of adminScanner.dictionaryPrefixes()) for (const record of byPrefix.get(prefix) || []) possible.add(record);
   }
-  for (const record of records) {
-    if (possible && !possible.has(record)) continue;
-    const register = name => {
+  const shortIds = new Map();
+  for (const record of possible || records) {
+    const register = (name, alias = name) => {
       if (!name) return;
       if (!names.has(name)) names.set(name, new Set());
       names.get(name).add(record.id);
+      if (record.shortForms?.has(alias)) {
+        if (!shortIds.has(name)) shortIds.set(name,new Set());
+        shortIds.get(name).add(record.id);
+      }
     };
     for (const name of record.surface) register(name);
-    for (const alias of record.aliases) for (const raw of adminScanner.matchedRawSpans(alias)) register(normalize(raw));
+    for (const alias of record.aliases) for (const raw of adminScanner.matchedRawSpans(alias)) register(normalize(raw),normalize(alias));
   }
   const allOccurrenceLists = [];
   const surfaceCandidates = candidates.some(row => row.nameSurfaceVersion === 1);
@@ -152,13 +168,28 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
         index = text.indexOf(name, index + Math.max(1, name.length));
       }
     }
-    const complete = found.filter(value => !found.some(other => other !== value && other.position <= value.position && other.end >= value.end && other.end - other.position > value.end - value.position))
+    // LJ-BASE12-ADMIN: a shortened district cannot be taken from inside a neighborhood (e.g. 元住吉).
+    for (const event of found) {
+      const shortened = shortIds.get(event.trigger);
+      event.fullAdminName = /[都道府県县縣市区區町村]$/u.test(event.trigger) && event.ids.some(id => !shortened?.has(id));
+      if (!shortened) continue;
+      event.shortIds = shortened;
+      const startsWord = !event.position || addressSeparator.test(text[event.position-1]);
+      if (startsWord && (event.end === text.length || addressSeparator.test(text[event.end]))) continue;
+      event.ids = event.ids.filter(id => !shortened.has(id) ||
+        startsWord && nameSpans.some(span => span.item?.adminNodeId === id && !span.item.chainBrand &&
+          (span.end <= event.position || span.position >= event.end)) || found.some(parent =>
+        parent.end === event.position && parent.ids.some(pid => pid !== id && pathFor(id).includes(pid) && !shortIds.get(parent.trigger)?.has(pid))));
+    }
+    const valid = found.filter(event => event.ids.length);
+    const complete = valid.filter(value => !valid.some(other => other !== value && other.position <= value.position && other.end >= value.end && other.end - other.position > value.end - value.position))
       .sort((left, right) => left.position - right.position || right.end - left.end);
     allOccurrenceLists.push(complete);
     return complete.filter(event => {
       const spans = nameSpans.filter(span => span.position <= event.position && span.end >= event.end);
       if (!spans.length || explicitPath(event,text)) return true;
       const wholeNameOverlap = spans.every(span => span.position === event.position && span.end === event.end);
+      if (wholeNameOverlap && event.fullAdminName) return true;
       if (wholeNameOverlap && nameSpans.some(span => (span.end <= event.position || span.position >= event.end) &&
         event.ids.includes(span.item?.adminNodeId) && !span.item?.chainBrand)) return true;
       const standalone = surfaceCandidates && spans.every(span => span.position === event.position && span.end === event.end)
@@ -193,6 +224,14 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
   const advance = (context, event) => {
     let ids = event.ids;
     if (context?.ids.length === 1 && event.placeAdminIds?.has(context.ids[0]) && !ids.includes(context.ids[0])) return context;
+    if (context?.ids.length === 1 && context.evidence.entry === event.entry) {
+      const upper = nodes.get(context.ids[0]), previous = context.evidence;
+      const withinAddress = previous.end <= event.position && addressJoin.test(normalize(event.entry.text).slice(previous.end,event.position));
+      const lowerKind = id => upper?.kind === 'prefecture' ? localKinds.has(nodes.get(id)?.kind)
+        : upper?.kind === 'city' && nodes.get(id)?.kind === 'ward';
+      if (withinAddress && (ids.every(lowerKind) || previous.fullAdminName && ids.every(id => event.shortIds?.has(id))) &&
+          !ids.some(id => pathFor(id).includes(upper.id) || pathFor(upper.id).includes(id))) return context;
+    }
     if (context && ids.length === 1) {
       const narrower = context.ids.filter(id => id !== ids[0] && pathFor(id).includes(ids[0]));
       if (narrower.length) return { ids: narrower, evidence: context.evidence };
@@ -204,7 +243,12 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
         if (compatible.length) { ids = compatible; break; }
       }
     }
-    ids = ids.filter(id => !ids.some(other => other !== id && pathFor(other).includes(id)));
+    ids = ids.filter(id => !ids.some(other => {
+      if (other === id) return false;
+      // 川崎 can mean its city or its ward. Leave the wider city available until the address names a ward.
+      if (event.shortIds?.has(id) && event.shortIds.has(other)) return pathFor(id).includes(other);
+      return pathFor(other).includes(id);
+    }));
     return { ids, evidence: event };
   };
   const ends = [];
@@ -227,7 +271,7 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
         if (sceneNames.some(other => other.position <= span.position && other.end >= span.end &&
           (other.position < span.position || other.end > span.end))) continue;
         if (span.position >= evidence.position && span.end <= evidence.end) continue;
-        if (!identities.has(span.item)) identities.set(span.item, placeAdministrativeIdentity(span.item, data));
+        if (!identities.has(span.item)) identities.set(span.item, placeAdministrativeIdentity(span.item, data, nodes));
         const identity = identities.get(span.item);
         for (const node of identity?.path || []) if (context.ids.includes(node.id)) compatible.add(node.id);
       }
@@ -273,7 +317,7 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
     },
     isAdministrativeFragment(entry, start, end) {
       return occurrenceLists[entries.indexOf(entry)]?.some(event =>
-        event.position <= start && event.end >= end && (event.position < start || event.end > end));
+        event.position <= start && event.end >= end && (event.position < start || event.end > end || event.fullAdminName));
     },
     isAddressFragment(entry, start, end) {
       const text = normalize(entry.text);
@@ -308,8 +352,13 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
       };
     },
     pair(entity, entry, position, end, match = {}) {
-      if (!identities.has(entity)) identities.set(entity, placeAdministrativeIdentity(entity, data));
+      if (!identities.has(entity)) identities.set(entity, placeAdministrativeIdentity(entity, data, nodes));
       const identity = identities.get(entity), index = entries.indexOf(entry);
+      if (match.allowDeclaredName && position >= travelBoundaries[index] &&
+          !entries.slice(0,index).some((newer,i) => hardBoundaries.has(newer) || travelBoundaries[i] ||
+            ends[i] && ends[i].evidence?.entry === newer)) {
+        return {matched:true, reason:'declared_full_name', administrativeId:identity?.id || null, administrativeLabel:identity?.label};
+      }
       if (entity.unassigned && match.reason === 'direct' && match.triggerTier === 'full' &&
           !ends[index] && !entries.slice(0,index).some((newer,i) => ends[i] || hardBoundaries.has(newer))) {
         const text = normalize(entry.text), term = text.slice(position,end);
@@ -342,6 +391,17 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
       });
       // LJ-AUTO-LOCATION-WORDS: accept administrative evidence on either side of a registered place name.
       let selected = ends[index];
+      if (!selected && isLocationBoundary(entry) && !travelBoundaries[index] && ends[index+1]?.ids.length === 1 &&
+          (match.derivedAreaFallback || match.triggerTier === 'full')) {
+        const previous = ends[index+1], area = previous.ids[0];
+        // A repeated Location bar may omit the city. Reuse it only when a candidate in the new bar belongs there.
+        const localSpan = fullNameSpans.some(span => span.entry === entry && span.position === position &&
+          span.end === end && pathFor(span.item?.adminNodeId).includes(area));
+        if (localSpan || match.derivedAreaFallback && candidates.some(candidate => {
+          const stem = candidate.cascadedDirectMatches?.get(entry)?.areaFallback;
+          return stem?.index === position && stem.end === end && pathFor(candidate.adminNodeId).includes(area);
+        })) selected = previous;
+      }
       if (locatedLeaf) {
         const embedded = inside.reduce((state, event) => advance(state, event), null);
         const lastIndependent = occurrenceLists[index].at(-1);
@@ -395,9 +455,12 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
           return {matched:true,reason:'itinerary_destination',administrativeId:identity.id,administrativeLabel:identity.label};
         }
       }
+      if (!selected && match.derivedAreaFallback) return {matched:true, reason:'named_area_fallback', administrativeId:identity.id, administrativeLabel:identity.label};
       if (!selected) return { matched: false, reason: 'administrative_context_missing', administrativeId: identity.id };
       if (selected.ids.length !== 1) return { matched: false, reason: 'administrative_context_ambiguous', administrativeId: identity.id, evidence: selected.evidence };
-      return { matched: selected.ids[0] === identity.id, reason: selected.ids[0] === identity.id ? 'administrative_pair' : 'administrative_context_mismatch',
+      const concrete = match.derivedAreaFallback || match.triggerTier === 'full' && !match.cascadedChain;
+      const paired = selected.ids[0] === identity.id || concrete && pathIds.has(selected.ids[0]);
+      return { matched: Boolean(paired), reason: paired ? 'administrative_pair' : 'administrative_context_mismatch',
         administrativeId: identity.id, administrativeLabel: identity.label, evidence: selected.evidence };
     },
   };

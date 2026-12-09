@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { encodeReserveRows } from './region-v2-encode.mjs';
 import { placeSearchFields } from '../../src/regional-place-store.js';
+import {archivedOnlyPlaceName,storedPlaceNames} from '../../src/place-surface-names.js';
 import { buildStationNameRules, createStationPresenter } from '../../src/station-presentation.js';
 import { presentCatalogEntity } from '../../src/place-metadata.js';
 import { NATIONAL, pack, readJson, save, unzip } from './region-v2-io.mjs';
@@ -13,6 +14,19 @@ const OUT = 'canonical/place-tables/';
 const MAP = 'map-assets/metro/';
 const oldProjection = /^data\/national\/canonical\/(?:rows|aliases|activation|index|geographic|spatial|living-areas|category-v1|search-v1)\//;
 export const isOldProjection = name => oldProjection.test(name);
+
+export function activationModeWithNames(mode, owner) {
+  const declaredFullNames=storedPlaceNames(owner);
+  const archived=archivedOnlyPlaceName(owner);
+  const record={...mode,declaredFullNames};
+  if(archived) for(const key of ['fullNames','lookupTerms']) {
+    if(record[key]) record[key]=storedPlaceNames({fullNames:record[key],originalName:archived});
+  }
+  const terms = record.lookupTerms || record.fullNames || [record.name];
+  const missing = declaredFullNames.filter(name=>!terms.includes(name));
+  if(missing.length) record.lookupTerms=[...terms,...missing];
+  return record;
+}
 
 const exclude = new Map();
 function leafTypes(category, group, names) {
@@ -276,6 +290,7 @@ export async function compileMetro(source, legacy, output, reserveOutput) {
   const crossDistricts=Object.fromEntries([...cross].map(([id,set])=>[id,[...set].sort()]));
   console.log('Master rows, lanes (official/reserve/excluded), multi-parent, cross-district',total,lanes,multiParent,crossEdges);
   const countsByLane = [0,1].map(()=>({sourcePlaces:0,structurePlaces:0,facilityPlaces:0,poiPlaces:0,located:0,relatedEdges:0}));
+  const declaredById = new Map();
   for (const district of districts) {
     const buckets = [[],[]];
     for (const descriptor of partsByDistrict.get(district)) {
@@ -298,6 +313,9 @@ export async function compileMetro(source, legacy, output, reserveOutput) {
         if (Number.isFinite(row.coordinates?.longitude) && Number.isFinite(row.coordinates?.latitude)) counters.located++;
         counters.relatedEdges+=row.related.length;
         const shown=present(row);
+        if (!lane && (row.originalName || row.fullNames?.length || row.declaredFullNames?.length)) declaredById.set(row.id,{
+          name:row.name,originalName:row.originalName,fullNames:row.fullNames,declaredFullNames:row.declaredFullNames,searchAliases:row.searchAliases,
+        });
         search[lane].push(searchTuple(row,shown,labels));
         buckets[lane].push(row);
       }
@@ -311,7 +329,7 @@ export async function compileMetro(source, legacy, output, reserveOutput) {
       if (!districtOf.has(row.id) || laneOf(row.id)!==0) continue;
       assert.ok(!Object.hasOwn(row,'originalName'));
       const key=JSON.stringify(row);
-      if(!activation.has(key)) activation.set(key,row);
+      if(!activation.has(key)) activation.set(key,activationModeWithNames(row,declaredById.get(row.id)));
     }
   }
   spec.placeSearchPath=OUT+'search-official.json.gz';

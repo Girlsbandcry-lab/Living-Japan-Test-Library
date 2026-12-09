@@ -35,7 +35,7 @@ export function registeredActivationNames(entity) {
     ...registeredAliasesOf(entity),
     ...(entity?.activationAliases || []).filter(name => cleanText(name) !== surface && cleanText(name) !== archived),
     cleanText(entity?.activationName) !== surface && cleanText(entity?.activationName) !== archived ? entity?.activationName : '',
-    ...(entity?.fullNames || []).filter(name => cleanText(name) !== surface),
+    ...searchableFullPlaceNames(entity).filter(name => cleanText(name) !== surface),
   ]);
 }
 
@@ -52,13 +52,40 @@ export function surfaceContextActivationNames(entity) {
 
 export function completePlaceNames(entity) {
   // Surface name always remains active; custom fullNames (personalActivationAliases) and famous searchAliases add onto it.
-  return uniqueNames([surfaceNameOf(entity), ...registeredActivationNames(entity),
-    ...(entity?.personalActivationAliases || []), ...surfaceContextActivationNames(entity)]);
+  return uniqueNames([surfaceNameOf(entity), ...registeredActivationNames(entity), ...surfaceContextActivationNames(entity)]);
 }
 
 export function searchableFullPlaceNames(entity) {
   const archived = key(entity?.originalName);
   return cleanNameList([...(entity?.fullNames || []), ...(entity?.personalActivationAliases || [])]).filter(name => key(name) !== archived);
+}
+
+// LJ-BASE12-DECLARED-PLACE: a stored complete activation name has authority that an index spelling does not.
+export function declaredPlaceNames(entity) {
+  if (entity?.personalActivationAliases || entity?.declaredFullNames) return storedPlaceNames(entity);
+  const surface = key(surfaceNameOf(entity));
+  return storedPlaceNames(entity).filter(name=>key(name)!==surface);
+}
+
+// Complete entities keep the original registered list, even when a player registered the surface spelling itself.
+export function storedPlaceNames(entity) {
+  const names = entity?.personalActivationAliases ?? entity?.declaredFullNames ?? entity?.fullNames;
+  if (!names?.length) return [];
+  const archived = key(entity.originalName);
+  return cleanNameList(names).filter(name=>key(name)!==archived);
+}
+
+export function archivedOnlyPlaceName(entity) {
+  const name = cleanText(entity?.originalName);
+  if (!name) return '';
+  const archived = key(name);
+  return [surfaceNameOf(entity), ...registeredAliasesOf(entity)].some(term => key(term) === archived) ? '' : name;
+}
+
+export function legacyPlaceActivationNames(entity) {
+  const names = entity.personalFullTriggers ?? [entity.activationName || entity.name, ...(entity.fullNames || [])];
+  const archived = archivedOnlyPlaceName(entity);
+  return archived ? storedPlaceNames({fullNames:names, originalName:archived}) : names;
 }
 
 export function surfaceActivationNames(entity) {
@@ -158,11 +185,8 @@ export function normalizeSurfacePlaceEntity(entity) {
   out.searchAliases = registeredAliasesOf({ ...out, searchAliases: mergedAliases });
   out.aliases = out.searchAliases;
   if (Array.isArray(out.fullNames)) {
-    const cleanedFull = cleanNameList(out.fullNames).filter(
-      n => key(n) !== key(surface)
-    );
-    if (cleanedFull.length) out.fullNames = cleanedFull;
-    else delete out.fullNames;
+    out.fullNames = storedPlaceNames({ fullNames:out.fullNames, originalName:out.originalName });
+    out.declaredFullNames = out.fullNames;
   }
   return out;
 }

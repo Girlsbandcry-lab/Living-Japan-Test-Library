@@ -11,7 +11,7 @@ import { applyPlaceEdit, placeEditPackageId } from './place-edits.js';
 import { boardNavigationRoot, isWorkPlaceId, parseShortPlaceIdQuery } from './place-numbers.js';
 import { personalPlaceSnapshots } from './personal-place-data.js';
 import { cleanNameList, createSmartTextScanner } from './smart-name-folding.js';
-import { completePlaceNames, normalizeSurfacePlaceEntity, registeredAliasesOf, surfaceNameOf, searchableFullPlaceNames } from './place-surface-names.js';
+import { completePlaceNames, declaredPlaceNames, normalizeSurfacePlaceEntity, registeredAliasesOf, surfaceNameOf, searchableFullPlaceNames } from './place-surface-names.js';
 
 import { boardContainerLevel, boardContainerLabel, isPausedBoardRegion } from './board-region-containers.js';
 export { BOARD_ADMIN_LEVELS } from './board-region-containers.js';
@@ -250,16 +250,13 @@ export function createBoardCatalog(board, {data} = {}) {
 
   function rowActivationSpecs(row) {
     const surface = surfaceNameOf(row);
-    const primaryList = cleanNameList([
-      surface,
-      ...(row?.personalActivationAliases || []),
-      ...(row?.fullNames || []),
-    ]);
+    const primaryList = cleanNameList([surface, ...searchableFullPlaceNames(row)]);
     const primarySet = new Set(primaryList);
+    const declared = new Set(declaredPlaceNames(row));
     const aliasList = registeredAliasesOf(row).filter(a => !primarySet.has(a));
     // Archival originalName is strictly excluded from activation!
     return [
-      ...primaryList.map(term => ({ term, isPrimary: true })),
+      ...primaryList.map(term => ({ term, isPrimary: true, declared: declared.has(term) })),
       ...aliasList.map(term => ({ term, isPrimary: false })),
     ];
   }
@@ -287,7 +284,7 @@ export function createBoardCatalog(board, {data} = {}) {
       let end = -1, length = 0, hits = [];
       for (const row of rows.values()) {
         if (row === root || isPausedBoardRegion(row,settings)) continue;
-        for (const { term, isPrimary } of rowActivationSpecs(row)) {
+        for (const { term, isPrimary, declared } of rowActivationSpecs(row)) {
           for (const rawSpan of scanner.matchedRawSpans(term)) {
             let from = normInput.length;
             while (from >= 0) {
@@ -302,8 +299,8 @@ export function createBoardCatalog(board, {data} = {}) {
                 }
                 if (finish === end && rawSpan.length === length) {
                   const existing = hits.find(hit => hit.row.id === row.id);
-                  if (!existing) hits.push({ row, name: rawSpan, isPrimary });
-                  else if (isPrimary) existing.isPrimary = true;
+                  if (!existing) hits.push({ row, name: rawSpan, isPrimary, declared });
+                  else { existing.isPrimary ||= isPrimary; existing.declared ||= declared; }
                 }
                 break;
               }
@@ -314,6 +311,7 @@ export function createBoardCatalog(board, {data} = {}) {
         }
       }
       if (!hits.length) continue;
+      if (hits.some(hit => hit.declared)) hits = hits.filter(hit => hit.declared);
       if (hits.length > 1) {
         for (const context of entries.slice(index)) {
           const ctxScanner = createSmartTextScanner([context.text]);

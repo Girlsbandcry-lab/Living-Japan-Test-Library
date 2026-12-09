@@ -75,7 +75,9 @@ export async function readApprovedVolumes(inputs) {
       const originalName=archive && archive!==name ? archive : null;
       if (item.subcategory!=null) assert.equal(item.subcategory,node.name,source+' 细类中文名');
       if (item.categoryCode!=null) assert.equal(item.categoryCode,node.prefix,source+' 分类字头');
-      insert(items,id,{id,regionPack,name,summary,originalName,typeId,baseV32TypeId,searchAliases:registeredAliases(item,source)},label);
+      if(item.fullNames!==undefined) assert.ok(Array.isArray(item.fullNames) && item.fullNames.every(n=>typeof n==='string'),source+' 完整激活名须为文字列表');
+      insert(items,id,{id,regionPack,name,summary,originalName,typeId,baseV32TypeId,searchAliases:registeredAliases(item,source),
+        ...(item.fullNames!==undefined && {fullNames:item.fullNames})},label);
     }
   }
   assert.ok(items.size,'输入中没有有效的成品分册');

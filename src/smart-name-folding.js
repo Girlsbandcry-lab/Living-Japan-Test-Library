@@ -264,5 +264,22 @@ export function createSmartTextScanner(rawTexts = [], dictionaryKeys) {
     }
     return initials;
   }
-  return { matchedRawSpans, hasMatch, normalizedInputs, dictionaryInitials };
+  function dictionaryPrefixes(width = 2) {
+    const prefixes = new Set();
+    const add = value => {
+      const chars = Array.from(value);
+      for (let start = 0; start < chars.length; start++) {
+        let term = '';
+        for (let i = start; i < Math.min(start+width,chars.length); i++) {
+          term += chars[i];
+          prefixes.add(term);
+        }
+      }
+    };
+    const inputs = new Set(normalizedInputs);
+    for (const projection of [...keepProjections,...dropKeProjections,...compactProjections]) inputs.add(projection.str);
+    for (const input of inputs) add(input);
+    return prefixes;
+  }
+  return { matchedRawSpans, hasMatch, normalizedInputs, dictionaryInitials, dictionaryPrefixes };
 }

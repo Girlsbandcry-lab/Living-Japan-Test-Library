@@ -6,7 +6,7 @@ import { MAP_POINT_CATEGORIES } from './map-point-categories.js';
 import { resolveCanonicalTypeId } from './place-taxonomy-v3.js';
 import { normalizeLivingAreaBoundary, withLivingAreaParentFallback } from './living-area-draw.js';
 import { boardContainerLevel, boardContainerLabel } from './board-region-containers.js';
-import { registeredActivationNames, registeredAliasesOf, surfaceActivationNames, surfaceContextActivationNames, surfaceNameOf, usesSurfaceNames } from './place-surface-names.js';
+import { registeredAliasesOf, storedPlaceNames, surfaceActivationNames, surfaceContextActivationNames, surfaceNameOf, usesSurfaceNames } from './place-surface-names.js';
 
 // LJ-PERSONAL-PLACE-20261102: sparse personal fields always compose over the current builtin identity.
 const clone = value => value === undefined ? undefined : structuredClone(value);
@@ -146,9 +146,7 @@ export function applyPlaceEdit(builtin, state = {}) {
     if (record.isNew || own(applied, 'fullNames')) {
       delete result.fullNames;
     } else if (Array.isArray(result.fullNames)) {
-      const keptFull = cleanNameList(result.fullNames).filter(n => n !== result.name);
-      if (keptFull.length) result.fullNames = keptFull;
-      else delete result.fullNames;
+      result.declaredFullNames = storedPlaceNames(result);
     }
     result.conditionalTriggers = surfaceContextActivationNames(builtin);
     if (renamed) {
@@ -159,7 +157,7 @@ export function applyPlaceEdit(builtin, state = {}) {
     }
     // Full names entered here add onto the surface name (`表面名照常生效 ＋ 额外多认个人完整激活名`).
     if (record.isNew || own(applied, 'fullNames')) {
-      result.personalActivationAliases = cleanNameList(applied.fullNames || []);
+      result.personalActivationAliases = storedPlaceNames({ fullNames:applied.fullNames, originalName:result.originalName });
     }
     const changedNames = [...(builtin.personalActivationNames || [])];
     if (record.isNew || renamed) changedNames.push(result.name);
@@ -169,7 +167,7 @@ export function applyPlaceEdit(builtin, state = {}) {
     if (renamed || own(applied, 'fullNames') || own(applied, 'searchAliases') || record.isNew) result.personalFullTriggers = surfaceActivationNames(result);
   } else {
     if (own(applied, 'name')) result.activationName = applied.name;
-    if (own(applied, 'fullNames')) { result.personalFullTriggers = [...applied.fullNames]; result.fullNames = [...applied.fullNames]; }
+    if (own(applied, 'fullNames')) { result.personalFullTriggers = [...applied.fullNames]; result.fullNames = [...applied.fullNames]; result.declaredFullNames = result.fullNames; }
   }
   if (record.isNew && isEditableRailStationType(result.typeId)) {
     result.kind = 'station'; result.mapRole = 'station'; result.railTier = 'local';
@@ -191,7 +189,7 @@ export function applyPlaceEdit(builtin, state = {}) {
 export function placeEditValues(entity = {}) {
   const parentId = entity.parentId ?? entity.parents?.[0]?.id ?? entity.related?.find(edge => edge.kind === 'within')?.id ?? entity.adminNodeId ?? entity.adminPath?.at(-1) ?? null;
   const names = usesSurfaceNames(entity)
-    ? { nameSurfaceVersion: 1, name: entity.name || '', originalName: entity.originalName || '', searchAliases: registeredAliasesOf(entity), fullNames: clone(entity.personalActivationAliases ?? cleanNameList(entity.fullNames || []).filter(n => n !== surfaceNameOf(entity))) }
+    ? { nameSurfaceVersion: 1, name: entity.name || '', originalName: entity.originalName || '', searchAliases: registeredAliasesOf(entity), fullNames: storedPlaceNames(entity) }
     : { name: entity.name || entity.label || '', fullNames: clone(entity.personalFullTriggers || entity.fullNames || [entity.activationName || entity.name].filter(Boolean)) };
   return { ...names, type: entity.type || '具名地点', typeId: resolveCanonicalTypeId(entity.typeId || entity.typePathIds?.at(-1) || entity.materialTypeId) || entity.typeId || entity.typePathIds?.at(-1) || entity.materialTypeId || entity.categoryCode || '', subtype: entity.subtype || '',
     parentId, adminNodeId: entity.adminNodeId || entity.adminPath?.at(-1) || null, adminPath: clone(entity.adminPath || []), adminNodes: clone(entity.adminNodes || []),
@@ -240,7 +238,7 @@ export function applyPlaceEditsToData(data, container = {}) {
     const permissions = placeEditPermissions(entity || {}, record.isNew);
     if (permitsPlaceField(permissions,'name') && own(record.fields, 'name') && (!item.userSlotId || container.customSlots?.[item.userSlotId]?.placeEditPrimary)) item.displayName = surfaceNameOf(entity) || record.fields.name;
     if (!usesSurfaceNames(entity) && permissions.structure && own(record.fields, 'fullNames')) {
-      item.personalFullTriggers = [...record.fields.fullNames]; item.fullTriggers = [...record.fields.fullNames]; item.directTriggers = [...record.fields.fullNames]; item.aliasTriggers = []; item.conditionalTriggers = []; item.dateConditionalTriggers = []; item.locationComposite = null;
+      item.declaredFullNames = [...record.fields.fullNames]; item.personalFullTriggers = [...record.fields.fullNames]; item.fullTriggers = [...record.fields.fullNames]; item.directTriggers = [...record.fields.fullNames]; item.aliasTriggers = []; item.conditionalTriggers = []; item.dateConditionalTriggers = []; item.locationComposite = null;
     }
     if (permissions.structure && entity) {
       item.administrativeNodeId = entity.adminNodeId;

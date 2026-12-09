@@ -2,6 +2,7 @@ import {requestCache} from './request-cache.js';
 import {EX_PLACE_TAXONOMY_V3,IN_PLACE_TAXONOMY_V3,reconcileCanonicalPlaceTaxonomy} from './place-taxonomy-v3.js';
 import {placeRevisions,revisedTableRows} from './regional-place-codec.js';
 import {registeredAliasesOf,surfaceNameOf} from './place-surface-names.js';
+import {extractLivingAreaStems} from './living-area-stems.js';
 import {normalizeSearchText,prepareSearchFields} from './search-text.js';
 
 // LJ-R49-PLACE-TABLES: one place row supplies details, names, positions and forward relations.
@@ -41,11 +42,26 @@ export const placeWordPrefix = value => Array.from(String(value || '').normalize
 export function createRegionalPlaceStore({spec,read,project}) {
   const tables = new Map((spec.placeTables || []).map(table=>[table.path,table]));
   const districts = new Map(), pending = new Map();
+  const reserveTablesByAdmin = new Map();
+  const baseTablesByAdmin = new Map();
+  const reserveTablesByDistrict = new Map();
   const cache = requestCache(96,48*1024*1024,entry=>entry.bytes);
   for (const table of tables.values()) {
     const scope = districts.get(table.districtCode) || {};
     scope[table.reserve ? 'reserve' : 'base'] = table;
     districts.set(table.districtCode,scope);
+    if (!table.reserve) for (const admin of new Set(table.adminNodeIds)) {
+      if (!baseTablesByAdmin.has(admin)) baseTablesByAdmin.set(admin, []);
+      baseTablesByAdmin.get(admin).push(table);
+    }
+    if (table.reserve) {
+      if (!reserveTablesByDistrict.has(table.districtCode)) reserveTablesByDistrict.set(table.districtCode, []);
+      reserveTablesByDistrict.get(table.districtCode).push(table);
+      for (const admin of new Set(table.adminNodeIds)) {
+        if (!reserveTablesByAdmin.has(admin)) reserveTablesByAdmin.set(admin, []);
+        reserveTablesByAdmin.get(admin).push(table);
+      }
+    }
   }
   let locators, revisions, vocabulary, searchable, epoch = 0;
   const readPaths = paths => Promise.all((paths || []).map(path=>read(path)));
@@ -117,16 +133,45 @@ export function createRegionalPlaceStore({spec,read,project}) {
       onFileRead?.('spatial');
       const generation = epoch;
       const request = Promise.all([read(path),getRevisions()]).then(([value,updates])=>{
-        const effective = revisedTableRows(value,table,updates);
-        const rows = effective.map(normalRow);
+        const rows = revisedTableRows(value,table,updates);
         const byId = new Map(rows.map((row,index)=>[row.id,index]));
-        let nodes, members;
+        const prepared = new Uint8Array(rows.length);
+        let preparedCount = 0;
+        function rowAt(index) {
+          if (index === undefined) return null;
+          if (!prepared[index]) {
+            rows[index] = normalRow(rows[index]);
+            prepared[index] = 1;
+            preparedCount++;
+          }
+          return rows[index];
+        }
+        let nodes, members, reserveNames;
         const entry = {
-          rows,byId,bytes:table.jsonBytes || rows.length*550,
+          rowAt,byId,bytes:table.jsonBytes || rows.length*550,
+          get rows() {
+            if (preparedCount < rows.length) for (let i=0;i<rows.length;i++) rowAt(i);
+            return rows;
+          },
+          get reserveNames() {
+            if (!reserveNames) {
+              reserveNames = new Map();
+              for (const [i,row] of rows.entries()) {
+                const surface = normalizeSearchText(surfaceNameOf(row));
+                const names = row.searchAliases?.length
+                  ? new Set([surface,...registeredAliasesOf(row).map(normalizeSearchText)]) : [surface];
+                for (const name of names) if (name) {
+                  if (!reserveNames.has(name)) reserveNames.set(name, []);
+                  reserveNames.get(name).push(i);
+                }
+              }
+            }
+            return reserveNames;
+          },
           get members() {
             if (!members) {
               members = new Map();
-              for (const row of rows) for (const parent of row.parents) {
+              for (const row of rows) for (const parent of placeParents(row)) {
                 const parentId = idOf(parent);
                 if (!parentId) continue;
                 let list = members.get(parentId);
@@ -137,7 +182,7 @@ export function createRegionalPlaceStore({spec,read,project}) {
             return members;
           },
           get nodes() {
-            return nodes ||= rows.map(({id,name,kind,adminNodeId,regionCode,parents,hasChildren,childCount,livingAreaRole,summary,hasSummary,
+            return nodes ||= this.rows.map(({id,name,kind,adminNodeId,regionCode,parents,hasChildren,childCount,livingAreaRole,summary,hasSummary,
               materialTypeId,type,typePathIds,coordinates,categoryCode,subtype,nameSurfaceVersion}, index)=>({
               id,name,kind,adminNodeId,regionCode,parents,hasChildren,childCount,livingAreaRole,summary,hasSummary,
               coordinates,categoryCode,subtype,nameSurfaceVersion,ref:{path,index},peer:{kind,materialTypeId,type,typePathIds},
@@ -166,7 +211,19 @@ export function createRegionalPlaceStore({spec,read,project}) {
     const ref = await reference(id);
     if (!ref) return null;
     const table = await tableAt(ref.path);
-    return table.rows[table.byId.get(ref.id)] || null;
+    return table.rowAt(table.byId.get(ref.id));
+  }
+
+  async function resolveActivationOwner(mode) {
+    const updates = await getRevisions();
+    if (updates.byId.has(mode.id)) return updates.byId.get(mode.id)?.row;
+    const local = baseTablesByAdmin.get(mode.adminNodeId);
+    if (local?.length === 1) {
+      const table = await tableAt(local[0].path);
+      const index = table.byId.get(mode.id);
+      if (index !== undefined) return table.rowAt(index);
+    }
+    return resolve(mode.id);
   }
 
   async function reserveStatus(id) {
@@ -199,29 +256,34 @@ export function createRegionalPlaceStore({spec,read,project}) {
   async function resolveReserveInScope(value,{adminNodeId,parentId}={}) {
     const key = normalizeSearchText(value);
     if (!key || !adminNodeId && !parentId) return null;
-    const owner = parentId ? await location(parentId) : null;
-    const cross = new Set();
-    if (parentId) for (const locator of await getLocators())
-      for (const district of locator.crossDistricts?.[parentId] || []) cross.add(district);
-    const found = [];
-    for (const table of tables.values()) {
-      if (!table.reserve || adminNodeId && !table.adminNodeIds?.includes(adminNodeId) ||
-          !adminNodeId && parentId && table.districtCode!==owner?.district && !cross.has(table.districtCode)) continue;
-      for (const row of (await tableAt(table.path)).rows) {
+    let scopedTables = reserveTablesByAdmin.get(adminNodeId) || [];
+    if (!adminNodeId) {
+      const owner = await location(parentId);
+      const relevant = new Set([owner?.district]);
+      for (const locator of await getLocators())
+        for (const district of locator.crossDistricts?.[parentId] || []) relevant.add(district);
+      scopedTables = [...relevant].flatMap(district => reserveTablesByDistrict.get(district) || []);
+    }
+    let found = null;
+    for (const table of scopedTables) {
+      const entry = await tableAt(table.path);
+      for (const index of entry.reserveNames.get(key) || []) {
+        const row = entry.rowAt(index);
         if (adminNodeId && row.adminNodeId!==adminNodeId) continue;
         if (parentId && ![...row.parents.map(idOf),...(row.activationParentIds || []),row.parentLargeAreaId,row.parentSmallAreaId].includes(parentId)) continue;
-        if ([surfaceNameOf(row),...registeredAliasesOf(row)].some(name=>normalizeSearchText(name)===key)) found.push(row);
-        if (found.length>1) return null;
+        if (found) return null;
+        found = row;
       }
     }
-    return found[0] || null;
+    return found;
   }
 
   async function activationVocabulary() {
     return vocabulary ||= Promise.all([readPaths(spec.placeActivationPaths),getRevisions()]).then(([parts,updates])=>{
       const words = new Map();
       const add = row => {
-        for (const prefix of new Set([row.name,...(row.lookupTerms || row.fullNames || []),...(row.searchAliases || [])].map(placeWordPrefix).filter(Boolean))) {
+        const stems = extractLivingAreaStems(row).map(stem=>stem.term);
+        for (const prefix of new Set([row.name,...(row.lookupTerms || row.fullNames || []),...(row.searchAliases || []),...stems].map(placeWordPrefix).filter(Boolean))) {
           let matches = words.get(prefix);
           if (!matches) words.set(prefix,matches = []);
           matches.push(row);
@@ -277,7 +339,7 @@ export function createRegionalPlaceStore({spec,read,project}) {
   }
 
   return {
-    has: path=>tables.has(path), readTable:tableAt, reference, resolve, reserveStatus, memberIds, activationVocabulary,filterAvailableIds,resolveReserveInScope,searchIdsByTable,resolvePlaceAliases,
+    has: path=>tables.has(path), readTable:tableAt, reference, resolve, resolveActivationOwner, reserveStatus, memberIds, activationVocabulary,filterAvailableIds,resolveReserveInScope,searchIdsByTable,resolvePlaceAliases,
     clear() { epoch++; pending.clear(); cache.clear(); locators = revisions = vocabulary = searchable = undefined; },
   };
 }

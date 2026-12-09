@@ -93,10 +93,10 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   });
   function refreshCaches(rebuild = false, prepared = null) {
     let state = runtimeState();
+    if (!rebuild && Number.isInteger(state.revision) && state.revision === slotRevision && settings) return state;
     const slots = state.customSlots || {};
     const library = state.materialLibrary || {};
-    const signature = Number.isInteger(state.revision) && state.revision===slotRevision && !rebuild
-      ? slotSignature : placeDataSignature(state);
+    const signature = placeDataSignature(state);
     slotRevision = state.revision;
     if (rebuild || signature !== slotSignature) {
       const hasSlots = Array.isArray(slots) ? slots.length > 0 : Object.keys(slots).length > 0;
@@ -236,7 +236,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   async function preparePlaceRequest(requestType, selectedSettings = settings, chat = messages(), peerPlaceSelectionCache = {}, focus = {}) {
     if (!prepareUserData?.prepareRequest) return focus.focusPlaceId ? {directPlaceIds:[focus.focusPlaceId]} : {};
-    const prepared = await prepareUserData.prepareRequest(chat, selectedSettings, { engine, requestType, peerPlaceSelectionCache, ...focus });
+    const prepared = await prepareUserData.prepareRequest(chat, selectedSettings, { engine, requestType, peerPlaceSelectionCache, normalizedSettings:true, ...focus });
     if (prepared.changed) refreshCaches(true);
     return { directPlaceIds: prepared.directPlaceIds, placeMatchDiagnostics: prepared.placeMatchDiagnostics, livingExpansion: prepared.livingExpansion, ...(prepared.focusPlace ? {focusPlace:prepared.focusPlace} : {}) };
   }
@@ -797,11 +797,11 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       return engine.runEngine(job.chat,job.selectedSettings,job.options);
     }
     if (calendarContext) {
-      const selectedSettings = engine.normalizeSettings(settingsOverride || settings);
+      const selectedSettings = settingsOverride ? engine.normalizeSettings(settingsOverride) : settings;
       const chat = messages();
       const composer = globalThis.document?.getElementById('send_textarea');
       if (!composer?.readOnly && !selectedSettings.skipUserLocationInput && composer?.value?.trim()) chat.push({is_user:true,mes:composer.value.trim()});
-      const entries = engine.collectChannelEntries(chat,'TN',selectedSettings.historyDepth,'preview',selectedSettings)
+      const entries = engine.collectChannelEntries(chat,'TN',selectedSettings.historyDepth,'preview',selectedSettings,true)
         .map(entry=>({...entry,text:engine.maskTrafficDurationForTimeChannel(entry.text)}));
       const timeline = entries[0]?.source==='current_user' ? engine.plannedStoryTime?.(entries) : null;
       const state = (timeline?.anchor || engine.resolveTimeStateDetailed(entries)).state;
@@ -811,7 +811,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     // LJ-PREVIEW-SNAPSHOT-20261103: one chat input, and an obsolete trial cannot publish a record.
     const serial = ++previewSerial;
     const startedAt = now();
-    const selectedSettings = engine.normalizeSettings(settingsOverride || settings);
+    const selectedSettings = settingsOverride ? engine.normalizeSettings(settingsOverride) : settings;
     const selectedTextOverrides = textOverrides;
     const peerPlaceSelectionCache = peerCache(selectedSettings, true);
     const chat = clone(messages());

@@ -11,7 +11,7 @@ import { readingData } from './reading-data.js';
 import { retireLivingAreaRuntime } from './living-area-retirement.js';
 import { chainPlaceIdentity, chainPlaceTriggers, withoutChainBrands } from './chain-place-names.js';
 import { applyPlaceEditsToData, placeEditUserSlots, placeEditMaterialLibrary } from './place-edits.js';
-import { completePlaceNames, surfaceActivationNames, usesSurfaceNames } from './place-surface-names.js';
+import { completePlaceNames, storedPlaceNames, surfaceActivationNames, usesSurfaceNames } from './place-surface-names.js';
 import { applyPersonalPlaceContexts, personalPrimarySlots, projectPersonalBodies } from './personal-place-data.js';
 import { applyAuthorPlaces } from './author-place-data.js';
 import { mergePlaceExclusiveMaps, normalizePlaceExclusiveMap } from './place-exclusive-entries.js';
@@ -184,7 +184,7 @@ export function addUserSlotsToData(baseData, customSlots = {}, { author = false,
     const item = {
       id, order: order++, sourceOrder: order, layer: slot.layer, uiGroupId: groupId, parentGroup: author ? '作者正文' : '用户正文', displayName: slot.title || name,
       switchId: 'SW_' + id, defaultEnabled: true, matchMode: 'direct', activation: null,
-      fullTriggers, directTriggers, ...(usesSurfaceNames(slot) ? {nameSurfaceVersion:1, inputDirectForms:directTriggers} : {}),
+      fullTriggers, directTriggers, ...(usesSurfaceNames(slot) ? {nameSurfaceVersion:1, inputDirectForms:directTriggers, declaredFullNames:storedPlaceNames(slot)} : {}),
       aliasTriggers: [], conditionalTriggers: [], blockedTerms: [], links: [], triggerLinks: [], dateConditionalTriggers: [],
       regionId: null, conflictGroup: slot.layer + '_NAMED_VENUE', locationComposite: null,
       body: author ? slot.body : '', ...(author && slot.authorBodyRef ? {authorBodyRef:slot.authorBodyRef} : {}), bodySha256: author ? slot.bodySha256 || '' : emptyHash, allowEmptyBody: true, sourceObjectId, sourceLeafId: id, relationGroupId: groupId,

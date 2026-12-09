@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { isDeepStrictEqual } from 'node:util';
 import { LegacyPack, NATIONAL, isGzip, pack, readJson, sha, unzip } from './region-v2-io.mjs';
-import { isOldProjection } from './region-v2-places.mjs';
+import { isOldProjection,activationModeWithNames } from './region-v2-places.mjs';
 import { PublishedRegions } from './region-v2-maintain.mjs';
 
 export function verifyMigration(source,oldRoot,root,entry) {
@@ -61,6 +61,9 @@ export function verifyMigration(source,oldRoot,root,entry) {
   const audit=readJson(path.join(root,'audit/metro-summary.json'));
   const exclusions=new Map(JSON.parse(gunzipSync(fs.readFileSync(path.join(root,'audit/metro-exclusions.json.gz')))).rows.map(([id,reason,cls])=>[id,[reason,cls]]));
   const byDistrict=new Map(),regions=new Map(),actualParents=new Map(),inverse=new Map(),official=new Set();
+  const modes=[...view.read('metro',view.core.placeActivationPath).rows.filter(r=>!view.deltas.has(r.id)),
+    ...(view.previousDelta.activationRows||[])];
+  const declaredIds=new Set(modes.filter(r=>r.declaredFullNames!==undefined).map(r=>r.id)),declarations=new Map();
   for(const part of old.parts) {
     const district=part.path.split('/').at(-2);
     if(!byDistrict.has(district)) byDistrict.set(district,[]);
@@ -77,6 +80,9 @@ export function verifyMigration(source,oldRoot,root,entry) {
       const data=view.effectiveTable(desc);assert.equal(data.length,desc.count);
       for(const row of data) {
         assert.ok(!rows.has(row.id));rows.set(row.id,row);
+        if(declaredIds.has(row.id) && (row.originalName || row.fullNames?.length || row.declaredFullNames?.length)) declarations.set(row.id,{
+          name:row.name,originalName:row.originalName,fullNames:row.fullNames,declaredFullNames:row.declaredFullNames,searchAliases:row.searchAliases,
+        });
         assert.deepEqual(view.location(row.id),{id:row.id,district,lane});
         if(lane===0) official.add(row.id);else reserve++;
         regions.set(row.id,district);
@@ -154,10 +160,8 @@ export function verifyMigration(source,oldRoot,root,entry) {
       assert.deepEqual(row.fullNames,[row.name]);assert.deepEqual(row.lookupTerms,[row.name]);
       Object.assign(row,{name:rename.name,fullNames:[rename.name],lookupTerms:[rename.name]});
     }
-    verifiedActivation.add(JSON.stringify(row));
+    verifiedActivation.add(JSON.stringify(declaredIds.has(row.id) ? activationModeWithNames(row,declarations.get(row.id)) : row));
   }
-  const modes=[...view.read('metro',view.core.placeActivationPath).rows.filter(r=>!view.deltas.has(r.id)),
-    ...(view.previousDelta.activationRows||[])];
   assert.equal(modes.length,verifiedActivation.size);
   for(const row of modes) { assert.ok(!Object.hasOwn(row,'originalName'));assert.ok(verifiedActivation.delete(JSON.stringify(row))); }
   assert.equal(verifiedActivation.size,0);

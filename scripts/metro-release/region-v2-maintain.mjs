@@ -7,11 +7,11 @@ import { gzipSync,gunzipSync } from 'node:zlib';
 import { decodePlaceRows,placeRevisions,revisedTableRows } from '../../src/regional-place-codec.js';
 import { buildStationNameRules,createStationPresenter } from '../../src/station-presentation.js';
 import { presentCatalogEntity } from '../../src/place-metadata.js';
-import { surfaceNameOf,registeredActivationNames,surfaceContextActivationNames } from '../../src/place-surface-names.js';
+import { surfaceNameOf,registeredActivationNames,surfaceContextActivationNames,storedPlaceNames } from '../../src/place-surface-names.js';
 import { NATIONAL,pack,sha,readJson,save,RegionOutput,currentCatalogName,frozenCatalogName } from './region-v2-io.mjs';
 import {encodeReserveRows} from './region-v2-encode.mjs';
 import {placeSearchFields} from '../../src/regional-place-store.js';
-import { searchTuple,searchBytes,writeTable } from './region-v2-places.mjs';
+import { searchTuple,searchBytes,writeTable,activationModeWithNames } from './region-v2-places.mjs';
 
 function local(root,name) {
   const target=path.resolve(root,name);
@@ -115,14 +115,14 @@ const groupById=rows=>{
   return byId;
 };
 function newModes(row,previous,old) {
-  const sameWords=old && ['name','searchAliases','activationAliases','conditionalTriggers','fullNames','chainBrand','chainBrandAliases','surfaceNeedsContext']
+  const sameWords=old && ['name','searchAliases','activationAliases','conditionalTriggers','fullNames','declaredFullNames','chainBrand','chainBrandAliases','surfaceNeedsContext']
     .every(key=>JSON.stringify(old[key])===JSON.stringify(row[key]));
   let rows;
   if(sameWords && ['regionCode','adminNodeId','kind','coordinates','activationParentIds'].every(key=>
     isDeepStrictEqual(old[key],row[key]))) return previous;
   if(sameWords) rows=previous.map(mode=>({...mode}));
   else {
-    const fullNames=[...new Set([surfaceNameOf(row),...registeredActivationNames(row)].filter(Boolean))];
+    const fullNames=[...new Set([surfaceNameOf(row),...registeredActivationNames({...row,fullNames:storedPlaceNames(row)})].filter(Boolean))];
     const conditional=surfaceContextActivationNames(row);
     const lookupTerms=[...new Set([...fullNames,...conditional,row.chainBrand,...(row.chainBrandAliases||[])].filter(Boolean))];
     rows=[{id:row.id,name:row.name,nameSurfaceVersion:row.nameSurfaceVersion||1,fullNames,lookupTerms,
@@ -275,7 +275,7 @@ function applyEdits(view,patch,projection) {
   return {state,base,edits,touched,requested,changedLanes};
 }
 
-function effectiveModes(view,patch,result) {
+export function effectiveModes(view,patch,result) {
   const old=groupById(view.read('metro',view.core.placeActivationPath).rows);
   const explicit=groupById(patch.activationRows||[]),prior=groupById(view.previousDelta.activationRows||[]);
   const updated=new Map(old),delta=[];
@@ -283,7 +283,8 @@ function effectiveModes(view,patch,result) {
     if(!edit || edit.lane===1) { updated.delete(id);continue; }
     const base=result.base.get(id);
     const priorRow=view.deltas.has(id)?view.deltas.get(id)?.row:base?.lane===0?base.row:null;
-    const modes=explicit.get(id)||newModes(edit.row,prior.get(id)||old.get(id)||[],priorRow);
+    const modes=(explicit.get(id)||newModes(edit.row,prior.get(id)||old.get(id)||[],priorRow))
+      .map(mode=>activationModeWithNames(mode,edit.row));
     for(const row of modes) {
       assert.equal(row.id,id);assert.ok(!Object.hasOwn(row,'originalName'));
       assert.equal(row.name,edit.row.name,'Activation name disagrees with row '+id);
@@ -495,6 +496,8 @@ export function publish(root,patch,destination,{compact=false,inputCatalog=curre
   const reserveDeltaBytes=groups.size?gzipSync(pack(reserve),{level:7}).length:0;
   const deltaBytes=defaultDeltaBytes+reserveDeltaBytes;
   const mode=compact||result.touched.size<=1||deltaBytes>=Math.min(1500000,replacementBytes)?'compact':'hot';
+  if(mode==='compact') activation.all=activation.all.map(record=>result.edits.has(record.id) ? record :
+    activationModeWithNames(record,result.state.get(record.id)?.row));
   const catalog=outputEdition(view,dest,patch,mode,result,activation,delta,projection,presentation);
   const candidate=new PublishedRegions(dest,catalog);
   for(const [id,edit] of result.edits) {

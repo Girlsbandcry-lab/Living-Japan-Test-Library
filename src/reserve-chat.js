@@ -62,8 +62,9 @@ export async function resolveScopedReserveMatch({entries,candidates,catalog,node
   const batch = pending.get(catalog);
   for (let i=0; i<entries.length && (ordinaryIndex<0 || i<=ordinaryIndex); i++) {
     const entry = entries[i];
-    const fields = structuredSceneFields(entry.text).filter(field=>
-      (field.kind==='location' || field.kind==='destination') && field.value);
+    const locationFields = structuredSceneFields(entry.text).filter(field=>
+      field.kind==='location' || field.kind==='destination');
+    const fields = locationFields.filter(field=>field.value);
     const manual = batch && batch.key===chatKey(batch.readContext()) && entry.source==='current_user' &&
       entry.messageIndex===batch.messageIndex ? batch.items : [];
     if (!fields.length && !manual.length) continue;
@@ -92,7 +93,8 @@ export async function resolveScopedReserveMatch({entries,candidates,catalog,node
     const tail = entries.slice(i+1);
     for (const field of fields) {
       if (!catalog.resolveReserveInScope) break;
-      const context = i===0 && field.end===entry.text.length ? ordinary : match([{...entry,text:entry.text.slice(0,field.end)},...tail]);
+      // The ordinary match already uses the last location field even when Time or Weather follows it.
+      const context = i===0 && field===locationFields.at(-1) ? ordinary : match([{...entry,text:entry.text.slice(0,field.end)},...tail]);
       if (context.ambiguousAdministrativeContext || context.ambiguousPlaceIds?.length) continue;
       const admin = context.activeAdministrativeContext;
       let parents = fieldParent(field.value,candidates,context,admin,nodes);

@@ -149,7 +149,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   const entry = suppliedEntry || createFloatingEntry({store, mapPreferences:interfacePreferences, onGuardAction:runGuardAction, open: () => open(), closeIfEditingExclusive});
   entry.setWrapperChoices?.(baseline.data.wrappers, baseline.data.defaultSettings?.wrapperMode);
   const button = entry.button;
-  const catalog = externalBoard ? createBoardCatalog(board, {data:{}}) : createCatalog({ baseData: baseline.data, baseUrl, fetcher, packSnapshot, startupThread, placeCacheFormat, onChunkError:packages?.manager?.reportChunkError });
+  const catalog = externalBoard ? createBoardCatalog(board, {data:{}}) : createCatalog({ baseData: baseline.data, baseUrl, fetcher, packSnapshot, startupThread, placeCacheFormat, warmChatNames:true, onChunkError:packages?.manager?.reportChunkError });
   const sessionBoardCatalog = externalBoard ? createBoardCatalog(board, {data:baseline.data}) : null;
   if (composed && !externalBoard) catalog.setAuthorPlaces(composed.places,composed.withdrawnIds,composed.placeAliases,{previewOnly:false});
   const publicPlaces = new Map((externalBoard ? [...board.groups, ...board.places] : composed?.places || []).map(row => [row.id,row]));

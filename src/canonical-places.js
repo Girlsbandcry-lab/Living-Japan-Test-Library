@@ -3,7 +3,7 @@ import { createSmartTextScanner, foldSmartKey } from './smart-name-folding.js';
 import { extractLivingAreaStems } from './living-area-stems.js';
 import { placeCategoryPath, unpackCategoryItem } from './place-category-search.js';
 import {displayPlaceName,placeQueryIntent,registerAdministrativeName} from './place-ranking.js';
-import { usesSurfaceNames, surfaceNameOf, registeredAliasesOf } from './place-surface-names.js';
+import { archivedOnlyPlaceName, searchableFullPlaceNames, storedPlaceNames, usesSurfaceNames, surfaceNameOf, registeredAliasesOf } from './place-surface-names.js';
 import { getIdentityOverride, identityOverrides, sanitizeIdentity } from './place-identity-overrides.js';
 import { displayRepresentativeId, isSecondaryDisplayPoint, augmentDisplayRepresentative, secondaryDisplayDetailPaths, isHiddenAggregateDisplayPoint } from './place-display-representatives.js';
 import { isRetiredLivingArea } from './living-area-retirement.js';
@@ -71,10 +71,11 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
   }
   let searchDocuments = new WeakMap();
   const nameFields = row => usesSurfaceNames(row) || spec.nameSurfaceVersion===1 ? [surfaceNameOf(row), ...registeredAliasesOf(row)] : [row?.name, row?.label, row?.nameJa, row?.shortName, row?.activationName,
-    ...(row?.aliases || []), ...(row?.fullNames || []), ...(row?.searchAliases || []), ...(row?.chainSearchOnlyNames || [])].filter(Boolean);
+    ...(row?.aliases || []), ...searchableFullPlaceNames(row), ...(row?.searchAliases || []), ...(row?.chainSearchOnlyNames || [])].filter(Boolean);
   const aliasParts = new Map();
   const activationParts = new Map((spec.activationIndex?.parts || []).map(part => [part.prefix, part]));
   const activationCache = new Map();
+  const declaredNamesByMode = new WeakMap();
   for (const part of spec.aliasParts || []) { const key=Number(part.bucket); if(!aliasParts.has(key)) aliasParts.set(key,[]); aliasParts.get(key).push(part); }
   const check = signal => { if (signal?.aborted) { const error = new Error('Search superseded'); error.name = 'AbortError'; throw error; } };
   const scanYield = signal => {
@@ -258,6 +259,60 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
     return row && !excludePlaceRow(row) ? hydrate(row) : null;
   }
   let foldedActivationPrefixes = null;
+  // LJ-BASE-1.2-PLACE-INDEX: frequent two-character buckets only recheck rows with a matching longer prefix.
+  const indexedBuckets = new WeakMap();
+  const bucketPrefixLength = 4;
+  function recallTerms(row) {
+    return row.chainBrand ? [row.name,...(row.fullNames || []),...(row.searchAliases || []),...(row.declaredFullNames || [])]
+      : [...(row.lookupTerms || row.fullNames || [row.name]),...(row.searchAliases || [])];
+  }
+  function indexBucket(rows) {
+    let index = indexedBuckets.get(rows);
+    if (index) return index;
+    index = new Map();
+    for (const [position,row] of rows.entries()) {
+      const terms = [...recallTerms(row),...extractLivingAreaStems(row).map(s=>s.term),row.chainBrand,...(row.chainBrandAliases || [])];
+      const prefixes = new Set();
+      for (const term of terms) {
+        if (!term) continue;
+        const key = foldSmartKey(term);
+        prefixes.add(Array.from(key).slice(0,bucketPrefixLength).join(''));
+        if (/\s/u.test(key)) prefixes.add(Array.from(key.replace(/\s+/gu,'')).slice(0,bucketPrefixLength).join(''));
+      }
+      for (const prefix of prefixes) {
+        if (!index.has(prefix)) index.set(prefix,[]);
+        index.get(prefix).push(position);
+      }
+    }
+    indexedBuckets.set(rows,index);
+    return index;
+  }
+  let adminPrefixes;
+  const childrenByParent = new Map();
+  for (const node of admin.values()) {
+    if (!node.parentId) continue;
+    if (!childrenByParent.has(node.parentId)) childrenByParent.set(node.parentId, []);
+    childrenByParent.get(node.parentId).push(node.id);
+  }
+  function mentionedAdminNodes(scanner) {
+    if (!adminPrefixes) {
+      adminPrefixes = new Map();
+      for (const node of admin.values()) {
+        if (node.kind === 'country') continue;
+        for (const term of new Set([node.name,node.label,...(node.searchAliases || []),...(node.aliases || [])].filter(Boolean))) {
+          const prefix = Array.from(foldSmartKey(term)).slice(0,2).join('');
+          if (!prefix) continue;
+          if (!adminPrefixes.has(prefix)) adminPrefixes.set(prefix,[]);
+          adminPrefixes.get(prefix).push({term,node});
+        }
+      }
+    }
+    const found = new Set();
+    for (const prefix of scanner.dictionaryPrefixes()) {
+      for (const {term,node} of adminPrefixes.get(prefix) || []) if (scanner.hasMatch(term)) found.add(node);
+    }
+    return found;
+  }
   function getFoldedActivationPrefixes(parts) {
     if (foldedActivationPrefixes) return foldedActivationPrefixes;
     foldedActivationPrefixes = new Map();
@@ -304,26 +359,15 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
     }
     // Pass 0: Identify administrative nodes mentioned anywhere in texts via smart CJK + ヶ/ケ/々 folding
     const activeAdminIds = new Set();
-    const childrenByParent = new Map();
-    for (const node of admin.values()) {
-      if (node.parentId) {
-        if (!childrenByParent.has(node.parentId)) childrenByParent.set(node.parentId, []);
-        childrenByParent.get(node.parentId).push(node.id);
-      }
-    }
     const addAdminTree = (id, target) => {
       if (!id || target.has(id)) return;
       target.add(id);
       for (const childId of childrenByParent.get(id) || []) addAdminTree(childId, target);
     };
     const directSubPrefAdminIds = new Set();
-    for (const node of admin.values()) {
-      if (node.kind === 'country') continue;
-      const forms = [node.name, node.label, ...(node.searchAliases || []), ...(node.aliases || [])].filter(Boolean);
-      if (forms.some(f => scanner.hasMatch(f))) {
-        addAdminTree(node.id, activeAdminIds);
-        if (node.kind !== 'prefecture') addAdminTree(node.id, directSubPrefAdminIds);
-      }
+    for (const node of mentionedAdminNodes(scanner)) {
+      addAdminTree(node.id, activeAdminIds);
+      if (node.kind !== 'prefecture') addAdminTree(node.id, directSubPrefAdminIds);
     }
 
     const prefixes = [...wanted];
@@ -344,44 +388,56 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
     }
 
     const isContainerKind = row => Boolean(row.livingAreaRole || ['street', 'neighborhood', 'station', 'facility'].includes(row.kind));
+    const checkDeclared = new Map();
     const deferredBrandRows = [];
     const containerAdminIds = new Set();
     const mergeFound = row => {
       const previous = found.get(row.id);
-      found.set(row.id, { ...row, ...(previous || {}), fullNames: [...new Set([...(previous?.fullNames || []), ...(row.fullNames || [row.name])])] });
+      found.set(row.id, { ...row, ...(previous || {}), declaredFullNames:row.declaredFullNames ?? previous?.declaredFullNames ?? [],
+        fullNames: [...new Set([...(previous?.fullNames || []), ...(row.fullNames || [row.name])])] });
     };
 
     // Pass 1: Direct/smart-folded place, famous searchAliases & container matches
+    let longPrefixes;
+    const possibleRows = new Set();
     for (const payload of loadedPayloads) {
-      for (const row of payload?.rows || []) {
-        if (excludePlaceRow(row)) continue;
-        const aliasTerms = row.searchAliases || [];
-        const baseTerms = row.chainBrand
-          ? [row.name, ...aliasTerms]
-          : [...new Set([...(row.lookupTerms || row.fullNames || [row.name]), ...aliasTerms])];
-        const stems = extractLivingAreaStems(row);
-        const directHit = baseTerms.some(term => term && scanner.hasMatch(term))
-          || stems.some(s => scanner.hasMatch(s.term));
-        if (directHit) {
-          mergeFound(row);
-          if (isContainerKind(row) && row.adminNodeId) {
-            activeAdminIds.add(row.adminNodeId);
-            containerAdminIds.add(row.adminNodeId);
-          }
-          continue;
+      const rows = payload?.rows || [];
+      if (rows.length <= 64) {
+        for (const row of rows) possibleRows.add(row);
+        continue;
+      }
+      longPrefixes ||= scanner.dictionaryPrefixes(bucketPrefixLength);
+      const bucket = indexBucket(rows);
+      const positions = new Set();
+      for (const prefix of longPrefixes) for (const position of bucket.get(prefix) || []) positions.add(position);
+      for (const position of [...positions].sort((a,b)=>a-b)) possibleRows.add(rows[position]);
+    }
+    for (const row of possibleRows) {
+      if (excludePlaceRow(row)) continue;
+      const baseTerms = row.chainBrand ? [row.name,...(row.searchAliases || []),...(row.declaredFullNames || [])] : recallTerms(row);
+      const stems = extractLivingAreaStems(row);
+      const directHit = baseTerms.some(term => term && scanner.hasMatch(term))
+        || stems.some(s => scanner.hasMatch(s.term));
+      if (!row.declaredFullNames && !checkDeclared.has(row.id) && (directHit || row.chainBrand) &&
+          ((row.fullNames || [row.name]).some(term => term && scanner.hasMatch(term)) ||
+           row.lookupTerms?.some(term => term && scanner.hasMatch(term)))) checkDeclared.set(row.id, row);
+      if (directHit) {
+        mergeFound(row);
+        if (isContainerKind(row) && row.adminNodeId) {
+          activeAdminIds.add(row.adminNodeId);
+          containerAdminIds.add(row.adminNodeId);
         }
-        if (row.chainBrand) {
-          const brandTerms = [row.chainBrand, ...(row.chainBrandAliases || [])];
-          if (brandTerms.some(bt => bt && scanner.hasMatch(bt))) {
-            deferredBrandRows.push(row);
-          }
-        }
+        continue;
+      }
+      if (row.chainBrand) {
+        const brandTerms = [row.chainBrand, ...(row.chainBrandAliases || [])];
+        if (brandTerms.some(bt => bt && scanner.hasMatch(bt))) deferredBrandRows.push(row);
       }
     }
 
     // Pass 1b: Recall dual-core / second-segment living belts in active municipalities (e.g. '御茶之水' -> '神保町·御茶之水')
     const areaScopeIds = directSubPrefAdminIds.size ? directSubPrefAdminIds : containerAdminIds;
-    if (areaScopeIds.size && spec.livingAreaIndex?.parts?.length) {
+    if (!vocabulary?.size && areaScopeIds.size && spec.livingAreaIndex?.parts?.length) {
       const areaParts = spec.livingAreaIndex.parts.filter(p => p.adminNodeIds?.some(id => areaScopeIds.has(id)));
       for (let start = 0; start < areaParts.length; start += 8) {
         const areaPayloads = await Promise.all(areaParts.slice(start, start + 8).map(p => block(p.path)));
@@ -403,6 +459,27 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
         if (!row.adminNodeId || activeAdminIds.has(row.adminNodeId)) mergeFound(row);
       }
     }
+    // Older lookup shards fold display names and aliases into fullNames. Confirm the actual place's stored field once per matched row.
+    await Promise.all([...checkDeclared].map(async ([id, mode]) => {
+      if (!declaredNamesByMode.has(mode)) {
+        const owner = districtStore?.resolveActivationOwner ? districtStore.resolveActivationOwner(mode) : resolve(id);
+        declaredNamesByMode.set(mode, owner.then(detail => ({
+          names:storedPlaceNames(detail), archived:archivedOnlyPlaceName(detail),
+        })).catch(error => { declaredNamesByMode.delete(mode); throw error; }));
+      }
+      const {names,archived} = await declaredNamesByMode.get(mode);
+      if (!found.has(id) && names.some(term => scanner.hasMatch(term))) mergeFound(mode);
+      const candidate = found.get(id);
+      if (!candidate) return;
+      candidate.declaredFullNames = names;
+      if (archived && scanner.hasMatch(archived)) {
+        candidate.fullNames = storedPlaceNames({fullNames:candidate.fullNames,originalName:archived});
+        if (candidate.lookupTerms) candidate.lookupTerms = storedPlaceNames({fullNames:candidate.lookupTerms,originalName:archived});
+        if (candidate.searchAliases) candidate.searchAliases = storedPlaceNames({fullNames:candidate.searchAliases,originalName:archived});
+        if (![...recallTerms(candidate),...extractLivingAreaStems(candidate).map(s => s.term),
+          candidate.chainBrand,...(candidate.chainBrandAliases || [])].some(term => term && scanner.hasMatch(term))) found.delete(id);
+      }
+    }));
     return [...found.values()];
   }
   async function livingAreas(regionCode, bounds, signal) {

@@ -8,7 +8,7 @@ import {decodePlaceRows} from '../../src/regional-place-codec.js';
 import {prepareSearchFields} from '../../src/search-text.js';
 import {IN_PLACE_TAXONOMY_V3,EX_PLACE_TAXONOMY_V3,canonicalPlaceTypeNode} from '../../src/place-taxonomy-v3.js';
 import {applyCapitalPlaceDirectory} from '../../src/capital-map-directory.js';
-import {normalizeSurfacePlaceEntity} from '../../src/place-surface-names.js';
+import {archivedOnlyPlaceName,normalizeSurfacePlaceEntity,storedPlaceNames} from '../../src/place-surface-names.js';
 import {createMapContentLibrary} from '../../src/map-content-library.js';
 import {pack,sha,readJson,save,NATIONAL} from './region-v2-io.mjs';
 import {classifiedPackages,runtimePackage,zipJson,acceptedWords} from './national-place-packs.mjs';
@@ -128,7 +128,14 @@ for(const group of classifiedPackages) {
         assert.equal(r.coordinates.latitude,Number(a.lat));assert.equal(r.coordinates.longitude,Number(a.lon));
         const aliases=ret?normalizeSurfacePlaceEntity(ret).searchAliases:[],terms=ret?acceptedWords(ret.name,aliases):[r.name];
         const names=search.get(r.id);assert.deepEqual(names[1],prepareSearchFields(terms));assert.equal(names[2],r.typeId);
-        if(!lane){const words=activation.get(r.id);assert.deepEqual(words.lookupTerms,terms);assert.deepEqual(words.fullNames,terms);assert.equal(words.name,r.name);stat.activation++;}
+        if(!lane){
+          const words=activation.get(r.id),declared=storedPlaceNames({...r,fullNames:ret?.fullNames ?? a.declaredFullNames ?? a.fullNames});
+          const archived=words.declaredFullNames===undefined ? '' : archivedOnlyPlaceName(r);
+          const chatTerms=archived ? storedPlaceNames({originalName:archived,fullNames:terms}) : terms;
+          if(words.declaredFullNames!==undefined) assert.deepEqual(words.declaredFullNames,declared);
+          assert.deepEqual(words.lookupTerms,[...new Set([...chatTerms,...declared])]);assert.deepEqual(words.fullNames,chatTerms);
+          assert.equal(words.name,r.name);stat.activation++;
+        }
         if(r.originalName){assert.equal(r.originalName,ret?ret.originalName:a.originalName);assert.notEqual(r.originalName,r.name);assert.ok(ret||a.surfaceName);stat.originalNames++;}
         if(ret){
           assert.equal(lane,0);assert.equal(ret.regionPack,id);assert.equal(ret.baseV32TypeId,a.taxonomyId);

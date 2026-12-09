@@ -27,7 +27,7 @@ import { effectiveFavoritePlaceIds, normalizeFavoritePlaceIds } from '../place-f
 import { matchPlaceExclusiveEntry, mergePlaceExclusiveMaps, normalizePlaceExclusiveEntry, normalizePlaceExclusiveMap, PLACE_EXCLUSIVE_STORAGE_KEY, PLACE_EXCLUSIVE_ORDER_KEY } from '../place-exclusive-entries.js';
 import { normalizeHiddenPlaceIds, isHiddenPlace } from '../place-hidden.js';
 import { createAdministrativePlaceMatcher, isSpatialPlace, isGreetingPlaceName, spokenPlaceGreeting } from '../place-admin-context.js';
-import { completePlaceNames, directSpaceParentIds, guardPersonalActivationNames, surfaceActivationNames, surfaceContextActivationNames, usesSurfaceNames } from '../place-surface-names.js';
+import { completePlaceNames, declaredPlaceNames, directSpaceParentIds, guardPersonalActivationNames, legacyPlaceActivationNames, surfaceActivationNames, surfaceContextActivationNames, usesSurfaceNames } from '../place-surface-names.js';
 
 // LJ-R30-MAP-APPEND: adjacent map picks keep a readable boundary in the composer.
 const lastMapAppend = new WeakMap();
@@ -1070,8 +1070,9 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     return { text: scanText, path: current?.path || 'visible', tagNames: current?.tagNames || [], hasPriorityTags: false };
   }
 
-  function collectChannelEntries(rawMessages, layer, depth, requestType, rawSettings) {
-    return collectNormalizedChannelEntries(rawMessages,layer,depth,requestType,normalizeSettings(rawSettings || DATA.defaultSettings));
+  function collectChannelEntries(rawMessages, layer, depth, requestType, rawSettings, normalizedSettings = false) {
+    return collectNormalizedChannelEntries(rawMessages,layer,depth,requestType,
+      normalizedSettings ? rawSettings : normalizeSettings(rawSettings || DATA.defaultSettings));
   }
 
   function collectNormalizedChannelEntries(rawMessages, layer, depth, requestType, settings) {
@@ -2049,6 +2050,9 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       var fullFound = namedIdentity
         ? findNamedDirectTriggerDetailed(entry.text, directNames, exclusions, item)
         : null;
+      const declaredNames = item.inputDeclaredForms || expandSurfaceForms(declaredPlaceNames(item));
+      const declared = namedIdentity && declaredNames.length
+        ? findNamedDirectTriggerDetailed(entry.text, declaredNames, exclusions, item) : null;
       const cascade = item.cascadedDirectMatches?.get(entry);
       if (cascade?.full && (!fullFound || cascade.full.end > fullFound.end)) fullFound = cascade.full;
       function spatialQualifier(match) {
@@ -2100,6 +2104,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
           item: item,
           trigger: found.trigger,
           reason: reason,
+          ...(declared && declared.index === found.index && declared.end === found.end ? {declaredFullName:true} : {}),
           ...(spatialQualifier(found) ? {matchedSpatialParent:true} : {}),
           ...(found.cascadedChain ? {cascadedChain:found.cascadedChain} : {}),
           ...(found.derivedAreaFallback ? {derivedAreaFallback:true} : {}),
@@ -2111,6 +2116,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         });
       }
       if (found) addPlaceMatch(found, reason);
+      if (declared && (!found || declared.index !== found.index || declared.end !== found.end)) addPlaceMatch(declared, 'direct', true);
       if (found && found === fullFound && isGreetingPlaceName(found.trigger) && !fullNameSpans) {
         // A later spoken greeting must not erase an earlier visit to the same shop.
         let earlier = found;
@@ -2225,15 +2231,16 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       locationBoundary:last.value, locationSceneStart};
   }
 
-  function resolveNonTimeChannel(entries, layer, storyState, candidates, calendarFocus) {
+  function resolveNonTimeChannel(entries, layer, storyState, candidates, calendarFocus, matchDirectory) {
     if (layer !== 'EX' && layer !== 'IN') return resolveNonTimeChannelCandidates(entries, layer, storyState, candidates, false, undefined, calendarFocus);
     entries = entries.map(locationEntry);
     const fullNameSpans = [];
     const single = calendarFocus && entries.length <= 1 ? resolveNonTimeChannelCandidates(entries, layer, storyState, candidates, false, fullNameSpans, true) : null;
     if (single && !single.matches.length) return { ...single, administrativeRejections: [], suppressedMatches: [] };
     if (!single) entries.forEach(entry => directMatchesForEntry(entry, layer, storyState, candidates, fullNameSpans));
-    const vocabulary = calendarFocus ? calendarAdminVocabulary(calendarFocus,layer) : null;
-    const administrative = createAdministrativePlaceMatcher(entries, candidates || channelPackages(layer), DATA, fullNameSpans, TEXT_CONVERTER, vocabulary);
+    const fixedPackages = candidates || channelPackages(layer);
+    const vocabulary = matchDirectory?.vocabulary || (calendarFocus || !candidates ? calendarAdminVocabulary(calendarFocus || fixedPackages,layer) : null);
+    const administrative = createAdministrativePlaceMatcher(entries, fixedPackages, matchDirectory?.data || DATA, fullNameSpans, TEXT_CONVERTER, vocabulary);
     const inspected = new Set(), rejected = [], suppressed = [];
     let chosen;
     for (let start = 0; start < entries.length || !chosen;) {
@@ -2275,6 +2282,11 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       return explicitParents.get(match);
     }
     const compareLocationPriority = (left, right) => {
+      if (left.entry === right.entry && Boolean(left.declaredFullName) !== Boolean(right.declaredFullName)) {
+        const explicit = left.declaredFullName ? left : right, other = left.declaredFullName ? right : left;
+        const laterScene = administrative.startsNewAddress(explicit.entry, explicit.triggerEnd, other.position, true);
+        return (laterScene ? other : explicit) === left ? -1 : 1;
+      }
       if (left.entry === right.entry && Boolean(left.derivedAreaFallback) !== Boolean(right.derivedAreaFallback)) {
         const area = left.derivedAreaFallback ? left : right;
         const concrete = left.derivedAreaFallback ? right : left;
@@ -2295,9 +2307,10 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       return right.locationStrength - left.locationStrength || compareMatchPriority(left, right);
     };
     var eligible = matches.filter(function (match) {
-      return !(match.position < (match.entry.locationSceneStart || 0)) && !administrative.isAdministrativeFragment(match.entry, match.position, match.triggerEnd) && !matches.some(function (other) {
+      return !(match.position < (match.entry.locationSceneStart || 0)) && (match.declaredFullName || !administrative.isAdministrativeFragment(match.entry, match.position, match.triggerEnd)) && !matches.some(function (other) {
         return other !== match && other.entry === match.entry &&
-          (other.triggerTier === 'full' || (Boolean(other.derivedAreaFallback) && Boolean(match.derivedAreaFallback))) &&
+          (other.triggerTier === 'full' || other.derivedAreaFallback && (match.derivedAreaFallback ||
+            !match.declaredFullName && other.item.adminNodeId === match.item.adminNodeId)) &&
           other.position <= match.position && other.triggerEnd >= match.triggerEnd &&
           (other.position < match.position || other.triggerEnd > match.triggerEnd);
       });
@@ -2306,6 +2319,19 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     });
     var rejected = [], paired = [];
     const ignored = new Set();
+    const declaredPairs = new Map();
+    for (const match of eligible) {
+      if (!match.declaredFullName || declaredPairs.has(match)) continue;
+      const same = eligible.filter(other => other.declaredFullName && other.entry === match.entry &&
+        other.position === match.position && other.triggerEnd === match.triggerEnd);
+      const overlaps = new Set(same.map(identity)).size > 1;
+      const localPairs = overlaps ? same.map(hit => administrative.pair(hit.item, hit.entry, hit.position, hit.triggerEnd, hit)) : [];
+      const hasLocal = localPairs.some(pair => pair.matched);
+      same.forEach((hit,i) => {
+        const pair = hasLocal ? localPairs[i] : administrative.pair(hit.item, hit.entry, hit.position, hit.triggerEnd, {...hit, allowDeclaredName:true});
+        declaredPairs.set(hit, !hasLocal && overlaps && pair.matched ? {...pair, administrativeId:null} : pair);
+      });
+    }
     for (const match of eligible) {
       const latest = paired[0];
       if (latest && compareLocationPriority(match, latest) !== 0) break;
@@ -2313,7 +2339,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         paired.push(match);
         continue;
       }
-      const pairing = administrative.pair(match.item, match.entry, match.position, match.triggerEnd, match);
+      const pairing = declaredPairs.get(match) || administrative.pair(match.item, match.entry, match.position, match.triggerEnd, match);
       if (pairing.ignored) { ignored.add(match); continue; }
       if (pairing.matched) {
         match.administrativePair = pairing;
@@ -2333,10 +2359,10 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     if (spatialMatches.length) { paired = spatialMatches; winner = paired[0]; }
     function identity(match) { return match.item.canonicalPlaceId || match.item.placeId || match.item.sourceObjectId || match.item.id; }
     var tied = winner?.administrativePair ? paired.filter(function (match) {
-      return match.administrativePair?.administrativeId === winner.administrativePair.administrativeId &&
+      return match.administrativePair &&
         compareLocationPriority(match, winner) === 0;
     }) : [];
-    if (new Set(tied.map(identity)).size > 1) {
+    if (new Set(tied.map(identity)).size > 1 && !winner?.declaredFullName) {
       const isPrimaryHit = function (m) {
         const trigKey = foldSmartKey(m.trigger || '', { stripHanKanaConnector: true, compactSpaces: true });
         if (!trigKey) return false;
@@ -2542,14 +2568,39 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   }
 
   // LJ-CHAIN-CONTAINER-CASCADE-V3: space-optional branch full names + 6-level container cascading narrowing + unique-body / starred / nearest-anchor tie-breaking.
+  const matchDirectories = new WeakMap();
+  function getMatchDirectory(override, candidates) {
+    const key = override || DATA;
+    let directory = matchDirectories.get(key);
+    if (!directory) {
+      const nodes = Object.assign({}, Array.isArray(DATA.adminNodes) ? Object.fromEntries(DATA.adminNodes.map(n=>[n.id,n])) : DATA.adminNodes,
+        DATA.canonicalPlaceContexts?.adminNodes, override);
+      const data = {...DATA,adminNodes:nodes};
+      const vocabulary = {};
+      createAdministrativePlaceMatcher([], [], data, [], TEXT_CONVERTER, vocabulary);
+      directory = {nodes,data,vocabulary};
+      matchDirectories.set(key,directory);
+    }
+    // Imported places may supply a local directory absent from the installed package.
+    const differs = node => {
+      const known = directory.vocabulary.nodes.get(node.id);
+      if (!known || node.label && node.label !== (known.label || known.name)) return true;
+      for (const field of ['kind','name','parentId','nameJa','searchAliases','aliases']) {
+        const value = node[field], current = known[field];
+        if (value === undefined || value === current) continue;
+        if (!Array.isArray(value) || !Array.isArray(current) || value.length !== current.length ||
+            value.some((item,i)=>item!==current[i])) return true;
+      }
+      return false;
+    };
+    if ((candidates || []).some(row=>row.adminNodes?.some(differs) || row.adminPath?.some(n=>typeof n === 'object' && n && differs(n)))) {
+      return {...directory,vocabulary:{}};
+    }
+    return directory;
+  }
   function resolveCanonicalPlaceMatchDetailed(entries, candidates, storyState, matchOptions) {
     const opts = matchOptions || {};
-    const adminNodes = Object.assign(
-      {},
-      Array.isArray(DATA.adminNodes) ? Object.fromEntries(DATA.adminNodes.map(node => [node.id, node])) : DATA.adminNodes || {},
-      DATA.canonicalPlaceContexts?.adminNodes || {},
-      opts.adminNodes || {}
-    );
+    const directory = getMatchDirectory(opts.adminNodes,candidates), adminNodes = directory.nodes;
     const favoriteSet = new Set(Array.isArray(opts.favoritePlaceIds) ? opts.favoritePlaceIds : normalizeFavoritePlaceIds(DATA.favoritePlaceIds));
     const authoredBodySet = new Set(Array.isArray(opts.authoredBodyPlaceIds) ? opts.authoredBodyPlaceIds : []);
     for (const pkg of DATA.packages || []) {
@@ -2565,8 +2616,10 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       isSpatialPlace(row, adminNodes) && !Object.hasOwn(adminNodes, row.id)));
     const modern = (candidates || []).filter(usesSurfaceNames);
     const parents = new Map(modern.map(row => [row.id, row]));
-    for (const [rid, rctx] of Object.entries(DATA.canonicalPlaceContexts?.rows || {})) {
-      if (!parents.has(rid) && usesSurfaceNames(rctx)) parents.set(rid, rctx);
+    function parentRow(id) {
+      if (parents.has(id)) return parents.get(id);
+      const row = DATA.canonicalPlaceContexts?.rows?.[id];
+      return row && usesSurfaceNames(row) ? row : null;
     }
 
     const entryList = (entries || []).map(locationEntry);
@@ -2601,7 +2654,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         if (!pid || seen.has(pid) || Object.hasOwn(adminNodes, pid)) continue;
         seen.add(pid);
         out.push(pid);
-        const prow = parents.get(pid);
+        const prow = parentRow(pid);
         if (prow) {
           for (const nextId of directSpaceParentIds(prow)) {
             if (!seen.has(nextId)) queue.push(nextId);
@@ -2613,7 +2666,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     function inputParentNames(row) {
       const names = new Set();
       for (const id of ancestorSpaceIds(row)) {
-        const parent = parents.get(id);
+        const parent = parentRow(id);
         if (!parent) continue;
         for (const name of mentionedForms(completePlaceNames(parent)))
           if (name) names.add(normalizeText(name));
@@ -2639,7 +2692,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       if (['street', 'neighborhood', 'station', 'facility'].includes(row.kind)) {
         const ancs = ancestorSpaceIds(row);
         const insideFacility = row.kind === 'facility' && ancs.some(aid => {
-          const p = parents.get(aid);
+          const p = parentRow(aid);
           return p && (p.kind === 'facility' || p.kind === 'station');
         });
         return insideFacility ? 5 : 4;
@@ -2652,17 +2705,19 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var transient = (candidates || []).map(function (row, order) {
       var personalTriggers = Array.isArray(row.personalFullTriggers);
       const surface = usesSurfaceNames(row);
-      const baseDirect = surface ? surfaceActivationNames(row) : personalTriggers ? row.personalFullTriggers : [row.activationName || row.name].concat(row.fullNames || []);
+      const declaredNames = declaredPlaceNames(row);
+      const baseDirect = surface ? surfaceActivationNames(row) : legacyPlaceActivationNames(row);
       const spaceOptionalBranch = (surface && row.chainBrand && /\s/u.test(row.name || '') && normalizeText(row.name) !== normalizeText(row.chainBrand))
         ? [String(row.name).replace(/\s+/gu, '')]
         : [];
-      var names = Array.from(new Set(baseDirect.concat(spaceOptionalBranch).filter(Boolean)));
+      var names = Array.from(new Set(baseDirect.concat(declaredNames, spaceOptionalBranch).filter(Boolean)));
       const contextual = surface ? surfaceContextActivationNames(row) : [];
       const fullList = surface ? Array.from(new Set(completePlaceNames(row).concat(spaceOptionalBranch))) : names;
       const item = Object.assign({}, row, {
         id: row.id, placeId: row.id, displayName: row.name, order: order, layer: 'EX',
         sourceObjectId: row.id, placeKind: row.kind === 'station' ? 'station' : 'content_object',
         activationParentIds: ancestorSpaceIds(row),
+        inputDeclaredForms: mentionedForms(declaredNames),
         fullTriggers: fullList, directTriggers: names,
         ...(surface ? { inputDirectForms: mentionedForms(names), inputParentNames: inputParentNames(row), inputContextOnlyNames: mentionedForms(contextual) } : {}),
         aliasTriggers: personalTriggers || surface ? [] : row.aliasTriggers || [],
@@ -2677,7 +2732,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     // Pre-collect exact full-name spans & administrative matcher for cascading container resolution
     const prelimFullSpans = [];
     entryList.forEach(function (entry) { directMatchesForEntry(entry, 'EX', storyState, transient, prelimFullSpans); });
-    const prelimAdminMatcher = createAdministrativePlaceMatcher(entryList, transient, Object.assign({}, DATA, { adminNodes }), prelimFullSpans, TEXT_CONVERTER);
+    const prelimAdminMatcher = createAdministrativePlaceMatcher(entryList, transient, directory.data, prelimFullSpans, TEXT_CONVERTER,directory.vocabulary);
 
     // Index all mentioned spatial containers across entries (Tier 2 large_belt -> Tier 3 small_belt -> Tier 4 street/station/building -> Tier 5 sub_facility)
     const containerMentionsByEntry = entryList.map(() => []);
@@ -3033,7 +3088,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
 
     // If a trailing parenthetical container in the same entry qualified a cascaded child (e.g. '进了罗森（歌舞伎町）'),
     // prevent that enclosing container from displacing the child venue it just qualified.
-    var result = resolveNonTimeChannel(entryList, 'EX', storyState || null, transient);
+    var result = resolveNonTimeChannel(entryList, 'EX', storyState || null, transient, null, directory);
     if (result.matches.length === 1 && result.selectedEntry) {
       const selIdx = entryList.indexOf(result.selectedEntry);
       const qset = qualifiedContainersInEntry.get(selIdx);
@@ -3327,6 +3382,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       position: Number.isFinite(Number(match.position)) ? Number(match.position) : null,
       triggerEnd: Number.isFinite(Number(match.triggerEnd)) ? Number(match.triggerEnd) : null,
       triggerTier: match.triggerTier || null,
+      ...(match.declaredFullName ? {declaredFullName:true} : {}),
       derived: Boolean(match.derived),
       sourceField: match.sourceField || null
     };

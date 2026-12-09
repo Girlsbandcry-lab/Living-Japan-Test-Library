@@ -6,6 +6,7 @@ import path from 'node:path';
 import {createZipBytes} from '../src/workbench-zip.js';
 import {readApprovedVolumes} from '../scripts/metro-release/approved-volumes.mjs';
 import {compileRegionalPlaces} from '../scripts/metro-release/national-place-packs.mjs';
+import {effectiveModes} from '../scripts/metro-release/region-v2-maintain.mjs';
 import {unzip} from '../scripts/metro-release/region-v2-io.mjs';
 import {prepareSearchFields} from '../src/search-text.js';
 
@@ -58,20 +59,43 @@ test('正式分册登记别名经实际分表编译同时进入搜索与激活�
   const root=await temp(t), classification=path.join(root,'base.zip');
   const source={id:shop.id,kind:'poi',taxonomyId:oldType,typeId:oldType,originalName:'采集旧名',parentId:'TEST-ADMIN',
     adminCode:'24001',prefectureCode:'24',lat:34.72,lon:136.51};
-  await zip(classification,{'kinki/classified.json':[source],'kinki-reserve/classified.json':[]});
-  await zip(path.join(root,'别名册_v4_2.zip'),{'册_成品_v4_2.json':work([shop]),'册_纯字段版_v4_2.json':pure});
+  const plain={...source,id:band.id,surfaceName:'河边公园'};
+  await zip(classification,{'kinki/classified.json':[source,plain],'kinki-reserve/classified.json':[]});
+  await zip(path.join(root,'别名册_v4_2.zip'),{'册_成品_v4_2.json':work([{...shop,fullNames:['正式店名','特有全名','備查旧名']}]),'册_纯字段版_v4_2.json':pure});
   const records=await readApprovedVolumes([path.join(root,'别名册_v4_2.zip')]);
   const files=new Map(),save=(key,bytes)=>files.set(key,JSON.parse(unzip(bytes)));
   const output={district:(_code,key,bytes)=>save(key,bytes),raw:save,json:(key,data)=>files.set('data/national/'+key,data)};
   const {official:spec}=compileRegionalPlaces({name:'kinki',zip:classification,admins:[{id:'TEST-ADMIN',officialCode:'24001',regionCode:'24'}],
     projection:{xScale:1,yScale:1,xOffset:0,yOffset:0,crs:'test'},main:output,optional:output,registry:new Set(),
     returns:new Map(records.map(row=>[row.id,row]))});
-  const read=file=>files.get('data/national/'+file),[row]=read(spec.placeTables[0].path).rows;
-  const [search]=read(spec.placeSearchPath).rows,[activation]=read(spec.placeActivationPath).rows;
+  const read=file=>files.get('data/national/'+file),row=read(spec.placeTables[0].path).rows.find(r=>r.id===shop.id);
+  const search=read(spec.placeSearchPath).rows.find(([id])=>id===shop.id),activation=read(spec.placeActivationPath).rows.find(r=>r.id===shop.id);
   assert.deepEqual(row.searchAliases,['另名','商店别名']);assert.equal(row.originalName,'備查旧名');
   const words=['正式店名','另名','商店别名','商店別名'];
-  assert.deepEqual(activation.fullNames,words);assert.deepEqual(activation.lookupTerms,words);
+  assert.deepEqual(activation.fullNames,words);assert.deepEqual(activation.lookupTerms,[...words,'特有全名']);
+  assert.deepEqual(activation.declaredFullNames,['正式店名','特有全名']);assert.deepEqual(row.fullNames,activation.declaredFullNames);
+  assert.deepEqual(read(spec.placeActivationPath).rows.find(r=>r.id===plain.id).declaredFullNames,[]);
   assert.deepEqual(search[1],prepareSearchFields(words));assert.equal(search[2],newType);
   assert.equal(row.materialTypeId,newType);assert.equal(row.typePathIds.at(-1),newType);
   assert.equal(read(spec.approvedVolumePath).rows[0].baseV32TypeId,oldType);
+});
+
+test('维护增量从现有实体还原登记，沿用旧分片或自给激活模式都不会把别名升格',()=>{
+  const detail={id:shop.id,name:'本店',searchAliases:['旧称'],fullNames:['本店','二号私宅','档案名'],originalName:'档案名',adminNodeId:'W',regionCode:'24'};
+  const mode={id:shop.id,name:'本店',fullNames:['本店','旧称','档案名'],lookupTerms:['本店','旧称','档案名']};
+  const data={core:{placeActivationPath:'words'},deltas:new Map(),previousDelta:{},read:()=>({rows:[mode]})};
+  const edit={row:detail,lane:0}, current={base:new Map([[shop.id,edit]]),edits:new Map([[shop.id,edit]])};
+  for(const patch of [{},{activationRows:[mode]}]) {
+    const [next]=effectiveModes(data,patch,current).delta;
+    assert.deepEqual(next.declaredFullNames,['本店','二号私宅']);
+    assert.deepEqual(next.lookupTerms,['本店','旧称','二号私宅']);
+  }
+  current.edits.set(shop.id,{...edit,row:{...detail,fullNames:[]}});
+  const [cleared]=effectiveModes(data,{},current).delta;
+  assert.deepEqual(cleared.declaredFullNames,[]);
+  assert.ok(!cleared.lookupTerms.includes('二号私宅'));
+  const [stale]=effectiveModes(data,{activationRows:[mode]},current).delta;
+  assert.ok(!stale.fullNames.includes('档案名'));
+  assert.ok(!stale.lookupTerms.includes('档案名'));
+  assert.ok(!Object.hasOwn(mode,'declaredFullNames'));
 });
