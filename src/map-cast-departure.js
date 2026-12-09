@@ -7,7 +7,8 @@ const locationOnly = { id: 'location_only', label: '仅地点' };
 export function getCastDepartureView({ origin = null, destination = null, originActor = null, destinationActor = null,
   mode = '', estimates = {}, pending = false, independentBoard = false } = {}) {
   const complete = Boolean(origin && destination);
-  const acrossBoards = Boolean(origin?.boardId && destination?.boardId && origin.boardId !== destination.boardId);
+  const fromBoard = originActor?.boardId || origin?.boardId, toBoard = destinationActor?.boardId || destination?.boardId;
+  const acrossBoards = Boolean(fromBoard && toBoard && fromBoard !== toBoard);
   const samePlace = Boolean(complete && origin.id && origin.id === destination.id && !acrossBoards);
   const onlyPlace = samePlace || independentBoard || acrossBoards;
   const waiting = Boolean(complete && pending && !onlyPlace);
@@ -28,9 +29,11 @@ export function departMapCastRoute({ view, endpoints, textarea, prependUserMacro
   const short = String(view.destination.shortName || view.destination.name || view.destination.label || endpoint.label);
   const from = view.originActor?.name || '', to = view.destinationActor?.name || '';
   const lead = from || (prependUserMacro ? '{{user}}' : '');
-  const spokenText = view.samePlace && from && to
-    ? from + '在' + short + '与' + to + '汇合'
-    : lead + '前往' + (to ? to + '处' : short);
+  let spokenText = lead + '前往' + (to ? to + '处' : short);
+  if (view.samePlace && from && to) {
+    const sameActor = view.originActor.id && view.originActor.id === view.destinationActor.id;
+    spokenText = from + '在' + short + (sameActor ? '' : '与' + to + '汇合');
+  }
   let geoComment = '';
   if (view.mode !== 'location_only' && !view.samePlace && endpoints.origin?.label) {
     const estimate = view.mode === 'walking' && !view.estimates.walking?.ok &&

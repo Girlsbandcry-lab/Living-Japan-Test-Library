@@ -1,7 +1,7 @@
 // LJ-R62D-TOOLBAR-CLEARANCE: keep the map tools clickable beside the host bird and its compact roster.
 export function mountToolbarClearance(bars, onMove) {
   const doc = bars[0]?.ownerDocument, win = doc?.defaultView, frame = win?.frameElement;
-  if (!frame) return () => {};
+  if (!frame) return {refresh() {}, destroy() {}};
   const host = frame.ownerDocument, shifts = new Map();
   let pending = 0;
   const intersects = (a,b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -52,5 +52,5 @@ export function mountToolbarClearance(bars, onMove) {
   const panel = host.getElementById('living-japan-viewport');
   if (panel) changes.observe(panel,{attributes:true,attributeFilter:['style','hidden','data-layout']});
   queue();
-  return () => { sizes.disconnect(); changes.disconnect(); win.cancelAnimationFrame(pending); };
+  return { refresh:queue, destroy() { sizes.disconnect(); changes.disconnect(); win.cancelAnimationFrame(pending); } };
 }

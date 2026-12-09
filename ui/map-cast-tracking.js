@@ -43,7 +43,7 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     if (!button) return;
     departure.cancelAutoClose?.();
     opener = button;
-    button.parentElement.after(drawer);
+    if (drawer.previousElementSibling!==button.parentElement) button.parentElement.after(drawer);
     drawer.hidden = false;
     drawer.inert=false;
     for (const toggle of toggles) toggle.setAttribute('aria-expanded',String(toggle===button));

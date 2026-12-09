@@ -81,6 +81,13 @@ test('三种窗口昼夜点选、修改图钉和头像、照片中心裁为64方
         api.select('0',{reveal:true});act('focus');act('origin');act('destination');
       }
       ok(events.includes('focus0')&&events.includes('origin0')&&events.includes('destination0'),'点击角色定焦并独立设起终点');
+      const first=query('[data-roster-id="0"]'), another=query('[data-roster-id="1"]');
+      const nextButton=another.querySelector('[data-roster-act=destination]'), scroll=query('.lj-cast-roster-list');
+      scroll.scrollTop=120;
+      api.setContext(snap.characters[0].placeEntity,{origin:snap.characters[0].placeEntity,originActor:{id:'0'}});
+      ok(first.querySelector('[data-roster-act=origin]').textContent==='✓ 起点'&&first.querySelector('.lj-roster-here').disabled,'现有起点勾选且同地指派安静');
+      ok(nextButton.hasAttribute('data-guide')&&nextButton===another.querySelector('[data-roster-act=destination]'),'终点引导保留原按钮');
+      api.setContext(null,{});ok(nextButton===another.querySelector('[data-roster-act=destination]')&&first===query('[data-roster-id="0"]')&&scroll.scrollTop===120,'清空后原行、控件与滚动位置保留');
       act('visible');ok(!api.getRows()[0].visible && query('[data-roster-act=visible]').getAttribute('aria-pressed')==='false','图钉关闭仍保留名录');
       api.toggleAll();ok(api.getRows().every(r=>r.visible),'部分时总控恢复全显');
       api.toggleAll();ok(api.getRows().every(r=>!r.visible),'再次总控隐藏全员');

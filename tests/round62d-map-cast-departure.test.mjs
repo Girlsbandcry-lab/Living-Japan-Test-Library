@@ -42,6 +42,11 @@ test('A B C 与仅地点各自组句，保留全部已有输入并在宿主 inpu
   };
   const a=run({},true);assert.equal(a.spokenText,'千叶澪前往横滨遥处');assert.match(a.geoComment,/乘坐（新宿线）/);
   const b=run({origin:destination},true);assert.equal(b.spokenText,'千叶澪在书店与横滨遥汇合');assert.match(b.geoComment,/^<!--location info/);
+  assert.equal(run({origin:destination,destinationActor:originActor}).spokenText,'千叶澪在书店');
+  assert.equal(run({origin:destination,destinationActor:{id:'second',name:originActor.name}}).spokenText,'千叶澪在书店与千叶澪汇合');
+  const shared={...destination,boardId:'placeholder'};
+  const otherBoard=run({origin:shared,destination:shared,originActor:{...originActor,boardId:'earth'},destinationActor:{...destinationActor,boardId:'island'}});
+  assert.equal(otherBoard.spokenText,'千叶澪前往横滨遥处');assert.match(otherBoard.geoComment,/^<!--location info/);
   assert.equal(run({destinationActor:null},true).spokenText,'千叶澪前往书店');
   assert.equal(run({originActor:null},true).spokenText,'{{user}}前往横滨遥处');
   assert.equal(run({originActor:null},false).spokenText,'前往横滨遥处');

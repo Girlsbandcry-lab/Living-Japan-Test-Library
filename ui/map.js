@@ -1709,8 +1709,10 @@ export function mountMap(ui, initialState = ui.state) {
     const previous = {origin:state.routeOrigin, destination:state.routeDestination};
     const actors = state.castRouteActors ||= {};
     if (actor) {
-      const alreadySet = routeActor(kind)?.id === actor.id && previous[kind]?.id === entity.id;
-      actors[kind] = alreadySet ? null : {id:actor.id, name:actor.name, placeId:entity.id, boardId:board?.id || 'japan', chat};
+      const sourceBoard = actor.boardId || entity.boardId || board?.id || 'japan';
+      const previousActor = routeActor(kind);
+      const alreadySet = previousActor?.id === actor.id && previousActor.boardId === sourceBoard && previous[kind]?.id === entity.id;
+      actors[kind] = alreadySet ? null : {id:actor.id, name:actor.name, placeId:entity.id, boardId:sourceBoard, chat};
       if (kind === 'origin') state.routeOrigin = alreadySet ? null : entity;
       else state.routeDestination = alreadySet ? null : entity;
     } else {
@@ -2181,6 +2183,7 @@ export function mountMap(ui, initialState = ui.state) {
     }
     if (!desktop && local.full) bottomSheet?.refresh();
     if (packageNotice && interactionViewport) (local.full ? surface : interactionViewport).append(packageNotice);
+    toolbarClearance.refresh();
     renderCastMapPickBar();
     if (updateCast && layoutActive) castTracking?.refresh();
     renderBrandControl();
@@ -2531,7 +2534,7 @@ export function mountMap(ui, initialState = ui.state) {
     onMode:chooseTravel, onClear:clearEndpoints, onDepart:departFromRoster,
     notify: message => ui.notify(message),
   });
-  const stopToolbarClearance = mountToolbarClearance($$(desktop ? '.zoom7' : '.zoom'), () => castTracking.reposition());
+  const toolbarClearance = mountToolbarClearance($$(desktop ? '.zoom7' : '.zoom'), () => castTracking.reposition());
   syncModeButtons();
   if (desktop) $('.density7').hidden = false;
   const categoryResize=new ResizeObserver(entries=>{
@@ -2631,5 +2634,5 @@ export function mountMap(ui, initialState = ui.state) {
     if (desktop && local.fullMapDock.desktop) local.details = !local.fullMapDock.desktop.collapsed;
     if (splitter && !desktop) splitter.useState(local.splitHeights ||= preparedHeights || {});
   }
-  return { render, renderCastPositions, select, locate, clearSearch, focusIntent, focusCurrent, setRegion, setFullMap, renderBrandControl, beginPositionPick, previewPosition, beginLivingAreaDraw, cancelLivingAreaDraw, isLivingAreaDrawing:()=>Boolean(areaDrawing), prewarm, useLiveState, suspendLayout, activateLayout, destroy() { stopToolbarClearance(); castTracking?.destroy(); areaDrawing?.control?.destroy(); clearTimeout(livingOutlineTimer); touchEvents.abort(); readResize?.disconnect(); ++focusRequest; dead = true; if (layoutActive) invalidateSearch(); composingInput = null; splitter?.destroy(); bottomSheet?.destroy(); parentSelection.destroy(); relatedSelection.destroy(); routeRefresh.destroy(); if (map && layoutActive) state.mapView = map.getView(); map?.destroy(); document.defaultView?.removeEventListener('blur', leaveMapWindow); document.removeEventListener('click', handleClick); document.removeEventListener('dblclick', doubleClick); document.removeEventListener('change', pageChange); document.removeEventListener('keydown', pageKeyDown); } };
+  return { render, renderCastPositions, select, locate, clearSearch, focusIntent, focusCurrent, setRegion, setFullMap, renderBrandControl, beginPositionPick, previewPosition, beginLivingAreaDraw, cancelLivingAreaDraw, isLivingAreaDrawing:()=>Boolean(areaDrawing), prewarm, useLiveState, suspendLayout, activateLayout, destroy() { toolbarClearance.destroy(); castTracking?.destroy(); areaDrawing?.control?.destroy(); clearTimeout(livingOutlineTimer); touchEvents.abort(); readResize?.disconnect(); ++focusRequest; dead = true; if (layoutActive) invalidateSearch(); composingInput = null; splitter?.destroy(); bottomSheet?.destroy(); parentSelection.destroy(); relatedSelection.destroy(); routeRefresh.destroy(); if (map && layoutActive) state.mapView = map.getView(); map?.destroy(); document.defaultView?.removeEventListener('blur', leaveMapWindow); document.removeEventListener('click', handleClick); document.removeEventListener('dblclick', doubleClick); document.removeEventListener('change', pageChange); document.removeEventListener('keydown', pageKeyDown); } };
 }
