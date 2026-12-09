@@ -167,6 +167,15 @@ test('三种窗口昼夜点选、修改图钉和头像、照片中心裁为64方
     if(layout==='desktop')shell.className='work7';
     drawer.className='lj-map-cast-drawer';drawer.dataset.rosterLayout=layout;
     drawer.append(root);shell.append(drawer);document.body.replaceChildren(shell);
+    const path=document.createElement('div');path.className='lj-map-breadcrumb';path.textContent='东京站';
+    shell.prepend(path);
+    for(const page of ['map','fullmap']) {
+      shell.dataset.pageRoot=page;
+      ok((getComputedStyle(path).display==='none')===(layout==='mobile'),'打开名录时的地图路径 '+layout+page);
+      drawer.hidden=true;ok(getComputedStyle(path).display!=='none','收起后恢复当前地图路径');
+      path.hidden=true;drawer.hidden=false;drawer.hidden=true;ok(path.hidden,'地图原本隐藏的路径继续隐藏');
+      path.hidden=false;drawer.hidden=false;
+    }
     const values=new Map(), storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
     const context={characterId:0,characters:[{name:'主角',avatar:'a.png'}],chatId:'A',accountStorage:storage};
     const snap={chatId:'A',anchoredCharacters:[{name:'主角',home:{path:'东京·旧居',entityId:'fixed'}}],

@@ -34,6 +34,7 @@
   display:grid; place-items:center; width:100%; height:var(--lj-cast-action-height,32px);
   border:1px solid var(--control-line,var(--line)); border-radius:6px; box-sizing:border-box;
 }
+.lj-cast-route-footer[data-mobile="true"][data-selected="false"] { padding-block-start:calc(var(--lj-cast-touch,38px) - var(--lj-cast-action-height,32px)); }
 .lj-cast-route-footer[data-mobile="true"][data-selected="false"] [data-cast-route-action="close"] { min-width:var(--lj-cast-close-wide,72px); }
 [data-theme="night"] .lj-cast-route-footer [data-cast-route-action="depart"] { color:#9bd8bc; background:rgba(52,130,96,.22); border-color:rgba(126,196,154,.5); }
 [data-theme="night"] .lj-cast-route-footer [data-cast-route-action="clear"] { color:#f2b86c; background:rgba(204,124,34,.18); }

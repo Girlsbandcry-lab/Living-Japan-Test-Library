@@ -116,7 +116,7 @@ test('the recorded search medals retain their archived Round 8 position and ride
 });
 
 test('a compact map leaves room for the expanded tools and restores the chosen height when they close',()=>{
-  let resized, toolsBottom=0, modesGap=5;
+  let resized, toolsBottom=0, modesGap=5, rosterHeight=0;
   const handlers=new Map(),attrs=new Map(),observed=new Set(),windowEvents=new Map(),gestures=[];
   const view={getComputedStyle:()=>({bottom:toolsBottom+"px",getPropertyValue:()=>modesGap+"px"}),addEventListener:(key,fn)=>windowEvents.set(key,fn),removeEventListener:key=>windowEvents.delete(key),ResizeObserver:class{
     constructor(fn){resized=fn} observe(node){observed.add(node)} disconnect(){}
@@ -126,9 +126,14 @@ test('a compact map leaves room for the expanded tools and restores the chosen h
     getBoundingClientRect:()=>({height:820}),style:{gridTemplateRows:'',setProperty(){},removeProperty(){}}};
   const level={offsetTop:0,offsetHeight:35},zoom={offsetHeight:129};
   const map={querySelector:s=>s==='.zoom'?zoom:level,getBoundingClientRect:()=>({height:parseFloat(page.style.gridTemplateRows)||319})};
-  const state={mobile:180},split=mountMapSplitter({page,map,feed:{classList:{contains:()=>false}},state,layout:'mobile',onResizeGesture:(active,commit=true)=>gestures.push([active,commit])});
+  const state={mobile:180},split=mountMapSplitter({page,map,feed:{classList:{contains:()=>false}},state,layout:'mobile',getMinMapHeight:()=>rosterHeight,onResizeGesture:(active,commit=true)=>gestures.push([active,commit])});
   assert.equal(parseFloat(page.style.gridTemplateRows),180);
   assert.ok(observed.has(level));
+  rosterHeight=325;resized();
+  assert.equal(parseFloat(page.style.gridTemplateRows),325);
+  assert.equal(state.mobile,180);
+  rosterHeight=0;resized();
+  assert.equal(parseFloat(page.style.gridTemplateRows),180);
   level.offsetHeight=137;resized();
   assert.equal(parseFloat(page.style.gridTemplateRows),271);
   assert.equal(attrs.get('aria-valuemin'),'271');
