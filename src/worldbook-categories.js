@@ -5,6 +5,12 @@ import { taskSystemPrompt } from './task-system-prompts.js';
 const cacheId = 'living_japan_worldbook_categories_v3';
 const singleLine = text => String(text ?? '').replace(/[\r\n\t|]+/gu,' ').trim();
 
+export const UNCATEGORIZED = '未分类';
+export function worldbookCategory(value) {
+  const label=String(value ?? '').trim();
+  return !label || ['未知','不明','未分类'].includes(label) ? UNCATEGORIZED : label;
+}
+
 function directory(entries) {
   const byName = new Map();
   for (const e of entries) {
@@ -32,7 +38,7 @@ function findCached(books, prompt, storage) {
     const entry = cache.find(row => row.name === book.name && row.prompt === prompt && row.signature === book.rows.join('\n'));
     if (!entry || !Array.isArray(entry.tags) || entry.tags.length !== book.rows.length || !entry.tags.every(tag => typeof tag === 'string' && tag)) return null;
     let index = 0;
-    for (const key of book.byUid.values()) tags.set(key,entry.tags[index++]);
+    for (const key of book.byUid.values()) tags.set(key,worldbookCategory(entry.tags[index++]));
   }
   return tags;
 }
@@ -51,33 +57,29 @@ function remember(books, tags, prompt, storage) {
 
 export function parseWorldbookCategories(raw, books) {
   const tags = new Map();
-  const problems = [];
   function assign(book,uid,category) {
     const key = book.byUid.get(uid);
-    if (!key || tags.has(key)) {
-      problems.push((key ? '重复' : '未知')+' UID '+uid);
-      return;
-    }
-    tags.set(key,category);
+    if (!key) return;
+    const prior = tags.get(key);
+    tags.set(key,prior && prior !== category ? UNCATEGORIZED : category);
   }
-  for (const line of String(raw || '').replace(/^```[^\n]*\n|\n```\s*$/gu,'').trim().split(/\r?\n/u)) {
-    if (!line.trim()) continue;
-    const match = /^\s*B(\d+)\s*[|｜]\s*([^|｜]+?)\s*[|｜]\s*(.+?)\s*$/iu.exec(line);
+  for (const line of String(raw || '').trim().split(/\r?\n/u)) {
+    const match = /^\s*B(\d+)\s*[|｜]\s*([^|｜]*)[|｜]\s*(.+?)\s*$/iu.exec(line);
     const book = match && books[Number(match[1])-1];
-    if (!book) { problems.push('无法识别的分类行'); continue; }
-    const category = match[2].trim();
-    for (const token of match[3].split(/[,，、\s]+/u).filter(Boolean)) {
-      const range = /^(\d+)\s*[-–~～]\s*(\d+)$/u.exec(token);
+    if (!book) continue;
+    const category = worldbookCategory(match[2]);
+    const ids = match[3].replace(/(\d)\s*[-–~～]\s*(?=\d)/gu,'$1-');
+    for (const token of ids.split(/[,，、\s]+/u).filter(Boolean)) {
+      const range = /^(\d+)-(\d+)$/u.exec(token);
       if (!range) { assign(book,token,category); continue; }
       const start=Number(range[1]), end=Number(range[2]);
-      if (end < start || !book.byUid.has(range[1]) || !book.byUid.has(range[2])) { problems.push('未知 UID 区间 '+token); continue; }
+      if (end < start || !book.byUid.has(range[1]) || !book.byUid.has(range[2])) continue;
       for (const uid of book.byUid.keys()) if (Number(uid)>=start && Number(uid)<=end) assign(book,uid,category);
     }
   }
-  const total = books.reduce((sum,book)=>sum+book.byUid.size,0);
-  if (problems.length || tags.size !== total) {
-    const missing = books.flatMap((book,index)=>[...book.byUid].filter(([,key])=>!tags.has(key)).map(([uid])=>'B'+(index+1)+'/'+uid));
-    throw new Error('AI 回单未能逐条对齐（'+tags.size+'/'+total+'）'+(missing.length?'，漏 '+missing.length+' 条，如 '+missing.slice(0,4).join('、'):'')+(problems.length?'，'+problems[0]:'')+'。可以重新分类。');
+  if (!tags.size) throw new Error('AI 回单没有匹配到本次目录的 UID，未保存分类。');
+  for (const book of books) for (const key of book.byUid.values()) {
+    if (!tags.has(key)) tags.set(key,UNCATEGORIZED);
   }
   return tags;
 }

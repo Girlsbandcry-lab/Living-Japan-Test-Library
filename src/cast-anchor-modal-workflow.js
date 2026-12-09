@@ -1,6 +1,6 @@
 import { anchorDraftId, readAnchorDraft, restoreAnchorDraft, saveAnchorDraft } from './cast-anchor-draft.js';
 import { makeSlottedMessage, worldbookFramePart } from './sub-api-preset-frame.js';
-import {cachedWorldbookCategories} from './worldbook-categories.js';
+import {cachedWorldbookCategories, UNCATEGORIZED} from './worldbook-categories.js';
 import { createAnchorBudgetSource } from './cast-anchor-request-budget.js';
 import { buildAreaSuggestionMessages } from './cast-anchor-area-suggestion.js';
 import { prepareCandidateBatch } from './cast-anchor-candidates.js';
@@ -283,7 +283,9 @@ export function createAnchorWorkflow({
       modalState.aiQuickTags=tags;
       modalState.pickerState ||= {};
       if (!modalState.pickerState.sortChosen) modalState.pickerState.sort='groups';
-      setStatus('已按 UID 核对全部 '+tags.size+' 条，共 '+new Set(tags.values()).size+' 个细类。','ok');
+      const unknown=[...tags.values()].filter(tag=>tag===UNCATEGORIZED).length;
+      const kinds=new Set(tags.values()); kinds.delete(UNCATEGORIZED);
+      setStatus('已整理 '+tags.size+' 条目录，'+kinds.size+' 个细类'+(unknown?'，另有 '+unknown+' 条未分类':'')+'。',unknown?'warn':'ok');
     } catch (err) {
       if (owner===modalState.chatSignature && activeEntries===modalState.wbEntries) setStatus('目录分类未完成：'+(err.message||err),'error');
     } finally {

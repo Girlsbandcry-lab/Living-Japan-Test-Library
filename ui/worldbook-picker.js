@@ -1,3 +1,4 @@
+import {worldbookCategory} from '../src/worldbook-categories.js';
 import {comparePhoneticHeadNames} from '../src/cast-character-reader.js';
 import {esc} from './dom.js';
 
@@ -11,14 +12,15 @@ export function mountWorldbookPicker(host, {
   if (!host) return;
   const byKey = new Map(entries.map(e=>[e.entryKey,e]));
   const counts = new Map(), lightCounts={blue:0,green:0,grey:0};
+  const categoryOf=entry=>worldbookCategory(tags.get(entry.entryKey));
   for (const entry of entries) {
     lightCounts[entry.light]++;
-    const tag=tags.get(entry.entryKey);
-    if (tag) counts.set(tag,(counts.get(tag)||0)+1);
+    const tag=categoryOf(entry);
+    counts.set(tag,(counts.get(tag)||0)+1);
   }
   Object.assign(state,{
     filter:state.filter?.startsWith('ai:')&&!counts.has(state.filter.slice(3))?'all':state.filter||'all',
-    query:state.query||'',sort:state.sort||(counts.size?'groups':'default'),purpose:state.purpose||purposes[0][0],
+    query:state.query||'',sort:state.sort||(tags.size?'groups':'default'),purpose:state.purpose||purposes[0][0],
   });
   const totals=()=>entries.filter(e=>getPurpose(e)).length;
   const options=(values,current)=>values.map(([k,v])=>`<option value="${esc(k)}" ${k===current?'selected':''}>${esc(v)}</option>`).join('');
@@ -58,12 +60,12 @@ export function mountWorldbookPicker(host, {
   }
   function drawRows() {
     const q=state.query.trim().toLowerCase(), f=state.filter;
-    visible=entries.filter(e=>(f==='all'||(f==='selected'&&getPurpose(e))||f===e.light||(f.startsWith('ai:')&&tags.get(e.entryKey)===f.slice(3)))&&
-      (!q||[e.title,e.bookName,e.uid,...(e.keys||[]),tags.get(e.entryKey)].join(' ').toLowerCase().includes(q)));
+    visible=entries.filter(e=>(f==='all'||(f==='selected'&&getPurpose(e))||f===e.light||(f.startsWith('ai:')&&categoryOf(e)===f.slice(3)))&&
+      (!q||[e.title,e.bookName,e.uid,...(e.keys||[]),categoryOf(e)].join(' ').toLowerCase().includes(q)));
     if (['phonetic_asc','phonetic_desc','core_asc'].includes(state.sort)) visible.sort((a,b)=>comparePhoneticHeadNames(a.title,b.title,state.sort==='phonetic_desc'?'desc':'asc',{stripRoutePrefix:state.sort==='core_asc'}));
     const groups=new Map(), grouped=counts.size>0 && state.sort==='groups' && !f.startsWith('ai:');
     for(const e of visible){
-      const name=grouped?(tags.get(e.entryKey)||'未分类'):'';
+      const name=grouped?categoryOf(e):'';
       if(!groups.has(name))groups.set(name,[]);
       groups.get(name).push(e);
     }
@@ -111,7 +113,7 @@ export function mountWorldbookPicker(host, {
       return;
     }
     if(act==='read'){state.lastRead=target.closest('[data-wbp-row]').dataset.wbpRow;onRead?.(byKey.get(state.lastRead));return;}
-    if(act==='classify'){onClassify?.(counts.size>0);return;}
+    if(act==='classify'){onClassify?.(tags.size>0);return;}
     if(!['all','invert','blue','clear'].includes(act))return;
     const targets=act==='clear'?entries:act==='blue'?entries.filter(e=>e.light==='blue'):visible;
     for (const e of targets) {

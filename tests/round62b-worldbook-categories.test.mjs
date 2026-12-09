@@ -4,7 +4,7 @@ import {aiQuickClassifyWorldbookEntries,cachedWorldbookCategories} from '../src/
 import {worldbookPickerEntries} from '../src/cast-character-reader.js';
 import {runLayoutCheck,systemBrowser} from './helpers/browser-layouts.mjs';
 
-test('1640 条目录与重号附书各有明确归属，漏号/重号/陌生号不进缓存，正文从未进入请求',async()=>{
+test('1640 条目录与重号附书各有明确归属，漏号和冲突保留为未分类、陌生号忽略，正文从未进入请求',async()=>{
   const data=Object.fromEntries(Array.from({length:1640},(_,uid)=>[uid,{uid,disable:uid<918,constant:uid%2===0,
     comment:uid===20?'小雪的放学后打工事件':'目录'+uid,key:['小雪'],content:'绝不可发送的正文',position:uid%2}]));
   const original=JSON.stringify(data);
@@ -26,9 +26,16 @@ test('1640 条目录与重号附书各有明确归属，漏号/重号/陌生号�
   assert.equal(calls,1);assert.equal(tags.size,1641);assert.equal(tags.get('附书::20'),'影视资料');
   assert.equal(tags.get('小说本体::20'),'日常打工事件');assert.equal(JSON.stringify(data),original);
   assert.equal(cachedWorldbookCategories(entries,{},storage).size,1641);
-  for(const [reply,error] of [['B1|旧题材|0-1638\nB2|附书|20',/漏 1/],['B1|甲|0-1639\nB1|乙|43\nB2|附书|20',/重复 UID 43/],['B1|甲|0-1639,8000\nB2|附书|20',/未知 UID 8000/]]){
-    await assert.rejects(aiQuickClassifyWorldbookEntries({entries,storage,forceRefresh:true,send:async()=>reply}),error);
-    assert.deepEqual(cachedWorldbookCategories(entries,{},storage),tags);
+  const reply='B1|学院|0 - 1630,8000\nB1|学院|0\nB1|打工|43\nB1||1631\nB1|不明|1632\nB1|未知|1633\nB2|附书|20\nB99|错误书|1';
+  const partial=await aiQuickClassifyWorldbookEntries({entries,storage,forceRefresh:true,send:async()=>reply});
+  assert.equal(partial.size,1641);
+  for(const uid of [43,1631,1632,1633,1639])assert.equal(partial.get('小说本体::'+uid),'未分类');
+  assert.equal(partial.get('小说本体::20'),'学院');assert.equal(partial.get('附书::20'),'附书');
+  assert.equal(partial.get('小说本体::0'),'学院');assert.equal(partial.has('小说本体::8000'),false);
+  assert.deepEqual(cachedWorldbookCategories(entries,{},storage),partial);
+  for(const invalid of ['','没有可读回单','B1|陌生号|8000','B3|其他书|20']){
+    await assert.rejects(aiQuickClassifyWorldbookEntries({entries,storage,forceRefresh:true,send:async()=>invalid}),/没有匹配/);
+    assert.deepEqual(cachedWorldbookCategories(entries,{},storage),partial);
   }
   assert.equal(cachedWorldbookCategories([{...entries[0],light:'blue'},...entries.slice(1)],{},storage),null);
 });
@@ -60,6 +67,14 @@ test('共享选择器三端日夜灯态、全量正反选、清空及悬浮抽�
       host.querySelector('[data-wbp-filter="grey"]').click();host.querySelector('[data-wbp-check]').click();check(selected.size===135,'手选灰灯');
       button('batch').click();button('clear').click();check(!selected.size,'全清');
       button('batch').click();button('blue').click();check(selected.size===67,'蓝灯快选');
+      let refresh=null;
+      mountWorldbookPicker(host,{entries,tags:new Map(),state:{},getPurpose:()=>'',setPurpose:()=>{},onClassify:force=>{refresh=force}});
+      const unknown=host.querySelector('[data-wbp-filter="ai:未分类"]');
+      check(unknown?.textContent.includes('(200)'),'首次打开全部条目可由未分类筛出');
+      unknown.click();
+      check(host.querySelectorAll('[data-wbp-row]').length>0,'首次未分类筛选看得到原条目');
+      check(host.querySelector('[data-wbp-act=classify]').textContent==='AI 细分类','未分类未虚构成功状态');
+      host.querySelector('[data-wbp-act=classify]').click();check(refresh===false,'首次点击不应跳过缓存查验');
       const manyTags=new Map(entries.map((e,i)=>[e.entryKey,'校园支线角色与事件'+(i%135)]));
       mountWorldbookPicker(host,{entries,tags:manyTags,state:{},getPurpose:()=>'',setPurpose:()=>{}});
       const filters=host.querySelector('[data-wbp-filters]'), last=filters.lastElementChild;
