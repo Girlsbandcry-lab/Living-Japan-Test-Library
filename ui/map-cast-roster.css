@@ -96,7 +96,9 @@ body[data-theme=night] [data-cast-tone="3"] { --cast-tone:#d3beeb;--cast-wash:#b
 .lj-map-cast-drawer[data-roster-layout=mobile]>header :is([data-cast-refine],[data-cast-close]) { display:none }
 .lj-map-cast-drawer[data-roster-layout=mobile] :is(.lj-roster-actions button,.lj-roster-here,.lj-roster-pin,.lj-roster-edit,header button) { min-height:28px }
 .lj-map-cast-drawer[data-roster-layout=mobile] :is(.lj-roster-pin,.lj-roster-edit) { min-width:28px }
-.lj-cast-roster--tight>header { min-height:29px;padding-block:0 }
-.lj-cast-roster--tight [data-roster-focus] { padding-block:1px }
-.lj-cast-roster--tight .lj-roster-list>li { padding-block:2px;gap:1px }
-.lj-cast-roster--tight .lj-cast-route-footer { padding-block:2px }
+.lj-cast-roster--tight:has(>footer[data-complete=true]) {
+  >header { min-height:29px;padding-block:0 }
+  [data-roster-focus] { padding-block:1px }
+  .lj-roster-list>li { padding-block:2px;gap:1px }
+  .lj-cast-route-footer { padding-block:2px }
+}

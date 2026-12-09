@@ -59,7 +59,7 @@ export function createMapCastRosterLayout(drawer,isFull) {
     const {x,t,b}=best || {x:targetX,t:topPad,b:H-4};
     const range=b-t;
     const header=drawer.querySelector('header'), footer=drawer.querySelector('footer'), focus=drawer.querySelector('[data-roster-focus]');
-    drawer.classList.toggle('lj-cast-roster--tight',phone && range<220 && footer.dataset.complete==='true');
+    drawer.classList.toggle('lj-cast-roster--tight',phone && range<220);
     const fixed=header.offsetHeight+(focus?.offsetHeight || 0)+(footer?.offsetHeight || 0)+2;
     let bottom=full && phone && range>fixed+120?Math.min(b,H-44):b;
     const visibleMid=(t+b)/2;
