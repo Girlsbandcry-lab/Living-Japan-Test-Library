@@ -631,6 +631,8 @@ export function mountMaterials(ui) {
     });
     const selCounter = toolbar.querySelector('[data-selected-count]');
     if (selCounter) selCounter.textContent = `已选 ${selected.length} 项`;
+    const clearSelection = toolbar.querySelector('[data-material-action="none"]');
+    if (clearSelection) clearSelection.dataset.clearReady = String(selected.length > 0);
     toolbar.querySelectorAll('[data-material-action="bulk-on"],[data-material-action="bulk-off"]').forEach(btn => {
       btn.disabled = !selected.length || busy;
     });
