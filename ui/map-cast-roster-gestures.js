@@ -10,6 +10,18 @@ export function bindMapCastRosterGestures({drawer, toggles, isPhone, isFull, clo
   const interactive='button,a,input,textarea,select,label,summary,[role="button"]';
   const head=node=>node.closest?.('[data-cast-roster-head],header');
   const visible=()=>!drawer.hidden && drawer.getClientRects().length>0 && (!view.frameElement || view.frameElement.getClientRects().length>0);
+  function startSwipe(node,x,y) {
+    const scroller=list();
+    return {x,y,fromListTop:scroller?.contains(node) && scroller.scrollTop<=0};
+  }
+  function finishSwipe(start,x,y) {
+    if (!start || drawer.hidden) return false;
+    const dx=x-start.x, dy=y-start.y;
+    const right=dx>=36 && dx>Math.abs(dy);
+    const down=isFull() && start.fromListTop && list()?.scrollTop<=0 && dy>=36 && dy>Math.abs(dx);
+    if (!right && !down) return false;
+    close();return true;
+  }
 
   function down(event) {
     lastUp=null;
@@ -23,7 +35,8 @@ export function bindMapCastRosterGestures({drawer, toggles, isPhone, isFull, clo
     const header=inside(node) && head(node);
     const drag=header && !node.closest(interactive) && canDrag?.() && dragBy;
     gesture={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,
-      moved:false,drag,outside:!inside(node) && !isToggle(node)};
+      moved:false,drag,outside:!inside(node) && !isToggle(node),
+      swipe:isPhone() && inside(node) ? startSwipe(node,event.clientX,event.clientY) : null};
     if (drag) {
       header.setPointerCapture?.(event.pointerId);
       event.preventDefault();
@@ -43,6 +56,7 @@ export function bindMapCastRosterGestures({drawer, toggles, isPhone, isFull, clo
     if (gesture?.id!==event.pointerId) return;
     move(event);
     const g=gesture; gesture=null;
+    if (finishSwipe(g.swipe,event.clientX,event.clientY)) { swipe=null; return; }
     const end=event.target.ownerDocument?.elementFromPoint(event.clientX,event.clientY) || event.target;
     if (drawer.hidden || g.moved || !g.outside || inside(end) || isToggle(end)) return;
     lastUp={closed:false};
@@ -67,18 +81,14 @@ export function bindMapCastRosterGestures({drawer, toggles, isPhone, isFull, clo
   function touchStart(event) {
     swipe=null;
     if (drawer.hidden || !isPhone() || event.touches.length!==1) return;
-    const finger=event.touches[0], scroller=list();
-    swipe={id:finger.identifier,x:finger.clientX,y:finger.clientY,
-      fromListTop:scroller?.contains(event.target) && scroller.scrollTop<=0};
+    const finger=event.touches[0];
+    swipe={id:finger.identifier,...startSwipe(event.target,finger.clientX,finger.clientY)};
   }
   function touchEnd(event) {
     const start=swipe; swipe=null;
     if (!start || event.touches.length || drawer.hidden) return;
     const finger=Array.from(event.changedTouches).find(t=>t.identifier===start.id);
-    if (!finger) return;
-    const dx=finger.clientX-start.x, dy=finger.clientY-start.y;
-    if ((dx>=36 && dx>Math.abs(dy)) ||
-        (isFull() && start.fromListTop && list()?.scrollTop<=0 && dy>=36 && dy>Math.abs(dx))) close();
+    if (finger) finishSwipe(start,finger.clientX,finger.clientY);
   }
   const capture={capture:true,signal};
   for (const target of new Set([doc,view.frameElement?.ownerDocument].filter(Boolean))) {

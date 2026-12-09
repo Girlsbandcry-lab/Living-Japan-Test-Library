@@ -9,9 +9,9 @@ test('名录净点、真实地图空白通知、多指、关闭键和手机列�
       '<section style="position:absolute;top:0;left:100px"><header>名录</header><div class="lj-cast-roster-list" style="height:50px;overflow:auto"><div style="height:150px">角色</div></div></section></main>';
     const drawer=document.querySelector('section'), outside=document.querySelector('main'), toggle=outside.querySelector('button');
     const list=drawer.querySelector('.lj-cast-roster-list');
-    let phone=false,full=false,restore=false;
+    let phone=false,full=false,restore=false,closes=0;
     const control=bindMapCastRosterGestures({drawer,toggles:[toggle],isPhone:()=>phone,isFull:()=>full,
-      close:focus=>{drawer.hidden=true;restore=focus;}});
+      close:focus=>{closes++;drawer.hidden=true;restore=focus;}});
     const check=(value,label)=>{if(!value)throw new Error(label);};
     const pointer=(type,x,id=1,primary=true)=>outside.dispatchEvent(new PointerEvent(type,{bubbles:true,clientX:x,clientY:75,pointerId:id,button:0,isPrimary:primary}));
     pointer('pointerdown',35);pointer('pointermove',85);pointer('pointermove',35);pointer('pointerup',35);
@@ -37,6 +37,15 @@ test('名录净点、真实地图空白通知、多指、关闭键和手机列�
     drawer.hidden=false;swipe(5,70);check(!drawer.hidden,'常规版上下滚列表');
     full=true;list.scrollTop=30;swipe(2,55);check(!drawer.hidden,'大图已滚动不吃掉下滑');
     list.scrollTop=0;swipe(2,36);check(drawer.hidden,'大图从列表顶端下拉');
+    const pen=(type,x,y)=>list.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:7,pointerType:'pen',button:0,isPrimary:true,clientX:x,clientY:y}));
+    drawer.hidden=false;const previous=closes;
+    pen('pointerdown',110,20);pen('pointermove',146,22);pen('pointerup',146,22);
+    check(drawer.hidden&&closes===previous+1,'手机布局触控笔单指右滑36只收一次');
+    drawer.hidden=false;list.scrollTop=24;
+    pen('pointerdown',110,20);pen('pointerup',111,57);
+    check(!drawer.hidden,'已有滚动位置的触控笔下滑保留名录');
+    list.scrollTop=0;pen('pointerdown',110,20);pen('pointerup',112,56);
+    check(drawer.hidden,'手机全图触控笔从顶部下拉36');
     drawer.hidden=false;outside.hidden=true;
     const escape=new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true});
     parent.document.dispatchEvent(escape);
