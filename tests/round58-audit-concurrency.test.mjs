@@ -1,3 +1,4 @@
+import { landedReply } from './helpers/landed-reply.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -90,9 +91,9 @@ test('只跳过当前聊天的右滑待确认，另一聊天可继续确认', as
   const a = makeChat('chat-a'), b = makeChat('chat-b');
   let current = a;
   const { extractor, records } = castHarness(() => current);
-  await extractor.onGenerationEnded({ requestType: 'swipe' });
+  await extractor.onGenerationEnded({ replyTarget:landedReply(current), requestType: 'swipe' });
   current = b;
-  await extractor.onGenerationEnded({ requestType: 'swipe' });
+  await extractor.onGenerationEnded({ replyTarget:landedReply(current), requestType: 'swipe' });
   assert.equal(extractor.markPendingSwipesSkippedOnNextSend(), true);
   assert.equal(extractor.getSwipeConfirmState(0), 'skipped');
   current = a;

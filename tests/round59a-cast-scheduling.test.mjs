@@ -1,3 +1,4 @@
+import { landedReply } from './helpers/landed-reply.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -56,11 +57,11 @@ test('仅确认的本人新楼放行，空缓存连续右滑和完全重生成�
   const ctx = {
     ConnectionManagerRequestService:{getSupportedProfiles:()=>[{id:'fixture'}]},
     chatId:'round59a-a', chat:[{is_user:true, mes:'明天在车站见。'},{is_user:false, mes:'候选一', swipe_id:0, swipes:['候选一']}],
-    eventTypes:{MESSAGE_SENT:'MESSAGE_SENT'},
+    eventTypes:{MESSAGE_SENT:'MESSAGE_SENT', GENERATE_AFTER_DATA:'GENERATE_AFTER_DATA'},
     eventSource:{on:(name, fn) => events.set(name,fn), removeListener:name => events.delete(name)},
-    macros:{register(){}, registry:{unregisterMacro(){}}}, powerUserSettings:{experimental_macro_engine:true},
+    macros:{register(name, def){macros.set(name, def.handler);}, registry:{unregisterMacro(){}}}, powerUserSettings:{experimental_macro_engine:true},
   };
-  const events = new Map();
+  const events = new Map(), macros = new Map();
   const store = {read:()=>state};
   const getContext = () => ctx;
   const semantic = createPreSendFastSemanticController({document:null,getContext,
@@ -75,7 +76,7 @@ test('仅确认的本人新楼放行，空缓存连续右滑和完全重生成�
   try {
     for (const kind of ['swipe','swipe','regenerate']) {
       await events.get('GENERATION_AFTER_COMMANDS')(kind,{},false);
-      assert.equal((await position.onGenerationEnded({requestType:kind})).status, 'pending_swipe_confirm');
+      assert.equal((await position.onGenerationEnded({ replyTarget:landedReply(ctx),requestType:kind})).status, 'pending_swipe_confirm');
       assert.equal(position.getSwipeConfirmState(1), 'pending');
     }
     assert.deepEqual([semanticSends,positionSends],[0,0]);
@@ -91,7 +92,7 @@ test('仅确认的本人新楼放行，空缓存连续右滑和完全重生成�
     ctx.chat[1].mes = '候选二';
     ctx.chat[1].swipe_id = 1;
     ctx.chat[1].swipes.push('候选二');
-    await position.onGenerationEnded({requestType:'swipe'});
+    await position.onGenerationEnded({ replyTarget:landedReply(ctx),requestType:'swipe'});
     await events.get('GENERATION_AFTER_COMMANDS')('normal',{automatic_trigger:true},false);
     ctx.chat.push({is_user:true,mes:'自动发出的测试文字'});
     await events.get('MESSAGE_SENT')(2);
@@ -100,6 +101,8 @@ test('仅确认的本人新楼放行，空缓存连续右滑和完全重生成�
     ctx.chat.push({is_user:true,mes:'明天去车站'});
     await events.get('MESSAGE_SENT')(3);
     await events.get('MESSAGE_SENT')(3);
+    assert.equal(semanticSends, 0, '确认用户楼后仍应等到最终正文请求');
+    await events.get('GENERATE_AFTER_DATA')({prompt:macros.get(engine.data.macroName)()},false);
     assert.equal(position.getSwipeConfirmState(1), 'skipped');
     assert.deepEqual([semanticSends,positionSends],[1,1]);
   } finally {

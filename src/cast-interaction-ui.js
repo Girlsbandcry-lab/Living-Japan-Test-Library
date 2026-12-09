@@ -1317,7 +1317,7 @@ export function createCastInteractionUI({
             castModeStripHtml +
             castPanelRowHtml +
             '<button type="button" class="lj-mob-ctrl-btn" data-wide="true" data-cast-action="toggle-fast-semantic" aria-checked="' + fastSemOn + '">' +
-              '<span>模糊时间与地点辅助识别</span><b>' + (fastSemOn ? '开' : '关') + '</b>' +
+              '<span>发信前时空校准</span><b>' + (fastSemOn ? '开' : '关') + '</b>' +
             '</button>' +
             macroRowHtml +
             layerBtns +
@@ -1782,6 +1782,7 @@ export function createCastInteractionUI({
       const nextVal = currentSettings().preSendFastSemanticEnabled !== true;
       await store.update(draft => {
         (draft.livingJapanSettings ||= {}).preSendFastSemanticEnabled = nextVal;
+        draft.livingJapanSettings.preSendSemanticMode = nextVal ? 'light' : 'off';
         return draft;
       });
       return;

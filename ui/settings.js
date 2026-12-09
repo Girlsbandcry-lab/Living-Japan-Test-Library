@@ -522,8 +522,11 @@ export function mountSettings(ui,{renderInitially=true}={}) {
           'lj-mode-subrow'
         );
       } else if (castMode === 'sub_api') {
+        castRows += renderRichRow(tipLabel('场外生活推进', '同一时段内，同行者跟着当前地点走，场外人物接着做手上的事。换时段、跨日或有人进出场、联络时，副 AI 会结合角色资料、剧情纪要、先前行踪和附近店铺安排接下来的活动。'),
+          select('castOffstageInterval', String(value.castOffstageInterval ?? 0),
+            [['0','按生活时段推进'], ['6','同一时段满 6 轮也推进']]));
         castRows += renderRichRow(
-          `<span class="lj-subrow-accent">↳ 每轮回复后：后台记录角色位置所用的副接口</span>`,
+          `<span class="lj-subrow-accent">↳ 回复后角色定位接口</span>`,
           `<select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="postReplyCast" aria-label="后台记录角色位置副接口">${buildSubApiBindingOptionsHtml(value, bindings.postReplyCast)}</select>`,
           '',
           'lj-mode-subrow'
@@ -556,17 +559,23 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       : `<section class="set-group" id="lj-settings-cast-group"><h3 class="lj-mob-head-flex"><span>角色定位与故事视角</span>${castMode !== 'off' ? button('open-cast-panel', '角色常驻据点 ↗', false, '', 'soft lj-mob-head-action') : '<span class="save-note">已关闭</span>'}</h3>${castRows}</section>`;
 
     // Group 2: 聊天读取与时间地点识别
-    const fuzzyOn = value.preSendFastSemanticEnabled === true;
+    const semanticMode = value.preSendSemanticMode ?? (value.preSendFastSemanticEnabled ? 'light' : 'off');
+    const fuzzyOn = semanticMode !== 'off';
     let readingRows = renderRichRow(
-      tipLabel('模糊时间与地点辅助识别', '平时写清了具体店名或时间（如“去海滨幕张站”）无需开启，本地 0 秒直认；开启后，当对话只写“过两天去上次那家书店”等未带全名的说法时，发消息前由副接口辅助换算为具体日期与地图地点。'),
-      toggle('preSendFastSemanticEnabled', fuzzyOn, '模糊时间与地点辅助识别'),
-      '重点用途：仅在出现“过两天”“去上次那家书店”等没写全名的模糊说法时，发消息前用副接口辅助换算'
+      tipLabel('发信前时空校准', '轻语义用近期剧情辨认时间和地点。全局重语义找人时先看已知行踪和据点。遇到设定暗指或跳到另一个时段找人，再查本轮生效的角色资料和剧情纪要。'),
+      select('preSendSemanticMode', semanticMode, [['off', '关 · 本地识别'], ['light', '轻语义'], ['global', '全局重语义']])
     );
     if (fuzzyOn) {
-      const waitOpts = [['3', '最多等 3 秒'], ['5', '最多等 5 秒'], ['8', '最多等 8 秒'], ['12', '最多等 12 秒']];
-      const curWait = String([3, 5, 8, 12].includes(Number(value.preSendFastSemanticTimeoutSec)) ? Number(value.preSendFastSemanticTimeoutSec) : 5);
+      readingRows += renderRichRow('校准时机', select('preSendSemanticTrigger', value.preSendSemanticTrigger || 'smart',
+        [['smart', '智能按需'], ['always', '每轮校准']]));
+      readingRows += renderRichRow('发信前回看近期剧情', select('preSendRecentFloors', String(value.preSendRecentFloors ?? 2),
+        [0, 1, 2, 3, 4, 5].map(n => [String(n), n ? n + ' 楼' : '不附带'])));
+      if (semanticMode === 'global') readingRows += renderRichRow('发信前回看时地与角色标签', select('preSendTagFloors',
+        String(value.preSendTagFloors ?? 6), [5, 6, 7, 8].map(n => [String(n), n + ' 个有标签的楼层'])));
+      const waitOpts = [3, 5, 6, 8, 12, value.preSendFastSemanticTimeoutSec || 6].filter((n, i, a) => a.indexOf(n) === i).sort((a,b) => a-b).map(n => [String(n), '最多等 ' + n + ' 秒']);
+      const curWait = String(value.preSendFastSemanticTimeoutSec || 6);
       readingRows += renderRichRow(
-        `<span class="lj-subrow-accent">↳ 发消息前：模糊时间与地点辅助识别所用的副接口</span>`,
+        `<span class="lj-subrow-accent">↳ 发信前校准接口</span>`,
         `<div class="lj-fuzzy-sub-controls"><select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="fuzzyTimePlace" aria-label="模糊时间与地点辅助识别副接口">${buildSubApiBindingOptionsHtml(value, bindings.fuzzyTimePlace)}</select>${select('preSendFastSemanticTimeoutSec', curWait, waitOpts)}</div>`,
         '',
         'lj-mode-subrow'
@@ -1846,7 +1855,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       else {
         const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
         if (key.startsWith('layer:')) next.layers[key.slice(6)] = value;
-        else if (key === 'castHistoryKeepTurns' || key === 'castRuleDepth' || key === 'preSendFastSemanticTimeoutSec') next[key] = Number(value);
+        else if (['castHistoryKeepTurns','castRuleDepth','preSendFastSemanticTimeoutSec','preSendRecentFloors','preSendTagFloors','castOffstageInterval'].includes(key)) next[key] = Number(value);
         else next[key] = value;
         await session.runtime.saveSettings(next);
       }
@@ -2372,7 +2381,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     s.castNarrativeIdentity,
     s.castFarFloorMode,
     s.castHistoryKeepTurns,
-    s.preSendFastSemanticEnabled,
+    s.preSendSemanticMode, s.preSendSemanticTrigger, s.preSendRecentFloors, s.preSendTagFloors, s.castOffstageInterval,
     s.preSendFastSemanticTimeoutSec,
     s.subApiPresets,
     s.subApiBindings,

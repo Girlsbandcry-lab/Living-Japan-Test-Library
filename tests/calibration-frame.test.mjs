@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createCalibrationFrame} from '../src/calibration-frame.js';
+import {createSession} from '../src/session.js';
+
+test('只提取最终消息中获准并渲染的角色资料及数据库纪要，不重复展开背景', () => {
+  const frame=createCalibrationFrame();
+  const row=(world,uid,comment,content)=>({world,uid,comment,content});
+  const a=row('人物',7,'近况','EJS_SAMPLE'), b=row('资料',7,'总结条目1','DB_SAMPLE');
+  const c=row('人物',8,'未激活','PRIVATE'), d=row('其他',9,'无关','UNRELATED');
+  frame.rememberSources({characterLore:[a,c],globalLore:[b,d]});
+  const entries=new Map([[0,a],[1,b],[2,d]]);
+  frame.markFinalScan({state:{next:0},activated:{entries}});
+  const saved=[...entries.values()].map(r=>r.content);
+  assert.equal(a.content,'EJS_SAMPLE');
+  assert.equal(saved[2],d.content);
+  frame.confirm([...entries.values()]);
+  assert.equal(entries.get(0).content,'EJS_SAMPLE');
+  const payload={messages:[{role:'system',content:saved[0].replace('EJS_SAMPLE','42')+'\n'+saved[1]+'\n'+frame.anchor},
+    {role:'user',content:[{type:'text',text:frame.anchor},{type:'image_url',image_url:{url:'test'}}]}]};
+  const captured=frame.inspect(payload);
+  assert.deepEqual(captured.activatedLore,[{world:'人物',uid:7,title:'近况',content:'42'}]);
+  assert.equal(captured.databaseSummary,'[总结条目1]\nDB_SAMPLE');
+  frame.fill(payload,'书店内景');
+  const wire=JSON.stringify(payload);
+  assert.equal(wire.split('书店内景').length-1,1);
+  assert.doesNotMatch(wire,/⟦LJ|PRIVATE|UNRELATED/u);
+});
+
+test('正文实际出站前只校准一次，玩家原话、推进补充、查访对象与当轮回复页分别绑定',async()=>{
+  const target=testHost('global','sub_api');
+  const {emit,ctx,session,book,seen}=target;
+  await session.start();
+  await emit('GENERATION_STARTED','normal',{},false);
+  await emit('GENERATION_AFTER_COMMANDS','normal',{},false);
+  ctx.chat.push({is_user:true,mes:'数据库推进后的玩家输入'});
+  await emit('MESSAGE_SENT',ctx.chat.length-1);
+  const placeholder=target.macro();
+  const text=await book('已渲染42');
+  const prompt=[{role:'system',content:placeholder+text},{role:'user',content:'数据库推进后的玩家输入'}];
+  await emit('GENERATE_AFTER_DATA',{prompt},false);
+  assert.equal(seen.calls.length,0);
+  const payload={messages:structuredClone(prompt)};
+  await emit('CHAT_COMPLETION_SETTINGS_READY',payload);
+  assert.equal(seen.calls.length,1);
+  assert.equal(seen.calls[0].originalInput,'玩家原话');
+  assert.equal(seen.calls[0].progressionInput,'数据库推进后的玩家输入');
+  assert.deepEqual(seen.calls[0].activatedLore.map(x=>x.content),['已渲染42']);
+  assert.match(payload.messages[0].content,/背景.*\n.*春禾.*排练室/u);
+  assert.doesNotMatch(JSON.stringify(payload),/⟦LJ/u);
+  ctx.chat.push({is_user:false,swipe_id:0,mes:'新回复'});
+  await emit('MESSAGE_RECEIVED',ctx.chat.length-1,'normal');
+  await emit('GENERATION_ENDED');
+  await new Promise(resolve=>setTimeout(resolve,5));
+  assert.equal(seen.meta.replyTarget.text,'新回复');
+  assert.equal(seen.meta.replyTarget.swipeId,0);
+  assert.equal(seen.meta.worldContext.targetedStatus.location,'排练室');
+  session.stop();
+});
+
+test('同一份推进若附在原句前后，校准与回复后资料都只收到单独的推进', async () => {
+  for (const full of ['玩家原话\r\n本轮推进', '本轮推进\n\n玩家原话']) {
+    const {emit,ctx,session,seen,macro}=testHost('global','sub_api');
+    await session.start();
+    await emit('GENERATION_STARTED','normal',{},false);
+    await emit('GENERATION_AFTER_COMMANDS','normal',{},false);
+    ctx.chat.push({is_user:true,mes:full});
+    await emit('MESSAGE_SENT',ctx.chat.length-1);
+    const messages=[{role:'system',content:macro()}];
+    await emit('GENERATE_AFTER_DATA',{prompt:messages},false);
+    await emit('CHAT_COMPLETION_SETTINGS_READY',{messages});
+    await emit('GENERATION_ENDED');
+    await new Promise(resolve=>setTimeout(resolve,5));
+    assert.equal(seen.calls[0].originalInput,'玩家原话');
+    assert.equal(seen.calls[0].progressionInput,'本轮推进');
+    assert.equal(seen.meta.worldContext.progressionInput,'本轮推进');
+    session.stop();
+  }
+});
+
+test('关发信前校准仍把本轮激活成品交给回复后专职，旧回复通知不成为新目标',async()=>{
+  const target=testHost('off','sub_api');
+  const {emit,ctx,session,book,seen}=target;
+  await session.start();
+  ctx.chat.push({is_user:false,mes:'旧回复'});
+  await emit('GENERATION_AFTER_COMMANDS','normal',{},false);
+  const material=await book('成品');
+  const payload={messages:[{role:'system',content:material}]};
+  await emit('GENERATE_AFTER_DATA',{prompt:payload.messages},false);
+  await emit('CHAT_COMPLETION_SETTINGS_READY',payload);
+  await emit('MESSAGE_RECEIVED',ctx.chat.length-1,'normal');
+  await emit('GENERATION_ENDED');
+  await new Promise(resolve=>setTimeout(resolve,5));
+  assert.equal(seen.meta.replyTarget,null);
+  assert.equal(seen.meta.worldContext.activatedLore[0].content,'成品');
+  assert.equal(seen.calls.length,0);
+  assert.doesNotMatch(JSON.stringify(payload),/⟦LJ/u);
+  session.stop();
+});
+
+function testHost(mode,castSourceMode) {
+  const events=new Map(),types=['GENERATION_STARTED','GENERATION_AFTER_COMMANDS','MESSAGE_SENT','GENERATE_AFTER_DATA','CHAT_COMPLETION_SETTINGS_READY','MESSAGE_RECEIVED','GENERATION_ENDED'];
+  const ctx={chatId:'sample',chat:[{is_user:true,mes:'玩家原话'}],eventTypes:Object.fromEntries(types.map(v=>[v,v])),mainApi:'openai',
+    macros:{register(name,def){if(name==='livingjapan') macro=def.handler;},registry:{unregisterMacro(){}}},
+    eventSource:{on:(n,fn)=>events.set(n,fn),makeFirst:(n,fn)=>events.set(n,fn),makeLast:(n,fn)=>events.set(n,fn),removeListener:n=>events.delete(n)}};
+  let macro;const seen={calls:[],meta:null};
+  const engine={data:{macroName:'livingjapan',settingsKey:'config',packages:[]},requestGate:()=>({allowed:true}),
+    normalizeSettings:()=>({masterEnabled:true,castSourceMode,preSendSemanticMode:mode}),normalizeTextOverrides:()=>({}),normalizeUIPreferences:()=>({}),
+    runEngine:()=>({prompt:'背景',diagnostics:{},packageIds:[]})};
+  const session=createSession({context:()=>ctx,store:{read:()=>({})},engine,
+    preSendHook:async args=>{seen.calls.push(args);return {targetedStatus:{name:'春禾',location:'排练室',status:'不在书店'}};},
+    onChange:notice=>{if(notice.type==='generation-ended')seen.meta=notice.generationMeta;}});
+  const emit=(type,...args)=>events.get(type)?.(...args);
+  async function book(rendered){
+    const row={world:'人物',uid:1,comment:'设定',content:'template'};
+    await emit('WORLDINFO_ENTRIES_LOADED',{characterLore:[row]});
+    const entries=new Map([[1,row]]);
+    await emit('WORLDINFO_SCAN_DONE',{state:{next:0},activated:{entries}});
+    const text=entries.get(1).content.replace('template',rendered);
+    await emit('WORLD_INFO_ACTIVATED',[...entries.values()]);
+    return text;
+  }
+  return {emit,ctx,session,seen,book,macro:()=>macro()};
+}

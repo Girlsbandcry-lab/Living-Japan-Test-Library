@@ -2,6 +2,7 @@ import { anchorDraftId, readAnchorDraft } from './cast-anchor-draft.js';
 // Phase 2 Step 1A: <ljworld_cast> 5th-channel parser, path resolver, per-floor snapshot tracker & native collapsible bubble formatter.
 import { foldSmartKey } from './smart-name-folding.js';
 import { structuredSceneFields } from './structured-scene-fields.js';
+import { nextCalendarDay, readStoryClock, storyDatesIn } from './story-time-nodes.js';
 import { createCastBookCache, isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
 import {
   createCastPathCache, extractAreaShortLabel, isPresentPathKeyword, isUnknownPathKeyword,
@@ -57,13 +58,13 @@ export function formatFloorCastTagBlock(rows = [], { includeInternalNote = true 
   return `<ljworld_cast>\n${bodyLines.join('\n')}\n</ljworld_cast>`;
 }
 
-const REPLACE_CAST_TAG_RE = /\n*<ljworld_cast\b[^>]*>[\s\S]*?<\/ljworld_cast>\s*/giu;
+const REPLACE_CAST_TAG_RE = /\n?<ljworld_cast\b[^>]*>[\s\S]*?<\/ljworld_cast>/giu;
 
 export function upsertFloorMessageCastTag(msg, tagBlock) {
   if (!msg || typeof msg !== 'object' || !String(tagBlock || '').trim()) return false;
   const cleanBlock = String(tagBlock).trim();
   const applyToText = raw => {
-    const base = String(raw ?? '').replace(REPLACE_CAST_TAG_RE, '').trimEnd();
+    const base = String(raw ?? '').replace(REPLACE_CAST_TAG_RE, '');
     return base ? `${base}\n${cleanBlock}` : cleanBlock;
   };
   const nextMes = applyToText(msg.mes ?? msg.content ?? '');
@@ -73,7 +74,7 @@ export function upsertFloorMessageCastTag(msg, tagBlock) {
   if (Array.isArray(msg.swipes)) {
     const swIdx = Number.isInteger(msg.swipe_id) && msg.swipe_id >= 0 ? msg.swipe_id : 0;
     if (swIdx < msg.swipes.length || swIdx === 0) {
-      msg.swipes[swIdx] = applyToText(msg.swipes[swIdx] ?? nextMes);
+      msg.swipes[swIdx] = nextMes;
     }
   }
   if (msg.extra && typeof msg.extra === 'object' && typeof msg.extra.display_text === 'string') {
@@ -211,6 +212,34 @@ function clampStageDisplay(text, maxChars = 16) {
 }
 
 // Resolves the confirmed main scene location, full date/weekday/clock/weather meta & recent places up to the current chat floor.
+function postReplyCivilTime({state, sources = {}, dayEntries = []}) {
+  const dateSource = dayEntries.findIndex(row => (row.sourceEntry || row) === sources.date);
+  const rangeRows = dateSource < 0 ? dayEntries : dayEntries.slice(0,dateSource+1);
+  let days = 0;
+  for (const row of rangeRows) {
+    const clock = readStoryClock(row.text || '');
+    const source = row.sourceEntry || row;
+    if (clock?.endPoint?.dayOffset === 1) {
+      // The engine already converted the latest explicit 24–29h timestamp to a civil date.
+      if (sources.timeRange !== source || sources.date !== source) days++;
+    } else if (clock?.start && clock.endPoint.minutes < clock.start.minutes &&
+        !storyDatesIn(row.text).some(mark => mark.index > clock.index)) {
+      days++;
+    }
+  }
+  if (!days) return null;
+  let date = state.date;
+  for (let i=0; i<days && date?.day; i++) {
+    const next = nextCalendarDay(date.year,date.month,date.day);
+    if (!next) break;
+    date = {...date, year:date.year == null ? null : next.getUTCFullYear(), month:next.getUTCMonth()+1, day:next.getUTCDate()};
+  }
+  const weekday = Number.isInteger(state.weekday?.exact)
+    ? {...state.weekday,label:'周' + '日一二三四五六'[(state.weekday.exact+days)%7]}
+    : state.weekday;
+  return formatTimeWeatherMetaFromState({...state,date,weekday},dayEntries);
+}
+
 export async function resolveCurrentMainScene({ chat = [], engine, settings, catalog, prepareRequest, resolveRecentPath } = {}) {
   if (!engine) {
     return {
@@ -228,6 +257,7 @@ export async function resolveCurrentMainScene({ chat = [], engine, settings, cat
     };
   }
   const normSettings = settings || engine.normalizeSettings({});
+  let castCivilTime = null;
   let timeMeta = {
     dateLabel: '',
     weekdayLabel: '',
@@ -241,6 +271,7 @@ export async function resolveCurrentMainScene({ chat = [], engine, settings, cat
     if (tnEntries.length) {
       const resolved = engine.resolveTimeStateDetailed(tnEntries);
       timeMeta = formatTimeWeatherMetaFromState(resolved?.state, resolved?.dayEntries || tnEntries);
+      if (resolved?.state) castCivilTime = postReplyCivilTime(resolved);
     }
   } catch {}
 
@@ -314,6 +345,7 @@ export async function resolveCurrentMainScene({ chat = [], engine, settings, cat
 
   return {
     place,
+    castCivilTime,
     clockLabel: timeMeta.clockLabel,
     dateLabel: timeMeta.dateLabel,
     weekdayLabel: timeMeta.weekdayLabel,
@@ -786,6 +818,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       chatId: chatKey,
       floorIndex: castFloorIndex >= 0 ? castFloorIndex : chat.length - 1,
       clockLabel: mainScene.clockLabel,
+      castCivilTime: mainScene.castCivilTime,
       dateLabel: mainScene.dateLabel || '',
       weekdayLabel: mainScene.weekdayLabel || '',
       weatherLabel: mainScene.weatherLabel || '',

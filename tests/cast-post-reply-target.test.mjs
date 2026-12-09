@@ -1,0 +1,226 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createBaselineEngine } from '../src/baseline.js';
+import { createSubApiCastExtractor } from '../src/cast-sub-api-runtime.js';
+import { parseLatestCastFromText, resolveCurrentMainScene, upsertFloorMessageCastTag } from '../src/cast-tag-parser.js';
+
+function fixture(interval = 0, catalog, engine) {
+  const ctx = { chatId: 'test', chat: [], ConnectionManagerRequestService: { getSupportedProfiles: () => [{ id: 'test' }] } };
+  const settings = { castSourceMode: 'sub_api', castOffstageInterval: interval, subApiBindings: { postReplyCast: 'st_profile:test' } };
+  const calls = [], response = {text:'<ljworld_cast>\n葵 | 在场 | 同行\n莉央 | 杉并区·公寓 | 看书\n</ljworld_cast>'};
+  const home={id:'home',name:'公寓',adminNodes:[{kind:'ward',name:'杉并区'}]};
+  catalog ??= {get:id=>id==='home'?home:null,resolve:async id=>id==='home'?home:null,search:async q=>q.includes('公寓')?[home]:[]};
+  const scene = { dateLabel:'12/06', clockLabel:'16:05', hasMainStage:true, mainLocationLabel:'车站' };
+  const tracker = {
+    getState: () => scene,
+    listPreviousFloorRows(index) {
+      for (let i = index - 1; i >= 0; i--) {
+        const rows = parseLatestCastFromText(ctx.chat[i].mes);
+        if (rows.length) return rows;
+      }
+      return [];
+    },
+    readActiveCharacters: async () => ({ anchoredCharacters: [{ name:'莉央', aliases:['阿莉'], home:{path:'杉并区·公寓'} },{name:'律',aliases:['小律']}] }),
+    resolveSceneForChat: async chat => chat.at(-1)?.scene || {},
+  };
+  const extractor = createSubApiCastExtractor({ getContext: () => ctx, getEngine:()=>engine, getCatalog:() => catalog, getStore: () => ({ read: () => ({ livingJapanSettings:settings }) }), tracker,
+    customSender: req => {calls.push(req.messages);return {content:response.text};} });
+  function add(text) {
+    ctx.chat.push({ is_user:true, mes:'上一条玩家消息不应出现在定位请求' });
+    ctx.chat.push({ is_user:false, mes:text, swipe_id:0, swipes:[text], scene:{...scene} });
+    return target();
+  }
+  function target(previousText) {
+    const floorIndex = ctx.chat.length - 1, row = ctx.chat[floorIndex];
+    return { chatId:ctx.chatId, floorIndex, swipeId:row.swipe_id, text:row.mes, previousText };
+  }
+  const ended = (replyTarget,requestType = 'normal',worldContext) => extractor.onGenerationEnded({requestType,replyTarget,worldContext});
+  return { ctx,scene,calls,extractor,tracker,response,add,target,ended };
+}
+
+test('只有落地的活动分支可触发，继续生成空结束、旧分支与空白续写零调用', async () => {
+  const f=fixture(), original=f.add('先前的正文');
+  for (const reply of [null,{...original,chatId:'旧聊天'},{...original,swipeId:1},{...original,text:'旧正文'},
+    {...original,previousText:original.text}]) await f.ended(reply,'continue');
+  assert.equal(f.calls.length,0);
+  assert.equal(f.ctx.chat.at(-1).mes,original.text);
+});
+
+test('专职独读落地整楼，保全内部空行、段中、首尾和锚点，无旧玩家消息', async () => {
+  const f=fixture(), text='  第一段\n\n'+'前'.repeat(1800)+'中段唯一原文'+'后'.repeat(1800)+'\n末段  ';
+  assert.equal((await f.ended(f.add(text))).status,'updated');
+  const all=f.calls[0].map(m=>m.content).join('\n');
+  assert.ok(all.includes(text));
+  assert.ok(all.includes('杉并区·公寓'));
+  assert.ok(!all.includes('上一条玩家消息不应出现在定位请求'));
+});
+
+test('同档默认顺延，可选每六轮微推；本楼活动分支保存在场与场外位置', async () => {
+  for (const [interval,total] of [[0,1],[6,2]]) {
+    const f=fixture(interval);
+    for(let i=0;i<=6;i++) {
+      const result=await f.ended(f.add('车厢里播放报站广播。'));
+      assert.equal(result.status,'updated');
+      const row=f.ctx.chat.at(-1);
+      assert.equal(row.mes,row.swipes[0]);
+      assert.deepEqual(parseLatestCastFromText(row.mes).map(r=>[r.name,r.rawPlace]),[['葵','在场'],['莉央','杉并区·公寓']]);
+    }
+    assert.equal(f.calls.length,total);
+  }
+});
+
+test('五档按时间区间结束时刻判断，同档超过一小时仍顺延；跨午夜及跨日触发',async()=>{
+  for(const [from,to,day,expect] of [
+    ['05:01','08:45','12/06',1],['04:59','04:59—05:00','12/06',2],['08:59','09:00','12/06',2],
+    ['11:59','12:00','12/06',2],['16:29','16:30','12/06',2],['21:59','22:00','12/06',2],
+    ['23:50','00:10','12/07',2],['23:50','24:15','12/06',2],['午后','15:30','12/06',1],
+  ]) {
+    const f=fixture();f.scene.clockLabel=from;
+    await f.ended(f.add('车窗外闪过灯光。'));
+    Object.assign(f.scene,{dateLabel:day,clockLabel:to});
+    await f.ended(f.add('车窗外闪过灯光。'));
+    assert.equal(f.calls.length,expect,from+' → '+to+' '+day);
+  }
+});
+
+test('仅明确入场、实际收发联络与离场立即触发；提名、心念、回忆、意向、否定均顺延',async()=>{
+  for(const [line,calls] of [
+    ['阿莉推开门，走进了房间。',2],['小律给我发来一条短信。',2],['我接到了莉央的电话。',2],
+    ['我收到了小律的短信，约我明天去书店。',2],
+    ['葵给阿莉发了消息。',2],['葵告别大家，独自离开。',2],['葵关上门，离开了车站。',2],
+    ['阿莉这个名字忽然浮现在脑海。',1],['她想起昨晚莉央给她发来短信。',1],
+    ['她打算明天给小律打电话。',1],['葵没有离开。',1],['莉央没有发来短信。',1],
+    ['葵留在站台。路人独自离开。',1],['莉央的名字出现在课本里。',1],
+    ['葵看着雨幕，路人走进房间。',1],['我想起，阿莉走进房间的那个下午。',1],
+  ]) {
+    const f=fixture();await f.ended(f.add('平静的日常。'));await f.ended(f.add(line));assert.equal(f.calls.length,calls,line);
+  }
+});
+
+test('继续同一楼已有定位签时，新增正文仍能更新当前分支且只留一份签',async()=>{
+  const f=fixture(1);
+  await f.ended(f.add('葵走到门边。'));
+  const row=f.ctx.chat.at(-1), before=row.mes;
+  row.mes+= '\n莉央推开门，走进了房间。';
+  await f.ended(f.target(before),'continue');
+  assert.equal(f.calls.length,2);
+  assert.equal((row.mes.match(/<ljworld_cast>/gu)||[]).length,1);
+  assert.ok(row.mes.includes('莉央推开门，走进了房间。'));
+  assert.equal(row.mes,row.swipes[0]);
+});
+
+test('续写换签只去标签及原追加的换行，旧楼空格、空行、当前分支和显示文本保真',()=>{
+  const old = '<ljworld_cast>\n葵 | 在场\n</ljworld_cast>';
+  const next = '<ljworld_cast>\n葵 | 同行\n</ljworld_cast>';
+  const before = '  开场  \r\n\n', after = '\n\n第二段  \t';
+  const original = before+'\n'+old+after;
+  const row = {mes:original, swipe_id:1, swipes:['另一分支',original],extra:{display_text:original}};
+  upsertFloorMessageCastTag(row,next);
+  assert.equal(row.mes,before+after+'\n'+next);
+  assert.deepEqual(row.swipes,['另一分支',row.mes]);
+  assert.equal(row.extra.display_text,row.mes);
+  upsertFloorMessageCastTag(row,next);
+  assert.equal(row.mes,before+after+'\n'+next);
+});
+
+test('异步取材时换聊天或把同楼换成同文新分支，不唤醒副AI或改动新目标',async()=>{
+  for (const replace of [f=>{f.ctx.chatId='另一个聊天';}, f=>{f.ctx.chat[1]={...f.ctx.chat[1]};}]) {
+    const f=fixture(), reply=f.add('原分支正文');
+    let release, started;
+    const waiting = new Promise(r=>{started=r;});
+    f.tracker.readActiveCharacters = () => new Promise(r=>{release=r;started();});
+    const job = f.ended(reply);
+    await waiting;
+    replace(f);
+    release({anchoredCharacters:[]});
+    assert.equal((await job).status,'stale_floor');
+    assert.equal(f.calls.length,0);
+    assert.equal(f.ctx.chat[1].mes,'原分支正文');
+  }
+});
+
+test('唤醒时按人附真实目录、当轮渲染世界书/数据库总结、可见历史与轨迹；最新正文只在第5段',async()=>{
+  const anchor={id:'home',name:'公寓',parentId:'arcade',kind:'venue'};
+  const shop={id:'shop',name:'朝风书店',kind:'venue',type:'书店'};
+  const arcade={id:'arcade',name:'南街商店街',kind:'facility'};
+  const catalog={get:id=>({home:anchor,shop,arcade}[id]),resolve:async id=>({home:anchor,shop,arcade}[id]),
+    search:async q=>q.includes('公寓')?[anchor]:[], browseParent:async e=>e.parentId,
+    browseChildren:async id=>id==='arcade'?[anchor,shop]:[],navigationPath:async()=>[]};
+  const f=fixture(0,catalog);
+  f.ctx.chat.push({is_user:false,mes:'隐藏旧楼',is_system:true,extra:{memory:'隐藏总结'}});
+  await f.ended(f.add('上一轮已见叙事。'));
+  f.ctx.chat.at(-1).extra={memory:'既有剧情短摘要'};
+  const text='莉央走进房间。\n\n独有最新正文\n';
+  await f.ended(f.add(text),'normal',{progressionInput:'本轮推进',databaseSummary:'数据库当轮总结',activatedLore:[
+    {world:'取材书',uid:42,title:'关系',content:'已经渲染的关系正文'}],targetedStatus:{name:'莉央',location:'南门',status:'关心葵'}});
+  const messages=f.calls[1], all=messages.map(m=>m.content).join('\n');
+  for (const s of ['上一轮已见叙事','既有剧情短摘要','葵','朝风书店','莉央','取材书','42','已经渲染的关系正文','本轮推进','数据库当轮总结','南门','关心葵']) assert.ok(all.includes(s),s);
+  assert.ok(!all.includes('隐藏旧楼')&&!all.includes('隐藏总结'));
+  assert.equal(all.split('独有最新正文').length,2);
+  assert.ok(all.includes(text));
+  assert.ok(all.indexOf('朝风书店')<all.indexOf('独有最新正文'));
+});
+
+test('右滑确认和手动重算复用对应分支已渲染的资料',async()=>{
+  const f=fixture(), one=f.add('第一分支'), row=f.ctx.chat.at(-1);
+  await f.ended(one,'swipe',{databaseSummary:'甲分支当轮资料'});
+  row.mes='第二分支';row.swipes.push(row.mes);row.swipe_id=1;
+  await f.ended(f.target(),'swipe',{databaseSummary:'乙分支当轮资料'});
+  row.mes=row.swipes[0];row.swipe_id=0;
+  await f.extractor.confirmSwipeFloor(one.floorIndex);
+  await f.extractor.extractForLatestFloor({force:true});
+  for(const req of f.calls) {
+    const body=req.map(m=>m.content).join('\n');
+    assert.ok(body.includes('甲分支当轮资料')&&!body.includes('乙分支当轮资料'));
+  }
+  assert.equal(f.calls.length,2);
+});
+
+test('正式故事时间读取器从 time_loc 区间末端得到16:40，带过16:30的 B 调用和午夜',async()=>{
+  const data=JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url),'utf8'));
+  const engine=createBaselineEngine(data), f=fixture();
+  const read=chat=>resolveCurrentMainScene({chat,engine});
+  f.tracker.resolveSceneForChat=read;
+  f.tracker.refresh=async()=>Object.assign(f.scene,await read(f.ctx.chat));
+  for(const [clock,endpoint,expected] of [['16:05','16:05',1],['16:10 → 16:40','16:40',2],['16:45 → 17:55','17:55',2],
+    ['21:55 → 22:15','22:15',3],['23:55 → 00:15','00:15',4]]) {
+    await f.ended(f.add('雨还在下。\n<time_loc>\nTime：2026年12月09日 周三 '+clock+' 小雨\nLocation：东京都·东京站\n</time_loc>'));
+    assert.equal(f.scene.clockLabel,endpoint);
+    assert.equal(f.calls.length,expected,clock);
+  }
+});
+
+test('副AI虚构店：只命中真实父街则落在父街；无匹配沿用上次实证位置，否则待定，均去掉虚构活动',async()=>{
+  const rows=[
+    {id:'street',name:'南街商店街',kind:'facility'},
+    {id:'home',name:'公寓',kind:'venue',adminNodes:[{kind:'ward',name:'杉并区'}]},
+    {id:'real',name:'朝风书店',kind:'venue',searchAliases:['朝风本屋']},
+  ];
+  const catalog={get:id=>rows.find(r=>r.id===id),resolve:async id=>rows.find(r=>r.id===id),
+    search:async query=>rows.filter(r=>[r.name,...(r.searchAliases||[])].some(n=>query.includes(n)))};
+  const f=fixture(0,catalog);
+  await f.ended(f.add('故事开场。'));
+  f.response.text='<ljworld_cast>\n葵 | 南街商店街·无敌虚构零食铺 | 正在无敌虚构零食铺买糖\n莉央 | 月球幻影店 | 修太空船\n小律 | 我造的门店 | 买幽灵票\n遥 | 朝风本屋 | 给朋友挑书\n燕 | 同行 | 跟着我\n</ljworld_cast>';
+  const result=await f.ended(f.add('小律给我发来一封邮件。'));
+  assert.deepEqual(result.rows.map(r=>[r.name,r.rawPlace,r.status]),[
+    ['葵','南街商店街',''],['莉央','杉并区·公寓',''],['小律','位置未明',''],['遥','朝风书店','给朋友挑书'],['燕','同行','跟着我']]);
+  for(const bad of ['无敌虚构零食铺','月球幻影店','修太空船','幽灵票']) assert.ok(!result.tagBlock.includes(bad),bad);
+});
+
+test('隐式跨午夜、显式结束日期、24时及跨年均只进一天：实际副AI消息内的日期星期与时钟一致',async()=>{
+  const data=JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url),'utf8'));
+  const engine=createBaselineEngine(data);
+  for (const [field,expected] of [
+    ['2026年12月09日 周三 23:45 → 00:15','12/10 周四 · 00:15'],
+    ['2026年12月09日 周三 23:45 → 24:15','12/10 周四 · 00:15'],
+    ['2026年12月09日 周三 23:45 → 2026年12月10日 周四 00:15','12/10 周四 · 00:15'],
+    ['2026年12月10日 周四 00:15','12/10 周四 · 00:15'],
+    ['2026年12月31日 周四 23:45 → 00:15','01/01 周五 · 00:15'],
+  ]) {
+    const f=fixture(0,undefined,engine),read=chat=>resolveCurrentMainScene({chat,engine});
+    f.tracker.resolveSceneForChat=read;f.tracker.refresh=async()=>Object.assign(f.scene,await read(f.ctx.chat));
+    await f.ended(f.add('正文。\n<time_loc>\nTime：'+field+' 小雨\nLocation：东京都·东京站\n</time_loc>'));
+    assert.ok(f.calls[0].map(m=>m.content).join('\n').includes(expected),field);
+  }
+});

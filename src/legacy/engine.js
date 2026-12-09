@@ -1337,7 +1337,14 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       ? value.castIncludePersonaInAnchors
       : defaults.castNarrativeIdentity === 'user_in_story';
     defaults.castFarFloorMode = value.castFarFloorMode === 'keep_recent' ? 'keep_recent' : 'follow_hide';
-    defaults.preSendFastSemanticEnabled = value.preSendFastSemanticEnabled === true;
+    defaults.preSendSemanticMode = ['off', 'light', 'global'].includes(value.preSendSemanticMode)
+      ? value.preSendSemanticMode : (value.preSendFastSemanticEnabled === true ? 'light' : 'off');
+    defaults.preSendFastSemanticEnabled = defaults.preSendSemanticMode !== 'off';
+    defaults.preSendSemanticTrigger = value.preSendSemanticTrigger === 'always' ? 'always' : 'smart';
+    const boundedSetting = (value, fallback, min, max) => Number.isInteger(value) ? Math.max(min, Math.min(max, value)) : fallback;
+    defaults.preSendRecentFloors = boundedSetting(value.preSendRecentFloors, 2, 0, 5);
+    defaults.preSendTagFloors = boundedSetting(value.preSendTagFloors, 6, 5, 8);
+    defaults.castOffstageInterval = Number(value.castOffstageInterval) === 6 ? 6 : 0;
     const rawFastTimeout = Number(value.preSendFastSemanticTimeoutSec ?? defaults.preSendFastSemanticTimeoutSec);
     defaults.preSendFastSemanticTimeoutSec = Number.isFinite(rawFastTimeout)
       ? Math.min(20, Math.max(2, Math.round(rawFastTimeout)))

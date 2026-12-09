@@ -1,3 +1,4 @@
+import { landedReply } from './helpers/landed-reply.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -197,6 +198,7 @@ test('Section 12 类 MVU 落楼层与 Swipe / Re-roll 铁律：主宏零残留 +
     getContext: () => mockCtx,
     getStore: () => ({ read: () => settingsState }),
     getEngine: () => engine,
+    getCatalog: () => mockCatalog,
     tracker,
     customSender: async req => {
       subApiCalls.push(req);
@@ -205,7 +207,7 @@ test('Section 12 类 MVU 落楼层与 Swipe / Re-roll 铁律：主宏零残留 +
   });
 
   // Trigger post-reply extraction on Floor 0 (normal reply -> auto-writes MVU-style tag with objective note into floor tail!)
-  const r0 = await extractor.onGenerationEnded({ stopped: false, streamFailed: false, requestType: 'normal', dryRun: false });
+  const r0 = await extractor.onGenerationEnded({ replyTarget:landedReply(mockCtx), stopped: false, streamFailed: false, requestType: 'normal', dryRun: false });
   assert.equal(r0.status, 'updated');
   assert.equal(subApiCalls.length, 1);
   assert.equal(subApiCalls[0].skipFlags.skip_database, true);
@@ -230,7 +232,7 @@ test('Section 12 类 MVU 落楼层与 Swipe / Re-roll 铁律：主宏零残留 +
   assert.equal(state0.characters[1].placeEntity?.id, 'place:kinokuniya');
 
   // Re-calling on the same floor that already has <ljworld_cast> does NOT re-call Sub-API or stack duplicate tags!
-  const cachedRes = await extractor.onGenerationEnded({ stopped: false, requestType: 'normal' });
+  const cachedRes = await extractor.onGenerationEnded({ replyTarget:landedReply(mockCtx), stopped: false, requestType: 'normal' });
   assert.equal(cachedRes.status, 'already_has_inline_tag');
   assert.equal(subApiCalls.length, 1);
   assert.equal((chat[0].mes.match(/<ljworld_cast>/g) || []).length, 1, '严禁重复堆叠两个 <ljworld_cast> 标签');
@@ -240,7 +242,7 @@ test('Section 12 类 MVU 落楼层与 Swipe / Re-roll 铁律：主宏零残留 +
   chat[0].swipes.push(swipe1Draft);
   chat[0].swipe_id = 1;
   chat[0].mes = swipe1Draft;
-  const swipeHold = await extractor.onGenerationEnded({ stopped: false, requestType: 'swipe' });
+  const swipeHold = await extractor.onGenerationEnded({ replyTarget:landedReply(mockCtx), stopped: false, requestType: 'swipe' });
   assert.equal(swipeHold.status, 'pending_swipe_confirm');
   assert.equal(subApiCalls.length, 1, '右滑刷出新候选分支时严禁自动扣费调用副接口');
   assert.equal(extractor.getSwipeConfirmState(0, 1), 'pending');
@@ -269,7 +271,7 @@ test('Section 12 类 MVU 落楼层与 Swipe / Re-roll 铁律：主宏零残留 +
   chat[0].swipes.push(swipe2Draft);
   chat[0].swipe_id = 2;
   chat[0].mes = swipe2Draft;
-  await extractor.onGenerationEnded({ stopped: false, requestType: 'swipe' });
+  await extractor.onGenerationEnded({ replyTarget:landedReply(mockCtx), stopped: false, requestType: 'swipe' });
   assert.equal(extractor.getSwipeConfirmState(0, 2), 'pending');
   extractor.markPendingSwipesSkippedOnNextSend();
   assert.equal(extractor.getSwipeConfirmState(0, 2), 'skipped', '用户未点确认直接往下发消息时必须自动收起待确认条且零补扣');
@@ -283,11 +285,11 @@ test('Section 12 类 MVU 落楼层与 Swipe / Re-roll 铁律：主宏零残留 +
   chat.push({
     is_user: false,
     swipe_id: 0,
-    swipes: ['雨势渐小，高桥莲走出下北泽站南口。\n<time_loc>\nTime：12月08日 周二 19:10 多云\nLocation：东京都·世田谷区·下北泽一番街\n</time_loc>'],
-    mes: '雨势渐小，高桥莲走出下北泽站南口。\n<time_loc>\nTime：12月08日 周二 19:10 多云\nLocation：东京都·世田谷区·下北泽一番街\n</time_loc>',
+    swipes: ['雨势渐小，高桥莲走出下北泽站南口，来到她身边。\n<time_loc>\nTime：12月08日 周二 19:10 多云\nLocation：东京都·世田谷区·下北泽一番街\n</time_loc>'],
+    mes: '雨势渐小，高桥莲走出下北泽站南口，来到她身边。\n<time_loc>\nTime：12月08日 周二 19:10 多云\nLocation：东京都·世田谷区·下北泽一番街\n</time_loc>',
   });
   nextSubReply = async req => {
-    const sentUserPrompt = req.messages.at(-1)?.content || '';
+    const sentUserPrompt = req.messages.filter(m => m.role === 'user').map(m => m.content).join('\n');
     assert.ok(sentUserPrompt.includes('【上一轮已知角色位置基线】'), '提取新一轮时应携带上一轮位置基线保持空间连续');
     assert.ok(sentUserPrompt.includes('纪伊国屋书店新宿本店'));
     return {
@@ -295,7 +297,7 @@ test('Section 12 类 MVU 落楼层与 Swipe / Re-roll 铁律：主宏零残留 +
     };
   };
 
-  const r2 = await extractor.onGenerationEnded({ stopped: false, requestType: 'normal' });
+  const r2 = await extractor.onGenerationEnded({ replyTarget:landedReply(mockCtx), stopped: false, requestType: 'normal' });
   assert.equal(r2.status, 'updated');
   assert.equal(tracker.getState().floorIndex, 2);
   assert.equal(tracker.getState().characters.find(c => c.name === '高桥莲')?.isPresent, true);
@@ -305,12 +307,12 @@ test('Section 12 类 MVU 落楼层与 Swipe / Re-roll 铁律：主宏零残留 +
   chat.push({ is_user: true, mes: '继续聊两句' });
   chat.push({
     is_user: false,
-    mes: '两人在街角发消息。\n<time_loc>\nTime：12月08日 周二 19:20 多云\nLocation：东京都·世田谷区·下北泽一番街\n</time_loc>',
+    mes: '高桥莲在街角收到了小凛发来的消息。\n<time_loc>\nTime：12月08日 周二 19:20 多云\nLocation：东京都·世田谷区·下北泽一番街\n</time_loc>',
   });
   nextSubReply = async () => {
     throw new Error('HTTP 503 Service Temporarily Unavailable');
   };
-  const rFail = await extractor.onGenerationEnded({ stopped: false, requestType: 'normal' });
+  const rFail = await extractor.onGenerationEnded({ replyTarget:landedReply(mockCtx), stopped: false, requestType: 'normal' });
   assert.equal(rFail.status, 'fallback');
   assert.equal(tracker.getState().floorIndex, 2, '接口异常时必须无缝保底回退到上一有效楼层');
   assert.equal(tracker.getState().characters.find(c => c.name === '宫崎凛')?.placeEntity?.id, 'place:koenji');
@@ -496,18 +498,24 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
 
   // Case A: Default OFF -> 0 Sub-API calls, instant send
   const originalUserSentence = '四天后的周六傍晚雨停放晴，我们去高桥莲平时买专业书的那家书店找画册';
+  async function completeOutgoing() {
+    const prompt = registeredMacros[engine.data.macroName]();
+    await callbacks.get('GENERATE_AFTER_DATA')({prompt}, false);
+  }
   async function sendUserSentence() {
     // Run each normal submission from the same history fixture in SillyTavern's event order.
     liveChat.splice(1);
     await callbacks.get('GENERATION_AFTER_COMMANDS')('normal', {}, false);
     liveChat.push({ is_user: true, mes: originalUserSentence });
     await callbacks.get('MESSAGE_SENT')(liveChat.length - 1);
+    await completeOutgoing();
   }
   await sendUserSentence();
   assert.equal(fastApiCalls.length, 0, '快读语义默认关闭时必须 100% 零调用直发');
   assert.equal(capturedPreparedCalls.at(-1).lastText, originalUserSentence);
 
   // Case B: Enabled -> Sub-API resolves P01 + 12月12日 周六 17:30 + 晴 into ephemeral request.chat ONLY
+  storeState.livingJapanSettings.preSendSemanticMode = 'global';
   storeState.livingJapanSettings.preSendFastSemanticEnabled = true;
   storeState.revision += 1;
   capturedPreparedCalls = [];
@@ -603,8 +611,11 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
     capturedPreparedCalls = [];
     const callsBeforeRegen = fastApiCalls.length;
     await callbacks.get('GENERATION_AFTER_COMMANDS')('swipe', {}, false);
+    await completeOutgoing();
     await callbacks.get('GENERATION_AFTER_COMMANDS')('regenerate', {}, false);
+    await completeOutgoing();
     await callbacks.get('GENERATION_AFTER_COMMANDS')('continue', {}, false);
+    await completeOutgoing();
     assert.equal(fastApiCalls.length, callsBeforeRegen, '上次超时且输入框留有草稿时，右滑、重新生成和继续均须零调用');
     assert.equal(fastController.getLastDiagnostics()?.status, 'cache_miss');
     capturedPreparedCalls = [];
@@ -617,7 +628,9 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
     // Subsequent Swipe & Regenerate on the exact same user sentence MUST hit sameSentenceCache with ZERO extra Sub-API calls!
     capturedPreparedCalls = [];
     await callbacks.get('GENERATION_AFTER_COMMANDS')('swipe', {}, false);
+    await completeOutgoing();
     await callbacks.get('GENERATION_AFTER_COMMANDS')('regenerate', {}, false);
+    await completeOutgoing();
     assert.equal(fastApiCalls.length, callsBeforeRegen + 1, '同句用户输入连续右滑 Swipe 或再次重新生成时必须直接复用缓存，零重复请求扣费');
     assert.equal(fastController.getLastDiagnostics()?.status, 'cached_applied');
     assert.ok(capturedPreparedCalls.some(c => c.focusPlaceId === 'place:kinokuniya' && c.exclusiveFocus === true));
@@ -813,11 +826,13 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
         check(!rootEl.querySelector('[data-settings-common="castNarrativeIdentity"]'), '关闭角色定位后故事视角与远楼层子项必须自动收起');
 
         // Toggle fuzzy time/place recognition -> fuzzyTimePlace slot + wait timeout auto-expand
-        const fuzzyBtn = rootEl.querySelector('button[data-settings-common="preSendFastSemanticEnabled"]');
-        check(Boolean(fuzzyBtn && fuzzyBtn.getAttribute('aria-pressed') === 'false'), '模糊时间与地点辅助识别默认应关闭');
-        fuzzyBtn.click();
+        const semanticSelect = rootEl.querySelector('select[data-settings-common="preSendSemanticMode"]');
+        check(semanticSelect?.value === 'off', '时空校准默认关闭');
+        check([...semanticSelect.options].map(o => o.value).join('|') === 'off|light|global','两档语义与关闭均可选择');
+        semanticSelect.value = 'global';
+        semanticSelect.dispatchEvent(new Event('change',{bubbles:true}));
         await new Promise(r => setTimeout(r, 25));
-        check(storeState.livingJapanSettings.preSendFastSemanticEnabled === true, '点击开关应开启模糊时间与地点辅助识别');
+        check(storeState.livingJapanSettings.preSendSemanticMode === 'global', '关闭角色定位后仍可选全局重语义');
         check(Boolean(rootEl.querySelector('[data-subapi-slot="fuzzyTimePlace"]')), '开启模糊识别后必须展开其专属副接口与等待秒数');
       // 1B) Verify Quick Controls syncs immediately back into Settings auto-collapse!
       const quickMenuHost = document.createElement('div');
@@ -1627,7 +1642,7 @@ test('独立审计 12 项回归核销：Gemini /v1beta/openai 地址、总览既
     tracker,
     customSender: async () => ({ content: '<ljworld_cast>\n雪之下雪乃 | 在场 | 看书\n</ljworld_cast>\n=== END ===' }),
   });
-  await extractor.onGenerationEnded({ stopped: false, requestType: 'swipe' });
+  await extractor.onGenerationEnded({ replyTarget:landedReply(mockCtx), stopped: false, requestType: 'swipe' });
   assert.equal(extractor.getSwipeConfirmState(0, 1), 'pending');
   settingsObj.livingJapanSettings.castSourceMode = 'main_tag';
   assert.equal(extractor.getSwipeConfirmState(0, 1), 'none', '切回正文顺带模式后待确认条必须立即隐藏');

@@ -356,6 +356,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       bookEventListeners.push([event, listener]);
     }
     subApiCastExtractor = createSubApiCastExtractor({
+      getCatalog: () => catalog,
       getContext: readContext,
       getStore: () => store,
       getEngine: () => session.engine,

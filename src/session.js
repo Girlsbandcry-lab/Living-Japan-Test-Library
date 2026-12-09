@@ -1,3 +1,4 @@
+import { createCalibrationFrame } from './calibration-frame.js';
 import { userPackageId } from './baseline.js';
 import { createGroupRerollTracker } from './cast-group-reroll.js';
 import { injectionGuardKind, guardHasDate, worldbookGuardKind } from './guard-diagnostics.js';
@@ -61,6 +62,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   }
   let currentRequest = null;
   let requestSerial = 0;
+  let pendingInput = null;
   let lastDiagnostics = null;
   let lastActualInjection = null;
   let guardKind = 'none';
@@ -234,6 +236,17 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     return { directPlaceIds: prepared.directPlaceIds, placeMatchDiagnostics: prepared.placeMatchDiagnostics, livingExpansion: prepared.livingExpansion, ...(prepared.focusPlace ? {focusPlace:prepared.focusPlace} : {}) };
   }
 
+  function captureOriginalInput(type, options = {}, dryRun = false) {
+    if (dryRun || options.__lj_internal_sub_api || options.automatic_trigger || type !== 'normal') return;
+    const ctx = readContext();
+    const text = globalThis.document?.getElementById('send_textarea')?.value ||
+      (ctx.chat?.at(-1)?.is_user ? ctx.chat.at(-1).mes : '');
+    const chatId = ctx.chatId ?? ctx.getCurrentChatId?.();
+    const routed = currentRequest && !currentRequest.outbound && currentRequest.chatId === chatId &&
+      currentRequest.generationOptions?.prompt === text;
+    pendingInput = {chatId, text:routed ? currentRequest.originalInput : text};
+  }
+
   async function handleGeneration(type = 'normal', options = {}, dryRun = false) {
     if (options?.__lj_internal_sub_api) return;
     if (dryRun && currentRequest && !currentRequest.dryRun) return;
@@ -245,6 +258,27 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     currentRequest = { id: ++requestSerial, type, automaticTrigger: Boolean(options?.automatic_trigger), gate, dryRun: Boolean(dryRun),
       chatId: ctx.chatId ?? ctx.getCurrentChatId?.(), priorLength: ctx.chat?.length || 0,
       parentStationSelectionCache: {}, interestSelectionCache: {}, peerPlaceSelectionCache: peerCache(settings) };
+    const req = currentRequest;
+    req.generationOptions = options;
+    req.originalInput = pendingInput && pendingInput.chatId === req.chatId ? pendingInput.text : '';
+    pendingInput = null;
+    const lastFloor = ctx.chat?.at(-1);
+    if (['continue','swipe','regenerate'].includes(type) && lastFloor && !lastFloor.is_user) {
+      req.priorReply = {index:ctx.chat.length - 1, swipeId:lastFloor.swipe_id ?? 0, text:lastFloor.mes ?? ''};
+    }
+    const openai = ctx.mainApi === 'openai';
+    const event = openai ? ctx.eventTypes?.CHAT_COMPLETION_SETTINGS_READY : ctx.eventTypes?.GENERATE_AFTER_DATA;
+    const calibrate = preSendHook && settings.skipUserLocationInput !== true &&
+      (settings.preSendSemanticMode ? settings.preSendSemanticMode !== 'off' : settings.preSendFastSemanticEnabled === true);
+    const parallelLife = settings.castTrackingEnabled !== false && settings.castSourceMode === 'sub_api';
+    if (!dryRun && gate.allowed && ['normal','swipe','regenerate','continue'].includes(type) &&
+        event && settings.masterEnabled !== false && (calibrate || parallelLife)) {
+      req.frame = createCalibrationFrame();
+      req.deferScene = Boolean(calibrate);
+      req.collectLore = parallelLife || settings.preSendSemanticMode === 'global';
+      req.finalOpenAI = openai;
+      if (ctx.eventSource?.makeLast) ctx.eventSource.makeLast(event, openai ? onFinalChat : onOutgoingPrompt);
+    }
     if (!dryRun) lastActualInjection = {
       kind: 'actual', status: gate.allowed ? 'pending' : 'rejected', requestId: currentRequest.id,
       startedAt: now(), completedAt: gate.allowed ? null : now(), prompt: '', packageIds: [],
@@ -283,73 +317,54 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         }
       }
       request.chat = workingChat;
-      const semanticRead = request.userMessageConfirmed || ['swipe', 'regenerate', 'continue'].includes(request.type);
-      if (
-        semanticRead &&
-        typeof preSendHook === 'function' &&
-        !request.dryRun &&
-        request.gate.allowed &&
-        !request.fastSemanticDone &&
-        settings?.masterEnabled !== false &&
-        settings?.preSendFastSemanticEnabled === true &&
-        settings?.skipUserLocationInput !== true
-      ) {
-          request.fastSemanticDone = true;
-          try {
-            const fastRes = await preSendHook({
-              chat: request.chat,
-              requestType: request.type,
-              userMessageConfirmed: Boolean(request.userMessageConfirmed),
-              settings,
-              engine,
-            });
-            if (currentRequest !== request) return;
-            if (fastRes) {
-              request.fastSemanticResult = fastRes;
-              if (Array.isArray(fastRes.augmentedChat)) {
-                request.chat = fastRes.augmentedChat;
-              }
-            }
-          } catch {
-            // Fast semantic mode fails open without interrupting user send
-          }
+      if (request.deferScene) {
+        request.preparingText = false;
+        return;
       }
-      let places = await preparePlaceRequest(request.type, settings, request.chat, request.peerPlaceSelectionCache);
-      if (currentRequest !== request) return;
-      const wantResolvedId = request.fastSemanticResult?.resolvedPlaceId;
-      if (
-        wantResolvedId &&
-        (
-          !places.directPlaceIds ||
-          !places.directPlaceIds.length ||
-          (
-            !places.directPlaceIds.includes(wantResolvedId) &&
-            places.placeMatchDiagnostics?.selectedEntry?.source !== 'current_user'
-          )
-        )
-      ) {
-        places = await preparePlaceRequest(
-          request.type,
-          settings,
-          request.chat,
-          request.peerPlaceSelectionCache,
-          { focusPlaceId: wantResolvedId, exclusiveFocus: true },
-        );
-        if (currentRequest !== request) return;
-      }
-      Object.assign(request, places);
-      await prepareGenerationBodies(request.chat, settings, { ...places, requestType:request.type, textOverrides, parentStationSelectionCache:request.parentStationSelectionCache, interestSelectionCache:request.interestSelectionCache, peerPlaceSelectionCache:request.peerPlaceSelectionCache });
-      if (currentRequest !== request) return;
-      request.preparingText = false;
+      await prepareScene(request);
     } catch (error) {
-      if (currentRequest !== request) return;
-      request.preparingText = false;
-      request.preparationError = String(error?.message || error);
-      lastDiagnostics = { route: 'macro', macro: '{{' + engine.data.macroName + '}}', requestType: request.type, gate: request.gate, packageIds: [], reason: 'text_prepare_failed', error: request.preparationError };
-      if (!request.dryRun) lastActualInjection = { ...lastActualInjection, status: 'error', completedAt: now(), diagnostics: clone(lastDiagnostics), error: request.preparationError };
-      readContext().stopGeneration?.();
-      notify('error', error);
+      recordPreparationError(request, error);
     }
+  }
+
+  async function prepareScene(request) {
+    let places = await preparePlaceRequest(request.type, settings, request.chat, request.peerPlaceSelectionCache);
+    if (currentRequest !== request) return;
+    const wantResolvedId = request.fastSemanticResult?.resolvedPlaceId;
+    if (
+      wantResolvedId &&
+      (
+        !places.directPlaceIds ||
+        !places.directPlaceIds.length ||
+        (
+          !places.directPlaceIds.includes(wantResolvedId) &&
+          places.placeMatchDiagnostics?.selectedEntry?.source !== 'current_user'
+        )
+      )
+    ) {
+      places = await preparePlaceRequest(
+        request.type,
+        settings,
+        request.chat,
+        request.peerPlaceSelectionCache,
+        { focusPlaceId: wantResolvedId, exclusiveFocus: true },
+      );
+      if (currentRequest !== request) return;
+    }
+    Object.assign(request, places);
+    await prepareGenerationBodies(request.chat, settings, { ...places, requestType:request.type, textOverrides, parentStationSelectionCache:request.parentStationSelectionCache, interestSelectionCache:request.interestSelectionCache, peerPlaceSelectionCache:request.peerPlaceSelectionCache });
+    if (currentRequest !== request) return;
+    request.preparingText = false;
+  }
+
+  function recordPreparationError(request, error) {
+    if (currentRequest !== request) return;
+    request.preparingText = false;
+    request.preparationError = String(error?.message || error);
+    lastDiagnostics = {route:'macro', requestType:request.type, gate:request.gate, error:request.preparationError};
+    if (!request.dryRun) lastActualInjection = {...lastActualInjection, status:'error', completedAt:now(), diagnostics:clone(lastDiagnostics), error:request.preparationError};
+    readContext().stopGeneration?.();
+    notify('error', error);
   }
 
   async function onUserMessageSent(index) {
@@ -368,6 +383,11 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   }
 
   function expandMacro() {
+    if (currentRequest?.deferScene && !currentRequest.outbound && !currentRequest.dryRun && !currentRequest.ended) return currentRequest.frame.anchor;
+    return expandScene();
+  }
+
+  function expandScene() {
     if (!started) return '';
     const request = currentRequest || { type: 'normal', gate: engine.requestGate('normal', {}, false), parentStationSelectionCache: {}, interestSelectionCache: {}, peerPlaceSelectionCache: peerCache(settings) };
     if (!request.gate.allowed) return '';
@@ -431,8 +451,115 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     notify('chat-mutated');
   }
 
-  function onOutgoingPrompt(payload, dryRun) {
+  function onLoreLoaded(sources) {
+    const req = currentRequest;
+    if (!req?.collectLore || req.outbound) return;
+    const ctx = readContext();
+    const speaker = ctx.characters?.[ctx.characterId];
+    const extra = ctx.extensionSettings?.world_info?.charLore?.find(row => row.name === speaker?.avatar?.replace(/\.[^.]+$/, ''))?.extraBooks || [];
+    req.frame.rememberSources(sources, [speaker?.data?.extensions?.world, ...extra].filter(Boolean));
+  }
+
+  function onLastScan(scan) {
+    const req = currentRequest;
+    if (req?.collectLore && !req.outbound) req.frame.markFinalScan(scan);
+  }
+
+  function readTurnMaterials(payload, req) {
+    const {found, activatedLore, databaseSummary} = req.frame.inspect(payload);
+    const chat = req.chat || messages();
+    const sent = chat.findLast(row => !row.is_system && (row.is_user || row.role === 'user'))?.mes || '';
+    const originalInput = req.originalInput || sent;
+    let progressionInput = sent === originalInput ? '' : sent;
+    if (originalInput && progressionInput.startsWith(originalInput)) {
+      const extra = progressionInput.slice(originalInput.length);
+      if (/^\r?\n/u.test(extra)) progressionInput = extra.replace(/^(?:\r?\n)+/u, '');
+    } else if (originalInput && progressionInput.endsWith(originalInput)) {
+      const extra = progressionInput.slice(0, -originalInput.length);
+      if (/\r?\n$/u.test(extra)) progressionInput = extra.replace(/(?:\r?\n)+$/u, '');
+    }
+    req.worldContext ??= {activatedLore, databaseSummary, progressionInput, targetedStatus:null};
+    return {found, chat, originalInput, progressionInput, activatedLore, databaseSummary};
+  }
+
+  async function finishCalibration(payload, req) {
+    const {frame} = req;
+    const {found, chat, originalInput, progressionInput, activatedLore, databaseSummary} = readTurnMaterials(payload, req);
+    if (!found || req.ended) {
+      frame.fill(payload, '');
+      return;
+    }
+    // A nested helper request must never start a second calibration for the main generation.
+    if (!req.calibration) req.calibration = (async () => {
+      const semanticRead = req.userMessageConfirmed || ['swipe','regenerate','continue'].includes(req.type);
+      if (semanticRead) {
+        try {
+          req.fastSemanticResult = await preSendHook({chat, requestType:req.type, userMessageConfirmed:!!req.userMessageConfirmed,
+            settings, engine, originalInput, progressionInput, activatedLore, databaseSummary});
+        } catch { /* A failed semantic request still uses the local scene. */ }
+      }
+      if (req !== currentRequest || req.ended) return '';
+      req.chat = req.fastSemanticResult?.augmentedChat || chat;
+      await prepareScene(req);
+      if (req !== currentRequest || req.ended) return '';
+      const scene = expandScene();
+      const target = req.fastSemanticResult?.targetedStatus;
+      if (!target?.name || !(target.location || target.status)) return scene;
+      req.worldContext.targetedStatus = target;
+      const note = [target.name, target.location, target.status].filter(Boolean).join(' · ');
+      const withStatus = [scene, '【本轮查访对象】' + note].filter(Boolean).join('\n');
+      if (req.expansion) {
+        req.expansion.prompt = withStatus;
+        req.expansion.diagnostics.actualPrompt = withStatus;
+      }
+      return withStatus;
+    })();
+    try {
+      const scene = await req.calibration;
+      frame.fill(payload, req === currentRequest && !req.ended ? scene : '');
+    } catch (error) {
+      frame.fill(payload, '');
+      recordPreparationError(req, error);
+    }
+  }
+
+  async function onFinalChat(payload) {
+    const req = currentRequest;
+    if (!req?.frame || !req.finalOpenAI || !req.mainPayload || !Array.isArray(payload?.messages)) return;
+    if (!req.frame.matches(payload, true)) return;
+    if (payload.__lj_internal_sub_api || payload.messages.__lj_internal_sub_api || req.resolving) {
+      req.frame.inspect(payload);
+      req.frame.fill(payload, '');
+      return;
+    }
+    req.resolving = true;
+    try {
+      await finishCalibration(payload, req);
+    } finally {
+      req.resolving = false;
+    }
+    if (req === currentRequest) recordOutgoing(payload, false);
+  }
+
+  async function onOutgoingPrompt(payload, dryRun) {
     if (payload?.__lj_internal_sub_api || payload?.messages?.__lj_internal_sub_api) return;
+    const req = currentRequest;
+    if (!dryRun && req?.frame && !req.outbound) {
+      if (req.finalOpenAI && Array.isArray(payload?.prompt)) {
+        if (req.frame.matches(payload, true)) req.mainPayload = payload.prompt;
+        else {
+          readTurnMaterials(payload, req);
+          recordOutgoing(payload, false);
+        }
+        return;
+      }
+      await finishCalibration(payload, req);
+      if (currentRequest !== req) return;
+    }
+    recordOutgoing(payload, dryRun);
+  }
+
+  function recordOutgoing(payload, dryRun) {
     if (!dryRun && payload && (typeof payload.prompt === 'string' || typeof payload.input === 'string')) {
       refreshCaches();
       if (settings?.masterEnabled !== false && settings?.castTrackingEnabled !== false && settings?.castFarFloorMode === 'keep_recent') {
@@ -472,6 +599,18 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (!request || type === 'first_message') return;
     if (request.awaitingReplyId != null && index !== request.awaitingReplyId) return;
     request.replyReceived = true;
+    const ctx = readContext(), row = ctx.chat?.[index];
+    if (Number.isInteger(index) && index === (ctx.chat?.length ?? 0) - 1 && row && !row.is_user && row.role !== 'user' && !row.is_system && row.mes?.trim() &&
+        request.chatId === (ctx.chatId ?? ctx.getCurrentChatId?.())) {
+      const swipeId = row.swipe_id ?? 0;
+      const prior = request.priorReply;
+      const continued = request.type === 'continue';
+      const landed = index >= request.priorLength || (prior?.index === index && (swipeId !== prior.swipeId || row.mes !== prior.text));
+      const grew = prior?.index === index && prior.swipeId === swipeId && row.mes.startsWith(prior.text) && row.mes.slice(prior.text.length).trim();
+      if (continued ? grew : landed) {
+        request.replyTarget = {chatId:request.chatId, floorIndex:index, swipeId, text:row.mes, previousText:continued ? prior.text : undefined};
+      }
+    }
     if (!request.dryRun) groupReroll.observe(readContext());
     if (!request.dryRun) notify('reply-received', null, {requestType: request.type});
     if (request.ended && !request.endTimer) request.endTimer = setTimeout(() => finishRequest(request), 0);
@@ -533,6 +672,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         stopped: Boolean(stopped),
         streamFailed: Boolean(request.streamFailed),
         requestType: request.type,
+        replyTarget: request.replyTarget ?? null,
+        worldContext: request.worldContext ?? null,
         dryRun: Boolean(request.dryRun),
       },
     });
@@ -564,6 +705,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     onAbortPreSend?.();
     clearTimeout(currentRequest?.endTimer);
     guardKind = 'none';
+    pendingInput = null;
     previewSerial++;
     fixedPeers = {};
     previewPeers = {};
@@ -694,7 +836,12 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const target = readContext();
     groupReroll.finish(target);
     for (const [name, callback] of [
+      ['GENERATION_STARTED', captureOriginalInput],
       ['GENERATION_AFTER_COMMANDS', handleGeneration],
+      ['WORLDINFO_ENTRIES_LOADED', onLoreLoaded],
+      ['WORLDINFO_SCAN_DONE', onLastScan],
+      ['WORLD_INFO_ACTIVATED', entries => currentRequest?.frame?.confirm(entries)],
+      ['CHAT_COMPLETION_SETTINGS_READY', onFinalChat],
       ['MESSAGE_SENT', onUserMessageSent],
       ['CHAT_COMPLETION_PROMPT_READY', onChatCompletionPromptReady],
       ['GENERATE_AFTER_DATA', onOutgoingPrompt],
@@ -712,7 +859,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     ]) {
       const event = target.eventTypes?.[name] || name;
       if (target.eventSource?.on) {
-        if (['MESSAGE_RECEIVED', 'GENERATION_ENDED', 'GENERATION_STOPPED'].includes(name) && target.eventSource.makeFirst) target.eventSource.makeFirst(event, callback);
+        if (['WORLD_INFO_ACTIVATED', 'GENERATION_STARTED', 'MESSAGE_RECEIVED', 'GENERATION_ENDED', 'GENERATION_STOPPED'].includes(name) && target.eventSource.makeFirst) target.eventSource.makeFirst(event, callback);
         else target.eventSource.on(event, callback);
         listeners.push([target.eventSource, event, callback]);
       }

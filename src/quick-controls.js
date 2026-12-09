@@ -5,7 +5,7 @@ import { WRAPPER_MODES, normalizeWrapperSettings, resolveWrapperChoices } from '
 // LJ-R31-QUICK-CONTROLS: both menus edit the current map's store through the same controls.
 const switches = [
   ['masterEnabled', '提示注入', '自动读取聊天中的资料'],
-  ['preSendFastSemanticEnabled', '模糊时间地点识别'],
+  ['preSendFastSemanticEnabled', '发信前时空校准'],
   ['castPrependUserMacro', '句首带 {{user}}', '快捷行动句首自动拼入 {{user}}'],
   ['skipUserLocationInput', '跳过用户输入', '只读取回看范围内的 AI 回复'],
   ['namedPlaceBodiesEnabled', '具名地点正文', '具体描写与周边展开'],
@@ -28,6 +28,7 @@ export function quickScenePatch(raw, nextId, getQuotaDrafts, normalizeSettings =
 }
 
 function isEnabled(settings, key) {
+  if (key === 'preSendFastSemanticEnabled' && settings.preSendSemanticMode) return settings.preSendSemanticMode !== 'off';
   if (key === 'skipUserLocationInput' || key === 'castPrependUserMacro' || key === 'preSendFastSemanticEnabled') return settings[key] === true;
   return (key.startsWith('layer:') ? settings.layers?.[key.slice(6)] : settings[key]) !== false;
 }
@@ -317,7 +318,10 @@ export function mountQuickControls(menu, {
       const value = row.getAttribute('aria-checked') !== 'true';
       void save(key, value, () => update(settings => {
         if (key.startsWith('layer:')) (settings.layers ||= {})[key.slice(6)] = value;
-        else settings[key] = value;
+        else if (key === 'preSendFastSemanticEnabled') {
+          settings.preSendSemanticMode = value ? 'light' : 'off';
+          settings[key] = value;
+        } else settings[key] = value;
       }));
     }
   }
