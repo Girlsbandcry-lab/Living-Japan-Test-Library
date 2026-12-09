@@ -121,7 +121,7 @@ export async function openRailLineEditor({ ui, service, afterSave }) {
         `<span class="lj-rail-actions">` +
         button('up', '↑', `data-index="${i}" title="${reorderDisabled ? '清空筛选后可调整站序' : '上移'}" aria-label="上移${esc(name)}" ${!i || reorderDisabled ? 'disabled' : ''}`) +
         button('down', '↓', `data-index="${i}" title="${reorderDisabled ? '清空筛选后可调整站序' : '下移'}" aria-label="下移${esc(name)}" ${i === section.stops.length - 1 || reorderDisabled ? 'disabled' : ''}`) +
-        button('remove', '×', `data-index="${i}" title="从本段移出${esc(name)}" aria-label="移出${esc(name)}"`) +
+        button('remove', '×', `data-clear-ready="true" data-index="${i}" title="从本段移出${esc(name)}" aria-label="移出${esc(name)}"`) +
         `</span></div>`;
     }).join('');
   }

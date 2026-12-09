@@ -493,7 +493,10 @@ const exclusivePresets = {
 };
 
 function exclusivePicker(key,label,conditions) {
-  const presets=Object.keys(exclusivePresets[key]).map(name => '<button type="button" class="lj-button" data-ex-preset="'+name+'">'+name+'</button>').join('');
+  const presets=Object.keys(exclusivePresets[key]).map(name => {
+    const clearState = name === '清空' ? ' data-clear-ready="'+Boolean(conditions[key]?.length)+'"' : '';
+    return '<button type="button" class="lj-button" data-ex-preset="'+name+'"'+clearState+'>'+name+'</button>';
+  }).join('');
   const pills=exclusiveOptions[key].map(([value,name]) => '<button type="button" class="lj-button" data-ex-choice="'+value+'" aria-pressed="'+Boolean(conditions[key]?.includes(value))+'">'+esc(name)+'</button>').join('');
   return '<fieldset class="lj-ex-choices" data-ex-group="'+key+'"><legend>'+label+'</legend><div class="lj-ex-presets">'+presets+'</div><div class="lj-ex-pills">'+pills+'</div></fieldset>';
 }
@@ -578,12 +581,11 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
   const get = key => wrap.querySelector('[data-ex-'+key+']');
   const field = (label,key,type,value='',extra='') => '<label>'+label+'<input data-ex-'+key+' type="'+type+'" value="'+esc(value)+'" '+extra+'></label>';
   const eventLabels = new Map(publicEvents.map(row => [row.officialEventSourceId || row.id, row.title]));
-  const timeShortcuts = Object.keys(exclusiveTimePresets).map(name => '<button type="button" class="lj-button" data-ex-time="'+name+'">'+name+'</button>').join('');
   let replacements;
   let initialSnapshot, savedAny = false, saving = false, confirming = false;
   const baseEntry = () => authorEntries.find(item => item.id === activeEntryId);
   const selectedEvents = () => [...replacements].map(id =>
-    '<button type="button" class="lj-button" data-ex-remove-event="'+esc(id)+'" aria-label="移除 '+esc(eventLabels.get(id)||id)+'">'+esc(eventLabels.get(id)||id)+' ×</button>').join('');
+    '<button type="button" class="lj-button" data-clear-ready="true" data-ex-remove-event="'+esc(id)+'" aria-label="移除 '+esc(eventLabels.get(id)||id)+'">'+esc(eventLabels.get(id)||id)+' ×</button>').join('');
   const heading = () => (activeEntryId ? '编辑' : '新增')+'专属条件词条';
   function navigation() {
     if (!activeEntryId && liveEntries.length < 2) return '';
@@ -595,11 +597,22 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
   }
   function leftActions() {
     if (!activeEntryId) return '';
-    return '<button class="lj-button" type="button" data-ex-delete>'+(baseEntry()?'撤下':'删除')+'</button>'+
+    return '<button class="lj-button" type="button" data-ex-delete'+(baseEntry()?' data-clear-ready="true">撤下':'>删除')+'</button>'+
       (current?.customized && baseEntry() ? '<button class="lj-button" type="button" data-ex-restore>恢复原稿</button>' : '');
+  }
+  function updateConditionClear(group) {
+    if (group.hasAttribute('data-ex-time-group')) {
+      group.querySelector('[data-ex-time="清空"]').dataset.clearReady = String(Boolean(get('start').value || get('end').value));
+    } else {
+      group.querySelector('[data-ex-preset="清空"]').dataset.clearReady = String(Boolean(group.querySelector('[data-ex-choice][aria-pressed="true"]')));
+    }
   }
   function loadForm() {
     const c = current?.conditions || {};
+    const timeShortcuts = Object.keys(exclusiveTimePresets).map(name => {
+      const clearState = name === '清空' ? ' data-clear-ready="'+Boolean(c.startTime || c.endTime)+'"' : '';
+      return '<button type="button" class="lj-button" data-ex-time="'+name+'"'+clearState+'>'+name+'</button>';
+    }).join('');
     replacements = new Set(current?.supersededEventIds || []);
     wrap.innerHTML = '<section class="lj-ex-dialog" role="dialog" aria-modal="true" aria-labelledby="lj-ex-heading">'+
       '<header><div class="lj-ex-head-title"><h2 id="lj-ex-heading">'+heading()+'</h2><span>'+esc(entity.name||entity.id)+'</span></div>'+
@@ -611,7 +624,7 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
       exclusivePicker('months','限定月份',c)+exclusivePicker('monthParts','限定旬',c)+
       '<div class="lj-ex-pair">'+field('开始月日','start-date','text',c.startDate,'placeholder="MM-DD"')+field('结束月日','end-date','text',c.endDate,'placeholder="MM-DD"')+'</div>'+
       exclusivePicker('weekdays','限定星期',c)+field('每月固定日期','month-days','text',(c.daysOfMonth || []).join('、'),'placeholder="例如 1、15、28"')+
-      '<fieldset><legend>限定时段</legend><div class="lj-ex-pair">'+field('开始时刻','start','time',c.startTime)+field('结束时刻','end','time',c.endTime)+'</div>'+
+      '<fieldset data-ex-time-group><legend>限定时段</legend><div class="lj-ex-pair">'+field('开始时刻','start','time',c.startTime)+field('结束时刻','end','time',c.endTime)+'</div>'+
       '<div class="lj-ex-presets">'+timeShortcuts+'</div></fieldset>'+exclusivePicker('weatherTypes','限定天气（不选即不限）',c)+
       '<fieldset class="lj-ex-replacements"><legend>本条激活时自动替代的同题公共节庆</legend><div data-ex-selected-events>'+selectedEvents()+'</div>'+
       '<input type="search" data-ex-event-query placeholder="搜索节庆名称" aria-label="搜索节庆名称"><div data-ex-event-results></div></fieldset>'+
@@ -780,7 +793,10 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
         !replacements.has(id) && (id+' '+name).toLocaleLowerCase().includes(query)).slice(0,15)
         .map(([id,name]) => '<button type="button" class="lj-button" data-ex-add-event="'+esc(id)+'">'+esc(name)+'</button>').join('') : '';
     }
-    wrap.addEventListener('input',ev => { if(ev.target.hasAttribute('data-ex-event-query')) filterEvents(); });
+    wrap.addEventListener('input',ev => {
+      if (ev.target.hasAttribute('data-ex-event-query')) filterEvents();
+      if (ev.target.matches('[data-ex-start],[data-ex-end]')) updateConditionClear(ev.target.closest('fieldset'));
+    });
     wrap.addEventListener('click',async ev => {
       if (ev.target === wrap) {
         if (isDirty()) status('有未保存修改，请点击「保存」或「取消」');
@@ -795,13 +811,22 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
         get('selected-events').innerHTML = selectedEvents(); filterEvents(); return;
       }
       const group = btn.closest('[data-ex-group]');
-      if (btn.hasAttribute('data-ex-choice')) { btn.setAttribute('aria-pressed',String(btn.getAttribute('aria-pressed') !== 'true')); return; }
+      if (btn.hasAttribute('data-ex-choice')) {
+        btn.setAttribute('aria-pressed',String(btn.getAttribute('aria-pressed') !== 'true'));
+        updateConditionClear(group);
+        return;
+      }
       if (btn.hasAttribute('data-ex-preset')) {
         const active = exclusivePresets[group.dataset.exGroup][btn.dataset.exPreset].map(String);
         for (const option of group.querySelectorAll('[data-ex-choice]')) option.setAttribute('aria-pressed',String(active.includes(option.dataset.exChoice)));
+        updateConditionClear(group);
         return;
       }
-      if (btn.hasAttribute('data-ex-time')) { [get('start').value,get('end').value] = exclusiveTimePresets[btn.dataset.exTime]; return; }
+      if (btn.hasAttribute('data-ex-time')) {
+        [get('start').value,get('end').value] = exclusiveTimePresets[btn.dataset.exTime];
+        updateConditionClear(btn.closest('fieldset'));
+        return;
+      }
       if (btn.hasAttribute('data-ex-delete')) {
         const focusBefore = doc.activeElement;
         confirming = true;
