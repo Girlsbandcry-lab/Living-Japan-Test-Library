@@ -2812,8 +2812,9 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     const a = endpointPosition(route[0]), b = endpointPosition(route[1]);
     if (journey?.paths.length) {
       // LJ-R62D-ROUTE-ACCESS: all map modes share the railway and its known access legs.
-      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      for (const {points,schematic} of journey.paths) {
+      ctx.save(); ctx.lineJoin = 'round';
+      for (const {points,schematic,kind} of journey.paths) {
+        ctx.lineCap = schematic && kind === 'access' ? 'butt' : 'round';
         if(schematic)ctx.setLineDash([6,4]);
         ctx.beginPath(); points.forEach((point, i) => { const p = projectCoordinates({ longitude: point[0], latitude: point[1] }, catalog.projection()); if (!p) return; const [x, y] = screen(p); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
         ctx.strokeStyle = theme === 'night' ? '#192a30' : '#fffdf6'; ctx.lineWidth = 10; ctx.globalAlpha = 0.96; ctx.stroke();

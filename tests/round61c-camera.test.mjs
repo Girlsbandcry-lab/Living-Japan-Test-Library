@@ -24,7 +24,7 @@ test('电车图唯一地理投影；切四档站点和图钉不动，缩到全�
     const baseFetch=window.fetch;window.fetch=(u,...args)=>String(u).includes('/japan-land-seams/')?Promise.resolve(new Response('[]')):baseFetch(u,...args);
     const proto=CanvasRenderingContext2D.prototype,originalText=proto.fillText,originalStroke=proto.stroke;
     proto.fillText=function(s,...args){labels.push(s);return originalText.call(this,s,...args);};
-    proto.stroke=function(...args){styles.push([this.strokeStyle,this.lineWidth,this.getLineDash()]);return originalStroke.apply(this,args);};
+    proto.stroke=function(...args){styles.push([this.strokeStyle,this.lineWidth,this.getLineDash(),this.lineCap]);return originalStroke.apply(this,args);};
     const map=createNationalMap(root,{catalog,onSelect:row=>{selected.push(row.id);},onCameraFrame:()=>frames++});
     const canvas=root.querySelector('canvas');canvas.setPointerCapture=canvas.releasePointerCapture=()=>{};
     function tap(x,y,pointerType='mouse') {
@@ -63,17 +63,19 @@ test('电车图唯一地理投影；切四档站点和图钉不动，缩到全�
       map.setRoute(a,b,estimate);styles=[];map.paintLayout();
       check(line(railPaperPalette('night').route,4.2),'重新选择原起终点可以复用同一旅程');
       const entry={point:[lon-.004,lat]},exit={point:[lon+.004,lat]};
-      const track={points:[entry.point,exit.point]};
-      const shopRoute={ok:true,mode:'public_transit',railPath:{displayPaths:[track],routeSteps:[
+      const mid=[lon,lat];
+      const track={points:[entry.point,mid]}, schematicTrack={points:[mid,exit.point],schematic:true};
+      const shopRoute={ok:true,mode:'public_transit',railPath:{displayPaths:[track,schematicTrack],routeSteps:[
         {kind:'access',label:'末端接驳',from:{point:a.coordinates},to:entry,seconds:null},
-        {kind:'rail',label:'试乘',from:entry,to:exit,paths:[track],seconds:180},
+        {kind:'rail',label:'试乘',from:entry,to:exit,paths:[track,schematicTrack],seconds:180},
         {kind:'access',label:'末端接驳',from:exit,to:{point:b.coordinates},seconds:null},
       ]}};
       map.setRoute(a,b,shopRoute);
       for(const mode of ['map','detail','ultra']){
         await map.setMode(mode);styles=[];map.paintLayout();
-        const dashes=styles.filter(([color])=>color==='#b28cff').map(([, ,dash])=>dash);
-        check(JSON.stringify(dashes)===JSON.stringify([[6,4],[],[6,4]]),mode+' 应依次绘出两端接驳和中段实轨，实际 '+JSON.stringify(dashes));
+        const lines=styles.filter(([color])=>color==='#b28cff').map(([, ,dash,cap])=>[dash.join(','),cap]);
+        const expected=[['6,4','butt'],['','round'],['6,4','round'],['6,4','butt']];
+        check(JSON.stringify(lines)===JSON.stringify(expected),mode+' 两端接驳须留下清楚间隙，实轨和其他示意线保留原线头，实际 '+JSON.stringify(lines));
       }
       await map.setMode('schem');
       map.setPersonalRailways([]);map.setRoute(null,null);
