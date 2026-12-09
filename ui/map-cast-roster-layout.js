@@ -112,14 +112,16 @@ export function createMapCastRosterLayout(drawer,isFull) {
     const height=drawer.offsetHeight;
     const y=phone && full?bottom-height:clamp(desiredY+(canDrag()?dy:0),top,Math.max(top,bottom-height));
     drawer.style.left=Math.round(x)+'px'; drawer.style.top=Math.round(y)+'px';
-    if(oldHeight && (oldHeight!==list.clientHeight || oldTop!==list.scrollTop)) {
+    const resizedRow=phone && wasVisible && Math.abs(before.height-selected.getBoundingClientRect().height)>.5;
+    if(oldHeight && (oldHeight!==list.clientHeight || oldTop!==list.scrollTop || resizedRow)) {
       const max=list.scrollHeight-list.clientHeight;
       let target=atEnd?max:Math.min(oldTop,max);
-      if(wasVisible && list.clientHeight<oldHeight) {
+      if(wasVisible && (list.clientHeight<oldHeight || resizedRow)) {
         const rect=selected.getBoundingClientRect(), view=list.getBoundingClientRect();
         const alignBottom=list.scrollTop+(rect.bottom-view.bottom)*sy;
         const alignTop=list.scrollTop+(rect.top-view.top)*sy;
-        target=Math.min(alignTop,Math.max(alignBottom,oldTop));
+        target=resizedRow ? (before.top-viewport.top<viewport.bottom-before.bottom?alignTop:alignBottom) :
+          Math.min(alignTop,Math.max(alignBottom,oldTop));
       }
       if(Math.abs(target-list.scrollTop)>.5)list.scrollTop=target;
     }
