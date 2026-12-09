@@ -2,7 +2,7 @@
 .lj-wbp-tools,.lj-wbp-categories{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
 .lj-wbp-tools input{min-width:10ch;flex:1 1 15ch}.lj-wbp-tools select{max-width:100%}
 .lj-wbp button,.lj-wbp select,.lj-wbp-tools input,.lj-wbp-pop button,.lj-wbp-pop select{font:inherit;padding:3px 7px;color:inherit;background:transparent;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:5px;cursor:pointer}
-.lj-wbp-categories{font-size:12px}.lj-wbp-categories button[aria-pressed=true]{background:color-mix(in srgb,currentColor 14%,transparent);font-weight:700}
+.lj-wbp-categories{font-size:12px;max-block-size:7.5em;align-content:start;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:3px}.lj-wbp-categories button[aria-pressed=true]{background:color-mix(in srgb,currentColor 14%,transparent);font-weight:700}
 .lj-wbp-list{max-height:clamp(180px,35vh,380px);overflow:auto;overscroll-behavior:contain}
 .lj-wbp-row{padding:4px 2px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 6px;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
 .lj-wbp-row label{display:flex;align-items:center;gap:5px;min-width:0;overflow-wrap:anywhere;cursor:pointer}.lj-wbp-row small{grid-column:1;opacity:.72;overflow-wrap:anywhere;font-size:11px}

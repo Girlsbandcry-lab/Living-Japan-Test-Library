@@ -702,7 +702,7 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
       ]);
       const stContext = {
         characterId: 0,
-        chatId: 'test-chat-standalone',
+        chatId: 'test-chat-standalone-' + document.body.dataset.layout,
         characters: [{ name: '校园测试卡', data: { extensions: { world: '测试角色绑定书' } } }],
         extensionSettings: { world_info: { globalSelect: [] } },
         getWorldInfoNames: () => [...savedBooks.keys()],

@@ -17,10 +17,12 @@ test('47府县的离线门户直接归入实际车站弧，已有地点编号和
     assert.ok(s.coordinates.every(Number.isFinite));assert.equal(s.prefCode,s.regionCode);
     assert.equal(resolveNationalRailStation(s.stationId),s);assert.equal(resolveNationalRailStation(s.id),s);
   }
-  for (const [id,name] of [['03YE5','东京站'],['05DK2','新宿站'],['0F8MU','神戸三宮站'],['127UB','那覇空港站']]) {
+  for (const [id,name] of [['03YE5','东京站'],['05DK2','新宿站'],['0F8MU','神户三宫站'],['127UB','那霸机场站']]) {
     assert.equal(resolveNationalRailStation(id).name,name);
   }
   assert.equal(resolveNationalRailStation('n02_station_003785').id,'03YE5');
+  assert.deepEqual(resolveNationalRailStation('0F8MU').aliases,['神戸三宮','神戸三宮駅']);
+  for (const station of network.stations) assert.ok(station.routeLabel.endsWith(' '+station.name));
   assert.equal(resolveNationalRailStation('不存在'),null);
 });
 

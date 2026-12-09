@@ -41,14 +41,21 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     const toolbar = opener.parentElement.getBoundingClientRect();
     const sx = surface.clientWidth / (bounds.width || 1), sy = surface.clientHeight / (bounds.height || 1);
     const right = Math.max(0,(bounds.right-toolbar.left)*sx + 5);
-    const search = surface.querySelector('.search7,.search-float');
-    const top = Math.max(5,(search?.getBoundingClientRect().bottom - bounds.top || 0)*sy + 4);
-    let bottom = surface.clientHeight - 5;
-    const dock = surface.querySelector('#placeDock:not([hidden])');
-    if (dock?.offsetHeight) bottom = Math.min(bottom,(dock.getBoundingClientRect().top-bounds.top)*sy - 4);
-    drawer.style.right = right+'px'; drawer.style.top = top+'px';
-    drawer.style.width = Math.max(1,Math.min(314,surface.clientWidth - right - 5))+'px';
-    drawer.style.maxHeight = Math.max(1,bottom-top)+'px';
+    const width = Math.max(1,Math.min(314,surface.clientWidth-right-5));
+    const leftEdge=bounds.right-(right+width)/sx, rightEdge=bounds.right-right/sx;
+    const anchor=opener.getBoundingClientRect();
+    let top = 5, bottom = surface.clientHeight-5;
+    const page=surface.closest('[data-page-root]') || surface;
+    for(const reserved of page.querySelectorAll('.top7,.search7,.search-float,#placeDock,#mapCompact7')) {
+      const r=reserved.getBoundingClientRect();
+      if(!r.height || !r.width || r.right<=leftEdge || r.left>=rightEdge) continue;
+      if(r.bottom<=anchor.top)top=Math.max(top,(r.bottom-bounds.top)*sy+4);
+      else if(r.top>=anchor.bottom)bottom=Math.min(bottom,(r.top-bounds.top)*sy-4);
+    }
+    const room=Math.max(1,bottom-top);
+    drawer.style.width=width+'px'; drawer.style.maxHeight=room+'px';
+    drawer.style.right=right+'px';
+    drawer.style.top=Math.min(Math.max(top,(toolbar.top-bounds.top)*sy),Math.max(top,bottom-drawer.offsetHeight))+'px';
   }
   function showDrawer(button) {
     if (!button) return;

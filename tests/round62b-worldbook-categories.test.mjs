@@ -60,6 +60,16 @@ test('共享选择器三端日夜灯态、全量正反选、清空及悬浮抽�
       host.querySelector('[data-wbp-filter="grey"]').click();host.querySelector('[data-wbp-check]').click();check(selected.size===135,'手选灰灯');
       button('batch').click();button('clear').click();check(!selected.size,'全清');
       button('batch').click();button('blue').click();check(selected.size===67,'蓝灯快选');
+      const manyTags=new Map(entries.map((e,i)=>[e.entryKey,'校园支线角色与事件'+(i%135)]));
+      mountWorldbookPicker(host,{entries,tags:manyTags,state:{},getPurpose:()=>'',setPurpose:()=>{}});
+      const filters=host.querySelector('[data-wbp-filters]'), last=filters.lastElementChild;
+      const bounds=filters.getBoundingClientRect(), listTop=host.querySelector('[data-wbp-list]').getBoundingClientRect().top;
+      check(filters.scrollHeight>filters.clientHeight && bounds.height<=92,'135类应限制在三行左右');
+      last.focus();
+      check(filters.scrollTop>0 && document.activeElement===last,'键盘聚焦末个分类会自动滚到可见位置');
+      last.click();
+      check(host.querySelector('[data-wbp-list]').getBoundingClientRect().top===listTop,'切换末个分类不能推走条目');
+
     }
   },{'/fixture/directory-check.json':{}});
   assert.deepEqual(results,layouts.map(()=>'ok'));

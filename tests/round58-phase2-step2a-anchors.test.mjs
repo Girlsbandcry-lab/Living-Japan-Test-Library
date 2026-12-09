@@ -931,6 +931,7 @@ test('Step 2A + Section 12 真实浏览器闭环：未生成时显示一行温�
     const hintAfter = document.querySelector('#living-japan-cast-pc .lj-anchor-hint-bar');
     check(!hintAfter, '角色主世界书已有【Living Japan】角色常驻据点后，卷轴顶部提示条必须 100% 自动隐形');
 
+    document.querySelector('#living-japan-cast-pc [data-cast-action="expand-edge"]')?.click();
     document.querySelector('#living-japan-cast-pc .lj-roster-row').click();
     await new Promise(r => setTimeout(r, 20));
     document.querySelector('#living-japan-cast-pc [data-cast-action="toggle-rebind-place"]').click();
