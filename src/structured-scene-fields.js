@@ -4,6 +4,7 @@ const keys = {
   destination: ['Next Location', 'Next Scene', 'Next Place', 'Destination', '下一地点', '下一地點', '下一场景', '下一場景', '转场地点', '轉場地點', '目的地'],
   time: ['Time', 'Date', '时间', '時間', '日期', '当前时间', '當前時間'],
   weather: ['Weather', '天气', '天氣', '气象', '氣象'],
+  chapter: ['No', 'Title', 'Epigraph', '回次', '标题', '標題', '题记', '題記', '题词', '題詞', '序言'],
 };
 const kindByKey = new Map(Object.entries(keys).flatMap(([kind, names]) => names.map(name => [name.toLowerCase(), kind])));
 const keyNames = [...kindByKey.keys()].map(name => name.replace(' ', '[ \\t]+')).join('|');
@@ -24,19 +25,26 @@ function quotedEnd(text, start) {
   return -1;
 }
 
-export function structuredSceneFields(value) {
-  if (!value || !/[:：]/u.test(value)) return [];
-  const text = String(value), matches = [];
+function sceneHeadings(text, includeChapter) {
+  const matches = [];
   let quotedThrough = -1;
   for (const match of text.matchAll(heading)) {
     if (match.index <= quotedThrough) continue;
+    const kind = kindByKey.get(match.groups.key.toLowerCase().replace(/[ \t]+/gu, ' '));
+    if (kind === 'chapter' && !includeChapter) continue;
     const valueStart = match.index + match[0].length;
     quotedThrough = quotedEnd(text, valueStart);
-    matches.push({match, valueStart, quotedThrough});
+    matches.push({match, kind, valueStart, quotedThrough});
   }
+  return matches;
+}
+
+export function structuredSceneFields(value) {
+  if (!value || !/[:：]/u.test(value)) return [];
+  const text = String(value), matches = sceneHeadings(text, false);
   const outerBrackets = [];
-  return matches.map(({match, valueStart, quotedThrough}, index) => {
-    const {boundary, label, key} = match.groups;
+  return matches.map(({match, kind, valueStart, quotedThrough}, index) => {
+    const {boundary, label} = match.groups;
     const start = match.index + match[0].lastIndexOf(label);
     if (boundary.startsWith('<')) outerBrackets.length = 0;
     if (brackets[boundary]) outerBrackets.push(boundary);
@@ -63,7 +71,39 @@ export function structuredSceneFields(value) {
     }
     const value = raw.trim();
     valueStart += raw.length - raw.trimStart().length;
-    return {kind:kindByKey.get(key.toLowerCase().replace(/[ \t]+/gu, ' ')), value, start, valueStart, end:valueStart + value.length};
+    return {kind, value, start, valueStart, end:valueStart + value.length};
+  });
+}
+
+// LJ-BASE11-CHAPTER: hide literary headings only inside a time_loc block, keeping every fact at its written offset.
+export function maskTimeLocChapters(text) {
+  return text.replace(/(<\s*time_loc(?:\s[^>]*)?>)([\s\S]*?)(<\/\s*time_loc\s*>)/giu, (block, open, body, close) => {
+    const headings = sceneHeadings(body, true);
+    const startsRow = ({match}) => /^[\r\n]?$/u.test(match.groups.boundary);
+    const hasFactRow = headings.some(item => item.kind !== 'chapter' && startsRow(item));
+    let masked = '', cursor = 0;
+    for (const [i, item] of headings.entries()) {
+      const {match, kind, valueStart} = item;
+      if (kind !== 'chapter' || match.index < cursor) continue;
+      const boundary = match.groups.boundary;
+      const start = match.index + (/^[|｜;；,，]$/u.test(boundary) ? 0 : boundary.length);
+      const newline = body.slice(valueStart).search(/[\r\n]/u);
+      let end = newline < 0 ? body.length : valueStart + newline;
+      if (!(startsRow(item) && hasFactRow)) {
+        // Compact cards separate fields with bars/semicolons, or quoted JSON keys. A comma in prose does not end a motto.
+        for (let j = i + 1; j < headings.length && headings[j].match.index < end; ++j) {
+          const next = headings[j].match;
+          if (/^[|｜;；]$/u.test(next.groups.boundary) ||
+              (next.groups.boundary === ',' && next.groups.label.startsWith('"') && body.trimStart().startsWith('{'))) {
+            end = next.index;
+            break;
+          }
+        }
+      }
+      masked += body.slice(cursor, start) + ' '.repeat(end - start);
+      cursor = end;
+    }
+    return cursor ? open + masked + body.slice(cursor) + close : block;
   });
 }
 

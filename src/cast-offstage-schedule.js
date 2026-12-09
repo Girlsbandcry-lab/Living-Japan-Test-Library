@@ -1,3 +1,4 @@
+import { assistantStoryText, floorContent, visibleAssistant } from './chat-story-floor.js';
 import { CAST_TAG_INTERNAL_NOTE, extractCastBlocks } from './cast-tag-parser.js';
 import { storyEndpointMinutes, storyPeriodAt } from './cast-story-period.js';
 
@@ -7,10 +8,7 @@ const arrival = /走进|进屋|进门|进来了|走了进来|走进来|踏进|�
 const departure = /离开|离场|离去|离席|告别|道别|先走了|走开|独自回家|分头行动|各自回家/u;
 const contact = /(?:发(?:来|去|出|送|了|给)|回(?:了|复|来)|收(?:到|下)|接(?:到|通|听|起)|打(?:了|来|通|给)|拨(?:通|打|出)).{0,16}(?:电话|来电|语音|视频通话|短信|消息|微信|邮件|来信|信件|讯息|简讯)|(?:电话|来电|短信|消息|语音|邮件).{0,8}(?:打来|响起|发来|传来|收悉)|(?:接通|接听|回拨).{0,8}(?:来电|电话)/u;
 
-export function visibleAssistant(row) {
-  return !!row && !row.is_user && row.role !== 'user' && row.role !== 'system' &&
-    !row.is_system && !row.is_hidden && !row.hidden && !row.extra?.isHidden;
-}
+export { visibleAssistant };
 
 export function castNarrative(text) {
   return String(text ?? '').replace(/<(ljworld_cast(?:_rule)?|time_loc|think|thinking|reasoning)\b[^>]*>[\s\S]*?<\/\1>/giu,'')
@@ -32,7 +30,7 @@ export function lastCastAssessment(chat, floorIndex, previousText) {
   for (let i = floorIndex; i >= 0; i--) {
     const row = chat[i];
     if (!visibleAssistant(row)) continue;
-    const text = i === floorIndex ? previousText : row.mes ?? row.content;
+    const text = assistantStoryText(i === floorIndex ? previousText : floorContent(row));
     for (const block of extractCastBlocks(text)) {
       if (!block.includes(CAST_TAG_INTERNAL_NOTE)) continue;
       const saved = /\[本楼最近实算：([^｜\]\n]*)｜([^\]\n]*)\]/u.exec(block);

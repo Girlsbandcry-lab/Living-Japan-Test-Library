@@ -1,6 +1,7 @@
+import { assistantStoryText, readStoryFloor } from './chat-story-floor.js';
 import { castNarrative } from './cast-offstage-schedule.js';
 import { computeAssistantFloorSignature, extractCastBlocks, formatFloorCastTagBlock } from './cast-tag-parser.js';
-import { structuredSceneFields } from './structured-scene-fields.js';
+import { maskTimeLocChapters, structuredSceneFields } from './structured-scene-fields.js';
 import { stripReasoningBlocks } from './sub-api-client.js';
 import { buildTaskMessages, worldbookFramePart } from './sub-api-preset-frame.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
@@ -29,7 +30,7 @@ function changedPeriod(input,state) {
 }
 
 export function semanticScope(mode, originalInput, progressionInput, state) {
-  const input = [originalInput,progressionInput].filter(Boolean).join('\n').replace(/<!--[\s\S]*?(?:-->|$)/gu,'');
+  const input = maskTimeLocChapters([originalInput,progressionInput].filter(Boolean).join('\n').replace(/<!--[\s\S]*?(?:-->|$)/gu,''));
   if (mode !== 'global') return {deep:false,target:false,changed:false,input};
   const target = personIntent.test(input);
   const changed = target && changedPeriod(input,state);
@@ -65,7 +66,7 @@ export function verifiedTarget(parsed,scope,state,{progressionInput,activatedLor
 }
 
 export function semanticCue(input, {explicitPlace = false,checkPeople = false} = {}) {
-  const text = String(input ?? '').replace(/<!--[\s\S]*?(?:-->|$)/gu,'');
+  const text = maskTimeLocChapters(String(input ?? '').replace(/<!--[\s\S]*?(?:-->|$)/gu,''));
   const fields = structuredSceneFields(text);
   if (timeWeather.test(text) || laterDay.test(text) || loreClue.test(text) || fields.some(f=>f.kind === 'time' || f.kind === 'weather')) return true;
   if (checkPeople && /(?:(?:去|过去|再去|要|想|顺便|过来|来|前往|当面)[找见](?!一家|家|个|一处|些|一下店)|(?:寻找|探望|探班|会合|碰面|会面|当班|值班|在不在|上不上班)|[他她](?:们)?(?:呢|在哪|去了哪|的店|打工)|(?:[找见]到?|联系|等)[他她])/.test(text)) return true;
@@ -74,15 +75,10 @@ export function semanticCue(input, {explicitPlace = false,checkPeople = false} =
     /(?:[找见]到?|联系|等)(?:他|她)(?:们)?(?:[去吧了。！？，\s]|$)|[他她](?:们)?(?:呢|在(?:哪|哪里)|去了哪)|(?:去|往|走向|到)(?:[\p{Script=Han}A-Za-z]{1,12}(?:站|街|店|园|馆|校|院|室|寺|区|市))|[换转]到.{1,10}(?:场景|镜头)/u.test(text));
 }
 
-function visibleFloor(row) {
-  return row && !row.is_system && !row.is_hidden && !row.hidden && !row.extra?.isHidden &&
-    (row.role ? ['user','assistant','ai'].includes(row.role) : typeof row.is_user === 'boolean');
-}
-
 function floorTags(text, index, row, tracker, chatId) {
-  const clean = stripReasoningBlocks(text).replace(/<!--[\s\S]*?(?:-->|$)|<ljworld_cast_rule\b[^>]*>[\s\S]*?<\/ljworld_cast_rule>/giu,'');
+  const clean = maskTimeLocChapters(stripReasoningBlocks(text).replace(/<!--[\s\S]*?(?:-->|$)|<ljworld_cast_rule\b[^>]*>[\s\S]*?<\/ljworld_cast_rule>/giu,''));
   const wrapped = [...clean.matchAll(/<time_loc\b[^>]*>([\s\S]*?)<\/time_loc>/giu)];
-  const tags = wrapped.map(m=>m[0]);
+  const tags = wrapped.filter(m=>m[1].trim()).map(m=>m[0]);
   const outside = clean.replace(/<(time_loc|ljworld_cast)\b[^>]*>[\s\S]*?<\/\1>/giu,'');
   for (const f of structuredSceneFields(outside)) tags.push(outside.slice(f.start, f.end));
   const cast = extractCastBlocks(clean);
@@ -121,12 +117,13 @@ export function semanticFloorContext({settings,mode,chat,userIdx,tracker,chatId}
   const texts = [], tags = [];
   for (let i=userIdx-1; i>=0 && (texts.length<recent || tags.length<tagDepth); i--) {
     const row = chat[i];
-    if (!visibleFloor(row)) continue;
-    const raw = row.mes ?? row.content ?? '';
-    const text = typeof raw === 'string' ? raw : Array.isArray(raw) ? raw.map(p=>p?.text || '').join('\n') : '';
-    const label = '第'+(i+1)+'楼 · '+(row.is_user || row.role === 'user' ? '玩家' : '正文');
+    const floor = readStoryFloor(row);
+    if (!floor) continue;
+    const {role,text} = floor;
+    const label = '第'+(i+1)+'楼 · '+(role === 'user' ? '玩家' : '正文');
     if (texts.length < recent) {
-      const narrative = castNarrative(stripReasoningBlocks(row.extra?.display_text ?? text));
+      const display = row.extra?.display_text;
+      const narrative = castNarrative(stripReasoningBlocks(display == null ? text : role === 'assistant' ? assistantStoryText(display) : display));
       if (narrative) texts.unshift('['+label+'] '+narrative);
     }
     if (tags.length < tagDepth) {

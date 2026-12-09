@@ -61,7 +61,10 @@ async function host({ modern = true, legacyMode = false, inspectWorldbook = null
   const start = (...args) => emit('GENERATION_AFTER_COMMANDS',...args);
   const send = (value=macro()) => emit('GENERATE_AFTER_DATA',{messages:[{content:[{text:value}]}]});
   const end = async() => { emit('GENERATION_ENDED',1); await delay(4); };
-  const received = () => emit('MESSAGE_RECEIVED',1,'normal');
+  const received = () => {
+    context.chat.push({is_user:false,mes:'本次正文'});
+    return emit('MESSAGE_RECEIVED',context.chat.length - 1,'normal');
+  };
   return {session,context,model,calls,notices,emit,start,send,received,end,macro:()=>macro(),record:session.runtime.getLastActualInjection};
 }
 
@@ -207,8 +210,9 @@ test('两种手动停止顺序、网络失败、流式错误、读取失败、�
 test('流式发送只等本条消息的成功回执，其他监听器延后处理不会丢掉或提前弹出提醒',async()=>{
   const h=await host();
   h.model.diagnostics={channels:full.channels};
+  h.context.chat = Array.from({length:7}, () => ({is_user:false,mes:'旧回复'}));
   h.context.streamingProcessor={isFinished:true,isStopped:false,messageId:7,abortController:{signal:{aborted:false}}};
-  await h.start();h.send();h.emit('GENERATION_ENDED',8);
+  await h.start();h.send();h.context.chat.push({is_user:false,mes:'真正的第八楼'});h.emit('GENERATION_ENDED',8);
   await delay(15);assert.deepEqual(h.notices,[]);
   h.emit('MESSAGE_RECEIVED',6,'normal');await delay(4);assert.deepEqual(h.notices,[]);
   h.emit('MESSAGE_RECEIVED',7,'normal');await delay(4);
@@ -219,6 +223,22 @@ test('流式发送只等本条消息的成功回执，其他监听器延后处�
   h.emit('GENERATION_STOPPED');h.emit('MESSAGE_RECEIVED',7,'normal');
   assert.equal(h.record().status,'aborted_by_user');
   assert.deepEqual(h.notices,['missing-place']);
+});
+
+test('流式先结束的工具楼既不报警也不算收件，接下来真正的正文才完成当次巡检',async()=>{
+  const h=await host();
+  h.context.chat.push({is_user:true,mes:'向前走'});
+  await h.start();h.send();
+  h.context.chat.push({is_user:false,mes:'<tool_call>查询时空</tool_call>',extra:{tool_calls:[{name:'lookup'}]}});
+  h.context.streamingProcessor={isFinished:true,messageId:1};
+  h.emit('GENERATION_ENDED');
+  h.emit('MESSAGE_RECEIVED',1,'normal');
+  await delay(4);assert.deepEqual(h.notices,[]);
+  h.context.chat.push({role:'tool',content:'工具结果'});
+  h.emit('MESSAGE_RECEIVED',2,'normal');
+  await delay(4);assert.deepEqual(h.notices,[]);
+  h.received();await delay(4);
+  assert.equal(h.record().status,'expanded');assert.deepEqual(h.notices,['none']);
 });
 
 test('新引擎用原生宏接口，旧宿主与明确启用的旧解析器用各自注册及注销接口',async()=>{

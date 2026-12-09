@@ -1,3 +1,5 @@
+import { editAssistantStoryText, readStoryFloor } from './chat-story-floor.js';
+
 // Phase 2 Step 1A: Verbatim locked {{ljworldcast}} static rule macro & outbound memory cast-tag trimmer.
 export const LJWORLD_CAST_MACRO_NAME = 'ljworldcast';
 
@@ -86,26 +88,6 @@ export function stripStandaloneCastTags(text) {
   );
 }
 
-function messageTextHasCast(content) {
-  if (typeof content === 'string') return hasStandaloneCastTag(content);
-  if (Array.isArray(content)) {
-    return content.some(part => typeof part?.text === 'string' && hasStandaloneCastTag(part.text));
-  }
-  return false;
-}
-
-function stripMessageContentCast(content) {
-  if (typeof content === 'string') return stripStandaloneCastTags(content);
-  if (Array.isArray(content)) {
-    return content.map(part => (
-      part && typeof part === 'object' && typeof part.text === 'string' && hasStandaloneCastTag(part.text)
-        ? { ...part, text: stripStandaloneCastTags(part.text) }
-        : part
-    ));
-  }
-  return content;
-}
-
 // Trims <ljworld_cast> blocks from older assistant turns in the outbound Chat Completion memory array ONLY.
 // Never mutates context.chat or .jsonl history; shallow-clones modified message objects in place.
 // When stripAll === true (e.g. castSourceMode === 'sub_api'), strips all historical <ljworld_cast> tags in memory so the main LLM never few-shot imitates old tags.
@@ -116,19 +98,13 @@ export function trimHistoricalCastTagsFromMessages(chatMessages, keepTurns = 4, 
   let trimmedCount = 0;
   for (let i = chatMessages.length - 1; i >= 0; i--) {
     const msg = chatMessages[i];
-    if (!msg || typeof msg !== 'object') continue;
-    const role = msg.role || (msg.is_user === false ? 'assistant' : msg.is_user === true ? 'user' : '');
-    if (role !== 'assistant') continue;
-    const rawContent = msg.content !== undefined ? msg.content : msg.mes;
-    if (!messageTextHasCast(rawContent)) continue;
+    const floor = readStoryFloor(msg);
+    if (floor?.role !== 'assistant' || !hasStandaloneCastTag(floor.text)) continue;
     seen += 1;
     if (seen <= limit) continue;
     trimmedCount += 1;
-    if (msg.content !== undefined) {
-      chatMessages[i] = { ...msg, content: stripMessageContentCast(msg.content) };
-    } else if (typeof msg.mes === 'string') {
-      chatMessages[i] = { ...msg, mes: stripStandaloneCastTags(msg.mes) };
-    }
+    const field = msg.content !== undefined ? 'content' : 'mes';
+    chatMessages[i] = {...msg, [field]:editAssistantStoryText(msg[field],stripStandaloneCastTags)};
   }
   return trimmedCount;
 }

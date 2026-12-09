@@ -1,8 +1,9 @@
+import { readStoryFloor } from './chat-story-floor.js';
 import { educationAndWorkAnchors } from './cast-character-reader.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { buildStandardAnchorPath, cleanName, isAdminDirectoryNode } from './cast-anchor-spatial-catalog.js';
 import { parseLatestCastFromText, resolveCastPlacePath } from './cast-tag-parser.js';
-import { castNarrative, visibleAssistant } from './cast-offstage-schedule.js';
+import { castNarrative } from './cast-offstage-schedule.js';
 import { registeredAliasesOf } from './place-surface-names.js';
 import { splitHierarchySegments } from './cast-place-path.js';
 import { foldSmartKey } from './smart-name-folding.js';
@@ -15,11 +16,12 @@ function recentCastHistory(chat, floorIndex) {
   let summary = '', assistants = 0;
   for (let i = floorIndex - 1; i >= 0; i--) {
     const row = chat[i];
-    if (!row || row.is_system || row.hidden || row.is_hidden || row.extra?.isHidden || row.role === 'system') continue;
-    const assistant = visibleAssistant(row);
+    const floor = readStoryFloor(row);
+    if (!floor) continue;
+    const assistant = floor.role === 'assistant';
     if (!summary && typeof row.extra?.memory === 'string') summary = row.extra.memory;
     if (assistant) assistants++;
-    const raw = row.mes ?? row.content;
+    const raw = floor.text;
     if (assistants && assistants <= 3 && excerpts.length < 6) {
       const text = castNarrative(raw);
       if (text) excerpts.unshift(`楼${i} ${assistant ? '正文' : '玩家'}：${text.length <= 500 ? text : text.slice(0,225) + ' … ' + text.slice(-270)}`);

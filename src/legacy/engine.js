@@ -1,3 +1,4 @@
+import { readStoryFloor as normalizeMessage } from '../chat-story-floor.js';
 import { normalizeTaskSystemPrompts } from '../task-system-prompts.js';
 import { normalizeSubApiBindings } from '../sub-api-bindings.js';
 import { normalizeSubApiConfig, normalizeSubApiPresets } from '../sub-api-config.js';
@@ -7,7 +8,7 @@ import { readStoryClock, nextCalendarDay } from '../story-time-nodes.js';
 import { dateCandidates, latestExplicitYear, weekdayCandidates } from '../story-calendar-tokens.js';
 import { storyDatesIn, storyTimeNodes } from '../story-time-nodes.js';
 import { trafficChannelText, inputChannelPlaceText } from '../traffic-comment.js';
-import { placeScanText, structuredSceneFields } from '../structured-scene-fields.js';
+import { maskTimeLocChapters, placeScanText, structuredSceneFields } from '../structured-scene-fields.js';
 import { localDayPeriods, matchesWeatherType } from '../material-conditions.js';
 // LJ-EXT-LEGACY-ENGINE
 import { selectMaterialFragments, MATERIAL_ANY_REGION_ID, isPlaceBodyPackage } from '../material-library.js';
@@ -30,7 +31,18 @@ import { completePlaceNames, directSpaceParentIds, guardPersonalActivationNames,
 
 // LJ-R30-MAP-APPEND: adjacent map picks keep a readable boundary in the composer.
 const lastMapAppend = new WeakMap();
-const briefWeatherValues = new Map([['雨','rain'], ['阴','cloudy'], ['陰','cloudy'], ['雪','snow']]);
+// LJ-BASE-1.1-WEATHER: everyday shorthand belongs to declarations, while prose keeps its narrower vocabulary.
+const declaredWeatherGroups = [
+  {type:'clear', triggers:['晴好','晴空','晴间少云','多云转晴','阴转晴','陰轉晴','轉晴','间晴','間晴','雨过天晴','雨過天晴','风和日丽','風和日麗','晴れ']},
+  {type:'cloudy', triggers:['多雲','陰天','阴沉','陰沉','转阴','轉陰','转多云','轉多雲','晴到阴','晴到陰','晴间多云','晴間多雲','晴時多雲','阴晴不定','陰晴不定','曇り']},
+  {type:'not_raining', triggers:['雨停','雨已停','雨止','雨歇','停雨','雨后','雨後','雨过后','雨過後']},
+];
+const breezeWords = ['微风','微風','轻风','輕風','和风','和風','そよ風'];
+const briefWeatherValues = new Map([['雨','rain'], ['晴','clear'], ['阴','cloudy'], ['陰','cloudy'], ['雪','snow'],
+  ['sunny','clear'], ['clear','clear'], ['cloudy','cloudy'], ['partly cloudy','cloudy'], ['overcast','cloudy'],
+  ['light breeze','breeze'], ['breeze','breeze'], ['rain stopped','not_raining']]);
+const specialWeatherCategories = new Set(['tn.weather.rain','tn.weather.showers','tn.weather.heavy-rain','tn.weather.thunder',
+  'tn.weather.snow','tn.weather.blizzard','tn.weather.strong-wind','tn.weather.typhoon']);
 
 export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   if (DATA?.defaultSettings?.channelTags) {
@@ -146,7 +158,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     return extractCurrentUserSelection(value, boundary).text;
   }
 
-  function extractTagBodiesDetailed(value, tagNames) {
+  function extractTagBodiesDetailed(value, tagNames, originalText = value) {
     var text = value === null || value === undefined ? '' : String(value);
     var bodies = [];
     normalizeTagList(tagNames).forEach(function (tagName) {
@@ -154,9 +166,15 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       var pattern = new RegExp('<\\s*' + escaped + '(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\s*' + escaped + '\\s*>', 'gi');
       var match;
       while ((match = pattern.exec(text)) !== null) {
+        let body = match[1].trim();
+        if (originalText !== value) {
+          const start = match.index + match[0].indexOf('>') + 1;
+          const original = originalText.slice(start, start + match[1].length);
+          body = match[1].slice(original.length - original.trimStart().length, original.trimEnd().length);
+        }
         bodies.push({
           tagName: tagName,
-          text: String(match[1] || '').trim(),
+          text: body,
           start: match.index,
           end: pattern.lastIndex
         });
@@ -408,6 +426,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       { type: 'snow', triggers: ['降雪', '正在下雪', '下起雪', '雪が降る'] },
       { type: 'not_raining', triggers: ['雨停了', '已经停雨', '雨已经停了', '雨刚停', '不再下雨'] }
     ]);
+    if (declared) groups.push(...declaredWeatherGroups);
     // LJ-012 / LJ-027: typhoon priority applies only to weather in the same sentence.
     var punctuation = /[。!?;\r\n]|(?<!\d)\.|\.(?!\d)/g;
     var typhoonTypes = new Set(['typhoon', 'typhoon_approach', 'post_typhoon']);
@@ -419,8 +438,9 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     function weatherInSentence(sentence) {
       var best = null;
       var phase = null;
-      for (const hit of sentence.matchAll(/(?<![\p{L}\p{N}])晴(?![\p{L}\p{N}])/gu)) {
-        best = {type:'clear', trigger:'晴', index:hit.index, end:hit.index + 1, length:1};
+      const shortWords = declared ? /(?<![\p{L}\p{N}])[晴阴陰雨雪](?![\p{L}\p{N}])/gu : /(?<![\p{L}\p{N}])晴(?![\p{L}\p{N}])/gu;
+      for (const hit of sentence.matchAll(shortWords)) {
+        best = {type:briefWeatherValues.get(hit[0]), trigger:hit[0], index:hit.index, end:hit.index + 1, length:1};
       }
       function currentTyphoon(index, end, trigger) {
         var prefix = sentence.slice(0, index);
@@ -451,6 +471,10 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       if (candidate) best = { type: candidate.type, trigger: candidate.trigger, index: start + candidate.index, end: start + candidate.end };
       if (separator) start = punctuation.lastIndex;
     } while (separator);
+    if (declared && !best) {
+      const breeze = findTriggerDetailed(text, breezeWords);
+      if (breeze) return {type:'breeze', trigger:breeze.trigger, index:breeze.index, end:breeze.end};
+    }
     return best;
   }
 
@@ -996,26 +1020,6 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     return entry && entry.text ? entry.text : '';
   }
 
-  function normalizeMessage(raw) {
-    if (!raw || typeof raw !== 'object') return null;
-    var role = raw.role;
-    if (!role) {
-      if (raw.is_user === true) role = 'user';
-      else if (raw.is_user === false) role = 'assistant';
-    }
-    if (role === 'ai') role = 'assistant';
-    if (role !== 'user' && role !== 'assistant') return null;
-    var text = raw.mes;
-    if (text === undefined) text = raw.message;
-    if (text === undefined) text = raw.content;
-    if (Array.isArray(text)) {
-      text = text.map(function (part) {
-        return typeof part === 'string' ? part : (part && part.text ? part.text : '');
-      }).join('');
-    }
-    var hidden = Boolean(raw.is_hidden || raw.hidden || raw.is_system);
-    return { role: role, text: text === undefined ? '' : String(text), hidden: hidden };
-  }
 
   function normalizeMessages(rawMessages) {
     if (!Array.isArray(rawMessages)) return [];
@@ -1054,14 +1058,16 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     const current = isCurrentUser ? extractCurrentUserSelection(rawText, settings.currentUserBoundary, hiddenSpans) : null;
     if (current?.path === 'current_user_tag') text = stripExcludedTags(current.text, channel.excluded);
     // D145_STRICT_PRIORITY_TAGS: after exclusions and the user's boundary, read only matching priority blocks.
-    const priorityBodies = extractTagBodiesDetailed(text, channel.priority);
+    const scanText = maskTimeLocChapters(text);
+    const priorityBodies = extractTagBodiesDetailed(scanText, channel.priority, text);
     if (priorityBodies.length) return {
-      text: priorityBodies.map(item => item.text).join('\n'),
+      text: priorityBodies.map(item => layer === 'TN' && priorityBodies.length > 1 && item.tagName.toLowerCase() === 'time_loc'
+        ? '<time_loc>' + item.text + '</time_loc>' : item.text).join('\n'),
       path: 'priority',
       tagNames: [...new Set(priorityBodies.map(item => item.tagName))],
       hasPriorityTags: true,
     };
-    return { text, path: current?.path || 'visible', tagNames: current?.tagNames || [], hasPriorityTags: false };
+    return { text: scanText, path: current?.path || 'visible', tagNames: current?.tagNames || [], hasPriorityTags: false };
   }
 
   function collectChannelEntries(rawMessages, layer, depth, requestType, rawSettings) {
@@ -1183,6 +1189,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     const sources = {};
     if (state.date) sources.date = latest.dateEntry;
     const dayEntries = [];
+    let proseWeather = null;
     for (const floor of floors) {
       if (floor.dayGroup !== latest.dayGroup) break;
       const {entry,text,start,timeFields,fields} = floor;
@@ -1224,14 +1231,35 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       }
       // LJ-R34-WEATHER: an assistant's latest declaration owns this day's weather, even when ordinary.
       if (!sources.weather) {
-        const weatherFields = fields.filter(f => f.kind === 'weather' && f.end > Math.max(start, f.valueStart));
-        const finalDeclaration = weatherFields.length > 0 && entry.source !== 'current_user';
-        state.weather = readField(finalDeclaration ? weatherFields.slice(-1) : weatherFields, value => parseWeatherState(value, true));
-        if (!state.weather && !finalDeclaration) state.weather = readField(timeFields,parseWeatherState) || parseWeatherState(current);
-        if (state.weather || finalDeclaration) sources.weather = entry;
+        const dayFields = fields.filter(f => f.end >= start);
+        const onlyScene = entry.path === 'priority' && entry.tagNames?.length === 1 && entry.tagNames[0].toLowerCase() === 'time_loc';
+        const blocks = !onlyScene && dayFields.length && text.includes('<') ? extractTagBodiesDetailed(text, ['time_loc']) : [];
+        const sceneFields = onlyScene ? dayFields : dayFields.filter(f => blocks.some(block => block.start <= f.start && f.start < block.end));
+        const inScene = sceneFields.length > 0;
+        const candidates = (inScene ? sceneFields : dayFields).filter(f => f.kind === 'weather');
+        const declaration = candidates.findLast(f => f.end > Math.max(start, f.valueStart));
+        if (declaration) {
+          state.weather = readField([declaration], value => parseWeatherState(value, true));
+          if (!state.weather && entry.source === 'current_user' && !inScene) state.weather = parseWeatherState(current);
+          sources.weather = entry;
+        } else if (!candidates.length) {
+          state.weather = readField(inScene ? sceneFields.filter(f => f.kind === 'time') : timeFields,parseWeatherState);
+          if (state.weather) sources.weather = entry;
+          else if (!inScene && !proseWeather) {
+            const weather = parseWeatherState(current);
+            if (weather && entry.source === 'current_user') {
+              state.weather = weather;
+              sources.weather = entry;
+            } else if (weather) proseWeather = {weather, entry};
+          }
+        }
       }
       const visualText = timeFields.filter(f => f.end > start).map(f => text.slice(Math.max(start,f.valueStart),f.end)).join('\n') || current;
       dayEntries.push(visualText === entry.text ? entry : {...entry,text:visualText,sourceEntry:entry});
+    }
+    if (!sources.weather && proseWeather) {
+      state.weather = proseWeather.weather;
+      sources.weather = proseWeather.entry;
     }
     if (state.clockEndpoint?.dayOffset === 1) {
       const sameDateFloor = state.date?.day != null && sources.timeRange === latest.dateEntry;
@@ -4454,6 +4482,13 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     }
     // LJ-054: link diagnostics reflect the same nonempty packages that actually entered the prompt.
     var actualPackageIds = new Set(actualPackages.map(function (item) { return item.id; }));
+    const weatherType = restoredTimeState?.weather?.type;
+    diagnostics.specialWeatherTriggered = Boolean(weatherType && !['clear','cloudy','breeze','not_raining'].includes(weatherType) &&
+      actualPackages.some(item => {
+        const types = item.activation?.kind === 'explicit_weather' ? item.activation.weatherTypes :
+          specialWeatherCategories.has(item.categoryId) ? DATA.materialLibrary?.fragments?.[item.materialFragmentId]?.conditions?.weatherTypes : null;
+        return types?.length && matchesWeatherType(types, weatherType);
+      }));
     diagnostics.linkedPackages.forEach(function (record) {
       var target = getPackageById(record.target);
       if (actualPackageIds.has(record.target)) {

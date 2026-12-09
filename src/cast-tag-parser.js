@@ -1,7 +1,8 @@
+import { editAssistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
 import { anchorDraftId, readAnchorDraft } from './cast-anchor-draft.js';
 // Phase 2 Step 1A: <ljworld_cast> 5th-channel parser, path resolver, per-floor snapshot tracker & native collapsible bubble formatter.
 import { foldSmartKey } from './smart-name-folding.js';
-import { structuredSceneFields } from './structured-scene-fields.js';
+import { maskTimeLocChapters, structuredSceneFields } from './structured-scene-fields.js';
 import { nextCalendarDay, readStoryClock, storyDatesIn } from './story-time-nodes.js';
 import { createCastBookCache, isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
 import {
@@ -64,7 +65,14 @@ export function upsertFloorMessageCastTag(msg, tagBlock) {
   if (!msg || typeof msg !== 'object' || !String(tagBlock || '').trim()) return false;
   const cleanBlock = String(tagBlock).trim();
   const applyToText = raw => {
-    const base = String(raw ?? '').replace(REPLACE_CAST_TAG_RE, '');
+    const base = editAssistantStoryText(raw, text => text.replace(REPLACE_CAST_TAG_RE, ''));
+    if (Array.isArray(base)) {
+      const last = base.at(-1);
+      if (typeof last === 'string') base[base.length-1] = last+'\n'+cleanBlock;
+      else if (last?.type === 'text' && last.thought !== true) base[base.length-1] = {...last,text:last.text+'\n'+cleanBlock};
+      else base.push({type:'text',text:'\n'+cleanBlock});
+      return base;
+    }
     return base ? `${base}\n${cleanBlock}` : cleanBlock;
   };
   const nextMes = applyToText(msg.mes ?? msg.content ?? '');
@@ -282,7 +290,7 @@ export async function resolveCurrentMainScene({ chat = [], engine, settings, cat
   for (let i = chat.length - 1; i >= 0; i--) {
     const msg = engine.normalizeMessage?.(chat[i]);
     if (!msg || msg.hidden || msg.role !== 'assistant') continue;
-    const fields = structuredSceneFields(stripRuleBlocks(msg.text).replace(RAW_CAST_BLOCK_RE, ''));
+    const fields = structuredSceneFields(maskTimeLocChapters(stripRuleBlocks(msg.text).replace(RAW_CAST_BLOCK_RE, '')));
     const locField = fields.findLast(f => f.kind === 'destination' || f.kind === 'location');
     if (locField?.value) {
       const left = locField.value.split(/\s*[｜|]\s*/u)[0].trim();
@@ -363,7 +371,8 @@ const SUB_CAST_SNAPSHOT_STORAGE_ID = 'living_japan_sub_cast_snapshots_v1';
 
 export function computeAssistantFloorSignature(rawMsg) {
   if (!rawMsg || typeof rawMsg !== 'object') return '';
-  const text = String(rawMsg.mes ?? rawMsg.content ?? '').trim();
+  const value = floorContent(rawMsg);
+  const text = (typeof value === 'string' ? value : JSON.stringify(value)).trim();
   if (!text) return '';
   const swipePart = Number.isInteger(rawMsg.swipe_id) ? `sw${rawMsg.swipe_id}:` : '';
   return `${swipePart}${text.length}:${text.slice(0, 96)}:${text.slice(-96)}`;
@@ -574,8 +583,9 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
   }
 
   function lookupAssistantFloorRows(chatKey, floorIndex, rawMsg) {
-    if (!rawMsg || rawMsg.is_user === true || rawMsg.role === 'user' || rawMsg.is_system) return null;
-    const mesText = String(rawMsg.mes ?? rawMsg.content ?? '');
+    const floor = readStoryFloor(rawMsg);
+    if (floor?.role !== 'assistant') return null;
+    const mesText = floor.text;
     if (/ljworld_cast/i.test(mesText)) {
       // LJ-R58-CAST-FLOOR: an equal-length swipe can change the cast while keeping the entire tail.
       let rows = floorCache.get(mesText);

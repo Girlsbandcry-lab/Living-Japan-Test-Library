@@ -209,12 +209,16 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     const start = clock(state?.timeRange?.start);
     const time = start && endpoint ? `${start}–${endpoint}（取 ${endpoint}）` : endpoint;
     const weatherLabels = { clear: '晴朗', cloudy: '阴天／多云', rain: '下雨', light_rain: '小雨', steady_rain: '持续降雨', heavy_rain: '大雨／雷雨', rainstorm: '暴雨', light_snow: '小雪', heavy_snow: '大雪', snow: '降雪', snow_cover: '积雪', strong_wind: '强风', typhoon: '台风', typhoon_approach:'台风前夕', post_typhoon:'台风过后', not_raining: '雨停' };
-    const weather = state?.weather, weatherText = weatherLabels[weather?.type] || weather?.trigger || (weather?.type ? '已识别天气' : '');
-    const tile = (kind, label, value, source, recordedValue) => {
+    const weather = state?.weather, weatherText = weather?.type === 'breeze' ? '微风' :
+      weatherLabels[weather?.type] || weather?.trigger || (sources?.weather ? '已读到天气栏' : '');
+    const weatherNotice = diagnostic.specialWeatherTriggered === true ? '已触发特殊天气词条' :
+      diagnostic.specialWeatherTriggered === false ? '未触发特殊天气词条' : '';
+    const tile = (kind, label, value, source, recordedValue, note = '', missing = '未读到' + label) => {
       const muted = !value || diagnostic.reason === 'master_off';
       const display = diagnostic.reason === 'master_off' ? '自动扫描关闭'
-        : value || (recordedValue === null ? '未读到' + label : '未记录');
-      return `<div class="lj-diag-tile is-${kind}${muted ? ' is-empty' : ''}"><dt>${label}</dt><dd><strong>${esc(display)}</strong>${value && !muted ? `<small>${esc(readingSource(source))}</small>` : ''}</dd></div>`;
+        : value || (recordedValue === null ? missing : '未记录');
+      const detail = [note, readingSource(source)].filter(Boolean).join(' · ');
+      return `<div class="lj-diag-tile is-${kind}${muted ? ' is-empty' : ''}"><dt>${label}</dt><dd><strong>${esc(display)}</strong>${value && !muted && detail ? `<small>${esc(detail)}</small>` : ''}</dd></div>`;
     };
     const stopAction = place.stopCode ? `<button type="button" class="lj-diag-fix-btn is-warn" data-lj-diag-settings="common" data-diag-control="${place.stopCode === 'master_off' ? 'masterEnabled' : 'layer:EX'}">去设置开启 ›</button>` : '';
     const matched = place.entries.length ? place.entries.map(item =>
@@ -222,7 +226,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     ).join('') : `<div class="lj-diag-matched-place"><strong class="is-muted">${esc(place.message)}</strong>${stopAction}</div>`;
     const locations = matched+diagnosticPlaceTrace(diagnostic.placeMatch,{esc,sourceText});
     const recordedClock = state?.clockEndpoint === undefined ? state?.timeRange : state.clockEndpoint;
-    return `<section class="lj-diagnostic-reading-summary" aria-label="本次读到"><div class="lj-diag-summary-head"><h3><span class="lj-diag-section-dot"></span>${recordKind==='calendar'?'这次日历沙盘读到了什么':'这轮从聊天里读到了什么'}</h3><button type="button" class="lj-diag-fix-btn" data-lj-diag-settings="TN">读取范围设置 ›</button></div><dl class="lj-diag-tiles">${tile('date', '故事日期', dateText, sources?.date ?? sources?.weekday, date ?? wk)}${tile('time', '当前时刻', time, sources?.clockEndpoint ?? sources?.timeRange, recordedClock)}${tile('weather', '天气状态', weatherText, sources?.weather, weather)}<div class="lj-diag-tile is-place lj-diagnostic-reading-place"><dt>所在地点</dt><dd>${locations}</dd></div></dl></section>`;
+    return `<section class="lj-diagnostic-reading-summary" aria-label="本次读到"><div class="lj-diag-summary-head"><h3><span class="lj-diag-section-dot"></span>${recordKind==='calendar'?'这次日历沙盘读到了什么':'这轮从聊天里读到了什么'}</h3><button type="button" class="lj-diag-fix-btn" data-lj-diag-settings="TN">读取范围设置 ›</button></div><dl class="lj-diag-tiles">${tile('date', '故事日期', dateText, sources?.date ?? sources?.weekday, date ?? wk)}${tile('time', '当前时刻', time, sources?.clockEndpoint ?? sources?.timeRange, recordedClock)}${tile('weather', '天气状态', weatherText, sources?.weather, weather, weatherNotice, '未读到天气字段')}<div class="lj-diag-tile is-place lj-diagnostic-reading-place"><dt>所在地点</dt><dd>${locations}</dd></div></dl></section>`;
   }
 
   function detailed() { return ui.engine.normalizeSettings?.(ui.bridge.store?.read?.().livingJapanSettings || {})?.diagnostics !== false; }

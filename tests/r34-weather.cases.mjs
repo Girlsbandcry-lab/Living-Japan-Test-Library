@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createBaselineEngine } from '../src/baseline.js';
 import { evaluateConditionWindow } from '../src/material-conditions.js';
 import { resolveAmbientVisualState } from '../src/shima-enaga-svg.js';
+import { mountDiagnostics } from '../ui/diagnostics.js';
 
 const runtime = JSON.parse(await readFile(new URL('../data/empty-runtime.json', import.meta.url), 'utf8'));
 const engine = createBaselineEngine(runtime);
@@ -50,5 +51,76 @@ test('暴雨命中现有大雨资料条件与显式天气包，仍可与小雨�
     assert.equal(evaluateConditionWindow({ weatherTypes: [condition] }, state).matched, expected);
     const activation = { kind: 'explicit_weather', weatherTypes: [condition] };
     assert.equal(engine.evaluateConditionRule({ activation }, state, []).matched, expected);
+  }
+});
+
+test('天气栏识别日常主词、阴晴转换与微风修饰，正文维持原有词界', () => {
+  for (const [value, expected] of [
+    ['晴，微风','clear'], ['晴好','clear'], ['多雲','cloudy'], ['晴转阴','cloudy'], ['陰轉晴','clear'],
+    ['晴间多云','cloudy'], ['多云转晴','clear'], ['雨停','not_raining'], ['雨過後微風','not_raining'],
+    ['初夏傍晚天光微暗，室外微风温和','breeze'], ['初春傍晚微凉，阴转小雨','light_rain'],
+    ['初秋深夜台风过境，狂风暴雨闷热','typhoon'], ['暴雨伴微风','rainstorm'],
+  ]) {
+    const chat = [{role:'assistant', content:`<time_loc>Time: 4月5日\nWeather：${value}</time_loc>她的心里下着暴雨。`}];
+    const {state} = engine.resolveTimeStateDetailed(engine.collectChannelEntries(chat,'TN',4,'preview'));
+    assert.equal(state.weather?.type,expected,value);
+  }
+  for (const text of ['她的名字是微風。','校刊题为《晴好》。']) assert.equal(engine.parseWeatherState(text),null,text);
+});
+
+test('同日场景天气栏优先于其他标签和散文，空栏及省略栏不取本层正文比喻', () => {
+  const earlier = '<time_loc>Time: 4月5日 08:00\nWeather: 晴好</time_loc>';
+  const resolve = (history,priority) => {
+    const chat = history.map(content => ({role:'assistant', content}));
+    const entries = engine.collectChannelEntries(chat,'TN',5,'preview',{channelTags:{TN:{priority}}});
+    return engine.resolveTimeStateDetailed(entries).state.weather?.type ?? null;
+  };
+  for (const priority of [[], ['time_loc','title']]) {
+    const outside = '<title>Weather: 暴雨</title>她的目光仿佛暴雨。';
+    assert.equal(resolve(['<time_loc>Time: 4月5日\nWeather: 多云</time_loc>'+outside],priority),'cloudy');
+    for (const field of ['', '\nWeather:  ']) {
+      const scene = '<time_loc>Time: 4月5日 12:00\nLocation: 川崎'+field+'</time_loc>'+outside;
+      assert.equal(resolve([scene],priority),null);
+      assert.equal(resolve([earlier,scene],priority),'clear');
+      assert.equal(resolve([earlier,scene.replace('4月5日','4月6日')],priority),null);
+    }
+  }
+  assert.equal(resolve([earlier,'她的心里下着暴雨。'],[]),'clear');
+  assert.equal(resolve(['窗外下起了暴雨。'],[]),'rainstorm');
+});
+
+test('诊断天气卡分清实际带出的天气词条、普通声明和未读取，关闭特殊词条仍显示已读天气', t => {
+  const categoryId = 'tn.weather.heavy-rain';
+  const fragment = {id:'rain-note',title:'强降雨测试',categoryId,regionId:'@any',conditions:{weatherTypes:['heavy_rain']},body:'雨珠打在窗上。'};
+  const local = createBaselineEngine(runtime,{materialLibrary:{fragments:{[fragment.id]:fragment},
+    categories:{[categoryId]:{...engine.data.materialLibrary.categories[categoryId],activationKeywords:['测试车站']}}}});
+  const nodes = new Map();
+  const doc = {querySelector:()=>null,querySelectorAll:()=>[],getElementById(id) {
+    if (!nodes.has(id)) nodes.set(id,{innerHTML:'',classList:{toggle(){}},querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){}});
+    return nodes.get(id);
+  }};
+  const previous = globalThis.document;
+  globalThis.document = doc;
+  t.after(()=>{globalThis.document=previous;});
+  let record;
+  const panel = mountDiagnostics({layout:'desktop',esc:String,state:{},engine:local,bridge:{
+    catalog:{},store:{read:()=>({})},session:{runtime:{readDiagnosticRecord:()=>record}},
+  }},{renderInitially:false});
+  for (const [value,enabled,triggered,label,notice] of [
+    ['暴雨',true,true,'暴雨','已触发特殊天气词条'], ['暴雨',false,false,'暴雨','未触发特殊天气词条'],
+    ['晴朗',true,false,'晴朗','未触发特殊天气词条'], ['微凉',true,false,'已读到天气栏','未触发特殊天气词条'],
+    ['',true,false,'未读到天气字段',''],
+  ]) {
+    const chat = [{role:'assistant',content:`<time_loc>Location: 测试车站\nWeather: ${value}</time_loc>`}];
+    const id = 'LJ_FRAGMENT_rain-note';
+    const result = local.runEngine(chat,{packages:{[id]:enabled}},{requestType:'preview'});
+    assert.equal(result.packageIds.includes(id),triggered);
+    assert.equal(result.diagnostics.specialWeatherTriggered,triggered);
+    record = {status:'preview',...result};
+    panel.openChatPreview();
+    const card = doc.getElementById('check11Content').innerHTML.match(/class="lj-diag-tile is-weather[^]*?<\/dd>/u)?.[0];
+    assert.ok(card?.includes(label),card);
+    if (notice) assert.ok(card.includes(notice),card);
+    else assert.ok(!card.includes('特殊天气'),card);
   }
 });

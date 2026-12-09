@@ -1,3 +1,5 @@
+import { readStoryFloor } from './chat-story-floor.js';
+
 const strings = values => Array.isArray(values) ? [...new Set(values.filter(value => typeof value === 'string' && value))] : [];
 
 export function normalizePresetFrame(frame = {}) {
@@ -112,11 +114,10 @@ function expandFrameText(text, ctx, latestQuestion) {
 }
 
 function storyExcerpt(ctx, depth = 5) {
-  const rows = (Array.isArray(ctx.chat) ? ctx.chat : []).filter(row =>
-    row && !row.is_system && !row.extra?.isHidden && present(row.mes));
+  const rows = (Array.isArray(ctx.chat) ? ctx.chat : []).map(readStoryFloor).filter(floor => present(floor?.text));
   const chosen = depth === 0 ? rows : rows.slice(-depth);
   if (!chosen.length) return '';
-  return '【只读主聊天摘录】\n' + chosen.map(row => '[' + (row.is_user ? '用户' : '助手') + '] ' + row.mes).join('\n\n');
+  return '【只读主聊天摘录】\n' + chosen.map(row => '[' + (row.role === 'user' ? '用户' : '助手') + '] ' + row.text).join('\n\n');
 }
 
 export function assemblePresetFrame(messages, context, frame, sources = {}) {

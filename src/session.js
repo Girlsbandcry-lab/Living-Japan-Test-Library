@@ -1,3 +1,4 @@
+import { assistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
 import { createCalibrationFrame } from './calibration-frame.js';
 import { userPackageId } from './baseline.js';
 import { createGroupRerollTracker } from './cast-group-reroll.js';
@@ -243,8 +244,9 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   function captureOriginalInput(type, options = {}, dryRun = false) {
     if (dryRun || options.__lj_internal_sub_api || options.automatic_trigger || type !== 'normal') return;
     const ctx = readContext();
+    const lastFloor = readStoryFloor(ctx.chat?.findLast(row => readStoryFloor(row)));
     const text = globalThis.document?.getElementById('send_textarea')?.value ||
-      (ctx.chat?.at(-1)?.is_user ? ctx.chat.at(-1).mes : '');
+      (lastFloor?.role === 'user' ? lastFloor.text : '');
     const chatId = ctx.chatId ?? ctx.getCurrentChatId?.();
     const routed = currentRequest && !currentRequest.outbound && currentRequest.chatId === chatId &&
       currentRequest.generationOptions?.prompt === text;
@@ -266,9 +268,10 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     req.generationOptions = options;
     req.originalInput = pendingInput && pendingInput.chatId === req.chatId ? pendingInput.text : '';
     pendingInput = null;
-    const lastFloor = ctx.chat?.at(-1);
-    if (['continue','swipe','regenerate'].includes(type) && lastFloor && !lastFloor.is_user) {
-      req.priorReply = {index:ctx.chat.length - 1, swipeId:lastFloor.swipe_id ?? 0, text:lastFloor.mes ?? ''};
+    if (['continue','swipe','regenerate'].includes(type)) {
+      const index = ctx.chat?.findLastIndex(row => readStoryFloor(row)) ?? -1;
+      const lastFloor = ctx.chat?.[index];
+      if (readStoryFloor(lastFloor)?.role === 'assistant') req.priorReply = {index,swipeId:lastFloor.swipe_id ?? 0,text:floorContent(lastFloor)};
     }
     const openai = ctx.mainApi === 'openai';
     const event = openai ? ctx.eventTypes?.CHAT_COMPLETION_SETTINGS_READY : ctx.eventTypes?.GENERATE_AFTER_DATA;
@@ -316,7 +319,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       if ((request.type === 'regenerate' || request.type === 'swipe') && Array.isArray(workingChat) && workingChat.length > 0) {
         while (workingChat.length > 0) {
           const tail = workingChat.at(-1);
-          if (!tail || tail.is_system || tail.is_user === true || tail.role === 'user') break;
+          if (readStoryFloor(tail)?.role === 'user') break;
           workingChat.pop();
         }
       }
@@ -377,7 +380,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (request?.type === 'normal' && !request.dryRun && !request.automaticTrigger && !request.userMessageConfirmed &&
         !request.outbound && !request.ended && request.chatId === (ctx.chatId ?? ctx.getCurrentChatId?.()) &&
         Number.isInteger(index) && index >= request.priorLength && index === ctx.chat?.length - 1 &&
-        (msg?.is_user === true || msg?.role === 'user')) {
+        readStoryFloor(msg)?.role === 'user') {
       request.userMessageConfirmed = true;
       notify('user-message-sent');
       if (!request.gate.allowed || request.preparationError) return;
@@ -472,7 +475,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   function readTurnMaterials(payload, req) {
     const {found, activatedLore, databaseSummary} = req.frame.inspect(payload);
     const chat = req.chat || messages();
-    const sent = chat.findLast(row => !row.is_system && (row.is_user || row.role === 'user'))?.mes || '';
+    const sent = readStoryFloor(chat.findLast(row => readStoryFloor(row)?.role === 'user'))?.text || '';
     const originalInput = req.originalInput || sent;
     let progressionInput = sent === originalInput ? '' : sent;
     if (originalInput && progressionInput.startsWith(originalInput)) {
@@ -601,18 +604,22 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   function onReplyReceived(index, type) {
     const request = currentRequest;
     if (!request || type === 'first_message') return;
-    if (request.awaitingReplyId != null && index !== request.awaitingReplyId) return;
+    const ctx = readContext(), row = ctx.chat?.[index], floor = readStoryFloor(row);
+    if (floor?.role !== 'assistant' || !floor.text.trim() || request.chatId !== (ctx.chatId ?? ctx.getCurrentChatId?.())) return;
+    if (request.awaitingReplyId != null && index !== request.awaitingReplyId) {
+      const expected = ctx.chat?.[request.awaitingReplyId];
+      if (index < request.awaitingReplyId || !expected || readStoryFloor(expected)) return;
+    }
     request.replyReceived = true;
-    const ctx = readContext(), row = ctx.chat?.[index];
-    if (Number.isInteger(index) && index === (ctx.chat?.length ?? 0) - 1 && row && !row.is_user && row.role !== 'user' && !row.is_system && row.mes?.trim() &&
-        request.chatId === (ctx.chatId ?? ctx.getCurrentChatId?.())) {
+    if (Number.isInteger(index) && index === ctx.chat.findLastIndex(item => readStoryFloor(item))) {
+      const raw = floorContent(row);
       const swipeId = row.swipe_id ?? 0;
       const prior = request.priorReply;
       const continued = request.type === 'continue';
-      const landed = index >= request.priorLength || (prior?.index === index && (swipeId !== prior.swipeId || row.mes !== prior.text));
-      const grew = prior?.index === index && prior.swipeId === swipeId && row.mes.startsWith(prior.text) && row.mes.slice(prior.text.length).trim();
+      const landed = index >= request.priorLength || (prior?.index === index && (swipeId !== prior.swipeId || raw !== prior.text));
+      const grew = prior?.index === index && prior.swipeId === swipeId && floor.text.startsWith(assistantStoryText(prior.text)) && floor.text.slice(assistantStoryText(prior.text).length).trim();
       if (continued ? grew : landed) {
-        request.replyTarget = {chatId:request.chatId, floorIndex:index, swipeId, text:row.mes, previousText:continued ? prior.text : undefined};
+        request.replyTarget = {chatId:request.chatId, floorIndex:index, swipeId, text:raw, previousText:continued ? prior.text : undefined};
       }
     }
     if (!request.dryRun) groupReroll.observe(readContext());
