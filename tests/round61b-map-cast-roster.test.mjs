@@ -100,6 +100,42 @@ test('名单切人同步地点卡与指派目标；迟到的旧选择和多人�
   assert.deepEqual(result,['ok']);
 });
 
+test('手机大图地点卡变高：两行缩为一行时保留正在看的角色、末尾或列表中段',systemBrowser,async t=>{
+  const imports="import {createMapCastRosterLayout} from './map-cast-roster-layout.js';";
+  const result=await runLayoutCheck(t,['mobile'],imports,async()=>{
+    const check=(x,message)=>{if(!x)throw Error(message);};
+    document.body.dataset.layout='mobile';
+    frameElement.width=390;frameElement.height=700;
+    const surface=document.createElement('section');
+    surface.style.cssText='position:fixed;inset:0 auto auto 0;width:390px;height:600px';
+    surface.innerHTML='<div style="position:absolute;right:0;top:60px;width:36px"><button>名录</button></div>'+
+      '<section class="lj-map-cast-drawer"><header>角色名录</header><div class="lj-map-cast-roster"><div class="lj-cast-roster-list"><ul class="lj-roster-list"></ul></div></div><footer style="height:38px"></footer></section>'+
+      '<aside id="placeDock" style="position:absolute!important;inset:auto 0 0!important;width:100%;max-height:none!important"></aside>';
+    document.body.replaceChildren(surface);
+    const drawer=surface.querySelector('.lj-map-cast-drawer'), list=drawer.querySelector('.lj-cast-roster-list');
+    const rows=Array.from({length:20},(_,i)=>{
+      const li=document.createElement('li');li.textContent='测试角色'+i;
+      li.style.cssText='height:64px;box-sizing:border-box';list.firstElementChild.append(li);return li;
+    });
+    const layout=createMapCastRosterLayout(drawer,()=>true),button=surface.querySelector('button');
+    function size(height){surface.querySelector('#placeDock').style.setProperty('height',height+'px','important');layout.place(button);}
+    function fullyVisible(row){const r=row.getBoundingClientRect(),v=list.getBoundingClientRect();return r.top>=v.top-1 && r.bottom<=v.bottom+1;}
+    size(160);check(list.clientHeight===128,'需要恰好两行，实际 '+list.clientHeight);
+    list.scrollTop=list.scrollHeight;size(280);
+    check(list.clientHeight===64&&fullyVisible(rows[19]),'贴底收窄后须显示末行，实测 '+[list.scrollTop,list.clientHeight,list.scrollHeight]);
+    size(160);rows[18].dataset.current='true';size(280);
+    check(fullyVisible(rows[18]),'即使已经到底，也优先保留用户刚选中的倒数第二行');
+    delete rows[18].dataset.current;
+    size(160);list.scrollTop=8*64;rows[9].dataset.current='true';
+    check(fullyVisible(rows[8])&&fullyVisible(rows[9]),'选的是中段两行里的下一行');
+    size(280);
+    check(fullyVisible(rows[9])&&list.scrollTop===9*64,'只滚动所需的一行，保持当前角色完整可见');
+    size(160);list.scrollTop=3*64+7;size(280);
+    check(list.scrollTop===3*64+7,'当前角色原来在屏外，不应把读到一半的名单拉走');
+  });
+  assert.deepEqual(result,['ok']);
+});
+
 test('三种窗口昼夜点选、修改图钉和头像、照片中心裁为64方图、切故事、收起常驻据点',systemBrowser,async t=>{
   const imports="import {createMapCastRoster} from './map-cast-roster.js'; const ok=(v,m)=>{if(!v)throw Error(m)};";
   assert.deepEqual(await runLayoutCheck(t,['desktop','portrait','mobile'],imports,async()=>{

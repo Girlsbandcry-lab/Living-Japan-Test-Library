@@ -16,6 +16,12 @@ export function createMapCastRosterLayout(drawer,isFull) {
     if (!bounds.width || !bounds.height || !toolbar.width) return;
     const W=surface.clientWidth,H=surface.clientHeight;
     sx=W/bounds.width; sy=H/bounds.height;
+    const list=drawer.querySelector('.lj-cast-roster-list');
+    const oldHeight=list?.clientHeight || 0, oldTop=list?.scrollTop || 0;
+    const atEnd=oldTop>0 && list.scrollHeight-oldHeight-oldTop<=1;
+    const selected=list?.querySelector('[data-current="true"]');
+    const before=selected?.getBoundingClientRect(), viewport=before && list.getBoundingClientRect();
+    const wasVisible=before && before.top>=viewport.top-1 && before.bottom<=viewport.bottom+1;
     const full=isFull(), phone=isPhone(), wide=desktop();
     const frame=doc.defaultView.frameElement;
     if(phone && frame?.offsetWidth) {
@@ -79,7 +85,6 @@ export function createMapCastRosterLayout(drawer,isFull) {
     drawer.style.width=width+'px';
     drawer.style.maxHeight=maxHeight+'px';
     const row=drawer.querySelector('.lj-roster-list>li');
-    const list=drawer.querySelector('.lj-cast-roster-list');
     if(row && list && list.scrollHeight>list.clientHeight+2 && !drawer.querySelector('[data-roster-act=avatar][aria-expanded=true]')) {
       const rowHeight=row.offsetHeight;
       const count=Math.floor((maxHeight-fixed)/rowHeight);
@@ -88,6 +93,17 @@ export function createMapCastRosterLayout(drawer,isFull) {
     const height=drawer.offsetHeight;
     const y=phone && full?bottom-height:clamp(desiredY+(canDrag()?dy:0),top,Math.max(top,bottom-height));
     drawer.style.left=Math.round(x)+'px'; drawer.style.top=Math.round(y)+'px';
+    if(oldHeight && (oldHeight!==list.clientHeight || oldTop!==list.scrollTop)) {
+      const max=list.scrollHeight-list.clientHeight;
+      let target=atEnd?max:Math.min(oldTop,max);
+      if(wasVisible && list.clientHeight<oldHeight) {
+        const rect=selected.getBoundingClientRect(), view=list.getBoundingClientRect();
+        const alignBottom=list.scrollTop+(rect.bottom-view.bottom)*sy;
+        const alignTop=list.scrollTop+(rect.top-view.top)*sy;
+        target=Math.min(alignTop,Math.max(alignBottom,oldTop));
+      }
+      if(Math.abs(target-list.scrollTop)>.5)list.scrollTop=target;
+    }
     if(canDrag()) {dx=x-x0;dy=y-desiredY;}
   }
   function watch(button,observer) {
