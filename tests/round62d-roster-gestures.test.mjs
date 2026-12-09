@@ -83,14 +83,18 @@ test('山雀占住右侧时缩放栏能避开地图档位，山雀离开后恢�
 
 test('宿主短签移入角色名录时横移保留列表空间，移开后恢复；工具条无须移动',systemBrowser,async t=>{
   const imports="import {mountToolbarClearance} from './map-toolbar-clearance.js'; import {createMapCastRosterLayout} from './map-cast-roster-layout.js';";
-  const result=await runLayoutCheck(t,['portrait'],imports,async()=>{
+  const result=await runLayoutCheck(t,['desktop'],imports,async()=>{
+    const css=document.createElement('link');css.rel='stylesheet';css.href='/ui/map-cast-roster.css';
+    await new Promise(resolve=>{css.onload=resolve;document.head.append(css);});
     frameElement.width=760;frameElement.height=680;
     const surface=document.createElement('main');
     surface.style.cssText='position:fixed;inset:0 auto auto 0;width:740px;height:610px';
     surface.innerHTML='<div style="position:absolute;right:0;top:20px;width:36px;height:36px"><button>名录</button></div>'+
+      '<aside id="placeDock" style="display:block!important;position:absolute!important;inset:380px auto auto 480px!important;width:260px!important;height:220px!important;max-height:none!important"></aside>'+
       '<section class="lj-map-cast-drawer"><header>角色名录</header><div class="lj-map-cast-roster"><div class="lj-cast-roster-list"><ul class="lj-roster-list"></ul></div></div><footer>路线</footer></section>';
     document.body.replaceChildren(surface);
     const bar=surface.firstElementChild,drawer=surface.lastElementChild,list=drawer.querySelector('ul');
+    drawer.style.transition='none';drawer.style.translate='none';
     for(let i=0;i<20;i++) {const li=document.createElement('li');li.style.height='52px';li.textContent='角色'+i;list.append(li);}
     const host=parent.document.createElement('section'),chip=parent.document.createElement('button');
     host.id='living-japan-cast-pc';chip.className='lj-cast-micro';chip.style.cssText='position:fixed;left:-300px;top:0;width:70px;height:30px';
@@ -108,10 +112,56 @@ test('宿主短签移入角色名录时横移保留列表空间，移开后恢�
       chip.style.left=(f.left+frameElement.clientLeft+original.right-32)+'px';
       chip.style.top=(f.top+frameElement.clientTop+original.top+original.height*.49)+'px';
       await waitFor(()=>drawer.getBoundingClientRect().right<original.right-32);
-      if(drawer.getBoundingClientRect().height<original.height-1 || bar.style.translate) throw Error('短签应只横移名录并保留原高度');
+      const shifted=drawer.getBoundingClientRect();
+      if(shifted.height<original.height-1 || original.left-shifted.left>50 || bar.style.translate) throw Error('靠原锚点让开短签即可保住原行数，不应移到可以显示更多人的远侧：'+JSON.stringify({original,shifted}));
       chip.style.left='-300px';
       await waitFor(()=>Math.abs(drawer.getBoundingClientRect().left-original.left)<1);
     } finally {controller.destroy();host.remove();window.requestAnimationFrame=request;window.cancelAnimationFrame=cancel;}
   });
   assert.deepEqual(result,['ok']);
+});
+
+test('普通和大图名录按设备锚定，横版右栏内滚并只允许纵向拖动，竖版下沿贴近详情',systemBrowser,async t=>{
+  const result=await runLayoutCheck(t,['desktop','portrait','mobile'],"import {createMapCastRosterLayout} from './map-cast-roster-layout.js';",async()=>{
+    const css=document.createElement('link');css.rel='stylesheet';css.href='/ui/map-cast-roster.css';
+    await new Promise(resolve=>{css.onload=resolve;document.head.append(css);});
+    const mode=new URLSearchParams(location.search).get('layout'),wide=mode==='desktop';
+    const check=(ok,msg)=>{if(!ok)throw Error(mode+' '+msg);};
+    frameElement.dataset.layout=mode;frameElement.width=wide?1000:390;frameElement.height=650;
+    const surface=document.createElement('main');
+    surface.style.cssText='position:fixed;left:0;top:0;width:100%;height:600px';
+    surface.innerHTML='<nav style="position:absolute;right:0;top:40px;width:34px"><button>名录</button></nav>'+
+      '<section class="lj-map-cast-drawer"><header>角色名录</header><div class="lj-map-cast-roster"><div class="lj-cast-roster-list"><ul class="lj-roster-list"></ul></div></div><footer>路线</footer></section><aside></aside>';
+    document.body.replaceChildren(surface);
+    const [tools,drawer,card]=surface.children,rows=drawer.querySelector('ul');
+    drawer.style.transition='none';drawer.style.animation='none';drawer.style.translate='none';
+    let full=false;const layout=createMapCastRosterLayout(drawer,()=>full);
+    for(full of [false,true]){
+      card.id=wide?(full?'mapCompact7':''):(full?'placeDock':'mapFeed');card.className=wide&&!full?'side7':'';
+      const side=wide&&!full;
+      card.style.cssText='position:absolute!important;inset:auto!important;left:'+(side?'100%':'0')+'!important;top:'+(full?'369px':side?'0px':'600px')+'!important;width:100%!important;height:150px!important;display:block!important';
+      for(const count of [2,20]) {
+        rows.replaceChildren(...Array.from({length:count},(_,i)=>{const el=document.createElement('li');el.textContent='角色'+i;el.style.height='50px';return el;}));
+        layout.place(tools.firstElementChild);
+        const d=drawer.getBoundingClientRect(),bound=side?surface.getBoundingClientRect().bottom:card.getBoundingClientRect().top;
+        check(d.bottom<=bound-3,'越过焦点或地图下沿');
+        if(wide) {
+          check(Math.abs(d.right-tools.getBoundingClientRect().left+5)<=1,'右锚点 '+[d.right,tools.getBoundingClientRect().left,count,full]);
+          if(full) {layout.dragBy(-400,120);const moved=drawer.getBoundingClientRect();check(Math.abs(moved.left-d.left)<1 && moved.bottom<=bound-3,'顶栏拖出了右栏或焦点上界');}
+        } else check(bound-d.bottom<=5,'竖版下沿漂离详情 '+(bound-d.bottom));
+        if(count===20) {const l=drawer.querySelector('.lj-cast-roster-list');check(l.scrollHeight>l.clientHeight,'长列表没有内滚');}
+      }
+      if(mode==='portrait' && !full) {
+        rows.replaceChildren(rows.firstElementChild);
+        layout.place(tools.firstElementChild);const old=drawer.getBoundingClientRect();
+        const obstacle=document.createElement('div');obstacle.className='lj-route-idle-strip';
+        obstacle.style.cssText='position:absolute!important;inset:auto!important;left:'+(old.right-24)+'px!important;top:425px!important;width:60px!important;height:90px!important;display:block!important';
+        surface.append(obstacle);layout.place(tools.firstElementChild);
+        const corrected=drawer.getBoundingClientRect();
+        check(corrected.right<obstacle.getBoundingClientRect().left && Math.abs(card.getBoundingClientRect().top-corrected.bottom-4)<=1,'单人也要横移到仍能贴详情的位置');
+        obstacle.remove();
+      }
+    }
+  });
+  assert.deepEqual(result,['ok','ok','ok']);
 });
