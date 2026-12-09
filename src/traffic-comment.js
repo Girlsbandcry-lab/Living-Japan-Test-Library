@@ -114,7 +114,7 @@ export function buildTrafficComment(input) {
   if (verified.length) directions += '，将途经' + verified.map(function (item) { return item.name; }).join('、');
   var minutes = Math.round(Number(estimate.minutes));
   var tail = '（目的地），' + (estimate.hasUntimedAccess
-    ? '站间约' + minutes + '分钟，未计入末端接驳时间'
+    ? '约' + minutes + '分钟，只算站到站的时间'
     : '所需时间约' + minutes + '分钟');
   if(estimate.roughRailTime)tail+='（含站间粗估）';
   var clean = function (text) { return String(text).replace(/[\r\n]+/g, ' ').replace(/--/g, '—'); };

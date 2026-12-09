@@ -155,7 +155,7 @@ test('全国近站角色、绑定上级车站的店面与机场末端接驳，�
       assert.equal(r.durationLabel,'站间约 3 分钟');
       const trip = {origin:{label:a.name},destination:{label:b.name},mode:'public_transit',estimate:e};
       const comment = buildTrafficComment(trip);
-      assert.ok(comment.includes('站间约3分钟，未计入末端接驳时间'));
+      assert.ok(comment.includes('约3分钟，只算站到站的时间'));
       assert.equal(inputChannelPlaceText(comment,'EX',true),b.name+'。');
       const travel = computeCastTravelOptions({originPlace:a,destinationPlace:b,transitResult:{estimates:{public_transit:e}}});
       assert.equal(travel.modes[0].label,'电车 站间约3分');
