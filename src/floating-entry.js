@@ -5,6 +5,7 @@ import { birdGuards, guardActionLabels } from './bird-guard-copy.js';
 
 // LJ-R32-FLOATING-ENTRY: Keep the animated bird mounted across unrelated updates.
 const instances = new WeakMap();
+const speechWords = globalThis.Intl?.Segmenter ? new Intl.Segmenter('zh', {granularity:'word'}) : null;
 const EDGE_SNAP_GAP = 24;
 const IDLE_HIDE_MS = 1100;
 const SINGLE_CLICK_MS = 220;
@@ -221,8 +222,14 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
       const units = Array.from(speech).reduce((sum, char) => sum + (char.charCodeAt(0) < 128 ? 0.55 : 1), 0);
       bubble.style.setProperty('--lj-speech-width', Math.min(19, Math.max(8, 2.8 + Math.sqrt(units * 3.5))) + 'em');
       const parts = speech.split(/(\{\{livingjapan\}\}|1992年|2077)/g);
-      announcement.replaceChildren(...parts.map((part, index) =>
-        index % 2 ? make('span', 'lj-shima-nowrap', part) : document.createTextNode(part)));
+      const runs = parts.flatMap((part, index) => {
+        if (index % 2) return make('span', 'lj-shima-nowrap', part);
+        if (!speechWords) return document.createTextNode(part);
+        return Array.from(speechWords.segment(part), ({segment, isWordLike}) =>
+          isWordLike && segment.length > 1 && segment.length <= 6 && /\p{Script=Han}/u.test(segment)
+            ? make('span', 'lj-shima-nowrap', segment) : document.createTextNode(segment));
+      });
+      announcement.replaceChildren(...runs);
     }
     announcement.disabled = !guard && Boolean(update.program?.updating);
     bubble.hidden = false;
