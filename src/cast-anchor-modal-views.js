@@ -84,10 +84,13 @@ export function createAnchorViews({
           `<button type="button" class="lj-cmodal-btn" data-anchor-action="request-book-cleanup">清理世界书内已注入据点条目</button>`) + '</details>' : '');
 
     const back = getBackNavigation();
+    const resumeLabel = modalState.resumeView === 'reader' ? '继续阅读上次的条目' :
+      modalState.resumeView === 'manualEdit' ? '继续手动编辑' :
+      modalState.resumeView === 'wizard' ? `继续第 ${['①','②','③'][modalState.activeStep - 1]} 步选址` : '开始三步选址';
     const foot =
       `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
       (list.length ? `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="inject-panel" ${modalState.busy ? 'disabled' : ''}>${modalState.bookContainsAnchors ? '重新注入（覆盖已注入据点条目）' : '注入面板人物据点'}</button>` : '') +
-      `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="enter-wizard">✦ 进入 AI 三步引导选址 →</button>`;
+      `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="enter-wizard">${resumeLabel} →</button>`;
 
     return { body, foot };
   }
@@ -151,9 +154,7 @@ export function createAnchorViews({
       slotCardsHtml +
       `<button type="button" class="lj-cmodal-btn" data-anchor-action="add-manual-hangout">＋ 添加常去处</button>`;
 
-    const back = getBackNavigation();
     const foot =
-      `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
       `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="save-manual-char" ${modalState.busy ? 'disabled' : ''}>✓ 保存到面板人物</button>`;
 
     return { body, foot };
@@ -246,9 +247,7 @@ export function createAnchorViews({
         `<div data-anchor-worldbook-picker></div>` +
       `</section>`;
 
-    const back = getBackNavigation();
     const foot =
-      `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
       `<div class="lj-cmodal-foot-right">` +
         `<span class="lj-cmodal-muted">已选世界观 ${modalState.selectedWorldKeys.size} 条 · 角色 ${modalState.selectedCharKeys.size} 条（约 ${formatTokens(selectedTokens)}）</span>` +
         `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="step1-next">下一步：圈选活动地区 →</button>` +
@@ -446,9 +445,11 @@ export function createAnchorViews({
       const foot =
         `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
         anchorBudgetButton('areas') +
-        `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="run-step2-suggest" ${modalState.loadingAreas || !modalState.scopedAreas.length ? 'disabled' : ''}>` +
+        (modalState.suggestedCharacters.length
+          ? '<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="go-step2-slots">继续确认已有四槽片区 →</button>'
+          : `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="run-step2-suggest" ${modalState.loadingAreas || !modalState.scopedAreas.length ? 'disabled' : ''}>` +
           `${modalState.loadingAreas ? '正在加载生活带…' : '✦ 让 AI 按角色分配四槽生活片区 →'}` +
-        `</button>`;
+        `</button>`);
       return { body, foot };
     }
 
@@ -514,7 +515,9 @@ export function createAnchorViews({
       `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
       `<div class="lj-cmodal-foot-right">` +
         anchorBudgetButton('places') +
-        `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="run-step3-propose" ${!modalState.suggestedCharacters.length ? 'disabled' : ''}>✦ 下钻这些片区，生成具体候选据点 →</button>` +
+        (modalState.batchCandidates.length
+          ? '<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="goto-step" data-step="3">继续选择已有候选据点 →</button>'
+          : `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="run-step3-propose" ${!modalState.suggestedCharacters.length ? 'disabled' : ''}>✦ 下钻这些片区，生成具体候选据点 →</button>`) +
       `</div>`;
 
     return { body, foot };
@@ -653,7 +656,7 @@ export function createAnchorViews({
 
     const back = getBackNavigation();
     const foot =
-      `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
+      (modalState.receiptOrigin === 'wizard' ? `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` : '') +
       `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="go-overview">完成，查看已生效角色据点总览</button>`;
 
     return { body, foot };

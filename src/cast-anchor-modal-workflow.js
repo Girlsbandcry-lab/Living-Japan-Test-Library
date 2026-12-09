@@ -149,6 +149,10 @@ export function createAnchorWorkflow({
       modalState.wbEntries = wbCat.entries || [];
       modalState.aiQuickTags = cachedWorldbookCategories(modalState.wbEntries,currentSettings(),keyStorage()) || new Map();
       modalState.wbByKey = new Map(modalState.wbEntries.map(e => [e.entryKey, e]));
+      if ((modalState.subView === 'reader' || modalState.resumeView === 'reader') && !modalState.wbByKey.has(modalState.readingEntryKey)) {
+        if (modalState.subView === 'reader') modalState.subView = 'wizard';
+        modalState.resumeView = 'wizard';
+      }
       modalState.routeGroups = wbCat.routeGroups || [];
       modalState.personaInfo = wbCat.persona || null;
 
@@ -251,6 +255,7 @@ export function createAnchorWorkflow({
       modalState.bookContainsAnchors = true;
       modalState.primaryWorldbookLabel = result.bookName;
       if (showReceipt) {
+        modalState.receiptOrigin = modalState.subView;
         modalState.lastReceipt = { bookName: result.bookName, characters: nextAnchors.map(cloneAnchor), contentText: result.contentText };
         modalState.subView = 'receipt';
       }

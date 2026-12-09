@@ -54,17 +54,22 @@ export function createAnchorEvents({
       close({ preserveProgress: true });
       return;
     }
-    if (act === 'go-overview') {
+    if (act === 'go-overview' || act === 'show-saved-characters') {
+      rememberScrolls();
+      if (modalState.subView !== 'receipt') modalState.resumeView = modalState.subView;
+      else if (modalState.receiptOrigin === 'wizard') modalState.resumeView = 'wizard';
       modalState.subView = 'overview';
       setStatus('', 'info');
-      render();
+      render({ preserveScroll: false });
+      restoreScrolls();
       return;
     }
     if (act === 'enter-wizard') {
-      modalState.subView = 'wizard';
-      modalState.activeStep = 1;
+      rememberScrolls();
+      modalState.subView = modalState.resumeView || 'wizard';
       setStatus('', 'info');
-      render();
+      render({ preserveScroll: false });
+      restoreScrolls();
       return;
     }
     if (act === 'jump-extra-books') {
@@ -94,6 +99,8 @@ export function createAnchorEvents({
       modalState.selectedScopeIds.clear();
       modalState.suggestedCharacters = [];
       modalState.batchCandidates = [];
+      modalState.resumeView = '';
+      modalState.readingEntryKey = '';
       modalState.step2Phase = 'scope';
       modalState.activeStep = 1;
       await refreshChatCardContext({ extraBooksOverride: [] });
@@ -321,6 +328,10 @@ export function createAnchorEvents({
         baseList = baseList.filter(c => (foldSmartKey(c.name, { compactSpaces: true }) || c.name) !== d.editingKey);
       }
       const merged = mergeCharacterAnchors(baseList, [record]);
+      modalState.manualDraft = null;
+      if (modalState.resumeView === 'manualEdit') {
+        modalState.resumeView = modalState.activeStep > 1 || modalState.selectedCharKeys.size || modalState.selectedWorldKeys.size || modalState.customSummaryText.trim() ? 'wizard' : '';
+      }
       modalState.subView = 'overview';
       savePanelCharacters(merged);
       return;
@@ -564,8 +575,7 @@ export function createAnchorEvents({
       return;
     }
     if (act === 'receipt-back') {
-      modalState.subView = 'wizard';
-      modalState.activeStep = 3;
+      modalState.subView = modalState.receiptOrigin;
       render({ preserveScroll: false });
     }
   }
@@ -596,7 +606,11 @@ export function createAnchorEvents({
     }
     if (t.dataset.step2Alias !== undefined) {
       const c = modalState.suggestedCharacters[Number(t.dataset.step2Alias)];
-      if (c) c.aliasesText = t.value;
+      if (c) {
+        c.aliasesText = t.value;
+        const existing = modalState.batchCandidates.find(candidate => candidate.name === c.name);
+        if (existing) existing.aliases = splitAliases(t.value);
+      }
       return;
     }
     if (t.dataset.step2CharPref !== undefined) {
@@ -606,7 +620,11 @@ export function createAnchorEvents({
     }
     if (t.dataset.step3Alias !== undefined) {
       const cand = modalState.batchCandidates[Number(t.dataset.step3Alias)];
-      if (cand) cand.aliases = splitAliases(t.value);
+      if (cand) {
+        cand.aliases = splitAliases(t.value);
+        const existing = modalState.suggestedCharacters.find(character => character.name === cand.name);
+        if (existing) existing.aliasesText = t.value;
+      }
       return;
     }
     if (t.dataset.step3SlotEdit) {

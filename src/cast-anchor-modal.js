@@ -60,6 +60,8 @@ export function createCastAnchorPlannerModal({
   const modalState = {
     origin: 'chat', // 'chat' | 'settings'
     subView: 'overview', // 'overview' | 'manualEdit' | 'wizard' | 'reader' | 'receipt'
+    resumeView: '', // LJ-R62-WIZARD-RETURN: keep the editing location when visiting saved people.
+    receiptOrigin: 'overview',
     activeStep: 1, // 1 | 2 | 3
     step2Phase: 'scope', // 'scope' | 'streaming' | 'slots'
     step3Streaming: false,
@@ -254,10 +256,10 @@ export function createCastAnchorPlannerModal({
       return { label: '← 返回上一步：已生效角色据点总览', action: 'go-overview' };
     }
     if (modalState.subView === 'reader') {
-      return { label: '← 返回第 ① 步：世界书条目列表（保持原滚动位置）', action: 'reader-back' };
+      return { label: '← 上一步', action: 'reader-back' };
     }
     if (modalState.subView === 'receipt') {
-      return { label: '← 返回第 ③ 步：继续微调具体据点', action: 'receipt-back' };
+      return { label: '← 上一步', action: 'receipt-back' };
     }
     if (modalState.activeStep === 1) {
       return { label: '← 返回上一步：已生效角色据点总览', action: 'go-overview' };
@@ -267,14 +269,14 @@ export function createCastAnchorPlannerModal({
         return { label: '← 取消生成，返回圈选活动大地区', action: 'cancel-stream-scope' };
       }
       if (modalState.step2Phase === 'slots') {
-        return { label: '← 返回上一步：重新圈选活动大地区', action: 'go-step2-scope' };
+        return { label: '← 上一步', action: 'go-step2-scope' };
       }
-      return { label: '← 返回第 ① 步：修改参考世界书与条目', action: 'go-step1' };
+      return { label: '← 上一步', action: 'go-step1' };
     }
     if (modalState.step3Streaming) {
       return { label: '← 取消生成，返回修改四槽生活片区', action: 'cancel-stream-slots' };
     }
-    return { label: '← 返回第 ② 步：修改各角色活动片区', action: 'go-step2-slots' };
+    return { label: '← 上一步', action: 'go-step2-slots' };
   }
 
   function getHeaderTitle() {
@@ -415,7 +417,8 @@ export function createCastAnchorPlannerModal({
   }
 
   function renderHeaderHtml() {
-    const back = getBackNavigation();
+    const overviewButton = modalState.subView === 'overview' ? '' :
+      '<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="show-saved-characters">← 回到已存角色</button>';
     const wizardNav = modalState.subView === 'wizard'
       ? `<div class="lj-cmodal-steps" role="tablist" aria-label="选址三步引导">` +
           `<button type="button" class="${modalState.activeStep === 1 ? 'is-on' : ''}" data-anchor-action="goto-step" data-step="1">① 绑参考书＆勾条目</button>` +
@@ -426,7 +429,7 @@ export function createCastAnchorPlannerModal({
 
     return (
       `<div class="lj-cmodal-head-top">` +
-        `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
+        overviewButton +
         `<h1 id="lj-cmodal-heading" class="lj-cmodal-title">${esc(getHeaderTitle())}</h1>` +
         `<div class="lj-cmodal-head-right">` +
           `<label class="lj-cmodal-slot-picker">` +
