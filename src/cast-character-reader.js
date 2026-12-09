@@ -1,3 +1,4 @@
+import { isMainStoryTimeRule, livingJapanMacroKind, subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 // Phase 2 Step 1A: Shared read-only character card (unshallow + container filter) & active {{user}} persona reader.
 export const ANCHOR_ENTRY_COMMENT = '【Living Japan】角色常驻据点';
 export const CAST_LOCATOR_ENTRY_COMMENT = '【不用关闭】由拓展本体开关控制的正文角色定位器';
@@ -193,17 +194,14 @@ export function isOwnedAnchorWorldbookEntry(entry) {
     (entry.livingJapanOwned === 'anchor' || /^\[角色常驻活动据点\]\r?\n下面是各角色/u.test(String(entry.content || '')));
 }
 
-export function isInternalLivingJapanEntry(entry) {
+function isAnchorSource(entry) {
+  return entry?.livingJapanOwned === 'anchor' || String(entry?.comment || '').trim() === ANCHOR_ENTRY_COMMENT
+    || /^\[角色常驻活动据点\]\r?\n下面是各角色日常居住、上学上班与平时常去的标准地理锚点/u.test(String(entry?.content || ''));
+}
+
+export function isInternalLivingJapanEntry(entry, bookName) {
   if (!entry || typeof entry !== 'object') return false;
-  const comment = String(entry.comment || '').trim();
-  const content = String(entry.content || '');
-  if (comment === ANCHOR_ENTRY_COMMENT || comment === CAST_LOCATOR_ENTRY_COMMENT) return true;
-  if (content.includes('[角色常驻活动据点]')) return true;
-  if (/\{\{(?:livingjapan|ljworldcast)\}\}/i.test(content)) return true;
-  if (/^time_loc\b/i.test(comment) || (/<time_loc>/i.test(content) && content.length < 1600 && /Time\s*[：:]/i.test(content))) {
-    return true;
-  }
-  return false;
+  return isAnchorSource(entry) || Boolean(livingJapanMacroKind(entry)) || isMainStoryTimeRule(entry, bookName);
 }
 
 function extractEntryRouteGroup(title = '') {
@@ -221,7 +219,7 @@ export function worldbookPickerEntries(bookName, bookData) {
   rows.sort((a,b) => (a[1].displayIndex ?? Number.MAX_SAFE_INTEGER) - (b[1].displayIndex ?? Number.MAX_SAFE_INTEGER));
   const result = [];
   for (const [storedUid,e] of rows) {
-    if (isInternalLivingJapanEntry(e)) continue;
+    if (isInternalLivingJapanEntry(e, bookName)) continue;
     const uid = e.uid ?? storedUid;
     const content = String(e.content ?? '');
     const comment = String(e.comment || '').trim();
@@ -374,10 +372,8 @@ export function createCastBookCache(load = (name, ctx) => ctx.loadWorldInfo(name
     const pending = Promise.resolve().then(() => load(name, ctx)).then(bookData => {
       if (!bookData?.entries) return null;
       const allEntries = Object.values(bookData.entries);
-      const anchor = allEntries.find(e => e && e.disable !== true && (
-        String(e.comment || '').trim() === ANCHOR_ENTRY_COMMENT || String(e.content || '').includes('[角色常驻活动据点]')
-      ));
-      const loreEntries = activeWorldbookEntries(bookData).map(e => ({
+      const anchor = allEntries.find(e => e && e.disable !== true && isAnchorSource(e));
+      const loreEntries = subApiWorldbookEntries(activeWorldbookEntries(bookData), name).map(e => ({
         uid: e.uid, comment: String(e.comment || '').trim(), content: String(e.content ?? ''),
         constant: Boolean(e.constant), keys: Array.isArray(e.key) ? e.key.filter(Boolean) : [],
       })).filter(e => e.content);

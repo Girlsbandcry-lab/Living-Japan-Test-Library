@@ -1,5 +1,6 @@
 import { applyScopeSelection, categoryScopeIds } from '../ui/scope-selection.js';
 import { esc } from '../ui/dom.js';
+import { bookTimeLocOptions, bookTimeLocReceipt } from '../ui/book-time-loc-choice.js';
 import { bindOrCreatePrimaryWorldbookForActiveCard, materializeCandidateSelection, mergeCharacterAnchors } from './cast-anchor-planner.js';
 import { foldSmartKey } from './smart-name-folding.js';
 import { cloneAnchor, splitAliases } from './cast-anchor-modal-workflow.js';
@@ -195,28 +196,19 @@ export function createAnchorEvents({
       }
       return;
     }
-    if (act === 'fix-mount-global' && typeof mountGlobalCompanionWorldbook === 'function') {
+    if (act === 'fix-mount-global' || act === 'fix-inject-bound') {
+      const global = act === 'fix-mount-global';
+      const write = global ? mountGlobalCompanionWorldbook : injectBoundCharacterWorldbook;
+      if (!write) return;
+      const target = modalState.readiness?.timeLocTargets?.[global ? 'global' : 'bound'];
+      const options = bookTimeLocOptions(dom.dialog.querySelector('[data-anchor-book-time-loc]')?.value);
+      if (target?.bookName) options.bookName = target.bookName;
       modalState.fixingEnv = true;
       render();
       try {
-        const res = await mountGlobalCompanionWorldbook();
+        const res = await write(options);
         await refreshReadinessOnly();
-        setStatus(`已自动挂载全局配套世界书《${res.bookName}》`, 'ok');
-      } catch (err) {
-        setStatus(err.message || String(err), 'error');
-      } finally {
-        modalState.fixingEnv = false;
-        render();
-      }
-      return;
-    }
-    if (act === 'fix-inject-bound' && typeof injectBoundCharacterWorldbook === 'function') {
-      modalState.fixingEnv = true;
-      render();
-      try {
-        const res = await injectBoundCharacterWorldbook();
-        await refreshReadinessOnly();
-        setStatus(`已补入当前绑定角色世界书《${res.bookName}》`, 'ok');
+        setStatus(`${global ? '已挂载全局配套世界书' : '已补入当前绑定角色世界书'}《${res.bookName}》。${bookTimeLocReceipt(res)}`, 'ok');
       } catch (err) {
         setStatus(err.message || String(err), 'error');
       } finally {

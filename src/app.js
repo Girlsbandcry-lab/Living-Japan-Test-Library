@@ -1,7 +1,6 @@
 import { applyScopeSelection } from '../ui/scope-selection.js';
 import {
   cleanInjectedEntriesFromBoundCharacterBook,
-  downloadCompanionWorldbook,
   ensureCompanionGlobalWorldbookMounted,
   injectCompanionEntriesIntoBoundCharacterBook,
   inspectCastEnvironmentReadiness,
@@ -223,7 +222,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     const s = session.engine.normalizeSettings(store.read().livingJapanSettings);
     return inspectCastEnvironmentReadiness(readContext, {
       doc: document, castSourceMode: s.castSourceMode, masterEnabled: s.masterEnabled,
-      castTrackingEnabled: s.castTrackingEnabled, ...opts,
+      castTrackingEnabled: s.castTrackingEnabled, includeTimeLocTargets: false, ...opts,
     });
   }
   async function repairWorldbook(repair, opts) {
@@ -781,7 +780,6 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   }
   // LJ-R41-GUARD-ACTIONS: route to the live layout after it has finished its first render.
   async function runGuardAction(action) {
-    if (action === 'download') return downloadCompanionWorldbook(document);
     if (action === 'copy') {
       const text = '{{livingjapan}}';
       if (window.navigator.clipboard?.writeText) return window.navigator.clipboard.writeText(text);
@@ -794,7 +792,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       } finally { field.remove(); }
       return;
     }
-    if (packages?.required) return enterWorkspace();
+    if (packages?.required && action !== 'download') return enterWorkspace();
     if (readyGuardFrame && shell && !shell.hidden) return readyGuardFrame.LivingJapanView.openGuardDestination(action);
     guardDestination = action;
     if (!shell || shell.hidden) showWorkspace();
@@ -949,7 +947,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       ...opts,
     }).then(bookWriteCompleted),
     mountGlobalCompanionWorldbook: (opts = {}) => repairWorldbook(ensureCompanionGlobalWorldbookMounted, {fetcher, ...opts}),
-    inspectEnvironmentReadiness: inspectWorldbook,
+    inspectEnvironmentReadiness: (opts = {}) => inspectWorldbook({includeTimeLocTargets: true, ...opts}),
     openPackages: (...args) => packages?.open(...args),
     canLeave: async ask => !frame?.contentWindow?.LivingJapanView?.leave || await frame.contentWindow.LivingJapanView.leave(ask),
     isOpen: () => Boolean(shell && !shell.hidden),

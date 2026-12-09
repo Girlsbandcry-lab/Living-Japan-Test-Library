@@ -1,3 +1,4 @@
+import { isMainStoryTimeRule } from './sub-api-worldbook-sources.js';
 // LJ-R62-CALIBRATION: carry only the host's activated character entries through its final template pass.
 export function createCalibrationFrame() {
   const token = Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(16).padStart(8, '0')).join('');
@@ -14,6 +15,7 @@ export function createCalibrationFrame() {
     anchor,
     rememberSources({characterLore = [], globalLore = [], chatLore = []}, boundBooks = []) {
       const remember = (entry, bound) => {
+        if (isMainStoryTimeRule(entry)) return;
         const recap = databaseRecap.test(entry.comment || '');
         if (bound || recap) sources.set(entryKey(entry), {title:entry.comment || '', recap});
       };

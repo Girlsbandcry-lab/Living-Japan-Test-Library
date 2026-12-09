@@ -1,5 +1,6 @@
 import { buildTitlesOnlySpatialTree, estimateTextTokens } from './workbench-copilot.js';
 import { cleanLabelField } from './workbench-protocol.js';
+import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 
 const instructionLabels = {
   discussion: '普通讨论', 'plan-checklist': '规划目标清单', 'tree-pack': '生成目录树',
@@ -9,7 +10,7 @@ const instructionLabels = {
 
 function mountedEntries(enabled, entries = []) {
   if (!enabled) return [];
-  return entries
+  return subApiWorldbookEntries(entries)
     .filter(entry => entry?.checked !== false && String(entry?.content || '').trim())
     .map(entry => ({
       title: String(entry.title || ''),
@@ -35,7 +36,7 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
   const started = state.discussionStarted || (state.aiChatHistory || []).some(row=>row.role==='user');
   const withLore = discussion || (batch && started);
   const bookTitles = survey && state.mountCharWorldbook !== false
-    ? (state.charBlueEntries || []).filter(e=>e?.checked!==false).map(e=>e.title).filter(Boolean) : [];
+    ? subApiWorldbookEntries(state.charBlueEntries).filter(e=>e?.checked!==false).map(e=>e.title).filter(Boolean) : [];
   const blueEntries = mountedEntries(withLore && state.mountCharWorldbook !== false, state.charBlueEntries);
   const workshopSummaryEntries = mountedEntries(withLore && state.mountWorkshopWorldbook !== false, state.workshopSummaryEntries);
   let chatHistory = [];

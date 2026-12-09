@@ -1,4 +1,5 @@
 import { taskSystemPrompt } from './task-system-prompts.js';
+import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { buildPreSendMessages, semanticCue, semanticFloorContext, semanticScope, verifiedTarget } from './pre-send-semantic.js';
 export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task-system-prompts.js';
 // Phase 2 Step 2B:
@@ -914,11 +915,12 @@ export function createPreSendFastSemanticController({
     engine: suppliedEngine = null,
     originalInput = null,
     progressionInput = '',
-    activatedLore = [],
+    activatedLore: suppliedLore = [],
     databaseSummary = '',
     timeoutMsOverride = null,
     senderOverride = null,
   } = {}) {
+    const activatedLore = subApiWorldbookEntries(suppliedLore);
     const engine = suppliedEngine || getEngine?.();
     const storeData = getStore?.()?.read?.() || {};
     const settings = suppliedSettings || (engine?.normalizeSettings ? engine.normalizeSettings(storeData.livingJapanSettings) : (storeData.livingJapanSettings || {}));

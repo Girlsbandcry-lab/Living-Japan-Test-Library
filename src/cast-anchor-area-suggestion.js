@@ -1,4 +1,5 @@
 import { buildTaskMessages, worldbookFramePart } from './sub-api-preset-frame.js';
+import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 export { WB_DIRECTORY_QUICK_CLASSIFY_PROMPT, STEPPED_AREA_SUGGEST_PROMPT } from './task-system-prompts.js';
 // Character dossiers, worldbook entry classification and broad-area suggestions.
@@ -32,8 +33,9 @@ export function assembleCharacterDossierText(castSnapshot, {
       materialField('开场白参考', card.firstMessage),
     ].filter(Boolean);
 
-    if (Array.isArray(card.constantEntries) && card.constantEntries.length) {
-      const wbLines = card.constantEntries.map(e => {
+    const constants = subApiWorldbookEntries(card.constantEntries, card.primaryWorldbook);
+    if (constants.length) {
+      const wbLines = constants.map(e => {
         const title = e.comment ? `[${e.comment}] ` : '';
         const text = e.content;
         return `${title}${text}`;
@@ -49,8 +51,9 @@ export function assembleCharacterDossierText(castSnapshot, {
       `### 当前登场玩家角色（{{user}}，需一并作为核心登场角色安排住处与常去处）：${persona.name}`,
       materialField('玩家人设描述', persona.description),
     ].filter(Boolean);
-    if (Array.isArray(persona.loreEntries) && persona.loreEntries.length) {
-      const pWb = persona.loreEntries.map(e => {
+    const lore = subApiWorldbookEntries(persona.loreEntries, persona.lorebook);
+    if (lore.length) {
+      const pWb = lore.map(e => {
         const title = e.comment ? `[${e.comment}] ` : '';
         const text = e.content;
         return `${title}${text}`;
@@ -91,7 +94,7 @@ function steppedDossierParts({
   persona = null,
 } = {}) {
   const worldParts = [];
-  for (const e of worldEntries || []) {
+  for (const e of subApiWorldbookEntries(worldEntries)) {
     const text = String(e?.content || '').trim();
     if (!text) continue;
     worldParts.push(worldbookFramePart(e,`[世界观 · ${e.title || e.comment || e.uid}]`));
@@ -116,7 +119,7 @@ function steppedDossierParts({
     }
   }
 
-  for (const e of characterEntries || []) {
+  for (const e of subApiWorldbookEntries(characterEntries)) {
     const text = String(e?.content || '').trim();
     if (!text) continue;
     const keyHint = Array.isArray(e.keys) && e.keys.length ? `（关键词：${e.keys.slice(0, 4).join('、')}）` : '';
@@ -126,8 +129,9 @@ function steppedDossierParts({
   if (includePersona && persona?.name && !isContainerCardName(persona.name)) {
     const pLines = [`### 当前玩家角色（{{user}}，需一并作为分析角色）：${persona.name}`];
     if (persona.description) pLines.push(materialField('人设描述', persona.description));
-    if (Array.isArray(persona.loreEntries) && persona.loreEntries.length) {
-      const pWb = persona.loreEntries.map(le => {
+    const lore = subApiWorldbookEntries(persona.loreEntries, persona.lorebook);
+    if (lore.length) {
+      const pWb = lore.map(le => {
         const t = le.comment ? `[${le.comment}] ` : '';
         const b = le.content;
         return `${t}${b}`;

@@ -1,3 +1,4 @@
+import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 // Phase 2 Author Workbench · Zero-Escape Delimited Block Compiler & Prompt Assembler
 // Locked strictly to === ITEM: PLACE | SLICE | MAT === + === BODY === + === END === (SQL dropped per approved spec).
 
@@ -340,6 +341,14 @@ export function serializeDelimitedBlocks(items = []) {
   }).join('\n\n');
 }
 
+// LJ-R62: Send the field layout; the filled sample is only for the author's preview.
+export const WORKBENCH_OUTPUT_FORMAT = [
+  '按目标类别选一种开头：=== ITEM: PLACE ===、=== ITEM: SLICE === 或 === ITEM: MAT ===。',
+  '每个字段独占一行，写成“字段名: 内容”。PLACE 填 NAME、PARENT，可加 ORIG、ALIAS、FULL_NAMES；有下属平面的地点可加 SUBMAP: true。',
+  'SLICE 填 PARENT、TITLE；MAT 填 CHANNEL、BRANCH、TITLE，按需填 VENUE。三类均可按资料填 TYPE、SUMMARY、COND。',
+  '字段之后另起一行写 === BODY ===，接正文。最后另起一行写 === END ===。',
+].join('\n');
+
 export const SAMPLE_DELIMITED_TEMPLATE = `=== ITEM: PLACE ===
 NAME: 西侧应急医疗室
 ORIG: 第一救護室
@@ -384,9 +393,10 @@ export function assembleCopilotPrompt({
   taskKind = 'place-batch',
 } = {}) {
   const title = project?.title || '《未命名作品》';
+  const baseMapLabel = project?.mapId ? `，目标底图：${project.mapId}` : '';
   const packLabel = project?.packKind === 'standalone-board'
-    ? '独立地区块 (standalone-board，硬隔离现代店铺底座)'
-    : `地区补充包 (board-addon，目标底图：${project?.mapId || 'japan'})`;
+    ? '独立地区块 (standalone-board)'
+    : `地区补充包 (board-addon)${baseMapLabel}`;
 
   const treeLines = (project?.nodes || []).slice(0, 80).map(n => {
     const parent = (project?.nodes || []).find(p => p.id === n.parentId);
@@ -394,8 +404,8 @@ export function assembleCopilotPrompt({
   });
 
   const activeLoreBlocks = [
-    ...(blueEntries || []).filter(e => e?.checked !== false && e?.content).map(e => `### [所选世界书] ${e.title}\n${String(e.content)}`),
-    ...(workshopSummaryEntries || []).filter(e => e?.checked !== false && e?.content).map(e => `### [工坊阶段共识] ${e.title}\n${String(e.content)}`),
+    ...subApiWorldbookEntries(blueEntries).filter(e => e?.checked !== false && e?.content).map(e => `### [所选世界书] ${e.title}\n${String(e.content)}`),
+    ...subApiWorldbookEntries(workshopSummaryEntries).filter(e => e?.checked !== false && e?.content).map(e => `### [工坊阶段共识] ${e.title}\n${String(e.content)}`),
   ];
 
   const pendingTargets = (checklistRows || []).filter(r => r && !r.done);
@@ -408,7 +418,7 @@ export function assembleCopilotPrompt({
   };
 
   return [
-    '# Living Japan 作者工作台 · 零转义纯文本块生产指令',
+    '# 本次地点与词条写作任务',
     '',
     `## 1. 当前作品工程壳`,
     `- 作品名称：${title}`,
@@ -426,13 +436,11 @@ export function assembleCopilotPrompt({
     userRequest.trim() || taskPrompts[taskKind] || taskPrompts['place-batch'],
     '',
     `## 8. 严格输出格式（禁止输出 JSON 或 SQL，唯一使用 === ITEM === 纯文本定界块）`,
-    `- 每个条目必须以 \`=== ITEM: PLACE ===\`、\`=== ITEM: SLICE ===\` 或 \`=== ITEM: MAT ===\` 开头，以 \`=== BODY ===\` 分隔多段纯文本正文，以 \`=== END ===\` 收尾。`,
     `- 严守命名红线：\`NAME\` 写自然中文表面名；未改译的异文原名填入 \`ORIG\`（仅供留档备查，绝不混入搜索或激活）；\`TITLE\` 支持 \`短标题·后台备注\`（圆点后备注不会发给聊天 AI）。`,
-    '- PLACE 的 ALIAS 写著名别名，FULL_NAMES 写完整激活名。三类条目均可填 SUMMARY、COND 与 TYPE。TYPE 可写 V3.2 细类中文名、四段编号，独立或非日本板块可写“地域容器:公国”等称谓。SLICE 的 PARENT 指明所属地点，MAT 的 CHANNEL、BRANCH 和 VENUE 分别是通道、归档支系与活动场地。',
+    '- PLACE 的 ALIAS 写著名别名，FULL_NAMES 写完整激活名。TYPE 可写 目录中的细类中文名、四段编号，或“地域容器:自定义称谓”。MAT 的 CHANNEL、BRANCH 和 VENUE 分别是通道、归档支系与活动场地。',
     `- 正文要求：自然中文白描空间格局、材质细节、光线声响与动线，不写人物台词剧情，无需任何引号转义。`,
     '',
-    '输出模板示例：',
-    SAMPLE_DELIMITED_TEMPLATE,
+    WORKBENCH_OUTPUT_FORMAT,
   ].filter(Boolean).join('\n');
 }
 

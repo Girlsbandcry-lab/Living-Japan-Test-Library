@@ -1,4 +1,5 @@
 import { educationAndWorkAnchors } from './cast-character-reader.js';
+import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { buildStandardAnchorPath, cleanName, isAdminDirectoryNode } from './cast-anchor-spatial-catalog.js';
 import { parseLatestCastFromText, resolveCastPlacePath } from './cast-tag-parser.js';
 import { castNarrative, visibleAssistant } from './cast-offstage-schedule.js';
@@ -102,7 +103,7 @@ export async function postReplyMaterials({chat, floorIndex, worldContext = {}, c
   const known = new Map();
   if (worldContext.progressionInput) materials.push('【本轮推进输入】\n' + worldContext.progressionInput);
   if (worldContext.databaseSummary) materials.push('【本轮数据库推进结果】\n' + worldContext.databaseSummary);
-  for (const row of worldContext.activatedLore || []) {
+  for (const row of subApiWorldbookEntries(worldContext.activatedLore)) {
     if (typeof row.content !== 'string' || !row.content.trim() || row.content === worldContext.databaseSummary) continue;
     materials.push(`【本轮已激活并渲染的世界书：${row.world} · UID ${row.uid}${row.title ? ' · ' + row.title : ''}】\n${row.content}`);
   }

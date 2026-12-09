@@ -1,4 +1,5 @@
 import { postProcessSubApiMessages } from './sub-api-options.js';
+import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { assemblePresetFrame, buildTaskMessages, worldbookFramePart } from './sub-api-preset-frame.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 import { describeSubApiPreset } from './sub-api-config.js';
@@ -20,7 +21,7 @@ import {
   formatChecklistLines,
   parseSurveyEvalResponse,
   parseSummaryDraftResponse,
-  SAMPLE_DELIMITED_TEMPLATE,
+  WORKBENCH_OUTPUT_FORMAT,
 } from './workbench-protocol.js';
 import {
   normalizeSubApiPresets,
@@ -54,10 +55,10 @@ export function computeCopilotTokenBudget({
   pickedTitlesCount = 0,
 } = {}) {
   const charTokens = mountCharWorldbook
-    ? (charBlueEntries || []).filter(e => e?.checked !== false).reduce((sum, e) => sum + (Number(e.tokens) || estimateTextTokens(e.content)), 0)
+    ? subApiWorldbookEntries(charBlueEntries).filter(e => e?.checked !== false).reduce((sum, e) => sum + (Number(e.tokens) || estimateTextTokens(e.content)), 0)
     : 0;
   const summaryTokens = mountWorkshopWorldbook
-    ? (workshopSummaryEntries || []).filter(e => e?.checked !== false).reduce((sum, e) => sum + (Number(e.tokens) || estimateTextTokens(e.content)), 0)
+    ? subApiWorldbookEntries(workshopSummaryEntries).filter(e => e?.checked !== false).reduce((sum, e) => sum + (Number(e.tokens) || estimateTextTokens(e.content)), 0)
     : 0;
   const fixedRuleAndTreeTokens = 650 + estimateTextTokens(worldNotes) + draftPlacesCount * 22 + pickedTitlesCount * 16;
   const totalTokens = charTokens + summaryTokens + fixedRuleAndTreeTokens;
@@ -462,7 +463,7 @@ function selectedLoreParts({mountCharWorldbook, blueEntries, mountWorkshopWorldb
     [mountWorkshopWorldbook, workshopSummaryEntries, '工坊已审阶段总结'],
   ]) {
     if (!enabled) continue;
-    for (const entry of entries || []) {
+    for (const entry of subApiWorldbookEntries(entries)) {
       if (!entry || entry.checked === false || !String(entry.content || '').trim()) continue;
       parts.push(worldbookFramePart(entry,'[' + label + ' · ' + entry.title + ']'));
     }
@@ -562,13 +563,14 @@ export function buildStatelessChecklistBatchMessages({
   const treeLines = spatialTitles ?? buildTitlesOnlySpatialTree(draft?.places || []);
   const cleanPickedTitles = (pickedTitles || []).map(t => cleanLabelField(t)).filter(Boolean).slice(0, 50);
 
+  const baseMapLabel = draft?.mapId ? ` · 目标底图 ${draft.mapId}` : '';
   const materials = [
     worldNotes.trim() ? `\n【本项目文风与世界观底线】\n${worldNotes.trim()}` : '',
     ...loreParts,
 
-    `## 当前作品工程骨架（洁净无历史单批模式 · 不含过往正文）`,
+    `## 当前作品`,
     `- 作品名称：${draft?.title || '《未命名作品》'}`,
-    `- 包形态：${draft?.packKind === 'standalone-board' ? 'standalone-board（独立地区块）' : `board-addon（补充包 · 目标底图 ${draft?.mapId || 'japan'}）`}`,
+    `- 包形态：${draft?.packKind === 'standalone-board' ? 'standalone-board（独立地区块）' : `board-addon（补充包${baseMapLabel}）`}`,
     '',
     `## 已有空间目录标题树（仅用于对齐 PARENT 上级名称与防重名）`,
     treeLines.length ? treeLines.join('\n') : '- （当前尚无已导入地点，若目标含顶层容器请先建顶层）',
@@ -580,13 +582,9 @@ export function buildStatelessChecklistBatchMessages({
     rows.map((r, idx) => `${idx + 1}. 类别：${r.kind} ｜ 名称：${r.name} ｜ 上级/支系：${r.parent || '顶层'} ｜ 切入点：${r.brief || '按舞台设定展开空间细节'}`).join('\n'),
     '',
   ].filter(Boolean).join('\n');
-  const format = [
-    '标准定界块格式参考（注意 PLACE 若作为包含下属房间的楼层/园区平面容器，请加一行 `SUBMAP: true`）：',
-    SAMPLE_DELIMITED_TEMPLATE,
-  ].filter(Boolean).join('\n');
 
   return buildTaskMessages({
-    settings, instructions:[taskSystemPrompt(settings,'workbenchChecklist'),format].join('\n\n'), materials, command,
+    settings, instructions:[taskSystemPrompt(settings,'workbenchChecklist'),WORKBENCH_OUTPUT_FORMAT].join('\n\n'), materials, command,
   });
 }
 

@@ -66,7 +66,7 @@ export function worldbookFramePart(entry, title) {
 
 const present = value => typeof value === 'string' && value.trim().length > 0;
 const taskSources = Symbol('Living Japan task material');
-const assistantIdentity = '你是 Living Japan 的戏外任务助手。按当前任务规则处理资料。';
+const assistantIdentity = '你是戏外任务助手。按当前任务规则处理资料。';
 
 // LJ-SUBAPI-PERSONA: expression is user-authored text, separate from task rules and from host macros.
 export function subApiPersonaText(settings) {

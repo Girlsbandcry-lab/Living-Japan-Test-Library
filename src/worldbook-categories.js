@@ -1,4 +1,5 @@
 import { subApiPersonaText } from './sub-api-preset-frame.js';
+import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { sendSubApiRequest } from './sub-api-client.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 
@@ -14,7 +15,7 @@ export function worldbookCategory(value) {
 
 function directory(entries) {
   const byName = new Map();
-  for (const e of entries) {
+  for (const e of subApiWorldbookEntries(entries)) {
     const name = e.bookName;
     if (!byName.has(name)) byName.set(name,{name, byUid:new Map(), rows:[]});
     const book = byName.get(name);
@@ -89,8 +90,8 @@ export async function aiQuickClassifyWorldbookEntries({
   entries=[], settings=null, context=null, subApiConfig={}, apiKey, readBatchApi=()=>({config:subApiConfig, apiKey}),
   forceRefresh=false, storage=globalThis.localStorage, fetcher=globalThis.fetch, customSender=null, send=null, signal=null,
 }={}) {
-  if (!entries.length) return new Map();
   const books = directory(entries);
+  if (!books.length) return new Map();
   const prompt = taskSystemPrompt(settings,'worldbookCatalog');
   const cached = !forceRefresh && findCached(books,prompt,storage);
   if (cached) return cached;

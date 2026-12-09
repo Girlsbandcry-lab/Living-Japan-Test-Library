@@ -112,7 +112,7 @@ export function collectForbiddenSharedWorldbookNames(ctx = {}, doc = null) {
   ]);
 }
 
-function isCompanionMacroWorldbookData(bookData) {
+function isCompanionMacroWorldbookData(bookData, bookName) {
   const entries = bookData?.entries && typeof bookData.entries === 'object'
     ? Object.values(bookData.entries).filter(e => e && typeof e === 'object')
     : [];
@@ -124,18 +124,12 @@ function isCompanionMacroWorldbookData(bookData) {
   // "跳过挂全局，直接补入当前绑定角色书" ('【Living Japan】展开宏&提示词注入位置'), or already contains
   // character anchors or any non-internal character/world lore entries, it is NOT a standalone companion macro book!
   const explicitlyPatchedCharBook = entries.some(e =>
-    ['macro','time','locator','anchor'].includes(e.livingJapanOwned)
+    ['macro','time','time-loc-rule','locator','anchor'].includes(e.livingJapanOwned)
     || String(e.comment || '').trim() === '【Living Japan】展开宏&提示词注入位置'
     || String(e.comment || '').trim() === ANCHOR_ENTRY_COMMENT
-    || String(e.content || '').includes('[角色常驻活动据点]')
   );
   if (explicitlyPatchedCharBook) return false;
-  const hasCharacterOrWorldLore = entries.some(e => {
-    const cmt = String(e.comment || '').trim();
-    if (cmt.includes('random池') || cmt.includes('别开')) return false;
-    if (/\{\{livingjapan\}\}/i.test(String(e.content || '')) && !macroOnly.test(e.content)) return true;
-    return !isInternalLivingJapanEntry(e);
-  });
+  const hasCharacterOrWorldLore = entries.some(e => !isInternalLivingJapanEntry(e,bookName));
   return !hasCharacterOrWorldLore;
 }
 
@@ -308,7 +302,7 @@ export async function saveAnchorsToCharacterPrimaryWorldbook({
     checkedEntries(loadedData, targetBookName);
     // Section 12(五)(1): Only block pure standalone/renamed companion macro worldbooks that have zero character lore
     // and were NOT explicitly patched into the character's bound book via "直接补入当前角色书".
-    if (loadedData && isCompanionMacroWorldbookData(loadedData)) {
+    if (loadedData && isCompanionMacroWorldbookData(loadedData, targetBookName)) {
       isForbiddenBook = true;
     }
   }

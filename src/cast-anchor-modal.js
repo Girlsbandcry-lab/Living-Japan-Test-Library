@@ -12,6 +12,7 @@ import { subApiProfileInventory, UNBOUND_SUB_API_LABEL } from './sub-api-binding
 //   1-click peer reuse strip, storyName + aliases editing, zero-AI manualEdit subview, and in-place write receipt.
 
 import { esc } from '../ui/dom.js';
+import { bookTimeLocDescription, bookTimeLocField } from '../ui/book-time-loc-choice.js';
 import { mountSmartTooltips, renderTipLabelHtml } from './lj-smart-tooltip.js';
 import {
   listSubApiProfiles,
@@ -370,16 +371,22 @@ export function createCastAnchorPlannerModal({
       return `<div class="lj-cmodal-envbar is-warn"><div class="lj-cmodal-env-copy"><strong>${esc(issue)}</strong></div>` +
         '<button type="button" class="lj-cmodal-btn" data-anchor-action="refresh-readiness">↻ 重新检测</button></div>';
     }
-    if (r?.canReadWrite && (!r.hasMacro || !r.hasTimeLoc)) {
+    if (r?.canReadWrite && (!r.hasMacro || (!r.hasTimeLoc && !r.timeLocTemplateOff))) {
       const issue = r.macroState === 'bound-inactive' ? `《${r.inactiveMacroBook}》有背景宏，但当前发言角色没有启用这本书。`
         : r.hasMacro ? '背景宏已就位，缺少启用的时间地点栏。'
         : '当前角色书和已启用的世界书里未找到开启的 {{livingjapan}} 条目。';
+      const field = bookTimeLocField();
+      const targets = r.timeLocTargets || {};
+      const describe = (label, target) => target?.bookName ? `${label}《${target.bookName}》${bookTimeLocDescription(target)}` : '';
+      const targetNote = [describe('角色书', targets.bound), describe('全局书', targets.global)].filter(Boolean).join('　');
       return (
         `<div class="lj-cmodal-envbar is-warn">` +
           `<div class="lj-cmodal-env-copy">` +
             `<strong>${esc(issue)}</strong>` +
+            (targetNote ? `<span>${esc(targetNote)}</span>` : '') +
           `</div>` +
           `<div class="lj-cmodal-env-actions">` +
+            `<label>${field.label} <select class="lj-cmodal-select is-mini" data-anchor-book-time-loc>${field.options.map(o => `<option value="${o.value}">${esc(o.label)}</option>`).join('')}</select></label>` +
             `<button type="button" class="lj-cmodal-btn is-primary" data-anchor-action="fix-mount-global" ${modalState.fixingEnv ? 'disabled' : ''}>一键挂载全局配套世界书</button>` +
             `<button type="button" class="lj-cmodal-btn" data-anchor-action="fix-inject-bound" ${modalState.fixingEnv || !r.boundPrimaryBook ? 'disabled' : ''}>直接补入当前角色书</button>` +
           `</div>` +

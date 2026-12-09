@@ -15,6 +15,7 @@ import { PEER_PLACE_CATEGORIES, PEER_PLACE_GROUPS } from '../src/peer-place-sele
 import { GUIDE_CHAPTERS } from './guide.js';
 import { normalizeBirdScale, readThemePreference } from '../src/ui-preferences.js';
 import { downloadCompanionWorldbook } from '../src/companion-worldbook.js';
+import { bookTimeLocDescription, bookTimeLocField, bookTimeLocOptions, bookTimeLocReceipt } from './book-time-loc-choice.js';
 import { WORKFLOW_CHAPTER_OPTIONS } from './workflow-chapters.js';
 import { interfaceMode, changeInterfaceMode, loadLocalWork, chooseLocalWork } from './interface-mode.js';
 import {
@@ -1126,7 +1127,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const chapterSelect = (chapters, attribute, label) => `<select ${attribute} aria-label="${label}">${chapters.map(({ id, label }) => `<option value="${esc(id)}">${esc(label)}</option>`).join('')}</select>`;
     const workflowControls = chapterSelect(WORKFLOW_CHAPTER_OPTIONS, 'data-workflow-chapter', '选择流程章节') + button('workflow-chapter', '看这一章') + button('workflow-all', '从头看完整流程', true);
     const pageGuideControls = chapterSelect(GUIDE_CHAPTERS, 'data-page-guide-chapter', '选择页面讲解') + button('guide-page', '讲解这一页') + button('guide-all', '顺读全部页面讲解');
-    const companion = backupRow('配套世界书', '<p>只在当前角色使用时，点「一键补入世界书条目」，把背景宏 <code>{{livingjapan}}</code>、时间地点栏和角色定位放进绑定角色书。要让多张卡共用，可下载并启用全局配套书。</p>', button('patch-companion-worldbook', '一键补入世界书条目', true) + button('companion-worldbook', '下载内置配套世界书'));
+    const companion = backupRow('配套世界书', '<p>补入背景宏 <code>{{livingjapan}}</code> 和角色定位时，可选本书正文时间栏。多张卡共用时，可下载配套书再挂为全局。</p>', button('patch-companion-worldbook', '一键补入世界书条目', true) + button('companion-worldbook', '下载内置配套世界书'));
     const guideRows = companion + backupRow('完整流程演示', '<p>第一次用，选身份看入门演示。想单学地图、改正文或设条件，可以从下面选一章。</p>', workflowControls, true) +
       backupRow('页面讲解 · 查按钮用途', '<p>选一个页面，再按按钮名称查用途。讲解会指出它在界面上的位置。</p>', pageGuideControls, true);
     const backup = backupRow(desktop ? '个人配置与自建点位 JSON' : '个人配置与自建点位', `<p>${esc(backupNote)}</p>`, exportControls + button('import', '导入个人 JSON') + file);
@@ -1810,6 +1811,17 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     }
   });
 
+  async function downloadBookWithTimeLoc() {
+    const answer = await ui.ask({
+      title:'下载配套世界书', message:'将生成一份新的配套世界书文件。',
+      fields:[bookTimeLocField({exists:false})],
+      choices:[{id:'cancel',label:'取消'}, {id:'download',label:'下载',primary:true}],
+    });
+    if (answer?.id !== 'download') return;
+    await downloadCompanionWorldbook(content.ownerDocument, bookTimeLocOptions(answer.values.timeLocMode));
+    message('配套世界书已下载，可在酒馆导入并启用。', 'success');
+  }
+
   async function commonChange(key, value) {
     if (key === 'interfaceMode') {
       try { if (await changeInterfaceMode(ui, value, requestLeave)) message('界面模式已保存'); }
@@ -2017,39 +2029,48 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const target = event.target.closest('[data-settings-action]'); if (!target || busy) return;
     const action = target.dataset.settingsAction;
     try {
-      if (action === 'companion-worldbook') downloadCompanionWorldbook(content.ownerDocument);
+      if (action === 'companion-worldbook') await downloadBookWithTimeLoc();
       else if (action === 'patch-companion-worldbook') {
         if (!ui.bridge.patchCurrentWorldbook) throw new Error('当前环境未连接酒馆世界书接口，请点「下载内置配套世界书」手动导入');
         const depth = settings().castRuleDepth;
         const r = await ui.bridge.inspectEnvironmentReadiness?.();
-        if (r?.macroState === 'slot-closed') {
-          message('书里已有背景宏。请在聊天补全预设中启用「World Info (↑Char)／角色定义之前」。');
-          return;
-        }
+        const slotHint = r?.macroState === 'slot-closed' ? '背景宏所在的「World Info (↑Char)／角色定义之前」插槽尚未启用。' : '';
         if (r?.macroState === 'unknown') { message('世界书未能完整读取，请重试检测。'); return; }
-        if (r?.canReadWrite && (!r.hasMacro || !r.hasTimeLoc)) {
+        if (!slotHint && r?.canReadWrite && (!r.hasMacro || (!r.hasTimeLoc && !r.timeLocTemplateOff))) {
           const boundHint = r.boundPrimaryBook ? `「${r.boundPrimaryBook}」` : '';
-          const choice = await ui.ask({
+          const bound = r.timeLocTargets?.bound;
+          const answer = await ui.ask({
             title: !r.globalBooks?.length && r.boundPrimaryBook ? '未挂全局世界书，可直接补入角色书' : '补齐当前会话的世界书条目',
-            message: r.macroState === 'bound-inactive' ? `《${r.inactiveMacroBook}》有宏条目，但当前发言角色没有启用它。可以把所需条目补入当前角色书，或回到酒馆重新绑定。`
-              : r.hasMacro ? '背景宏已在启用的书里，还缺时间地点栏。' : '当前使用的书中缺少已开启的 {{livingjapan}} 条目。可以只补入绑定角色书，也可以导入全局书。',
+            message: (r.macroState === 'bound-inactive' ? `《${r.inactiveMacroBook}》有宏条目，但当前发言角色没有启用它。`
+              : r.hasMacro ? '背景宏已就位，当前未启用时间地点栏。' : '当前使用的书中缺少已开启的 {{livingjapan}} 条目。') +
+              (r.boundPrimaryBook ? `补入目标：《${r.boundPrimaryBook}》。${bookTimeLocDescription(bound)}另存新书默认现代。` : '可下载新的配套书。'),
+            fields:[bookTimeLocField(r.boundPrimaryBook ? bound : {exists:false})],
             choices: [
               ...(r.boundPrimaryBook ? [{ id: 'inject_bound', label: `直接注入当前绑定角色书${boundHint}`, primary: true }] : []),
               { id: 'download', label: '下载内置配套世界书' },
               { id: 'cancel', label: '暂不操作' },
             ],
           });
-          if (choice === 'download') {
-            downloadCompanionWorldbook(content.ownerDocument);
+          const options = bookTimeLocOptions(answer?.values?.timeLocMode);
+          if (answer?.id === 'download') {
+            await downloadCompanionWorldbook(content.ownerDocument, options);
             message('已触发内置配套世界书下载；导入酒馆后在「世界书 → 全局世界书」勾选即可。');
-          } else if (choice === 'inject_bound') {
+          } else if (answer?.id === 'inject_bound') {
             if (!ui.bridge.injectBoundCharacterWorldbook) throw new Error('当前环境未连接角色世界书写入接口');
-            const res = await ui.bridge.injectBoundCharacterWorldbook({ depth });
-            message(`已直接替你注入当前绑定角色世界书「${res.bookName}」（之后不需要时请自行到该角色书内手动关闭或删除【Living Japan】相关条目）。`, 'success');
+            const res = await ui.bridge.injectBoundCharacterWorldbook({depth, bookName:r.boundPrimaryBook, ...options});
+            message(`已补入角色世界书《${res.bookName}》。${bookTimeLocReceipt(res)}`, 'success');
           }
         } else {
-          const res = await ui.bridge.patchCurrentWorldbook({ depth });
-          message(`已补入世界书「${res.bookName}」，角色定位条目已就绪。`, 'success');
+          const target = r?.timeLocTargets?.patch;
+          if (!target?.bookName) { message(slotHint || '未找到可补入的世界书。请先启用一本世界书，或下载新的配套书。'); return; }
+          const answer = await ui.ask({
+            title:'补入当前世界书', message:`目标：《${target.bookName}》。${bookTimeLocDescription(target)}${slotHint}`,
+            fields:[bookTimeLocField(target)],
+            choices:[{id:'cancel',label:'取消'}, {id:'apply',label:'补入本书',primary:true}],
+          });
+          if (answer?.id !== 'apply') return;
+          const res = await ui.bridge.patchCurrentWorldbook({depth, bookName:target.bookName, ...bookTimeLocOptions(answer.values.timeLocMode)});
+          message(`已补入世界书《${res.bookName}》。${bookTimeLocReceipt(res)}`, 'success');
         }
       }
       else if (action === 'set-cast-mode') {
@@ -2484,5 +2505,5 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   }
   document.defaultView?.addEventListener('pagehide', event => { if (!event.persisted) destroy(); });
   if (renderInitially) render();
-  return { render, requestLeave, openTab, destroy, hasUnsaved, activateLayout, suspendLayout, quotaEditsForScene };
+  return { render, requestLeave, openTab, destroy, hasUnsaved, activateLayout, suspendLayout, quotaEditsForScene, downloadBookWithTimeLoc };
 }
