@@ -52,7 +52,7 @@ export function createMapCastRosterLayout(drawer,isFull) {
       if(node.contains(drawer) || node.closest('[hidden]') || doc.defaultView.getComputedStyle(node).visibility==='hidden') continue;
       const r=node.getBoundingClientRect();
       if(!r.width || !r.height || r.right<=bounds.left || r.left>=bounds.right || r.bottom<=bounds.top || r.top>=bounds.bottom) continue;
-      obstacles.push({left:(r.left-bounds.left)*sx,right:(r.right-bounds.left)*sx,top:(r.top-bounds.top)*sy,bottom:(r.bottom-bounds.top)*sy});
+      obstacles.push({left:(r.left-bounds.left)*sx,right:(r.right-bounds.left)*sx,top:(r.top-bounds.top)*sy,bottom:(r.bottom-bounds.top)*sy,modeRail:node.matches('.level,.density7')});
     }
     const xCandidates=[targetX];
     if(wide) for(const r of obstacles) xCandidates.push(r.left-width-4,r.right+4);
@@ -77,7 +77,15 @@ export function createMapCastRosterLayout(drawer,isFull) {
     drawer.classList.toggle('lj-cast-roster--tight',phone && range<220);
     const fixed=header.offsetHeight+(focus?.offsetHeight || 0)+(footer?.offsetHeight || 0)+2;
     let bottom=full && phone && range>fixed+120?Math.min(b,H-44):b;
-    const visibleMid=(t+b)/2;
+    let mapTop=t;
+    if(full && phone) {
+      // A short mode rail constrains the drawer edge without shortening the visible upper map.
+      mapTop=topPad;
+      for(const r of obstacles) {
+        if(!r.modeRail && r.right>x && r.left<x+width && r.bottom+3<=t+.5) mapTop=Math.max(mapTop,r.bottom+3);
+      }
+    }
+    const visibleMid=(mapTop+b)/2;
     let top=full && phone?Math.max(t,Math.min(visibleMid,bottom-fixed-76)):
       full && !wide?Math.max(t,Math.min(44,bottom-fixed-76)):t;
     if(full && !phone && !wide) bottom=Math.min(bottom,Math.max(H*.55,top+fixed+76));

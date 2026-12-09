@@ -121,6 +121,11 @@ test('手机大图地点卡变高：两行缩为一行时保留正在看的角�
     function size(height){surface.querySelector('#placeDock').style.setProperty('height',height+'px','important');layout.place(button);}
     function fullyVisible(row){const r=row.getBoundingClientRect(),v=list.getBoundingClientRect();return r.top>=v.top-1 && r.bottom<=v.bottom+1;}
     size(160);check(list.clientHeight===128,'需要恰好两行，实际 '+list.clientHeight);
+    const modes=document.createElement('aside');
+    modes.className='level';modes.style.cssText='position:absolute;right:0;top:0;width:64px;height:135px';
+    surface.append(modes);size(160);
+    check(list.clientHeight===128 && drawer.getBoundingClientRect().top>=modes.getBoundingClientRect().bottom,
+      '右上档位应保持可点，地图下半部仍有空间显示两行');
     list.scrollTop=list.scrollHeight;size(280);
     check(list.clientHeight===64&&fullyVisible(rows[19]),'贴底收窄后须显示末行，实测 '+[list.scrollTop,list.clientHeight,list.scrollHeight]);
     size(160);rows[18].dataset.current='true';size(280);

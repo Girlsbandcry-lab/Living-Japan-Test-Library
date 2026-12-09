@@ -3073,7 +3073,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) :is(#mapCanvas,#fullMap
   align-items:stretch; gap:0; border-inline-end:0!important; overflow:hidden!important;
 }
 body:is([data-layout="portrait"],[data-layout="mobile"]) :is(#mapCanvas,#fullMapCanvas).map .zoom>button:not(.lj-map-view-back) {
-  width:36px!important;height:32px!important;min-height:32px!important;flex:none;
+  width:100%!important;height:32px!important;min-height:32px!important;flex:none;
 }
 body[data-theme="night"] :is(#work7 .density7,#mapCanvas .level,#fullMapCanvas .level) [data-map-mode][aria-pressed="true"]{
   color:#10243a!important;
