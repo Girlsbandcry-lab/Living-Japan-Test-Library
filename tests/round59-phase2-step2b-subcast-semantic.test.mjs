@@ -973,7 +973,7 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
 
 test('分步世界书与大生活带下钻引擎：蓝灯/绿灯按需勾选防塞爆、库存世界书读取、排除 49 万街角储备小店、多候选点选与多批累积合并', async () => {
   // 0) Thinking-model reasoning exhaustion diagnostic
-  const exhausted = validateStructuredClosure('', { requireEndMarker: true, hasReasoningOnly: true });
+  const exhausted = validateStructuredClosure('', { requireEndMarker: true, hasReasoningOnly: true, finishReason:'length' });
   assert.equal(exhausted.ok, false);
   assert.equal(exhausted.reason, 'reasoning_exhausted');
   assert.match(exhausted.message, /思考阶段耗尽/);

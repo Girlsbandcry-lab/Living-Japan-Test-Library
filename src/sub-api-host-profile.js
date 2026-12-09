@@ -62,7 +62,7 @@ export async function processMainProfileRequest(ctx, type, payload, options, con
   return service.processRequest(result, nativeOptions, true, signal);
 }
 
-function hostProfile(ctx, id) {
+export function hostProfile(ctx, id) {
   return subApiProfileInventory(ctx).profiles.find(p => p.id === id) || ctx.ConnectionManagerRequestService?.getProfile?.(id);
 }
 

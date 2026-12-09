@@ -228,7 +228,7 @@ export async function sendIndependentCopilotRequest({
   let rawResult;
   try {
     rawResult = await customSender({ profileId: resolvedProfileId, messages: prepareCopilotMessages({messages:normalizedMessages,context,settings,profileId,includePreset,latestInput,includeStory,frameSources}),
-      maxTokens, includePreset: Boolean(includePreset && (!frame || frame.mode === 'off')), stream, enableWebSearch, signal });
+      maxTokens, includePreset: Boolean(includePreset && !frameSources.directoryOnly && (!frame || frame.mode === 'off')), stream, enableWebSearch, signal });
   } catch (err) {
     if (signal?.aborted || err?.name === 'AbortError' || err?.cause?.name === 'AbortError') {
       return { content: '', reasoning: '', aborted: true };

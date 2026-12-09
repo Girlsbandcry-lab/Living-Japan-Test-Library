@@ -28,10 +28,22 @@ test('制作台将前后世界书、故事记录、参谋对话与最新提问�
   let actual;
   await sendIndependentCopilotRequest({...input,customSender:async request=>{actual=request.messages;return '收到';}});
   assert.deepEqual(actual.map(m=>m.content),prepared);
-  const directory=prepareCopilotMessages({...input,messages:[{role:'user',content:'目录 42 标题'}],latestInput:'',
-    frameSources:{directoryOnly:true}}).map(m=>m.content).join(' ');
-  assert.match(directory,/目录 42 标题/);
-  assert.doesNotMatch(directory,/另一轮参谋讨论|上一幕|旧剧情|原文/);
+  const directory = [{role:'system',content:'目录分类指令'},{role:'user',content:'目录 42 标题'}];
+  const frameSources = {directoryOnly:true};
+  const unreadableHost = {getPresetManager(){ throw new Error('分类任务读取了宿主预设'); }};
+  for (const mode of ['live', 'selected']) {
+    assert.deepEqual(assemblePresetFrame(directory,unreadableHost,{mode,name:'稿件'},frameSources),directory);
+  }
+  assert.deepEqual(prepareCopilotMessages({...input,messages:directory,frameSources}),directory);
+  const packets = [];
+  const named = {extensionSettings:{connectionManager:{profiles:[{id:'host',name:'测试连接'}]}},
+    ConnectionManagerRequestService:{sendRequest:async (id, rows, max, options) => {
+      packets.push({messages:rows,includePreset:options.includePreset});
+      return {choices:[{message:{content:'分类完成'}}]};
+    }}};
+  await sendSubApiRequest({context:named,config:{mode:'st_profile',profileId:'host',includePreset:true},
+    messages:directory,frameSources,stream:false,requireEndMarker:false});
+  assert.deepEqual(packets,[{messages:directory,includePreset:false}]);
 });
 
 test('独立挑块以保存的顺序组装；完整任务占一个槽，未启用块可手选，宿主预设保持原样', async () => {

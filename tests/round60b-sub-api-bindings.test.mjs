@@ -233,3 +233,28 @@ test('老工程裸酒馆编号接入共享库仍发给原来已指名的连接�
   await assert.rejects(request(),exactError(UNBOUND_SUB_API_ERROR));
   assert.deepEqual([sends,main.length],[['old-named'],0]);
 });
+
+
+test('命名连接显式过滤、思考无结束原因与限长分别报告，成功回包保留宿主对应来源的正文', async()=>{
+  const {context}=contextWith([{id:'host',api:'custom'}]);
+  context.CONNECT_API_MAP={custom:{selected:'openai'}};
+  const options={context,config:{mode:'st_profile',profileId:'host'},messages:[{role:'user',content:'目录'}],requireEndMarker:false,stream:false};
+  let reply;
+  context.ConnectionManagerRequestService.sendRequest=async (id,msgs,limit,params)=>{
+    assert.equal(params.extractData,false);
+    return reply;
+  };
+  context.extractMessageFromData=(raw,type)=>{
+    assert.equal(type,'openai');
+    return raw.message?.content?.[0]?.text || raw.choices?.[0]?.message?.content || '';
+  };
+  for(const [finish,reasoning,code] of [['content_filter','', 'content_filter'],['content_filter','thought','content_filter'],['length','thought','reasoning_exhausted'],['','thought','reasoning_only']]){
+    reply={choices:[{message:{content:'',reasoning_content:reasoning},finish_reason:finish}]};
+    await assert.rejects(sendSubApiRequest(options),err=>err.code===code && err.finishReason===finish);
+  }
+  reply={message:{content:[{text:'宿主已支持的内容'}]}};
+  assert.equal((await sendSubApiRequest(options)).text,'宿主已支持的内容');
+  reply={choices:[{finish_reason:'stop',message:{content:'正常正文',reasoning_content:'思考'}}]};
+  const ok=await sendSubApiRequest(options);
+  assert.equal(ok.text,'正常正文');assert.equal(ok.reasoningText,'思考');
+});

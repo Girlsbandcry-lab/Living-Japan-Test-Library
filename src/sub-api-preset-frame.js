@@ -90,6 +90,7 @@ function storyTurns(ctx, depth) {
 
 // LJ-R62A-PRESET-BLOCKS: only the current task fills slots; neither prompts nor host prompt_order are mutated.
 export function assemblePresetFrame(messages, context, frame, sources = {}) {
+  if (sources.directoryOnly) return messages;
   const config = normalizePresetFrame(frame);
   if (config.mode === 'off') return messages;
   const live = config.mode === 'live';
@@ -115,9 +116,9 @@ export function assemblePresetFrame(messages, context, frame, sources = {}) {
     }
     if (remaining.length) task.push({role:message.role,content:remaining.join(parts.separator)});
   }
-  const turns = sources.workbench && !sources.directoryOnly && slots.has('chatHistory') ? storyTurns(ctx,config.historyDepth) : [];
+  const turns = sources.workbench && slots.has('chatHistory') ? storyTurns(ctx,config.historyDepth) : [];
   const latestInput = String(sources.latestInput || task.findLast(m=>m.role === 'user')?.content || '');
-  const card = sources.workbench && !sources.directoryOnly && picked.some(b=>b.slot && Object.hasOwn(cardSlots,b.id)) ? ctx.getCharacterCardFields?.() || {} : {};
+  const card = sources.workbench && picked.some(b=>b.slot && Object.hasOwn(cardSlots,b.id)) ? ctx.getCharacterCardFields?.() || {} : {};
   const result = [];
   const savedVars = [];
   try {
@@ -129,7 +130,7 @@ export function assemblePresetFrame(messages, context, frame, sources = {}) {
     }
     for (const block of picked) {
       if (!block.slot) {
-        const content = expandFrameText(block.content,sources.directoryOnly ? {} : ctx,latestInput);
+        const content = expandFrameText(block.content,ctx,latestInput);
         if (content.trim()) result.push({role:block.role,content});
       } else if (block.id === 'chatHistory') {
         const leading = task[0]?.role === 'system' ? 1 : 0;

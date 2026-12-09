@@ -1,5 +1,5 @@
 import { assemblePresetFrame } from './sub-api-preset-frame.js';
-import { checkNamedPresetTemperature, namedProfileOverrides, processMainProfileRequest } from './sub-api-host-profile.js';
+import { checkNamedPresetTemperature, hostProfile, namedProfileOverrides, processMainProfileRequest } from './sub-api-host-profile.js';
 import { restoreSubApiLocalFields } from './sub-api-options-local.js';
 import { normalizeSubApiConfig, normalizeSubApiPreset, normalizeSubApiPresets } from './sub-api-config.js';
 export function isSubApiContextLimitError(error) {
@@ -104,6 +104,12 @@ function extractReasoningContent(payload) {
   const msg = choice?.message || choice?.delta || choice;
   if (typeof msg?.reasoning_content === 'string') return msg.reasoning_content;
   if (typeof msg?.reasoning === 'string') return msg.reasoning;
+  if (typeof choice?.reasoning === 'string') return choice.reasoning;
+  if (typeof payload.thinking === 'string') return payload.thinking;
+  const thoughts = payload.responseContent?.parts?.filter(part=>part.thought).map(part=>part.text)
+    || (Array.isArray(payload.content) ? payload.content.filter(part=>part.type==='thinking').map(part=>part.thinking) : null)
+    || msg?.content?.[0]?.thinking?.map?.(part=>part.text);
+  if (thoughts?.length) return thoughts.filter(Boolean).join('\n\n');
   if (Array.isArray(payload.candidates) && payload.candidates[0]?.content?.parts) {
     const thoughts = payload.candidates[0].content.parts
       .filter(p => p && p.thought === true)
@@ -114,18 +120,24 @@ function extractReasoningContent(payload) {
   return '';
 }
 
-export function validateStructuredClosure(text, { requireEndMarker = true, allowWarnOnly = false, hasReasoningOnly = false } = {}) {
+export function validateStructuredClosure(text, { requireEndMarker = true, allowWarnOnly = false, hasReasoningOnly = false, finishReason = '' } = {}) {
   const cleaned = stripReasoningBlocks(text);
+  if (/^(?:content_filter|SAFETY|PROHIBITED_CONTENT|BLOCKLIST)$/iu.test(finishReason)) {
+    return {ok:false, cleaned, reason:'content_filter', message:'服务商的内容过滤中止了本次回复（'+finishReason+'）。'};
+  }
   if (!cleaned) {
     if (hasReasoningOnly) {
+      if (!/^(?:length|max_tokens|max_output_tokens)$/iu.test(finishReason)) {
+        return {ok:false, cleaned:'', reason:'reasoning_only', message:'副接口只返回了思考过程，没有返回正文。'};
+      }
       return {
         ok: false,
         cleaned: '',
         reason: 'reasoning_exhausted',
-        message: '副接口在内部思考阶段耗尽了单次回复字数额度，尚未开始输出正文结果；可点开下方「查看思考过程与原始回复」核对，建议减少单次同排角色数、调大预设最大字数或点「原地重试」。',
+        message: '副接口在内部思考阶段耗尽了回复额度，没有返回正文。',
       };
     }
-    return { ok: false, cleaned: '', reason: 'empty', message: '副接口返回了空内容，请检查模型名称与额度设置。' };
+    return { ok: false, cleaned: '', reason: 'empty', message: '副接口未返回可用的正文。' };
   }
   if (!requireEndMarker) {
     return { ok: true, cleaned, reason: 'ok', message: '' };
@@ -361,13 +373,22 @@ async function sendViaSillyTavernProfile({
       {
         stream: Boolean(stream),
         signal,
-        extractData: true,
+        extractData: Boolean(stream),
         includePreset,
         includeInstruct: true,
         ...skipMeta,
       },
       { ...sampling, ...webSearch, ...namedProfileOverrides(ctx, profileId, config), ...skipMeta },
     );
+    // The host's pre-extracted response omits finish_reason. Use its native text extraction on raw named replies.
+    if (!stream && rawOut && typeof rawOut === 'object' && typeof ctx.extractMessageFromData === 'function') {
+      const api = hostProfile(ctx,profileId)?.api;
+      const type = ctx.CONNECT_API_MAP?.[api]?.selected;
+      if (type && typeof rawOut.content !== 'string') {
+        const content = ctx.extractMessageFromData(rawOut,type);
+        rawOut = {...rawOut, content:content || extractReplyContent(rawOut), reasoning:extractReasoningContent(rawOut)};
+      }
+    }
   } else if (ctx?.mainApi === 'textgenerationwebui') {
     if (!ctx.TextCompletionService?.processRequest) throw new Error('酒馆当前文本补全通道暂不可用，请检查主连接。');
     const instructName = ctx?.powerUserSettings?.instruct?.enabled ? ctx?.powerUserSettings?.instruct?.preset : undefined;
@@ -452,7 +473,7 @@ export async function sendSubApiRequest({
   if (normalized.mode === 'st_profile' && (!normalized.profileId || (normalized.presetId && normalized.profileId === '__active__'))) throw new Error(UNBOUND_SUB_API_ERROR);
   stream = stream !== false && normalized.stream;
   const mergedMessages = prepareSubApiMessages(messages, context, normalized, frameSources);
-  if (normalized.presetFrame.mode !== 'off') normalized.includePreset = false;
+  if (frameSources.directoryOnly || normalized.presetFrame.mode !== 'off') normalized.includePreset = false;
   if (!mergedMessages.length) {
     throw new Error('发送给副接口的消息内容为空。');
   }
@@ -585,6 +606,8 @@ export async function sendSubApiRequest({
   const finishReason = String(
     rawPayload?.finishReason
     || rawPayload?.choices?.[0]?.finish_reason
+    || rawPayload?.stop_reason
+    || rawPayload?.promptFeedback?.blockReason
     || rawPayload?.candidates?.[0]?.finishReason
     || ''
   );
@@ -597,6 +620,7 @@ export async function sendSubApiRequest({
   const check = validateStructuredClosure(rawText, {
     requireEndMarker,
     allowWarnOnly,
+    finishReason,
     hasReasoningOnly: !strippedRaw && (Boolean(finalReasoning) || hadInlineThink),
   });
   if (!check.ok) {
