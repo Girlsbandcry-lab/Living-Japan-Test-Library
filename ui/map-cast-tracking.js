@@ -119,10 +119,13 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     if (!map || !isActive()) return;
     const entities = row ? (row.canFocus ? [row.entity] : []) : rows.filter(entry => entry.canFocus).map(entry => entry.entity);
     if (!entities.length) return;
-    const ticket = focusIntent(), chat = snapshot?.chatId, wasFull = isFull();
+    const ticket = focusIntent(row?.entity?.id), chat = snapshot?.chatId, wasFull = isFull();
     const isCurrent = () => !dead && isActive() && allowTracking() && getMap() === map &&
       focusCurrent(ticket) && isFull() === wasFull && snapshot?.chatId === chat;
-    if (row) { selectedId = row.id; roster.select(row.id); }
+    if (row) {
+      selectedId = row.id;
+      if (!await onFocusPlace(row.entity, ticket) || !isCurrent()) return;
+    }
     const result = await map.fitCastEntities(entities, { animate: true, isCurrent });
     if (!isCurrent() || !result) return;
     if (!result.located) { notify('这些角色尚无可显示的地图位置'); return; }
@@ -142,7 +145,10 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     const row = rows.find(item => item.id === id);
     if (!row || !isActive()) return;
     selectedId = id;
-    if (row.entity && !layout.isPhone()) run(()=>onFocusPlace?.(row.entity));
+    if (row.entity) {
+      const ticket = focusIntent(row.entity.id);
+      run(() => onFocusPlace(row.entity, ticket));
+    }
     showDrawer(toggles.find(button=>button.offsetWidth && button.offsetHeight));
     roster.select(id, { reveal: true });
     pins?.setSelected(id);

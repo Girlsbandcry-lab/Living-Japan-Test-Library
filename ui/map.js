@@ -2529,7 +2529,7 @@ export function mountMap(ui, initialState = ui.state) {
     allowTracking: () => !state.placeEditor?.picker && !local.areaDrawingActive &&
       (bridge.store.read()?.livingJapanSettings?.castTrackingEnabled !== false || !!state.castPlacePick),
     focusIntent, focusCurrent, jumpAnchor:jumpCastAnchor,
-    onFocusPlace:entity=>choose(entity,false,focusIntent(entity.id)),
+    onFocusPlace:(entity,ticket)=>choose(entity,false,ticket),
     getRouteView:rosterRoute, onEndpoint:(kind,row)=>endpoint(kind,row.entity,row),
     onMode:chooseTravel, onClear:clearEndpoints, onDepart:departFromRoster,
     notify: message => ui.notify(message),
