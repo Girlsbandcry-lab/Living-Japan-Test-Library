@@ -1,4 +1,11 @@
 // LJ-R62D-TOOLBAR-CLEARANCE: keep the map tools clickable beside the host bird and its compact roster.
+const frameObstacles = new WeakMap();
+const hostControls = '#living-japan-floating-control:not([data-edge-hidden]), #living-japan-floating-control[data-edge-hidden] #living-japan-open, #living-japan-cast-pc .lj-cast-micro';
+
+export function mapHostControlRects(doc) {
+  return frameObstacles.get(doc) || [];
+}
+
 export function mountToolbarClearance(bars, onMove) {
   const doc = bars[0]?.ownerDocument, win = doc?.defaultView, frame = win?.frameElement;
   if (!frame) return {refresh() {}, destroy() {}};
@@ -11,11 +18,16 @@ export function mountToolbarClearance(bars, onMove) {
     const bounds = frame.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     const sx = bounds.width / frame.clientWidth, sy = bounds.height / frame.clientHeight;
-    const obstacles = [...host.querySelectorAll('#living-japan-floating-control, #living-japan-cast-pc .lj-cast-micro')].map(n=>n.getBoundingClientRect())
+    const obstacles = [...host.querySelectorAll(hostControls)].map(n=>n.getBoundingClientRect())
       .filter(r=>r.width && r.height && intersects(r,bounds)).map(r=>({
         left:(r.left-bounds.left)/sx-4, right:(r.right-bounds.left)/sx+4,
         top:(r.top-bounds.top)/sy-4, bottom:(r.bottom-bounds.top)/sy+4,
       }));
+    const previous=mapHostControlRects(doc);
+    const changed=previous.length!==obstacles.length || obstacles.some((r,i)=>
+      r.left!==previous[i].left || r.right!==previous[i].right || r.top!==previous[i].top || r.bottom!==previous[i].bottom);
+    frameObstacles.set(doc,obstacles);
+    let reposition=changed && frame.dataset?.layout!=='mobile';
     for (const bar of bars) {
       const rect = bar.getBoundingClientRect();
       if (!rect.width || !rect.height) continue;
@@ -40,8 +52,9 @@ export function mountToolbarClearance(bars, onMove) {
       if (last.x===dx && last.y===dy) continue;
       shifts.set(bar,{x:dx,y:dy});
       bar.style.translate = dx || dy ? dx+'px '+dy+'px' : '';
-      onMove?.();
+      reposition=true;
     }
+    if(reposition) onMove?.();
   }
   const queue = () => { if (!pending) pending=win.requestAnimationFrame(place); };
   const settled = event => { if (event.target === event.currentTarget && event.propertyName === 'right') queue(); };
@@ -51,13 +64,14 @@ export function mountToolbarClearance(bars, onMove) {
     bar.addEventListener('transitionend',settled);
   }
   const bird = host.getElementById('living-japan-floating-control');
-  if (bird) { sizes.observe(bird); changes.observe(bird,{attributes:true,attributeFilter:['style','data-dock-edge','hidden']}); }
+  if (bird) { sizes.observe(bird); changes.observe(bird,{attributes:true,attributeFilter:['style','data-dock-edge','data-edge-hidden','hidden']}); }
   const pc = host.getElementById('living-japan-cast-pc');
-  if (pc) changes.observe(pc,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','data-crowded']});
+  if (pc) changes.observe(pc,{childList:true,subtree:true,attributes:true,attributeFilter:['style','hidden','data-crowded']});
   const panel = host.getElementById('living-japan-viewport');
   if (panel) changes.observe(panel,{attributes:true,attributeFilter:['style','hidden','data-layout']});
   queue();
   return { refresh:queue, destroy() {
+    frameObstacles.delete(doc);
     sizes.disconnect(); changes.disconnect(); win.cancelAnimationFrame(pending);
     for (const bar of bars) bar.removeEventListener('transitionend',settled);
   } };

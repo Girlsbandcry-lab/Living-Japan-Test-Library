@@ -1,3 +1,5 @@
+import {mapHostControlRects} from './map-toolbar-clearance.js';
+
 // LJ-R62D-ROSTER-SPACE: measure the visible map in its own CSS coordinate system.
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 const occupied='.top7,.side7,.density7,.level,.search7,.recent7,.search-float>.search,.search-float>[data-map-results],.search-float>[data-map-history],.lj-map-breadcrumb,.lj-area-breadcrumb,#placeDock,#mapCompact7,#mapFullSearch7,#mapFullRelated7,.lj-route-idle-strip,[data-route-mini],.fav,.fav7';
@@ -7,7 +9,7 @@ export function createMapCastRosterLayout(drawer,isFull) {
   const isPhone=()=> (doc.defaultView.frameElement?.dataset.layout || doc.body.dataset.layout)==='mobile';
   const desktop=()=>!isPhone() && doc.body.dataset.layout==='desktop';
   const canDrag=()=>desktop() && isFull();
-  let opener, dx=0, dy=0, sx=1, sy=1;
+  let opener, dx=0, dy=0, sx=1, sy=1, anchorX=0, anchorY=0;
   function place(button=opener) {
     if (!button || drawer.hidden) return;
     opener=button;
@@ -53,27 +55,42 @@ export function createMapCastRosterLayout(drawer,isFull) {
     const targetX=clamp(x0+(canDrag()?dx:0),leftPad,Math.max(leftPad,edge-width));
     const page=surface.closest('[data-page-root]') || surface;
     const obstacles=[];
+    const addObstacle=(r,sideGap,modeRail=false)=>{
+      if(r.right<=bounds.left || r.left>=bounds.right || r.bottom<=bounds.top || r.top>=bounds.bottom) return;
+      obstacles.push({left:(r.left-bounds.left)*sx,right:(r.right-bounds.left)*sx,top:(r.top-bounds.top)*sy,
+        bottom:(r.bottom-bounds.top)*sy,sideGap,modeRail});
+    };
     for(const node of page.querySelectorAll(occupied)) {
       if(node.contains(drawer) || node.closest('[hidden]') || doc.defaultView.getComputedStyle(node).visibility==='hidden') continue;
       const r=node.getBoundingClientRect();
-      if(!r.width || !r.height || r.right<=bounds.left || r.left>=bounds.right || r.bottom<=bounds.top || r.top>=bounds.bottom) continue;
-      obstacles.push({left:(r.left-bounds.left)*sx,right:(r.right-bounds.left)*sx,top:(r.top-bounds.top)*sy,bottom:(r.bottom-bounds.top)*sy,modeRail:node.matches('.level,.density7')});
+      const modeRail=node.matches('.level,.density7');
+      if(r.width && r.height) addObstacle(r,modeRail?6:0,modeRail);
+    }
+    const desiredY=full?(phone?H/2:44):topPad;
+    const panelHeight=drawer.offsetHeight+(list?list.scrollHeight-list.clientHeight:0);
+    let preferredCapacity=180;
+    if(!phone) for(const r of mapHostControlRects(doc)) {
+      addObstacle(r,6);
+      const left=(r.left-bounds.left)*sx, right=(r.right-bounds.left)*sx;
+      const top=(r.top-bounds.top)*sy, bottom=(r.bottom-bounds.top)*sy;
+      if(right>targetX && left<targetX+width+6 && bottom>topPad && top<desiredY+dy+panelHeight) {
+        preferredCapacity=Math.max(180,Math.min(panelHeight,full&&!wide?H*.55:H));
+      }
     }
     const xCandidates=[targetX];
-    if(!phone) for(const r of obstacles) xCandidates.push(r.left-width-(r.modeRail?6:4),r.right+4);
-    const desiredY=full?(phone?H/2:44):topPad;
+    if(!phone) for(const r of obstacles) xCandidates.push(r.left-width-(r.sideGap || 4),r.right+4);
     let best;
     for(const x of xCandidates) {
       if(x<leftPad-0.5 || x+width>edge+0.5) continue;
       let spans=[[topPad,H-4]];
       for(const r of obstacles) {
         // The rightward opening motion uses 5px. Keep it inside the gap before the mode buttons.
-        if(r.right<=x || r.left>=x+width+(r.modeRail?6:0)) continue;
+        if(r.right<=x || r.left>=x+width+r.sideGap) continue;
         spans=spans.flatMap(([t,b])=>r.bottom+3<=t || r.top-3>=b?[[t,b]]:[[t,Math.min(b,r.top-3)],[Math.max(t,r.bottom+3),b]].filter(([a,z])=>z>a));
       }
       for(const [t,b] of spans) {
         const capacity=b-t, distance=Math.abs(x-targetX)+Math.abs(clamp(desiredY,t,b)-desiredY);
-        const score=Math.min(capacity,180)*10-distance;
+        const score=Math.min(capacity,preferredCapacity)*10-distance;
         if(!best || score>best.score) best={x,t,b,score};
       }
     }
@@ -125,12 +142,14 @@ export function createMapCastRosterLayout(drawer,isFull) {
       }
       if(Math.abs(target-list.scrollTop)>.5)list.scrollTop=target;
     }
-    if(canDrag()) {dx=x-x0;dy=y-desiredY;}
+    anchorX=x0;anchorY=desiredY;
   }
   function watch(button,observer) {
     observer.disconnect();
     const surface=button.parentElement.parentElement, page=surface.closest('[data-page-root]') || surface;
     for(const node of [surface,button.parentElement,...page.querySelectorAll(occupied),...drawer.querySelectorAll('header,footer,[data-roster-focus],.lj-roster-list,[data-roster-anchors]')]) observer.observe(node);
   }
-  return {place,watch,isPhone,canDrag,dragBy(x,y){dx+=x*sx;dy+=y*sy;place();}};
+  return {place,watch,isPhone,canDrag,dragBy(x,y){
+    dx=drawer.offsetLeft-anchorX+x*sx;dy=drawer.offsetTop-anchorY+y*sy;place();
+  }};
 }
