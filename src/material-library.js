@@ -4,6 +4,7 @@ import { isSharedMaterialId } from './material-identifiers.js';
 import { isPlaceEntityId } from './place-numbers.js';
 import { BUILTIN_MATERIAL_CATEGORIES, isRetiredLegacyMaterialId, LEGACY_TN_CATEGORY_REDIRECTS, MATERIAL_LAYER_LABELS, MATERIAL_REGIONS } from './material-catalog.js';
 import { normalizeTnAutoRegional, regionalTnIds, tnLeafChoices } from './tn-auto-regional.js';
+import { natureFragmentMatches } from './tn-nature-keywords.js';
 import { BUILTIN_METRO_TN_FRAGMENTS } from './builtin-metro-tn-materials.js';
 import { VENUE_MATERIAL_CATEGORIES } from './venue-material-catalog.js';
 import { ownCategory, purgeRetiredMaterialScaffolds } from './retired-material-migration.js';
@@ -257,9 +258,13 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
   } else {
     const builtin = [...BUILTIN_MATERIAL_CATEGORIES.filter(category => category.layer !== 'IN'), ...VENUE_MATERIAL_CATEGORIES];
     const seededCategories = Object.fromEntries(builtin.map(c => {
-      const copyCat = clone(c);
-      Object.assign(copyCat, mergedBuiltinFields.get(c.id));
-      return [c.id, copyCat];
+      const shared = mergedBuiltinFields.get(c.id);
+      const saved = user.categories[c.id];
+      const category = saved || Object.assign(clone(c), shared);
+      if (c.activationKeywords?.length && saved?.activationKeywords === undefined) {
+        category.activationKeywords = [...new Set([...c.activationKeywords, ...(shared?.activationKeywords || [])])];
+      }
+      return [c.id, category];
     }));
     const mergedFragments = {};
     if (!data.disableBuiltinMaterials) {
@@ -615,7 +620,7 @@ export function selectMaterialFragments({ data, settings, eventVenueIds, eventSt
       const attached = links.length > 0;
       const keywordMatch = context.keywordOnly ? keywordsByCategory.get(category.id) : null;
       const keyword = Boolean(keywordMatch);
-      const regionUnspecified = keyword && !keywordMatch.genericFallback && !regionIds.length && fragment.regionId !== MATERIAL_ANY_REGION_ID;
+      const regionUnspecified = keyword && !keywordMatch.natureKeywords && !keywordMatch.genericFallback && !regionIds.length && fragment.regionId !== MATERIAL_ANY_REGION_ID;
       const regionMatchNote = regionUnspecified ? '未指定地域·按活动词匹配' : null;
       const localEvent = context.dateOnly && eventVenueIds?.has(fragment.id);
       const regionMatches = localEvent || fragment.regionId === MATERIAL_ANY_REGION_ID || regionIds.includes(fragment.regionId) || regionUnspecified;
@@ -655,6 +660,19 @@ export function selectMaterialFragments({ data, settings, eventVenueIds, eventSt
         }
         diagnostics.evaluated.push(evidence);
         continue;
+      }
+      if (keywordMatch?.natureKeywords) {
+        const effective = own || resolveBody(item);
+        const readable = effective?.body && !effective.metadataOnly ? {...fragment,body:effective.body} : fragment;
+        const trigger = keywordMatch.natureKeywords.find(word=>natureFragmentMatches(category.id,[word],readable));
+        if (!trigger) {
+          // Shared packs can load only metadata first. Recheck the actual body on the emission pass.
+          if (!reason && !blocker && !effective?.custom && item.sharedBodyRef?.hasText && (!readable.body || effective?.metadataOnly)) {
+            (bodyPlan || phaseBodyIds)?.add(item.id);
+          }
+          continue;
+        }
+        evidence.trigger = trigger;
       }
       diagnostics.evaluated.push(evidence);
       if (reason) { diagnostics.skipped.push({ id: fragment.id, entityId: context.entityId, reason }); continue; }

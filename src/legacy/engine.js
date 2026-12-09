@@ -14,6 +14,7 @@ import { localDayPeriods, matchesWeatherType } from '../material-conditions.js';
 import { selectMaterialFragments, MATERIAL_ANY_REGION_ID, isPlaceBodyPackage } from '../material-library.js';
 import { createLivingAreaExpansion, renderLivingAreaExpansion, placeOwnBodyBlockReason, placeTextGroupBlockReason, placeTextAdminPath, administrativePlaceGroupId, blockedPlaceDiagnostics, placeChannelLayer } from '../living-area-expansion.js';
 import { normalizeTnAutoRegional, renderRegionalTn } from '../tn-auto-regional.js';
+import { isNatureKeyword, natureKeywordOccurrenceAllowed } from '../tn-nature-keywords.js';
 import { flattenPromptProse, promptItemLine, promptItemTitle, promptObject, promptSection } from '../prompt-prose.js';
 import { formatPlaceReference, placeIntroduction, placeReferenceType } from '../place-metadata.js';
 import { normalizePlaceExpansion } from '../place-expansion-options.js';
@@ -239,7 +240,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     });
   }
 
-  function findTriggerDetailed(text, triggers, smartScanner, normalized = normalizeText(text)) {
+  function findTriggerDetailed(text, triggers, smartScanner, normalized = normalizeText(text), allowOccurrence) {
     var best = null;
     var consider = function (trigger, index, matchLen) {
       if (index < 0 || !matchLen) return;
@@ -257,6 +258,9 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         for (var s = 0; s < spans.length; s++) {
           var rawSpan = spans[s];
           var idx = normalized.lastIndexOf(rawSpan);
+          while (allowOccurrence && idx >= 0 && !allowOccurrence(trigger, normalized, idx, idx + rawSpan.length)) {
+            idx = idx ? normalized.lastIndexOf(rawSpan, idx - 1) : -1;
+          }
           if (idx >= 0) consider(trigger, idx, rawSpan.length);
         }
         return;
@@ -1051,15 +1055,43 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     return false;
   }
 
-  function selectChannelText(rawText, layer, isCurrentUser, settings) {
+  function natureSceneText(text) {
+    const blank = part => part.replace(/[^\r\n]/g,' ');
+    let scene = text.replace(/<\s*(title|epigraph)\b[^>]*>[\s\S]*?(?:<\/\s*\1\s*>|$)/giu, blank)
+      .replace(/<\s*(time_loc|time_format)\b[^>]*>[\s\S]*?(?:<\/\s*\1\s*>|$)/giu, block => {
+        let result = blank(block);
+        for (const field of structuredSceneFields(block)) if (field.kind === 'weather') {
+          result = result.slice(0,field.valueStart) + field.value + result.slice(field.end);
+        }
+        return result;
+      });
+    // Plain-text scene cards can also contain a station named after a flower.
+    for (const field of structuredSceneFields(scene)) if (field.kind !== 'weather') {
+      scene = scene.slice(0,field.start) + blank(scene.slice(field.start,field.end)) + scene.slice(field.end);
+    }
+    return scene.replace(/<\/?[\w:.-]+(?:\s[^<>]*)?>/gu,blank);
+  }
+
+  function selectChannelText(rawText, layer, isCurrentUser, settings, natureReading) {
     const channel = settings.channelTags[layer];
     const hiddenSpans = [];
     let text = stripExcludedTags(rawText, channel.excluded, hiddenSpans);
     const current = isCurrentUser ? extractCurrentUserSelection(rawText, settings.currentUserBoundary, hiddenSpans) : null;
     if (current?.path === 'current_user_tag') text = stripExcludedTags(current.text, channel.excluded);
     // D145_STRICT_PRIORITY_TAGS: after exclusions and the user's boundary, read only matching priority blocks.
-    const scanText = maskTimeLocChapters(text);
+    const visible = natureReading ? text.replace(/<!--[\s\S]*?(?:-->|$)/gu,part=>part.replace(/[^\r\n]/g,' ')) : text;
+    const scanText = maskTimeLocChapters(visible,natureReading);
     const priorityBodies = extractTagBodiesDetailed(scanText, channel.priority, text);
+    if (natureReading) {
+      const defaultCard = priorityBodies.every(block => /^(?:time_loc|time_format|title)$/iu.test(block.tagName)) &&
+        exactTagSignature(channel.priority,DATA.defaultSettings.channelTags.TN.priority);
+      if (!priorityBodies.length || defaultCard) {
+        return {text:natureSceneText(scanText), path:current?.path || 'visible', tagNames:current?.tagNames || [], hasPriorityTags:false};
+      }
+      return {text:priorityBodies.map(block => natureSceneText(/^(?:time_loc|time_format|title)$/iu.test(block.tagName)
+        ? scanText.slice(block.start,block.end) : block.text)).join('\n'), path:'priority',
+        tagNames:[...new Set(priorityBodies.map(block=>block.tagName))], hasPriorityTags:true};
+    }
     if (priorityBodies.length) return {
       text: priorityBodies.map(item => layer === 'TN' && priorityBodies.length > 1 && item.tagName.toLowerCase() === 'time_loc'
         ? '<time_loc>' + item.text + '</time_loc>' : item.text).join('\n'),
@@ -1075,7 +1107,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       normalizedSettings ? rawSettings : normalizeSettings(rawSettings || DATA.defaultSettings));
   }
 
-  function collectNormalizedChannelEntries(rawMessages, layer, depth, requestType, settings) {
+  function collectNormalizedChannelEntries(rawMessages, layer, depth, requestType, settings, natureReading = false) {
     var messages = normalizeMessages(rawMessages);
     var retry = requestType === 'regenerate' || requestType === 'swipe';
     var currentIndex = messages.length - 1;
@@ -1085,7 +1117,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var hasCurrentUser = currentIndex >= 0 && messages[currentIndex].role === 'user';
     var entries = [];
     if (hasCurrentUser && !settings.skipUserLocationInput) {
-      var current = selectChannelText(messages[currentIndex].text, layer, true, settings);
+      var current = selectChannelText(messages[currentIndex].text, layer, true, settings, natureReading);
       entries.push({
         text: current.text,
         path: current.path,
@@ -1102,7 +1134,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       if (messages[before].role === 'assistant') assistants.push({ item: messages[before] });
     }
     assistants.slice(0, Math.max(0, depth)).forEach(function (record, historyIndex) {
-      var selected = selectChannelText(record.item.text, layer, false, settings);
+      var selected = selectChannelText(record.item.text, layer, false, settings, natureReading);
       entries.push({
         text: selected.text,
         path: selected.path,
@@ -3214,17 +3246,25 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       materialKeywordGroups = new Map();
       for (const category of Object.values(DATA.materialLibrary?.categories || {})) {
         if (!category.activationKeywords?.length) continue;
-        if (!materialKeywordGroups.has(category.layer)) materialKeywordGroups.set(category.layer,{terms:[],byInitial:new Map()});
-        const group = materialKeywordGroups.get(category.layer);
-        group.terms.push(category);
+        const records = new Map();
         for (const term of category.activationKeywords) {
           if (typeof term !== 'string') continue;
           const folded = foldSmartKey(term.trim());
           materialKeywordKeys.set(term.trim(),folded);
           const initial = [...folded][0];
           if (!initial) continue;
+          const lane = category.layer === 'TN' && isNatureKeyword(category.id,term) ? 'TN:nature' : category.layer;
+          if (!materialKeywordGroups.has(lane)) materialKeywordGroups.set(lane,{terms:[],byInitial:new Map()});
+          const group = materialKeywordGroups.get(lane);
+          if (!records.has(lane)) {
+            const words = {id:category.id, activationKeywords:[]};
+            records.set(lane,words);
+            group.terms.push(words);
+          }
+          const words = records.get(lane);
+          words.activationKeywords.push(term);
           if (!group.byInitial.has(initial)) group.byInitial.set(initial,new Set());
-          group.byInitial.get(initial).add(category);
+          group.byInitial.get(initial).add(words);
         }
       }
     }
@@ -3257,12 +3297,13 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
 
   function collectMaterialKeywordMatches(rawMessages, settings, requestType) {
     prepareMaterialKeywordGroups();
-    var matches = [];
-    DATA.layerOrder.forEach(function (layer) {
-      const group = materialKeywordGroups.get(layer);
+    const matches = new Map();
+    DATA.layerOrder.flatMap(layer => layer === 'TN' ? [layer,'TN:nature'] : [layer]).forEach(function (lane) {
+      const group = materialKeywordGroups.get(lane);
       if (!group) return;
+      const natureReading = lane === 'TN:nature', layer = natureReading ? 'TN' : lane;
       const terms = group.terms;
-      var entries = collectNormalizedChannelEntries(rawMessages, layer, settings.historyDepth, requestType, settings);
+      var entries = collectNormalizedChannelEntries(rawMessages, layer, settings.historyDepth, requestType, settings, natureReading);
       if (layer === 'TN') entries = entries.map(function (entry) {
         return Object.assign({}, entry, { text: maskTrafficDurationForTimeChannel(entry.text), diagnosticText: entry.text });
       });
@@ -3276,16 +3317,23 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         }
         terms.forEach(function (category) {
           if (!possible.has(category) || !remaining.has(category.id)) return;
-          var found = findTriggerDetailed(entry.text, category.activationKeywords, entryScanner, normalizedText);
+          const natureHits = natureReading ? category.activationKeywords.map(term =>
+            findTriggerDetailed(entry.text, [term], entryScanner, normalizedText, natureKeywordOccurrenceAllowed))
+            .filter(Boolean).sort((a,b) => b.end - a.end || b.length - a.length) : null;
+          var found = natureReading ? natureHits[0] : findTriggerDetailed(entry.text, category.activationKeywords, entryScanner, normalizedText);
           if (!found) return;
-          entryMatches.push({ categoryId: category.id, layer: layer, trigger: found.trigger, position: found.index, triggerEnd: found.end, entry: entry, source: sourceSummary(entry) });
+          entryMatches.push({ categoryId: category.id, layer: layer, trigger: found.trigger, position: found.index, triggerEnd: found.end,
+            ...(natureReading ? {natureKeywords:natureHits.map(hit=>hit.trigger)} : {}), entry: entry, source: sourceSummary(entry) });
           remaining.delete(category.id);
         });
-        matches.push(...entryMatches);
+        for (const hit of entryMatches) {
+          const previous = matches.get(hit.categoryId);
+          if (!previous || previous.entry.messageIndex < hit.entry.messageIndex) matches.set(hit.categoryId,hit);
+        }
         if (layer !== 'TN' && entryMatches.length || !remaining.size) break;
       }
     });
-    return matches;
+    return [...matches.values()];
   }
 
   let eventNamesWithDates;

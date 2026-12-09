@@ -76,8 +76,8 @@ export function structuredSceneFields(value) {
 }
 
 // LJ-BASE11-CHAPTER: hide literary headings only inside a time_loc block, keeping every fact at its written offset.
-export function maskTimeLocChapters(text) {
-  return text.replace(/(<\s*time_loc(?:\s[^>]*)?>)([\s\S]*?)(<\/\s*time_loc\s*>)/giu, (block, open, body, close) => {
+export function maskTimeLocChapters(text, includeLegacyFormat = false) {
+  const maskCard = (block, open, body, close) => {
     const headings = sceneHeadings(body, true);
     const startsRow = ({match}) => /^[\r\n]?$/u.test(match.groups.boundary);
     const hasFactRow = headings.some(item => item.kind !== 'chapter' && startsRow(item));
@@ -104,7 +104,9 @@ export function maskTimeLocChapters(text) {
       cursor = end;
     }
     return cursor ? open + masked + body.slice(cursor) + close : block;
-  });
+  };
+  const masked = text.replace(/(<\s*time_loc(?:\s[^>]*)?>)([\s\S]*?)(<\/\s*time_loc\s*>)/giu, maskCard);
+  return includeLegacyFormat ? masked.replace(/(<\s*time_format(?:\s[^>]*)?>)([\s\S]*?)(<\/\s*time_format\s*>)/giu, maskCard) : masked;
 }
 
 // LJ-R42-PLACE-KEYS: only place values and prose participate in place matching; keep original offsets.

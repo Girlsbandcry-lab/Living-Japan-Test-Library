@@ -9,6 +9,23 @@ import { createUserStore } from '../src/storage.js';
 const runtime = JSON.parse(await readFile(new URL('../data/empty-runtime.json', import.meta.url), 'utf8'));
 const engine = createBaselineEngine(runtime), library = engine.data.materialLibrary;
 const choices = tnLeafChoices(library);
+test('旧分类编辑和恢复默认仍继承自然词，作品的附加词可并用，个人明确清空优先', () => {
+  const id = 'tn.plants.hydrangea';
+  const base = {id, name:'绣球', layer:'TN', parentId:'tn.plants'};
+  const shared = {id:'@T00000001', canonicalId:id, layer:'TN', name:'绣球', activationKeywords:['院落暗号']};
+  function words(record) {
+    const categories = {[shared.id]:shared, ...(record ? {[id]:record} : {})};
+    return createBaselineEngine(runtime,{materialLibrary:{categories}}).data.materialLibrary.categories[id].activationKeywords;
+  }
+  for (const record of [undefined, {...base, displayTitle:'庭院绣球'}]) {
+    const effective = words(record);
+    assert.ok(effective.includes('紫阳花'));
+    assert.ok(effective.includes('院落暗号'));
+  }
+  assert.deepEqual(words({...base, activationKeywords:[]}),[]);
+  assert.deepEqual(words({...base, activationKeywords:['个人暗号']}),['个人暗号']);
+});
+
 test('all 102 official leaves follow the five modes and an old save retains its general material switches', () => {
   const old = engine.normalizeSettings({ layers: { TN: false } });
   assert.deepEqual(old.tnAutoRegional, { mode: 'urban_daily', customEnabledIds: [] });

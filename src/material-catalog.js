@@ -1,4 +1,5 @@
 import { EX_PLACE_TAXONOMY_V3, IN_PLACE_TAXONOMY_V3 } from './place-taxonomy-v3.js';
+import { natureKeywords } from './tn-nature-keywords.js';
 // LJ-MATERIAL-CATALOG-01: empty classification paths and explicit climate regions share stable identities.
 export const MATERIAL_LAYER_LABELS = {
   TN: '天气与四季',
@@ -11,6 +12,11 @@ const family = (id, name, layer, children, options = {}) => [
   { id, name, parentId: null, layer, ...options },
   ...children.map(([suffix, label, parentId = id]) => ({ id: `${id}.${suffix}`, name: label, parentId, layer })),
 ];
+
+function withNatureKeywords(category) {
+  const activationKeywords = natureKeywords(category.id);
+  return activationKeywords.length ? {...category, activationKeywords} : category;
+}
 
 export const LEGACY_TN_CATEGORY_REDIRECTS = {
   'tn.light.dawn': 'tn.light.slot-03-06',
@@ -101,11 +107,11 @@ export const BUILTIN_MATERIAL_CATEGORIES = [
     ['ginkgo', '银杏'], ['maple', '枫与槭'], ['pine', '松树'], ['cedar-cypress', '杉与桧'], ['bamboo', '竹'],
     ['evergreen-broadleaf', '常绿阔叶树'], ['subtropical', '亚热带植物'], ['reeds', '芦苇与水边草本'],
     ['grass', '草地与野草'], ['moss-ferns', '苔藓与蕨类'], ['street-trees', '行道树'], ['garden-flowers', '花坛与庭院花草'],
-  ], { autoRegional: true }),
+  ], { autoRegional: true }).map(withNatureKeywords),
   ...family('tn.wildlife', '生物与动物活动', 'TN', [
     ['birds', '鸟类'], ['insects', '昆虫'], ['mammals', '哺乳动物'], ['amphibians-reptiles', '两栖与爬行动物'],
     ['freshwater', '淡水生物'], ['marine', '海岸与海洋生物'],
-  ], { autoRegional: true }),
+  ], { autoRegional: true }).map(withNatureKeywords),
 
   ...EX_PLACE_TAXONOMY_V3.map(({ id, name, parentId, layer, nodeRole, prefix, iconId }) => ({ id, name, parentId, layer, nodeRole, prefix, iconId })),
   { id: 'ex.streetscape-puzzle', name: '街面通用物件、建筑外立面与街区状态拼图', parentId: null, layer: 'EX', nodeRole: 'material_tag' },
