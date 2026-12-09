@@ -181,7 +181,8 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     const right = rightRoom > leftRoom;
     const sideRoom = right ? rightRoom : leftRoom;
     const above = rect.top - view.top, below = view.top + view.height - rect.bottom;
-    if (guardKind !== 'none' && sideRoom < 185 && Math.max(above, below) >= 160) {
+    // LJ-R62D-BIRD-SPEECH: keep the whole sentence readable when the bird sits near the screen centre.
+    if (sideRoom < 145 && Math.max(above, below) >= 160) {
       const down = below > above;
       control.dataset.bubbleSide = down ? 'below' : 'above';
       control.style.setProperty('--lj-bubble-space', Math.max(1, view.width - 12) + 'px');
