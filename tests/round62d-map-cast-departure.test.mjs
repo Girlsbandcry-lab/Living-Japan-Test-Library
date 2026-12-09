@@ -57,7 +57,7 @@ test('A B C 与仅地点各自组句，保留全部已有输入并在宿主 inpu
 test('手机出发成功180ms后收起，失败和桌面保持展开，原位回馈前后按钮定宽',systemBrowser,async t=>{
   const result=await runLayoutCheck(t,['desktop','portrait','mobile'],
     "import {createMapCastDeparture} from '/ui/map-cast-departure.js';",async()=>{
-      const mobile=document.body.dataset.layout==='mobile';const host=document.createElement('footer');document.body.append(host);
+      const mobile=new URLSearchParams(location.search).get('layout')==='mobile';const host=document.createElement('footer');document.body.append(host);
       const css=document.createElement('link');css.rel='stylesheet';css.href='/ui/map-cast-departure.css';await new Promise(resolve=>{css.onload=resolve;document.head.append(css);});
       let count=0,ok=false,focus,chosen,hostWork=0;
       const footer=createMapCastDeparture({host,isMobile:()=>mobile,onDepart:()=>({ok,writtenAt:Date.now()-hostWork}),onClose:restore=>{count++;focus=restore;},onMode:id=>{chosen=id;}});
@@ -65,6 +65,12 @@ test('手机出发成功180ms后收起，失败和桌面保持展开，原位回
       const btn=host.querySelector('[data-cast-route-action="depart"]'), close=host.querySelector('[data-cast-route-action="close"]');
       if(mobile&&close.getBoundingClientRect().width<72)throw Error('无路线底栏收起过窄');
       footer.update(view);if(mobile&&close.getBoundingClientRect().width!==38)throw Error('路线底栏关闭按钮尺寸错误');
+      if(mobile){
+        host.style.setProperty('--lj-cast-touch','41px');host.style.setProperty('--lj-cast-close-wide','78px');footer.update({});
+        if(close.offsetWidth!==78||close.offsetHeight<41)throw Error('无路线控件忽略宿主缩放');
+        footer.update(view);const clear=host.querySelector('[data-cast-route-action="clear"]');
+        if(close.offsetWidth!==41||close.offsetHeight<41||clear.offsetWidth<41||clear.offsetHeight<41)throw Error('路线底栏没有补偿宿主缩放');
+      }
       const width=btn.offsetWidth;btn.click();await new Promise(r=>setTimeout(r,185));if(count)throw Error('失败错误收起');
       ok=true;btn.click();await new Promise(r=>setTimeout(r,140));if(count||!btn.textContent.includes('已填入')||btn.offsetWidth!==width)throw Error('回馈/定宽/延迟错误');
       await new Promise(r=>setTimeout(r,55));if(count!==(mobile?1:0)||mobile&&focus!==false)throw Error('手机未收起或抢走输入焦点');

@@ -41,7 +41,7 @@
   [data-mobile="true"][data-mode-count="2"] .lj-cast-route-compact { display:block; }
 }
 .lj-cast-route-footer [data-cast-route-action="manage"] { margin-right: auto; }
-.lj-cast-route-footer [data-cast-route-action="close"] { min-width: var(--lj-cast-close-wide,72px); }
+.lj-cast-route-footer[data-mobile="true"] [data-cast-route-action="close"] { min-width: var(--lj-cast-close-wide,72px); }
 .lj-cast-route-footer[data-complete="true"] [data-cast-route-action="close"] { min-width: var(--lj-cast-touch,38px); width: var(--lj-cast-touch,38px); padding: 0; font-size: 22px; }
 [data-theme="night"] .lj-cast-route-footer { background: rgba(11,19,31,.74); border-color: rgba(132,168,208,.15); }
 [data-theme="night"] .lj-cast-route-footer [data-cast-route-action="depart"] { color: #9bd8bc; background: rgba(52,130,96,.22); border-color: rgba(126,196,154,.5); }
