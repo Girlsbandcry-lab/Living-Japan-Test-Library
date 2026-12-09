@@ -17,6 +17,37 @@ test('按屏幕欧式距离严格小于24像素聚合，分组不随平移或名
   }
 });
 
+test('透明控件裁去角色层及命中区，交叠处、平移、移动控件和收起均保留原位图钉',systemBrowser,async t=>{
+  const result=await runLayoutCheck(t,['mobile'],"import {createMapCastPins} from '/ui/map-cast-pins.js';",async()=>{
+    const surface=document.createElement('div'), a=document.createElement('div'), b=document.createElement('div');
+    const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='/ui/map-cast-pins.css';
+    await new Promise(resolve=>{sheet.onload=resolve;document.head.append(sheet);});
+    surface.style.cssText='position:fixed;inset:0;width:300px;height:250px';document.body.replaceChildren(surface,a,b);
+    a.style.cssText='position:fixed;left:10px;top:60px;width:120px;height:100px;pointer-events:none';
+    b.style.cssText='position:fixed;left:90px;top:75px;width:90px;height:80px;pointer-events:none';
+    let frame={key:'one',width:300,height:250,scaleX:1,scaleY:1,offsetX:0,offsetY:0}, projections=0, reads=0;
+    const pins=createMapCastPins({surface,project:p=>{projections++;return p;},getCameraFrame:()=>frame,
+      getObstacles:(layer,w,h,watch)=>{reads++;return [a,b].flatMap(n=>{watch(n);return n.hidden?[]:[n.getBoundingClientRect()];});}});
+    const ids=[['left',45],['both',110],['right',160],['free',220]];
+    const check=(v,s)=>{if(!v)throw Error(s);};
+    const pinAt=x=>document.elementFromPoint(x,100)?.closest('[data-cast-pin-id]')?.dataset.castPinId;
+    const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    try {
+      pins.setPoints(ids.map(([id,x])=>({id,name:id,entity:{x,y:115}})));
+      pins.setSelected('both',{pulse:true});await settle();
+      check(!pinAt(45)&&!pinAt(110)&&!pinAt(160)&&pinAt(220)==='free','两块及重叠处都应被裁掉');
+      const before=projections, startReads=reads;
+      frame={...frame,offsetX:30};pins.syncCamera(frame);
+      check(projections===before && reads===startReads && pinAt(190)==='right' && !pinAt(140),'平移复用固定的控件裁切');
+      a.style.left='175px';await settle();
+      check(pinAt(75)==='left'&&!pinAt(190)&&!pinAt(250),'移动控件后命中区也要移动');
+      a.hidden=b.hidden=true;await settle();
+      check(ids.every(([id,x])=>pinAt(x+30)===id),'收起后全部角色在原地图坐标可点');
+    } finally {pins.destroy();}
+  },{'/fixture/pin-clip.json':{}});
+  assert.deepEqual(result,['ok']);
+});
+
 test('实际 Chromium 三端日夜：12人扇出可逐个点、悬停/触摸/键盘、稳定节点与平移零逐点投影',systemBrowser,async t=>{
   const layouts=['desktop','portrait','mobile'];
   const result=await runLayoutCheck(t,layouts,"import {createMapCastPins} from '/ui/map-cast-pins.js';",async()=>{

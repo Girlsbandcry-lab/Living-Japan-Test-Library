@@ -5,7 +5,7 @@ import { bindMapCastRosterGestures } from './map-cast-roster-gestures.js';
 import { createMapCastDeparture } from './map-cast-departure.js';
 
 // LJ-R61B-MAP-CAST: camera frames move pins; roster changes never enter the place renderer.
-export function createMapCastTracking({ bridge, board, controls, getMap, isFull, getSelectedPlace,
+export function createMapCastTracking({ bridge, board, controls, getMap, getPinObstacles, isFull, getSelectedPlace,
   isActive, allowTracking, focusIntent, focusCurrent, jumpAnchor, onFocusPlace, getRouteView, onRowsChange, onCapacityChange, onEndpoint, onMode, onClear, onDepart, notify }) {
   const doc = controls[0].ownerDocument;
   const drawer = doc.createElement('section'), root = doc.createElement('div');
@@ -38,7 +38,7 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
   });
   let pins, renderer, snapshot, previousMap, previousEnabled, selectedId = '', rows = [], dead = false;
 
-  function placeDrawer() {layout.place(opener);}
+  function placeDrawer() {layout.place(opener);pins?.refreshClip?.();}
   function showDrawer(button) {
     if (!button) return;
     departure.cancelAutoClose?.();
@@ -56,6 +56,7 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     observer.disconnect();
     drawer.hidden=true;
     drawer.inert=true;
+    pins?.refreshClip?.();
     for (const toggle of toggles) toggle.setAttribute('aria-expanded','false');
     if (restoreFocus) opener?.focus({preventScroll:true});
   }
@@ -162,7 +163,7 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
       pins?.destroy();
       renderer = map;
       pins = map && createMapCastPins({ surface: map.castOverlayHost(), project: entity => map.projectEntity(entity),
-        getCameraFrame: () => map.getCameraFrame(), onSelect: selectPin });
+        getCameraFrame: () => map.getCameraFrame(), onSelect: selectPin, getObstacles:getPinObstacles });
     }
     const next = bridge.castTracker?.getState?.();
     const enabled = allowTracking();

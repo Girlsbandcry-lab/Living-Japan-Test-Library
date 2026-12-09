@@ -1,12 +1,14 @@
 import {castFanOffsets,clusterCastPoints} from './map-cast-pins-layout.js';
+import {watchCastPinClip} from './map-cast-pin-clip.js';
 
 // Round61B: character pins occupy a separate DOM plane, independent of map labels and their hits.
-export function createMapCastPins({surface,project,getCameraFrame,onSelect}) {
+export function createMapCastPins({surface,project,getCameraFrame,onSelect,getObstacles}) {
   const doc=surface.ownerDocument, rows=new Map(), groups=new Map(), membership=new Map();
   const el=(tag,cls)=>{const node=doc.createElement(tag);node.className=cls;return node;};
   const root=el('div','lj-cast-pin-overlay'),plane=el('div','lj-cast-pin-plane');
   root.setAttribute('role','group');root.setAttribute('aria-label','地图人物');
   root.append(plane);surface.append(root);
+  const clip=watchCastPinClip(root,getObstacles);
   let activeId='',openKey='',base=null,frame=null,shiftX=0,shiftY=0,closeTimer,disposed=false,touchButton;
   const singleCaptions=new Map(),captionTopClearance=52;
   const transform=(x,y)=>'translate3d('+x+'px,'+y+'px,0)';
@@ -114,7 +116,7 @@ export function createMapCastPins({surface,project,getCameraFrame,onSelect}) {
   }
   function syncCamera(nextFrame=getCameraFrame?.(),force=false) {
     if (disposed) return;
-    if (root.parentNode!==surface) surface.append(root);
+    if (root.parentNode!==surface) {surface.append(root);clip?.schedule();}
     frame=nextFrame || null;
     if (!force && frame && base && ['key','scaleX','scaleY','width','height'].every(k=>frame[k]===base[k])) {
       const x=frame.offsetX-base.offsetX,y=frame.offsetY-base.offsetY;
@@ -211,8 +213,9 @@ export function createMapCastPins({surface,project,getCameraFrame,onSelect}) {
   const outside=event=>{if(openKey && !root.contains(event.target))expand('');};
   doc.addEventListener('pointerdown',outside,true);
   function destroy() {
+    clip?.destroy();
     disposed=true;clearTimeout(closeTimer);doc.removeEventListener('pointerdown',outside,true);
     rows.clear();groups.clear();membership.clear();singleCaptions.clear();touchButton=null;plane.replaceChildren();root.remove();
   }
-  return {setPoints,syncCamera,setSelected,destroy};
+  return {setPoints,syncCamera,setSelected,destroy,refreshClip:clip?.schedule};
 }

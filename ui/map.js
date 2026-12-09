@@ -2533,6 +2533,8 @@ export function mountMap(ui, initialState = ui.state) {
     bridge, board, controls: $$(desktop ? '.zoom7' : '.zoom'),
     getSelectedPlace: () => isBindableCastPlace(current()) ? current() : null,
     getMap: () => mapReady ? map : null, isFull: () => !!local.full,
+    getPinObstacles: (surface,width,height,watch) => mapControlBlocks(surface,width,height,watch,
+      ',.lj-map-cast-drawer,#mapFeed,.lj-map-breadcrumb,.lj-map-pick-list') || [],
     isActive: () => layoutActive && !dead && state.page === 'map',
     allowTracking: () => !state.placeEditor?.picker && !local.areaDrawingActive &&
       (bridge.store.read()?.livingJapanSettings?.castTrackingEnabled !== false || !!state.castPlacePick),
