@@ -77,7 +77,7 @@ export function createMapCastTracking({ bridge, board, controls, getMap, isFull,
     assignments.hidden = !entity || !rows.length;
     assignments.innerHTML = assignments.hidden ? '' : '<b>指派到：'+esc(entity.name || entity.label)+'</b><div>'+
       rows.map(row=>{const here=row.entity?.id===entity.id;return '<button type="button" data-assign-id="'+esc(row.id)+'" aria-pressed="'+here+'"'+
-        (here && !row.isManuallyBound ? ' disabled title="角色当前已在这里"' : '')+'>'+ (here?'✓ ':'')+esc(row.nickname)+'</button>';}).join('')+'</div>';
+        (here ? (row.isManuallyBound ? ' data-clear-ready="true"' : ' disabled title="角色当前已在这里"') : '')+'>'+ (here?'✓ ':'')+esc(row.nickname)+'</button>';}).join('')+'</div>';
   }
   drawer.addEventListener('click', event=>{
     const button=event.target.closest('button');

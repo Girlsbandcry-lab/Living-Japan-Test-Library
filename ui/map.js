@@ -807,6 +807,8 @@ export function mountMap(ui, initialState = ui.state) {
       const shortPrefix = isOriginBtn ? '起' : '终';
       const active = entity?.id === endpoint?.id && Boolean(entity);
       node.disabled = Boolean(board) || !entity || isAdministrativeEndpoint(entity);
+      if (active && !node.disabled) node.dataset.clearReady = 'true';
+      else delete node.dataset.clearReady;
       const isNextStep = !node.disabled && !active && !endpoint && Boolean(otherEndpoint) && otherEndpoint.id !== entity?.id;
       node.setAttribute('aria-pressed', String(active));
       node.classList.toggle('v-endpoint-selected', active);

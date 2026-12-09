@@ -1,18 +1,19 @@
-/* LJ-R62D-CLEAR-ACTIONS: active clear buttons in the workspace, workbench and chat. */
+/* LJ-R62D-CLEAR-ACTIONS: preserve each control's border, background and hit area. */
 button[data-clear-ready="true"]:not(:disabled):not([hidden]) {
   color:var(--lj-clear-ink,#883c21)!important;
-  border-color:var(--lj-clear-line,#be7956)!important;
-  background-color:var(--lj-clear-bg,#fff1e5)!important;
   animation:lj-clear-pulse 3.6s ease-in-out infinite!important;
 }
-button[data-clear-ready="false"] { color:var(--muted,#808080)!important; animation:none!important; }
-:is([data-theme="night"],[data-theme="dark"],[data-lj-theme="night"]) {
-  --lj-clear-ink:#ffd0a7; --lj-clear-line:#ae755a; --lj-clear-bg:#493628;
+button[data-clear-ready="false"] { animation:none!important; }
+:is([data-theme="night"],[data-theme="dark"],[data-lj-theme="night"],[data-lj-host-theme="night"]) {
+  --lj-clear-ink:#ffd0a7;
+}
+:is([data-theme="day"],[data-theme="light"],[data-lj-theme="day"],[data-lj-host-theme="day"]) {
+  --lj-clear-ink:#883c21;
 }
 @keyframes lj-clear-pulse {
-  0%,100% {box-shadow:0 0 0 0 transparent}
-  50% {box-shadow:0 0 0 2px color-mix(in srgb,var(--lj-clear-line,#be7956) 32%,transparent)}
+  0%,100% { filter:brightness(1); text-shadow:0 0 0 transparent; }
+  50% { filter:brightness(1.14); text-shadow:0 0 2px color-mix(in srgb,currentColor 35%,transparent); }
 }
 @media (prefers-reduced-motion:reduce) {
-  button[data-clear-ready="true"]:not(:disabled):not([hidden]) {animation:none!important;}
+  button[data-clear-ready="true"]:not(:disabled):not([hidden]) { animation:none!important; }
 }

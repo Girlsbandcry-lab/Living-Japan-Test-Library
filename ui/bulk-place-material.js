@@ -99,7 +99,7 @@ export function openBulkMaterialPicker(ui, places, {savedState,onEdit,onReturn}=
         const drillBtn = renderDrillSlot(row.children.length, `data-bp-action="children" data-id="${id}"`, drillSlotKind);
         return `<div class="lj-material-candidate"><label class="lj-material-choice"><input type="checkbox" data-bp-choice="${id}" ${checked ? 'checked' : ''}><span><span class="lj-material-title-row"><strong>${esc(row.category.name)}</strong>${metaBadges(row.id)}</span>${pathHTML(row)}</span></label><div class="lj-material-actions">${btn('preview', '预览', `data-id="${id}"`)}${drillBtn}</div></div>`;
       }).join('');
-      return `${!search && state.list === 'browse' ? `<div class="lj-material-location">${btn('up', '‹ 上一级')}<span>${esc(location)}</span></div>` : ''}${regionalPickerNote(regional,state,btn)}<div class="lj-material-result-count">${state.list === 'pending' ? '本次已勾选' : search ? '搜索结果' : '当前分类'} · ${page.total} 项</div>${rowsHTML || `<div class="lj-material-empty"><strong>${state.list === 'pending' ? '尚未勾选任何词条' : search ? '没有匹配的词条' : '此分类下暂无下级词条'}</strong>${state.list === 'pending' ? btn('browse', '返回分类浏览') : search ? btn('clear-search', '清空搜索词') : ''}</div>`}${page.pageCount > 1 ? `<div class="lj-material-pagination">${btn('previous', '上一页', page.page === 0 ? 'disabled' : '')}<span>${page.page + 1} / ${page.pageCount}</span>${btn('next', '下一页', page.page >= page.pageCount - 1 ? 'disabled' : '')}</div>` : ''}`;
+      return `${!search && state.list === 'browse' ? `<div class="lj-material-location">${btn('up', '‹ 上一级')}<span>${esc(location)}</span></div>` : ''}${regionalPickerNote(regional,state,btn)}<div class="lj-material-result-count">${state.list === 'pending' ? '本次已勾选' : search ? '搜索结果' : '当前分类'} · ${page.total} 项</div>${rowsHTML || `<div class="lj-material-empty"><strong>${state.list === 'pending' ? '尚未勾选任何词条' : search ? '没有匹配的词条' : '此分类下暂无下级词条'}</strong>${state.list === 'pending' ? btn('browse', '返回分类浏览') : search ? btn('clear-search', '清空搜索词', 'data-clear-ready="true"') : ''}</div>`}${page.pageCount > 1 ? `<div class="lj-material-pagination">${btn('previous', '上一页', page.page === 0 ? 'disabled' : '')}<span>${page.page + 1} / ${page.pageCount}</span>${btn('next', '下一页', page.page >= page.pageCount - 1 ? 'disabled' : '')}</div>` : ''}`;
     }
 
     function renderPreview() {
@@ -239,8 +239,8 @@ export function createBulkPlaceMaterial(ui, list, redraw) {
     if (!active) return '';
     const all = page.length > 0 && page.every(row => selected.has(row.id));
     const items = showSelected && selected.size ? `<ul class="lj-bulk-names">${[...selected.values()].map(row =>
-      `<li><span>${esc(nameOf(row))} · ${esc(row.id)}</span>${control('remove', '移除', `data-id="${esc(row.id)}" aria-label="移除${esc(nameOf(row))}"`)}</li>`).join('')}</ul>` : '';
-    return control('page', all ? '取消本页' : '全选本页', page.length ? '' : 'disabled') +
+      `<li><span>${esc(nameOf(row))} · ${esc(row.id)}</span>${control('remove', '移除', `data-clear-ready="true" data-id="${esc(row.id)}" aria-label="移除${esc(nameOf(row))}"`)}</li>`).join('')}</ul>` : '';
+    return control('page', all ? '取消本页' : '全选本页', all ? 'data-clear-ready="true"' : page.length ? '' : 'disabled') +
       control('list', `已选 ${selected.size} 处`, `aria-expanded="${showSelected}" ${selected.size ? '' : 'disabled'}`) +
       control('review', '选词条 ›', selected.size && !working ? 'class="lj-button primary"' : 'disabled') + control('exit', '取消') + items;
   }

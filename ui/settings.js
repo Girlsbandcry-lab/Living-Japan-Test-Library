@@ -176,8 +176,14 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     Object.assign(favorites[index],{entityId:entity.id,regionCode:entity.regionCode || '',name:entity.name});
     input.value=entity.name;
     favoriteHint(index,'✓ 已绑定',true);
+    syncFavoriteClear(index);
     markDraft('favorites');
   });
+  const favoriteHasValue=item=>Boolean(item.entityId || item.name || item.displayName);
+  function syncFavoriteClear(index){
+    const clear=content.querySelector(`[data-settings-action="favorite-clear"][data-index="${index}"]`);
+    if(clear)clear.dataset.clearReady=String(favoriteHasValue(favorites[index]));
+  }
   function favoriteHint(index,label,bound=false){
     const hint=document.getElementById('lj-favorite-hint-'+index);
     if(hint){hint.textContent=label;hint.classList.toggle('is-ok',bound);}
@@ -896,9 +902,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       const place = `<input${desktop ? '' : ' class="input"'} type="text" placeholder="搜索已有地点全名" role="combobox" aria-haspopup="listbox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" data-favorite-index="${index}" data-favorite-field="name" value="${esc(item.name)}" aria-label="常用地点${index + 1}地点全名">`;
       const statusBadge = `<span class="lj-fav-slot-hint ${item.entityId ? 'is-ok' : ''}" id="lj-favorite-hint-${index}">${item.entityId ? '✓ 已绑定' : '未选点'}</span>`;
       if (desktop) {
-        return `<div class="set12-favorite set12-favorite-compact"><span class="lj-fav-num">#${index + 1}</span>${name}${place}<div class="lj-favorite-inline-btns">${button('favorite-current', '用当前点', false, `data-index="${index}"`)}${button('favorite-clear', '清空', false, `data-clear-ready="${Boolean(item.entityId || item.displayName)}" data-index="${index}"`)}${statusBadge}</div></div>`;
+        return `<div class="set12-favorite set12-favorite-compact"><span class="lj-fav-num">#${index + 1}</span>${name}${place}<div class="lj-favorite-inline-btns">${button('favorite-current', '用当前点', false, `data-index="${index}"`)}${button('favorite-clear', '清空', false, `data-clear-ready="${favoriteHasValue(item)}" data-index="${index}"`)}${statusBadge}</div></div>`;
       }
-      return `<div class="lj-narrow-fav-row"><div class="v-favorite-setting"><span class="lj-fav-num">#${index + 1}</span>${name}${place}</div><div class="set-control lj-favorite-actions">${button('favorite-current', '用当前点', false, `data-index="${index}"`)}${button('favorite-clear', '清空', false, `data-clear-ready="${Boolean(item.entityId || item.displayName)}" data-index="${index}"`)}${statusBadge}</div></div>`;
+      return `<div class="lj-narrow-fav-row"><div class="v-favorite-setting"><span class="lj-fav-num">#${index + 1}</span>${name}${place}</div><div class="set-control lj-favorite-actions">${button('favorite-current', '用当前点', false, `data-index="${index}"`)}${button('favorite-clear', '清空', false, `data-clear-ready="${favoriteHasValue(item)}" data-index="${index}"`)}${statusBadge}</div></div>`;
     }).join('');
     const note = '地图边缘 4 个快捷槽位（与地区页 ★ 收藏独立）；在地图空白槽上点击也可直接存入。';
     if (desktop) return group('四个常用地点', '', `<p class="set12-favoritenote">${note}</p>${rows}`);
@@ -1790,6 +1796,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
         favoriteHint(index,input.value.trim() ? '待选地点' : '未选点');
         if(!event.isComposing)favoritePicker.search(index,input);
       }
+      syncFavoriteClear(index);
       markDraft('favorites');
     }
   });

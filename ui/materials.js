@@ -703,7 +703,7 @@ export function mountMaterials(ui) {
     }
     toolbar.prepend(placeReturn);
     const emptyMarkup = currentMode === 'modified'
-      ? `<div class="lj-empty lj-modified-empty"><strong>尚未保存任何词条修改稿</strong><p>已开启「只看更改」筛选，未改动的内置词条已隐藏。</p>${button('取消「只看更改」', 'clear-modified', 'class="lj-button primary"')}</div>`
+      ? `<div class="lj-empty lj-modified-empty"><strong>尚未保存任何词条修改稿</strong><p>已开启「只看更改」筛选，未改动的内置词条已隐藏。</p>${button('取消「只看更改」', 'clear-modified', 'class="lj-button primary" data-clear-ready="true"')}</div>`
       : '<div class="lj-empty">' + (currentMode === 'search' ? '没有匹配的词条名称或分类。' : '当前层暂无直接内容。') + '</div>';
     const regionGroups = currentMode === 'normal' && allRows.some(node => node.kind === 'material-region');
     const drillSlotKind = drillSlotKindForCounts(allRows.map(node => node?.children?.length || 0));

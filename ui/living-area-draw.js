@@ -84,7 +84,7 @@ export function createLivingAreaDraw({surface,map,district,draft,catalog,onCommi
       button('box','拖拉框','aria-pressed="'+(mode==='box')+'"')+
       button('lasso','随手套索','aria-pressed="'+(mode==='lasso')+'"')+
       '</div>'+
-      button('redraw','重画',geometry ? '' : 'disabled')+
+      button('redraw','重画',geometry ? 'data-clear-ready="true"' : 'disabled')+
       button('cancel','取消')+
       button('preview',pending ? '读取中…' : '确认范围','data-primary'+(geometry && !pending ? '' : ' disabled'))+
       '</div>';
@@ -157,7 +157,7 @@ export function createLivingAreaDraw({surface,map,district,draft,catalog,onCommi
       '<div class="lj-area-draw-rows">'+returned.map(row=>rowCheckbox(row,'data-area-release',release.has(row.id))).join('')+'</div></details>' : '')+
       '</div>'+
       '<footer>'+(!draft ? targets : '')+
-      '<div class="lj-area-draw-sheet-buttons">'+button('redraw','重画')+button('cancel','取消')+
+      '<div class="lj-area-draw-sheet-buttons">'+button('redraw','重画','data-clear-ready="true"')+button('cancel','取消')+
       (draft ? button('apply','确认调整','data-primary') : button('existing','归入已有生活带')+button('new','新建生活带并收编','data-primary'))+
       '</div></footer></div>';
   }
