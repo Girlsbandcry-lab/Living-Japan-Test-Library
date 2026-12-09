@@ -378,7 +378,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
       void saveCurrentProject(el('saveBtn'));
       return;
     }
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || shell.querySelector('.lj-wbp-pop:popover-open')) return;
     if (state.pendingPinPos) {
       state.pendingPinPos = null;
       renderMapPanel();

@@ -299,8 +299,8 @@ export function createWorkbenchCopilot({
           renderAiPanel();
           try {
             const tags=await aiQuickClassifyWorldbookEntries({entries,settings,forceRefresh,storage:hostWin.localStorage,
-              send:({messages,signal,frameSources})=>sendIndependentCopilotRequest({messages,signal,frameSources,directoryOnly:true,includeStory:false,context,settings,profileId,
-                customSender:bridge.copilotSendRequest,stream:false,includePreset:false,maxTokens:60000})});
+              send:request=>sendIndependentCopilotRequest({...request,directoryOnly:true,includeStory:false,context,settings,profileId,
+                customSender:bridge.copilotSendRequest,includePreset:false})});
             if (currentDraft()===bindingDraft && state.charBlueEntries===entries) state.bookCategories=tags;
           } catch (error) {notify(error.message || String(error),true);}
           finally {pickerState.classifying=false;if (currentDraft()===bindingDraft) renderAiPanel();}

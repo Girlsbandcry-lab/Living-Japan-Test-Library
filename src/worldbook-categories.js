@@ -94,8 +94,9 @@ export async function aiQuickClassifyWorldbookEntries({
   const lines = books.map((book,i)=>'[B'+(i+1)+'] '+singleLine(book.name)+'\n'+book.rows.join('\n')).join('\n\n');
   const messages = [{role:'system',content:prompt},{role:'user',content:lines}];
   const frameSources = {directoryOnly:true};
-  const response = send ? await send({messages,signal,frameSources}) :
-    await sendSubApiRequest({context,...readBatchApi(),messages,frameSources,requireEndMarker:false,fetcher,customSender,signal});
+  const request = {messages, signal, frameSources, maxTokens:60000, stream:false};
+  const response = send ? await send(request) :
+    await sendSubApiRequest({context,...readBatchApi(),...request,requireEndMarker:false,fetcher,customSender});
   const tags = parseWorldbookCategories(typeof response==='string'?response:response.text ?? response.content,books);
   remember(books,tags,prompt,storage);
   return tags;
