@@ -46,6 +46,60 @@ test('住处推测和失踪记录无当前坐标，确有在场/手动绑定可�
   assert.equal(buildMapCastRows(snapshot,{context:ctx,canFocus:()=>false})[0].canFocus,false);
 });
 
+test('名单切人同步地点卡与指派目标；迟到的旧选择和多人鸟瞰保持当前地点',systemBrowser,async t=>{
+  const imports=`import {mountMap} from '/ui/map.js';
+    import {createBoardCatalog} from '/src/board-catalog.js';
+    import {createUserStore} from '/src/storage.js';`;
+  const result=await runLayoutCheck(t,['desktop'],imports,async()=>{
+    const check=(condition,message)=>{if(!condition)throw Error(message);};
+    const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
+    const mapId='roster/sheet';
+    const places=['东京站','松本城','京都站'].map((name,i)=>({id:'P000'+i,name,type:'地点',coordinates:{mapId,mapX:.2+i*.3,mapY:.5}}));
+    const board={id:'roster',mapId:'roster',name:'测试板块',groups:[],places,maps:[{id:mapId,name:'全图',
+      image:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"></svg>'),geoReference:{width:800,height:600}}]};
+    const store=createUserStore({transport:{filename:'roster.json',read:async()=>null,write:async()=>({})},boardId:board.id,mapId:board.id});
+    await store.load();
+    const engine={data:{places:[]},normalizeSettings:v=>v||{}}, catalog=createBoardCatalog(board,engine);
+    await catalog.prepare(store.read());
+    const characters=places.map((p,i)=>({id:String(i),name:'演员'+i,placeEntity:catalog.get(p.id)}));
+    const snap={chatId:'A',characters}, assignments=[], selections=[];
+    const state={page:'map',regionCode:mapId,selected:characters[0].placeEntity};
+    const ui={layout:'desktop',esc:String,state,engine,reader:{close:async()=>true},placeEditor:{render(){}},notify(){},
+      bridge:{board,store,catalog,baseUrl:location.origin+'/',fetcher:fetch,context:{chatId:'A'},
+        session:{engine,ensureSummaries:async()=>false},placeReadingIndex:{hasIndependentContent:()=>false,stats:()=>({chars:0,indepCount:0,genCount:0,hasProse:false})},
+        castTracker:{getState:()=>snap,bindCharacterPlace:(id,{placeEntity})=>assignments.push([id,placeEntity.id])}},
+      async selectEntity(entity,options,ticket){
+        selections.push({id:entity.id,locate:options.locate});
+        state.selected=entity;state.selectedId=entity.id;await map.select(entity,{...options,focusTicket:ticket});
+      }};
+    document.querySelectorAll('[data-page-root]').forEach(n=>{n.hidden=n.dataset.pageRoot!=='map';n.classList.toggle('active',!n.hidden);});
+    const map=mountMap(ui);
+    try{
+      await map.render();
+      document.querySelector('.lj-map-cast-toggle').click();
+      const drawer=document.querySelector('.lj-map-cast-drawer');
+      const action=(index,name)=>drawer.querySelector('[data-roster-id="'+index+'"] [data-roster-act="'+name+'"]');
+      const at=index=>document.querySelector('.side7 [data-map-title]').textContent===places[index].name &&
+        drawer.querySelector('[data-roster-focus]').textContent==='当前焦点：'+places[index].name && action(index,'assign').disabled;
+      check(at(0),'初始地点应为东京');
+      action(1,'focus').click();await tick();
+      check(at(1)&&!action(0,'assign').disabled,'从东京点击松本，应同步更换地点卡、名录焦点与同地标记');
+      action(1,'assign').click();action(0,'assign').click();await tick();
+      check(JSON.stringify(assignments)===JSON.stringify([['0',places[1].id]]),'松本角色不能被移回东京，东京角色可移到松本');
+      let release;
+      ui.reader.close=()=>new Promise(resolve=>{release=resolve;});
+      action(0,'focus').click();await tick();
+      check(typeof release==='function','第一笔选择必须真的处于等待中');
+      ui.reader.close=async()=>true;action(2,'focus').click();await tick();release(true);await tick();
+      check(at(2)&&drawer.querySelector('[data-current]').dataset.rosterId==='2','旧东京请求返回后仍须选中京都');
+      document.querySelector('.lj-map-cast-overview').click();await tick();
+      check(at(2)&&JSON.stringify(selections)===JSON.stringify([1,2].map(i=>({id:places[i].id,locate:false}))),
+        '单人各选择一次地点，由名录负责飞镜；多人鸟瞰保留京都地点卡');
+    }finally{map.destroy();}
+  });
+  assert.deepEqual(result,['ok']);
+});
+
 test('三种窗口昼夜点选、修改图钉和头像、照片中心裁为64方图、切故事、收起常驻据点',systemBrowser,async t=>{
   const imports="import {createMapCastRoster} from './map-cast-roster.js'; const ok=(v,m)=>{if(!v)throw Error(m)};";
   assert.deepEqual(await runLayoutCheck(t,['desktop','portrait','mobile'],imports,async()=>{
