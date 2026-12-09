@@ -15,6 +15,7 @@ import { canonicalPlaceContext, placeIdentityIds, placeBindingGroups } from './p
 import { placeIntroduction } from './place-metadata.js';
 import { reservePlaceNumber, isPlaceEntityId, legacyOfficialExclusiveId, parseLegacyOfficialExclusiveId, reserveWorkPlaceId, reserveWorkExclusiveId } from './place-numbers.js';
 import { removeCreatedPlaceData, personalPlaceReferenceIds, hasPersonalPlaceWork, capturePersonalPlace, migratePlaceBodyRecords, placeBodyTarget, updateSparseSettings,stripProjectedPlaceRecords,prunePersonalPlaces,placeBodyRecord } from './personal-place-data.js';
+import { migrateSemanticTaskPrompts } from './task-system-prompts.js';
 import { draftPlace, draftPlaceFields, draftExclusiveFields, writeDraftPlace } from './author-workshop.js';
 import { directlyUnder, livingAreaMembershipChanges } from './living-area-draw.js';
 import {
@@ -133,12 +134,15 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const normalized = normalize(requested);
     await store.update(draft => {
       const before = isSettings ? engine.normalizeSettings(draft[key]) : null;
-      // LJ-R62A-BINDINGS: a waiting save owns only the preset or slot changes that its caller actually requested.
+      // LJ-R62A-BINDINGS: queued account settings saves apply just the caller's edits to these fields.
       if (before) {
-        for (const field of ['subApiBindings', 'subApiPresets']) {
+        for (const field of ['subApiBindings', 'subApiPresets', 'taskSystemPrompts', 'subApiPersona', 'subApiPersonaEnabled']) {
           if (Object.hasOwn(outerBefore, field)) before[field] = outerBefore[field];
           else delete before[field];
         }
+      }
+      if (before && Object.hasOwn(draft[key]?.taskSystemPrompts || {},'timePlace')) {
+        draft[key].taskSystemPrompts = migrateSemanticTaskPrompts(draft[key].taskSystemPrompts);
       }
       draft[key] = before ? updateSparseSettings(draft[key], before, normalized) : normalized;
       if(before)for(const [packageId,enabled]of Object.entries(normalized.packages || {})){

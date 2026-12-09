@@ -191,7 +191,7 @@ export async function prepareCandidateBatch({
     .join('\n');
   const requirements = batchChars.filter(c=>c.preference?.trim()).map(c=>c.name + '：' + c.preference);
   const messages = buildTaskMessages({
-    instructions:taskSystemPrompt(settings,'castPlaces'), includeStory,
+    settings, instructions:taskSystemPrompt(settings,'castPlaces'), includeStory,
     materials:['【本次待选址角色画像与四槽选区】\n' + (profileLines || '（根据下方角色设定提取）'),
       ...(characterDossierParts || [characterDossierText]), '【候选片区小生活带与正式地点清单】\n' + drilldown.text],
     command:['请只为本批角色生成四槽候选。', ...requirements, userFeedback].filter(Boolean).join('\n'),

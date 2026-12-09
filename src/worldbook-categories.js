@@ -1,3 +1,4 @@
+import { subApiPersonaText } from './sub-api-preset-frame.js';
 import { sendSubApiRequest } from './sub-api-client.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 
@@ -94,7 +95,8 @@ export async function aiQuickClassifyWorldbookEntries({
   const cached = !forceRefresh && findCached(books,prompt,storage);
   if (cached) return cached;
   const lines = books.map((book,i)=>'[B'+(i+1)+'] '+singleLine(book.name)+'\n'+book.rows.join('\n')).join('\n\n');
-  const messages = [{role:'system',content:prompt},{role:'user',content:lines}];
+  const instructions = [prompt,subApiPersonaText(settings)].filter(Boolean).join('\n\n');
+  const messages = [{role:'system',content:instructions},{role:'user',content:lines}];
   const frameSources = {directoryOnly:true};
   const request = {messages, signal, frameSources, maxTokens:60000, stream:false};
   let response;

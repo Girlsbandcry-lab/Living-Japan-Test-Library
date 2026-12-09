@@ -68,9 +68,17 @@ const present = value => typeof value === 'string' && value.trim().length > 0;
 const taskSources = Symbol('Living Japan task material');
 const assistantIdentity = '你是 Living Japan 的戏外任务助手。按当前任务规则处理资料。';
 
+// LJ-SUBAPI-PERSONA: expression is user-authored text, separate from task rules and from host macros.
+export function subApiPersonaText(settings) {
+  const persona = settings?.subApiPersona;
+  return settings?.subApiPersonaEnabled === true && present(persona) ? '【副 AI 说话人格与语气】\n' + persona : '';
+}
+
 // LJ-R62-SUBAPI-SECTIONS: only the task producer may designate a side-chat question or request main-chat excerpts.
-export function buildTaskMessages({instructions, materials = [], history = [], command = '', latestQuestion = '', includeStory = false}) {
+export function buildTaskMessages({settings, instructions, materials = [], history = [], command = '', latestQuestion = '', includeStory = false}) {
   const messages = [{role:'system', content:assistantIdentity}, {role:'system', content:instructions}];
+  const persona = subApiPersonaText(settings);
+  if (persona) messages.push({role:'system',content:persona});
   const text = materials.filter(present).join('\n\n');
   if (text) messages.push({role:'user', content:'【本次任务资料】\n' + text});
   Object.defineProperty(messages[0],taskSources,{value:{historyAt:messages.length, latestQuestion, includeStory}});

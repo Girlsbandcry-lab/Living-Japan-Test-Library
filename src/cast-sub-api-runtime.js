@@ -219,7 +219,7 @@ function buildCastExtractionMessages({
   });
 
   return buildTaskMessages({
-    instructions: taskSystemPrompt(settings, 'castExtract'),
+    settings, instructions: taskSystemPrompt(settings, 'castExtract'),
     materials: [
       '【当前已确认主场景与时间天气】\n' + stageParts.join('\n'),
       '【核心登场角色与常驻据点参考】\n' + charLines.join('\n'),

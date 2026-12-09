@@ -161,7 +161,7 @@ export function buildPreSendMessages({settings,mode,originalInput,progressionInp
   }
   add('本地缩圈候选地点单',candidates.map(c=>[c.code,c.label,c.metaTag,c.standardPath].filter(Boolean).join(' | ')).join('\n'));
   add('本轮数据库剧情推进',progressionInput);
-  return buildTaskMessages({instructions:taskSystemPrompt(settings,'timePlace'),materials,
+  return buildTaskMessages({settings, instructions:taskSystemPrompt(settings,mode === 'global' ? 'timePlaceGlobal' : 'timePlaceLight'),materials,
     command:'结合本轮玩家输入和剧情推进，按约定格式返回时地、天气与适用的候选编号。'+
       (scope.target ? (scope.changed ? '已跨时段；上次去向只作旧记录，请用当前有效的排班、总结或新动向核定目标人物，有缺仍填未知。' :
         '单独核对这次找的目标人物，优先采用最近的可信角色轨迹。') : '本轮没有需要核定的目标人物，目标人物状态填无。')+

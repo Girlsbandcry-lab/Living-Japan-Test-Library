@@ -328,7 +328,7 @@ export function buildAreaSuggestionMessages(input) {
   const dossier = steppedDossierParts(input);
   const areaCatalogText = formatSelectedLargeAreasCatalog(input.selectedAreas);
   return buildTaskMessages({
-    instructions:taskSystemPrompt(input.settings,'castAreas'), includeStory:input.includeStory,
+    settings:input.settings, instructions:taskSystemPrompt(input.settings,'castAreas'), includeStory:input.includeStory,
     materials:[...dossier, '【所选范围大生活带目录（含一句话介绍）】\n' + areaCatalogText],
     command:['请按本次目录为所选人物推荐片区。',input.userHint].filter(Boolean).join('\n'),
   });

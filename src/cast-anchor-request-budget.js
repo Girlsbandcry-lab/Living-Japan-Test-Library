@@ -9,7 +9,7 @@ export function createAnchorBudgetSource({areaRequestInput, candidateRequestInpu
   function candidateBatch(input) {
     const key = JSON.stringify([input.targetCharacters, input.characterDossierParts ?? input.characterDossierText,
       input.selectedAreas.map(a => [a.areaKey,a.code]), input.userFeedback, input.includeStory, input.maxTokenBudget ?? 22000,
-      taskSystemPrompt(input.settings,'castPlaces')]);
+      taskSystemPrompt(input.settings,'castPlaces'), input.settings?.subApiPersonaEnabled === true && input.settings.subApiPersona]);
     if (!last || last.catalog !== input.catalog || last.data !== input.data || last.key !== key) {
       const record = {catalog:input.catalog, data:input.data, key};
       record.pending = prepareCandidateBatch(input).catch(error => { if (last === record) last = null; throw error; });

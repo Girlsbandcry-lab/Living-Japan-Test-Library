@@ -530,7 +530,7 @@ export function buildSurveyEvalMessages({
   ].filter(Boolean).join('\n');
 
   return buildTaskMessages({
-    instructions:[taskSystemPrompt(settings,'workbenchSurvey'),format].join('\n\n'),
+    settings, instructions:[taskSystemPrompt(settings,'workbenchSurvey'),format].join('\n\n'),
     materials,
     command:['评估本次开局问卷，给出建议与待写清单。',customIdea].filter(Boolean).join('\n'),
   });
@@ -586,7 +586,7 @@ export function buildStatelessChecklistBatchMessages({
   ].filter(Boolean).join('\n');
 
   return buildTaskMessages({
-    instructions:[taskSystemPrompt(settings,'workbenchChecklist'),format].join('\n\n'), materials, command,
+    settings, instructions:[taskSystemPrompt(settings,'workbenchChecklist'),format].join('\n\n'), materials, command,
   });
 }
 
@@ -646,7 +646,7 @@ export function buildDiscussionTurnMessages({
       content: String(m.text || m.content),
     }));
 
-  return buildTaskMessages({instructions:taskSystemPrompt(settings,'workbenchDiscussion'), materials,
+  return buildTaskMessages({settings, instructions:taskSystemPrompt(settings,'workbenchDiscussion'), materials,
     history:recentTurns, command:finalUserText, latestQuestion:finalUserText});
 }
 
@@ -662,7 +662,7 @@ export function buildSummaryDraftMessages({
     .join('\n\n');
 
   return buildTaskMessages({
-    instructions:[taskSystemPrompt(settings,'workbenchSummary'),
+    settings, instructions:[taskSystemPrompt(settings,'workbenchSummary'),
       '输出格式：TITLE: 阶段共识：一句话概括本轮敲定的核心空间规则\n=== BODY ===\n分条列出已拍板的空间层级、材质基调与命名共识。\n=== END ==='].join('\n\n'),
     materials:[`作品名称：${draft?.title || '《未命名作品》'}`,
       worldNotes.trim() && `文风底线：${worldNotes}`, '【待提炼讨论原文】\n' + transcript],

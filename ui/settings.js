@@ -526,8 +526,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
           select('castOffstageInterval', String(value.castOffstageInterval ?? 0),
             [['0','按生活时段推进'], ['6','同一时段满 6 轮也推进']]));
         castRows += renderRichRow(
-          `<span class="lj-subrow-accent">↳ 回复后角色定位接口</span>`,
-          `<select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="postReplyCast" aria-label="后台记录角色位置副接口">${buildSubApiBindingOptionsHtml(value, bindings.postReplyCast)}</select>`,
+          `<span class="lj-subrow-accent">↳ 回复后角色定位与场外生活</span>`,
+          `<select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="postReplyCast" aria-label="回复后角色定位与场外生活副接口">${buildSubApiBindingOptionsHtml(value, bindings.postReplyCast)}</select>`,
           '',
           'lj-mode-subrow'
         );
@@ -576,7 +576,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       const curWait = String(value.preSendFastSemanticTimeoutSec || 6);
       readingRows += renderRichRow(
         `<span class="lj-subrow-accent">↳ 发信前校准接口</span>`,
-        `<div class="lj-fuzzy-sub-controls"><select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="fuzzyTimePlace" aria-label="模糊时间与地点辅助识别副接口">${buildSubApiBindingOptionsHtml(value, bindings.fuzzyTimePlace)}</select>${select('preSendFastSemanticTimeoutSec', curWait, waitOpts)}</div>`,
+        `<div class="lj-fuzzy-sub-controls"><select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="fuzzyTimePlace" aria-label="发信前时空校准副接口">${buildSubApiBindingOptionsHtml(value, bindings.fuzzyTimePlace)}</select>${select('preSendFastSemanticTimeoutSec', curWait, waitOpts)}</div>`,
         '',
         'lj-mode-subrow'
       );
@@ -591,8 +591,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     // Group 3: 多渠道副接口预设库
     const activeSlots = [];
     if (castMode !== 'off') activeSlots.push(['anchorPlanner', '安排角色常驻据点 ＆ 速览世界书目录', '选址']);
-    if (castMode === 'sub_api') activeSlots.push(['postReplyCast', '每轮回复后：后台记录各角色位置', '后台角色位置']);
-    if (fuzzyOn) activeSlots.push(['fuzzyTimePlace', '发消息前：模糊时间与地点辅助识别', '模糊识别']);
+    if (castMode === 'sub_api') activeSlots.push(['postReplyCast', '回复后角色定位与场外生活', '回复后定位']);
+    if (fuzzyOn) activeSlots.push(['fuzzyTimePlace', '发信前时空校准', '发信前校准']);
     if (mode === 'author') activeSlots.push(['authorWorkbench', '作者独立制作台：AI 辅助创作', '制作台']);
 
     const usageNamesFor = targetRef => activeSlots
@@ -2386,6 +2386,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     s.subApiPresets,
     s.subApiBindings,
     s.taskSystemPrompts,
+    s.subApiPersona, s.subApiPersonaEnabled,
     interfaceMode(ui),
   ]);
   let observedCastSubApiSig = computeCastSubApiSig(settings());

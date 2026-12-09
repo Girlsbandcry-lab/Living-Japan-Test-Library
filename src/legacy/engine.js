@@ -1349,6 +1349,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     defaults.preSendFastSemanticTimeoutSec = Number.isFinite(rawFastTimeout)
       ? Math.min(20, Math.max(2, Math.round(rawFastTimeout)))
       : 6;
+    defaults.subApiPersona = typeof value.subApiPersona === 'string' && value.subApiPersona.trim() ? value.subApiPersona : '';
+    defaults.subApiPersonaEnabled = value.subApiPersonaEnabled === true;
     defaults.taskSystemPrompts = normalizeTaskSystemPrompts(value.taskSystemPrompts);
     const rawSub = value.subApi && typeof value.subApi === 'object' ? value.subApi : (defaults.subApi || {});
     defaults.subApi = normalizeSubApiConfig(rawSub);
