@@ -1,3 +1,4 @@
+import { educationAndWorkAnchors } from './cast-character-reader.js';
 // Permanent-anchor entry presentation, ownership, binding and persistence.
 import {
   ANCHOR_ENTRY_COMMENT,
@@ -69,12 +70,10 @@ export function buildAnchorWorldbookEntryText(characterAnchors = []) {
     if (homeStr) {
       lines.push(`  住处：${homeStr}`);
     }
-    if (char.workKind !== '无' && char.workOrSchool) {
-      const workStr = formatSlotWithNote(char.workOrSchool);
-      if (workStr) {
-        const label = char.workKind === '学校' ? '学校' : '工作';
-        lines.push(`  ${label}：${workStr}`);
-      }
+    const {school,work} = educationAndWorkAnchors(char);
+    for (const [label,place] of [['学校',school],['工作',work]]) {
+      const text = formatSlotWithNote(place);
+      if (text) lines.push(`  ${label}：${text}`);
     }
     const hangoutStrs = (Array.isArray(char.hangouts) ? char.hangouts : [])
       .map(formatSlotWithNote)
@@ -178,49 +177,14 @@ function syncBoundWorldDomIfActive(doc, isCurrentActiveCard, bookName) {
 }
 
 function upsertTopAnchorEntryInBookData(bookData, contentText) {
-  const data = bookData && typeof bookData === 'object' ? bookData : {};
-  const entriesObj = data.entries && typeof data.entries === 'object' ? data.entries : {};
-  data.entries = entriesObj;
-
+  const entriesObj = { ...bookData?.entries };
+  const data = { ...bookData, entries: entriesObj };
   const matchingKeys = Object.keys(entriesObj).filter(k => isOwnedAnchorWorldbookEntry(entriesObj[k]));
-
-  // Deduplicate any accidental extra anchor entries so they never stack
-  for (let i = 1; i < matchingKeys.length; i++) {
-    delete entriesObj[matchingKeys[i]];
-  }
-
-  const remainingEntries = Object.values(entriesObj).filter(e => e && typeof e === 'object');
-
-  if (matchingKeys.length > 0) {
-    const targetKey = matchingKeys[0];
-    const existing = entriesObj[targetKey];
-    existing.livingJapanOwned = 'anchor';
-    existing.comment = ANCHOR_ENTRY_COMMENT;
-    existing.content = contentText;
-    existing.constant = true;
-    existing.disable = false;
-    existing.position = 0; // Before Char Defs (角色定义前)
-    existing.order = 5;
-    existing.excludeRecursion = true;
-    existing.preventRecursion = true;
-    existing.delayUntilRecursion = 0;
-    existing.probability = 100;
-    existing.useProbability = true;
-    existing.addMemo = true;
-    existing.key = Array.isArray(existing.key) ? existing.key : [];
-    existing.keysecondary = Array.isArray(existing.keysecondary) ? existing.keysecondary : [];
-    return { data, createdNewEntry: false, uid: existing.uid };
-  }
-
-  const nextUid = nextEntryUid(entriesObj);
-
-  // Place visually at displayIndex 0 at top of World Info editor list
-  const hasZeroDisplay = remainingEntries.some(e => Number(e.displayIndex) === 0);
-  if (hasZeroDisplay) {
-    for (const e of remainingEntries) {
-      if (Number.isFinite(Number(e.displayIndex))) {
-        e.displayIndex = Number(e.displayIndex) + 1;
-      }
+  const nextUid = matchingKeys.length ? Number(entriesObj[matchingKeys[0]].uid ?? matchingKeys[0]) : nextEntryUid(entriesObj);
+  for (const key of matchingKeys) delete entriesObj[key];
+  if (!matchingKeys.length && Object.values(entriesObj).some(e => e && Number(e.displayIndex) === 0)) {
+    for (const [key, e] of Object.entries(entriesObj)) {
+      if (e && Number.isFinite(Number(e.displayIndex))) entriesObj[key] = { ...e, displayIndex: Number(e.displayIndex) + 1 };
     }
   }
 
@@ -269,7 +233,7 @@ function upsertTopAnchorEntryInBookData(bookData, contentText) {
     displayIndex: 0,
   };
 
-  return { data, createdNewEntry: true, uid: nextUid };
+  return { data, createdNewEntry: !matchingKeys.length, uid: nextUid };
 }
 
 /**

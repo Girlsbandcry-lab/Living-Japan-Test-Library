@@ -95,8 +95,14 @@ export async function aiQuickClassifyWorldbookEntries({
   const messages = [{role:'system',content:prompt},{role:'user',content:lines}];
   const frameSources = {directoryOnly:true};
   const request = {messages, signal, frameSources, maxTokens:60000, stream:false};
-  const response = send ? await send(request) :
-    await sendSubApiRequest({context,...readBatchApi(),...request,requireEndMarker:false,fetcher,customSender});
+  let response;
+  if (send) response = await send(request);
+  else {
+    const connection = readBatchApi();
+    const presetLimit = connection.config?.presetId || connection.config?.mode !== 'st_profile';
+    response = await sendSubApiRequest({context,...connection,...request,maxTokens:presetLimit ? connection.config?.maxTokens : request.maxTokens,
+      requireEndMarker:false,fetcher,customSender});
+  }
   const tags = parseWorldbookCategories(typeof response==='string'?response:response.text ?? response.content,books);
   remember(books,tags,prompt,storage);
   return tags;

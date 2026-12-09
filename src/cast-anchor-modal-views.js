@@ -1,3 +1,5 @@
+import { scopeBulkControls } from '../ui/scope-selection.js';
+import { anchorBudgetButton } from './cast-anchor-request-budget.js';
 import { esc } from '../ui/dom.js';
 import { comparePhoneticHeadNames, estimateEntryTokens } from './cast-character-reader.js';
 import { materializeCandidateSelection } from './cast-anchor-planner.js';
@@ -35,7 +37,7 @@ export function createAnchorViews({
               `<article class="lj-cmodal-char-card${crossPack ? ' is-cross-pack' : ''}" data-char-index="${idx}">` +
                 `<div class="lj-cmodal-char-head">` +
                   `<div class="lj-cmodal-char-title">` +
-                    `<strong>${esc(c.name)}</strong>` +
+                    `<label><input type="checkbox" data-delete-person="${esc(c.name)}" aria-label="选择${esc(c.name)}" ${modalState.deleteSelection?.has(c.name) ? 'checked' : ''}> <strong>${esc(c.name)}</strong></label>` +
                     (aliasList.length ? `<span class="lj-cmodal-pill">简称：${esc(aliasList.join('、'))}</span>` : '') +
                     (c.isPlayerPersona ? `<span class="lj-cmodal-pill is-ok">玩家角色</span>` : '') +
                     (crossPack ? `<span class="lj-cmodal-pill is-muted" title="该角色据点属于其他地区包，已完整保留不误删">非当前地图区域</span>` : '') +
@@ -49,12 +51,10 @@ export function createAnchorViews({
                   `<span class="lj-cmodal-slot-copy">🏠 住处：${formatSlotDisplay(c.home)}</span>` +
                   `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="overview-map-pick" data-char-idx="${idx}" data-slot="home">去地图换点 ↗</button>` +
                 `</div>` +
-                (c.workKind !== '无' && c.workOrSchool?.path
-                  ? `<div class="lj-cmodal-slot-line">` +
-                      `<span class="lj-cmodal-slot-copy">${c.workKind === '学校' ? '🏫 学校' : '🏢 工作'}：${formatSlotDisplay(c.workOrSchool)}</span>` +
-                      `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="overview-map-pick" data-char-idx="${idx}" data-slot="work">去地图换点 ↗</button>` +
-                    `</div>`
-                  : '') +
+                [['school','🏫 学校'],['work','🏢 工作／兼职']].filter(([slot])=>c[slot]?.path).map(([slot,label])=>
+                  `<div class="lj-cmodal-slot-line"><span class="lj-cmodal-slot-copy">${label}：${formatSlotDisplay(c[slot])}</span>` +
+                  `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="overview-map-pick" data-char-idx="${idx}" data-slot="${slot}">去地图换点 ↗</button></div>`
+                ).join('') +
                 (c.hangouts?.length
                   ? c.hangouts.map((h, hIdx) =>
                       `<div class="lj-cmodal-slot-line">` +
@@ -68,41 +68,39 @@ export function createAnchorViews({
           }).join('') +
         `</div>`
       : `<div class="lj-cmodal-empty-box">` +
-          `<strong>当前角色卡尚未写入常驻据点（住处／学校或工作／常去处）</strong>` +
-          `<p>点击右下主按钮进入「AI 三步引导选址」，或使用上方「＋ 纯手动建角色」零 AI 直接去地图挑点写入。</p>` +
+          `<strong>面板暂无已存人物</strong>` +
+          `<p>可以手动建角色，也可以让 AI 按所选资料规划据点。</p>` +
         `</div>`;
 
     const body =
       `<div class="lj-cmodal-overview-tools">` +
         `<button type="button" class="lj-cmodal-btn" data-anchor-action="jump-extra-books">📘 绑定额外参考世界书（已绑 ${modalState.extraLoadedBooks.length} / 共 ${extras.length} 本）</button>` +
-        `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="open-manual-create">＋ 纯手动建角色（零 AI 直选地图）</button>` +
+        `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="reset-picks">重置本轮勾选</button><button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="open-manual-create">＋ 纯手动建角色（零 AI 直选地图）</button>` +
       `</div>` +
-      cardsHtml;
+      (list.length ? `<div class="lj-cmodal-overview-tools"><button type="button" class="lj-cmodal-btn" data-anchor-action="delete-selected" ${modalState.deleteSelection?.size ? '' : 'disabled'}>删除勾选人物</button><button type="button" class="lj-cmodal-btn is-danger-subtle" data-anchor-action="clear-people">清空面板人物</button></div>` : '') +
+      cardsHtml +
+      (modalState.bookContainsAnchors ? `<details class="lj-cmodal-card" ${modalState.confirmBookCleanup ? 'open' : ''}><summary>世界书维护</summary>` +
+        (modalState.confirmBookCleanup ? `<p>从《${esc(modalState.primaryWorldbookLabel)}》移除已注入的据点条目？面板人物会保留。</p><button type="button" class="lj-cmodal-btn" data-anchor-action="cancel-book-cleanup">返回</button> <button type="button" class="lj-cmodal-btn is-danger-subtle" data-anchor-action="clean-injected-wb">确认移除据点条目</button>` :
+          `<button type="button" class="lj-cmodal-btn" data-anchor-action="request-book-cleanup">清理世界书内已注入据点条目</button>`) + '</details>' : '');
 
     const back = getBackNavigation();
     const foot =
       `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
+      (list.length ? `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="inject-panel" ${modalState.busy ? 'disabled' : ''}>${modalState.bookContainsAnchors ? '重新注入（覆盖已注入据点条目）' : '注入面板人物据点'}</button>` : '') +
       `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="enter-wizard">✦ 进入 AI 三步引导选址 →</button>`;
 
     return { body, foot };
   }
 
   function renderManualEditBodyAndFoot() {
-    const d = modalState.manualDraft || {
-      editingKey: '',
-      name: '',
-      aliasesText: '',
-      workKind: '学校',
-      home: { path: '', placeName: '', storyName: '', note: '' },
-      work: { path: '', placeName: '', storyName: '', note: '' },
-      hangout: { path: '', placeName: '', storyName: '', note: '' },
-    };
+    const d = modalState.manualDraft || {name:'', aliasesText:'', hangouts:[{}]};
     const slotDefs = [
-      ['home', '🏠 住处（小生活带／住宅街区／站前）', d.home, '例：雪乃的海滨高层公寓', '例：离站步行六分钟的高层公寓'],
-      ...(d.workKind !== '无'
-        ? [['work', d.workKind === '学校' ? '🏫 学校（实名高校或虚构校名投影点）' : '🏢 工作地点', d.work, d.workKind === '学校' ? '故事内校名（例：总武高中）' : '故事内单位名', '例：高二就读／社团活动室']]
-        : []),
-      ['hangout', '☕ 常去处（书店／咖啡馆／公园／商场等）', d.hangout, '故事内称呼（选填）', '例：放学后顺路看书买红茶'],
+      ['home', '🏠 住处', d.home, '故事内称呼（选填）', '例：离车站步行六分钟'],
+      ['school', '🏫 学校', d.school, '故事内校名', '例：高二就读／社团活动室'],
+      ['work', '🏢 工作／兼职', d.work, '故事内单位名', '例：放学后兼职'],
+      ...(d.hangouts || []).map((place,index)=>[
+        'hangout-'+index, '☕ 常去处'+(d.hangouts.length>1?' '+(index+1):''), place, '故事内称呼（选填）', '例：放学后顺路看书',
+      ]),
     ];
 
     const slotCardsHtml = slotDefs.map(([slotKey, title, slotObj, storyPh, notePh]) => {
@@ -115,6 +113,7 @@ export function createAnchorViews({
               `<div class="lj-cmodal-slot-bound">${slotObj?.path ? `已选实景路径：<b>${esc(slotObj.path)}</b>` : '<span class="lj-cmodal-muted">尚未选定地图点位，请点右侧去地图挑点或直接搜索</span>'}</div>` +
             `</div>` +
             `<div class="lj-cmodal-char-btns">` +
+              (slotObj?.path || slotKey.startsWith('hangout-') ? `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="clear-manual-slot" data-slot="${slotKey}">${slotKey.startsWith('hangout-') ? '移除' : '清空'}</button>` : '') +
               `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="toggle-manual-search" data-slot="${slotKey}">${searchingThis ? '收起快搜' : '快搜地点'}</button>` +
               `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="manual-map-pick" data-slot="${slotKey}">🗺 去地图／地区页挑点 ↗</button>` +
             `</div>` +
@@ -144,24 +143,18 @@ export function createAnchorViews({
 
     const body =
       `<section class="lj-cmodal-card">` +
-        `<div class="lj-cmodal-three-col">` +
+        `<div class="lj-cmodal-two-col">` +
           `<label class="lj-cmodal-field"><span>角色标准全名（必填）</span><input type="text" class="lj-cmodal-input" data-manual-field="name" value="${esc(d.name)}" placeholder="例：雪之下雪乃" /></label>` +
           `<label class="lj-cmodal-field"><span>${tip('故事内常用简称（逗号分隔）', '填写后，聊天气泡或尾签无论写简称“雪乃”还是全名“雪之下雪乃”，都会自动合并为同一角色。')}</span><input type="text" class="lj-cmodal-input" data-manual-field="aliasesText" value="${esc(d.aliasesText)}" placeholder="例：雪乃, 雪之下" /></label>` +
-          `<div class="lj-cmodal-field"><span>日常身份（切「无」自动收起学校/工作栏）</span>` +
-            `<div class="lj-cmodal-seg">` +
-              [['学校', '学校'], ['工作', '工作'], ['无', '无校/职']].map(([val, lbl]) =>
-                `<button type="button" class="${d.workKind === val ? 'is-on' : ''}" data-anchor-action="set-manual-workkind" data-kind="${val}">${esc(lbl)}</button>`
-              ).join('') +
-            `</div>` +
-          `</div>` +
         `</div>` +
       `</section>` +
-      slotCardsHtml;
+      slotCardsHtml +
+      `<button type="button" class="lj-cmodal-btn" data-anchor-action="add-manual-hangout">＋ 添加常去处</button>`;
 
     const back = getBackNavigation();
     const foot =
       `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
-      `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="save-manual-char" ${modalState.busy ? 'disabled' : ''}>✓ 保存此角色并写入主世界书</button>`;
+      `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="save-manual-char" ${modalState.busy ? 'disabled' : ''}>✓ 保存到面板人物</button>`;
 
     return { body, foot };
   }
@@ -369,7 +362,7 @@ export function createAnchorViews({
         return 0;
       });
     if (!filtered.length) return `<div class="lj-cmodal-muted" style="grid-column:1/-1;padding:10px;text-align:center;">无匹配市区町村</div>`;
-    return filtered.slice(0, 180).map(s => {
+    return filtered.map(s => {
       const on = modalState.selectedScopeIds.has(s.id);
       const labelText = s.groupName ? `${s.groupName} · ${s.name}` : s.name;
       return (
@@ -385,7 +378,7 @@ export function createAnchorViews({
     const back = getBackNavigation();
     if (modalState.step2Phase === 'streaming') {
       return {
-        body: renderStreamingPanelHtml('正在阅读所选设定，为每名角色分配「居住／学校或工作／休闲」三槽大生活带…'),
+        body: renderStreamingPanelHtml('正在阅读所选设定，为每名角色分配「居住／学校／工作／休闲」四槽大生活带…'),
         foot: `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>`,
       };
     }
@@ -428,6 +421,7 @@ export function createAnchorViews({
           (modalState.inlineScopeDrawerOpen
             ? `<div class="lj-cmodal-extra-drawer">` +
                 `<div class="lj-cmodal-extra-head">` +
+                  scopeBulkControls(modalState.scopeIndex?.groups || []) +
                   `<input type="search" class="lj-cmodal-input" data-inline-scope-search value="${esc(modalState.scopeQuery)}" placeholder="搜索都县或市区町村名称…" aria-label="搜索行政区" />` +
                   `<select class="lj-cmodal-select is-mini" data-inline-scope-sort aria-label="行政区排序">` +
                     `<option value="default"${modalState.scopeSortMode === 'default' ? ' selected' : ''}>默认排序</option>` +
@@ -451,21 +445,15 @@ export function createAnchorViews({
 
       const foot =
         `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
+        anchorBudgetButton('areas') +
         `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="run-step2-suggest" ${modalState.loadingAreas || !modalState.scopedAreas.length ? 'disabled' : ''}>` +
-          `${modalState.loadingAreas ? '正在加载生活带…' : '✦ 让 AI 按角色分配三槽生活片区 →'}` +
+          `${modalState.loadingAreas ? '正在加载生活带…' : '✦ 让 AI 按角色分配四槽生活片区 →'}` +
         `</button>`;
       return { body, foot };
     }
 
     // step2Phase === 'slots'
     const allAreas = modalState.scopedAreas;
-    const uniqueDrillKeys = new Set();
-    for (const c of modalState.suggestedCharacters) {
-      for (const k of c.homeAreaKeys || []) uniqueDrillKeys.add(k);
-      if (c.workKind !== '无') for (const k of c.workAreaKeys || []) uniqueDrillKeys.add(k);
-      for (const k of c.leisureAreaKeys || []) uniqueDrillKeys.add(k);
-    }
-
     const renderSlotAreaRow = (c, cIdx, slotField, slotTitle) => {
       const pickedKeys = Array.isArray(c[slotField]) ? c[slotField] : [];
       const recReasonByKey = new Map((c.recommendations || []).map(r => [r.areaKey, r.reason]));
@@ -502,48 +490,31 @@ export function createAnchorViews({
             `<strong>${esc(c.name)}</strong>` +
             `<input type="text" class="lj-cmodal-input is-inline-alias" data-step2-alias="${cIdx}" value="${esc(c.aliasesText || '')}" placeholder="简称（例：雪乃）" aria-label="${esc(c.name)}常用简称" />` +
           `</div>` +
-          `<div class="lj-cmodal-seg is-compact">` +
-            [['学校', '学校'], ['工作', '工作'], ['无', '无校/职']].map(([k, lbl]) =>
-              `<button type="button" class="${c.workKind === k ? 'is-on' : ''}" data-anchor-action="set-step2-workkind" data-char-idx="${cIdx}" data-kind="${k}">${esc(lbl)}</button>`
-            ).join('') +
-          `</div>` +
         `</div>` +
         (c.profile ? `<div class="lj-cmodal-entry-sub">${esc(c.profile)}</div>` : '') +
         renderSlotAreaRow(c, cIdx, 'homeAreaKeys', '🏠 居住片区') +
-        (c.workKind !== '无'
-          ? renderSlotAreaRow(c, cIdx, 'workAreaKeys', c.workKind === '学校' ? '🏫 学校片区' : '🏢 工作片区')
-          : '') +
+        renderSlotAreaRow(c, cIdx, 'schoolAreaKeys', '🏫 学校片区') +
+        renderSlotAreaRow(c, cIdx, 'workAreaKeys', '🏢 工作／兼职片区') +
         renderSlotAreaRow(c, cIdx, 'leisureAreaKeys', '☕ 休闲片区') +
         `<input type="text" class="lj-cmodal-input is-compact" data-step2-char-pref="${cIdx}" value="${esc(c.prefText || '')}" placeholder="该角色单人微调要求（选填，例：学校故事名叫总武高中，常去安静书店）…" />` +
       `</article>`
     ).join('');
 
     const body =
-      renderAiTraceBarHtml(2, { retryAction: 'run-step2-suggest', retryLabel: '↻ 重新生成三槽片区' }) +
+      renderAiTraceBarHtml(2, { retryAction: 'run-step2-suggest', retryLabel: '↻ 重新生成四槽片区' }) +
       `<div class="lj-cmodal-overview-tools">` +
-        `<span class="lj-cmodal-muted">可随时增删每名角色各槽位的大生活带，切「无校/职」会自动收起中间槽位。</span>` +
+        `<span class="lj-cmodal-muted">各槽都可留空。</span>` +
         (typeof beginScopePick === 'function'
           ? `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="jump-main-scope-pick">＋ 去地区页增选其他行政区 ↗</button>`
           : '') +
       `</div>` +
       charCards;
 
-    let drillDirTokens = 0;
-    for (const ak of uniqueDrillKeys) {
-      const area = modalState.scopedAreaByKey.get(ak);
-      const pts = Math.max(8, Math.min(180, Number(area?.childCount) || 28));
-      drillDirTokens += Math.round(pts * 18 + 90);
-    }
-    let dossierTokens = 650;
-    for (const k of modalState.selectedWorldKeys) dossierTokens += Math.min(700, modalState.wbByKey.get(k)?.estTokens || 0);
-    for (const k of modalState.selectedCharKeys) dossierTokens += Math.min(950, modalState.wbByKey.get(k)?.estTokens || 0);
-    const estStep3SendTokens = Math.min(22000, drillDirTokens) + dossierTokens;
-
     const foot =
       `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
       `<div class="lj-cmodal-foot-right">` +
-        `<span class="lj-cmodal-muted">下钻 ${uniqueDrillKeys.size} 个片区 · 预计发送约 ${formatTokens(estStep3SendTokens)}（已排除街角零碎小店）</span>` +
-        `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="run-step3-propose" ${!uniqueDrillKeys.size ? 'disabled' : ''}>✦ 下钻这些片区，生成具体候选据点 →</button>` +
+        anchorBudgetButton('places') +
+        `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="run-step3-propose" ${!modalState.suggestedCharacters.length ? 'disabled' : ''}>✦ 下钻这些片区，生成具体候选据点 →</button>` +
       `</div>`;
 
     return { body, foot };
@@ -568,14 +539,16 @@ export function createAnchorViews({
     for (const c of modalState.batchCandidates) {
       const m = materializeCandidateSelection(c);
       if (!m) continue;
-      pushSlot(m.name, 'work', m.workKind === '学校' ? '学校' : '单位', m.workOrSchool);
+      pushSlot(m.name, 'school', '学校', m.school);
+      pushSlot(m.name, 'work', '工作地', m.work);
       pushSlot(m.name, 'home', '住处', m.home);
-      if (m.hangouts?.[0]) pushSlot(m.name, 'hangout', '常去处', m.hangouts[0]);
+      for (const place of m.hangouts || []) pushSlot(m.name, 'hangout', '常去处', place);
     }
     for (const c of modalState.draftCharacters) {
-      pushSlot(c.name, 'work', c.workKind === '学校' ? '学校' : '单位', c.workOrSchool);
+      pushSlot(c.name, 'school', '学校', c.school);
+      pushSlot(c.name, 'work', '工作地', c.work);
       pushSlot(c.name, 'home', '住处', c.home);
-      if (c.hangouts?.[0]) pushSlot(c.name, 'hangout', '常去处', c.hangouts[0]);
+      for (const place of c.hangouts || []) pushSlot(c.name, 'hangout', '常去处', place);
     }
     return out.slice(0, 8);
   }
@@ -584,17 +557,12 @@ export function createAnchorViews({
     const back = getBackNavigation();
     if (modalState.step3Streaming) {
       return {
-        body: renderStreamingPanelHtml('正在下钻所选片区目录，为每名角色挑选「住处／学校或工作／常去处」具体候选点…'),
+        body: renderStreamingPanelHtml('正在下钻所选片区目录，为每名角色挑选「住处／学校／工作／常去处」具体候选点…'),
         foot: `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>`,
       };
     }
 
     const cardsHtml = modalState.batchCandidates.map((cand, cIdx) => {
-      const homeSel = cand.homeCandidates?.[cand.selectedHomeIdx ?? 0] || null;
-      const workSel = cand.workKind === '无' ? null : (cand.workCandidates?.[cand.selectedWorkIdx ?? 0] || null);
-      const hangIdxs = Array.isArray(cand.selectedHangoutIndices) ? cand.selectedHangoutIndices : [0];
-      const primaryHangIdx = hangIdxs[0] ?? 0;
-      const hangSel = cand.hangoutCandidates?.[primaryHangIdx] || null;
       const reuseOptions = collectPeerReuseTargets(cand.name);
       const aliasStr = Array.isArray(cand.aliases) ? cand.aliases.join(', ') : String(cand.aliases || '');
 
@@ -604,11 +572,6 @@ export function createAnchorViews({
             `<div class="lj-cmodal-char-title">` +
               `<strong>${esc(cand.name)}</strong>` +
               `<input type="text" class="lj-cmodal-input is-inline-alias" data-step3-alias="${cIdx}" value="${esc(aliasStr)}" placeholder="故事常用简称（例：雪乃）" aria-label="${esc(cand.name)}常用简称" />` +
-            `</div>` +
-            `<div class="lj-cmodal-seg is-compact">` +
-              [['学校', '学校'], ['工作', '工作'], ['无', '无校/职']].map(([k, lbl]) =>
-                `<button type="button" class="${cand.workKind === k ? 'is-on' : ''}" data-anchor-action="set-step3-workkind" data-char-idx="${cIdx}" data-kind="${k}">${esc(lbl)}</button>`
-              ).join('') +
             `</div>` +
           `</div>` +
 
@@ -621,76 +584,19 @@ export function createAnchorViews({
               `</div>`
             : '') +
 
-          // Slot 1: Home
-          `<div class="lj-cmodal-cand-block">` +
-            `<div class="lj-cmodal-cand-head">` +
-              `<strong>🏠 住处候选</strong>` +
-              `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="step3-map-pick" data-char-idx="${cIdx}" data-slot="home">🗺 去地图／地区页挑 ↗</button>` +
-            `</div>` +
-            `<div class="lj-cmodal-cand-chips">` +
-              (cand.homeCandidates || []).map((hc, hIdx) =>
-                `<button type="button" class="lj-cmodal-cand-chip${(cand.selectedHomeIdx ?? 0) === hIdx ? ' is-on' : ''}" data-anchor-action="pick-step3-cand" data-char-idx="${cIdx}" data-slot="home" data-cand-idx="${hIdx}">` +
-                  `<strong>${(cand.selectedHomeIdx ?? 0) === hIdx ? '● ' : '○ '}${esc(hc.placeName || hc.path)}</strong>` +
-                  `<small>${esc(hc.path)}${hc.note ? ` · ${esc(hc.note)}` : ''}</small>` +
-                `</button>`
-              ).join('') +
-            `</div>` +
-            (homeSel
-              ? `<div class="lj-cmodal-two-col">` +
-                  `<input type="text" class="lj-cmodal-input is-compact" data-step3-slot-edit="${cIdx}:home:storyName" value="${esc(homeSel.storyName || '')}" placeholder="住处故事内称呼（选填）" />` +
-                  `<input type="text" class="lj-cmodal-input is-compact" data-step3-slot-edit="${cIdx}:home:note" value="${esc(homeSel.note || '')}" placeholder="居住形态备注" />` +
-                `</div>`
-              : '') +
-          `</div>` +
-
-          // Slot 2: School / Work (auto-collapsed when '无')
-          (cand.workKind !== '无'
-            ? `<div class="lj-cmodal-cand-block">` +
-                `<div class="lj-cmodal-cand-head">` +
-                  `<strong>${cand.workKind === '学校' ? '🏫 学校候选' : '🏢 工作候选'}</strong>` +
-                  `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="step3-map-pick" data-char-idx="${cIdx}" data-slot="work">🗺 去地图／地区页挑 ↗</button>` +
-                `</div>` +
-                `<div class="lj-cmodal-cand-chips">` +
-                  (cand.workCandidates || []).map((wc, wIdx) =>
-                    `<button type="button" class="lj-cmodal-cand-chip${(cand.selectedWorkIdx ?? 0) === wIdx ? ' is-on' : ''}" data-anchor-action="pick-step3-cand" data-char-idx="${cIdx}" data-slot="work" data-cand-idx="${wIdx}">` +
-                      `<strong>${(cand.selectedWorkIdx ?? 0) === wIdx ? '● ' : '○ '}${esc(wc.storyName ? `${wc.storyName} → ${wc.placeName || wc.path}` : (wc.placeName || wc.path))}</strong>` +
-                      `<small>${esc(wc.path)}${wc.note ? ` · ${esc(wc.note)}` : ''}</small>` +
-                    `</button>`
-                  ).join('') +
-                `</div>` +
-                (workSel
-                  ? `<div class="lj-cmodal-two-col">` +
-                      `<input type="text" class="lj-cmodal-input is-compact" data-step3-slot-edit="${cIdx}:work:storyName" value="${esc(workSel.storyName || '')}" placeholder="故事内校名／单位名（例：总武高中）" />` +
-                      `<input type="text" class="lj-cmodal-input is-compact" data-step3-slot-edit="${cIdx}:work:note" value="${esc(workSel.note || '')}" placeholder="身份或单位备注" />` +
-                    `</div>`
-                  : '') +
-              `</div>`
-            : '') +
-
-          // Slot 3: Hangouts (1~2)
-          `<div class="lj-cmodal-cand-block">` +
-            `<div class="lj-cmodal-cand-head">` +
-              `<strong>☕ 常去处候选（可勾 1～2 处）</strong>` +
-              `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="step3-map-pick" data-char-idx="${cIdx}" data-slot="hangout">🗺 去地图／地区页挑 ↗</button>` +
-            `</div>` +
-            `<div class="lj-cmodal-cand-chips">` +
-              (cand.hangoutCandidates || []).map((gc, gIdx) => {
-                const on = hangIdxs.includes(gIdx);
-                return (
-                  `<button type="button" class="lj-cmodal-cand-chip${on ? ' is-on' : ''}" data-anchor-action="pick-step3-cand" data-char-idx="${cIdx}" data-slot="hangout" data-cand-idx="${gIdx}">` +
-                    `<strong>${on ? '☑ ' : '☐ '}${esc(gc.placeName || gc.path)}</strong>` +
-                    `<small>${esc(gc.path)}${gc.note ? ` · ${esc(gc.note)}` : ''}</small>` +
-                  `</button>`
-                );
-              }).join('') +
-            `</div>` +
-            (hangSel
-              ? `<div class="lj-cmodal-two-col">` +
-                  `<input type="text" class="lj-cmodal-input is-compact" data-step3-slot-edit="${cIdx}:hangout:storyName" value="${esc(hangSel.storyName || '')}" placeholder="首要常去处故事称呼（选填）" />` +
-                  `<input type="text" class="lj-cmodal-input is-compact" data-step3-slot-edit="${cIdx}:hangout:note" value="${esc(hangSel.note || '')}" placeholder="日常休闲习惯备注" />` +
-                `</div>`
-              : '') +
-          `</div>` +
+          [['home','住处','selectedHomeIdx'],['school','学校','selectedSchoolIdx'],['work','工作／兼职','selectedWorkIdx'],['hangout','常去处','selectedHangoutIndices']].map(([slot,label,field])=>{
+            const candidates=cand[slot+'Candidates'] || [];
+            const selected=slot==='hangout' ? (cand[field] || []) : [cand[field] ?? -1];
+            const chips=candidates.map((place,index)=>{
+              const active=selected.includes(index);
+              return `<button type="button" class="lj-cmodal-cand-chip${active?' is-on':''}" aria-pressed="${active}" data-anchor-action="pick-step3-cand" data-char-idx="${cIdx}" data-slot="${slot}" data-cand-idx="${index}"><strong>${active?'●':'○'} ${esc(place.storyName || place.placeName || place.path)}</strong><small>${esc(place.path)}${place.note?' · '+esc(place.note):''}</small></button>`;
+            }).join('');
+            const edits=selected.filter(i=>candidates[i]).map(i=>{
+              const place=candidates[i], prefix=cIdx+':'+slot+':'+i+':', caption=label+' '+(place.placeName || place.path);
+              return `<div class="lj-cmodal-two-col"><input type="text" class="lj-cmodal-input is-compact" data-step3-slot-edit="${prefix}storyName" aria-label="${esc(caption)}的故事称呼" value="${esc(place.storyName || '')}" placeholder="${esc(caption)} · 故事称呼" /><input type="text" class="lj-cmodal-input is-compact" data-step3-slot-edit="${prefix}note" aria-label="${esc(caption)}的备注" value="${esc(place.note || '')}" placeholder="备注" /></div>`;
+            }).join('');
+            return `<div class="lj-cmodal-cand-block"><div class="lj-cmodal-cand-head"><strong>${label}候选${slot==='hangout'?'（多选）':''}</strong><button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="step3-map-pick" data-char-idx="${cIdx}" data-slot="${slot}">去地图／地区页挑 ↗</button></div><div class="lj-cmodal-cand-chips">${chips}</div>${edits}</div>`;
+          }).join('') +
         `</article>`
       );
     }).join('');
@@ -709,15 +615,11 @@ export function createAnchorViews({
       partialRetryLabel: missingList.length ? `↻ 仅补齐剩余 ${missingList.length} 人` : '',
     });
 
-    const statsNote = modalState.batchDirectoryStats
-      ? `本次下钻 ${modalState.batchDirectoryStats.areaCount} 片区 · ${modalState.batchDirectoryStats.subzoneCount} 街区（单次目录约 ${formatTokens(modalState.batchDirectoryStats.estTokens)}）`
-      : '';
-
     const foot =
       `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
       `<div class="lj-cmodal-foot-right">` +
-        (statsNote ? `<span class="lj-cmodal-muted">${esc(statsNote)}</span>` : '') +
-        `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="commit-step3-anchors" ${modalState.busy || !modalState.batchCandidates.length ? 'disabled' : ''}>✓ 确认写入当前卡主世界书（${modalState.batchCandidates.length} 人）</button>` +
+        anchorBudgetButton(missingList.length ? 'missing' : 'places') +
+        `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="commit-step3-anchors" ${modalState.busy || !modalState.batchCandidates.length ? 'disabled' : ''}>${modalState.bookContainsAnchors ? '重新注入（覆盖已注入据点条目）' : '确认写入当前卡主世界书'}（${modalState.batchCandidates.length} 人）</button>` +
       `</div>`;
 
     return { body: partialNoticeHtml + traceBarHtml + cardsHtml, foot };
@@ -739,7 +641,8 @@ export function createAnchorViews({
           `<article class="lj-cmodal-char-card">` +
             `<div class="lj-cmodal-char-title"><strong>${esc(c.name)}</strong>${c.aliases?.length ? `<span class="lj-cmodal-pill">简称：${esc(c.aliases.join('、'))}</span>` : ''}</div>` +
             `<div class="lj-cmodal-slot-copy">🏠 ${formatSlotDisplay(c.home)}</div>` +
-            (c.workKind !== '无' && c.workOrSchool ? `<div class="lj-cmodal-slot-copy">${c.workKind === '学校' ? '🏫' : '🏢'} ${formatSlotDisplay(c.workOrSchool)}</div>` : '') +
+            (c.school?.path ? `<div class="lj-cmodal-slot-copy">🏫 学校：${formatSlotDisplay(c.school)}</div>` : '') +
+            (c.work?.path ? `<div class="lj-cmodal-slot-copy">🏢 工作／兼职：${formatSlotDisplay(c.work)}</div>` : '') +
             (c.hangouts || []).map(h => `<div class="lj-cmodal-slot-copy">☕ ${formatSlotDisplay(h)}</div>`).join('') +
           `</article>`
         ).join('') +

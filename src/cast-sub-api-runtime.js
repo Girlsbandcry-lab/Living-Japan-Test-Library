@@ -15,7 +15,7 @@ export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task
 //    - Instant zero-lag pass-through on timeout, error, or user clicking [跳过直接发].
 
 import { buildStandardAnchorPath } from './cast-anchor-planner.js';
-import { isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
+import { educationAndWorkAnchors, isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
 import { stripStandaloneCastTags } from './cast-prompt-rule.js';
 import {
   computeAssistantFloorSignature,
@@ -180,10 +180,8 @@ function buildCastExtractionMessages({
       const meta = [sl.storyName ? `故事称呼:${sl.storyName}` : '', sl.note || ''].filter(Boolean).join('·');
       return `${lbl}=${sl.path}${meta ? `（${meta}）` : ''}`;
     };
-    const hHint = fmtSlotHint('住处', ac.home);
-    if (hHint) anchorBits.push(hHint);
-    const wHint = fmtSlotHint(ac.workKind || '单位', ac.workOrSchool);
-    if (wHint) anchorBits.push(wHint);
+    const {school,work} = educationAndWorkAnchors(ac);
+    anchorBits.push(...[fmtSlotHint('住处',ac.home),fmtSlotHint('学校',school),fmtSlotHint('工作',work)].filter(Boolean));
     if (ac.hangouts?.length) {
       anchorBits.push(`常去=${ac.hangouts.map(h => {
         const meta = [h.storyName ? `故事称呼:${h.storyName}` : '', h.note || ''].filter(Boolean).join('·');
@@ -674,13 +672,12 @@ export async function buildLocalSemanticCandidates({
     }
   }
 
-  // 3) Character permanent anchors (住处 / 学校或工作 / 常去处, including storyName location aliases)
+  // 3) Character permanent anchors (住处 / 学校 / 工作 / 常去处, including storyName location aliases)
   for (const ac of castState?.anchoredCharacters || []) {
-    const slots = [
-      ac.home?.path ? { path: ac.home.path, tag: `${ac.name}住处`, storyName: ac.home.storyName, note: ac.home.note } : null,
-      ac.workOrSchool?.path ? { path: ac.workOrSchool.path, tag: `${ac.name}${ac.workKind || '单位'}`, storyName: ac.workOrSchool.storyName, note: ac.workOrSchool.note } : null,
-      ...(ac.hangouts || []).map(h => (h?.path ? { path: h.path, tag: `${ac.name}常去`, storyName: h.storyName, note: h.note } : null)),
-    ].filter(Boolean);
+    const {school,work} = educationAndWorkAnchors(ac);
+    const slots = [['住处',ac.home],['学校',school],['工作',work],...(ac.hangouts || []).map(h => ['常去',h])]
+      .filter(([,slot]) => slot?.path)
+      .map(([kind,slot]) => ({...slot,tag:ac.name + kind}));
     for (const sl of slots) {
       let resolvedEntity = null;
       if (catalog) {

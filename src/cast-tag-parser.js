@@ -1,3 +1,4 @@
+import { anchorDraftId, readAnchorDraft } from './cast-anchor-draft.js';
 // Phase 2 Step 1A: <ljworld_cast> 5th-channel parser, path resolver, per-floor snapshot tracker & native collapsible bubble formatter.
 import { foldSmartKey } from './smart-name-folding.js';
 import { structuredSceneFields } from './structured-scene-fields.js';
@@ -603,6 +604,9 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       })),
     ]);
     if (serial !== refreshSerial) return latestState;
+    const draft = readAnchorDraft(anchorDraftId(ctx));
+    const managed = Number.isInteger(draft?.managedThroughFloor);
+    if (managed) cardInfo.anchoredCharacters = draft.draftCharacters;
     if (!userInStory && Array.isArray(cardInfo.anchoredCharacters)) {
       cardInfo.anchoredCharacters = cardInfo.anchoredCharacters.filter(ac => !ac?.isPlayerPersona);
     }
@@ -625,6 +629,11 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     }
 
     let workingRows = parsedRows.slice();
+    if (managed && castFloorIndex <= draft.managedThroughFloor) {
+      const names = new Set(cardInfo.anchoredCharacters.flatMap(c => [c.name, ...(c.aliases || [])])
+        .map(name => foldSmartKey(name, { compactSpaces: true })));
+      workingRows = workingRows.filter(row => names.has(foldSmartKey(row.name, { compactSpaces: true })));
+    }
 
     // Canonicalize character nicknames/aliases back to standard full name using anchoredCharacters
     if (workingRows.length && Array.isArray(cardInfo.anchoredCharacters) && cardInfo.anchoredCharacters.length) {
@@ -671,7 +680,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
           isPresent: Boolean(idx === 0 && mainScene.place),
           isUnknown: !(idx === 0 && mainScene.place) && !ac.home?.path && !ac.hangouts?.[0]?.path,
         }));
-      } else if (cardInfo.playableCards?.length) {
+      } else if (!managed && cardInfo.playableCards?.length) {
         workingRows = cardInfo.playableCards.map(c => ({
           name: c.name,
           rawPlace: mainScene.place ? '在场' : '位置待确认',
@@ -944,9 +953,12 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       }
       const found = lookupAssistantFloorRows(chatKey, i, chat[i]);
       if (found?.rows?.length) {
+        const draft = readAnchorDraft(anchorDraftId(ctx));
+        const allowed = Number.isInteger(draft?.managedThroughFloor) && i <= draft.managedThroughFloor ?
+          new Set(draft.draftCharacters.flatMap(c => [c.name, ...(c.aliases || [])]).map(n => foldSmartKey(n, {compactSpaces:true}))) : null;
         return found.rows.filter(r => {
           const k = foldSmartKey(r?.name, { compactSpaces: true }) || r?.name || '';
-          return k && !ov.hiddenKeys.has(k);
+          return k && !ov.hiddenKeys.has(k) && (!allowed || allowed.has(k));
         });
       }
     }

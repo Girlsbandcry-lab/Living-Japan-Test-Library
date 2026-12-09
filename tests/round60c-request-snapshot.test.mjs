@@ -179,11 +179,20 @@ test('三个宽度和两种主题可点开取材清单，实际发出的讨论�
       script.textContent="import('/ui/workbench.js').then(m=>window.ready(m.openAuthorWorkbench),window.failed)";
       child.contentDocument.body.append(script);
     });
-    const sent=[];
-    const bridge={board:{id:'japan'},baseUrl:location.origin+'/',context:{},store:{read:()=>({livingJapanSettings:{
+    const sent=[], classifications=[];
+    const ids=Array.from({length:1024},(_,i)=>i);
+    const entries=Object.fromEntries(ids.map(uid=>[uid,{uid,comment:'目录条目'+uid,key:['短词'],constant:uid===0,content:'保密正文标记'+uid}]));
+    const bridge={board:{id:'japan'},baseUrl:location.origin+'/',context:{characterId:0,characters:[{data:{extensions:{world:'测试千条书'}}}]},store:{read:()=>({livingJapanSettings:{
       subApiPresets:[{id:'demo',name:'隔离浏览器预设'}],subApiBindings:{authorWorkbench:'custom:demo'}}})},
-      fetcher:async()=>({ok:true,json:async()=>({world_names:[],entries:{}})}),
-      copilotSendRequest:async req=>{sent.push(req);return {content:'已收到，本次只讨论。'};}};
+      fetcher:async(url,opts)=>({ok:true,json:async()=>String(url).endsWith('/list')?['测试千条书']:
+        {entries:JSON.parse(opts.body).name==='测试千条书'?entries:{}}}),
+      copilotSendRequest:async req=>{
+        if(req.messages.some(m=>m.content.includes('目录条目1023'))){
+          classifications.push(req);
+          return {content:'B1 | 故事事件 | '+ids.join(',')};
+        }
+        sent.push(req);return {content:'已收到，本次只讨论。'};
+      }};
     const api=await open({bridge});
     const find=selector=>api.shell.querySelector(selector);
     const ok=(value,reason)=>{if(!value)throw Error(width+' '+reason);};
@@ -192,6 +201,21 @@ test('三个宽度和两种主题可点开取材清单，实际发出的讨论�
       const css=document.querySelector('link[data-lj-workbench-css]');
       if (!css.sheet) await new Promise(resolve=>{css.onload=resolve;});
       ok(find('[data-wb-request-sources="survey"]'),'问卷取材');
+      ok(find('[data-wbp-filter="green"]').textContent.includes('1023'),'制作台绿灯目录齐全');
+      find('[data-wbp-filter="green"]').click();
+      const pick=find('[data-wbp-check]');
+      pick.click();ok(api.state.charBlueEntries.find(e=>e.uid===1).checked,'绿灯能选中');
+      const classify=find('[data-wbp-act="classify"]');
+      const before=classify.getBoundingClientRect();
+      find('[data-wbp-act="batch"]').click();
+      const after=classify.getBoundingClientRect();
+      ok(before.x===after.x && before.y===after.y,'批量抽屉推挤分类按钮');
+      find('[data-wb-book-picker] [popover]').hidePopover();
+      classify.click();
+      for(let i=0;i<40&&!find('[data-wbp-filter="ai:故事事件"]');i++)await tick();
+      ok(classifications.length===1 && !classifications[0].messages.some(m=>m.content.includes('保密正文标记')),'目录只单发一次且无正文');
+      ok(find('[data-wbp-filter="ai:故事事件"]')?.textContent.includes('1024'),'按 UID 细分类条数');
+      ok(!find('[data-wb-book-picker] .wb-token-estimate'),'目录分类不显示 token 胶囊');
       const draft=api.state.projects.get(api.state.activeKey).draft;
       draft.places=[{id:'p',name:'工程目录',body:'底库正文隔离标记'}];
       api.state.aiSubMode='workspace';

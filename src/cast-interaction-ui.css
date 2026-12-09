@@ -2418,3 +2418,21 @@ html[data-lj-host-theme="night"],
     animation: none;
   }
 }
+.lj-anchor-dialog .lj-cmodal-budget {
+  border:1px solid currentColor; border-radius:999px; padding:3px 9px; background:transparent;
+  color:#a33438; font:600 12px/1.35 system-ui,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap;
+  cursor:pointer; flex:none;
+}
+.lj-anchor-dialog[data-theme="night"] .lj-cmodal-budget {color:#ff9a9e}
+.lj-anchor-dialog .lj-cmodal-budget:disabled {color:var(--ljc-ink-muted);cursor:default}
+.lj-cmodal-budget-preview {
+  box-sizing:border-box; width:min(670px,94vw); max-height:80dvh; padding:0;
+  color:var(--ljc-ink); background:var(--ljc-paper-card); border:1px solid var(--ljc-border); border-radius:12px;
+}
+.lj-cmodal-budget-preview::backdrop {background:rgb(0 0 0 / 32%)}
+.lj-cmodal-budget-preview header {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ljc-hairline)}
+.lj-cmodal-budget-preview header button {font:inherit;color:inherit;background:transparent;border:1px solid var(--ljc-border);border-radius:6px;padding:3px 8px;cursor:pointer}
+.lj-cmodal-budget-preview>div {overflow:auto;max-height:calc(80dvh - 55px);padding:12px 14px}
+.lj-cmodal-budget-preview pre {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.5}
+
+.lj-cmodal-extra-drawer .lj-scope-bulk,.lj-cmodal-card .lj-scope-bulk{display:flex;gap:4px;flex-wrap:wrap}.lj-cmodal-card .lj-scope-bulk :is(button,select){font:inherit;color:inherit;background:var(--lj-cmodal-card);border:1px solid currentColor;border-radius:6px;padding:3px 6px}

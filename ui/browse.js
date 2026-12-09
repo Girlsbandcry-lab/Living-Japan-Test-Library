@@ -1,3 +1,4 @@
+import { scopeBulkControls, categoryScopeIds } from './scope-selection.js';
 import { administrativePlaceGroupId } from '../src/living-area-expansion.js';
 import { boardContainerLabel, boardContainerLevel } from '../src/board-region-containers.js';
 import {focusFavoriteIcon, focusFavoriteState, unassignedPlaceLabel} from './place-heading.js';
@@ -675,16 +676,19 @@ export function mountBrowser(ui) {
     const selectedSet = pick.selectedIds instanceof Set ? pick.selectedIds : new Set(pick.selectedIds || []);
     const curNode = current && current !== top ? known(current) : null;
     const curGroup = curNode ? groups.find(g => g.id === current || pathIds.includes(g.id)) : null;
+    const visibleGroups = curGroup ? [curGroup] : curNode && groups.some(g => g.regionName === (curNode?.name || curNode?.label))
+      ? groups.filter(g => g.regionName === (curNode.name || curNode.label)) : groups;
     const ctxKey = `${curGroup?.id || 'all'}::${groups.length}`;
     if (!(browseScopePinnedSet instanceof Set) || browseScopeContextKey !== ctxKey || browseScopePickRef !== pick) {
       browseScopeContextKey = ctxKey;
       browseScopePickRef = pick;
       browseScopePinnedSet = new Set(selectedSet);
     }
-    const activeScopes = (curGroup ? [curGroup] : groups)
+    const activeScopes = visibleGroups
       .flatMap(g => g.scopes.map(s => ({ ...s, groupName: g.name })));
     const q = String(query || '').trim().toLowerCase();
-    const filtered = activeScopes
+    const childScopes = activeScopes.filter(s => s.id === current || (s.cityName && s.cityName === (curNode?.name || curNode?.label)));
+    const filtered = (childScopes.length ? childScopes : activeScopes)
       .filter(s => !q || `${s.name} ${s.groupName} ${s.summary || ''}`.toLowerCase().includes(q))
       .sort((a, b) => {
         const pinDiff = Number(browseScopePinnedSet.has(b.id)) - Number(browseScopePinnedSet.has(a.id));
@@ -709,7 +713,7 @@ export function mountBrowser(ui) {
       `<div class="lj-browse-scope-checklist" data-browse-scope-checklist>` +
         `<div class="lj-browse-scope-head">` +
           `<strong>${esc(curGroup ? `${curGroup.name} · 紧凑单行勾选列表` : '全部行政区 · 紧凑单行勾选列表')}</strong>` +
-          `<div class="lj-browse-scope-tools">` +
+          `<div class="lj-browse-scope-tools">` + scopeBulkControls(visibleGroups) +
             `<span data-browse-scope-count>已选 ${selectedSet.size} 区</span>` +
             `<select class="lj-scope-sort-select" data-browse-scope-sort aria-label="行政区列表排序">` +
               `<option value="default"${browseScopeSortMode === 'default' ? ' selected' : ''}>默认顺序</option>` +
@@ -1247,6 +1251,14 @@ export function mountBrowser(ui) {
     }
   };
   root?.addEventListener('change', async event => {
+    if (event.target.matches('[data-scope-category]')) {
+      const wrap = event.target.closest('[data-browse-scope-checklist]');
+      const visible = new Set([...wrap.querySelectorAll('[data-cast-scope-checkbox]')].map(box => box.dataset.castScopeCheckbox));
+      const ids = categoryScopeIds(ui.state.castScopePick?.scopeIndex?.groups || [], visible, event.target.value);
+      event.target.value = '';
+      ui.bridge?.toggleCastScopePickIds?.(ids, 'add');
+      return;
+    }
     const scopeBox = event.target.closest('input[data-cast-scope-checkbox]');
     if (scopeBox) {
       const sid = scopeBox.dataset.castScopeCheckbox;
@@ -1294,6 +1306,11 @@ export function mountBrowser(ui) {
     const n = event.target.closest('button'); if (!n) return;
     try {
       if (n.disabled) return;
+      if (n.dataset.scopeBatch) {
+        const wrap = n.closest('[data-browse-scope-checklist]');
+        ui.bridge?.toggleCastScopePickIds?.([...wrap.querySelectorAll('[data-cast-scope-checkbox]')].map(box => box.dataset.castScopeCheckbox), n.dataset.scopeBatch);
+        return;
+      }
       if (n.dataset.browseScopeToggle) {
         ui.bridge?.toggleCastScopePickIds?.([n.dataset.browseScopeToggle], 'toggle');
         return;

@@ -1,8 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createAnchorWorkflow, anchorBatchConnection} from '../src/cast-anchor-modal-workflow.js';
-import {proposeCharacterAnchorCandidates} from '../src/cast-anchor-candidates.js';
+import {materializeCandidateSelection, proposeCharacterAnchorCandidates} from '../src/cast-anchor-candidates.js';
 import {resolveSubApiSlotConfig, writeSubApiPresetKey} from '../src/sub-api-client.js';
+
+import {parseSuggestedLargeAreasResponse} from '../src/cast-anchor-area-suggestion.js';
+import {parseAnchorWorldbookText} from '../src/cast-character-reader.js';
+import {buildAnchorWorldbookEntryText} from '../src/cast-anchor-worldbook.js';
+import {collectCastAnchors} from '../ui/map-cast-roster-rows.js';
 
 function setup() {
   const memory=new Map();
@@ -52,11 +57,11 @@ for(const action of ['删除','改挂','原编号更新']){
   });
 }
 
-test('四人候选的首批在途时改挂，已回两人的候选留下，后两人可另发，旧连接与新连接均无第二包',async()=>{
+test('四人候选整批单发，在途时改挂预设，原连接仍一次收回四人',async()=>{
   const {resolve,settings}=setup();
   const names=['春','夏','秋','冬'];
   const area={areaKey:'demo',label:'试验区',kind:'flat_bucket',entity:{id:'area',name:'试验区',livingAreaRole:'small'},directLeaves:[]};
-  const tx=delayedTransport(()=>names.slice(0,2).map(name=>[
+  const tx=delayedTransport(()=>names.map(name=>[
     '=== CANDIDATES ===', '角色全名: '+name,'单位类型: 无','住处候选1: B01 | 住处','=== END ===',
   ].join('\n')).join('\n'));
   const run=proposeCharacterAnchorCandidates({readBatchApi:anchorBatchConnection(resolve().binding,resolve),
@@ -67,8 +72,66 @@ test('四人候选的首批在途时改挂，已回两人的候选留下，后�
   tx.release();
   const result=await run;
   assert.equal(tx.calls.length,1);
-  assert.deepEqual(result.candidateSets.map(row=>row.name),names.slice(0,2));
-  assert.deepEqual(result.missingCharacterNames,names.slice(2));
-  assert.match(result.lastErrorMessage,/预设已更换/);
-  assert.equal(result.truncated,true);
+  assert.deepEqual(result.candidateSets.map(row=>row.name),names);
+  assert.deepEqual(result.missingCharacterNames,[]);
+  assert.equal(result.lastErrorMessage,'');
+  assert.equal(result.truncated,false);
+});
+
+const sampleNodes = new Map(['住宅街','学校','书店','公园','车站','食堂'].map((name,i) => {
+  const code = i ? 'P00'+i : 'B01';
+  return [code,{code,kind:i ? 'venue':'subzone',entity:{id:code,name,kind:i ? 'named_place':'life_area',livingAreaRole:i ? '' : 'small'},standardPath:'试验区·'+name}];
+}));
+const sampleAreas = [{areaKey:'K1',label:'北区'},{areaKey:'K2',label:'南区'}];
+function sampleBatch({targetCharacters}) {
+  return {batchAreas:sampleAreas,drilldown:{nodeByCode:sampleNodes,stats:{}},
+    messages:[{role:'user',content:targetCharacters.map(c => c.name).join('、')}]};
+}
+function sampleReply(name) {
+  const fields = name === '完全留空' ? ['住处候选: 无','学校候选: 无','工作候选: 无','常去候选: 无'] :
+    ['住处候选1: B01','学校候选1: P001 | 故事称呼=故事学院 | 就读','工作候选1: P002 | 周末兼职',
+     '常去候选1: P003','常去候选2: P004','常去候选3: P005'];
+  return ['=== CANDIDATES ===','角色全名: '+name,...fields,'=== END ==='].join('\n');
+}
+
+test('四项独立选填，从片区到三处常去、世界书回读及地图名录',async()=>{
+  const selection = parseSuggestedLargeAreasResponse(['=== CHAR_AREA ===','角色全名: 同时上学打工',
+    '居住大带: 无','学校大带: A01','工作大带: A02','休闲大带: 无','=== END ==='].join('\n'),
+    new Map([['A01',sampleAreas[0]],['A02',sampleAreas[1]]])).characters[0];
+  assert.deepEqual([selection.homeAreaKeys,selection.schoolAreaKeys,selection.workAreaKeys,selection.leisureAreaKeys],[[],['K1'],['K2'],[]]);
+  const names=['同时上学打工','完全留空','春','夏','秋'];
+  let sends=0;
+  const result=await proposeCharacterAnchorCandidates({selectedAreas:sampleAreas,targetCharacters:names.map(name=>({name})),
+    prepareBatch:sampleBatch, customSender:async({messages})=>{
+      sends++;return messages.at(-1).content.split('、').map(sampleReply).join('\n');
+    }});
+  assert.equal(sends,1);
+  assert.deepEqual(result.candidateSets.map(c=>c.name),names);
+  const [student,empty]=result.candidateSets;
+  student.selectedHangoutIndices=[0,1,2];
+  const fields=parseAnchorWorldbookText(buildAnchorWorldbookEntryText([student,empty].map(materializeCandidateSelection)));
+  assert.equal(fields[0].school.storyName,'故事学院');
+  assert.equal(fields[0].work.note,'周末兼职');
+  assert.deepEqual(collectCastAnchors({anchoredCharacters:fields}).map(x=>x.kind),['住处','学校','工作','常去','常去','常去']);
+  assert.deepEqual([fields[1].home,fields[1].school,fields[1].work,fields[1].hangouts],[null,null,null,[]]);
+  student.selectedHomeIdx=-1;student.selectedSchoolIdx=-1;student.selectedWorkIdx=-1;student.selectedHangoutIndices=[];
+  const cleared=materializeCandidateSelection(student);
+  assert.deepEqual([cleared.home,cleared.school,cleared.work,cleared.hangouts],[null,null,null,[]]);
+});
+
+test('上游确认输入过长才拆，缩小后不串人，普通错误不重发',async()=>{
+  const names=['春','夏','秋','冬','雪'];
+  const inputs={selectedAreas:sampleAreas,targetCharacters:names.map(name=>({name})),prepareBatch:sampleBatch,
+    subApiConfig:{mode:'custom_direct',viaTavern:false,url:'https://demo.example.invalid/v1',model:'test',stream:true}};
+  const attempts=[];
+  const result=await proposeCharacterAnchorCandidates({...inputs,fetcher:async(url,init)=>{
+    const group=JSON.parse(init.body).messages.at(-1).content.split('、');
+    attempts.push(group.length);
+    if(group.length===5) return Response.json({error:{code:'context_length_exceeded',message:'Too many tokens.'}},{status:400});
+    return Response.json({choices:[{message:{content:[...group.map(sampleReply),sampleReply('多报名字')].join('\n')},finish_reason:'stop'}]});
+  }});
+  assert.deepEqual(attempts,[5,3,2]);assert.deepEqual(result.candidateSets.map(c=>c.name),names);
+  let failures=0;
+  await assert.rejects(()=>proposeCharacterAnchorCandidates({...inputs,customSender:async()=>{failures++;throw Error('服务繁忙');}}),/服务繁忙/);
+  assert.equal(failures,1);
 });

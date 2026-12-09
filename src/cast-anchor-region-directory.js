@@ -73,10 +73,12 @@ export async function inspectSpatialRegionScopes(catalog, { data = {} } = {}) {
 
   // Peel macro `navigation-region` nodes (e.g. 关东地方 / 近畿地方) so `prefectureTop` always starts at 都道府县 level!
   const prefectureTop = [];
+  const regionByPrefecture = new Map();
   for (const node of rawAdminTop) {
     if (node.kind === 'navigation-region' || node.isNavigation || node.browseOnly) {
       const subPrefs = (await safeBrowse(node.id, { limit: 64, administrativeOnly: true }))
         .filter(p => p && isAdminDirectoryNode(p) && p.id !== catalog.unassignedId && isRegionAvailable(p));
+      for (const pref of subPrefs) regionByPrefecture.set(pref.id, cleanName(node));
       prefectureTop.push(...subPrefs);
     } else {
       prefectureTop.push(node);
@@ -95,7 +97,7 @@ export async function inspectSpatialRegionScopes(catalog, { data = {} } = {}) {
       if (top.isNavigation || top.browseOnly || top.kind === 'navigation-region') continue;
       const scope = { id: top.id, name: topName, fullLabel: topName, groupName: topName, summary: String(top.summary || '').trim(), node: top };
       scopeById.set(scope.id, scope);
-      groups.push({ id: top.id, name: topName, summary: String(top.summary || '').trim(), scopes: [scope] });
+      groups.push({ id: top.id, name: topName, regionName: regionByPrefecture.get(top.id), summary: String(top.summary || '').trim(), scopes: [scope] });
       continue;
     }
 
@@ -129,7 +131,7 @@ export async function inspectSpatialRegionScopes(catalog, { data = {} } = {}) {
     }
 
     if (expandedScopes.length) {
-      groups.push({ id: top.id, name: topName, summary: String(top.summary || '').trim(), scopes: expandedScopes });
+      groups.push({ id: top.id, name: topName, regionName: regionByPrefecture.get(top.id), summary: String(top.summary || '').trim(), scopes: expandedScopes });
     }
   }
 

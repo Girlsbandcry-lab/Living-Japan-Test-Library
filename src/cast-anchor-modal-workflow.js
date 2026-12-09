@@ -1,9 +1,13 @@
+import { anchorDraftId, readAnchorDraft, restoreAnchorDraft, saveAnchorDraft } from './cast-anchor-draft.js';
 import { makeSlottedMessage, worldbookFramePart } from './sub-api-preset-frame.js';
 import {cachedWorldbookCategories} from './worldbook-categories.js';
+import { createAnchorBudgetSource } from './cast-anchor-request-budget.js';
+import { buildAreaSuggestionMessages } from './cast-anchor-area-suggestion.js';
+import { prepareCandidateBatch } from './cast-anchor-candidates.js';
 import { esc } from '../ui/dom.js';
-import { readCharacterWorldbookCatalog } from './cast-character-reader.js';
+import { educationAndWorkAnchors, readCharacterWorldbookCatalog } from './cast-character-reader.js';
 import {
-  aiQuickClassifyWorldbookEntries, buildStandardAnchorPath, clearAllAnchorsFromPrimaryWorldbook,
+  aiQuickClassifyWorldbookEntries, buildStandardAnchorPath,
   collectForbiddenSharedWorldbookNames, inspectSpatialRegionScopes, loadLargeAreasForScopes,
   promoteHomeAnchorEntity, proposeCharacterAnchorCandidates, saveAnchorsToCharacterPrimaryWorldbook,
   suggestCharacterLargeAreas,
@@ -33,17 +37,16 @@ export function splitAliases(raw) {
 
 export function cloneAnchor(c) {
   const aliases = splitAliases(c?.aliases);
+  const {school,work} = educationAndWorkAnchors(c || {});
   return {
     name: String(c?.name || '').trim(),
     ...(aliases.length ? { aliases } : {}),
     ...(c?.isPlayerPersona ? { isPlayerPersona: true } : {}),
     profile: String(c?.profile || '').trim(),
     home: c?.home ? { ...c.home } : null,
-    workKind: c?.workOrSchool
-      ? (c.workKind === '学校' ? '学校' : '工作')
-      : (c?.workKind === '学校' || c?.workKind === '工作' ? c.workKind : '无'),
-    workOrSchool: c?.workOrSchool ? { ...c.workOrSchool } : null,
-    hangouts: Array.isArray(c?.hangouts) ? c.hangouts.filter(Boolean).slice(0, 2).map(h => ({ ...h })) : [],
+    school: school ? { ...school } : null,
+    work: work ? { ...work } : null,
+    hangouts: Array.isArray(c?.hangouts) ? c.hangouts.filter(Boolean).map(h => ({ ...h })) : [],
   };
 }
 
@@ -52,6 +55,8 @@ export function createAnchorWorkflow({
   inspectEnvironmentReadiness, fetcher, onSaved, keyStorage, currentSettings, resolvePlannerApi, setStatus,
   currentViewScrollKey, rememberScrolls, restoreScrolls, render, updateStreamingDomInPlace,
 }) {
+  const draftDefaults = structuredClone(modalState);
+  let contextSeq = 0;
   let areaLoadSeq = 0;
   let manualSearchSeq = 0;
 
@@ -62,6 +67,7 @@ export function createAnchorWorkflow({
     const seq = ++areaLoadSeq;
     const scopeIds = [...modalState.selectedScopeIds];
     if (!scopeIds.length) {
+      modalState.loadingAreas = false;
       modalState.scopedAreas = [];
       modalState.scopedAreaByKey = new Map();
       modalState.scopedAreaTokens = 0;
@@ -98,59 +104,68 @@ export function createAnchorWorkflow({
     }
   }
 
-  async function refreshChatCardContext({ preserveExistingDraft = true, extraBooksOverride = null } = {}) {
+  async function refreshChatCardContext({ preserveExistingDraft = true, extraBooksOverride = null, initialView } = {}) {
     const ctx = getContext?.() || {};
-    const sig = `${ctx.groupId || ''}::${ctx.characterId ?? ''}::${ctx.chatId || ''}`;
-    const sameChat = preserveExistingDraft && sig === modalState.chatSignature && modalState.wbEntries.length > 0;
+    const sig = anchorDraftId(ctx);
+    const seq = ++contextSeq;
+    const sameChat = preserveExistingDraft && sig === modalState.chatSignature && modalState.catalogReady;
+    const saved = sameChat ? null : readAnchorDraft(sig, keyStorage());
+    if (!sameChat) {
+      requests.activeAbort?.abort();
+      ++areaLoadSeq;
+      restoreAnchorDraft(modalState, saved, draftDefaults);
+      if (!saved && ['overview', 'wizard', 'manualEdit'].includes(initialView)) modalState.subView = initialView;
+      modalState.chatSignature = sig;
+      modalState.catalogReady = false;
+      modalState.step3Streaming = false;
+      modalState.scopedAreas = [];
+      modalState.scopedAreaByKey = new Map();
+      modalState.lastAiTrace = null;
+      modalState.lastReceipt = null;
+      modalState.deleteSelection = new Set();
+      modalState.confirmBookCleanup = false;
+      modalState.warnBanner = '';
+    }
     modalState.loadingContext = !sameChat;
     if (!sameChat) render({ preserveScroll: false });
 
     try {
       await refreshReadinessOnly();
+      if (seq !== contextSeq) return;
       modalState.forbiddenBookNames = collectForbiddenSharedWorldbookNames(ctx, document);
-      const nextExtras = Array.isArray(extraBooksOverride)
-        ? extraBooksOverride
-        : (sameChat ? modalState.extraLoadedBooks : []);
-
+      const nextExtras = extraBooksOverride ?? modalState.extraLoadedBooks;
       const wbCat = await readCharacterWorldbookCatalog(ctx, {
         includePersona: true,
         additionalBooks: nextExtras,
         doc: document,
       });
 
+      if (seq !== contextSeq || sig !== anchorDraftId(getContext?.())) return;
+      modalState.bookContainsAnchors = Boolean(wbCat.cards?.[0]?.hasAnchorEntry);
       modalState.cards = wbCat.cards || [];
       modalState.primaryWorldbookLabel = wbCat.cards?.[0]?.primaryWorldbook || '';
       modalState.availableWorldbooks = wbCat.availableWorldbooks || [];
       modalState.extraLoadedBooks = nextExtras;
       modalState.wbEntries = wbCat.entries || [];
       modalState.aiQuickTags = cachedWorldbookCategories(modalState.wbEntries,currentSettings(),keyStorage()) || new Map();
-      if (!sameChat && !extraBooksOverride) modalState.pickerState={};
       modalState.wbByKey = new Map(modalState.wbEntries.map(e => [e.entryKey, e]));
       modalState.routeGroups = wbCat.routeGroups || [];
       modalState.personaInfo = wbCat.persona || null;
 
       const validKeys = new Set(modalState.wbEntries.map(e => e.entryKey));
-      if (!sameChat && extraBooksOverride === null) {
-        modalState.chatSignature = sig;
-        modalState.selectedWorldKeys = new Set(wbCat.defaultWorldKeys || []);
-        modalState.selectedCharKeys = new Set(wbCat.defaultCharKeys || []);
+      modalState.selectedWorldKeys = new Set([...modalState.selectedWorldKeys].filter(k => validKeys.has(k)));
+      modalState.selectedCharKeys = new Set([...modalState.selectedCharKeys].filter(k => validKeys.has(k)));
+      if (!sameChat && !saved) {
         modalState.includeCardBio = Boolean(wbCat.defaultIncludeCardBio);
-        modalState.includePersona = false;
         modalState.draftCharacters = (wbCat.anchoredCharacters || []).map(cloneAnchor);
-      } else {
-        modalState.selectedWorldKeys = new Set([...modalState.selectedWorldKeys].filter(k => validKeys.has(k)));
-        modalState.selectedCharKeys = new Set([...modalState.selectedCharKeys].filter(k => validKeys.has(k)));
-        if (Array.isArray(wbCat.anchoredCharacters) && wbCat.anchoredCharacters.length && !modalState.draftCharacters.length) {
-          modalState.draftCharacters = wbCat.anchoredCharacters.map(cloneAnchor);
-        }
       }
-
       const cat = getCatalog?.();
       const engine = getEngine?.();
       if (cat && !modalState.scopeIndex) {
         modalState.scopeIndex = await inspectSpatialRegionScopes(cat, { data: engine?.data || {} });
       }
-      if (modalState.scopeIndex && modalState.selectedScopeIds.size === 0) {
+      if (seq !== contextSeq) return;
+      if (!sameChat && !saved && modalState.scopeIndex && modalState.selectedScopeIds.size === 0) {
         const stagePlace = getActiveStagePlace?.();
         const allScopes = (modalState.scopeIndex.groups || []).flatMap(g => g.scopes);
         let matched = null;
@@ -169,13 +184,15 @@ export function createAnchorWorkflow({
         }
         if (matched) modalState.selectedScopeIds.add(matched);
         else if (allScopes[0]) modalState.selectedScopeIds.add(allScopes[0].id);
-        await refreshScopedLargeAreas();
       }
+      if (!sameChat) await refreshScopedLargeAreas();
+      if (seq !== contextSeq) return;
+      modalState.catalogReady = true;
     } catch (err) {
+      if (seq !== contextSeq) return;
       setStatus(err.message || String(err), 'error');
     } finally {
-      modalState.loadingContext = false;
-      render();
+      if (seq === contextSeq) { modalState.loadingContext = false; render(); }
     }
   }
 
@@ -212,38 +229,33 @@ export function createAnchorWorkflow({
     await launcher(reopen);
   }
 
+  function savePanelCharacters(next) {
+    modalState.draftCharacters = next.map(cloneAnchor);
+    modalState.deleteSelection = new Set();
+    modalState.managedThroughFloor = (getContext?.()?.chat?.length || 0) - 1;
+    saveAnchorDraft(modalState, keyStorage());
+    render();
+    void onSaved?.();
+  }
+
   async function persistAnchorsToPrimaryBook(nextAnchors, { showReceipt = false } = {}) {
+    if (modalState.busy || !nextAnchors.length) return;
     const ctx = getContext?.() || {};
+    const owner = anchorDraftId(ctx);
     modalState.busy = true;
     render();
     try {
-      let writeRes;
-      if (!nextAnchors.length) {
-        writeRes = await clearAllAnchorsFromPrimaryWorldbook({ context: ctx, doc: document });
-        modalState.draftCharacters = [];
-        setStatus(writeRes.bookName ? `已清空主世界书《${writeRes.bookName}》中的常驻据点条目` : '已清空角色常驻据点', 'ok');
-      } else {
-        writeRes = await saveAnchorsToCharacterPrimaryWorldbook({
-          context: ctx,
-          characterAnchors: nextAnchors,
-          doc: document,
-        });
-        modalState.draftCharacters = nextAnchors.map(cloneAnchor);
-        modalState.primaryWorldbookLabel = writeRes.bookName;
-        if (showReceipt) {
-          modalState.lastReceipt = {
-            bookName: writeRes.bookName,
-            characters: modalState.draftCharacters.map(cloneAnchor),
-            contentText: writeRes.contentText,
-          };
-          modalState.subView = 'receipt';
-          setStatus('', 'info');
-        } else {
-          setStatus(`已同步更新主世界书《${writeRes.bookName}》顶部常驻据点条目`, 'ok');
-        }
+      const result = await saveAnchorsToCharacterPrimaryWorldbook({ context: ctx, characterAnchors: nextAnchors, doc: document });
+      if (owner !== anchorDraftId(getContext?.())) return;
+      savePanelCharacters(nextAnchors);
+      modalState.bookContainsAnchors = true;
+      modalState.primaryWorldbookLabel = result.bookName;
+      if (showReceipt) {
+        modalState.lastReceipt = { bookName: result.bookName, characters: nextAnchors.map(cloneAnchor), contentText: result.contentText };
+        modalState.subView = 'receipt';
       }
+      setStatus('已将面板人物完整写入《' + result.bookName + '》', 'ok');
       await refreshReadinessOnly();
-      await onSaved?.(writeRes.bookName);
     } catch (err) {
       setStatus(err.message || String(err), 'error');
     } finally {
@@ -280,15 +292,42 @@ export function createAnchorWorkflow({
     }
   }
 
+  function areaRequestInput() {
+    const worldEntries = [...modalState.selectedWorldKeys].map(k => modalState.wbByKey.get(k)).filter(Boolean);
+    const characterEntries = [...modalState.selectedCharKeys].map(k => modalState.wbByKey.get(k)).filter(Boolean);
+    const s = currentSettings();
+    const usePersona = s.castNarrativeIdentity === 'user_in_story' && modalState.includePersona;
+    const projPrefix = modalState.stageProjectionMode === 'strict'
+      ? ''
+      : '【舞台投射指令：若角色原设属于架空校园、虚构地名或其他作品同城迁入，请直接将其投射分配到下方所选目录中最契合气质的大生活带，不要因城市不同而拒绝分配】';
+    const combinedStep2Hint = [projPrefix, modalState.step2PreferenceText.trim()].filter(Boolean).join('；');
+
+    return {
+      settings: s,
+      cards: modalState.cards,
+      worldEntries,
+      characterEntries,
+      customSummaryText: modalState.customSummaryText,
+      includeCardBio: modalState.includeCardBio,
+      includePersona: usePersona,
+      persona: modalState.personaInfo,
+      selectedAreas: modalState.scopedAreas,
+      userHint: combinedStep2Hint,
+    };
+  }
+
+  const {candidateBatch, previewRequest} = createAnchorBudgetSource({
+    areaRequestInput, candidateRequestInput, buildAreaSuggestionMessages, prepareCandidateBatch,
+    context: getContext, config: () => resolvePlannerApi(true)?.config,
+  });
+
   async function runStep2AreaSuggest() {
     if (!modalState.scopedAreas.length) {
       setStatus('请先圈选至少 1 个活动行政区', 'warn');
       return;
     }
-    const worldEntries = [...modalState.selectedWorldKeys].map(k => modalState.wbByKey.get(k)).filter(Boolean);
-    const characterEntries = [...modalState.selectedCharKeys].map(k => modalState.wbByKey.get(k)).filter(Boolean);
-    const s = currentSettings();
-    const usePersona = s.castNarrativeIdentity === 'user_in_story' && modalState.includePersona;
+    const input = areaRequestInput();
+    const usePersona = input.includePersona;
     const api = resolvePlannerApi();
     if (!api) return;
 
@@ -300,26 +339,12 @@ export function createAnchorWorkflow({
     setStatus('', 'info');
     render({ preserveScroll: false });
 
-    const projPrefix = modalState.stageProjectionMode === 'strict'
-      ? ''
-      : '【舞台投射指令：若角色原设属于架空校园、虚构地名或其他作品同城迁入，请直接将其投射分配到下方所选目录中最契合气质的大生活带，不要因城市不同而拒绝分配】';
-    const combinedStep2Hint = [projPrefix, modalState.step2PreferenceText.trim()].filter(Boolean).join('；');
-
     try {
       const res = await suggestCharacterLargeAreas({
-        settings: currentSettings(),
+        ...input,
         context: getContext?.(),
         subApiConfig: api.config,
         apiKey: api.apiKey,
-        cards: modalState.cards,
-        worldEntries,
-        characterEntries,
-        customSummaryText: modalState.customSummaryText,
-        includeCardBio: modalState.includeCardBio,
-        includePersona: usePersona,
-        persona: modalState.personaInfo,
-        selectedAreas: modalState.scopedAreas,
-        userHint: combinedStep2Hint,
         fetcher,
         customSender: requests.customSender,
         signal: ctrl.signal,
@@ -345,9 +370,9 @@ export function createAnchorWorkflow({
           name: c.name,
           aliasesText: Array.isArray(c.aliases) ? c.aliases.join(', ') : '',
           isPlayerPersona: Boolean(personaFold && cFold === personaFold),
-          workKind: c.workKind || '学校',
           profile: c.profile || '',
           homeAreaKeys: [...(c.homeAreaKeys || [])],
+          schoolAreaKeys: [...(c.schoolAreaKeys || [])],
           workAreaKeys: [...(c.workAreaKeys || [])],
           leisureAreaKeys: [...(c.leisureAreaKeys || [])],
           recommendations: c.recommendations || [],
@@ -378,11 +403,7 @@ export function createAnchorWorkflow({
     }
   }
 
-  async function runStep3CandidatesPropose({ onlyMissing = false } = {}) {
-    const cat = getCatalog?.();
-    const engine = getEngine?.();
-    if (!cat) return;
-
+  function candidateRequestInput(onlyMissing) {
     const missingFoldSet = onlyMissing && modalState.step3MissingNames?.length
       ? new Set(modalState.step3MissingNames.map(n => foldSmartKey(n, { compactSpaces: true }) || n))
       : null;
@@ -394,15 +415,11 @@ export function createAnchorWorkflow({
     const drillAreaKeys = new Set();
     for (const c of sourceChars) {
       for (const k of c.homeAreaKeys || []) drillAreaKeys.add(k);
-      if (c.workKind !== '无') for (const k of c.workAreaKeys || []) drillAreaKeys.add(k);
+      for (const k of c.schoolAreaKeys || []) drillAreaKeys.add(k);
+      for (const k of c.workAreaKeys || []) drillAreaKeys.add(k);
       for (const k of c.leisureAreaKeys || []) drillAreaKeys.add(k);
     }
     const areasToDrill = [...drillAreaKeys].map(k => modalState.scopedAreaByKey.get(k)).filter(Boolean);
-    if (!areasToDrill.length) {
-      setStatus('请至少保留 1 个要下钻的生活片区', 'warn');
-      return;
-    }
-
     const worldEntries = [...modalState.selectedWorldKeys].map(k => modalState.wbByKey.get(k)).filter(Boolean);
     const characterEntries = [...modalState.selectedCharKeys].map(k => modalState.wbByKey.get(k)).filter(Boolean);
     const charDossierParts = [
@@ -415,25 +432,57 @@ export function createAnchorWorkflow({
     const targetCharacters = sourceChars.map(c => {
       const charBoundKeys = [
         ...(c.homeAreaKeys || []),
-        ...(c.workKind !== '无' ? (c.workAreaKeys || []) : []),
+        ...(c.schoolAreaKeys || []), ...(c.workAreaKeys || []),
         ...(c.leisureAreaKeys || []),
       ].filter(Boolean);
+      const areaNames = keys => (keys || []).map(k => modalState.scopedAreaByKey.get(k)?.label || k).join('、') || '无';
       const slotDesc = [
-        c.homeAreaKeys?.length ? `住处片区=${c.homeAreaKeys.map(k => modalState.scopedAreaByKey.get(k)?.label || k).join('、')}` : '',
-        c.workKind === '无' ? '无固定学校或单位' : `${c.workKind}片区=${(c.workAreaKeys || []).map(k => modalState.scopedAreaByKey.get(k)?.label || k).join('、')}`,
-        c.leisureAreaKeys?.length ? `休闲片区=${c.leisureAreaKeys.map(k => modalState.scopedAreaByKey.get(k)?.label || k).join('、')}` : '',
-        c.prefText?.trim() ? `单人要求=${c.prefText.trim()}` : '',
-      ].filter(Boolean);
+        '住处片区=' + areaNames(c.homeAreaKeys),
+        '学校片区=' + areaNames(c.schoolAreaKeys),
+        '工作／兼职片区=' + areaNames(c.workAreaKeys),
+        '休闲片区=' + areaNames(c.leisureAreaKeys),
+      ];
+      if (c.prefText?.trim()) slotDesc.push('单人要求=' + c.prefText.trim());
       return {
         name: c.name,
         aliases: splitAliases(c.aliasesText),
         isPlayerPersona: Boolean(c.isPlayerPersona),
-        profile: `${c.profile}${slotDesc.length ? `｜${slotDesc.join('；')}` : ''}`,
+        profile: [c.profile, slotDesc.join('；')].filter(Boolean).join('｜'),
         boundAreaLabels: slotDesc,
         boundAreaKeys: [...new Set(charBoundKeys)],
       };
     });
 
+    return {
+      catalog:getCatalog?.(), data:getEngine?.()?.data, settings:currentSettings(),
+      targetCharacters,
+      characterDossierText: charDossier, characterDossierParts: charDossierParts,
+      selectedAreas: areasToDrill,
+      userFeedback: modalState.step2PreferenceText,
+    };
+  }
+
+  async function runStep3CandidatesPropose({ onlyMissing = false } = {}) {
+    const input = candidateRequestInput(onlyMissing);
+    if (!input.targetCharacters.length) return;
+    if (!input.selectedAreas.length) {
+      const names = new Set(input.targetCharacters.map(c => c.name));
+      const existing = onlyMissing ? modalState.batchCandidates.filter(c => !names.has(c.name)) : [];
+      modalState.batchCandidates = [...existing,...input.targetCharacters.map(c => ({
+        name:c.name,aliases:c.aliases,isPlayerPersona:c.isPlayerPersona,profile:c.profile,
+        homeCandidates:[],schoolCandidates:[],workCandidates:[],hangoutCandidates:[],
+        selectedHomeIdx:-1,selectedSchoolIdx:-1,selectedWorkIdx:-1,selectedHangoutIndices:[],
+      }))];
+      modalState.step3MissingNames = [];
+      modalState.lastAiTrace = null;
+      modalState.batchDirectoryStats = null;
+      modalState.activeStep = 3;
+      modalState.step3Streaming = false;
+      setStatus('', 'info');
+      render({preserveScroll:false});
+      return;
+    }
+    if (!input.catalog) return;
     const api = resolvePlannerApi();
     if (!api) return;
     requests.activeAbort?.abort();
@@ -447,15 +496,9 @@ export function createAnchorWorkflow({
 
     try {
       const res = await proposeCharacterAnchorCandidates({
-        settings: currentSettings(),
+        ...input, prepareBatch:candidateBatch,
         context: getContext?.(),
-        catalog: cat,
-        data: engine?.data || {},
         readBatchApi: anchorBatchConnection(api.binding, resolvePlannerApi, getContext, Boolean(requests.customSender)),
-        targetCharacters,
-        characterDossierText: charDossier, characterDossierParts: charDossierParts,
-        selectedAreas: areasToDrill,
-        userFeedback: modalState.step2PreferenceText,
         fetcher,
         customSender: requests.customSender,
         signal: ctrl.signal,
@@ -474,7 +517,19 @@ export function createAnchorWorkflow({
       const byStep2Key = new Map(modalState.suggestedCharacters.map(c => [foldSmartKey(c.name, { compactSpaces: true }) || c.name, c]));
       const incomingCands = (res.candidateSets || []).map(cand => {
         const s2 = byStep2Key.get(foldSmartKey(cand.name, { compactSpaces: true }) || cand.name);
-        if (s2?.workKind === '无') cand.workKind = '无';
+        if (s2) {
+          for (const [areas, candidates, selection] of [
+            ['homeAreaKeys','homeCandidates','selectedHomeIdx'],
+            ['schoolAreaKeys','schoolCandidates','selectedSchoolIdx'],
+            ['workAreaKeys','workCandidates','selectedWorkIdx'],
+            ['leisureAreaKeys','hangoutCandidates','selectedHangoutIndices'],
+          ]) {
+            if (s2[areas]?.length === 0) {
+              cand[candidates] = [];
+              cand[selection] = selection === 'selectedHangoutIndices' ? [] : -1;
+            }
+          }
+        }
         if (s2?.aliasesText && (!cand.aliases || !cand.aliases.length)) {
           cand.aliases = splitAliases(s2.aliasesText);
         }
@@ -577,31 +632,15 @@ export function createAnchorWorkflow({
   }
 
   function openManualForm(existingChar = null) {
-    if (existingChar) {
-      modalState.manualDraft = {
-        editingKey: foldSmartKey(existingChar.name, { compactSpaces: true }) || existingChar.name,
-        name: existingChar.name,
-        aliasesText: splitAliases(existingChar.aliases).join(', '),
-        isPlayerPersona: Boolean(existingChar.isPlayerPersona),
-        profile: existingChar.profile || '',
-        workKind: existingChar.workOrSchool ? (existingChar.workKind === '学校' ? '学校' : '工作') : '无',
-        home: existingChar.home ? { ...existingChar.home } : { path: '', placeName: '', storyName: '', note: '' },
-        work: existingChar.workOrSchool ? { ...existingChar.workOrSchool } : { path: '', placeName: '', storyName: '', note: '' },
-        hangout: existingChar.hangouts?.[0] ? { ...existingChar.hangouts[0] } : { path: '', placeName: '', storyName: '', note: '' },
-      };
-    } else {
-      modalState.manualDraft = {
-        editingKey: '',
-        name: '',
-        aliasesText: '',
-        isPlayerPersona: false,
-        profile: '',
-        workKind: '学校',
-        home: { path: '', placeName: '', storyName: '', note: '' },
-        work: { path: '', placeName: '', storyName: '', note: '' },
-        hangout: { path: '', placeName: '', storyName: '', note: '' },
-      };
-    }
+    const saved = cloneAnchor(existingChar);
+    const emptySlot = () => ({path:'',placeName:'',storyName:'',note:''});
+    modalState.manualDraft = {
+      editingKey: saved.name ? foldSmartKey(saved.name, {compactSpaces:true}) || saved.name : '',
+      name:saved.name, aliasesText:splitAliases(saved.aliases).join(', '),
+      isPlayerPersona:Boolean(saved.isPlayerPersona), profile:saved.profile,
+      home:saved.home || emptySlot(), school:saved.school || emptySlot(), work:saved.work || emptySlot(),
+      hangouts:saved.hangouts.length ? saved.hangouts : [emptySlot()],
+    };
     modalState.manualSearchSlot = '';
     modalState.manualSearchQuery = '';
     modalState.manualSearchResults = [];
@@ -612,7 +651,7 @@ export function createAnchorWorkflow({
 
   return {
     refreshScopedLargeAreas, refreshReadinessOnly, refreshChatCardContext, resolvePickedEntityToSlot,
-    suspendDialogForFocusPick, persistAnchorsToPrimaryBook, runAiQuickClassify, runStep2AreaSuggest,
+    previewRequest, suspendDialogForFocusPick, savePanelCharacters, persistAnchorsToPrimaryBook, runAiQuickClassify, runStep2AreaSuggest,
     runStep3CandidatesPropose, runManualPlaceSearch, openManualForm,
   };
 }

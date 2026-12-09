@@ -1,3 +1,5 @@
+import { saveAnchorDraft } from './cast-anchor-draft.js';
+import { createAnchorBudgetDisplay } from './cast-anchor-request-budget.js';
 import {mountWorldbookPicker} from '../ui/worldbook-picker.js';
 import { subApiProfileInventory, UNBOUND_SUB_API_LABEL } from './sub-api-bindings.js';
 // Phase 2 Redesigned Unified Character Permanent Anchor Modal (src/cast-anchor-modal.js)
@@ -70,6 +72,10 @@ export function createCastAnchorPlannerModal({
     bindBookPickerOpen: false,
     bindBookDraftName: '',
     chatSignature: '',
+    managedThroughFloor: null,
+    deleteSelection: new Set(),
+    bookContainsAnchors: false,
+    confirmBookCleanup: false,
     loadingContext: false,
     loadingAreas: false,
     classifyingDir: false,
@@ -116,7 +122,7 @@ export function createCastAnchorPlannerModal({
     scopedAreaByKey: new Map(),
     scopedAreaTokens: 0,
     step2PreferenceText: '',
-    suggestedCharacters: [], // { name, aliasesText, workKind, profile, homeAreaKeys, workAreaKeys, leisureAreaKeys, prefText, recommendations }
+    suggestedCharacters: [], // { name, aliasesText, profile, homeAreaKeys, schoolAreaKeys, workAreaKeys, leisureAreaKeys, prefText, recommendations }
 
     // Step 3: Specific Candidates & StoryName / Aliases
     batchCandidates: [],
@@ -147,10 +153,10 @@ export function createCastAnchorPlannerModal({
     return getEngine?.()?.normalizeSettings ? getEngine().normalizeSettings(raw) : raw;
   }
 
-  function resolvePlannerApi() {
+  function resolvePlannerApi(silent = false) {
     const ctx = getContext?.() || null;
     try { return resolveSubApiSlotConfig(currentSettings(), 'anchorPlanner', ctx, keyStorage()); }
-    catch (err) { setStatus(err.message || String(err), 'error'); return null; }
+    catch (err) { if (!silent) setStatus(err.message || String(err), 'error'); return null; }
   }
 
   async function updatePlannerSlotBinding(targetValue) {
@@ -226,7 +232,7 @@ export function createCastAnchorPlannerModal({
   }
 
   function isAnchorCrossPack(char) {
-    const path = String(char?.home?.path || char?.workOrSchool?.path || char?.hangouts?.[0]?.path || '').trim();
+    const path = String(char?.home?.path || char?.school?.path || char?.work?.path || char?.hangouts?.[0]?.path || '').trim();
     if (!path) return false;
     const groups = modalState.scopeIndex?.groups || [];
     if (!groups.length) return false;
@@ -266,7 +272,7 @@ export function createCastAnchorPlannerModal({
       return { label: '← 返回第 ① 步：修改参考世界书与条目', action: 'go-step1' };
     }
     if (modalState.step3Streaming) {
-      return { label: '← 取消生成，返回修改三槽生活片区', action: 'cancel-stream-slots' };
+      return { label: '← 取消生成，返回修改四槽生活片区', action: 'cancel-stream-slots' };
     }
     return { label: '← 返回第 ② 步：修改各角色活动片区', action: 'go-step2-slots' };
   }
@@ -278,7 +284,7 @@ export function createCastAnchorPlannerModal({
     if (modalState.subView === 'receipt') return '主世界书写入完成回执';
     if (modalState.activeStep === 1) return '第 ① 步：绑参考世界书 ＆ 勾角色条目';
     if (modalState.activeStep === 2) {
-      return modalState.step2Phase === 'slots' ? '第 ② 步：确认各角色三槽生活片区' : '第 ② 步：圈选故事活动大地区';
+      return modalState.step2Phase === 'slots' ? '第 ② 步：确认各角色四槽生活片区' : '第 ② 步：圈选故事活动大地区';
     }
     return '第 ③ 步：敲定具体据点 ＆ 写入主世界书';
   }
@@ -307,6 +313,7 @@ export function createCastAnchorPlannerModal({
 
   function refreshSubApiBindings() {
     if (!dom.dialog?.open) return;
+    budgets.refresh();
     const fields = dom.dialog.querySelectorAll('select[data-anchor-slot-select="anchorPlanner"]');
     if (!fields.length) return;
     const options = buildPlannerSlotOptionsHtml();
@@ -403,11 +410,6 @@ export function createCastAnchorPlannerModal({
           `<span>· 额外参考书：<b>已绑 ${modalState.extraLoadedBooks.length} / ${extras.length} 本</b></span>` +
           `<span>· 当前地图：<b>${esc(getActiveMapPackLabel())}</b></span>` +
         `</div>` +
-        `<div class="lj-cmodal-env-actions">` +
-          (primary && typeof cleanInjectedCharacterWorldbook === 'function'
-            ? `<button type="button" class="lj-cmodal-btn is-danger-subtle" data-anchor-action="clean-injected-wb" title="仅清理本扩展写入的常驻据点或宏条目，绝不碰作者原有设定条目">一键清理本扩展注入条目</button>`
-            : '') +
-        `</div>` +
       `</div>`
     );
   }
@@ -417,7 +419,7 @@ export function createCastAnchorPlannerModal({
     const wizardNav = modalState.subView === 'wizard'
       ? `<div class="lj-cmodal-steps" role="tablist" aria-label="选址三步引导">` +
           `<button type="button" class="${modalState.activeStep === 1 ? 'is-on' : ''}" data-anchor-action="goto-step" data-step="1">① 绑参考书＆勾条目</button>` +
-          `<button type="button" class="${modalState.activeStep === 2 ? 'is-on' : ''}" data-anchor-action="goto-step" data-step="2">② 圈地区＆分三槽片区</button>` +
+          `<button type="button" class="${modalState.activeStep === 2 ? 'is-on' : ''}" data-anchor-action="goto-step" data-step="2">② 圈地区＆分四槽片区</button>` +
           `<button type="button" class="${modalState.activeStep === 3 ? 'is-on' : ''}" data-anchor-action="goto-step" data-step="3" ${!modalState.batchCandidates.length && !modalState.draftCharacters.length ? 'disabled' : ''}>③ 敲定据点写入</button>` +
         `</div>`
       : '';
@@ -458,14 +460,20 @@ export function createCastAnchorPlannerModal({
     inspectEnvironmentReadiness, fetcher, onSaved, keyStorage, currentSettings, resolvePlannerApi,
     setStatus, currentViewScrollKey, rememberScrolls, restoreScrolls, render, updateStreamingDomInPlace,
   });
+  const budgets = createAnchorBudgetDisplay(dom, workflow.previewRequest);
   const events = createAnchorEvents({
     modalState, dom, requests, views, workflow, document, getContext, injectBoundCharacterWorldbook,
     cleanInjectedCharacterWorldbook, mountGlobalCompanionWorldbook, beginMapPick, beginScopePick, onSaved,
     currentSettings, updatePlannerSlotBinding, setStatus, rememberScrolls, restoreScrolls, render, close,
   });
 
+  function persistDraft() {
+    if (modalState.catalogReady) saveAnchorDraft(modalState, keyStorage());
+  }
+
   function render({ preserveScroll = true } = {}) {
     if (!dom.dialog) return;
+    persistDraft();
     if (preserveScroll) rememberScrolls();
     dom.dialog.dataset.theme = resolveTheme();
     envHost.innerHTML = renderEnvBarHtml();
@@ -495,6 +503,7 @@ export function createCastAnchorPlannerModal({
 
     dom.bodyScroll.innerHTML = viewOut.body;
     dom.footHost.innerHTML = viewOut.foot;
+    budgets.refresh();
     const picker = dom.bodyScroll.querySelector('[data-anchor-worldbook-picker]');
     if (picker) mountWorldbookPicker(picker, {
       entries:modalState.wbEntries,tags:modalState.aiQuickTags,state:modalState.pickerState,busy:modalState.classifyingDir,
@@ -505,7 +514,7 @@ export function createCastAnchorPlannerModal({
         if(value==='world') modalState.selectedWorldKeys.add(e.entryKey);
         if(value==='char') modalState.selectedCharKeys.add(e.entryKey);
       },
-      onSelectionChange:()=>{dom.footHost.innerHTML=views.renderWizardStep1BodyAndFoot().foot;},
+      onSelectionChange:()=>{persistDraft();dom.footHost.innerHTML=views.renderWizardStep1BodyAndFoot().foot;},
       onClassify:forceRefresh=>workflow.runAiQuickClassify({forceRefresh}),
       onRead:e=>{
         rememberScrolls();modalState.readingEntryKey=e.entryKey;modalState.lastReadEntryKey=e.entryKey;
@@ -589,8 +598,12 @@ export function createCastAnchorPlannerModal({
       }
       void events.handleClick(ev);
     });
-    dom.dialog.addEventListener('input', events.handleInput);
-    dom.dialog.addEventListener('change', ev => { void events.handleChange(ev); });
+    dom.dialog.addEventListener('input', ev => { events.handleInput(ev); persistDraft(); });
+    dom.dialog.addEventListener('input', event => {
+      if (event.target.matches('[data-step2-pref], [data-step2-char-pref], [data-step2-alias]')) budgets.refresh();
+    });
+    dom.dialog.addEventListener('click', budgets.click);
+    dom.dialog.addEventListener('change', ev => { void events.handleChange(ev).finally(persistDraft); });
     dom.dialog.addEventListener('compositionend', ev => {
       if (ev.target?.dataset?.manualPlaceSearch) {
         void workflow.runManualPlaceSearch(ev.target.value);
@@ -605,16 +618,6 @@ export function createCastAnchorPlannerModal({
     if (origin === 'settings' || origin === 'chat') modalState.origin = origin;
     ensureDialog();
 
-    const ctx = getContext?.() || {};
-    const sig = `${ctx.groupId || ''}::${ctx.characterId ?? ''}::${ctx.chatId || ''}`;
-    const isSameSession = sig === modalState.chatSignature && modalState.wbEntries.length > 0;
-
-    if (initialView && ['overview', 'wizard', 'manualEdit'].includes(initialView) && !isSameSession) {
-      modalState.subView = initialView;
-    } else if (!isSameSession) {
-      modalState.subView = 'overview';
-    }
-
     if (!unsubscribeStore && store?.subscribe) {
       unsubscribeStore = store.subscribe(() => {
         if (!dom.dialog?.open) return;
@@ -624,10 +627,11 @@ export function createCastAnchorPlannerModal({
 
     if (!dom.dialog.open) dom.dialog.showModal();
     setStatus('', 'info');
-    await workflow.refreshChatCardContext({ preserveExistingDraft: true });
+    await workflow.refreshChatCardContext({ preserveExistingDraft: true, initialView });
   }
 
   function close({ preserveProgress = false } = {}) {
+    persistDraft();
     rememberScrolls();
     if (!preserveProgress && requests.activeAbort) {
       requests.activeAbort.abort();
@@ -641,6 +645,7 @@ export function createCastAnchorPlannerModal({
 
   function destroy() {
     close({ preserveProgress: false });
+    budgets.stop();
     tooltipCtrl?.destroy();
     tooltipCtrl = null;
     unsubscribeStore?.();

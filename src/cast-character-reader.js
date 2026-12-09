@@ -24,6 +24,15 @@ export function isContainerCardName(rawName, card = null) {
   return false;
 }
 
+// LJ-R62C-ANCHORS: read the old tagged school/work slot once at the boundary.
+export function educationAndWorkAnchors(person = {}) {
+  const old = person.workKind === '无' ? null : person.workOrSchool;
+  return {
+    school: Object.hasOwn(person,'school') ? person.school : person.workKind === '学校' ? old || null : null,
+    work: Object.hasOwn(person,'work') ? person.work : person.workKind !== '学校' ? old || null : null,
+  };
+}
+
 // Parses existing [角色常驻活动据点] worldbook entry text into structured per-character anchor records.
 export function parseAnchorWorldbookText(rawContent) {
   const text = String(rawContent || '').trim();
@@ -54,7 +63,7 @@ export function parseAnchorWorldbookText(rawContent) {
     const trimmed = rawLine.trim();
     if (!trimmed || trimmed.startsWith('[') || trimmed.startsWith('下面是各角色')) continue;
     const bullet = /^[-*•]\s+(.+)$/u.exec(trimmed);
-    if (bullet && !/^(?:住处|学校|工作|学校或工作|常去)\s*[:：]/u.test(bullet[1])) {
+    if (bullet && !/^(?:住处|学校|工作|学校或工作|工作[／/]兼职|兼职|常去处?)\s*[:：]/u.test(bullet[1])) {
       let rawHeader = bullet[1].trim();
       let aliases = [];
       let isPlayerPersona = false;
@@ -83,8 +92,8 @@ export function parseAnchorWorldbookText(rawContent) {
           ...(aliases.length ? { aliases } : {}),
           ...(isPlayerPersona ? { isPlayerPersona: true } : {}),
           home: null,
-          workOrSchool: null,
-          workKind: '',
+          school: null,
+          work: null,
           hangouts: [],
         };
         characters.push(current);
@@ -94,7 +103,7 @@ export function parseAnchorWorldbookText(rawContent) {
       continue;
     }
     if (!current) continue;
-    const field = /^(?:[·•]\s*)?(简称|常用简称|别名|住处|学校或工作|学校|工作|常去)\s*[:：]\s*(.+)$/u.exec(trimmed);
+    const field = /^(?:[·•]\s*)?(简称|常用简称|别名|住处|学校或工作|学校|工作|工作[／/]兼职|兼职|常去处?)\s*[:：]\s*(.+)$/u.exec(trimmed);
     if (!field) continue;
     const [, kind, rest] = field;
     if (kind === '简称' || kind === '常用简称' || kind === '别名') {
@@ -104,10 +113,9 @@ export function parseAnchorWorldbookText(rawContent) {
       }
     } else if (kind === '住处') {
       current.home = parsePlaceNote(rest);
-    } else if (kind === '学校' || kind === '工作' || kind === '学校或工作') {
-      current.workKind = kind;
-      current.workOrSchool = parsePlaceNote(rest);
-    } else if (kind === '常去') {
+    } else if (kind === '学校' || kind === '工作' || kind === '兼职' || /^工作[／/]兼职$/u.test(kind) || kind === '学校或工作') {
+      current[kind === '学校' ? 'school' : 'work'] = parsePlaceNote(rest);
+    } else if (kind === '常去' || kind === '常去处') {
       const parts = rest.split(/[；;]/u).map(s => parsePlaceNote(s)).filter(Boolean);
       current.hangouts.push(...parts);
     }

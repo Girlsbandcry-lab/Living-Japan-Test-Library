@@ -1,3 +1,4 @@
+import { applyScopeSelection, categoryScopeIds } from '../ui/scope-selection.js';
 import { esc } from '../ui/dom.js';
 import { bindOrCreatePrimaryWorldbookForActiveCard, materializeCandidateSelection, mergeCharacterAnchors } from './cast-anchor-planner.js';
 import { foldSmartKey } from './smart-name-folding.js';
@@ -15,11 +16,36 @@ export function createAnchorEvents({
   } = views;
   const {
     refreshScopedLargeAreas, refreshReadinessOnly, refreshChatCardContext, resolvePickedEntityToSlot,
-    suspendDialogForFocusPick, persistAnchorsToPrimaryBook, runStep2AreaSuggest,
+    suspendDialogForFocusPick, savePanelCharacters, persistAnchorsToPrimaryBook, runStep2AreaSuggest,
     runStep3CandidatesPropose, runManualPlaceSearch, openManualForm,
   } = workflow;
 
+  async function applyScopeBatch(mode, category) {
+    const visible = new Set([...dom.bodyScroll.querySelectorAll('[data-anchor-scope-check]')].map(el => el.dataset.anchorScopeCheck));
+    const ids = category ? categoryScopeIds(modalState.scopeIndex?.groups || [], visible, category) : [...visible];
+    applyScopeSelection(modalState.selectedScopeIds, ids, mode);
+    await refreshScopedLargeAreas();
+    render();
+  }
+
+  const slotLabels = {home:'住处', school:'学校', work:'工作／兼职', hangout:'常去处'};
+  const selectionField = {home:'selectedHomeIdx', school:'selectedSchoolIdx', work:'selectedWorkIdx'};
+  function draftSlot(draft, slot) {
+    if (!slot.startsWith('hangout-')) return draft[slot] ||= {};
+    return (draft.hangouts ||= [])[Number(slot.slice(8))] ||= {};
+  }
+  function addCandidate(cand, slot, place) {
+    const choices = cand[slot+'Candidates'] ||= [];
+    let index = choices.findIndex(item=>item.path===place.path);
+    if (index===-1) index = choices.length;
+    choices[index] = {...place};
+    if (slot === 'hangout') cand.selectedHangoutIndices = [...new Set([...(cand.selectedHangoutIndices || []),index])];
+    else cand[selectionField[slot]] = index;
+  }
+
   async function handleClick(event) {
+    const batch = event.target?.closest?.('[data-scope-batch]');
+    if (batch) { await applyScopeBatch(batch.dataset.scopeBatch); return; }
     const btn = event.target?.closest?.('[data-anchor-action]');
     if (!btn) return;
     const act = btn.dataset.anchorAction;
@@ -60,10 +86,38 @@ export function createAnchorEvents({
       if (targetChar) openManualForm(targetChar);
       return;
     }
+    if (act === 'reset-picks') {
+      modalState.selectedWorldKeys.clear();
+      modalState.selectedCharKeys.clear();
+      modalState.includePersona = false;
+      modalState.includeCardBio = false;
+      modalState.selectedScopeIds.clear();
+      modalState.suggestedCharacters = [];
+      modalState.batchCandidates = [];
+      modalState.step2Phase = 'scope';
+      modalState.activeStep = 1;
+      await refreshChatCardContext({ extraBooksOverride: [] });
+      await refreshScopedLargeAreas();
+      render();
+      return;
+    }
+    if (act === 'inject-panel') {
+      await persistAnchorsToPrimaryBook(modalState.draftCharacters, { showReceipt: true });
+      return;
+    }
+    if (act === 'delete-selected' || act === 'clear-people') {
+      savePanelCharacters(act === 'clear-people' ? [] : modalState.draftCharacters.filter(c => !modalState.deleteSelection.has(c.name)));
+      return;
+    }
+    if (act === 'request-book-cleanup' || act === 'cancel-book-cleanup') {
+      modalState.confirmBookCleanup = act === 'request-book-cleanup';
+      render();
+      return;
+    }
     if (act === 'delete-overview-char') {
       const idx = Number(btn.dataset.charIdx);
       const next = modalState.draftCharacters.filter((_, i) => i !== idx);
-      await persistAnchorsToPrimaryBook(next, { showReceipt: false });
+      savePanelCharacters(next);
       return;
     }
     if (act === 'overview-map-pick') {
@@ -73,33 +127,28 @@ export function createAnchorEvents({
       const targetChar = modalState.draftCharacters[idx];
       if (!targetChar) return;
       const isHome = slotSpec === 'home';
-      const slotLabel = isHome ? '住处' : slotSpec === 'work' ? targetChar.workKind : '常去处';
+      const slotLabel = slotLabels[slotSpec.split(':')[0]];
       await suspendDialogForFocusPick(reopen => beginMapPick({
         mode: 'anchor',
         charName: targetChar.name,
         slotLabel,
         returnLabel: `角色据点总览 · ${targetChar.name}（${slotLabel}）`,
         onPicked: async entity => {
-          const prevSlot = isHome
-            ? targetChar.home
-            : slotSpec === 'work'
-              ? targetChar.workOrSchool
-              : targetChar.hangouts?.[Number(slotSpec.split(':')[1] || 0)];
+          const prevSlot = slotSpec.startsWith('hangout:') ? targetChar.hangouts?.[Number(slotSpec.split(':')[1])] : targetChar[slotSpec];
           const updatedSlot = await resolvePickedEntityToSlot(entity, {
             isHome,
             keepStoryName: prevSlot?.storyName || '',
             keepNote: prevSlot?.note || '',
           });
           const nextList = modalState.draftCharacters.map(cloneAnchor);
-          if (isHome) nextList[idx].home = updatedSlot;
-          else if (slotSpec === 'work') nextList[idx].workOrSchool = updatedSlot;
+          if (!slotSpec.startsWith('hangout:')) nextList[idx][slotSpec] = updatedSlot;
           else {
             const hIdx = Number(slotSpec.split(':')[1] || 0);
             nextList[idx].hangouts ||= [];
             nextList[idx].hangouts[hIdx] = updatedSlot;
           }
           reopen();
-          await persistAnchorsToPrimaryBook(nextList, { showReceipt: false });
+          savePanelCharacters(nextList);
         },
         onCancel: reopen,
       }));
@@ -168,15 +217,16 @@ export function createAnchorEvents({
       }
       return;
     }
-    if (act === 'clean-injected-wb' && typeof cleanInjectedCharacterWorldbook === 'function') {
+    if (act === 'clean-injected-wb' && modalState.confirmBookCleanup && !modalState.fixingEnv && typeof cleanInjectedCharacterWorldbook === 'function') {
       modalState.fixingEnv = true;
       render();
       try {
-        const res = await cleanInjectedCharacterWorldbook({ bookName: modalState.readiness?.boundPrimaryBook ?? modalState.primaryWorldbookLabel });
-        modalState.draftCharacters = [];
+        modalState.confirmBookCleanup = false;
+        const res = await cleanInjectedCharacterWorldbook({ onlyAnchors: true, bookName: modalState.readiness?.boundPrimaryBook ?? modalState.primaryWorldbookLabel });
+        modalState.bookContainsAnchors = false;
         await refreshReadinessOnly();
         await onSaved?.(res.bookName);
-        setStatus(`已从《${res.bookName}》清理本扩展注入条目（共移除 ${res.removedCount} 条，原设条目毫发无损）`, 'ok');
+        setStatus(`已从《${res.bookName}》清理据点条目（共移除 ${res.removedCount} 条）`, 'ok');
       } catch (err) {
         setStatus(err.message || String(err), 'error');
       } finally {
@@ -192,8 +242,16 @@ export function createAnchorEvents({
     }
 
     // Manual form actions
-    if (act === 'set-manual-workkind' && modalState.manualDraft) {
-      modalState.manualDraft.workKind = btn.dataset.kind || '学校';
+    if (act === 'add-manual-hangout' && modalState.manualDraft) {
+      (modalState.manualDraft.hangouts ||= []).push({});
+      render();
+      return;
+    }
+    if (act === 'clear-manual-slot' && modalState.manualDraft) {
+      const slot = btn.dataset.slot;
+      if (slot.startsWith('hangout-')) modalState.manualDraft.hangouts.splice(Number(slot.slice(8)),1);
+      else modalState.manualDraft[slot] = {};
+      modalState.manualSearchSlot = '';
       render();
       return;
     }
@@ -209,12 +267,12 @@ export function createAnchorEvents({
       const slot = btn.dataset.slot || 'home';
       const hit = modalState.manualSearchResults[Number(btn.dataset.hitIdx)];
       if (!hit) return;
-      const prev = modalState.manualDraft[slot] || {};
-      modalState.manualDraft[slot] = await resolvePickedEntityToSlot(hit, {
+      const prev = draftSlot(modalState.manualDraft,slot);
+      Object.assign(prev,await resolvePickedEntityToSlot(hit, {
         isHome: slot === 'home',
         keepStoryName: prev.storyName || '',
         keepNote: prev.note || '',
-      });
+      }));
       modalState.manualSearchSlot = '';
       render();
       return;
@@ -222,19 +280,19 @@ export function createAnchorEvents({
     if (act === 'manual-map-pick' && modalState.manualDraft && typeof beginMapPick === 'function') {
       const slot = btn.dataset.slot || 'home';
       const d = modalState.manualDraft;
-      const slotLabel = slot === 'home' ? '住处' : slot === 'work' ? d.workKind : '常去处';
+      const slotLabel = slotLabels[slot.split('-')[0]];
       await suspendDialogForFocusPick(reopen => beginMapPick({
         mode: 'anchor',
         charName: d.name || '新角色',
         slotLabel,
         returnLabel: `手动编辑角色 · ${slotLabel}`,
         onPicked: async entity => {
-          const prev = d[slot] || {};
-          d[slot] = await resolvePickedEntityToSlot(entity, {
+          const prev = draftSlot(d,slot);
+          Object.assign(prev,await resolvePickedEntityToSlot(entity, {
             isHome: slot === 'home',
             keepStoryName: prev.storyName || '',
             keepNote: prev.note || '',
-          });
+          }));
           reopen();
         },
         onCancel: reopen,
@@ -248,19 +306,15 @@ export function createAnchorEvents({
         setStatus('请填写角色标准全名', 'warn');
         return;
       }
-      if (!d.home?.path) {
-        setStatus('请先为该角色选定「住处」对应的真实地图点位或街区', 'warn');
-        return;
-      }
       const record = {
         name: cleanName,
         aliases: splitAliases(d.aliasesText),
         ...(d.isPlayerPersona ? { isPlayerPersona: true } : {}),
         profile: d.profile || '',
-        home: { ...d.home },
-        workKind: d.workKind !== '无' && d.work?.path ? d.workKind : '无',
-        workOrSchool: d.workKind !== '无' && d.work?.path ? { ...d.work } : null,
-        hangouts: d.hangout?.path ? [{ ...d.hangout }] : [],
+        home: d.home?.path ? {...d.home} : null,
+        school: d.school?.path ? {...d.school} : null,
+        work: d.work?.path ? {...d.work} : null,
+        hangouts: (d.hangouts || []).filter(place=>place?.path).map(place=>({...place})),
       };
       let baseList = modalState.draftCharacters.map(cloneAnchor);
       if (d.editingKey) {
@@ -268,7 +322,7 @@ export function createAnchorEvents({
       }
       const merged = mergeCharacterAnchors(baseList, [record]);
       modalState.subView = 'overview';
-      await persistAnchorsToPrimaryBook(merged, { showReceipt: false });
+      savePanelCharacters(merged);
       return;
     }
 
@@ -421,17 +475,6 @@ export function createAnchorEvents({
       render();
       return;
     }
-    if (act === 'set-step2-workkind') {
-      const c = modalState.suggestedCharacters[Number(btn.dataset.charIdx)];
-      if (c) {
-        c.workKind = btn.dataset.kind || '学校';
-        if (c.workKind !== '无' && (!c.workAreaKeys || !c.workAreaKeys.length)) {
-          c.workAreaKeys = c.homeAreaKeys?.length ? [c.homeAreaKeys[0]] : (modalState.scopedAreas[0] ? [modalState.scopedAreas[0].areaKey] : []);
-        }
-        render();
-      }
-      return;
-    }
     if (act === 'remove-char-area') {
       const c = modalState.suggestedCharacters[Number(btn.dataset.charIdx)];
       const field = btn.dataset.slotField;
@@ -461,28 +504,17 @@ export function createAnchorEvents({
       render({ preserveScroll: false });
       return;
     }
-    if (act === 'set-step3-workkind') {
-      const cand = modalState.batchCandidates[Number(btn.dataset.charIdx)];
-      if (cand) {
-        cand.workKind = btn.dataset.kind || '学校';
-        render();
-      }
-      return;
-    }
     if (act === 'pick-step3-cand') {
       const cand = modalState.batchCandidates[Number(btn.dataset.charIdx)];
       const slot = btn.dataset.slot;
       const idx = Number(btn.dataset.candIdx);
       if (!cand) return;
-      if (slot === 'home') cand.selectedHomeIdx = idx;
-      else if (slot === 'work') cand.selectedWorkIdx = idx;
-      else if (slot === 'hangout') {
-        const cur = Array.isArray(cand.selectedHangoutIndices) ? [...cand.selectedHangoutIndices] : [0];
-        if (cur.includes(idx)) {
-          if (cur.length > 1) cand.selectedHangoutIndices = cur.filter(i => i !== idx);
-        } else {
-          cand.selectedHangoutIndices = [...cur, idx].slice(-2);
-        }
+      if (slot === 'hangout') {
+        const selected = cand.selectedHangoutIndices || [];
+        cand.selectedHangoutIndices = selected.includes(idx) ? selected.filter(i=>i!==idx) : [...selected,idx];
+      } else {
+        const field = selectionField[slot];
+        cand[field] = cand[field] === idx ? -1 : idx;
       }
       render();
       return;
@@ -494,18 +526,7 @@ export function createAnchorEvents({
       if (!cand) return;
       const target = collectPeerReuseTargets(cand.name)[rIdx];
       if (!target) return;
-      const cloned = { ...target.slotObj };
-      if (target.slotKind === 'work') {
-        if (cand.workKind === '无') cand.workKind = '学校';
-        cand.workCandidates = [cloned, ...(cand.workCandidates || []).filter(x => x.path !== cloned.path)];
-        cand.selectedWorkIdx = 0;
-      } else if (target.slotKind === 'home') {
-        cand.homeCandidates = [cloned, ...(cand.homeCandidates || []).filter(x => x.path !== cloned.path)];
-        cand.selectedHomeIdx = 0;
-      } else {
-        cand.hangoutCandidates = [cloned, ...(cand.hangoutCandidates || []).filter(x => x.path !== cloned.path)];
-        cand.selectedHangoutIndices = [0];
-      }
+      addCandidate(cand,target.slotKind,target.slotObj);
       render();
       return;
     }
@@ -514,33 +535,20 @@ export function createAnchorEvents({
       const slot = btn.dataset.slot || 'home';
       const cand = modalState.batchCandidates[cIdx];
       if (!cand) return;
-      const slotLabel = slot === 'home' ? '住处' : slot === 'work' ? cand.workKind : '常去处';
+      const slotLabel = slotLabels[slot];
       await suspendDialogForFocusPick(reopen => beginMapPick({
         mode: 'anchor',
         charName: cand.name,
         slotLabel,
         returnLabel: `第 ③ 步 · ${cand.name}（${slotLabel}）`,
         onPicked: async entity => {
-          const curSlot = slot === 'home'
-            ? cand.homeCandidates?.[cand.selectedHomeIdx ?? 0]
-            : slot === 'work'
-              ? cand.workCandidates?.[cand.selectedWorkIdx ?? 0]
-              : cand.hangoutCandidates?.[cand.selectedHangoutIndices?.[0] ?? 0];
+          const curSlot = cand[slot+'Candidates']?.[cand[selectionField[slot]]];
           const pickedCand = await resolvePickedEntityToSlot(entity, {
             isHome: slot === 'home',
             keepStoryName: curSlot?.storyName || '',
             keepNote: curSlot?.note || '地图手选据点',
           });
-          if (slot === 'home') {
-            cand.homeCandidates = [pickedCand, ...(cand.homeCandidates || []).filter(x => x.path !== pickedCand.path)];
-            cand.selectedHomeIdx = 0;
-          } else if (slot === 'work') {
-            cand.workCandidates = [pickedCand, ...(cand.workCandidates || []).filter(x => x.path !== pickedCand.path)];
-            cand.selectedWorkIdx = 0;
-          } else {
-            cand.hangoutCandidates = [pickedCand, ...(cand.hangoutCandidates || []).filter(x => x.path !== pickedCand.path)];
-            cand.selectedHangoutIndices = [0];
-          }
+          addCandidate(cand,slot,pickedCand);
           reopen();
         },
         onCancel: reopen,
@@ -552,8 +560,7 @@ export function createAnchorEvents({
         .map(materializeCandidateSelection)
         .filter(Boolean);
       if (!incoming.length) return;
-      const merged = mergeCharacterAnchors(modalState.draftCharacters, incoming);
-      await persistAnchorsToPrimaryBook(merged, { showReceipt: true });
+      await persistAnchorsToPrimaryBook(incoming, { showReceipt: true });
       return;
     }
     if (act === 'receipt-back') {
@@ -603,14 +610,10 @@ export function createAnchorEvents({
       return;
     }
     if (t.dataset.step3SlotEdit) {
-      const [cIdxStr, slotKind, prop] = t.dataset.step3SlotEdit.split(':');
+      const [cIdxStr, slot, index, prop] = t.dataset.step3SlotEdit.split(':');
       const cand = modalState.batchCandidates[Number(cIdxStr)];
       if (!cand) return;
-      const slotObj = slotKind === 'home'
-        ? cand.homeCandidates?.[cand.selectedHomeIdx ?? 0]
-        : slotKind === 'work'
-          ? cand.workCandidates?.[cand.selectedWorkIdx ?? 0]
-          : cand.hangoutCandidates?.[cand.selectedHangoutIndices?.[0] ?? 0];
+      const slotObj = cand[slot+'Candidates']?.[Number(index)];
       if (slotObj) slotObj[prop] = t.value;
       return;
     }
@@ -620,7 +623,7 @@ export function createAnchorEvents({
     }
     if (t.dataset.manualSlotField && modalState.manualDraft) {
       const [slotKey, prop] = t.dataset.manualSlotField.split(':');
-      (modalState.manualDraft[slotKey] ||= {})[prop] = t.value;
+      draftSlot(modalState.manualDraft,slotKey)[prop] = t.value;
       return;
     }
     if (t.dataset.manualPlaceSearch) {
@@ -633,6 +636,13 @@ export function createAnchorEvents({
     const t = event.target;
     if (!t) return;
 
+    if (t.hasAttribute('data-scope-category')) { await applyScopeBatch('add', t.value); return; }
+    if (t.hasAttribute('data-delete-person')) {
+      if (t.checked) modalState.deleteSelection.add(t.dataset.deletePerson);
+      else modalState.deleteSelection.delete(t.dataset.deletePerson);
+      render();
+      return;
+    }
     if (t.matches('select[data-anchor-slot-select="anchorPlanner"]')) {
       await updatePlannerSlotBinding(t.value);
       setStatus('选址副接口预设已切换', 'ok');

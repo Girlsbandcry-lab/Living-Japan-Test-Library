@@ -1,3 +1,4 @@
+import { applyScopeSelection } from '../ui/scope-selection.js';
 import {
   cleanInjectedEntriesFromBoundCharacterBook,
   downloadCompanionWorldbook,
@@ -873,12 +874,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       if (!pick) return false;
       const list = (Array.isArray(ids) ? ids : [ids]).filter(Boolean);
       if (!list.length) return false;
-      const allIn = list.every(id => pick.selectedIds.has(id));
-      const doRemove = mode === 'remove' || (mode === 'toggle' && allIn);
-      for (const id of list) {
-        if (doRemove) pick.selectedIds.delete(id);
-        else pick.selectedIds.add(id);
-      }
+      applyScopeSelection(pick.selectedIds, list, mode);
       emit();
       return true;
     },

@@ -133,14 +133,11 @@ export async function parseHop2Response(rawText, validNodeMap = new Map(), {
   const text = String(rawText || '').trim();
   const blockRe = /===\s*ANCHOR\s*===([\s\S]*?)===\s*END\s*===/giu;
   const profileByKey = new Map(hop1Profiles.map(c => [foldKey(c.name) || c.name, c]));
-  const subzoneFallback = [...validNodeMap.values()].find(n => n.kind === 'subzone') || [...validNodeMap.values()][0] || null;
-  const venueFallback = [...validNodeMap.values()].find(n => n.kind === 'venue') || subzoneFallback;
-
   const results = [];
 
   async function resolveSlot(slot, { isHome = false } = {}) {
     if (!slot) return null;
-    const node = validNodeMap.get(slot.code) || (isHome ? subzoneFallback : null);
+    const node = validNodeMap.get(slot.code);
     if (!node?.entity) return null;
 
     let finalEntity = node.entity;
@@ -165,6 +162,7 @@ export async function parseHop2Response(rawText, validNodeMap = new Map(), {
       placeName: cleanName(finalEntity),
       path,
       note: slot.note,
+      ...(slot.storyName ? {storyName:slot.storyName} : {}),
       ...(promotedFrom ? { promotedFrom } : {}),
     };
   }
@@ -173,9 +171,10 @@ export async function parseHop2Response(rawText, validNodeMap = new Map(), {
     const body = match[1] || '';
     let name = '';
     let rawHome = '';
+    let rawSchool = '';
     let rawWork = '';
-    let rawHang1 = '';
-    let rawHang2 = '';
+    let rawLegacy = '';
+    const rawHangouts = [];
 
     for (const rawLine of body.split(/\r?\n/)) {
       const line = rawLine.trim();
@@ -184,45 +183,41 @@ export async function parseHop2Response(rawText, validNodeMap = new Map(), {
       if (mName) { name = mName[1].trim(); continue; }
       const mHome = /^住处\s*[:：]\s*(.+)$/u.exec(line);
       if (mHome) { rawHome = mHome[1].trim(); continue; }
-      const mWork = /^(?:学校或工作|学校|工作)\s*[:：]\s*(.+)$/u.exec(line);
-      if (mWork) { rawWork = mWork[1].trim(); continue; }
-      const mH1 = /^常去\s*1?\s*[:：]\s*(.+)$/u.exec(line);
-      if (mH1 && !rawHang1) { rawHang1 = mH1[1].trim(); continue; }
-      const mH2 = /^常去\s*2\s*[:：]\s*(.+)$/u.exec(line);
-      if (mH2) { rawHang2 = mH2[1].trim(); continue; }
+      const unit = /^(学校或工作|学校|工作(?:[／/]兼职)?|兼职)\s*[:：]\s*(.+)$/u.exec(line);
+      if (unit) {
+        if (unit[1] === '学校') rawSchool = unit[2];
+        else if (unit[1] === '学校或工作') rawLegacy = unit[2];
+        else rawWork = unit[2];
+        continue;
+      }
+      const hangout = /^常去(?:处)?\s*\d*\s*[:：]\s*(.+)$/u.exec(line);
+      if (hangout) rawHangouts.push(hangout[1]);
     }
 
     if (!name || isContainerCardName(name)) continue;
     const profRecord = profileByKey.get(foldKey(name) || name);
 
-    let home = await resolveSlot(parseAnchorSlotLine(rawHome), { isHome: true });
-    if (!home && subzoneFallback) {
-      home = await resolveSlot({ code: subzoneFallback.code, note: '日常居住的公寓周边' }, { isHome: true });
+    const home = await resolveSlot(parseAnchorSlotLine(rawHome), { isHome: true });
+    const legacy = parseAnchorSlotLine(rawLegacy);
+    if (legacy) {
+      const kind = inferWorkOrSchoolKind(validNodeMap.get(legacy.code)?.entity, legacy.note, profRecord?.profile || '');
+      if (kind === '学校') rawSchool ||= rawLegacy;
+      else rawWork ||= rawLegacy;
     }
-
-    const workParsed = parseAnchorSlotLine(rawWork);
-    const workNode = workParsed ? validNodeMap.get(workParsed.code) : null;
-    const workOrSchool = await resolveSlot(workParsed, { isHome: false });
-    const workKind = workOrSchool
-      ? inferWorkOrSchoolKind(workNode?.entity, workOrSchool.note, profRecord?.profile || '')
-      : '无';
-
+    const school = await resolveSlot(parseAnchorSlotLine(rawSchool));
+    const work = await resolveSlot(parseAnchorSlotLine(rawWork));
     const hangouts = [];
-    const h1 = await resolveSlot(parseAnchorSlotLine(rawHang1), { isHome: false });
-    if (h1) hangouts.push(h1);
-    const h2 = await resolveSlot(parseAnchorSlotLine(rawHang2), { isHome: false });
-    if (h2 && (!h1 || h2.path !== h1.path)) hangouts.push(h2);
-    if (!hangouts.length && venueFallback) {
-      const fb = await resolveSlot({ code: venueFallback.code, note: '休息日顺路常去的地方' }, { isHome: false });
-      if (fb) hangouts.push(fb);
+    for (const raw of rawHangouts) {
+      const slot = await resolveSlot(parseAnchorSlotLine(raw));
+      if (slot && !hangouts.some(existing => existing.path === slot.path)) hangouts.push(slot);
     }
 
     results.push({
       name: profRecord?.name || name,
       profile: profRecord?.profile || '',
       home,
-      workKind,
-      workOrSchool,
+      school,
+      work,
       hangouts,
     });
   }
@@ -401,7 +396,7 @@ export async function planCharacterPermanentAnchors({
     }
   }
 
-  onProgress?.({ stage: 'hop2', label: '正在为每名角色匹配住处、学校或工作与常去场所…' });
+  onProgress?.({ stage: 'hop2', label: '正在为每名角色匹配住处、学校、工作和常去场所…' });
   const hop2Directory = await spatialCatalog.prepareHop2Directory(chosenSubzones);
   const allProfilesText = hop1Parsed.characters
     .map(c => `- ${c.name}：${c.profile || '按原设匹配'}`)

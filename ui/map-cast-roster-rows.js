@@ -1,3 +1,4 @@
+import {educationAndWorkAnchors} from '../src/cast-character-reader.js';
 import {foldSmartKey} from '../src/smart-name-folding.js';
 import {navigationCoordinates} from '../src/living-area-map.js';
 import {castAvatarScope, createCastAvatarLookup, createCastAvatarPreferences} from '../src/map-cast-avatar.js';
@@ -13,8 +14,8 @@ function hasCoordinates(entity) {
 export function collectCastAnchors(snapshot = {}) {
   const anchors = [];
   for (const person of snapshot.anchoredCharacters || []) {
-    const places = [['住处',person.home]];
-    if (person.workKind !== '无') places.push([person.workKind || '学校或工作',person.workOrSchool]);
+    const {school,work} = educationAndWorkAnchors(person);
+    const places = [['住处',person.home],['学校',school],['工作',work]];
     for (const place of person.hangouts || []) places.push(['常去',place]);
     for (const [kind,place] of places) {
       if (!place?.path && !place?.entityId) continue;

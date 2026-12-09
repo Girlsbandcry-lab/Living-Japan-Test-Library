@@ -338,7 +338,8 @@ test('Step 1A：输入框注释物理隔离防日本地名姓氏误触 + 展开�
   · 常去：东京都·世田谷区·下北泽·SHELTER（演出）`);
   assert.equal(anchorParsed.length, 1);
   assert.equal(anchorParsed[0].home.path, '神奈川县·川崎市·幸区·河原町团地');
-  assert.equal(anchorParsed[0].workKind, '工作');
+  assert.equal(anchorParsed[0].work.path, '神奈川县·川崎市·川崎区·丸大ホール');
+  assert.equal(anchorParsed[0].school,null);
   assert.equal(anchorParsed[0].hangouts[0].path, '东京都·世田谷区·下北泽·SHELTER');
 
   const unshallowed = [];

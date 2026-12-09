@@ -236,7 +236,7 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
     let workKind = '';
     let profile = '';
     let rawHomeLine = '';
-    let rawWorkLine = '';
+    let rawSchoolLine = '', rawLegacyLine = '', rawWorkLine = '';
     let rawLeisureLine = '';
     let rawAreaLine = '';
     for (const line of lines) {
@@ -260,8 +260,12 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
       if (mProf) { profile = mProf[1].trim(); continue; }
       const mHome = /^(?:居住大带|住处大带)\s*[:：]\s*(.+)$/u.exec(line);
       if (mHome) { rawHomeLine = mHome[1].trim(); continue; }
-      const mWork = /^(?:学校或工作大带|学校大带|工作大带)\s*[:：]\s*(.+)$/u.exec(line);
+      const mSchool = /^学校大带\s*[:：]\s*(.+)$/u.exec(line);
+      if (mSchool) { rawSchoolLine = mSchool[1].trim(); continue; }
+      const mWork = /^(?:工作(?:[／/]兼职)?|兼职)大带\s*[:：]\s*(.+)$/u.exec(line);
       if (mWork) { rawWorkLine = mWork[1].trim(); continue; }
+      const mLegacy = /^学校或工作大带\s*[:：]\s*(.+)$/u.exec(line);
+      if (mLegacy) { rawLegacyLine = mLegacy[1].trim(); continue; }
       const mLeisure = /^(?:休闲大带|常去大带)\s*[:：]\s*(.+)$/u.exec(line);
       if (mLeisure) { rawLeisureLine = mLeisure[1].trim(); continue; }
       const mAreas = /^(?:推荐大带|建议大带|候选大带)\s*[:：]\s*(.+)$/u.exec(line);
@@ -269,13 +273,18 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
     }
     if (!name || isContainerCardName(name)) continue;
 
+    if (rawLegacyLine && workKind !== '无') {
+      if (workKind === '学校' || (!workKind && SCHOOL_KEYWORD_RE.test(profile))) rawSchoolLine ||= rawLegacyLine;
+      else rawWorkLine ||= rawLegacyLine;
+    }
+    const schoolRecs = extractAreaRecsFromLine(rawSchoolLine);
     const homeRecs = extractAreaRecsFromLine(rawHomeLine);
     const workRecs = /^无$/u.test(rawWorkLine) ? [] : extractAreaRecsFromLine(rawWorkLine);
     const leisureRecs = extractAreaRecsFromLine(rawLeisureLine);
 
     const seenCodes = new Set();
     const recommendations = [];
-    for (const r of [...homeRecs, ...workRecs, ...leisureRecs, ...extractAreaRecsFromLine(rawAreaLine)]) {
+    for (const r of [...homeRecs, ...schoolRecs, ...workRecs, ...leisureRecs, ...extractAreaRecsFromLine(rawAreaLine)]) {
       if (seenCodes.has(r.code)) continue;
       seenCodes.add(r.code);
       recommendations.push(r);
@@ -293,30 +302,22 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
       }
     }
 
-    if (!workKind) {
-      if (/^无$/u.test(rawWorkLine)) workKind = '无';
-      else if (SCHOOL_KEYWORD_RE.test(profile)) workKind = '学校';
-      else workKind = '工作';
-    }
-
-    const fallbackKey = recommendations[0]?.areaKey || '';
-    const homeAreaKeys = homeRecs.length ? homeRecs.map(r => r.areaKey) : (fallbackKey ? [fallbackKey] : []);
-    const workAreaKeys = workKind === '无'
-      ? []
-      : (workRecs.length ? workRecs.map(r => r.areaKey) : (recommendations[1]?.areaKey ? [recommendations[1].areaKey] : homeAreaKeys));
-    const leisureAreaKeys = leisureRecs.length
-      ? leisureRecs.map(r => r.areaKey)
-      : (recommendations.slice(0, 2).map(r => r.areaKey));
+    const fallbackKey = recommendations[0]?.areaKey;
+    const homeAreaKeys = homeRecs.length ? homeRecs.map(r=>r.areaKey) : (!rawHomeLine && !rawSchoolLine && !rawWorkLine && !rawLeisureLine && fallbackKey ? [fallbackKey] : []);
+    const schoolAreaKeys = schoolRecs.map(r=>r.areaKey);
+    const workAreaKeys = workRecs.map(r=>r.areaKey);
+    const leisureAreaKeys = leisureRecs.map(r=>r.areaKey);
 
     characters.push({
       name,
       ...(aliases.length ? { aliases } : {}),
-      workKind,
       profile,
       homeRecommendations: homeRecs,
+      schoolRecommendations: schoolRecs,
       workRecommendations: workRecs,
       leisureRecommendations: leisureRecs,
       homeAreaKeys,
+      schoolAreaKeys,
       workAreaKeys,
       leisureAreaKeys,
       recommendations: recommendations.slice(0, 5),
@@ -325,6 +326,15 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
 
   const recommendedAreaKeys = [...new Set(characters.flatMap(c => c.recommendations.map(r => r.areaKey)))];
   return { warn, characters, recommendedAreaKeys };
+}
+
+export function buildAreaSuggestionMessages(input) {
+  const dossier = steppedDossierParts(input);
+  const areaCatalogText = formatSelectedLargeAreasCatalog(input.selectedAreas);
+  return [
+    { role: 'system', content: taskSystemPrompt(input.settings, 'castAreas') },
+    makeSlottedMessage('user',[...dossier, `【所选范围大生活带目录（含一句话介绍）】\n${areaCatalogText}`], '\n\n'),
+  ];
 }
 
 export async function suggestCharacterLargeAreas({
@@ -357,27 +367,14 @@ export async function suggestCharacterLargeAreas({
     throw new Error('请先勾选想分析的角色条目、填写自拟大总结，或勾选角色卡本体／玩家人设。');
   }
 
-  const dossier = steppedDossierParts({
-    cards,
-    worldEntries,
-    characterEntries,
-    customSummaryText,
-    includeCardBio,
-    includePersona,
-    persona,
-    userHint,
-  });
-  const areaCatalogText = formatSelectedLargeAreasCatalog(selectedAreas);
   const areaByCode = new Map(selectedAreas.map(a => [a.code, a]));
 
   const reply = await sendSubApiRequest({
     context,
     config: subApiConfig,
     apiKey,
-    messages: [
-      { role: 'system', content: taskSystemPrompt(settings, 'castAreas') },
-      makeSlottedMessage('user',[...dossier, `【所选范围大生活带目录（含一句话介绍）】\n${areaCatalogText}`], '\n\n'),
-    ],
+    messages: buildAreaSuggestionMessages({ settings, cards, worldEntries, characterEntries, customSummaryText,
+      includeCardBio, includePersona, persona, userHint, selectedAreas }),
     requireEndMarker: false,
     allowWarnOnly: true,
     onProgress,

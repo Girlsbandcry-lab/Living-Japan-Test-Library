@@ -2,6 +2,11 @@ import { assemblePresetFrame } from './sub-api-preset-frame.js';
 import { checkNamedPresetTemperature, namedProfileOverrides, processMainProfileRequest } from './sub-api-host-profile.js';
 import { restoreSubApiLocalFields } from './sub-api-options-local.js';
 import { normalizeSubApiConfig, normalizeSubApiPreset, normalizeSubApiPresets } from './sub-api-config.js';
+export function isSubApiContextLimitError(error) {
+  const detail = typeof error === 'string' ? error : [error?.code,error?.message].filter(Boolean).join(' ');
+  return /context_length_exceeded|maximum context length|context (?:window|length).{0,30}(?:exceed|limit|too (?:long|large))|(?:exceed|larger than).{0,35}context (?:window|length)|(?:prompt|input)(?: length)? (?:is )?too (?:long|large)|payload too large|request entity too large|HTTP\s*413|超过.{0,12}上下文|上下文.{0,12}(?:超限|过长|超过)/iu.test(detail);
+}
+
 export { normalizeSubApiConfig, normalizeSubApiPreset, normalizeSubApiPresets };
 import { applyAdvancedBody, applyAdvancedHeaders, parseAdvancedFields, postProcessSubApiMessages } from './sub-api-options.js';
 import { buildSubApiModelsRequest, buildSubApiProtocolRequest, parseSubApiModelIds, readSubApiProtocolResponse, resolveSubApiProtocolUrl } from './sub-api-protocol.js';
@@ -421,6 +426,11 @@ async function sendViaSillyTavernProfile({
   return rawOut;
 }
 
+export function prepareSubApiMessages(messages, context, config, frameSources = {}) {
+  const framed = assemblePresetFrame(messages, context, config.presetFrame, frameSources);
+  return postProcessSubApiMessages(framed, config.promptPostprocess);
+}
+
 export async function sendSubApiRequest({
   frameSources = {},
   context = null,
@@ -441,9 +451,8 @@ export async function sendSubApiRequest({
     includePreset: config.includePreset === true, enableWebSearch: config.enableWebSearch };
   if (normalized.mode === 'st_profile' && (!normalized.profileId || (normalized.presetId && normalized.profileId === '__active__'))) throw new Error(UNBOUND_SUB_API_ERROR);
   stream = stream !== false && normalized.stream;
-  const framedInput = assemblePresetFrame(messages, context, normalized.presetFrame, frameSources);
+  const mergedMessages = prepareSubApiMessages(messages, context, normalized, frameSources);
   if (normalized.presetFrame.mode !== 'off') normalized.includePreset = false;
-  const mergedMessages = postProcessSubApiMessages(framedInput, normalized.promptPostprocess);
   if (!mergedMessages.length) {
     throw new Error('发送给副接口的消息内容为空。');
   }
@@ -528,8 +537,14 @@ export async function sendSubApiRequest({
           transport: normalized.viaTavern ? 'tavern' : 'browser', operation: 'generate',
           onRoute: value => { route = value; console.info('[Living Japan] 副接口发送', normalized.format, value); } });
         let response = await send(build(stream));
+        if (response.status === 413) throw new Error('副接口输入超过长度限制（HTTP 413）');
         if (stream && [400, 422].includes(response.status)) {
           const detail = await response.text();
+          if (isSubApiContextLimitError(detail)) {
+            const err = new Error('本次输入超过模型上下文长度。');
+            err.code = 'context_length_exceeded';
+            throw err;
+          }
           if (!/stream(?:ing)?[^\n]{0,64}(?:not supported|unsupported|not allowed)|(?:unsupported|does not support)[^\n]{0,48}stream/iu.test(detail)) {
             throw new Error('副接口请求未通过（HTTP ' + response.status + '）');
           }

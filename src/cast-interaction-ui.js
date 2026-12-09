@@ -1,3 +1,4 @@
+import { educationAndWorkAnchors } from './cast-character-reader.js';
 // Phase 2 Step 1B: PC Shima three-tier scroll + Mobile/narrow multi-layer washi bottom bar
 // + V3.1 39-group drama actions & transit distance dynamic travel modes.
 import { geo2TransitVersion, loadTransitService } from './transit-service.js';
@@ -619,7 +620,7 @@ export function createCastInteractionUI({
       }
     }
 
-    // Priority 2: Step 2A character permanent anchors (住处 / 学校或工作 / 常去处)
+    // Priority 2: Step 2A character permanent anchors (住处 / 学校 / 工作 / 常去处)
     const vmKey = foldSmartKey(vm?.name, { compactSpaces: true }) || vm?.name || '';
     const anchoredList = Array.isArray(castState?.anchoredCharacters) ? castState.anchoredCharacters : [];
     const matchedAnchor = anchoredList.find(ac => {
@@ -627,23 +628,13 @@ export function createCastInteractionUI({
       return k && vmKey && (k === vmKey || k.includes(vmKey) || vmKey.includes(k));
     });
     if (matchedAnchor) {
-      if (matchedAnchor.home?.path) {
+      const {school,work} = educationAndWorkAnchors(matchedAnchor);
+      for (const [tag,slot] of [['住处',matchedAnchor.home],['学校',school],['工作',work]]) {
+        if (!slot?.path) continue;
         pushChip({
-          kind: 'anchor',
-          tag: '住处',
-          label: shortTailFromPath(matchedAnchor.home.path),
-          placePath: matchedAnchor.home.path,
-          fullTitle: `住处：${matchedAnchor.home.path}${matchedAnchor.home.note ? `（${matchedAnchor.home.note}）` : ''}`,
-        });
-      }
-      if (matchedAnchor.workOrSchool?.path) {
-        const wTag = (matchedAnchor.workKind === '学校' || matchedAnchor.workKind === '工作') ? matchedAnchor.workKind : '单位';
-        pushChip({
-          kind: 'anchor',
-          tag: wTag,
-          label: shortTailFromPath(matchedAnchor.workOrSchool.path),
-          placePath: matchedAnchor.workOrSchool.path,
-          fullTitle: `${wTag}：${matchedAnchor.workOrSchool.path}${matchedAnchor.workOrSchool.note ? `（${matchedAnchor.workOrSchool.note}）` : ''}`,
+          kind: 'anchor', tag,
+          label:shortTailFromPath(slot.path), placePath:slot.path,
+          fullTitle:`${tag}：${slot.path}${slot.note ? `（${slot.note}）` : ''}`,
         });
       }
       for (const h of matchedAnchor.hangouts || []) {

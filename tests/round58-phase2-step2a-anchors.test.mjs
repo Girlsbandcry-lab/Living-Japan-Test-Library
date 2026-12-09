@@ -102,9 +102,11 @@ test('Step 2A 四章 3 段锁死内置提示词与常驻据点世界书模板逐
   assert.equal(reparsed.length, 2);
   assert.equal(reparsed[0].name, '高桥莲');
   assert.equal(reparsed[0].home.path, '东京都·中野区·中野站北口一带');
-  assert.equal(reparsed[0].workKind, '学校');
+  assert.equal(reparsed[0].school.path, '东京都·新宿区·早稻田一带');
+  assert.equal(reparsed[0].work,null);
   assert.equal(reparsed[0].hangouts.length, 2);
-  assert.equal(reparsed[1].workKind, '工作');
+  assert.equal(reparsed[1].work.path, '东京都·涩谷区·神南一带');
+  assert.equal(reparsed[1].school,null);
 });
 
 test('Step 2A 独立公共副 API 双轨连接器：原样完整地址直连、连续同角色合并、闭合校验、插件跳过标记与密钥隔离', async () => {
@@ -438,7 +440,8 @@ test('Step 2A 零长正文两跳与 >150 点自适应三跳选址、住处误选
         '=== ANCHOR ===',
         '角色全名: 高桥莲',
         `住处: ${parkCode} | 离车站步行八分钟的木造公寓`,
-        `学校或工作: ${univCode} | 工作日白天上课的校区`,
+        `学校: ${univCode} | 工作日白天上课的校区`,
+        `工作: ${bookCode} | 周末打工的书店`,
         `常去1: ${bookCode} | 常去三楼翻找专业书和新书`,
         '常去2: 无',
         '=== END ===',
@@ -462,7 +465,8 @@ test('Step 2A 零长正文两跳与 >150 点自适应三跳选址、住处误选
     '第 2 跳误把住处绑进井之头恩赐公园单点时，必须自动上提至所属小生活带「吉祥寺一带」',
   );
   assert.equal(plan2Hop.characters[0].home.promotedFrom, '井之头恩赐公园');
-  assert.equal(plan2Hop.characters[0].workKind, '学校');
+  assert.match(plan2Hop.characters[0].school.path,/早稻田/);
+  assert.match(plan2Hop.characters[0].work.path,/书店/);
   assert.equal(plan2Hop.characters[1].name, '星野遥');
   assert.equal(plan2Hop.characters[1].home.path, '神奈川县·川崎市·川崎区·川崎站东口一带');
 
@@ -884,30 +888,41 @@ test('Step 2A + Section 12 真实浏览器闭环：未生成时显示一行温�
 
     // Focus Pick round-trip for school slot + storyName mapping
     pendingMapPickReq = null;
-    dlg.querySelector('[data-anchor-action="manual-map-pick"][data-slot="work"]').click();
+    dlg.querySelector('[data-anchor-action="manual-map-pick"][data-slot="school"]').click();
     await new Promise(r => setTimeout(r, 20));
     await pendingMapPickReq.onPicked(wasedaUniv);
     await new Promise(r => setTimeout(r, 20));
-    const storyIn = dlg.querySelector('[data-manual-slot-field="work:storyName"]');
+    const storyIn = dlg.querySelector('[data-manual-slot-field="school:storyName"]');
     storyIn.value = '早大文学部';
     storyIn.dispatchEvent(new Event('input', { bubbles: true }));
 
-    // Inline quick search for hangout slot
-    dlg.querySelector('[data-anchor-action="toggle-manual-search"][data-slot="hangout"]').click();
+    dlg.querySelector('[data-anchor-action="manual-map-pick"][data-slot="work"]').click();
     await new Promise(r => setTimeout(r, 20));
-    const searchIn = dlg.querySelector('[data-manual-place-search="hangout"]');
+    await pendingMapPickReq.onPicked(kinokuniya);
+    await new Promise(r => setTimeout(r, 20));
+    const workStory = dlg.querySelector('[data-manual-slot-field="work:storyName"]');
+    workStory.value = '晚班书店';
+    workStory.dispatchEvent(new Event('input', { bubbles: true }));
+
+    // Inline quick search for hangout slot
+    dlg.querySelector('[data-anchor-action="toggle-manual-search"][data-slot="hangout-0"]').click();
+    await new Promise(r => setTimeout(r, 20));
+    const searchIn = dlg.querySelector('[data-manual-place-search="hangout-0"]');
     searchIn.value = '伊势丹';
     searchIn.dispatchEvent(new Event('input', { bubbles: true }));
     await new Promise(r => setTimeout(r, 40));
-    dlg.querySelector('[data-anchor-action="pick-manual-search-hit"][data-slot="hangout"]').click();
+    dlg.querySelector('[data-anchor-action="pick-manual-search-hit"][data-slot="hangout-0"]').click();
     await new Promise(r => setTimeout(r, 20));
     check(dlg.textContent.includes('伊势丹新宿'), '内联快搜点选后常去处应更新为伊势丹新宿');
 
-    // 4) Save to character primary worldbook -> MUST stay open (no abrupt close!), returning to Overview with green confirmation & saved character card
+    // Save to panel first, then inject explicitly; school and part-time job both survive.
     dlg.querySelector('[data-anchor-action="save-manual-char"]').click();
     await new Promise(r => setTimeout(r, 40));
-    check(dlg.open && Boolean(dlg.querySelector('.lj-cmodal-char-card')), '写入主世界书后绝不闪退关窗，应原位留在面板内展示已生效角色卡片与绿色确认条');
-    check(dlg.textContent.includes('高桥莲主世界书') && dlg.textContent.includes('早大文学部'), '总览卡与状态条应展示写入书名与故事内称呼映射');
+    check(dlg.open && Boolean(dlg.querySelector('.lj-cmodal-char-card')), '保存后应留在面板并显示人物');
+    check(dlg.textContent.includes('晚班书店') && dlg.textContent.includes('早大文学部'), '学校与兼职应同时展示');
+    check(Object.keys(savedBooks.get('高桥莲主世界书').entries).length === 0, '仅保存面板不能写世界书');
+    dlg.querySelector('[data-anchor-action="inject-panel"]').click();
+    await new Promise(r => setTimeout(r, 40));
     dlg.querySelector('[data-anchor-action="hide-modal"]').click();
     await new Promise(r => setTimeout(r, 20));
     check(!dlg.open, '点右上角关闭后弹窗应正常收起');
@@ -929,6 +944,7 @@ test('Step 2A + Section 12 真实浏览器闭环：未生成时显示一行温�
     check(writtenEntries.length === 1, '主世界书应写入 1 条常驻据点');
     const e0 = writtenEntries[0];
     check(e0.position === 0 && e0.order === 5 && e0.constant === true && e0.excludeRecursion === true && e0.preventRecursion === true, '世界书挂载字段不符');
+    check(e0.content.includes('晚班书店'), '世界书应同时写入兼职');
     check(e0.content.includes('简称：阿莲') && e0.content.includes('故事称呼：早大文学部'), '世界书条目须持久化角色简称与故事称呼映射');
 
     anchorModal.destroy();

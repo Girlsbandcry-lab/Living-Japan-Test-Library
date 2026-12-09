@@ -1227,7 +1227,7 @@ test('分步世界书与大生活带下钻引擎：蓝灯/绿灯按需勾选防�
   let accumulated = mergeCharacterAnchors([], [materializeCandidateSelection(yukinoCand)]);
   assert.equal(accumulated.length, 1);
   assert.equal(accumulated[0].home.path, '千叶县·千叶市·美滨区·幕张海滨打濑住宅街');
-  assert.equal(accumulated[0].workOrSchool.path, '千叶县·千叶市·美滨区·海滨幕张站前一带·千叶县立幕张综合高等学校');
+  assert.equal(accumulated[0].school.path, '千叶县·千叶市·美滨区·海滨幕张站前一带·千叶县立幕张综合高等学校');
 
   // Batch 2: Analyze 青猪线 梓川咲太 in 藤泽市 -> merges into accumulated list WITHOUT wiping 雪之下雪乃!
   const loadedFujisawa = await loadLargeAreasForScopes(mockCat, [fujisawaCity.id], { scopeIndex: scopeIdx });
@@ -1249,7 +1249,7 @@ test('分步世界书与大生活带下钻引擎：蓝灯/绿灯按需勾选防�
   assert.equal(accumulated.length, 2, '第二批角色选定后必须与第一批角色自动累积合并，不冲掉已配好的雪之下雪乃');
   assert.equal(accumulated[0].name, '雪之下雪乃');
   assert.equal(accumulated[1].name, '梓川咲太');
-  assert.equal(accumulated[1].workOrSchool.path, '神奈川县·藤泽市·藤泽站南口一带·Denny\'s藤泽南口店');
+  assert.equal(accumulated[1].work.path, '神奈川县·藤泽市·藤泽站南口一带·Denny\'s藤泽南口店');
 });
 
 test('Section 12 多渠道副接口预设库、密钥隔离、拉取模型列表、SSE 流式心跳与非流式自动回退', async () => {
@@ -1814,7 +1814,7 @@ test('8964 真机试用六项专项修复：世界书地点/事件防误入人�
   assert.deepEqual(splitFive.map(c => c.name), ['藤原千花', '四宫辉夜', '早坂爱', '小木曾雪菜', '冬马和纱']);
   assert.equal(splitFive[4].homeCandidates.length, 1, '冬马和纱只保留自己的成城住处，绝不混入藤原千花的白金台或四宫辉夜的番町');
   assert.equal(splitFive[4].homeCandidates[0].path, '东京都·世田谷区·成城住宅街');
-  assert.equal(splitFive[4].workCandidates[0].storyName, '峰城大学附属学园');
+  assert.equal(splitFive[4].schoolCandidates[0].storyName, '峰城大学附属学园');
 
   // Step 2 大生活带解析同样支持单外框多角色 + 无 END 截断抢救
   const areaMap = new Map([['A01', { code: 'A01', areaKey: 'K1', label: '白金台' }], ['A02', { code: 'A02', areaKey: 'K2', label: '成城' }]]);

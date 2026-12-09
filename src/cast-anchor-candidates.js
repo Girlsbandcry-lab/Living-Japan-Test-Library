@@ -2,8 +2,8 @@ import { makeSlottedMessage } from './sub-api-preset-frame.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 export { STEPPED_CANDIDATES_PROPOSE_PROMPT } from './task-system-prompts.js';
 // Stepped candidate proposals, selected anchors and per-character merge.
-import { isContainerCardName } from './cast-character-reader.js';
-import { sendSubApiRequest } from './sub-api-client.js';
+import { educationAndWorkAnchors, isContainerCardName } from './cast-character-reader.js';
+import { isSubApiContextLimitError, sendSubApiRequest } from './sub-api-client.js';
 import { cleanName, foldKey, buildStandardAnchorPath, promoteHomeAnchorEntity } from './cast-anchor-spatial-catalog.js';
 import { sanitizePlainNote } from './cast-anchor-worldbook.js';
 import { buildHybridAreaDrilldownDirectory } from './cast-anchor-region-directory.js';
@@ -18,8 +18,6 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
   const text = String(rawText || '').trim();
   const charLineBlocks = splitStructuredCharacterBlocks(text);
   const profileByKey = new Map((targetProfiles || []).map(c => [foldKey(c.name) || c.name, c]));
-  const subzoneFallback = [...validNodeMap.values()].find(n => n.kind === 'subzone') || [...validNodeMap.values()][0] || null;
-  const venueFallback = [...validNodeMap.values()].find(n => n.kind === 'venue') || subzoneFallback;
 
   async function resolveCandidateLine(rawValue, { isHome = false } = {}) {
     const slot = parseAnchorSlotLine(rawValue);
@@ -85,7 +83,7 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
     let aliases = [];
     let rawWorkKind = '';
     const rawHomes = [];
-    const rawWorks = [];
+    const rawSchools = [], rawLegacy = [], rawWorks = [];
     const rawHangouts = [];
 
     for (const line of lines) {
@@ -103,8 +101,12 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
       if (mKind) { rawWorkKind = mKind[1].trim(); continue; }
       const mHome = /^住处(?:候选\s*\d*)?\s*[:：]\s*(.+)$/u.exec(line);
       if (mHome) { rawHomes.push(mHome[1].trim()); continue; }
-      const mWork = /^(?:学校或工作|学校|工作)(?:候选\s*\d*)?\s*[:：]\s*(.+)$/u.exec(line);
+      const mSchool = /^学校(?:候选\s*\d*)?\s*[:：]\s*(.+)$/u.exec(line);
+      if (mSchool) { rawSchools.push(mSchool[1].trim()); continue; }
+      const mWork = /^(?:工作(?:[／/]兼职)?|兼职)(?:候选\s*\d*)?\s*[:：]\s*(.+)$/u.exec(line);
       if (mWork) { rawWorks.push(mWork[1].trim()); continue; }
+      const legacy = /^学校或工作(?:候选\s*\d*)?\s*[:：]\s*(.+)$/u.exec(line);
+      if (legacy) { rawLegacy.push(legacy[1].trim()); continue; }
       const mHang = /^常去(?:处)?(?:候选\s*\d*|\s*\d+)?\s*[:：]\s*(.+)$/u.exec(line);
       if (mHang) { rawHangouts.push(mHang[1].trim()); continue; }
     }
@@ -115,36 +117,22 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
     const homeCandidates = dedupCandidates(
       (await Promise.all(rawHomes.map(r => resolveCandidateLine(r, { isHome: true })))).filter(Boolean)
     );
-    if (!homeCandidates.length && subzoneFallback) {
-      const fb = await resolveCandidateLine(`${subzoneFallback.code} | 日常居住的街区公寓`, { isHome: true });
-      if (fb) homeCandidates.push(fb);
+    const schoolCandidates = dedupCandidates((await Promise.all(rawSchools.map(r => resolveCandidateLine(r)))).filter(Boolean));
+    const workCandidates = dedupCandidates((await Promise.all(rawWorks.map(r => resolveCandidateLine(r)))).filter(Boolean));
+    for (const line of rawLegacy) {
+      const pick = await resolveCandidateLine(line);
+      if (!pick || rawWorkKind === '无') continue;
+      const kind = rawWorkKind || inferWorkOrSchoolKind(validNodeMap.get(pick.code)?.entity, pick.note, prof?.profile || '');
+      const list = kind === '学校' ? schoolCandidates : workCandidates;
+      if (!list.some(item=>item.path===pick.path)) list.push(pick);
     }
-
-    const workCandidates = dedupCandidates(
-      (await Promise.all(rawWorks.map(r => resolveCandidateLine(r, { isHome: false })))).filter(Boolean)
-    );
-
-    let workKind = '无';
-    if (/学校/u.test(rawWorkKind)) workKind = '学校';
-    else if (/工作/u.test(rawWorkKind)) workKind = '工作';
-    else if (workCandidates.length) {
-      const firstNode = validNodeMap.get(workCandidates[0].code);
-      workKind = inferWorkOrSchoolKind(firstNode?.entity, workCandidates[0].note, prof?.profile || '');
-    }
-    if (!workCandidates.length) workKind = '无';
-
     const hangoutCandidates = dedupCandidates(
       (await Promise.all(rawHangouts.map(r => resolveCandidateLine(r, { isHome: false })))).filter(Boolean)
     );
-    if (!hangoutCandidates.length && venueFallback) {
-      const fb = await resolveCandidateLine(`${venueFallback.code} | 休息日顺路常去的地方`, { isHome: false });
-      if (fb) hangoutCandidates.push(fb);
-    }
-
     const resolvedName = prof?.name || name;
     const dedupCharKey = foldKey(resolvedName) || resolvedName;
     // Skip truncated tail stubs that have a character header line but zero actual B/P candidate lines
-    if (!rawHomes.length && !rawWorks.length && !rawHangouts.length) continue;
+    if (!rawHomes.length && !rawSchools.length && !rawWorks.length && !rawLegacy.length && !rawHangouts.length) continue;
     if (seenResultKeys.has(dedupCharKey)) continue;
     seenResultKeys.add(dedupCharKey);
 
@@ -157,17 +145,69 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
       ...(finalAliases.length ? { aliases: finalAliases } : {}),
       ...(prof?.isPlayerPersona ? { isPlayerPersona: true } : {}),
       profile: prof?.profile || '',
-      workKind,
+      schoolCandidates, selectedSchoolIdx: schoolCandidates.length ? 0 : -1,
       homeCandidates,
-      selectedHomeIdx: 0,
+      selectedHomeIdx: homeCandidates.length ? 0 : -1,
       workCandidates,
-      selectedWorkIdx: 0,
+      selectedWorkIdx: workCandidates.length ? 0 : -1,
       hangoutCandidates,
       selectedHangoutIndices: hangoutCandidates.length >= 2 ? [0, 1] : (hangoutCandidates.length === 1 ? [0] : []),
     });
   }
 
   return results;
+}
+
+export async function prepareCandidateBatch({
+  catalog, data = {}, settings, targetCharacters: batchChars = [], characterDossierText = '',
+  characterDossierParts = null, selectedAreas, userFeedback = '', maxTokenBudget = 22000,
+}) {
+  const areaByKey = new Map(selectedAreas.map(a => [a.areaKey, a]));
+  const batchAreaKeySet = new Set();
+  for (const c of batchChars) {
+    if (Array.isArray(c.boundAreaKeys)) {
+      for (const ak of c.boundAreaKeys) {
+        if (areaByKey.has(ak)) batchAreaKeySet.add(ak);
+      }
+    }
+  }
+  const batchAreas = batchAreaKeySet.size > 0
+    ? [...batchAreaKeySet].map(k => areaByKey.get(k)).filter(Boolean)
+    : selectedAreas;
+
+  const drilldown = await buildHybridAreaDrilldownDirectory(catalog, batchAreas, {
+    data,
+    hintText: `${batchChars.map(c => `${c.name} ${c.profile || ''}`).join('\n')}\n${characterDossierText}\n${userFeedback}`,
+    maxTokenBudget,
+  });
+
+  const profileLines = batchChars
+    .map(c => {
+      const bound = Array.isArray(c.boundAreaLabels) && c.boundAreaLabels.length
+        ? `（指定下钻大生活带：${c.boundAreaLabels.join('、')}）`
+        : '';
+      return `- ${c.name}${c.profile ? `：${c.profile}` : ''}${bound}`;
+    })
+    .join('\n');
+  const feedbackSection = String(userFeedback || '').trim()
+    ? `\n\n【玩家具体选址要求（必须优先满足）】\n${String(userFeedback).trim()}`
+    : '';
+
+  const userMessage = makeSlottedMessage('user',[
+    '【本次待选址角色画像与设定（请只为以下角色生成独立候选块，每人一段 === CANDIDATES === ... === END ===）】',
+    profileLines || '（请根据下方角色设定提取）',
+    ...(characterDossierParts || [characterDossierText]),
+    feedbackSection,
+    '',
+    '====================',
+    '',
+    '【候选片区小生活带与正式地点清单】',
+    drilldown.text,
+  ]);
+
+  return {batchAreas, drilldown, messages:[
+    {role:'system', content:taskSystemPrompt(settings, 'castPlaces')}, userMessage,
+  ]};
 }
 
 export async function proposeCharacterAnchorCandidates({
@@ -178,6 +218,7 @@ export async function proposeCharacterAnchorCandidates({
   subApiConfig = {},
   apiKey = undefined,
   readBatchApi = () => ({config:subApiConfig, apiKey}),
+  prepareBatch = prepareCandidateBatch,
   targetCharacters = [],
   characterDossierText = '',
   characterDossierParts = null,
@@ -194,20 +235,7 @@ export async function proposeCharacterAnchorCandidates({
   }
 
   const allTargets = Array.isArray(targetCharacters) ? targetCharacters : [];
-  // When 4+ characters are queued at once, split into mini-batches of 2 characters per request
-  // and scope each mini-batch's drilldown directory strictly to those characters' bound areas!
-  // This prevents cross-character place leakage AND stops thinking models from exhausting 8192 tokens.
-  const batchSize = allTargets.length > 3 ? 2 : Math.max(1, allTargets.length || 1);
-  const batches = [];
-  if (allTargets.length > 0) {
-    for (let i = 0; i < allTargets.length; i += batchSize) {
-      batches.push(allTargets.slice(i, i + batchSize));
-    }
-  } else {
-    batches.push([]);
-  }
-
-  const areaByKey = new Map(selectedAreas.map(a => [a.areaKey, a]));
+  const batches = [allTargets];
   const combinedCandidates = [];
   const seenCharFold = new Set();
   const rawReplies = [];
@@ -222,51 +250,13 @@ export async function proposeCharacterAnchorCandidates({
     if (signal?.aborted) break;
     const batchChars = batches[bIdx];
 
-    // Scope drilldown areas to this mini-batch's own bound areas if available
-    const batchAreaKeySet = new Set();
-    for (const c of batchChars) {
-      if (Array.isArray(c.boundAreaKeys)) {
-        for (const ak of c.boundAreaKeys) {
-          if (areaByKey.has(ak)) batchAreaKeySet.add(ak);
-        }
-      }
-    }
-    const batchAreas = batchAreaKeySet.size > 0
-      ? [...batchAreaKeySet].map(k => areaByKey.get(k)).filter(Boolean)
-      : selectedAreas;
-    for (const a of batchAreas) totalAreaSet.add(a.areaKey || a.label);
-
-    const drilldown = await buildHybridAreaDrilldownDirectory(catalog, batchAreas, {
-      data,
-      hintText: `${batchChars.map(c => `${c.name} ${c.profile || ''}`).join('\n')}\n${characterDossierText}\n${userFeedback}`,
-      maxTokenBudget,
+    const {batchAreas, drilldown, messages} = await prepareBatch({
+      catalog, data, settings, targetCharacters:batchChars, characterDossierText, characterDossierParts,
+      selectedAreas, userFeedback, maxTokenBudget,
     });
+    for (const a of batchAreas) totalAreaSet.add(a.areaKey || a.label);
     totalSubzones += drilldown.stats?.subzoneCount || 0;
     maxEstTokens = Math.max(maxEstTokens, drilldown.stats?.estTokens || 0);
-
-    const profileLines = batchChars
-      .map(c => {
-        const bound = Array.isArray(c.boundAreaLabels) && c.boundAreaLabels.length
-          ? `（指定下钻大生活带：${c.boundAreaLabels.join('、')}）`
-          : '';
-        return `- ${c.name}${c.profile ? `：${c.profile}` : ''}${bound}`;
-      })
-      .join('\n');
-    const feedbackSection = String(userFeedback || '').trim()
-      ? `\n\n【玩家具体选址要求（必须优先满足）】\n${String(userFeedback).trim()}`
-      : '';
-
-    const userMessage = makeSlottedMessage('user',[
-      '【本次待选址角色画像与设定（请只为以下角色生成独立候选块，每人一段 === CANDIDATES === ... === END ===）】',
-      profileLines || '（请根据下方角色设定提取）',
-      ...(characterDossierParts || [characterDossierText]),
-      feedbackSection,
-      '',
-      '====================',
-      '',
-      '【候选片区小生活带与正式地点清单】',
-      drilldown.text,
-    ]);
 
     const batchPrefixLabel = batches.length > 1
       ? `（第 ${bIdx + 1}/${batches.length} 组：${batchChars.map(c => c.name).join('、')}）`
@@ -284,10 +274,7 @@ export async function proposeCharacterAnchorCandidates({
       const reply = await sendSubApiRequest({
         context,
         ...api,
-        messages: [
-          { role: 'system', content: taskSystemPrompt(settings, 'castPlaces') },
-          userMessage,
-        ],
+        messages,
         requireEndMarker: false,
         onProgress: typeof onProgress === 'function'
           ? prog => onProgress({
@@ -317,7 +304,7 @@ export async function proposeCharacterAnchorCandidates({
         data,
         targetProfiles: batchChars.length ? batchChars : allTargets,
       });
-      const batchAllow = batches.length > 1 && batchChars.length
+      const batchAllow = batchChars.length
         ? new Set(batchChars.map(c => foldKey(c.name) || c.name))
         : null;
       for (const item of parsedBatch) {
@@ -329,6 +316,12 @@ export async function proposeCharacterAnchorCandidates({
       }
     } catch (batchErr) {
       if (batchErr?.name === 'AbortError' || signal?.aborted) throw batchErr;
+      if (batchChars.length > 1 && isSubApiContextLimitError(batchErr) && !batchErr.partialText && !batchErr.rawText) {
+        const middle = Math.ceil(batchChars.length / 2);
+        batches.splice(bIdx,1,batchChars.slice(0,middle),batchChars.slice(middle));
+        bIdx--;
+        continue;
+      }
       lastBatchError = batchErr;
       anyTruncated = true;
       if (batchErr?.reasoningText) {
@@ -343,7 +336,7 @@ export async function proposeCharacterAnchorCandidates({
           data,
           targetProfiles: batchChars.length ? batchChars : allTargets,
         });
-        const batchAllow = batches.length > 1 && batchChars.length
+        const batchAllow = batchChars.length
           ? new Set(batchChars.map(c => foldKey(c.name) || c.name))
           : null;
         for (const item of salvaged) {
@@ -387,17 +380,15 @@ export async function proposeCharacterAnchorCandidates({
 
 export function materializeCandidateSelection(candRecord) {
   if (!candRecord || !String(candRecord.name || '').trim()) return null;
-  const homePick = candRecord.homeCandidates?.[candRecord.selectedHomeIdx ?? 0] || candRecord.homeCandidates?.[0] || null;
-  const workPick = candRecord.workKind === '无'
-    ? null
-    : (candRecord.workCandidates?.[candRecord.selectedWorkIdx ?? 0] || candRecord.workCandidates?.[0] || null);
+  const homePick = candRecord.homeCandidates?.[candRecord.selectedHomeIdx ?? 0];
+  const schoolPick = candRecord.schoolCandidates?.[candRecord.selectedSchoolIdx ?? 0];
+  const workPick = candRecord.workCandidates?.[candRecord.selectedWorkIdx ?? 0];
   const hangIndices = Array.isArray(candRecord.selectedHangoutIndices)
     ? candRecord.selectedHangoutIndices
     : [0];
   const hangouts = hangIndices
     .map(i => candRecord.hangoutCandidates?.[i])
     .filter(Boolean)
-    .slice(0, 2)
     .map(h => ({ ...h }));
 
   const aliases = Array.isArray(candRecord.aliases)
@@ -412,8 +403,8 @@ export function materializeCandidateSelection(candRecord) {
     ...(candRecord.isPlayerPersona ? { isPlayerPersona: true } : {}),
     profile: String(candRecord.profile || '').trim(),
     home: homePick ? { ...homePick } : null,
-    workKind: workPick ? (candRecord.workKind === '学校' ? '学校' : '工作') : '无',
-    workOrSchool: workPick ? { ...workPick } : null,
+    school: schoolPick ? { ...schoolPick } : null,
+    work: workPick ? { ...workPick } : null,
     hangouts,
   };
 }
@@ -435,9 +426,8 @@ export function mergeCharacterAnchors(existingAnchors = [], incomingAnchors = []
       ...(c?.isPlayerPersona ? { isPlayerPersona: true } : {}),
       profile: String(c?.profile || '').trim(),
       home: c?.home ? { ...c.home } : null,
-      workKind: c?.workOrSchool ? (c.workKind === '学校' ? '学校' : '工作') : '无',
-      workOrSchool: c?.workOrSchool ? { ...c.workOrSchool } : null,
-      hangouts: Array.isArray(c?.hangouts) ? c.hangouts.filter(Boolean).slice(0, 2).map(h => ({ ...h })) : [],
+      ...educationAndWorkAnchors(c),
+      hangouts: Array.isArray(c?.hangouts) ? c.hangouts.filter(Boolean).map(h => ({ ...h })) : [],
     };
   }).filter(c => c.name);
 
@@ -452,9 +442,8 @@ export function mergeCharacterAnchors(existingAnchors = [], incomingAnchors = []
       ...(rawIn.isPlayerPersona ? { isPlayerPersona: true } : {}),
       profile: String(rawIn.profile || '').trim(),
       home: rawIn.home ? { ...rawIn.home } : null,
-      workKind: rawIn.workOrSchool ? (rawIn.workKind === '学校' ? '学校' : '工作') : '无',
-      workOrSchool: rawIn.workOrSchool ? { ...rawIn.workOrSchool } : null,
-      hangouts: Array.isArray(rawIn.hangouts) ? rawIn.hangouts.filter(Boolean).slice(0, 2).map(h => ({ ...h })) : [],
+      ...educationAndWorkAnchors(rawIn),
+      hangouts: Array.isArray(rawIn.hangouts) ? rawIn.hangouts.filter(Boolean).map(h => ({ ...h })) : [],
     };
     const key = foldKey(cleanIn.name) || cleanIn.name;
     if (indexByKey.has(key)) {

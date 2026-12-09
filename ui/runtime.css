@@ -5660,9 +5660,7 @@ body[data-cast-focus-pick] :is(
   .win .lj-mode-cycle,
   .tools7 .lj-workbench-entry-btn,
   .tools7 .lj-injection-pair,
-  #autoScanToggle,
-  .tools7 button[title^="切换横版"],
-  .win [data-horizontal-link]
+  #autoScanToggle
 ) {
   display: none !important;
 }
@@ -5742,6 +5740,7 @@ body[data-cast-focus-pick] #placeDock { bottom: 10px !important; }
   overflow: hidden;
 }
 .lj-browse-scope-head {
+  position:sticky;top:0;z-index:2;background:var(--panel);
   display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   padding: 6px 11px;
   background: color-mix(in srgb, var(--soft) 55%, var(--panel));
@@ -5778,3 +5777,5 @@ body:is([data-layout="portrait"], [data-layout="mobile"]) .lj-browse-scope-grid 
 .lj-browse-scope-copy { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
 .lj-browse-scope-item strong { font-weight: 600; flex: none; white-space: nowrap; }
 .lj-browse-scope-item small { color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+.lj-scope-bulk{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}.lj-scope-bulk :is(button,select){color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:5px;font:inherit;padding:3px 6px}
