@@ -283,9 +283,7 @@ export function createAnchorViews({
       `</section>` +
       `<section class="lj-cmodal-card lj-cmodal-reader-content">${esc(e.content)}</section>`;
 
-    const foot =
-      `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
-      `<button type="button" class="lj-cmodal-btn is-primary" data-anchor-action="${back.action}">确认并返回原滚动位置</button>`;
+    const foot = `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>`;
 
     return { body, foot };
   }

@@ -876,10 +876,10 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
       bodyEl.scrollTop = 0;
       firstReaderBtn.click();
       await new Promise(r => setTimeout(r, 25));
-      check(dlg.textContent.includes('确认并返回原滚动位置'), '点看全文应切入面板内独立全文阅读子页');
+      check(dlg.querySelector('.lj-cmodal-reader-content') && dlg.querySelectorAll('footer [data-anchor-action="reader-back"]').length === 1, '全文阅读子页应只有一个底部上一步入口');
       dlg.querySelector('[data-anchor-action="set-entry-role"][data-role="char"]').click();
       await new Promise(r => setTimeout(r, 15));
-      dlg.querySelector('.lj-cmodal-foot .is-primary').click();
+      dlg.querySelector('.lj-cmodal-foot [data-anchor-action="reader-back"]').click();
       await new Promise(r => setTimeout(r, 25));
       check(Boolean(dlg.querySelector(`.lj-wbp-row.is-last-read[data-wbp-row="${readKey}"]`)), '从全文阅读子页返回后必须高亮刚读完的条目行');
 
