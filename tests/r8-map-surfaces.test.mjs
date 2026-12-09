@@ -83,7 +83,10 @@ test('the manuscript switch is a direct member of the correct right-edge tools',
   assert.match(mapSource,/desktop\?'\.density7':'\.zoom'/);
   assert.match(mapSource,/desktop\?'beforeend':'afterbegin'/);
   assert.match(mapSource,/aria-label="只看有稿"[^>]+>有稿</);
-  assert.match(layout,/top:calc\(var\(--lj-body-top\) \+ 154px\)/);
+  assert.match(layout,/top:calc\(var\(--lj-body-top\) \+ 154px \+ var\(--lj-control-gap\)\)/);
+  assert.match(layout,/--lj-map-mode-width:46px/);
+  assert.match(layout,/\.density7>button\[data-lj-map="reading-filter"\] \{ margin-top:var\(--lj-control-gap\)/);
+  assert.match(layout,/top:calc\(4 \* var\(--lj-tab-size\) \+ 1px \+ var\(--lj-map-mode-gap\)\)/);
   assert.doesNotMatch(layout+mapSource,/\.lj-full-back|\.fullmap-return/);
 });
 
@@ -113,9 +116,9 @@ test('the recorded search medals retain their archived Round 8 position and ride
 });
 
 test('a compact map leaves room for the expanded tools and restores the chosen height when they close',()=>{
-  let resized, toolsBottom=0;
+  let resized, toolsBottom=0, modesGap=5;
   const handlers=new Map(),attrs=new Map(),observed=new Set(),windowEvents=new Map(),gestures=[];
-  const view={getComputedStyle:()=>({bottom:toolsBottom+"px"}),addEventListener:(key,fn)=>windowEvents.set(key,fn),removeEventListener:key=>windowEvents.delete(key),ResizeObserver:class{
+  const view={getComputedStyle:()=>({bottom:toolsBottom+"px",getPropertyValue:()=>modesGap+"px"}),addEventListener:(key,fn)=>windowEvents.set(key,fn),removeEventListener:key=>windowEvents.delete(key),ResizeObserver:class{
     constructor(fn){resized=fn} observe(node){observed.add(node)} disconnect(){}
   }};
   const handle={style:{},setAttribute:(k,v)=>attrs.set(k,v),addEventListener:(k,v)=>handlers.set(k,v),removeEventListener(){},remove(){},focus(){}};
@@ -131,7 +134,9 @@ test('a compact map leaves room for the expanded tools and restores the chosen h
   assert.equal(attrs.get('aria-valuemin'),'271');
   toolsBottom=13;resized();
   assert.equal(parseFloat(page.style.gridTemplateRows),284);
-  toolsBottom=0;resized();
+  modesGap=8;resized();
+  assert.equal(parseFloat(page.style.gridTemplateRows),287);
+  modesGap=5;toolsBottom=0;resized();
   assert.equal(state.mobile,180);
   level.offsetHeight=35;resized();
   assert.equal(parseFloat(page.style.gridTemplateRows),180);
