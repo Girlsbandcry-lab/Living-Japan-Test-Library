@@ -3,7 +3,7 @@ import { esc } from '../ui/dom.js';
 import { bindOrCreatePrimaryWorldbookForActiveCard, materializeCandidateSelection, mergeCharacterAnchors } from './cast-anchor-planner.js';
 import { foldSmartKey } from './smart-name-folding.js';
 import { cloneAnchor, splitAliases } from './cast-anchor-modal-workflow.js';
-import { formatTokens } from './cast-anchor-modal-views.js';
+import { formatTokens, hasManualSlotContent } from './cast-anchor-modal-views.js';
 
 export function createAnchorEvents({
   modalState, dom, requests, views, workflow, document, getContext, injectBoundCharacterWorldbook,
@@ -641,7 +641,11 @@ export function createAnchorEvents({
     }
     if (t.dataset.manualSlotField && modalState.manualDraft) {
       const [slotKey, prop] = t.dataset.manualSlotField.split(':');
-      draftSlot(modalState.manualDraft,slotKey)[prop] = t.value;
+      const slot = draftSlot(modalState.manualDraft,slotKey);
+      slot[prop] = t.value;
+      const clear = t.closest('section').querySelector('[data-anchor-action="clear-manual-slot"]');
+      clear.dataset.clearReady = String(hasManualSlotContent(slot));
+      clear.disabled = !slotKey.startsWith('hangout-') && clear.dataset.clearReady === 'false';
       return;
     }
     if (t.dataset.manualPlaceSearch) {

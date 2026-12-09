@@ -51,6 +51,14 @@ test('已存角色与上一步各自返回；三端恢复勾选、改名和手�
       edit('[data-manual-field="name"]','手写角色'); click('show-saved-characters'); click('enter-wizard');
       check(sel('[data-manual-field="name"]').value === '手写角色', '手动编辑中途中断丢失');
       check(!sel('.lj-cmodal-foot .is-back') && sends === 0, '手动页重复返回或再次发送');
+      for (const kind of ['home','school','work','hangout-0']) {
+        const button = () => sel('[data-anchor-action="clear-manual-slot"][data-slot="'+kind+'"]');
+        check(button().dataset.clearReady === 'false','空槽出现暖色提醒');
+        edit('[data-manual-slot-field="'+kind+':note"]','只写备注');
+        check(button().dataset.clearReady === 'true' && !button().disabled, '文字没有即时点亮清空');
+        button().click();
+        check(!button() || (button().disabled && button().dataset.clearReady === 'false'),'清空后仍有内容');
+      }
       modal.destroy(); localStorage.removeItem(key);
     });
   assert.deepEqual(results,['ok','ok','ok']);

@@ -5,6 +5,10 @@ import { comparePhoneticHeadNames, estimateEntryTokens } from './cast-character-
 import { materializeCandidateSelection } from './cast-anchor-planner.js';
 import { splitAliases } from './cast-anchor-modal-workflow.js';
 
+export function hasManualSlotContent(slot) {
+  return [slot?.path, slot?.storyName, slot?.note].some(value => String(value || '').trim());
+}
+
 export function formatTokens(tokens) {
   const n = Math.max(0, Math.round(Number(tokens) || 0));
   if (n < 1000) return `${n}t`;
@@ -108,6 +112,8 @@ export function createAnchorViews({
 
     const slotCardsHtml = slotDefs.map(([slotKey, title, slotObj, storyPh, notePh]) => {
       const searchingThis = modalState.manualSearchSlot === slotKey;
+      const filled = hasManualSlotContent(slotObj);
+      const removable = slotKey.startsWith('hangout-');
       return (
         `<section class="lj-cmodal-card">` +
           `<div class="lj-cmodal-slot-card-head">` +
@@ -116,7 +122,7 @@ export function createAnchorViews({
               `<div class="lj-cmodal-slot-bound">${slotObj?.path ? `已选实景路径：<b>${esc(slotObj.path)}</b>` : '<span class="lj-cmodal-muted">尚未选定地图点位，请点右侧去地图挑点或直接搜索</span>'}</div>` +
             `</div>` +
             `<div class="lj-cmodal-char-btns">` +
-              (slotObj?.path || slotKey.startsWith('hangout-') ? `<button type="button" class="lj-cmodal-btn is-mini" data-clear-ready="true" data-anchor-action="clear-manual-slot" data-slot="${slotKey}">${slotKey.startsWith('hangout-') ? '移除' : '清空'}</button>` : '') +
+              `<button type="button" class="lj-cmodal-btn is-mini" data-clear-ready="${filled}" data-anchor-action="clear-manual-slot" data-slot="${slotKey}" ${!filled && !removable ? 'disabled' : ''}>${removable ? '移除' : '清空'}</button>` +
               `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="toggle-manual-search" data-slot="${slotKey}">${searchingThis ? '收起快搜' : '快搜地点'}</button>` +
               `<button type="button" class="lj-cmodal-btn is-soft" data-anchor-action="manual-map-pick" data-slot="${slotKey}">🗺 去地图／地区页挑点 ↗</button>` +
             `</div>` +
