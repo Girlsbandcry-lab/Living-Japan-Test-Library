@@ -59,8 +59,9 @@ body[data-theme="night"] .lj-place-editor nav button[aria-pressed=true]:hover:no
 .lj-coord-badge.is-unset{color:var(--warn);border-style:dashed}
 .lj-pick-btn{flex:none;height:30px!important;padding:0 8px!important;border-color:color-mix(in srgb,var(--accent) 55%,var(--control-line))!important;background:var(--soft)!important;color:var(--accent)!important;font-weight:600}
 
-.lj-place-inline,.lj-place-selected{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.lj-place-selected{margin-bottom:4px;min-height:24px}
+.lj-place-inline,.lj-place-selected{display:flex;align-items:center;gap:6px}
+.lj-place-inline{justify-content:space-between}
+.lj-place-selected{flex-wrap:wrap;margin-bottom:4px;min-height:24px}
 .lj-selected-pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;background:var(--surface-alt);border:1px solid var(--line);font-size:12px;color:var(--muted);max-width:100%;overflow-wrap:anywhere}
 .lj-selected-pill.is-set{background:var(--soft);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--ink);font-weight:600}
 .lj-place-inline input{min-width:0;flex:1}
