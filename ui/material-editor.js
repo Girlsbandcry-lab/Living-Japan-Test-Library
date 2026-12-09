@@ -28,7 +28,7 @@ export const MATERIAL_TIME_PRESETS = Array.from({ length: 8 }, (_, index) => {
   const startTime = pad(hour) + ':00', endTime = pad(hour + 2) + ':59';
   return { id: pad(hour) + '_' + pad(hour + 3), label: startTime + '—' + endTime, startTime, endTime };
 });
-const timePresetOptions = [{ value: 'none', label: '不限时刻（清空起止）' }, ...MATERIAL_TIME_PRESETS.map(row => ({ value: row.id, label: row.label })), { value: 'custom', label: '自定时刻' }];
+const timePresetOptions = [{ value: 'none', label: '不限时刻（清空起止）', clearsFields: ['startTime', 'endTime'] }, ...MATERIAL_TIME_PRESETS.map(row => ({ value: row.id, label: row.label })), { value: 'custom', label: '自定时刻' }];
 
 export function materialTimePreset(startTime = '', endTime = '') {
   if (!startTime && !endTime) return 'none';

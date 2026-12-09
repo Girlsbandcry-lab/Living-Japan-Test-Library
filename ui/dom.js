@@ -79,7 +79,7 @@ export function ask({ title, message, choices, fields = [], sections = [], tabs 
         }).join('')}</div></fieldset>`;
       }
       const control = field.options
-        ? `<select name="${esc(field.id)}">${field.options.map(option => `<option value="${esc(option.value)}" ${String(option.value) === String(field.value ?? '') ? 'selected' : ''}>${esc(option.label)}</option>`).join('')}</select>`
+        ? `<select name="${esc(field.id)}">${field.options.map(option => `<option value="${esc(option.value)}"${option.clearsFields ? ` data-clears-fields="${esc(option.clearsFields.join(' '))}"` : ''} ${String(option.value) === String(field.value ?? '') ? 'selected' : ''}>${esc(option.label)}</option>`).join('')}</select>`
         : field.multiline
           ? `<textarea name="${esc(field.id)}" rows="${field.rows || 4}" placeholder="${esc(field.placeholder || '')}">${esc(field.value || '')}</textarea>`
           : `<input name="${esc(field.id)}" type="${esc(field.type || 'text')}" value="${esc(field.value || '')}" placeholder="${esc(field.placeholder || '')}" autocomplete="off">`;
@@ -119,6 +119,7 @@ export function ask({ title, message, choices, fields = [], sections = [], tabs 
       });
       $$('[data-month-preset]', picker).forEach(btn => {
         const target = parseMonthNums(btn.dataset.monthPreset);
+        if (!btn.dataset.monthPreset) btn.dataset.clearReady = String(activeSet.size > 0);
         const exact = target.length ? (target.length === activeSet.size && target.every(m => activeSet.has(m))) : activeSet.size === 0;
         btn.classList.toggle('on', exact);
       });
@@ -135,6 +136,7 @@ export function ask({ title, message, choices, fields = [], sections = [], tabs 
       });
       $$('[data-weekday-preset]', picker).forEach(btn => {
         const target = parseWeekdayNums(btn.dataset.weekdayPreset);
+        if (!btn.dataset.weekdayPreset) btn.dataset.clearReady = String(activeSet.size > 0);
         const exact = target.length ? (target.length === activeSet.size && target.every(w => activeSet.has(w))) : activeSet.size === 0;
         btn.classList.toggle('on', exact);
       });
@@ -154,6 +156,9 @@ export function ask({ title, message, choices, fields = [], sections = [], tabs 
 
     const updateVisibility = () => {
       const values = readValues();
+      for (const option of $$('option[data-clears-fields]', dialog)) {
+        option.dataset.clearReady = String(option.dataset.clearsFields.split(' ').some(id => Boolean(values[id])));
+      }
       for (const node of $$('[data-condition-field]', dialog)) {
         const field = fields.find(f => f.id === node.dataset.conditionField);
         const tabHidden = Boolean(field?.tab && field.tab !== currentTab);
