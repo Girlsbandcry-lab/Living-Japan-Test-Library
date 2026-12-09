@@ -549,6 +549,16 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) #fullMapCanvas .lj-sear
   font: 500 11px/14px system-ui, sans-serif;
   text-overflow: ellipsis;
 }
+/* LJ-R62D-MAP-LIST-EDGE: the border lets the map show through independently of the paper. */
+.lj-map-pick-list, .lj-map-cast-drawer {
+  --lj-map-paper-clip: padding-box;
+  border: 1px solid var(--lj-map-paper-edge);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(15,35,42,.14);
+}
+@media (pointer: coarse), (width < 560px) {
+  .lj-map-pick-list, .lj-map-cast-drawer { border-radius: 12px }
+}
 .lj-map-pick-list {
   display: flex;
   flex-direction: column;
@@ -557,11 +567,8 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) #fullMapCanvas .lj-sear
   max-width: calc(100% - 16px);
   max-height: min(640px, calc(100% - 16px));
   overflow: hidden;
-  border: 1px solid var(--lj-map-overlay-border);
-  border-radius: 10px;
-  background: var(--lj-map-overlay-bg);
+  background: var(--lj-map-overlay-bg) padding-box;
   color: var(--lj-map-overlay-text);
-  box-shadow: 0 8px 28px rgba(15, 35, 42, .24);
   font-family: system-ui, sans-serif;
 }
 .lj-map-pick-backdrop { background: rgba(15, 35, 42, .18); }
@@ -579,7 +586,6 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) #fullMapCanvas .lj-sear
   max-width: 420px;
   max-height: min(640px, calc(100% - 52px));
   margin: 0 auto;
-  border-radius: 12px;
 }
 body[data-layout="desktop"] .lj-map-pick-sheet {
   width: min(420px, calc(100% - 16px));
@@ -3596,14 +3602,13 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) :is(.map .search-float>
 .lj-map-surface {
   --lj-map-overlay-text: #1b2c3d !important;
   --lj-map-overlay-muted: #586a7b !important;
-  --lj-map-overlay-border: rgba(27, 75, 120, 0.22) !important;
+  --lj-map-overlay-border: var(--lj-map-paper-edge) !important;
   --lj-map-overlay-hover: #ecf3fa !important;
   --lj-map-overlay-focus: #1b5c9e !important;
 }
 body[data-theme="night"] .lj-map-surface {
   --lj-map-overlay-text: #ebe5d9 !important;
   --lj-map-overlay-muted: #8ea3bb !important;
-  --lj-map-overlay-border: rgba(154, 196, 242, 0.24) !important;
   --lj-map-overlay-hover: rgba(126, 194, 250, 0.12) !important;
   --lj-map-overlay-focus: #7ec2fa !important;
 }
@@ -4883,14 +4888,14 @@ body[data-layout="mobile"] :is(#mapFeed .lj-place-actions,#dockActions)>button {
 .lj-admin-head-sub button {flex:none}
 
 /* LJ-R13-MAP-PAPER: use one layer of translucent paper above the map. */
-body{--lj-map-paper:rgba(251,249,244,.88)}
-body[data-theme="night"]{--lj-map-paper:rgba(16,29,44,.88)}
+body{--lj-map-paper:rgba(251,249,244,.88);--lj-map-paper-edge:rgba(27,75,120,.22)}
+body[data-theme="night"]{--lj-map-paper:rgba(16,29,44,.88);--lj-map-paper-edge:rgba(154,196,242,.24)}
 body[data-layout] :is(#ljMapPage,[data-page-root="map"],[data-page-root="fullmap"]) :is(
   #mapFeed,#placeDock,#mapCompact7,#mapFullSearch7,#ljMapRouteTools,.side7,.search7,.fav7,.recent7,.density7,.zoom7,
   .map .search-float>.search,.map .search-history,.map .fav,.map .level,.map .zoom,.map .search-results,
   .full-route,.routebar,.lj-map-breadcrumb,.lj-map-pick-list,.lj-map-cast-drawer,.lj-map-menu,.lj-map-recenter,
   .lj-map-surface .lj-map-breadcrumb,.lj-map-surface .lj-map-pick-list){
-  background:var(--lj-map-paper)!important;
+  background:var(--lj-map-paper) var(--lj-map-paper-clip,border-box)!important;
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 body[data-layout] :is(#ljMapPage,[data-page-root="map"],[data-page-root="fullmap"]) .lj-map-surface{

@@ -53,3 +53,19 @@ test('地图浮层使用日夜同一份半透纸底，目录只让地点列表�
   assert.match(css,/:is\(#fullMapRelated,#mapFullRelated7\) \.lj-related-page-list\{\s*flex:[^}]*overflow-y:auto!important/);
   assert.match(css,/\.lj-reader-overlay,\.text-map-overlay,\.lj-place-editor,\.lj-dialog\)\s*\{\s*background: var\(--panel\) !important/);
 });
+
+test('名录、楼内与重叠地点清单共用四边、圆角及投影，底纸止于边线内侧',async()=>{
+  const roster=await read('map-cast-roster.css');
+  const frame=css.match(/\.lj-map-pick-list,\s*\.lj-map-cast-drawer\s*\{([^}]*)\}/)?.[1];
+  assert.ok(frame);
+  assert.match(frame,/--lj-map-paper-clip:\s*padding-box/);
+  assert.match(frame,/border:\s*1px solid var\(--lj-map-paper-edge\)/);
+  assert.match(frame,/border-radius:\s*10px/);
+  assert.match(frame,/box-shadow:\s*0 [^;]+;/);
+  assert.doesNotMatch(frame,/inset/);
+  assert.match(css,/background:var\(--lj-map-paper\) var\(--lj-map-paper-clip,border-box\)!important/);
+  assert.match(css,/@media\s*\(pointer: coarse\),\s*\(width < 560px\)\s*\{\s*\.lj-map-pick-list,\s*\.lj-map-cast-drawer\s*\{\s*border-radius:\s*12px/);
+  for(const [,outer] of roster.matchAll(/^(?:body\[data-theme=night\] )?\.lj-map-cast-drawer\s*\{([^}]*)\}/gm)){
+    assert.doesNotMatch(outer,/\b(?:box-shadow|border(?:-color|-radius)?):/);
+  }
+});

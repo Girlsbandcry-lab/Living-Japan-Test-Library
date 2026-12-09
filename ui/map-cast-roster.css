@@ -9,17 +9,12 @@
   --roster-current:rgba(27,92,158,.1);--roster-ink:#1b5c9e;--roster-start:#994025;--roster-end:#246642;
   position:absolute;z-index:24;display:flex;flex-direction:column;height:auto;min-height:0;min-width:0;
   box-sizing:border-box;overflow:hidden;overscroll-behavior:contain;color:var(--ink);
-  border:1px solid rgba(176,164,144,.48);border-radius:12px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 28px rgba(27,44,61,.12);
 }
 body[data-theme=night] .lj-map-cast-drawer {
   --roster-line:rgba(132,168,208,.15);--roster-hover:rgba(255,255,255,.07);
   --roster-current:rgba(126,194,250,.13);--roster-ink:#86c8fc;--roster-start:#ffa48c;--roster-end:#9cdcb4;
-  border-color:rgba(132,168,208,.24);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 32px rgba(3,8,16,.46);
 }
 .lj-map-cast-drawer[hidden],.lj-map-cast-drawer [hidden] { display:none!important }
-.lj-cast-roster--fullmap,.lj-map-cast-drawer[data-roster-layout=mobile] { border-radius:14px }
 @media(prefers-reduced-motion:no-preference) {
   .lj-map-cast-drawer { transition:opacity .13s ease,transform .13s ease,display .13s allow-discrete }
   .lj-map-cast-drawer[hidden] { opacity:0;transform:translateX(5px);pointer-events:none }
