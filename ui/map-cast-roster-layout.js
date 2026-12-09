@@ -1,6 +1,6 @@
 // LJ-R62D-ROSTER-SPACE: measure the visible map in its own CSS coordinate system.
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
-const occupied='.top7,.side7,.search7,.recent7,.search-float>.search,.search-float>[data-map-results],.search-float>[data-map-history],.lj-map-breadcrumb,.lj-area-breadcrumb,#placeDock,#mapCompact7,#mapFullSearch7,#mapFullRelated7,.lj-route-idle-strip,[data-route-mini],.fav,.fav7';
+const occupied='.top7,.side7,.density7,.level,.search7,.recent7,.search-float>.search,.search-float>[data-map-results],.search-float>[data-map-history],.lj-map-breadcrumb,.lj-area-breadcrumb,#placeDock,#mapCompact7,#mapFullSearch7,#mapFullRelated7,.lj-route-idle-strip,[data-route-mini],.fav,.fav7';
 
 export function createMapCastRosterLayout(drawer,isFull) {
   const doc=drawer.ownerDocument;
@@ -55,7 +55,7 @@ export function createMapCastRosterLayout(drawer,isFull) {
       obstacles.push({left:(r.left-bounds.left)*sx,right:(r.right-bounds.left)*sx,top:(r.top-bounds.top)*sy,bottom:(r.bottom-bounds.top)*sy});
     }
     const xCandidates=[targetX];
-    if(full && wide) for(const r of obstacles) xCandidates.push(r.left-width-4,r.right+4);
+    if(wide) for(const r of obstacles) xCandidates.push(r.left-width-4,r.right+4);
     const desiredY=full?(phone?H/2:44):topPad;
     let best;
     for(const x of xCandidates) {

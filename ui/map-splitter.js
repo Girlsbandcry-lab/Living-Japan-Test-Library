@@ -25,7 +25,8 @@ export function mountMapSplitter({ page, map, feed, related, route, state, layou
     const routeOutside = route && route.parentElement === page && !route.hidden ? route.getBoundingClientRect().height / scale : 0;
     const available = Math.max(0, page.clientHeight - routeOutside);
     if (!available) return null;
-    const min = Math.max(104, level.offsetTop + level.offsetHeight + zoom.offsetHeight + 5);
+    const toolsBottom = parseFloat(view.getComputedStyle(zoom).bottom) || 0;
+    const min = Math.max(104, level.offsetTop + level.offsetHeight + zoom.offsetHeight + toolsBottom + 5);
     const minFeedFloor = feed.classList.contains('is-searching') ? 164 : 140;
     const max = Math.round(Math.max(min + 36, available - minFeedFloor));
     const height = map.getBoundingClientRect().height / scale;

@@ -131,7 +131,7 @@ body[data-layout] .lj-detail-path .lj-detail-ancestor:focus-visible{outline:2px 
 .device{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 body[data-layout="desktop"] .top7{overflow-x:auto;overflow-y:hidden}body[data-layout="desktop"] .top7 .tools7{flex:none}
 [data-window-drag]{cursor:grab;touch-action:none;user-select:none}[data-window-drag][data-window-dragging]{cursor:grabbing}
-body:is([data-layout="portrait"],[data-layout="mobile"]) [data-page-root="map"]{display:grid;grid-template-rows:minmax(0,min(319px,45%)) minmax(0,1fr) auto}
+body:is([data-layout="portrait"],[data-layout="mobile"]) [data-page-root="map"]{--lj-splitter-hit:24px;display:grid;grid-template-rows:minmax(0,min(319px,45%)) minmax(0,1fr) auto}
 body:is([data-layout="portrait"],[data-layout="mobile"]) [data-page-root="map"]>.lj-map-surface{grid-area:1 / 1 / 3 / 2}
 body:is([data-layout="portrait"],[data-layout="mobile"]) #mapCanvas{grid-area:1 / 1;height:auto;min-height:0;background:transparent;pointer-events:none}
 body:is([data-layout="portrait"],[data-layout="mobile"]) #mapCanvas>*{pointer-events:auto}
@@ -2544,9 +2544,10 @@ body[data-layout="portrait"] .map .fav button>span{
 
 
 /* Anchor 3 (Right Edge of Map Canvas): Density + Zoom + Full-Map Return Column */
+body[data-layout="desktop"] #work7:not(.side-off){--lj-splitter-hit:10px}
 body[data-layout="desktop"] .v7 #work7 .density7{
   top:calc(var(--lj-body-top) + 8px)!important;
-  right:var(--edge)!important;
+  right:calc(var(--edge) + var(--lj-splitter-hit,0px) / 2)!important;
   left:auto!important;
   width:66px!important;
   border:1px solid var(--fm-glass-border)!important;
@@ -2565,7 +2566,7 @@ body[data-layout="desktop"] .v7 :is(.density7,.side-off .density7) button{
 body[data-layout="desktop"] .v7 :is(.zoom7,.zoom7.glass7,.side-off .zoom7.glass7){
   top:calc(var(--lj-body-top) + 154px)!important;
   bottom:auto!important;
-  right:var(--edge)!important;
+  right:calc(var(--edge) + var(--lj-splitter-hit,0px) / 2)!important;
   left:auto!important;
   width:34px!important;
   grid-template-columns:minmax(0,1fr);
@@ -3066,6 +3067,7 @@ body[data-layout="mobile"] #fullMapCanvas .zoom{
   flex-direction:column!important;
   border-radius:6px 0 0 6px!important;
 }
+body:is([data-layout="portrait"],[data-layout="mobile"]) #mapCanvas>.zoom { bottom:calc(var(--lj-splitter-hit) / 2 + 1px) }
 body:is([data-layout="portrait"],[data-layout="mobile"]) :is(#mapCanvas,#fullMapCanvas).map .zoom {
   display:flex!important; flex-direction:column!important; width:36px!important; right:0!important;
   align-items:stretch; gap:0; border-inline-end:0!important; overflow:hidden!important;
@@ -4053,7 +4055,7 @@ body[data-layout="desktop"] #mapCompact7[data-collapsed="true"] .lj-full-detail 
 /* 12B. Portrait & Mobile Map Splitter Enlarged Hit-Zone + Responsive Pinned/Scrollable `#mapFeed` */
 body[data-layout="desktop"] #work7>.lj-map-splitter {
   position:absolute; right:var(--side); top:var(--lj-body-top,48px); bottom:0; z-index:16;
-  width:10px; transform:translateX(50%); cursor:ew-resize; touch-action:none; user-select:none;
+  width:var(--lj-splitter-hit); transform:translateX(50%); cursor:ew-resize; touch-action:none; user-select:none;
 }
 body[data-layout="desktop"] #work7>.lj-map-splitter::before {
   content:""; position:absolute; top:50%; left:50%; width:5px; height:30px; box-sizing:border-box;
@@ -4069,7 +4071,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-map-splitter {
   left: 0 !important;
   right: 0 !important;
   z-index: 32 !important;
-  height: 24px !important;
+  height: var(--lj-splitter-hit) !important;
   transform: translateY(-50%) !important;
   cursor: ns-resize !important;
   pointer-events: auto !important;

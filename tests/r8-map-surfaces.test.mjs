@@ -113,9 +113,9 @@ test('the recorded search medals retain their archived Round 8 position and ride
 });
 
 test('a compact map leaves room for the expanded tools and restores the chosen height when they close',()=>{
-  let resized;
+  let resized, toolsBottom=0;
   const handlers=new Map(),attrs=new Map(),observed=new Set(),windowEvents=new Map(),gestures=[];
-  const view={addEventListener:(key,fn)=>windowEvents.set(key,fn),removeEventListener:key=>windowEvents.delete(key),ResizeObserver:class{
+  const view={getComputedStyle:()=>({bottom:toolsBottom+"px"}),addEventListener:(key,fn)=>windowEvents.set(key,fn),removeEventListener:key=>windowEvents.delete(key),ResizeObserver:class{
     constructor(fn){resized=fn} observe(node){observed.add(node)} disconnect(){}
   }};
   const handle={style:{},setAttribute:(k,v)=>attrs.set(k,v),addEventListener:(k,v)=>handlers.set(k,v),removeEventListener(){},remove(){},focus(){}};
@@ -129,6 +129,9 @@ test('a compact map leaves room for the expanded tools and restores the chosen h
   level.offsetHeight=137;resized();
   assert.equal(parseFloat(page.style.gridTemplateRows),271);
   assert.equal(attrs.get('aria-valuemin'),'271');
+  toolsBottom=13;resized();
+  assert.equal(parseFloat(page.style.gridTemplateRows),284);
+  toolsBottom=0;resized();
   assert.equal(state.mobile,180);
   level.offsetHeight=35;resized();
   assert.equal(parseFloat(page.style.gridTemplateRows),180);
