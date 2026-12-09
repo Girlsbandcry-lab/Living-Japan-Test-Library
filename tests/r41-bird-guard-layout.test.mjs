@@ -45,12 +45,34 @@ test('巡检气泡逐项分流，手动关闭仅对本聊天静默，肥鸟在�
       const {control,button} = ui, bubble = control.querySelector('.lj-shima-speech-bubble');
       const speech = bubble.querySelector('.lj-shima-speech-action');
       const card = control.querySelector('[role="dialog"]');
+      const readLines = () => {
+        const walker=document.createTreeWalker(speech,NodeFilter.SHOW_TEXT), lines=new Map();
+        const close=bubble.querySelector('.lj-shima-speech-dismiss').getBoundingClientRect();
+        while(walker.nextNode()){
+          const node=walker.currentNode;
+          for(let i=0;i<node.length;i++){
+            if(node.data[i]==='\n')continue;
+            const range=document.createRange();range.setStart(node,i);range.setEnd(node,i+1);
+            const rect=range.getBoundingClientRect(), y=Math.round(rect.top);
+            if(!rect.width)continue;
+            check(rect.right<=close.left+.5||rect.left>=close.right||rect.top>=close.bottom||rect.bottom<=close.top,'关闭钮盖住正文');
+            const line=lines.get(y)||{text:'',right:0};line.text+=node.data[i];line.right=Math.max(line.right,rect.right);lines.set(y,line);
+          }
+        }
+        return {rows:[...lines.values()].map(v=>v.text),gap:bubble.getBoundingClientRect().right-Math.max(...[...lines.values()].map(v=>v.right))};
+      };
       ui.setUpdateSummary(update);
+      const headline=readLines();
+      check(headline.rows.join('|')==='啾！本体有新版本，|点我更新 ↻'&&headline.gap<24,'更新正文分行或右侧过空 '+JSON.stringify(headline));
       for (const [kind, expectedActions] of Object.entries(expected)) {
         ui.setGuardSummary({kind});
         check(bubble.dataset.speechKind === 'guard' && inView(bubble), kind+' 气泡溢出');
         check(bubble.offsetWidth > bubble.offsetHeight && speech.scrollHeight <= speech.clientHeight + 1, kind+' 对白应在横向气泡内完整分行');
         check(speech.textContent === birdGuards[kind].speech && getComputedStyle(speech).whiteSpace === 'pre-line', kind+' 文案换行');
+        if(kind==='missing-time'){
+          const measured=readLines();
+          check(measured.rows.includes('吃得比1992年还要差？')&&measured.rows[0].startsWith('人类，啾')&&measured.gap<14,'日期对白实际分行或收边不合适 '+JSON.stringify(measured));
+        }
         for (const word of birdGuards[kind].speech.match(/\{\{livingjapan\}\}|1992年|2077/g) || []) {
           check([...speech.querySelectorAll('.lj-shima-nowrap')].some(el => el.textContent === word && el.getClientRects().length === 1), word+' 被拆开');
         }

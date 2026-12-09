@@ -6,6 +6,33 @@ import { birdGuards, guardActionLabels } from './bird-guard-copy.js';
 // LJ-R32-FLOATING-ENTRY: Keep the animated bird mounted across unrelated updates.
 const instances = new WeakMap();
 const speechWords = globalThis.Intl?.Segmenter ? new Intl.Segmenter('zh', {granularity:'word'}) : null;
+const termPattern = /\{\{[^{}\n]+\}\}|\d+(?:[.,]\d+)*(?:年|月|日|岁|天|小时|分钟|秒|个|元|%)?/u.source;
+const speechTerm = new RegExp('('+termPattern+')','gu');
+const speechUnitBoundary = new RegExp('(点我更新(?:\\s*↻)?|「[^」\\n]+」|[A-Za-z][\\w.-]*|'+termPattern+')','gu');
+function speechClauses(text) {
+  const clauses = [];
+  for (const part of text.match(/[^，。！？、；：…!?;,]*[，。！？、；：…!?;,]+\s*|[^，。！？、；：…!?;,]+$/gu) || []) {
+    if (clauses.length && /^[\p{Script=Han}]{1,2}[，！!、]\s*$/u.test(clauses.at(-1))) clauses[clauses.length-1] += part;
+    else clauses.push(part);
+  }
+  return clauses;
+}
+function speechUnits(clause) {
+  const parts = clause.split(speechUnitBoundary);
+  const units = [];
+  for (const [i,part] of parts.entries()) {
+    const words = i%2 ? [part] : speechWords ? Array.from(speechWords.segment(part),v=>v.segment) : Array.from(part);
+    for (const word of words) {
+      const last = units.at(-1) || '';
+      const attaches = /^[\s，。！？、；：…!?;,↻✦]+$/u.test(word) || /^(?:得|园|馆|站)$/u.test(word) ||
+        (word==='比' && last.endsWith('得')) || (/^\d/.test(word) && last.endsWith('比')) ||
+        (/^(?:还|更)/u.test(word) && /比\d[^\s]*$/u.test(last)) || /(?:还要|更|还)$/u.test(last);
+      if (last && attaches) units[units.length-1] += word;
+      else if (word) units.push(word);
+    }
+  }
+  return units;
+}
 const EDGE_SNAP_GAP = 24;
 const IDLE_HIDE_MS = 1100;
 const SINGLE_CLICK_MS = 220;
@@ -37,7 +64,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   if (entryStyleLink && !entryStyleLink.sheet) {
     on(entryStyleLink, 'load', () => {
       if (destroyed) return;
-      positionInViewport();
+      positionInViewport(); positionSpeech();
       scheduleIdle();
       notifyCompanion();
     });
@@ -57,6 +84,8 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   bubble.hidden = true;
   const announcement = make('button', 'lj-shima-speech-action');
   announcement.type = 'button';
+  const speechMeasure = document.createElement('canvas').getContext('2d');
+  let speechText = '', speechLayout = '';
   const dismiss = make('button', 'lj-shima-speech-dismiss', '×');
   dismiss.type = 'button'; dismiss.setAttribute('aria-label', '收起提醒');
   bubble.append(announcement, dismiss);
@@ -182,11 +211,14 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     const right = rightRoom > leftRoom;
     const sideRoom = right ? rightRoom : leftRoom;
     const above = rect.top - view.top, below = view.top + view.height - rect.bottom;
+    const vertical = sideRoom < 145 && Math.max(above, below) >= 160;
+    const space = Math.max(1,vertical ? view.width - 12 : sideRoom);
+    control.style.setProperty('--lj-bubble-space',space+'px');
+    layoutSpeech(space);
     // LJ-R62D-BIRD-SPEECH: keep the whole sentence readable when the bird sits near the screen centre.
-    if (sideRoom < 145 && Math.max(above, below) >= 160) {
+    if (vertical) {
       const down = below > above;
       control.dataset.bubbleSide = down ? 'below' : 'above';
-      control.style.setProperty('--lj-bubble-space', Math.max(1, view.width - 12) + 'px');
       const left = Math.max(view.left + 6, Math.min(rect.left + (rect.width - bubble.offsetWidth) / 2, view.left + view.width - 6 - bubble.offsetWidth));
       control.style.setProperty('--lj-bubble-left', (left - rect.left) + 'px');
       control.style.setProperty('--lj-bubble-top', (down ? rect.height + 9 : -bubble.offsetHeight - 9) + 'px');
@@ -194,7 +226,6 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
       return;
     }
     control.dataset.bubbleSide = right ? 'right' : 'left';
-    control.style.setProperty('--lj-bubble-space', Math.max(1, sideRoom) + 'px');
     const height = bubble.offsetHeight;
     const panelRect = openPanelRect();
     const minViewportTop = panelRect && rect.top < panelRect.top + 60 ? Math.max(view.top + 3, panelRect.top + 54) : view.top + 3;
@@ -202,6 +233,56 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     const offset = Math.min(view.top + view.height - height - rect.top - 3, Math.max(minViewportTop - rect.top, top));
     control.style.setProperty('--lj-bubble-top', offset + 'px');
     control.style.setProperty('--lj-tail-top', Math.min(height - 9, Math.max(6, rect.height / 2 - offset - 3)) + 'px');
+  }
+  function layoutSpeech(space) {
+    const style = document.defaultView.getComputedStyle(announcement), frame = document.defaultView.getComputedStyle(bubble);
+    const font = [style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily].join(' ');
+    const inset = ['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((sum,k)=>sum+(parseFloat(frame[k]) || 0),0);
+    const firstInset = Math.max(0,dismiss.offsetWidth + 5 - (parseFloat(frame.paddingRight) || 0));
+    const width = Math.max(1,Math.floor(Math.min(space-inset,parseFloat(style.fontSize)*16)));
+    const key = [speechText,width,font,style.letterSpacing,firstInset].join('|');
+    if (key === speechLayout) return;
+    speechLayout = key;
+    speechMeasure.font = font;
+    speechMeasure.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
+    const fits = (s,budget) => speechMeasure.measureText(s).width <= budget;
+    const nodes = [];
+    const paragraphs = speechText.split('\n');
+    for (const [p,paragraph] of paragraphs.entries()) {
+      if (p) nodes.push(document.createTextNode('\n'));
+      const clauses = speechClauses(paragraph);
+      const wrapAt = paragraphs.length===1 && clauses.length>1
+        ? Math.min(width,Math.max(...clauses.map((part,i)=>Math.ceil(speechMeasure.measureText(part).width)+(i?0:firstInset)))) : width;
+      let line = '', budget = wrapAt - (nodes.length ? 0 : firstInset);
+      function flush() {
+        const span = make('span','lj-shima-speech-line');
+        for (const [i,word] of line.split(speechTerm).entries()) span.append(i%2 ? make('span','lj-shima-nowrap',word) : document.createTextNode(word));
+        if (!nodes.length) span.style.paddingInlineEnd = firstInset+'px';
+        nodes.push(span);
+        line = ''; budget = wrapAt;
+      }
+      function nextLine() { flush(); nodes.push(make('br')); }
+      for (const clause of clauses) {
+        if (line && !fits(line+clause,budget)) nextLine();
+        if (fits(line+clause,budget)) { line += clause; continue; }
+        for (const unit of speechUnits(clause)) {
+          if (line && !fits(line+unit,budget)) nextLine();
+          if (fits(unit,budget)) { line += unit; continue; }
+          for (const char of unit) {
+            if (line && !fits(line+char,budget)) nextLine();
+            line += char;
+          }
+        }
+      }
+      if (line) flush();
+    }
+    announcement.replaceChildren(...nodes);
+  }
+  on(document.fonts,'loadingdone',()=>{speechLayout='';positionSpeech();});
+  if (document.defaultView.ResizeObserver) {
+    const fontSizeObserver = new document.defaultView.ResizeObserver(positionSpeech);
+    fontSizeObserver.observe(announcement);
+    cleanup.push(()=>fontSizeObserver.disconnect());
   }
   function hideSpeech() {
     clear('speech');
@@ -216,21 +297,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     pendingSpeech = false;
     clear('speech');
     bubble.dataset.speechKind = guard ? 'guard' : 'update';
-    const speech = guard?.speech ?? updateText;
-    if (announcement.textContent !== speech) {
-      // Size when the message changes, so dragging the bird only needs to reposition the bubble.
-      const units = Array.from(speech).reduce((sum, char) => sum + (char.charCodeAt(0) < 128 ? 0.55 : 1), 0);
-      bubble.style.setProperty('--lj-speech-width', Math.min(19, Math.max(8, 2.8 + Math.sqrt(units * 3.5))) + 'em');
-      const parts = speech.split(/(\{\{livingjapan\}\}|1992年|2077)/g);
-      const runs = parts.flatMap((part, index) => {
-        if (index % 2) return make('span', 'lj-shima-nowrap', part);
-        if (!speechWords) return document.createTextNode(part);
-        return Array.from(speechWords.segment(part), ({segment, isWordLike}) =>
-          isWordLike && segment.length > 1 && segment.length <= 6 && /\p{Script=Han}/u.test(segment)
-            ? make('span', 'lj-shima-nowrap', segment) : document.createTextNode(segment));
-      });
-      announcement.replaceChildren(...runs);
-    }
+    speechText = guard?.speech ?? updateText;
     announcement.disabled = !guard && Boolean(update.program?.updating);
     bubble.hidden = false;
     positionSpeech();
