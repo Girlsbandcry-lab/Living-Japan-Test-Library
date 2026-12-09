@@ -49,6 +49,7 @@ test('巡检气泡逐项分流，手动关闭仅对本聊天静默，肥鸟在�
       for (const [kind, expectedActions] of Object.entries(expected)) {
         ui.setGuardSummary({kind});
         check(bubble.dataset.speechKind === 'guard' && inView(bubble), kind+' 气泡溢出');
+        check(bubble.offsetWidth > bubble.offsetHeight && speech.scrollHeight <= speech.clientHeight + 1, kind+' 对白应在横向气泡内完整分行');
         check(speech.textContent === birdGuards[kind].speech && getComputedStyle(speech).whiteSpace === 'pre-line', kind+' 文案换行');
         for (const word of birdGuards[kind].speech.match(/\{\{livingjapan\}\}|1992年|2077/g) || []) {
           check([...speech.querySelectorAll('.lj-shima-nowrap')].some(el => el.textContent === word && el.getClientRects().length === 1), word+' 被拆开');
