@@ -1245,7 +1245,7 @@ export function createCastInteractionUI({
               (!activeVm.isUnknown
                 ? '<button type="button" class="lj-mini-btn" data-tone="' + (uiState.rebindOpen ? 'pine' : '') + '" data-cast-action="toggle-rebind-place">' + rebindLabel + '</button>'
                 : '') +
-              '<button type="button" class="lj-mini-btn" data-tone="danger" data-cast-action="remove-char" data-char-id="' + escapeHtml(activeVm.id) + '" title="' + (activeVm.isManual ? '删除此手动添加的角色' : '暂时不再追踪此角色（移出名录）') + '">' + (activeVm.isManual ? '删除' : '不再追踪') + '</button>' +
+              '<button type="button" class="lj-mini-btn" data-tone="danger" data-cast-action="remove-char" data-clear-ready="true" data-char-id="' + escapeHtml(activeVm.id) + '" title="' + (activeVm.isManual ? '删除此手动添加的角色' : '暂时不再追踪此角色（移出名录）') + '">' + (activeVm.isManual ? '删除' : '不再追踪') + '</button>' +
               '<button type="button" class="lj-icon-close" data-cast-action="close-pc-drawer" aria-label="关闭角色行动页">×</button>' +
             '</div>' +
           '</div>' +
@@ -1410,7 +1410,7 @@ export function createCastInteractionUI({
                 (!activeVm.isUnknown
                   ? '<button type="button" class="lj-mini-btn" data-tone="' + (uiState.rebindOpen ? 'pine' : '') + '" data-cast-action="toggle-rebind-place">' + rebindLabel + '</button>'
                   : '') +
-                '<button type="button" class="lj-mini-btn" data-tone="danger" data-cast-action="remove-char" data-char-id="' + escapeHtml(activeVm.id) + '">' + (activeVm.isManual ? '删除' : '不再追踪') + '</button>' +
+                '<button type="button" class="lj-mini-btn" data-tone="danger" data-cast-action="remove-char" data-clear-ready="true" data-char-id="' + escapeHtml(activeVm.id) + '">' + (activeVm.isManual ? '删除' : '不再追踪') + '</button>' +
                 '<button type="button" class="lj-mini-btn" data-cast-action="set-mobile-step" data-step="bar">收起 ▾</button>' +
               '</div>' +
             '</div>' +
