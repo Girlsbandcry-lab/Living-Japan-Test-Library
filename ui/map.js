@@ -791,15 +791,11 @@ export function mountMap(ui, initialState = ui.state) {
       node.classList.toggle('is-half-cta', halfStep);
       node.classList.toggle('is-unavail-cta', unavail);
       node.title = detail || '请先设置起点与终点';
-      if (node.dataset.ljOrigHtml === undefined) {
-        if (desktop) {
-          const sub = ready ? `${durationLabel} · 点击注入` : halfStep ? stepHint : unavail ? '可切其他出行方式' : (routeStatus || '注入交通参考');
-          const head = ready ? `<span>追加路线 ${routeArrow}</span>` : halfStep ? `<span>待设${!origin ? '起点' : '终点'}</span>` : unavail ? '<span>暂无路线</span>' : '<span>计算中…</span>';
-          node.innerHTML = `${head}<small>${esc(sub)}</small>`;
-        } else {
-          node.innerHTML = ready ? `追加路线 ${routeArrow}` : halfStep ? `待设${!origin ? '起点' : '终点'}` : unavail ? '暂无路线' : '计算中…';
-        }
-      }
+      const heading = ready ? `追加路线 ${routeArrow}` : halfStep ? `待设${!origin ? '起点' : '终点'}` : unavail ? '暂无路线' : '计算中…';
+      const hint = ready ? `${durationLabel} · 点击注入` : halfStep ? stepHint : unavail ? '可切其他出行方式' : (routeStatus || '注入交通参考');
+      const label = desktop ? `<span>${heading}</span><small>${esc(hint)}</small>` : heading;
+      if (node.dataset.ljOrigHtml === undefined) node.innerHTML = label;
+      else node.dataset.ljOrigHtml = label;
       if (newlyReady) pulseCue(node, 'is-just-ready', 760);
     });
     $$('[data-lj-map="origin"],[data-lj-map="destination"]').forEach(node => {
