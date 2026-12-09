@@ -79,7 +79,7 @@ body[data-theme=night] [data-cast-tone="3"] { --cast-tone:#d3beeb;--cast-wash:#b
 .lj-roster-actions [data-roster-act=destination][aria-pressed=true] { background:rgba(36,115,80,.88);color:#fff }
 .lj-roster-actions button[data-guide] { border-color:currentColor }
 .lj-roster-actions [data-roster-act=assign],.lj-roster-here { margin-left:auto;color:var(--roster-ink);background:transparent }
-.lj-roster-here { color:var(--roster-end);border-color:transparent }
+.lj-roster-actions [data-roster-act=assign].lj-roster-here { color:var(--roster-end);border-color:transparent;opacity:1 }
 .lj-map-cast-drawer :is(button,select,summary):focus-visible { outline:2px solid var(--roster-ink);outline-offset:-2px }
 .lj-map-cast-roster button:disabled,.lj-map-cast-drawer>header button:disabled { opacity:.55;cursor:default }
 .lj-roster-avatar-options { flex-wrap:wrap;padding:5px 0 1px;border-top:1px solid var(--roster-line);font-size:12.5px }

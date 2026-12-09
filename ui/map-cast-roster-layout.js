@@ -20,7 +20,12 @@ export function createMapCastRosterLayout(drawer,isFull) {
     drawer.classList.toggle('lj-cast-roster--split',!full);
     drawer.classList.toggle('lj-cast-roster--fullmap',full);
     drawer.dataset.rosterLayout=phone?'mobile':wide?'desktop':'portrait';
-    const leftPad=phone?10:5, topPad=phone?6:wide?12:8;
+    let leftPad=phone?10:5;
+    const topPad=phone?6:wide?12:8;
+    if(!wide) {
+      const rail=surface.querySelector('.fav:not([hidden])')?.getBoundingClientRect();
+      if(rail?.width && rail.height)leftPad=Math.max(leftPad,(rail.right-bounds.left)*sx+4);
+    }
     const toolbarX=(toolbar.left-bounds.left)*sx;
     const edge=Math.min(W-(phone?46:0),toolbarX-5);
     const width=Math.max(1,Math.min(edge-leftPad,phone?276:wide?(full?328:284):full?284:264));
