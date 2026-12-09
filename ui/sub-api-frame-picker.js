@@ -40,16 +40,13 @@ export function pickFrameBlocks(doc, context, frame) {
   function summarize() {
     const chosen = blocks.filter(b => selected.has(b.id));
     const slots = chosen.filter(b => b.slot).length;
-    for (const chip of list.querySelectorAll('[data-slot-label]')) {
-      chip.textContent = '插槽 · ' + frameSlotLabel(blocks[Number(chip.closest('li').dataset.row)].id);
-    }
     output.textContent = `保留 ${chosen.length - slots} 块 + ${slots} 插槽 · 约 ${chosen.reduce((sum,b) => sum + (b.slot ? 0 : b.content.length),0)} 字`;
   }
   function draw(focusIndex = -1, which) {
     list.innerHTML = blocks.map((b,index) => `<li data-row="${index}">
       <span class="lj-frame-handle" draggable="true" title="拖动调整顺序">⠿</span>
       <label><input type="checkbox" ${selected.has(b.id) ? 'checked' : ''}><span>${escape(b.label)}</span></label>
-      <small>${b.slot ? '<span data-slot-label>插槽</span>' : '指令'}${b.enabled ? '' : ' · 预设已停用'} · ${b.content.length} 字</small>
+      <small>${b.slot ? frameSlotLabel(b.id) : '指令'}${b.enabled ? '' : ' · 预设已停用'} · ${b.content.length} 字</small>
       <div><button type="button" data-move="-1" aria-label="上移 ${escape(b.label)}" ${index ? '' : 'disabled'}>↑</button><button type="button" data-move="1" aria-label="下移 ${escape(b.label)}" ${index === blocks.length - 1 ? 'disabled' : ''}>↓</button></div></li>`).join('');
     if (!blocks.length) list.textContent = source.value ? '此预设没有可选的提示块。' : '酒馆中尚无可读的聊天补全预设。';
     dialog.querySelector('[data-save]').disabled = !blocks.length;

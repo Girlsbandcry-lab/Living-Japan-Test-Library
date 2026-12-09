@@ -73,8 +73,9 @@ export function makeSlottedMessage(role, parts, separator = '\n') {
 
 const cardSlots = {personaDescription:'persona',charDescription:'description',charPersonality:'personality',scenario:'scenario',dialogueExamples:'mesExamples'};
 export function frameSlotLabel(id) {
-  return ({worldInfoBefore:'前置世界书',worldInfoAfter:'后置世界书',chatHistory:'聊天与当前任务',personaDescription:'玩家人设',
-    charDescription:'角色描述',charPersonality:'角色性格',scenario:'情景',dialogueExamples:'对话示例'})[id] || '插槽';
+  const name = ({worldInfoBefore:'前置世界书',worldInfoAfter:'后置世界书',chatHistory:'聊天与当前任务',personaDescription:'玩家人设',
+    charDescription:'角色描述',charPersonality:'角色性格',scenario:'情景',dialogueExamples:'对话示例'})[id];
+  return name ? '插槽 · ' + name : '插槽';
 }
 
 function expandFrameText(text, ctx, latestInput) {
