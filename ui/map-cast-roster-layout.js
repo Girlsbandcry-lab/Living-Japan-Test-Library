@@ -29,6 +29,7 @@ export function createMapCastRosterLayout(drawer,isFull) {
       if(scale>0) {
         drawer.style.setProperty('--lj-cast-row-touch',Math.ceil(28/scale)+'px');
         drawer.style.setProperty('--lj-cast-touch',Math.ceil(38/scale)+'px');
+        drawer.style.setProperty('--lj-cast-action-height',Math.ceil(32/scale)+'px');
         drawer.style.setProperty('--lj-cast-close-wide',Math.ceil(72/scale)+'px');
       }
     }
@@ -43,7 +44,7 @@ export function createMapCastRosterLayout(drawer,isFull) {
     }
     const toolbarX=(toolbar.left-bounds.left)*sx;
     let edge=Math.min(W-(phone?46:0),toolbarX-5);
-    if(phone && W<350) {
+    if(phone) {
       const rail=surface.querySelector('.level')?.getBoundingClientRect();
       if(rail?.width) edge=Math.min(edge,(rail.left-bounds.left)*sx-6);
     }
@@ -81,8 +82,10 @@ export function createMapCastRosterLayout(drawer,isFull) {
     const header=drawer.querySelector('header'), footer=drawer.querySelector('footer'), focus=drawer.querySelector('[data-roster-focus]');
     drawer.classList.toggle('lj-cast-roster--tight',phone && range<220);
     drawer.style.width=width+'px';
-    const fixed=header.offsetHeight+(focus?.offsetHeight || 0)+(footer?.offsetHeight || 0)+2;
-    let bottom=full && phone && range>fixed+120?Math.min(b,H-44):b;
+    const fixed=Math.ceil((header.getBoundingClientRect().height+(focus?.getBoundingClientRect().height || 0)+(footer?.getBoundingClientRect().height || 0))*sy+2);
+    const row=drawer.querySelector('.lj-roster-list>li');
+    const pairHeight=phone && row ? Math.ceil((row.getBoundingClientRect().height+(row.nextElementSibling?.getBoundingClientRect().height || 0))*sy) : 76;
+    let bottom=full && phone?Math.min(b,Math.max(H-44,t+fixed+pairHeight)):b;
     let mapTop=t;
     if(full && phone) {
       // A short mode rail constrains the drawer edge without shortening the visible upper map.
@@ -92,20 +95,19 @@ export function createMapCastRosterLayout(drawer,isFull) {
       }
     }
     const visibleMid=(mapTop+b)/2;
-    let top=full && phone?Math.max(t,Math.min(visibleMid,bottom-fixed-76)):
+    let top=full && phone?Math.max(t,Math.min(visibleMid,bottom-fixed-pairHeight)):
       full && !wide?Math.max(t,Math.min(44,bottom-fixed-76)):t;
     if(full && !phone && !wide) bottom=Math.min(bottom,Math.max(H*.55,top+fixed+76));
     const maxHeight=Math.max(1,bottom-top);
     drawer.style.maxHeight=maxHeight+'px';
-    const row=drawer.querySelector('.lj-roster-list>li');
     if(row && list && list.scrollHeight>list.clientHeight+2 && !drawer.querySelector('[data-roster-act=avatar][aria-expanded=true]')) {
       let used=0;
       for(let item=row;item;item=item.nextElementSibling) {
-        const height=item.offsetHeight;
-        if(used+height>maxHeight-fixed) break;
+        const height=item.getBoundingClientRect().height*sy;
+        if(used+height>maxHeight-fixed+.01) break;
         used+=height;
       }
-      if(used) drawer.style.maxHeight=(fixed+used)+'px';
+      if(used) drawer.style.maxHeight=Math.min(maxHeight,Math.ceil(fixed+used))+'px';
     }
     const height=drawer.offsetHeight;
     const y=phone && full?bottom-height:clamp(desiredY+(canDrag()?dy:0),top,Math.max(top,bottom-height));

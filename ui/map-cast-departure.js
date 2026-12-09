@@ -8,7 +8,7 @@ export function createMapCastDeparture({host,onMode,onClear,onDepart,onClose,isM
     '<div class="lj-cast-route-line"><div class="lj-cast-route-modes" role="group" aria-label="出行方式"></div>'+
     '<button type="button" data-cast-route-action="clear" data-clear-ready="true">清空</button>'+
     '<button type="button" data-cast-route-action="depart" aria-live="polite" aria-label="按所选角色填写出发消息">Go!</button>'+
-    '<button type="button" data-cast-route-action="close" aria-label="收起名录">收起</button></div>';
+    '<button type="button" data-cast-route-action="close" aria-label="收起名录"><span>收起</span></button></div>';
   const summary=host.querySelector('.lj-cast-route-summary'), chips=host.querySelector('.lj-cast-route-modes');
   const from=summary.querySelector('[data-from]'), to=summary.querySelector('[data-to]');
   const action=id=>host.querySelector('[data-cast-route-action="'+id+'"]');

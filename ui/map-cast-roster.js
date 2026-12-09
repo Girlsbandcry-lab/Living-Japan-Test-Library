@@ -29,7 +29,7 @@ function rowHtml(row,editingId) {
     ' title="'+esc([row.name,row.stamp,row.placeLabel].filter(Boolean).join(' · '))+'"><b>'+esc(row.nickname)+'</b></button>'+
     endpoint('origin','起')+endpoint('destination','终')+
     '<button type="button" class="lj-roster-quick-focus"'+focusAttrs+' title="'+esc('快速定位'+row.name)+'">'+pinIcon+'</button></div>'+
-    '<div class="lj-roster-location">'+(row.placeType?'<span class="lj-place-chip lj-roster-type" title="'+esc(row.placeType)+'">'+esc(row.placeType)+'</span>':'')+
+    '<div class="lj-roster-location">'+(row.placeType?'<span class="lj-roster-type" title="'+esc(row.placeType)+'">'+esc(row.placeType)+'</span>':'')+
     '<span class="lj-roster-place" title="'+esc(row.placeLabel)+'">'+esc(row.placeLabel)+'</span>'+
     '<button type="button" data-roster-act="assign" hidden>移到这</button></div>'+
     (row.intro?'<span class="lj-roster-intro" title="'+esc(row.intro)+'">'+esc(row.intro)+'</span>':'')+

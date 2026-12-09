@@ -139,15 +139,17 @@ test('手机大图地点卡变高：两行缩为一行时保留正在看的角�
     check(list.clientHeight===128 && drawer.getBoundingClientRect().top>=modes.getBoundingClientRect().bottom,
       '右上档位应保持可点，地图下半部仍有空间显示两行');
     list.scrollTop=list.scrollHeight;size(280);
+    check(list.clientHeight>=128 && fullyVisible(rows[19]),'普通详情仍可容纳两人时应保住两行');
+    size(440);
     check(list.clientHeight===64&&fullyVisible(rows[19]),'贴底收窄后须显示末行，实测 '+[list.scrollTop,list.clientHeight,list.scrollHeight]);
-    size(160);rows[18].dataset.current='true';size(280);
+    size(160);rows[18].dataset.current='true';size(440);
     check(fullyVisible(rows[18]),'即使已经到底，也优先保留用户刚选中的倒数第二行');
     delete rows[18].dataset.current;
     size(160);list.scrollTop=8*64;rows[9].dataset.current='true';
     check(fullyVisible(rows[8])&&fullyVisible(rows[9]),'选的是中段两行里的下一行');
-    size(280);
+    size(440);
     check(fullyVisible(rows[9])&&list.scrollTop===9*64,'只滚动所需的一行，保持当前角色完整可见');
-    size(160);list.scrollTop=3*64+7;size(280);
+    size(160);list.scrollTop=3*64+7;size(440);
     check(list.scrollTop===3*64+7,'当前角色原来在屏外，不应把读到一半的名单拉走');
   });
   assert.deepEqual(result,['ok']);
@@ -161,11 +163,14 @@ test('三种窗口昼夜点选、修改图钉和头像、照片中心裁为64方
     const link=document.createElement('link');link.rel='stylesheet';link.href='/ui/map-cast-roster.css';document.head.append(link);
     await new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=reject});
     const root=document.createElement('section');root.style.cssText='height:350px;width:'+(layout==='desktop'?'290px':'220px');
-    document.body.replaceChildren(root);
+    const shell=document.createElement('div'), drawer=document.createElement('aside');
+    if(layout==='desktop')shell.className='work7';
+    drawer.className='lj-map-cast-drawer';drawer.dataset.rosterLayout=layout;
+    drawer.append(root);shell.append(drawer);document.body.replaceChildren(shell);
     const values=new Map(), storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
     const context={characterId:0,characters:[{name:'主角',avatar:'a.png'}],chatId:'A',accountStorage:storage};
     const snap={chatId:'A',anchoredCharacters:[{name:'主角',home:{path:'东京·旧居',entityId:'fixed'}}],
-      characters:Array.from({length:18},(_,i)=>({id:String(i),name:i?'第'+i+'名角色':'主角',status:'排练进行中',placeEntity:{id:'p'+i,name:'很长的排练活动地点名称',coordinates:[139,35]}}))};
+      characters:Array.from({length:18},(_,i)=>({id:String(i),name:i?'第'+i+'名角色':'主角',status:'排练进行中',placeEntity:{id:'p'+i,name:'很长的排练活动地点名称',type:'大型复合楼宇内的排练活动与器材储存设施',coordinates:[139,35]}}))};
     const events=[];
     const api=createMapCastRoster({root,bridge:{context},onFocus:r=>events.push('focus'+r.id),onEndpoint:(kind,r)=>events.push(kind+r.id),
       onJump:p=>events.push('jump'+p.entityId),onOverview:()=>events.push('overview'),onChange:rows=>events.push('change'+rows[0].visible)});
@@ -178,6 +183,11 @@ test('三种窗口昼夜点选、修改图钉和头像、照片中心裁为64方
       for (const theme of ['day','night']) {
         document.body.dataset.theme=theme;
         ok(root.scrollWidth<=root.clientWidth+1,'横溢 '+layout+theme);
+        const face=query('.lj-roster-face'), avatar=getComputedStyle(face), faceBox=face.getBoundingClientRect();
+        ok(avatar.backgroundColor!=='rgba(0, 0, 0, 0)'&&avatar.borderTopWidth==='1px'&&avatar.borderRadius==='50%'&&faceBox.width===faceBox.height,'首字头像圆底 '+layout+theme);
+        const type=query('.lj-roster-type'), place=query('.lj-roster-place'), intro=query('.lj-roster-intro');
+        ok(!type.classList.contains('lj-place-chip')&&type.scrollWidth>type.clientWidth&&type.clientHeight<22&&place.clientWidth>=40,'过长类型单行并为地点留宽 '+layout+theme);
+        ok((intro.offsetHeight===0)===(layout==='mobile'),'一句话仅在有空间的电脑布局出现 '+layout+theme);
         api.select('17',{reveal:true});
         const selected=query('[data-current]'),list=query('.lj-cast-roster-list');
         ok(selected.dataset.rosterId==='17'&&list.scrollTop>0,'长名录能定焦末行 '+layout+theme);

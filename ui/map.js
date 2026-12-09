@@ -2601,7 +2601,8 @@ export function mountMap(ui, initialState = ui.state) {
     else if (!local.areaDrawingActive) {map.setPositionPick(false);surface.querySelector('[data-position-picker]')?.remove();document.body.classList.remove('lj-position-picking');}
     map.onLivingAreaSelection?.();
     await reconcileSearch();
-    await Promise.all([refreshRoute(),castRouteRefresh.refresh()]);
+    const activePair=state.castDeparture?.originActor && state.castDeparture?.destinationActor;
+    await Promise.all([refreshRoute(),activePair && castRouteRefresh.refresh()]);
   }
   function suspendLayout() {
     splitter?.finishDrag?.();

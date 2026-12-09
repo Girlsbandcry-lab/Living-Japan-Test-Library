@@ -103,10 +103,10 @@ test('手机出发成功180ms后收起，失败和桌面保持展开，原位回
       if(host.querySelectorAll('[data-cast-route-mode]:not([hidden])').length!==1)throw Error('近距离显示了多余方式');
       if(mobile&&close.getBoundingClientRect().width<38)throw Error('路线底栏关闭按钮尺寸错误');
       if(mobile){
-        host.style.setProperty('--lj-cast-touch','41px');host.style.setProperty('--lj-cast-close-wide','78px');footer.update({});
+        host.style.setProperty('--lj-cast-touch','41px');host.style.setProperty('--lj-cast-action-height','35px');host.style.setProperty('--lj-cast-close-wide','78px');footer.update({});
         if(close.offsetWidth!==78||close.offsetHeight<41)throw Error('无路线控件忽略宿主缩放');
         footer.update(view);const clear=host.querySelector('[data-cast-route-action="clear"]');
-        if(close.offsetWidth<41||close.offsetHeight<41||clear.offsetWidth<41||clear.offsetHeight<41)throw Error('路线底栏没有补偿宿主缩放');
+        if(close.offsetWidth<41||close.offsetHeight<41||clear.offsetWidth<41||clear.offsetHeight!==35||close.firstElementChild.offsetHeight!==35)throw Error('路线底栏没有补偿宿主缩放');
       }
       const width=btn.offsetWidth;btn.click();await new Promise(r=>setTimeout(r,185));if(count)throw Error('失败错误收起');
       ok=true;btn.click();await new Promise(r=>setTimeout(r,140));if(count||!btn.textContent.includes('已填入')||btn.offsetWidth!==width)throw Error('回馈/定宽/延迟错误');
@@ -120,7 +120,7 @@ test('手机出发成功180ms后收起，失败和桌面保持展开，原位回
         host.style.width='230px';
         const modes=[{id:'public_transit',label:'电车 20分'},{id:'driving',label:'打车 18分'}];footer.update({...view,modes,mode:'driving'});
         const enabled=[...host.querySelectorAll('button:not([hidden])')];
-        const box=host.getBoundingClientRect(), rects=enabled.map(n=>n.getBoundingClientRect());
+        const box=host.getBoundingClientRect(), rects=enabled.map(n=>(n===close?n.firstElementChild:n).getBoundingClientRect());
         if(rects.some((r,i)=>r.left<box.left||r.right>box.right+1||Math.abs(r.top-rects[0].top)>1||(i&&r.left<rects[i-1].right)))throw Error('小宽度底栏按钮溢出或错位 '+JSON.stringify({width:box.width,buttons:rects.map(r=>[r.x-box.x,r.width,r.y-box.y])}));
         const before=dispatches;enabled[0].click();
         if(chosen!=='public_transit'||dispatches!==before)throw Error('点击方式应只切换');
