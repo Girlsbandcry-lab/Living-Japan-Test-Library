@@ -144,3 +144,49 @@ test('宿主删除一个swipe后重排编号：留存同文分支有原快照，
   swipe(row,2);
   assert.equal(t.getSubApiFloorSnapshot(0)?.rows[0].status,'留下的不同文本');
 });
+
+test('旧缓存首次只读时即裁掉已不存在的楼和分支，后来新建的同文不能复活旧人物',t=>{
+  const ctx={chatId:'旧档',chat:[{is_user:true,mes:'继续'}]};
+  const removed=message('重建后的对白也完全相同。');
+  const oldKey=computeAssistantFloorSignature(removed,true);
+  const key='living_japan_sub_cast_snapshots_v1';
+  const saved=new Map([[key,JSON.stringify({旧档:{1:{[oldKey]:{rows:[actor('已删人物状态')]}}}})]]);
+  const oldWindow=globalThis.window;
+  globalThis.window={localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)}};
+  t.after(()=>{if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;});
+  const tracker=trackerFor(ctx,true);
+  assert.equal(tracker.getSubApiFloorSnapshot(1),null);
+  ctx.chat.push(message(removed.mes));
+  assert.equal(tracker.getSubApiFloorSnapshot(1),null);
+  assert.equal(trackerFor(ctx,true).getSubApiFloorSnapshot(1),null);
+  assert.doesNotMatch(saved.get(key),/已删人物状态/u);
+});
+
+test('空的宿主加载占位不剪旧档，只迁入首批真实楼及仍存在的右滑；明确删空则立即剪掉',async t=>{
+  const key='living_japan_sub_cast_snapshots_v1';
+  const s=text=>computeAssistantFloorSignature(text,true);
+  const ctx={chatId:'旧档',chat:[]}, original=message('久违的街口。');
+  original.swipes.push('另一篇旧稿。');original.swipe_info.push({extra:{}});
+  const legacy=JSON.stringify({旧档:{0:{
+    [s(original)]:{rows:[actor('正选旧档')]},
+    [s({...original,swipe_id:1,mes:original.swipes[1]})]:{rows:[actor('右滑旧档')]},
+    [s({...original,swipe_id:2,mes:'已经删掉的变体。'})]:{rows:[actor('过期右滑')]},
+  }}});
+  const saved=new Map([[key,legacy]]),oldWindow=globalThis.window;
+  globalThis.window={localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)}};
+  t.after(()=>{if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;});
+  const tracker=trackerFor(ctx,true);
+  assert.equal(tracker.getSubApiFloorSnapshot(0),null);
+  await tracker.refresh();
+  assert.equal(saved.get(key),legacy);
+  ctx.chat.push(original);
+  assert.equal(tracker.getSubApiFloorSnapshot(0).rows[0].status,'正选旧档');
+  swipe(original,1);
+  assert.equal(tracker.getSubApiFloorSnapshot(0).rows[0].status,'右滑旧档');
+  swipe(original,2,'已经删掉的变体。');
+  assert.equal(tracker.getSubApiFloorSnapshot(0),null);
+  ctx.chat.length=0;
+  tracker.syncTimeline({mutation:'delete',index:0});
+  ctx.chat.push(message('久违的街口。'));
+  assert.equal(tracker.getSubApiFloorSnapshot(0),null);
+});

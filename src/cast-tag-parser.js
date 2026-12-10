@@ -531,7 +531,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
   const floorCache = new Map();
   const timeline = createCastTimeline();
   // Sub-API per-floor snapshots keyed by chatId -> Map<floorIndex, Map<floorSig, { rows, updatedAt }>>
-  const subApiSnapshots = new Map();
+  const subApiSnapshots = new Map(), unopenedSnapshotScopes = new Set();
   if (persistSubSnapshots) {
     const saved = readPersistedSubCastSnapshots();
     if (saved) {
@@ -550,7 +550,11 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
           }
           if (sigMap.size) floorMap.set(fIdx, sigMap);
         }
-        if (floorMap.size) subApiSnapshots.set(chatId.startsWith('scope:') ? chatId : castScopeKey(chatId), floorMap);
+        if (floorMap.size) {
+          const scope=chatId.startsWith('scope:') ? chatId : castScopeKey(chatId);
+          subApiSnapshots.set(scope,floorMap);
+          unopenedSnapshotScopes.add(scope);
+        }
       }
     }
   }
@@ -651,7 +655,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     return subApiSnapshots.get(chatKey);
   }
 
-  function pruneRolledBackOverrides(scope, ov, chat) {
+  function pruneRolledBackOverrides(ov,chat) {
     if (Number.isInteger(ov.clearedThroughFloor) && ov.clearedThroughFloor >= chat.length) {
       ov.clearedThroughFloor = chat.length - 1;
       if (persistSubSnapshots) writePersistedCastOverrides(chatOverrides);
@@ -669,21 +673,41 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
         }
       }
     }
-    const floorMap = subApiSnapshots.get(scope);
-    if (floorMap?.size) {
-      let pruned = false;
-      for (const floorIdx of [...floorMap.keys()]) {
-        if (floorIdx >= chat.length) {
-          floorMap.delete(floorIdx);
-          pruned = true;
-        }
-      }
-      if (pruned && persistSubSnapshots) writePersistedSubCastSnapshots(subApiSnapshots);
-    }
   }
 
-  function selectedTimeline(ctx=getContext?.() || {}) {
-    return timeline.select(ctx.chat || [],snapshotScope(ctx));
+  function reconcileStoredFloors(chat,view) {
+    const floors=subApiSnapshots.get(view.scope);
+    if (!floors || !unopenedSnapshotScopes.delete(view.scope)) return;
+    let changed=false;
+    for (const [i,records] of floors) {
+      const legacy=[...records.keys()].filter(key=>key.startsWith('legacy:'));
+      if (!legacy.length) continue;
+      const selected=timeline.selectedMessage(chat[i]), step=view.steps[i];
+      if (step?.role==='assistant' && step.valid) {
+        const candidates=[selected];
+        for (const [swipe,text] of (selected.swipes || []).entries()) {
+          if (swipe!==(selected.swipe_id ?? 0) && typeof text==='string') candidates.push({...selected,mes:text,swipe_id:swipe});
+        }
+        for (const message of candidates) {
+          const signature=computeAssistantFloorSignature(message);
+          const record=records.get('legacy:'+castDigest(signature)) || records.get('legacy:'+castDigest(computeAssistantFloorSignature(message,true)));
+          if (record) records.set(snapshotKey(message,signature,step),record);
+        }
+      }
+      for (const key of legacy) records.delete(key);
+      if (!records.size) floors.delete(i);
+      changed=true;
+    }
+    if (changed && persistSubSnapshots) writePersistedSubCastSnapshots(subApiSnapshots);
+  }
+
+  function selectedTimeline(ctx=getContext?.() || {}, confirmedEmpty=false) {
+    const chat=ctx.chat || [], view=timeline.select(chat,snapshotScope(ctx));
+    if (confirmedEmpty || view.steps.some(step=>step.role)) {
+      trimSnapshots(view.scope,view);
+      reconcileStoredFloors(chat,view);
+    }
+    return view;
   }
 
   function timelineSelection() {
@@ -708,13 +732,6 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     if (!msg || !sig || !step) return null;
     const key=snapshotKey(msg,sig,step);
     if (sigMap?.has(key)) return sigMap.get(key);
-    if (!step.valid || !sigMap || sig!==computeAssistantFloorSignature(msg)) return null;
-    // Old caches have no ancestor. Promote only the currently selected, still valid floor.
-    for (const previous of [sig,computeAssistantFloorSignature(msg,true)]) {
-      const legacy='legacy:'+castDigest(previous);
-      const record=sigMap.get(legacy);
-      if (record) {sigMap.delete(legacy);sigMap.set(key,record);return record;}
-    }
     return null;
   }
 
@@ -728,9 +745,8 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
         if (persistSubSnapshots) writePersistedSubCastSnapshots(subApiSnapshots);
       }
     }
-    const view=selectedTimeline(ctx), scope=view.scope;
-    trimSnapshots(scope,view);
-    if (mutation==='delete') pruneRolledBackOverrides(scope,overridesFor(key),chat);
+    const view=selectedTimeline(ctx,mutation==='delete'), scope=view.scope;
+    if (mutation==='delete') pruneRolledBackOverrides(overridesFor(key),chat);
     if (scope===syncedScope && view.tip===syncedTip && mutation!=='delete') return latestState;
     ++refreshSerial;
     const sameOwner=scope===syncedScope || (!syncedScope && currentBookIdentity(ctx)===bookIdentity);
@@ -812,9 +828,8 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const { engine, catalog, prepareRequest, settings, readPath } = currentPathContext();
     const ov = overridesFor(chatKey);
     const scope = snapshotScope(ctx,chatKey);
-    pruneRolledBackOverrides(scope, ov, chat);
     const view=selectedTimeline(ctx);
-    trimSnapshots(scope,view);
+    if (view.steps.some(step=>step.role)) pruneRolledBackOverrides(ov,chat);
 
     const visibleChat=chat.filter((_,i)=>view.steps[i]?.valid);
     const userInStory = settings.castNarrativeIdentity === 'user_in_story';
