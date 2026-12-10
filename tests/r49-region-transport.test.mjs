@@ -67,7 +67,7 @@ function host() {
       remote.set(new URL(chunk.url, catalogUrl).href, hashBlock.data);
       return manifest;
     },
-    manager() { return createRegionPackManager({ sourceUrl: catalogUrl, fetcher: async (input, options = {}) => {
+    manager(options = {}) { return createRegionPackManager({ ...options, sourceUrl: catalogUrl, fetcher: async (input, options = {}) => {
       const url = String(input), body = options.body && JSON.parse(options.body);
       requests.push({ url, cache: options.cache, name: body?.name, path: body?.path });
       if (fixture.fail?.(url, body)) return new Response(null, { status: 503 });
@@ -448,3 +448,21 @@ for (const explicitUpdate of [false,true]) {
     assert.equal(mounts,explicitUpdate ? 0 : 1);
   });
 }
+
+test('最后一个基础地区卸载提交后释放浏览器日区缓存，暂停和失败回滚保留', async()=>{
+  const fixture=host(),released=[];
+  fixture.publish('common',block('common'));fixture.publish('metro',block('metro'),['common']);
+  fixture.publish('east',block('east'),['common']);
+  const manager=fixture.manager({onRegionsUninstalled:async()=>released.push('done')});
+  await manager.load();await manager.install('metro');await manager.install('east');
+  await manager.setEnabled('east',false);await manager.remove('metro');
+  assert.deepEqual(released,[]);
+  await assert.rejects(manager.applyWithWorkspace(async token=>{
+    await manager.remove('east',token);throw Error('工作区未能换入');
+  }),/工作区未能换入/);
+  assert.ok(manager.getState().packages.east.installed);assert.deepEqual(released,[]);
+  await manager.applyWithWorkspace(token=>manager.remove('east',token));
+  assert.ok(manager.getState().packages.common.installed);
+  assert.deepEqual(released,['done']);
+  await manager.remove('common');assert.deepEqual(released,['done']);
+});

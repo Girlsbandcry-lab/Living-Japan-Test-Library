@@ -7,7 +7,7 @@ export const storageUpgradeMarker = 'living-japan-storage-upgrade.json';
 export async function startStorageUpgrade({root, transportFor, boardIds, maps, headers}) {
   let storage;
   try { storage = globalThis.localStorage; } catch { /* Browser storage is optional. */ }
-  await upgradeBrowserCaches(storage);
+  await upgradeBrowserCaches(storage,()=>transportFor('living-japan-region-packs.json').read());
   if ((await transportFor(storageUpgradeMarker).read())?.version === storageUpgradeVersion) return;
   const {upgradeAccountStorage} = await import('./storage-upgrade.js');
   const {loadBundledEventTargets,migrateFlattenedEventState} = await import('./flattened-event-migration.js');

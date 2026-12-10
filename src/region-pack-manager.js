@@ -2,6 +2,8 @@ import { packJsonBytes, packSha256, packBase64, checkPackBytes, createPackResour
 import { withFileWriteLock } from './file-write-lock.js';
 export { createPackResourceFetcher } from './region-pack-resources.js';
 
+import { hasInstalledRegion, releaseUninstalledRegionCaches } from './metro-cache-migration.js';
+
 // LJ-REGION-PACKS-20261101: verified shared blocks, independent installation records and unchanged personal saves.
 const REGISTRY_NAME = 'living-japan-region-packs.json';
 const REGISTRY_URL = '/user/files/' + REGISTRY_NAME;
@@ -37,7 +39,7 @@ function validateManifest(value, id, version, stored = false) {
   return value;
 }
 
-export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch, requestHeaders = () => ({}) } = {}) {
+export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch, requestHeaders = () => ({}), onRegionsUninstalled = releaseUninstalledRegionCaches } = {}) {
   let registry = emptyRegistry(), loaded = false, catalog = null, operation = null, controller = null, busy = false, resourceReader = null;
   let registryHash = null, registryTag = null, registryToken, writeQueue = Promise.resolve();
   const unreadable = new Map();
@@ -190,7 +192,12 @@ export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch,
       requireLoaded();
       await checkRegistryCurrent();
       registryToken = Symbol();
-      try { return await action(registryToken); }
+      const hadRegion = hasInstalledRegion(registry);
+      try {
+        const result = await action(registryToken);
+        if (hadRegion && !hasInstalledRegion(registry)) await onRegionsUninstalled();
+        return result;
+      }
       finally { registryToken = undefined; }
     }));
     writeQueue = next.catch(() => {});

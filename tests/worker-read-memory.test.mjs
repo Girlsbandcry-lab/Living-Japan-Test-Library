@@ -13,6 +13,11 @@ function installMemoryDatabase(t) {
     transaction(_table, mode) {
       const contents = new Map(records);
       const store = {
+        get(key) {
+          const read = {result: structuredClone(contents.get(JSON.stringify(key)))};
+          queueMicrotask(() => read.onsuccess?.());
+          return read;
+        },
         getAll(_query, count) { return { result: structuredClone([...contents.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, value]) => value).slice(0, count)) }; },
         clear() { contents.clear(); },
         put(value) {
@@ -22,7 +27,8 @@ function installMemoryDatabase(t) {
         delete(key) { contents.delete(JSON.stringify(key)); },
       };
       const transaction = { objectStore: () => store };
-      queueMicrotask(() => {
+      // IndexedDB commits after pending requests and their success callbacks have run.
+      setImmediate(() => {
         if (mode === 'readwrite') {
           records = contents;
           nextWrite.resolve();

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { clearLegacyMetroCaches, upgradeBrowserCaches, LEGACY_CACHE_MARK, PLACE_CACHE_FORMAT } from '../src/metro-cache-migration.js';
+import { releaseUninstalledRegionCaches, clearLegacyMetroCaches, upgradeBrowserCaches, LEGACY_CACHE_MARK, PLACE_CACHE_FORMAT } from '../src/metro-cache-migration.js';
 import { createWorkerReadMemory } from '../src/worker-read-memory.js';
 
 function browserStores(t) {
@@ -97,4 +97,41 @@ test('新格式淘汰上个版本的缓存标记与旧分类，保留当前分�
 
 test('浏览器不提供缓存时，清理操作正常返回', async () => {
   await assert.doesNotReject(clearLegacyMetroCaches());
+});
+
+test('卸清地区时只删日本合成和地区查询，旧视图的延迟写入不能回填', async t=>{
+  const stores=browserStores(t);
+  await clearLegacyMetroCaches();
+  const maps=stores.get('living-japan-compositions').data, worker=stores.get('living-japan-worker-reads').data;
+  maps.set(JSON.stringify('japan'),{places:[1,2]}); maps.set(JSON.stringify('elsewhere'),{places:[3]});
+  const memo=createWorkerReadMemory(async()=>'old-japan');
+  await memo.through('find',['Tokyo'],async()=>1);
+  assert.equal(await releaseUninstalledRegionCaches(),true);
+  memo.close();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual([...maps.keys()].sort(),[LEGACY_CACHE_MARK,'elsewhere'].map(JSON.stringify).sort());
+  assert.deepEqual([...worker.values()],[{identity:LEGACY_CACHE_MARK,key:'',generation:1}]);
+  const next=createWorkerReadMemory(async()=>'next-japan');
+  assert.equal(await next.through('find',['Tokyo'],async()=>2),2);next.close();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok([...worker.values()].some(row=>row.value===2));
+});
+
+test('升级已发布中间版时只对卸空的日本回收，一次读取，登记读失败可重试',async t=>{
+  const stores=browserStores(t);
+  await clearLegacyMetroCaches();
+  const cache=stores.get('living-japan-compositions').data;
+  const values=new Map(), storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+  const marker='living_japan_browser_cleanup_version';
+  values.set(marker,PLACE_CACHE_FORMAT);cache.set(JSON.stringify('japan'),1);cache.set(JSON.stringify('elsewhere'),2);
+  const base={id:'metro'};
+  let reads=0;
+  await assert.rejects(upgradeBrowserCaches(storage,async()=>{throw Error('磁盘暂不可读');}));
+  assert.equal(values.get(marker),PLACE_CACHE_FORMAT);assert.equal(cache.get(JSON.stringify('japan')),1);
+  await upgradeBrowserCaches(storage,async()=>({packages:{metro:{installed:{manifest:base},enabled:false}}}));
+  assert.equal(cache.get(JSON.stringify('japan')),1);
+  values.set(marker,PLACE_CACHE_FORMAT);
+  const load=async()=>{reads++;return {packages:{common:{installed:{manifest:{id:'common'}}},reserve:{installed:{manifest:{id:'metro-reserve',optionalFor:'metro'}}}}};};
+  await upgradeBrowserCaches(storage,load);await upgradeBrowserCaches(storage,load);
+  assert.equal(reads,1);assert.equal(cache.has(JSON.stringify('japan')),false);assert.equal(cache.get(JSON.stringify('elsewhere')),2);
 });

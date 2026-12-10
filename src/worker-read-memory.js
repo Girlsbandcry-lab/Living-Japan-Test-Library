@@ -17,12 +17,12 @@ function request(connection, mode, action) {
     const result = action(transaction.objectStore(table));
     transaction.oncomplete = () => resolve(result?.result);
     transaction.onerror = transaction.onabort = () => reject(transaction.error);
-    if (mode === 'readwrite') transaction.commit?.();
   });
 }
 
 export function createWorkerReadMemory(readIdentity) {
   const answers = new Map(), reading = new Map(), unwritten = new Map();
+  let generation = 0;
   let identity, loading, connection, disposed = false, obsolete = [], nextOrder = 0, timer = null, saving = false, flushAgain = false;
   const page = globalThis.window, doc = globalThis.document;
   const onVisibility = () => { if (doc.hidden) flush(); };
@@ -55,7 +55,7 @@ export function createWorkerReadMemory(readIdentity) {
       identity = wanted;
       // IndexedDB returns primary-key order. Persist insertion order so a reload keeps FIFO.
       for (const record of records.sort((a, b) => (a.order || 0) - (b.order || 0))) {
-        if (record.identity === LEGACY_CACHE_MARK) continue;
+        if (record.identity === LEGACY_CACHE_MARK) { generation = record.generation || 0; continue; }
         if (record.identity === wanted) {
           nextOrder = Math.max(nextOrder, record.order || 0);
           keep(record.key, record.value);
@@ -78,8 +78,12 @@ export function createWorkerReadMemory(readIdentity) {
     try {
       // Start the transaction synchronously, while a departing document is still active.
       await request(connection, 'readwrite', store => {
-        for (const key of removed) store.delete(key);
-        for (const record of batch) store.put(record);
+        const marker = store.get([LEGACY_CACHE_MARK,'']);
+        marker.onsuccess = () => {
+          if ((marker.result?.generation || 0) !== generation) return;
+          for (const key of removed) store.delete(key);
+          for (const record of batch) store.put(record);
+        };
       });
     } catch {
       obsolete = removed.concat(obsolete);
