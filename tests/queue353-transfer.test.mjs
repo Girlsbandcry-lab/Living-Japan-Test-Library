@@ -22,6 +22,11 @@ function transferHost(count = 15) {
   });
   const paths = Object.fromEntries(chunks.map((chunk, i) => ['data/area' + i + '.json', {chunkId: chunk.id}]));
   const manifest = {schemaVersion: 2, id: 'kinki', version: 'v2', dependencies: [], chunks, files: paths};
+  function aliasFirstBlock() {
+    const alias = {...chunks[0], id:'logical-copy'};
+    chunks.splice(1, 0, alias);
+    paths['data/copy.json'] = {chunkId:alias.id};
+  }
   const measure = {downloads: 0, writes: 0, peakDownloads: 0, peakWrites: 0};
   const allReaders = latch(), allWriters = latch();
   const config = {barriers: false, failure: null};
@@ -61,7 +66,7 @@ function transferHost(count = 15) {
     const bytes = files.get(url);
     return new Response(bytes, {status: bytes ? 200 : 404});
   }});
-  return {manager, files, remote, pulls, config, measure, chunks};
+  return {manager, files, remote, pulls, config, measure, chunks, aliasFirstBlock};
 }
 
 test('正常安装最多六路下载三路写盘，分段进度单调且终态字节数与文件数准确', {timeout: 8000}, async () => {
@@ -70,7 +75,9 @@ test('正常安装最多六路下载三路写盘，分段进度单调且终态�
   const manager = host.manager(), events = [];
   manager.subscribe(({operation}) => { if (operation) events.push(operation); });
   await manager.load();
+  const start = performance.now();
   await manager.install('kinki');
+  const elapsed = performance.now() - start;
   const progress = manager.getState().operation, total = host.chunks.reduce((sum, c) => sum + c.bytes, 0);
   assert.deepEqual(host.measure, {downloads: 0, writes: 0, peakDownloads: 6, peakWrites: 3});
   assert.equal(progress.phase, 'ready');
@@ -78,6 +85,8 @@ test('正常安装最多六路下载三路写盘，分段进度单调且终态�
   assert.equal(progress.completedBlocks, host.chunks.length);
   assert.equal(progress.totalBlocks, host.chunks.length);
   assert.ok(events.every((e, i) => i === 0 || e.receivedBytes >= events[i-1].receivedBytes && e.completedBlocks >= events[i-1].completedBlocks));
+  const intermediate = events.filter(e => e.phase === 'downloading' && e.receivedBytes > 0 && e.receivedBytes < total);
+  assert.ok(intermediate.length <= 1 + Math.floor(elapsed / 100), '长分块的每个小段不能触发完整界面重绘');
   assert.ok([...host.pulls.values()].every(n => n === 1));
   for (const [hash, bytes] of host.remote) assert.deepEqual(host.files.get('/user/files/living-japan-pack-' + hash + '.json.gz'), bytes);
 });
@@ -112,7 +121,7 @@ test('并发中途失败不激活半包，重新启动后保留已经写入的�
 test('同一次清单的两个逻辑块共用相同散列，下载、写入和进度只算一次', async () => {
   const host = transferHost();
   const original = host.chunks[0];
-  host.chunks.push({...original,id:'logical-copy'});
+  host.aliasFirstBlock();
   const manager = host.manager();
   await manager.load();
   await manager.install('kinki');
