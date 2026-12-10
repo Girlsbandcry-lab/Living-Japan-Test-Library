@@ -7,6 +7,7 @@ import { createStationPresenter } from '../../src/station-presentation.js';
 import { prepareSearchFields } from '../../src/search-text.js';
 import { IN_PLACE_TAXONOMY_V3,EX_PLACE_TAXONOMY_V3,canonicalPlaceTypeNode } from '../../src/place-taxonomy-v3.js';
 import textScript from '../../src/legacy/text-script.js';
+import traditionalPhrases from '../../data/text-conversion-s2t.js';
 import {readJson} from './region-v2-io.mjs';
 
 export const classifiedPackages = ['kinki','kitakanto','chubu','hokkaido','kyushu-okinawa','tohoku','chugoku','shikoku'];
@@ -28,7 +29,7 @@ const presentStation=createStationPresenter();
 const taxonomyLabels=new Map([...IN_PLACE_TAXONOMY_V3,...EX_PLACE_TAXONOMY_V3].map(row=>[row.id,row.name]));
 let converter;
 export function acceptedWords(name,aliases=[]) {
-  converter ||= textScript.createConverter(readJson(new URL('../../data/empty-runtime.json',import.meta.url)).textConversion);
+  converter ||= textScript.createConverter({...readJson(new URL('../../data/empty-runtime.json',import.meta.url)).textConversion,s2t:traditionalPhrases});
   return [...new Set([name,...aliases].flatMap(word=>[word,converter.convert(word,'simplified'),converter.convert(word,'traditional')]).filter(Boolean))];
 }
 export function acceptedTypePath(id){

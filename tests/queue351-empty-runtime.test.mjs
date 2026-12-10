@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
+import {createRuntimeFetcher} from '../src/region-pack-runtime.js';
 import {createBoardRuntime} from '../src/board-runtime.js';
 import {presentCatalogEntity} from '../src/place-metadata.js';
 import {runLayoutCheck,systemBrowser} from './helpers/browser-layouts.mjs';
@@ -22,6 +23,20 @@ test('空板块不带废组或繁体大词表，公历各旬保留实际使用�
   const board=createBoardRuntime(runtime,{id:'cloud'});
   assert.equal(board.textConversion.t2s,runtime.textConversion.t2s);
   assert.equal(board.textConversion.s2t,undefined);
+});
+
+test('安装旧地区包后读入时剥去同号空组，保留有效成员与地区专用字形保护',async()=>{
+  const empty='TN_BIO', populated='LJ_STATIONS', custom='作者空夹';
+  const saved={defaultSettings:{groups:{[empty]:false,[populated]:true,[custom]:false}},groupLabels:{[empty]:'空壳',[populated]:'站',[custom]:'自建'},
+    controlGroups:[{controlGroupId:empty,memberPackageIds:[]},{controlGroupId:populated,memberPackageIds:['station-1']},{controlGroupId:custom,memberPackageIds:[]}],
+    textConversion:{protectedNames:['国道'],s2t:{'头':'頭'}}};
+  const fetch=createRuntimeFetcher({baseUrl:'https://example.test/',emptyRuntime:runtime,hasRuntime:true,resourceFetcher:async()=>Response.json(saved)});
+  const built=await (await fetch('data/runtime/runtime.json')).json();
+  assert.deepEqual(built.controlGroups.map(row=>row.controlGroupId),[populated,custom]);
+  assert.deepEqual(built.defaultSettings.groups,{[populated]:true,[custom]:false});
+  assert.deepEqual(built.groupLabels,{[populated]:'站',[custom]:'自建'});
+  assert.deepEqual(built.textConversion.protectedNames,['国道']);
+  assert.equal(built.textConversion.s2t,undefined);
 });
 
 test('精修点的类别在展示时取当前板块的改名',()=>{

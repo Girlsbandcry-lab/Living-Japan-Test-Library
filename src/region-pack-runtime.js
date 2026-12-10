@@ -1,3 +1,4 @@
+import { retiredRuntimeGroups } from './retired-runtime-groups.js';
 import { EX_PLACE_TAXONOMY_V3, IN_PLACE_TAXONOMY_V3 } from './place-taxonomy-v3.js';
 
 // LJ-REGION-RUNTIME-20261102: active packages own the complete Overture indexes; framework data never fills missing places.
@@ -111,7 +112,20 @@ export function createRuntimeFetcher({baseUrl,index,emptyRuntime,resourceFetcher
     if (!response.ok) return response;
     const runtime = await response.json();
     runtime.defaultSettings ??= {};
-    if (emptyRuntime?.textConversion) runtime.textConversion = emptyRuntime.textConversion;
+    // Old metro packages also carry the empty template. Keep groups with real members.
+    if (runtime.controlGroups) {
+      runtime.controlGroups = runtime.controlGroups.filter(group => !retiredRuntimeGroups.has(group.controlGroupId) ||
+        group.globalMemberCount > 0 || group.memberPackageIds?.length || group.canonicalPackageId);
+      const live = new Set(runtime.controlGroups.map(group => group.controlGroupId));
+      for (const id of retiredRuntimeGroups) if (!live.has(id)) {
+        delete runtime.defaultSettings.groups?.[id];
+        delete runtime.groupLabels?.[id];
+      }
+    }
+    if (emptyRuntime?.textConversion) {
+      const {s2t,s2tStages,...local} = runtime.textConversion || {};
+      runtime.textConversion = {...emptyRuntime.textConversion,...local};
+    }
     if (Array.isArray(favoriteIds)) runtime.defaultSettings.builtinFavoritePlaceIds ??= favoriteIds;
     for (const [layer, tags] of Object.entries(emptyRuntime?.defaultSettings?.channelTags || {})) {
       const defaults = (runtime.defaultSettings.channelTags ||= {});
