@@ -56,6 +56,7 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
       '909efb57e8172d858e3a92f96a44ad6b5f57c652be9dede9f4a9ef1e36f272bd', // Published .1 v4, before calendar condition corrections.
       'cb608cbe29319c7224f34d329d15a9312c168d3b39b5e8a60ae268a7d6ba29a4', // Published .10 catalog, before the merged-area title correction.
       '9394f36a328e4a41616f697af719fa4ceed6ec041b2eead6fc7e54cfcb662301', // Official v20261205.3 before the v4.2 place update.
+      'c41e8a66c634c282692864a232481b47419084877bef645860153685a35aa7ee', // Last official release with duplicated place type labels.
     ] };
   }
   let authorIndex = await library.list();

@@ -1,4 +1,5 @@
 import {MATERIAL_LAYER_LABELS} from '../src/material-catalog.js';
+import {materialBindingTarget} from '../src/material-subject-targets.js';
 import {materialCategoryControls,materialLayerGroupId,materialRegionGroupId,materialRegionPath} from '../src/material-library.js';
 
 const adminPrefix='LJ_ADMIN_PLACE_';
@@ -78,10 +79,10 @@ export function currentDisabledScopes(settings={},data={},placeById=()=>null) {
     }
     const seenBindings=new Set();
     for(const binding of Object.values(library?.bindings || {})) {
-      const pid=binding.entityId, cat=library.categories?.[binding.categoryId], key=pid+'/'+binding.categoryId;
+      const pid=binding.entityId, cat=materialBindingTarget(library,binding.categoryId), key=pid+'/'+binding.categoryId;
       if(binding.enabled!==false || seenBindings.has(key) || blockedPlace(pid) || !cat || settings.layers?.[cat.layer]===false ||
          closedSet.has(materialLayerGroupId(cat.layer)) ||
-         materialCategoryControls(library,cat,pointFor(pid).climateRegionId).some(key=>closedSet.has(key))) continue;
+         materialCategoryControls(library,cat.fragmentIds ? library.categories[cat.parentId] : cat,pointFor(pid).climateRegionId).some(key=>closedSet.has(key))) continue;
       seenBindings.add(key);
       rows.push({kind:'place-binding',id:pid,categoryId:cat.id,title:(pointFor(pid).name || pid)+' · 关联词条「'+cat.name+'」已在本处停用',action:'去开启 ›'});
     }

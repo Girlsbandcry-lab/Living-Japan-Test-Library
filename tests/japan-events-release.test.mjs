@@ -40,17 +40,17 @@ function evaluate(f,when,venue,keyword=false,area=[],minutes=720) {
   const state=sampleState(f,when,minutes);
   const placeMatch=area.length ? {activeAdministrativeContext:{isAdministrative:true,name:area.join(' ')}} : null;
   return selectMaterialFragments({data,settings:data.defaultSettings,storyState:state,eventVenueIds:venue ? matchSceneEventVenues(venues,data,[{text:venue}],placeMatch,[],text=>name=>text===name?{end:name.length,length:name.length}:null) : new Set(),
-    keywordMatches:keyword?[{categoryId:f.categoryId,trigger:f.title}]:[],
+    keywordMatches:keyword?[{categoryId:f.subjectId,trigger:f.title}]:[],
     blockReason:()=>null,resolveBody:item=>({body:source.get(item.materialFragmentId)?.body||''})}).packages.find(x=>x.materialFragmentId===f.id);
 }
 const checks={terms:0,bodies:0,windows:0,firstDay:0,dayBefore:0,wrongVenue:0,planning:0,planningOtherPlace:0,planningOutside:0,planningShortNameWithoutArea:0,planningShortNameWrongArea:0};
 const failures=[];
 const each = (label,title,fn) => { try {fn();checks[label]++;} catch(e) {failures.push({label,title,why:e.message.slice(0,220)});} };
-const articleCategories = new Set(release.fragments.map(f => f.categoryId));
-assert.equal(articleCategories.size,1005);
-for(const {id:sourceId,name} of release.categories.filter(c => articleCategories.has(c.id))) {
- const target=data.materialLibrary.categories[sharedMaterialId(work.key,sourceId,'category')];
- each('terms',sourceId,()=>assert.deepEqual(target.activationKeywords,reviewedTerms.get(name)));
+assert.equal(release.categories.length,85);
+assert.equal(new Set(release.fragments.map(f => f.subjectId)).size,1005);
+for(const [id,original] of source) {
+ const target=data.materialLibrary.fragments[id];
+ each('terms',original.subjectName,()=>assert.deepEqual(target.activationKeywords,reviewedTerms.get(original.subjectName)));
 }
 for(const [id,original] of source) {
  const f=data.materialLibrary.fragments[id];

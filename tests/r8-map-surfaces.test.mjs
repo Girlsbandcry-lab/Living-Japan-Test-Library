@@ -93,7 +93,7 @@ test('the manuscript switch is a direct member of the correct right-edge tools',
 test('the recorded search medals retain their archived Round 8 position and ride on their numbered pins in Round 9',async()=>{
   for(const round of ['round8','round9'])for(const layout of ['desktop','portrait','mobile'])for(const mode of ['normal','full'])for(const theme of ['day','night']){
     const scene=`8964-${layout}-${mode}-${theme}-search`;
-    const data=JSON.parse(await readFile(new URL(`../docs/轮次交接/assets/${round}/${scene}.json`,import.meta.url),'utf8'));
+    const data=JSON.parse(await readFile(new URL(`./fixtures/host-baselines/${round}/${scene}.json`,import.meta.url),'utf8'));
     assert.equal(data.installed_metro,'SDQ20261130.1',scene);
     assert.equal(data.search_complete,true,scene);
     const marked=data.rows.filter(row=>row.mark_rect);

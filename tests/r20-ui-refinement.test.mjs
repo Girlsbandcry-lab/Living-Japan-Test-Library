@@ -1,4 +1,5 @@
 import {renderCategoryStrip} from '../ui/search-category-strip.js';
+import {materialBindingTarget} from '../src/material-subject-targets.js';
 import {renderPlaceExclusiveSection} from '../src/place-exclusive-entries.js';
 import {placeMarkIcon} from '../src/favorite-star.js';
 import {focusFavoriteIcon, focusFavoriteState, updateFocusFavorite} from '../ui/place-heading.js';
@@ -246,10 +247,10 @@ test('地区详情从标题可跳三种正文；额外触发去重，专属字�
   const src=await regionSource('ui/browse.js');
   for (const name of ['lj-inline-prose-card','lj-exclusive-card','lj-detail-bindings-card']) assert.ok(src.includes('data-ledger-target="'+name+'"'));
   const bindings=src.slice(src.indexOf('function bindingsCardMarkup'),src.indexOf('  function currentProse'));
-  const card=new Function('ui','personalPlaceRecord','canonicalPlaceContext','inferClimateRegion','categoryBranchState','materialCategoryNodeId','CHANNEL_SHORT','esc',bindings+';return bindingsCardMarkup')(
+  const card=new Function('ui','personalPlaceRecord','canonicalPlaceContext','inferClimateRegion','categoryBranchState','materialCategoryNodeId','CHANNEL_SHORT','esc','materialBindingTarget',bindings+';return bindingsCardMarkup')(
     {engine:{data:{materialLibrary:{categories:{shop:{id:'shop',layer:'IN'}}}},normalizeSettings:()=>({})},
       materialEditor:{placeInfo:()=>({bindings:[{categoryId:'shop',name:'场馆'}]})},bridge:{store:{read:()=>({})}}},
-    ()=>null,()=>null,()=>'',()=>({effective:true}),(id,region)=>id+'@'+region,{IN:'场'},String);
+    ()=>null,()=>null,()=>'',()=>({effective:true}),(id,region)=>id+'@'+region,{IN:'场'},String,materialBindingTarget);
   assert.match(card({id:'00001',name:'书店'},true),/data-node-id="shop@"/);
   const section=src.slice(src.indexOf('function detailIdentity'),src.indexOf('  function setDesktopLedger'));
   const identity=(data)=>new Function('placeIdentityInfo','esc','ui',section+';return detailIdentity')(()=>data,String,{engine:{data:{}}})({name:'书店'});

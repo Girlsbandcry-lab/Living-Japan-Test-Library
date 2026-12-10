@@ -4,6 +4,7 @@ import { userPackageId } from '../src/baseline.js';
 import { buildMaterialsModel, materialState, placeBodyState, fragmentBodyState } from './materials.js';
 import { readingData, readingPackageIds, spatialReadingSubject, environmentReadingSubject, bindingsByCategory } from '../src/reading-data.js';
 import { isPlaceBodyPackage } from '../src/material-library.js';
+import { materialBindingTarget } from '../src/material-subject-targets.js';
 import { packageDisplayName, placeIdentityInfo, placeIntroduction } from '../src/place-metadata.js';
 import { fragmentConditionText } from './material-editor.js';
 import { canonicalPlaceContext, placeStorageId } from '../src/place-identities.js';
@@ -676,14 +677,14 @@ export function createReader(ui) {
     const text = mode === 'edit' ? buffer : mode === 'original' ? (v?.body || '此空位没有内置原文。') : (actualBody || (v ? '此空位尚未保存正文。' : simple ? '此点位尚无正文。' : '此点位尚无正文；点击上方「编辑修改稿」即可原地撰写。'));
 
     const desktop = ui.layout === 'desktop', docked = desktop && ui.state.page === 'package';
-    const categoryId = fragment?.categoryId || '';
-    const categoryName = categoryId ? engine().data.materialLibrary?.categories[categoryId]?.name || entity.name : '';
+    const categoryId = fragment?.subjectId || (fragment?.scopeNote && fragment.defaultEnabled===false ? fragment.id : fragment?.categoryId) || '';
+    const categoryName = categoryId ? materialBindingTarget(engine().data.materialLibrary,categoryId)?.name || entity.name : '';
     const boundCount = categoryId ? bindingsByCategory(engine().data).get(categoryId)?.size || 0 : 0;
     const showBindings = Boolean(categoryId && (active.boundOpen || active.infoOpen));
     const boundPlaces = showBindings ? boundPlacesForCategory(categoryId) : [];
     const shownBoundPlaces = boundPlaces.slice(0, MAX_BOUND_DISPLAY);
     const hiddenBoundCount = Math.max(0, boundCount - shownBoundPlaces.length);
-    const keywords = fragment ? engine().data.materialLibrary.categories[fragment.categoryId]?.activationKeywords || [] : [];
+    const keywords = fragment?.activationKeywords || engine().data.materialLibrary?.categories?.[fragment?.categoryId]?.activationKeywords || [];
     const isUserFrag = Boolean(fragment && !fragment.ownBody && ui.materialEditor?.isUserFragment?.(fragment.id));
 
     const boundListHTML = !showBindings ? '' : shownBoundPlaces.length

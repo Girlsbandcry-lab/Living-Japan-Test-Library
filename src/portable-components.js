@@ -57,6 +57,7 @@ const eventPreview = record({
 const fragment = record(
   { id: key, title: label, headingMode, displayTitle: text, categoryId: key, regionId: key, realmId:label, body: text, conditions: condition, calendar:eventCalendar, eventPreview,
     typeId:label, type:label, summary:text, subjectName:label, environmentRole:{enum:['base','slice']}, adultOnly:boolean, ownBody:boolean,standingBody:boolean,familyId:label,
+    subjectId:key, activationKeywords:list(label), bodyRef:record({hash:{type:'string',pattern:'^[a-f0-9]{64}$'},hasText:boolean,charCount:nonnegative},['hash','hasText','charCount']),
     pendingCondition:boolean, sourcePath:text, dateTrigger:boolean, defaultEnabled:boolean, scopeNote:text },
   ['id', 'title', 'categoryId', 'regionId', 'body'],
 );
@@ -131,7 +132,7 @@ export const componentSchemas = {
   'living-japan-materials': schema(
     'living-japan-materials',
     'Living Japan 词条包',
-    { worldCalendar:worldCalendarSchema,realmId:label,categories: list(category), regions: list(region), fragments: list(fragment), bindings: list(binding) },
+    { precompiled:{const:1},worldCalendar:worldCalendarSchema,realmId:label,categories: list(category), regions: list(region), fragments: list(fragment), bindings: list(binding) },
     ['categories', 'fragments'],
   ),
   'living-japan-config': schema('living-japan-config', 'Living Japan 可分享配置', { settings, wrappers }, []),
@@ -203,6 +204,7 @@ export function validateComponentFile(file) {
     const categories = table('categories'),
       regions = table('regions');
     const regionTable=Object.fromEntries(regions);
+    const subjects = new Set(file.fragments.map(f=>f.subjectId).filter(Boolean));
     table('fragments');
     tree('categories', categories);
     tree('regions', regions);
@@ -238,7 +240,7 @@ export function validateComponentFile(file) {
     const pairs = new Set();
     for (const [i, b] of (file.bindings || []).entries()) {
       const pair = JSON.stringify([b.entityId, b.categoryId]);
-      if (pairs.has(pair) || !categories.has(b.categoryId))
+      if (pairs.has(pair) || !(categories.has(b.categoryId) || subjects.has(b.categoryId)))
         issue('$.bindings[' + i + ']', '地点与词条分类的挂接重复或缺少分类');
       pairs.add(pair);
     }

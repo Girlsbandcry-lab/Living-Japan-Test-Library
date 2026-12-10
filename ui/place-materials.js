@@ -1,4 +1,5 @@
 import {categoryBranchState} from './materials.js';
+import {materialSubjectTargets} from '../src/material-subject-targets.js';
 import {assignedPlaceTypeCategory,categoryPath,materialFragmentHasContent,resolveAutoPlaceTypeCategory,autoTypeReplaced} from '../src/material-library.js';
 import { esc } from './dom.js';
 import { drillButtonInnerHTML, renderDrillSlot, drillSlotKindForCounts } from './drill-button.js';
@@ -8,7 +9,7 @@ import { tnWakeMode, tnLeafChoices } from '../src/tn-auto-regional.js';
 import { normalizeMaterialLibrary, regionPath } from '../src/material-library.js';
 import { placeIdentityIds, placeStorageId } from '../src/place-identities.js';
 import { normalizeSearchText } from '../src/search-text.js';
-import {loadMaterialPreview,renderMaterialPreview,previewClimateRegion} from './material-preview.js';
+import {loadMaterialPreview,renderMaterialPreview,previewClimateRegion,togglePreviewSlice} from './material-preview.js';
 export {materialPreviewVersions} from './material-preview.js';
 
 export const materialPickerLayerLabel = layer => layer === 'TN' ? '天气与环境' : MATERIAL_LAYER_LABELS[layer];
@@ -31,8 +32,8 @@ export function materialContentLabels(info) {
   const entries = info.subCount ? `<span class="lj-pm-meta-pill is-sub">本分类下有 ${info.subCount} 条词条</span>` : '';
   return own + entries;
 }
-export function buildPlaceMaterialIndex(categories) {
-  const source = Array.isArray(categories) ? categories : Object.values(categories || {});
+export function buildPlaceMaterialIndex(categories,library) {
+  const source = [...(Array.isArray(categories) ? categories : Object.values(categories || {})),...materialSubjectTargets(library).values()];
   const categoryMap = new Map(source.map(row => [row.id, row]));
   const rows = source.map(category => {
     const path = [], seen = new Set();
@@ -143,7 +144,7 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
   const current = () => ui.state.placeEditor;
   let climateRequest = 0, climateSave = Promise.resolve();
   const state = () => placeMaterialsState(current());
-  const index = () => buildPlaceMaterialIndex(ui.engine.data.materialLibrary?.categories || {});
+  const index = () => buildPlaceMaterialIndex(ui.engine.data.materialLibrary?.categories,ui.engine.data.materialLibrary);
   const key = s => s.view === 'preview' ? `preview:${s.preview.categoryId}` : s.view === 'choose' ? `choose:${s.list}:${s.layer}:${s.parentId || ''}:${s.query}:${s.page}` : 'linked';
 
   function capture(host) {
@@ -162,7 +163,7 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
   }
 
   const button = (action, label, extra = '') => `<button type="button" data-pm-action="${action}" ${extra}>${label}</button>`;
-  const path = row => `<small class="lj-material-path">${esc(row?.pathText || '词条已不在当前分类中')}</small>`;
+  const path = row => `<small class="lj-material-path">${esc(row?.pathText || '词条已不在当前分类中')}${row?.category.scopeNote ? ' · '+esc(row.category.scopeNote) : ''}</small>`;
 
   function draftEntity(draft) {
     return ui.bridge.catalog.get?.(draft.id) || { id: draft.id, ...draft.values };
@@ -367,6 +368,7 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
     if (cmd === 'previous') s.page = Math.max(0, s.page - 1);
     if (cmd === 'next') s.page++;
     if (cmd === 'preview') { s.preview = { categoryId: id, scope:n.dataset.previewScope, from: s.view, rows: [], loading: false }; s.view = 'preview'; await loadPreview(); return; }
+    if (cmd === 'toggle-slice') { n.disabled=true; await togglePreviewSlice(ui,n.dataset.packageId); await loadPreview(); return; }
     if (cmd === 'retry-preview') { await loadPreview(); return; }
     if (cmd === 'back-preview') { s.view = s.preview.from; s.preview = null; }
     if (cmd === 'jump-material') { await ui.jumpToPlaceMaterialCategory?.(id, currentClimateRegionId(d)); return; }

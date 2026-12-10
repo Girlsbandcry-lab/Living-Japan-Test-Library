@@ -1,4 +1,5 @@
-import { materialCategoryNodeId, defaultMaterialRegion } from '../src/material-library.js';
+import { materialCategoryNodeId, materialPackageId, defaultMaterialRegion } from '../src/material-library.js';
+import {materialBindingTarget} from '../src/material-subject-targets.js';
 
 export function createPlaceMaterialNavigation(ui) {
   let navigating = false, returning = false;
@@ -21,7 +22,7 @@ export function createPlaceMaterialNavigation(ui) {
     const draft = ui.state.placeEditor;
     if (!draft || navigating) return false;
     const library = ui.engine.data.materialLibrary;
-    const category = library?.categories?.[categoryId];
+    const category = materialBindingTarget(library,categoryId);
     if (!category) { ui.notify('找不到该词条分类，请刷新后重试。', 'error'); return false; }
     navigating = true;
     const sourcePage = ui.state.page;
@@ -33,7 +34,7 @@ export function createPlaceMaterialNavigation(ui) {
     try {
       ui.state.placeMaterialReturn = { draft };
       const regionId = category.layer === 'TN' ? (preferredRegionId || defaultMaterialRegion(library)) : '';
-      const destination = materialCategoryNodeId(category.id, regionId);
+      const destination = category.fragmentIds ? materialPackageId(category.fragmentIds[0]) : materialCategoryNodeId(category.id, regionId);
       if (!(await ui.locateMaterialNode(destination, { keepPlaceDraft: true }))) {
         await rollback();
         return false;

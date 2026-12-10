@@ -9,6 +9,7 @@ import {buildCapitalPlaceDirectory,applyCapitalPlaceDirectory,capitalTenantOwner
 import {capitalBuildingKind,capitalCandidateProfile,capitalOrdinaryVisible,cutMapName} from '../src/map-levels.js';
 import {fillCapitalMapQuota} from '../src/capital-map-quota.js';
 import {createRegionService} from '../src/catalog.js';
+import {canonicalPlaceTypeNode} from '../src/place-taxonomy-v3.js';
 import {canonicalAliasBucket} from '../src/canonical-places.js';
 
 test('狭窄画布短名保留分馆和街区方位，普通店名仍从头截取',()=>{
@@ -102,7 +103,7 @@ test('重编地图目录后605个舞台的分类、名称和路径可通过地�
   for(const row of places){
     const resolved=applyCapitalPlaceDirectory({id:row.id,classificationId:'stale',x:3,y:9},directory);
     assert.deepEqual([resolved.typeId,resolved.classificationId,resolved.materialTypeId,resolved.type,resolved.displayType],
-      [row.typeId,row.typeId,row.typeId,row.type,row.type],row.id);
+      [row.typeId,row.typeId,row.typeId,canonicalPlaceTypeNode(row.typeId).name,canonicalPlaceTypeNode(row.typeId).name],row.id);
     assert.equal(resolved.typePathIds.at(-1),row.typeId,row.id);
     assert.deepEqual([resolved.x,resolved.y],[3,9],row.id);
     if(old.places[row.id])for(const index of [0,1,4,5])assert.equal(directory.places[row.id][index],old.places[row.id][index],row.id);

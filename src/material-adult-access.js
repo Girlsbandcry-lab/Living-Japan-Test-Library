@@ -65,7 +65,7 @@ export function createAdultMaterialAccess(data = {},settings = {},{storyState,ex
       if (at.adultOnly === true) {marked=true;break;}
     }
     const venueTypes = [fragment?.typeId,...(fragment?.eventPreview?.venueTypeIds || [])].filter(id=>isAdultPeerCategory(id,types));
-    const places = hasBindings ? [...(getVenues().bound.get(category.id) || [])] : [];
+    const places = hasBindings ? [...(getVenues().bound.get(category.id) || []),...(getVenues().bound.get(fragment.subjectId) || [])] : [];
     for (const name of namedVenues(fragment?.eventPreview)) places.push(...(getVenues().byName.get(normalized(name)) || []));
     if (!marked && !venueTypes.length && !places.length) return true;
     if (mode !== 'night_open') return false;

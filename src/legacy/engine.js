@@ -1,5 +1,6 @@
 import {escapeRegExp, normalizeTagList, castTags, extractCurrentUserSelection, stripExcludedTags, readCurrentUserInput} from '../current-user-input.js';
 import { readStoryFloor as normalizeMessage } from '../chat-story-floor.js';
+import { materialSubjectTargets } from '../material-subject-targets.js';
 import { normalizeTaskSystemPrompts } from '../task-system-prompts.js';
 import { normalizedPreSendMode } from '../work-calendar.js';
 import { cadenceFloorsOf, sliceModeOf } from '../cast-story-period.js';
@@ -3266,7 +3267,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   function prepareMaterialKeywordGroups() {
     if (!materialKeywordGroups) {
       materialKeywordGroups = new Map();
-      for (const category of Object.values(DATA.materialLibrary?.categories || {})) {
+      for (const category of [...Object.values(DATA.materialLibrary?.categories || {}), ...materialSubjectTargets(DATA.materialLibrary).values()]) {
         if (!category.activationKeywords?.length) continue;
         const records = new Map();
         for (const term of category.activationKeywords) {
@@ -3362,7 +3363,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   function eventCalendarState(timeResult, entries, realm) {
     // A calendar word in an event name belongs to its title, even when it ends the latest message.
     if (!eventNamesWithDates) {
-      const names = Object.values(DATA.materialLibrary?.categories || {}).filter(c => c.layer === 'EV')
+      const names = [...Object.values(DATA.materialLibrary?.categories || {}), ...materialSubjectTargets(DATA.materialLibrary).values()].filter(c => c.layer === 'EV')
         .flatMap(c => [c.name, ...(c.activationKeywords || [])]).filter(Boolean).map(normalizeText);
       const withCalendar = [...new Set(names)].filter(name => {
         const token = latestDateCandidate(name, false) || parseWeekdayState(name);
@@ -5136,5 +5137,5 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     };
   }
 
-return { supportsPlaceExclusiveEntries: true, resolveRealmScene, prepareCalendarVocabulary, plannedStoryTime, packageEnabled, authorPlaceExclusiveEntriesFor, placeExclusiveEntriesFor, evaluatePlaceExclusiveEntries, data: DATA, normalizeMessage, normalizeText, normalizeTagList, extractCurrentUserSelection, extractCurrentUserText, extractTagBodiesDetailed, extractTagBodies, stripExcludedTags, maskTrafficDurationForTimeChannel, parseDateState, parseWeekdayState, parseTimeRangeState, parseTimeState, parseDaylightState, parseWeatherState, parsePlantState, parseHumidityState, findTriggerDetailed, dateWindowMatches, minuteWindowMatches, resolveLocationTimeFocusState, applyLocationTimeFocus, wrapLocationTimeFragments, stripLocationTimeFit, collectChannelEntries, resolveTimeStateDetailed, resolveTimeState, resolveNonTimeChannel, resolveCanonicalPlaceMatches, resolveCanonicalPlaceMatchDetailed, evaluateConditionRule, normalizeSettings, normalizeUIPreferences, normalizeTransitFavoritePlaces, emptyTextOverrides, normalizeTextOverrides, editableVariantsForPackage, resolveEffectiveBody, createOverrideRecord, serializeTextOverrides, parseTextOverrideImport, applyNamedPlaceInterests, getPlaceBodyRecords, getPlaceWalkingInterests, getStationAdministrativeRecord, getPlaceStationAdministrativeRecord, createLocationBrowserModel, getPlacePresentation, transitMapFavoritePlaces, assemblePrompt, outputTextForScript, requestGate, appendPlaceNameToChatInput, appendTrafficToChatInput, runEngine };
+return { bindTextRoot: TEXT_CONVERTER.bindRoot, supportsPlaceExclusiveEntries: true, resolveRealmScene, prepareCalendarVocabulary, plannedStoryTime, packageEnabled, authorPlaceExclusiveEntriesFor, placeExclusiveEntriesFor, evaluatePlaceExclusiveEntries, data: DATA, normalizeMessage, normalizeText, normalizeTagList, extractCurrentUserSelection, extractCurrentUserText, extractTagBodiesDetailed, extractTagBodies, stripExcludedTags, maskTrafficDurationForTimeChannel, parseDateState, parseWeekdayState, parseTimeRangeState, parseTimeState, parseDaylightState, parseWeatherState, parsePlantState, parseHumidityState, findTriggerDetailed, dateWindowMatches, minuteWindowMatches, resolveLocationTimeFocusState, applyLocationTimeFocus, wrapLocationTimeFragments, stripLocationTimeFit, collectChannelEntries, resolveTimeStateDetailed, resolveTimeState, resolveNonTimeChannel, resolveCanonicalPlaceMatches, resolveCanonicalPlaceMatchDetailed, evaluateConditionRule, normalizeSettings, normalizeUIPreferences, normalizeTransitFavoritePlaces, emptyTextOverrides, normalizeTextOverrides, editableVariantsForPackage, resolveEffectiveBody, createOverrideRecord, serializeTextOverrides, parseTextOverrideImport, applyNamedPlaceInterests, getPlaceBodyRecords, getPlaceWalkingInterests, getStationAdministrativeRecord, getPlaceStationAdministrativeRecord, createLocationBrowserModel, getPlacePresentation, transitMapFavoritePlaces, assemblePrompt, outputTextForScript, requestGate, appendPlaceNameToChatInput, appendTrafficToChatInput, runEngine };
 }

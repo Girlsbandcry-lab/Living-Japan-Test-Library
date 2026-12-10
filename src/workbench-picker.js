@@ -12,6 +12,7 @@ import { decodePlaceRows, placeRevisions, revisedTableRows } from './regional-pl
 import { createRegionalPlaceStore } from './regional-place-store.js';
 import { createTextResources } from './text-resources.js';
 import { reserveWorkPlaceId, reserveWorkExclusiveId } from './place-numbers.js';
+import { pointTypeIndex } from './metro-point-categories.js';
 import { reconcileCanonicalPlaceTaxonomy } from './place-taxonomy-v3.js';
 import { formatConditionSummary, cleanLabelField, cleanProseBody, workbenchEnvironmentDirectory,workbenchFragmentMetadata } from './workbench-protocol.js';
 import { spatialLayer, workbenchSpatialDescriptor } from './workbench-spatial-categories.js';
@@ -391,7 +392,7 @@ export function createWorkbenchSourcePicker({
           originalName: p.originalName,
           searchAliases: p.searchAliases,
           fullNames: p.fullNames,
-          type: p.type || '精修地点',
+          type: pointTypeIndex(baseline?.data).byId.get(p.typeId)?.name || p.type || '精修地点',
           summary: p.summary || '',
           body: p.body || '',
           coordinates: p.coordinates,

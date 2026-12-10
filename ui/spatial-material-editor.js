@@ -31,6 +31,7 @@ function sliceEditor(slice, weatherOptions,calendarSpec) {
   const listField = (key,label,placeholder) => `<label>${label}<input name="${key}" value="${esc((c[key] || []).join('、'))}" placeholder="${placeholder}"></label>`;
   row.innerHTML = `<summary><span data-slice-caption>${esc(slice.title || '新切片')}</span></summary>
     <div class="lj-spatial-slice-fields">
+      ${slice.scopeNote ? `<label><span><input type="checkbox" data-slice-enabled ${slice.enabled ? 'checked' : ''}>启用此特色切片</span><small>${esc(slice.scopeNote)}</small></label>` : ''}
       <label>切片短名<input data-slice-title value="${esc(slice.title)}" placeholder="比如：平日晚间"></label>
       <div class="lj-spatial-pair"><label>开始时刻<input type="time" name="startTime" value="${esc(c.startTime)}"></label>
         <label>结束时刻<input type="time" name="endTime" value="${esc(c.endTime)}"></label></div>
@@ -78,7 +79,8 @@ function sliceEditor(slice, weatherOptions,calendarSpec) {
     const title = text('[data-slice-title]').value.trim();
     if (!title) throw Error('请填写切片短名。');
     validateConditions(conditions,calendarSpec);
-    return {...slice,title,body:body.value === initialBody ? (slice.body || '') : body.value,conditions};
+    return {...slice,title,body:body.value === initialBody ? (slice.body || '') : body.value,conditions,
+      ...(slice.scopeNote && {enabled:text('[data-slice-enabled]').checked})};
   }
   return {row,read};
 }

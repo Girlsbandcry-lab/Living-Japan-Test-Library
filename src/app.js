@@ -1,4 +1,5 @@
 import {pointTypeIndex} from './metro-point-categories.js';
+import {migrateFlattenedEventState} from './flattened-event-migration.js';
 import {effectivePeerQuota} from './peer-quota-profiles.js';
 import {createSubApiDiagnostics} from './sub-api-task-diagnostics.js';
 import { applyScopeSelection } from '../ui/scope-selection.js';
@@ -156,6 +157,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     boardId:board?.mapId || board?.id || 'japan',mapId:board?.mapId || board?.id || 'japan',
     knownSlots: container => addUserDataToData(baseline.data, container).editableTextSlots.slots,
   });
+  if (bundledRelease?.precompiled) store.setEventImportMigration?.(source=>migrateFlattenedEventState(source,terms.eventImportTargets()));
   if (!suppliedStore) await store.load();
   if (!workflowDemo) {
     const calendar = workCalendarState(board);

@@ -63,7 +63,7 @@ function materialIndex(data,realm,focusRegion) {
       Boolean(realm && (owner === realm.realmId || fragment.realmId === realm.realmId || realm.isolationRegionIds?.includes(fragment.regionId)));
   };
   const subjects = buildEnvironmentSubjects(data);
-  const hasSubject = new Set(subjects.map(subject=>subject.categoryId));
+  const hasSubject = new Set(subjects.filter(s=>!(s.base || s.slices[0]?.fragment)?.subjectId).map(subject=>subject.categoryId));
   const rows = [];
   for (const {name:sourceName,layer,categoryId,regionId,base,slices} of subjects) {
     if (!territory.has(regionId || '@any')) continue;
@@ -73,7 +73,7 @@ function materialIndex(data,realm,focusRegion) {
     const scriptedTn = layer==='TN' && calendarDriven && !subjectOnly;
     if (scriptedTn && japanEnvironment.has(category.canonicalId || category.id)) continue;
     const regional = scriptedTn && tnWakeMode(category,regionId,focusPath)==='auto_regional';
-    const fragments = [base,...slices.map(slice=>slice.fragment)].filter(fragment=>fragment && !fragment.pendingCondition &&
+    const fragments = [base,...slices.map(slice=>slice.fragment)].filter(fragment=>fragment && fragment.semanticEmission!=='skip' && !fragment.pendingCondition &&
       belongs(fragment,category) && !(regional && (fragment.conditions?.weatherTypes || []).every(type=>weather.has(type))));
     if (!fragments.length) continue;
     const controls = materialCategoryControls(library,category,regionId,path);

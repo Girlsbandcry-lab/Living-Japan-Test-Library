@@ -95,10 +95,11 @@ test('浅草羽子板市在浅草寺按12月17至19日及实际天气显示，�
 });
 
 test('官方节庆原件与发布条件的预热、尾期及赛事新旧档一致',()=>{
-  const byName=new Map(rules.map(r=>[r.name,r])), byId=new Map(events.categories.map(c=>[c.id,c.name]));
+  const byName=new Map(rules.map(r=>[r.name,r]));
   const registered=new Map(Object.values(engine.data.materialLibrary.fragments).map(f=>[f.officialEventSourceId,f]));
   for(const f of events.fragments){
-    const reviewed=byName.get(byId.get(f.categoryId));
+    const reviewed=byName.get(f.subjectName);
+    assert.ok(reviewed,f.title);
     if(!f.calendar?.start || !reviewed)continue;
     assert.equal(f.calendar.leadDays || 0,reviewed.lead,f.title);
     assert.equal(f.calendar.tailDays || 0,0,f.title);

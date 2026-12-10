@@ -1,3 +1,4 @@
+import { prepareTraditionalText } from './legacy/text-script.js';
 import {hasWorldCalendar,resolveWorldCalendar} from './world-calendar.js';
 import { automaticPeerScenes } from './peer-quota-profiles.js';
 import {recordCastDisclosure} from './cast-tag-parser.js';
@@ -149,6 +150,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       if(target)(requested.placeSwitches||={})[target.id]=enabled;
     }
     const normalized = normalize(requested);
+    if (isSettings && normalized.textScript === 'traditional') await prepareTraditionalText();
     await store.update(draft => {
       const before = isSettings ? engine.normalizeSettings(draft[key]) : null;
       // LJ-R62A-BINDINGS: queued account settings saves apply just the caller's edits to these fields.
@@ -278,6 +280,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (dryRun && currentRequest && !currentRequest.dryRun) return;
     if (currentRequest?.ended) finishRequest(currentRequest);
     refreshCaches();
+    if (settings.textScript === 'traditional') await prepareTraditionalText();
     const ctx = readContext();
     const type = dryRun ? hostType : groupReroll.generation(ctx, hostType, options);
     const gate = engine.requestGate(type, options, dryRun);
@@ -913,6 +916,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   }
   async function previewCurrent(settingsOverride, { calendarTrial, calendarContext, silent = false } = {}) {
     refreshCaches();
+    if ((settingsOverride?.textScript ?? settings.textScript) === 'traditional') await prepareTraditionalText();
     const previewSettings = () => settingsForScene(settingsOverride ? engine.normalizeSettings(settingsOverride) : settings);
     if (calendarTrial) {
       const saved = runtimeState();
@@ -990,6 +994,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   async function start() {
     if (started) return { started: true, duplicate: false };
     refreshCaches(Boolean(await prepareUserData?.(store.read())));
+    if (settings.textScript === 'traditional') await prepareTraditionalText();
     await capturePersonalPlaces();
     const target = readContext();
     groupReroll.finish(target);
@@ -1678,7 +1683,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     async readSpatialSubject(id) {
       refreshCaches();
       await ensureBodies(spatialSubjectRows(engine.data,id).map(row=>materialPackageId(row.id)));
-      return readSpatialDraft(engine,id,textOverrides);
+      return readSpatialDraft(engine,id,textOverrides,settings);
     },
     async saveSpatialSubject(input,original) {
       if (input.id && !original) original=await runtime.readSpatialSubject(input.id);

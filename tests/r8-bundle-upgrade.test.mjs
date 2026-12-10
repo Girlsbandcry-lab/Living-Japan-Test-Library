@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createMapContentLibrary} from '../src/map-content-library.js';
 import {canonicalContent,createContentReleases} from '../src/content-releases.js';
+import {canonicalPlaceTypeNode} from '../src/place-taxonomy-v3.js';
 import {cleanAuthorFile} from '../src/author-prose.js';
 const work=JSON.parse(await readFile(new URL('../data/materials/japan-metro-places-SDQ20261130-v4.json',import.meta.url),'utf8'));
 const key=JSON.stringify([work.authorId,work.workId]),catalog='living-japan-author-catalog.json';
@@ -18,7 +19,7 @@ function account(works=[]){
 test('旧存档只保存已选作者作品时，冷启动得到 605 个地点、605 个精确分类与新发号下限',async()=>{
  const {library,files}=account();const saved=structuredClone([...files]);
  const lib=library([oldHash]);const active=await lib.active(mapId);
- assert.equal(active.version,4);assert.equal(active.places.length,605);assert.equal(active.places.filter(p=>p.type&&p.typeId).length,605);
+ assert.equal(active.version,4);assert.equal(active.places.length,605);assert.equal(active.places.filter(p=>canonicalPlaceTypeNode(p.typeId)?.name).length,605);
  assert.deepEqual(lib.bundledFavoriteIds(active),favoriteIds);assert.equal((await lib.list()).maps[0].highWater,'0F0G7');assert.deepEqual([...files],saved);
 });
 test('独立安装的官方旧版使用内置新版，保留个人历史、选择、草稿、覆盖与收藏',async()=>{

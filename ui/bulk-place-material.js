@@ -6,7 +6,8 @@ import { capturePersonalPlace } from '../src/personal-place-data.js';
 import { isPlaceEntityId } from '../src/place-numbers.js';
 import { categoryPath } from '../src/material-library.js';
 import { materialPickerLayerLabel, buildPlaceMaterialIndex, materialPickerPage, summarizeCategoryContent, materialContentLabels, materialPickerHome, foldedRegionalRows, regionalPickerNote } from './place-materials.js';
-import {loadMaterialPreview,renderMaterialPreview,previewClimateRegion} from './material-preview.js';
+import {loadMaterialPreview,renderMaterialPreview,previewClimateRegion,togglePreviewSlice} from './material-preview.js';
+import {materialBindingTarget} from '../src/material-subject-targets.js';
 import { interfaceMode } from './interface-mode.js';
 
 // LJ-BULK-PLACE-MATERIAL-V3: review additions and removals per place before saving.
@@ -22,7 +23,7 @@ const control = (action, label, attrs = '') => {
 export function openBulkMaterialPicker(ui, places, {savedState,onEdit,onReturn}={}) {
   const library = ui.engine.data.materialLibrary;
   if (!library) return Promise.resolve([]);
-  const model = buildPlaceMaterialIndex(library.categories || {}, library.isolatedBoard);
+  const model = buildPlaceMaterialIndex(library.categories,library);
   const contentStats = summarizeCategoryContent(ui.engine);
   const storeSnap = ui.bridge.store.read();
   const coverage = new Map();
@@ -202,6 +203,7 @@ export function openBulkMaterialPicker(ui, places, {savedState,onEdit,onReturn}=
       else if (cmd === 'next') state.page += 1;
       else if (cmd === 'preview') { void loadPreview(id); return; }
       else if (cmd === 'edit-material') { void editVersion(n).catch(error=>ui.notify(error.message,'error')); return; }
+      else if (cmd === 'toggle-slice') { n.disabled=true; void togglePreviewSlice(ui,n.dataset.packageId).then(()=>loadPreview(state.preview.categoryId)).catch(error=>ui.notify(error.message,'error')); return; }
       else if (cmd === 'retry-preview') { void loadPreview(state.preview.categoryId); return; }
       else if (cmd === 'back-preview') state.preview = null;
       else if (cmd === 'toggle-preview-choice') {
@@ -267,7 +269,7 @@ export function createBulkPlaceMaterial(ui, list, redraw) {
     if (!categoryIds?.length) return;
     const isRemove = categoryIds.actionMode === 'remove';
     const before = store.read(), data = ui.engine.data, library = data.materialLibrary;
-    const validCategories = categoryIds.map(id => library?.categories?.[id]).filter(Boolean);
+    const validCategories = categoryIds.map(id => materialBindingTarget(library,id)).filter(Boolean);
     if (!validCategories.length) throw new Error('所选词条已发生变化，请重新选择。');
     const placePlans = [], listed = [];
     let totalChanges = 0;
@@ -293,7 +295,7 @@ export function createBulkPlaceMaterial(ui, list, redraw) {
         listed.push({ label: `${nameOf(place || selected.get(id))} · ${id} · 当前不可操作` });
       }
     }
-    const catSummary = validCategories.slice(0, 3).map(cat => categoryPath(library, cat.id).map(r => r.name).join(' › ')).join('；') + (validCategories.length > 3 ? ` 等 ${validCategories.length} 条` : '');
+    const catSummary = validCategories.slice(0, 3).map(cat => cat.fragmentIds ? cat.name : categoryPath(library, cat.id).map(r => r.name).join(' › ')).join('；') + (validCategories.length > 3 ? ` 等 ${validCategories.length} 条` : '');
     const actionNoun = isRemove ? '移除' : '添加';
     const choice = await ui.ask({
       title: `确认批量${actionNoun}（${fixed.length} 处点位 × ${validCategories.length} 条词条）`,

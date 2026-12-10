@@ -110,7 +110,7 @@ test('closing a catalog completes viewport and search cancellation, while ordina
 
 import { readFile } from 'node:fs/promises';
 test('published browser captures agree with the startup and ten-round-trip acceptance limits',async()=>{
-  const capture=JSON.parse(await readFile(new URL('../docs/轮次交接/assets/round4/layout-performance.json',import.meta.url),'utf8'));
+  const capture=JSON.parse(await readFile(new URL('./fixtures/host-baselines/round4/layout-performance.json',import.meta.url),'utf8'));
   assert.equal(capture.cold_start.ready.workers,1);
   assert.equal(capture.cold_start.ready.compilations,1);
   assert.equal(capture.cold_start.firstMap.additionalCompilations,0);

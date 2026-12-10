@@ -37,8 +37,11 @@ for (const [source,pack] of [['venues','off-in-venues'],['outdoor','off-ex-outdo
     const {key,version} = await library.receive(release);
     await library.adopt(key,version);
     const reopened = await library.readEdition(key,version);
+    const registration = library.registration();
+    const rows = library.list().find(book=>book.key===key).fragments;
     for (const [i,source] of fragments.entries()) {
-      const {id,...expected} = source;
+      const {id,bodyRef,...expected} = source;
+      assert.deepEqual(registration.fragments[rows[i].runtimeId].sharedBodyRef,bodyRef,id+' 收稿复核摘要');
       for (const [field,value] of Object.entries(expected)) {
         const read = reopened.fragments[i];
         assert.deepEqual(field==='conditions' ? read.conditions || {} : read[field],value,id+' '+field);

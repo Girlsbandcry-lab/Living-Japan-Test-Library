@@ -3,6 +3,7 @@ import { addUserSlotsToData } from './baseline.js';
 import { isPlaceEntityId } from './place-numbers.js';
 import { normalizeSurfacePlaceEntity, surfaceNameOf } from './place-surface-names.js';
 import { normalizePlaceExclusiveEntry } from './place-exclusive-entries.js';
+import { pointTypeIndex } from './metro-point-categories.js';
 import { mergePlaceTopology } from './place-topology.js';
 
 // One composed author record per place. Batch composition leaves deferred author bodies as references.
@@ -125,7 +126,7 @@ export function applyAuthorPlaces(source, { places = [], defaultSettings, withdr
       ...entity,
       nameSurfaceVersion: 1,
       name: surfaceNameOf(row),
-      type: row.type || '地点',
+      type: pointTypeIndex(data).byId.get(row.typeId)?.name || row.type || '地点',
       kind: row.kind || 'content_object',
       canonicalPlace: true,
       ...(!base || base.canonicalIndexOnly || base.kind==='content_object' ? {needsCatalogTopology:true} : {}),

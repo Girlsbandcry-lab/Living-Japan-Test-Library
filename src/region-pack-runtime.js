@@ -111,7 +111,7 @@ export function createRuntimeFetcher({baseUrl,index,emptyRuntime,resourceFetcher
     if (!response.ok) return response;
     const runtime = await response.json();
     runtime.defaultSettings ??= {};
-    runtime.textConversion ??= emptyRuntime?.textConversion;
+    if (emptyRuntime?.textConversion) runtime.textConversion = emptyRuntime.textConversion;
     if (Array.isArray(favoriteIds)) runtime.defaultSettings.builtinFavoritePlaceIds ??= favoriteIds;
     for (const [layer, tags] of Object.entries(emptyRuntime?.defaultSettings?.channelTags || {})) {
       const defaults = (runtime.defaultSettings.channelTags ||= {});

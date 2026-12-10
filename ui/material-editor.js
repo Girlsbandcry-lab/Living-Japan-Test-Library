@@ -1,4 +1,5 @@
 import {describeDate, periodNames, weatherFor} from './environment-condition-editor.js';
+import {materialBindingTarget,materialSubjectTargets} from '../src/material-subject-targets.js';
 export {materialSchedule, materialTimePreset, materialTimePresetChange, MATERIAL_TIME_PRESETS} from './environment-condition-editor.js';
 import { materialCalendarFor, normalizeMaterialLibrary, materialPackageId, materialCategoryNodeId, categoryPath, regionPath, inferClimateRegion, defaultMaterialRegion, MATERIAL_ANY_REGION_ID, isUniversalMaterial } from '../src/material-library.js';
 import { BUILTIN_MATERIAL_CATEGORIES, MATERIAL_LAYER_LABELS, MATERIAL_REGIONS } from '../src/material-catalog.js';
@@ -11,7 +12,13 @@ import {createEnvironmentEditor} from './environment-material-editor.js';
 import { openSpatialMaterialEditor } from './spatial-material-editor.js';
 
 const cancel = { id: 'cancel', label: '取消' }, saveChoice = { id: 'save', label: '保存', primary: true };
-const compactName = (library, id) => categoryPath(library, id).map(row => row.name).join(' › ');
+const compactName = (library, id) => {
+  const target = materialBindingTarget(library,id);
+  if (!target) return id;
+  const path = categoryPath(library,target.fragmentIds ? target.parentId : id).map(row=>row.name);
+  if (target.fragmentIds) path.push(target.name);
+  return path.join(' › ');
+};
 const geographicRegionOptions = library => Object.values(library.regions).map(region => ({ value: region.id, label: regionPath(library, region.id).filter(row => library.isolatedBoard || row.id !== 'jp' || row.id === region.id).map(row => row.name).join(' › ') }));
 
 const builtinCategoryIds = new Set(BUILTIN_MATERIAL_CATEGORIES.map(r => r.id));
@@ -415,7 +422,7 @@ export function createMaterialEditor(ui) {
     let query = '', layer = '', selected = '';
     const lib = library();
     while (true) {
-      const rows = Object.values(lib.categories).filter(category => (!layer || category.layer === layer) && (!query || compactName(lib, category.id).toLocaleLowerCase().includes(query.toLocaleLowerCase())));
+      const rows = [...Object.values(lib.categories),...materialSubjectTargets(lib).values()].filter(category => (!layer || category.layer === layer) && (!query || compactName(lib, category.id).toLocaleLowerCase().includes(query.toLocaleLowerCase())));
       const result = await ui.ask({
         title: '选择已查证的词条',
         message: rows.length + ' 个词条；可输入名称筛选。',

@@ -40,7 +40,7 @@ export function createBoardRuntime(template, board) {
     administrativeTree: { schemaVersion: 1, rootNodeIds: [], nodes: [] },
     runtimeTextManifest: { schemaVersion: 1, bodies: {}, summaries: {} },
     editableTextSlots: { schemaVersion: 1, staticCount: 0, dynamicPackageCount: 0, dynamicSlotCount: 0, slotCount: 0, slots: {} },
-    textConversion: { ...structuredClone(template.textConversion || {}), protectedNames: [] },
+    textConversion: { t2s: template.textConversion?.t2s, protectedNames: [] },
     packages: [], bodyRecords: [], controlGroups: [], places: [], adminNodes: [], regionMarkers: [],
     calendarSegments: [], mapRegions: [], walkingInterests: [], runtimeContextAnchors: [],
     placeAdminRelations: [], objectAdminEvidence: [], contentFallbacks: [], objectGroups: [],

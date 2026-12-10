@@ -805,7 +805,7 @@ async function walkFiles(dir) {
 }
 
 test('Round 60 永久保护的 104 项文件保持锁定版本，制作台沿用共享副接口库', async () => {
-  const baseline = JSON.parse(await readFile(path.join(REPO_ROOT, 'docs/轮次交接/assets/round52/只读文件SHA256.json'), 'utf8'));
+  const baseline = JSON.parse(await readFile(path.join(REPO_ROOT, 'tests/fixtures/host-baselines/round52/只读文件SHA256.json'), 'utf8'));
   // The bundled book was revised after Round 52, then locked again at the Round 60A baseline.
   const fixedEntries = Object.entries({
     ...baseline.fixedFiles,

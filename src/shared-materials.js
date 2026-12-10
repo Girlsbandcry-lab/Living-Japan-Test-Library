@@ -1,4 +1,6 @@
 import { packSha256 } from './region-pack-resources.js';
+import {bundledEventTargets} from './flattened-event-migration.js';
+import {flattenEventPublication,officialFragmentFields} from './official-material-publication.js';
 import { validateComponentFile, samePublicationContent } from './portable-components.js';
 import { MATERIAL_REGIONS } from './material-catalog.js';
 import { withFileWriteLock } from './file-write-lock.js';
@@ -94,11 +96,18 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
     return work;
   }
 
-  async function prepareRelease(file) {
+  async function prepareRelease(file, bundled = false) {
+    // LJ-351-OFFICIAL-PROSE: only the packaged resource loader can use offline attestations.
+    const compiled = bundled && file?.precompiled === 1;
     const spatialLayer = file?.format === spatialMaterialFormat && file.layer;
     file = spatialMaterialRelease(file);
     if (file?.format !== 'living-japan-materials' || file.mapId !== mapId) throw new Error('请选择属于当前地图的词条作品');
-    if (!spatialLayer && Array.isArray(file.categories) && Array.isArray(file.fragments)) {
+    const previousOfficial = !bundled && [bundledRelease,...otherBundledReleases].find(release=>release?.precompiled &&
+      release.version===file.version && sourceKey(release)===sourceKey(file));
+    if (previousOfficial?.fragments && Array.isArray(file.categories) && Array.isArray(file.fragments)) {
+      file = flattenEventPublication(file,new Set(previousOfficial.fragments.map(f=>f.subjectId)));
+    }
+    if (!compiled && !spatialLayer && Array.isArray(file.categories) && Array.isArray(file.fragments)) {
       const categories = new Map(file.categories.map(c=>[c?.id,c]));
       file = {...file,fragments:file.fragments.map(f=>{
         const category = categories.get(f?.categoryId);
@@ -111,14 +120,16 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
         return cleanMaterialFragment(f,category?.layer);
       })};
     }
-    const result = validateComponentFile(file);
-    if (!result.valid) throw new Error(result.errors.map(e => e.path + ' ' + e.message).join('\n'));
-    const { fragments, ...meta } = file;
+    if (!compiled) {
+      const result = validateComponentFile(file);
+      if (!result.valid) throw new Error(result.errors.map(e => e.path + ' ' + e.message).join('\n'));
+    }
+    const { fragments, precompiled, ...meta } = file;
     const bodies = new Map(), rows = [];
-    for (const {body, ...fragment} of fragments) {
-      const hash = await digest(body);
-      rows.push({ ...fragment, bodyRef: { hash, hasText: Boolean(body.trim()), charCount:proseLength(body) } });
-      bodies.set(hash, body);
+    for (const {body, bodyRef: supplied, ...fragment} of fragments) {
+      const bodyRef = compiled ? supplied : { hash:await digest(body), hasText:Boolean(body.trim()), charCount:proseLength(body) };
+      rows.push({ ...(previousOfficial ? officialFragmentFields(fragment) : fragment), bodyRef });
+      bodies.set(bodyRef.hash, body);
     }
     return { header: compactWorkSourceIds({ ...meta, ...(spatialLayer ? {spatialLayer} : {}), fragments:rows }), bodies };
   }
@@ -128,7 +139,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       for (const file of [bundledRelease, ...otherBundledReleases].filter(Boolean)) {
         if (file.mapId !== mapId) throw new Error('请选择属于当前地图的词条作品');
         if (!preparedBundledReleases.has(file)) preparedBundledReleases.set(file,
-          Promise.all([prepareRelease(file),workKey(file)]).catch(error=>{
+          Promise.all([prepareRelease(file,true),workKey(file)]).catch(error=>{
             preparedBundledReleases.delete(file);
             throw error;
           }));
@@ -222,7 +233,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
   }
   async function receive(file, { incremental = false } = {}) {
     const prepared = await prepareRelease(file);
-    return edit(async next => {
+    return withFileWriteLock('living-japan-shared-material-bodies', () => edit(async next => {
       const effective = worksFor(next).find(row => sourceKey(row) === sourceKey(file));
       const old = effective && workVersion(effective, file.version);
       const header = incremental && effective ? mergeLeafBatch(previousVersion(effective, file.version), prepared.header) : prepared.header;
@@ -237,7 +248,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
         await writeBody(hash,body);
       }
       return { key: work.key, version: file.version, duplicate: false };
-    });
+    }));
   }
   function difference(work, release) {
     const old = workVersion(work, work.active);
@@ -251,7 +262,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       return {
         key: work.key, workId: work.workId, authorId: work.authorId, title: v.title, version: v.version, active: work.active === v.version,
         fragments: v.fragments.map(f => {
-          return { id: f.id, categoryId:f.categoryId, runtimeId:fragmentKey(work,v,f), termId:categoryKey(work,v,f.categoryId), title: f.title, path: f.sourcePath, regionId:f.regionId, conditions: f.conditions, calendar:f.calendar, pending: Boolean(f.pendingCondition) };
+          return { id: f.id, categoryId:f.categoryId, runtimeId:fragmentKey(work,v,f), termId:categoryKey(work,v,f.subjectId || f.categoryId), title: f.title, path: f.sourcePath, regionId:f.regionId, conditions: f.conditions, calendar:f.calendar, pending: Boolean(f.pendingCondition) };
         }),
         ...difference(work, v),
       };
@@ -329,6 +340,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
         const id = fragmentKey(work,v,f);
         const { bodyRef, ...fragment } = f;
         if (fragment.typeId) fragment.typeId = venueTypeFor(fragment.typeId);
+        if (fragment.subjectId) fragment.subjectId = idFor(fragment.subjectId);
         if (fragment.eventPreview?.venueTypeIds) fragment.eventPreview = {...fragment.eventPreview,venueTypeIds:fragment.eventPreview.venueTypeIds.map(venueTypeFor)};
         const bundledBody = bundledBodies.get(bodyRef.hash);
         const sharedBodyRef = bundledBody === undefined || bodyRef.charCount!==undefined ? bodyRef : { ...bodyRef, charCount:proseLength(bundledBody) };
@@ -368,5 +380,13 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
     sync?.(data,{shared:fresh});
     return true;
   }
-  return { load, list, readEdition, previousFragments, receive, adopt, registration, ensureBodies };
+  let historicalTargets;
+  function eventImportTargets() {
+    if (!historicalTargets) {
+      const official = bundledRelease && bundledWorks.get(sourceKey(bundledRelease));
+      historicalTargets = official ? bundledEventTargets(bundledRelease,official.key) : new Map();
+    }
+    return historicalTargets;
+  }
+  return { load, list, readEdition, previousFragments, receive, adopt, registration, ensureBodies, eventImportTargets };
 }

@@ -39,29 +39,29 @@ test('A4 活动条件随正式作品导入，关键词在季节内全天适用�
     assert.equal(f.conditions?.startTime,undefined);
     const preview=selectMaterialFragments({data, settings:data.defaultSettings,
       storyState:{date:{year:2013,month,day:20},clockEndpoint:{hour,minute:0}},
-      keywordMatches:[{categoryId:f.categoryId,trigger:title}], blockReason:()=>null,
+      keywordMatches:[{categoryId:f.subjectId,trigger:title}], blockReason:()=>null,
       resolveBody:item=>({body:bodyBySource.get(data.materialLibrary.fragments[item.materialFragmentId]?.officialEventSourceId) || ''})});
     assert.ok(preview.packages.some(row=>row.materialFragmentId===f.id),title);
   }
   for (const [text,title,month,day] of [['晚上十一点聊起葬礼守夜','通夜',7,20],['深夜十一点还在回想职场送别会','人事异动壮行送别会',3,24]]) {
     const source=events.fragments.find(f=>f.title===title), f=bySource.get(source.id);
-    const words=data.materialLibrary.categories[f.categoryId].activationKeywords;
+    const words=f.activationKeywords;
     const hits=words.filter(w=>text.includes(w));
     assert.equal(hits.length,1);assert.ok(!text.includes(title));
     const result=selectMaterialFragments({data,settings:data.defaultSettings,storyState:{date:{year:2013,month,day},clockEndpoint:{hour:23,minute:0}},
-      keywordMatches:[{categoryId:f.categoryId,trigger:hits[0]}],blockReason:()=>null,resolveBody:item=>({body:bodyBySource.get(data.materialLibrary.fragments[item.materialFragmentId]?.officialEventSourceId)||''})});
+      keywordMatches:[{categoryId:f.subjectId,trigger:hits[0]}],blockReason:()=>null,resolveBody:item=>({body:bodyBySource.get(data.materialLibrary.fragments[item.materialFragmentId]?.officialEventSourceId)||''})});
     assert.ok(result.packages.some(row=>row.materialFragmentId===f.id));
   }
   assert.equal(events.fragments.find(f=>f.title===examples[0][0]).calendar.start.month,7);
   for(const title of ['热海海上花火大会','函馆朝市','夜间水族馆特设开放'])
     assert.ok(events.fragments.find(f=>f.title===title).conditions.startTime,title);
   const sanja=bySource.get('FJPZ47KFM');
-  const alias=data.materialLibrary.categories[sanja.categoryId].activationKeywords.find(w=>'银座说起三社祭'.includes(w));
+  const alias=sanja.activationKeywords.find(w=>'银座说起三社祭'.includes(w));
   assert.equal(alias,'三社祭');
   for (const onsite of [false,true]) {
     const result=selectMaterialFragments({data,settings:data.defaultSettings,
       storyState:{date:{year:2013,month:5,day:18},clockEndpoint:{hour:14},weather:{type:'clear'}},
-      keywordMatches:[{categoryId:sanja.categoryId,trigger:alias}],
+      keywordMatches:[{categoryId:sanja.subjectId,trigger:alias}],
       replacedEventIds:onsite ? [sanja.officialEventSourceId] : [],blockReason:()=>null,resolveBody:item=>({body:bodyBySource.get(data.materialLibrary.fragments[item.materialFragmentId]?.officialEventSourceId)||''})});
     assert.equal(result.packages.some(row=>row.materialFragmentId===sanja.id),!onsite);
   }
@@ -112,17 +112,18 @@ test('A5 单子同名与六处旧工程目录，旧设置及绑定保全', () =>
   const model=buildMaterialsModel({data});
   for(const [i,id] of leaves.entries()){
     const c=runtimeId(id);
-    const fragment=Object.values(data.materialLibrary.fragments).find(f=>f.categoryId===c && f.sharedBodyRef?.hasText);
+    const fragment=Object.values(data.materialLibrary.fragments).find(f=>f.subjectId===c && f.sharedBodyRef?.hasText);
     const entry=model.packageNodes.get(materialPackageId(fragment.id));
     const subject=model.nodes.get(entry.parentId);
-    assert.equal(subject.environmentSubject.categoryId,c);
+    assert.equal(subject.environmentSubject.categoryId,fragment.categoryId);
     assert.deepEqual(subject.children,[]);
     assert.ok(model.termNodes.has(subject.id));
     assert.equal(model.termNodes.has(entry.id),false);
     if(!i)continue;
     const old=runtimeId(retired[i-1]),binding='place-edit:00001:'+old;
     assert.equal(registered.categories[old],undefined);
-    assert.equal(registered.categories[c].parentId,runtimeId(['DDM0TVY1F','DDM0TVY1F','DMQLERRYR','DMQLERRYR','DOIGHFQY6','DOIGHFQY6'][i-1]));
+    assert.equal(registered.categories[c],undefined);
+    assert.equal(fragment.categoryId,runtimeId(['DDM0TVY1F','DDM0TVY1F','DMQLERRYR','DMQLERRYR','DOIGHFQY6','DOIGHFQY6'][i-1]));
     const saved={livingJapanSettings:{groups:{[materialGroupId(old)]:false}},materialLibrary:{bindings:{[binding]:{entityId:'00001',categoryId:old}}}};
     migratePersonalMaterialIds(saved);
     assert.equal(saved.livingJapanSettings.groups[materialGroupId(c)],false);

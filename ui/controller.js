@@ -634,7 +634,7 @@ document.addEventListener('click',async event=>{
 });
 document.addEventListener('living-japan-settings-tab',event=>{ui.openSettings(event.detail?.tab||event.detail||'reading',event.detail?.channel).catch(error=>ui.notify(error.message,'error'));});
 let unsubscribe, disposed=false, activation=0, retainedMap, revisionTimer, seenRevision;
-let detachTextareaHeights, lastFocusModeKey='false:false';
+let textBinding, detachTextareaHeights, lastFocusModeKey='false:false';
 function mapSignature(){
   const s=ui.state;
   if(s.page!=='map'||s.placeEditor||$('#ljLoading'))return null;
@@ -647,6 +647,7 @@ function suspendLayout(){
   captureSessionViewMemory(ui.state);
   ++activation; ++selectionRequest; ++readerRequest;
   unsubscribe(); unsubscribe=null;
+  textBinding?.setScript('simplified'); textBinding?.disconnect(); textBinding=null;
   detachTextareaHeights?.();
   ui.updateIndicator?.destroy(); ui.updateIndicator=null;
   clearTimeout(revisionTimer);
@@ -663,6 +664,7 @@ async function activateLayout(resume){
   storyCalendar.activateLayout(); modules.diagnostic?.activateLayout?.();
   const saved = bridge.store.read();
   seenRevision=saved.revision;
+  textBinding=bridge.session.engine.bindTextRoot?.(document.body,saved.livingJapanSettings?.textScript);
   detachTextareaHeights=mountTextareaHeights(document,bridge.store,saved.livingJapanUIPreferences,ui.notify);
   lastFocusModeKey = `${Boolean(ui.state.castPlacePick)}:${Boolean(ui.state.castScopePick)}`;
   unsubscribe=bridge.subscribe(change=>{
@@ -691,6 +693,7 @@ async function activateLayout(resume){
     const revision=bridge.store.read().revision;
     if(revision===seenRevision)return;
     seenRevision=revision;
+    textBinding?.setScript(bridge.store.read().livingJapanSettings?.textScript);
     clearTimeout(revisionTimer);
     revisionTimer=setTimeout(async()=>{
       if(ticket!==activation)return;

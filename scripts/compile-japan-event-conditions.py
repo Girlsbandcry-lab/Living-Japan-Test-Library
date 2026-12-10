@@ -22,30 +22,29 @@ def clean_words(values):
 
 
 def compile_conditions(release, articles):
-    categories = {row['id']: row for row in release['categories']}
     regions = {row['id'] for row in release['regions']} | {'jp', '@any'}
     groups = defaultdict(list)
     for fragment in release['fragments']:
-        groups[categories[fragment['categoryId']]['name']].append(fragment)
+        groups[fragment['subjectName']].append(fragment)
 
     names = [row['name'] for row in articles]
     if len(articles) != 1005 or len(release['fragments']) != 1006 or set(names) != groups.keys() or len(names) != len(set(names)):
         raise ValueError('The review must match all 1,005 articles and 1,006 official fragments.')
 
     output = dict(schemaVersion=1, authorId=release['authorId'], workId=release['workId'],
-                  version=release['version'], categories={}, fragments={})
+                  version=release['version'], fragments={})
     for item in articles:
         name = item['name']
         fragments = groups[name]
         terms, places = (clean_words(item[key]) for key in ('terms', 'places'))
         lead_days = item['lead']
         plan = item.get('planning') if not lead_days else None
-        output['categories'][fragments[0]['categoryId']] = {'activationKeywords': terms}
+        # Activation words belong to the individual activity in a shared topic directory.
         for fragment in fragments:
             body_digest = hashlib.sha256(fragment['body'].encode('utf-8')).hexdigest()
             if body_digest != item['bodySha256']:
                 raise ValueError(f'{name}: the body has changed since the review.')
-            change = {}
+            change = {'activationKeywords': terms}
             region = item.get('regionFix')
             if region and region != fragment['regionId']:
                 if region not in regions:
@@ -88,8 +87,7 @@ def compile_conditions(release, articles):
 def merge_review(release, articles):
     rules = compile_conditions(release, articles)
     categories = {c['id']: c for c in release['categories']}
-    for key, change in rules['categories'].items():
-        categories[key].update(change)
+    # Each activation term list belongs to a single activity.
     cleared = 0
     for f in release['fragments']:
         for key, value in rules['fragments'][f['id']].items():
@@ -129,7 +127,7 @@ def main():
     release = read_json(RELEASE)
     cleared = merge_review(release, read_json(REVIEW))
     if args.write:
-        RELEASE.write_text(json.dumps(release, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        RELEASE.write_text(json.dumps(release, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
     elif release != read_json(RELEASE):
         parser.exit(1, 'Official event entries differ from the reviewed conditions.\n')
     print(f"{len(release['fragments'])} verified fragments, {cleared} social clock windows cleared")

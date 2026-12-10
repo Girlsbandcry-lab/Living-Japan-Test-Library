@@ -18,7 +18,7 @@ export function spatialSubjectRows(data,id) {
   return Object.values(data.materialLibrary.fragments).filter(row=>row.categoryId === id);
 }
 
-export function readSpatialDraft(engine,id,overrides) {
+export function readSpatialDraft(engine,id,overrides,settings) {
   const library = engine.data.materialLibrary;
   const rows = spatialSubjectRows(engine.data,id), category = library.categories[id];
   const hasChildren = Object.values(library.categories).some(row=>row.parentId===id);
@@ -32,6 +32,7 @@ export function readSpatialDraft(engine,id,overrides) {
     kind:category.spatialKind==='folder' || hasChildren ? 'folder' : 'leaf',
     expansionTag:category.expansionTag || '', body:own ? readBody(own) : '',
     slices:rows.filter(row=>!row.ownBody).map(row=>({id:row.id,title:shortTitle(row.title,category.name),
+      ...(row.scopeNote && {scopeNote:row.scopeNote,enabled:settings?.packages?.[materialPackageId(row.id)] ?? row.defaultEnabled !== false}),
       body:readBody(row),conditions:structuredClone(row.conditions || {})}))};
 }
 
@@ -59,6 +60,10 @@ export function stageSpatialSubject(state,data,input,original) {
     const sliceId = slice.id || crypto.randomUUID();
     const source = live.fragments[sliceId], before = existingSlices.get(sliceId);
     if (sliceIds.has(sliceId) || source && (source.categoryId!==id || source.ownBody) || before && !source) throw Error('条件切片已变更，请重新打开');
+    if (source?.scopeNote && typeof slice.enabled === 'boolean' && slice.enabled !== before?.enabled) {
+      const settings = state.livingJapanSettings ||= {};
+      (settings.packages ||= {})[materialPackageId(sliceId)] = slice.enabled;
+    }
     sliceIds.add(sliceId);
     removed.delete(sliceId);
     const title = shortTitle(shortTitle(slice.title,name),original?.name);

@@ -16,7 +16,8 @@ import { isHiddenPlace } from '../src/place-hidden.js';
 import { canonicalPlaceContext, placeIdentityIds, personalPlaceRecord } from '../src/place-identities.js';
 import { isPlaceNumber } from '../src/place-numbers.js';
 import { placeIdentityInfo } from '../src/place-metadata.js';
-import { autoTypeReplaced, categoryPath, resolveAutoPlaceTypeCategory, defaultMaterialRegion, inferClimateRegion, materialCategoryNodeId } from '../src/material-library.js';
+import { autoTypeReplaced, categoryPath, resolveAutoPlaceTypeCategory, defaultMaterialRegion, inferClimateRegion, materialCategoryNodeId, materialPackageId } from '../src/material-library.js';
+import { materialBindingTarget } from '../src/material-subject-targets.js';
 import { renderPlaceExclusiveSection, handlePlaceExclusiveAction, listPlaceExclusiveEntries, exclusiveBodyChars, toggleExclusiveProse, exclusiveStoryTimeStatus } from '../src/place-exclusive-entries.js';
 import {placeProsePill} from './place-prose-pill.js';
 import { categoryBranchState } from './materials.js';
@@ -904,14 +905,14 @@ export function mountBrowser(ui) {
       ? `<button type="button" class="lj-button is-accent lj-mini-act" data-action="browse-properties" data-id="${esc(e.id)}">${manual.length ? `管理挂接 (${manual.length})` : '＋挂接词条'}</button>` : '';
     const rows = [];
     function bindingRow(binding, automatic) {
-      const id = binding.categoryId, cat = library.categories?.[id], ch = cat?.layer || 'IN';
+      const id = binding.categoryId, cat = materialBindingTarget(library,id), ch = cat?.layer || 'IN';
       const regionId = ch === 'TN' ? climateId || defaultMaterialRegion(library) : '';
-      const nodeId = cat && materialCategoryNodeId(id, regionId);
-      const gate = cat ? categoryBranchState(library, cat, regionId, settings) : {effective:true};
+      const nodeId = cat?.fragmentIds ? materialPackageId(cat.fragmentIds[0]) : cat && materialCategoryNodeId(id, regionId);
+      const gate = cat ? categoryBranchState(library, cat.fragmentIds ? library.categories[cat.parentId] : cat, regionId, settings) : {effective:true};
       const replaced = automatic && autoTypeReplaced(id, manual, library);
       const off = binding.enabled === false;
       const state = off ? (automatic ? '⏸ 默认 · 本处已停用' : '⏸ 本处暂停') : replaced ? '已由手动类型替代' : !gate.effective ? '⏸ 词条页已暂停' : automatic ? '按类型自动生效' : '启用中';
-      const name = automatic && typeof categoryPath === 'function' ? categoryPath(library,id).slice(-2).map(part=>part.name).join(' › ') : binding.name || id;
+      const name = automatic && typeof categoryPath === 'function' ? categoryPath(library,id).slice(-2).map(part=>part.name).join(' › ') : cat?.name || binding.name || id;
       const toggle = simple || replaced ? '' : `<button type="button" class="lj-button lj-mini-act" data-action="browse-toggle-${automatic ? 'auto' : 'manual'}-bind" data-category-id="${esc(id)}">${automatic ? (off ? '恢复启用' : '本处停用') : (off ? '启用' : '暂停')}</button>`;
       const jump = nodeId ? `<button type="button" class="lj-button lj-cross-jump-btn lj-mini-act" data-action="browse-jump-material" data-node-id="${esc(nodeId)}" data-place-name="${esc(e.name || e.label || '')}">去词条 <span aria-hidden="true">↗</span></button>` : '';
       const pauseClass = off || (!replaced && !gate.effective) ? ' lj-paused-badge' : '';

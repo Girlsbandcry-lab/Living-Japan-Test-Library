@@ -103,6 +103,7 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
   let normalizer = normalize;
   let slotSource = knownSlots;
   let importSlotSource = null;
+  let migrateImportedEvents;
   let loaded = false;
   let serverSnapshot = null;
   let queue = Promise.resolve();
@@ -133,6 +134,7 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
       source.placeExclusiveEntries = migrateMetroExclusiveTitles(source.placeExclusiveEntries);
     }
     migratePersonalMaterialIds(source, { importing, japan:isMetroProfile(source) });
+    if (importing) migrateImportedEvents?.(source);
     keepNumberedPlaces(source);
     // LJ-R23-SUMMARY-DEFAULT: migrate once on load/import and keep later manual choices.
     const settings=isObject(source.livingJapanSettings) ? source.livingJapanSettings : {};
@@ -460,7 +462,9 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
       return result;
     });
   }
-  return { load, read, update, setKnownSlots, setImportSlots, setNormalizer, exportBackup, importBackup, previewImport: importBackup, applyImport, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); } };
+  return { load, read, update, setKnownSlots, setImportSlots, setNormalizer,
+    setEventImportMigration(apply) { migrateImportedEvents = apply; },
+    exportBackup, importBackup, previewImport: importBackup, applyImport, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); } };
 }
 
 function encodeUtf8Base64(text) {

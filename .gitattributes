@@ -1,1 +1,3 @@
 * text=auto eol=lf
+docs/轮次交接/assets/** export-ignore
+tests/fixtures/host-baselines/** export-ignore

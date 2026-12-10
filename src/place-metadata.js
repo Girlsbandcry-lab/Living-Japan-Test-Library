@@ -124,7 +124,11 @@ function presentCatalogEntityMetadata(entity, data) {
   };
 }
 
-export const presentCatalogEntity = (entity, data) => applyPlaceEdit(applyMetroName(presentCatalogEntityMetadata(entity, data)), data);
+export function presentCatalogEntity(entity, data) {
+  const row = applyPlaceEdit(applyMetroName(presentCatalogEntityMetadata(entity, data)), data);
+  const name = row?.typeId && pointTypeIndex(data).byId.get(row.typeId)?.name;
+  return name && name !== row.type ? {...row, type:name} : row;
+}
 
 export function placeIdentityInfo(entity, item, data) {
   if (usesSurfaceNames(entity)) {

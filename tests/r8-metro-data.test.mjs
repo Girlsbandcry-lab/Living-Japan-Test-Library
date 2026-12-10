@@ -24,7 +24,8 @@ test('all 605 metro stage assignments refer to their matching V3.2 leaf',async()
   assert.equal(explicit.length,605);
   for(const r of explicit){
     assert.ok(byId.has(r.typeId) && !parents.has(r.typeId),r.id);
-    assert.equal(byId.get(r.typeId).name,r.type,r.id);
+    assert.equal(resolvePlaceTaxonomyNode(r).name,byId.get(r.typeId).name,r.id);
+    assert.ok(!Object.hasOwn(r,'type') && !Object.hasOwn(r,'defaultEnabled'),r.id);
   }
   const deck=data.places.find(r=>r.id==='051XQ');
   assert.equal(deck.name,'东京铁塔展望台');
