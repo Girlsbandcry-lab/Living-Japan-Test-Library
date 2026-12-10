@@ -84,8 +84,8 @@ https://github.com/Girlsbandcry-lab/Living-Japan-Test-Library
 
 ## 下载与工程资料
 
-常规安装使用上面的仓库地址。需要单独保存时，可以下载[扩展本体 ZIP](https://github.com/Girlsbandcry-lab/Living-Japan/archive/refs/heads/main.zip)、[日本地区资料 ZIP](https://github.com/Girlsbandcry-lab/Living-Japan/archive/refs/heads/region-data.zip)或[正式作品与导入工具 ZIP](https://github.com/Girlsbandcry-lab/Living-Japan/raw/refs/heads/source/downloads/Living-Japan-works-v13.1.zip)。ZIP 解压后再查看内容。作品已随正常安装提供，可选包供单独保存或导入。
+测试版按页首说明在酒馆安装。需要保存当前测试分支的完整工程时，可下载[测试版工程 ZIP](https://github.com/Girlsbandcry-lab/Living-Japan-Test-Library/archive/refs/heads/test.zip)，解压后查看。正式版资料另有[日本地区资料 ZIP](https://github.com/Girlsbandcry-lab/Living-Japan/archive/refs/heads/region-data.zip)或[正式作品与导入工具 ZIP](https://github.com/Girlsbandcry-lab/Living-Japan/raw/refs/heads/source/downloads/Living-Japan-works-v13.1.zip)。ZIP 解压后再查看内容。作品已随正常安装提供，可选包供单独保存或导入。
 
-工程源码、开发测试、路线图及施工验收表在 [source 分支](https://github.com/Girlsbandcry-lab/Living-Japan/tree/source)。[数据来源与许可](https://github.com/Girlsbandcry-lab/Living-Japan/tree/region-data/licenses)和[板块地图署名](data/boards/来源与读图.md)随对应资料保存。
+本次开发测试、路线图与施工记录在[测试库 test 分支](https://github.com/Girlsbandcry-lab/Living-Japan-Test-Library/tree/test)。[数据来源与许可](https://github.com/Girlsbandcry-lab/Living-Japan/tree/region-data/licenses)和[板块地图署名](data/boards/来源与读图.md)随对应资料保存。
 
 首都圈近景支路使用 Overture Maps Foundation 2026-10-21.0 交通数据。© OpenStreetMap contributors、Overture Maps Foundation，含 TomTom 数据，按 ODbL 1.0 提供。[支路数据署名与许可](https://github.com/Girlsbandcry-lab/Living-Japan/tree/region-data/licenses)
