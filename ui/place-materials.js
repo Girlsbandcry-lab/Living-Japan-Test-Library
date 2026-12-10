@@ -3,7 +3,7 @@ import {assignedPlaceTypeCategory,categoryPath,materialFragmentHasContent,resolv
 import { esc } from './dom.js';
 import { drillButtonInnerHTML, renderDrillSlot, drillSlotKindForCounts } from './drill-button.js';
 import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
-import { regionalTnIds, tnLeafChoices } from '../src/tn-auto-regional.js';
+import { tnWakeMode, tnLeafChoices } from '../src/tn-auto-regional.js';
 import { normalizeMaterialLibrary, regionPath } from '../src/material-library.js';
 import { placeIdentityIds, placeStorageId } from '../src/place-identities.js';
 import { normalizeSearchText } from '../src/search-text.js';
@@ -76,7 +76,8 @@ export function summarizeCategoryContent(engine) {
 
 // LJ-R23-MATERIAL-PICKER: keep the category tree and its optional regional weather branches together.
 export function foldedRegionalRows(model, library, settings, bindings, pending = []) {
-  const active = regionalTnIds(tnLeafChoices(library), settings?.tnAutoRegional);
+  const active = new Set(tnLeafChoices(library).filter(row=>tnWakeMode(row)==='auto_regional' &&
+    !Object.values(row.regionWakeModes || {}).includes('keyword_or_bound')).map(row=>row.id));
   const keep = new Set([...bindings.map(row => row.categoryId),...pending]);
   const hidden = new Set();
   const weather = model.rows.filter(row => row.category.layer === 'TN').sort((a,b)=>b.path.length-a.path.length);

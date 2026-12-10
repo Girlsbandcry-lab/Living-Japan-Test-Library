@@ -20,7 +20,7 @@ import { localDayPeriods, matchesWeatherType } from '../material-conditions.js';
 // LJ-EXT-LEGACY-ENGINE
 import { selectMaterialFragments, MATERIAL_ANY_REGION_ID, isPlaceBodyPackage } from '../material-library.js';
 import { createLivingAreaExpansion, renderLivingAreaExpansion, placeOwnBodyBlockReason, placeTextGroupBlockReason, placeTextAdminPath, administrativePlaceGroupId, blockedPlaceDiagnostics, placeChannelLayer } from '../living-area-expansion.js';
-import { normalizeTnAutoRegional, renderRegionalTn } from '../tn-auto-regional.js';
+import { renderRegionalTn } from '../tn-auto-regional.js';
 import { isNatureKeyword, natureKeywordOccurrenceAllowed } from '../tn-nature-keywords.js';
 import { fictionalStageSection, flattenPromptProse, promptItemLine, promptItemTitle, promptObject, promptSection } from '../prompt-prose.js';
 import { formatPlaceReference, placeIntroduction, placeReferenceCategory, placeReferenceType } from '../place-metadata.js';
@@ -1371,7 +1371,6 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var sourceSchemaVersion = Number.isFinite(Number(value.schemaVersion)) ? Number(value.schemaVersion) : 0;
     var migration = DATA.settingsMigration && DATA.settingsMigration.legacyV2 ? DATA.settingsMigration.legacyV2 : null;
     defaults.masterEnabled = typeof value.masterEnabled === 'boolean' ? value.masterEnabled : defaults.masterEnabled;
-    defaults.tnAutoRegional = normalizeTnAutoRegional(value.tnAutoRegional);
     defaults.migratedCurrentSummaryDefaultV3 = true;
     defaults.placeExpansion = normalizePlaceExpansion(value.placeExpansion);
     defaults.peerSelectionMode = value.peerSelectionMode === "redraw" ? "redraw" : "fixed";

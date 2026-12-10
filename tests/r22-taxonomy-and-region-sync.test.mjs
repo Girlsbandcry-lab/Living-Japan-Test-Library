@@ -111,15 +111,15 @@ test('R22-04 顶栏地区同步地图选点，保留草稿和原本的地区浏�
   assert.deepEqual(await navigate('0CI5C',{fromTopNav:false}),['render']);
 });
 
-test('用户按地域只看有内容的天气条目，作者可写空格，个人写入后立即可读',async()=>{
+test('天气目录隐藏空地域，作者为不限地域填入一篇后即可直读',async()=>{
   const {base}=await officialData(), category='tn.light.slot-00-03', region='@any', nodeId=materialCategoryNodeId(category,region);
   const author=buildMaterialsModel({data:base}), user=buildMaterialsModel({data:base},{readingOnly:true});
-  assert.ok(author.termNodes.has(nodeId));assert.equal(user.termNodes.has(nodeId),false);
-  const abstract=user.search('午夜至三点');assert.ok(!abstract.some(hit=>hit.id===nodeId));
-  for(const id of user.termNodes){
-    const node=user.nodes.get(id);
-    if (node.layer==='TN' && node.kind!=='layer' && !node.children.length) assert.ok(node.package?.hasBody || node.package?.sharedBodyRef?.hasText || node.package?.body?.trim());
-  }
-  const pkg=materialPackageId(materialOwnFragmentId(category,region));base.materialTextRecords={['P/'+pkg]:{body:'私人夜景'}};
-  assert.ok(buildMaterialsModel({data:base},{readingOnly:true}).termNodes.has(nodeId));
+  for (const model of [author,user]) assert.equal(model.termNodes.has(nodeId),false);
+  assert.ok(!user.search('午夜至三点').some(hit=>hit.id===nodeId));
+  const id='personal-midnight',pkg=materialPackageId(id);
+  base.materialLibrary.fragments[id]={id,categoryId:category,regionId:region,title:'午夜至三点',conditions:{},body:'私人夜景'};
+  base.packages.push({id:pkg,layer:'TN',materialFragmentId:id,hasBody:true,body:'私人夜景'});
+  const published=buildMaterialsModel({data:base},{readingOnly:true});
+  assert.ok(published.termNodes.has(nodeId));
+  assert.equal(published.packageNodes.get(pkg).parentId,nodeId);
 });

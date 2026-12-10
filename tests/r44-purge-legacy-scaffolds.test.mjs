@@ -87,7 +87,7 @@ test('R44 旧档 237 个目录开关与空槽经真实存储和引擎载入，�
     const matches = model.search(query);
     assert.ok(matches.length > 0,query);
     assert.ok(matches.every(node => !isRetiredLegacyMaterialId(node.categoryId)),query);
-    assert.ok(matches.some(node => node.package?.sharedBodyRef?.hasText),query);
+    assert.ok(matches.some(node => node.sliceIds?.some(id => model.nodes.get(id)?.package?.sharedBodyRef?.hasText)),query);
   }
   assert.equal(model.search('正月与新年行事').length,0);
   assert.equal(categories.filter(c => c.parentId === 'ex.streetscape-puzzle').length,4);

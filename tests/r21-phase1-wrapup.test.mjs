@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
+import { normalizeSearchText, tokenizeSearchQuery } from '../src/search-text.js';
 import {runLayoutCheck, systemBrowser} from './helpers/browser-layouts.mjs';
 import { createSharedMaterials } from '../src/shared-materials.js';
 import { addUserDataToData } from '../src/baseline.js';
@@ -347,9 +348,7 @@ test('TAIL-R20-01～04 四条收口行为逐项验证（含窄屏空正文分类
     queryChanged: () => {},
     render: () => {},
     receipts: async () => {},
-    tnLeafChoices: () => [],
-    regionalTnIds: () => [],
-    saveTn: async () => {},
+    normalizeSearchText, tokenizeSearchQuery, mode:() => 'normal',
     ui: {
       getEntityForPackage: id => ({ id, name: '节点', packageIds: [id] }),
       openReader: async () => { openCalls++; return true; },

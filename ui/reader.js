@@ -2,8 +2,8 @@ import { $, $$, esc, confirmTextDraftExit, pulseCue } from './dom.js';
 import { ancestorLinks } from './ancestor-links.js';
 import { userPackageId } from '../src/baseline.js';
 import { buildMaterialsModel, materialState, placeBodyState, fragmentBodyState } from './materials.js';
-import { readingData, readingPackageIds, spatialReadingSubject, bindingsByCategory } from '../src/reading-data.js';
-import { isPlaceBodyPackage, singleEntryCategoryTarget } from '../src/material-library.js';
+import { readingData, readingPackageIds, spatialReadingSubject, environmentReadingSubject, bindingsByCategory } from '../src/reading-data.js';
+import { isPlaceBodyPackage } from '../src/material-library.js';
 import { packageDisplayName, placeIdentityInfo, placeIntroduction } from '../src/place-metadata.js';
 import { fragmentConditionText } from './material-editor.js';
 import { canonicalPlaceContext, placeStorageId } from '../src/place-identities.js';
@@ -41,7 +41,7 @@ export function createReader(ui) {
     return packageIds(entity).flatMap(id => {
       const data = engine().data, pkg = packageById(id);
       const fragment = entity.spatialCategoryId && data.materialLibrary.fragments[pkg.materialFragmentId];
-      const title = fragment ? (fragment.ownBody ? '常设基底' : fragment.title) : metroEntityTitle(entity, packageDisplayName(pkg, data)) || entity.name;
+      const title = entity.environmentTitles?.[id] || (fragment ? (fragment.ownBody ? '常设基底' : fragment.title) : metroEntityTitle(entity, packageDisplayName(pkg, data)) || entity.name);
       return engine().editableVariantsForPackage(pkg).map(v => ({ ...v, title }));
     });
   }
@@ -244,7 +244,7 @@ export function createReader(ui) {
   async function open(entity, packageId = null, editing = false, view = null) {
     const simple = interfaceMode(ui) === 'simple';
     if (simple) editing = false;
-    entity = spatialReadingSubject(engine().data, entity, simple);
+    entity = environmentReadingSubject(engine().data, spatialReadingSubject(engine().data, entity, simple));
     if (entity.spatialCategoryId && !entity.packageIds.includes(packageId)) packageId = entity.packageIds[0];
     const request = ++openRequest;
     if (active?.entity.id === entity.id && (!packageId || packageId === active.variant?.packageId) && !view) {
@@ -684,7 +684,6 @@ export function createReader(ui) {
     const shownBoundPlaces = boundPlaces.slice(0, MAX_BOUND_DISPLAY);
     const hiddenBoundCount = Math.max(0, boundCount - shownBoundPlaces.length);
     const keywords = fragment ? engine().data.materialLibrary.categories[fragment.categoryId]?.activationKeywords || [] : [];
-    const singleEntry = fragment && singleEntryCategoryTarget(engine().data.materialLibrary, fragment.categoryId, fragment.regionId, engine().data);
     const isUserFrag = Boolean(fragment && !fragment.ownBody && ui.materialEditor?.isUserFragment?.(fragment.id));
 
     const boundListHTML = !showBindings ? '' : shownBoundPlaces.length
@@ -742,7 +741,7 @@ export function createReader(ui) {
 
     const variantsSelect = active.variants.length > 1
       ? `<select class="lj-reader-variant-select" data-reader-variant aria-label="正文分支">${active.variants.map(variant => `<option value="${esc(variant.slotKey)}" ${variant.slotKey === v?.slotKey ? 'selected' : ''}>${esc(variant.title + (variant.calendarSegmentId ? ' · ' + variant.label : ''))}</option>`).join('')}</select>`
-      : entity.spatialCategoryId && fragment && !fragment.ownBody ? `<span class="lj-reader-readonly-tag">${esc(v.title)}</span>` : '';
+      : (entity.environmentTitles || entity.spatialCategoryId && fragment && !fragment.ownBody) ? `<span class="lj-reader-readonly-tag">${esc(v.title)}</span>` : '';
 
     const boundShortcut = fragment && (!simple || boundCount > 0)
       ? `<button type="button" class="lj-reader-chip-btn${boundCount ? ' is-accent' : ''}" data-reader="toggle-bound" data-category-id="${esc(categoryId)}" aria-expanded="${Boolean(active.boundOpen)}" ${boundCount ? '' : 'disabled'} title="展开显式挂接此词条的点位反查抽屉">已挂 ${boundCount} 处${boundCount ? (active.boundOpen ? ' ▴' : ' ▾') : ''}</button>`
@@ -755,7 +754,7 @@ export function createReader(ui) {
       ? `<button type="button" class="lj-reader-chip-btn" data-reader="children" hidden title="跳转至地区页下辖列表">下辖 ↗</button>` +
         (!simple ? `<button type="button" class="lj-reader-chip-btn${active.introOpen ? ' on' : ''}" data-reader="toggle-intro" title="原地修改一句话介绍">简介</button><button type="button" class="lj-reader-chip-btn lj-cross-jump-btn" data-reader="place-materials" title="跳转到地区页挂接词条">挂词条 ↗</button><button type="button" class="lj-reader-chip-btn lj-cross-jump-btn" data-reader="place-data" title="跳转到地区页编辑点位资料">点位资料 ↗</button>` : '')
       : (!simple && fragment && !spatialFragment ? '<button type="button" class="lj-reader-chip-btn" data-reader="conditions">适用条件</button>' : '') +
-        (!simple && (singleEntry || entity.spatialCategoryId) ? `<button type="button" class="lj-reader-chip-btn" data-reader="add-fragment">${spatialFragment ? '＋添加切片' : '＋新增片段'}</button>` : '') + boundShortcut;
+        (!simple && (entity.environmentTitles || entity.spatialCategoryId) ? `<button type="button" class="lj-reader-chip-btn" data-reader="add-fragment">${spatialFragment ? '＋添加切片' : '＋新增片段'}</button>` : '') + boundShortcut;
 
     const boundDrawer = fragment && active.boundOpen
       ? `<section class="lj-reader-bound-drawer" aria-label="已挂接点位反查清单"><div class="lj-reader-bound-head"><b>显式挂接「${esc(categoryName)}」的点位 · ${boundCount} 处</b><button type="button" class="lj-reader-chip-btn" data-reader="toggle-bound" data-category-id="${esc(categoryId)}">收起</button></div>${boundListHTML}</section>`

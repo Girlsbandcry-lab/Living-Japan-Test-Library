@@ -16,7 +16,9 @@ export function realmDateCandidates(text, realm, includeRelative = false, struct
 }
 
 // LJ-QUEUE-3.1-REALM: assign each scene to its own location before interpreting a single date.
-export function createRealmSceneReader(data) {
+const scenePlaceReaders = new WeakMap();
+export function scenePlaceReader(data) {
+  if (scenePlaceReaders.has(data)) return scenePlaceReaders.get(data);
   let rows, regions, admins, places, names;
   function placeIn(entry) {
     const fields = structuredSceneFields(entry.text);
@@ -47,6 +49,12 @@ export function createRealmSceneReader(data) {
     const first = resolveWorldCalendar(data,matches[0]).realmId;
     return matches.every(row => resolveWorldCalendar(data,row).realmId === first) ? matches[0] : null;
   }
+  scenePlaceReaders.set(data,placeIn);
+  return placeIn;
+}
+
+export function createRealmSceneReader(data) {
+  const placeIn=scenePlaceReader(data);
   function separateCards(entry) {
     if (!entry.text.includes('<time_loc>')) return [entry];
     const cards = [...entry.text.matchAll(/<time_loc>([\s\S]*?)<\/time_loc>/giu)];

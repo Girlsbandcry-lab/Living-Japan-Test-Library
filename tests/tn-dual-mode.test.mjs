@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { createBaselineEngine } from '../src/baseline.js';
-import { selectMaterialFragments } from '../src/material-library.js';
-import { regionalTnIds, renderRegionalTn, tnLeafChoices } from '../src/tn-auto-regional.js';
-import { createUserStore } from '../src/storage.js';
+import { materialCategoryControls,materialGroupId,selectMaterialFragments } from '../src/material-library.js';
+import { renderRegionalTn, tnLeafChoices, tnWakeMode } from '../src/tn-auto-regional.js';
+import {buildSemanticWorldTrees,semanticFocusRegion} from '../src/pre-send-world-trees.js';
+import {createSharedMaterials} from '../src/shared-materials.js';
+import {validateComponentFile} from '../src/portable-components.js';
 
 const runtime = JSON.parse(await readFile(new URL('../data/empty-runtime.json', import.meta.url), 'utf8'));
 const engine = createBaselineEngine(runtime), library = engine.data.materialLibrary;
@@ -26,30 +28,28 @@ test('旧分类编辑和恢复默认仍继承自然词，作品的附加词可�
   assert.deepEqual(words({...base, activationKeywords:['个人暗号']}),['个人暗号']);
 });
 
-test('all 102 official leaves follow the five modes and an old save retains its general material switches', () => {
-  const old = engine.normalizeSettings({ layers: { TN: false } });
-  assert.deepEqual(old.tnAutoRegional, { mode: 'urban_daily', customEnabledIds: [] });
-  assert.equal(old.layers.TN, false);
-  assert.equal(choices.length, 102);
-  const city = regionalTnIds(choices, old.tnAutoRegional);
-  assert.equal(city.size, 75);
-  for (const id of ['tn.plants.street-trees', 'tn.plants.ginkgo', 'tn.plants.sakura', 'tn.plants.maple', 'tn.plants.grass', 'tn.wildlife.birds']) assert.ok(city.has(id));
-  for (const id of ['tn.plants.lotus', 'tn.wildlife.insects', 'tn.surface.mud']) assert.ok(!city.has(id));
-  assert.equal(regionalTnIds(choices, { mode: 'nature_full' }).size, 102);
-  assert.equal(regionalTnIds(choices, { mode: 'all' }).size, 102);
-  assert.equal(regionalTnIds(choices, { mode: 'bound_only' }).size, 0);
-  assert.deepEqual([...regionalTnIds(choices, { mode: 'custom', customEnabledIds: ['tn.surface.mud'] })], ['tn.surface.mud']);
+test('102 个官方细类逐项采用城市日常默认，作者可按分类和地区修改', () => {
+  assert.equal(choices.length,102);
+  const auto=choices.filter(row=>tnWakeMode(row)==='auto_regional').map(row=>row.id);
+  assert.equal(auto.length,75);
+  for (const id of ['tn.plants.street-trees','tn.plants.ginkgo','tn.plants.sakura','tn.plants.maple','tn.plants.grass','tn.wildlife.birds']) assert.ok(auto.includes(id));
+  for (const id of ['tn.plants.lotus','tn.wildlife.insects','tn.surface.mud']) assert.ok(!auto.includes(id));
+  const flipped={...library.categories['tn.plants.lotus'],wakeMode:'auto_regional',regionWakeModes:{metro:'keyword_or_bound'}};
+  assert.equal(tnWakeMode(flipped,'jp'),'auto_regional');
+  assert.equal(tnWakeMode(flipped,'metro'),'keyword_or_bound');
+  assert.equal(tnWakeMode({id:'custom',layer:'TN'}),'keyword_or_bound');
+  assert.equal(engine.normalizeSettings({tnAutoRegional:{mode:'all'}}).tnAutoRegional,undefined);
 });
 
-function pick({ mode = 'urban_daily', ids = [], bindings = {}, keywords = [], block = () => null, date = { month: 7, day: 15 } } = {}) {
+function pick({ wake = {}, bindings = {}, keywords = [], block = () => null, date = { month: 7, day: 15 } } = {}) {
   const fragment = (id, categoryId) => ({ id, title: id, categoryId, regionId: 'metro', conditions: {} });
   const terms = [fragment('water-lilies', 'tn.plants.lotus'), fragment('birds', 'tn.wildlife.birds'), fragment('mud', 'tn.surface.mud')];
   terms.push(...['09', '10'].map(suffix => library.fragments['builtin:tn.temperature.cool:' + suffix]));
   const fragments = Object.fromEntries(terms.map(row => [row.id, row]));
   const data = { places: [], packages: terms.map(f => ({ id: f.id, materialFragmentId: f.id })), materialLibrary: {
-    ...library, places: {}, bindings, fragments,
+    ...library, categories:Object.fromEntries(Object.entries(library.categories).map(([id,row])=>[id,{...row,...(wake[id] && {wakeMode:wake[id]})}])), places: {}, bindings, fragments,
   } };
-  return selectMaterialFragments({ data, settings: { masterEnabled: true, tnAutoRegional: { mode, customEnabledIds: ids } },
+  return selectMaterialFragments({ data, settings: { masterEnabled: true },
     placeContexts: [{ entity: { id: 'park', name: 'Garden', climateRegionId: 'metro' } }],
     storyState: { date, weather: { type: 'clear' } }, resolveBody: item => ({ body: item.id }), blockReason: block,
     keywordMatches: keywords.map(categoryId => ({ categoryId, trigger: 'test' })),
@@ -62,9 +62,10 @@ test('regional selection is independent of attachments, keywords and master/cate
   assert.ok(city.some(r => r.id === 'water-lilies' && r.attached && !r.regional));
   assert.ok(city.some(r => r.id === 'mud' && r.keyword && !r.regional));
   assert.ok(city.some(r => r.id === 'birds' && r.regional));
-  assert.deepEqual(pick({ mode: 'bound_only', bindings: binding }).map(r => r.id), ['water-lilies']);
-  assert.deepEqual(pick({ mode: 'custom', ids: ['tn.surface.mud'] }).map(r => r.id), ['mud']);
-  assert.deepEqual(pick({ mode: 'bound_only', bindings: binding, keywords: ['tn.surface.mud'], block: () => 'control_group_off' }), []);
+  const wake={'tn.wildlife.birds':'keyword_or_bound','tn.surface.mud':'auto_regional'};
+  assert.deepEqual(pick({wake, bindings:binding}).map(r=>r.id).sort(),['mud','water-lilies']);
+  assert.deepEqual(pick({wake,keywords:['tn.wildlife.birds']}).map(r=>r.id).sort(),['birds','mud']);
+  assert.deepEqual(pick({bindings:binding,keywords:['tn.surface.mud'],block:()=>'control_group_off'}),[]);
 });
 
 test('both autumn cool-weather conditions end on November 10', () => {
@@ -98,15 +99,79 @@ test('the final prompt groups TN within its region, keeps complementary slices a
   assert.ok(!text.includes(leaf + '·'));
 });
 
-test('backup imports the selected mode and replaces any previous custom selection', async () => {
-  function store() {
-    let saved = null;
-    return createUserStore({ transport: { read: async () => saved, write: async value => { saved = structuredClone(value); } } });
+test('作品保留每类及每地区的唤醒方式，采用后可由个人切换',async()=>{
+  const id='tn.plants.lotus',shared='@T00000001';
+  const cat={id:shared,name:'荷花与睡莲',layer:'TN',canonicalId:id,wakeMode:'auto_regional',regionWakeModes:{metro:'keyword_or_bound'}};
+  const file={format:'living-japan-materials',schemaVersion:1,mapId:'japan',authorId:'test',workId:'lotus',title:'样例',version:1,categories:[cat],fragments:[]};
+  assert.deepEqual(validateComponentFile(file).errors,[]);
+  assert.equal(validateComponentFile({...file,categories:[{...cat,wakeMode:'all'}]}).valid,false);
+  const local=createBaselineEngine(runtime,{materialLibrary:{categories:{[shared]:cat,[id]:{...library.categories[id],regionWakeModes:{okinawa:'keyword_or_bound'}}}}}).data.materialLibrary.categories[id];
+  assert.equal(tnWakeMode(local,'jp'),'auto_regional');
+  assert.equal(tnWakeMode(local,'metro'),'keyword_or_bound');
+  assert.equal(tnWakeMode(local,'okinawa'),'keyword_or_bound');
+  const storage=new Map();
+  const receipts=createSharedMaterials({mapId:'japan',transportFor:name=>({read:async()=>storage.get(name) || null,write:async value=>storage.set(name,value)})});
+  await receipts.load();
+  const entry={id:'author-sky',name:'带状云',layer:'TN',wakeMode:'keyword_or_bound',regionWakeModes:{cavern:'auto_regional'}};
+  const region={id:'cavern',name:'洞窟'};
+  const fresh=await receipts.receive({...file,categories:[entry],regions:[region],fragments:[{id:'cloud',title:'云线',categoryId:entry.id,regionId:region.id,body:'示例。'}]});
+  await receipts.adopt(fresh.key,1);
+  const applied=receipts.registration();
+  const [category]=Object.values(applied.categories),[fragment]=Object.values(applied.fragments);
+  assert.notEqual(fragment.regionId,region.id);
+  assert.equal(tnWakeMode(category,fragment.regionId),'auto_regional');
+  assert.equal(tnWakeMode(category,'@any'),'keyword_or_bound');
+});
+
+test('焦点地区的显式唤醒方式覆盖父稿和不限地域稿；地区与自然词共用本地点最近版本',()=>{
+  const id='tn.wildlife.birds', auto='auto_regional',manual='keyword_or_bound';
+  const regions={jp:{id:'jp'},north:{id:'north',parentId:'jp'},town:{id:'town',parentId:'north'},south:{id:'south',parentId:'jp'}};
+  const rows=[['national','jp','全国燕巢'],['any','@any','各地燕群'],['swallow','north','本地家燕'],['crow','north','本地鸦群']];
+  const fragments=Object.fromEntries(rows.map(([key,regionId,title])=>[key,{id:key,regionId,title,body:title,categoryId:id,conditions:regionId==='north'?{months:[4]}:{}}]));
+  function read({base=auto,local=manual,month=4,places=['town'],word,bound=false,universal=base,skipNation=false,skipSwallow=false}={}) {
+    const category={id,name:'鸟类',layer:'TN',wakeMode:base,regionWakeModes:{north:local,'@any':universal}};
+    const bindings=bound?{b:{id:'b',enabled:true,entityId:'town',categoryId:id}}:{};
+    const data={places:[],packages:rows.map(([key])=>({id:key,materialFragmentId:key})),materialLibrary:{categories:{[id]:category},regions,places:{},bindings,fragments}};
+    return selectMaterialFragments({data,settings:{masterEnabled:true},placeContexts:places.map(place=>({entity:{id:place,climateRegionId:place}})),
+      keywordMatches:word?[{categoryId:id,trigger:word,natureKeywords:[word]}]:[],storyState:{date:{month,day:1}},
+      resolveBody:p=>({body:fragments[p.id].body}),blockReason:p=>(p.id==='national'&&skipNation || p.id==='swallow'&&skipSwallow)?'package_off':null});
   }
-  const source = store(), target = store();
-  await Promise.all([source.load(), target.load()]);
-  await source.update(draft => { draft.livingJapanSettings.tnAutoRegional = { mode: 'custom' }; });
-  await target.update(draft => { draft.livingJapanSettings.tnAutoRegional = { mode: 'custom', customEnabledIds: ['tn.surface.mud'] }; });
-  await target.applyImport(target.importBackup(source.exportBackup()));
-  assert.deepEqual(engine.normalizeSettings(target.read().livingJapanSettings).tnAutoRegional, { mode: 'custom', customEnabledIds: [] });
+  const ids=result=>result.packages.map(p=>p.id).sort();
+  assert.deepEqual(ids(read()),[]);
+  assert.deepEqual(ids(read({month:5})),[]);
+  assert.deepEqual(ids(read({word:'燕子'})),['swallow']);
+  assert.deepEqual(ids(read({word:'燕子',local:auto,skipSwallow:true})),['crow']);
+  assert.deepEqual(ids(read({bound:true})),['crow','swallow']);
+  assert.deepEqual(ids(read({word:'燕子',month:5})),['national']);
+  assert.deepEqual(ids(read({base:manual,local:auto,month:5})),['national']);
+  assert.deepEqual(ids(read({base:manual,local:auto,month:5,skipNation:true})),['any']);
+  assert.deepEqual(ids(read({base:manual,local:auto,places:['south']})),[]);
+  const both=read({places:['town','south'],word:'燕子'});
+  assert.deepEqual(ids(both),['national','swallow']);
+  const at=place=>[...new Set(both.diagnostics.selected.filter(row=>row.entityId===place).map(row=>row.id))];
+  assert.deepEqual(at('town'),['swallow']);
+  assert.deepEqual(at('south'),['national']);
+});
+
+test('TN 同类逐条件在活跃地区取全套切片；暂停单篇回退、暂停地区分支隔断全国稿，轻语义同步',()=>{
+  const categories={sky:{id:'sky',name:'天象',layer:'TN'},spark:{id:'spark',parentId:'sky',name:'流光',layer:'TN',wakeMode:'auto_regional'}};
+  const regions={root:{id:'root',name:'大陆'},north:{id:'north',name:'北境',parentId:'root'},town:{id:'town',name:'寒城',parentId:'north'},south:{id:'south',name:'南境',parentId:'root'}};
+  const rows=[['universal','@any'],['parent','root'],['mist','north','rain'],['cold','north','rain']];
+  const fragments=Object.fromEntries(rows.map(([id,regionId,weather])=>[id,{id,title:id,regionId,categoryId:'spark',conditions:weather?{weatherTypes:[weather]}:{},body:id}]));
+  const lib={categories,regions,fragments,places:{},bindings:{},isolatedBoard:true};
+  const data={materialLibrary:lib,places:[],packages:Object.values(fragments).map(f=>({id:f.id,materialFragmentId:f.id})),isolatedBoardRuntime:true,boardCalendarMode:'stage'};
+  const pick=(region,weather,{groups={},paused=[]}={})=>selectMaterialFragments({data,settings:{masterEnabled:true,groups},storyState:{weather:{type:weather}},
+    placeContexts:[{entity:{id:region,climateRegionId:region}}],resolveBody:pkg=>({body:pkg.id}),blockReason:pkg=>paused.includes(pkg.id)?'package_off':null}).packages.map(row=>row.id);
+  assert.deepEqual(pick('town','rain'),['mist','cold']);
+  assert.deepEqual(pick('town','clear'),['parent']);
+  assert.deepEqual(pick('town','rain',{paused:['mist']}),['cold']);
+  assert.deepEqual(pick('town','rain',{paused:['mist','cold','parent']}),['universal']);
+  const off={[materialGroupId('sky','north')]:false};
+  assert.deepEqual(pick('town','clear',{groups:off}),[]);
+  assert.deepEqual(pick('south','clear',{groups:off,paused:['parent']}),['universal']);
+  assert.deepEqual(pick('south','clear',{groups:{[materialGroupId('sky')]:false}}),[]);
+  assert.equal(semanticFocusRegion(data,{lastLocation:'寒城'}),'town');
+  assert.ok(materialCategoryControls(lib,categories.spark,'town').includes(materialGroupId('sky','north')));
+  assert.doesNotMatch(buildSemanticWorldTrees(data,{groups:off},undefined,'town').seasonWeather,/流光|universal/);
+  assert.match(buildSemanticWorldTrees(data,{groups:off},undefined,'south').seasonWeather,/流光/);
 });

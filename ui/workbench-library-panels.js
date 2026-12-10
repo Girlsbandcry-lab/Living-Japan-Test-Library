@@ -297,7 +297,7 @@ export function createWorkbenchLibraryPanels({
     });
 
     const used = draft.workbenchCategories?.length ? new Set(workbenchSpatialTree(draft,bridge).materialIds.values()) : new Set();
-    const empty = (draft.workbenchCategories || []).filter(row=>!used.has(row.id) &&
+    const empty = (draft.workbenchCategories || []).filter(row=>(row.layer==='IN' || row.layer==='EX') && !used.has(row.id) &&
       (state.matChannel==='ALL' || row.layer===state.matChannel) && (!q || row.name.toLowerCase().includes(q)));
     const emptySelection=empty.find(row=>row.id===state.selectedMaterialId) || (!filtered.length && empty[0]);
     const curMat = !emptySelection && (filtered.find(m => m.id === state.selectedMaterialId) || filtered[0]);

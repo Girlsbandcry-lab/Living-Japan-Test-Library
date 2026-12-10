@@ -5,6 +5,7 @@ import { withFileWriteLock } from './file-write-lock.js';
 import { cleanMaterialFragment } from './material-leaf-import.js';
 import { compactWorkSourceIds, sharedMaterialId, verifySharedIds } from './material-identifiers.js';
 import {materialOwnFragmentId} from './material-library.js';
+import {isEnvironmentLayer,isStandingBody} from './environment-standing-body.js';
 import {spatialMaterialFormat, spatialMaterialRelease} from './spatial-material-source.js';
 import {realmOfWork,resolveWorldCalendar} from './world-calendar.js';
 
@@ -103,6 +104,10 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
         const category = categories.get(f?.categoryId);
         if (!f || typeof f !== 'object') return f;
         if (canonicalSpatialCategory(category) && (typeof f.ownBody==='boolean' || f.conditions)) return f;
+        if (isEnvironmentLayer(category?.layer) && isStandingBody(f)) {
+          const {body,...fields}=f;
+          return {...cleanMaterialFragment(fields,category.layer),body};
+        }
         return cleanMaterialFragment(f,category?.layer);
       })};
     }
@@ -312,7 +317,8 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       }
       for (const c of v.categories) {
         const id = idFor(c.id);
-        library.categories[id] = { ...(realmId && {realmId}), ...c, ...origin, id, canOwnBody:isSpatialSubject(v,c.id), parentId:c.parentId ? idFor(c.parentId) : null };
+        const wakeModes = c.regionWakeModes && Object.fromEntries(Object.entries(c.regionWakeModes).map(([region, mode])=>[regionFor(region),mode]));
+        library.categories[id] = { ...(realmId && {realmId}), ...c, ...(wakeModes && {regionWakeModes:wakeModes}), ...origin, id, canOwnBody:isSpatialSubject(v,c.id), parentId:c.parentId ? idFor(c.parentId) : null };
       }
       for (const f of v.fragments) {
         const id = fragmentKey(work,v,f);
@@ -320,7 +326,8 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
         const bundledBody = bundledBodies.get(bodyRef.hash);
         const sharedBodyRef = bundledBody === undefined || bodyRef.charCount!==undefined ? bodyRef : { ...bodyRef, charCount:proseLength(bundledBody) };
         const categoryRealm = regionRealms.get(regionFor(f.regionId)) || library.categories[idFor(f.categoryId)]?.realmId;
-        library.fragments[id] = { ...(categoryRealm && {realmId:categoryRealm}), ...fragment, ...origin, ...(officialEvent ? { officialJapanEvent: true, officialEventSourceId:f.id } : {}), id, categoryId:idFor(f.categoryId), regionId:regionFor(fragment.regionId), sharedBodyRef };
+        const standing=isEnvironmentLayer(library.categories[idFor(f.categoryId)]?.layer) && isStandingBody(f);
+        library.fragments[id] = { ...(categoryRealm && {realmId:categoryRealm}), ...fragment, ...(standing && {standingBody:true}), ...origin, ...(officialEvent ? { officialJapanEvent: true, officialEventSourceId:f.id } : {}), id, categoryId:idFor(f.categoryId), regionId:regionFor(fragment.regionId), sharedBodyRef };
       }
       for (const b of v.bindings || []) {
         const id = JSON.stringify([b.entityId,idFor(b.categoryId)]);

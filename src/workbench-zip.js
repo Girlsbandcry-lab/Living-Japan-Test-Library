@@ -339,7 +339,10 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
     categories.set(id,{...workbenchSpatialDescriptor(row),canonicalId:id});
     includeSpatial(row.parentId);
   }
-  for (const row of draft.workbenchCategories || []) includeSpatial(row.id);
+  for (const row of draft.workbenchCategories || []) {
+    if (row.layer==='TN' || row.layer==='EV') categories.set(row.id,structuredClone(row));
+    else includeSpatial(row.id);
+  }
   const baseCategories = new Set();
   const declaredBases = new Set(items.filter(item=>item.ownBody===true).map(item=>materialIds.get(item)));
 
@@ -348,9 +351,13 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
     const branchName = cleanLabelField(item.branch) || `${layer} · 本包通用支系`;
     const catSlug = sanitizeAsciiSlug(branchName, `cat-${index + 1}`);
     const spatialId = materialIds.get(item);
-    const catId = spatialId || `wb.${draft.authorId}.${draft.workId}.${layer.toLowerCase()}.${catSlug}-${index + 1}`;
+    const environment = layer==='TN' || layer==='EV';
+    const standing = environment && (item.standingBody || item.ownBody);
+    const sourceId=spatialId || (environment && categories.get(item.categoryId)?.layer===layer && item.categoryId);
+    const sourced=Boolean(sourceId || standing);
+    const catId = sourceId || `wb.${draft.authorId}.${draft.workId}.${layer.toLowerCase()}.${catSlug}-${index + 1}`;
     // LJ-WB-SPATIAL-ROUNDTRIP: a copied condition object is authoritative over its display text.
-    const typed = spatialId && item.conditions != null;
+    const typed = sourced && item.conditions != null;
     const parsedCond = typed ? {conditions:item.conditions,activationKeywords:[]} : parseHumanConditionText(item.cond || '');
     const catRecord = {
       id: catId,
@@ -364,9 +371,9 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
         const spatial=categories.get(catId);
         spatial.activationKeywords=[...new Set([...(spatial.activationKeywords || []),...parsedCond.activationKeywords])];
       }
-    } else categories.set(catId, catRecord);
+    } else if (!sourceId) categories.set(catId, catRecord);
 
-    const fragId = spatialId && item.id ? item.id : `wbfrag_${draft.authorId}_${draft.workId}_${String(index + 1).padStart(4, '0')}`;
+    const fragId = sourced && item.id ? item.id : `wbfrag_${draft.authorId}_${draft.workId}_${String(index + 1).padStart(4, '0')}`;
     const venueNames = splitMultiValues(Array.isArray(item.eventVenueNames) ? item.eventVenueNames.join('、') : item.eventVenueNames);
     const hasDateCond = Boolean(
       parsedCond.conditions.months?.length ||
@@ -377,13 +384,14 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
     const frag = {
       id: fragId,
       title: cleanLabelField(item.title) || `词条_${index + 1}`,
-      ...(spatialId ? workbenchFragmentMetadata(item) : workbenchItemAnnotations(item)),
+      ...(sourced ? workbenchFragmentMetadata(item) : workbenchItemAnnotations(item)),
+      ...(standing && {standingBody:true}),
       categoryId: catId,
-      regionId: spatialId && item.regionId || '@any',
-      body: spatialId ? String(item.body ?? '') : cleanProseBody(item.body),
+      regionId: sourced && item.regionId || '@any',
+      body: sourced ? String(item.body ?? '') : cleanProseBody(item.body),
       ...(Object.keys(parsedCond.conditions).length ? { conditions: parsedCond.conditions } : {}),
-      ...(layer === 'EV' && hasDateCond && !venueNames.length ? { dateTrigger: true } : {}),
-      ...(layer === 'EV' && venueNames.length ? { eventPreview: { placeNames: venueNames } } : {}),
+      ...(!sourced && layer === 'EV' && hasDateCond && !venueNames.length ? { dateTrigger: true } : {}),
+      ...(!sourced && layer === 'EV' && venueNames.length ? { eventPreview: { placeNames: venueNames } } : {}),
     };
     const isBase = item.ownBody ?? (!declaredBases.has(catId) && (!item.cond?.trim() || item.cond.trim()==='全时段'));
     if (spatialId && isBase && !baseCategories.has(catId)) {

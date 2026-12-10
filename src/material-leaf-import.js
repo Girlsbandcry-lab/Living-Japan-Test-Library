@@ -1264,7 +1264,6 @@ export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,t
         layer,
         ...(parentId?{parentId}:{}),
         ...(leafKeywords.length?{activationKeywords:leafKeywords}:{}),
-        ...(layer==='TN'?{autoRegional:true}:{}),
       });
       for(const row of rows){
         let rowRegionId = regionId;

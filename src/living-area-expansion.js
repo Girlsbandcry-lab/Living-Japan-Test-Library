@@ -465,7 +465,7 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
     return { entity, memberSection, members, nearbySection, neighbors, listNames, nearbyIntroIds, peerLists, peerIntroIds, parentIntroIds, displayParents, parentRoles,
       ancestors:physicalParents.filter(row=>!policy.shell(row)), addressParents, materialParents, showPlaceText };
   });
-  return { entries, directIds, expansion, sections, omittedCandidates, adultPlacesMode, adultNightWindow, timeBand, preferRegional: ['nature_full','all','custom'].includes(settings.tnAutoRegional?.mode), placeTextBlockers, placeTextSettings: {
+  return { entries, directIds, expansion, sections, omittedCandidates, adultPlacesMode, adultNightWindow, timeBand, placeTextBlockers, placeTextSettings: {
     masterEnabled: settings.masterEnabled, layers: settings.layers, namedPlaceBodiesEnabled: settings.namedPlaceBodiesEnabled,
     groups: settings.groups, placeSwitches: settings.placeSwitches,
   }, hiddenPlaceIds: normalizeHiddenPlaceIds(settings.hiddenPlaceIds), materialContexts: [...materialContexts.values()],
@@ -496,7 +496,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
     const hits = selections.get(item.id) || [];
     let owner, type = false;
     if (item.materialFragmentId) {
-      if (!(plan.preferRegional && hits.some(hit => hit.regional))) {
+      if (!hits.some(hit => hit.regional)) {
         const bound = hits.filter(hit => hit.attached && blocks.has(hit.entityId));
         if (new Set(bound.map(hit => hit.entityId)).size > 1) duplicateIds.add(item.id);
         const hit = bound.find(hit => plan.directIds.has(hit.entityId) && !directAncestorIds.has(hit.entityId)) || bound[0];

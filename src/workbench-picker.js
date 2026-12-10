@@ -13,9 +13,10 @@ import { createRegionalPlaceStore } from './regional-place-store.js';
 import { createTextResources } from './text-resources.js';
 import { reserveWorkPlaceId, reserveWorkExclusiveId } from './place-numbers.js';
 import { reconcileCanonicalPlaceTaxonomy } from './place-taxonomy-v3.js';
-import { formatConditionSummary, cleanLabelField, cleanProseBody, workbenchFragmentMetadata } from './workbench-protocol.js';
+import { formatConditionSummary, cleanLabelField, cleanProseBody, workbenchEnvironmentDirectory,workbenchFragmentMetadata } from './workbench-protocol.js';
 import { spatialLayer, workbenchSpatialDescriptor } from './workbench-spatial-categories.js';
 import { materialPackageId } from './material-library.js';
+import {isEnvironmentLayer,isStandingBody} from './environment-standing-body.js';
 
 const PERSONAL_PLACE_RE = /^[U-Z][0-9A-Z]{4}$/u;
 
@@ -64,18 +65,23 @@ function buildCategoryPathMap(categories = []) {
 }
 
 // LJ-QUEUE-2-PICKER: a picked spatial text carries just its own source fields and directory paths.
-function spatialFields(fragment, categories, regions, {draft = false, layer} = {}) {
+function sourceFields(fragment, categories, regions, {draft = false, layer} = {}) {
   const categoryPath = categories.rowsOf(fragment.categoryId);
-  if (!spatialLayer(categoryPath.at(-1)?.layer || layer)) return null;
-  const regionPath = regions.rowsOf(fragment.regionId);
-  const fields = {categoryPath:categoryPath.map(workbenchSpatialDescriptor),metadata:workbenchFragmentMetadata(fragment)};
+  const channel=categoryPath.at(-1)?.layer || layer;
+  const standing=isEnvironmentLayer(channel) && isStandingBody(fragment);
+  const environmental=isEnvironmentLayer(channel) && (standing || categoryPath.some(row=>row.wakeMode || row.regionWakeModes));
+  if (!spatialLayer(channel) && !environmental) return null;
+  const regionIds=[fragment.regionId,...categoryPath.flatMap(row=>Object.keys(row.regionWakeModes || {}))];
+  const regionPath=[...new Map(regionIds.flatMap(id=>regions.rowsOf(id)).map(row=>[row.id,row])).values()];
+  const fields = {categoryPath:categoryPath.map(environmental ? workbenchEnvironmentDirectory : workbenchSpatialDescriptor),metadata:workbenchFragmentMetadata(fragment)};
   if (categoryPath.length) fields.categoryId = fragment.categoryId;
   if (fragment.regionId) fields.regionId = fragment.regionId;
   if (regionPath.length) fields.regionPath = regionPath.map(({id,name,parentId,prefectureCodes,realmOverride}) =>
     ({id,name,...(parentId && {parentId}),...(prefectureCodes && {prefectureCodes:[...prefectureCodes]}),
       ...(realmOverride && {realmOverride:structuredClone(realmOverride)})}));
   if (!draft || fragment.conditions !== undefined) fields.conditions = structuredClone(fragment.conditions || {});
-  if (!draft || fragment.ownBody !== undefined) fields.ownBody = fragment.ownBody === true;
+  if (standing) fields.metadata.standingBody=true;
+  else if (spatialLayer(channel) && (!draft || fragment.ownBody !== undefined)) fields.ownBody = fragment.ownBody === true;
   return fields;
 }
 
@@ -182,7 +188,7 @@ function normalizeMaterialEntry({
   title = '',
   cond = '',
   conditions = {},
-  spatial,
+  source,
   eventVenueNames = [],
   body = '',
   sourcePackId,
@@ -201,8 +207,8 @@ function normalizeMaterialEntry({
     conditions: conditions ? structuredClone(conditions) : {},
     eventVenueNames: Array.isArray(eventVenueNames) ? [...eventVenueNames] : [],
     summary: condLabel,
-    body: spatialLayer(layer) ? String(body ?? '') : cleanProseBody(body || ''),
-    ...(spatial && {spatial}),
+    body: spatialLayer(layer) || source ? String(body ?? '') : cleanProseBody(body || ''),
+    ...(source && {[spatialLayer(layer) ? 'spatial' : 'environment']:source}),
     sourcePackId,
     sourceCredit,
   };
@@ -321,7 +327,7 @@ export function createWorkbenchSourcePicker({
             branch,
             title: frag.title,
             conditions: frag.conditions,
-            spatial:spatialFields(frag,categories,regions),
+            source:sourceFields(frag,categories,regions),
             eventVenueNames: frag.eventPreview?.placeNames || [],
             body: frag.body,
             sourcePackId: packId,
@@ -354,7 +360,7 @@ export function createWorkbenchSourcePicker({
           branch: categories.pathOf(f.categoryId) || f.categoryName || f.categoryId || '底板通用',
           title: f.title || f.name || f.id,
           conditions: f.conditions,
-          spatial:spatialFields(f,categories,regions,{layer:f.layer}),
+          source:sourceFields(f,categories,regions,{layer:f.layer}),
           body: f.body,
           sourcePackId: packId,
           sourceCredit: credit,
@@ -614,7 +620,7 @@ export function createWorkbenchSourcePicker({
                 branch: categories.pathOf(f.categoryId) || `${board.name} · 通用`,
                 title: f.title,
                 conditions: f.conditions,
-                spatial:spatialFields(f,categories,regions),
+                source:sourceFields(f,categories,regions),
                 body: f.body,
                 sourcePackId: uiPackId,
                 sourceCredit: credit,
@@ -688,7 +694,7 @@ export function createWorkbenchSourcePicker({
                   title: m.title,
                   cond: m.cond,
                   conditions:m.conditions,
-                  spatial:spatialFields(m,categories,regions,{draft:true,layer:m.ch}),
+                  source:sourceFields(m,categories,regions,{draft:true,layer:m.ch}),
                   eventVenueNames: m.eventVenueNames,
                   body: m.body,
                   sourcePackId: uiPackId,
@@ -729,7 +735,7 @@ export function createWorkbenchSourcePicker({
                 branch: categories.pathOf(f.categoryId) || cat?.name || f.categoryId || '外部词条',
                 title: f.title,
                 conditions: f.conditions,
-                spatial:spatialFields(f,categories,regions),
+                source:sourceFields(f,categories,regions),
                 eventVenueNames:f.eventPreview?.placeNames,
                 body:f.body,
                 sourcePackId: uiPackId,
@@ -816,7 +822,7 @@ export function createWorkbenchSourcePicker({
       const personal = saved.materialLibrary || {};
       const categories = buildCategoryPathMap({...personal.categories,...live.categories});
       const regions = buildCategoryPathMap({...personal.regions,...live.regions});
-      const overrides = saved.livingJapanTextOverrides?.records || {};
+      const overrides = {...saved.livingJapanTextOverrides?.orphans,...saved.livingJapanTextOverrides?.records};
       const fragments = new Map(Object.entries(personal.fragments || {}));
       for (const frag of Object.values(live.fragments || {})) {
         if (fragments.has(frag.id) || Object.hasOwn(overrides,'P/' + materialPackageId(frag.id))) fragments.set(frag.id,frag);
@@ -832,7 +838,7 @@ export function createWorkbenchSourcePicker({
           branch: categories.pathOf(frag.categoryId) || '个人自建支系',
           title: frag.title || frag.id,
           conditions: frag.conditions,
-          spatial:spatialFields(frag,categories,regions,{layer:frag.layer}),
+          source:sourceFields(frag,categories,regions,{layer:frag.layer}),
           body,
           sourcePackId: 'personal-materials-pack',
           sourceCredit: '',
@@ -876,7 +882,7 @@ export function createWorkbenchSourcePicker({
     }
     const loader = packLoaders.get(packId);
     if (!loader) return [];
-    const entries = await loader(searchQuery);
+    const entries = (await loader(searchQuery)).filter(entry=>!entry.environment?.metadata?.standingBody || entry.body.trim());
     if (!isDynamicPersonal) packEntriesCache.set(cacheKey, entries);
     const meta = packMetaById.get(packId);
     if (meta && !searchQuery.trim()) meta.countHint = entries.length;
@@ -937,7 +943,7 @@ export function copyPickedEntriesToDraft(draft, pickedEntries = [], { targetPare
     if (!entry) return;
     if (entry.itemType === 'material') {
       const matId = `wbmat_${Date.now().toString(36)}_${draft.workbenchMaterials.length + 1}`;
-      const {categoryPath,regionPath,metadata,...fields} = entry.spatial || {};
+      const {categoryPath,regionPath,metadata,...fields} = entry.spatial || entry.environment || {};
       appendPath('workbenchCategories',categoryPath);
       appendPath('workbenchRegions',regionPath);
       draft.workbenchMaterials.push({
@@ -948,7 +954,7 @@ export function copyPickedEntriesToDraft(draft, pickedEntries = [], { targetPare
         cond: String(entry.cond || '').trim(),
         ...structuredClone(metadata || {}),
         ...structuredClone(fields),
-        body: spatialLayer(entry.ch) ? String(entry.body ?? '') : cleanProseBody(entry.body || ''),
+        body: spatialLayer(entry.ch) || entry.environment ? String(entry.body ?? '') : cleanProseBody(entry.body || ''),
         ...(entry.eventVenueNames?.length ? { eventVenueNames: [...entry.eventVenueNames] } : {}),
       });
       copiedMaterialIds.push(matId);

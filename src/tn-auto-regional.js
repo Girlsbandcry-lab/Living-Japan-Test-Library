@@ -1,47 +1,22 @@
 import { flattenPromptProse } from './prompt-prose.js';
-// LJ-TN-AUTO-REGIONAL-20261130: regional suggestions and explicit place/keyword matches have independent controls.
-export const tnModes = {
-  urban_daily: '城市日常（默认）', nature_full: '郊野与公园', all: '全部开启',
-  bound_only: '仅按地点关联', custom: '自定义',
-};
-const headings = {
-  'tn.light': '天光与夜色', 'tn.weather': '天气与空气', 'tn.temperature': '气温与体感', 'tn.clothing': '日常衣着',
-  'tn.surface': '街面与地面', 'tn.seasonal': '时令起居', 'tn.plants': '草木景致', 'tn.wildlife': '鸟兽虫鱼',
-};
-const cityNature = new Set(['tn.plants.street-trees', 'tn.plants.ginkgo', 'tn.plants.maple', 'tn.plants.sakura', 'tn.plants.grass', 'tn.wildlife.birds']);
+// LJ-QUEUE-3.2-WAKE: a regional subject shares its wake mode across all of its condition slices.
+export const tnWakeModes = ['auto_regional','keyword_or_bound'];
+const cityNature = new Set(['tn.plants.street-trees','tn.plants.ginkgo','tn.plants.maple','tn.plants.sakura','tn.plants.grass','tn.wildlife.birds']);
 
-export function normalizeTnAutoRegional(value) {
-  return {
-    mode: Object.hasOwn(tnModes, value?.mode) ? value.mode : 'urban_daily',
-    customEnabledIds: [...new Set(Array.isArray(value?.customEnabledIds) ? value.customEnabledIds.filter(id => typeof id === 'string' && id) : [])],
-  };
+export function tnWakeMode(category,sourceRegionId,focusRegionPath) {
+  const overrides = category?.regionWakeModes;
+  const closest = overrides && focusRegionPath?.findLast(id=>Object.hasOwn(overrides,id));
+  const override = overrides?.[closest ?? sourceRegionId] ?? category?.wakeMode;
+  if (tnWakeModes.includes(override)) return override;
+  const id = category?.canonicalId || category?.id;
+  const urban = rank.has(id) && id !== 'tn.surface.mud' && !id.startsWith('tn.plants.') && !id.startsWith('tn.wildlife.');
+  return urban || cityNature.has(id) ? 'auto_regional' : 'keyword_or_bound';
 }
 
 export function tnLeafChoices(library) {
-  const rows = Object.values(library?.categories || {}).filter(row => row.layer === 'TN');
-  const parents = new Set(rows.map(row => row.parentId));
-  return rows.filter(row => !parents.has(row.id)).map(row => {
-    let root = row, automatic = Boolean(row.autoRegional);
-    while (library.categories[root.parentId]) {
-      root = library.categories[root.parentId];
-      automatic ||= Boolean(root.autoRegional);
-    }
-    return { id: row.id, name: row.name, group: root.id, groupName: headings[root.id] || root.name, automatic };
-  });
-}
-
-export function regionalTnIds(choices, value) {
-  const { mode, customEnabledIds } = normalizeTnAutoRegional(value);
-  if (mode === 'bound_only') return new Set();
-  const custom = new Set(customEnabledIds);
-  return new Set(choices.filter(row => {
-    if (mode === 'custom') return custom.has(row.id);
-    if (mode === 'all') return true;
-    if (!Object.hasOwn(headings, row.group)) return row.automatic;
-    if (mode === 'nature_full') return true;
-    if (row.group === 'tn.plants' || row.group === 'tn.wildlife') return cityNature.has(row.id);
-    return row.id !== 'tn.surface.mud';
-  }).map(row => row.id));
+  const rows = Object.values(library?.categories || {}).filter(row=>row.layer==='TN');
+  const parents = new Set(rows.map(row=>row.parentId));
+  return rows.filter(row=>!parents.has(row.id));
 }
 
 // LJ-R23-P2: each built-in TN leaf has one position; personal leaves follow the built-in sequence.

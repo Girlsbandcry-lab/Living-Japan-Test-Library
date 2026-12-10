@@ -17,12 +17,12 @@ const families={
   kinki:['kinki-central','kinki-wakayama','kinki-north'], chugoku:['sanin','sanyo'],
   shikoku:['shikoku-seto','shikoku-pacific'], 'kyushu-s':['kyushu-s-main','amami'],okinawa:['okinawa-main','sakishima']
 };
-test('九个大区保留八个自然分类与全部指定子地域，有明确县归属的地点取最具体层级',()=>{
+test('八个天气分类居首，九个大区保留全部指定子地域，有明确县归属的地点取最具体层级',()=>{
   const model=buildMaterialsModel(engine);
+  const headings=model.nodes.get('layer:TN').children.map(id=>model.nodes.get(id));
+  assert.deepEqual(headings.map(node=>node.name),['天光与昼夜','温度与体感','天气与空气','季节生活','季节衣着','地表与路面','植物与植被','生物与动物活动']);
   for(const [parent, ids] of Object.entries(families)){
-    const children=model.nodes.get('material-region:'+parent).children.map(id=>model.nodes.get(id));
-    assert.deepEqual(new Set(children.filter(row=>row.kind==='material-region').map(row=>row.regionId)),new Set(ids));
-    assert.equal(children.filter(row=>row.kind==='material-category'&&row.categoryId.startsWith('tn.')).length,8);
+    assert.deepEqual(new Set(Object.values(library.regions).filter(row=>row.parentId===parent).map(row=>row.id)),new Set(ids));
     for(const id of ids){
       const region=library.regions[id];assert.equal(region.parentId,parent);
       for(const code of region.prefectureCodes||[]) assert.equal(inferClimateRegion({prefectureCode:code},library),id);
@@ -53,7 +53,7 @@ test('聊天与预览均可从空子地域回退到大区和全国，子地域�
       const fragments=Object.fromEntries(chain.map(region=>[region,{id:region,regionId:region,categoryId:category,title:region,ownBody:true,conditions:{}}]));
       const packages=chain.map(region=>({id:region,materialFragmentId:region}));
       const data={places:[],packages,materialLibrary:{...library,bindings:{},places:{},fragments}};
-      return selectMaterialFragments({data,settings:{masterEnabled:true,tnAutoRegional:{mode:'all'}},placeContexts:[{entity:{id:'test-place',climateRegionId:id}}],storyState:{date:{month:6,day:1}},resolveBody:item=>({body:bodies[item.id]||''}),blockReason:()=>null}).diagnostics.selected;
+      return selectMaterialFragments({data,settings:{masterEnabled:true},placeContexts:[{entity:{id:'test-place',climateRegionId:id}}],storyState:{date:{month:6,day:1}},resolveBody:item=>({body:bodies[item.id]||''}),blockReason:()=>null}).diagnostics.selected;
     }
     for(const [bodies,winner] of [[{jp:'全国'},'jp'],[{jp:'全国',[parent]:'大区'},parent],[{jp:'全国',[parent]:'大区',[id]:'子地域'},id]]){
       const picked=pick(bodies);assert.deepEqual(picked.map(row=>row.id),[winner]);

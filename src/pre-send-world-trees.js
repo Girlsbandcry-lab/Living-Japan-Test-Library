@@ -1,10 +1,11 @@
-import { categoryPath, materialGroupId, materialLayerGroupId, materialPackageId, materialRegionGroupId, materialRegionPath } from './material-library.js';
+import { categoryPath, inferClimateRegion, materialCategoryControls, materialLayerGroupId, materialPackageId } from './material-library.js';
 import { isSharedMaterialId } from './material-identifiers.js';
 import { isHiddenPlace } from './place-hidden.js';
 import { placeIntroduction, shortPlaceIntroduction } from './place-metadata.js';
 import { directSpaceParentIds, surfaceNameOf } from './place-surface-names.js';
 import { isFloorSection } from './place-expansion-options.js';
 import { foldSemanticTree } from './semantic-place-tree.js';
+import {scenePlaceReader} from './story-realm-scene.js';
 import {boardCalendarContext,calendarWorkKey,realmMaterialVisible} from './world-calendar.js';
 
 const indexes = new WeakMap();
@@ -46,7 +47,18 @@ function hasActualEntry(fragment, data) {
   return typeof text === 'string' ? Boolean(text.trim()) : Boolean(fragment.body?.trim() || fragment.sharedBodyRef?.hasText);
 }
 
-function materialIndex(data,realm) {
+export function semanticFocusRegion(data, {mapPlaceId, playerText, lastLocation} = {}) {
+  const library=data.materialLibrary;
+  if (!library) return null;
+  const place=scenePlaceReader(data);
+  const focus=(mapPlaceId && (data.canonicalPlaceContexts?.rows?.[mapPlaceId] || library.places?.[mapPlaceId] ||
+      library.regions?.[mapPlaceId] || data.worldCalendarContext?.places?.[mapPlaceId])) ||
+    (playerText && place({text:playerText,source:'current_user'})) ||
+    (lastLocation && place({text:'Location：'+lastLocation}));
+  return focus && (library.regions?.[focus.id] ? focus.id : inferClimateRegion(focus,library,data));
+}
+
+function materialIndex(data,realm,focusRegion) {
   const free = usesStageSemanticCalendar(data,realm);
   const nativeStage = free && data.isolatedBoardRuntime && !data.workCalendarBase;
   const library = data.materialLibrary || {};
@@ -85,12 +97,8 @@ function materialIndex(data,realm) {
     const path = ancestry(category);
     if (free) for (const part of path) represented.add(part.id);
     const labels = free ? path.map(part => part.name) : [path[0].name];
-    const controls = path.map(part => materialGroupId(part.id, category.layer === 'TN' ? fragment.regionId : ''));
-    if (category.layer==='TN' && (fragment.regionId==='@any' || library.regions?.[fragment.regionId])) {
-      for (const region of materialRegionPath(library,fragment.regionId)) {
-        if (library.isolatedBoard || region.id!=='jp' || fragment.regionId==='jp') controls.push(materialRegionGroupId(region.id));
-      }
-    }
+    const controls = materialCategoryControls(library,category,fragment.regionId,path);
+    if (category.layer==='TN' && focusRegion && focusRegion!==fragment.regionId) controls.push(...materialCategoryControls(library,category,focusRegion,path));
     register(category.layer, [...labels, fragment.title], controls, fragment,category);
   }
   if (free) {
@@ -100,7 +108,7 @@ function materialIndex(data,realm) {
       present.add(category.semanticWorkKey);
       if (represented.has(category.id)) continue;
       const path = ancestry(category);
-      register(category.layer, path.map(part => part.name), path.map(part => materialGroupId(part.id)),undefined,category);
+      register(category.layer,path.map(part=>part.name),materialCategoryControls(library,category,focusRegion,path),undefined,category);
     }
     for (const work of works) {
       if (work.keys.some(key => present.has(key))) continue;
@@ -192,11 +200,11 @@ function spatialRows(data, hidden, realm) {
   return rows;
 }
 
-export function buildSemanticWorldTrees(data = {}, settings = {}, realm) {
+export function buildSemanticWorldTrees(data = {}, settings = {}, realm,focusRegion) {
   let index = indexes.get(data);
-  const scopeKey=JSON.stringify([realm?.realmId,realm?.calendarBase,realm?.isolateParentUniversal,realm?.isolationRegionIds]);
+  const scopeKey=JSON.stringify([realm?.realmId,realm?.calendarBase,realm?.isolateParentUniversal,realm?.isolationRegionIds,focusRegion]);
   if (!index || index.scopeKey!==scopeKey) {
-    index = {scopeKey,materialRows:materialIndex(data,realm)};
+    index = {scopeKey,materialRows:materialIndex(data,realm,focusRegion)};
     indexes.set(data, index);
   }
   const hidden = settings.hiddenPlaceIds || [];

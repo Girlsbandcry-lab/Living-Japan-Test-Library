@@ -16,7 +16,7 @@ import {buildMaterialsModel} from '../ui/materials.js';
 import {spatialMaterialRelease} from '../src/spatial-material-source.js';
 import {validateComponentFile} from '../src/portable-components.js';
 import {cleanMaterialDisplayTitle, materialPromptHeading, materialGroupId, materialOwnFragmentId, materialPackageId,
-  materialCategoryNodeId, resolveAutoPlaceTypeCategory, selectMaterialFragments, singleEntryCategoryTarget} from '../src/material-library.js';
+  materialCategoryNodeId, resolveAutoPlaceTypeCategory, selectMaterialFragments} from '../src/material-library.js';
 
 const load = async name => JSON.parse(await readFile(new URL('../data/' + name, import.meta.url), 'utf8'));
 const [runtime, events, venues, outdoors] = await Promise.all(['empty-runtime.json','materials/japan-ev-SDQ20261126.4.json',
@@ -111,11 +111,14 @@ test('A5 单子同名与六处旧工程目录，旧设置及绑定保全', () =>
   const retired=['DY56QUU5C','D9WI61I26','DYJ2EJZDE','DMVZPURV1','DRB3W5OWW','DAGM6KFQA'];
   const model=buildMaterialsModel({data});
   for(const [i,id] of leaves.entries()){
-    const c=runtimeId(id),target=singleEntryCategoryTarget(data.materialLibrary,c);
-    assert.equal(target?.category.id,c);
-    const node=model.nodes.get(materialCategoryNodeId(c));
-    assert.equal(node.flattened,true);assert.deepEqual(node.children,[]);
-    assert.equal(model.packageNodes.get(materialPackageId(target.fragment.id)),node);
+    const c=runtimeId(id);
+    const fragment=Object.values(data.materialLibrary.fragments).find(f=>f.categoryId===c && f.sharedBodyRef?.hasText);
+    const entry=model.packageNodes.get(materialPackageId(fragment.id));
+    const subject=model.nodes.get(entry.parentId);
+    assert.equal(subject.environmentSubject.categoryId,c);
+    assert.deepEqual(subject.children,[]);
+    assert.ok(model.termNodes.has(subject.id));
+    assert.equal(model.termNodes.has(entry.id),false);
     if(!i)continue;
     const old=runtimeId(retired[i-1]),binding='place-edit:00001:'+old;
     assert.equal(registered.categories[old],undefined);
@@ -125,10 +128,6 @@ test('A5 单子同名与六处旧工程目录，旧设置及绑定保全', () =>
     assert.equal(saved.livingJapanSettings.groups[materialGroupId(c)],false);
     assert.equal(saved.materialLibrary.bindings['place-edit:00001:'+c].categoryId,c);
   }
-  const personal={categories:{leaf:{id:'leaf',layer:'IN'}},fragments:{one:{id:'one',categoryId:'leaf',body:'正文'}}};
-  assert.equal(singleEntryCategoryTarget(personal,'leaf'),null);
-  personal.fragments.two={id:'two',categoryId:'leaf',body:''};
-  assert.equal(singleEntryCategoryTarget(personal,'leaf'),null);
 });
 
 test('A5 细分类没有正文时逐级找父目录启用的本类通稿，不取父级的旁支切片', () => {
@@ -172,7 +171,7 @@ test('仅有晚间切片的细类在白天使用最近的父级基底，晚上�
   d.materialLibrary.bindings.pause = {id:'pause',entityId:'00001',categoryId:child,enabled:false};
   assert.deepEqual(run(12),[]);
   assert.deepEqual(run(22),[]);
-  assert.equal(singleEntryCategoryTarget(d.materialLibrary,child),null);
+  assert.equal(buildMaterialsModel({data:d}).nodes.get(materialCategoryNodeId(child)).spatialKind,'leaf');
 });
 
 test('自建空分类在本板块保存、改名，默认分类与手动挂接均只继承父夹常设稿',async()=>{

@@ -21,7 +21,7 @@ export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task
 //    - Instant zero-lag pass-through on timeout, error, or user clicking [跳过直接发].
 
 import { buildLocalSemanticCandidates, selectSemanticPlace } from './pre-send-local-places.js';
-import { buildSemanticWorldTrees, usesStageSemanticCalendar } from './pre-send-world-trees.js';
+import { buildSemanticWorldTrees, semanticFocusRegion, usesStageSemanticCalendar } from './pre-send-world-trees.js';
 import {hasWorldCalendar} from './world-calendar.js';
 import {realmDateCandidates} from './story-realm-scene.js';
 import {structuredWeather} from './story-calendar-tokens.js';
@@ -970,7 +970,9 @@ export function createPreSendFastSemanticController({
         const castState = state.chatId && state.chatId !== chatId ? {} : state;
         const userText = [visibleWithoutGeo,progressionInput].filter(Boolean).join('\n');
         const cast = semanticCastFacts({settings,state:castState,input:userText,recent:floors.texts});
-        const world = buildSemanticWorldTrees(engine?.data || {},settings,realm);
+        const data=engine?.data || {};
+        const focusRegion=freeCalendar && semanticFocusRegion(data,{mapPlaceId,playerText:userText,lastLocation:floors.lastLocation});
+        const world = buildSemanticWorldTrees(data,settings,realm,focusRegion);
         const [setting,local] = await Promise.all([
           readSemanticWorldSetting(storeData,getBoard?.(),ctx),
           freeCalendar ? [] : buildLocalSemanticCandidates({userText,lastLocation:floors.lastLocation,castState,catalog,engine,settings}),

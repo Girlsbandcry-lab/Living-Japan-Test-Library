@@ -15,6 +15,7 @@ import { normalizeSurfacePlaceEntity } from './place-surface-names.js';
 import { projectLoadedText } from './text-resources.js';
 import { refreshPlaceReadingBody } from './place-reading.js';
 import { materialOwnFragmentId, materialPackageId, normalizeMaterialLibrary } from './material-library.js';
+import {standingTextSlots} from './environment-standing-body.js';
 import {spatialSubjectRows, readSpatialDraft, stageSpatialSubject, writeSpatialBodies} from './spatial-material-subject.js';
 import { computeUserExclusiveOverlayForPlace, normalizePlaceExclusiveEntry, normalizePlaceExclusiveOrderMap, normalizePlaceExclusiveOverlayMap, openPlaceExclusiveModal,
   orderPlaceExclusiveEntries, sameExclusiveEntryContent, stablePlaceExclusiveEntryId, PLACE_EXCLUSIVE_ORDER_KEY, PLACE_EXCLUSIVE_STORAGE_KEY } from './place-exclusive-entries.js';
@@ -97,7 +98,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     ...(type === 'generation-guard' ? {guardFloor, hasDate:guardHasDate(lastActualInjection?.diagnostics)} : {}),
     ...(extra || {}) });
 
-  const placeDataSignature = state => JSON.stringify([state.customSlots || {},state.materialLibrary || {},
+  const ownSlotIds = state => [...standingTextSlots(state[initialEngine.data.textOverrideKey])].filter(([,row])=>row.body.trim()).map(([id])=>id);
+  const placeDataSignature = state => JSON.stringify([state.customSlots || {},state.materialLibrary || {},ownSlotIds(state),
     state.placeEdits,state.personalPlaces,state.placeBodyOverrides,state[PLACE_EXCLUSIVE_STORAGE_KEY],state[PLACE_EXCLUSIVE_ORDER_KEY]]);
   const runtimeState = (state=store.read()) => prepareUserData?.runtimeState?.(state) || state;
   const exclusiveOptions = (state=runtimeState()) => ({
@@ -113,7 +115,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     slotRevision = state.revision;
     if (rebuild || signature !== slotSignature) {
       const hasSlots = Array.isArray(slots) ? slots.length > 0 : Object.keys(slots).length > 0;
-      const hasMaterials = ['categories', 'regions', 'fragments', 'places', 'bindings'].some(key => Object.keys(library[key] || {}).length > 0);
+      const hasMaterials = ['categories', 'regions', 'fragments', 'places', 'bindings'].some(key => Object.keys(library[key] || {}).length > 0) || ownSlotIds(state).length>0;
       const hasEdits = Object.keys(state.placeEdits?.overrides || {}).length || Object.keys(state.placeEdits?.created || {}).length;
       const hasPersonalPlaces=Object.keys(state.personalPlaces || {}).length || Object.keys(state.placeBodyOverrides || {}).length;
       const hasExclusive = Object.keys(state[PLACE_EXCLUSIVE_STORAGE_KEY] || {}).length > 0 ||

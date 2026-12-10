@@ -59,9 +59,10 @@ test('只看更改保留个人迁入片段，徽标按修改稿、个人、收�
   const list=source.slice(source.indexOf('  function rows('),source.indexOf('  const button = (text, action, attributes'));
   const frag=(id,shared=false)=>({id,fragmentId:id,packageId:id,canOwnBody:true,children:[],package:{body:'稿件',sharedBodyRef:shared?{hasText:true}:undefined}});
   const nodes=[frag('tower',true),frag('override'),frag('receipt',true),frag('built'),{...frag('user-slot'),package:{body:'稿件',userSlotId:'personal'}}];
-  const model={packageNodes:new Map(nodes.map(n=>[n.id,n])),termNodes:new Set(nodes.map(n=>n.id))};
+  const nodeMap=new Map(nodes.map(n=>[n.id,n]));
+  const model={packageNodes:nodeMap,nodes:nodeMap,termNodes:new Set(nodeMap.keys())};
   const saved=new Set(['override']),personal={tower:{},override:{}};
-  const api=runInNewContext(definitions+list+'\n;({rows,nodeProseBadge})',{ui:{engine:{editableVariantsForPackage:()=>[]}},model,mode:()=>'modified',esc:String});
+  const api=runInNewContext(definitions+list+'\n;({rows,nodeProseBadge})',{ui:{engine:{editableVariantsForPackage:()=>[]},bridge:{store:{read:()=>({})}}},model,mode:()=>'modified',esc:String});
   assert.deepEqual(Array.from(api.rows(saved,personal),n=>n.id),['tower','override','user-slot']);
   assert.deepEqual(nodes.map(n=>api.nodeProseBadge(n,true,saved,{},personal).match(/data-prose-src="([^"]+)"/)[1]),['personal','override','shared','builtin','personal']);
 });

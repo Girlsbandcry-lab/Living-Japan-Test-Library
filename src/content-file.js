@@ -4,7 +4,7 @@ import { isOfficialPlaceNumber, isWorkPlaceId, isWorkExclusiveId, legacyOfficial
   reserveWorkExclusiveId, workPlaceIdPattern, workIdentityPart, workNamespace } from './place-numbers.js';
 
 import { text, label, identifier, shortId, boolean, list, record, inspect } from './file-format.js';
-import { componentSchemas, spatialCategoryFields, validateComponentFile } from './portable-components.js';
+import { componentSchemas, validateComponentFile } from './portable-components.js';
 import { spatialMaterialFormat } from './spatial-material-source.js';
 import { validateConditions } from './material-conditions.js';
 import {worldCalendarSchema, realmOverrideSchema, resolveWorldCalendar, validateCalendarDefinition} from './world-calendar.js';
@@ -223,8 +223,7 @@ export const authorFileSchema = {
       credits: list(label),
       workbenchMaterials: list(workbenchMaterialItem),
       workbenchRegions: materialFileFields.regions,
-      workbenchCategories: list(record({id:label,name:label,layer:{enum:['IN','EX']},parentId:label,
-        nodeRole:{enum:['place_type','material_tag']},...spatialCategoryFields},['id','name','layer'])),
+      workbenchCategories: materialFileFields.categories,
       workbenchChecklist: list(workbenchChecklistItem),
       workbenchCopilot: workbenchCopilotConfig,
       defaultSettings: record({

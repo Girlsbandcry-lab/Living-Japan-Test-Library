@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {runLayoutCheck,systemBrowser} from './helpers/browser-layouts.mjs';
+
+test('天气大类内按有稿地域浏览，单主体切片直达；活动摘要、逐项方式和全国本地开关可用',systemBrowser,async t=>{
+  const layouts=['desktop','portrait','mobile'];
+  const imports=`
+    import {mountMaterials} from './materials.js';
+    import {materialCategoryNodeId,materialPackageId,materialGroupId} from '../src/material-library.js';
+    import {environmentReadingSubject} from '../src/reading-data.js';`;
+  const results=await runLayoutCheck(t,layouts,imports,async()=>{
+    const layout=new URL(location.href).searchParams.get('layout');
+    document.body.dataset.layout=layout;
+    frameElement.height=800;
+    const page=document.querySelector(layout==='desktop'?'#ljPackagesPage':'[data-page-root="package"]');
+    page.hidden=false;page.style.display='flex';page.style.flexDirection='column';
+    const categories={},fragments={},packages=[];
+    function category(id,name,parentId=null,layer='TN') {categories[id]={id,name,layer,parentId};}
+    function piece(id,categoryId,regionId,title,body,conditions={}) {
+      fragments[id]={id,categoryId,regionId,title,body,conditions};
+      packages.push({id:materialPackageId(id),layer:categories[categoryId].layer,materialFragmentId:id,body,hasBody:!!body});
+    }
+    category('mist','雾的变化');category('snow','雪雾','mist');category('fest','祭礼',null,'EV');category('march','夏季巡游','fest','EV');
+    piece('day','snow','lower','雪雾·白昼','白昼正文',{startTime:'06:00',endTime:'18:00'});
+    piece('night','snow','lower','雪雾·黄昏','晚间正文',{startTime:'18:00',endTime:'22:00'});
+    piece('every','snow','@any','雪雾','常设正文');
+    piece('erased','snow','empty','已清空的稿件','原稿');
+    const cleared=materialPackageId('erased'),records={['P/'+cleared]:{packageId:cleared,body:''}};
+    piece('east','march','@any','夏季巡游·东场','东场正文',{weekdays:[2]});
+    piece('west','march','@any','夏季巡游·西场','西场正文',{weekdays:[4]});
+    fragments.east.calendar={start:{month:7,day:23},end:{month:7,day:24}};
+    fragments.east.dateTrigger=true;
+    const settings={masterEnabled:true,layers:{},packages:{},groups:{}};
+    const config={extensionUi:{interfaceMode:'author'},materialLibrary:{categories:{},fragments:{}}};
+    const regions={upper:{id:'upper',name:'雾森'},lower:{id:'lower',name:'内湾',parentId:'upper'},empty:{id:'empty',name:'无人区'}};
+    const data={layerOrder:['TN','EV'],places:[],controlGroups:[],adminNodes:[],packages,materialTextRecords:records,materialLibrary:{categories,regions,fragments,isolatedBoard:true}};
+    const calls=[],engine={data,normalizeSettings:()=>settings,normalizeTextOverrides:()=>({records}),editableVariantsForPackage:()=>[]};
+    const ui={layout,state:{page:'package'},engine,showPage:async()=>true,notify:()=>{},getEntityForPackage:()=>null,
+      async refresh(){Object.assign(categories.snow,config.materialLibrary.categories.snow);materials.render();},
+      openReader:async(entity,pkg)=>{calls.push([environmentReadingSubject(data,entity),pkg]);return true;},
+      bridge:{store:{read:()=>config},session:{runtime:{saveSettings:async next=>Object.assign(settings,next),
+        saveMaterialLibrary:async library=>{config.materialLibrary=library;}},refresh:async()=>{}}}};
+    const materials=mountMaterials(ui);materials.render();
+    const ok=(value,message)=>{if(!value)throw Error(message);};
+    const rows=()=>[...page.querySelectorAll('[data-material-node]')];
+    const id=materialCategoryNodeId;
+    async function advance(){await new Promise(r=>setTimeout(r,8));}
+    async function enter(nodeId){page.querySelector('[data-material-enter="'+CSS.escape(nodeId)+'"]').click();await advance();}
+    const box=(row,scope)=>row.querySelector('[data-material-scope="'+scope+'"]');
+    ok(rows().length===1 && rows()[0].dataset.materialNode===id('mist'),'架空根只展示自建天气类');
+    await enter(id('mist'));
+    ok(rows().length===2 && rows().some(row=>row.textContent.includes('通用·不限地域')) && !page.textContent.includes('无人区'),'天气只列有稿地域与祖先');
+    await enter(id('mist','upper'));await enter(id('mist','lower'));
+    const find=()=>rows().find(row=>row.dataset.materialNode===id('snow','lower'));
+    ok(rows().length===1 && find() && !page.textContent.includes('挑选自动项'),'两篇切片在同一主体，旧全局入口消失');
+    const wake=()=>find().querySelector('[data-tn-wake]');
+    categories.snow.regionWakeModes={upper:'auto_regional'};materials.render();
+    ok(wake().value==='auto_regional','地区下拉显示继承的上级方式');
+    wake().value='auto_regional';wake().dispatchEvent(new Event('change',{bubbles:true}));await advance();
+    ok(categories.snow.regionWakeModes.lower==='auto_regional' && !categories.snow.regionWakeModes['@any'],'唤醒方式按地区写入');
+    box(find(),'branch').click();await advance();
+    ok(settings.groups[materialGroupId('snow','lower')]===false && settings.groups[materialGroupId('snow')]!==false,'本地开关独立');
+    box(find(),'national').click();await advance();
+    ok(settings.groups[materialGroupId('snow')]===false,'全国细类开关');
+    const css=document.querySelector('#ljMaterialsStyle');if(!css.sheet)await new Promise(r=>css.addEventListener('load',r,{once:true}));
+    for(const theme of ['day','night']) {
+      document.body.dataset.theme=theme;
+      const row=find(), title=row.querySelector('[data-material-read]').getBoundingClientRect();
+      const tools=row.querySelector('.lj-material-actions').getBoundingClientRect(), select=wake().getBoundingClientRect();
+      ok(title.width>30 && tools.width>0 && title.right<=tools.left+2 && select.right<=row.getBoundingClientRect().right+1,'标题/方式/开关避开碰撞 '+layout+' '+theme);
+    }
+    config.extensionUi.interfaceMode='simple';materials.render();
+    ok(!wake() && find().textContent.includes('随地区时令'),'玩家逐项读当前唤醒方式');
+    const input=page.querySelector('.lj-material-search input');input.value='黄昏';input.dispatchEvent(new Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,155));
+    const found=rows().find(row=>row.dataset.materialNode===id('snow','lower'));ok(found,'搜切片只列所属主体');
+    found.querySelector('[data-material-read]').click();await advance();
+    const [entity,pkg]=calls.at(-1);ok(pkg===materialPackageId('night') && Object.values(entity.environmentTitles).join('/')==='白昼/黄昏','搜索直开对应切片且可读全部短标题');
+    input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));await advance();
+    await enter('layer:EV');await enter(id('fest'));
+    ok(rows().length===1 && rows()[0].textContent.includes('夏季巡游') && rows()[0].textContent.includes('按日期') && rows()[0].textContent.includes('7月23日'),'活动仅一行，日期与触发可读');
+    ok(await materials.locate(materialPackageId('west')) && rows()[0].classList.contains('selected'),'旧片段包号可直接定位主体');
+    config.extensionUi.interfaceMode='author';materials.render();
+    const modified=page.querySelector(layout==='desktop'?'#pkg10ModifiedOnly':'#packageModifiedOnly');
+    modified.checked=true;modified.dispatchEvent(new Event('change',{bubbles:true}));await advance();
+    const blank=rows().find(row=>row.dataset.materialNode==='package:'+cleared);
+    ok(blank,'被清空的作者正文仍在只看更改');
+    blank.querySelector('[data-material-read]').click();await advance();ok(calls.at(-1)[1]===cleared,'打开空稿原包可恢复正文');
+    ok(await materials.locate(cleared),'隐藏空区域的正文包从外部可定位最近分类');
+  },{},{waitForFrames:true});
+  assert.deepEqual(results,layouts.map(()=>'ok'));
+});

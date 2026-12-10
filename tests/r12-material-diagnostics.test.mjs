@@ -39,20 +39,20 @@ test('阅读前合并加载未载入包，个人稿覆盖空槽、删空覆盖�
   const [main,extra]=html.split('<details>');assert.match(main,/通用稿/);assert.doesNotMatch(main,/外地稿/);assert.match(extra,/外地稿/);
 });
 
-test('诊断只在当前设置总览反映精简模式与最高关闭的地域/分类/行政区/单点，不改变本轮计数',()=>{
+test('诊断只在当前设置总览反映最高关闭的地域/分类/行政区/单点，不改变本轮计数',()=>{
   const data=engine.data;const city='LJ_ADMIN_PLACE_a',ward='LJ_ADMIN_PLACE_b';
   const parent='LJ_MATERIAL_metro/tn.plants',child=parent+'.wisteria';
   const byId=id=>({a:{id:'a',name:'市'},b:{id:'b',parentId:'a',name:'区'},x:{id:'x',name:'站',adminPath:['a','b']},y:{id:'y',name:'公园',adminPath:[]}})[id];
   const s={groups:{[city]:false,[ward]:false,[parent]:false,[child]:false},placeSwitches:{x:false,y:false}};
   const overview=(s)=>currentDisabledScopes(s,data,byId);
-  assert.deepEqual(overview({}).map(r=>r.kind),['scope']);assert.deepEqual(overview({tnAutoRegional:{mode:'all'}}),[]);
+  assert.deepEqual(overview({}),[]);assert.deepEqual(overview({tnAutoRegional:{mode:'all'}}),[]);
   assert.deepEqual(currentDisabledScopes({}, {materialLibrary:{categories:{}}}),[]);
-  assert.deepEqual(overview(s).map(r=>r.id),['a','y',parent,'layer:TN']);
+  assert.deepEqual(overview(s).map(r=>r.id),['a','y',parent]);
   assert.ok(overview({groups:{[child]:false}}).some(r=>r.id===child));
   assert.ok(overview({...s,groups:{...s.groups,LJ_MATERIAL_REGION_metro:false}}).every(r=>r.id!==parent && r.id!==child));
   assert.ok(overview({...s,layers:{TN:false}}).some(r=>r.id==='layer:TN' && r.kind==='common'));assert.ok(!overview({...s,layers:{TN:false}}).some(r=>r.kind==='group'));
   assert.ok(overview({...s,namedPlaceBodiesEnabled:false}).every(r=>!['admin','point'].includes(r.kind)));
-  assert.deepEqual(overview({...s,masterEnabled:false}).map(r=>r.kind),['common','scope']);
+  assert.deepEqual(overview({...s,masterEnabled:false}).map(r=>r.kind),['common']);
   assert.deepEqual(diagnosticEntries({status:'preview',diagnostics:{}},{data}),[]);
 });
 

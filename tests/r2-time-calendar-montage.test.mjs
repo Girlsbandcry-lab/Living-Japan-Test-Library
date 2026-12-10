@@ -15,7 +15,7 @@ const shared=row=>{
   const f={id:'night',title:'窗口',categoryId:'tn.wildlife.birds',regionId:'metro',conditions};
   const data={places:[],packages:[{id:'night',materialFragmentId:'night'}],materialLibrary:{
     ...engine.data.materialLibrary,places:{},bindings:{},fragments:{night:f}}};
-  return selectMaterialFragments({data,settings:{masterEnabled:true,tnAutoRegional:{mode:'all'}},
+  return selectMaterialFragments({data,settings:{masterEnabled:true},
     placeContexts:[{entity:{id:'00009',name:'剧场',climateRegionId:'metro'}}],storyState:row,
     resolveBody:()=>({body:'公共资料'}),blockReason:()=>null});
 };

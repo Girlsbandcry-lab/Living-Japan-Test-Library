@@ -69,10 +69,11 @@ test('词条三类行的开关、本人修改与全组段数随同一份正文�
   assert.doesNotMatch(multi, /data-material-scope=/);
 });
 
-test('词条状态用全组与本篇，目录有独立写入口，窄版与夜间同步', async () => {
+test('词条状态分全组与本篇，目录无空正文按钮，窄版与夜间同步', async () => {
   const read = name => readFile(new URL('../ui/'+name, import.meta.url), 'utf8');
   const [materials,css,portrait] = await Promise.all(['materials.js','materials.css','portrait.html'].map(read));
-  for (const word of ['全组暂停','本篇已关','项本篇关闭','＋写本篇正文','查看本篇正文']) assert.ok(materials.includes(word),word);
+  assert.doesNotMatch(materials,/＋写本篇正文/);
+  for (const word of ['全组暂停','本篇已关','项本篇关闭','查看本篇正文']) assert.ok(materials.includes(word),word);
   for (const name of ['materials','diagnostic-disabled','diagnostic-entries','diagnostics','reader','place-materials','bulk-place-material','material-preview','material-editor','guide','workflow-chapters']) {
     assert.doesNotMatch(await read(name+'.js'), /整支|本级|本支暂停|下属/);
   }

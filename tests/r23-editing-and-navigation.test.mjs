@@ -43,8 +43,8 @@ test('天气与节庆编辑表单继续保留提示词标题、节庆场馆和�
 });
 
 test('A6 挂接列表保留显式挂接、关键词和选中项，仅折起全局天气',()=>{
-  const categories={rain:{id:'rain',name:'降雨',layer:'TN',autoRegional:true},woods:{id:'woods',name:'森林',layer:'TN'},
-    child:{id:'child',name:'竹林',layer:'TN',parentId:'woods',autoRegional:true},event:{id:'event',name:'新年',layer:'EV',activationKeywords:['新年']},
+  const categories={rain:{id:'rain',name:'降雨',layer:'TN',wakeMode:'auto_regional'},woods:{id:'woods',name:'森林',layer:'TN'},
+    child:{id:'child',name:'竹林',layer:'TN',parentId:'woods',wakeMode:'auto_regional'},event:{id:'event',name:'新年',layer:'EV',activationKeywords:['新年']},
     venue:{id:'venue',name:'商场',layer:'IN',nodeRole:'place_type'}};
   const lib={categories},model=buildPlaceMaterialIndex(categories), state={parentId:null,query:'',layer:'TN'};
   const regional=foldedRegionalRows(model,lib,{},[{categoryId:'rain'}]);

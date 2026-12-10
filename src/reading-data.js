@@ -1,5 +1,6 @@
 import { canonicalPlaceContext, placeIdentityIds } from './place-identities.js';
-import { materialFragmentHasContent } from './material-library.js';
+import { buildEnvironmentSubjects } from './environment-material-subjects.js';
+import { materialFragmentHasContent, materialPackageId } from './material-library.js';
 
 const inventories = new WeakMap(), bindingIndexes = new WeakMap();
 const append = (map,key,value) => {
@@ -38,6 +39,25 @@ export function spatialReadingSubject(data, entity, readingOnly) {
   const own = visible.find(p => fragments[p.materialFragmentId].ownBody);
   const packageIds = [...(own ? [own.id] : []), ...visible.filter(p => p !== own).map(p => p.id)];
   return { ...entity, id: 'material-category:' + categoryId, name: category.name, spatialCategoryId: categoryId, packageIds };
+}
+
+const environmentReaders = new WeakMap();
+export function environmentReadingSubject(data, entity) {
+  const library = data.materialLibrary;
+  const category = library?.categories?.[library.fragments[entity.materialFragmentId]?.categoryId];
+  if (!category || !['TN','EV'].includes(category.layer)) return entity;
+  let entries = environmentReaders.get(data);
+  if (!entries) {
+    entries = new Map();
+    for (const subject of buildEnvironmentSubjects(data)) {
+      const rows = subject.base ? [{fragment:subject.base,title:'常设基底'}, ...subject.slices] : subject.slices;
+      const titles = Object.fromEntries(rows.map(({fragment,title})=>[materialPackageId(fragment.id),title]));
+      const info = {id:'environment-subject:'+subject.id,name:subject.name,environmentTitles:titles,packageIds:Object.keys(titles)};
+      for (const {fragment} of rows) entries.set(fragment.id,info);
+    }
+    environmentReaders.set(data,entries);
+  }
+  return {...entity,...entries.get(entity.materialFragmentId)};
 }
 
 export function readingPackageIds(data,entity) {

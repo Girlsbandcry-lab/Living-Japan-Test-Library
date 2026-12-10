@@ -3,6 +3,7 @@ import { WRAPPER_IDS } from './wrapper-modes.js';
 import {calendarMonthDays,calendarWeekLength} from './material-calendar-axis.js';
 import { authorTimePeriods, validateConditions } from './material-conditions.js';
 import { spatialMaterialFormat, spatialMaterialRelease } from './spatial-material-source.js';
+import {tnWakeModes} from './tn-auto-regional.js';
 import {worldCalendarSchema, realmOverrideSchema, validateCalendarDefinition,materialRegionCalendar} from './world-calendar.js';
 
 // LJ-PORTABLE-COMPONENTS-20261119: publication files describe reusable content and exact component versions.
@@ -32,7 +33,7 @@ const headingMode = { enum: ['formal', 'category', 'none'] };
 export const spatialCategoryFields = {realmId:label,spatialKind:{enum:['folder','leaf']},expansionTag:text,defaultExpansionTag:text,
   activationKeywords:list(label),headingMode,displayTitle:text};
 const category = record(
-  { id:key, name:label, parentId:key, layer:{enum:layers}, autoRegional:boolean, canonicalId:key,
+  { id:key, name:label, parentId:key, layer:{enum:layers}, wakeMode:{enum:tnWakeModes}, regionWakeModes:{type:'object',additionalProperties:{enum:tnWakeModes}}, canonicalId:key,
     nodeRole:{enum:['place_type','material_tag','category']}, ...spatialCategoryFields },
   ['id', 'name', 'layer'],
 );
@@ -55,7 +56,7 @@ const eventPreview = record({
 });
 const fragment = record(
   { id: key, title: label, headingMode, displayTitle: text, categoryId: key, regionId: key, realmId:label, body: text, conditions: condition, calendar:eventCalendar, eventPreview,
-    typeId:label, type:label, summary:text, ownBody:boolean,
+    typeId:label, type:label, summary:text, ownBody:boolean,standingBody:boolean,familyId:label,
     pendingCondition:boolean, sourcePath:text, dateTrigger:boolean, defaultEnabled:boolean, scopeNote:text },
   ['id', 'title', 'categoryId', 'regionId', 'body'],
 );
@@ -64,7 +65,6 @@ const settings = record({
   masterEnabled: boolean,
   diagnostics: boolean,
   namedPlaceBodiesEnabled: boolean,
-  tnAutoRegional: record({ mode: { enum: ['urban_daily','nature_full','all','bound_only','custom'] }, customEnabledIds: list(label) }),
   migratedCurrentSummaryDefaultV3: boolean,
   placeExpansion: record({
     currentSummary: { enum: ['always','withoutBody','off'] },

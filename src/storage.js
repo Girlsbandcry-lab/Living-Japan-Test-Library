@@ -376,7 +376,7 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
         summary.materialLibraryIncluded = true;
       }
       if (isObject(parsed.data.livingJapanSettings)) next.livingJapanSettings = mergeObject(next.livingJapanSettings, incoming.livingJapanSettings);
-      for (const key of ['peerPlaceQuotas', 'peerSceneOverrides', 'tnAutoRegional', 'wrappers', 'wrapperProfiles']) {
+      for (const key of ['peerPlaceQuotas', 'peerSceneOverrides', 'wrappers', 'wrapperProfiles']) {
         if (isObject(parsed.data.livingJapanSettings) && Object.hasOwn(parsed.data.livingJapanSettings, key)) {
           if (incoming.livingJapanSettings[key] === undefined) delete next.livingJapanSettings[key];
           else next.livingJapanSettings[key] = clone(incoming.livingJapanSettings[key]);

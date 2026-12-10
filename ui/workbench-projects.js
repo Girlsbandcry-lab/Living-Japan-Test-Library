@@ -5,7 +5,8 @@ import {
 } from '../src/workbench-zip.js';
 import { isOfficialPlaceNumber } from '../src/place-numbers.js';
 import { readPackAttributes } from '../src/work-pack-attributes.js';
-import { cleanLabelField, formatConditionSummary, workbenchItemAnnotations, workbenchFragmentMetadata } from '../src/workbench-protocol.js';
+import { cleanLabelField, formatConditionSummary, workbenchEnvironmentDirectory, workbenchItemAnnotations, workbenchFragmentMetadata } from '../src/workbench-protocol.js';
+import {isEnvironmentLayer,isStandingBody} from '../src/environment-standing-body.js';
 import { spatialLayer, workbenchSpatialDescriptor } from '../src/workbench-spatial-categories.js';
 import {
   defaultWorkshopWorldbookName, listCopilotConnectionProfiles, loadAvailableWorldbooks,
@@ -582,7 +583,7 @@ export function createWorkbenchProjects({
         };
         if (unpacked.materialsFile) {
           const catMap = new Map((unpacked.materialsFile.categories || []).map(c => [c.id, c]));
-          fallbackCategories = [...catMap.values()].filter(c=>spatialLayer(c.layer)).map(workbenchSpatialDescriptor);
+          fallbackCategories = [...catMap.values()].map(c=>spatialLayer(c.layer) ? workbenchSpatialDescriptor(c) : workbenchEnvironmentDirectory(c));
           fallbackRegions = unpacked.materialsFile.regions || [];
           fallbackMaterials = unpacked.materialsFile.fragments.map((f, idx) => {
             const cat = catMap.get(f.categoryId);
@@ -592,6 +593,8 @@ export function createWorkbenchProjects({
               branch: cat?.name || '导入支系',
               ...(spatialLayer(cat?.layer) && {categoryId:f.categoryId,ownBody:f.ownBody===true,
                 conditions:f.conditions || {},regionId:f.regionId,...workbenchFragmentMetadata(f)}),
+              ...(isEnvironmentLayer(cat?.layer) && {categoryId:f.categoryId,regionId:f.regionId,conditions:f.conditions || {},
+                ...workbenchFragmentMetadata(f),...(isStandingBody(f) && {standingBody:true})}),
               title: f.title || `词条_${idx + 1}`,
               ...workbenchItemAnnotations(f),
               cond: f.ownBody ? '' : formatConditionSummary(f.conditions),
