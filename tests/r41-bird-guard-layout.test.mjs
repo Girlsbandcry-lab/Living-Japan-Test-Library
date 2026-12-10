@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {runLayoutCheck, systemBrowser} from './helpers/browser-layouts.mjs';
 
-test('巡检气泡逐项分流，手动关闭仅对本聊天静默，肥鸟在四条边都可点', systemBrowser, async t => {
+test('巡检气泡逐项分流，关闭后按正文楼数复醒，肥鸟在四条边都可点', systemBrowser, async t => {
   const layouts = ['desktop', 'portrait', 'mobile'];
   const imports = `import {createFloatingEntry} from '/src/floating-entry.js';
     import {birdGuards} from '/src/bird-guard-copy.js';`;
@@ -31,6 +31,7 @@ test('巡检气泡逐项分流，手动关闭仅对本聊天静默，肥鸟在�
     const expected = {
       'missing-macro':['download','copy','diagnostics'], 'dropped-macro':['download','diagnostics'],
       'missing-both':['calendar','download','diagnostics'], 'missing-time':['calendar','download','diagnostics'],
+      'missing-month-day':['calendar','diagnostics'],
       'ambiguous-place':['map','diagnostics'], 'missing-place':['map','diagnostics'],
     };
     const update = {kind:'program', signature:'test', program:{available:true}};
@@ -111,6 +112,27 @@ test('巡检气泡逐项分流，手动关闭仅对本聊天静默，肥鸟在�
       speech.click(); check(updates === 1,'恢复更新后点错入口');
       ui.setGuardSummary({kind:'missing-time'});
       check(!bubble.hidden,'切聊天后同类仍旧静默');
+      for (const [kind,interval] of [['macro-slot-closed',6],['missing-both',6],['missing-month-day',12],['ambiguous-place',12]]) {
+        ui.setGuardSummary({kind:'none', chatChanged:true});
+        ui.setGuardSummary({kind, floor:4});
+        bubble.querySelector('.lj-shima-speech-dismiss').click();
+        for (let n=1; n<interval*2; n++) {
+          ui.setGuardSummary({kind, floor:4+n});
+          if (n===interval) {
+            check(!bubble.hidden && bubble.dataset.timed==='true',kind+' 到期未自动复醒');
+            advance(9000);
+            ui.setGuardSummary({kind, floor:4+n});
+            check(bubble.hidden,kind+' 同一楼重复通知');
+          } else check(bubble.hidden,kind+' 提前复醒 '+n);
+        }
+        const floor=4+interval*2;
+        ui.setGuardSummary({kind, floor});
+        check(!bubble.hidden,kind+' 持续异常没有按间隔再次提醒');
+        bubble.querySelector('.lj-shima-speech-dismiss').click();
+        ui.setGuardSummary({kind:'none', floor});
+        ui.setGuardSummary({kind, floor});
+        check(!bubble.hidden,kind+' 已恢复却沿用旧的冷却');
+      }
       ui.destroy();
       check(!jobs.size,'销毁残留提醒定时器');
     }

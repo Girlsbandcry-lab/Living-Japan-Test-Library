@@ -252,9 +252,9 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       fastSemanticController?.skipCurrent?.();
       subApiCastExtractor?.cancelActive?.();
     },
-    onChange: ({type, guardKind, hasDate, generationMeta, requestType}) => {
+    onChange: ({type, guardKind, guardFloor, hasDate, generationMeta, requestType}) => {
       if (type === 'generation-guard') {
-        entry.setGuardSummary?.({kind:guardKind, hasDate});
+        entry.setGuardSummary?.({kind:guardKind, floor:guardFloor, hasDate});
         return;
       }
       if (type === 'chat-changed') {

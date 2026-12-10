@@ -2,12 +2,39 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createSession } from '../src/session.js';
+import { createBoardRuntime } from '../src/board-runtime.js';
+import { modernTimeRule, modernTimeTitle, stageTimeRule, stageTimeTitle } from '../src/companion-time-loc.js';
 import { injectionGuardKind } from '../src/guard-diagnostics.js';
+import { birdGuards } from '../src/bird-guard-copy.js';
+import { storyDateDiagnosticText } from '../ui/diagnostics.js';
 import { cleanInjectedEntriesFromBoundCharacterBook, inspectCastEnvironmentReadiness, injectCompanionEntriesIntoBoundCharacterBook } from '../src/companion-worldbook.js';
 import { clearAllAnchorsFromPrimaryWorldbook, saveAnchorsToCharacterPrimaryWorldbook } from '../src/cast-anchor-planner.js';
 
 const date = { month: 4, day: 3 };
 const full = { channels:{ TN:{ state:{ date } } }, placeMatch:{ directPlaceIds:['shop'] } };
+
+test('巡检按公历月日与时刻分别提醒，自由历法保留地点和宏故障提醒', () => {
+  const clock = {hour:16,minute:15,minutes:975};
+  const make = (state, extra) => ({ channels:{TN:{state}}, placeMatch:full.placeMatch, ...extra });
+  const classify = diagnostics => injectionGuardKind({status:'expanded',diagnostics});
+  const clockOnly = make({clockEndpoint:clock});
+  assert.equal(classify(clockOnly),'missing-month-day');
+  assert.equal(classify(make({timeRange:{endPoint:{hour:0,minute:0}}})),'missing-month-day');
+  assert.equal(classify(make({date:{month:4,day:null,monthPart:0},clockEndpoint:clock})),'missing-month-day');
+  assert.equal(classify(make({clockEndpoint:clock},{placeMatch:{directPlaceIds:[]}})),'missing-month-day');
+  assert.equal(classify(make({date,clockEndpoint:clock})),'none');
+  assert.equal(classify(make({date:{year:2026,...date},clockEndpoint:clock})),'none');
+  assert.equal(classify(make({date:{month:4,day:null}})),'none');
+  assert.match(birdGuards['missing-month-day'].speech,/读到了时刻，但还缺公历月日/);
+  assert.match(storyDateDiagnosticText(clockOnly,'actual'),/已读到时刻.*缺公历月日/);
+  assert.match(storyDateDiagnosticText(make({date:{month:4,day:null},clockEndpoint:clock}),'actual'),/4月.*未指定.*具体日/);
+  const stage = make({clockEndpoint:clock},{calendarMode:'stage'});
+  assert.equal(classify(stage),'none');
+  assert.match(storyDateDiagnosticText(stage,'actual'),/舞台历法/);
+  assert.equal(classify({...stage,placeMatch:{}}),'missing-place');
+  assert.equal(classify({...stage,placeMatch:{stopReason:'ambiguous_named_place'}}),'ambiguous-place');
+  assert.equal(injectionGuardKind({status:'macro_dropped',diagnostics:stage}),'dropped-macro');
+});
 
 test('巡检按本轮实际展开快照判定六种提醒、普通地点、通用场所和四类重名', () => {
   const classify = d => injectionGuardKind({ status:'expanded', diagnostics:d });
@@ -28,8 +55,8 @@ test('巡检按本轮实际展开快照判定六种提醒、普通地点、通�
   assert.equal(classify({channels:full.channels,livingAreaExpansion:{directPlaceIds:['ward']}}), 'none');
 });
 
-async function host({ modern = true, legacyMode = false, inspectWorldbook = null } = {}) {
-  const callbacks = new Map(), calls = [], notices = [];
+async function host({ modern = true, legacyMode = false, inspectWorldbook = null, board } = {}) {
+  const callbacks = new Map(), calls = [], notices = [], guardFloors = [];
   const eventTypes = Object.fromEntries(['GENERATION_AFTER_COMMANDS','GENERATION_ENDED','GENERATION_STOPPED','GENERATE_AFTER_DATA','MESSAGE_RECEIVED','CHAT_CHANGED'].map(n=>[n,n]));
   const model = {diagnostics:full, enabled:true, prompt:'从公园散步回来。', runs:0};
   let macro;
@@ -44,9 +71,10 @@ async function host({ modern = true, legacyMode = false, inspectWorldbook = null
     registry:{unregisterMacro:()=>calls.push('unregister-new')},
   };
   const engine = {
-    data:{macroName:'livingjapan',settingsKey:'settings',packages:[],regionPackageMode:true},
+    data:createBoardRuntime({macroName:'livingjapan',settingsKey:'settings',packages:[],regionPackageMode:true,
+      layerOrder:[],defaultSettings:{},defaultUIPreferences:{}}, board),
     normalizeSettings:()=>({masterEnabled:model.enabled}), normalizeUIPreferences:()=>({}),normalizeTextOverrides:()=>({}),
-    requestGate:type=>({allowed:type==='normal'}),
+    requestGate:type=>({allowed:['normal','continue','swipe','regenerate'].includes(type)}),
     runEngine:()=>{
       model.runs++;
       if (model.reject) throw new Error('本次读取错误');
@@ -54,7 +82,10 @@ async function host({ modern = true, legacyMode = false, inspectWorldbook = null
     },
   };
   const session = createSession({ engine, context, inspectWorldbook, store:{read:()=>({})}, onChange:event=>{
-    if (event.type==='generation-guard') notices.push(event.guardKind);
+    if (event.type==='generation-guard') {
+      notices.push(event.guardKind);
+      guardFloors.push(event.guardFloor);
+    }
   }});
   await session.start();
   const emit = (name,...args) => callbacks.get(name)(...args);
@@ -65,8 +96,51 @@ async function host({ modern = true, legacyMode = false, inspectWorldbook = null
     context.chat.push({is_user:false,mes:'本次正文'});
     return emit('MESSAGE_RECEIVED',context.chat.length - 1,'normal');
   };
-  return {session,context,model,calls,notices,emit,start,send,received,end,macro:()=>macro(),record:session.runtime.getLastActualInjection};
+  return {session,context,model,calls,notices,guardFloors,emit,start,send,received,end,macro:()=>macro(),record:session.runtime.getLastActualInjection};
 }
+
+test('实发巡检使用本轮激活的历法，未激活和上一轮的书不影响板块默认', async () => {
+  const stage={comment:stageTimeTitle,content:stageTimeRule}, modern={comment:modernTimeTitle,content:modernTimeRule};
+  for (const [board,defaultMode] of [[undefined,'modern'],[{id:'modern-korea',period:'现代'},'modern'],[{id:'history-han',period:'历史'},'stage']]) {
+    const h=await host({board});
+    h.model.diagnostics={placeMatch:full.placeMatch,restoredStoryState:{clockEndpoint:{hour:16,minute:15}}};
+    for (const [entries,mode] of [[[modern,stage],'stage'],[[modern],'modern'],[[{...stage,disable:true}],defaultMode],[[],defaultMode]]) {
+      await h.start();
+      h.emit('WORLDINFO_ENTRIES_LOADED',{characterLore:[stage]});
+      const expanded=h.macro();
+      h.emit('WORLD_INFO_ACTIVATED',entries);
+      h.send(expanded); h.received(); await h.end();
+      assert.equal(h.record().diagnostics.calendarMode,mode);
+      assert.equal(h.notices.at(-1),mode==='stage' ? 'none' : 'missing-month-day');
+    }
+    h.session.stop();
+  }
+});
+
+test('巡检计楼只数新落地的正文，同楼重写、复查和工具回执保持原数', async () => {
+  const h=await host();
+  await h.start(); h.send('未展开');
+  h.context.chat.push({is_user:true,mes:'继续走'},{role:'tool',content:'天气回执'});
+  h.emit('MESSAGE_RECEIVED',1,'normal');
+  h.received(); h.emit('MESSAGE_RECEIVED',2,'normal');
+  await h.end();
+  assert.deepEqual(h.guardFloors,[1]);
+  await h.session.runtime.refreshWorldbookGuard({repaired:true,readiness:{macroState:'present'}});
+  assert.deepEqual(h.guardFloors,[1,1]);
+  for (const type of ['continue','swipe','regenerate']) {
+    await h.start(type); h.send();
+    const row=h.context.chat[2]; row.mes+='新正文';
+    if (type==='swipe') row.swipe_id=1;
+    h.emit('MESSAGE_RECEIVED',2,type); await h.end();
+    assert.equal(h.guardFloors.at(-1),1);
+  }
+  await h.start(); h.send(); h.received(); await h.end();
+  assert.equal(h.guardFloors.at(-1),2);
+  h.emit('CHAT_CHANGED');
+  await h.start(); h.send(); h.received(); await h.end();
+  assert.equal(h.guardFloors.at(-1),1);
+  h.session.stop();
+});
 
 test('绑定角色书补入后立即按宿主当前发言卡和前置槽核对，单次保存、读回不齐会报错', async () => {
   const books = new Map([['active',{entries:{}}], ['other',{entries:{0:{content:'{{livingjapan}}',position:0}}}]]);

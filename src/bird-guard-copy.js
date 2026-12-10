@@ -1,4 +1,4 @@
-// LJ-R41-BIRD-GUARD: the author's six lines of dialogue and their matching help actions.
+// LJ-R41-BIRD-GUARD: the bird's dialogue and matching help actions.
 export const birdGuards = {
   'missing-macro': {
     speech: '上一轮没有调用 {{livingjapan}}。\n啾还没确认是哪一步停住啦。',
@@ -48,6 +48,12 @@ export const birdGuards = {
     help: '用故事小日历拨到剧情当天，或在开场写一句日期和时段。角色书或全局书启用时间地点栏后，啾会接着读每轮的 <time_loc> 时间栏。',
     actions: ['calendar', 'download', 'diagnostics'],
   },
+  'missing-month-day': {
+    speech: '读到了时刻，但还缺公历月日。\n补齐月日，啾就能把季节和日照对到当天啦！',
+    reason: '已读到时刻，还缺完整的公历月日',
+    help: '在时间栏补上几月几日，例如「4月3日 16:15」。年份可以省略，也可以用故事小日历选好日期。',
+    actions: ['calendar', 'diagnostics'],
+  },
   'ambiguous-place': {
     speech: '人类，啾查到好几处叫这名字的地方！\n大家到底在哪个区哪个市呀？\n啾怕飞错片场害大家迷路啾！',
     reason: '这个地名还需要市区',
@@ -56,8 +62,8 @@ export const birdGuards = {
   },
   'missing-place': {
     speech: '人类，啾来拯救世界了！\n大家现在都在哪？啾没找到？',
-    reason: '日期有了，还缺地点',
-    help: '首轮写一个带所属市区的日本地名，或到地图里选好地点，点「追加」。角色书或全局书启用时间地点栏后，啾会接着读每轮的 <time_loc> 地点栏。',
+    reason: '还缺能定位的地点',
+    help: '写出舞台里的地点，能补上所属城市或区域更好。也可以到地图里选好地点，点「追加」。启用时间地点栏后，啾会接着读每轮的 <time_loc> 地点栏。',
     actions: ['map', 'diagnostics'],
   },
 };

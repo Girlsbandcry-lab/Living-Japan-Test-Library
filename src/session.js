@@ -2,6 +2,7 @@ import { assistantStoryText, floorContent, readStoryFloor } from './chat-story-f
 import { createCalibrationFrame } from './calibration-frame.js';
 import { userPackageId } from './baseline.js';
 import { createGroupRerollTracker } from './cast-group-reroll.js';
+import { originalTimeMode } from './companion-time-loc.js';
 import { injectionGuardKind, guardHasDate, worldbookGuardKind } from './guard-diagnostics.js';
 import { normalizeSurfacePlaceEntity } from './place-surface-names.js';
 import { projectLoadedText } from './text-resources.js';
@@ -68,6 +69,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   let lastDiagnostics = null;
   let lastActualInjection = null;
   let guardKind = 'none';
+  let guardFloor = 0;
   let guardRevision = 0;
   let lastPreview = null;
   const diagnosticSnapshotSources = new WeakMap();
@@ -81,7 +83,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   const messages = () => (readContext().chat || []).slice();
   const now = () => new Date().toISOString();
   const notify = (type, error, extra = null) => onChange({ type, error, runtime, engine, guardKind,
-    ...(type === 'generation-guard' ? {hasDate:guardHasDate(lastActualInjection?.diagnostics)} : {}),
+    ...(type === 'generation-guard' ? {guardFloor, hasDate:guardHasDate(lastActualInjection?.diagnostics)} : {}),
     ...(extra || {}) });
 
   const placeDataSignature = state => JSON.stringify([state.customSlots || {},state.materialLibrary || {},
@@ -472,6 +474,21 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (req?.collectLore && !req.outbound) req.frame.markFinalScan(scan);
   }
 
+  function onLoreActivated(entries) {
+    const req = currentRequest;
+    req?.frame?.confirm(entries);
+    if (!req || req.dryRun || req.outbound || req.resolving) return;
+    for (const entry of entries || []) {
+      if (entry.disable === true) continue;
+      const mode = originalTimeMode(entry);
+      if (mode) req.timeRuleMode = mode;
+      if (mode === 'stage') break;
+    }
+  }
+
+  const calendarMode = request => request?.timeRuleMode || engine.data.boardCalendarMode ||
+    (engine.data.isolatedBoardRuntime ? 'stage' : 'modern');
+
   function readTurnMaterials(payload, req) {
     const {found, activatedLore, databaseSummary} = req.frame.inspect(payload);
     const chat = req.chat || messages();
@@ -646,6 +663,17 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     notify('generation-guard');
   }
 
+  function addedGuardFloor(request) {
+    if (request.type !== 'normal') return false;
+    if (request.replyTarget) return true;
+    const ctx = readContext();
+    if (ctx.eventTypes?.MESSAGE_RECEIVED) return false;
+    return ctx.chat?.slice(request.priorLength).some(row => {
+      const floor = readStoryFloor(row);
+      return floor?.role === 'assistant' && floor.text.trim();
+    });
+  }
+
   function finishRequest(request, stopped = false) {
     if (!request || currentRequest !== request) return;
     clearTimeout(request.endTimer);
@@ -671,6 +699,9 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         lastActualInjection = { ...base, status, prompt: '', completedAt: now(), diagnostics: lastDiagnostics };
       }
       if (started && settings.masterEnabled !== false && !stopped && status !== 'error') {
+        lastDiagnostics = {...lastActualInjection.diagnostics, calendarMode:calendarMode(request)};
+        lastActualInjection = {...lastActualInjection, diagnostics:lastDiagnostics};
+        if (addedGuardFloor(request)) guardFloor++;
         if (request.worldbookEvidence || ['macro_not_expanded', 'macro_dropped'].includes(status)) void refreshWorldbookGuard({readiness: request.worldbookEvidence});
         else {
           guardKind = injectionGuardKind(lastActualInjection);
@@ -716,6 +747,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     onAbortPreSend?.();
     clearTimeout(currentRequest?.endTimer);
     guardKind = 'none';
+    guardFloor = 0;
     pendingInput = null;
     previewSerial++;
     fixedPeers = {};
@@ -831,6 +863,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     }
     if (serial !== previewSerial) return null;
     const result = engine.runEngine(chat, selectedSettings, { ...placeOptions, ...selection, ...exclusiveOptions(), requestType, textOverrides: selectedTextOverrides });
+    result.diagnostics.calendarMode = calendarMode(currentRequest);
     result.diagnostics.previewInput = draft ? 'draft' : 'chat';
     if (!silent) {
       if (!settingsOverride)rememberPeerPrediction(peerPlaceSelectionCache,selectedSettings);
@@ -851,7 +884,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       ['GENERATION_AFTER_COMMANDS', handleGeneration],
       ['WORLDINFO_ENTRIES_LOADED', onLoreLoaded],
       ['WORLDINFO_SCAN_DONE', onLastScan],
-      ['WORLD_INFO_ACTIVATED', entries => currentRequest?.frame?.confirm(entries)],
+      ['WORLD_INFO_ACTIVATED', onLoreActivated],
       ['CHAT_COMPLETION_SETTINGS_READY', onFinalChat],
       ['MESSAGE_SENT', onUserMessageSent],
       ['CHAT_COMPLETION_PROMPT_READY', onChatCompletionPromptReady],
@@ -1320,6 +1353,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     clearImportSlots = null;
     clearTimeout(currentRequest?.endTimer);
     guardKind = 'none';
+    guardFloor = 0;
     macroContext?.();
     macroContext = null;
     castMacroContext?.();

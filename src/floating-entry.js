@@ -108,7 +108,8 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   let ambient = { season: 'none', daypart: 'none', weather: 'none' }, lastSvgSignature;
   let castCrowded = false;
   let update = { kind: 'none', signature: '' }, pendingSpeech = false, dismissed = false;
-  let updateText = '', guardKind = 'none', guardMuted = new Set(), returningFocus = false;
+  let updateText = '', guardKind = 'none', guardFloor = 0, returningFocus = false;
+  const nextGuardFloor = new Map();
   let birdScale, outer = 58, castCompanion = null, perchedMode = false, openAnchorPlanner = null, openCastPanel = null;
   const media = window.matchMedia?.('(prefers-color-scheme: dark)');
 
@@ -289,9 +290,15 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     bubble.hidden = true;
     delete bubble.dataset.timed;
   }
+  // LJ-BASE14-GUARD-COOLDOWN: once dismissed, repeat only after enough new story replies.
+  function snoozeGuard() {
+    const major = guardKind === 'missing-both' || guardKind.includes('macro');
+    nextGuardFloor.set(guardKind, guardFloor + (major ? 6 : 12));
+  }
+  const guardSnoozed = () => guardFloor < (nextGuardFloor.get(guardKind) ?? 0);
   function showSpeech(automatic) {
     const guard = birdGuards[guardKind];
-    if (guard ? (automatic && guardMuted.has(guardKind)) : (!updateText || dismissed || update.kind === 'reloading')) return;
+    if (guard ? automatic && guardSnoozed() : (!updateText || dismissed || update.kind === 'reloading')) return;
     if (returningFocus || gesture?.dragging || !helpCard.hidden || !menu.hidden || (isOpen && !control.hasAttribute('data-keep-with-panel'))) return;
     reveal();
     pendingSpeech = false;
@@ -302,6 +309,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     bubble.hidden = false;
     positionSpeech();
     if (automatic) {
+      if (guard && nextGuardFloor.has(guardKind)) snoozeGuard();
       bubble.dataset.timed = 'true';
       // A second real send can renew a warning while the previous fade is still running.
       for (const animation of bubble.getAnimations()) animation.currentTime = 0;
@@ -345,15 +353,18 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     }
   }
   let guardNeedsCalendar = false;
-  function setGuardSummary({kind = 'none', hasDate, chatChanged = false} = {}) {
-    if (chatChanged) guardMuted.clear();
+  function setGuardSummary({kind = 'none', floor = guardFloor, hasDate, chatChanged = false} = {}) {
     const previous = guardKind;
+    const previousFloor = guardFloor;
+    guardFloor = chatChanged ? 0 : floor;
     guardKind = Object.hasOwn(birdGuards, kind) ? kind : 'none';
+    if (chatChanged || guardKind === 'none') nextGuardFloor.clear();
     if (guardKind === 'none' && previous === 'none') return;
     const needsCalendar = guardKind === 'ambiguous-place' && hasDate === false;
     if (guardKind !== previous || guardNeedsCalendar !== needsCalendar || chatChanged) { closeHelp(); hideSpeech(); }
+    else if (guardFloor === previousFloor) return;
     guardNeedsCalendar = needsCalendar;
-    pendingSpeech = guardKind === 'none' ? Boolean(updateText) && !dismissed : !guardMuted.has(guardKind);
+    pendingSpeech = guardKind === 'none' ? Boolean(updateText) && !dismissed : !guardSnoozed();
     if (pendingSpeech) showSpeech(true);
     else if (bubble.hidden) scheduleIdle();
   }
@@ -399,7 +410,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   });
   on(dismiss, 'click', () => {
     if (guardKind === 'none') dismissed = true;
-    else guardMuted.add(guardKind);
+    else snoozeGuard();
     pendingSpeech = false; hideSpeech(); focusBird(); scheduleIdle();
   });
   function restorePosition() {

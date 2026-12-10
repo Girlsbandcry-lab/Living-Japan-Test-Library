@@ -3,7 +3,17 @@ const ambiguousReasons = new Set([
   'administrative_context_mismatch', 'ambiguous_named_place',
 ]);
 
-export const guardHasDate = diagnostics => Boolean((diagnostics?.restoredStoryState || diagnostics?.channels?.TN?.state)?.date);
+// LJ-BASE14-CALENDAR: the active stage and the recorded precision determine whether a date reminder applies.
+export function guardDateState(diagnostics) {
+  if (diagnostics?.calendarMode === 'stage') return 'stage';
+  const state = diagnostics?.restoredStoryState ?? diagnostics?.channels?.TN?.state;
+  if (Number.isInteger(state?.date?.month) && Number.isInteger(state.date.day)) return 'day';
+  const clock = state?.clockEndpoint ?? state?.timeRange?.endPoint;
+  if (Number.isInteger(clock?.hour) && Number.isInteger(clock.minute)) return 'clock-without-day';
+  return Number.isInteger(state?.date?.month) ? 'partial' : 'absent';
+}
+
+export const guardHasDate = diagnostics => ['day','partial','stage'].includes(guardDateState(diagnostics));
 
 export function worldbookGuardKind(record, macroState, repaired = false) {
   if (macroState === 'slot-closed') return 'macro-slot-closed';
@@ -19,7 +29,9 @@ export function injectionGuardKind(record) {
   if (record.status === 'macro_not_expanded') return 'missing-macro';
   if (record.status === 'macro_dropped') return 'dropped-macro';
   const d = record.diagnostics;
-  const hasDate = guardHasDate(d);
+  const dateState = guardDateState(d);
+  if (dateState === 'clock-without-day') return 'missing-month-day';
+  const hasDate = dateState !== 'absent';
   const place = d.placeMatch;
   const direct = place?.directPlaceIds ?? d.livingAreaExpansion?.directPlaceIds;
   const hasPlace = !!(direct?.length || d.materialPipeline?.selected?.some(hit => hit.genericFallback));

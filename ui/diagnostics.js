@@ -1,5 +1,6 @@
 import { MATERIAL_LAYER_LABELS as LABELS } from '../src/material-catalog.js';
 import {birdGuards} from '../src/bird-guard-copy.js';
+import {guardDateState} from '../src/guard-diagnostics.js';
 import { ambiguousAreaMessage } from './diagnostic-reasons.js';
 import {diagnosticEntries} from './diagnostic-entries.js';
 import {currentDisabledScopes} from './diagnostic-disabled.js';
@@ -84,6 +85,9 @@ export function diagnosticPlaceTrace(match,{esc,sourceText}) {
 
 export function storyDateDiagnosticText(diagnostic = {}, recordKind) {
   const date = (diagnostic.restoredStoryState || diagnostic.channels?.TN?.state)?.date;
+  const dateState = guardDateState(diagnostic);
+  if (!date && dateState === 'stage') return '沿用当前舞台历法';
+  if (!date && dateState === 'clock-without-day') return '已读到时刻，还缺公历月日';
   if (!date) return '本记录未读到有效日期';
   const source = diagnostic.channels?.TN?.stateSources?.date, selected = diagnostic.calendarSelection;
   const precision = date.day !== null && date.day !== undefined ? '具体日期' : Number.isInteger(date.monthPart) ? '未指定具体日' : '仅月份，未指定旬或具体日';
@@ -203,6 +207,11 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
       date.day ? `${date.day}日` : ['上旬', '中旬', '下旬'][date.monthPart] || '',
     ].join('') : '';
     const dateText = rawDateText && wk?.label ? `${rawDateText}（${wk.label}）` : (rawDateText || wk?.label || '');
+    const dateState = guardDateState(diagnostic);
+    const missingDate = dateState === 'stage' ? '沿用当前舞台历法' :
+      dateState === 'clock-without-day' ? '还缺公历月日' : '';
+    const dateNote = date && dateState === 'clock-without-day' ? '还缺具体几日' :
+      (dateText && !date ? missingDate : '');
     const clock = point => Number.isInteger(point?.hour) && Number.isInteger(point?.minute)
       ? [point.hour, point.minute].map(value => String(value).padStart(2, '0')).join(':') : '';
     const endpoint = clock(state?.clockEndpoint ?? state?.timeRange?.endPoint);
@@ -226,7 +235,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     ).join('') : `<div class="lj-diag-matched-place"><strong class="is-muted">${esc(place.message)}</strong>${stopAction}</div>`;
     const locations = matched+diagnosticPlaceTrace(diagnostic.placeMatch,{esc,sourceText});
     const recordedClock = state?.clockEndpoint === undefined ? state?.timeRange : state.clockEndpoint;
-    return `<section class="lj-diagnostic-reading-summary" aria-label="本次读到"><div class="lj-diag-summary-head"><h3><span class="lj-diag-section-dot"></span>${recordKind==='calendar'?'这次日历沙盘读到了什么':'这轮从聊天里读到了什么'}</h3><button type="button" class="lj-diag-fix-btn" data-lj-diag-settings="TN">读取范围设置 ›</button></div><dl class="lj-diag-tiles">${tile('date', '故事日期', dateText, sources?.date ?? sources?.weekday, date ?? wk)}${tile('time', '当前时刻', time, sources?.clockEndpoint ?? sources?.timeRange, recordedClock)}${tile('weather', '天气状态', weatherText, sources?.weather, weather, weatherNotice, '未读到天气字段')}<div class="lj-diag-tile is-place lj-diagnostic-reading-place"><dt>所在地点</dt><dd>${locations}</dd></div></dl></section>`;
+    return `<section class="lj-diagnostic-reading-summary" aria-label="本次读到"><div class="lj-diag-summary-head"><h3><span class="lj-diag-section-dot"></span>${recordKind==='calendar'?'这次日历沙盘读到了什么':'这轮从聊天里读到了什么'}</h3><button type="button" class="lj-diag-fix-btn" data-lj-diag-settings="TN">读取范围设置 ›</button></div><dl class="lj-diag-tiles">${tile('date', '故事日期', dateText, sources?.date ?? sources?.weekday, missingDate ? null : date ?? wk, dateNote, missingDate || undefined)}${tile('time', '当前时刻', time, sources?.clockEndpoint ?? sources?.timeRange, recordedClock)}${tile('weather', '天气状态', weatherText, sources?.weather, weather, weatherNotice, '未读到天气字段')}<div class="lj-diag-tile is-place lj-diagnostic-reading-place"><dt>所在地点</dt><dd>${locations}</dd></div></section>`;
   }
 
   function detailed() { return ui.engine.normalizeSettings?.(ui.bridge.store?.read?.().livingJapanSettings || {})?.diagnostics !== false; }

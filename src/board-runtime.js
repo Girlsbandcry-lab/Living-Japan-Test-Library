@@ -30,6 +30,7 @@ export function createBoardRuntime(template, board) {
   const data = { settingsKey, textOverrideKey, uiPreferencesKey, textOverrideFormat, productId,
     outputTag, macroName, buttonName, legacyPromptId, schemaVersion, releaseId, version,
     boardId: id, isolatedBoardRuntime: true, regionPackageMode: true,
+    boardCalendarMode: board?.period === '现代' ? 'modern' : 'stage',
     boardMaterials: structuredClone(boardMaterials),
     layerOrder: [...template.layerOrder], wrappers: structuredClone(template.wrappers),
     defaultSettings: { ...structuredClone(template.defaultSettings), groups: {}, packages: {}, builtinFavoritePlaceIds: [], favoritePlaceIds: [] },
