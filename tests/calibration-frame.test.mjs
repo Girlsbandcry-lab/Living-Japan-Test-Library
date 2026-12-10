@@ -177,6 +177,20 @@ test('慢一步写回上一楼时，本轮校准正常带出分层背景和玩�
   } finally {finish.resolve();session.stop();}
 });
 
+test('后台尾签保存失败还原原文时继续正常发信，手改尾签仍触发过期检查',async()=>{
+  const {upsertFloorMessageCastTag}=await import('../src/cast-tag-parser.js');
+  const {capturePreSendFloorTicket,floorTicketReason}=await import('../src/sub-api-floor-ticket.js');
+  const row={is_user:false,mes:'已选中正文。'},ctx={chatId:'sample',chat:[row,{is_user:true,mes:'下一句'}]};
+  const ticket=capturePreSendFloorTicket(ctx,1);
+  const original=row.mes;
+  upsertFloorMessageCastTag(row,'<ljworld_cast>春禾 | 书店 | 收银</ljworld_cast>');
+  assert.equal(floorTicketReason(ticket,ctx),'');
+  row.mes=original;
+  assert.equal(floorTicketReason(ticket,ctx),'');
+  row.mes=original+'<ljworld_cast>手工修改</ljworld_cast>';
+  assert.match(floorTicketReason(ticket,ctx),/改变/u);
+});
+
 test('文本补全展开背景只清掉历史角色尾签，玩家引用保持原样',async()=>{
   const {stripSubApiCastText}=await import('../src/cast-prompt-rule.js');
   const assistant='前一楼\n<ljworld_cast>幕后秘密</ljworld_cast>', player='我写 <ljworld_cast>新例子</ljworld_cast>。';

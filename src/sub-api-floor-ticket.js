@@ -46,6 +46,8 @@ export function floorTicketReason(ticket, ctx = {}, {chat = ctx.chat, sequence, 
   if (bodyText(floorContent(row)) !== bodyText(expectedText)) return '目标楼层正文已改变';
   if (!ticket.sceneSource) return '';
   const parent = ticket.sceneSource, write = castFooterWrites.get(parent.row);
-  const expected = write && write.swipeId === parent.swipeId && write.from === parent.text ? write.to : parent.text;
+  const footerOnly = write && write.swipeId === parent.swipeId && write.from === parent.text &&
+    write.to === bodyText(floorContent(parent.row));
+  const expected = footerOnly ? write.to : parent.text;
   return floorTicketReason(parent,ctx,{chat,sequence,expectedText:expected});
 }

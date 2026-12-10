@@ -33,10 +33,10 @@ function placeOf(row, scene) {
   return inline(row.placePath || row.rawPath || row.rawPlace);
 }
 
-function rosterIndex(rows, roster, perspectiveNames) {
+function rosterIndex(rows, roster, perspectiveNames, includePlayerPerspective) {
   const people = new Map(), aliases = new Map();
   const perspective = new Set(['我','主角','主视角人物',...perspectiveNames].filter(Boolean));
-  for (const person of roster) if (person.isPlayerPersona) {
+  for (const person of roster) if (includePlayerPerspective && person.isPlayerPersona) {
     for (const name of [person.name,...(person.aliases || [])]) perspective.add(name);
   }
   const canonical = new Set(rows.map(row=>key(row.name)));
@@ -57,8 +57,17 @@ function rosterIndex(rows, roster, perspectiveNames) {
     }
   }
   const words = new Map();
+  for (const member of roster) for (const name of [member.name,...(member.aliases || [])]) {
+    if (name) words.set(name,'@其他@');
+  }
   for (const [name,person] of aliases) words.set(name,person ? person.token : '@其他@');
-  for (const name of perspective) words.set(name,'@主@');
+  for (const person of people.values()) {
+    person.perspective ||= [...perspective].some(name=>aliases.get(name)===person);
+    if (person.perspective) {
+      for (const [name,owner] of aliases) if (owner===person) words.set(name,'@主@');
+    }
+  }
+  for (const name of perspective) if (aliases.get(name)!==null) words.set(name,'@主@');
   const pattern = new RegExp([...words.keys()].filter(Boolean).sort((a,b)=>b.length-a.length).map(escapeRegex).join('|'),'gu');
   const label = text => castNarrative(stripEjsTemplates(text)).replace(quotePattern,' ').replace(/@/gu,'＠').replace(pattern,name=>words.get(name));
   return {people,aliases,label};
@@ -71,20 +80,25 @@ const remotelyMet = '(?:接通(?:了)?|拨通(?:了)?|接听(?:了)?|接起(?:�
 const appeared = '(?:赶到|走进|回到|来到|出现在|站到|走到)';
 const mutual = '(?:通(?:了|上|过)(?:一次|一通|一会儿)?电话|正在通话|开始通话|接通了视频|交换了消息|互发了消息|取得了联系)';
 
+const beforeAction = '(?:(?:刚刚|正好|刚|正|才|也|又|终于|当场|已经|真的|亲自|确实|后来|随后|亲眼|在[^@，。；！？,;!?\\n]{1,9})){0,3}';
+const subjectlessAction = /^(?:(?:刚刚|刚|终于|已经|随后|确实|亲自|亲眼|又)){0,3}(?:遇见|遇到|碰到|碰见|见到|看见|看到了|撞见|接通|接听|拨通|接起|接到|收到了?|读到|回复|(?:和|与|跟|同)@\d+@)/u;
+const question = /[？?]|是否|是不是|有没有|能不能|要不要|会不会|可否|能否|(?:吗|么)(?:[呢呀啊吧…！!。.\s])*$/u;
+
 function interactionWith(person, clause, fromPlayer) {
   const other = person.token;
-  if (!clause.includes(other) || unrealized.test(clause) || /[？?]/u.test(clause)) return '';
-  const prefix = fromPlayer ? '(?:^\\s*|'+perspective+')' : perspective;
-  const direct = (first,second) => new RegExp(first+gap+meet+gap+second+'(?!的|家人|家长)|'+
-    first+'(?:与|和|跟|同)'+second+'(?!的)'+gap+meet+'|'+first+gap+'(?:看见|看到了?)'+second+
+  if (!clause.includes(other) || unrealized.test(clause) || question.test(clause)) return '';
+  if (fromPlayer && subjectlessAction.test(clause)) clause=perspective+clause;
+  const prefix = perspective;
+  const direct = (first,second) => new RegExp(first+beforeAction+meet+gap+second+'(?!的|家人|家长)|'+
+    first+'(?:与|和|跟|同)'+second+'(?!的)'+gap+meet+'|'+first+beforeAction+'(?:看见|看到了?)'+second+
     '(?:了?$|(?:正|迎面|站|走|坐|推门|朝我|抬手))','u').test(clause);
   if (remoteWords.test(clause)) {
-    const pair = (a,b) => new RegExp(a+gap+remotelyMet+gap+b+gap+'(?:的|发来|打来|寄来|来电|回信|消息|电话)|'+
+    const pair = (a,b) => new RegExp(a+beforeAction+remotelyMet+gap+b+gap+'(?:的|发来|打来|寄来|来电|回信|消息|电话)|'+
       a+'(?:和|与|跟|同)'+b+gap+mutual+'|'+a+gap+mutual+'(?:的)?'+b+'|'+
       a+gap+'(?:给|向)'+b+gap+'(?:发来|回了|寄来|打通|送达|回拨)'+gap+'(?:消息|短信|电话|来信|邮件|微信|私信|讯息)','u').test(clause);
     // 发来/寄来 is directed at the current viewpoint even when the recipient was omitted.
     const incoming = new RegExp('^'+other+'(?:刚刚|刚|又|也|随后)?(?:发来|寄来)(?:了)?(?:一条|这条|一封)?(?:消息|来信|短信|邮件|私信|讯息)','u');
-    const viewpointOnly = !/@\d+@/u.test(clause.replace(other,'')) && !/(?:给|转给|送给)(?!@主@)/u.test(clause);
+    const viewpointOnly = !/@(?:\d+|其他)@/u.test(clause.replace(other,'')) && !/(?:给|转给|送给)(?!@主@)/u.test(clause);
     if (pair(prefix,other) || pair(other,perspective) || (viewpointOnly && incoming.test(clause))) return 'contact';
     return '';
   }
@@ -95,25 +109,30 @@ function interactionWith(person, clause, fromPlayer) {
   return '';
 }
 
+function statements(text) {
+  return text.split(/(?:但(?:是)?|不过|至于|随后|后来|然而|接着)/u)
+    .flatMap(part=>part.match(/[^。！？!?\n；;]+[。！？!?；;]?/gu) || []);
+}
+
 function currentInteractions(index, narrative, playerInput, interactions) {
   const kinds = new Map();
-  const userSentences = index.label(playerInput).split(/[。！？!?；;\n]/u);
+  const userSentences = statements(index.label(playerInput));
   for (const entry of interactions) {
     const person = index.aliases.get(entry.name) || index.people.get(key(entry.name));
     if (!person || person.perspective || !['meet','contact','reunion'].includes(entry.kind) ||
         entry.received === false || entry.unread === true || entry.withPerspective === false) continue;
     const contradicts = userSentences.some(line=>{
       if (!line.includes(person.token)) return false;
-      if (unrealized.test(line)) return true;
+      if (unrealized.test(line) || question.test(line)) return true;
       const others = line.replaceAll(person.token,'');
-      return !line.includes(perspective) && /@\d+@/u.test(others) && remoteWords.test(line);
+      return !line.includes(perspective) && /@(?:\d+|其他)@/u.test(others) && remoteWords.test(line);
     });
     if (!contradicts) kinds.set(person.name,entry.kind);
   }
   for (const [text,isPlayer] of [[narrative,false],[playerInput,true]]) {
-    for (const sentence of index.label(text).match(/[^。！？!?\n；;]+[？?]?/gu) || []) {
-      if (unrealized.test(sentence) || /[？?]/u.test(sentence)) continue;
-      for (const clause of sentence.split(/[，,]/u)) for (const person of index.people.values()) {
+    for (const sentence of statements(index.label(text))) {
+      if (unrealized.test(sentence) || question.test(sentence)) continue;
+      for (const clause of sentence.replace(/[。！!；;]$/u,'').split(/[，,]/u)) for (const person of index.people.values()) {
         if (person.perspective) continue;
         const kind = interactionWith(person,clause.trim(),isPlayer);
         if (kind && (kind !== 'contact' || !kinds.has(person.name))) kinds.set(person.name,kind);
@@ -167,8 +186,8 @@ function detailOf(person,history,seen) {
 }
 
 // LJ-5.3-CAST-CONTEXT: build both main-story sections exclusively from the supplied branch's settled rows.
-export function buildCastMainContext({rows=[],history=[],roster=[],perspectiveNames=[],narrative='',playerInput='',interactions=[],disclosed={}}={}) {
-  const index = rosterIndex(rows,roster,perspectiveNames);
+export function buildCastMainContext({rows=[],history=[],roster=[],perspectiveNames=[],includePlayerPerspective=false,narrative='',playerInput='',interactions=[],disclosed={}}={}) {
+  const index = rosterIndex(rows,roster,perspectiveNames,includePlayerPerspective);
   const kinds = currentInteractions(index,narrative,playerInput,interactions);
   const publicRows=[], detailRows=[], disclosures=Object.create(null);
   for (const person of index.people.values()) {

@@ -81,3 +81,31 @@ test('离场前已经完成的事项与无法核实完成时间的老档不作�
   assert.doesNotMatch(buildCastMainContext({rows:[legacy],interactions:[{name:'莉央',kind:'meet'}]}).b2,/过期任务/u);
 });
 
+
+test('问号和疑问语气可否决误报，另一句已经接通或碰面仍算真实互动',()=>{
+  for (const playerInput of ['我和阿莉碰面？','我和阿莉碰面?','我和阿莉碰面了吗','我和阿莉是否见过面',
+    '我是不是收到了阿莉的短信？']) {
+    for (const interactions of [[],[{name:'阿莉',kind:'meet'}]]) {
+      assert.equal(buildCastMainContext({...base,playerInput,interactions}).b2,'',playerInput);
+    }
+  }
+  for (const playerInput of ['阿莉昨天没来。不过我刚刚接通了阿莉的电话。',
+    '我昨天和阿莉见面了吗？后来我确实接通了阿莉的电话。',
+    '我接通了阿莉的电话，但她昨天也打过吗？']) {
+    assert.match(buildCastMainContext({...base,playerInput}).b2,/莉央（实际通联）/u,playerInput);
+  }
+});
+
+test('默认群像中作者签名、独立旁人和第三人称代词不代替主角，选定视角后实名与简称可用',()=>{
+  const roster=[...base.roster,{name:'遥',aliases:['遥姐']}];
+  const subset={rows:base.rows,history:base.history,roster};
+  for (const playerInput of ['知遥和阿莉碰面。','遥和阿莉通了电话。','遥收到了阿莉的短信。',
+    '陌生客人见到了阿莉。','她接到了阿莉的电话。','我听见陌生人接通了阿莉的电话。']) {
+    assert.equal(buildCastMainContext({...subset,playerInput}).b2,'',playerInput);
+  }
+  assert.match(buildCastMainContext({...subset,perspectiveNames:['遥','遥姐'],narrative:'遥姐和阿莉碰面。'}).b2,/莉央（重逢）/u);
+  assert.match(buildCastMainContext({...subset,includePlayerPerspective:true,playerInput:'知遥和阿莉碰面。'}).b2,/莉央（重逢）/u);
+  for (const playerInput of ['我见到了阿莉。','主角见到了阿莉。','收到了阿莉的短信。']) {
+    assert.match(buildCastMainContext({...subset,playerInput}).b2,/莉央/u,playerInput);
+  }
+});

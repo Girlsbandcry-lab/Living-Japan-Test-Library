@@ -40,3 +40,30 @@ test('随楼保存个人事项与离场记录，重开、翻页、原地改文�
   assert.deepEqual(msg.extra,{display_text:'现有显示'});
   assert.equal(read().personalTask,undefined);
 });
+
+test('角色背景按所选故事视角和分支读取，第三方通讯、隐去的旧楼和其他 swipe 的披露均不越界',async()=>{
+  const {recordCastDisclosure}=await import('../src/cast-tag-parser.js');
+  const row={name:'弦音',rawPlace:'书店',status:'收银，心中盘算旧账',nextPlan:'收班后去取琴',relation:'远距'};
+  const msg={is_user:false,swipe_id:0,mes:'柜台铃响了。\n'+formatFloorCastTagBlock([row])};
+  const ctx={chatId:'perspective',characterId:0,characters:[{name:'夏树'}],name1:'合写人',chat:[msg]};
+  let identity='no_user';
+  const tracker=createCastFloorTracker({getContext:()=>ctx,getSettings:()=>({castNarrativeIdentity:identity}),persistSubSnapshots:false});
+  attachFloorLife(msg,[row],computeAssistantFloorSignature(msg));
+  const turn=(narrative)=>tracker.mainContext({end:ctx.chat.length,chatId:ctx.chatId,narrative,playerInput:''});
+  const reached=turn('夏树收到了弦音的短信。');
+  assert.match(reached.b2,/取琴/u);
+  assert.doesNotMatch(reached.b1,/旧账|取琴/u);
+  assert.equal(turn('合写人收到了弦音的短信。').b2,'');
+  ctx.groupId='群像';
+  assert.equal(turn('夏树收到了弦音的短信。').b2,'');
+  identity='user_in_story';
+  assert.match(turn('合写人收到了弦音的短信。').b2,/取琴/u);
+  const reply={is_user:false,swipe_id:0,mes:'回信落地。'};
+  ctx.chat.push(reply);
+  recordCastDisclosure(reply,reached.disclosures);
+  assert.equal(turn('合写人收到了弦音的短信。').b2,'');
+  reply.swipe_id=1;
+  assert.match(turn('合写人收到了弦音的短信。').b2,/取琴/u);
+  msg.is_hidden=true;
+  assert.equal(turn('合写人收到了弦音的短信。'),null);
+});

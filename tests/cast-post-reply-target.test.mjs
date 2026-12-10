@@ -440,6 +440,29 @@ test('用户点击确认后直接发下一楼，已认可的旧楼仍可结算�
   assert.match(f.ctx.chat[first.floorIndex].mes,/<ljworld_cast>/u);
 });
 
+test('已有待办时切换结算时机立即生效，慢一步重载后只按已选楼原有触发条件补判',async()=>{
+  const f=fixture(); f.settings.castOffstageSettlement='next_send';
+  const target=f.add('阿莉给我发来短信。');
+  await f.extractor.onGenerationEnded({requestType:'normal',replyTarget:target},{interactive:true});
+  assert.equal(f.extractor.getSwipeConfirmView(target.floorIndex),null);
+  f.settings.castOffstageSettlement='confirm';
+  assert.equal(f.extractor.getSwipeConfirmView(target.floorIndex).state,'pending');
+  f.settings.castOffstageSettlement='next_send';
+  f.ctx.chat.push({role:'user',content:'继续。'});
+  assert.equal((await f.extractor.onNextUserSend()).trigger,'contact');
+  assert.equal(f.calls.length,1);
+  for (const n of [0,6]) {
+    const fresh=fixture();
+    fresh.settings.castOffstageSettlement='next_send'; fresh.settings.castOffstageCadenceFloors=n;
+    fresh.add('阿莉走进房间。'); // Reloaded selected floor has no pending in-memory request.
+    fresh.ctx.chat.push({role:'tool',content:'工作中'},{role:'user',content:'刚送出'});
+    const result=await fresh.extractor.onNextUserSend();
+    assert.equal(result.trigger || result.status,n?'cadence_wait':'arrival');
+    assert.equal(fresh.calls.length,n?0:1);
+    assert.equal((await fresh.extractor.onNextUserSend()).status,'none');
+  }
+});
+
 test('自由历法时刻不明时，当轮跨段、跨日与长跳信号也能推进', async () => {
   const f = fixture(0,undefined,{data:{workCalendarBase:'free'}});
   f.scene.clockLabel = '暮鼓初响';

@@ -1156,8 +1156,19 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const key = currentChatKey(ctx), scope = snapshotScope(ctx,key);
     const clearThrough = overridesFor(key).clearedThroughFloor ?? -1;
     const draft = readAnchorDraft(anchorDraftId(ctx));
-    const roster = draft?.draftCharacters?.length ? draft.draftCharacters :
+    const anchors = draft?.draftCharacters?.length ? draft.draftCharacters :
       bookIdentity === currentBookIdentity(ctx) && latestState.chatId === key ? latestState.anchoredCharacters : [];
+    const userInStory = (getSettings?.() || getStore?.()?.read?.()?.livingJapanSettings)?.castNarrativeIdentity === 'user_in_story';
+    const roster = userInStory ? anchors : anchors.filter(p=>!p.isPlayerPersona);
+    const card = ctx.characters?.[ctx.characterId];
+    const cardName = card?.name || card?.data?.name || '';
+    let perspectiveNames = [];
+    if (userInStory) {
+      perspectiveNames = [ctx.name1,...roster.filter(p=>p.isPlayerPersona).flatMap(p=>[p.name,...(p.aliases || [])])];
+    } else if ((ctx.groupId == null || ctx.groupId === '') && !isContainerCardName(cardName,card)) {
+      const named = roster.filter(p=>p.name === cardName || p.aliases?.includes(cardName));
+      perspectiveNames = named.length === 1 ? [named[0].name,...(named[0].aliases || [])] : [cardName];
+    }
     const history = [], disclosed = Object.create(null);
     const outstanding = new Set(rows.map(r=>r.name));
     let floors = 0;
@@ -1175,7 +1186,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       const snapshot = lookupAssistantFloorRows(scope,i,msg);
       if (snapshot?.rows?.length) history.unshift({floorIndex:i,rows:snapshot.rows,scene:{location:landedCastScene(floor.text).mainLocationLabel || ''}});
     }
-    return buildCastMainContext({rows,history,roster,perspectiveNames:[ctx.name1,...(roster || []).filter(r=>r.isPlayerPersona).flatMap(r=>[r.name,...(r.aliases || [])])].filter(Boolean),
+    return buildCastMainContext({rows,history,roster,perspectiveNames:perspectiveNames.filter(Boolean),
       narrative,playerInput,interactions,disclosed});
   }
 

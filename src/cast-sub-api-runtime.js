@@ -130,6 +130,7 @@ export function createSubApiCastExtractor({
   let lastResult = null;
   // LJ58-SWIPE-OWNER: a confirmation belongs to one chat, floor, branch and attempt.
   let pendingByRow = new WeakMap();
+  const acceptedUserRows = new WeakSet();
   const worldByMessage = new WeakMap();
 
   function readSettings() {
@@ -174,23 +175,24 @@ export function createSubApiCastExtractor({
 
   function getSwipeConfirmView(floorIndex, swipeId, suppliedCtx = null) {
     const ctx = suppliedCtx || getContext?.() || {};
-    const row = ctx.chat?.[floorIndex], settings = readSettings();
-    if (!visibleAssistant(row) || settings.masterEnabled === false || settings.castTrackingEnabled === false ||
+    const row = ctx.chat?.[floorIndex], sw = currentSwipeIdOf(row);
+    if (!row || (swipeId != null && swipeId !== sw) ||
+        (!pendingByRow.has(row) && !row.extra?.livingJapanCastLife?.[sw]?.receipt) || findTargetAssistantFloor(ctx.chat) !== floorIndex) return null;
+    const settings = readSettings();
+    if (settings.masterEnabled === false || settings.castTrackingEnabled === false ||
         settings.castSourceMode !== 'sub_api' || settings.castOffstageSettlement === 'next_send') return null;
-    const sw = currentSwipeIdOf(row);
-    if (swipeId != null && swipeId !== sw) return null;
     let entry = branchSlot(ctx,floorIndex,sw).get();
     if (!entry) {
       if (!row.extra?.livingJapanCastLife?.[sw]?.receipt) return null;
       entry = readFloorSettlementReceipt(row);
     }
-    if (!entry || !['pending','generating','updated'].includes(entry.status) || findTargetAssistantFloor(ctx.chat) !== floorIndex) return null;
+    if (!entry || !['pending','deferred','generating','updated'].includes(entry.status)) return null;
     const ticket = entry.status === 'generating' && activeJob?.floorIndex === floorIndex ? activeJob.ticket : entry.ticket;
     if (ticket && floorTicketReason(ticket,ctx)) return null;
     const reasons = {initial:'首次建立角色位置',period:'故事时间跨段或跨日',arrival:'角色到场',departure:'角色离场',
       contact:'发生远程联络',free_cadence:'自由历法已满三个正文楼',manual:'手动更新'};
     const reason = (entry.merged ? '顺延合并 · ' : '')+(reasons[entry.trigger] || '角色位置更新');
-    return {state:entry.status,reason,names:entry.names || []};
+    return {state:entry.status === 'deferred' ? 'pending' : entry.status,reason,names:entry.names || []};
   }
 
   function markPendingSwipesSkippedOnNextSend() {
@@ -218,7 +220,8 @@ export function createSubApiCastExtractor({
   function onNextUserSend() {
     const ctx = getContext?.() || {}, chat = ctx.chat || [];
     const userIndex = chat.findLastIndex(row=>readStoryFloor(row));
-    if (readStoryFloor(chat[userIndex])?.role !== 'user') return Promise.resolve({status:'none'});
+    if (readStoryFloor(chat[userIndex])?.role !== 'user' || acceptedUserRows.has(chat[userIndex])) return Promise.resolve({status:'none'});
+    acceptedUserRows.add(chat[userIndex]);
     let floorIndex = userIndex - 1;
     while (floorIndex >= 0 && !actualAssistant(chat[floorIndex])) floorIndex--;
     if (floorIndex < 0) return Promise.resolve({status:'none'});
@@ -227,19 +230,24 @@ export function createSubApiCastExtractor({
     function accept() {
       const live = getContext?.() || {};
       const entry = slot.get();
-      if (!entry || entry.row.deref() !== target.row) return {status:'none'};
-      const reason = floorTicketReason(target,live) || floorTicketReason(sent,live) || (entry.ticket && floorTicketReason(entry.ticket,live));
+      if (entry && entry.row.deref() !== target.row) return {status:'none'};
+      const reason = floorTicketReason(target,live) || floorTicketReason(sent,live) || (entry?.ticket && floorTicketReason(entry.ticket,live));
       if (reason) {
         onDiagnostic?.({chatId:target.chatId,owner:target.owner,code:'stale_ticket',message:reason});
         if (slot.get() === entry) slot.clear();
         return {status:'none'};
       }
-      if (entry.status === 'pending') {
+      const nextSend = readSettings().castOffstageSettlement === 'next_send';
+      if (!entry) {
+        if (!nextSend || extractCastBlocks(assistantStoryText(floorContent(target.row))).length) return {status:'none'};
+        return extractForLatestFloor({explicitFloorIndex:floorIndex,acceptedBy:sent,deferred:true,requireAnchorsForInitial:true});
+      }
+      if (!['pending','deferred'].includes(entry.status)) return {status:'none'};
+      if (!nextSend) {
         entry.status = 'merged';
         onSwipeStateChange?.();
         return {status:'merged',floorIndex};
       }
-      if (entry.status !== 'deferred') return {status:'none'};
       slot.clear();
       return extractForLatestFloor({force:true,deferred:true,explicitFloorIndex:floorIndex,previousText:entry.previousText,
         requestedTrigger:entry.trigger,acceptedBy:sent});
@@ -535,7 +543,7 @@ export function createSubApiCastExtractor({
       }
     });
 
-    activeJob = {serial,ticket,floorIndex:targetFloorIndex,abortController,promise:runPromise,accepted:force,
+    activeJob = {serial,ticket,floorIndex:targetFloorIndex,abortController,promise:runPromise,accepted:force || deferred,
       awaitingDecision:!force && settlement !== 'direct'};
     return runPromise;
   }
