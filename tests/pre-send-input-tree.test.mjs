@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFile} from 'node:fs/promises';
+import {createBaselineEngine} from '../src/baseline.js';
 import {foldSemanticTree} from '../src/semantic-place-tree.js';
 import {buildPreSendMessages,semanticFloorContext} from '../src/pre-send-semantic.js';
 import {buildLocalSemanticCandidates,selectSemanticPlace} from '../src/pre-send-local-places.js';
@@ -61,4 +63,23 @@ test('旧片区和本轮点名片区各保留周边，纯行政名允许沿下�
   assert.deepEqual(new Set(observed.map(p=>p[0])),new Set(['east','city']));
   assert.ok(rows.some(row=>row.segments.join('·')==='东街·东门'));
   assert.ok(rows.some(row=>row.segments.join('·')==='港城市·大会堂'));
+});
+
+test('用正式行政匹配裁剪字面召回，东京都内的东京站不会唤醒京都周边，明确转到京都时仍可读', async () => {
+  const adminNodes = [
+    {id:'01001',name:'东京都',kind:'prefecture'},{id:'01002',name:'千代田区',kind:'ward',parentId:'01001'},
+    {id:'02001',name:'京都府',kind:'prefecture'},{id:'02002',name:'京都市',kind:'city',parentId:'02001'},
+  ];
+  const places = [
+    {id:'31001',name:'东京站',searchAliases:['东京'],adminNodeId:'01002'},
+    {id:'31002',name:'京都站',searchAliases:['京都'],adminNodeId:'02002'},
+  ].map(row=>({...row, nameSurfaceVersion:1,kind:'station'}));
+  const template = JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url)));
+  const engine = createBaselineEngine({...template,adminNodes});
+  const catalog = {activationCandidates:async()=>places};
+  const lastLocation = '东京都·千代田区·东京站';
+  const local = await buildLocalSemanticCandidates({engine,catalog,lastLocation,castState:{mainPlace:places[1]}});
+  assert.deepEqual(local.map(row=>row.placeId),['31001']);
+  const moved = await buildLocalSemanticCandidates({engine,catalog,lastLocation,userText:'前往京都府·京都市·京都站。'});
+  assert.deepEqual(moved.map(row=>row.placeId),['31001','31002']);
 });

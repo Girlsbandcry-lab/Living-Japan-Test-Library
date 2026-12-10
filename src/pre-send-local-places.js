@@ -12,10 +12,25 @@ const pathKey = segments => segments.map(key).join('·');
 export async function buildLocalSemanticCandidates({userText = '', lastLocation = '', castState = {}, catalog, engine, settings = {}} = {}) {
   const data = engine?.data || {};
   const visible = row => row?.id && !row.isNavigation && !row.browseOnly && publicName(row) && !catalog?.isPlaceHidden?.(row.id);
-  async function seeds(text) {
+  async function seeds(text, confirmedScene = false) {
     if (!text) return [];
     let hits;
-    if (catalog?.activationCandidates) hits = await catalog.activationCandidates([text]);
+    if (catalog?.activationCandidates) {
+      hits = await catalog.activationCandidates([text]);
+      if (hits?.length && engine?.resolveCanonicalPlaceMatchDetailed) {
+        const entry = {source:'current_user',historyIndex:0,text:confirmedScene ? 'Location：'+text : text};
+        const match = engine.resolveCanonicalPlaceMatchDetailed([entry],hits,undefined,{adminNodes:data.canonicalPlaceContexts?.adminNodes});
+        const selected = match.directPlaceIds.length ? match.directPlaceIds : match.ambiguousPlaceIds;
+        if (selected?.length) hits = hits.filter(row=>selected.includes(row.id));
+        else if (match.activeAdministrativeContext?.id) {
+          const id = match.activeAdministrativeContext.id;
+          hits = [catalog.get?.(id) || data.canonicalPlaceContexts?.adminNodes?.[id]].filter(Boolean);
+        } else {
+          // A prefix bucket is only a shortlist. Keep full public names for an unscoped new area.
+          hits = hits.filter(row => [publicName(row),...registeredAliasesOf(row)].some(name=>name && text.includes(name)));
+        }
+      }
+    }
     else if (catalog?.prepare?.prepareRequest && engine?.collectChannelEntries) {
       const match = await catalog.prepare.prepareRequest([{is_user:true,mes:text}],settings,{engine,requestType:'normal'});
       const ids = match.directPlaceIds?.length ? match.directPlaceIds : match.placeMatchDiagnostics?.ambiguousPlaceIds;
@@ -30,9 +45,9 @@ export async function buildLocalSemanticCandidates({userText = '', lastLocation 
       [publicName(row), ...registeredAliasesOf(row)].some(name => name && name.length >= 2 && text.includes(name)))
       .sort((a,b) => text.lastIndexOf(publicName(b)) - text.lastIndexOf(publicName(a))).slice(0,2);
   }
-  const [previous, current] = await Promise.all([lastLocation,userText].map(text => seeds(text).catch(() => [])));
+  const [previous, current] = await Promise.all([seeds(lastLocation,true),seeds(userText)].map(read=>read.catch(()=>[])));
   const roots = new Map();
-  for (const row of [castState.mainPlace,...previous,...current]) if (visible(row)) roots.set(row.id,row);
+  for (const row of [...(previous.length ? previous : [castState.mainPlace]),...current]) if (visible(row)) roots.set(row.id,row);
   const rows = new Map(roots), scopes = new Set();
   if (catalog?.semanticChildren || catalog?.browsePage) {
     for (const row of roots.values()) {
