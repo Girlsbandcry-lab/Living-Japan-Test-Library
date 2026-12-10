@@ -20,7 +20,7 @@ export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task
 //      request.chat copy (0 mutation to context.chat or .jsonl).
 //    - Instant zero-lag pass-through on timeout, error, or user clicking [跳过直接发].
 
-import { buildLocalSemanticCandidates, selectSemanticPlace } from './pre-send-local-places.js';
+import { buildLocalSemanticCandidates, findSemanticPlaceSeeds, selectSemanticPlace } from './pre-send-local-places.js';
 import { semanticMaterialFocus } from './pre-send-material-focus.js';
 import { buildSemanticWorldTrees, usesStageSemanticCalendar } from './pre-send-world-trees.js';
 import {hasWorldCalendar} from './world-calendar.js';
@@ -890,80 +890,75 @@ export function createPreSendFastSemanticController({
     const state = tracker?.getState?.() || {};
     const castState = state.chatId && state.chatId !== currentChatKey(ctx) ? {} : state;
     let catalog, floors;
-    function readScope(seeds) {
-      return semanticMaterialFocus(data,{mapPlaceId,mapDestination,playerText:userText,lastLocation:floors?.lastLocation,castState,catalog,seeds});
+    function readScope(seeds,mapPlace) {
+      return semanticMaterialFocus(data,{mapPlaceId,mapDestination,playerText:userText,lastLocation:floors?.lastLocation,castState,catalog,seeds,mapPlace});
     }
     function timeEntries() {
       const localChat = chat.slice(0,userIdx).concat({role:'user',mes:userText});
       return engine?.collectChannelEntries?.(localChat,'TN',settings.historyDepth ?? 4,'normal',
         {...settings,currentUserBoundary:{},skipUserLocationInput:false}) || [];
     }
-    if (hasWorldCalendar(data)) {
-      floors = semanticFloorContext({settings,chat,userIdx});
-      if (mapPlaceId) catalog = getCatalog?.() || null;
-      scope = readScope();
-      const resolved=engine.resolveRealmScene(timeEntries(),mapPlaceId || scope.focus);
-      realm=resolved.realm;
-      realmEntries=resolved.entries;
-      if (realm?.calendarSpec || realm?.calendarBase==='gregorian') {
-        const confirmed=realmEntries.filter(entry=>entry.source!=='current_user');
-        realmState=engine.resolveTimeStateDetailed(confirmed,realm).state;
-        confirmedDate=confirmedRealmDate(realmState.date,realm);
-      }
-    }
-    const freeCalendar = usesStageSemanticCalendar(engine?.data,realm);
-    if (!retry && !freeCalendar && settings.preSendSemanticTrigger !== 'always' &&
-        !semanticCue(visibleWithoutGeo, {explicitPlace:hasExplicitGeoComment}) &&
-        !semanticCue(progressionInput, {explicitPlace:hasExplicitGeoComment})) {
-      const status = hasExplicitGeoComment ? 'passthrough_explicit_comment' : 'no_trigger';
-      lastRunDiagnostics = {applied:false,status,latencyMs:0};
-      return {status,...view(),diagnostics:lastRunDiagnostics};
-    }
-
-    // Reuse cached fast-semantic resolution on Swipe / Regenerate of the exact same user input sentence!
+    const hasRealms = hasWorldCalendar(data);
     const detachedChat = ctx.chat?.[userIdx] ? undefined : chat;
     const ticket = capturePreSendFloorTicket(ctx,userIdx,{chat:detachedChat,sequence,timelineKey});
     const targetProblem = () => floorTicketReason(ticket,getContext?.() || {},{chat:detachedChat,sequence:runSerial});
-    let slotResolved;
-    try { slotResolved = resolveSubApiSlotConfig(settings, 'fuzzyTimePlace', ctx); }
-    catch (err) {
-      const error = String(err?.message || err);
-      lastRunDiagnostics = { applied: false, status: 'error', latencyMs: 0, error };
-      return {status:'error',error,...view(),diagnostics:lastRunDiagnostics};
-    }
-    if (cacheWorld !== engine?.data?.materialLibrary) {
-      sameSentenceCache.clear();
-      cacheWorld = engine?.data?.materialLibrary;
-    }
-    floors = semanticFloorContext({settings,chat,userIdx,freeCalendar,realmEntries});
-    scope ||= readScope();
-    if (confirmedDate) floors.realmDate=confirmedDate;
-    const sliceMode = sliceModeOf(settings);
-    const sceneChoices = peerSceneChoices(settings);
-    const sceneMenuKey = JSON.stringify(sceneChoices);
-    const cacheKey = JSON.stringify([ticket.chatId,ticket.owner, userIdx, slotResolved.binding, semanticUserText, comments, mapPlaceId,
-      settings.currentUserBoundary, excluded, sliceMode, freeCalendar, data.boardId,realm,floors,castState.mainPlace?.id,castState.fullStageLabel,castState.mainLocationLabel,
-      settings.adultPlacesMode,settings.layers,settings.groups,settings.packages]);
-    if (retry) {
-      const c = sameSentenceCache.get(cacheKey);
-      const changedYear = c && Object.hasOwn(c.record.sceneHint,'dateYear') && calibrateSemanticClock(c.record.resolvedTime,
-        {chat,userIdx,input:c.input,settings,freeCalendar,realmAnchor:realm ? realmState?.date || {} : undefined,paceSignal:c.record.preSendPace?.paceSignal}).dateYear !== c.record.sceneHint.dateYear;
-      if (!c || changedYear || (progressionInput && progressionInput !== c.progressionInput)) {
-        lastRunDiagnostics = { applied: false, status: 'cache_miss', latencyMs: 0 };
-        return {status:'cache_miss',...view(),diagnostics:lastRunDiagnostics};
+
+    function prepareRequest() {
+      const freeCalendar = usesStageSemanticCalendar(engine?.data,realm);
+      if (!retry && !freeCalendar && settings.preSendSemanticTrigger !== 'always' &&
+          !semanticCue(visibleWithoutGeo, {explicitPlace:hasExplicitGeoComment}) &&
+          !semanticCue(progressionInput, {explicitPlace:hasExplicitGeoComment})) {
+        const status = hasExplicitGeoComment ? 'passthrough_explicit_comment' : 'no_trigger';
+        lastRunDiagnostics = {applied:false,status,latencyMs:0};
+        return {response:{status,...view(),diagnostics:lastRunDiagnostics}};
       }
-      rememberSentence(cacheKey, c);
-      let record = c.record;
-      if (record.peerQuotaScene && c.sceneMenuKey !== sceneMenuKey) {
-        record = {...record};
-        delete record.peerQuotaScene;
+
+      let slotResolved;
+      try { slotResolved = resolveSubApiSlotConfig(settings, 'fuzzyTimePlace', ctx); }
+      catch (err) {
+        const error = String(err?.message || err);
+        lastRunDiagnostics = { applied: false, status: 'error', latencyMs: 0, error };
+        return {response:{status:'error',error,...view(),diagnostics:lastRunDiagnostics}};
       }
-      const cachedHit = applySceneCalibration(view,record,0,true);
-      lastRunDiagnostics = cachedHit.diagnostics;
-      return cachedHit;
+      if (cacheWorld !== engine?.data?.materialLibrary) {
+        sameSentenceCache.clear();
+        cacheWorld = engine?.data?.materialLibrary;
+      }
+      floors = semanticFloorContext({settings,chat,userIdx,freeCalendar,realmEntries});
+      scope ||= readScope();
+      if (confirmedDate) floors.realmDate=confirmedDate;
+      const sliceMode = sliceModeOf(settings);
+      const sceneChoices = peerSceneChoices(settings);
+      const sceneMenuKey = JSON.stringify(sceneChoices);
+      const cacheKey = JSON.stringify([ticket.chatId,ticket.owner, userIdx, slotResolved.binding, semanticUserText, comments, mapPlaceId,
+        settings.currentUserBoundary, excluded, sliceMode, freeCalendar, data.boardId,realm,hasRealms ? scope.region : null,floors,castState.mainPlace?.id,castState.fullStageLabel,castState.mainLocationLabel,
+        settings.adultPlacesMode,settings.layers,settings.groups,settings.packages]);
+      if (retry) {
+        const c = sameSentenceCache.get(cacheKey);
+        const changedYear = c && Object.hasOwn(c.record.sceneHint,'dateYear') && calibrateSemanticClock(c.record.resolvedTime,
+          {chat,userIdx,input:c.input,settings,freeCalendar,realmAnchor:realm ? realmState?.date || {} : undefined,paceSignal:c.record.preSendPace?.paceSignal}).dateYear !== c.record.sceneHint.dateYear;
+        if (!c || changedYear || (progressionInput && progressionInput !== c.progressionInput)) {
+          lastRunDiagnostics = { applied: false, status: 'cache_miss', latencyMs: 0 };
+          return {response:{status:'cache_miss',...view(),diagnostics:lastRunDiagnostics}};
+        }
+        rememberSentence(cacheKey, c);
+        let record = c.record;
+        if (record.peerQuotaScene && c.sceneMenuKey !== sceneMenuKey) {
+          record = {...record};
+          delete record.peerQuotaScene;
+        }
+        const cachedHit = applySceneCalibration(view,record,0,true);
+        lastRunDiagnostics = cachedHit.diagnostics;
+        return {response:cachedHit};
+      }
+
+      sameSentenceCache.delete(cacheKey);
+      return {freeCalendar,slotResolved,cacheKey,sliceMode,sceneChoices,sceneMenuKey};
     }
 
-    sameSentenceCache.delete(cacheKey);
+    // 普通公历的无触发与重试直接返回，不启动状态栏或计时器。
+    let prepared = hasRealms ? null : prepareRequest();
+    if (prepared?.response) return prepared.response;
 
     const startedAt = Date.now();
     const timeoutSec = normalizeFastSemanticTimeoutSec(settings.preSendFastSemanticTimeoutSec);
@@ -990,17 +985,45 @@ export function createPreSendFastSemanticController({
       timer,
       settle: settleRace,
     };
-    showStatusBar();
-
     let attemptedRequest = false;
     const taskPromise = (async () => {
       try {
+        let placeSeeds;
+        if (hasRealms) {
+          floors = semanticFloorContext({settings,chat,userIdx});
+          catalog = getCatalog?.() || null;
+          scope = readScope();
+          const currentPlaceKnown = mapPlaceId ? scope.focus?.id===mapPlaceId : scope.explicitPlaceIds.includes(scope.focus?.id);
+          if (catalog && !currentPlaceKnown) {
+            const selected = mapPlaceId && catalog.resolve ? await Promise.resolve(catalog.resolve(mapPlaceId)).catch(()=>null) : null;
+            if (selected) scope = readScope(undefined,selected);
+            else {
+              placeSeeds = await findSemanticPlaceSeeds({userText:explicitMaterialText,lastLocation:floors.lastLocation,catalog,engine,settings});
+              scope = readScope(placeSeeds);
+            }
+            if (abortController.signal.aborted || targetProblem()) return {status:'aborted'};
+          }
+          const resolved=engine.resolveRealmScene(timeEntries(),scope.focus || mapPlaceId);
+          realm=resolved.realm;
+          realmEntries=resolved.entries;
+          if (realm?.calendarSpec || realm?.calendarBase==='gregorian') {
+            const confirmed=realmEntries.filter(entry=>entry.source!=='current_user');
+            realmState=engine.resolveTimeStateDetailed(confirmed,realm).state;
+            confirmedDate=confirmedRealmDate(realmState.date,realm);
+          }
+        }
+        if (!prepared) {
+          prepared = prepareRequest();
+          if (prepared.response) return prepared.response;
+        }
+        const {freeCalendar,slotResolved,cacheKey,sliceMode,sceneChoices,sceneMenuKey} = prepared;
+        showStatusBar();
         if (catalog === undefined) catalog = getCatalog?.() || null;
         const cast = semanticCastFacts({settings,state:castState,input:userText,recent:floors.texts});
         const [setting,local] = await Promise.all([
           readSemanticWorldSetting(storeData,getBoard?.(),ctx),
           freeCalendar ? [] : buildLocalSemanticCandidates({userText:explicitMaterialText,lastLocation:floors.lastLocation,castState,catalog,engine,settings,
-            onSeeds:seeds=>{ scope=readScope(seeds); }}),
+            seeds:placeSeeds,onSeeds:seeds=>{ if (!hasRealms) scope=readScope(seeds); }}),
         ]);
         const focusRegion = scope.region;
         let storyState;

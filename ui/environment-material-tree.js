@@ -30,7 +30,7 @@ export function addEnvironmentTree(data, nodes, packageNodes, readingOnly) {
     return parentId;
   }
   for (const category of categories) {
-    if (category.environmentKind==='subject') continue;
+    if (category.environmentKind==='subject' && !parents.has(category.id)) continue;
     if (!category.parentId) directory(category,'','layer:'+category.layer);
     else if (category.layer === 'EV') directory(category,'',materialCategoryNodeId(category.parentId));
     else if (!readingOnly && category.environmentKind==='folder') {
@@ -43,18 +43,23 @@ export function addEnvironmentTree(data, nodes, packageNodes, readingOnly) {
     const chain = categoryPath(library,subject.categoryId), root = chain[0], category = chain.at(-1);
     const isWeather = subject.layer === 'TN';
     const directoryId = categoryKey(subject);
-    const topSubject = !category.parentId && category.environmentKind==='subject';
+    const multiEntry = counts.get(directoryId) > 1;
+    const topSubject = !multiEntry && !parents.has(category.id) && !category.parentId && category.environmentKind==='subject';
     const merge = topSubject || counts.get(directoryId) === 1 && !parents.has(category.id) && subject.name === category.name && category !== root;
     let parentId = materialCategoryNodeId(root.id);
     if (topSubject) parentId='layer:'+subject.layer;
     else if (isWeather) {
       parentId=regionBranch(root,subject.regionId);
       for (const subcategory of chain.slice(1,merge ? -1 : undefined)) parentId = directory(subcategory,subject.regionId,parentId).id;
-    } else parentId = merge ? materialCategoryNodeId(category.parentId) : directoryId;
+    } else {
+      const parent = category.parentId ? materialCategoryNodeId(category.parentId) : 'layer:EV';
+      parentId = merge ? parent : directory(category,'',parent).id;
+    }
     const id = merge ? directoryId : 'environment-subject:'+subject.id;
     if (merge) nodes.delete(id);
     const node = add({id, name:subject.name, layer:subject.layer, kind:'material-subject', type:isWeather ? '环境词条' : '活动词条',
-      categoryId:category.id, regionId:subject.regionId, parentId, environmentSubject:subject, sliceIds:[], bodyControls:[],
+      categoryId:category.id, regionId:subject.regionId, parentId, environmentSubject:subject,
+      showEventRegion:!isWeather && multiEntry && category.environmentKind==='subject', sliceIds:[], bodyControls:[],
       terms:[category.name,...(category.searchAliases || [])], control:group(category.id,isWeather ? subject.regionId : '')});
     const entries = subject.base ? [{fragment:subject.base,title:'常设基底'},...subject.slices] : subject.slices;
     for (const {fragment,title} of entries) {

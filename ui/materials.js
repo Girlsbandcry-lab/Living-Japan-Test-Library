@@ -477,7 +477,7 @@ export function mountMaterials(ui) {
     if (!library) return '';
     const regionId = node.regionId || node.bodyRegionId || model.path(node.id).find(p => p.kind === 'material-region')?.regionId || '';
     if (!regionId) return node.layer === 'TN' ? '' : '';
-    if (regionId === MATERIAL_ANY_REGION_ID) return node.layer === 'TN' ? '通用·不限地域' : '';
+    if (regionId === MATERIAL_ANY_REGION_ID) return node.layer === 'TN' || node.showEventRegion ? '通用·不限地域' : '';
     return library.regions?.[regionId]?.name || regionId;
   }
 
@@ -579,7 +579,7 @@ export function mountMaterials(ui) {
       : node.packageId && (desktop || ownProse || node.kind !== 'material-category'));
     const action = pick ? 'data-material-pick' : canReadRow ? 'data-material-read' : 'data-material-focus';
     const pickHTML = pick ? `<input class="lj-material-pick" type="checkbox" data-material-pick="${esc(node.id)}" ${selected ? 'checked' : ''} aria-label="选择${esc(node.name)}本篇正文">` : '';
-    const regionLabel = currentMode === 'search' ? nodeRegionBadge(node) : '';
+    const regionLabel = currentMode === 'search' || node.showEventRegion ? nodeRegionBadge(node) : '';
     const regionPill = regionLabel ? `<span class="lj-material-region-pill">${esc(regionLabel)}</span>` : '';
     const wake = node.layer === 'TN' && node.environmentSubject ? tnWakeMode(library.categories[node.categoryId],node.regionId,materialRegionPath(library,node.regionId).map(region=>region.id)) : null;
     const wakeNames = {auto_regional:'随地区时令',keyword_or_bound:'提词／关联唤醒'};

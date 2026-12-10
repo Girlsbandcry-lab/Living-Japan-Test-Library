@@ -239,9 +239,10 @@ export function environmentConditionForm(fragment,layer,spec,{part='all'}={}) {
     }
     if (calendar && Object.keys(calendar).length) {next.calendar=calendar;delete next.clearCalendar;}
     else if (fragment.calendar) {delete next.calendar;next.clearCalendar=true;}
-    if (layer==='EV') {
-      const byDate=row=>Boolean(row.calendar?.start || row.conditions?.startDate || row.conditions?.months?.length || row.conditions?.daysOfMonth?.length || row.conditions?.monthParts?.length);
-      if (byDate(next)!==byDate(fragment)) next.dateTrigger=byDate(next);
+    if (event && Boolean(next.calendar?.start)!==Boolean(fragment.calendar?.start)) next.dateTrigger=Boolean(next.calendar?.start);
+    if (layer==='EV' && slice && next.dateTrigger && !next.calendar?.start) {
+      const dateLimited=conditions=>Boolean(conditions.startDate || conditions.months?.length || conditions.monthParts?.length || conditions.daysOfMonth?.length);
+      if (dateLimited(c) && !dateLimited(next.conditions)) next.dateTrigger=false;
     }
     return next;
   }

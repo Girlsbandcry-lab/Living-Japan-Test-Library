@@ -98,6 +98,10 @@ test('新建的 EV 正式会期交本地日历取稿，清空后再由剧情选�
   assert.equal(reset.calendar,undefined);
   assert.equal(reset.clearCalendar,true);
   assert.throws(()=>materialSchedule({schedule:'冬至之月第2个叶曜'},null,{...spec,weekMode:'none'}),/会期/);
+  const monthRule={...fragment,dateTrigger:true,conditions:{months:[6]}};
+  const period=environmentConditionForm(monthRule,'EV',spec,{part:'slice'});
+  assert.equal(period.apply({...values(period),months:['7']}).dateTrigger,true);
+  assert.equal(period.apply({...values(period),months:[]}).dateTrigger,false);
   const official={...dated,dateTrigger:false,eventPreview:{...dated.eventPreview,venueScopes:[{area:['北境'],anchors:['北厅'],names:['剧社俗称']}]}};
   const edit=environmentConditionForm(official,'EV',spec,{part:'event'});
   const changed=edit.apply({...values(edit),placeNames:'北厅\n西厅'});

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { buildSemanticWorldTrees, semanticWorkDirectory } from '../src/pre-send-world-trees.js';
-import { materialPackageId } from '../src/material-library.js';
+import { materialPackageId, selectMaterialFragments } from '../src/material-library.js';
 import { createSharedMaterials } from '../src/shared-materials.js';
 import { addUserDataToData } from '../src/baseline.js';
 
@@ -18,10 +18,10 @@ test('日本活动只发当前地区可用的无日期主体，未知地区限�
   const directory = addUserDataToData({...runtime,usesOfficialJapanEvents:true,sharedMaterials:official.registration()});
   const settings={...directory.defaultSettings,adultPlacesMode:'preset'};
   const {eventList,seasonWeather,eventIdsByTitle} = buildSemanticWorldTrees(directory,settings);
-  const undated = release.fragments.filter(f => !f.calendar?.start && !f.conditions?.months?.length);
+  const undated = release.fragments.filter(f => !f.calendar?.start && !f.dateTrigger);
   const applicable=undated.filter(f=>f.regionId==='@any');
-  assert.equal(undated.length,317);
-  assert.equal(applicable.length,299);
+  assert.equal(undated.length,321);
+  assert.equal(applicable.length,302);
   const regions=Object.fromEntries(release.fragments.map(f=>[f.id,f.regionId]));
   const origins=ids=>ids.flatMap(id=>directory.materialLibrary.fragments[id].officialEventSourceId || []);
   const visible=[...eventIdsByTitle.values()].flat();
@@ -42,7 +42,7 @@ test('新增情境活动、用户停用与空分类正文均使用当前登记�
     {id:'empty',categoryId:'events',title:'空槽',ownBody:true,body:''},
     {id:'custom',categoryId:'events',title:'自编活动',ownBody:true,body:'手工内容'},
     ...[{daysOfMonth:[6]},{startDate:'01-01',endDate:'01-02'},{monthParts:[1]}].map((conditions,i)=>({
-      id:'d'+i,categoryId:'events',title:'固定前置'+i,body:'日历',conditions,
+      id:'d'+i,categoryId:'events',title:'固定前置'+i,body:'日历',conditions,dateTrigger:true,
     })),
   ]);
   assert.match(buildSemanticWorldTrees(data).eventList,/交换旧书日｜自编活动/u);
@@ -176,15 +176,41 @@ test('会期按独立活动主体和当前开关处理，未定期习俗的纯�
     ['base','河灯会·常设',{}],['fixed','河灯会·固定会期',{calendar:{start:{month:2,weekday:0,ordinal:2}}}],
     ['boat','游船日·夜航',{calendar:{dayPart:'night'},conditions:{weatherTypes:['clear']}}],
     ['club','聚会·活动在场',{eventPreview:{planning:{floatingSession:true,dates:[{start:{month:5,day:1},end:{month:5,day:10}}]}}}],
-    ['bound','龙灯日',{conditions:{months:[13]}}],['plan','王生日',{eventPreview:{planning:{dates:[{start:{month:3,day:2},end:{month:3,day:3}}]}}}],
+    ['bound','龙灯日',{conditions:{months:[13]},dateTrigger:true}],['plan','王生日',{eventPreview:{planning:{dates:[{start:{month:3,day:2},end:{month:3,day:3}}]}}}],
   ].map(([id,title,extra])=>({id,title,regionId:'@any',categoryId:'ev',body:'原文',...extra}));
   const data=dataFor([category],rows);
-  assert.deepEqual([...buildSemanticWorldTrees(data).eventIdsByTitle.keys()],['游船日','聚会']);
+  assert.deepEqual([...buildSemanticWorldTrees(data).eventIdsByTitle.keys()],['游船日','聚会','王生日']);
   const enabled=buildSemanticWorldTrees(data,{packages:{[materialPackageId('fixed')]:false}});
   assert.deepEqual(enabled.eventIdsByTitle.get('河灯会'),['base']);
-  assert.equal(enabled.eventIdsByTitle.has('王生日'),false);
+  assert.deepEqual(enabled.eventIdsByTitle.get('王生日'),['plan']);
 });
 
+
+test('旧格式完整月日既免发又本地取用，明确关闭、场馆限制、新版切片和仅限月份仍可由剧情选择',()=>{
+  const precise={months:[6],daysOfMonth:[5]}, period={startDate:'06-04',endDate:'06-06'};
+  const fields=[
+    ['legacy','每月测试节',precise],['range','旧式节期',period],
+    ['month','六月可遇活动',{months:[6]}],['off','点名才来',precise,{dateTrigger:false}],
+    ['venue','场馆当日',precise,{eventPreview:{placeNames:['旧剧场']}}],
+    ['slice','新写的本月切片',precise,{environmentRole:'slice'}],
+    ['newRange','新写的日期切片',period,{environmentRole:'slice'}],
+  ];
+  const data=dataFor([{id:'E',layer:'EV',name:'习俗'}],fields.map(([id,title,conditions,extra])=>({
+    id,title,regionId:'@any',categoryId:'E',conditions,body:'测试正文',...extra})));
+  data.materialLibrary.regions={};data.materialLibrary.places={};data.materialLibrary.bindings={};
+  data.packages=Object.values(data.materialLibrary.fragments).map(f=>({id:materialPackageId(f.id),layer:'EV',materialFragmentId:f.id,body:f.body}));
+  const settings={masterEnabled:true}, realm={realmId:'gregorian',calendarBase:'gregorian'};
+  const tree=buildSemanticWorldTrees(data,settings,realm);
+  assert.deepEqual([...tree.eventIdsByTitle.keys()],['六月可遇活动','点名才来','场馆当日','新写的本月切片','新写的日期切片']);
+  const run=(day,ids,venues)=>selectMaterialFragments({data,settings,activeRealm:realm,storyState:{date:{year:2026,month:6,day}},
+    semanticEventIds:ids,eventVenueIds:new Set(venues),blockReason:()=>null,resolveBody:pkg=>({body:pkg.body})}).diagnostics.selected.map(row=>row.id);
+  assert.deepEqual(new Set(run(5)),new Set(['legacy','range']));
+  assert.deepEqual(run(6),['range']);
+  assert.deepEqual(run(7),[]);
+  assert.ok(run(5,undefined,['venue']).includes('venue'));
+  assert.ok(run(5,tree.eventIdsByTitle.get('新写的本月切片')).includes('slice'));
+  assert.ok(!run(7,tree.eventIdsByTitle.get('新写的本月切片')).includes('slice'));
+});
 
 test('母界通用、祖先与本地区均可供未隔离自定义界域选用；隔离后保留本界通用与界内地区',()=>{
   const rows=[

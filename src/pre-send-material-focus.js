@@ -5,7 +5,7 @@ import { personalPlaceRecord } from './place-identities.js';
 import { semanticDestinationText } from './pre-send-semantic.js';
 
 // LJ-QUEUE-3.3-SCOPE: scope the menu to this turn's destination or the last confirmed scene.
-export function semanticMaterialFocus(data, {mapPlaceId, mapDestination, playerText = '', lastLocation, castState = {}, catalog, seeds} = {}) {
+export function semanticMaterialFocus(data, {mapPlaceId, mapDestination, playerText = '', lastLocation, castState = {}, catalog, seeds, mapPlace} = {}) {
   const places = data.canonicalPlaceContexts;
   const library = data.materialLibrary;
   const read = scenePlaceReader(data);
@@ -19,7 +19,7 @@ export function semanticMaterialFocus(data, {mapPlaceId, mapDestination, playerT
   const arrived = destination ? named || seeds?.current?.find(row=>completePlaceNames(row).some(name=>destination.includes(name))) :
     exact(named) ? named : seeds?.current?.find(exact);
   const last = castState.hasMainStage !== false && castState.mainPlace;
-  const picked = lookup(mapPlaceId) || match(mapDestination) ||
+  const picked = mapPlace || lookup(mapPlaceId) || seeds?.current?.find(row=>row.id===mapPlaceId) || match(mapDestination) ||
     (mapDestination && seeds?.current?.find(row=>completePlaceNames(row).some(name=>mapDestination.includes(name))));
   const focus = picked || arrived || match(lastLocation) || seeds?.previous?.[0] ||
     last || match(castState.hasMainStage !== false && (castState.fullStageLabel || castState.mainLocationLabel));

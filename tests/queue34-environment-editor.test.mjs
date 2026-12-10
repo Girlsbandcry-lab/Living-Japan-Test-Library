@@ -6,7 +6,9 @@ import {createBoardRuntime} from '../src/board-runtime.js';
 import {createSession} from '../src/session.js';
 import {createUserStore} from '../src/storage.js';
 import {buildEnvironmentSubjects} from '../src/environment-material-subjects.js';
-import {materialCategoryNodeId,materialPackageId} from '../src/material-library.js';
+import {buildSemanticWorldTrees} from '../src/pre-send-world-trees.js';
+import {materialCategoryNodeId,materialPackageId,selectMaterialFragments} from '../src/material-library.js';
+import {summarizeCategoryContent,commitPendingMaterials} from '../ui/place-materials.js';
 import {createMaterialEditor} from '../ui/material-editor.js';
 import {buildMaterialsModel} from '../ui/materials.js';
 
@@ -81,6 +83,35 @@ test('活动主体会期、场馆与新片绑定，旧片仅更新作者本次�
   assert.deepEqual(f.subject('林地集市').environmentSubject.slices[0].fragment.eventPreview.placeNames,['风亭','市场街']);
 });
 
+test('作者保存无会期活动，轻语义只见一个主体，回传后本地按六月、晚间和已关切片取稿',async()=>{
+  const f=await fixture(), name='街边临时演出';
+  f.set({id:'add-slice',tab:'subject',values:{subjectName:name}},{id:'save',values:{sliceTitle:'六月篇',body:'六月稿',months:'6'}});
+  await f.editor.add({name:'活动',layer:'EV'});
+  f.set({id:'add-slice'},{id:'save',values:{sliceTitle:'晚间篇',body:'晚间稿',startTime:'18:00',endTime:'23:00'}});
+  await f.editor.editEnvironment(f.subject(name));
+  const {slices}=f.subject(name).environmentSubject, [june,night]=['六月篇','晚间篇'].map(title=>slices.find(s=>s.title===title).fragment);
+  assert.ok(!june.dateTrigger && !night.dateTrigger);
+  const data=f.session.engine.data,settings={...data.defaultSettings,adultPlacesMode:'preset'};
+  const realm={realmId:'gregorian',calendarBase:'gregorian'};
+  const tree=buildSemanticWorldTrees(data,settings,realm);
+  const ids=tree.eventIdsByTitle.get(name);
+  assert.deepEqual(new Set(ids),new Set([june.id,night.id]));
+  assert.equal(tree.eventList.split(name).length,2);
+  assert.doesNotMatch(tree.eventList,/六月篇|晚间篇/);
+  const fromEngine=(month,hour,selected)=>selectMaterialFragments({data,settings,activeRealm:{realmId:'gregorian'},semanticEventIds:selected,
+    storyState:{date:{year:2026,month,day:4},clockEndpoint:{hour,minute:0,minutes:hour*60}},
+    blockReason:()=>null,resolveBody:pkg=>({body:data.materialTextRecords['P/'+pkg.id]?.body || ''})}).diagnostics.selected.map(row=>row.id);
+  assert.deepEqual(fromEngine(6,19,undefined),[]);
+  assert.deepEqual(fromEngine(6,11,ids),[june.id]);
+  assert.deepEqual(fromEngine(7,19,ids),[night.id]);
+  assert.deepEqual(fromEngine(7,11,ids),[]);
+  const muted=buildSemanticWorldTrees(data,{...settings,packages:{[materialPackageId(june.id)]:false}},realm);
+  assert.deepEqual(muted.eventIdsByTitle.get(name),[night.id]);
+  f.set({id:'event'},{id:'save',values:{schedule:'6月第2个星期五'}},{id:'save'});
+  await f.editor.editEnvironment(f.subject(name));
+  assert.equal(buildSemanticWorldTrees(f.session.engine.data,settings,realm).eventIdsByTitle.has(name),false);
+});
+
 test('修改内置单片的展示属性保留原始正文与日期和天气条件',()=>{
   const source=createBaselineEngine(structuredClone(raw)).data.materialLibrary;
   const slice=Object.values(source.fragments).find(f=>f.builtin && f.conditions?.startDate && f.conditions.weatherTypes?.length);
@@ -88,4 +119,30 @@ test('修改内置单片的展示属性保留原始正文与日期和天气条�
   const data=createBaselineEngine(structuredClone(raw),{materialLibrary:{fragments:{[slice.id]:{id:slice.id,categoryId:slice.categoryId,displayTitle:'个人展示名'}}}}).data;
   const stored=data.materialLibrary.fragments[slice.id];
   assert.equal(stored.body,slice.body);assert.deepEqual(stored.conditions,slice.conditions);assert.deepEqual(stored.calendar,slice.calendar);
+});
+
+test('同一活动各地区的基底仍可按原包号挂接定位，改本地标题和正文不改另一地区',async()=>{
+  const f=await fixture(),api=f.session.runtime;
+  const library=f.store.read().materialLibrary;
+  const regions={harbor:{name:'北港'},village:{name:'北村'}};
+  const category={id:'market',name:'夜市',layer:'EV',environmentKind:'subject'};
+  const piece=(id,name)=>({id,categoryId:'market',title:'夜市',subjectName:'夜市',regionId:id,body:name,conditions:{},environmentRole:'base'});
+  const fragments={harbor:piece('harbor','港口原文'),village:piece('village','村落原文')};
+  await api.saveMaterialLibrary({...library,regions,categories:{market:category},fragments});
+  const draft={bindings:[],materials:{pending:['market']}};commitPendingMaterials(draft);
+  assert.deepEqual(draft.bindings,[{categoryId:'market',enabled:true}]);
+  function find(key,readingOnly=false){
+    const model=buildMaterialsModel(f.session.engine,{readingOnly}),entry=model.packageNodes.get(materialPackageId(key));
+    return model.nodes.get(entry.parentId);
+  }
+  for(const key of Object.keys(regions)) assert.equal(find(key,true).environmentSubject.base.id,key);
+  const node=find('harbor');
+  f.set({id:'save',values:{subjectName:'北港鱼市',baseBody:'个人港口稿'}});
+  await f.editor.editEnvironment(node);
+  assert.equal(find('harbor').name,'北港鱼市');
+  assert.equal(find('village').name,'夜市');
+  assert.equal(f.session.engine.data.materialLibrary.categories.market.name,'夜市');
+  assert.equal(f.session.engine.data.materialLibrary.fragments.village.body,'村落原文');
+  assert.equal(f.store.read().livingJapanTextOverrides.records['P/'+materialPackageId('harbor')].body,'个人港口稿');
+  assert.equal(summarizeCategoryContent(f.session.engine).get(draft.bindings[0].categoryId).subCount,2);
 });

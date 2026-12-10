@@ -30,6 +30,15 @@ test('天气大类内按有稿地域浏览，单主体切片直达；活动摘�
     piece('west','march','@any','夏季巡游·西场','西场正文',{weekdays:[4]});
     fragments.east.calendar={start:{month:7,day:23},end:{month:7,day:24}};
     fragments.east.dateTrigger=true;
+    category('archive','夜间活动',null,'EV');
+    for(const [cat,parent] of [['market-root',null],['market-in','archive']]) {
+      category(cat,'夜市',parent,'EV');categories[cat].environmentKind='subject';
+      for(const region of ['upper','lower']){
+        const key=cat+'-'+region;
+        piece(key,cat,region,'夜市','对应'+region+'原文');
+        Object.assign(fragments[key],{subjectName:'夜市',environmentRole:'base'});
+      }
+    }
     const settings={masterEnabled:true,layers:{},packages:{},groups:{}};
     const config={extensionUi:{interfaceMode:'author'},materialLibrary:{categories:{},fragments:{}}};
     const regions={upper:{id:'upper',name:'雾森'},lower:{id:'lower',name:'内湾',parentId:'upper'},empty:{id:'empty',name:'无人区'}};
@@ -37,6 +46,7 @@ test('天气大类内按有稿地域浏览，单主体切片直达；活动摘�
     const calls=[],engine={data,normalizeSettings:()=>settings,normalizeTextOverrides:()=>({records}),editableVariantsForPackage:()=>[]};
     const ui={layout,state:{page:'package'},engine,showPage:async()=>true,notify:()=>{},getEntityForPackage:()=>null,
       async refresh(){Object.assign(categories.snow,config.materialLibrary.categories.snow);materials.render();},
+      materialEditor:{editEnvironment:async node=>{calls.push(['edit',node.environmentSubject.base.id]);}},
       openReader:async(entity,pkg)=>{calls.push([environmentReadingSubject(data,entity),pkg]);return true;},
       bridge:{store:{read:()=>config},session:{runtime:{saveSettings:async next=>Object.assign(settings,next),
         saveMaterialLibrary:async library=>{config.materialLibrary=library;}},refresh:async()=>{}}}};
@@ -86,6 +96,25 @@ test('天气大类内按有稿地域浏览，单主体切片直达；活动摘�
     ok(blank,'被清空的作者正文仍在只看更改');
     blank.querySelector('[data-material-read]').click();await advance();ok(calls.at(-1)[1]===cleared,'打开空稿原包可恢复正文');
     ok(await materials.locate(cleared),'隐藏空区域的正文包从外部可定位最近分类');
+    modified.checked=false;modified.dispatchEvent(new Event('change',{bubbles:true}));await advance();
+    for(const view of ['simple','author']){
+      config.extensionUi.interfaceMode=view;materials.render();
+      for(const [cat,parent] of [['market-root',null],['market-in','archive']]){
+        await enter('layer:EV');if(parent)await enter(id(parent));await enter(id(cat));
+        ok(rows().length===2,'顶层与嵌套活动均可进入两个地区');
+        for(const [region,label] of [['lower','内湾'],['upper','雾森']]){
+          const key=cat+'-'+region,pkg=materialPackageId(key);
+          ok(await materials.locate(pkg),'引用原片段编号定位地区活动');
+          const row=rows().find(r=>r.classList.contains('selected'));
+          ok(row?.querySelector('.lj-material-region-pill')?.textContent===label,'只定位选中的地区 '+label);
+          row.querySelector('[data-material-read]').click();await advance();
+          ok(calls.at(-1)[1]===pkg && calls.at(-1)[0].packageIds.length===1,'阅读只打开本地区原稿');
+          const edit=row.querySelector('[data-material-action="edit-environment"]');
+          if(view==='author'){edit.click();await advance();ok(calls.at(-1)[1]===key,'编辑按钮指向本地区原稿');}
+          else ok(!edit,'日常模式仅阅读');
+        }
+      }
+    }
   },{},{waitForFrames:true});
   assert.deepEqual(results,layouts.map(()=>'ok'));
 });

@@ -134,7 +134,8 @@ export function createEnvironmentEditor(ui) {
         const name=draft.subjectName.trim();
         if(!name) throw Error('请填写词条主体名称');
         const fields=creating ? {...category,name} : {id:category.id};
-        if(!creating && category.environmentKind==='subject' && category.name!==name) fields.name=name;
+        if(!creating && category.environmentKind==='subject' && category.name!==name &&
+          !subjects().some(other=>other.categoryId===category.id && other.id!==subject.id)) fields.name=name;
         const words=lines(draft.activationKeywords);
         if(layer==='TN' && !same(words,category.activationKeywords || [])) fields.activationKeywords=words;
         if(layer==='TN' && (creating || draft.wakeMode!==initialWake || draft.regionId!==region)){
@@ -157,7 +158,7 @@ export function createEnvironmentEditor(ui) {
           const slice=result.id==='edit-slice' && slices.find(s=>s.fragment.id===draft.pieceId);
           const prev=slice?.fragment;
           const initial=prev || {id:crypto.randomUUID(),categoryId:category.id,title:'',subjectName:name,environmentRole:'slice',
-            conditions:{},...(sample.calendar && {calendar:sample.calendar}),...(sample.eventPreview && {eventPreview:sample.eventPreview}),...(sample.dateTrigger && {dateTrigger:true})};
+            conditions:{},...(sample.calendar && {calendar:sample.calendar}),...(sample.eventPreview && {eventPreview:sample.eventPreview}),...(sample.calendar?.start && sample.dateTrigger && {dateTrigger:true})};
           const edited=await sliceDialog({...initial,regionId:draft.regionId},category,slice?.title || '',name,false);
           if(edited?.deleted) return;
           if(!edited) continue;

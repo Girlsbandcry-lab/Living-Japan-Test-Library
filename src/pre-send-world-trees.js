@@ -1,4 +1,4 @@
-import { categoryPath, cleanMaterialDisplayTitle, materialRegionPath, materialCategoryControls, materialLayerGroupId, materialPackageId } from './material-library.js';
+import { categoryPath, cleanMaterialDisplayTitle, materialHasDateTrigger, materialRegionPath, materialCategoryControls, materialLayerGroupId, materialPackageId } from './material-library.js';
 import { isSharedMaterialId } from './material-identifiers.js';
 import { isHiddenPlace } from './place-hidden.js';
 import { placeIntroduction, shortPlaceIntroduction } from './place-metadata.js';
@@ -37,13 +37,6 @@ export function semanticWorkDirectory(board, composed) {
 }
 
 // LJ-QUEUE33-SUBJECT-DIRECTORY: only adopted prose can be selected by the model and resolved locally.
-function hasCivilDate(fragment) {
-  const {calendar, conditions = {}, eventPreview} = fragment;
-  return Boolean(calendar?.start || calendar?.additionalDates?.length ||
-    (!eventPreview?.planning?.floatingSession && eventPreview?.planning?.dates?.length) ||
-    conditions.startDate || conditions.endDate || conditions.months?.length || conditions.daysOfMonth?.length || conditions.monthParts?.length);
-}
-
 const ordinaryWeather = new Set(['clear','cloudy','breeze','rain','rainstorm','light_rain','steady_rain','heavy_rain',
   'snow','light_snow','heavy_snow','snow_cover','typhoon_approach','typhoon','post_typhoon','strong_wind','not_raining']);
 
@@ -102,9 +95,12 @@ function compactMaterials(index, data, settings, context) {
     const {layer,controls,category} = row;
     if (settings.layers?.[layer]===false || settings.groups?.[materialLayerGroupId(layer)]===false ||
         controls.some(key=>settings.groups?.[key]===false)) continue;
-    const fragments = row.fragments.filter(fragment=>(settings.packages?.[materialPackageId(fragment.id)] ?? fragment.defaultEnabled)!==false &&
+    const enabled = row.fragments.filter(fragment=>(settings.packages?.[materialPackageId(fragment.id)] ?? fragment.defaultEnabled)!==false &&
       allowed(fragment,category));
-    if (!fragments.length || row.dated && fragments.some(hasCivilDate)) continue;
+    // A formal event date covers its subject. A slice's month or venue planning window only limits when that slice fits.
+    if (row.dated && enabled.some(fragment=>fragment.calendar?.start)) continue;
+    const fragments = row.dated ? enabled.filter(fragment=>!materialHasDateTrigger(fragment,layer)) : enabled;
+    if (!fragments.length) continue;
     byLayer[layer].push({...row,fragments});
     for (const fragment of fragments) included.push(fragment.id);
   }

@@ -478,6 +478,16 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
 }
 
 
+export function materialHasDateTrigger(fragment,layer) {
+  if (fragment.dateTrigger!==undefined) return fragment.dateTrigger===true;
+  if (layer!=='EV' || fragment.environmentRole || fragment.calendar?.start) return false;
+  const venue=fragment.eventPreview;
+  if (venue?.placeNames?.length || venue?.venueScopes?.length || venue?.venueTypeIds?.length || venue?.planning) return false;
+  // Older event packages stored a complete festival date in the same fields now used for optional slice windows.
+  const c=fragment.conditions || {};
+  return Boolean(c.startDate && c.endDate || c.months?.length && c.daysOfMonth?.length);
+}
+
 const selectionIndexes = new WeakMap();
 function selectionIndex(data, library) {
   const previous = selectionIndexes.get(data);
@@ -491,7 +501,7 @@ function selectionIndex(data, library) {
     if (!byCategory.has(f.categoryId)) byCategory.set(f.categoryId, []);
     byCategory.get(f.categoryId).push(f);
     if (regionalCategories.has(f.categoryId)) regional.push(f);
-    if (f.dateTrigger || f.eventPreview?.placeNames?.length || f.eventPreview?.venueScopes?.length) dated.push(f);
+    if (materialHasDateTrigger(f,library.categories[f.categoryId]?.layer) || f.eventPreview?.placeNames?.length || f.eventPreview?.venueScopes?.length) dated.push(f);
   }
   const packages = new Map(), placePackages = new Map();
   for (const item of data.packages) {
@@ -726,7 +736,8 @@ export function selectMaterialFragments({ data, settings, activeRealm, semanticE
       const regionMatches = localEvent || fragment.regionId === MATERIAL_ANY_REGION_ID || regionIds.includes(fragment.regionId) ||
         activeRealm?.isolationRegionIds?.includes(fragment.regionId) || regionUnspecified;
       const wakesByRegion = category.layer==='TN' && tnWakeMode(category,fragment.regionId,focusRegions)==='auto_regional';
-      const calendar = Boolean(context.dateOnly && (category.layer!=='TN' || wakesByRegion) && (fragment.dateTrigger || localEvent));
+      const byDate=context.dateOnly && materialHasDateTrigger(fragment,category.layer);
+      const calendar = Boolean(context.dateOnly && (category.layer!=='TN' || wakesByRegion) && (byDate || localEvent));
       const regional = wakesByRegion && !context.dateOnly && !context.keywordOnly && !context.attachedOnly;
       if (!attached && !regional && !keyword && !calendar) continue;
       if (context.dateOnly && fragment.eventPreview?.requiresYear && !storyState?.date?.year) continue;
@@ -741,7 +752,7 @@ export function selectMaterialFragments({ data, settings, activeRealm, semanticE
       const phase = event ? event.phase : fragment.calendar && materialCalendarPhase(fragment.calendar,calendarWindowState(fragment.conditions,state),data.calendarSegments,fragment.title);
       const closedBranch = pausedBranch(category,context.climateRegionId);
       const blocker = (closedBranch && 'control_group_off:'+closedBranch) || blockReason(item) || ((attached && (context.canonical || fragment.categoryId === matchedCatId ? links.some(b => b.enabled === false) : !links.some(b => b.enabled !== false))) ? 'binding_off' : null);
-      if (localEvent && !fragment.dateTrigger && phase?.stage === 'after') continue;
+      if (localEvent && !byDate && phase?.stage === 'after') continue;
       const window = context.semanticOnly && event?.phase?.stage === 'before'
         ? evaluateConditionWindow(fragment.conditions,state || {},{allowPartialDate:true,allowUnknownWeather:true})
         : event ? event.window || {matched:false,reason:event.reason} : evaluateConditionWindow(fragment.conditions,state || {},{allowPartialDate:true});

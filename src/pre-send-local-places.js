@@ -10,9 +10,11 @@ const key = value => foldSmartKey(value,{compactSpaces:true});
 const pathKey = segments => segments.map(key).join('·');
 
 // LJ-3.2-LOCAL-PLACES: expand only the last confirmed scene and the areas named in this turn.
-export async function buildLocalSemanticCandidates({userText = '', lastLocation = '', castState = {}, catalog, engine, settings = {}, onSeeds} = {}) {
+const visibleCandidate = (row,catalog) => row?.id && !row.isNavigation && !row.browseOnly && publicName(row) && !catalog?.isPlaceHidden?.(row.id);
+
+export async function findSemanticPlaceSeeds({userText = '', lastLocation = '', catalog, engine, settings = {}} = {}) {
   const data = engine?.data || {};
-  const visible = row => row?.id && !row.isNavigation && !row.browseOnly && publicName(row) && !catalog?.isPlaceHidden?.(row.id);
+  const visible = row => visibleCandidate(row,catalog);
   async function seeds(text, confirmedScene = false) {
     if (!text) return [];
     let hits;
@@ -47,6 +49,13 @@ export async function buildLocalSemanticCandidates({userText = '', lastLocation 
       .sort((a,b) => text.lastIndexOf(publicName(b)) - text.lastIndexOf(publicName(a))).slice(0,2);
   }
   const [previous, current] = await Promise.all([seeds(lastLocation,true),seeds(userText)].map(read=>read.catch(()=>[])));
+  return {previous,current};
+}
+
+export async function buildLocalSemanticCandidates(options = {}) {
+  const {castState = {},catalog,engine,onSeeds} = options;
+  const data=engine?.data || {}, visible=row=>visibleCandidate(row,catalog);
+  const {previous,current}=options.seeds || await findSemanticPlaceSeeds(options);
   onSeeds?.({previous,current});
   const roots = new Map();
   for (const row of [...(previous.length ? previous : [castState.mainPlace]),...current]) if (visible(row)) roots.set(row.id,row);
