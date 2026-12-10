@@ -941,8 +941,16 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
 
     const tap = node => {
       const rect = node.getBoundingClientRect();
-      const hit = document.elementFromPoint(rect.left + rect.width/2, rect.top + rect.height/2);
+      const hitAtButton = () => document.elementFromPoint(rect.left + rect.width/2, rect.top + rect.height/2);
+      const hit = hitAtButton();
       check(hit && node.contains(hit), '手机提醒按钮无法点中：' + node.className);
+      // On touch hardware the pointer leaves before the compatibility click is dispatched.
+      const touch = (target,type) => target.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId:4,bubbles:!['pointerenter','pointerleave'].includes(type)}));
+      touch(entry.control,'pointerenter');
+      touch(hit,'pointerdown');
+      touch(hit,'pointerup');
+      touch(entry.control,'pointerleave');
+      check(node.contains(hitAtButton()),'触屏松手后点击目标消失：'+node.className);
       hit.click();
     };
     for (const theme of ['day','night']) {

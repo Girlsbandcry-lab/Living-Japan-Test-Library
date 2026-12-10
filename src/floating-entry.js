@@ -626,8 +626,14 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   }
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) on(button, type, finish);
   for (const type of ['pointerup', 'pointercancel']) on(document, type, finish);
-  on(control, 'pointerenter', () => { hovered = true; reveal(); showSpeech(false); });
-  on(control, 'pointerleave', () => { hovered = false; if (!focused) hideSpeech(); scheduleIdle(); });
+  on(control, 'pointerenter', event => {
+    if (event.pointerType === 'touch') return;
+    hovered = true; reveal(); showSpeech(false);
+  });
+  on(control, 'pointerleave', event => {
+    if (event.pointerType === 'touch') return;
+    hovered = false; if (!focused) hideSpeech(); scheduleIdle();
+  });
   on(control, 'focusin', () => { focused = true; reveal(); showSpeech(false); });
   on(control, 'focusout', event => { focused = control.contains(event.relatedTarget); if (!focused && !hovered) hideSpeech(); scheduleIdle(); });
   on(document, 'pointerdown', event => {
