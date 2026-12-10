@@ -827,13 +827,13 @@ export function createPreSendFastSemanticController({
       lastRunDiagnostics = { applied: false, status: 'error', latencyMs: 0, error };
       return { status: 'error', error, diagnostics: lastRunDiagnostics };
     }
-    if (cacheWorld !== engine?.data) {
+    if (cacheWorld !== engine?.data?.materialLibrary) {
       sameSentenceCache.clear();
-      cacheWorld = engine?.data;
+      cacheWorld = engine?.data?.materialLibrary;
     }
     const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar});
     const sliceMode = sliceModeOf(settings);
-    const cacheKey = JSON.stringify([currentChatKeyFromContext(ctx), userIdx, slotResolved.binding, originalUserText, sliceMode, freeCalendar, floors]);
+    const cacheKey = JSON.stringify([currentChatKeyFromContext(ctx), userIdx, slotResolved.binding, originalUserText, sliceMode, freeCalendar, engine?.data?.boardId, floors]);
     if (retry) {
       const c = sameSentenceCache.get(cacheKey);
       const changedYear = c && Object.hasOwn(c.record.sceneHint,'dateYear') && calibrateSemanticClock(c.record.resolvedTime,
