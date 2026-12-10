@@ -19,11 +19,11 @@ function declaredScene(text) {
   return Object.fromEntries(structuredSceneFields(card).filter(f=>['time','location','weather'].includes(f.kind)).map(f=>[f.kind,f.value]));
 }
 
-function recentFloors(chat,index,readRowsAt) {
+function recentFloors(chat,index,readRowsAt,isTimelineFloor) {
   const floors = [];
   for (let i=index-1; i>=0 && floors.length<6; i--) {
     const floor = readStoryFloor(chat[i]);
-    if (floor?.role !== 'assistant' || !castNarrative(floor.text)) continue;
+    if (floor?.role !== 'assistant' || isTimelineFloor?.(i) === false || !castNarrative(floor.text)) continue;
     const saved = readRowsAt?.(i);
     floors.unshift({index:i,scene:declaredScene(floor.text),local:floor.text.includes(LOCAL_CAST_NOTE),
       rows:saved?.length ? saved : parseLatestCastFromText(floor.text)});
@@ -173,10 +173,10 @@ async function characterCircles(characters, anchors, catalog, data, signal, know
 }
 
 export async function postReplyMaterials({chat=[],floorIndex,worldContext={},castState={},anchors=[],cardInfo={},
-  previousRows=[],replyText,readRowsAt,catalog,data,signal}) {
+  previousRows=[],replyText,readRowsAt,isTimelineFloor,catalog,data,signal}) {
   const target = readStoryFloor(chat[floorIndex]);
   const landed = assistantStoryText(replyText ?? (target?.role === 'assistant' ? target.text : ''));
-  const history = recentFloors(chat,floorIndex,readRowsAt);
+  const history = recentFloors(chat,floorIndex,readRowsAt,isTimelineFloor);
   const inline = extractCastBlocks(landed).filter(block=>!block.includes(CAST_TAG_INTERNAL_NOTE)).at(-1);
   const perspective = perspectiveOf(sceneSentences(landed));
   const eventText = perspective.visible.map(s=>s.replace(quotes,'')).join('\n');

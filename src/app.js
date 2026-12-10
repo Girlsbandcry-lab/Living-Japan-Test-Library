@@ -268,6 +268,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     store,
     context: readContext,
     inspectWorldbook,
+    timelineKey: index=>castTracker?.timelineKey?.(index),
     getCastMainContext: turn => castTracker?.mainContext(turn),
     canCapturePersonalPlaces: !packages?.required,
     workshop,
@@ -277,7 +278,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       if (reason === 'stopped') subApiCastExtractor?.cancelForGeneration?.();
       else subApiCastExtractor?.cancelActive?.();
     },
-    onChange: ({type, guardKind, guardFloor, hasDate, generationMeta, requestType}) => {
+    onChange: ({type, guardKind, guardFloor, hasDate, generationMeta, requestType, mutation, index}) => {
       if (type === 'generation-guard') {
         entry.setGuardSummary?.({kind:guardKind, floor:guardFloor, hasDate});
         return;
@@ -294,6 +295,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       } else if (type === 'user-message-sent') {
         void subApiCastExtractor?.onNextUserSend?.();
       } else if (type === 'chat-mutated') {
+        castTracker?.syncTimeline?.({mutation,index});
         fastSemanticController?.cancelIfTargetChanged?.();
         subApiCastExtractor?.cancelIfTargetChanged?.();
       }
@@ -303,7 +305,9 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
         const replyChanged = ['chat-mutated', 'reply-received', 'generation-ended'].includes(type);
         const waitForInline = castReadsInline() && replyChanged;
         const reuseGeneration = !waitForInline && (type === 'reply-received' || type === 'generation-ended');
-        void castRefreshScheduler.queue(waitForInline ? INLINE_CAST_IDLE_MS : CAST_REFRESH_DELAY_MS,reuseGeneration);
+        const changedBranch = type === 'chat-mutated' && ['swipe','swipe-delete','delete'].includes(mutation);
+        void castRefreshScheduler.queue(changedBranch ? 0 : waitForInline ? INLINE_CAST_IDLE_MS : CAST_REFRESH_DELAY_MS,
+          changedBranch || reuseGeneration);
         if (type === 'generation-ended' && subApiCastExtractor) {
           void subApiCastExtractor.onGenerationEnded(generationMeta,{interactive:true});
         }
@@ -399,6 +403,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       },
     });
     fastSemanticController = createPreSendFastSemanticController({
+      timelineKey: index=>castTracker?.timelineKey?.(index),
       onDiagnostic,
       document,
       getBoard: () => board,

@@ -1,7 +1,8 @@
 import {buildCastMainContext} from './cast-main-context.js';
 import {stripStandaloneCastTags} from './cast-prompt-rule.js';
 import {landedCastScene} from './cast-offstage-schedule.js';
-import {stripEjsTemplates} from './sub-api-text.js';
+import {stripEjsTemplates,redactCredentialText} from './sub-api-text.js';
+import {castDigest,castScopeKey,castSwipeSlot,createCastTimeline,readSwipeExtra,storeSwipeExtra} from './cast-timeline.js';
 import {currentChatKey,rememberCastFooterWrite} from './sub-api-floor-ticket.js';
 import { editAssistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
 import { anchorDraftId, readAnchorDraft } from './cast-anchor-draft.js';
@@ -44,16 +45,17 @@ export function extractCastBlocks(rawText) {
 
 export const CAST_TAG_INTERNAL_NOTE = '[后台自动附记（正文勿输出）：仅记录近期角色客观位置与动向，故事内人物不可跨空间知晓非同地点角色动态]';
 
+const safeCastText = text => redactCredentialText(stripEjsTemplates(text));
 const lifeFields = ['relation','nextPlan','personalTask','taskCompleted','taskProgress','reunionPending','lastSceneEventFloor','lastAssessedFloor','lastUpdatedFloor','lastSeenPlace','leaveSnapshot'];
 function lifeDetails(row) {
   const fields = {};
   for (const key of lifeFields) {
     const value = row[key];
-    if (typeof value === 'string') fields[key] = stripEjsTemplates(value);
+    if (['relation','nextPlan','personalTask','taskProgress','lastSeenPlace'].includes(key) && typeof value === 'string') fields[key] = safeCastText(value);
     else if ((['lastUpdatedFloor','lastSceneEventFloor','lastAssessedFloor'].includes(key) && Number.isInteger(value)) || (['taskCompleted','reunionPending'].includes(key) && typeof value === 'boolean')) fields[key] = value;
     else if (key === 'leaveSnapshot' && Number.isInteger(value?.floorIndex)) {
       fields[key] = {floorIndex:value.floorIndex};
-      for (const field of ['time','place','status','relation','personalTask','partingNote']) fields[key][field] = stripEjsTemplates(value[field] || '');
+      for (const field of ['time','place','status','relation','personalTask','partingNote']) fields[key][field] = safeCastText(value[field] || '');
     }
   }
   return fields;
@@ -66,38 +68,33 @@ function disclosureBodyKey(text) {
   for (let i=0;i<story.length;i++) hash = Math.imul(hash ^ story.charCodeAt(i),16777619);
   return story.length + '/' + (hash >>> 0).toString(36);
 }
-export function recordCastDisclosure(msg, markers) {
-  const floor = readStoryFloor(msg);
-  if (floor?.role !== 'assistant' || !markers || !Object.keys(markers).length) return;
-  const extra = msg.extra ||= {};
-  const bySwipe = extra.livingJapanCastDisclosure ||= {};
-  bySwipe[msg.swipe_id ?? 0] = {body:disclosureBodyKey(floor.text),markers};
+export function recordCastDisclosure(msg, markers, timelineKey = '') {
+  const floor=readStoryFloor(msg);
+  if (floor?.role!=='assistant' || !markers || !Object.keys(markers).length) return;
+  const clean=Object.create(null);
+  for (const [name,m] of Object.entries(markers)) {
+    if (!m || typeof m!=='object') continue;
+    clean[safeCastText(name)]={throughFloor:Number.isInteger(m.throughFloor) ? m.throughFloor : -1,trailEnd:safeCastText(m.trailEnd),
+      completedTask:safeCastText(m.completedTask),nextPlan:safeCastText(m.nextPlan)};
+  }
+  storeSwipeExtra(msg,'livingJapanCastDisclosure',{body:disclosureBodyKey(floor.text),markers:clean,timelineKey});
 }
 
 export function readFloorSettlementReceipt(msg) {
-  const saved = msg?.extra?.livingJapanCastLife?.[msg.swipe_id ?? 0];
-  return saved?.receipt && saved.hash === computeAssistantFloorSignature(msg)?.split(':').at(-1) ? saved.receipt : null;
+  const saved=readSwipeExtra(msg,'livingJapanCastLife');
+  return saved?.receipt && saved.hash===computeAssistantFloorSignature(msg)?.split(':').at(-1) ? saved.receipt : null;
 }
 
-export function attachFloorLife(msg, rows, signature, receipt = null) {
-  const records = rows.map(row => ({name:row.name,...lifeDetails(row)})).filter(row => Object.keys(row).length > 1);
-  if (!records.length && !receipt) return () => {};
-  const oldExtra = msg.extra;
-  const extra = msg.extra ||= {};
-  const old = extra.livingJapanCastLife;
-  const swipe = msg.swipe_id ?? 0;
-  const saved = {...old,[swipe]:{hash:signature.split(':').at(-1),records,...(receipt ? {receipt} : {})}};
-  extra.livingJapanCastLife = saved;
-  return () => {
-    if (extra.livingJapanCastLife !== saved) return;
-    if (old === undefined) delete extra.livingJapanCastLife;
-    else extra.livingJapanCastLife = old;
-    if (!oldExtra && msg.extra === extra && !Object.keys(extra).length) delete msg.extra;
-  };
+export function attachFloorLife(msg, rows, signature, receipt = null, timelineKey = '') {
+  const records=rows.map(row=>({name:safeCastText(row.name),...lifeDetails(row)})).filter(row=>Object.keys(row).length>1);
+  if (!records.length && !receipt && !timelineKey) return ()=>{};
+  const cleanReceipt=receipt && {status:safeCastText(receipt.status),trigger:safeCastText(receipt.trigger),
+    names:(receipt.names || []).map(safeCastText),merged:Boolean(receipt.merged)};
+  return storeSwipeExtra(msg,'livingJapanCastLife',{hash:signature.split(':').at(-1),records,timelineKey,...(cleanReceipt ? {receipt:cleanReceipt} : {})});
 }
 
 function savedFloorLife(msg, sig, rows) {
-  const saved = msg?.extra?.livingJapanCastLife?.[msg.swipe_id ?? 0];
+  const saved = readSwipeExtra(msg,'livingJapanCastLife');
   if (!saved || saved.hash !== sig.split(':').at(-1) || !Array.isArray(saved.records)) return null;
   const byName = new Map(saved.records.map(r => [r.name,r]));
   return rows.map(row => ({...row,...lifeDetails(byName.get(row.name) || {})}));
@@ -105,9 +102,10 @@ function savedFloorLife(msg, sig, rows) {
 
 function cleanCastRows(rows) {
   return (Array.isArray(rows) ? rows : []).filter(Boolean).map(row => {
-    const clean = {...row,...lifeDetails(row)};
+    const clean = lifeDetails(row);
+    for (const flag of ['isPresent','isUnknown','isManual']) if (typeof row[flag]==='boolean') clean[flag]=row[flag];
     for (const field of ['name','rawPlace','placePath','rawPath','subSpace','remark','status']) {
-      if (typeof clean[field] === 'string') clean[field] = stripEjsTemplates(clean[field]);
+      if (typeof row[field] === 'string') clean[field] = safeCastText(row[field]);
     }
     return clean;
   }).filter(row => String(row.name || '').trim());
@@ -479,10 +477,10 @@ function writePersistedSubCastSnapshots(subApiSnapshots) {
     const chatEntries = [...subApiSnapshots.entries()].slice(-12);
     for (const [chatId, floorMap] of chatEntries) {
       const floorsObj = {};
-      const floorEntries = [...floorMap.entries()].sort((a, b) => a[0] - b[0]).slice(-24);
+      const floorEntries = [...floorMap.entries()].sort((a, b) => a[0] - b[0]).slice(-10);
       for (const [floorIdx, sigMap] of floorEntries) {
         const sigsObj = {};
-        for (const [sig, rec] of [...sigMap.entries()].slice(-3)) {
+        for (const [sig, rec] of sigMap.entries()) {
           sigsObj[sig] = { rows: rec.rows, updatedAt: rec.updatedAt || 0 };
         }
         if (Object.keys(sigsObj).length) floorsObj[String(floorIdx)] = sigsObj;
@@ -531,6 +529,7 @@ function writePersistedCastOverrides(chatOverrides) {
 // Per-floor snapshot & rollback manager for <ljworld_cast> + Sub-API background cast snapshots + local character fallback + manual add/remove/rebind.
 export function createCastFloorTracker({ getContext, getCatalog, getEngine, getStore, getSettings, getPrepareRequest, persistSubSnapshots = true, onChange = () => {} }) {
   const floorCache = new Map();
+  const timeline = createCastTimeline();
   // Sub-API per-floor snapshots keyed by chatId -> Map<floorIndex, Map<floorSig, { rows, updatedAt }>>
   const subApiSnapshots = new Map();
   if (persistSubSnapshots) {
@@ -546,12 +545,12 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
           for (const [sig, rec] of Object.entries(sigsObj)) {
             if (Array.isArray(rec?.rows) && rec.rows.length) {
               const rows = cleanCastRows(rec.rows);
-              if (rows.length) sigMap.set(sig, { rows, updatedAt: Number(rec.updatedAt) || 0 });
+              if (rows.length) sigMap.set(/^(?:v2|legacy):/.test(sig) ? sig : 'legacy:'+castDigest(sig), { rows, updatedAt: Number(rec.updatedAt) || 0 });
             }
           }
           if (sigMap.size) floorMap.set(fIdx, sigMap);
         }
-        if (floorMap.size) subApiSnapshots.set(chatId, floorMap);
+        if (floorMap.size) subApiSnapshots.set(chatId.startsWith('scope:') ? chatId : castScopeKey(chatId), floorMap);
       }
     }
   }
@@ -572,7 +571,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       }
     }
   }
-  let latestState = {
+  const emptyState = {
     chatId: '',
     floorIndex: -1,
     clockLabel: '',
@@ -592,6 +591,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     hasAnchorWorldbookEntry: false,
     sourceKind: 'empty',
   };
+  let latestState={...emptyState}, syncedScope='', syncedTip='';
   let refreshSerial = 0;
   let activeBooks = createCastBookCache(), bookIdentity;
   const pathCache = createCastPathCache();
@@ -639,9 +639,9 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
   }
 
   function snapshotScope(ctx, chatKey = currentChatKey(ctx)) {
-    if (ctx.groupId != null && ctx.groupId !== '') return JSON.stringify(['group',String(ctx.groupId),chatKey]);
+    if (ctx.groupId != null && ctx.groupId !== '') return castScopeKey(JSON.stringify(['group',String(ctx.groupId),chatKey]));
     const card = ctx.characters?.[ctx.characterId]?.avatar || ctx.characterId;
-    return card != null && card !== '' ? JSON.stringify(['character',String(card),chatKey]) : chatKey;
+    return castScopeKey(card != null && card !== '' ? JSON.stringify(['character',String(card),chatKey]) : chatKey);
   }
 
   function subSnapshotsFor(chatKey) {
@@ -682,45 +682,108 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     }
   }
 
-  function snapshotAt(sigMap, msg, sig) {
-    if (sigMap.has(sig)) return sigMap.get(sig);
-    // Upgrade an older saved signature only against its current floor.
-    if (!msg || sig !== computeAssistantFloorSignature(msg)) return null;
-    const legacy = computeAssistantFloorSignature(msg,true);
-    const record = sigMap.get(legacy);
-    if (record) { sigMap.delete(legacy); sigMap.set(sig,record); }
-    return record;
+  function selectedTimeline(ctx=getContext?.() || {}) {
+    return timeline.select(ctx.chat || [],snapshotScope(ctx));
   }
 
-  function lookupAssistantFloorRows(chatKey, floorIndex, rawMsg) {
-    const floor = readStoryFloor(rawMsg);
-    if (floor?.role !== 'assistant') return null;
-    const mesText = floor.text;
-    if (/ljworld_cast/i.test(mesText)) {
-      // LJ-R58-CAST-FLOOR: an equal-length swipe can change the cast while keeping the entire tail.
-      let rows = floorCache.get(mesText);
-      if (!rows) {
-        rows = parseLatestCastFromText(mesText);
-        if (floorCache.size > 80) floorCache.clear();
-        floorCache.set(mesText, rows);
-      }
-      if (rows.length) {
-        if (!mesText.includes('后台自动附记')) return {rows,sourceKind:'cast_tag'};
-        const sig = computeAssistantFloorSignature(rawMsg);
-        const cached = subApiSnapshots.get(chatKey)?.get(floorIndex)?.get(sig);
-        return {rows:cached?.rows || savedFloorLife(rawMsg,sig,rows) || rows,sourceKind:'sub_api'};
-      }
-    }
-    const floorMap = subApiSnapshots.get(chatKey);
-    const sigMap = floorMap?.get(floorIndex);
-    if (sigMap?.size) {
-      const sig = computeAssistantFloorSignature(rawMsg);
-      const snap = sig ? snapshotAt(sigMap,rawMsg,sig) : null;
-      if (snap?.rows?.length) {
-        return { rows: snap.rows, sourceKind: 'sub_api' };
-      }
+  function timelineSelection() {
+    const view=selectedTimeline();
+    return {timelineKey:i=>i<0 ? view.scope : view.steps[i]?.key || '',isTimelineFloor:i=>Boolean(view.steps[i]?.valid)};
+  }
+
+  function timelineKey(index) {
+    const view=selectedTimeline();
+    return index<0 ? view.scope : view.steps[index]?.key || '';
+  }
+
+  function isTimelineFloor(index) {
+    return Boolean(selectedTimeline().steps[index]?.valid);
+  }
+
+  function snapshotKey(msg,sig,step) {
+    return 'v2:'+step.parent+':'+castSwipeSlot(msg)+':'+castDigest(sig.replace(/^sw\d+:/u,''));
+  }
+
+  function snapshotAt(sigMap,msg,sig,step) {
+    if (!msg || !sig || !step) return null;
+    const key=snapshotKey(msg,sig,step);
+    if (sigMap?.has(key)) return sigMap.get(key);
+    if (!step.valid || !sigMap || sig!==computeAssistantFloorSignature(msg)) return null;
+    // Old caches have no ancestor. Promote only the currently selected, still valid floor.
+    for (const previous of [sig,computeAssistantFloorSignature(msg,true)]) {
+      const legacy='legacy:'+castDigest(previous);
+      const record=sigMap.get(legacy);
+      if (record) {sigMap.delete(legacy);sigMap.set(key,record);return record;}
     }
     return null;
+  }
+
+  function syncTimeline({mutation,index}={}) {
+    const ctx=getContext?.() || {}, chat=ctx.chat || [], key=currentChatKey(ctx);
+    if (mutation==='swipe-delete' && Number.isInteger(index?.messageId)) {
+      const slots=timeline.deleteSwipe(chat[index.messageId],index.swipeId);
+      const stored=subApiSnapshots.get(snapshotScope(ctx))?.get(index.messageId);
+      if (slots && stored) {
+        for (const key of stored.keys()) if (!slots.has(key.split(':').at(-2))) stored.delete(key);
+        if (persistSubSnapshots) writePersistedSubCastSnapshots(subApiSnapshots);
+      }
+    }
+    const view=selectedTimeline(ctx), scope=view.scope;
+    trimSnapshots(scope,view);
+    if (mutation==='delete') pruneRolledBackOverrides(scope,overridesFor(key),chat);
+    if (scope===syncedScope && view.tip===syncedTip && mutation!=='delete') return latestState;
+    ++refreshSerial;
+    const sameOwner=scope===syncedScope || (!syncedScope && currentBookIdentity(ctx)===bookIdentity);
+    const anchors=sameOwner ? latestState.anchoredCharacters || [] : [];
+    const floorIndex=view.ai.findLast(i=>view.steps[i].valid && lookupAssistantFloorRows(scope,i,chat[i],view)) ?? -1;
+    const rows=listPreviousFloorRows(chat.length,{chatId:key}), last=view.ai.findLast(i=>view.steps[i].valid);
+    const scene=last==null ? {} : landedCastScene(readStoryFloor(timeline.selectedMessage(chat[last]))?.text || '');
+    const fallback=overridesFor(key).suppressFallback ? [] : anchors.map(a=>({name:a.name,rawPlace:a.home?.path || a.hangouts?.[0]?.path || '位置待确认'}));
+    const characters=(rows.length ? rows : fallback).map(row=>{
+      const rawPath=row.rawPlace || row.placePath || '位置待确认';
+      return {...lifeDetails(row),id:foldSmartKey(row.name,{compactSpaces:true}),name:row.name,status:row.status || '',
+        rawPath,shortLabel:row.isPresent ? scene.mainLocationLabel || '在场' : rawPath.split('·').at(-1),
+        isPresent:Boolean(row.isPresent),isUnknown:row.isUnknown ?? isUnknownPathKeyword(rawPath),subSpace:row.subSpace || '',remark:row.remark || ''};
+    });
+    latestState={...emptyState,...scene,chatId:key,floorIndex,anchoredCharacters:anchors,characters,
+      hasActiveCard:sameOwner && latestState.hasActiveCard,hasAnchorWorldbookEntry:sameOwner && latestState.hasAnchorWorldbookEntry,
+      sourceKind:rows.length ? 'sub_api' : characters.length ? 'local_fallback' : 'empty'};
+    syncedScope=scope;syncedTip=view.tip;
+    sceneCache=undefined;
+    onChange(latestState);
+    return latestState;
+  }
+
+  function trimSnapshots(scope,view) {
+    const floors=subApiSnapshots.get(scope);
+    if (!floors) return;
+    const keep=new Set(view.ai.slice(-10));
+    let changed=false;
+    for (const index of floors.keys()) {
+      if (!keep.has(index)) {floors.delete(index);changed=true;}
+    }
+    if (changed && persistSubSnapshots) writePersistedSubCastSnapshots(subApiSnapshots);
+  }
+
+  function lookupAssistantFloorRows(scope,floorIndex,rawMsg,view) {
+    const step=view.steps[floorIndex];
+    if (step?.role!=='assistant') return null;
+    rawMsg=timeline.selectedMessage(rawMsg);
+    const sig=computeAssistantFloorSignature(rawMsg), floorMap=subApiSnapshots.get(scope);
+    const cached=snapshotAt(floorMap?.get(floorIndex),rawMsg,sig,step);
+    if (cached) return {...cached,sourceKind:'sub_api'};
+    if (!step.valid) return null;
+    const mesText=readStoryFloor(rawMsg)?.text || '';
+    if (!/ljworld_cast/i.test(mesText)) return null;
+    const cacheKey=castDigest(sig);
+    let rows=floorCache.get(cacheKey);
+    if (!rows) {
+      rows=parseLatestCastFromText(mesText);
+      if (floorCache.size>80) floorCache.clear();
+      floorCache.set(cacheKey,rows);
+    }
+    if (!rows.length) return null;
+    return mesText.includes('后台自动附记') ? {rows:savedFloorLife(rawMsg,sig,rows) || rows,sourceKind:'sub_api'} : {rows,sourceKind:'cast_tag'};
   }
 
   function currentPathContext() {
@@ -750,11 +813,14 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const ov = overridesFor(chatKey);
     const scope = snapshotScope(ctx,chatKey);
     pruneRolledBackOverrides(scope, ov, chat);
+    const view=selectedTimeline(ctx);
+    trimSnapshots(scope,view);
 
+    const visibleChat=chat.filter((_,i)=>view.steps[i]?.valid);
     const userInStory = settings.castNarrativeIdentity === 'user_in_story';
     let scenePromise, cardPromise;
     if (reuseGeneration) {
-      const last = chat.findLast(row=>readStoryFloor(row)?.role === 'assistant');
+      const last = visibleChat.findLast(row=>readStoryFloor(row)?.role === 'assistant');
       const scene = landedCastScene(readStoryFloor(last)?.text || '',engine?.data?.workCalendarBase === 'free');
       const previous = sceneCache?.identity === identity ? sceneCache.value : {};
       const label = scene.mainLocationLabel;
@@ -766,7 +832,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
         areaLabel:newPlace ? extractAreaShortLabel(place,catalog) : previous.areaLabel};
       cardPromise = getPostReplyCardInfo(ctx,{includePersona:userInStory});
     } else {
-      scenePromise = resolveCurrentMainScene({ chat, engine, settings, catalog, prepareRequest, resolveRecentPath: path => readPath(path, null, false) });
+      scenePromise = resolveCurrentMainScene({ chat:visibleChat, engine, settings, catalog, prepareRequest, resolveRecentPath: path => readPath(path, null, false) });
       cardPromise = readActiveCharacters(ctx, {includeWorldbooks:true,includePersona:userInStory})
         .catch(()=>({playableCards:[],anchoredCharacters:[],hasAnchorWorldbookEntry:false}));
       cardCache = {identity,includePersona:userInStory,promise:cardPromise};
@@ -789,7 +855,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       if (Number.isInteger(ov.clearedThroughFloor) && ov.clearedThroughFloor >= 0 && i <= ov.clearedThroughFloor) {
         break;
       }
-      const found = lookupAssistantFloorRows(scope, i, chat[i]);
+      const found = lookupAssistantFloorRows(scope,i,chat[i],view);
       if (found?.rows?.length) {
         castFloorIndex = i;
         parsedRows = found.rows;
@@ -954,6 +1020,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     }
 
     if (!current()) return latestState;
+    syncedScope=scope;syncedTip=view.tip;
     latestState = {
       chatId: chatKey,
       floorIndex: castFloorIndex >= 0 ? castFloorIndex : chat.length - 1,
@@ -1082,24 +1149,26 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const sig = computeAssistantFloorSignature(targetMsg);
     if (!sig || chatKey !== currentChatKey(ctx) || (floorSig && sig !== floorSig) ||
         readStoryFloor(targetMsg)?.role !== 'assistant' || (isCurrent && !isCurrent())) return latestState;
-    const rows = Array.isArray(rawCastOrRows)
-      ? cleanCastRows(rawCastOrRows)
-      : (parseLatestCastFromText(String(rawCastOrRows || '')).length
-          ? parseLatestCastFromText(String(rawCastOrRows || ''))
-          : parseCastLines(String(rawCastOrRows || '')));
+    let input=rawCastOrRows;
+    if (!Array.isArray(input)) {
+      const text=String(input || '');
+      const tagRows=parseLatestCastFromText(text);
+      input=tagRows.length ? tagRows : parseCastLines(text);
+    }
+    const rows=cleanCastRows(input);
     if (!rows.length) return latestState;
 
-    const floorMap = subSnapshotsFor(snapshotScope(ctx,chatKey));
+    const view=selectedTimeline(ctx), scope=view.scope, step=view.steps[floorIndex];
+    if (step?.role!=='assistant') return latestState;
+    timeline.claim(targetMsg,scope,step);
+    const floorMap=subSnapshotsFor(scope);
     let sigMap = floorMap.get(floorIndex);
     if (!sigMap) {
       sigMap = new Map();
       floorMap.set(floorIndex, sigMap);
     }
-    if (sigMap.size >= 4 && !sigMap.has(sig)) {
-      const oldestKey = sigMap.keys().next().value;
-      if (oldestKey !== undefined) sigMap.delete(oldestKey);
-    }
-    sigMap.set(sig, { rows: rows.slice(), updatedAt: Date.now() });
+    sigMap.set(snapshotKey(targetMsg,sig,step),{rows,updatedAt:Date.now()});
+    trimSnapshots(scope,view);
     if (persistSubSnapshots) writePersistedSubCastSnapshots(subApiSnapshots);
     return refresh({isCurrent,reuseGeneration:true});
   }
@@ -1109,14 +1178,14 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const ctx = getContext?.() || {};
     const chatKey = String(chatId || currentChatKey(ctx));
     if (chatKey !== currentChatKey(ctx)) return null;
-    const sigMap = subApiSnapshots.get(snapshotScope(ctx,chatKey))?.get(floorIndex);
-    const msg = ctx.chat?.[floorIndex];
-    const sig = String(floorSig || computeAssistantFloorSignature(ctx.chat?.[floorIndex]) || '').trim();
-    const cached = sigMap?.size && (sig ? snapshotAt(sigMap,msg,sig) : [...sigMap.values()].at(-1));
+    const view=selectedTimeline(ctx), step=view.steps[floorIndex], msg=timeline.selectedMessage(ctx.chat?.[floorIndex]);
+    if (step?.role!=='assistant') return null;
+    const sig=String(floorSig || computeAssistantFloorSignature(msg) || '');
+    const cached=snapshotAt(subApiSnapshots.get(view.scope)?.get(floorIndex),msg,sig,step);
     if (cached) return cached;
-    if (msg && sig && msg.extra?.livingJapanCastLife && sig === computeAssistantFloorSignature(msg)) {
-      const rows = savedFloorLife(msg,sig,parseLatestCastFromText(readStoryFloor(msg)?.text));
-      if (rows?.length) return {rows};
+    if (step.valid && sig===computeAssistantFloorSignature(msg)) {
+      const source=lookupAssistantFloorRows(view.scope,floorIndex,msg,view);
+      if (source?.sourceKind==='sub_api' && readSwipeExtra(msg,'livingJapanCastLife')) return {rows:source.rows};
     }
     return null;
   }
@@ -1128,12 +1197,13 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const scope = snapshotScope(ctx,chatKey);
     const ov = overridesFor(chatKey);
     const chat = Array.isArray(ctx.chat) ? ctx.chat : [];
+    const view=selectedTimeline(ctx);
     const startIdx = Math.min(chat.length - 1, Number(beforeFloorIndex) - 1);
     for (let i = startIdx; i >= 0; i--) {
       if (Number.isInteger(ov.clearedThroughFloor) && ov.clearedThroughFloor >= 0 && i <= ov.clearedThroughFloor) {
         break;
       }
-      const found = lookupAssistantFloorRows(scope, i, chat[i]);
+      const found = lookupAssistantFloorRows(scope,i,chat[i],view);
       if (found?.rows?.length) {
         const draft = readAnchorDraft(anchorDraftId(ctx));
         const allowed = Number.isInteger(draft?.managedThroughFloor) && i <= draft.managedThroughFloor ?
@@ -1169,21 +1239,22 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       const named = roster.filter(p=>p.name === cardName || p.aliases?.includes(cardName));
       perspectiveNames = named.length === 1 ? [named[0].name,...(named[0].aliases || [])] : [cardName];
     }
-    const history = [], disclosed = Object.create(null);
+    const history = [], disclosed = Object.create(null), view=selectedTimeline(ctx);
     const outstanding = new Set(rows.map(r=>r.name));
     let floors = 0;
     for (let i = Math.min(end,ctx.chat.length)-1; i > clearThrough; i--) {
       const msg = ctx.chat[i];
-      const receipt = msg?.extra?.livingJapanCastDisclosure?.[msg.swipe_id ?? 0];
+      if (!view.steps[i]?.valid) continue;
+      const receipt = readSwipeExtra(msg,'livingJapanCastDisclosure');
       if (floors >= 6 && !outstanding.size) break;
       if (floors >= 6 && !receipt) continue;
       const floor = readStoryFloor(msg);
       if (floor?.role !== 'assistant') continue;
-      if (receipt && receipt.body === disclosureBodyKey(floor.text)) {
+      if (receipt && (!receipt.timelineKey || receipt.timelineKey===view.steps[i].key) && receipt.body === disclosureBodyKey(floor.text)) {
         for (const [name,marker] of Object.entries(receipt.markers)) if (outstanding.delete(name)) disclosed[name] = marker;
       }
       if (floors++ >= 6) continue;
-      const snapshot = lookupAssistantFloorRows(scope,i,msg);
+      const snapshot = lookupAssistantFloorRows(scope,i,msg,view);
       if (snapshot?.rows?.length) history.unshift({floorIndex:i,rows:snapshot.rows,scene:{location:landedCastScene(floor.text).mainLocationLabel || ''}});
     }
     return buildCastMainContext({rows,history,roster,perspectiveNames:perspectiveNames.filter(Boolean),
@@ -1210,6 +1281,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
 
   return {
     getState: () => latestState,
+    timelineKey,isTimelineFloor,syncTimeline,timelineSelection,
     invalidateWorldbooks,
     readActiveCharacters,
     getPostReplyCardInfo,

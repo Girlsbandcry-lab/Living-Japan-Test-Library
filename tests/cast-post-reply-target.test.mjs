@@ -385,6 +385,27 @@ test('自由历法按真实叙事与旧跨度判断，三楼备用还要满足�
   }
 });
 
+test('自由历法以已落地叙事纠正 slow，未来约定仍安静，未满 N 的跨日留到检查楼',async()=>{
+  const f=fixture(); f.tracker.getPostReplyCardInfo=f.tracker.readActiveCharacters;
+  f.add('<time_loc>Time：红月·夜钟</time_loc>旗杆立在门边。');
+  await f.extractor.extractForLatestFloor({force:true});
+  const push=(body,sentUserInput='继续。')=>f.extractor.onGenerationEnded({
+    requestType:'normal',replyTarget:f.add('<time_loc>Time：红月·夜钟</time_loc>'+body),
+    worldContext:{calendarMode:'stage',sentUserInput,preSendPace:{paceSignal:'slow',sliceMode:'three_slices'}},
+  },{interactive:true});
+  for (const body of ['她说：“三天后，再来这里吧。”','她想起三天后的约定。','三天后，我们再来取货吧。',
+    '三天后，他会在这里吗？','时钟声好像三天后才止息。']) {
+    assert.equal((await push(body,'三天后，我们再来。')).trigger,'local',body);
+  }
+  const next=await push('三天后，守门人换上了新旗。');
+  assert.equal(next.trigger,'period');
+  await f.extractor.confirmSwipeFloor(next.floorIndex);
+  f.settings.castOffstageCadenceFloors=3;
+  assert.equal((await push('三日后，钟楼换了旗。')).trigger,'local');
+  assert.equal((await push('风吹动旗帜。')).trigger,'local');
+  assert.equal((await push('旗帜落下。')).trigger,'period');
+});
+
 test('已登记角色的本轮语义会面信号等满 N 再确认，未登记的人名不会触发',async()=>{
   const f=fixture();f.settings.castOffstageCadenceFloors=3;
   f.add('会议开始。'); await f.extractor.extractForLatestFloor({force:true});
@@ -602,4 +623,43 @@ test('隐式跨午夜、显式结束日期、24时及跨年均只进一天：实
     await f.ended(f.add('正文。\n<time_loc>\nTime：'+field+' 小雨\nLocation：东京都·东京站\n</time_loc>'));
     assert.ok(f.calls[0].map(m=>m.content).join('\n').includes(expected),field);
   }
+});
+
+test('结算途中改选祖先楼，同文同号的后楼也不能接收旧角色资料',async()=>{
+  const f=fixture();
+  const earlier=f.add('甲分支的开场');
+  const target=f.add('后续正文一样');
+  f.tracker.timelineKey=()=>String(f.ctx.chat[earlier.floorIndex].swipe_id+1);
+  const entered=Promise.withResolvers(),resume=Promise.withResolvers();
+  const run=f.extractor.extractForLatestFloor({force:true,senderOverride:async()=>{
+    entered.resolve();await resume.promise;return {content:f.response.text};
+  }});
+  await entered.promise;
+  f.ctx.chat[earlier.floorIndex].swipe_id=1;
+  resume.resolve();
+  assert.equal((await run).status,'stale_floor');
+  assert.equal(f.ctx.chat[target.floorIndex].mes,'后续正文一样');
+  assert.match(f.diagnostics.at(-1).message,/剧情分支/u);
+});
+
+test('真实账本拦下旧祖先的同文后楼，并允许重新生成后的新分支',async()=>{
+  const f=fixture();
+  const a=f.add('第一种开场'), b=f.add('莉央发来一条短信。');
+  const ledger=createCastFloorTracker({getContext:()=>f.ctx,persistSubSnapshots:false});
+  for(const field of ['timelineKey','timelineSelection','isTimelineFloor','recordSubApiFloorCast','getSubApiFloorSnapshot'])
+    f.tracker[field]=ledger[field];
+  const settle=()=>f.extractor.extractForLatestFloor({force:true});
+  const first = await settle();
+  assert.equal(f.calls.length,1,JSON.stringify(first));
+  const parent=f.ctx.chat[a.floorIndex], child=f.ctx.chat[b.floorIndex];
+  parent.swipes.push('另一种开场'); parent.swipe_id=1; parent.mes=parent.swipes[1];
+  ledger.syncTimeline({mutation:'swipe',index:a.floorIndex});
+  assert.equal((await settle()).status,'stale_floor');
+  assert.equal(f.calls.length,1);
+  assert.equal(ledger.getSubApiFloorSnapshot(b.floorIndex),null);
+  child.swipes.push('莉央发来一条短信。'); child.swipe_id=1; child.mes=child.swipes[1];
+  ledger.syncTimeline({mutation:'swipe',index:b.floorIndex});
+  await settle();
+  assert.equal(f.calls.length,2);
+  assert.ok(ledger.getSubApiFloorSnapshot(b.floorIndex)?.rows?.length);
 });

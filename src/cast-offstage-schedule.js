@@ -82,11 +82,11 @@ export function collectCastEvents(narrative, people) {
 }
 
 // Count completed assistant floors since the last paid assessment on the selected timeline.
-export function lastCastAssessment(chat, floorIndex, previousText, freeCalendar = false, contextAt = () => ({})) {
+export function lastCastAssessment(chat, floorIndex, previousText, freeCalendar = false, contextAt = () => ({}), isTimelineFloor = () => true) {
   let turns = 0, priorScene;
   const eventTexts = [], steps = [];
   for (let i = floorIndex; i >= 0; i--) {
-    if (!visibleAssistant(chat[i])) continue;
+    if (!visibleAssistant(chat[i]) || !isTimelineFloor(i)) continue;
     const text = assistantStoryText(i === floorIndex ? previousText : floorContent(chat[i]));
     for (const block of extractCastBlocks(text)) {
       if (!block.includes(CAST_TAG_INTERNAL_NOTE)) continue;
@@ -105,7 +105,8 @@ export function lastCastAssessment(chat, floorIndex, previousText, freeCalendar 
     if (candidate.dateLabel || candidate.clockLabel) priorScene = candidate;
     const capture = contextAt(i) || {};
     steps.push({floorIndex:i,scene:candidate,pace:castPaceSignal(capture.preSendPace) || castPaceSignal(capture),
-      jump:freeCalendar ? narratedJump(narrative) || narratedJump(capture.sentUserInput) : '',interactions:capture.castInteractions});
+      landedJump:freeCalendar ? narratedJump(narrative) : '',userJump:freeCalendar ? narratedJump(capture.sentUserInput) : '',
+      interactions:capture.castInteractions});
   }
   return {floorIndex:-1,turns,scene:priorScene,eventTexts,steps:steps.reverse()};
 }
@@ -123,9 +124,9 @@ export function castPaceSignal(input) {
 
 function narratedJump(input) {
   const outsideDialogue = castNarrative(input).replace(/“[^”]*(?:”|$)|「[^」]*(?:」|$)|『[^』]*(?:』|$)|"[^"\n]*(?:"|$)/gu,' ');
-  const clauses = outsideDialogue.split(/[。！？!?；;\n]/u);
+  const clauses = outsideDialogue.match(/[^。！？!?；;\n]+[？?]?/gu) || [];
   for (const clause of clauses) {
-    if (unrealized.test(clause)) continue;
+    if (unrealized.test(clause) || /[？?]|(?:吧|吗)\s*$|约好|相约|约定|届时|到时候|仿佛|好像|譬如|比如/u.test(clause)) continue;
     const transition = clause.trim().replace(/^(?:转眼(?:间)?|时间(?:跳到|来到|转至)|一晃)[，,\s]*/u,'');
     if (/^(?:翌[日晨]|次日|隔天|第二天|[一二两三四五六七八九十数几\d]+(?:天|日|周|星期|个月|年)(?:之|过)?后)(?:[，,、\s。]|的?(?:清晨|早上|上午|午后|傍晚|黄昏|晚上|深夜)|$)/u.test(transition)) return 'day_jump';
     if (/^(?:待到|到了?|直至)?(?:天色)?(?:入夜|天黑|破晓|天亮|拂晓|天明)(?:时(?:分)?|后|了)?(?:[，,、\s。]|$)/u.test(transition)) return 'slice_shift';
@@ -137,12 +138,12 @@ function signalsAdvance(pace,mode) {
   return pace === 'day_jump' || pace === 'long_jump' || (pace === 'slice_shift' && mode !== 'days');
 }
 
-function sceneAdvanced(before, {scene,pace,jump}, mode, freeCalendar) {
+function sceneAdvanced(before, {scene,pace,landedJump,userJump}, mode, freeCalendar) {
   const changed = timeChanged(before,scene,mode,pace);
-  if (changed === true) return true;
+  if (changed === true || (freeCalendar && signalsAdvance(landedJump,mode))) return true;
   if (freeCalendar && pace) return signalsAdvance(pace,mode);
-  if (changed == null && signalsAdvance(pace || jump,mode)) return true;
-  if (freeCalendar && !pace && signalsAdvance(jump,mode)) return true;
+  if (changed == null && signalsAdvance(pace || userJump,mode)) return true;
+  if (freeCalendar && !pace && signalsAdvance(userJump,mode)) return true;
   const literal = value => String(value || '').normalize('NFKC').replace(/\s+/gu,'').trim();
   return (changed == null || (freeCalendar && !pace)) && pace !== 'slow' && Boolean(before?.dateLabel && scene?.dateLabel &&
     literal(before.dateLabel) !== literal(scene.dateLabel));
@@ -158,8 +159,9 @@ export function offstageTrigger({assessment, interval, previousRows = [], anchor
   if (carriedTrigger && carriedTrigger !== 'initial') return carriedTrigger;
   if (inferProgression || freeCalendar) {
     let prior = before;
-    const jump = narratedJump(sentUserInput) || (freeCalendar ? narratedJump(narrative) : '');
-    for (const step of [...(assessment?.steps || []),{scene:after,pace,jump}]) {
+    const landedJump = freeCalendar ? narratedJump(narrative) : '';
+    const userJump = narratedJump(sentUserInput);
+    for (const step of [...(assessment?.steps || []),{scene:after,pace,landedJump,userJump}]) {
       if (sceneAdvanced(prior,step,mode,freeCalendar)) return 'period';
       if (step.scene?.dateLabel || step.scene?.clockLabel) prior = {...prior,...step.scene};
     }

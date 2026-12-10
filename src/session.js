@@ -35,7 +35,7 @@ import {
 
 // LJ-EXT-SESSION
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
-export function createSession({ engine: initialEngine, store, context = {}, onChange = () => {}, prepareUserData, textResources, ensureSharedBodies, canCapturePersonalPlaces = true, workshop, preSendHook = null, onAbortPreSend = null, onDiagnostic = null, inspectWorldbook = null, getCastMainContext = null } = {}) {
+export function createSession({ engine: initialEngine, store, context = {}, onChange = () => {}, prepareUserData, textResources, ensureSharedBodies, canCapturePersonalPlaces = true, workshop, preSendHook = null, onAbortPreSend = null, onDiagnostic = null, inspectWorldbook = null, getCastMainContext = null, timelineKey } = {}) {
   let engine = initialEngine;
   let usingDraftPreviews = false;
   const newPlaceDrafts = new Set();
@@ -344,7 +344,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       if (request.deferScene) {
         if (request.userMessageConfirmed || ['continue','swipe','regenerate'].includes(request.type)) {
           const idx = workingChat.findLastIndex(row => readStoryFloor(row)?.role === 'user');
-          if (idx >= 0) request.semanticTicket = capturePreSendFloorTicket(readContext(),idx,{sequence:request.id});
+          if (idx >= 0) request.semanticTicket = capturePreSendFloorTicket(readContext(),idx,{sequence:request.id,timelineKey});
         }
         request.preparingText = false;
         return;
@@ -489,16 +489,16 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     }
   }
 
-  function onMessageMutated() {
+  function onMessageMutated(mutation, index) {
     groupReroll.observe(readContext());
     if (currentRequest?.fastSemanticResult && !currentRequest.outbound) calibrationActive(currentRequest);
-    notify('chat-mutated');
+    notify('chat-mutated',null,{mutation,index});
   }
 
   function onMessageDeleted(length) {
     groupReroll.deleted(readContext(), length);
     if (currentRequest?.fastSemanticResult && !currentRequest.outbound) calibrationActive(currentRequest);
-    notify('chat-mutated');
+    notify('chat-mutated',null,{mutation:'delete',index:length});
   }
 
   function onLoreLoaded(sources) {
@@ -715,7 +715,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
           if (stage) request.worldContext.fictionalStage = stage[1].trim();
         }
         request.replyTarget = {chatId:request.chatId, floorIndex:index, swipeId, text:raw, previousText:continued ? prior.text : undefined};
-        Object.defineProperty(request.replyTarget,'ticket',{value:captureFloorTicket(ctx,index)});
+        Object.defineProperty(request.replyTarget,'ticket',{value:captureFloorTicket(ctx,index,{timelineKey})});
       }
     }
     if (!request.dryRun) groupReroll.observe(readContext());
@@ -776,7 +776,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       }
       if (status === 'expanded' && request.outbound && request.replyTarget?.ticket && request.castDisclosures &&
           !floorTicketReason(request.replyTarget.ticket,readContext())) {
-        recordCastDisclosure(readContext().chat[request.replyTarget.floorIndex],request.castDisclosures);
+        recordCastDisclosure(readContext().chat[request.replyTarget.floorIndex],request.castDisclosures,timelineKey?.(request.replyTarget.floorIndex));
       }
       if (reason) {
         lastDiagnostics = { ...base.diagnostics, actualPrompt: '', reason };
@@ -980,10 +980,10 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       ['GROUP_WRAPPER_STARTED', meta => groupReroll.begin(readContext(), meta)],
       ['GROUP_WRAPPER_FINISHED', () => groupReroll.finish(readContext())],
       ['MESSAGE_DELETED', onMessageDeleted],
-      ['MESSAGE_SWIPED', onMessageMutated],
-      ['MESSAGE_SWIPE_DELETED', onMessageMutated],
-      ['MESSAGE_EDITED', onMessageMutated],
-      ['MESSAGE_UPDATED', onMessageMutated],
+      ['MESSAGE_SWIPED', i=>onMessageMutated('swipe',i)],
+      ['MESSAGE_SWIPE_DELETED', e=>onMessageMutated('swipe-delete',e)],
+      ['MESSAGE_EDITED', i=>onMessageMutated('edit',i)],
+      ['MESSAGE_UPDATED', i=>onMessageMutated('render',i)],
     ]) {
       const event = target.eventTypes?.[name] || name;
       if (target.eventSource?.on) {
