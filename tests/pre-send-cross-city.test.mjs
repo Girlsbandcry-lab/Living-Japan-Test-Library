@@ -49,6 +49,12 @@ test('局部树外的名所、生活带词干、外地同名地点通过本地�
   assert.equal(await hidden.select('京都府·京都市·鸭川'),null);
 });
 
+test('跳过用户输入时仍可核实模型给出的树外目的地', async () => {
+  const {options,select}=await fixture();
+  const settings={...options.settings,skipUserLocationInput:true};
+  assert.deepEqual(await select('京都府·京都市·鸭川',[],{settings}),{id:'11001',path:'京都府·京都市·下京区·鸭川'});
+});
+
 test('树外只认当轮有效的日期别称，缺日期时沿用前文真实日期', async () => {
   const {select} = await fixture();
   const query = '京都府·京都市·下京区·迎春渡口';

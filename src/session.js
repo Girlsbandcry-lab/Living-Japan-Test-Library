@@ -2,7 +2,7 @@ import {recordCastDisclosure} from './cast-tag-parser.js';
 import { castNarrative, landedCastScene } from './cast-offstage-schedule.js';
 import {captureFloorTicket, capturePreSendFloorTicket, floorTicketReason} from './sub-api-floor-ticket.js';
 import { assistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
-import { continuedSceneHasPlace } from './pre-send-semantic.js';
+import { continuedSceneHasPlace, storyProgressBeyondInput } from './pre-send-semantic.js';
 import { createCalibrationFrame } from './calibration-frame.js';
 import { userPackageId } from './baseline.js';
 import { createGroupRerollTracker } from './cast-group-reroll.js';
@@ -287,7 +287,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     }
     const openai = ctx.mainApi === 'openai';
     const event = openai ? ctx.eventTypes?.CHAT_COMPLETION_SETTINGS_READY : ctx.eventTypes?.GENERATE_AFTER_DATA;
-    const calibrate = preSendHook && settings.skipUserLocationInput !== true && normalizedPreSendMode(settings) === 'light';
+    const calibrate = preSendHook && normalizedPreSendMode(settings) === 'light';
     const parallelLife = settings.castTrackingEnabled !== false && settings.castSourceMode === 'sub_api';
     if (!dryRun && gate.allowed && ['normal','swipe','regenerate','continue'].includes(type) &&
         event && settings.masterEnabled !== false && (calibrate || parallelLife)) {
@@ -560,14 +560,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const chat = req.chat || messages();
     const sent = readStoryFloor(chat.findLast(row => readStoryFloor(row)?.role === 'user'))?.text || '';
     const originalInput = req.originalInput || sent;
-    let progressionInput = sent === originalInput ? '' : sent;
-    if (originalInput && progressionInput.startsWith(originalInput)) {
-      const extra = progressionInput.slice(originalInput.length);
-      if (/^\r?\n/u.test(extra)) progressionInput = extra.replace(/^(?:\r?\n)+/u, '');
-    } else if (originalInput && progressionInput.endsWith(originalInput)) {
-      const extra = progressionInput.slice(0, -originalInput.length);
-      if (/\r?\n$/u.test(extra)) progressionInput = extra.replace(/(?:\r?\n)+$/u, '');
-    }
+    const progressionInput = storyProgressBeyondInput(sent, originalInput);
     req.worldContext ??= {activatedLore, databaseSummary, progressionInput};
     if (req.collectLore) req.worldContext.sentUserInput = sent;
     return {found, chat, originalInput, progressionInput};

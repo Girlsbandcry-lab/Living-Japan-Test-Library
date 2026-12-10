@@ -592,7 +592,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       );
     }
     readingRows +=
-      row('跳过用户输入', toggle('skipUserLocationInput', value.skipUserLocationInput === true, '跳过用户输入'), '开启后只读取回看范围内的 AI 回复。', true) +
+      row('跳过用户输入', toggle('skipUserLocationInput', value.skipUserLocationInput === true, '跳过用户输入'), '本地脚本跳过本轮玩家原文。轻语义开启时仍按读取设置分析本轮输入。', true) +
       row('具名地点正文', toggle('namedPlaceBodiesEnabled', value.namedPlaceBodiesEnabled, '具名地点正文'), '总控具体地点的常驻正文、专属词条、介绍及周边和下辖名录。时令与公共同类词条仍按各自开关带出。单处停用可去「地区」页。', true) +
       row('详细诊断', toggle('diagnostics', value.diagnostics, '详细诊断'), '保留每轮读取来源、未命中原因与展开明细，供你在「诊断」页查看。这些记录不会发给 AI。', true);
 

@@ -33,7 +33,7 @@ export async function buildLocalSemanticCandidates({userText = '', lastLocation 
       }
     }
     else if (catalog?.prepare?.prepareRequest && engine?.collectChannelEntries) {
-      const match = await catalog.prepare.prepareRequest([{is_user:true,mes:text}],settings,{engine,requestType:'normal'});
+      const match = await catalog.prepare.prepareRequest([{is_user:true,mes:text,ljPreSendScene:{}}],settings,{engine,requestType:'normal'});
       const ids = match.directPlaceIds?.length ? match.directPlaceIds : match.placeMatchDiagnostics?.ambiguousPlaceIds;
       hits = (ids || []).map(id => catalog.get(id));
     } else if (text.length <= 24) hits = await catalog?.search?.(text,{limit:6,exactFirst:true});
@@ -133,7 +133,7 @@ async function matchOutsideTree(segments, {catalog,engine,prepareRequest,setting
   if (segments.length < 2 || !prepareRequest) return null;
   const leaf = key(segments.at(-1)), parents = segments.slice(0,-1).map(key);
   const text = [sceneTime && 'Time：'+sceneTime, sceneWeather && 'Weather：'+sceneWeather, 'Location：'+segments.join('·')].filter(Boolean).join('\n');
-  const messages = [...(history || []), {is_user:true,mes:text}];
+  const messages = [...(history || []), {is_user:true,mes:text,ljPreSendScene:{}}];
   const result = await prepareRequest(messages,settings,{engine,requestType:'normal',matchOnly:true});
   const {directPlaceIds:ids = [], placeMatchDiagnostics:d} = result || {};
   if (ids.length > 1 || d?.ambiguousPlaceIds?.length || d?.ambiguousAdministrativeContext) return null;

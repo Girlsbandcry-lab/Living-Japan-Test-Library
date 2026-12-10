@@ -411,7 +411,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       getStore: () => store,
       getEngine: () => session.engine,
       getCatalog: () => sessionPlaceCatalog,
-      readMapAppend: (chat,userIdx) => readMapAppend(sessionPlaceCatalog,chat,userIdx),
+      readMapAppend: (chat,userIdx,visibleFloor) => readMapAppend(sessionPlaceCatalog,chat,userIdx,visibleFloor),
       getPrepareRequest: () => prepareUserData?.prepareRequest,
       tracker: castTracker,
       fetcher,

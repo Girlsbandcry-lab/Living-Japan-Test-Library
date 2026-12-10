@@ -138,7 +138,7 @@ test('关闭、首轮、接口错误、超时和手点跳过均保留原有本�
   assert.equal(engine.runEngine(skipped.augmentedChat || chat,settings,{}).diagnostics.restoredStoryState.weather.type,'rainstorm');
 });
 
-async function sessionHost(t, options = {}, {placeEngine = engine, prepareRequest = prepare.prepareRequest} = {}) {
+async function sessionHost(t, options = {}, {placeEngine = engine, prepareRequest = prepare.prepareRequest, selectedSettings = settings} = {}) {
   const {run,ctx,sent}=setup(t,options);
   const events=new Map(), types=['GENERATION_STARTED','GENERATION_AFTER_COMMANDS','MESSAGE_SENT','GENERATE_AFTER_DATA','CHAT_COMPLETION_SETTINGS_READY'];
   let macro;
@@ -152,7 +152,7 @@ async function sessionHost(t, options = {}, {placeEngine = engine, prepareReques
     prepared.push(result.directPlaceIds);
     return result;
   };
-  const session=createSession({context:()=>ctx,engine:placeEngine,store:{read:()=>({[placeEngine.data.settingsKey]:settings})},prepareUserData:init,
+  const session=createSession({context:()=>ctx,engine:placeEngine,store:{read:()=>({[placeEngine.data.settingsKey]:selectedSettings})},prepareUserData:init,
     preSendHook:options=>run(options.chat,options)});
   t.after(()=>session.stop());
   await session.start();
@@ -214,6 +214,34 @@ test('主模型出站保留整句，只有准备地点和背景正文的副本�
   assert.equal(payload.messages.at(-1).content,text);
   assert.doesNotMatch(payload.messages[0].content,/⟦LJ|丰川|由比滨|三岛/u);
   assert.deepEqual(ctx.chat,original);
+});
+
+test('跳过玩家原句时，发信仍采用轻语义的地点、时间及天气，纯脚本继续跳过原句',async t=>{
+  const selectedSettings=engine.normalizeSettings({...settings,skipUserLocationInput:true,castTrackingEnabled:false});
+  const requests=[];
+  const {ctx,session,emit,macro}=await sessionHost(t,{customSender:({messages})=>{
+    requests.push(messages);
+    return packet('地点路径: '+address+'海滨公园\n折算时间: 06-16 12:35\n折算天气: 小雨\n跨度: day_jump');
+  }},{selectedSettings});
+  const text='丰川说：“明天去海滨公园。”';
+  await emit('GENERATION_STARTED','normal',{},false);
+  await emit('GENERATION_AFTER_COMMANDS','normal',{},false);
+  ctx.chat.push(player(text));
+  await emit('MESSAGE_SENT',ctx.chat.length-1);
+  const prompt=[{role:'system',content:macro()},{role:'user',content:text}];
+  await emit('GENERATE_AFTER_DATA',{prompt},false);
+  const outgoing={messages:structuredClone(prompt)};
+  await emit('CHAT_COMPLETION_SETTINGS_READY',outgoing);
+  assert.equal(requests.length,1);
+  assert.ok(requests[0].some(message=>message.content.includes(text)));
+  const diagnostics=session.runtime.getLastDiagnostics(), scene=diagnostics.restoredStoryState;
+  assert.deepEqual(diagnostics.placeMatch.directPlaceIds,['11005']);
+  assert.deepEqual([scene.date?.day,scene.clockEndpoint?.hour,scene.clockEndpoint?.minute,scene.weather?.type],[16,12,35,'light_rain']);
+  assert.equal(outgoing.messages.at(-1).content,text);
+  for (const layer of ['TN','EX','IN','EV']) {
+    const entries=engine.collectChannelEntries(ctx.chat,layer,5,'normal',selectedSettings);
+    assert.ok(entries.length && entries.every(entry=>entry.source==='assistant_history'),layer);
+  }
 });
 
 test('回看深度零仍保留最后一张已确认卡作为当前场景，普通本地读取仍为零层',async t=>{

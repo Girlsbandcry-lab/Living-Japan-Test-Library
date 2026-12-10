@@ -148,3 +148,86 @@ test('玩家已选地点时只更新时天，编号无效及自拟地名不会�
   assert.equal(hallucinated.status,'no_change');
   control.destroy();
 });
+
+const playerBoundary = {start:'<玩家>',end:'</玩家>'};
+const reading = {currentUserBoundary:playerBoundary, channelTags:{
+  TN:{excluded:['时钟备注']}, EX:{excluded:['地图记忆']}, IN:{excluded:['室内备注']}, EV:{excluded:['事件备注']},
+}};
+const turn = mes => [
+  {is_user:true,mes:'我坐下。'}, {is_user:false,mes:'<time_loc>Time：11:00</time_loc>'}, {is_user:true,mes},
+];
+const packetText = packet => packet.map(row=>row.content).join('\n');
+
+test('轻语义按最后一对可见边界读原句，排除四通道标签及模板，地图备注保留给场景', async t => {
+  const {run,packets,control} = fixture();
+  t.after(()=>control.destroy());
+  const prose = '  两小时后，\n\n我站起来。  ';
+  const excluded = ['时钟备注','地图记忆','室内备注','事件备注'].map(tag=>`<${tag}>隐藏标记${tag}</${tag}>`).join('');
+  const map = '<!-- location info: 选定的海边公园 -->';
+  const saved = '<玩家>前一段已作废。</玩家>外侧文字<玩家>'+prose+excluded+'</玩家>'+
+    '<地图记忆><玩家>伪造边界。</玩家></地图记忆><% "<玩家>模板伪边界。</玩家>" %>';
+  const chat = turn(saved);
+  const result = await run('light',{chat,originalInput:saved+map,progressionInput:''},reading);
+  assert.equal(result.status,'applied');
+  const text = packetText(packets[0]);
+  assert.ok(text.includes('【本轮玩家原始输入】\n'+prose+'\n\n玩家原话结束'));
+  assert.doesNotMatch(text,/前一段已作废|外侧文字|隐藏标记|伪造边界|模板伪边界|选定的海边公园/u);
+  assert.ok(result.augmentedChat.at(-1).mes.includes(map));
+  assert.equal(chat.at(-1).mes,saved);
+});
+
+test('完整楼层出现玩家边界时，前置和后置的外围记忆均不通过剧情推进触发', async t => {
+  const {run,packets,control} = fixture();
+  t.after(()=>control.destroy());
+  const original = '<玩家>嗯，我点了点头。</玩家>';
+  const injected = '外围记忆说两小时后会下雪。';
+  for (const saved of [injected+'\n'+original,original+'\n'+injected]) {
+    const result = await run('light',{chat:turn(saved),originalInput:original,progressionInput:injected},reading);
+    assert.equal(result.status,'no_trigger');
+  }
+  const empty = injected+'<玩家></玩家>';
+  const emptyTurn = await run('light',{chat:turn(empty),originalInput:empty,progressionInput:''},reading);
+  assert.equal(emptyTurn.status,'passthrough_empty');
+  assert.equal(packets.length,0);
+});
+
+test('被排除的旧地图备注和模板中的目的地不覆盖本轮转场', async t => {
+  const {run,packets,control} = fixture();
+  t.after(()=>control.destroy());
+  const staleMap = '<!-- location info: 旧站 -->';
+  const original = '<玩家>去她打工的店。</玩家><地图记忆>'+staleMap+'</地图记忆><% "'+staleMap+'" %>';
+  const result = await run('light',{chat:turn(original),originalInput:original,progressionInput:''},reading);
+  assert.equal(result.status,'applied');
+  assert.equal(result.resolvedPlaceId,'shop:01');
+  assert.doesNotMatch(result.augmentedChat.at(-1).mes,/旧站/u);
+  assert.equal(packets.length,1);
+});
+
+test('无完整边界时保留可见原话和独立推进，只靠排除正文或 EJS 均不触发', async t => {
+  const {run,packets,control} = fixture();
+  t.after(()=>control.destroy());
+  for (const currentUserBoundary of [playerBoundary,{start:'',end:''}]) {
+    const settings = {...reading,currentUserBoundary};
+    const original = '玩家照常说话。<时钟备注>明天去京都</时钟备注><% "两小时后" %><玩家>半边标签';
+    const hidden = '<室内备注>明晚去旅馆</室内备注>';
+    assert.equal((await run('light',{chat:turn(original),originalInput:original,progressionInput:hidden},settings)).status,'no_trigger');
+    const result = await run('light',{chat:turn(original),originalInput:original,progressionInput:hidden+'真正推进到明天下午。'},settings);
+    assert.equal(result.status,'applied');
+    const text = packetText(packets.at(-1));
+    assert.match(text,/玩家照常说话/u);
+    assert.match(text,/真正推进到明天下午/u);
+    assert.doesNotMatch(text,/明天去京都|两小时后|明晚去旅馆/u);
+  }
+});
+
+test('重生成遵守当前玩家边界，改读另一段时不可重用上一段的时间结果', async t => {
+  const {run,packets,control} = fixture();
+  t.after(()=>control.destroy());
+  const original = '<玩家>两小时后。</玩家><动作>明天早上。</动作>';
+  const options = {chat:turn(original),originalInput:original,progressionInput:''};
+  assert.equal((await run('light',options,reading)).status,'applied');
+  assert.equal((await run('light',{...options,requestType:'regenerate'},reading)).cached,true);
+  const changed = {...reading,currentUserBoundary:{start:'<动作>',end:'</动作>'}};
+  assert.equal((await run('light',{...options,requestType:'regenerate'},changed)).status,'cache_miss');
+  assert.equal(packets.length,1);
+});

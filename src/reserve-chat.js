@@ -23,10 +23,10 @@ export function rememberReserveAppend(catalog, entity, text, readContext) {
 }
 
 // LJ-3.4-MAP-APPEND: the selected identity only follows its own chat floor while the appended label is still present.
-export function readMapAppend(catalog,chat,userIdx) {
+export function readMapAppend(catalog,chat,userIdx,visibleFloor) {
   const batch = pending.get(catalog), floor = readStoryFloor(chat?.[userIdx]);
   if (!batch || batch.messageIndex!==userIdx || batch.key!==chatKey(batch.readContext()) || floor?.role!=='user') return [];
-  const visible = maskGeoComments(floor.text);
+  const visible = maskGeoComments(visibleFloor ?? floor.text);
   const found = [];
   // A shorter address can also occur inside a longer, separately appended address.
   const picks = batch.items.slice().reverse().sort((a,b)=>b.text.length-a.text.length);

@@ -1,9 +1,8 @@
 import {readSwipeExtra} from './cast-timeline.js';
 import {captureFloorTicket, capturePreSendFloorTicket, currentChatKey, floorTicketReason} from './sub-api-floor-ticket.js';
-import { buildPreSendMessages, hasEstablishedTimeLoc, managedSceneChat, semanticCue, semanticFloorContext } from './pre-send-semantic.js';
+import { buildPreSendMessages, hasEstablishedTimeLoc, managedSceneChat, semanticCue, semanticFloorContext, semanticPlayerInput } from './pre-send-semantic.js';
 import { normalizedPreSendMode } from './work-calendar.js';
 import { explicitSceneDirections, maskGeoComments } from './traffic-comment.js';
-import { maskTimeLocChapters } from './structured-scene-fields.js';
 export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task-system-prompts.js';
 // Phase 2 Step 2B:
 // 1) Optional Background Sub-API Cast Positioning (castSourceMode === 'sub_api'):
@@ -789,7 +788,7 @@ export function createPreSendFastSemanticController({
     const storeData = getStore?.()?.read?.() || {};
     const settings = suppliedSettings || (engine?.normalizeSettings ? engine.normalizeSettings(storeData.livingJapanSettings) : (storeData.livingJapanSettings || {}));
 
-    if (settings.masterEnabled === false || normalizedPreSendMode(settings) === 'off' || settings.skipUserLocationInput === true) {
+    if (settings.masterEnabled === false || normalizedPreSendMode(settings) === 'off') {
       return { status: 'disabled' };
     }
     const retry = ['swipe', 'regenerate', 'continue'].includes(requestType);
@@ -809,10 +808,11 @@ export function createPreSendFastSemanticController({
 
     const rawMsg = chat[userIdx];
     const originalUserText = readStoryFloor(rawMsg).text;
-    const semanticUserText = maskTimeLocChapters(String(originalInput ?? originalUserText));
-    const progressionInput = maskTimeLocChapters(String(rawProgressionInput ?? ''));
-    const picks = readMapAppend?.(chat,userIdx) || [];
-    const {comments,mapPlaceId} = explicitSceneDirections(originalUserText,semanticUserText,picks);
+    const snapshot = String(originalInput ?? originalUserText);
+    const {playerText:semanticUserText,progress:progressionInput,visibleFloor,visibleSnapshot,excluded} =
+      semanticPlayerInput(originalUserText,snapshot,rawProgressionInput,settings);
+    const picks = readMapAppend?.(chat,userIdx,visibleFloor) || [];
+    const {comments,mapPlaceId} = explicitSceneDirections(visibleFloor,visibleSnapshot,picks);
     const hasExplicitGeoComment = comments.length > 0;
     const visibleWithoutGeo = maskGeoComments(semanticUserText).trim();
     let sceneRows;
@@ -821,12 +821,12 @@ export function createPreSendFastSemanticController({
     }
     function view(lines = [],scene = {}) {
       const mes = [...lines,...comments].join('\n');
-      const current = {role:'user',mes,...(Object.keys(scene).length ? {ljPreSendScene:scene} : {})};
+      const current = {role:'user',mes,ljPreSendScene:scene};
       const augmentedChat = backgroundRows().slice();
       augmentedChat[userIdx] = current;
       return {augmentedChat,...(mapPlaceId ? {mapPlaceId} : {})};
     }
-    if ((!semanticUserText.trim() && !progressionInput) || semanticUserText.trimStart().startsWith('/')) {
+    if ((!semanticUserText.trim() && !progressionInput.trim()) || semanticUserText.trimStart().startsWith('/')) {
       return {status:'passthrough_empty',...view()};
     }
     const freeCalendar = usesStageSemanticCalendar(engine?.data);
@@ -856,7 +856,8 @@ export function createPreSendFastSemanticController({
     }
     const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar});
     const sliceMode = sliceModeOf(settings);
-    const cacheKey = JSON.stringify([ticket.chatId,ticket.owner, userIdx, slotResolved.binding, originalUserText, mapPlaceId, sliceMode, freeCalendar, engine?.data?.boardId, floors]);
+    const cacheKey = JSON.stringify([ticket.chatId,ticket.owner, userIdx, slotResolved.binding, originalUserText, mapPlaceId,
+      settings.currentUserBoundary, excluded, sliceMode, freeCalendar, engine?.data?.boardId, floors]);
     if (retry) {
       const c = sameSentenceCache.get(cacheKey);
       const changedYear = c && Object.hasOwn(c.record.sceneHint,'dateYear') && calibrateSemanticClock(c.record.resolvedTime,

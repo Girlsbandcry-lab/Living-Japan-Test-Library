@@ -8,7 +8,7 @@ const switches = [
   ['masterEnabled', '提示注入', '自动读取聊天中的资料'],
   ['preSendFastSemanticEnabled', '发信前时空校准'],
   ['castPrependUserMacro', '句首带 {{user}}', '快捷行动句首自动拼入 {{user}}'],
-  ['skipUserLocationInput', '跳过用户输入', '只读取回看范围内的 AI 回复'],
+  ['skipUserLocationInput', '跳过用户输入', '仅限本地脚本，轻语义照常'],
   ['namedPlaceBodiesEnabled', '具名地点正文', '具体描写与周边展开'],
   ...Object.entries(MATERIAL_LAYER_LABELS).map(([id, label]) => ['layer:' + id, label]),
 ];

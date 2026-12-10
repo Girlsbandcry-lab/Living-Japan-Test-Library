@@ -3,7 +3,38 @@ import { castNarrative } from './cast-offstage-schedule.js';
 import { maskTimeLocChapters, structuredSceneFields } from './structured-scene-fields.js';
 import { stripReasoningBlocks } from './sub-api-client.js';
 import { buildTaskMessages } from './sub-api-preset-frame.js';
+import { readCurrentUserInput } from './current-user-input.js';
 export { semanticAnchorPeople } from './pre-send-cast-facts.js';
+
+export function storyProgressBeyondInput(sent, original) {
+  if (sent === original) return '';
+  if (original && sent.startsWith(original)) {
+    const extra = sent.slice(original.length);
+    if (/^\r?\n/u.test(extra)) return extra.replace(/^(?:\r?\n)+/u, '');
+  } else if (original && sent.endsWith(original)) {
+    const extra = sent.slice(0, -original.length);
+    if (/\r?\n$/u.test(extra)) return extra.replace(/(?:\r?\n)+$/u, '');
+  }
+  return sent;
+}
+
+export function semanticPlayerInput(floorText, snapshot, rawProgress, settings) {
+  const excluded = [...new Set(Object.values(settings.channelTags || {}).flatMap(channel => channel.excluded || []))];
+  const select = text => readCurrentUserInput(text, settings.currentUserBoundary, excluded);
+  const original = select(snapshot);
+  const floor = snapshot === floorText ? original : select(floorText);
+  let playerText = original.text;
+  let progress = '';
+  // The host may wrap the draft and add memory before or after it. Select the full floor before splitting its additions.
+  if (floor.path === 'current_user_tag' && original.path !== 'current_user_tag' && !floor.text.includes(playerText)) {
+    playerText = floor.text;
+  } else if (rawProgress) {
+    const fromFloor = rawProgress === storyProgressBeyondInput(floorText, snapshot);
+    progress = fromFloor ? storyProgressBeyondInput(floor.text, playerText) : select(rawProgress).text;
+  }
+  return {playerText:maskTimeLocChapters(playerText), progress:maskTimeLocChapters(progress),
+    visibleFloor:floor.visible, visibleSnapshot:original.visible, excluded};
+}
 
 const movement = /转场|换个地方|镜头(?:转向|转到|切到|切换)|(?:前往|赶往|动身去|出发去|抵达|折返|搬到|来到了?|走进|走出|走到|驶向|进入|离开|移步|转到|赶到|来到|搬去)|(?:[回去到进]那[里儿家边个间]|回(?:家|学校|公司|店里|老地方)|去(?:找|见|往|趟)|(?:^|[，。！：、\s]|我们|一起|想|打算|决定|准备|先|再|带.{1,6})去(?!(?:年|掉|除|世|向|留|意)))/u;
 const reference = /老地方|原来的地方|[这那](?:里|儿|边|家|间|所|座|条街)|(?:[她他]们?|对方)(?:的)?(?:家|住处|住所|公司|店|学校|办公室|打工|常去)|(?:上次|刚才|之前|平时|常去|附近|最近的|找一?家|随便一?家).{0,15}(?:店|铺|馆|厅|街|车站|公园|学校|住处|地方)|(?:那|这)个(?:地方|位置|地址)|哪里(?:能|有)|哪(?:家|个店)/u;
