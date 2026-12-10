@@ -15,6 +15,7 @@ import { hasSharedSubApiPool, validSubApiBinding, normalizeCopilotProjectBinding
 import { worldbookPickerEntries } from './cast-character-reader.js';
 import { withFileWriteLock } from './file-write-lock.js';
 import { sendWithAdapterReasoning } from './sub-api-reasoning-compat.js';
+import { workbenchSpatialTree, workbenchTypeDirectory } from './workbench-spatial-categories.js';
 import {
   cleanLabelField,
   cleanProseBody,
@@ -211,9 +212,11 @@ export function assembleCopilotPrompt({settings,context,includeStory=false,profi
   const rows = checklistRows.filter(row=>row && !row.done);
   if (!rows.length) rows.push({kind:taskKind==='slice-batch' ? 'SLICE' : taskKind==='general-mat' ? 'MAT' : 'PLACE',
     name:targetNode?.name || project.title || '本轮目标',brief:userRequest});
+  const typeRows = project.mapId || project.packKind || project.workbenchCategories ? workbenchSpatialTree(project).rows : null;
   const request = {mode:'batch',profileId,includeStory,batchSize:Math.min(rows.length,3),input:{
     draft:project, targetNode, checklist:rows, customIdea:rows[0]?.brief===userRequest ? customIdea : [customIdea,userRequest].filter(Boolean).join('\n'),
-    spatialTitles:buildTitlesOnlySpatialTree(project.nodes || project.places), worldNotes,stageProseStyle,
+    spatialTitles:buildTitlesOnlySpatialTree(project.nodes || project.places,typeRows), worldNotes,stageProseStyle,
+    typeDirectory:typeRows && rows.some(row=>row.kind==='PLACE') ? workbenchTypeDirectory(typeRows) : '',
     blueEntries,workshopSummaryEntries,pickedTitles,
   }};
   return createWorkbenchPacketSource()(request,{settings,context}).text;
@@ -536,13 +539,13 @@ function selectedLoreParts({mountCharWorldbook, blueEntries, mountWorkshopWorldb
 /**
  * Extracts ONLY spatial directory titles (0 bytes of place `body`, `summary`, or `exclusiveEntries`!).
  */
-export function buildTitlesOnlySpatialTree(places = []) {
+export function buildTitlesOnlySpatialTree(places = [],typeRows) {
   const list = Array.isArray(places) ? places : [];
   const byId = new Map(list.map(p => [p.id, p]));
   return list.slice(0, 100).map(p => {
     const parent = p.parentId ? byId.get(p.parentId) : null;
     const label = cleanLabelField(p.name) || p.id;
-    const type = cleanLabelField(p.type || p.category || '');
+    const type = cleanLabelField(typeRows?.get(p.typeId)?.name || p.type || p.category || '');
     return `- ${label}${type ? `（${type}）` : ''}${p.hasSubMap ? ' [含子平面图]' : ''}${parent ? ` ← 上级：${cleanLabelField(parent.name) || parent.id}` : ' ← 顶层'}`;
   });
 }
@@ -584,8 +587,9 @@ function projectDraftText(draft, targetNode) {
     targetNode?.summary && '聚焦点简介：'+targetNode.summary].filter(Boolean).join('\n');
 }
 
-function spatialCatalogText(treeLines,pickedTitles) {
-  return [treeLines.join('\n'),pickedTitles.length && '已勾参考目录名（仅标题）：'+pickedTitles.join('、')].filter(Boolean).join('\n');
+function spatialCatalogText(treeLines,pickedTitles,typeDirectory) {
+  return [treeLines.join('\n'),pickedTitles.length && '已勾参考目录名（仅标题）：'+pickedTitles.join('、'),
+    typeDirectory && '可选地点分类（TYPE 填分类全名）\n'+typeDirectory].filter(Boolean).join('\n');
 }
 
 /**
@@ -595,7 +599,7 @@ function spatialCatalogText(treeLines,pickedTitles) {
  */
 export function buildStatelessChecklistBatchMessages({
   settings, includeStory = false, stageProseStyle = '',
-  draft, targetNode,
+  draft, targetNode, typeDirectory,
   spatialTitles,
   worldNotes = '',
   customIdea = '',
@@ -619,7 +623,7 @@ export function buildStatelessChecklistBatchMessages({
     (idx+1)+'. 类别：'+r.kind+' ｜ 名称：'+r.name+' ｜ 上级/支系：'+(r.parent || '顶层')+' ｜ 切入点：'+(r.brief || '按舞台设定展开空间细节'));
   return buildTaskMessages({settings,includeStory,taskKey:'workbenchChecklist',slots:{
     user_override:customIdea, stage_prose_style:stageProseStyle, world_lore:[worldNotes,...loreParts].filter(Boolean).join('\n\n'),
-    project_draft:projectDraftText(draft,targetNode), spatial_catalog:spatialCatalogText(treeLines,cleanPickedTitles),
+    project_draft:projectDraftText(draft,targetNode), spatial_catalog:spatialCatalogText(treeLines,cleanPickedTitles,rows.some(row=>row.kind==='PLACE') && typeDirectory),
     batch_targets:targets.join('\n'),
   },command:'按本批待写目标逐项创作，交给作者审改。'});
 }
@@ -630,7 +634,7 @@ export function buildStatelessChecklistBatchMessages({
 export function buildDiscussionTurnMessages({
   settings, includeStory = false, stageProseStyle = '',
   draft,
-  spatialTitles,
+  spatialTitles, typeDirectory,
   worldNotes = '',
   customIdea = '',
   mountCharWorldbook = true,
@@ -667,7 +671,7 @@ export function buildDiscussionTurnMessages({
 
   return buildTaskMessages({settings,includeStory,taskKey:'workbenchDiscussion',slots:{
     user_override:customIdea, stage_prose_style:stageProseStyle, world_lore:[worldNotes,...loreParts].filter(Boolean).join('\n\n'),
-    project_draft:projectDraftText(draft,targetNode), spatial_catalog:spatialCatalogText(treeLines,cleanPickedTitles),
+    project_draft:projectDraftText(draft,targetNode), spatial_catalog:spatialCatalogText(treeLines,cleanPickedTitles,typeDirectory),
     batch_targets:formatChecklistLines(pendingRows),
   },history:recentTurns,command:finalUserText,latestQuestion:finalUserText});
 }

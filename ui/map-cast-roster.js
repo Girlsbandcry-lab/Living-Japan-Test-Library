@@ -74,7 +74,7 @@ export function createMapCastRoster({root,bridge,onFocus,onEndpoint,onAssign,onJ
       selectedAvatar = doc.defaultView?.parent?.document?.querySelector('#user_avatar_block .avatar-container.selected')?.dataset.avatarId;
     }
     anchors=collectCastAnchors(validSnapshot);
-    rows=buildMapCastRows(validSnapshot,{...options,mapId,context,anchors,preferences,selectedAvatar});
+    rows=buildMapCastRows(validSnapshot,{...options,data:bridge?.engine?.data || options.data,mapId,context,anchors,preferences,selectedAvatar});
     if (!rows.some(r=>r.id===editingId)) editingId='';
     if (!rows.some(r=>r.id===selectedId)) selectedId='';
     render();

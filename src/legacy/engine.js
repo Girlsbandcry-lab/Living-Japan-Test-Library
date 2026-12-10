@@ -19,7 +19,7 @@ import { createLivingAreaExpansion, renderLivingAreaExpansion, placeOwnBodyBlock
 import { normalizeTnAutoRegional, renderRegionalTn } from '../tn-auto-regional.js';
 import { isNatureKeyword, natureKeywordOccurrenceAllowed } from '../tn-nature-keywords.js';
 import { fictionalStageSection, flattenPromptProse, promptItemLine, promptItemTitle, promptObject, promptSection } from '../prompt-prose.js';
-import { formatPlaceReference, placeIntroduction, placeReferenceType } from '../place-metadata.js';
+import { formatPlaceReference, placeIntroduction, placeReferenceCategory, placeReferenceType } from '../place-metadata.js';
 import { normalizePlaceExpansion } from '../place-expansion-options.js';
 import { canonicalPlaceContext, placeDistrictContexts, placeIdentityIds, placeParentContexts } from '../place-identities.js';
 import { chooseRelatedIntroductions } from '../related-place-selection.js';
@@ -3776,7 +3776,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         var relationKind = anchor ? relation.kind || 'related' : 'writing-interest';
         if (!mergedById.has(id)) {
           var reference = target || { type: DATA.placePresentation?.objectTypes?.[id]?.[0] || relation.type };
-          mergedById.set(id, { id: id, name: clean, displayType: placeReferenceType(reference), summary: placeIntroduction(reference, DATA).trim(), relationKind: relationKind, ...(Number.isFinite(relation.order) ? { sourceSelectionOrder: relation.order } : {}), ...(Number.isFinite(relation.distanceMeters) ? { distanceMeters: relation.distanceMeters } : {}), anchorPlaceIds: [] });
+          var category = placeReferenceCategory(reference, DATA);
+          mergedById.set(id, { id: id, name: clean, typeId: category?.id, displayType: category?.name || placeReferenceType(reference, DATA), summary: placeIntroduction(reference, DATA).trim(), relationKind: relationKind, ...(Number.isFinite(relation.order) ? { sourceSelectionOrder: relation.order } : {}), ...(Number.isFinite(relation.distanceMeters) ? { distanceMeters: relation.distanceMeters } : {}), anchorPlaceIds: [] });
         }
         var merged = mergedById.get(id);
         if (merged.relationKind === 'nearby' && relationKind !== 'nearby') merged.relationKind = relationKind;
@@ -4719,7 +4720,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         const id = canonicalPlaceContext(item.placeId, DATA)?.id || item.placeId;
         group(spaces, id, item);
       } else if (item.layer === 'IN' || item.layer === 'EX') {
-        const name = library?.categories?.[item.categoryId]?.name || promptItemTitle(item, library, {time:false});
+        const name = promptItemTitle(item, library, {time:false});
         group(generic, name, flattenPromptProse(item.body));
       }
     }
@@ -4742,7 +4743,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     }
     if (interestNames.length) nearby.push('- 附近场所：\n' + interestNames.map(item => {
       const row = typeof item === 'string' ? {name:item} : item;
-      return '  - ' + formatPlaceReference(row, row.summary);
+      return '  - ' + formatPlaceReference(row, row.summary, DATA);
     }).join('\n'));
     const hidden = new Set(hiddenPlaceIds || []);
     const stageSection = fictionalStageSection(DATA.fictionalStages, node => {

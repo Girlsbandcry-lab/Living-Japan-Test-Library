@@ -24,12 +24,13 @@ export function spatialPlaceTypeIndex(categories = emptyCategories) {
     const name = node.name || node.label;
     if (!name) return null;
     const pathIds = [...(parent?.pathIds || []),id], pathNames = [...(parent?.pathNames || []),name];
-    const explicitTag = pathIds.map(key=>source.get(key)?.expansionTag?.trim()).findLast(Boolean);
+    const explicitTag = node.expansionTag?.trim() || parent?.authoredExpansionTag;
+    const defaultTag = pathIds.map(key=>source.get(key)?.defaultExpansionTag).findLast(Boolean);
     const prefix = node.prefix || node.categoryCode || parent?.prefix || node.layer;
     const standard = node.prefix && node.iconId && canonicalPlaceTypeNode(id);
     const row = {...node, id, name, label:name, parentId:parent?.id || null, level:pathIds.length,
       spatialKind:node.spatialKind === 'folder' || parents.has(id) ? 'folder' : 'leaf',
-      effectiveExpansionTag:explicitTag || name,
+      authoredExpansionTag:explicitTag || '', effectiveExpansionTag:explicitTag || defaultTag || name,
       pathIds, pathNames, groupId:pathIds[0], groupLabel:pathNames[0],
       middleId:pathIds.length > 2 ? pathIds.at(-2) : null, middleLabel:pathIds.length > 2 ? pathNames.at(-2) : null,
       prefix, categoryCode:prefix, iconId:node.iconId || parent?.iconId || defaultIcons[node.layer],
@@ -40,7 +41,13 @@ export function spatialPlaceTypeIndex(categories = emptyCategories) {
     return row;
   }
   const rows = [...source.keys()].map(resolve).filter(Boolean);
-  const index = {rows,byId};
+  // Older points sometimes carry the formal category name without its ID.
+  const byName = new Map();
+  for (const row of rows) {
+    if (!byName.has(row.name)) byName.set(row.name,row);
+    else if (byName.get(row.name)?.effectiveExpansionTag !== row.effectiveExpansionTag) byName.set(row.name,null);
+  }
+  const index = {rows,byId,byName};
   indexes.set(categories,index);
   return index;
 }

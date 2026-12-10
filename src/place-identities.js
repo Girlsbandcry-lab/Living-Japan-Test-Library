@@ -372,7 +372,7 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
           if (edge.kind === 'contains' && !owners.has(edge.id)) owners.set(edge.id,venue);
         }
         const siblings=[...owners.keys()].map(id=>requestRows[id]).filter(row=>surfaceNameOf(row) && !excluded.has(row.id) && !listPolicy.shell(row) && !isAreaBoundary(row) && !placeTextGroupBlockReason(selectionSettings,row));
-        const distinct = listPolicy.contained(siblings,row=>owners.get(row.id));
+        const distinct = listPolicy.contained(siblings,row=>owners.get(row.id),undefined,{surroundings:[subject,...areas,...regions]});
         const capacity=selectContextualPeerPlaces(distinct,{settings:selectionSettings,storyState,capacityOnly:true,introducedOnly:expansion.onlyIntroducedOrFavorite,
           contentIds:expansion.onlyIntroducedOrFavorite?listPolicy.content():null,favoritePlaceIds:selectionSettings.favoritePlaceIds,hiddenPlaceIds:selectionSettings.hiddenPlaceIds,data:requestData});
         if(capacity<expansion.peerLimit) for(const area of areas.length?areas:!venues.length?regions:[])await retainChildren(area);

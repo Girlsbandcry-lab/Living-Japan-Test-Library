@@ -8,6 +8,7 @@ import { foldSemanticTree } from './semantic-place-tree.js';
 import { readPackAttributes } from './work-pack-attributes.js';
 
 const indexes = new WeakMap();
+const isSemanticLayer = layer => layer === 'TN' || layer === 'EV';
 
 export function usesStageSemanticCalendar(data = {}) {
   return data.workCalendarBase ? data.workCalendarBase === 'free' : data.boardCalendarMode === 'stage';
@@ -21,7 +22,8 @@ export function semanticWorkDirectory(board, composed) {
   for (const file of files) {
     if (readPackAttributes(file, board).calendarBase !== 'free') continue;
     const keys = [file.workId, file.workId + '-materials'].map(id => JSON.stringify([file.authorId, id]));
-    const headers = (file.workbenchMaterials || []).map(({ch, branch, title}) => ({layer:ch || 'TN', branch, title}));
+    const headers = (file.workbenchMaterials || []).filter(row => isSemanticLayer(row.ch || 'TN'))
+      .map(({ch, branch, title}) => ({layer:ch || 'TN', branch, title}));
     works.set(keys[0], {keys, headers});
   }
   if (!works.size) return null;
@@ -64,7 +66,7 @@ function materialIndex(data) {
   const represented = new Set();
   for (const fragment of Object.values(library.fragments || {})) {
     const category = categories[fragment.categoryId];
-    if (!category || !fragment.title || (!free && category.layer !== 'EV')) continue;
+    if (!category || !fragment.title || !(category.layer === 'EV' || free && category.layer === 'TN')) continue;
     if (free) {
       if (fragment.officialJapanEvent || fragment.officialEventSourceId) {
         if (nativeStage) for (const part of ancestry(category)) represented.add(part.id);
@@ -83,7 +85,7 @@ function materialIndex(data) {
   if (free) {
     // A directory with no prose still names a season or activity on its own board.
     for (const category of Object.values(categories)) {
-      if (!['TN','EV'].includes(category.layer) || !isFreeMaterial(category)) continue;
+      if (!isSemanticLayer(category.layer) || !isFreeMaterial(category)) continue;
       present.add(category.semanticWorkKey);
       if (represented.has(category.id)) continue;
       const path = ancestry(category);
@@ -92,7 +94,7 @@ function materialIndex(data) {
     for (const work of works) {
       if (work.keys.some(key => present.has(key))) continue;
       for (const {layer, branch, title} of work.headers) {
-        if (title) register(layer, [...String(branch || '').split(/\s*[>＞／]\s*/u), title]);
+        if (title && isSemanticLayer(layer)) register(layer, [...String(branch || '').split(/\s*[>＞／]\s*/u), title]);
       }
     }
   }
@@ -108,10 +110,10 @@ function compactMaterials(index, settings) {
   }
   const key = missing.join(',');
   if (key === index.materialKey) return index.folded;
-  const omit = new Set(missing), byTag = {seasonWeather:[], eventList:[], environmentTitles:[]};
+  const omit = new Set(missing), byTag = {seasonWeather:[], eventList:[]};
   for (const [i, row] of index.materialRows.entries()) {
     if (omit.has(i)) continue;
-    const target = row.layer === 'EV' ? byTag.eventList : row.layer === 'TN' ? byTag.seasonWeather : byTag.environmentTitles;
+    const target = row.layer === 'EV' ? byTag.eventList : byTag.seasonWeather;
     target.push(row);
   }
   index.materialKey = key;

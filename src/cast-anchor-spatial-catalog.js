@@ -2,8 +2,7 @@ import { estimateEntryTokens } from './cast-character-reader.js';
 import { stageScopeGroup, stageScopeAreas } from './cast-anchor-stage-priority.js';
 import { collectAnchorVenueRows, readAnchorDirectoryChildren, isAdminDirectoryNode, isStreetCornerReserveEntity } from './cast-anchor-venue-rows.js';
 export { collectAnchorVenueRows, readAnchorDirectoryChildren, isAdminDirectoryNode, isStreetCornerReserveEntity };
-import { canonicalPlaceTypeNode, resolveCanonicalTypeId } from './place-taxonomy-v3.js';
-import { placeIntroduction } from './place-metadata.js';
+import { placeIntroduction, placeReferenceCategory, placeReferenceType } from './place-metadata.js';
 import { anchorAreaDirectoryPath, formatAnchorAreaTree, formatAnchorDirectoryTree } from './cast-anchor-directory-tree.js';
 import { selectAnchorDirectoryRows } from './cast-anchor-directory-selection.js';
 // Shared spatial catalog, canonical paths and home-area promotion.
@@ -235,25 +234,20 @@ export function shortSummaryHint(entity, maxChars = 84, data) {
   return raw.length > maxChars ? `${raw.slice(0, maxChars - 1)}…` : raw;
 }
 
-export function placeDirectoryType(entity) {
-  const ids = [entity?.typeId,entity?.materialTypeId,entity?.classificationId,...(entity?.typePathIds || []).slice().reverse(),entity?.peer?.materialTypeId];
-  for (const id of ids) {
-    const type = id && canonicalPlaceTypeNode(resolveCanonicalTypeId(id));
-    if (type?.isLeaf) return {category:type.name,sector:type.id.split('.').slice(0,2).join('.')};
-  }
-  const raw = String(entity?.displayType || entity?.type || entity?.peer?.type || entity?.subtype || '').trim();
-  let category = raw;
-  if (!raw || raw==='地点') {
+export function placeDirectoryType(entity, data) {
+  const type = placeReferenceCategory(entity,data);
+  let category = type?.effectiveExpansionTag || placeReferenceType(entity,data);
+  if (!type && (!category || category==='地点')) {
     if (entity?.livingAreaRole === 'small') category = '小生活带/街区';
     else if (entity?.livingAreaRole === 'large') category = '大生活带';
     else if (entity?.kind === 'station' || entity?.mapRole === 'station') category = '车站';
     else if (entity?.kind === 'facility') category = '复合设施/场馆';
     else category = '场所';
   }
-  return {category,sector:category};
+  return {category,categoryId:type?.id || category,sector:type?.groupId || category};
 }
-export function placeCategoryShortLabel(entity) {
-  return placeDirectoryType(entity).category;
+export function placeCategoryShortLabel(entity,data) {
+  return placeDirectoryType(entity,data).category;
 }
 
 export function spatialChildGroups(children) {
@@ -703,7 +697,7 @@ export async function buildHybridAreaDrilldownDirectory(catalog, selectedAreas =
     }
     if (hadDirectGroup || hasOtherMembers) addGroup(root,true,loose,hadDirectGroup);
     if (isVenue) {
-      section.category = placeCategoryShortLabel(area.entity);
+      section.category = placeCategoryShortLabel(area.entity,data);
       if (summary) summaryVenueCount++;
       else compactVenueCount++;
     }
@@ -717,7 +711,7 @@ export async function buildHybridAreaDrilldownDirectory(catalog, selectedAreas =
       for (const record of records) {
         const entity = record.entity, name = cleanName(entity);
         if (!name || entities.has(entity.id)) continue;
-        const row = {...record,name,...placeDirectoryType(entity),summary:shortSummaryHint(entity,summaryLength,data)};
+        const row = {...record,name,...placeDirectoryType(entity,data),summary:shortSummaryHint(entity,summaryLength,data)};
         batch[index].rows.push(row);
         const group = batch[index];
         if (preferredLocation(group,row,owners.get(entity.id))) owners.set(entity.id,{group,row});

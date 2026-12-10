@@ -5,6 +5,7 @@ import { taskSystemPrompt } from './task-system-prompts.js';
 import { WORKBENCH_TASKS } from './workbench-task-prompts.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { activeStageProseStyle } from './workbench-prose-style.js';
+import { requestsPlaceTypes, workbenchSpatialTree, workbenchTypeDirectory } from './workbench-spatial-categories.js';
 
 const modeKey = {survey:'workbenchSurvey',batch:'workbenchChecklist',discussion:'workbenchDiscussion',summary:'workbenchSummary'};
 
@@ -35,7 +36,7 @@ function recentDiscussion(history = []) {
 }
 
 // LJ-R60C-REQUEST: prompts and their source list use the same bounded, project-owned input.
-export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', taskKind = '', themes = [], settings } = {}) {
+export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', taskKind = '', themes = [], settings, bridge } = {}) {
   const key = modeKey[mode];
   const slots = new Set(orderedTaskSlots(WORKBENCH_TASKS[key],taskSystemPrompt(settings,key)));
   const discussion = mode === 'discussion';
@@ -53,18 +54,21 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
     ['user','assistant'].includes(row?.role) && String(row.text || row.content || '').trim())
     .map(row => ({role:row.role, text:String(row.text || row.content)}));
 
-  let spatialTitles = [], pickedTitles = [], checklist = [];
+  let spatialTitles = [], pickedTitles = [], checklist = [], typeDirectory = '', typeRows;
   if (discussion || batch) {
-    spatialTitles = buildTitlesOnlySpatialTree(draft?.places);
     pickedTitles = [...(state.pickedMap?.values() || [])]
       .map(row => cleanLabelField(row.title)).filter(Boolean).slice(0, discussion ? 40 : 50);
     const pending = (state.checklist || []).filter(row => row && !row.done && (!batch || cleanLabelField(row.name)));
     checklist = (slots.has('batch_targets') ? (discussion ? pending.slice(0, 30) : pending) : [])
       .map(({id, kind, name, parent, brief}) => ({id, kind, name, parent, brief, done: false}));
+    const needsTypes = discussion ? requestsPlaceTypes(taskKind,userMessage) : checklist.some(row => row.kind === 'PLACE');
+    if (draft && (needsTypes || draft.places?.some(place=>place.typeId))) typeRows = workbenchSpatialTree(draft,bridge).rows;
+    spatialTitles = buildTitlesOnlySpatialTree(draft?.places,typeRows);
+    if (needsTypes && typeRows) typeDirectory = workbenchTypeDirectory(typeRows);
   }
 
   const target = draft?.places?.find(place => place.id === state.targetNodeForAi);
-  const targetNode = target ? {id: target.id, name: target.name, type: target.type} : null;
+  const targetNode = target ? {id: target.id, name: target.name, type: typeRows?.get(target.typeId)?.name || target.type} : null;
   const profileId = state.selectedProfileId;
   const instruction = discussion && !userMessage.trim() && instructionLabels[taskKind] ? taskKind : mode;
   return {
@@ -82,7 +86,7 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
       draft: {title: draft?.title, packKind: draft?.packKind, mapId: draft?.mapId},
       worldNotes: String(state.worldNotes || ''),
       stageProseStyle: activeStageProseStyle(state),
-      bookTitles, blueEntries, workshopSummaryEntries, spatialTitles, pickedTitles, checklist, targetNode, chatHistory,
+      bookTitles, blueEntries, workshopSummaryEntries, spatialTitles, typeDirectory, pickedTitles, checklist, targetNode, chatHistory,
       userMessage: String(userMessage), taskKind, themes: [...themes],
       scaleLabel: state.surveyScaleLabel, customIdea: String(state.surveyCustomText || ''),
     },

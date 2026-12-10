@@ -30,6 +30,26 @@ function fixture() {
   return {packets,run,control};
 }
 
+test('现代和架空轻语义的实际发包保留具名空间和简介，分类全名、归纳签和切片标题均不发送', async t => {
+  for (const free of [false,true]) {
+    const {run,packets,control} = fixture();
+    t.after(()=>control.destroy());
+    const place={id:'wharf',name:'晨星码头',summary:'潮讯的交汇点。',displayType:'旧版地点分类全名'};
+    const categories=Object.fromEntries(['IN','EX','EV'].map(layer=>[layer,{id:layer,layer,
+      name:layer+'测试目录全名',expansionTag:'玩家自由归纳签'}]));
+    const fragments=Object.fromEntries(['IN','EX','EV'].map(layer=>[layer,{id:layer,categoryId:layer,title:layer+'测试切片'}]));
+    const data={isolatedBoardRuntime:free,boardCalendarMode:free?'stage':'gregorian',
+      canonicalPlaceContexts:{rows:{wharf:place}},fictionalStages:[{roots:[place]}],materialLibrary:{categories,fragments}};
+    await run('light',{engine:{data}}, {preSendSemanticTrigger:'always',
+      taskSystemPrompts:{timePlaceLight:'测试自定义规则\n{{局部空间目录}}\n{{情境活动目录}}'}});
+    assert.equal(packets.length,1);
+    const text=packets[0].map(message=>message.content).join('\n');
+    assert.match(text,/晨星码头（潮讯的交汇点）/u);
+    assert.match(text,/EV测试切片/u);
+    assert.doesNotMatch(text,/(?:IN|EX)测试|旧版地点分类全名|玩家自由归纳签/u);
+  }
+});
+
 test('智能同时看玩家和推进，闲聊及未确认楼层不唤醒，强制仅对确认新轮发包', async () => {
   const {run,packets,control} = fixture();
   assert.equal((await run('off')).status,'disabled');

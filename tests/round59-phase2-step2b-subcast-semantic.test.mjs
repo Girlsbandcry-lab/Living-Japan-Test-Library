@@ -1206,8 +1206,8 @@ test('分步世界书与大生活带下钻引擎：蓝灯/绿灯按需勾选防�
   const drill = await buildHybridAreaDrilldownDirectory(mockCat, loadedChiba.areas);
   assert.doesNotMatch(drill.text, /街角储备无名干洗店999号/, '必须 100% 排除 49 万街角储备小店');
   assert.doesNotMatch(drill.text, /五千字商场长正文/, '严禁夹带长正文');
-  assert.match(drill.text, /永旺梦乐城幕张新都心（综合购物中心｜海滨超大型商业综合体/, '带一句话介绍的地点须保留V3.2细类与一句话介绍');
-  assert.match(drill.text, /\[P\d+\] 千叶县立幕张综合高等学校（初中与高中校园）/, '无介绍的正式库学校须保留在可选节点中并带细分类');
+  assert.match(drill.text, /永旺梦乐城幕张新都心（购物中心｜海滨超大型商业综合体/, '带介绍的地点须显示归纳签及原有的一句话介绍');
+  assert.match(drill.text, /\[P\d+\] 千叶县立幕张综合高等学校（中学）/, '无介绍的学校仍可选择，并显示归纳签');
   assert.ok(drill.stats.estTokens < 10000, '单次下钻用量必须稳控在个位数万 Token 以内');
 
   const candOut = await proposeCharacterAnchorCandidates({

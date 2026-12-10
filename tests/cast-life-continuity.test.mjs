@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {activeCastText,mergeCastLifeUpdates,mergeLocalCastEvents,reunionText,selectCastForUpdate} from '../src/cast-life-continuity.js';
 import {postReplyMaterials,verifyPostReplyPositions} from '../src/cast-post-reply-material.js';
+import {buildTaskMessages} from '../src/sub-api-preset-frame.js';
 
 const names = ['若叶','千夏','阿树','小音','横川桐','莉央','明日香','美羽','静江','理沙','多惠','悠纪'];
 const row = (name,placePath,status='') => ({name,rawPlace:placePath,placePath,status,isPresent:placePath==='在场',isUnknown:false});
@@ -118,4 +119,20 @@ test('初次十二人全员静默，确认参加本轮的八人计入轮换，�
   assert.deepEqual(second.active.slice(0,4),first.resting);
   const savedAgain=mergeCastLifeUpdates([],{selection:second,previousRows:saved,restingNames:second.active,floorIndex:6});
   assert.deepEqual(savedAgain.filter(p=>p.lastAssessedFloor===6).map(p=>p.name).sort(),[...second.active].sort());
+});
+test('送给场外生活的周边路径只携带归纳签，校验返回位置时仍按标准路径对照',async()=>{
+  const tag='既能看现场演出也能约到学生乐队排练档期的地方';
+  const categories={room:{id:'room',name:'演奏活动场馆细分类完整定义',layer:'IN',expansionTag:tag},
+    hall:{id:'hall',name:'另一类演奏活动场馆细分类完整定义',layer:'IN',expansionTag:tag}};
+  const home={id:'home',name:'星川公寓'};
+  const nearby={id:'nearby',name:'红星',typeId:'room',relationKind:'nearby'};
+  const hall={id:'other',name:'白鲸',typeId:'hall',relationKind:'nearby'};
+  const catalog={get:id=>id===home.id ? home : null,related:async()=>[nearby,hall]};
+  const {slots,known}=await postReplyMaterials({chat:[{is_user:false,mes:'莉央出门。'}],floorIndex:0,
+    anchors:[{name:'莉央',home:{path:'星川公寓',entityId:'home'}}],catalog,data:{materialLibrary:{categories}}});
+  const text=buildTaskMessages({taskKey:'castExtract',slots}).map(m=>m.content).join('\n');
+  assert.ok(text.includes(tag+'：红星、白鲸'));
+  assert.equal(slots.nearby_places.split(tag).length,2);
+  assert.doesNotMatch(text,/演奏活动场馆细分类完整定义/u);
+  assert.deepEqual(new Set(known.values()),new Set(['星川公寓','红星','白鲸']));
 });

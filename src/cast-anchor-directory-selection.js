@@ -59,7 +59,7 @@ export function selectAnchorDirectoryRows(groups, {hintText='', maxTokenBudget, 
         continue;
       }
       const types = bucket(sectors,row.sector || row.category,()=>new Map());
-      const bySubzone = bucket(types,row.category,()=>new Map());
+      const bySubzone = bucket(types,row.categoryId || row.category,()=>new Map());
       bucket(bySubzone,group,()=>[]).push(row);
     }
   }

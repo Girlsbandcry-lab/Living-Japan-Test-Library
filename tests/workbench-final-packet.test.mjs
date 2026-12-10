@@ -1,6 +1,27 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createWorkbenchPacketSource,sendIndependentCopilotRequest} from '../src/workbench-copilot.js';
+import {captureWorkbenchRequest} from '../src/workbench-request.js';
+
+test('作者参谋的最终请求带本板块完整分类目录，已有地点按现名显示，切片批次和普通侧聊不附分类树', () => {
+  const exact='夜场乐队及唱片交换活动可用的演出场馆（作者自建细类）';
+  const empty='尚未撰写正文的露天场馆';
+  const categories={music:{id:'music',name:exact,layer:'IN',expansionTag:'看演出'},empty:{id:'empty',name:empty,layer:'EX'}};
+  const draft={packKind:'standalone-board',mapId:'other',places:[{id:'shop',name:'红星',typeId:'music',type:'过时类型'}]};
+  const bridge={board:{id:'other'},engine:{data:{materialLibrary:{categories}}}};
+  const state={checklist:[{kind:'PLACE',name:'白鲸亭'},{kind:'SLICE',name:'夜里'}],targetNodeForAi:'shop',batchSize:1};
+  const make=createWorkbenchPacketSource();
+  const batch=captureWorkbenchRequest('batch',state,draft,{bridge});
+  const send=(snapshot,options)=>make(snapshot,options).text;
+  const place=send(batch,{batchRows:batch.input.checklist.slice(0,1)});
+  for (const match of [exact,empty,'红星（'+exact+'）']) assert.ok(place.includes(match),match);
+  assert.doesNotMatch(place,/过时类型|看演出|24小时连锁便利店/u);
+  assert.ok(!send(batch,{batchRows:batch.input.checklist.slice(1)}).includes(empty));
+  assert.ok(!send(captureWorkbenchRequest('discussion',state,draft,{bridge,userMessage:'讨论故事背景'})).includes(empty));
+  assert.ok(send(captureWorkbenchRequest('discussion',state,draft,{bridge,userMessage:'地点分类有哪些？'})).includes(empty));
+  const japan=send(captureWorkbenchRequest('discussion',state,{mapId:'japan'}, {taskKind:'place-batch'}));
+  assert.match(japan,/社区精品与自家烘焙咖啡馆/u);
+});
 
 test('四模式手贴文本、预览、预估和发送使用同一次预设展开；批次与最新问题隔离', async () => {
   let expansions=0;

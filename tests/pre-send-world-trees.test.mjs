@@ -16,13 +16,13 @@ test('日本活动库只发无固定公历前置的317个标题，定时、天�
   const official = createSharedMaterials({mapId:'japan',bundledRelease:release,transportFor:()=>({read:async()=>null})});
   await official.load();
   const directory = addUserDataToData({...runtime,usesOfficialJapanEvents:true,sharedMaterials:official.registration()});
-  const {eventList,seasonWeather,environmentTitles} = buildSemanticWorldTrees(directory,directory.defaultSettings);
+  const {eventList,seasonWeather} = buildSemanticWorldTrees(directory,directory.defaultSettings);
   const names = eventList.split('\n').filter(line=>line.startsWith('  ')).flatMap(line => line.trim().split('｜'));
   const expected = release.fragments.filter(f => !f.calendar && !f.conditions?.months?.length).map(f => f.title);
   assert.equal(expected.length,317);
   assert.deepEqual(new Set(names),new Set(expected));
   assert.ok(eventList.length < 3400);
-  assert.equal(seasonWeather + environmentTitles,'');
+  assert.equal(seasonWeather,'');
   assert.equal(buildSemanticWorldTrees(directory,{layers:{EV:false}}).eventList,'');
   assert.equal(buildSemanticWorldTrees(directory).eventList,eventList);
 });
@@ -46,7 +46,7 @@ test('新增情境活动、用户停用与空分类正文均使用当前登记�
   assert.match(buildSemanticWorldTrees(updated).eventList,/月台交换日/u);
 });
 
-test('独立材料收稿按作品区分，架空天气、活动和环境标题都没有正文、别包或日本条目',async()=>{
+test('独立材料收稿与作者草稿只交出本作品的天气和活动标题',async()=>{
   const work=file('tides'), other=file('earth',false);
   const archive = (owner, mark) => ({format:'living-japan-materials',schemaVersion:1,mapId:'japan',authorId:owner.authorId,
     workId:owner.workId+'-materials',title:mark,version:1,regions:[],bindings:[],
@@ -63,9 +63,12 @@ test('独立材料收稿按作品区分，架空天气、活动和环境标题�
   const tree=buildSemanticWorldTrees(data);
   assert.equal(tree.seasonWeather,'甲时令\n  甲红月·暴风期');
   assert.equal(tree.eventList,'甲集会\n  甲月面灯市');
-  assert.equal(tree.environmentTitles,'甲室内环境\n  甲通风渠回声\n甲室外环境\n  甲港湾雾笛');
-  assert.doesNotMatch(JSON.stringify(tree),/正文不发送|乙/u);
-  const placesOnly=semanticWorkDirectory({works:[{...work,workbenchMaterials:[{ch:'TN',branch:'红月',title:'红月·暴风期',body:'秘密正文'}]}]});
+  assert.doesNotMatch(JSON.stringify(tree),/室内环境|室外环境|通风渠回声|港湾雾笛|正文不发送|乙/u);
+  const placesOnly=semanticWorkDirectory({works:[{...work,workbenchMaterials:[
+    {ch:'TN',branch:'红月',title:'红月·暴风期',body:'秘密正文'},
+    {ch:'IN',branch:'室内环境',title:'通风渠回声'}, {ch:'EX',branch:'室外环境',title:'港湾雾笛'},
+  ]}]});
+  assert.doesNotMatch(JSON.stringify(placesOnly),/室内环境|室外环境|通风渠回声|港湾雾笛/u);
   assert.equal(buildSemanticWorldTrees({workCalendarBase:'free',semanticWorkDirectory:placesOnly}).seasonWeather,'红月\n  红月·暴风期');
 });
 

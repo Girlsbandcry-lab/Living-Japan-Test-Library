@@ -58,7 +58,7 @@ export function createWorkbenchCopilot({
   }
 
   function captureRequest(mode,draft,options = {}) {
-    return captureWorkbenchRequest(mode,state,draft,{...options,settings:bridge.store?.read?.()?.livingJapanSettings});
+    return captureWorkbenchRequest(mode,state,draft,{...options,bridge,settings:bridge.store?.read?.()?.livingJapanSettings});
   }
 
   let surveyCatalog = [], catalogRead;

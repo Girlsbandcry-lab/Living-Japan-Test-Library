@@ -7,6 +7,7 @@ import { normalizeTnAutoRegional, regionalTnIds, tnLeafChoices } from './tn-auto
 import { natureFragmentMatches } from './tn-nature-keywords.js';
 import { BUILTIN_METRO_TN_FRAGMENTS } from './builtin-metro-tn-materials.js';
 import { ownCategory, purgeRetiredMaterialScaffolds } from './retired-material-migration.js';
+import { spatialPlaceTypeIndex } from './spatial-place-types.js';
 import { LEGACY_CATEGORY_REDIRECTS } from './place-taxonomy-v3.js';
 import { canonicalPlaceContext, placeIdentityIds, personalPlaceRecord } from './place-identities.js';
 import { isPausedBoardRegion } from './board-region-containers.js';
@@ -46,11 +47,11 @@ export function cleanMaterialDisplayTitle(rawTitle, categoryName = '') {
   return short || String(categoryName || '').trim() || title.replace(/·/gu, '').trim();
 }
 
-export function materialPromptHeading(fragment = {}, category = {}) {
+export function materialPromptHeading(fragment = {}, category = {}, categories) {
   const mode = fragment.headingMode || category.headingMode ||
     (category.layer === 'TN' ? 'none' : category.layer === 'EV' ? 'formal' : 'category');
   const title = mode === 'none' ? '' : mode === 'category'
-    ? cleanMaterialDisplayTitle(category.displayTitle || category.name)
+    ? cleanMaterialDisplayTitle(category.displayTitle) || (categories && spatialPlaceTypeIndex(categories).byId.get(category.id)?.effectiveExpansionTag) || cleanMaterialDisplayTitle(category.name)
     : (fragment.displayTitle || cleanMaterialDisplayTitle(fragment.title, category.name)).trim();
   return { mode, title };
 }
@@ -368,7 +369,7 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
     if (bodyRef && Object.hasOwn(data.sharedMaterialBodies || {},bodyHash)) fragment.body=resolvedBody;
     const controls = categoryPath(library, category.id).map(c => materialGroupId(c.id, category.layer === 'TN' ? fragment.regionId : ''));
     if (category.layer === 'TN') controls.unshift(...materialRegionPath(library, fragment.regionId).filter(r => library.isolatedBoard || r.id !== 'jp' || fragment.regionId === 'jp').map(r => materialRegionGroupId(r.id)));
-    const item = { id, order: order++, layer: category.layer, uiGroupId: controls.at(-1), displayName: fragment.title, promptHeading: materialPromptHeading(fragment, category), parentGroup: category.name,
+    const item = { id, order: order++, layer: category.layer, uiGroupId: controls.at(-1), displayName: fragment.title, promptHeading: materialPromptHeading(fragment, category, library.categories), parentGroup: category.name,
       matchMode: 'link_only', activation: null, directTriggers: [], conditionalTriggers: [], links: [], triggerLinks: [], controlGroupIds: controls,
       body: resolvedBody, ...(hasBuiltinText && !bodyRef ? { hasBody: true } : {}), bodySha256: bodyHash, ...(bodyRef ? {sharedBodyRef:bodyRef} : {}),
       allowEmptyBody: true, materialFragmentId: fragment.id, categoryId: category.id, regionId: fragment.regionId,

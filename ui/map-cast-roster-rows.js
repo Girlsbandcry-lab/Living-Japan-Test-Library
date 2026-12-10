@@ -2,7 +2,7 @@ import {educationAndWorkAnchors} from '../src/cast-character-reader.js';
 import {foldSmartKey} from '../src/smart-name-folding.js';
 import {navigationCoordinates} from '../src/living-area-map.js';
 import {castAvatarScope, createCastAvatarLookup, createCastAvatarPreferences} from '../src/map-cast-avatar.js';
-import {placeReferenceType} from '../src/place-metadata.js';
+import {placeReferenceCategory,placeReferenceType} from '../src/place-metadata.js';
 
 const compact = name => foldSmartKey(String(name || ''), {compactSpaces:true});
 function hasCoordinates(entity) {
@@ -52,7 +52,7 @@ export function buildMapCastRows(snapshot = {}, options = {}) {
     const entity = livePlace || null;
     const nickname = ac?.aliases?.[0] || name;
     const placeLabel = entity?.name || entity?.label || (!guessed && !character.isUnknown ? character.shortLabel : '') || '位置待确认';
-    const placeType = entity ? entity.displayType || entity.type || placeReferenceType(entity) : '';
+    const placeType = entity ? placeReferenceCategory(entity,options.data)?.name || entity.displayType || entity.type || placeReferenceType(entity,options.data) : '';
     const activity = character.status || (!guessed ? character.remark : '') || '';
     let intro = '';
     for (const text of [entity?.shortIntro, entity?.summary, activity]) {

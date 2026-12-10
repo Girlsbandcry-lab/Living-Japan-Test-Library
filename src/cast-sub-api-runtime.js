@@ -938,7 +938,7 @@ export function createPreSendFastSemanticController({
           freeCalendar ? [] : buildLocalSemanticCandidates({userText,lastLocation:floors.lastLocation,castState,catalog,engine,settings}),
         ]);
         const spaceRows = [...world.spaceRows,...local].filter(row => !catalog?.isPlaceHidden?.(row.placeId));
-        const space = [foldSemanticTree(spaceRows),world.environmentTitles && '通用环境\n'+world.environmentTitles].filter(Boolean).join('\n');
+        const space = foldSemanticTree(spaceRows);
         const candidates = spaceRows.concat(cast.places.map(place => ({
           segments:splitHierarchySegments(place.path),placeId:place.entity?.id,storyName:place.storyName,
         })));

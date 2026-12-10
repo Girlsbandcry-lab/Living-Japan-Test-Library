@@ -10,6 +10,7 @@ import { castNarrative, LOCAL_CAST_NOTE, collectCastEvents } from './cast-offsta
 import { registeredAliasesOf } from './place-surface-names.js';
 import { splitHierarchySegments } from './cast-place-path.js';
 import { foldSmartKey } from './smart-name-folding.js';
+import { placeReferenceType } from './place-metadata.js';
 
 const keyOf = value => foldSmartKey(String(value || ''), {compactSpaces:true});
 const placeNames = entity => [cleanName(entity), ...registeredAliasesOf(entity)].filter(Boolean).map(keyOf);
@@ -144,13 +145,13 @@ async function characterCircles(characters, anchors, catalog, data, signal, know
   for (const record of anchors || []) {
     const {school,work} = educationAndWorkAnchors(record);
     for (const slot of [record.home,school,work,...(record.hangouts || [])]) {
-      if (slot?.path) person(record.name).push({path:slot.path,id:slot.placeId || slot.id});
+      if (slot?.path) person(record.name).push({path:slot.path,id:slot.entityId || slot.placeId || slot.id});
     }
   }
   for (const record of characters || []) if (record.placeEntity?.id) person(record.name).push({entity:record.placeEntity});
   const lines = [];
   for (const [name,locations] of groups) {
-    const samples = new Set();
+    const samples = new Map();
     for (const slot of locations) {
       if (signal?.aborted) return [];
       let entity = slot.entity || (slot.id && (catalog.get?.(slot.id) || await catalog.resolve?.(slot.id)));
@@ -163,13 +164,22 @@ async function characterCircles(characters, anchors, catalog, data, signal, know
         const homePath = await buildStandardAnchorPath(entity,{catalog,data});
         if (homePath) known.set(keyOf(homePath),homePath);
         const nearby = await neighborhood(entity,catalog);
-        const paths = await Promise.all(nearby.map(row => buildStandardAnchorPath(row,{catalog,data})));
-        for (const path of paths.filter(Boolean)) known.set(keyOf(path),path);
-        byPlace.set(entity.id, paths.filter(Boolean));
+        const references = await Promise.all(nearby.map(async row => {
+          const path = await buildStandardAnchorPath(row,{catalog,data});
+          if (!path) return null;
+          known.set(keyOf(path),path);
+          return {path,type:placeReferenceType(row,data)};
+        }));
+        byPlace.set(entity.id, references.filter(Boolean));
       }
-      for (const path of byPlace.get(entity.id).slice(0,3)) samples.add(path);
+      for (const {path,type} of byPlace.get(entity.id).slice(0,3)) samples.set(path,type);
     }
-    if (samples.size) lines.push(name + '：' + [...samples].slice(0,9).join('；'));
+    const byType = new Map();
+    for (const [path,type] of [...samples].slice(0,9)) {
+      if (!byType.has(type)) byType.set(type,[]);
+      byType.get(type).push(path);
+    }
+    if (byType.size) lines.push(name + '：\n' + [...byType].map(([type,paths])=>'  '+type+'：'+paths.join('、')).join('\n'));
   }
   return lines;
 }

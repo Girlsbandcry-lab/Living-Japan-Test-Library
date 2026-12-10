@@ -15,6 +15,26 @@ const privateRoot = 'in.private-home';
 const closed = nodes.filter(n=>n.peerQuotaZero);
 const leaves = nodes.filter(n=>n.isLeaf);
 
+test('906 个细类和 144 个上级分类都有独立的官方展开归纳签', () => {
+  for (const node of nodes) {
+    assert.equal(typeof node.defaultExpansionTag, 'string', node.id);
+    assert.ok(node.defaultExpansionTag.trim(), node.id);
+    assert.equal(node.expansionTag, undefined, node.id);
+  }
+  for (const [id, expected] of [
+    ['in.dining', '餐饮店'],
+    ['in.dining.cafe-sweets.chain-cafe', '咖啡馆'],
+    ['in.dining.cafe-sweets.boutique-cafe', '咖啡馆'],
+    ['in.dining.cafe-sweets.kissaten', '复古咖啡馆'],
+    ['in.dining.teishoku-fast.pizza-sandwich', '披萨与三明治店'],
+    ['in.medical-life.hospital-clinic.orthopedic-rehab-clinic', '骨科诊所'],
+    ['in.medical-life.hospital-clinic.aesthetic-derma-clinic', '医美诊所'],
+    ['ex.mountains-rural.open-viewpoint.summit-cape-deck', '露天观景台'],
+  ]) {
+    assert.equal(canonicalPlaceTypeNode(id).defaultExpansionTag, expected, id);
+  }
+});
+
 test('V3.2 原包全部分类、文字、父子关系和时段逐字段一致；私人标记贯穿四棵子树', () => {
   assert.equal(nodes.length,1050);
   assert.equal(new Set(nodes.map(n=>n.id)).size,1050);

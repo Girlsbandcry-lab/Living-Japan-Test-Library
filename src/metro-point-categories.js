@@ -2,20 +2,19 @@ import { IN_PLACE_TAXONOMY_V3, EX_PLACE_TAXONOMY_V3, resolveCanonicalTypeId, res
 import { spatialPlaceTypeIndex } from './spatial-place-types.js';
 
 export function pointTypeIndex(data) {
-  return spatialPlaceTypeIndex(data?.materialLibrary?.categories ?? (data?.isolatedBoardRuntime ? undefined : METRO_POINT_CATEGORIES));
+  return spatialPlaceTypeIndex(data?.materialLibrary?.categories ?? ((data?.isolatedBoardRuntime || data?.materialLibrary?.isolatedBoard) ? undefined : METRO_POINT_CATEGORIES));
 }
 
 export function pointSpatialType(target, index) {
   if (!index || !target) return null;
   const find = id => index.byId.get(id) || index.byId.get(resolveCanonicalTypeId(id));
-  const direct = find(target.typeId) || find(target.materialTypeId) || find(target.classificationId);
-  if (direct) return direct;
-  const path = target.typePathIds || [];
+  const direct = find(target.typeId) || find(target.materialTypeId) || find(target.classificationId) || find(target.peer?.materialTypeId);
+  const path = target.typePathIds || target.peer?.typePathIds || [];
   for (let i = path.length - 1; i >= 0; i--) {
     const type = find(path[i]);
-    if (type) return type;
+    if (type && (!direct || type.pathIds.includes(direct.id))) return type;
   }
-  return null;
+  return direct || null;
 }
 
 export const METRO_POINT_CATEGORIES = [...IN_PLACE_TAXONOMY_V3, ...EX_PLACE_TAXONOMY_V3]

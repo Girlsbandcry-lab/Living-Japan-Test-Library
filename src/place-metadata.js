@@ -4,7 +4,9 @@ import { presentStation, isRailStation } from './station-presentation.js';
 import { presentMetroPurpose } from './metro-purpose-presentation.js';
 import { applyMetroName } from './metro-names.js';
 import { chainPlaceTriggers, withoutChainBrands } from './chain-place-names.js';
-import { applyPlaceEdit, placeEditRecord, PLACE_EDIT_TYPES } from './place-edits.js';
+import { pointSpatialType, pointTypeIndex } from './metro-point-categories.js';
+import { MAP_POINT_CATEGORIES } from './map-point-categories.js';
+import { applyPlaceEdit, placeEditRecord } from './place-edits.js';
 import { completePlaceNames, registeredAliasesOf, surfaceNameOf, usesSurfaceNames } from './place-surface-names.js';
 const unique = values => [...new Set(values.filter(Boolean))];
 
@@ -70,20 +72,30 @@ export function shortPlaceIntroduction(text) {
   return chars.length <= 30 ? sentence : chars.slice(0, 29).join('').replace(/[，、；：,;:]$/u, '') + '…';
 }
 
-// LJ-PLACE-REFERENCE-20261129: use the recorded class when a listed place has no introduction.
-const referenceTypeLabels = new Map(PLACE_EDIT_TYPES.map(({ id, label }) => [id, label]));
-export function placeReferenceType(row) {
-  const specific = row.typePathIds?.findLast(id => referenceTypeLabels.has(id));
-  return referenceTypeLabels.get(specific) || referenceTypeLabels.get(row.materialTypeId) ||
-    referenceTypeLabels.get(row.typeId) || row.displayType?.trim() || row.type?.trim() ||
-    referenceTypeLabels.get(row.categoryCode) ||
+// LJ-QUEUE-2.4: use the live board's expansion label wherever a place type reaches a story prompt.
+const referenceTypeLabels = new Map(MAP_POINT_CATEGORIES.map(({ id, label }) => [id, label]));
+function storedTypeLabels(row) {
+  return [row.displayType,row.subtype,row.type,row.peer?.type]
+    .filter(value => typeof value === 'string' && value.trim()).map(value => value.trim());
+}
+
+export function placeReferenceCategory(row, data) {
+  const index = pointTypeIndex(data);
+  return pointSpatialType(row,index) || storedTypeLabels(row).map(label => index.byName.get(label)).find(Boolean);
+}
+
+export function placeReferenceType(row, data) {
+  const category = placeReferenceCategory(row,data);
+  if (category) return category.effectiveExpansionTag;
+  const index = pointTypeIndex(data);
+  return storedTypeLabels(row).find(label => !index.byName.has(label)) || referenceTypeLabels.get(row.categoryCode) ||
     (row.livingAreaRole === 'small' ? '周边街圈' : row.livingAreaRole === 'large' ? '大片区' : '地点');
 }
 
-export function formatPlaceReference(row, introduction) {
+export function formatPlaceReference(row, introduction, data) {
   const name = row.name || row.label;
   const summary = String(introduction || '').trim();
-  return summary ? name + '：' + summary : name + '（' + placeReferenceType(row) + '）';
+  return summary ? name + '：' + summary : name + '（' + placeReferenceType(row,data) + '）';
 }
 
 function presentCatalogEntityMetadata(entity, data) {

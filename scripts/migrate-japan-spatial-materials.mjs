@@ -54,10 +54,14 @@ function migrate(book,layer,conditionText) {
   return {...release,format:'living-japan-spatial-materials',version:book.version+1,layer,subjects};
 }
 
+// The live directory now owns hand-edited expansion tags. Replay only the original books.
+const {JAPAN_SPATIAL_DIRECTORY:actualDirectory} = await import(new URL(directoryPath,root));
+assert.deepEqual(actualDirectory.map(({defaultExpansionTag,...original}) => {
+  if (original.nodeRole === 'place_type') assert.ok(defaultExpansionTag?.trim(),original.id);
+  else assert.equal(defaultExpansionTag,undefined,original.id);
+  return original;
+}),directory);
 if (writing) {
-  const source = '// LJ-QUEUE-2.1-SPATIAL: official Japanese place types and outdoor material tags share this directory.\n'+
-    'export const JAPAN_SPATIAL_DIRECTORY = [\n'+directory.map(row=>'  '+JSON.stringify(row)+',').join('\n')+'\n];\n';
-  await writeFile(new URL(directoryPath,root),source);
   const {exclusiveEntryConditionText} = await import('../src/place-exclusive-entries.js');
   for (const [layer,file] of Object.entries(files)) {
     await writeFile(new URL('data/materials/'+file,root),JSON.stringify(migrate(originals[layer],layer,exclusiveEntryConditionText),null,2)+'\n');
@@ -65,8 +69,6 @@ if (writing) {
 }
 
 // Validate the delivered files by original fragment ID and original category ownership.
-const {JAPAN_SPATIAL_DIRECTORY:actualDirectory} = await import(new URL(directoryPath,root));
-assert.deepEqual(actualDirectory,directory);
 const nodes = new Map(actualDirectory.map(row=>[row.id,row]));
 assert.equal(nodes.size,actualDirectory.length);
 for (const row of nodes.values()) if (row.parentId) assert.equal(nodes.get(row.parentId)?.layer,row.layer,row.id);

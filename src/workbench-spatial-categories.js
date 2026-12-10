@@ -1,6 +1,7 @@
 import { JAPAN_SPATIAL_DIRECTORY } from '../data/materials/japan-spatial-directory.js';
 import { BOARD_ADMIN_LEVELS, allowsBoardRegionContainers } from './board-region-containers.js';
 import { placeTypeChoices } from './place-type-choices.js';
+import { foldSemanticTree } from './semantic-place-tree.js';
 
 export const spatialLayer = layer => layer === 'IN' || layer === 'EX';
 const isSpatial = row => spatialLayer(row.layer) && row.nodeRole !== 'material_tag';
@@ -57,6 +58,16 @@ export function workbenchTypeChoices(draft = {}, bridge) {
   const {rows} = workbenchSpatialTree(draft,bridge);
   const choices = placeTypeChoices([...rows.values()]);
   return allowsBoardRegionContainers(draft) ? choices.concat(placeTypeChoices(BOARD_ADMIN_LEVELS)) : choices;
+}
+
+export function workbenchTypeDirectory(rows) {
+  const choices = placeTypeChoices([...rows.values()]);
+  return foldSemanticTree(choices.map(row => ({segments:[row.layer === 'IN' ? '场馆与店铺' : '街区与户外',...row.pathNames]})));
+}
+
+export function requestsPlaceTypes(taskKind, userMessage = '') {
+  return taskKind === 'place-batch' || taskKind === 'tree-pack' ||
+    /(?:地点|点位|场馆|店铺|业态)[^。！？\n]{0,8}(?:分类|类别)|(?:分类|类别)[^。！？\n]{0,6}(?:地点|点位|场馆|店铺|业态)/u.test(userMessage);
 }
 
 export function recordWorkbenchType(draft, id, rows) {

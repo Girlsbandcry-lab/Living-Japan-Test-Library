@@ -1,7 +1,7 @@
 import { flattenPromptProse, promptItemLine, promptObject } from './prompt-prose.js';
 import { canonicalPlaceContext } from './place-identities.js';
 import { expandInternalPlaces, logicalRelatives, isAreaBoundary, isSpatialShell, isPlaceContainer, nearbyPlacesEnabled, normalizePlaceExpansion, namedFloorParts, matchingFloorLevel } from './place-expansion-options.js';
-import { placeReferenceType, placeIntroduction } from './place-metadata.js';
+import { placeReferenceCategory, placeReferenceType, placeIntroduction } from './place-metadata.js';
 import {pointSpatialType,pointTypeIndex} from './metro-point-categories.js';
 import { introducedPlaceIds, peerPlaceCategoryId } from './peer-place-selection.js';
 import { ADULT_BOOST_CATEGORIES, effectivePeerQuota, peerQuotaOwner, isAdultPeerCategory, isNightAdultWindow } from './peer-quota-profiles.js';
@@ -12,86 +12,105 @@ import { isSpatialPlace } from './place-admin-context.js';
 import { boardContainerLabel, boardContainerLevel } from './board-region-containers.js';
 import {directSpaceParentIds,surfaceNameOf} from './place-surface-names.js';
 import { foldSmartKey } from './smart-name-folding.js';
+import { GENERIC_VENUE_INTENTS } from './generic-venue-intents.js';
 
-// LJ-R43-CONTAINED-NAMES: only a name printed within its own venue may lose the branch address.
-const compactKey = name => foldSmartKey(name, { compactSpaces: true });
+// LJ-QUEUE-2.4: shorten a local branch address only in the displayed list for its focus.
+const compactKey = name => foldSmartKey(name, {compactSpaces:true});
 const retailBrands = /^(.*?)(三越|伊势丹|高岛屋|parco|パルコ|丸井|マルイ|大丸|松坂屋|阪急|阪神|西武|东武|小田急|京王|东急)$/u;
-const branchEnding = /(?:本店|分店|支店|売店|卖店|ショップ|ストア|営業所|营业所|出張所|出张所|店)$/u;
-const venueLocation = /(?:(?:場内|场内|構内|构内|本館|本馆|新館|新馆|別館|别馆|東館|东馆|西館|西馆|南館|南馆|北館|北馆|アネックス|内)|[BbＢｂ]?[0-9０-９]{1,2}[FfＦｆ階阶層层])+$/u;
-const branchSeparator = /[\s・·\-－/／]+$/u;
-const openingBrackets = {')':'(', '）':'（', '】':'【', ']':'['};
+const railPrefix = /^(?:jr(?:东日本|西日本|东海|北海道|四国|九州)?|东京(?:地下铁|メトロ)|都营|京成|东武|西武|京王|小田急|京急|东急|相铁|近铁|阪急|阪神|京阪|南海|名铁|西铁)/u;
+const headquarters = /本店|[总総總]本|本[铺舖舗]|元祖|[发発發]祥/u;
+const separators = /[\s・･·\-－/／(（【\[]+/gu;
+const brackets = {'(' : ')', '（':'）', '【':'】', '[':']'};
+// Match the *whole* remainder after the exact locality, including Japanese block and shop numbers.
+const stationPosition = '(?:车?站)?(?:前|[东西南北]{1,2}口|改札口|出口|入口)|车?站';
+const streetNumber = '[0-9一二三四五六七八九十百]+丁目(?:[0-9]+(?:[-‐‑−ー之の][0-9]+){0,2})?';
+const buildingPart = '[场場构構]内|内|[本新别別东西東西南北][馆館]|アネックス|b?[0-9]{1,2}[f阶階层層]';
+const branchKind = '[0-9]{1,3}[号號](?:店|馆|館)?|24(?:h|小时|時間)?|分店|支店|[売卖]店|ショップ|ストア|[営营][業业]所|出[張张]所|支行|分行|分校|校区|校|店';
+const localAddressTail = new RegExp('^(?:'+stationPosition+')?(?:'+streetNumber+')?(?:'+buildingPart+')*(?:'+branchKind+')?$','u');
+const genericPrefixes = new Set([
+  ...GENERIC_VENUE_INTENTS.flatMap(intent=>intent.terms),
+  '店','商店','商铺','店铺','餐饮','餐厅','餐馆','食堂','咖啡','书店','花店','银行','便利商店','超市','药店','酒店','图书馆','邮局','公园','学校','书屋','书房','报亭',
+  'カフェ','書店','銀行','ホテル','ストア','shop','store','cafe','coffee shop','restaurant','bank','school','hotel',
+].map(compactKey));
 
 function containedOwnerStems(owner) {
   const stems = new Set();
-  if (!owner || owner.isAdministrative || isAreaBoundary(owner)) return stems;
-  for (const name of [surfaceNameOf(owner), owner.originalName, ...(owner.searchAliases || [])]) {
-    const stem = compactKey(String(name || '').replace(/〔[大小]带〕/gu, ''));
-    if (Array.from(stem).length < 2) continue;
-    stems.add(stem);
-    const brand = stem.match(retailBrands);
-    if (brand?.[1]) stems.add(brand[2] + brand[1]);
+  if (!owner || owner.isAdministrative) return stems;
+  const add = value => {
+    if (Array.from(value).length >= 2 && !genericPrefixes.has(value)) stems.add(value);
+  };
+  for (const name of [surfaceNameOf(owner),owner.originalName,...(owner.searchAliases || [])]) {
+    const full = String(name || '').replace(/〔[大小]带〕/gu,'');
+    const parts = isAreaBoundary(owner) ? [full,...full.split(/[·・／/]/u)] : [full];
+    for (const part of parts) {
+      const stem = compactKey(part);
+      add(stem);
+      const core = stem.replace(/(?:车?站)(?:周边|周围|[东西南北]{1,2}口|前|内)?$/u,'');
+      if (core !== stem) { add(core); add(core.replace(railPrefix,'')); }
+      const brand = stem.match(retailBrands);
+      if (brand?.[1]) add(brand[2] + brand[1]);
+    }
   }
   return stems;
 }
 
 function compactContainedPlaceName(row, stems) {
   const name = surfaceNameOf(row);
-  if (!stems?.size) return name;
-  const opening = openingBrackets[name.at(-1)];
-  const unwrapped = opening ? name.slice(0, -1).trimEnd() : name;
-  const ending = unwrapped.match(branchEnding)?.[0] || '';
-  const core = ending ? unwrapped.slice(0, -ending.length).trimEnd() : unwrapped;
-  const cores = new Set([core]);
-  const location = ending && core.match(venueLocation);
-  if (location) {
-    // 市場内 may be 市場 + 内; only an exact venue stem decides the split.
-    for (let i = location.index; i < core.length; i++) {
-      if (core.slice(i).match(venueLocation)?.index === 0) cores.add(core.slice(0,i).trimEnd());
+  if (!stems.size || headquarters.test(name)) return name;
+  for (const boundary of name.matchAll(separators)) {
+    const prefix = name.slice(0,boundary.index).trim();
+    const key = compactKey(prefix);
+    if ((key.match(/[\p{L}\p{N}]/gu) || []).length < 2 || stems.has(key) || genericPrefixes.has(key)) continue;
+    let address = name.slice(boundary.index + boundary[0].length).trimEnd();
+    const close = brackets[boundary[0].at(-1)];
+    if (close) {
+      if (!address.endsWith(close)) continue;
+      address = address.slice(0,-1);
     }
-  }
-  for (const candidate of cores) {
-    const folded = compactKey(candidate);
-    if (![...stems].some(stem => folded.endsWith(stem))) continue;
-    for (let i = 1; i < candidate.length; i++) {
-      if (!stems.has(compactKey(candidate.slice(i)))) continue;
-      let prefix = candidate.slice(0, i);
-      const old = /[旧舊元]\s*$/u.exec(prefix);
-      if (old) prefix = prefix.slice(0, old.index);
-      if (ending === '本店' && !old) continue;
-      if (opening) {
-        prefix = prefix.trimEnd();
-        if (!prefix.endsWith(opening)) continue;
-        prefix = prefix.slice(0, -1);
-      } else if (!ending && !/\s$/u.test(prefix)) continue;
-      prefix = prefix.replace(branchSeparator, '').trim();
-      if (/[\p{L}\p{N}]/u.test(prefix) && !stems.has(compactKey(prefix))) return prefix;
+    const tail = compactKey(address).replace(/^(?:旧|舊|元)/u,'');
+    for (const place of new Set([tail,tail.replace(railPrefix,'')])) {
+      for (const stem of stems) {
+        if (place.startsWith(stem) && localAddressTail.test(place.slice(stem.length))) return prefix;
+      }
     }
   }
   return name;
 }
 
-function containedCandidates(rows, venueFor, names, stemCache, priority) {
+const listNameKey = (type,name) => JSON.stringify([type,name]);
+
+function listType(row,data) {
+  const type = placeReferenceType(row,data);
+  if (!type) return '周边点位';
+  if (/^(?:地点|其他|其它)$/u.test(type) && !placeReferenceCategory(row,data)) return '周边点位';
+  return type;
+}
+
+function containedCandidates(rows,venueFor,names,stemCache,priority,data,surroundings) {
+  function stemsFor(owner) {
+    if (!stemCache.has(owner)) stemCache.set(owner,containedOwnerStems(owner));
+    return stemCache.get(owner);
+  }
+  const common = surroundings.flatMap(owner=>[...stemsFor(owner)]);
+  const byVenue = new Map();
   const records = rows.map(row => {
     const venue = venueFor(row);
-    if (!stemCache.has(venue)) stemCache.set(venue, containedOwnerStems(venue));
-    const stems = stemCache.get(venue);
-    const name = compactContainedPlaceName(row, stems);
-    return {row, venue, stems, name, type:placeReferenceType(row)};
+    if (!byVenue.has(venue)) byVenue.set(venue,new Set([...stemsFor(venue),...common]));
+    const stems = byVenue.get(venue);
+    return {row,venue,stems,name:compactContainedPlaceName(row,stems),type:listType(row,data)};
   });
   const shortNames = new Map(), distinct = new Map();
-  for (const {venue, stems, type, name} of records) {
-    if (stems.size) shortNames.set(JSON.stringify([venue.id, type, compactKey(name)]), name);
-  }
+  for (const {venue,type,name} of records) shortNames.set(JSON.stringify([venue.id,type,compactKey(name)]),name);
   for (const record of records) {
-    const {row, venue, stems, type, name} = record;
+    const {row,venue,stems,type,name} = record;
     let displayName = name;
-    const address = stems.size && /^(\S+)\s+(.+)$/u.exec(name);
+    const address = name !== surfaceNameOf(row) && /^(\S+)\s+(.+)$/u.exec(name);
     if (address && Array.from(compactKey(address[2])).length >= 3) {
       const location = compactKey(address[1]);
-      const shorter = shortNames.get(JSON.stringify([venue.id, type, compactKey(address[2])]));
+      const shorter = shortNames.get(JSON.stringify([venue.id,type,compactKey(address[2])]));
       if (shorter && location.length >= 2 && [...stems].some(stem=>stem.startsWith(location))) displayName = shorter;
     }
-    const key = stems.size ? JSON.stringify([venue.id, compactKey(displayName)]) : row.id;
+    const key = listNameKey(type,displayName);
     const previous = distinct.get(key);
     if (previous) {
       const difference = priority(row) - priority(previous.row);
@@ -177,14 +196,16 @@ export function placeListPolicy(data,settings,textOverrides,saved,storyState) {
       isPlaceContainer(row) && !blocked(row) && !introduced(row);
   }
   const stemCache = new Map();
-  function contained(rows, venueFor, names = new Map()) {
+  function contained(rows, venueFor, names = new Map(), {surroundings = [], internalLimit, usedByCategory} = {}) {
     function priority(row) {
       const type = pointSpatialType(row,typeIndex)?.id || peerPlaceCategoryId(row);
-      if (isHiddenPlace(row,hidden,data) || isAdultPeerCategory(type,typeIndex) && !effectivePeerQuota(settings,type,undefined,quotaOpts)) return -1;
+      const owner = peerQuotaOwner(settings,type,typeIndex);
+      const quota = effectivePeerQuota(settings,owner,internalLimit,quotaOpts);
+      if (isHiddenPlace(row,hidden,data) || quota <= (usedByCategory?.get(owner) || 0)) return -1;
       return (settings.placeExpansion?.onlyIntroducedOrFavorite && introduced(row) ? 4 : 0)
         + (isFavoritePlace(row,favorites,data) ? 2 : 0) + (placeIntroduction(row,data).trim() ? 1 : 0);
     }
-    return containedCandidates(rows,venueFor,names,stemCache,priority);
+    return containedCandidates(rows,venueFor,names,stemCache,priority,data,surroundings);
   }
   return {shell,promote,content,introduced,contained};
 }
@@ -301,6 +322,7 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
       ...(expansion.grandparentEnabled && expansion.grandparentSummary?regions:[]),
       ...(expansion.outerAreaEnabled && expansion.grandparentEnabled && expansion.grandparentSummary?outer:[])].map(row=>row.id));
     const peerLists=[], peerIntroIds=new Set(), listNames=new Map();
+    const nearbyStemsFrom=[entity,...areas,...regions], nearbyNameKeys=new Set();
     function makeSection(layer,owner,enabled,limit) {
       const info={sourceId:entity.id,sourceName:surfaceNameOf(entity),layer,ownerId:owner.id,ownerName:surfaceNameOf(owner),enabled,limit,
         linkedCount:0,totalCandidateCount:0,filteredByIntroducedOnly:0,categoryQuotaFiltered:0,truncatedByLimit:0,adultFiltered:0,hiddenFiltered:0,
@@ -321,7 +343,11 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
       }
       const key=info.layer+':'+entity.id+':'+scope+':'+owners.map(row=>row.id).sort().join('|');
       const displayNames = venueFor ? new Map() : null;
-      const choices = venueFor ? policy.contained(eligible,venueFor,displayNames) : eligible;
+      let choices = venueFor ? policy.contained(eligible,venueFor,displayNames,{
+        surroundings:info.layer==='out' ? nearbyStemsFrom : [], internalLimit, usedByCategory:categoryUse,
+      }) : eligible;
+      const nearbyKey = row => listNameKey(listType(row,data),displayNames.get(row.id));
+      if (info.layer==='out' && nearbyNameKeys.size) choices=choices.filter(row=>!nearbyNameKeys.has(nearbyKey(row)));
       info.alreadyListed += eligible.length - choices.length;
       const selected=selectContextualPeerPlaces(choices,{settings,totalLimit:limit,internalLimit,usedByCategory:categoryUse,
         boostedCategories:options.boostedPeerCategories, secondaryBoostedCategories:secondaryBoosted, ignoreCategoryQuotas, storyState,
@@ -336,6 +362,7 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
       for (const row of selected.rows) {
         info.selectedIds.push(row.id);reserved.add(row.id);
         if (displayNames) listNames.set(row.id,displayNames.get(row.id));
+        if (info.layer==='out') nearbyNameKeys.add(nearbyKey(row));
         if(categoryUse){const category=categoryFor(row);categoryUse.set(category,(categoryUse.get(category) || 0)+1);}
       }
       info.sourcePools.push({kind:scope,ownerIds:owners.map(row=>row.id),candidateCount:rows.length,selectedCount:selected.rows.length});
@@ -356,7 +383,7 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
     }
     memberSection.directChildCount=(entity.related || []).filter(edge=>edge.kind==='contains').length;
     const members=memberSection.enabled && memberSection.limit ? drawPool(memberSection,'members',[entity],down(entity),all,memberSection.limit,
-      expansion.memberPerCategory,undefined,isAreaBoundary(entity) || entity.isAdministrative ? undefined : ()=>entity) : [];
+      expansion.memberPerCategory,undefined,()=>entity) : [];
     const nearbySection=makeSection('out',entity,nearbyPlacesEnabled(entity,expansion),expansion.peerLimit);
     if(!nearbySection.enabled)nearbySection.disabledControl=expansion.peers?'containerPeers':'peers';
     const neighbors=[], neighborOwners=new Map();
@@ -369,10 +396,10 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
       if(venues.length)neighbors.push(...drawPool(nearbySection,'building',venues,nearRows,physical,nearbySection.limit,undefined,used,row=>neighborOwners.get(row.id)));
       if(neighbors.length<nearbySection.limit && areas.length) {
         const fallback=unique(areas.flatMap(down)).filter(row=>!nearIds.has(row.id));
-        neighbors.push(...drawPool(nearbySection,'area',areas,fallback,physical,nearbySection.limit-neighbors.length,undefined,used));
+        neighbors.push(...drawPool(nearbySection,'area',areas,fallback,physical,nearbySection.limit-neighbors.length,undefined,used,()=>entity));
       }
       if(!venues.length && !areas.length && regions.length)
-        neighbors.push(...drawPool(nearbySection,'area',regions,regions.flatMap(down),physical,nearbySection.limit,undefined,used));
+        neighbors.push(...drawPool(nearbySection,'area',regions,regions.flatMap(down),physical,nearbySection.limit,undefined,used,()=>entity));
     }
     const nearbyIntroIds=new Set(neighbors.filter(row=>placeIntroduction(row,data).trim()).slice(0,expansion.peerSummaries).map(row=>row.id));
     function areaPeers(layer,owners,controls,limit,summaries) {
@@ -591,14 +618,13 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
       else if (isAreaPeerList && (row.livingAreaRole === 'small' || row.livingAreaRole === 'large')) {
         unintroducedAreas.push(name);
       } else {
-        let type = pointSpatialType(row,typeIndex)?.effectiveExpansionTag || placeReferenceType(row);
-        if (!type || /^(?:地点|其他|其它)$/.test(type)) type = '周边点位';
-        if (!byType.has(type)) byType.set(type, []);
-        byType.get(type).push(name);
+        const type = listType(row,data);
+        if (!byType.has(type)) byType.set(type, new Set());
+        byType.get(type).add(name);
       }
     }
     const concrete = [];
-    for (const [type,names] of byType) concrete.push(type + '：' + names.join('、'));
+    for (const [type,names] of byType) concrete.push(type + '：' + [...names].join('、'));
     if (concrete.length) lines.push('  - ' + concrete.join('；'));
     if (unintroducedAreas.length) {
       if (!lines.length) return '- ' + label + '：' + unintroducedAreas.join('、');

@@ -18,7 +18,7 @@ export function requestSourceContents(request, batchRows) {
   const refs = batch ? `本批 ${targets.length} 项：${targets.map(row=>row.name).join('、') || '暂无待写项'}` : '';
   return `<summary style="cursor:pointer;overflow-wrap:anywhere;line-height:1.5"><span class="wb-token-estimate" data-estimated-tokens="${amount ?? ''}">本次预估 ${esc(estimate)}</span> <strong>本次请求取材清单</strong>　${esc(request.instruction)}${request.startsDiscussion ? '（开始与助手聊天）' : ''} · ${esc(request.profileLabel)}
       <span style="display:block">${esc(history)} · ${request.includeStory ? '已附只读主聊天摘录 · ' : ''}${esc(counts)}</span>
-      <span style="display:block">${refs ? esc(refs)+' · ' : ''}${survey ? '' : '防撞名目录 '+input.spatialTitles.length+' 个 · '}本地底表词条正文 0 B</span></summary>
+      <span style="display:block">${refs ? esc(refs)+' · ' : ''}${survey ? '' : '防撞名目录 '+input.spatialTitles.length+' 个 · '}${input.typeDirectory && (!batch || targets.some(row=>row.kind==='PLACE')) ? '含可选地点分类全名 · ' : ''}本地底表词条正文 0 B</span></summary>
     <div style="padding:5px 0 0;line-height:1.6;max-height:12rem;overflow:auto;overflow-wrap:anywhere">
       ${names('连接', [request.profileLabel, request.includePreset ? '附带通道采样预设' : '独立采样', request.enableWebSearch ? '允许联网搜索' : '关闭联网搜索'])}
       ${names(survey ? '世界书目录（仅标题）' : '所选世界书',survey ? (input.bookTitles || []) : input.blueEntries.map(e=>e.title))}

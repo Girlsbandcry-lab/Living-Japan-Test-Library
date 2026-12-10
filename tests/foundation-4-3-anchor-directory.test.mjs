@@ -14,6 +14,22 @@ function catalog(children,hidden=new Set()) {
     }};
 }
 const nodes=directory=>[...directory.nodeByCode.values()];
+
+test('据点候选目录展示实时继承的完整归纳签，同时按实际细类轮取点位',async()=>{
+  const label='有live可以看也可以参加本地乐队的晚场排练和唱片分享会';
+  const categories={
+    folder:{id:'folder',name:'精确分类父夹',layer:'IN',expansionTag:label},
+    music:{id:'music',name:'作者参谋使用的音乐场馆精确分类',layer:'IN',parentId:'folder'},
+    bar:{id:'bar',name:'音乐酒吧精确分类',layer:'IN',parentId:'folder'},
+  };
+  const picks=['港区','北区','东区','西区'].map((name,i)=>area(name,'A0'+i,'flat_bucket'));
+  picks[0].directLeaves=[...Array.from({length:20},(_,i)=>({id:'bar'+i,name:'小酒吧'+i,typeId:'bar',kind:'poi'})),
+    {id:'shop',name:'北岸 Basement',typeId:'music',kind:'poi'}];
+  const result=await buildHybridAreaDrilldownDirectory(catalog(new Map()),picks,{data:{materialLibrary:{categories}}});
+  assert.ok(result.text.includes('北岸 Basement（'+label+'）'));
+  assert.equal(nodes(result).filter(row=>row.entity.typeId==='bar').length,5);
+  assert.doesNotMatch(result.text,/精确分类/u);
+});
 function checkCodes(directory) {
   assert.doesNotMatch(directory.text,/\[[AB]\d+\]|所属\s*[AB]\d+|约\s*\d+\s*处/u);
   const printed=[...directory.text.matchAll(/\[([ASP]\d+)\]/gu)].map(m=>m[1]);
