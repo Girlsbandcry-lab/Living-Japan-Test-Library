@@ -1,4 +1,5 @@
 import { assistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
+import { continuedSceneHasPlace } from './pre-send-semantic.js';
 import { createCalibrationFrame } from './calibration-frame.js';
 import { userPackageId } from './baseline.js';
 import { createGroupRerollTracker } from './cast-group-reroll.js';
@@ -347,10 +348,12 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const wantResolvedId = mapPlaceId || request.fastSemanticResult?.resolvedPlaceId;
     const ids = places.directPlaceIds || [];
     const parentFallback = request.fastSemanticResult?.parentFallback === true;
+    const newerPlace = wantResolvedId && request.type === 'continue' && continuedSceneHasPlace(request.chat);
+    request.semanticParentDestination = parentFallback && !newerPlace ? request.fastSemanticResult.resolvedPlacePath : '';
     const parentAlreadySelected = !ids.length && places.placeMatchDiagnostics?.activeAdministrativeContext?.id === wantResolvedId;
     const needsFocus = parentFallback ? !parentAlreadySelected && !(ids.length === 1 && ids[0] === wantResolvedId) :
       !ids.length || (!ids.includes(wantResolvedId) && places.placeMatchDiagnostics?.selectedEntry?.source !== 'current_user');
-    if (wantResolvedId && (needsFocus || (mapPlaceId && !ids.includes(mapPlaceId)))) {
+    if (wantResolvedId && !newerPlace && (needsFocus || (mapPlaceId && !ids.includes(mapPlaceId)))) {
       places = await preparePlaceRequest(
         request.type,
         settings,
@@ -403,7 +406,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (request.preparingText || request.preparationError || textResources?.isGenerationReady && !textResources.isGenerationReady()) return '';
     try {
       const placeOptions = prepareUserData?.prepareRequest ? { directPlaceIds: request.directPlaceIds || [], placeMatchDiagnostics: request.placeMatchDiagnostics, livingExpansion: request.livingExpansion } : {};
-      if (request.fastSemanticResult?.parentFallback) placeOptions.semanticParentDestination = request.fastSemanticResult.resolvedPlacePath;
+      if (request.semanticParentDestination) placeOptions.semanticParentDestination = request.semanticParentDestination;
       const result = engine.runEngine(request.chat || messages(), settings, { ...placeOptions, ...exclusiveOptions(), requestType: request.type, textOverrides, parentStationSelectionCache: request.parentStationSelectionCache, interestSelectionCache: request.interestSelectionCache, peerPlaceSelectionCache: request.peerPlaceSelectionCache });
       lastDiagnostics = {
         ...result.diagnostics,

@@ -1146,7 +1146,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     for (var before = historyStart; before >= 0; before -= 1) {
       if (messages[before].role === 'assistant') assistants.push({ item: messages[before] });
     }
-    assistants.slice(0, Math.max(0, depth)).forEach(function (record, historyIndex) {
+    const baselineDepth = rawMessages?.[assistants[0]?.item.messageIndex]?.ljManagedSceneCard ? 1 : 0;
+    assistants.slice(0, Math.max(baselineDepth, depth)).forEach(function (record, historyIndex) {
       var selected = selectChannelText(record.item.text, layer, false, settings, natureReading);
       entries.push({
         text: selected.text,

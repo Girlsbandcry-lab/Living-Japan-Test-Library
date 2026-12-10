@@ -110,13 +110,14 @@ export function parseFastSemanticReply(rawText) {
   const body = blockMatch ? blockMatch[1] : cleaned.split(/===\s*END\s*===/iu)[0];
 
   const result = {ok:true,reason:'ok',placePath:'',resolvedTime:'',resolvedWeather:'',eventName:'',paceSignal:'',hasWeatherDecision:false};
+  let hasRecognizedField = false;
   const legacySpan = {'无大跳':'slow','跨时段':'slice_shift','跨日':'day_jump'};
   for (const rawLine of body.split(/\r?\n/u)) {
     const line = /^\s*[-*•]?\s*([^:：]+?)\s*[:：]\s*(.*?)\s*$/u.exec(rawLine);
-    if (!line) continue;
+    if (!line || !line[2].trim()) continue;
     const [,key,raw] = line;
     const value = isNoneValue(raw) ? '' : raw;
-    if (/^(地点|地点路径|标准地点链|标准地点路径|命中地点|补充地点路径)$/u.test(key) && value) result.placePath = value;
+    if (/^(地点|地点路径|标准地点链|标准地点路径|命中地点|补充地点路径)$/u.test(key)) result.placePath = value;
     else if (/^(时间|折算时间|标准时间|时间折算)$/u.test(key)) result.resolvedTime = value;
     else if (/^(天气|折算天气|天气折算)$/u.test(key)) {
       result.hasWeatherDecision = Boolean(raw);
@@ -124,9 +125,11 @@ export function parseFastSemanticReply(rawText) {
     } else if (/^(活动|特殊活动名|特殊活动|活动名)$/u.test(key)) result.eventName = value;
     else if (/^(跨度|跨度信号|时间跨度信号|时间跨度|(?:pace|span)_?signal)$/iu.test(key)) {
       result.paceSignal = /^(slow|slice_shift|day_jump|long_jump)$/u.test(value) ? value : (Object.hasOwn(legacySpan,value) ? legacySpan[value] : '');
-    }
+      if (!result.paceSignal) continue;
+    } else continue;
+    hasRecognizedField = true;
   }
-  return result;
+  return hasRecognizedField ? result : {...result,ok:false,reason:'no_valid_fields'};
 }
 
 function buildCastExtractionMessages({

@@ -41,17 +41,28 @@ export function sceneCards(floor) {
 // LJ-3.4-MANAGED-SCENE: retain host floor indices, but only confirmed AI cards reach the background reader.
 export function managedSceneChat(chat,userIdx,settings,requestType) {
   const rows = new Array(chat.length).fill(null);
-  let remaining = Math.max(0, Math.min(20, settings.historyDepth ?? 20));
+  let remaining = Math.max(1, Math.min(20, settings.historyDepth ?? 20));
   const end = requestType === 'continue' ? chat.length-1 : userIdx-1;
   for (let i=end; i>=0 && remaining>0; i--) {
     if (i === userIdx) continue;
     const cards = sceneCards(readStoryFloor(chat[i]));
     if (cards.length) {
-      rows[i] = {role:'assistant',mes:cards.map(value=>'<time_loc>\n'+value+'\n</time_loc>').join('\n')};
+      rows[i] = {role:'assistant',ljManagedSceneCard:true,mes:cards.map(value=>'<time_loc>\n'+value+'\n</time_loc>').join('\n')};
       remaining--;
     }
   }
   return rows;
+}
+
+export function continuedSceneHasPlace(chat) {
+  for (let i=chat.length-1; i>=0; --i) {
+    const floor = readStoryFloor(chat[i]);
+    if (floor?.role === 'user') break;
+    if (sceneCards(floor).some(card => structuredSceneFields(card).some(field =>
+      (field.kind === 'location' || field.kind === 'destination') &&
+      field.value && !/^(?:无|無|不变|未变|同上|未知|待定|none|null|n\/a|[-—])$/iu.test(field.value)))) return true;
+  }
+  return false;
 }
 
 // LJ-3.1-FIRST-SCENE: a greeting alone cannot establish the first played turn.

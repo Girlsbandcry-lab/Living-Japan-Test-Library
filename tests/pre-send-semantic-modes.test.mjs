@@ -72,7 +72,7 @@ test('寻人结合常驻据点与已知位置辨别目的地，忽略重档的�
         packets.push(messages);
         return {content:'=== FAST_SEMANTIC ===\n目标人物状态: 春禾 | 排练室 | 正在排练\n=== END ==='};
       }});
-    assert.equal(res.status,'no_change');
+    assert.equal(res.status,'invalid_format');
     const body = packets.at(-1).map(m=>m.content).join('\n');
     assert.match(body,/工作据点示例/);
     assert.match(body,/角色据点与上次位置/);

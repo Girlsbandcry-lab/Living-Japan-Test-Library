@@ -138,8 +138,8 @@ test('关闭、首轮、接口错误、超时和手点跳过均保留原有本�
   assert.equal(engine.runEngine(skipped.augmentedChat || chat,settings,{}).diagnostics.restoredStoryState.weather.type,'rainstorm');
 });
 
-test('主模型出站保留整句，只有准备地点和背景正文的副本使用已接管场景',async t=>{
-  const {run,ctx,sent}=setup(t);
+async function sessionHost(t, options = {}) {
+  const {run,ctx,sent}=setup(t,options);
   const events=new Map(), types=['GENERATION_STARTED','GENERATION_AFTER_COMMANDS','MESSAGE_SENT','GENERATE_AFTER_DATA','CHAT_COMPLETION_SETTINGS_READY'];
   let macro;
   Object.assign(ctx,{chat:structuredClone(history),mainApi:'openai',eventTypes:Object.fromEntries(types.map(key=>[key,key])),
@@ -157,6 +157,11 @@ test('主模型出站保留整句，只有准备地点和背景正文的副本�
   t.after(()=>session.stop());
   await session.start();
   const emit=(key,...args)=>events.get(key)?.(...args);
+  return {run,ctx,sent,session,prepared,emit,macro};
+}
+
+test('主模型出站保留整句，只有准备地点和背景正文的副本使用已接管场景',async t=>{
+  const {ctx,sent,session,prepared,emit,macro}=await sessionHost(t);
   await emit('GENERATION_STARTED','normal',{},false);
   await emit('GENERATION_AFTER_COMMANDS','normal',{},false);
   const text=forecast+'\n“等雨停了再说。”  ';
@@ -173,4 +178,52 @@ test('主模型出站保留整句，只有准备地点和背景正文的副本�
   assert.equal(payload.messages.at(-1).content,text);
   assert.doesNotMatch(payload.messages[0].content,/⟦LJ|丰川|由比滨|三岛/u);
   assert.deepEqual(ctx.chat,original);
+});
+
+test('回看深度零仍保留最后一张已确认卡作为当前场景，普通本地读取仍为零层',async t=>{
+  const {run}=setup(t);
+  const zero=engine.normalizeSettings({...settings,historyDepth:0});
+  const chat=[...history,player(forecast)];
+  const managed=await run(chat,{settings:zero});
+  const scene=engine.runEngine(managed.augmentedChat,zero,{}).diagnostics.restoredStoryState;
+  assert.deepEqual([scene.date?.month,scene.date?.day,scene.clockEndpoint?.hour,scene.weather?.type],[6,15,11,'clear']);
+  assert.deepEqual((await prepare.prepareRequest(managed.augmentedChat,zero,{engine,requestType:'normal'})).directPlaceIds,['11001']);
+  const local=engine.collectChannelEntries(chat,'EX',0,'normal',zero);
+  assert.deepEqual(local.map(entry=>entry.source),['current_user']);
+});
+
+test('继续生成时，回复末尾新地点优先于旧缓存；只更新天气时保留先前选址',async t=>{
+  let calls=0;
+  const {run,ctx,session,prepared,emit,macro}=await sessionHost(t,{customSender:()=>{
+    calls++;return packet('地点: '+address+'海滨公园\n天气: 无');
+  }});
+  const text='去海滨公园。';
+  ctx.chat.push(player(text));
+  assert.equal((await run(ctx.chat)).resolvedPlaceId,'11005');
+  ctx.chat.push(ai(card));
+  for (const [mes,expected] of [[card,'11001'],['<time_loc>Weather: 小雨</time_loc>','11005']]) {
+    ctx.chat.at(-1).mes=mes;
+    await emit('GENERATION_AFTER_COMMANDS','continue',{},false);
+    const prompt=[{role:'system',content:macro()},{role:'user',content:text},{role:'assistant',content:mes}];
+    await emit('GENERATE_AFTER_DATA',{prompt},false);
+    await emit('CHAT_COMPLETION_SETTINGS_READY',{messages:structuredClone(prompt)});
+    assert.equal(session.runtime.getLastDiagnostics().fastSemantic.status,'cached_applied');
+    assert.deepEqual(prepared.at(-1),[expected]);
+  }
+  assert.equal(calls,1);
+});
+
+test('收到了结束标记却没有可用字段时回到本地；旧格式的明确“无”仍可接管',async t=>{
+  const {run}=setup(t);
+  const chat=[...history,player('我们出门时突然下起了暴雨。')];
+  for (const fields of ['','错误字段: 位置','<thinking>天气: 晴</thinking>','天气:  ','跨度: 猜不到']) {
+    const result=await run(chat,{senderOverride:()=>packet(fields)});
+    assert.equal(result.status,'invalid_format',fields);
+    assert.equal(result.augmentedChat,undefined);
+    assert.equal(engine.runEngine(chat,settings,{}).diagnostics.restoredStoryState.weather.type,'rainstorm');
+    assert.equal((await run(chat,{requestType:'swipe'})).status,'cache_miss');
+  }
+  const actual=await run(chat,{senderOverride:()=>packet('地点路径: 无')});
+  assert.equal(actual.status,'no_change');
+  assert.ok(actual.augmentedChat);
 });
