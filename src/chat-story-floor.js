@@ -1,33 +1,68 @@
+import {castTags, mvuWorkTags, semanticExcludedTags, storyWorkTags, stripExcludedTags} from './current-user-input.js';
+import {stripEjsTemplates} from './sub-api-text.js';
+
 // LJ-BASE11-STORY-FLOOR: keep the host's real floor indices while reading only the selected story.
-const workBlocks = /<(?:tool_calls?|tool_(?:response|result)|function_(?:call|response|result))\b[^>]*?\/\s*>|<(tool_call(?:s)?|tool_(?:response|result)|function_(?:call|response|result)|think(?:ing)?|reasoning)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)|<details\b[^>]*>\s*<summary\b[^>]*>\s*Tool calls?\s*:[\s\S]*?<\/details\s*>/giu;
+const toolTags = ['tool_call','tool_calls','tool_response','tool_result','function_call','function_response','function_result'];
+const assistantWorkTags = [...storyWorkTags,...toolTags];
+const toolDetails = /<details\b[^>]*>\s*<summary\b[^>]*>\s*Tool calls?\s*:[\s\S]*?<\/details\s*>/giu;
 const toolMarker = /^(?:tool(?:s|calls?(?:results?|responses?)?|results?|responses?|invocations?|use)?|function(?:calls?|results?|responses?)?)$/i;
 const isToolType = value => typeof value === 'string' && toolMarker.test(value.replace(/[\s_-]/g,''));
 const hasData = value => Array.isArray(value) ? value.length > 0 :
   value && typeof value === 'object' ? Object.keys(value).length > 0 : Boolean(value);
 const isWorkPart = part => part && typeof part === 'object' &&
-  (part.thought === true || ['thinking','reasoning','redacted_thinking'].includes(part.type) ||
+  (part.thought === true || storyWorkTags.includes(part.type) ||
     isToolType(part.type) || part.functionCall || part.functionResponse);
 
 export function floorContent(row) {
   return row?.mes ?? row?.message ?? row?.content ?? '';
 }
 
-function textOf(value) {
+export function floorText(value) {
   return Array.isArray(value) ? value.map(part => typeof part === 'string' ? part :
     isWorkPart(part) ? '' : part?.text ?? '').join('') : String(value ?? '');
 }
 
+function maskTemplateTags(text,spans = []) {
+  stripEjsTemplates(text,{hiddenSpans:spans});
+  if (!spans.length) return text;
+  let masked = '', offset = 0;
+  for (const [start,end] of spans) {
+    masked += text.slice(offset,start)+' '.repeat(end-start);
+    offset = end;
+  }
+  return masked + text.slice(offset);
+}
+
+export function stripMvuWorkBlocks(value) {
+  const text = String(value ?? '');
+  return stripExcludedTags(text,mvuWorkTags,undefined,maskTemplateTags(text));
+}
+
 export function assistantStoryText(value) {
-  return textOf(value).replace(workBlocks,'');
+  return stripExcludedTags(stripEjsTemplates(floorText(value)),assistantWorkTags).replace(toolDetails,'');
+}
+
+// A ledger has a dedicated parser. Only that reader retains the ledger's own wrapper.
+export function semanticFloorText(value, settings, {keepCast = false} = {}) {
+  const excluded = semanticExcludedTags(settings);
+  const tags = keepCast ? excluded.filter(tag => !castTags.includes(tag.toLowerCase())) : [...excluded,...castTags];
+  return stripExcludedTags(assistantStoryText(value),tags);
 }
 
 // When replacing an existing cast note, preserve tool arguments and the host's structured content.
-export function editAssistantStoryText(value, edit) {
+export function editAssistantStoryText(value, edit, settings) {
   function editText(text) {
+    const spans = [];
+    const excluded = semanticExcludedTags(settings).filter(tag => !castTags.includes(tag.toLowerCase()));
+    const masked = maskTemplateTags(text,spans);
+    stripExcludedTags(masked,[...assistantWorkTags,...excluded],spans);
+    for (const match of masked.matchAll(toolDetails)) spans.push([match.index,match.index + match[0].length]);
+    spans.sort((a,b)=>a[0]-b[0]);
     let result = '', offset = 0;
-    for (const block of text.matchAll(workBlocks)) {
-      result += edit(text.slice(offset,block.index)) + block[0];
-      offset = block.index + block[0].length;
+    for (const [start,end] of spans) {
+      if (start > offset) result += edit(text.slice(offset,start));
+      if (end > offset) result += text.slice(Math.max(offset,start),end);
+      offset = Math.max(offset,end);
     }
     return result + edit(text.slice(offset));
   }
@@ -43,14 +78,14 @@ export function readStoryFloor(row) {
     (row.is_user === true ? 'user' : row.is_user === false ? 'assistant' : '');
   if (role !== 'user' && role !== 'assistant') return null;
   const value = floorContent(row);
-  let text = textOf(value);
+  const raw = floorText(value);
+  const text = role === 'assistant' ? assistantStoryText(raw) : stripExcludedTags(stripEjsTemplates(raw),storyWorkTags);
   if (role === 'assistant') {
     const hasWork = hasData(row.tool_calls) || hasData(row.extra?.tool_calls) || hasData(row.extra?.tool_invocations) ||
-      /<(?:tool_(?:calls?|result|response)|function_(?:call|response|result)|details)\b/i.test(text) ||
+      /<(?:tool_(?:calls?|result|response)|function_(?:call|response|result)|details)\b/i.test(raw) ||
       Array.isArray(value) && value.some(isWorkPart);
-    if (hasWork || row.extra?.reasoning || /<think(?:ing)?\b|<reasoning\b/i.test(text)) {
-      const clean = assistantStoryText(text);
-      const narrative = clean.replace(/<!--[\s\S]*?(?:-->|$)|<ljworld_cast(?:_rule)?\b[^>]*>[\s\S]*?<\/ljworld_cast(?:_rule)?>/giu,'');
+    if (hasWork || row.extra?.reasoning || raw !== text) {
+      const narrative = text.replace(/<!--[\s\S]*?(?:-->|$)|<ljworld_cast(?:_rule)?\b[^>]*>[\s\S]*?<\/ljworld_cast(?:_rule)?>/giu,'');
       if (!narrative.replace(/[\s.…]/gu,'')) return null;
       if (hasWork && /^\s*(?:```(?:json)?\s*)?[[{]/i.test(narrative)) {
         try {
@@ -61,7 +96,6 @@ export function readStoryFloor(row) {
                 call.name && ('arguments' in call || 'parameters' in call || 'result' in call)))) return null;
         } catch { /* Keep prose that begins with brackets. */ }
       }
-      if (hasWork) text = clean;
     }
   }
   return {role,text,hidden:false};

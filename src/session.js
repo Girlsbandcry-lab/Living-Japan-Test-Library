@@ -1,7 +1,8 @@
 import {recordCastDisclosure} from './cast-tag-parser.js';
 import { castNarrative, landedCastScene } from './cast-offstage-schedule.js';
-import {captureFloorTicket, capturePreSendFloorTicket, floorTicketReason} from './sub-api-floor-ticket.js';
-import { assistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
+import {capturePostReplyFloorTicket, capturePreSendFloorTicket, floorTicketReason} from './sub-api-floor-ticket.js';
+import {createPostReplyReadiness} from './post-reply-readiness.js';
+import { assistantStoryText, floorContent, floorText, readStoryFloor, semanticFloorText } from './chat-story-floor.js';
 import { continuedSceneHasPlace, storyProgressBeyondInput } from './pre-send-semantic.js';
 import { createCalibrationFrame } from './calibration-frame.js';
 import { userPackageId } from './baseline.js';
@@ -86,6 +87,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   const listeners = [];
   const groupReroll = createGroupRerollTracker();
   const readContext = () => (typeof context === 'function' ? context() : context) || {};
+  const postReplyReadiness = createPostReplyReadiness(readContext);
   const messages = () => (readContext().chat || []).slice();
   const now = () => new Date().toISOString();
   const notify = (type, error, extra = null) => onChange({ type, error, runtime, engine, guardKind,
@@ -289,6 +291,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const event = openai ? ctx.eventTypes?.CHAT_COMPLETION_SETTINGS_READY : ctx.eventTypes?.GENERATE_AFTER_DATA;
     const calibrate = preSendHook && normalizedPreSendMode(settings) === 'light';
     const parallelLife = settings.castTrackingEnabled !== false && settings.castSourceMode === 'sub_api';
+    req.awaitPostReplyRender = !dryRun && gate.allowed && settings.masterEnabled !== false && parallelLife &&
+      ['normal','swipe','regenerate','continue'].includes(type) && await postReplyReadiness.prepare(ctx);
     if (!dryRun && gate.allowed && ['normal','swipe','regenerate','continue'].includes(type) &&
         event && settings.masterEnabled !== false && (calibrate || parallelLife)) {
       req.frame = createCalibrationFrame();
@@ -336,10 +340,11 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       }
       request.chat = workingChat;
       if (getCastMainContext && !request.dryRun && settings.castSourceMode === 'sub_api' && settings.castTrackingEnabled !== false) {
-        const last = readStoryFloor(workingChat.findLast(row => readStoryFloor(row)));
+        const lastRow = workingChat.findLast(row => readStoryFloor(row));
+        const last = readStoryFloor(lastRow);
         const prior = readStoryFloor(workingChat.findLast(row => readStoryFloor(row)?.role === 'assistant'));
-        request.castTurn = {end:workingChat.length,chatId:request.chatId,narrative:castNarrative(prior?.text),
-          playerInput:last?.role === 'user' ? last.text : ''};
+        request.castTurn = {end:workingChat.length,chatId:request.chatId,narrative:castNarrative(semanticFloorText(prior?.text,settings)),
+          playerInput:last?.role === 'user' ? floorText(floorContent(lastRow)) : ''};
       }
       if (request.deferScene) {
         if (request.userMessageConfirmed || ['continue','swipe','regenerate'].includes(request.type)) {
@@ -372,7 +377,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const wantResolvedId = mapPlaceId || request.fastSemanticResult?.resolvedPlaceId;
     const ids = places.directPlaceIds || [];
     const parentFallback = request.fastSemanticResult?.parentFallback === true;
-    const newerPlace = wantResolvedId && request.type === 'continue' && continuedSceneHasPlace(request.chat);
+    const newerPlace = wantResolvedId && request.type === 'continue' && continuedSceneHasPlace(request.chat,settings);
     request.semanticParentDestination = parentFallback && !newerPlace ? request.fastSemanticResult.resolvedPlacePath : '';
     const parentAlreadySelected = !ids.length && places.placeMatchDiagnostics?.activeAdministrativeContext?.id === wantResolvedId;
     const alreadySelected = (ids.length === 1 && ids[0] === wantResolvedId) || (parentFallback && parentAlreadySelected);
@@ -555,7 +560,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   function readTurnMaterials(payload, req) {
     const {found, activatedLore, databaseSummary} = req.frame.inspect(payload);
     const chat = req.chat || messages();
-    const sent = readStoryFloor(chat.findLast(row => readStoryFloor(row)?.role === 'user'))?.text || '';
+    const sent = floorText(floorContent(chat.findLast(row => readStoryFloor(row)?.role === 'user')));
     const originalInput = req.originalInput || sent;
     const progressionInput = storyProgressBeyondInput(sent, originalInput);
     req.worldContext ??= {activatedLore, databaseSummary, progressionInput};
@@ -700,12 +705,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       if (continued ? grew : landed) {
         if (request.collectLore && request.worldContext) {
           request.worldContext.calendarMode = calendarMode(request);
-          request.worldContext.landedScene = landedCastScene(floor.text,calendarMode(request) === 'stage');
+          request.worldContext.landedScene = landedCastScene(floor.text,calendarMode(request) === 'stage',settings);
           const stage = /(?:^|\n)## 架空舞台\r?\n([^#<]*?)(?=\r?\n\r?\n|<|$)/u.exec(request.expansion?.prompt || '');
           if (stage) request.worldContext.fictionalStage = stage[1].trim();
         }
         request.replyTarget = {chatId:request.chatId, floorIndex:index, swipeId, text:raw, previousText:continued ? prior.text : undefined};
-        Object.defineProperty(request.replyTarget,'ticket',{value:captureFloorTicket(ctx,index,{timelineKey})});
+        Object.defineProperty(request.replyTarget,'ticket',{value:capturePostReplyFloorTicket(ctx,index,{timelineKey})});
+        if (request.awaitPostReplyRender) postReplyReadiness.capture(row,index,type);
       }
     }
     if (!request.dryRun) groupReroll.observe(readContext());
@@ -813,10 +819,12 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   function onGenerationStopped() {
     onAbortPreSend?.('stopped');
+    postReplyReadiness.cancel(currentRequest?.replyTarget?.ticket.row);
     finishRequest(currentRequest, true);
   }
 
   function onChatChanged() {
+    postReplyReadiness.clear();
     groupReroll.finish(readContext());
     onAbortPreSend?.();
     clearTimeout(currentRequest?.endTimer);
@@ -1421,6 +1429,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   }
 
   function stop() {
+    postReplyReadiness.clear();
     onAbortPreSend?.();
     previewSerial++;
     clearImportSlots?.();
@@ -1442,6 +1451,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   }
 
   const runtime = {
+    waitForPostReply:postReplyReadiness.wait,
     capturePersonalPlaces,
     readPlaceData: () => runtimeState(),
     async restoreSetting(path) {

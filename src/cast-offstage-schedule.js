@@ -1,4 +1,5 @@
-import { assistantStoryText, floorContent, visibleAssistant } from './chat-story-floor.js';
+import {castTags, stripExcludedTags} from './current-user-input.js';
+import { assistantStoryText, floorContent, semanticFloorText, visibleAssistant } from './chat-story-floor.js';
 import { CAST_TAG_INTERNAL_NOTE, extractCastBlocks } from './cast-tag-parser.js';
 import { timeChanged } from './cast-story-period.js';
 import { maskTimeLocChapters, structuredSceneFields } from './structured-scene-fields.js';
@@ -14,7 +15,7 @@ const contact = /(?:给|与|跟|和).{1,12}(?:打(?:了(?:个|通)?)?电话|通�
 export { visibleAssistant };
 
 export function castNarrative(text) {
-  return String(text ?? '').replace(/<(ljworld_cast(?:_rule)?|time_loc|think|thinking|reasoning)\b[^>]*>[\s\S]*?<\/\1>/giu,'')
+  return stripExcludedTags(assistantStoryText(text),[...castTags,'time_loc'])
     .replace(/<!--[\s\S]*?-->/gu,'').trim();
 }
 
@@ -22,8 +23,8 @@ export function hasCastEventWords(narrative) {
   return contact.test(narrative) || arrival.test(narrative) || departure.test(narrative);
 }
 
-export function landedCastScene(text, freeCalendar = false) {
-  const card = [...assistantStoryText(text).matchAll(/<time_loc\b[^>]*>[\s\S]*?<\/time_loc\s*>/giu)].at(-1);
+export function landedCastScene(text, freeCalendar = false, settings) {
+  const card = [...semanticFloorText(text,settings).matchAll(/<time_loc\b[^>]*>[\s\S]*?<\/time_loc\s*>/giu)].at(-1);
   if (!card) return {};
   const body = maskTimeLocChapters(card[0]).replace(/^<time_loc\b[^>]*>|<\/time_loc\s*>$/giu,'');
   const fields = structuredSceneFields(body);
@@ -82,12 +83,12 @@ export function collectCastEvents(narrative, people) {
 }
 
 // Count completed assistant floors since the last paid assessment on the selected timeline.
-export function lastCastAssessment(chat, floorIndex, previousText, freeCalendar = false, contextAt = () => ({}), isTimelineFloor = () => true) {
+export function lastCastAssessment(chat, floorIndex, previousText, freeCalendar = false, contextAt = () => ({}), isTimelineFloor = () => true, settings) {
   let turns = 0, priorScene;
   const eventTexts = [], steps = [];
   for (let i = floorIndex; i >= 0; i--) {
     if (!visibleAssistant(chat[i]) || !isTimelineFloor(i)) continue;
-    const text = assistantStoryText(i === floorIndex ? previousText : floorContent(chat[i]));
+    const text = semanticFloorText(i === floorIndex ? previousText : floorContent(chat[i]),settings,{keepCast:true});
     for (const block of extractCastBlocks(text)) {
       if (!block.includes(CAST_TAG_INTERNAL_NOTE)) continue;
       const saved = /\[本楼最近实算：([^\]\n]*)｜([^｜\]\n]*)\]/u.exec(block);
@@ -105,7 +106,7 @@ export function lastCastAssessment(chat, floorIndex, previousText, freeCalendar 
     if (candidate.dateLabel || candidate.clockLabel) priorScene = candidate;
     const capture = contextAt(i) || {};
     steps.push({floorIndex:i,scene:candidate,pace:castPaceSignal(capture.preSendPace) || castPaceSignal(capture),
-      landedJump:freeCalendar ? narratedJump(narrative) : '',userJump:freeCalendar ? narratedJump(capture.sentUserInput) : '',
+      landedJump:freeCalendar ? narratedJump(narrative) : '',userJump:freeCalendar ? narratedJump(semanticFloorText(capture.sentUserInput,settings)) : '',
       interactions:capture.castInteractions});
   }
   return {floorIndex:-1,turns,scene:priorScene,eventTexts,steps:steps.reverse()};

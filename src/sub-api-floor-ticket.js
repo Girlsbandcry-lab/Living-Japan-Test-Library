@@ -1,4 +1,4 @@
-import {floorContent,readStoryFloor} from './chat-story-floor.js';
+import {floorContent,readStoryFloor,stripMvuWorkBlocks} from './chat-story-floor.js';
 import {stripEjsTemplates} from './sub-api-text.js';
 
 export function currentChatKey(ctx = {}) {
@@ -21,6 +21,19 @@ export function captureFloorTicket(ctx = {}, floorIndex = -1, {chat = ctx.chat, 
   return {chatId:currentChatKey(ctx), owner:chatOwner(ctx), floorIndex, sequence, row,
     ...(branch ? {branch, timelineKey} : {}),
     swipeId:row?.swipe_id ?? 0, text:bodyText(floorContent(row))};
+}
+
+export function samePostReplyText(before, after) {
+  if (before === after) return true;
+  if (typeof before !== 'string' || typeof after !== 'string') return false;
+  const original = stripMvuWorkBlocks(before), current = stripMvuWorkBlocks(after);
+  return (original !== before || current !== after) && original.trimEnd() === current.trimEnd();
+}
+
+export function capturePostReplyFloorTicket(ctx, index, options = {}) {
+  const ticket = captureFloorTicket(ctx,index,options);
+  ticket.postReply = true;
+  return ticket;
 }
 
 // A silent settlement can append our own cast footer while the next turn is being prepared.
@@ -54,7 +67,8 @@ export function floorTicketReason(ticket, ctx = {}, {chat = ctx.chat, sequence, 
   const live = floorContent(row);
   // The host can strip EJS after MESSAGE_SENT. That changes this floor's branch key, but never its parent.
   const templateRemoved = ticket.withoutTemplate && live === ticket.withoutTemplate.text && readStoryFloor(row)?.role === 'user';
-  if (!templateRemoved && bodyText(live) !== bodyText(expectedText)) return '目标楼层正文已改变';
+  const mvuRewrite = ticket.postReply && bodyText(live) !== bodyText(expectedText) && samePostReplyText(expectedText,live);
+  if (!templateRemoved && !mvuRewrite && bodyText(live) !== bodyText(expectedText)) return '目标楼层正文已改变';
   if (ticket.branch) {
     const sameBranch = templateRemoved ? ticket.timelineKey(ticket.floorIndex-1) === ticket.withoutTemplate.parentBranch :
       ticket.timelineKey(ticket.floorIndex) === ticket.branch;

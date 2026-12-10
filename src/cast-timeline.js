@@ -1,4 +1,4 @@
-import {floorContent,readStoryFloor} from './chat-story-floor.js';
+import {floorContent,floorText,readStoryFloor} from './chat-story-floor.js';
 
 // Keep chat and floor identities out of storage keys while retaining the order of the selected branches.
 export function castDigest(value) {
@@ -92,7 +92,9 @@ export function createCastTimeline() {
       row.extra?.type,row.extra?.api,row.extra?.tool_call_id,slot,stamp(live.send_date),stamp(live.gen_started)].join('|');
     const old=cached.get(row);
     if (old?.text===text && old.flags===flags) return old;
-    const floor=readStoryFloor(live), body=floor && storyBody(floor.text);
+    const floor=readStoryFloor(live);
+    // Rendering can change the original player's text on the same turn; the ticket checks that specific edit.
+    const body=floor?.role==='user' ? floorText(raw).trimEnd() : floor && storyBody(floor.text);
     const validBody=body && /[^.\s…]/u.test(body);
     let hash=2166136261;
     if (validBody) for(let i=0;i<text.length;i++) hash=Math.imul(hash^text.charCodeAt(i),16777619);

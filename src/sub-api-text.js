@@ -1,7 +1,7 @@
 import {isSecretField} from './sub-api-advanced-fields.js';
 
 // LJ-5.1-EJS: discard unrendered template text at side-request boundaries without evaluating it.
-export function stripEjsTemplates(value, {partial = false} = {}) {
+export function stripEjsTemplates(value, {partial = false, hiddenSpans} = {}) {
   const text = String(value ?? '');
   if (!text.includes('<%') && !text.includes('%>')) return text;
   const pieces = [];
@@ -16,6 +16,7 @@ export function stripEjsTemplates(value, {partial = false} = {}) {
   function appendAfterBrokenLine(end) {
     const rest = text.slice(open, end);
     const newline = rest.search(/[\r\n]/u);
+    hiddenSpans?.push([open,newline < 0 ? end : open + newline]);
     if (newline >= 0) append(rest.slice(newline));
   }
   for (const marker of text.matchAll(/<%|%>/gu)) {
@@ -24,12 +25,14 @@ export function stripEjsTemplates(value, {partial = false} = {}) {
       if (open >= 0) appendAfterBrokenLine(marker.index);
       open = marker.index;
     } else {
+      hiddenSpans?.push([open < 0 ? marker.index : open,marker.index + 2]);
       open = -1;
     }
     start = marker.index + 2;
   }
   if (open < 0) append(text.slice(start));
   else if (!partial) appendAfterBrokenLine(text.length);
+  else hiddenSpans?.push([open,text.length]);
   return pieces.join('');
 }
 

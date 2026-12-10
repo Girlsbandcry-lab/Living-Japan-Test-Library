@@ -1,4 +1,4 @@
-import { editAssistantStoryText, readStoryFloor } from './chat-story-floor.js';
+import { editAssistantStoryText, floorContent, floorText, readStoryFloor } from './chat-story-floor.js';
 
 // Phase 2 Step 1A: Verbatim locked {{ljworldcast}} static rule macro & outbound memory cast-tag trimmer.
 export const LJWORLD_CAST_MACRO_NAME = 'ljworldcast';
@@ -142,10 +142,12 @@ export function stripSubApiCastText(prompt, chat) {
   let before = prompt.length;
   for (let i=chat.length-1;i>=0;i--) {
     const turn = readStoryFloor(chat[i]);
-    if (!turn?.text || turn.role !== 'user' || !hasStandaloneCastTag(turn.text)) continue;
-    const index = prompt.lastIndexOf(turn.text,before - turn.text.length);
+    if (turn?.role !== 'user') continue;
+    const raw = floorText(floorContent(chat[i]));
+    if (!hasStandaloneCastTag(raw)) continue;
+    const index = prompt.lastIndexOf(raw,before - raw.length);
     if (index >= 0) {
-      protectedSpans.unshift([index,index + turn.text.length]);
+      protectedSpans.unshift([index,index + raw.length]);
       before = index;
     }
   }

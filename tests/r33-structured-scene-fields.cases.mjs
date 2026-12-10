@@ -39,12 +39,11 @@ test('四通道与已安装旧资料包沿用新默认，只迁移完全相同�
       assert.deepEqual(oldEngine.normalizeSettings({channelTags:{[layer]:{priority:old}}}).channelTags[layer].priority,defaults);
     for (const explicit of [['title','time_format'],['title'],['time_loc','private'],[],['UpdateVariable']])
       assert.deepEqual(oldEngine.normalizeSettings({channelTags:{[layer]:{priority:explicit}}}).channelTags[layer].priority,explicit);
-    assert(!loaded.defaultSettings.channelTags[layer].excluded.includes('UpdateVariable'));
     assert(!defaults.includes('UpdateVariable'));
   }
 });
 
-test('优先标签、当前输入边界及排除先后生效；变量正文只在未命中优先块时提供字段', () => {
+test('匹配优先标签和玩家输入边界前剥除变量块；无有效优先栏时仍只读可见正文', () => {
   const normal='<UpdateVariable>{"Location":"东京都 新宿区 山茶馆","Weather":"大雨"}</UpdateVariable>';
   const good='<time_loc>Location: 东京都 新宿区 紫藤馆 ｜ 室内\nWeather: 晴天</time_loc>';
   for (const role of ['user','assistant']) {
@@ -53,14 +52,15 @@ test('优先标签、当前输入边界及排除先后生效；变量正文只�
       assert.equal(inner.locationBoundary,'东京都 新宿区 紫藤馆 ｜ 室内');
       assert.deepEqual(inner.tagNames,['time_loc']); assert.equal(inner.path,'priority');
       assert(!inner.text.includes('山茶馆')); assert(!inner.text.includes('大雨'));
-      const [outer] = collect(normal+'<think>'+good+'</think>',role,layer);
-      assert.equal(outer.hasPriorityTags,false); assert.equal(outer.locationBoundary,'东京都 新宿区 山茶馆');
-      assert.deepEqual(locate([outer]).directPlaceIds,[a.id]);
+      const [outer] = collect(normal+'<think>'+good+'</think>她笑了。',role,layer,{channelTags:{[layer]:{priority:['UpdateVariable'],excluded:[]}}});
+      assert.equal(outer.hasPriorityTags,false); assert.equal(outer.text,'她笑了。');
+      assert.deepEqual(locate([outer]).directPlaceIds,[]);
     }
   }
-  const [bounded]=collect(good+'<selection>'+normal+'</selection>','user','EX',
+  const [bounded]=collect(good+'<selection>'+normal+'她挥了挥手。</selection>','user','EX',
     {currentUserBoundary:{start:'<selection>',end:'</selection>'}});
-  assert.equal(bounded.path,'current_user_tag'); assert.equal(bounded.locationBoundary,'东京都 新宿区 山茶馆');
+  assert.equal(bounded.path,'current_user_tag'); assert.equal(bounded.text,'她挥了挥手。');
+  assert.deepEqual(locate([bounded]).directPlaceIds,[]);
 });
 
 test('中英繁结构化地点、终点与时间天气共享字段边界，同时保留主框架和子空间', () => {
@@ -90,7 +90,7 @@ test('同区转场后含稿/收藏的旧楼分店无法借用新场景的同名�
     assert.equal(result.matches[0].cascadedChain.containerId,b.id);
     assert.deepEqual(result.displacedPlaces.map(row=>[row.id,row.keptId,row.suppressionReason]),[[a.id,shops[1].id,'later_valid_place']]);
   }
-  const [active]=collect('<UpdateVariable>{"Place":"新宿区 山茶馆","Destination":"新宿区 紫藤馆"}</UpdateVariable>回忆曾去山茶馆。');
+  const [active]=collect('<time_loc>{"Place":"新宿区 山茶馆","Destination":"新宿区 紫藤馆"}</time_loc>回忆曾去山茶馆。');
   assert.deepEqual(locate([active]).directPlaceIds,[b.id]);
   const partial=engine.collectChannelEntries([{role:'assistant',content:'新宿区 山茶馆'}, {role:'assistant',content:'Location: 新宿区｜铃屋'}],'EX',4,'preview');
   assert.equal(locate(partial).matches[0].cascadedChain.containerId,ward.id);

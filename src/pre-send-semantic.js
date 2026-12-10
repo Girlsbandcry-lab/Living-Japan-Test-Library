@@ -1,9 +1,8 @@
-import { assistantStoryText, readStoryFloor } from './chat-story-floor.js';
+import { readStoryFloor, semanticFloorText } from './chat-story-floor.js';
 import { castNarrative } from './cast-offstage-schedule.js';
 import { maskTimeLocChapters, structuredSceneFields } from './structured-scene-fields.js';
-import { stripReasoningBlocks } from './sub-api-client.js';
 import { buildTaskMessages } from './sub-api-preset-frame.js';
-import { readCurrentUserInput } from './current-user-input.js';
+import { readCurrentUserInput, semanticExcludedTags } from './current-user-input.js';
 export { semanticAnchorPeople } from './pre-send-cast-facts.js';
 
 export function storyProgressBeyondInput(sent, original) {
@@ -19,7 +18,7 @@ export function storyProgressBeyondInput(sent, original) {
 }
 
 export function semanticPlayerInput(floorText, snapshot, rawProgress, settings) {
-  const excluded = [...new Set(Object.values(settings.channelTags || {}).flatMap(channel => channel.excluded || []))];
+  const excluded = semanticExcludedTags(settings);
   const select = text => readCurrentUserInput(text, settings.currentUserBoundary, excluded);
   const original = select(snapshot);
   const floor = snapshot === floorText ? original : select(floorText);
@@ -55,10 +54,10 @@ function limited(value, min, max, fallback) {
   return Number.isInteger(value) ? Math.min(max, Math.max(min,value)) : fallback;
 }
 
-export function sceneCards(floor) {
+export function sceneCards(floor,settings) {
   if (floor?.role !== 'assistant' || !/<time_loc\b/iu.test(floor.text)) return [];
-  const text = assistantStoryText(floor.text)
-    .replace(/<!--[\s\S]*?(?:-->|$)|<ljworld_cast(?:_rule)?\b[^>]*>[\s\S]*?(?:<\/ljworld_cast(?:_rule)?\s*>|$)/giu, '')
+  const text = semanticFloorText(floor.text,settings)
+    .replace(/<!--[\s\S]*?(?:-->|$)/gu, '')
     .replace(/<br\b[^>]*>/giu,'\n').replace(/&(?:nbsp|#0*160|#x0*a0);/giu,' ');
   return [...maskTimeLocChapters(text).matchAll(/<time_loc(?:\s+[^>]*)?>([\s\S]*?)<\/time_loc\s*>/giu)]
     .map(match => match[1].trim()).filter(body => body.split(/[\r\n]+/u).some(line => {
@@ -74,7 +73,7 @@ export function managedSceneChat(chat,userIdx,settings,requestType) {
   const end = requestType === 'continue' ? chat.length-1 : userIdx-1;
   for (let i=end; i>=0 && remaining>0; i--) {
     if (i === userIdx) continue;
-    const cards = sceneCards(readStoryFloor(chat[i]));
+    const cards = sceneCards(readStoryFloor(chat[i]),settings);
     if (cards.length) {
       const retained = settings.historyDepth === 0 ? cards.slice(-1) : cards;
       rows[i] = {role:'assistant',ljManagedSceneCard:true,mes:retained.map(value=>'<time_loc>\n'+value+'\n</time_loc>').join('\n')};
@@ -84,11 +83,11 @@ export function managedSceneChat(chat,userIdx,settings,requestType) {
   return rows;
 }
 
-export function continuedSceneHasPlace(chat) {
+export function continuedSceneHasPlace(chat,settings) {
   for (let i=chat.length-1; i>=0; --i) {
     const floor = readStoryFloor(chat[i]);
     if (floor?.role === 'user') break;
-    if (sceneCards(floor).some(card => structuredSceneFields(card).some(field =>
+    if (sceneCards(floor,settings).some(card => structuredSceneFields(card).some(field =>
       (field.kind === 'location' || field.kind === 'destination') &&
       field.value && !/^(?:无|無|不变|未变|同上|未知|待定|none|null|n\/a|[-—])$/iu.test(field.value)))) return true;
   }
@@ -96,12 +95,12 @@ export function continuedSceneHasPlace(chat) {
 }
 
 // LJ-3.1-FIRST-SCENE: a greeting alone cannot establish the first played turn.
-export function hasEstablishedTimeLoc(chat, userIdx) {
+export function hasEstablishedTimeLoc(chat, userIdx, settings) {
   let receivedPlayerReply = false;
   for (let i = 0; i < userIdx; i++) {
     const floor = readStoryFloor(chat[i]);
-    if (floor?.role === 'user' && floor.text.trim()) receivedPlayerReply = true;
-    else if (receivedPlayerReply && sceneCards(floor).length) return true;
+    if (floor?.role === 'user' && semanticFloorText(floor.text,settings).trim()) receivedPlayerReply = true;
+    else if (receivedPlayerReply && sceneCards(floor,settings).length) return true;
   }
   return false;
 }
@@ -115,7 +114,7 @@ export function semanticFloorContext({settings,chat,userIdx,freeCalendar}) {
     const floor = readStoryFloor(row);
     if (!floor) continue;
     const {role,text} = floor;
-    const scene = sceneCards(floor).at(-1);
+    const scene = sceneCards(floor,settings).at(-1);
     if (i === 0 && !scene) continue;
     if (scene) {
       const fields = structuredSceneFields(scene);
@@ -126,7 +125,7 @@ export function semanticFloorContext({settings,chat,userIdx,freeCalendar}) {
     const label = '第'+(i+1)+'楼 · '+(role === 'user' ? '玩家' : '正文');
     if (texts.length < recent) {
       const display = row.extra?.display_text ?? text;
-      const narrative = castNarrative(stripReasoningBlocks(role === 'assistant' ? assistantStoryText(display) : display));
+      const narrative = castNarrative(semanticFloorText(display,settings));
       if (narrative) texts.unshift('['+label+'] '+narrative);
     }
   }

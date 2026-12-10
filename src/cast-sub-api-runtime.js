@@ -1,9 +1,9 @@
 import {readSwipeExtra} from './cast-timeline.js';
-import {captureFloorTicket, capturePreSendFloorTicket, currentChatKey, floorTicketReason} from './sub-api-floor-ticket.js';
+import {captureFloorTicket, capturePostReplyFloorTicket, capturePreSendFloorTicket, currentChatKey, floorTicketReason, samePostReplyText} from './sub-api-floor-ticket.js';
+import {resolvePostReplyWorldContext} from './post-reply-world-context.js';
 import { buildPreSendMessages, hasEstablishedTimeLoc, managedSceneChat, semanticCue, semanticFloorContext, semanticPlayerInput } from './pre-send-semantic.js';
 import { normalizedPreSendMode } from './work-calendar.js';
 import { explicitSceneDirections, maskGeoComments } from './traffic-comment.js';
-import { stripEjsTemplates } from './sub-api-text.js';
 export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task-system-prompts.js';
 // Phase 2 Step 2B:
 // 1) Optional Background Sub-API Cast Positioning (castSourceMode === 'sub_api'):
@@ -28,7 +28,7 @@ import { semanticCastFacts } from './pre-send-cast-facts.js';
 import { readSemanticWorldSetting } from './semantic-world-setting.js';
 import { splitHierarchySegments } from './cast-place-path.js';
 import { readActiveCastCharacters } from './cast-character-reader.js';
-import { assistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
+import { floorContent, floorText, readStoryFloor, semanticFloorText } from './chat-story-floor.js';
 import { castNarrative, castPaceSignal, hasCastEventWords, landedCastScene, lastCastAssessment, LOCAL_CAST_NOTE, offstageTrigger, visibleAssistant } from './cast-offstage-schedule.js';
 import { postReplyMaterials, verifyPostReplyPositions } from './cast-post-reply-material.js';
 import { buildTaskMessages } from './sub-api-preset-frame.js';
@@ -124,6 +124,8 @@ export function createSubApiCastExtractor({
   customSender = null,
   onSwipeStateChange = null,
   onDiagnostic = null,
+  waitForPostReply,
+  readPostReplyWorld = resolvePostReplyWorldContext,
   refreshBeforeExtract = () => tracker?.refresh?.(),
 } = {}) {
   let activeJob = null;
@@ -167,7 +169,7 @@ export function createSubApiCastExtractor({
     const ctx = suppliedCtx || getContext?.() || {};
     const msg = ctx?.chat?.[floorIndex];
     if (!visibleAssistant(msg)) return 'none';
-    const mesText = assistantStoryText(floorContent(msg));
+    const mesText = semanticFloorText(floorContent(msg),settings,{keepCast:true});
     const sw = swipeId !== undefined ? swipeId : currentSwipeIdOf(msg);
     const pending = branchSlot(ctx,floorIndex,sw).get();
     if (!pending || pending.row.deref() !== msg || ['deferred','merged','updated'].includes(pending.status)) return 'none';
@@ -228,7 +230,7 @@ export function createSubApiCastExtractor({
     let floorIndex = userIndex - 1;
     while (floorIndex >= 0 && !actualAssistant(chat[floorIndex])) floorIndex--;
     if (floorIndex < 0) return Promise.resolve({status:'none'});
-    const target = captureFloorTicket(ctx,floorIndex,{timelineKey}), sent = captureFloorTicket(ctx,userIndex,{timelineKey});
+    const target = capturePostReplyFloorTicket(ctx,floorIndex,{timelineKey}), sent = captureFloorTicket(ctx,userIndex,{timelineKey});
     const slot = branchSlot(ctx,floorIndex,target.swipeId);
     function accept() {
       const live = getContext?.() || {};
@@ -242,7 +244,7 @@ export function createSubApiCastExtractor({
       }
       const nextSend = readSettings().castOffstageSettlement === 'next_send';
       if (!entry) {
-        if (!nextSend || (isTimelineFloor(floorIndex) && extractCastBlocks(assistantStoryText(floorContent(target.row))).length)) return {status:'none'};
+        if (!nextSend || (isTimelineFloor(floorIndex) && extractCastBlocks(semanticFloorText(floorContent(target.row),readSettings(),{keepCast:true})).length)) return {status:'none'};
         return extractForLatestFloor({explicitFloorIndex:floorIndex,acceptedBy:sent,deferred:true,requireAnchorsForInitial:true});
       }
       if (!['pending','deferred'].includes(entry.status)) return {status:'none'};
@@ -266,7 +268,7 @@ export function createSubApiCastExtractor({
   }
 
   function actualAssistant(row) {
-    return visibleAssistant(row) && Boolean(castNarrative(assistantStoryText(floorContent(row))));
+    return visibleAssistant(row) && Boolean(castNarrative(semanticFloorText(floorContent(row),readSettings())));
   }
 
   function findTargetAssistantFloor(chat, allowBeforeUser = false) {
@@ -313,9 +315,9 @@ export function createSubApiCastExtractor({
     const targetMsg = chat[targetFloorIndex];
     const targetSwipeId = currentSwipeIdOf(targetMsg);
     const mesText = floorContent(targetMsg);
-    const replyText = assistantStoryText(mesText);
+    const replyText = semanticFloorText(mesText,settings,{keepCast:true});
     const stored = worldByMessage.get(targetMsg)?.get(targetSwipeId);
-    const capture = stored?.branch === timelineKey(targetFloorIndex) ? stored : null;
+    const capture = stored && !floorTicketReason(stored.ticket,ctx) ? stored : null;
     if (!castNarrative(replyText)) return { status: 'empty_floor' };
 
     if (!force && previousText === undefined && (parseLatestCastFromText(replyText).length || extractCastBlocks(replyText).some(block=>block.includes(CAST_TAG_INTERNAL_NOTE) && block.includes('[本楼最近实算：')))) {
@@ -323,12 +325,12 @@ export function createSubApiCastExtractor({
     }
 
     const chatId = currentChatKey(ctx);
-    const floorSig = computeAssistantFloorSignature(targetMsg);
+    let floorSig = computeAssistantFloorSignature(targetMsg);
     if (!floorSig) return { status: 'empty_floor' };
     const owner = captureFloorTicket(ctx,-1).owner;
-    const worldContext = capture?.chatId === chatId && capture.owner === owner && capture.text === mesText ? capture.worldContext : {};
+    let worldContext = capture?.worldContext || {};
     const narrative = castNarrative(replyText);
-    const addedNarrative = previousText === undefined ? narrative : narrative.slice(castNarrative(assistantStoryText(previousText)).length);
+    const addedNarrative = previousText === undefined ? narrative : narrative.slice(castNarrative(semanticFloorText(previousText,settings)).length);
     const pace = castPaceSignal(worldContext.preSendPace) || castPaceSignal(worldContext);
     const slow = !force && pace === 'slow';
 
@@ -346,7 +348,7 @@ export function createSubApiCastExtractor({
     const abortController = new AbortController();
     const targetSlot = branchSlot(ctx,targetFloorIndex,targetSwipeId);
     const acceptedMerge = targetSlot.get()?.merged === true;
-    let ticket = captureFloorTicket(ctx, targetFloorIndex, {sequence:serial,timelineKey});
+    let ticket = capturePostReplyFloorTicket(ctx, targetFloorIndex, {sequence:serial,timelineKey});
     const targetProblem = () => floorTicketReason(ticket, getContext?.() || {}, {sequence:jobSerial}) ||
       (acceptedBy && floorTicketReason(acceptedBy,getContext?.() || {})) ||
       (abortController.signal.aborted ? '请求已取消' : !visibleAssistant(targetMsg) ? '目标楼层已隐藏' : '');
@@ -357,14 +359,20 @@ export function createSubApiCastExtractor({
 
     const runPromise = Promise.resolve().then(async () => {
       try {
+        const pendingRender = waitForPostReply?.(targetMsg,abortController.signal);
+        if (pendingRender) {
+          await pendingRender;
+          checkTarget();
+          floorSig = computeAssistantFloorSignature(targetMsg);
+        }
         const freeCalendar = worldContext.calendarMode === 'stage' || getEngine?.()?.data?.workCalendarBase === 'free';
         const activeTimeline = tracker?.timelineSelection?.() || {timelineKey,isTimelineFloor};
         const contextAt = i => {
           const row = chat[i], item = worldByMessage.get(row)?.get(currentSwipeIdOf(row));
-          if (!item || item.branch !== activeTimeline.timelineKey(i) || item.text !== floorContent(row) || item.chatId !== chatId || item.owner !== owner) return '';
+          if (!item || floorTicketReason(item.ticket,ctx)) return '';
           return item.worldContext;
         };
-        const assessment = lastCastAssessment(chat,targetFloorIndex,previousText,freeCalendar,contextAt,activeTimeline.isTimelineFloor);
+        const assessment = lastCastAssessment(chat,targetFloorIndex,previousText,freeCalendar,contextAt,activeTimeline.isTimelineFloor,settings);
         const interval = cadenceFloorsOf(settings);
         const waiting = !force && interval > assessment.turns + Number(assessment.floorIndex !== targetFloorIndex);
         const mayHaveEvent = hasCastEventWords(addedNarrative) || Boolean(assessment.eventTexts.length) ||
@@ -384,6 +392,8 @@ export function createSubApiCastExtractor({
         const userInStory = settings.castNarrativeIdentity === 'user_in_story';
         let cardInfo = {anchoredCharacters:state.anchoredCharacters || []};
         async function currentCards() {
+          worldContext = await readPostReplyWorld({ctx,floorIndex:targetFloorIndex,worldContext,settings,signal:abortController.signal});
+          checkTarget();
           const info = tracker?.getPostReplyCardInfo
             ? await tracker.getPostReplyCardInfo(ctx,{includePersona:userInStory,activatedLore:worldContext.activatedLore})
             : await (tracker?.readActiveCharacters || readActiveCastCharacters)(ctx,{includeWorldbooks:true,includePersona:userInStory});
@@ -401,7 +411,7 @@ export function createSubApiCastExtractor({
 
         const priorSig = previousText == null ? '' : computeAssistantFloorSignature({...targetMsg,mes:previousText,content:previousText});
         const continuationRows = (priorSig && tracker?.getSubApiFloorSnapshot?.(targetFloorIndex,{chatId,floorSig:priorSig})?.rows)
-          || parseLatestCastFromText(assistantStoryText(previousText));
+          || parseLatestCastFromText(semanticFloorText(previousText,settings,{keepCast:true}));
         const previousRows = continuationRows.length ? continuationRows : tracker?.listPreviousFloorRows?.(targetFloorIndex,{chatId}) || [];
         const before = assessment?.scene;
         const trigger = force ? (requestedTrigger || 'manual') : offstageTrigger({
@@ -410,7 +420,7 @@ export function createSubApiCastExtractor({
           carriedTrigger:merged?.trigger,
           tracked:[...(cardInfo.playableCards || []),...(userInStory && cardInfo.persona?.hasContent ? [cardInfo.persona] : []),...(castState.characters || [])],
           previousRows, anchors:cardInfo.anchoredCharacters,
-          narrative:addedNarrative, preSendPace:pace, sentUserInput:worldContext.sentUserInput, sliceMode:sliceModeOf(settings),
+          narrative:addedNarrative, preSendPace:pace, sentUserInput:semanticFloorText(worldContext.sentUserInput,settings), sliceMode:sliceModeOf(settings),
           before, after:coldTracker ? castState : scene,castInteractions:worldContext.castInteractions,
           inferProgression:!freeCalendar || settings.preSendSemanticMode !== 'off',
         });
@@ -430,9 +440,15 @@ export function createSubApiCastExtractor({
         }
         let rows = previousRows, updatedNames = [];
         if (trigger) {
+          const loreMessage = {
+            captured:'本楼世界书刷新失败，已采用主请求确认的条目。',
+            unavailable:'本楼世界书暂时不可读，本次角色更新使用其余材料。',
+            partial:'本楼世界书有 '+(worldContext.skippedLoreEntries?.length || 0)+' 条未能读取，其余条目已带入。',
+          }[worldContext.postReplyLoreStatus];
+          if (loreMessage) onDiagnostic?.({chatId,owner,code:'post_reply_lore',message:loreMessage});
           const catalog=getCatalog?.(), data=getEngine?.()?.data;
           const {slots,known,selection,scene} = await postReplyMaterials({
-            chat, floorIndex:targetFloorIndex, worldContext, castState, anchors:cardInfo.anchoredCharacters,
+            chat, floorIndex:targetFloorIndex, worldContext, settings, castState, anchors:cardInfo.anchoredCharacters,
             catalog,data,signal:abortController.signal,cardInfo,previousRows,replyText,
             isTimelineFloor:activeTimeline.isTimelineFloor,readRowsAt:i=>tracker?.getSubApiFloorSnapshot?.(i,{chatId})?.rows,
           });
@@ -482,10 +498,10 @@ export function createSubApiCastExtractor({
           const field = 'mes' in liveMsg || !('content' in liveMsg) ? 'mes' : 'content';
           const original = liveMsg[field], swipes = liveMsg.swipes, previousSwipe = swipes?.[targetSwipeId];
           const previousLength = swipes?.length, extra = liveMsg.extra, previousDisplay = extra?.display_text;
-          upsertFloorMessageCastTag(liveMsg, tagBlock);
+          upsertFloorMessageCastTag(liveMsg, tagBlock, settings);
           const written = liveMsg[field], writtenSwipe = swipes?.[targetSwipeId], writtenDisplay = extra?.display_text;
           const unwrittenTicket = ticket;
-          ticket = captureFloorTicket(liveCtx, targetFloorIndex, {sequence:serial,timelineKey});
+          ticket = capturePostReplyFloorTicket(liveCtx, targetFloorIndex, {sequence:serial,timelineKey});
           activeJob.ticket = ticket;
           updatedSig = computeAssistantFloorSignature(liveMsg) || floorSig;
           const receipt = trigger && !deferred ? {status:'updated',trigger,names:updatedNames,merged:acceptedMerge} : null;
@@ -508,7 +524,7 @@ export function createSubApiCastExtractor({
             throw error;
           }
           checkTarget();
-          if (capture?.chatId === chatId && capture.owner === owner && capture.text === mesText) capture.text = written;
+          if (capture) capture.ticket = ticket;
           try { liveCtx.updateMessageBlock?.(targetFloorIndex, liveMsg, { rerenderMessage: true }); } catch {}
         }
 
@@ -615,19 +631,23 @@ export function createSubApiCastExtractor({
       }
     }
     if (!Number.isInteger(floorIndex) || !visibleAssistant(msg) || chatId !== target.chatId ||
-        currentSwipeIdOf(msg) !== target.swipeId || floorContent(msg) !== target.text ||
-        !castNarrative(assistantStoryText(target.text))) return Promise.resolve({ status:'no_landed_reply' });
+        currentSwipeIdOf(msg) !== target.swipeId || !samePostReplyText(target.text,floorContent(msg)) ||
+        !castNarrative(semanticFloorText(target.text,readSettings()))) return Promise.resolve({ status:'no_landed_reply' });
     const previousText = meta.requestType === 'continue' ? target.previousText : undefined;
     if (meta.requestType === 'continue') {
       if (previousText == null) return Promise.resolve({status:'no_landed_reply'});
-      const previous = castNarrative(assistantStoryText(previousText)), current = castNarrative(assistantStoryText(target.text));
+      const settings = readSettings();
+      const previous = castNarrative(semanticFloorText(previousText,settings)), current = castNarrative(semanticFloorText(target.text,settings));
       if (!current.startsWith(previous) || !current.slice(previous.length).trim()) return Promise.resolve({status:'no_landed_reply'});
     }
     if (meta.worldContext) {
       let branches = worldByMessage.get(msg);
       if (!branches) { branches = new Map(); worldByMessage.set(msg, branches); }
-      branches.set(target.swipeId, {chatId,branch:timelineKey(floorIndex),owner:captureFloorTicket(ctx,-1).owner,text:target.text,worldContext:meta.worldContext});
-    } else if (worldByMessage.get(msg)?.get(target.swipeId)?.text !== target.text) worldByMessage.get(msg)?.delete(target.swipeId);
+      branches.set(target.swipeId, {ticket:capturePostReplyFloorTicket(ctx,floorIndex,{timelineKey}),worldContext:meta.worldContext});
+    } else {
+      const stored = worldByMessage.get(msg)?.get(target.swipeId);
+      if (stored && floorTicketReason(stored.ticket,ctx)) worldByMessage.get(msg).delete(target.swipeId);
+    }
 
     const isSwipe = meta.requestType === 'swipe' || meta.requestType === 'regenerate';
     const settlement = interactive ? (readSettings().castOffstageSettlement || 'confirm') : isSwipe ? 'confirm' : 'direct';
@@ -801,14 +821,14 @@ export function createPreSendFastSemanticController({
     const sequence = ++runSerial;
     const userIdx = findTargetUserIndex(chat, requestType);
     if (userIdx < 0) return { status: 'no_user_turn' };
-    if (!hasEstablishedTimeLoc(chat, userIdx)) {
+    if (!hasEstablishedTimeLoc(chat, userIdx, settings)) {
       const status = 'awaiting_first_time_loc';
       lastRunDiagnostics = {applied:false,status,latencyMs:0};
       return {status,latencyMs:0,diagnostics:lastRunDiagnostics};
     }
 
     const rawMsg = chat[userIdx];
-    const originalUserText = readStoryFloor(rawMsg).text;
+    const originalUserText = floorText(floorContent(rawMsg));
     const snapshot = String(originalInput ?? originalUserText);
     const {playerText:semanticUserText,progress:progressionInput,visibleFloor,visibleSnapshot,excluded} =
       semanticPlayerInput(originalUserText,snapshot,rawProgressionInput,settings);
@@ -857,12 +877,12 @@ export function createPreSendFastSemanticController({
     }
     const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar});
     const sliceMode = sliceModeOf(settings);
-    const cacheKey = JSON.stringify([ticket.chatId,ticket.owner, userIdx, slotResolved.binding, stripEjsTemplates(originalUserText), mapPlaceId,
+    const cacheKey = JSON.stringify([ticket.chatId,ticket.owner, userIdx, slotResolved.binding, semanticUserText, comments, mapPlaceId,
       settings.currentUserBoundary, excluded, sliceMode, freeCalendar, engine?.data?.boardId, floors]);
     if (retry) {
       const c = sameSentenceCache.get(cacheKey);
       const changedYear = c && Object.hasOwn(c.record.sceneHint,'dateYear') && calibrateSemanticClock(c.record.resolvedTime,
-        {chat,userIdx,input:c.input,freeCalendar,paceSignal:c.record.preSendPace?.paceSignal}).dateYear !== c.record.sceneHint.dateYear;
+        {chat,userIdx,input:c.input,settings,freeCalendar,paceSignal:c.record.preSendPace?.paceSignal}).dateYear !== c.record.sceneHint.dateYear;
       if (!c || changedYear || (progressionInput && progressionInput !== c.progressionInput)) {
         lastRunDiagnostics = { applied: false, status: 'cache_miss', latencyMs: 0 };
         return {status:'cache_miss',...view(),diagnostics:lastRunDiagnostics};
@@ -940,7 +960,7 @@ export function createPreSendFastSemanticController({
           return { status: 'invalid_format', reason: parsed.reason };
         }
 
-        const {time:resolvedTime,...dateHint} = calibrateSemanticClock(parsed.resolvedTime,{chat,userIdx,input:userText,freeCalendar,paceSignal:parsed.paceSignal});
+        const {time:resolvedTime,...dateHint} = calibrateSemanticClock(parsed.resolvedTime,{chat,userIdx,input:userText,settings,freeCalendar,paceSignal:parsed.paceSignal});
         const resolvedWeather = calibrateSemanticWeather(parsed.resolvedWeather,userText,engine?.parseWeatherState);
         const hit = hasExplicitGeoComment ? null : await selectSemanticPlace(parsed.placePath,candidates,{
           catalog,engine,settings,userText:visibleWithoutGeo,prepareRequest:getPrepareRequest?.() || catalog?.prepare?.prepareRequest,

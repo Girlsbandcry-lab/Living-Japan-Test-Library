@@ -6,7 +6,7 @@ import { expandPaceRule, sliceModeOf } from '../src/cast-story-period.js';
 import { createSubApiCastExtractor } from '../src/cast-sub-api-runtime.js';
 import { computeAssistantFloorSignature, createCastFloorTracker, parseLatestCastFromText, resolveCurrentMainScene, upsertFloorMessageCastTag } from '../src/cast-tag-parser.js';
 
-function fixture(interval = 0, catalog, engine) {
+function fixture(interval = 0, catalog, engine, extraction = {}) {
   const ctx = { chatId: 'test', chat: [], ConnectionManagerRequestService: { getSupportedProfiles: () => [{ id: 'test' }] } };
   const settings = { castSourceMode: 'sub_api', castOffstageInterval: interval, subApiBindings: { postReplyCast: 'st_profile:test' } };
   const calls = [], diagnostics = [], response = {text:'<ljworld_cast>\n葵 | 在场 | 同行\n莉央 | 杉并区·公寓 | 看书\n</ljworld_cast>'};
@@ -25,7 +25,7 @@ function fixture(interval = 0, catalog, engine) {
     readActiveCharacters: async () => ({ anchoredCharacters: [{name:'葵'},{ name:'莉央', aliases:['阿莉'], home:{path:'杉并区·公寓'} },{name:'律',aliases:['小律']}] }),
     resolveSceneForChat: async chat => chat.at(-1)?.scene || {},
   };
-  const extractor = createSubApiCastExtractor({ getContext: () => ctx, getEngine:()=>engine, getCatalog:() => catalog, getStore: () => ({ read: () => ({ livingJapanSettings:settings }) }), tracker,
+  const extractor = createSubApiCastExtractor({ ...extraction, getContext: () => ctx, getEngine:()=>engine, getCatalog:() => catalog, getStore: () => ({ read: () => ({ livingJapanSettings:settings }) }), tracker,
     onDiagnostic:row=>diagnostics.push(row),customSender: req => {calls.push(req.messages);return {content:response.text};} });
   function add(text) {
     ctx.chat.push({ is_user:true, mes:'上一条玩家消息不应出现在定位请求' });
@@ -38,6 +38,48 @@ function fixture(interval = 0, catalog, engine) {
   }
   const ended = (replyTarget,requestType = 'normal',worldContext) => extractor.onGenerationEnded({requestType,replyTarget,worldContext});
   return { ctx,scene,calls,extractor,tracker,response,add,target,ended,settings,diagnostics };
+}
+
+for (const settlement of ['direct','confirm','next_send','manual']) {
+  test('本楼变量写入后按实际发送时刻取材 · '+settlement,async()=>{
+    const released = Promise.withResolvers(), entered = Promise.withResolvers();
+    const reads = [];
+    const f = fixture(0,undefined,undefined,{
+      waitForPostReply() { entered.resolve(); return released.promise; },
+      readPostReplyWorld:async({ctx,floorIndex,worldContext})=>{
+        const phase = ctx.chat[floorIndex].variables[0].stat_data.phase;
+        reads.push(phase);
+        return {...worldContext,databaseSummary:'当前变量所激活的资料 '+phase};
+      },
+    });
+    const target = f.add('莉央走进书店。'), row = f.ctx.chat[target.floorIndex];
+    f.settings.castOffstageSettlement = settlement;
+    const meta = {requestType:'normal',replyTarget:target,worldContext:{progressionInput:'保留本轮推进'}};
+    const run = settlement === 'manual' ? f.extractor.extractForLatestFloor({force:true}) :
+      f.extractor.onGenerationEnded(meta,{interactive:settlement !== 'direct'});
+    await entered.promise;
+    assert.deepEqual(reads,[]);
+    assert.deepEqual(f.calls,[]);
+    assert.equal(f.extractor.getSwipeConfirmState(target.floorIndex),'none');
+    row.mes += '\n<UpdateVariable><JSONPatch>[]</JSONPatch></UpdateVariable>\n<StatusPlaceHolderImpl/>';
+    row.variables = [{stat_data:{phase:'本楼第一次'}}];
+    released.resolve();
+    const outcome = await run;
+    if (settlement === 'confirm' || settlement === 'next_send') {
+      assert.equal(outcome.status,settlement === 'confirm' ? 'pending_swipe_confirm' : 'deferred');
+      assert.equal(f.calls.length,0);
+      row.variables[0].stat_data.phase = '等待后再次写入';
+      if (settlement === 'confirm') await f.extractor.confirmSwipeFloor(target.floorIndex);
+      else {
+        f.ctx.chat.push({is_user:true,mes:'下一条玩家消息'});
+        await f.extractor.onNextUserSend();
+      }
+    } else assert.equal(outcome.status,'updated');
+    const body = f.calls[0].map(m=>m.content).join('\n');
+    assert.ok(body.includes('当前变量所激活的资料 '+row.variables[0].stat_data.phase));
+    if (settlement !== 'manual') assert.ok(body.includes('保留本轮推进'));
+    assert.ok(row.mes.includes('<UpdateVariable>'));
+  });
 }
 
 
@@ -573,6 +615,17 @@ test('右滑确认和手动重算复用对应分支已渲染的资料',async()=>
     assert.ok(body.includes('甲分支当轮资料')&&!body.includes('乙分支当轮资料'));
   }
   assert.equal(f.calls.length,2);
+});
+
+test('回复后无法重扫时，在副请求中明确世界书和纪要来自主请求',async()=>{
+  const f=fixture();
+  await f.ended(f.add('葵推开书店的门。'),'normal',{postReplyLoreStatus:'captured',
+    activatedLore:[{world:'角色书',uid:2,title:'约定',content:'约在门前'}],databaseSummary:'先前确认的约定'});
+  assert.equal(f.calls.length,1);
+  const text=f.calls[0].map(message=>message.content).join('\n');
+  assert.match(text,/主请求已确认的世界书：角色书/u);
+  assert.match(text,/主请求已确认的数据库纪要】\n先前确认的约定/u);
+  assert.equal(f.diagnostics.at(-1)?.code,'post_reply_lore');
 });
 
 test('正式故事时间读取器按三切片判断区间末端，22:00 换段，午夜继续同一夜班',async()=>{

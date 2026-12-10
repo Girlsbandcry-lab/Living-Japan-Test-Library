@@ -195,7 +195,8 @@ test('被排除的旧地图备注和模板中的目的地不覆盖本轮转场',
   const {run,packets,control} = fixture();
   t.after(()=>control.destroy());
   const staleMap = '<!-- location info: 旧站 -->';
-  const original = '<玩家>去她打工的店。</玩家><地图记忆>'+staleMap+'</地图记忆><% "'+staleMap+'" %>';
+  const original = '<玩家>去她打工的店。</玩家><地图记忆>'+staleMap+'</地图记忆><% "'+staleMap+'" %>'+
+    '<UpdateVariable><Analysis>'+staleMap+'</Analysis></UpdateVariable><thought>'+staleMap+'</thought>';
   const result = await run('light',{chat:turn(original),originalInput:original,progressionInput:''},reading);
   assert.equal(result.status,'applied');
   assert.equal(result.resolvedPlaceId,'shop:01');

@@ -388,6 +388,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     }
     subApiCastExtractor = createSubApiCastExtractor({
       onDiagnostic,
+      waitForPostReply: session.runtime.waitForPostReply,
       getCatalog: () => catalog,
       getContext: readContext,
       getStore: () => store,

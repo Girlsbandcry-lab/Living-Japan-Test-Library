@@ -1,11 +1,11 @@
 import { isMainStoryTimeRule } from './sub-api-worldbook-sources.js';
+export const isDatabaseRecap = entry => /(?:TavernDB-ACU-OutlineTable|TavernDB-ACU-CustomExport-(?:纪要索引|纪要表|纪事表|总结表|大总结表|总体大纲)|(?:小?总结条目)\d+)$/u.test(entry?.comment || '');
 // LJ-R62-CALIBRATION: carry only the host's activated character entries through its final template pass.
 export function createCalibrationFrame() {
   const token = Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(16).padStart(8, '0')).join('');
   const prefix = '⟦LJ' + token + ':';
   const anchor = prefix + 'scene⟧';
   const sources = new Map();
-  const databaseRecap = /(?:TavernDB-ACU-OutlineTable|TavernDB-ACU-CustomExport-(?:纪要索引|纪要表|纪事表|总结表|大总结表|总体大纲)|(?:小?总结条目)\d+)$/u;
   const marked = new Map();
   const confirmed = new Set();
   const entryKey = entry => JSON.stringify([entry.world, entry.uid]);
@@ -16,7 +16,7 @@ export function createCalibrationFrame() {
     rememberSources({characterLore = [], globalLore = [], chatLore = []}, boundBooks = []) {
       const remember = (entry, bound) => {
         if (isMainStoryTimeRule(entry)) return;
-        const recap = databaseRecap.test(entry.comment || '');
+        const recap = isDatabaseRecap(entry);
         if (bound || recap) sources.set(entryKey(entry), {title:entry.comment || '', recap});
       };
       characterLore.forEach(entry => remember(entry, true));

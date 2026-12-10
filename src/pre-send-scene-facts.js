@@ -40,10 +40,10 @@ export function calibrateSemanticWeather(value, input, parseWeather) {
   return ['雨停',...new Set([detail,tail].filter(Boolean))].join('，');
 }
 
-function priorCalendar(chat, userIdx) {
+function priorCalendar(chat, userIdx, settings) {
   let month, newerMonth, rollovers = 0;
   for (let i = userIdx - 1; i >= 0; --i) {
-    const cards = sceneCards(readStoryFloor(chat[i]));
+    const cards = sceneCards(readStoryFloor(chat[i]),settings);
     for (const card of cards.reverse()) {
       for (const field of structuredSceneFields(card).reverse()) {
         if (field.kind !== 'time') continue;
@@ -91,7 +91,7 @@ function sceneYear(input, target, previous, paceSignal) {
 }
 
 // LJ-3.3-SEMANTIC-CLOCK: only the story can establish the year of a model-supplied month and day.
-export function calibrateSemanticClock(value, {chat,userIdx,input = '',freeCalendar,paceSignal} = {}) {
+export function calibrateSemanticClock(value, {chat,userIdx,input = '',freeCalendar,paceSignal,settings} = {}) {
   let time = String(value || '').trim();
   if (!time || freeCalendar) return {time};
   time = time.normalize('NFKC');
@@ -103,7 +103,7 @@ export function calibrateSemanticClock(value, {chat,userIdx,input = '',freeCalen
     .replace(/(?<!\d)\d{4}(?!\d)/gu,'').trim();
   const target = dateCandidates(time,false,true).at(-1);
   if (!target) return {time};
-  const dateYear = sceneYear(input.normalize('NFKC'),target,priorCalendar(chat,userIdx),paceSignal);
+  const dateYear = sceneYear(input.normalize('NFKC'),target,priorCalendar(chat,userIdx,settings),paceSignal);
   if (dateYear != null) time = time.slice(0,target.index) + dateYear + '年' + target.month + '月' +
     (target.day == null ? (target.partText || '') : target.day + '日') + time.slice(target.end);
   return {time,dateYear};

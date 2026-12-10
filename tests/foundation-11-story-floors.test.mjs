@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { createBaselineEngine } from '../src/baseline.js';
-import { readStoryFloor } from '../src/chat-story-floor.js';
-import { semanticFloorContext } from '../src/pre-send-semantic.js';
+import { readStoryFloor, stripMvuWorkBlocks } from '../src/chat-story-floor.js';
+import { hasEstablishedTimeLoc, semanticFloorContext, semanticPlayerInput } from '../src/pre-send-semantic.js';
+import { lastCastAssessment } from '../src/cast-offstage-schedule.js';
 import { postReplyMaterials } from '../src/cast-post-reply-material.js';
 import { createSubApiCastExtractor } from '../src/cast-sub-api-runtime.js';
 import { trimHistoricalCastTagsFromMessages } from '../src/cast-prompt-rule.js';
-import { upsertFloorMessageCastTag } from '../src/cast-tag-parser.js';
+import { extractCastBlocks, upsertFloorMessageCastTag } from '../src/cast-tag-parser.js';
 
 const fakeTag = '<ljworld_cast>工具人 | 在场 | 伪动向</ljworld_cast>';
 const tool = '<tool_call><time_loc>Location：工具城</time_loc>'+fakeTag+'</tool_call>';
@@ -15,6 +16,57 @@ const invocation = [{name:'lookup',parameters:'{}',result:'工具城'}];
 const details = '<details><summary>Tool calls: lookup</summary><pre><code>工具城</code></pre></details>';
 const trueTag = '<time_loc>Location：川崎</time_loc>';
 const narrative = '她在站前撑起伞。';
+
+test('变量块、思考、排除框与 EJS 隔离于三轨；真实角色账本可读，回写保留工作块', async () => {
+  const falseCard='<time_loc>Time：2099年12月31日\nLocation：屏蔽城</time_loc>';
+  const fake='屏蔽人物发来短信。'+falseCard+fakeTag;
+  const mvu='<UpdateVariable source="test"><Analysis>'+fake+'</Analysis><JSONPatch>'+fake+'</JSONPatch></UpdateVariable>';
+  const hidden=mvu+['aNalYsis','jsonPatch','think','thinking','reasoning','thought'].map(tag=>'<'+tag+'>'+fake+'</'+tag+'>').join('')+
+    '<弹幕>'+fake+'</弹幕><% /* '+fake+' */ %>';
+  const ledger='<ljworld_cast>葵 | 在场 | 明亮的雨伞</ljworld_cast>';
+  const settings={preSendRecentFloors:3,channelTags:Object.fromEntries(['TN','IN','EX','EV'].map(layer=>[layer,{priority:[],excluded:['弹幕','ljworld_cast']}]))};
+  const chat=[{role:'user',mes:'出门。'}, {role:'assistant',mes:narrative+trueTag+ledger+hidden,
+    extra:{display_text:narrative+ledger+hidden}}, {role:'user',mes:'继续。'+hidden},{role:'assistant',mes:'她收起了雨伞。'+hidden}];
+  const engine=createBaselineEngine(JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url))));
+  for (const layer of ['TN','IN','EX','EV']) {
+    const entries=engine.collectChannelEntries(chat.slice(0,3),layer,3,'normal',settings);
+    assert.match(entries.map(e=>e.text).join(''),/继续。/);
+    assert.doesNotMatch(entries.map(e=>e.text).join(''),/屏蔽|工具人|明亮的雨伞|2099/);
+  }
+  const input=semanticPlayerInput(chat[2].mes,chat[2].mes,hidden,settings);
+  assert.deepEqual([input.playerText,input.progress],['继续。','']);
+  const light=semanticFloorContext({settings,chat,userIdx:3,freeCalendar:true});
+  assert.equal(light.lastLocation,'川崎');
+  assert.ok(light.texts.some(t=>t.includes(narrative)));
+  assert.doesNotMatch(JSON.stringify(light),/屏蔽|工具人|明亮的雨伞|2099/);
+  assert.equal(hasEstablishedTimeLoc([chat[0],{role:'assistant',mes:'她停下。'+hidden}],2,settings),false);
+  const {slots,selection}=await postReplyMaterials({chat,floorIndex:3,settings,worldContext:{progressionInput:'两人回家。'+hidden}});
+  assert.match(slots.public_scene,/她收起了雨伞/);
+  assert.match(slots.story_progress,/两人回家/);
+  assert.match(slots.recent_trails,/葵.*明亮的雨伞/);
+  assert.doesNotMatch(JSON.stringify([slots,selection]),/屏蔽|工具人|2099/);
+  const history=lastCastAssessment(chat,3,undefined,true,()=>({sentUserInput:'<弹幕>多年后</弹幕>'}),()=>true,settings);
+  assert.deepEqual(history.eventTexts,[]);
+  assert.ok(history.steps.every(step=>!step.userJump));
+  const newLedger='<ljworld_cast>葵 | 在场 | 同行</ljworld_cast>';
+  const original=chat[1].mes;
+  assert.deepEqual(extractCastBlocks(ledger+mvu),['葵 | 在场 | 明亮的雨伞']);
+  upsertFloorMessageCastTag(chat[1],newLedger,settings);
+  assert.equal(chat[1].mes,original.replace(ledger,'')+'\n'+newLedger);
+  assert.equal(stripMvuWorkBlocks(narrative+mvu+'<StatusPlaceHolderImpl/>'),narrative);
+});
+
+test('失去内层收尾时以外层收尾恢复正文；模板里示范工作标签不能遮住真账本', () => {
+  const template='<% /* <Analysis>'+fakeTag+' */ %>';
+  const mvu='<UpdateVariable><Analysis>未收尾</UpdateVariable>';
+  const ledger='<ljworld_cast>葵 | 在场 | 同行</ljworld_cast>';
+  const row={role:'assistant',mes:template+mvu+narrative+ledger};
+  assert.equal(readStoryFloor(row).text,narrative+ledger);
+  assert.equal(stripMvuWorkBlocks(row.mes),template+narrative+ledger);
+  const next='<ljworld_cast>葵 | 在场 | 收起雨伞</ljworld_cast>';
+  upsertFloorMessageCastTag(row,next);
+  assert.equal(row.mes,template+mvu+narrative+'\n'+next);
+});
 
 test('原生工具明细、独立结果、混入思考的工具调用以及结构化调用不占楼', () => {
   const intermediary = [

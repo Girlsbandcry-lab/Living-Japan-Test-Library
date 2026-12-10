@@ -19,7 +19,7 @@ function read(latest, ...history) {
 
 test('四行状态优先；同层散文、变量和另一天的旧气象不能污染当下',()=>{
   const fields = 'Date: Apr 4, 1999 (日)\nTime: 4:15 PM\nWeather: 大雪\nLocation: 银座 ｜ 店内';
-  for(const raw of [block(fields)+' 2000-05-05 23:00 暴雨', '<UpdateVariable>\n'+fields+'\n</UpdateVariable>\n2020年5月5日23:00 大雨']) {
+  for(const raw of [block(fields)+' 2000-05-05 23:00 暴雨', '<UpdateVariable>2020年5月5日23:00 大雨</UpdateVariable>\n'+fields]) {
     const {state} = read(raw);
     assert.deepEqual([state.date.year,state.date.month,state.date.day,state.effectiveWeekday,state.clockEndpoint.minutes,state.weather.type],
       [1999,4,4,0,975,'heavy_snow']);

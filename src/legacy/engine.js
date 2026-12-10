@@ -1,4 +1,4 @@
-import {escapeRegExp, normalizeTagList, extractCurrentUserSelection, stripExcludedTags, readCurrentUserInput} from '../current-user-input.js';
+import {escapeRegExp, normalizeTagList, castTags, extractCurrentUserSelection, stripExcludedTags, readCurrentUserInput} from '../current-user-input.js';
 import { readStoryFloor as normalizeMessage } from '../chat-story-floor.js';
 import { normalizeTaskSystemPrompts } from '../task-system-prompts.js';
 import { normalizedPreSendMode } from '../work-calendar.js';
@@ -1008,7 +1008,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   function selectChannelText(rawText, layer, isCurrentUser, settings, natureReading) {
     const channel = settings.channelTags[layer];
     const current = isCurrentUser ? readCurrentUserInput(rawText, settings.currentUserBoundary, channel.excluded) : null;
-    const text = current ? current.text : stripExcludedTags(rawText, channel.excluded);
+    const text = current ? current.text : stripExcludedTags(rawText, [...channel.excluded,...castTags]);
     // D145_STRICT_PRIORITY_TAGS: after exclusions and the user's boundary, read only matching priority blocks.
     const visible = text.replace(/<!--[\s\S]*?(?:-->|$)/gu,part=>
       !natureReading && /^<!--\s*(?:traffic|location)\s+info\s*[：:]/iu.test(part) ? part : part.replace(/[^\r\n]/g,' '));

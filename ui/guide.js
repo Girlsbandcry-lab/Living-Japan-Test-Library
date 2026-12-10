@@ -526,7 +526,7 @@ const groups = {
       {tab:'reading'}),
     step('settings','[data-settings-boundary],[data-settings-channel]',"本轮输入边界、默认 <time_loc> 通道标签与防串台规则",
       "四条通道默认优先读 time_loc、time_format、title 标签，并排除 thinking 等思考块。时间地点栏支持 Time、Location、Next Location、Weather 和日本 24–29 时制。逛祭典、泡温泉等具体活动可另写一行 Activity。",
-      "三大防串台保护：① <time_loc> 写有 Next Location（或转场地点／目的地）时会切往新片场并把旧地点退场阻断，防止跨片场串景；② AI 回复若已有 <time_loc> 但没填天气，本地脚本不会再去正文里抓「晴空万里」等修辞词当天气，关闭「跳过用户输入」时还会读取玩家原文里的天气；③ <UpdateVariable> 变量块免受排除标签误伤。",
+      "三大防串台保护：① <time_loc> 写有 Next Location（或转场地点／目的地）时会切往新片场并把旧地点退场阻断，防止跨片场串景；② AI 回复若已有 <time_loc> 但没填天气，本地脚本不会再去正文里抓「晴空万里」等修辞词当天气，关闭「跳过用户输入」时还会读取玩家原文里的天气；③ 脚本和两种语义副 AI 都会略过楼层里的思考与 MVU 变量更新块，只从可读正文判断剧情。",
       {tab:'reading'}),
     step('settings','[data-favorite-index],[data-settings-action="save-favorites"]',"四个常用地点 · 给地图装上回城快捷键",
       "搜出主角的家、学校或常驻车站，填个 8 字以内的顺口简称（或直接点「用当前点」），点底部保存后就会挂在地图边缘。",

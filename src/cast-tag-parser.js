@@ -4,7 +4,7 @@ import {landedCastScene} from './cast-offstage-schedule.js';
 import {stripEjsTemplates,redactCredentialText} from './sub-api-text.js';
 import {castDigest,castScopeKey,castSwipeSlot,createCastTimeline,readSwipeExtra,storeSwipeExtra} from './cast-timeline.js';
 import {currentChatKey,rememberCastFooterWrite} from './sub-api-floor-ticket.js';
-import { editAssistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
+import { assistantStoryText, editAssistantStoryText, floorContent, readStoryFloor, semanticFloorText } from './chat-story-floor.js';
 import { anchorDraftId, readAnchorDraft } from './cast-anchor-draft.js';
 // Phase 2 Step 1A: <ljworld_cast> 5th-channel parser, path resolver, per-floor snapshot tracker & native collapsible bubble formatter.
 import { foldSmartKey } from './smart-name-folding.js';
@@ -32,7 +32,7 @@ function stripRuleBlocks(text) {
 }
 
 export function extractCastBlocks(rawText) {
-  const cleaned = stripRuleBlocks(stripEjsTemplates(rawText));
+  const cleaned = stripRuleBlocks(assistantStoryText(rawText));
   if (!/ljworld_cast/i.test(cleaned)) return [];
   const blocks = [];
   for (const match of cleaned.matchAll(RAW_CAST_BLOCK_RE)) {
@@ -133,11 +133,11 @@ export function formatFloorCastTagBlock(rows = [], { includeInternalNote = true 
 
 const REPLACE_CAST_TAG_RE = /\n?<ljworld_cast\b[^>]*>[\s\S]*?<\/ljworld_cast>/giu;
 
-export function upsertFloorMessageCastTag(msg, tagBlock) {
+export function upsertFloorMessageCastTag(msg, tagBlock, settings) {
   const cleanBlock = stripEjsTemplates(tagBlock).trim();
   if (!msg || typeof msg !== 'object' || !cleanBlock) return false;
   const applyToText = raw => {
-    const base = editAssistantStoryText(raw, text => text.replace(REPLACE_CAST_TAG_RE, ''));
+    const base = editAssistantStoryText(raw, text => text.replace(REPLACE_CAST_TAG_RE, ''),settings);
     if (Array.isArray(base)) {
       const last = base.at(-1);
       if (typeof last === 'string') base[base.length-1] = last+'\n'+cleanBlock;
@@ -365,7 +365,7 @@ export async function resolveCurrentMainScene({ chat = [], engine, settings, cat
   for (let i = chat.length - 1; i >= 0; i--) {
     const msg = engine.normalizeMessage?.(chat[i]);
     if (!msg || msg.hidden || msg.role !== 'assistant') continue;
-    const fields = structuredSceneFields(maskTimeLocChapters(stripRuleBlocks(msg.text).replace(RAW_CAST_BLOCK_RE, '')));
+    const fields = structuredSceneFields(maskTimeLocChapters(semanticFloorText(msg.text,normSettings)));
     const locField = fields.findLast(f => f.kind === 'destination' || f.kind === 'location');
     if (locField?.value) {
       const left = locField.value.split(/\s*[｜|]\s*/u)[0].trim();
@@ -753,7 +753,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const anchors=sameOwner ? latestState.anchoredCharacters || [] : [];
     const floorIndex=view.ai.findLast(i=>view.steps[i].valid && lookupAssistantFloorRows(scope,i,chat[i],view)) ?? -1;
     const rows=listPreviousFloorRows(chat.length,{chatId:key}), last=view.ai.findLast(i=>view.steps[i].valid);
-    const scene=last==null ? {} : landedCastScene(readStoryFloor(timeline.selectedMessage(chat[last]))?.text || '');
+    const scene=last==null ? {} : landedCastScene(readStoryFloor(timeline.selectedMessage(chat[last]))?.text,false,getSettings?.() ?? getStore?.()?.read?.()?.livingJapanSettings);
     const fallback=overridesFor(key).suppressFallback ? [] : anchors.map(a=>({name:a.name,rawPlace:a.home?.path || a.hangouts?.[0]?.path || '位置待确认'}));
     const characters=(rows.length ? rows : fallback).map(row=>{
       const rawPath=row.rawPlace || row.placePath || '位置待确认';
@@ -789,9 +789,10 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const cached=snapshotAt(floorMap?.get(floorIndex),rawMsg,sig,step);
     if (cached) return {...cached,sourceKind:'sub_api'};
     if (!step.valid) return null;
-    const mesText=readStoryFloor(rawMsg)?.text || '';
+    const settings = getSettings?.() ?? getStore?.()?.read?.()?.livingJapanSettings;
+    const mesText=semanticFloorText(readStoryFloor(rawMsg)?.text,settings,{keepCast:true});
     if (!/ljworld_cast/i.test(mesText)) return null;
-    const cacheKey=castDigest(sig);
+    const cacheKey=castDigest(mesText);
     let rows=floorCache.get(cacheKey);
     if (!rows) {
       rows=parseLatestCastFromText(mesText);
@@ -836,7 +837,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     let scenePromise, cardPromise;
     if (reuseGeneration) {
       const last = visibleChat.findLast(row=>readStoryFloor(row)?.role === 'assistant');
-      const scene = landedCastScene(readStoryFloor(last)?.text || '',engine?.data?.workCalendarBase === 'free');
+      const scene = landedCastScene(readStoryFloor(last)?.text,engine?.data?.workCalendarBase === 'free',settings);
       const previous = sceneCache?.identity === identity ? sceneCache.value : {};
       const label = scene.mainLocationLabel;
       const newPlace = label && label !== previous.fullStageLabel && label !== previous.locationLabel;
@@ -1243,7 +1244,8 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const draft = readAnchorDraft(anchorDraftId(ctx));
     const anchors = draft?.draftCharacters?.length ? draft.draftCharacters :
       bookIdentity === currentBookIdentity(ctx) && latestState.chatId === key ? latestState.anchoredCharacters : [];
-    const userInStory = (getSettings?.() || getStore?.()?.read?.()?.livingJapanSettings)?.castNarrativeIdentity === 'user_in_story';
+    const settings = getSettings?.() ?? getStore?.()?.read?.()?.livingJapanSettings;
+    const userInStory = settings?.castNarrativeIdentity === 'user_in_story';
     const roster = userInStory ? anchors : anchors.filter(p=>!p.isPlayerPersona);
     const card = ctx.characters?.[ctx.characterId];
     const cardName = card?.name || card?.data?.name || '';
@@ -1270,10 +1272,10 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       }
       if (floors++ >= 6) continue;
       const snapshot = lookupAssistantFloorRows(scope,i,msg,view);
-      if (snapshot?.rows?.length) history.unshift({floorIndex:i,rows:snapshot.rows,scene:{location:landedCastScene(floor.text).mainLocationLabel || ''}});
+      if (snapshot?.rows?.length) history.unshift({floorIndex:i,rows:snapshot.rows,scene:{location:landedCastScene(floor.text,false,settings).mainLocationLabel || ''}});
     }
     return buildCastMainContext({rows,history,roster,perspectiveNames:perspectiveNames.filter(Boolean),
-      narrative,playerInput,interactions,disclosed});
+      narrative,playerInput:semanticFloorText(playerInput,settings),interactions,disclosed});
   }
 
   function clearSubApiSnapshots(chatId = '') {

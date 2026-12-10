@@ -48,8 +48,9 @@ export function extractCurrentUserSelection(value, boundary, hiddenSpans = []) {
 }
 
 // LJ-009: retain text outside the stack of hidden tags, including unclosed blocks.
-export function stripExcludedTags(value, tagNames, hiddenSpans) {
+export function stripExcludedTags(value, tagNames, hiddenSpans, scanText) {
   var text = value === null || value === undefined ? '' : String(value);
+  if (!text.includes('<')) return text;
   var excluded = new Set(normalizeTagList(tagNames).map(tag => tag.toLowerCase()));
   if (!excluded.size) return text;
   var tokens = /<!--[\s\S]*?(?:-->|$)|<\s*(\/?)\s*([^\s/<>"']+)(?:\s+(?:[^<>"']|"[^"]*"|'[^']*')*)?\s*\/?>/g;
@@ -58,7 +59,7 @@ export function stripExcludedTags(value, tagNames, hiddenSpans) {
   var cursor = 0;
   var hiddenStart = 0;
   var match;
-  while ((match = tokens.exec(text)) !== null) {
+  while ((match = tokens.exec(scanText ?? text)) !== null) {
     var tag = match[2]?.toLowerCase();
     if (!excluded.has(tag)) continue;
     if (!stack.length) {
@@ -66,7 +67,9 @@ export function stripExcludedTags(value, tagNames, hiddenSpans) {
       hiddenStart = match.index;
     }
     if (match[1]) {
-      if (stack[stack.length - 1] === tag) stack.pop();
+      // A closing outer block also ends a truncated inner analysis or patch.
+      const open = stack.lastIndexOf(tag);
+      if (open >= 0) stack.length = open;
     } else if (!/\/\s*>$/.test(match[0])) {
       stack.push(tag);
     }
@@ -78,9 +81,18 @@ export function stripExcludedTags(value, tagNames, hiddenSpans) {
   return visible.join('');
 }
 
+// LJ-QUEUE-1.3-STORY: variables and reasoning belong to the host, never to a scene reader.
+export const mvuWorkTags = ['UpdateVariable','Analysis','JSONPatch','StatusPlaceHolderImpl','status_current_variable'];
+export const storyWorkTags = [...mvuWorkTags,'think','thinking','reasoning','thought','thoughts','redacted_thinking','reasoning_content'];
+export const castTags = ['ljworld_cast','ljworld_cast_rule'];
+
+export function semanticExcludedTags(settings) {
+  return [...new Set(Object.values(settings?.channelTags || {}).flatMap(channel => normalizeTagList(channel?.excluded)))];
+}
+
 // LJ-QUEUE-1.1: local channels and pre-send semantics share the last visible complete player boundary.
 export function readCurrentUserInput(value, boundary, excluded) {
-  const text = stripEjsTemplates(value);
+  const text = stripExcludedTags(stripEjsTemplates(value), [...storyWorkTags,...castTags]);
   const hiddenSpans = [];
   const visible = stripExcludedTags(text, excluded, hiddenSpans);
   const selection = extractCurrentUserSelection(text, boundary, hiddenSpans);

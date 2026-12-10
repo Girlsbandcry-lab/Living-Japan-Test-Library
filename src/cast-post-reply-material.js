@@ -1,4 +1,4 @@
-import { assistantStoryText, readStoryFloor } from './chat-story-floor.js';
+import { readStoryFloor, semanticFloorText } from './chat-story-floor.js';
 import { ANCHOR_ENTRY_COMMENT, educationAndWorkAnchors } from './cast-character-reader.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { buildStandardAnchorPath, cleanName, isAdminDirectoryNode } from './cast-anchor-spatial-catalog.js';
@@ -15,18 +15,20 @@ const keyOf = value => foldSmartKey(String(value || ''), {compactSpaces:true});
 const placeNames = entity => [cleanName(entity), ...registeredAliasesOf(entity)].filter(Boolean).map(keyOf);
 
 function declaredScene(text) {
-  const card = [...maskTimeLocChapters(text).matchAll(/<time_loc\b[^>]*>([\s\S]*?)<\/time_loc\s*>/giu)].at(-1)?.[1];
+  const card = [...maskTimeLocChapters(semanticFloorText(text)).matchAll(/<time_loc\b[^>]*>([\s\S]*?)<\/time_loc\s*>/giu)].at(-1)?.[1];
   return Object.fromEntries(structuredSceneFields(card).filter(f=>['time','location','weather'].includes(f.kind)).map(f=>[f.kind,f.value]));
 }
 
-function recentFloors(chat,index,readRowsAt,isTimelineFloor) {
+function recentFloors(chat,index,readRowsAt,isTimelineFloor,settings) {
   const floors = [];
   for (let i=index-1; i>=0 && floors.length<6; i--) {
     const floor = readStoryFloor(chat[i]);
-    if (floor?.role !== 'assistant' || isTimelineFloor?.(i) === false || !castNarrative(floor.text)) continue;
+    if (floor?.role !== 'assistant' || isTimelineFloor?.(i) === false) continue;
+    const text = semanticFloorText(floor.text,settings,{keepCast:true});
+    if (!castNarrative(text)) continue;
     const saved = readRowsAt?.(i);
-    floors.unshift({index:i,scene:declaredScene(floor.text),local:floor.text.includes(LOCAL_CAST_NOTE),
-      rows:saved?.length ? saved : parseLatestCastFromText(floor.text)});
+    floors.unshift({index:i,scene:declaredScene(text),local:text.includes(LOCAL_CAST_NOTE),
+      rows:saved?.length ? saved : parseLatestCastFromText(text)});
   }
   return floors;
 }
@@ -172,11 +174,11 @@ async function characterCircles(characters, anchors, catalog, data, signal, know
   return lines;
 }
 
-export async function postReplyMaterials({chat=[],floorIndex,worldContext={},castState={},anchors=[],cardInfo={},
+export async function postReplyMaterials({chat=[],floorIndex,worldContext={},settings,castState={},anchors=[],cardInfo={},
   previousRows=[],replyText,readRowsAt,isTimelineFloor,catalog,data,signal}) {
   const target = readStoryFloor(chat[floorIndex]);
-  const landed = assistantStoryText(replyText ?? (target?.role === 'assistant' ? target.text : ''));
-  const history = recentFloors(chat,floorIndex,readRowsAt,isTimelineFloor);
+  const landed = semanticFloorText(replyText ?? (target?.role === 'assistant' ? target.text : ''),settings,{keepCast:true});
+  const history = recentFloors(chat,floorIndex,readRowsAt,isTimelineFloor,settings);
   const inline = extractCastBlocks(landed).filter(block=>!block.includes(CAST_TAG_INTERNAL_NOTE)).at(-1);
   const perspective = perspectiveOf(sceneSentences(landed));
   const eventText = perspective.visible.map(s=>s.replace(quotes,'')).join('\n');
@@ -191,13 +193,17 @@ export async function postReplyMaterials({chat=[],floorIndex,worldContext={},cas
   };
   const targeted = worldContext.targetedStatus;
   if (targeted?.name && selection.active.includes(targeted.name)) slots.active_cast += '\n本轮已核实：'+[targeted.name,targeted.location,targeted.status].filter(Boolean).join('｜');
-  const progression=[worldContext.progressionInput && '【本轮推进输入】\n'+worldContext.progressionInput,
-    worldContext.databaseSummary && '【本轮数据库推进结果】\n'+worldContext.databaseSummary].filter(Boolean);
+  const progress = semanticFloorText(worldContext.progressionInput,settings).trim();
+  const captured = worldContext.postReplyLoreStatus === 'captured';
+  const summaryLabel = captured ? '主请求已确认的数据库纪要' : '本轮数据库推进结果';
+  const loreLabel = captured ? '主请求已确认的世界书' : '本轮已激活并渲染的世界书';
+  const progression=[progress && '【本轮推进输入】\n'+progress,
+    worldContext.databaseSummary && '【'+summaryLabel+'】\n'+worldContext.databaseSummary].filter(Boolean);
   if (progression.length) slots.story_progress = '幕后叙事参考；人物知情范围以本楼目击与实际通联为准。\n'+progression.join('\n\n');
   slots.world_lore = subApiWorldbookEntries(worldContext.activatedLore)
     .filter(row=>String(row.title || row.comment || '').trim() !== ANCHOR_ENTRY_COMMENT
       && typeof row.content === 'string' && row.content.trim() && row.content !== worldContext.databaseSummary)
-    .map(row=>'【本轮已激活并渲染的世界书：'+row.world+' · UID '+row.uid+(row.title ? ' · '+row.title : '')+'】\n'+row.content).join('\n\n');
+    .map(row=>'【'+loreLabel+'：'+row.world+' · UID '+row.uid+(row.title ? ' · '+row.title : '')+'】\n'+row.content).join('\n\n');
   const known = new Map(), active = selection.people.slice(0,8);
   const circles = await characterCircles(active.map(p=>p.tracked).filter(Boolean),active.map(p=>p.anchor).filter(Boolean),catalog,data,signal,known);
   if (circles.length) slots.nearby_places = circles.join('\n');
