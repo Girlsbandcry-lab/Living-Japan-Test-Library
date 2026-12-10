@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createSession } from '../src/session.js';
 import { createBoardRuntime } from '../src/board-runtime.js';
-import { modernTimeRule, modernTimeTitle, stageTimeRule, stageTimeTitle } from '../src/companion-time-loc.js';
+import { modernTimeRule, modernTimeTitle, stageTimeRule, stageTimeTitle, timeLocTemplates } from '../src/companion-time-loc.js';
 import { injectionGuardKind } from '../src/guard-diagnostics.js';
 import { birdGuards } from '../src/bird-guard-copy.js';
 import { storyDateDiagnosticText } from '../ui/diagnostics.js';
@@ -122,6 +122,28 @@ test('实发巡检使用本轮激活的历法，未激活和上一轮的书不�
     }
     h.session.stop();
   }
+});
+
+test('酒馆抽出题记后，按本轮实际激活的书与条目识别历法', async () => {
+  const h = await host();
+  const row = (mode, world) => ({
+    world, uid:0, comment:timeLocTemplates[mode].title, content:timeLocTemplates[mode].content,
+  });
+  const stage = row('stage_epigraph','舞台书'), modern = row('modern_epigraph','公历书');
+  const edited = {...stage, world:'作者书', content:stage.content + '\n作者自定日期规则。'};
+  h.model.diagnostics={placeMatch:full.placeMatch,restoredStoryState:{clockEndpoint:{hour:16,minute:15}}};
+  for (const [activated, expected] of [[stage,'stage'],[modern,'modern'],[edited,'modern']]) {
+    await h.start();
+    h.emit('WORLDINFO_ENTRIES_LOADED',{characterLore:[stage, edited], personaLore:[modern]});
+    const rendered = activated.content.replace(/\{\{random::([^}]+)\}\}/u, (_, pool) => pool.split('::')[0]);
+    assert.notEqual(rendered, activated.content);
+    const expanded = h.macro();
+    h.emit('WORLD_INFO_ACTIVATED',[{...activated,content:rendered}]);
+    h.send(expanded); h.received(); await h.end();
+    assert.equal(h.record().diagnostics.calendarMode,expected);
+    assert.equal(h.notices.at(-1),expected === 'stage' ? 'none' : 'missing-month-day');
+  }
+  h.session.stop();
 });
 
 test('巡检计楼只数新落地的正文，同楼重写、复查和工具回执保持原数', async () => {
@@ -246,7 +268,7 @@ test('手写条目引用宏、时间栏或据点模板时，补入、重写据�
   await save();await save();
   assert.equal((await clearAllAnchorsFromPrimaryWorldbook({context:ctx})).removed,1);
   await save();
-  const fresh=Object.values(book.entries).find(e=>e.livingJapanOwned==='time');
+  const fresh=Object.values(book.entries).find(e=>e.livingJapanOwned==='modern_minimal');
   delete fresh.livingJapanOwned; // A prior release's unmarked, canonical time rule.
   assert.equal((await cleanInjectedEntriesFromBoundCharacterBook(ctx,{doc:null})).removedCount,2);
   assert.deepEqual(Object.values(book.entries),manual);

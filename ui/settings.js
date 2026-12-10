@@ -1127,7 +1127,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const chapterSelect = (chapters, attribute, label) => `<select ${attribute} aria-label="${label}">${chapters.map(({ id, label }) => `<option value="${esc(id)}">${esc(label)}</option>`).join('')}</select>`;
     const workflowControls = chapterSelect(WORKFLOW_CHAPTER_OPTIONS, 'data-workflow-chapter', '选择流程章节') + button('workflow-chapter', '看这一章') + button('workflow-all', '从头看完整流程', true);
     const pageGuideControls = chapterSelect(GUIDE_CHAPTERS, 'data-page-guide-chapter', '选择页面讲解') + button('guide-page', '讲解这一页') + button('guide-all', '顺读全部页面讲解');
-    const companion = backupRow('配套世界书', '<p>补入背景宏 <code>{{livingjapan}}</code> 和角色定位时，可选本书正文时间栏。多张卡共用时，可下载配套书再挂为全局。</p>', button('patch-companion-worldbook', '一键补入世界书条目', true) + button('companion-worldbook', '下载内置配套世界书'));
+    const companion = backupRow('配套世界书', '<p>补入背景宏 <code>{{livingjapan}}</code> 和角色定位时，可选本书正文时间栏。</p>',
+      button('patch-companion-worldbook', '一键补入世界书条目', true) + button('companion-worldbook', '下载内置配套世界书') +
+      (ui.bridge.cleanInjectedCharacterWorldbook ? button('clean-companion-worldbook', '清理角色书注入条目') : ''));
     const guideRows = companion + backupRow('完整流程演示', '<p>第一次用，选身份看入门演示。想单学地图、改正文或设条件，可以从下面选一章。</p>', workflowControls, true) +
       backupRow('页面讲解 · 查按钮用途', '<p>选一个页面，再按按钮名称查用途。讲解会指出它在界面上的位置。</p>', pageGuideControls, true);
     const backup = backupRow(desktop ? '个人配置与自建点位 JSON' : '个人配置与自建点位', `<p>${esc(backupNote)}</p>`, exportControls + button('import', '导入个人 JSON') + file);
@@ -2030,6 +2032,18 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const action = target.dataset.settingsAction;
     try {
       if (action === 'companion-worldbook') await downloadBookWithTimeLoc();
+      else if (action === 'clean-companion-worldbook') {
+        const ready = await ui.bridge.inspectEnvironmentReadiness({includeTimeLocTargets:false});
+        const bookName = ready?.boundPrimaryBook;
+        if (!bookName) { message('请先打开已绑定主世界书的角色卡。'); return; }
+        const answer = await ui.ask({
+          title:'清理角色书注入条目', message:`从《${bookName}》移除本扩展注入的时间地点栏、背景宏、定位宏和角色据点？手写条目与改写的时间栏会保留。`,
+          choices:[{id:'cancel',label:'取消'}, {id:'clean',label:'确认清理'}],
+        });
+        if (answer !== 'clean') return;
+        const result = await ui.bridge.cleanInjectedCharacterWorldbook({bookName});
+        message(`已从《${bookName}》移除 ${result.removedCount} 条注入条目。`, 'success');
+      }
       else if (action === 'patch-companion-worldbook') {
         if (!ui.bridge.patchCurrentWorldbook) throw new Error('当前环境未连接酒馆世界书接口，请点「下载内置配套世界书」手动导入');
         const depth = settings().castRuleDepth;

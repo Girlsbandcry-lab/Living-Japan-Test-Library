@@ -2,7 +2,7 @@ import { assistantStoryText, floorContent, readStoryFloor } from './chat-story-f
 import { createCalibrationFrame } from './calibration-frame.js';
 import { userPackageId } from './baseline.js';
 import { createGroupRerollTracker } from './cast-group-reroll.js';
-import { originalTimeMode } from './companion-time-loc.js';
+import { isManagedTimeRule, originalTimeMode, timeLocTemplates } from './companion-time-loc.js';
 import { injectionGuardKind, guardHasDate, worldbookGuardKind } from './guard-diagnostics.js';
 import { normalizeSurfacePlaceEntity } from './place-surface-names.js';
 import { projectLoadedText } from './text-resources.js';
@@ -462,7 +462,17 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   function onLoreLoaded(sources) {
     const req = currentRequest;
-    if (!req?.collectLore || req.outbound) return;
+    if (!req || req.dryRun || req.outbound) return;
+    // SillyTavern expands random epigraphs between loading a book and reporting its active entries.
+    req.timeRuleSources = new Map();
+    for (const rows of [sources?.globalLore, sources?.characterLore, sources?.chatLore, sources?.personaLore]) {
+      for (const entry of rows || []) {
+        if (!entry?.world || entry.uid == null || entry.disable || !isManagedTimeRule(entry)) continue;
+        const template = timeLocTemplates[originalTimeMode(entry)];
+        if (template) req.timeRuleSources.set(JSON.stringify([entry.world, entry.uid]), template.calendar);
+      }
+    }
+    if (!req.collectLore) return;
     const ctx = readContext();
     const speaker = ctx.characters?.[ctx.characterId];
     const extra = ctx.extensionSettings?.world_info?.charLore?.find(row => row.name === speaker?.avatar?.replace(/\.[^.]+$/, ''))?.extraBooks || [];
@@ -480,7 +490,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (!req || req.dryRun || req.outbound || req.resolving) return;
     for (const entry of entries || []) {
       if (entry.disable === true) continue;
-      const mode = originalTimeMode(entry);
+      const mode = req.timeRuleSources?.get(JSON.stringify([entry.world, entry.uid])) ||
+        timeLocTemplates[originalTimeMode(entry)]?.calendar;
       if (mode) req.timeRuleMode = mode;
       if (mode === 'stage') break;
     }

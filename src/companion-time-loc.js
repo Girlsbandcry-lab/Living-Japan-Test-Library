@@ -1,69 +1,118 @@
-import { isMainStoryTimeRule } from './sub-api-worldbook-sources.js';
+// LJ-2.1-TIME-LOC: the four main-story formats share the scene fields and keep their own calendar.
+const modernVoices = '{{random::村上春树::森见登美彦::伊坂幸太郎::太宰治::夏目漱石::川端康成::乙一::西尾维新::入间人间::坂元裕二::米泽穗信::奈须蘑菇::藤本树::久保带人::荒木飞吕彦::羽海野千花::浅野一二〇::水上悟志::市川春子::新海诚::庵野秀明::椎名林檎::n-buna（ヨルシカ）::秋田弘（amazarashi）::米津玄师::中岛美雪::林夕::张爱玲::王小波::卡尔维诺::博尔赫斯::加缪::尼采::维特根斯坦::罗兰·巴特::齐泽克}}';
+const stageVoices = '{{random::守夜抄书人::巡城更夫::旧历星象官::行商账房::遗迹学者::酒馆说书人::多年后的回忆者::冷眼旁观的旅人::远航的领航员::记录交接的值班员}}';
 
-// LJ-R62-BOOK-TIMELOC: the selected book owns its main-story time rule.
-export const modernTimeTitle = '【Living Japan】time_loc时间栏A';
-export const stageTimeTitle = '【Living Japan】time_loc时间栏·当前舞台';
-export const modernTimeRule = [
-  '---',
-  '<time_loc>时间地点天气栏规范：',
-  '每次回复必须在正文最开头输出一次 <time_loc> 块，严禁修改标签名或字段名。无转场时固定三行，仅在本轮发生跨场景转移时增写第四行 Next Location：',
-  '',
-  '<time_loc>',
-  'Time：YYYY-MM-DD ｜ 周X HH:MM -> 本轮结束时间',
-  'Location：都道县府·市区町村·街区或车站·具体场所 ｜ 具体子空间或方位',
-  'Weather：本轮结束时间点的一句气象与物候实况',
-  '</time_loc>',
-  '',
-  '填写要求：',
-  '1. 时间（Time）：使用公历、星期与24小时制，随本轮剧情自然推进，无故不得跳时空，严禁古风计时。',
-  '2. 地点（Location / Next Location）：全角竖线左侧按日本行政与地理层级从大到小用「·」连接，保留真实的街区名、车站名或店名；右侧写店内位置、房间名或具体方位。同片场只写 Location，同轮跨片场增写 Next Location。',
-  '3. 天气（Weather）：用平实天气预报体写一句本轮结束时刻与当前片场的实况，尽量10字内、不超过20字。',
-  '---',
-].join('\n');
+const calendars = {
+  modern: {
+    name: '现代公历',
+    time: 'YYYY-MM-DD ｜ 周X HH:MM -> 本轮结束时间',
+    location: '都道府县·市区町村·街区或车站·具体场所 ｜ 场内位置',
+    timeGuide: 'Time 用公历、星期和 24 小时制，起点承接上一轮。同日只在箭头右侧写结束时刻。跨过午夜，右侧补全新日期、星期和时刻。',
+    placeGuide: 'Location 与 Next Location 都按实际行政层级从大到小写，保留都、道、府、县、市、区、町、村等完整字尾。用「·」连接已知地名，竖线右侧写房间或方位。格式如「甲县·乙市·丙区·车站 ｜ 南口」。',
+    voices: modernVoices,
+  },
+  stage: {
+    name: '架空自由历法',
+    time: '故事纪年与时段 -> 本轮结束时间',
+    location: '所属地域·城镇或聚落·具体场所 ｜ 场内位置',
+    timeGuide: 'Time 沿用故事自己的纪年和计时，承接上一轮，跨日写出新日期。只知道时段就写时段，未交代的日期写未明。',
+    placeGuide: 'Location 与 Next Location 沿用舞台自己的地名和层级。用「·」从大到小连接已知地名，只知道一处就只写一处。竖线右侧写场内位置。',
+    voices: stageVoices,
+  },
+};
 
-export const stageTimeRule = [
-  '<time_loc>正文时间地点栏：在每轮正文开头输出一次以下栏位。',
-  '<time_loc>',
-  'Time：故事已经明确的日期或时段，写到本轮结束时刻',
-  'Location：当前舞台中的地点 ｜ 具体位置',
-  'Weather：人物所在地点此刻可感知的天气或环境',
-  '</time_loc>',
-  '沿用故事自己的纪年、计时方式和地名称呼。已知上下级地点时，从大到小以「·」连接；只知道一个地点便只写该地。室内或地下可以写当前环境。时间或天气尚不明时留作未明。',
-  '若本轮确实转场，在 Location 下另写一行 Next Location：到达地点 ｜ 具体位置。',
-].join('\n');
+function buildTimeLoc(calendar, epigraph = false) {
+  const format = calendars[calendar];
+  const label = format.name + (epigraph ? ' · 章节题记' : ' · 极简');
+  const count = epigraph ? '六' : '三';
+  const content = [
+    `每轮正文开头输出一个 <time_loc> 块，字段名保持原样。同一片场固定${count}行。`,
+    '<time_loc>',
+    ...(epigraph ? ['No：两位回次号', 'Title：本轮短标题', 'Epigraph：本轮一句题词'] : []),
+    'Time：' + format.time,
+    'Location：' + format.location,
+    'Weather：气象主词，眼前的草木或季节生物',
+    '</time_loc>',
+    ...(epigraph ? [
+      'No 从 00 或 01 起随回次递增。Title 写 4～14 字，Epigraph 写 15～40 字，两行都省去外引号。',
+      `只为标题和题词借用【${format.voices}】的观察角度，写本轮人物或场景中的细节。题记省去观察者的名字、身份与作品名。其余栏位与正文沿用原有文风。`,
+    ] : []),
+    format.timeGuide,
+    format.placeGuide,
+    '本轮转场才在 Location 下增写 Next Location。前者写开场处，后者写最后到达处。',
+    'Weather 写本轮结束时所在片场的实况。先写标准气象主词，如晴、多云、阴、小雨、雷雨、小雪、强风、台风、雨停。',
+    '随后写一句当场能看到的草木或能听见、看见的季节生物，例如「小雨，石阶的苔藓湿亮」「晴，树上传来蝉鸣」。封闭室内看不到外景时只写已知气象主词，天气未知就写未明。',
+    '背景已给出的当季气温与日照天色照实写。未给时不猜摄氏度数，也不凭钟点断定黄昏。',
+  ].join('\n');
+  return {title: '【Living Japan】time_loc时间栏·' + label, content, label, calendar};
+}
+
+export const timeLocTemplates = {
+  modern_minimal: buildTimeLoc('modern'),
+  modern_epigraph: buildTimeLoc('modern', true),
+  stage_minimal: buildTimeLoc('stage'),
+  stage_epigraph: buildTimeLoc('stage', true),
+};
+export const {title: modernTimeTitle, content: modernTimeRule} = timeLocTemplates.modern_minimal;
+export const {title: stageTimeTitle, content: stageTimeRule} = timeLocTemplates.stage_minimal;
+
+export function normalizeTimeLocMode(value) {
+  if (value === 'modern' || value === 'stage') return value + '_minimal';
+  return typeof value === 'string' && (value === 'off' || Object.hasOwn(timeLocTemplates, value)) ? value : '';
+}
+
+export function isTimeRuleOwner(value) {
+  return value === 'time' || value === 'time-loc-rule' || (typeof value === 'string' && Object.hasOwn(timeLocTemplates, value));
+}
+
+// Exact length and FNV-1a fingerprints of previously installed text, including punctuation and newlines.
+const previousRules = [
+  {title: '【Living Japan】time_loc时间栏A', mode: 'modern_minimal', injected: true, length: 485, hash: '2b6425d650eaa276'},
+  {title: '【Living Japan】time_loc时间栏·当前舞台', mode: 'stage_minimal', injected: true, length: 268, hash: 'd1bc3f754b7d1f73'},
+  {title: '【必开二选一】time_loc时间栏A', mode: 'modern_minimal', length: 1086, hash: 'eec45aeb908aab80'},
+  {title: '【必开二选一】time_loc时间栏B_带社会名人题记版', mode: 'modern_epigraph', length: 1781, hash: '211e43c4f094d479'},
+];
+const templates = Object.entries(timeLocTemplates);
+const managedTitles = new Set([
+  ...templates.map(([, template]) => template.title), ...previousRules.map(rule => rule.title),
+  '【Living Japan】time_loc时间栏', '【Living Japan】time_loc时间栏B', 'A. 【开一条】time_loc时间地点状态栏',
+]);
+const shippedTitles = new Set(previousRules.filter(rule => !rule.injected).map(rule => rule.title));
+const entryTitle = entry => String(entry?.comment || entry?.title || '').trim();
 
 export function isManagedTimeRule(entry) {
-  const title = entry?.comment || entry?.title || '';
-  return !/random池|别开/.test(title) && isMainStoryTimeRule(entry);
+  if (!entry || typeof entry !== 'object') return false;
+  const title = entryTitle(entry);
+  return !/random池|别开/u.test(title) && (isTimeRuleOwner(entry.livingJapanOwned) || managedTitles.has(title));
 }
 
 export function isTimeLocRuleEntry(entry) {
   if (!entry || typeof entry !== 'object') return false;
-  const comment = String(entry.comment || '').trim();
-  if (comment.includes('random池') || comment.includes('别开')) return false;
+  const comment = entryTitle(entry);
+  if (/random池|别开/u.test(comment)) return false;
   if (isManagedTimeRule(entry)) return true;
   return /^time_loc$/i.test(comment)
     || (/(?:时间栏|时间地点栏|时间地点状态栏)(?:规则|规范|模板)?$/u.test(comment) && /<time_loc>/i.test(entry.content || ''));
 }
 
-// Fingerprints of the two unmarked texts in the locked original, including punctuation and newlines.
-const shippedRules = new Map([
-  ['【必开二选一】time_loc时间栏A', [1086, 'eec45aeb908aab80']],
-  ['【必开二选一】time_loc时间栏B_带社会名人题记版', [1781, '211e43c4f094d479']],
-]);
-
 export function originalTimeMode(entry) {
-  if (!entry) return '';
-  const owned = ['time', 'time-loc-rule'].includes(entry.livingJapanOwned);
-  if ((owned || entry.comment === stageTimeTitle) && entry.content === stageTimeRule) return 'stage';
-  if ((owned || entry.comment === modernTimeTitle) && entry.content === modernTimeRule) return 'modern';
-  const signature = shippedRules.get(entry.comment);
-  if (!signature || entry.content?.length !== signature[0]) return '';
+  if (typeof entry?.content !== 'string' || !isManagedTimeRule(entry)) return '';
+  const title = entryTitle(entry);
+  const owned = isTimeRuleOwner(entry.livingJapanOwned);
+  for (const [mode, template] of templates) {
+    if ((owned || title === template.title) && entry.content === template.content) return mode;
+  }
+  const previous = previousRules.find(rule => rule.length === entry.content.length && (title === rule.title || (owned && rule.injected)));
+  if (!previous) return '';
   let hash = 14695981039346656037n;
   for (let i = 0; i < entry.content.length; i++) {
     hash = BigInt.asUintN(64, (hash ^ BigInt(entry.content.charCodeAt(i))) * 1099511628211n);
   }
-  return hash.toString(16) === signature[1] ? 'modern' : '';
+  return hash.toString(16) === previous.hash ? previous.mode : '';
+}
+
+export function isInjectedTimeRule(entry) {
+  return !shippedTitles.has(entryTitle(entry)) && Boolean(originalTimeMode(entry));
 }
 
 export function bookTimeLocState(book, bookName = '') {

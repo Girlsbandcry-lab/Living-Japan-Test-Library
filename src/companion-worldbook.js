@@ -1,7 +1,7 @@
 import { CAST_LOCATOR_ENTRY_COMMENT, isOwnedAnchorWorldbookEntry, resolveCharacterPrimaryWorldbookName, saveCastWorldInfo } from './cast-character-reader.js';
 import { normalizeCastRuleDepth } from './cast-prompt-rule.js';
-import { livingJapanMacroKind } from './sub-api-worldbook-sources.js';
-import { bookTimeLocState, isManagedTimeRule, isTimeLocRuleEntry, modernTimeRule, modernTimeTitle, originalTimeMode, stageTimeRule, stageTimeTitle } from './companion-time-loc.js';
+import { isMainStoryTimeRule, livingJapanMacroKind } from './sub-api-worldbook-sources.js';
+import { bookTimeLocState, isInjectedTimeRule, isManagedTimeRule, isTimeLocRuleEntry, normalizeTimeLocMode, originalTimeMode, timeLocTemplates } from './companion-time-loc.js';
 
 // LJ-R41-WORLDBOOK + Phase 2 @D 4 cast locator upgrade & one-click patcher for existing worldbooks.
 export const companionWorldbookName = '【Living Japan】世界书_自带时间地点栏和展开宏位置.json';
@@ -9,22 +9,12 @@ export const companionWorldbookTitle = '【Living Japan】世界书_自带时间
 
 const CANONICAL_MACRO_ENTRY_COMMENT = '【Living Japan】展开宏&提示词注入位置';
 const CANONICAL_MACRO_ENTRY_CONTENT = '---\n\n{{livingjapan}}\n\n---';
-export function downloadCompanionWorldbook(doc = document, { timeLocMode, fetcher = globalThis.fetch } = {}) {
+export async function downloadCompanionWorldbook(doc = document, { timeLocMode = 'modern_minimal', fetcher = globalThis.fetch } = {}) {
   const link = doc.createElement('a');
-  link.href = new URL('../data/' + companionWorldbookName, import.meta.url).href;
-  if (timeLocMode === 'stage' || timeLocMode === 'off') {
-    return downloadSelectedTimeLocBook(doc, link, timeLocMode, fetcher);
-  }
-  link.download = companionWorldbookName;
-  doc.body.append(link);
-  try { link.click(); } finally { link.remove(); }
-}
-
-async function downloadSelectedTimeLocBook(doc, link, timeLocMode, fetcher) {
-  const response = await fetcher(link.href);
+  const response = await fetcher(new URL('../data/' + companionWorldbookName, import.meta.url).href);
   if (!response.ok) throw new Error('读取内置世界书模板失败，请重试下载。');
   const copy = await response.json();
-  setBookTimeLoc(copy, companionWorldbookTitle, timeLocMode, 4);
+  setBookTimeLoc(copy, companionWorldbookTitle, timeLocMode || 'modern_minimal', 4, {freshCopy:true});
   const url = URL.createObjectURL(new Blob([JSON.stringify(copy)], {type:'application/json'}));
   link.href = url;
   link.download = companionWorldbookName;
@@ -107,13 +97,21 @@ async function findPatchBook(ctx, names, cache = new Map()) {
   return first || { name: names[0] || '', book: null };
 }
 
-async function globalCompanionName(ctx, names, booksRead, inspectInventory) {
+export function hasBundledCompanionEntries(entries) {
+  return entries.some(entry => entry?.comment === '展开宏&提示词注入位置' && entry.content === CANONICAL_MACRO_ENTRY_CONTENT)
+    && entries.some(entry => entry?.comment === CAST_LOCATOR_ENTRY_COMMENT && entry.content === '{{ljworldcast}}')
+    && entries.some(entry => !isManagedTimeRule(entry) && isMainStoryTimeRule(entry, companionWorldbookTitle));
+}
+
+async function globalCompanionName(ctx, names, booksRead, inspectInventory, globalBooks) {
   if (names.includes(companionWorldbookTitle)) return companionWorldbookTitle;
-  for (const name of names.filter(n => /Living\s*Japan/i.test(n) && !/常驻据点/.test(n))) {
+  const candidates = new Set([...globalBooks, ...names.filter(n => /Living\s*Japan/i.test(n) && !/常驻据点/.test(n))]);
+  for (const name of candidates) {
     if (inspectInventory && !booksRead.has(name)) {
       try { booksRead.set(name, await ctx.loadWorldInfo?.(name)); } catch {}
     }
     const entries = Object.values(booksRead.get(name)?.entries || {});
+    if (hasBundledCompanionEntries(entries)) return name;
     if (entries.some(e => e?.comment === '【必开二选一】time_loc时间栏A')
       && entries.some(e => e?.comment === '【必开二选一】time_loc时间栏B_带社会名人题记版')
       && entries.some(isLivingJapanMacroEntry)) return name;
@@ -198,7 +196,7 @@ export async function inspectCastEnvironmentReadiness(context = {}, {
     }
   }
 
-  const inventoryCompanionName = await globalCompanionName(ctx, allNames, booksRead, includeTimeLocTargets);
+  const inventoryCompanionName = await globalCompanionName(ctx, allNames, booksRead, includeTimeLocTargets, globalBooks);
   const boundPrimaryBook = resolveCharacterPrimaryWorldbookName(speaker);
   let timeLocTargets;
   if (includeTimeLocTargets) {
@@ -287,31 +285,30 @@ export async function cleanInjectedEntriesFromBoundCharacterBook(context = {}, {
   if (typeof ctx.loadWorldInfo !== 'function' || typeof ctx.saveWorldInfo !== 'function') {
     throw new Error('当前环境未连接酒馆世界书接口。');
   }
-  const targetName = String(explicitBookName || resolveCharacterPrimaryWorldbookName(currentSpeaker(ctx))).trim();
+  const currentBoundName = () => resolveCharacterPrimaryWorldbookName(currentSpeaker(typeof context === 'function' ? context() : ctx));
+  const targetName = currentBoundName();
+  if (explicitBookName && explicitBookName !== targetName) throw new Error('当前角色书已更换，请重新确认清理。');
   if (!targetName) {
     throw new Error('当前角色卡尚未绑定世界书，无需清理。');
   }
-  if (targetName === companionWorldbookTitle) {
-    throw new Error('当前绑定的是内置配套世界书原件，不会删除其内置条目。');
-  }
   const loaded = await ctx.loadWorldInfo(targetName).catch(() => null);
-  if (!loaded || typeof loaded !== 'object' || !loaded.entries || typeof loaded.entries !== 'object') {
-    return { bookName: targetName, removedCount: 0, removedComments: [] };
-  }
+  if (currentBoundName() !== targetName) throw new Error('当前角色书已更换，请重新确认清理。');
+  const entries = checkedEntries(loaded, targetName);
+  const bundled = hasBundledCompanionEntries(Object.values(entries));
   const removedComments = [];
-  for (const [k, e] of Object.entries(loaded.entries)) {
+  for (const [k, e] of Object.entries(entries)) {
     if (!e || typeof e !== 'object') continue;
     const comment = String(e.comment || '').trim();
     const content = String(e.content || '').trim();
     const isAnchor = isOwnedAnchorWorldbookEntry(e);
     const isInjected = isAnchor || (!onlyAnchors && (
       ((comment === CANONICAL_MACRO_ENTRY_COMMENT || e.livingJapanOwned === 'macro') && content === CANONICAL_MACRO_ENTRY_CONTENT) ||
-      (originalTimeMode(e) && [modernTimeTitle, stageTimeTitle].includes(comment)) ||
-      ((comment === CAST_LOCATOR_ENTRY_COMMENT || e.livingJapanOwned === 'locator') && content === '{{ljworldcast}}')
+      isInjectedTimeRule(e) ||
+      ((e.livingJapanOwned === 'locator' || (!bundled && comment === CAST_LOCATOR_ENTRY_COMMENT)) && content === '{{ljworldcast}}')
     ));
     if (isInjected) {
       removedComments.push(comment || `UID:${k}`);
-      delete loaded.entries[k];
+      delete entries[k];
     }
   }
   if (removedComments.length > 0) {
@@ -389,34 +386,34 @@ export function nextEntryUid(entries) {
   }, 0);
 }
 
-function setBookTimeLoc(book, bookName, requested, depth, addWhenAbsent = true) {
-  const rows = Object.values(book.entries).filter(isTimeLocRuleEntry);
+function setBookTimeLoc(book, bookName, requested, depth, {addWhenAbsent = true, freshCopy = false} = {}) {
   const before = bookTimeLocState(book, bookName);
-  if (!requested && (rows.length || !addWhenAbsent)) {
+  if (!requested && (before.mode !== 'absent' || !addWhenAbsent)) {
     return { timeLoc: before, addedTimeLoc: false, timeLocConflict: false };
   }
-  const mode = requested || 'modern';
-  if (!['modern', 'stage', 'off'].includes(mode)) throw new Error('不支持的正文时间栏选项。');
-  const known = rows.filter(isManagedTimeRule);
-  const targetMode = mode === 'off' ? 'modern' : mode;
-  let selected = known.find(row => !row.disable && originalTimeMode(row) === targetMode)
-    || known.find(row => originalTimeMode(row) === targetMode);
-  let addedTimeLoc = false;
-  if (!selected && (mode !== 'off' || !known.length)) {
+  const disabled = requested === 'off';
+  const mode = disabled ? '' : normalizeTimeLocMode(requested || 'modern_minimal');
+  if (!disabled && !mode) throw new Error('不支持的正文时间栏选项。');
+
+  const known = Object.entries(book.entries).filter(([, row]) => isManagedTimeRule(row));
+  const replaceable = known.filter(([, row]) => freshCopy ? originalTimeMode(row) : isInjectedTimeRule(row));
+  let selected = replaceable.find(([, row]) => !row.disable)?.[1] || replaceable[0]?.[1];
+  const addedTimeLoc = !selected && (!disabled || !known.length);
+  if (addedTimeLoc) {
     const uid = nextEntryUid(book.entries);
     const displayIndex = Math.max(-1, ...Object.values(book.entries).map(row => Number(row?.displayIndex)).filter(Number.isFinite)) + 1;
-    const stage = mode === 'stage';
-    selected = buildBaseConstantEntry({
-      uid, displayIndex, depth, position: 4, order: 140, role: 0,
-      comment: stage ? stageTimeTitle : modernTimeTitle, content: stage ? stageTimeRule : modernTimeRule,
-    });
-    selected.livingJapanOwned = stage ? 'time-loc-rule' : 'time';
+    selected = buildBaseConstantEntry({uid, displayIndex, depth, position: 4, order: 140, role: 0});
     book.entries[String(uid)] = selected;
-    known.push(selected);
-    addedTimeLoc = true;
   }
-  for (const row of known) row.disable = mode === 'off' || row !== selected;
-  if (selected && mode !== 'off') selected.constant = true;
+  for (const [, row] of known) row.disable = true;
+  for (const [key, row] of replaceable) {
+    if (row !== selected) delete book.entries[key];
+  }
+  if (selected) {
+    const chosenMode = mode || originalTimeMode(selected) || 'modern_minimal';
+    const {title, content} = timeLocTemplates[chosenMode];
+    Object.assign(selected, {livingJapanOwned: chosenMode, comment: title, content, disable: disabled, constant: true});
+  }
   return {timeLoc: bookTimeLocState(book, bookName), addedTimeLoc, timeLocConflict: before.externalActive};
 }
 
@@ -520,7 +517,7 @@ export async function ensureCompanionGlobalWorldbookMounted(context = {}, {
   const targetDepth = normalizeCastRuleDepth(depth);
   let allNames = typeof ctx.getWorldInfoNames === 'function' ? ctx.getWorldInfoNames() : [];
   const booksRead = new Map();
-  let targetName = await globalCompanionName(ctx, allNames, booksRead, true);
+  let targetName = await globalCompanionName(ctx, allNames, booksRead, true, activeGlobalWorldbookNames(ctx, doc));
   let bookData = targetName ? booksRead.get(targetName) || await ctx.loadWorldInfo(targetName).catch(() => null) : null;
   if (expectedBookName && expectedBookName !== (targetName || companionWorldbookTitle)) throw new Error('目标全局书已更换，请重新选择。');
   let importedNew = false;
@@ -547,7 +544,7 @@ export async function ensureCompanionGlobalWorldbookMounted(context = {}, {
       e.ignoreBudget = true;
     }
   }
-  const timeResult = setBookTimeLoc(bookData, targetName, timeLocMode, targetDepth);
+  const timeResult = setBookTimeLoc(bookData, targetName, timeLocMode || (importedNew ? 'modern_minimal' : ''), targetDepth, {freshCopy:importedNew});
   alignCastEntries(bookData, targetDepth, {bound: true});
   await saveCastWorldInfo(ctx, targetName, bookData);
   try { await ctx.updateWorldInfoList?.(); } catch {}
@@ -633,7 +630,7 @@ export async function patchCurrentWorldbookWithCastLocator(context = {}, { depth
   if (!chosenData) throw new Error('未能读取目标世界书数据，请确认世界书存在且未被占用。');
   checkedEntries(chosenData, chosenName);
 
-  const timeResult = setBookTimeLoc(chosenData, chosenName, timeLocMode, targetDepth, false);
+  const timeResult = setBookTimeLoc(chosenData, chosenName, timeLocMode, targetDepth, {addWhenAbsent:false});
   const result = alignCastEntries(chosenData, targetDepth, {bound: Boolean(timeLocMode)});
   await saveCastWorldInfo(ctx, chosenName, chosenData);
   try { await ctx.reloadWorldInfoEditor?.(chosenName); } catch {}

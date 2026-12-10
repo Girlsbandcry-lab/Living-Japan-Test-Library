@@ -3,18 +3,21 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { companionWorldbookName, downloadCompanionWorldbook } from '../src/companion-worldbook.js';
+import { bookTimeLocState } from '../src/companion-time-loc.js';
 import { createFloatingMapPreferences, normalizeBirdScale } from '../src/ui-preferences.js';
 import { createUserStore } from '../src/storage.js';
 
-test('配套世界书原件及六条挂载位置、@D 4 深度顺序、双防递归与实际下载目标一致', async () => {
-  let clicked = false, appended, removed = false;
-  const link = {click() {clicked = true;}, remove() {removed = true;}};
-  downloadCompanionWorldbook({createElement(tag) {assert.equal(tag, 'a'); return link;}, body:{append(a) {appended = a;}}});
+test('配套原件的六条挂载位置与校验值保持，默认下载生成新的现代极简副本', async () => {
+  const original = new URL('../data/' + companionWorldbookName, import.meta.url);
+  const bytes = await readFile(original);
+  let downloaded, appended, removed = false;
+  const link = {click() {downloaded = fetch(this.href).then(r => r.json());}, remove() {removed = true;}};
+  await downloadCompanionWorldbook({createElement(tag) {assert.equal(tag, 'a'); return link;}, body:{append(a) {appended = a;}}},
+    {fetcher:async url => {assert.equal(url,original.href); return new Response(bytes);}});
   assert.equal(appended, link);
-  assert.ok(clicked && removed);
+  assert.ok(removed);
   assert.equal(link.download, '【Living Japan】世界书_自带时间地点栏和展开宏位置.json');
-  assert.equal(link.href, new URL('../data/' + companionWorldbookName, import.meta.url).href);
-  const bytes = await readFile(new URL(link.href));
+  assert.equal(bookTimeLocState(await downloaded).mode,'modern_minimal');
   assert.equal(bytes.length, 12410);
   assert.equal(createHash('sha256').update(bytes).digest('hex'), '5d1aaf61e40946a9b3d3478a81a6a92ff9ddc4d2284137949b7dca17f9eb18d2');
   const entries = Object.values(JSON.parse(bytes).entries);
