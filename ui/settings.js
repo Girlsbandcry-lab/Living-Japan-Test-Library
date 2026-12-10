@@ -531,8 +531,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
             [['three_slices','每天 3 段 · 深夜连算'], ['five_slices','每天 5 段 · 午夜单列'], ['days','按生活日 · 06:00 换日']]));
         castRows += renderRichRow(tipLabel('至少间隔几楼检查', '只数 AI 正文楼。填 0 表示每楼检查；满楼后仍在同段慢聊时继续暂缓。'),
           `<input type="number" min="0" step="1" list="lj-cast-cadence" aria-label="场外检查间隔楼数" data-cast-cadence value="${esc(String(value.castOffstageCadenceFloors ?? 0))}"><datalist id="lj-cast-cadence">${[0,3,6,10,15].map(n=>'<option value="'+n+'"></option>').join('')}</datalist>`);
-        castRows += renderRichRow('场外更新时机',select('castOffstageSettlement',value.castOffstageSettlement || 'confirm',
-          [['confirm','楼尾确认后更新'],['next_send','慢一步 · 下次发信时更新']]));
+        const slowSettlement = '慢一步（只静默分析到倒数第二楼）';
+        castRows += renderRichRow(tipLabel(slowSettlement,'开启后，下次真正发出玩家回复时结算上一正文楼。关闭时，点楼尾提醒才更新。'),
+          toggle('castOffstageSettlement',value.castOffstageSettlement === 'next_send',slowSettlement));
         castRows += renderRichRow(
           `<span class="lj-subrow-accent">↳ 回复后角色定位与场外生活</span>`,
           `<select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="postReplyCast" aria-label="回复后角色定位与场外生活副接口">${buildSubApiBindingOptionsHtml(value, bindings.postReplyCast)}</select>`,
@@ -1878,6 +1879,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       else {
         const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
         if (key.startsWith('layer:')) next.layers[key.slice(6)] = value;
+        else if (key === 'castOffstageSettlement') next[key] = value ? 'next_send' : 'confirm';
         else if (['castHistoryKeepTurns','castRuleDepth','preSendFastSemanticTimeoutSec','preSendRecentFloors','castOffstageCadenceFloors'].includes(key)) next[key] = Number(value);
         else next[key] = value;
         await session.runtime.saveSettings(next);

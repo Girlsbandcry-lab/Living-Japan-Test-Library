@@ -1,4 +1,5 @@
-import { landedCastScene } from './cast-offstage-schedule.js';
+import {recordCastDisclosure} from './cast-tag-parser.js';
+import { castNarrative, landedCastScene } from './cast-offstage-schedule.js';
 import {captureFloorTicket, capturePreSendFloorTicket, floorTicketReason} from './sub-api-floor-ticket.js';
 import { assistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
 import { continuedSceneHasPlace } from './pre-send-semantic.js';
@@ -29,11 +30,12 @@ import {
   buildLjworldCastRulePrompt,
   trimHistoricalCastTagsFromMessages,
   trimHistoricalCastTagsFromPromptText,
+  stripSubApiCastText,
 } from './cast-prompt-rule.js';
 
 // LJ-EXT-SESSION
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
-export function createSession({ engine: initialEngine, store, context = {}, onChange = () => {}, prepareUserData, textResources, ensureSharedBodies, canCapturePersonalPlaces = true, workshop, preSendHook = null, onAbortPreSend = null, onDiagnostic = null, inspectWorldbook = null } = {}) {
+export function createSession({ engine: initialEngine, store, context = {}, onChange = () => {}, prepareUserData, textResources, ensureSharedBodies, canCapturePersonalPlaces = true, workshop, preSendHook = null, onAbortPreSend = null, onDiagnostic = null, inspectWorldbook = null, getCastMainContext = null } = {}) {
   let engine = initialEngine;
   let usingDraftPreviews = false;
   const newPlaceDrafts = new Set();
@@ -316,7 +318,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   // LJ-HOST-SENT-CHAT: normal sends enter SillyTavern's chat after GENERATION_AFTER_COMMANDS.
   async function prepareCurrentChat(request) {
-    if (!textResources && !ensureSharedBodies && !prepareUserData?.prepareRequest && !preSendHook) {
+    if (!textResources && !ensureSharedBodies && !prepareUserData?.prepareRequest && !preSendHook && !getCastMainContext) {
       request.preparingText = false;
       return;
     }
@@ -333,6 +335,12 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         }
       }
       request.chat = workingChat;
+      if (getCastMainContext && !request.dryRun && settings.castSourceMode === 'sub_api' && settings.castTrackingEnabled !== false) {
+        const last = readStoryFloor(workingChat.findLast(row => readStoryFloor(row)));
+        const prior = readStoryFloor(workingChat.findLast(row => readStoryFloor(row)?.role === 'assistant'));
+        request.castTurn = {end:workingChat.length,chatId:request.chatId,narrative:castNarrative(prior?.text),
+          playerInput:last?.role === 'user' ? last.text : ''};
+      }
       if (request.deferScene) {
         if (request.userMessageConfirmed || ['continue','swipe','regenerate'].includes(request.type)) {
           const idx = workingChat.findLastIndex(row => readStoryFloor(row)?.role === 'user');
@@ -423,6 +431,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       const placeOptions = prepareUserData?.prepareRequest ? { directPlaceIds: request.directPlaceIds || [], placeMatchDiagnostics: request.placeMatchDiagnostics, livingExpansion: request.livingExpansion } : {};
       if (request.semanticParentDestination) placeOptions.semanticParentDestination = request.semanticParentDestination;
       const result = engine.runEngine(request.chat || messages(), settings, { ...placeOptions, ...exclusiveOptions(), requestType: request.type, textOverrides, parentStationSelectionCache: request.parentStationSelectionCache, interestSelectionCache: request.interestSelectionCache, peerPlaceSelectionCache: request.peerPlaceSelectionCache });
+      if (request.castTurn && settings.masterEnabled !== false && settings.castSourceMode === 'sub_api' && settings.castTrackingEnabled !== false) {
+        const life = getCastMainContext({...request.castTurn,interactions:request.fastSemanticResult?.castInteractions || []});
+        if (life?.b1 || life?.b2) {
+          result.prompt = [result.prompt,life.b1,life.b2].filter(Boolean).join('\n\n');
+          request.castDisclosures = life.disclosures;
+        }
+      }
       lastDiagnostics = {
         ...result.diagnostics,
         ...(request.fastSemanticResult?.diagnostics ? { fastSemantic: request.fastSemanticResult.diagnostics } : {}),
@@ -457,15 +472,20 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     return buildLjworldCastRulePrompt(settings);
   }
 
+  function mainStoryUsesParallelCast() {
+    return settings?.castSourceMode === 'sub_api' && currentRequest?.gate.allowed && !currentRequest.dryRun &&
+      ['normal','swipe','regenerate','continue'].includes(currentRequest.type);
+  }
+
   function onChatCompletionPromptReady(eventData) {
     if (!eventData || eventData.dryRun || !Array.isArray(eventData.chat)) return;
     if (eventData.__lj_internal_sub_api || eventData.chat.__lj_internal_sub_api) return;
     refreshCaches();
     if (settings?.masterEnabled === false || settings?.castTrackingEnabled === false) return;
-    // Section 12(二)(3): Default 'follow_hide' leaves unhidden floor <ljworld_cast> tags intact so summary tools
-    // can read full trajectory; only trim when user explicitly opted into 'keep_recent'.
-    if (settings?.castFarFloorMode === 'keep_recent') {
-      trimHistoricalCastTagsFromMessages(eventData.chat, settings?.castHistoryKeepTurns, { stripAll: false });
+    const stripAll = mainStoryUsesParallelCast();
+    if (stripAll || settings.castFarFloorMode === 'keep_recent') {
+      if (eventData.chat === readContext().chat) eventData.chat = [...eventData.chat];
+      trimHistoricalCastTagsFromMessages(eventData.chat, settings.castHistoryKeepTurns, {stripAll});
     }
   }
 
@@ -576,6 +596,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       req.chat = req.fastSemanticResult?.augmentedChat || chat;
       await prepareScene(req);
       if (!calibrationActive(req)) return '';
+      if (req.fastSemanticResult?.castInteractions) req.worldContext.castInteractions = req.fastSemanticResult.castInteractions;
       if (req.fastSemanticResult?.preSendPace) req.worldContext.preSendPace = req.fastSemanticResult.preSendPace;
       return expandScene();
     })();
@@ -627,13 +648,22 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   function recordOutgoing(payload, dryRun) {
     if (!dryRun && payload && (typeof payload.prompt === 'string' || typeof payload.input === 'string')) {
       refreshCaches();
-      if (settings?.masterEnabled !== false && settings?.castTrackingEnabled !== false && settings?.castFarFloorMode === 'keep_recent') {
+      if (settings?.masterEnabled !== false && settings?.castTrackingEnabled !== false && mainStoryUsesParallelCast()) {
+        for (const key of ['prompt','input']) if (typeof payload[key] === 'string') payload[key] = stripSubApiCastText(payload[key],messages());
+      } else if (settings?.masterEnabled !== false && settings?.castTrackingEnabled !== false && settings?.castFarFloorMode === 'keep_recent') {
         const trimOpts = { stripAll: false };
         if (typeof payload.prompt === 'string') {
           payload.prompt = trimHistoricalCastTagsFromPromptText(payload.prompt, settings?.castHistoryKeepTurns, trimOpts);
         } else if (typeof payload.input === 'string') {
           payload.input = trimHistoricalCastTagsFromPromptText(payload.input, settings?.castHistoryKeepTurns, trimOpts);
         }
+      }
+    }
+    if (!dryRun && settings?.masterEnabled !== false && settings?.castTrackingEnabled !== false && mainStoryUsesParallelCast()) {
+      for (const key of ['messages','prompt']) {
+        if (!Array.isArray(payload?.[key])) continue;
+        if (payload[key] === readContext().chat) payload[key] = [...payload[key]];
+        trimHistoricalCastTagsFromMessages(payload[key],0,{stripAll:true});
       }
     }
     const request = currentRequest;
@@ -679,6 +709,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       const grew = prior?.index === index && prior.swipeId === swipeId && floor.text.startsWith(assistantStoryText(prior.text)) && floor.text.slice(assistantStoryText(prior.text).length).trim();
       if (continued ? grew : landed) {
         if (request.collectLore && request.worldContext) {
+          request.worldContext.calendarMode = calendarMode(request);
           request.worldContext.landedScene = landedCastScene(floor.text,calendarMode(request) === 'stage');
           const stage = /(?:^|\n)## 架空舞台\r?\n([^#<]*?)(?=\r?\n\r?\n|<|$)/u.exec(request.expansion?.prompt || '');
           if (stage) request.worldContext.fictionalStage = stage[1].trim();
@@ -743,6 +774,10 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         status = 'error';
         reason = 'generation_interrupted';
       }
+      if (status === 'expanded' && request.outbound && request.replyTarget?.ticket && request.castDisclosures &&
+          !floorTicketReason(request.replyTarget.ticket,readContext())) {
+        recordCastDisclosure(readContext().chat[request.replyTarget.floorIndex],request.castDisclosures);
+      }
       if (reason) {
         lastDiagnostics = { ...base.diagnostics, actualPrompt: '', reason };
         lastActualInjection = { ...base, status, prompt: '', completedAt: now(), diagnostics: lastDiagnostics };
@@ -787,7 +822,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   }
 
   function onGenerationStopped() {
-    onAbortPreSend?.();
+    onAbortPreSend?.('stopped');
     finishRequest(currentRequest, true);
   }
 

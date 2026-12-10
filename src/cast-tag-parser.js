@@ -1,6 +1,8 @@
+import {buildCastMainContext} from './cast-main-context.js';
+import {stripStandaloneCastTags} from './cast-prompt-rule.js';
 import {landedCastScene} from './cast-offstage-schedule.js';
 import {stripEjsTemplates} from './sub-api-text.js';
-import {currentChatKey} from './sub-api-floor-ticket.js';
+import {currentChatKey,rememberCastFooterWrite} from './sub-api-floor-ticket.js';
 import { editAssistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
 import { anchorDraftId, readAnchorDraft } from './cast-anchor-draft.js';
 // Phase 2 Step 1A: <ljworld_cast> 5th-channel parser, path resolver, per-floor snapshot tracker & native collapsible bubble formatter.
@@ -58,14 +60,33 @@ function lifeDetails(row) {
 }
 
 // Retain life details beside the selected swipe. The visible floor tag remains compact.
-export function attachFloorLife(msg, rows, signature) {
+function disclosureBodyKey(text) {
+  const story = stripStandaloneCastTags(text).trimEnd();
+  let hash = 2166136261;
+  for (let i=0;i<story.length;i++) hash = Math.imul(hash ^ story.charCodeAt(i),16777619);
+  return story.length + '/' + (hash >>> 0).toString(36);
+}
+export function recordCastDisclosure(msg, markers) {
+  const floor = readStoryFloor(msg);
+  if (floor?.role !== 'assistant' || !markers || !Object.keys(markers).length) return;
+  const extra = msg.extra ||= {};
+  const bySwipe = extra.livingJapanCastDisclosure ||= {};
+  bySwipe[msg.swipe_id ?? 0] = {body:disclosureBodyKey(floor.text),markers};
+}
+
+export function readFloorSettlementReceipt(msg) {
+  const saved = msg?.extra?.livingJapanCastLife?.[msg.swipe_id ?? 0];
+  return saved?.receipt && saved.hash === computeAssistantFloorSignature(msg)?.split(':').at(-1) ? saved.receipt : null;
+}
+
+export function attachFloorLife(msg, rows, signature, receipt = null) {
   const records = rows.map(row => ({name:row.name,...lifeDetails(row)})).filter(row => Object.keys(row).length > 1);
-  if (!records.length) return () => {};
+  if (!records.length && !receipt) return () => {};
   const oldExtra = msg.extra;
   const extra = msg.extra ||= {};
   const old = extra.livingJapanCastLife;
   const swipe = msg.swipe_id ?? 0;
-  const saved = {...old,[swipe]:{hash:signature.split(':').at(-1),records}};
+  const saved = {...old,[swipe]:{hash:signature.split(':').at(-1),records,...(receipt ? {receipt} : {})}};
   extra.livingJapanCastLife = saved;
   return () => {
     if (extra.livingJapanCastLife !== saved) return;
@@ -128,7 +149,8 @@ export function upsertFloorMessageCastTag(msg, tagBlock) {
     }
     return base ? `${base}\n${cleanBlock}` : cleanBlock;
   };
-  const nextMes = applyToText(msg.mes ?? msg.content ?? '');
+  const original = floorContent(msg);
+  const nextMes = applyToText(original);
   if ('mes' in msg || !('content' in msg)) msg.mes = nextMes;
   else msg.content = nextMes;
 
@@ -141,6 +163,7 @@ export function upsertFloorMessageCastTag(msg, tagBlock) {
   if (msg.extra && typeof msg.extra === 'object' && typeof msg.extra.display_text === 'string') {
     msg.extra.display_text = applyToText(msg.extra.display_text);
   }
+  rememberCastFooterWrite(msg,original);
   return true;
 }
 
@@ -1124,6 +1147,38 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     return [];
   }
 
+  // LJ53-CAST-BACKGROUND: take facts from the selected branches, including snapshot-only settlements.
+  function mainContext({end,narrative,playerInput,interactions,chatId}) {
+    const ctx = getContext?.() || {};
+    if (String(chatId ?? currentChatKey(ctx)) !== currentChatKey(ctx)) return null;
+    const rows = listPreviousFloorRows(end,{chatId});
+    if (!rows.length) return null;
+    const key = currentChatKey(ctx), scope = snapshotScope(ctx,key);
+    const clearThrough = overridesFor(key).clearedThroughFloor ?? -1;
+    const draft = readAnchorDraft(anchorDraftId(ctx));
+    const roster = draft?.draftCharacters?.length ? draft.draftCharacters :
+      bookIdentity === currentBookIdentity(ctx) && latestState.chatId === key ? latestState.anchoredCharacters : [];
+    const history = [], disclosed = Object.create(null);
+    const outstanding = new Set(rows.map(r=>r.name));
+    let floors = 0;
+    for (let i = Math.min(end,ctx.chat.length)-1; i > clearThrough; i--) {
+      const msg = ctx.chat[i];
+      const receipt = msg?.extra?.livingJapanCastDisclosure?.[msg.swipe_id ?? 0];
+      if (floors >= 6 && !outstanding.size) break;
+      if (floors >= 6 && !receipt) continue;
+      const floor = readStoryFloor(msg);
+      if (floor?.role !== 'assistant') continue;
+      if (receipt && receipt.body === disclosureBodyKey(floor.text)) {
+        for (const [name,marker] of Object.entries(receipt.markers)) if (outstanding.delete(name)) disclosed[name] = marker;
+      }
+      if (floors++ >= 6) continue;
+      const snapshot = lookupAssistantFloorRows(scope,i,msg);
+      if (snapshot?.rows?.length) history.unshift({floorIndex:i,rows:snapshot.rows,scene:{location:landedCastScene(floor.text).mainLocationLabel || ''}});
+    }
+    return buildCastMainContext({rows,history,roster,perspectiveNames:[ctx.name1,...(roster || []).filter(r=>r.isPlayerPersona).flatMap(r=>[r.name,...(r.aliases || [])])].filter(Boolean),
+      narrative,playerInput,interactions,disclosed});
+  }
+
   function clearSubApiSnapshots(chatId = '') {
     if (chatId) subApiSnapshots.delete(snapshotScope(getContext?.() || {},String(chatId)));
     else subApiSnapshots.clear();
@@ -1157,6 +1212,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     recordSubApiFloorCast,
     getSubApiFloorSnapshot,
     listPreviousFloorRows,
+    mainContext,
     clearSubApiSnapshots,
   };
 }

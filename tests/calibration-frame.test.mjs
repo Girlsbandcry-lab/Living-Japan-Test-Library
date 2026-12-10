@@ -136,8 +136,55 @@ test('准备背景资料期间改楼，过期宏、场外步频与山雀均不�
   } finally {session.stop();}
 });
 
+test('慢一步写回上一楼时，本轮校准正常带出分层背景和玩家原句；披露仅记在成功落地的 swipe',async()=>{
+  const {upsertFloorMessageCastTag}=await import('../src/cast-tag-parser.js');
+  const pending=Promise.withResolvers(),finish=Promise.withResolvers(),turns=[];
+  const interaction={name:'春禾',kind:'contact'};
+  const target=testHost('light','sub_api',{
+    preSendHook:async()=>{pending.resolve();await finish.promise;return {status:'no_change',castInteractions:[interaction]};},
+    getCastMainContext:turn=>{turns.push(turn);return {b1:'春禾｜书店｜正在收银',b2:'本次通联：已从便利店到书店',disclosures:{春禾:{throughFloor:0}}};},
+  });
+  const {emit,ctx,session,seen,macro}=target;
+  const old={is_user:false,swipe_id:0,mes:'春禾给我回了电话。<time_loc>Location：书店</time_loc>\n<ljworld_cast>春禾 | 书店 | 暗中筹划秘密礼物</ljworld_cast>'};
+  const original='读她的消息。原样引用 <ljworld_cast>玩家举例</ljworld_cast>';
+  ctx.chat=[old];
+  await session.start();
+  try {
+    await emit('GENERATION_AFTER_COMMANDS','normal',{},false);
+    ctx.chat.push({is_user:true,mes:original});
+    await emit('MESSAGE_SENT',1);
+    const messages=[{role:'system',content:macro()},{role:'assistant',content:old.mes},{role:'user',content:original}];
+    await emit('GENERATE_AFTER_DATA',{prompt:messages},false);
+    const final=emit('CHAT_COMPLETION_SETTINGS_READY',{messages});
+    await pending.promise;
+    upsertFloorMessageCastTag(old,'<ljworld_cast>春禾 | 书店 | 悄悄准备礼物</ljworld_cast>');
+    finish.resolve();
+    await final;
+    assert.match(messages[0].content,/背景[\s\S]*正在收银[\s\S]*本次通联/u);
+    assert.equal(messages[2].content,original);
+    assert.doesNotMatch(messages[1].content,/ljworld_cast|礼物/u);
+    assert.match(old.mes,/悄悄准备礼物/u);
+    assert.equal(turns.at(-1).playerInput,original);
+    assert.deepEqual(turns.at(-1).interactions,[interaction]);
+    assert.equal(turns.at(-1).narrative,'春禾给我回了电话。');
+    ctx.chat.push({is_user:false,swipe_id:1,mes:'春禾放下电话。'});
+    await emit('MESSAGE_RECEIVED',2,'normal');
+    await emit('GENERATION_ENDED');
+    await new Promise(r=>setTimeout(r,5));
+    assert.deepEqual(seen.meta.worldContext.castInteractions,[interaction]);
+    assert.equal(ctx.chat[2].extra.livingJapanCastDisclosure[1].markers.春禾.throughFloor,0);
+    assert.equal(ctx.chat[2].extra.livingJapanCastDisclosure[0],undefined);
+  } finally {finish.resolve();session.stop();}
+});
+
+test('文本补全展开背景只清掉历史角色尾签，玩家引用保持原样',async()=>{
+  const {stripSubApiCastText}=await import('../src/cast-prompt-rule.js');
+  const assistant='前一楼\n<ljworld_cast>幕后秘密</ljworld_cast>', player='我写 <ljworld_cast>新例子</ljworld_cast>。';
+  assert.equal(stripSubApiCastText(assistant+'\n'+player,[{is_user:false,mes:assistant},{is_user:true,mes:player}]),'前一楼\n'+player);
+});
+
 function testHost(mode,castSourceMode,overrides = {}) {
-  const events=new Map(),types=['GENERATION_STARTED','GENERATION_AFTER_COMMANDS','MESSAGE_SENT','GENERATE_AFTER_DATA','CHAT_COMPLETION_SETTINGS_READY','MESSAGE_RECEIVED','GENERATION_ENDED'];
+  const events=new Map(),types=['GENERATION_STARTED','GENERATION_AFTER_COMMANDS','MESSAGE_SENT','GENERATE_AFTER_DATA','CHAT_COMPLETION_SETTINGS_READY','CHAT_COMPLETION_PROMPT_READY','MESSAGE_RECEIVED','GENERATION_ENDED'];
   const ctx={chatId:'sample',chat:[{is_user:true,mes:'玩家原话'}],eventTypes:Object.fromEntries(types.map(v=>[v,v])),mainApi:'openai',
     macros:{register(name,def){if(name==='livingjapan') macro=def.handler;},registry:{unregisterMacro(){}}},
     eventSource:{on:(n,fn)=>events.set(n,fn),makeFirst:(n,fn)=>events.set(n,fn),makeLast:(n,fn)=>events.set(n,fn),removeListener:n=>events.delete(n)}};

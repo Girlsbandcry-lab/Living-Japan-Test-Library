@@ -23,6 +23,9 @@ test('只读正式结果区，嵌套与未闭合摘要中的标签均无效；�
   assert.equal(parsed.hasWeatherDecision,true);
   assert.equal(parsed.resolvedWeather,'');
   assert.equal(parsed.paceSignal,'day_jump');
+  const contact = parseFastSemanticReply(result(['span_signal: cross_period','本轮与主角互动: 通联|春禾、碰面|江雪、重逢|小苍、提到|其他人']));
+  assert.equal(contact.paceSignal,'slice_shift');
+  assert.deepEqual(contact.castInteractions,[{name:'春禾',kind:'contact'},{name:'江雪',kind:'meet'},{name:'小苍',kind:'reunion'}]);
   const short = parseFastSemanticReply(result(['地点: 城南','时间: 01-01 00:05','天气: 雨停','活动: 展览','跨度: day_jump']));
   assert.deepEqual([short.placePath,short.resolvedTime,short.resolvedWeather,short.eventName,short.paceSignal],
     ['城南','01-01 00:05','雨停','展览','day_jump']);

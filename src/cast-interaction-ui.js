@@ -34,8 +34,47 @@ export function ensureCastStyles(doc) {
 
 // Upgrades any already-rendered assistant chat bubbles containing <ljworld_cast> blocks
 // (supports SillyTavern updateMessageBlock re-render when raw <ljworld_cast> tags were already stripped by DOMPurify).
-const swipeDelegationBoundDocs = new WeakSet();
 const activeSwipeExtractorByDoc = new WeakMap();
+const capsuleViews = new WeakMap();
+
+// LJ-5.3-FLOOR-CAPSULE: only a live branch can show a control or consume its click.
+function refreshFloorCapsule(mesBlock, textNode, floor, getContext, extractor, view) {
+  let bar = mesBlock.querySelector('.lj-cast-swipe-confirm-bar');
+  if (!view) {
+    bar?.remove();
+    return;
+  }
+  const row = getContext()?.chat?.[floor];
+  const swipe = row?.swipe_id ?? 0;
+  const {state,reason,names = []} = view;
+  const signature = JSON.stringify([swipe,state,reason,names]);
+  const previous = capsuleViews.get(bar);
+  if (previous?.row === row && previous?.signature === signature) return;
+  if (!bar) {
+    bar = textNode.ownerDocument.createElement('div');
+    bar.className = 'lj-cast-swipe-confirm-bar';
+    textNode.insertAdjacentElement('afterend',bar);
+  }
+  capsuleViews.set(bar,{row,signature});
+  bar.dataset.state = state;
+  if (state === 'pending') {
+    bar.innerHTML = '<button type="button" class="lj-swipe-confirm-btn" data-lj-swipe-confirm="'+floor+'">'+
+      escapeHtml(reason || '时间线推进')+' · 更新幕后角色动态</button>';
+    bar.firstElementChild.addEventListener('click',event => {
+      event.preventDefault();
+      event.stopPropagation();
+      const current = getContext()?.chat?.[floor];
+      if (current === row && (current?.swipe_id ?? 0) === swipe && extractor.getSwipeConfirmView(floor)?.state === 'pending') {
+        void extractor.confirmSwipeFloor(floor);
+      }
+    });
+  } else if (state === 'updated' && names.length) {
+    bar.innerHTML = '<details><summary>已更新幕后角色 · '+names.length+' 人</summary><p>'+
+      names.map(escapeHtml).join('、')+'</p></details>';
+  } else {
+    bar.innerHTML = '<span role="status">'+(state === 'generating' ? '正在更新幕后角色…' : '已检查 · 角色状态未变')+'</span>';
+  }
+}
 
 export function upgradeRenderedChatCastBlocks(doc, {
   isEnabled = () => true,
@@ -43,26 +82,10 @@ export function upgradeRenderedChatCastBlocks(doc, {
   subApiExtractor = null,
 } = {}) {
   if (!doc?.querySelectorAll) return 0;
-  if (subApiExtractor) {
-    activeSwipeExtractorByDoc.set(doc, subApiExtractor);
-  }
-  const extractor = subApiExtractor || activeSwipeExtractorByDoc.get(doc) || null;
-  if (doc.addEventListener && !swipeDelegationBoundDocs.has(doc)) {
-    swipeDelegationBoundDocs.add(doc);
-    doc.addEventListener('click', ev => {
-      const btn = ev.target?.closest?.('[data-lj-swipe-confirm]');
-      if (!btn) return;
-      ev.preventDefault();
-      ev.stopPropagation();
-      const floorIdx = Number(btn.getAttribute('data-lj-swipe-confirm'));
-      const ext = activeSwipeExtractorByDoc.get(doc);
-      if (Number.isInteger(floorIdx) && floorIdx >= 0 && ext?.confirmSwipeFloor) {
-        void ext.confirmSwipeFloor(floorIdx);
-      }
-    });
-  }
-
-  const ctx = (typeof context === 'function' ? context() : context) || null;
+  if (subApiExtractor) activeSwipeExtractorByDoc.set(doc,subApiExtractor);
+  const extractor = subApiExtractor || activeSwipeExtractorByDoc.get(doc);
+  const getContext = typeof context === 'function' ? context : () => context;
+  const ctx = getContext();
   const enabled = Boolean(isEnabled());
   let count = 0;
   const mesBlocks = doc.querySelectorAll('#chat .mes:not([is_user="true"])');
@@ -75,33 +98,8 @@ export function upgradeRenderedChatCastBlocks(doc, {
     const chatMsg = Number.isInteger(mesId) && mesId >= 0 ? ctx?.chat?.[mesId] : null;
     const rawMes = String(chatMsg?.extra?.display_text ?? chatMsg?.mes ?? '');
 
-    // Manage Swipe candidate confirmation bar
-    const existingSwipeBar = mesBlock.querySelector('.lj-cast-swipe-confirm-bar');
-    const swipeState = (enabled && extractor && Number.isInteger(mesId) && mesId >= 0)
-      ? extractor.getSwipeConfirmState(mesId, undefined, ctx)
-      : 'none';
-
-    if (!enabled || swipeState === 'none') {
-      existingSwipeBar?.remove();
-    } else {
-      const bar = existingSwipeBar || doc.createElement('div');
-      bar.className = 'lj-cast-swipe-confirm-bar';
-      bar.dataset.state = swipeState;
-      if (swipeState === 'generating') {
-        bar.innerHTML = '<span class="lj-swipe-confirm-copy">✦ 正在用副接口生成角色位置并写入本分支末尾…</span>';
-      } else if (swipeState === 'skipped') {
-        bar.innerHTML =
-          '<span class="lj-swipe-confirm-copy is-muted">本楼已跳过场外更新</span>' +
-          `<button type="button" class="lj-swipe-confirm-btn is-secondary" data-lj-swipe-confirm="${mesId}">手动补排</button>`;
-      } else {
-        bar.innerHTML =
-          '<span class="lj-swipe-confirm-copy">本楼可更新场外角色</span>' +
-          `<button type="button" class="lj-swipe-confirm-btn" data-lj-swipe-confirm="${mesId}">确认更新</button>`;
-      }
-      if (!existingSwipeBar) {
-        textNode.insertAdjacentElement('afterend', bar);
-      }
-    }
+    const view = enabled && chatMsg ? extractor?.getSwipeConfirmView(mesId,undefined,ctx) : null;
+    refreshFloorCapsule(mesBlock,textNode,mesId,getContext,extractor,view);
 
     if (enabled) {
       if (hasFoldedCard) continue;

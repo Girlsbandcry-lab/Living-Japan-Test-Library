@@ -308,6 +308,138 @@ test('慢一步仅在下次发信结算相同已落地分支，平常新生成�
   }
 });
 
+test('确认栏只属于当前分支，未点便发信会收起并从上次实算合并，更新名单不含静默角色',async()=>{
+  const f=fixture(), interactive=async(clock,prose)=>f.extractor.onGenerationEnded({requestType:'normal',
+    replyTarget:f.add(prose+'\n<time_loc>Time：4月3日 '+clock+'</time_loc>')},{interactive:true});
+  const first=await interactive('11:30','三个人坐在书店。');
+  assert.equal(first.trigger,'initial');
+  const index=first.floorIndex;
+  assert.deepEqual(f.extractor.getSwipeConfirmView(index),{state:'pending',reason:'首次建立角色位置',names:[]});
+  const settling=f.extractor.confirmSwipeFloor(index);
+  assert.equal(f.extractor.getSwipeConfirmView(index).state,'generating');
+  await settling;
+  assert.deepEqual(f.extractor.getSwipeConfirmView(index).names,['葵','莉央']);
+  const next=await interactive('13:00','几个人仍在聊天。');
+  assert.equal(next.trigger,'period');
+  f.ctx.chat.push({role:'tool',content:'工具发送通知。'},{role:'user',content:'还在聊。'});
+  assert.equal((await f.extractor.onNextUserSend()).status,'merged');
+  assert.equal(f.extractor.getSwipeConfirmView(next.floorIndex),null);
+  assert.equal(f.calls.length,1);
+  const latest=await interactive('11:40','场景回到上午。');
+  assert.equal(latest.trigger,'period');
+  assert.equal(f.extractor.getSwipeConfirmView(latest.floorIndex).state,'pending');
+  assert.equal(f.extractor.getSwipeConfirmView(index),null);
+});
+
+test('慢一步只认送出前选中的上一正文分支，旧的其他楼和工具尾巴都不会抢结算',async()=>{
+  const f=fixture(); f.settings.castOffstageSettlement='next_send';
+  const original = f.add('阿莉走进房间。'), index=original.floorIndex, row=f.ctx.chat[index];
+  const schedule=(replyTarget)=>f.extractor.onGenerationEnded({requestType:'swipe',replyTarget},{interactive:true});
+  await schedule(original);
+  row.mes='阿莉给我打来了电话。'; row.swipes.push(row.mes); row.swipe_id=1;
+  await schedule(f.target());
+  row.mes=row.swipes[0]; row.swipe_id=0;
+  f.ctx.chat.push({role:'tool',content:'工具层'},{role:'user',content:'继续'});
+  const outcome=await f.extractor.onNextUserSend();
+  assert.equal(outcome.floorIndex,index);
+  assert.equal(outcome.trigger,'arrival');
+  assert.match(row.swipes[0],/<ljworld_cast>/u);
+  assert.doesNotMatch(row.swipes[1],/<ljworld_cast>/u);
+  assert.equal(f.extractor.getSwipeConfirmView(index),null);
+  const queued=await schedule(f.add('阿莉推门而入。'));
+  const newer=f.add('葵给阿莉发来一条短信。');
+  await schedule(newer);
+  f.ctx.chat.push({role:'user',content:'接着聊'});
+  assert.equal((await f.extractor.onNextUserSend()).floorIndex,newer.floorIndex);
+  assert.doesNotMatch(f.ctx.chat[queued.floorIndex].mes,/<ljworld_cast>/u);
+  assert.equal(f.calls.length,2);
+});
+
+test('自由历法按真实叙事与旧跨度判断，三楼备用还要满足玩家N，真实时名和语义慢聊分别处理',async()=>{
+  const f=fixture(); f.tracker.getPostReplyCardInfo=f.tracker.readActiveCharacters;
+  f.settings.preSendSemanticMode='off';
+  const push=(time,text,extra={})=>{
+    const replyTarget=f.add('<time_loc>Time：'+time+'</time_loc>'+text);
+    return f.extractor.onGenerationEnded({requestType:'normal',replyTarget,worldContext:{calendarMode:'stage',...extra}},{interactive:true});
+  };
+  const first=await push('红月·第一钟','他们正在读书。');
+  await f.extractor.confirmSwipeFloor(first.floorIndex);
+  assert.equal((await push('红月·第一钟','她说：“数日后，约在湖边。”')).trigger,'local');
+  assert.equal((await push('红月·第二钟','他们依然读书。')).trigger,'period');
+  await f.extractor.confirmSwipeFloor(f.ctx.chat.length-1);
+  assert.equal((await push('红月·第二钟','入夜，河灯亮起。')).trigger,'period');
+  await f.extractor.confirmSwipeFloor(f.ctx.chat.length-1);
+  for (const signal of ['cross_period','cross_day','long_skip']) {
+    const frame=await push('红月·第二钟','他们抬起头。',{preSendPace:{span_signal:signal}});
+    assert.equal(frame.trigger,'period',signal);
+    await f.extractor.confirmSwipeFloor(frame.floorIndex);
+  }
+  f.settings.castOffstageCadenceFloors=4;
+  for (let i=1;i<=4;i++) {
+    const frame=await push('红月·第二钟','他们翻了一页。');
+    assert.equal(frame.trigger,i===4?'free_cadence':'local');
+  }
+  await f.extractor.confirmSwipeFloor(f.ctx.chat.length-1);
+  for (let i=0;i<5;i++) {
+    assert.equal((await push('红月·第二钟','他们继续翻页。',{preSendPace:{paceSignal:'slow'}})).trigger,'local');
+  }
+});
+
+test('已登记角色的本轮语义会面信号等满 N 再确认，未登记的人名不会触发',async()=>{
+  const f=fixture();f.settings.castOffstageCadenceFloors=3;
+  f.add('会议开始。'); await f.extractor.extractForLatestFloor({force:true});
+  const fill=(i,interactions)=>f.extractor.onGenerationEnded({requestType:'normal',replyTarget:f.add('他们静坐。'),
+    worldContext:{preSendPace:{paceSignal:'slow'},castInteractions:interactions}},{interactive:true});
+  await fill(1,[{name:'阿莉',kind:'reunion'}]); await fill(2,[]);
+  const result=await fill(3,[]);
+  assert.equal(result.trigger,'arrival');
+  await f.extractor.confirmSwipeFloor(result.floorIndex);
+  for (let i=0;i<4;i++) assert.equal((await fill(i,[{name:'陌生路人',kind:'contact'}])).trigger,'local');
+});
+
+test('初次建档忘点时可顺延到下一合格楼；重载保留已更新名单，改文与换候选不冒用旧回执',async()=>{
+  const f=fixture(), live=async(text,pace)=>f.extractor.onGenerationEnded({replyTarget:f.add(text),requestType:'normal',
+    worldContext:{preSendPace:{paceSignal:pace}}},{interactive:true});
+  const initial=await live('他们坐在同一张桌边。','');
+  assert.equal(initial.trigger,'initial');
+  f.ctx.chat.push({role:'user',content:'继续。'});
+  await f.extractor.onNextUserSend();
+  assert.equal((await live('他们又聊了一句。','slow')).status,'slow_pace');
+  const next=await live('两人坐在桌边。','');
+  assert.match(f.extractor.getSwipeConfirmView(next.floorIndex).reason,/顺延合并.*首次/u);
+  const outcome=await f.extractor.confirmSwipeFloor(next.floorIndex);
+  assert.equal(outcome.trigger,'initial'); assert.equal(f.calls.length,1);
+  const clone=fixture();clone.ctx.chat=structuredClone(f.ctx.chat);
+  const view=clone.extractor.getSwipeConfirmView(next.floorIndex);
+  assert.deepEqual(view,{state:'updated',reason:'顺延合并 · 首次建立角色位置',names:['葵','莉央']});
+  const row=clone.ctx.chat[next.floorIndex];
+  row.swipe_id=1;row.mes=row.swipes[1]='新候选。';
+  assert.equal(clone.extractor.getSwipeConfirmView(next.floorIndex),null);
+  row.swipe_id=0;row.mes=row.swipes[0];
+  assert.deepEqual(clone.extractor.getSwipeConfirmView(next.floorIndex),view);
+  row.mes+='改动。';
+  assert.equal(clone.extractor.getSwipeConfirmView(next.floorIndex),null);
+});
+
+test('用户点击确认后直接发下一楼，已认可的旧楼仍可结算，后续真实楼继续排队判断',async()=>{
+  const f=fixture();
+  const first=f.add('阿莉走进了店里。');
+  await f.extractor.onGenerationEnded({replyTarget:first,requestType:'normal'},{interactive:true});
+  const started=Promise.withResolvers(), finish=Promise.withResolvers();
+  const paid=f.extractor.confirmSwipeFloor(first.floorIndex,()=>{started.resolve();return finish.promise});
+  await started.promise;
+  f.ctx.chat.push({role:'user',content:'他们坐下。'});
+  f.extractor.cancelForGeneration();
+  await f.extractor.onNextUserSend();
+  const second=f.add('他们还在闲聊。');
+  const later=f.extractor.onGenerationEnded({replyTarget:second,requestType:'normal',
+    worldContext:{preSendPace:{paceSignal:'slow'}}},{interactive:true});
+  finish.resolve({content:f.response.text});
+  assert.equal((await paid).status,'updated');
+  assert.equal((await later).trigger,'local');
+  assert.match(f.ctx.chat[first.floorIndex].mes,/<ljworld_cast>/u);
+});
+
 test('自由历法时刻不明时，当轮跨段、跨日与长跳信号也能推进', async () => {
   const f = fixture(0,undefined,{data:{workCalendarBase:'free'}});
   f.scene.clockLabel = '暮鼓初响';

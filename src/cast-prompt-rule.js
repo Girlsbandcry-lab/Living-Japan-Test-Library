@@ -134,3 +134,25 @@ export function trimHistoricalCastTagsFromPromptText(promptText, keepTurns = 4, 
     return out;
   });
 }
+
+/** A text-completion preset flattens roles. Keep literal player turns intact when pruning assistant history. */
+export function stripSubApiCastText(prompt, chat) {
+  if (!hasStandaloneCastTag(prompt)) return prompt;
+  const protectedSpans = [];
+  let before = prompt.length;
+  for (let i=chat.length-1;i>=0;i--) {
+    const turn = readStoryFloor(chat[i]);
+    if (!turn?.text || turn.role !== 'user' || !hasStandaloneCastTag(turn.text)) continue;
+    const index = prompt.lastIndexOf(turn.text,before - turn.text.length);
+    if (index >= 0) {
+      protectedSpans.unshift([index,index + turn.text.length]);
+      before = index;
+    }
+  }
+  let output = '', start = 0;
+  for (const [left,right] of protectedSpans) {
+    output += trimHistoricalCastTagsFromPromptText(prompt.slice(start,left),0,{stripAll:true}) + prompt.slice(left,right);
+    start = right;
+  }
+  return output + trimHistoricalCastTagsFromPromptText(prompt.slice(start),0,{stripAll:true});
+}

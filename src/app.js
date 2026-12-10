@@ -268,12 +268,14 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     store,
     context: readContext,
     inspectWorldbook,
+    getCastMainContext: turn => castTracker?.mainContext(turn),
     canCapturePersonalPlaces: !packages?.required,
     workshop,
     preSendHook: opts => fastSemanticController?.runPreSend?.(opts),
-    onAbortPreSend: () => {
+    onAbortPreSend: reason => {
       fastSemanticController?.skipCurrent?.();
-      subApiCastExtractor?.cancelActive?.();
+      if (reason === 'stopped') subApiCastExtractor?.cancelForGeneration?.();
+      else subApiCastExtractor?.cancelActive?.();
     },
     onChange: ({type, guardKind, guardFloor, hasDate, generationMeta, requestType}) => {
       if (type === 'generation-guard') {

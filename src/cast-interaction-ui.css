@@ -215,62 +215,47 @@ html[data-lj-host-theme="night"],
   color: var(--ljc-ink-secondary);
 }
 
-/* Swipe Candidate Branch Sub-API Confirmation Bar (clears SillyTavern bottom-right .swipe_right > 2/2 indicator) */
+/* The host keeps its swipe controls at the lower right of the message. */
 .lj-cast-swipe-confirm-bar {
   box-sizing: border-box;
-  margin: 8px 68px 6px 0;
-  padding: 7px 11px;
-  border-radius: 6px;
-  border: 1px solid rgba(196, 127, 24, 0.45);
-  border-inline-start: 3.5px solid var(--ljc-copper);
-  background: color-mix(in srgb, var(--ljc-copper-soft) 58%, var(--ljc-paper-bg));
-  color: var(--ljc-ink);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 10px;
-  font: 600 12.5px/1.4 "LJ Sans", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  width: fit-content;
+  max-width: calc(100% - 68px);
+  margin: 5px 68px 8px 0;
+  color: var(--ljc-ink-secondary);
+  font: 500 12.5px/1.45 "LJ Sans", "Noto Sans CJK SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  overflow-wrap: anywhere;
 }
-.lj-cast-swipe-confirm-bar[data-state="skipped"] {
-  border-style: dashed;
-  border-color: var(--ljc-paper-border);
-  background: var(--ljc-paper-elev);
-}
-.lj-swipe-confirm-copy {
-  font-weight: 700;
-  color: var(--ljc-ink);
-}
-.lj-swipe-confirm-copy.is-muted {
-  font-weight: 500;
-  color: var(--ljc-ink-muted);
-}
-.lj-swipe-confirm-btn {
-  appearance: none;
+.lj-cast-swipe-confirm-bar :is(button, summary, [role="status"]) {
+  box-sizing: border-box;
+  max-width: 100%;
   min-height: 29px;
-  padding: 4px 12px;
-  border-radius: 5px;
-  border: 1px solid var(--ljc-accent);
+  padding: 4px 11px;
+  border: 1px solid var(--ljc-paper-border);
+  border-radius: 18px;
+  background: var(--ljc-paper-elev);
+  color: inherit;
+  font: inherit;
+  line-height: 1.45;
+  text-align: start;
+  white-space: normal;
+}
+.lj-cast-swipe-confirm-bar button {
+  appearance: none;
+  border-color: var(--ljc-accent);
   background: var(--ljc-accent);
   color: var(--ljc-on-accent);
-  font: 700 12.5px/1.2 "LJ Sans", sans-serif;
-  cursor: pointer;
 }
-.lj-swipe-confirm-btn.is-secondary {
-  border-color: var(--ljc-btn-border);
-  background: var(--ljc-btn-bg);
-  color: var(--ljc-ink);
+.lj-cast-swipe-confirm-bar :is(button,summary) { cursor: pointer; }
+.lj-cast-swipe-confirm-bar :is(button,summary):focus-visible {
+  outline: 2px solid var(--ljc-accent);
+  outline-offset: 2px;
 }
+.lj-cast-swipe-confirm-bar [role="status"] { display: inline-block; }
+.lj-cast-swipe-confirm-bar summary { width: fit-content; list-style-position: inside; }
+.lj-cast-swipe-confirm-bar details p { margin: 5px 0 0; padding-inline-start: 10px; }
 @media (max-width: 600px) {
-  .lj-cast-swipe-confirm-bar {
-    margin: 8px 0 28px;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .lj-swipe-confirm-btn {
-    width: 100%;
-    min-height: 34px;
-  }
+  .lj-cast-swipe-confirm-bar { margin-bottom: 12px; }
+  .lj-cast-swipe-confirm-bar :is(button,summary,[role="status"]) { min-height: 34px; padding-block: 6px; }
 }
 
 /* =========================================================================

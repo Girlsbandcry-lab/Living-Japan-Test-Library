@@ -20,6 +20,12 @@ export function captureFloorTicket(ctx = {}, floorIndex = -1, {chat = ctx.chat, 
     swipeId:row?.swipe_id ?? 0, text:bodyText(floorContent(row))};
 }
 
+// A silent settlement can append our own cast footer while the next turn is being prepared.
+const castFooterWrites = new WeakMap();
+export function rememberCastFooterWrite(row, original) {
+  castFooterWrites.set(row,{swipeId:row.swipe_id ?? 0, from:bodyText(original), to:bodyText(floorContent(row))});
+}
+
 export function capturePreSendFloorTicket(ctx, userIndex, {chat = ctx.chat, sequence} = {}) {
   const ticket = captureFloorTicket(ctx,userIndex,{chat,sequence});
   for (let i = userIndex - 1; i >= 0; i--) {
@@ -38,5 +44,8 @@ export function floorTicketReason(ticket, ctx = {}, {chat = ctx.chat, sequence, 
   if (!row || row !== ticket.row) return '目标楼层已移除或替换';
   if ((row.swipe_id ?? 0) !== ticket.swipeId) return '目标楼层已翻页';
   if (bodyText(floorContent(row)) !== bodyText(expectedText)) return '目标楼层正文已改变';
-  return ticket.sceneSource ? floorTicketReason(ticket.sceneSource,ctx,{chat,sequence}) : '';
+  if (!ticket.sceneSource) return '';
+  const parent = ticket.sceneSource, write = castFooterWrites.get(parent.row);
+  const expected = write && write.swipeId === parent.swipeId && write.from === parent.text ? write.to : parent.text;
+  return floorTicketReason(parent,ctx,{chat,sequence,expectedText:expected});
 }
