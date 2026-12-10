@@ -191,6 +191,43 @@ test('后台尾签保存失败还原原文时继续正常发信，手改尾签�
   assert.match(floorTicketReason(ticket,ctx),/改变/u);
 });
 
+test('发信前同一玩家楼只移除 EJS 后仍是本轮，改玩家正文、上一楼或更早分支都失效',async()=>{
+  const {captureFloorTicket,capturePreSendFloorTicket,floorTicketReason}=await import('../src/sub-api-floor-ticket.js');
+  const {createCastTimeline}=await import('../src/cast-timeline.js');
+  const original='我们坐下。<% "明天下雨" %>灯亮了。';
+  const cleaned='我们坐下。灯亮了。';
+  const chat=[{is_user:true,mes:'我推开门。'},{is_user:false,mes:'他听见脚步声。'},{is_user:true,mes:original}];
+  const ctx={chatId:'本轮 EJS',characterId:0,chat};
+  const timeline=createCastTimeline();
+  const timelineKey=index=>timeline.select(chat,'chat').steps[index]?.key;
+  const options={timelineKey,sequence:12};
+  const ticket=capturePreSendFloorTicket(ctx,2,options),strict=captureFloorTicket(ctx,2,options);
+  const beforePlayer=timelineKey(2), beforeParent=timelineKey(1);
+  chat[2].mes=cleaned;
+  assert.notEqual(timelineKey(2),beforePlayer);
+  assert.equal(timelineKey(1),beforeParent);
+  assert.equal(floorTicketReason(ticket,ctx,{sequence:12}),'');
+  assert.ok(floorTicketReason(strict,ctx,{sequence:12}),'通用票据继续核对整个玩家楼');
+  assert.ok(floorTicketReason(ticket,{...ctx,characterId:1},{sequence:12}),'切换角色');
+  for (const text of [cleaned+'我走了。',original.replace('明天下雨','明天放晴')]) {
+    chat[2].mes=text;
+    assert.ok(floorTicketReason(ticket,ctx,{sequence:12}),'改玩家正文或替换原模板');
+  }
+  chat[2].mes=cleaned;
+  chat[2].is_user=false;
+  assert.ok(floorTicketReason(ticket,ctx,{sequence:12}),'本楼角色已改变');
+  chat[2].is_user=true;
+  chat[1].mes+='他改了主意。';
+  assert.ok(floorTicketReason(ticket,ctx,{sequence:12}),'改前一条 AI 正文');
+  chat[1].mes='他听见脚步声。';
+  chat[0].mes='另一条开场。';
+  assert.ok(floorTicketReason(ticket,ctx,{sequence:12}),'上一条 AI 正文相同，更早的剧情分支已切换');
+  chat[2].mes=[{type:'text',text:original}];
+  const structured=capturePreSendFloorTicket(ctx,2,options);
+  chat[2].mes[0].text=cleaned;
+  assert.ok(floorTicketReason(structured,ctx,{sequence:12}),'结构化楼层仍需完整内容相符');
+});
+
 test('文本补全展开背景只清掉历史角色尾签，玩家引用保持原样',async()=>{
   const {stripSubApiCastText}=await import('../src/cast-prompt-rule.js');
   const assistant='前一楼\n<ljworld_cast>幕后秘密</ljworld_cast>', player='我写 <ljworld_cast>新例子</ljworld_cast>。';

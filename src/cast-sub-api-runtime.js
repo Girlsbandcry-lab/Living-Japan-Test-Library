@@ -3,6 +3,7 @@ import {captureFloorTicket, capturePreSendFloorTicket, currentChatKey, floorTick
 import { buildPreSendMessages, hasEstablishedTimeLoc, managedSceneChat, semanticCue, semanticFloorContext, semanticPlayerInput } from './pre-send-semantic.js';
 import { normalizedPreSendMode } from './work-calendar.js';
 import { explicitSceneDirections, maskGeoComments } from './traffic-comment.js';
+import { stripEjsTemplates } from './sub-api-text.js';
 export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task-system-prompts.js';
 // Phase 2 Step 2B:
 // 1) Optional Background Sub-API Cast Positioning (castSourceMode === 'sub_api'):
@@ -856,7 +857,7 @@ export function createPreSendFastSemanticController({
     }
     const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar});
     const sliceMode = sliceModeOf(settings);
-    const cacheKey = JSON.stringify([ticket.chatId,ticket.owner, userIdx, slotResolved.binding, originalUserText, mapPlaceId,
+    const cacheKey = JSON.stringify([ticket.chatId,ticket.owner, userIdx, slotResolved.binding, stripEjsTemplates(originalUserText), mapPlaceId,
       settings.currentUserBoundary, excluded, sliceMode, freeCalendar, engine?.data?.boardId, floors]);
     if (retry) {
       const c = sameSentenceCache.get(cacheKey);

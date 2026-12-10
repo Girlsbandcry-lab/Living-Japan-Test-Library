@@ -1,4 +1,5 @@
 import {floorContent,readStoryFloor} from './chat-story-floor.js';
+import {stripEjsTemplates} from './sub-api-text.js';
 
 export function currentChatKey(ctx = {}) {
   return String(ctx.chatId || ctx.getCurrentChatId?.() || ctx.groupId || (ctx.characterId ?? 'default'));
@@ -30,6 +31,11 @@ export function rememberCastFooterWrite(row, original) {
 
 export function capturePreSendFloorTicket(ctx, userIndex, {chat = ctx.chat, sequence, timelineKey} = {}) {
   const ticket = captureFloorTicket(ctx,userIndex,{chat,sequence,timelineKey});
+  const input = floorContent(ticket.row);
+  if (typeof input === 'string' && input.includes('<%') && readStoryFloor(ticket.row)?.role === 'user') {
+    const stripped = stripEjsTemplates(input);
+    if (stripped !== input) ticket.withoutTemplate = {text:stripped, parentBranch:timelineKey?.(userIndex-1)};
+  }
   for (let i = userIndex - 1; i >= 0; i--) {
     if (readStoryFloor(chat?.[i])?.role !== 'assistant') continue;
     ticket.sceneSource = captureFloorTicket(ctx,i,{chat,sequence,timelineKey});
@@ -45,8 +51,15 @@ export function floorTicketReason(ticket, ctx = {}, {chat = ctx.chat, sequence, 
   const row = chat?.[ticket.floorIndex];
   if (!row || row !== ticket.row) return '目标楼层已移除或替换';
   if ((row.swipe_id ?? 0) !== ticket.swipeId) return '目标楼层已翻页';
-  if (bodyText(floorContent(row)) !== bodyText(expectedText)) return '目标楼层正文已改变';
-  if (ticket.branch && ticket.timelineKey(ticket.floorIndex) !== ticket.branch) return '当前楼层的剧情分支已改变';
+  const live = floorContent(row);
+  // The host can strip EJS after MESSAGE_SENT. That changes this floor's branch key, but never its parent.
+  const templateRemoved = ticket.withoutTemplate && live === ticket.withoutTemplate.text && readStoryFloor(row)?.role === 'user';
+  if (!templateRemoved && bodyText(live) !== bodyText(expectedText)) return '目标楼层正文已改变';
+  if (ticket.branch) {
+    const sameBranch = templateRemoved ? ticket.timelineKey(ticket.floorIndex-1) === ticket.withoutTemplate.parentBranch :
+      ticket.timelineKey(ticket.floorIndex) === ticket.branch;
+    if (!sameBranch) return '当前楼层的剧情分支已改变';
+  }
   if (!ticket.sceneSource) return '';
   const parent = ticket.sceneSource, write = castFooterWrites.get(parent.row);
   const footerOnly = write && write.swipeId === parent.swipeId && write.from === parent.text &&

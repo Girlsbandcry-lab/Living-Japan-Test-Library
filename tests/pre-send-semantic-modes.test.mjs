@@ -224,8 +224,10 @@ test('重生成遵守当前玩家边界，改读另一段时不可重用上一�
   const {run,packets,control} = fixture();
   t.after(()=>control.destroy());
   const original = '<玩家>两小时后。</玩家><动作>明天早上。</动作>';
+  const beforeRendering = original+'<% /* 模板备注 */ %>';
+  const first = {chat:turn(beforeRendering),originalInput:beforeRendering,progressionInput:''};
   const options = {chat:turn(original),originalInput:original,progressionInput:''};
-  assert.equal((await run('light',options,reading)).status,'applied');
+  assert.equal((await run('light',first,reading)).status,'applied');
   assert.equal((await run('light',{...options,requestType:'regenerate'},reading)).cached,true);
   const changed = {...reading,currentUserBoundary:{start:'<动作>',end:'</动作>'}};
   assert.equal((await run('light',{...options,requestType:'regenerate'},changed)).status,'cache_miss');
