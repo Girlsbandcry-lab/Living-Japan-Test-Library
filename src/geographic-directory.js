@@ -271,9 +271,16 @@ export function createGeographicDirectory({ index, read, lookup = async () => nu
     const limit = Math.max(1, Math.floor(Number(options.limit) || 48));
     return {items:ordered.slice(offset,offset+limit).map(entry => metadata(nodes.get(entry.id))), total:ordered.size, offset, hasMore:offset+limit<ordered.size};
   }
-  async function directMembers(id) {
+  async function directMembers(id, {limit = Infinity, include} = {}) {
     const parent = await ensure(id, undefined, true);
-    return parent ? [...(children.get(parent.id) || [])].map(child => metadata(nodes.get(child))).filter(Boolean) : [];
+    const result = [];
+    for (const child of children.get(parent?.id) || []) {
+      const row = nodes.get(child);
+      if (!row || (include && !include(row))) continue;
+      result.push(metadata(row));
+      if (result.length >= limit) break;
+    }
+    return result;
   }
   let lastSubtree;
   async function descendantScope(id) {

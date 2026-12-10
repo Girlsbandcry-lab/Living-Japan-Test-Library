@@ -155,6 +155,17 @@ test('旧地区词表与 V3.2 同装，空关键词按父类及细类只打开�
   assert.deepEqual(reads.filter(path=>tables.some(t=>t.path===path)),[tables[1].path,tables[2].path]);
 });
 
+test('地区目录只跨 Worker 传递可复制的目录节点，分区缓存的行读取函数留在后台', async () => {
+  const index = {canonicalPlaces:{placeTables:[city]}};
+  const fetcher = Object.assign(async () => {throw Error('必须按分表路径读取');}, {
+    readJson:async () => ({rows:[owner]}),
+  });
+  const service = createRegionService({index,fetcher});
+  const payload = structuredClone(await service.geographicRead(city.path));
+  assert.deepEqual(Object.keys(payload), ['nodes']);
+  assert.deepEqual(payload.nodes.map(row => [row.id,row.name,row.ref]), [[owner.id,owner.name,{path:city.path,index:0}]]);
+});
+
 test('a v2 map keeps its bundled directory when one introduction is edited', async () => {
   const reads = [];
   const assets = {

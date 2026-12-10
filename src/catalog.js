@@ -1048,7 +1048,10 @@ export function createRegionService({ index, baseUrl, fetcher = globalThis.fetch
     textSearchPage: (queryId, options) => textSearch.page(queryId, options), textSearchStats: () => textSearch?.stats() || {},
     mapSearchPage: (queryId, options) => { if (!mapSearch) throw new Error('当前目录没有可用的标准地点搜索索引'); return mapSearch.page(queryId, options); }, mapSearchStats: () => mapSearch?.stats() || {},
     children, resolve, viewport, streetAlternates, facilityGroups, landOverview, adminBoundary,adminReferenceBounds, livingAreaBoundary: (entity, options) => areaBoundaries.get(entity, options),
-    geographicNodes, geographicRead: read, geographicResolve: ref => canonical?.resolveReference(ref), geographicLookup: id => canonical?.resolveLight(id),
+    geographicNodes,
+    // LJ-3.2-DIRECTORY: the directory consumes nodes; lazy table methods stay in the worker.
+    geographicRead: async path => ({nodes:(await read(path)).nodes}),
+    geographicResolve: ref => canonical?.resolveReference(ref), geographicLookup: id => canonical?.resolveLight(id),
     async directoryParentIds(ids, scopes) {
       const result = await Promise.all(ids.map(async id => {
         const row = districtStore ? await districtStore.reference(id) : await canonical?.resolveLight(id);
@@ -2330,6 +2333,11 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     return { ...result, items: (await Promise.all(result.items.map(hydrateDirectoryNode))).filter(Boolean) };
   }
   async function browseChildren(id, options = {}) { return (await browsePage(id, options)).items; }
+  async function semanticChildren(id, limit) {
+    const graph = await getDirectory();
+    return graph.directMembers(id, {limit, include:row => !row.isNavigation && !row.browseOnly &&
+      !searchHiddenIds.has(row.id) && row.kind !== 'floor' && row.kind !== 'facility_section'});
+  }
   async function livingAreaDirectory(districtId, targetId = null) {
     const graph = await getDirectory(), district = await browseNode(districtId);
     if (!isLivingAreaDistrict(district)) return null;
@@ -2654,7 +2662,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     availability: code => { const spec=[...(index?.views || []),...(index?.regions || [])].find(row=>row.code===String(code)); return {available:spec?.available !== false,packageId:spec?.packageId || index?.regionPackageIds?.[String(code)]}; },
     get unassignedId() { return unassignedId; }, unassignedFor,
     castPathRevision: () => [activeCode, supplementVersion, favoriteRevision, hiddenSignature].join('/'),
-    get: getEntity, isPlaceHidden:id=>searchHiddenIds.has(id), related, relatedDisplay, relatedPage, relatedDisplayRevision:rankingRevision, rankingRevision, setPlaceRankSource(source){rankSource=source;rankSourceVersion=null;}, setPersonalPlaces, personalIds,
+    get: getEntity, isPlaceHidden:id=>searchHiddenIds.has(id), related, relatedDisplay, relatedPage, relatedDisplayRevision:rankingRevision, semanticChildren, rankingRevision, setPlaceRankSource(source){rankSource=source;rankSourceVersion=null;}, setPersonalPlaces, personalIds,
     setAuthorPlaces(rows, withdrawnIds = [], aliases = {}, { previewOnly = false } = {}) {
       activeWorkAliases = aliases;
       const previousWithdrawals = new Set(withdrawnPlaces);

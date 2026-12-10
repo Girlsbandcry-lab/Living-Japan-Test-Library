@@ -3,8 +3,17 @@ import test from 'node:test';
 import {foldSemanticTree} from '../src/semantic-place-tree.js';
 import {buildPreSendMessages,semanticFloorContext} from '../src/pre-send-semantic.js';
 import {buildLocalSemanticCandidates,selectSemanticPlace} from '../src/pre-send-local-places.js';
+import {createGeographicDirectory} from '../src/geographic-directory.js';
 
 const leaf = (path,placeId,description) => ({segments:path.split('·'),placeId,description});
+
+test('发信前只取少量可见直属地点，普通目录仍可读回所有成员', async () => {
+  const places = Array.from({length:100},(_,i)=>({id:'s'+i,name:'场所'+i,parentId:'area'}));
+  const graph = createGeographicDirectory({index:{}, supplements:async()=>[{id:'area',name:'灰港'},...places]});
+  const sample = await graph.directMembers('area',{limit:6,include:row=>row.id!=='s0'});
+  assert.deepEqual(sample.map(row=>row.id),['s1','s2','s3','s4','s5','s6']);
+  assert.equal((await graph.directMembers('area')).length,100);
+});
 
 test('四块资料依次发送，一支共享上级、无介绍叶同列；缺资料连同标签省略', () => {
   const rows = [leaf('灰港·东岸·书店','book'), leaf('灰港·东岸·灯塔','tower','旧船靠岸时亮灯'), leaf('灰港·东岸·茶铺','tea')];
