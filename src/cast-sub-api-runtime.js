@@ -442,6 +442,7 @@ export function createSubApiCastExtractor({
           previousRows, anchors:cardInfo.anchoredCharacters,
           narrative:previousText === undefined ? narrative : narrative.slice(castNarrative(assistantStoryText(previousText)).length),
           before, after:castState,
+          inferProgression:getEngine?.()?.data?.workCalendarBase !== 'free' || settings.preSendSemanticMode !== 'off',
         });
         let rows = previousRows;
         if (trigger) {
@@ -952,7 +953,8 @@ export function createPreSendFastSemanticController({
     const hasExplicitGeoComment = GEO_COMMENT_TEST_RE.test(semanticUserText) || GEO_COMMENT_TEST_RE.test(maskTimeLocChapters(originalUserText));
     const visibleWithoutGeo = semanticUserText.replace(GEO_COMMENT_GLOBAL_RE, ' ').trim();
     if (!retry && activeRun) skipCurrent('superseded');
-    if (!retry && settings.preSendSemanticTrigger !== 'always' &&
+    const freeCalendar = engine?.data?.workCalendarBase === 'free';
+    if (!retry && !freeCalendar && settings.preSendSemanticTrigger !== 'always' &&
         !semanticCue(visibleWithoutGeo, {explicitPlace:hasExplicitGeoComment,checkPeople:mode === 'global'}) &&
         !semanticCue(progressionInput, {explicitPlace:hasExplicitGeoComment,checkPeople:mode === 'global'})) {
       const status = hasExplicitGeoComment ? 'passthrough_explicit_comment' : 'no_trigger';
@@ -1057,7 +1059,7 @@ export function createPreSendFastSemanticController({
         const state = tracker?.getState?.() || {};
         const chatId = currentChatKeyFromContext(ctx);
         const castState = state.chatId && state.chatId !== chatId ? {} : state;
-        const floors = semanticFloorContext({settings,mode,chat,userIdx,tracker,chatId});
+        const floors = semanticFloorContext({settings,mode,chat,userIdx,tracker,chatId,freeCalendar});
         const scope = semanticScope(mode,semanticUserText,progressionInput,castState);
         const referenceTexts = [...floors.texts,...floors.tags];
         if (scope.deep) {
@@ -1076,7 +1078,7 @@ export function createPreSendFastSemanticController({
           context: getContext,
           config: slotResolved.config,
           apiKey: slotResolved.apiKey,
-          messages: buildPreSendMessages({settings,mode,originalInput:semanticUserText,progressionInput,
+          messages: buildPreSendMessages({settings,mode,freeCalendar,originalInput:semanticUserText,progressionInput,
             activatedLore,databaseSummary,castState,candidates,floors,scope}),
           requireEndMarker: true,
           fetcher,

@@ -1,6 +1,7 @@
 // Phase 2 Author Workbench · Standard ZIP Packager/Unpacker, Flat ASCII WebP Helper & 4-Gate Preflight
 import { packSha256, packBase64 } from './region-pack-resources.js';
 import { validateContentFile } from './content-file.js';
+import { readPackAttributes } from './work-pack-attributes.js';
 import { validateComponentFile } from './portable-components.js';
 import { isOfficialPlaceNumber, isWorkPlaceId, isWorkExclusiveId } from './place-numbers.js';
 import { parseHumanConditionText, cleanLabelField, cleanProseBody, splitMultiValues, workbenchItemAnnotations } from './workbench-protocol.js';
@@ -549,6 +550,7 @@ export async function buildWorkZipBundle(rawDraft, { fetcher = globalThis.fetch,
   }
 
   const isStandalone = draft.packKind === 'standalone-board';
+  const attributes = readPackAttributes(draft);
   const effectiveMapId = isStandalone
     ? (draft.standaloneMapId || (draft.mapId && draft.mapId !== 'japan' ? draft.mapId : `${draft.authorId}-${draft.workId}`)).slice(0, 60)
     : (draft.mapId || 'japan');
@@ -665,6 +667,8 @@ export async function buildWorkZipBundle(rawDraft, { fetcher = globalThis.fetch,
       format: 'living-japan-map',
       schemaVersion: 1,
       packKind: 'standalone-board',
+      ...attributes,
+      workId: draft.workId,
       mapId: effectiveMapId,
       baseBoardId: 'standalone',
       mapName: draft.title,
@@ -683,6 +687,7 @@ export async function buildWorkZipBundle(rawDraft, { fetcher = globalThis.fetch,
     format: 'living-japan-author-places',
     schemaVersion: 2,
     packKind: 'board-addon',
+    ...attributes,
     targetBoardId: effectiveMapId,
     mapId: effectiveMapId,
     authorId: draft.authorId,

@@ -462,10 +462,23 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   function onLoreLoaded(sources) {
     const req = currentRequest;
+    const books = [sources?.globalLore, sources?.characterLore, sources?.chatLore, sources?.personaLore];
+    if (engine.data.workCalendarBase === 'free') {
+      for (const rows of books) {
+        if (!Array.isArray(rows)) continue;
+        for (const [index, entry] of rows.entries()) {
+          if (!entry || entry.disable) continue;
+          const mode = originalTimeMode(entry);
+          const template = mode === 'modern_epigraph' ? timeLocTemplates.stage_epigraph :
+            mode === 'modern_minimal' ? timeLocTemplates.stage_minimal : null;
+          if (template) rows[index] = {...entry, comment:template.title, content:template.content};
+        }
+      }
+    }
     if (!req || req.dryRun || req.outbound) return;
     // SillyTavern expands random epigraphs between loading a book and reporting its active entries.
     req.timeRuleSources = new Map();
-    for (const rows of [sources?.globalLore, sources?.characterLore, sources?.chatLore, sources?.personaLore]) {
+    for (const rows of books) {
       for (const entry of rows || []) {
         if (!entry?.world || entry.uid == null || entry.disable || !isManagedTimeRule(entry)) continue;
         const template = timeLocTemplates[originalTimeMode(entry)];
@@ -497,7 +510,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     }
   }
 
-  const calendarMode = request => request?.timeRuleMode || engine.data.boardCalendarMode ||
+  const calendarMode = request => engine.data.workCalendarBase === 'free' ? 'stage' :
+    request?.timeRuleMode || (engine.data.workCalendarBase === 'gregorian' ? 'modern' : engine.data.boardCalendarMode) ||
     (engine.data.isolatedBoardRuntime ? 'stage' : 'modern');
 
   function readTurnMaterials(payload, req) {

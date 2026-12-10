@@ -1242,7 +1242,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       const names = activationNames(row);
       const entry = { row, names };
       authorRows.set(entity.id, entry);
-      if (!row.authorSearchMatchesBase || row.personalEdited) {
+      if (!row.authorSearchMatchesBase || row.personalEdited || row.fictionalStageBoost) {
         entry.searchFields = prepareSearchFields(supplementFields(row, { includeActivationNames:true }));
         entry.contextFields = prepareSearchFields(supplementContextFields(row));
         append(authorByRegion, regionKey(row.regionCode), entry);
@@ -1542,8 +1542,8 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       pending.forEach(({entry},i)=>{entry.spatial=spatial[i] || {};});
     }
     for(const {entry,direct} of candidates){
-      if(baseline.length>=limit)break;
       const row=entry.row, extra=entry.spatial;
+      if(searchHiddenIds.has(row.id) || (baseline.length>=limit && !row.fictionalStageBoost))continue;
       if(direct || matchesPreparedSearchFields(entry.searchFields,tokens,[...entry.contextFields,...(extra?.context||[])],requiredOwn)){
         seen.add(row.id);baseline.push(extra?.hasChildren ? {...row,hasChildren:true} : row);
         if (direct && (row.id===exactWorkId || exactWorkName && entry.names.includes(exactWorkName))) exactAuthorMatches.add(row.id);
@@ -1558,6 +1558,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       if (!entity || regionCode && regionCode !== '00' && !(viewRegions || [regionKey(regionCode)]).includes(entity.regionCode)) continue;
       if (categoryId ? matches(entity) : await matchesEditedSearch(entity,query,requiredOwn)) { seen.add(entity.id); baseline.push(entity); }
     }
+    baseline.sort((a,b) => Number(!!b.fictionalStageBoost)-Number(!!a.fictionalStageBoost));
     const visible=await Promise.all(baseline.slice(0,limit).map(row=>isolated.get(row.id) || (row.isAdministrative ? withAdminReference(row) : row)));
     return visible.map(entity => ({ id: entity.id, name: entity.name, type: entity.displayType || entity.type, regionCode: entity.regionCode,
       ...(exactAuthorMatches.has(entity.id) ? {exactAuthorMatch:true} : {}),
@@ -2653,7 +2654,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     availability: code => { const spec=[...(index?.views || []),...(index?.regions || [])].find(row=>row.code===String(code)); return {available:spec?.available !== false,packageId:spec?.packageId || index?.regionPackageIds?.[String(code)]}; },
     get unassignedId() { return unassignedId; }, unassignedFor,
     castPathRevision: () => [activeCode, supplementVersion, favoriteRevision, hiddenSignature].join('/'),
-    get: getEntity, related, relatedDisplay, relatedPage, relatedDisplayRevision:rankingRevision, rankingRevision, setPlaceRankSource(source){rankSource=source;rankSourceVersion=null;}, setPersonalPlaces, personalIds,
+    get: getEntity, isPlaceHidden:id=>searchHiddenIds.has(id), related, relatedDisplay, relatedPage, relatedDisplayRevision:rankingRevision, rankingRevision, setPlaceRankSource(source){rankSource=source;rankSourceVersion=null;}, setPersonalPlaces, personalIds,
     setAuthorPlaces(rows, withdrawnIds = [], aliases = {}, { previewOnly = false } = {}) {
       activeWorkAliases = aliases;
       const previousWithdrawals = new Set(withdrawnPlaces);
@@ -2818,7 +2819,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
         // Older private records can have registered aliases without a name-surface version.
         found.set(node.id,{...saved,nameSurfaceVersion:1,unassigned:node.unassigned});
       }
-      return [...found.values()];
+      return [...found.values()].filter(row => !searchHiddenIds.has(row.id));
     }, landOverview: () => run('landOverview'), adminBoundary: id => run('adminBoundary', id),
     livingAreaBoundary, hasLivingAreaBoundaryPart, livingAreaDirectory,
     initialRegionCode: () => index?.defaultView || 'metro',

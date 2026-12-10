@@ -1812,6 +1812,10 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   });
 
   async function commonChange(key, value) {
+    if (key === 'preSendSemanticMode') {
+      await saving(() => setWorkSemanticMode(store, value, content.ownerDocument.defaultView), '设置已即时生效');
+      return;
+    }
     if (key === 'interfaceMode') {
       try { if (await changeInterfaceMode(ui, value, requestLeave)) message('界面模式已保存'); }
       finally { render(true); }
@@ -2467,3 +2471,4 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   if (renderInitially) render();
   return { render, requestLeave, openTab, destroy, hasUnsaved, activateLayout, suspendLayout, quotaEditsForScene };
 }
+import { setWorkSemanticMode } from '../src/work-calendar.js';

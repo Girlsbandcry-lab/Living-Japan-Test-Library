@@ -111,15 +111,20 @@ function limited(value, min, max, fallback) {
 }
 
 // LJ-PRESEND-SEMANTIC: the independent task receives only the selected floor windows and this turn's rendered lore.
-export function semanticFloorContext({settings,mode,chat,userIdx,tracker,chatId}) {
+export function semanticFloorContext({settings,mode,chat,userIdx,tracker,chatId,freeCalendar}) {
   const recent = limited(settings.preSendRecentFloors,0,5,2);
   const tagDepth = mode === 'global' ? limited(settings.preSendTagFloors,5,8,6) : 0;
   const texts = [], tags = [];
+  let stageTime = '';
   for (let i=userIdx-1; i>=0 && (texts.length<recent || tags.length<tagDepth); i--) {
     const row = chat[i];
     const floor = readStoryFloor(row);
     if (!floor) continue;
     const {role,text} = floor;
+    if (freeCalendar && !stageTime && role === 'assistant') {
+      const clean = maskTimeLocChapters(stripReasoningBlocks(text));
+      stageTime = structuredSceneFields(clean).findLast(field => field.kind === 'time')?.value || '';
+    }
     const label = '第'+(i+1)+'楼 · '+(role === 'user' ? '玩家' : '正文');
     if (texts.length < recent) {
       const display = row.extra?.display_text;
@@ -131,14 +136,15 @@ export function semanticFloorContext({settings,mode,chat,userIdx,tracker,chatId}
       if (facts) tags.unshift('['+label+']\n'+facts);
     }
   }
-  return {texts,tags};
+  return {texts,tags,stageTime};
 }
 
-export function buildPreSendMessages({settings,mode,originalInput,progressionInput,activatedLore,databaseSummary,
+export function buildPreSendMessages({settings,mode,freeCalendar,originalInput,progressionInput,activatedLore,databaseSummary,
   castState,candidates,floors,scope}) {
   const materials = [];
   function add(title,value) {if (value) materials.push('【'+title+'】\n'+value);}
-  add('当前已确认故事时空',[castState.timeWeatherSummary || castState.clockLabel,
+  if (freeCalendar) add('作品历法','沿用故事自己的纪年、日期和时段，保留专名。根据已给出的换算规则推进时间；没有依据时保留原有精度。');
+  add('当前已确认故事时空',[(freeCalendar && floors.stageTime) || castState.timeWeatherSummary || castState.clockLabel,
     castState.fullStageLabel || castState.mainLocationLabel || castState.mainPlace?.name].filter(Boolean).join('\n'));
   add('近期可见原文',floors.texts.join('\n\n'));
   if (mode === 'global') {

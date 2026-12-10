@@ -187,7 +187,9 @@ export function createAnchorWorkflow({
             }
           }
         }
-        if (matched) modalState.selectedScopeIds.add(matched);
+        const stages = allScopes.filter(scope => scope.stage);
+        if (stages.length) stages.forEach(scope => modalState.selectedScopeIds.add(scope.id));
+        else if (matched) modalState.selectedScopeIds.add(matched);
         else if (allScopes[0]) modalState.selectedScopeIds.add(allScopes[0].id);
       }
       if (!sameChat) await refreshScopedLargeAreas();

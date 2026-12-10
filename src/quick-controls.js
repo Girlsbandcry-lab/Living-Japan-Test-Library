@@ -316,12 +316,13 @@ export function mountQuickControls(menu, {
     } else if (row.dataset.setting) {
       const key = row.dataset.setting;
       const value = row.getAttribute('aria-checked') !== 'true';
+      if (key === 'preSendFastSemanticEnabled') {
+        void save(key, value, () => setWorkSemanticMode(store, value ? 'light' : 'off', doc.defaultView));
+        return;
+      }
       void save(key, value, () => update(settings => {
         if (key.startsWith('layer:')) (settings.layers ||= {})[key.slice(6)] = value;
-        else if (key === 'preSendFastSemanticEnabled') {
-          settings.preSendSemanticMode = value ? 'light' : 'off';
-          settings[key] = value;
-        } else settings[key] = value;
+        else settings[key] = value;
       }));
     }
   }
@@ -385,3 +386,4 @@ export function mountQuickControls(menu, {
     },
   };
 }
+import { setWorkSemanticMode } from './work-calendar.js';

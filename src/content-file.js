@@ -188,6 +188,8 @@ const authorPlace = record(
 const switches = record({ TN: boolean, EX: boolean, IN: boolean, EV: boolean });
 const packScope = {
   packKind: { enum: ['board-addon', 'standalone-board'] },
+  calendarBase: { enum: ['gregorian', 'free'] },
+  fictionalStageBoost: boolean,
   targetBoardId: identifier,
   requiredRegionPackIds: list(identifier),
 };
@@ -267,6 +269,7 @@ export const mapFileSchema = {
       $schema: text,
       format: { const: 'living-japan-map' },
       ...packScope,
+      workId: identifier,
       schemaVersion: { const: 1 },
       mapId: identifier,
       baseBoardId: identifier,

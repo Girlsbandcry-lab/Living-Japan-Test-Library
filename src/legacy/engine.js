@@ -15,7 +15,7 @@ import { selectMaterialFragments, MATERIAL_ANY_REGION_ID, isPlaceBodyPackage } f
 import { createLivingAreaExpansion, renderLivingAreaExpansion, placeOwnBodyBlockReason, placeTextGroupBlockReason, placeTextAdminPath, administrativePlaceGroupId, blockedPlaceDiagnostics, placeChannelLayer } from '../living-area-expansion.js';
 import { normalizeTnAutoRegional, renderRegionalTn } from '../tn-auto-regional.js';
 import { isNatureKeyword, natureKeywordOccurrenceAllowed } from '../tn-nature-keywords.js';
-import { flattenPromptProse, promptItemLine, promptItemTitle, promptObject, promptSection } from '../prompt-prose.js';
+import { fictionalStageSection, flattenPromptProse, promptItemLine, promptItemTitle, promptObject, promptSection } from '../prompt-prose.js';
 import { formatPlaceReference, placeIntroduction, placeReferenceType } from '../place-metadata.js';
 import { normalizePlaceExpansion } from '../place-expansion-options.js';
 import { canonicalPlaceContext, placeDistrictContexts, placeIdentityIds, placeParentContexts } from '../place-identities.js';
@@ -1185,11 +1185,20 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
 
   function storyDayFloors(entries) {
     const floors = [];
-    let date = null, dateEntry = null, year = null, dayGroup = 0;
+    let date = null, dateEntry = null, year = null, dayGroup = 0, stageTimeLabel = '';
     for (let i = entries.length - 1; i >= 0; --i) {
-      const entry = entries[i], text = normalizeText(entry.text);
+      const entry = entries[i], text = DATA.workCalendarBase === 'free' ? String(entry.text || '') : normalizeText(entry.text);
       const fields = structuredSceneFields(text);
       const timeFields = fields.filter(field => field.kind === 'time');
+      if (DATA.workCalendarBase === 'free') {
+        const declared = timeFields.at(-1)?.value.trim();
+        if (declared && declared !== stageTimeLabel) {
+          stageTimeLabel = declared;
+          ++dayGroup;
+        }
+        floors.push({entry,text,fields,timeFields,start:0,dayGroup,stageTimeLabel});
+        continue;
+      }
       const preferredMarks = timeFields.flatMap(field => dateCandidates(field.value, true, true).map(mark =>
         ({...mark, index:mark.index + field.valueStart, end:mark.end + field.valueStart})));
       const marks = preferredMarks.length ? preferredMarks : dateCandidates(text, true);
@@ -1228,6 +1237,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     const floors = storyDayFloors(entries);
     const latest = floors[0];
     const state = {date:latest?.date ?? null, weekday:null, timeRange:null, clockEndpoint:null, weather:null};
+    if (latest?.stageTimeLabel) state.stageTimeLabel = latest.stageTimeLabel;
     const sources = {};
     if (state.date) sources.date = latest.dateEntry;
     const dayEntries = [];
@@ -1333,6 +1343,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   }
 
   function plannedStoryTime(entries) {
+    if (DATA.workCalendarBase === 'free') return null;
     const current = entries[0];
     if (current?.source !== 'current_user') return null;
     const marks = storyDatesIn(current.text);
@@ -2323,6 +2334,10 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       return explicitParents.get(match);
     }
     const compareLocationPriority = (left, right) => {
+      if (left.entry === right.entry && left.position === right.position && left.triggerEnd === right.triggerEnd) {
+        const stageFirst = Number(!!right.item.fictionalStageBoost) - Number(!!left.item.fictionalStageBoost);
+        if (stageFirst) return stageFirst;
+      }
       if (left.entry === right.entry && Boolean(left.declaredFullName) !== Boolean(right.declaredFullName)) {
         const explicit = left.declaredFullName ? left : right, other = left.declaredFullName ? right : left;
         const laterScene = administrative.startsNewAddress(explicit.entry, explicit.triggerEnd, other.position, true);
@@ -2380,7 +2395,9 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         paired.push(match);
         continue;
       }
-      const pairing = declaredPairs.get(match) || administrative.pair(match.item, match.entry, match.position, match.triggerEnd, match);
+      const pairing = match.item.fictionalStageBoost
+        ? administrative.pair(match.item, match.entry, match.position, match.triggerEnd, {...match, allowDeclaredName:true})
+        : declaredPairs.get(match) || administrative.pair(match.item, match.entry, match.position, match.triggerEnd, match);
       if (pairing.ignored) { ignored.add(match); continue; }
       if (pairing.matched) {
         match.administrativePair = pairing;
@@ -2989,6 +3006,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
                   return dx * dx + dy * dy;
                 };
                 pool.sort((a, b) => {
+                  const stageFirst = Number(!!b.fictionalStageBoost) - Number(!!a.fictionalStageBoost);
+                  if (stageFirst) return stageFirst;
                   const bodyDiff = Number(hasUniqueProse(b)) - Number(hasUniqueProse(a));
                   if (bodyDiff !== 0) return bodyDiff;
                   const favDiff = Number(isStarredPlace(b)) - Number(isStarredPlace(a));
@@ -3082,11 +3101,11 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       }
     }
     for (const list of derivedAreaBuckets.values()) {
-      list.sort(compareAreaStemCandidates);
+      list.sort((a,b) => Number(!!b.item.fictionalStageBoost) - Number(!!a.item.fictionalStageBoost) || compareAreaStemCandidates(a,b));
       const top = list[0];
       if (list.length > 1) {
         const second = list[1];
-        const tied = top.stemKind === second.stemKind &&
+        const tied = Boolean(top.item.fictionalStageBoost) === Boolean(second.item.fictionalStageBoost) && top.stemKind === second.stemKind &&
           top.item.livingAreaRole === second.item.livingAreaRole &&
           top.hasProse === second.hasProse &&
           top.isStarred === second.isStarred;
@@ -4051,7 +4070,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         }
         state = timeResult.state;
         restoredTimeState = state;
-        if (hasEventVenueFragments()) eventTimeState = options?.timeNodeState || (timeNodes.length ? eventCalendarState(timeResult,timeEntries.slice(1)) : eventCalendarState(timeResult, timeEntries));
+        if (DATA.workCalendarBase !== 'free' && hasEventVenueFragments()) eventTimeState = options?.timeNodeState || (timeNodes.length ? eventCalendarState(timeResult,timeEntries.slice(1)) : eventCalendarState(timeResult, timeEntries));
         if (selectedWeather && eventTimeState) eventTimeState.weather = state.weather;
         diagnostics.restoredStoryState = clone(state);
         var calendarSegment = findCalendarSegment(state.date);
@@ -4466,6 +4485,21 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       });
     }
     const exclusiveOwnerIds = new Set(directActivePlaceIdSet);
+    if (!calendarSandbox && DATA.workCalendarBase === 'free' && settings.preSendSemanticMode === 'off') {
+      const resident = unique.filter(item => item.placeId && !item.materialFragmentId && !item.materialAnchor &&
+        directActivePlaceIdSet.has(canonicalDirectId(item.placeId)) && !hiddenOwnPackage(item));
+      if (bodyPlan) return {packageIds:resident.map(item => item.id)};
+      const packages = resident.filter(item => String(item.body || '').trim());
+      const written = new Set(packages.map(item => canonicalDirectId(item.placeId)));
+      const own = (livingExpansion?.entries || []).filter(({entity,showPlaceText}) => showPlaceText &&
+        !written.has(entity.id) && !isHiddenPlace(entity.id, settings.hiddenPlaceIds, DATA))
+        .map(({entity}) => ({name:entity.name || entity.label, summary:placeIntroduction(entity, DATA)}));
+      diagnostics.injectedPackages = packages.map(item => matchSummary(matchDetails[item.id] || {item}));
+      diagnostics.livingAreaExpansion = {directPlaceIds:[...directActivePlaceIdSet]};
+      const prompt = assemblePrompt(packages, settings.wrapperMode, [], {own}, null, null, settings.hiddenPlaceIds,
+        [], settings.wrappers, settings.wrapperProfiles);
+      return {prompt:outputTextForScript(prompt,settings),packages,packageIds:packages.map(item => item.id),diagnostics};
+    }
     for (const context of livingExpansion?.materialContexts || []) {
       if (context.attachedOnly && !context.climateOnly) exclusiveOwnerIds.add(context.entity.id);
     }
@@ -4754,7 +4788,13 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       const row = typeof item === 'string' ? {name:item} : item;
       return '  - ' + formatPlaceReference(row, row.summary);
     }).join('\n'));
+    const hidden = new Set(hiddenPlaceIds || []);
+    const stageSection = fictionalStageSection(DATA.fictionalStages, node => {
+      if (hidden.size && isHiddenPlace(node.id, hidden, DATA)) return '';
+      return canonicalPlaceContext(node.id, DATA)?.name || node.name;
+    });
     const sections = [
+      stageSection,
       ...[...climate].map(([region, rows]) => promptSection('时令与气候' + (region ? '（' + region + '）' : ''), [renderRegionalTn(rows, library)])),
       promptSection('地点详情', main), promptSection('关联街区与周边', nearby), promptSection('节俗与活动参考', [...events, ...timeSections]),
     ].filter(Boolean);

@@ -108,6 +108,8 @@ async function loadZipWorkBundle(ui, zipFile) {
 
     const mapPre = await library.inspectInstall(mapFile);
     const plPre = placesFile ? await library.inspectInstall(placesFile) : null;
+    const pairedWorkId = !mapFile.workId && placesFile?.mapId === targetMapId && placesFile.authorId === mapFile.authorId
+      ? placesFile.workId : undefined;
 
     if (mapPre.duplicate && (!plPre || plPre.duplicate)) {
       const dupChoice = await ui.ask({
@@ -119,6 +121,7 @@ async function loadZipWorkBundle(ui, zipFile) {
         ],
       });
       if (dupChoice === 'switch' && library.selectBoard) {
+        if (pairedWorkId) await library.install(mapFile, {pairedWorkId});
         if (placesFile) {
           const en = await confirmAddonChange(ui, options => library.setWorkEnabled(targetMapId, placesFile.authorId, placesFile.workId, true, options));
           if (en === null) return;
@@ -155,11 +158,11 @@ async function loadZipWorkBundle(ui, zipFile) {
       allowSameVerOverwrite = true;
     }
 
-    if (!mapPre.duplicate) {
+    if (!mapPre.duplicate || pairedWorkId) {
       const mapOpts = allowSameVerOverwrite && mapPre.sameVersionModified
         ? { allowOverwriteSameVersion: true, expectedSameVersionHash: mapPre.currentHash }
         : {};
-      await library.install(mapFile, mapOpts);
+      await library.install(mapFile, {...mapOpts, pairedWorkId});
     }
 
     if (placesFile && !plPre?.duplicate) {

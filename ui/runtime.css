@@ -5473,6 +5473,11 @@ dialog.lj-dialog.lj-installed-works[open]{width:min(520px,calc(100vw - 18px));ma
 .lj-work-map label{display:grid;flex:1;min-width:min(100%,116px);font-size:12px;color:var(--muted)}
 .lj-work-map select{margin:3px 0 0;color:var(--ink);background:var(--surface-alt)}
 .lj-work-choices{display:grid;gap:3px}
+.lj-work-item{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
+.lj-work-item>.lj-work-switch{flex:1 1 14em;min-width:0}
+.lj-work-boost{display:inline-flex;align-items:center;gap:5px;min-height:38px;color:var(--ink);font-size:12px;cursor:pointer}
+.lj-work-boost input{margin:0;accent-color:var(--accent)}
+@media(pointer:coarse){.lj-work-boost{min-height:44px}}
 .lj-work-family{display:grid;min-width:0;gap:3px;margin:4px 0;padding:2px 8px 6px;border:1px solid var(--line);border-radius:7px}
 .lj-work-family legend{padding:0 4px;color:var(--muted);font-size:12px}
 .lj-work-switch{display:flex;align-items:center;min-height:38px;gap:8px;padding:3px 5px;border-radius:5px;cursor:pointer}

@@ -73,3 +73,23 @@ export function promptSection(title, blocks) {
   const content = blocks.filter(Boolean).join('\n\n');
   return content ? '## ' + title + '\n' + content : '';
 }
+
+export function fictionalStageSection(stages, visibleName) {
+  const lines = [];
+  for (const stage of stages || []) {
+    const groups = [];
+    for (const root of stage.roots) {
+      const area = visibleName(root), venues = [];
+      for (const child of root.children) {
+        const name = visibleName(child);
+        if (name) venues.push(name);
+        if (venues.length === 3) break;
+      }
+      if (!area && !venues.length) continue;
+      groups.push(area && venues.length ? area + '（' + venues.join('、') + '）' : area || venues.join('、'));
+      if (groups.length === 6) break;
+    }
+    if (groups.length) lines.push('《' + stage.title + '》 ' + groups.join('、'));
+  }
+  return lines.length ? '## 架空舞台\n' + lines.join('\n') : '';
+}

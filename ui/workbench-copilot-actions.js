@@ -331,6 +331,14 @@ export function createWorkbenchCopilot({
 
   function bindAiSurveyEvents(host) {
     bindSharedWorldbookAndConnectionControls(host);
+    host.querySelector('[data-wb-calendar-base]')?.addEventListener('change', event => {
+      currentDraft().calendarBase = event.target.value;
+      markDirty();
+    });
+    host.querySelector('[data-wb-fictional-boost]')?.addEventListener('change', event => {
+      currentDraft().fictionalStageBoost = event.target.checked;
+      markDirty();
+    });
     if (!catalogRead) catalogRead=listAllPackTitlesOnly().then(packs=>{surveyCatalog=packs;});
     catalogRead.then(()=>{if (state.aiSubMode==='survey') updateRequestSources(host,'survey');});
     for (const control of host.querySelectorAll('input[data-ai-inp], input.wb-q-theme, input[name="wbSurveyPackKind"], input[name="wbSurveyScale"]')) {

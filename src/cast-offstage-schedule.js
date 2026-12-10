@@ -42,10 +42,10 @@ export function lastCastAssessment(chat, floorIndex, previousText) {
   return null;
 }
 
-export function offstageTrigger({assessment, interval, previousRows, anchors, tracked, narrative, before, after}) {
+export function offstageTrigger({assessment, interval, previousRows, anchors, tracked, narrative, before, after, inferProgression = true}) {
   if (!assessment || !previousRows.length) return 'initial';
-  if (timeChanged(before, after)) return 'period';
-  if (Number(interval) === 6 && assessment.turns + 1 >= 6) return 'six_turns';
+  if (inferProgression && timeChanged(before, after)) return 'period';
+  if (inferProgression && Number(interval) === 6 && assessment.turns + 1 >= 6) return 'six_turns';
   const sentences = narrative.split(/[。！？!?；;\n]|然而|但是|可是|这时/u);
   const registered = new Map();
   for (const row of [...(anchors || []), ...(tracked || []), ...previousRows]) {

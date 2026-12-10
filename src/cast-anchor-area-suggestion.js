@@ -1,3 +1,4 @@
+import { stagePlanningInstructions } from './cast-anchor-stage-priority.js';
 import { buildTaskMessages, worldbookFramePart } from './sub-api-preset-frame.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
@@ -80,7 +81,8 @@ export { aiQuickClassifyWorldbookEntries } from './worldbook-categories.js';
 export function formatSelectedLargeAreasCatalog(areas = []) {
   return (Array.isArray(areas) ? areas : []).map(a => {
     const sum = String(a.summary || a.hint || '').trim();
-    return sum ? `${a.code} | ${a.label} | ${sum}` : `${a.code} | ${a.label}`;
+    const label = (a.stageTitle ? '【优先舞台·' + a.stageTitle + '】' : '') + a.label;
+    return sum ? `${a.code} | ${label} | ${sum}` : `${a.code} | ${label}`;
   }).join('\n');
 }
 
@@ -332,7 +334,7 @@ export function buildAreaSuggestionMessages(input) {
   const dossier = steppedDossierParts(input);
   const areaCatalogText = formatSelectedLargeAreasCatalog(input.selectedAreas);
   return buildTaskMessages({
-    settings:input.settings, instructions:taskSystemPrompt(input.settings,'castAreas'), includeStory:input.includeStory,
+    settings:input.settings, instructions:stagePlanningInstructions(taskSystemPrompt(input.settings,'castAreas'),input.selectedAreas || []), includeStory:input.includeStory,
     materials:[...dossier, '【所选范围大生活带目录（含一句话介绍）】\n' + areaCatalogText],
     command:['请按本次目录为所选人物推荐片区。',input.userHint].filter(Boolean).join('\n'),
   });

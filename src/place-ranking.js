@@ -103,7 +103,7 @@ export function createPlaceRank(context={}, query='',categoryId=''){
     const demote=settings.peerQuotaScene==='uniform' && chain && !intentional;
     const stationName=context.placePicker && railway && search && foldedName(name).replace(/站$/u,'')===search;
     const exact=named?0:context.placePicker && !stationName ? 2 : 1;
-    const rank={exact,direct:directTier(e,meta,administrative || Boolean(area)),structure,star,word,quota:quotas.get(type),demote:+demote,name:nameKey(name),id:String(id||'')};
+    const rank={stagePriority:search && e.fictionalStageBoost ? 1 : 0,exact,direct:directTier(e,meta,administrative || Boolean(area)),structure,star,word,quota:quotas.get(type),demote:+demote,name:nameKey(name),id:String(id||'')};
     if(context.placePicker){
       const own=search && [name,...(e.searchAliases || [])].some(value=>foldedName(value).includes(search));
       rank.stationName=stationName;
@@ -117,7 +117,7 @@ export function createPlaceRank(context={}, query='',categoryId=''){
     if(!rows.has(item))rows.set(item,key(item));
     return rows.get(item);
   }
-  const compare=(a,b)=>a.exact-b.exact || (context.placePicker && a.pickerLead-b.pickerLead) || a.direct-b.direct || a.structure-b.structure || a.star-b.star || a.word-b.word || b.quota-a.quota || a.demote-b.demote;
+  const compare=(a,b)=>b.stagePriority-a.stagePriority || a.exact-b.exact || (context.placePicker && a.pickerLead-b.pickerLead) || a.direct-b.direct || a.structure-b.structure || a.star-b.star || a.word-b.word || b.quota-a.quota || a.demote-b.demote;
   const natural=(a,b)=>compareKeys(a.name,b.name) || (a.id<b.id?-1:a.id>b.id?1:0);
   return {prepare,compare,natural,sort(items){const keyed=Array.from(items,item=>({item,k:prepare(item)}));keyed.sort((a,b)=>compare(a.k,b.k)||natural(a.k,b.k));return keyed.map(v=>v.item);}};
 }

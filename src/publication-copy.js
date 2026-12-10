@@ -106,6 +106,8 @@ export async function copyPublications({
   } : null);
   const mapFile = mapHeader ? structuredClone({
     ...mapHeader, mapId, authorId, mapName: target.mapName ?? mapHeader.mapName,
+    ...(sourceWork && sourceMap?.workId === sourceWork.workId && sourceMap.authorId === sourceWork.authorId
+      ? {workId:target.workId ?? sourceWork.workId} : {}),
     version: target.mapVersion ?? 1, places: mapParents(ground, writing, needed),
   }) : null;
   const workRows = [];

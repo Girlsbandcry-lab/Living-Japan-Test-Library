@@ -124,6 +124,28 @@ test('实发巡检使用本轮激活的历法，未激活和上一轮的书不�
   }
 });
 
+test('启用自由历法作品时只替换本次宿主扫描的内置时间规则，停用后自动恢复', async () => {
+  const h = await host();
+  const originals = ['modern_minimal','modern_epigraph'].map((mode, uid) => ({
+    world:'舞台书', uid, ...{comment:timeLocTemplates[mode].title,content:timeLocTemplates[mode].content},
+  }));
+  const edited = {...originals[0],uid:7,content:originals[0].content + '\n作者自己的要求。'};
+  try {
+    for (const base of ['free','gregorian']) {
+      h.session.engine.data.workCalendarBase = base;
+      await h.start();
+      const sources = {characterLore:[...originals,edited]};
+      h.emit('WORLDINFO_ENTRIES_LOADED',sources);
+      assert.deepEqual(sources.characterLore.slice(0,2).map(row=>row.content),
+        (base==='free'?['stage_minimal','stage_epigraph']:['modern_minimal','modern_epigraph']).map(mode=>timeLocTemplates[mode].content));
+      assert.equal(sources.characterLore[2],edited);
+      h.emit('WORLD_INFO_ACTIVATED',sources.characterLore);
+      h.send(); h.received(); await h.end();
+      assert.equal(h.record().diagnostics.calendarMode,base==='free'?'stage':'modern');
+    }
+  } finally {h.session.stop();}
+});
+
 test('酒馆抽出题记后，按本轮实际激活的书与条目识别历法', async () => {
   const h = await host();
   const row = (mode, world) => ({

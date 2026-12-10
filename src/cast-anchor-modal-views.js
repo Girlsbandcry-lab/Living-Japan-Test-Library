@@ -361,6 +361,8 @@ export function createAnchorViews({
     const filtered = allScopes
       .filter(s => !q || `${s.name} ${s.groupName}`.toLowerCase().includes(q))
       .sort((a, b) => {
+        const stageFirst = Number(!!b.stage) - Number(!!a.stage);
+        if (stageFirst) return stageFirst;
         const pinDiff = Number(pinnedSet.has(b.id)) - Number(pinnedSet.has(a.id));
         if (pinDiff !== 0) return pinDiff;
         if (sortMode === 'phonetic_asc') return comparePhoneticHeadNames(a.name, b.name, 'asc');

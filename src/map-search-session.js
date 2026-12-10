@@ -132,7 +132,7 @@ export function createMapSearchSession({ scan, formatItem = item => item, positi
     job.viewCenter = priorityBounds && [(priorityBounds[0]+priorityBounds[2])/2,(priorityBounds[1]+priorityBounds[3])/2];
     const ranker = job.ranker;
     const venueFirst=rankContext?.queryIntent?.venueFirst;
-    job.order = createPagedPlaceOrder((a,b) => (venueFirst && a.rank.direct-b.rank.direct) || a.band-b.band || ranker.compare(a.rank,b.rank) || a.distance-b.distance || ranker.natural(a.rank,b.rank));
+    job.order = createPagedPlaceOrder((a,b) => b.rank.stagePriority-a.rank.stagePriority || (venueFirst && a.rank.direct-b.rank.direct) || a.band-b.band || ranker.compare(a.rank,b.rank) || a.distance-b.distance || ranker.natural(a.rank,b.rank));
     jobs.set(job.queryId, job); current.set(requestScope, job);
     function rememberComplete() {
       const { items, positions, located, unlocated, boundaryCount, displayAnchorCount, regionCounts, sourceCounts,
@@ -160,7 +160,10 @@ export function createMapSearchSession({ scan, formatItem = item => item, positi
     }
     for (const item of supplemental) add(job, item);
     counts.scanStarts++; emit(job, 'started', { query: job.query, region: regionCode, complete: false, total: null });
-    const started = performance.now(); job.started = started; publishPreview(job);
+    const started = performance.now(); job.started = started;
+    const stages = supplemental.filter(item => job.ranker.prepare(item).stagePriority);
+    if (stages.length) previewExact(job, stages);
+    publishPreview(job);
     previewExact(job, supplemental.filter(item => item.exactAuthorMatch || normalize(item.name) === normalize(job.query)));
     Promise.resolve().then(async () => {
       if (job.controller.signal.aborted) return;

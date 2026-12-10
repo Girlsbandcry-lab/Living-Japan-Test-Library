@@ -93,13 +93,17 @@ export async function openLocalWorkPanel(ui) {
     const { groups, stack } = describeInstalledWorks(map);
     const mapOptions = maps.map(item => `<option value="${esc(item.mapId)}" ${item === map ? 'selected' : ''}>${esc(item.name || item.mapId)}</option>`).join('');
     const geometries = (map?.geometries || []).map(item => `<option value="${esc(item.authorId)}" ${item.authorId === map.mapSelection?.authorId ? 'selected' : ''}>${esc(item.authorId)}</option>`).join('');
+    const boostControl = (key, checked, title) => `<label class="lj-work-boost"><input type="checkbox" data-installed-boost="${esc(key)}" aria-label="${esc(title)} · 架空包（自动提权）" ${checked ? 'checked' : ''} ${state.busy ? 'disabled' : ''}>架空包（自动提权）</label>`;
+    const geometry = map.activeGeometry;
+    const separateGeometry = geometry && !map.works?.some(row => row.authorId === geometry.authorId && row.workId === geometry.workId);
+    const mapBoost = separateGeometry ? boostControl(JSON.stringify([geometry.authorId,null]),geometry.fictionalStageBoost,map.name) : '';
     const controls = mapOptions && (maps.length > 1 || geometries || map.mapId !== current) ?
       `<div class="lj-work-map"><label>地图<select data-installed-map>${mapOptions}</select></label>${geometries ? `<label>地图底图<select data-installed-geometry><option value="">默认底图</option>${geometries}</select></label>` : ''}${map.boardAvailable === false ? '<button type="button" class="lj-button" data-installed-board-management>管理母板块</button>' : map.mapId !== current ? '<button type="button" class="lj-button" data-installed-open-map>打开此地图</button>' : ''}</div>` : '';
     const list = groups.map((group, number) => {
       const inputs = group.rows.map(row => {
         const title = esc(row.title || row.workId), key = esc(row.key);
         const disabled = (row.bundled && row.enabled) || state.busy || map.boardAvailable===false || row.packKind==='standalone-board';
-        return `<label class="lj-work-switch"><input type="${group.exclusive ? 'radio' : 'checkbox'}" name="lj-work-family-${number}" data-installed-work="${key}" ${row.enabled ? 'checked' : ''} ${disabled ? 'disabled' : ''} ${row.bundled ? 'data-installed-bundled' : ''}><span><strong>${title}</strong><small>${row.bundled ? '官方内置 · ' : ''}${esc(row.authorId)} · 第 ${esc(row.version)} 版</small></span></label>`;
+        return `<div class="lj-work-item"><label class="lj-work-switch"><input type="${group.exclusive ? 'radio' : 'checkbox'}" name="lj-work-family-${number}" data-installed-work="${key}" ${row.enabled ? 'checked' : ''} ${disabled ? 'disabled' : ''} ${row.bundled ? 'data-installed-bundled' : ''}><span><strong>${title}</strong><small>${row.bundled ? '官方内置 · ' : ''}${esc(row.authorId)} · 第 ${esc(row.version)} 版</small></span></label>${row.bundled ? '' : boostControl(row.key,row.fictionalStageBoost,row.title || row.workId)}</div>`;
       }).join('');
       const active = group.rows.find(row => row.enabled);
       const off = group.exclusive && !group.bundled && active ? `<button type="button" class="lj-button lj-work-group-off" data-installed-off="${esc(active.key)}" ${state.busy ? 'disabled' : ''}>停用同族</button>` : '';
@@ -127,7 +131,7 @@ export async function openLocalWorkPanel(ui) {
       return `<div>缺「${esc(name)}」 <button type="button" class="lj-button" data-installed-region-pack="${esc(id)}">${action}</button></div>`;
     }).join('');
     const notes = messages.map(message => `<div>${esc(message)}</div>`).join('') + links;
-    body.innerHTML = `${controls}<div class="lj-work-notice" role="status" ${notes ? '' : 'hidden'}>${notes}</div><div class="lj-work-choices">${list}</div>${order}`;
+    body.innerHTML = `${controls}${mapBoost}<div class="lj-work-notice" role="status" ${notes ? '' : 'hidden'}>${notes}</div><div class="lj-work-choices">${list}</div>${order}`;
   }
 
   const update = async action => {
@@ -151,6 +155,7 @@ export async function openLocalWorkPanel(ui) {
     draw(await library.list());
     body.scrollTop = scroll;
     if (focus?.dataset?.installedWork) body.querySelector(`[data-installed-work="${CSS.escape(focus.dataset.installedWork)}"]`)?.focus({ preventScroll: true });
+    if (focus?.dataset?.installedBoost) body.querySelector(`[data-installed-boost="${CSS.escape(focus.dataset.installedBoost)}"]`)?.focus({ preventScroll: true });
   };
   (state.listeners ||= new Set()).add(repaint);
   const detach = () => state.listeners.delete(repaint);
@@ -171,6 +176,10 @@ export async function openLocalWorkPanel(ui) {
       return update(() => library.setMapGeometry ? library.setMapGeometry(mapId, value || null) : library.select(mapId, value || null, null));
     }
     if ('installedBundled' in dataset && library.useBundledWork) return update(() => library.useBundledWork(state.mapId));
+    if ('installedBoost' in dataset) {
+      const [authorId,workId] = JSON.parse(dataset.installedBoost);
+      return update(() => library.setStageBoost(state.mapId,authorId,workId,checked));
+    }
     if ('installedWork' in dataset) {
       const [authorId, workId] = JSON.parse(dataset.installedWork);
       const mapId = state.mapId;

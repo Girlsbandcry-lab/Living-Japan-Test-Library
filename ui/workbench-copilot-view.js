@@ -71,6 +71,15 @@ export function createWorkbenchCopilotView({
                     <input type="text" data-ai-inp="workId" value="${esc(draft.workId)}" placeholder="例：hakone-villa" style="width:100%;" />
                   </label>
                 </div>
+                <div class="wb-pack-attributes">
+                  <label><span class="wb-label">历法基底</span>
+                    <select data-wb-calendar-base>
+                      <option value="gregorian" ${draft.calendarBase === 'free' ? '' : 'selected'}>现代／近代（使用公历）</option>
+                      <option value="free" ${draft.calendarBase === 'free' ? 'selected' : ''}>架空时代（自由历法）</option>
+                    </select>
+                  </label>
+                  <label><input type="checkbox" data-wb-fictional-boost ${draft.fictionalStageBoost ? 'checked' : ''}> 架空包（自动提权）</label>
+                </div>
               </div>
 
               <div class="wb-card">
@@ -231,7 +240,7 @@ export function createWorkbenchCopilotView({
         <div class="wb-ai-studio-grid">
           <!-- 左栏：同通道独立连接 + 角色卡蓝灯与工坊世界书 + 工程引用与离线复制出口 -->
           <aside class="wb-ai-col wb-scroll" style="background:var(--wb-surface-alt);padding:11px;gap:10px;overflow-y:auto;">
-            <button type="button" class="wb-btn" data-ai-act="reopen-survey" style="width:100%;">重新打开开局问卷</button>
+            <button type="button" class="wb-btn" data-ai-act="reopen-survey" style="width:100%;">编辑工程属性与开局问卷</button>
 
             <div class="wb-card" style="padding:11px;display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">

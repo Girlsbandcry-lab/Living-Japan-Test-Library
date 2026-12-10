@@ -6,6 +6,7 @@ import { createRegionPackManager, createPackResourceFetcher } from './region-pac
 import { packJsonBytes, packSha256 } from './region-pack-resources.js';
 import { clearLegacyMetroCaches, PLACE_CACHE_FORMAT } from './metro-cache-migration.js';
 import { createCompositionMemory } from './composition-memory.js';
+import { readPackAttributes } from './work-pack-attributes.js';
 import { currentMetroNames } from './metro-names.js';
 import { composeRegionIndex, createRuntimeFetcher, createBoardRegionIndex, createBoardResourceFetcher } from './region-pack-runtime.js';
 import { createRegionPackPanel } from './region-pack-panel.js';
@@ -187,6 +188,7 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
       knownWorkPlaceIds:pair.knownWorkPlaceIds,mapWithdrawals:pair.withdrawnIds || []};
     const identity=!pair.ephemeral && board.id===JAPAN_BOARD_ID && manager ? await packSha256(packJsonBytes([
       PLACE_CACHE_FORMAT,'work-owner-v3',core.version,file.mapId,pair.layerHashes,pair.geometry?.release?.hash,placed.mapWithdrawals,
+      [pair.mapFile,...works].filter(Boolean).map(part => [part.workId, readPackAttributes(part)]),
       pair.knownWorkPlaceIds,placementRuntimeKey({mapId:board.id,baseBoardId:board.baseBoardId}),currentMetroNames()])) : null;
     const remembered=identity && await compositions.read(file.mapId,identity);
     if(remembered)return {board:placed,content:remembered,...pair};
@@ -300,6 +302,7 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
     setMapGeometry: (...args) => trackWorkChange(library.setMapGeometry(...args)),
     useBundledWork: (...args) => trackWorkChange(library.useBundledWork(...args)),
     setWorkEnabled: (...args) => trackWorkChange(library.setWorkEnabled(...args)),
+    setStageBoost: (...args) => trackWorkChange(library.setStageBoost(...args)),
     moveEnabledWork: (...args) => trackWorkChange(library.moveEnabledWork(...args))
   };
   function selectBoard(id) {

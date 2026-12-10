@@ -123,12 +123,14 @@ test('打包四项核验区分新建空壳与官方稀疏补丁，阻断私域�
     ],
   };
 
-  const addonBundle = await buildWorkZipBundle(validAddon);
+  const addonBundle = await buildWorkZipBundle({...validAddon,calendarBase:'gregorian',fictionalStageBoost:true});
   assert.equal(addonBundle.preflight.ok, true);
   assert.ok(addonBundle.zipBytes.byteLength > 100);
 
   const unpackedAddon = await readWorkZipBundle(addonBundle.zipBytes);
   assert.equal(unpackedAddon.collection.format, 'living-japan-collection');
+  assert.equal(unpackedAddon.placesFile.calendarBase,'gregorian');
+  assert.equal(unpackedAddon.placesFile.fictionalStageBoost,true);
   assert.equal(unpackedAddon.placesFile.places.length, 3);
   assert.equal(unpackedAddon.materialsFile.fragments.length, 1);
   assert.equal(unpackedAddon.submapFiles.size, 1);
@@ -139,6 +141,8 @@ test('打包四项核验区分新建空壳与官方稀疏补丁，阻断私域�
   // 4. Standalone-board ZIP round-trip (generates map.json + places.json + submaps/*.webp)
   const standaloneDraft = {
     ...validAddon,
+    calendarBase:'free',
+    fictionalStageBoost:false,
     workId: 'tokyo-1985',
     title: '1985泡沫东京',
     packKind: 'standalone-board',
@@ -154,6 +158,9 @@ test('打包四项核验区分新建空壳与官方稀疏补丁，阻断私域�
   const standaloneBundle = await buildWorkZipBundle(standaloneDraft);
   const unpackedStandalone = await readWorkZipBundle(standaloneBundle.zipBytes);
   assert.equal(unpackedStandalone.mapFile?.format, 'living-japan-map');
+  for (const part of [unpackedStandalone.mapFile,unpackedStandalone.placesFile]) {
+    assert.deepEqual([part.workId,part.calendarBase,part.fictionalStageBoost],['tokyo-1985','free',false]);
+  }
   assert.equal(unpackedStandalone.mapFile?.baseBoardId, 'standalone');
   assert.ok(unpackedStandalone.mapFile?.sheets?.length >= 1);
   assert.equal(unpackedStandalone.placesFile?.mapId, unpackedStandalone.mapFile?.mapId);

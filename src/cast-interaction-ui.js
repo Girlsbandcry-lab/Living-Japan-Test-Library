@@ -1780,11 +1780,7 @@ export function createCastInteractionUI({
     }
     if (action === 'toggle-fast-semantic') {
       const nextVal = currentSettings().preSendFastSemanticEnabled !== true;
-      await store.update(draft => {
-        (draft.livingJapanSettings ||= {}).preSendFastSemanticEnabled = nextVal;
-        draft.livingJapanSettings.preSendSemanticMode = nextVal ? 'light' : 'off';
-        return draft;
-      });
+      await setWorkSemanticMode(store, nextVal ? 'light' : 'off', win);
       return;
     }
     if (action === 'toggle-layer') {
@@ -2292,3 +2288,4 @@ export function createCastInteractionUI({
     getState: () => ({ ...uiState, isMobile: isMobileSurface() }),
   };
 }
+import { setWorkSemanticMode } from './work-calendar.js';

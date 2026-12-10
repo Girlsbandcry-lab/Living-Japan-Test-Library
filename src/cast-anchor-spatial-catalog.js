@@ -1,3 +1,4 @@
+import { stageScopeGroup, stageScopeAreas } from './cast-anchor-stage-priority.js';
 // Shared spatial catalog, canonical paths and home-area promotion.
 import { isLivingArea } from './living-area-map.js';
 import { placeAdministrativeIdentity } from './place-admin-context.js';
@@ -294,12 +295,19 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
 
   function registerLargeArea(record) {
     const keyId = `${record.kind}:${record.entity?.id || record.label}`;
-    if (seenAreaEntityIds.has(keyId)) return;
+    if (seenAreaEntityIds.has(keyId) || priorityRoots.has(record.entity?.id)) return;
     seenAreaEntityIds.add(keyId);
     const code = `A${String(areaEntries.length + 1).padStart(2, '0')}`;
     areaEntries.push({ code, ...record });
   }
 
+  const priorityRoots = new Set();
+  for (const scope of stageScopeGroup(data.fictionalStages, catalog).scopes) {
+    for (const area of await stageScopeAreas(scope, catalog)) {
+      registerLargeArea(area);
+      priorityRoots.add(area.entity.id);
+    }
+  }
   if (isBoardRoot) {
     const topItems = (await safeBrowseItems(rootId, 260)).filter(n => n && n.id !== rootId);
     const topContainers = topItems.filter(n => n.hasChildren || Number(n.childCount) > 0);
@@ -576,8 +584,9 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
 
   function formatHop1CatalogText() {
     return areaEntries.map(area => {
+      const stage = area.stageTitle ? '【优先舞台·' + area.stageTitle + '】' : '';
       const extra = area.hint ? `（${area.hint}）` : '';
-      return `${area.code} | ${area.label}${extra}`;
+      return `${area.code} | ${stage}${area.label}${extra}`;
     }).join('\n');
   }
 
@@ -622,7 +631,7 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
       let venues = Array.isArray(sub.directLeaves)
         ? sub.directLeaves
         : await safeBrowseItems(sub.entity.id, Math.max(perSubzoneVenueLimit * 3, 96));
-      venues = venues.filter(v => v && v.id !== sub.entity.id && !isStreetCornerReserveEntity(v));
+      venues = venues.filter(v => v && (areaByCode.get(sub.areaCode)?.singleStageVenue || v.id !== sub.entity.id) && !isStreetCornerReserveEntity(v));
 
       // Prioritize places explicitly mentioned in the character card / worldbook / feedback, then keep catalog rank order
       if (foldedHint && venues.length > perSubzoneVenueLimit) {
@@ -636,6 +645,7 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
         venues = [...matched, ...rest];
       }
 
+      venues.sort((a,b) => Number(!!b.fictionalStageBoost) - Number(!!a.fictionalStageBoost));
       const chosenVenues = venues.slice(0, perSubzoneVenueLimit);
       const lines = [`[${bCode}] ${subPath} | 小生活带/街区（可作住处与街区锚点）`];
 

@@ -77,7 +77,7 @@ export function createTextSearchSession({ scan, formatItem = item => item, onUpd
       emit(job, 'first', { queryId: job.queryId, requestVersion, query: job.query, regionCode, complete: false, total: null,
         page: 0, pages: null, pageSize: job.pageSize, items: earlyOrder.slice(0,job.pageSize).map(entry => formatItem(entry.item)) });
     };
-    preview(supplemental.filter(item => seen.has(item.id) && (item.exactAuthorMatch || normalize(item.name) === normalize(job.query))));
+    preview(supplemental.filter(item => seen.has(item.id) && (ranker.prepare(item).stagePriority || item.exactAuthorMatch || normalize(item.name) === normalize(job.query))));
     const recordScanned = value => {
       const next = Math.max(job.scanned, Number(value) || 0);
       counts.rowsScanned += next - job.scanned; job.scanned = next;

@@ -4,6 +4,7 @@ import { boardContainerTypeError } from './board-region-containers.js';
 import { normalizeSurfacePlaceEntity, registeredAliasesOf, searchableFullPlaceNames } from './place-surface-names.js';
 import { isOfficialPlaceNumber, isWorkPlaceId, legacyOfficialExclusiveId } from './place-numbers.js';
 import { workReferenceIds, placeFromWorkAnchor, effectiveWorkLayers } from './work-reserve-anchors.js';
+import { readPackAttributes } from './work-pack-attributes.js';
 
 function exclusiveId(entry) {
   return legacyOfficialExclusiveId(entry.legacyOfficialEntry) || entry.id;
@@ -149,6 +150,51 @@ function workSettings(layers) {
     return { ...settings, ...work.defaultSettings,
       ...(work.defaultSettings.layers ? { layers:{...settings?.layers,...work.defaultSettings.layers} } : {}) };
   },undefined);
+}
+
+// LJ-2.3-STAGE-OWNERS: publish only the rows that survived overlays, withdrawals and missing regions.
+function collectFictionalStages(places, works, mapFile, owners, geography) {
+  const stages = new Map(), stageFor = new Map();
+  const keyOf = file => JSON.stringify([file.mapId, file.authorId, file.workId || null]);
+  const files = mapFile && !works.some(work => keyOf(work) === keyOf(mapFile)) ? [mapFile, ...works] : works;
+  for (const file of files) {
+    if (!readPackAttributes(file).fictionalStageBoost) continue;
+    const key = keyOf(file);
+    const stage = {key, title:file.title || file.mapName || file.mapId, rows:new Map()};
+    stages.set(key,stage);
+    stageFor.set(file,stage);
+  }
+  if (!stages.size) return [];
+  if (mapFile) stageFor.set(mapFile,stages.get(keyOf(mapFile)));
+  for (const row of places) {
+    const source = owners.get(row.id)?.work || (geography.has(row.id) && mapFile);
+    const stage = stageFor.get(source);
+    if (stage) {
+      row.fictionalStageBoost = true;
+      stage.rows.set(row.id,row);
+    }
+  }
+  const result = [];
+  for (const {key,title,rows} of stages.values()) {
+    if (!rows.size) continue;
+    const roots = [], children = new Map();
+    for (const row of rows.values()) {
+      const node = {id:row.id,name:row.name};
+      const parent = spatialParentIds(row).find(id => rows.has(id));
+      if (!parent) roots.push(node);
+      else {
+        if (!children.has(parent)) children.set(parent,[]);
+        children.get(parent).push(node);
+      }
+    }
+    for (const root of roots) root.children = children.get(root.id) || [];
+    // Show districts and venues with their own subdivisions before isolated points.
+    const containersFirst = (a,b) => Number(children.has(b.id)) - Number(children.has(a.id));
+    roots.sort(containersFirst);
+    for (const root of roots) root.children.sort(containersFirst);
+    result.push({key,title,placeIds:[...rows.keys()],roots});
+  }
+  return result;
 }
 export async function composeMapPlaces({
   mapFile,
@@ -298,7 +344,9 @@ export async function composeMapPlaces({
   }
   if (regionScope?.japan) await assignJapaneseRegions(places, geography, author, resolve, regionScope.japan, fallback);
   else if (regionScope?.boardId) for (const row of places) row.regionCode = regionScope.boardId;
+  const fictionalStages = collectFictionalStages(places,works,mapFile,owners,geography);
   return { places, withdrawnIds:[...withdrawn], defaultSettings: workSettings(works),
+    ...(fictionalStages.length ? {fictionalStages} : {}),
     authoredCoordinateIds:[...authoredCoordinates],
     ...(skipped.size ? {missingReserveIds:[...skipped].sort()} : {}),
     ...(missingRegionPacks.size ? {missingRegionPackIds:[...missingRegionPacks].sort()} : {}),

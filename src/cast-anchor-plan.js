@@ -1,3 +1,4 @@
+import { stagePlanningInstructions } from './cast-anchor-stage-priority.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 export { LOCKED_ANCHOR_HOP1_PROMPT, LOCKED_ANCHOR_SUBZONE_PROMPT, LOCKED_ANCHOR_HOP2_PROMPT } from './task-system-prompts.js';
 // Original adaptive two- or three-step character anchor planner.
@@ -286,7 +287,7 @@ export async function planCharacterPermanentAnchors({
     context,
     ...readBatchApi(),
     messages: buildTaskMessages({
-      settings, instructions: taskSystemPrompt(settings, 'autoAreas'), includeStory,
+      settings, instructions: stagePlanningInstructions(taskSystemPrompt(settings, 'autoAreas'), spatialCatalog.areaEntries), includeStory,
       materials: [ '【角色卡与世界书资料】\n' + dossierText, '【当前可用地区大生活带目录】\n' + hop1CatalogText ],
       command: '从本次生活带目录初选每名角色的活动范围。' + feedback,
     }),
@@ -398,7 +399,7 @@ export async function planCharacterPermanentAnchors({
     context,
     ...readBatchApi(),
     messages: buildTaskMessages({
-      settings, instructions: taskSystemPrompt(settings, 'autoPlaces'), includeStory,
+      settings, instructions: stagePlanningInstructions(taskSystemPrompt(settings, 'autoPlaces'), chosenSubzones.map(sub => spatialCatalog.areaByCode.get(sub.areaCode)).filter(Boolean)), includeStory,
       materials: [ '【角色画像提炼】\n' + allProfilesText, '【候选区域小生活带及下辖地点目录】\n' + hop2Directory.text ],
       command: '为每名角色确认各类可用地点。' + feedback,
     }),

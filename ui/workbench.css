@@ -1496,3 +1496,7 @@ dialog[data-lj-workbench-dialog]::backdrop {
   background: var(--wb-danger);
   color: #ffffff;
 }
+.wb-pack-attributes{display:flex;flex-wrap:wrap;align-items:end;gap:8px 20px;margin-top:12px}
+.wb-pack-attributes label{max-width:100%;min-width:0}
+.wb-pack-attributes label:last-child{display:flex;align-items:center;gap:5px;min-height:34px}
+.wb-pack-attributes select{max-width:100%}

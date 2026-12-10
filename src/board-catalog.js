@@ -167,7 +167,7 @@ export function createBoardCatalog(board, {data} = {}) {
     if (isWorkPlaceId(query)) return rows.has(query) && (!allowed || allowed.has(query)) ? [rows.get(query)] : [];
     const shortQueryId = parseShortPlaceIdQuery(query);
     const matched = Array.from(rows.values()).filter(e => {
-      if (e.id === rootId || (allowed && !allowed.has(e.id))) return false;
+      if (e.id === rootId || searchHiddenIds.has(e.id) || (allowed && !allowed.has(e.id))) return false;
       if (shortQueryId && e.id === shortQueryId) return true;
       // Archival originalName is strictly excluded from search!
       const ownFields = [surfaceNameOf(e), ...registeredAliasesOf(e), ...searchableFullPlaceNames(e), e.displayType, e.type, e.subtype];
@@ -195,7 +195,7 @@ export function createBoardCatalog(board, {data} = {}) {
         matched.sort((a, b) => rankOf(a) - rankOf(b) || String(a.id).localeCompare(String(b.id)));
       }
     }
-    return matched;
+    return matched.sort((a,b) => Number(!!b.fictionalStageBoost) - Number(!!a.fictionalStageBoost));
   }
 
   let rankSource,rankStamp,rankSignature,rankVersion=0,rankCache={};
@@ -224,6 +224,8 @@ export function createBoardCatalog(board, {data} = {}) {
   const notify = e => callbacks.get(e.requestScope)?.(e);
   async function scan(query, options) {
     const matches = find(query, options).filter(row => !searchHiddenIds.has(row.id));
+    const priority = matches.filter(row => row.fictionalStageBoost);
+    if (priority.length) options.onBatch(priority, {phase:'exact-preview',scanned:0});
     options.onBatch(matches, {phase:'remainder',scanned:rows.size});
     return {scanned:rows.size};
   }
@@ -283,7 +285,7 @@ export function createBoardCatalog(board, {data} = {}) {
       const normInput = scanner.normalizedInputs[0] || '';
       let end = -1, length = 0, hits = [];
       for (const row of rows.values()) {
-        if (row === root || isPausedBoardRegion(row,settings)) continue;
+        if (row === root || searchHiddenIds.has(row.id) || isPausedBoardRegion(row,settings)) continue;
         for (const { term, isPrimary, declared } of rowActivationSpecs(row)) {
           for (const rawSpan of scanner.matchedRawSpans(term)) {
             let from = normInput.length;
@@ -311,6 +313,7 @@ export function createBoardCatalog(board, {data} = {}) {
         }
       }
       if (!hits.length) continue;
+      if (hits.some(hit => hit.row.fictionalStageBoost)) hits = hits.filter(hit => hit.row.fictionalStageBoost);
       if (hits.some(hit => hit.declared)) hits = hits.filter(hit => hit.declared);
       if (hits.length > 1) {
         for (const context of entries.slice(index)) {
@@ -393,7 +396,7 @@ export function createBoardCatalog(board, {data} = {}) {
       signature = null;
       synchronize(latestState);
     },
-    navigationRoot:rootId, get:id=>rows.get(id), resolve:prepare.resolve, resolveBuiltin:prepare.resolveBuiltin,
+    navigationRoot:rootId, isPlaceHidden:id=>searchHiddenIds.has(id), get:id=>rows.get(id), resolve:prepare.resolve, resolveBuiltin:prepare.resolveBuiltin,
     regions:()=>[{code:board.id, name:board.name, available:true}], availability:()=>({available:true}), projection:()=>null,
     personalIds:()=>[...personal], mapPlaces:()=>[...rows.values()].filter(e=>e.coordinates), district:()=>null,
     browsePage:(id,opts)=>graph.page(id,{...opts,rankContext:rankingContext()}), browseNode:id=>graph.node(id), browseEntryId:e=>typeof e==='string'?e:e?.id,

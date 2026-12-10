@@ -1,4 +1,5 @@
 // Region scopes and compact area directories used during stepped anchor selection.
+import { stageScopeGroup, stageScopeAreas } from './cast-anchor-stage-priority.js';
 import { estimateEntryTokens } from './cast-character-reader.js';
 import {
   SCHOOL_KEYWORD_RE,
@@ -52,18 +53,22 @@ export async function inspectSpatialRegionScopes(catalog, { data = {} } = {}) {
     }
   }
 
+  const priority = stageScopeGroup(data.fictionalStages, catalog);
+  const stageGroups = priority.scopes.length ? [priority] : [];
+  const stageScopes = priority.scopes.map(s => [s.id,s]);
+  const stageIds = priority.scopes.map(s => s.id);
   if (isBoardRoot) {
     const boardName = catalog.regions?.()?.[0]?.name || '当前独立舞台';
     const scopeId = 'board:all';
     return {
       isFlatBoard: true,
-      groups: [{
+      groups: [...stageGroups, {
         id: 'board:group',
         name: boardName,
         scopes: [{ id: scopeId, name: boardName, fullLabel: boardName, node: { id: rootId, name: boardName } }],
       }],
-      scopeById: new Map([[scopeId, { id: scopeId, name: boardName, fullLabel: boardName, isBoardRoot: true, node: { id: rootId, name: boardName } }]]),
-      defaultScopeIds: [scopeId],
+      scopeById: new Map([...stageScopes, [scopeId, { id: scopeId, name: boardName, fullLabel: boardName, isBoardRoot: true, node: { id: rootId, name: boardName } }]]),
+      defaultScopeIds: [...stageIds, scopeId],
     };
   }
 
@@ -85,8 +90,8 @@ export async function inspectSpatialRegionScopes(catalog, { data = {} } = {}) {
     }
   }
 
-  const groups = [];
-  const scopeById = new Map();
+  const groups = [...stageGroups];
+  const scopeById = new Map(stageScopes);
 
   for (const top of prefectureTop) {
     const topName = cleanName(top);
@@ -162,8 +167,7 @@ export async function inspectSpatialRegionScopes(catalog, { data = {} } = {}) {
   const allScopeIds = [...scopeById.keys()];
   // Auto-select all scopes ONLY when total scope count is small (<= 10, e.g. unit test catalogs or single-city packs).
   // On large multi-prefecture packs (like Capital Region 250+ wards/cities), let user pick target cities/wards so 0 shards flood!
-  const defaultScopeIds = allScopeIds.length <= 10 ? allScopeIds : [];
-  void data;
+  const defaultScopeIds = allScopeIds.length <= 10 ? allScopeIds : stageIds;
 
   return {
     isFlatBoard: false,
@@ -187,7 +191,7 @@ export async function loadLargeAreasForScopes(catalog, scopeIds = [], {
     return { areas: [], areaByCode: new Map(), areaByKey: new Map(), totalTokens: 0 };
   }
 
-  if (index.isFlatBoard) {
+  if (index.isFlatBoard && wantedIds.includes('board:all')) {
     const built = await buildSpatialAnchorCatalog(catalog, { data });
     const areas = built.areaEntries.map(a => {
       const summary = shortSummaryHint(a.entity, 88) || a.hint || '';
@@ -195,7 +199,7 @@ export async function loadLargeAreasForScopes(catalog, scopeIds = [], {
       return {
         ...a,
         areaKey: `board::${a.entity?.id || a.label}`,
-        scopeId: wantedIds[0],
+        scopeId: a.scopeId || 'board:all',
         summary,
         estTokens: estimateEntryTokens(lineText),
       };
@@ -222,6 +226,7 @@ export async function loadLargeAreasForScopes(catalog, scopeIds = [], {
       return perScopeCache.get(scope.id);
     }
     const rawAreas = [];
+    if (scope.stage) return stageScopeAreas(scope, catalog);
     if (scope.isCustomContainer) {
       const kids = (await safeBrowseItems(scope.id, 200)).filter(k => k && !isStreetCornerReserveEntity(k));
       const subFolders = kids.filter(k => k.hasChildren || Number(k.childCount) > 0);
@@ -330,7 +335,9 @@ export async function loadLargeAreasForScopes(catalog, scopeIds = [], {
     }
   }
 
-  const areas = allRaw.map((item, idx) => {
+  allRaw.sort((a,b) => Number(!!b.stageTitle) - Number(!!a.stageTitle));
+  const staged = new Set(allRaw.filter(item => item.stageTitle).map(item => item.entity.id));
+  const areas = allRaw.filter(item => item.stageTitle || !staged.has(item.entity?.id)).map((item, idx) => {
     const code = `A${String(idx + 1).padStart(2, '0')}`;
     const lineText = `${code} | ${item.label}${item.summary ? ` | ${item.summary}` : ''}`;
     return {
@@ -363,7 +370,7 @@ export async function buildHybridAreaDrilldownDirectory(catalog, selectedAreas =
   if (!catalog || typeof catalog.browsePage !== 'function') {
     throw new Error('当前地图目录尚未就绪。');
   }
-  const areas = Array.isArray(selectedAreas) ? selectedAreas : [];
+  const areas = [...selectedAreas].sort((a,b) => Number(!!b.stageTitle) - Number(!!a.stageTitle));
   if (!areas.length) {
     throw new Error('请先勾选至少 1 个要下钻的大生活带。');
   }
@@ -482,12 +489,13 @@ export async function buildHybridAreaDrilldownDirectory(catalog, selectedAreas =
     let venues = Array.isArray(sub.directLeaves)
       ? sub.directLeaves
       : await safeBrowseItems(sub.entity.id, Math.max(perSubzoneCap * 2, 140));
-    venues = venues.filter(v => v && v.id !== sub.entity.id && !isAdminDirectoryNode(v) && !isStreetCornerReserveEntity(v));
+    venues = venues.filter(v => v && (sub.area.singleStageVenue || v.id !== sub.entity.id) && !isAdminDirectoryNode(v) && !isStreetCornerReserveEntity(v))
+      .sort((a,b) => Number(!!b.fictionalStageBoost) - Number(!!a.fictionalStageBoost));
 
     if (venues.length > perSubzoneCap) {
       venues = [...venues]
         .map((v, idx) => ({ v, idx, prio: scoreVenuePriority(v) }))
-        .sort((a, b) => b.prio - a.prio || a.idx - b.idx)
+        .sort((a, b) => Number(!!b.v.fictionalStageBoost) - Number(!!a.v.fictionalStageBoost) || b.prio - a.prio || a.idx - b.idx)
         .slice(0, perSubzoneCap)
         .map(x => x.v);
     }

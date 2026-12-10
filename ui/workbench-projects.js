@@ -4,6 +4,7 @@ import {
   sanitizeAsciiSlug, runWorkbenchPreflight, buildWorkZipBundle, readWorkZipBundle,
 } from '../src/workbench-zip.js';
 import { isOfficialPlaceNumber } from '../src/place-numbers.js';
+import { readPackAttributes } from '../src/work-pack-attributes.js';
 import { cleanLabelField, formatConditionSummary, workbenchItemAnnotations } from '../src/workbench-protocol.js';
 import {
   defaultWorkshopWorldbookName, listCopilotConnectionProfiles, loadAvailableWorldbooks,
@@ -67,6 +68,7 @@ function createBlankDraft({
   workId = 'new-stage',
   title = '《新建舞台作品》',
   packKind = 'board-addon',
+  board,
   version = 1,
 } = {}) {
   return {
@@ -75,6 +77,7 @@ function createBlankDraft({
     mapId,
     targetBoardId: mapId,
     packKind,
+    ...readPackAttributes({mapId,packKind},board),
     authorId: sanitizeAsciiSlug(authorId, 'author'),
     workId: sanitizeAsciiSlug(workId, 'new-stage'),
     title,
@@ -148,6 +151,7 @@ export function createWorkbenchProjects({
         try {
           const file = await bridge.workshop.read(row.key);
           file.packKind ||= 'board-addon';
+          Object.assign(file, readPackAttributes(file,bridge.board));
           file.places ||= [];
           file.withdrawnPlaceIds ||= [];
           file.credits ||= [];
@@ -179,6 +183,7 @@ export function createWorkbenchProjects({
     const suffix = String(seq).padStart(2, '0');
     const draft = createBlankDraft({
       mapId: boardMapId,
+      board: bridge.board,
       authorId: 'author',
       workId: `stage-${suffix}`,
       title: '《新建舞台作品》',
@@ -565,6 +570,9 @@ export function createWorkbenchProjects({
         const unpacked = await readWorkZipBundle(new Uint8Array(await file.arrayBuffer()));
         placesFile = unpacked.placesFile;
         isStandalone = Boolean(unpacked.mapFile || unpacked.creditsManifest?.packKind === 'standalone-board');
+        if (placesFile && unpacked.mapFile) placesFile = {
+          ...readPackAttributes(unpacked.mapFile), ...placesFile,
+        };
         if (unpacked.materialsFile?.fragments?.length) {
           const catMap = new Map((unpacked.materialsFile.categories || []).map(c => [c.id, c]));
           fallbackMaterials = unpacked.materialsFile.fragments.map((f, idx) => {
@@ -589,6 +597,7 @@ export function createWorkbenchProjects({
       }
       const importedDraft = {
         ...placesFile,
+        ...readPackAttributes(placesFile, placesFile.mapId === boardMapId ? bridge.board : {}),
         mapId: boardMapId,
         targetBoardId: boardMapId,
         packKind: isStandalone || placesFile.packKind === 'standalone-board' ? 'standalone-board' : 'board-addon',

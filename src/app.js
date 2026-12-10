@@ -8,6 +8,7 @@ import {
   inspectCastEnvironmentReadiness,
 } from './companion-worldbook.js';
 import { createCharacterBookOnboarding } from './character-book-onboarding.js';
+import { activateWorkCalendar, workCalendarState } from './work-calendar.js';
 import { showCharacterBookWizard } from '../ui/character-book-wizard.js';
 import { createFloatingEntry } from './floating-entry.js';
 import { createFloatingAmbient } from './floating-ambient.js';
@@ -148,6 +149,11 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     knownSlots: container => addUserDataToData(baseline.data, container).editableTextSlots.slots,
   });
   if (!suppliedStore) await store.load();
+  if (!workflowDemo) {
+    const calendar = workCalendarState(board);
+    baseline.data.workCalendarBase = calendar.calendarBase;
+    await activateWorkCalendar(store, calendar.freeSources);
+  }
   storeRef = store;
   const entry = suppliedEntry || createFloatingEntry({store, mapPreferences:interfacePreferences, onGuardAction:runGuardAction, open: () => open(), closeIfEditingExclusive});
   entry.setWrapperChoices?.(baseline.data.wrappers, baseline.data.defaultSettings?.wrapperMode);
