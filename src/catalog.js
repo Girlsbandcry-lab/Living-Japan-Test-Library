@@ -1485,13 +1485,21 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     const names=paths.flat().filter(parent=>isLivingAreaSearchParent(parent) || admin.nodes.has(parent.id)).flatMap(parent=>[surfaceNameOf(parent),...registeredAliasesOf(parent)]);
     return matchesPreparedSearchFields(own,tokens,[...context,...prepareSearchFields(names)],requiredOwn);
   }
+  const searchOwnFields = new WeakMap();
   async function searchSupplements(query, {regionCode,categoryId,entityIds,acrossAddons=false,limit=Infinity,isCurrent=()=>true} = {}) {
     if (!isCurrent()) return [];
     const allowed = Array.isArray(entityIds) ? new Set(entityIds) : null, viewRegions = index.views?.find(v => v.code === regionCode)?.regionCodes;
-    const matches = row => categoryId ? placeCategoryPath(row).includes(categoryId) : matchesSearchFields(supplementFields(row), query, supplementContextFields(row));
+    const tokens = categoryId ? null : tokenizeSearchQuery(query);
+    const couldMatch = tokens && canMatchOwn(tokens);
+    function matches(row) {
+      if (categoryId) return placeCategoryPath(row).includes(categoryId);
+      let fields=searchOwnFields.get(row);
+      if (!fields) searchOwnFields.set(row,fields=prepareSearchFields(supplementFields(row)));
+      return couldMatch(fields) && matchesPreparedSearchFields(fields,tokens,prepareSearchFields(supplementContextFields(row)));
+    }
     const existing = index.runtimeSource?.kind === 'overture'
       ? [...admin.nodes.keys(), ...districts.keys()].map(id => entities.get(id)).filter(Boolean) : entities.values();
-    const baseline = categoryId ? [] : [...existing, ...navigation.values()].filter(e => ((baselineIds.has(e.id) && !index.canonicalPlaces) || e.kind === 'map-region' && e.id.startsWith('map-region:') || admin.nodes.has(e.id) || navigation.has(e.id)) && (!allowed || allowed.has(e.id)) && (!regionCode || regionCode === '00' || e.regionCode === regionKey(regionCode) || viewRegions?.includes(e.regionCode) || e.regionCodes?.some(code => (viewRegions || [regionKey(regionCode)]).includes(code))) && matchesSearchFields(supplementFields(e), query, supplementContextFields(e))).slice(0, limit);
+    const baseline = categoryId ? [] : [...existing, ...navigation.values()].filter(e => ((baselineIds.has(e.id) && !index.canonicalPlaces) || e.kind === 'map-region' && e.id.startsWith('map-region:') || admin.nodes.has(e.id) || navigation.has(e.id)) && (!allowed || allowed.has(e.id)) && (!regionCode || regionCode === '00' || e.regionCode === regionKey(regionCode) || viewRegions?.includes(e.regionCode) || e.regionCodes?.some(code => (viewRegions || [regionKey(regionCode)]).includes(code))) && matches(e)).slice(0, limit);
     if (baseline.length < limit) baseline.push(...(await personalFallbacks({ query: categoryId ? '' : query, regionCode, entityIds, isCurrent })).filter(row=>!categoryId || matches(row)).slice(0, limit - baseline.length));
     if (!isCurrent()) return [];
     const seen = new Set(baseline.map(row => row.id));
@@ -1515,7 +1523,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
         seen.add(id);
       }
     }
-    const tokens = categoryId ? null : tokenizeSearchQuery(query), requiredOwn=tokens?.length>1 ? concreteTerms(query) : [];
+    const requiredOwn=tokens?.length>1 ? concreteTerms(query) : [];
     const exactWorkId = !categoryId && isWorkPlaceId(query) ? query : null;
     const shortQueryId = !categoryId ? parseShortPlaceIdQuery(query) : null;
     const exactWorkName = !categoryId && normalizeActivation(query), exactAuthorMatches = new Set();

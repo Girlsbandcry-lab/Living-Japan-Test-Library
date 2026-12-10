@@ -1,3 +1,4 @@
+import {readingData} from './reading-data.js';
 import { prepareTraditionalText } from './legacy/text-script.js';
 import {hasWorldCalendar,resolveWorldCalendar} from './world-calendar.js';
 import { automaticPeerScenes } from './peer-quota-profiles.js';
@@ -139,14 +140,33 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     return state;
   }
 
+  async function saveMaterialSwitches(value, controls) {
+    const key = engine.data.settingsKey;
+    const lookup = readingData(engine.data);
+    await store.update(draft => {
+      const saved = draft[key] ||= {};
+      for (const {kind,id} of controls) {
+        const field = kind === 'group' ? 'groups' : kind === 'package' ? 'packages' : 'layers';
+        const target = field === 'packages' && placeBodyTarget(engine.data,id,null,lookup);
+        if (target) {
+          (saved.placeSwitches ||= {})[target.id] = value[field][id];
+          delete saved.packages?.[id];
+        } else {
+          (saved[field] ||= {})[id] = value[field][id];
+        }
+      }
+    });
+    refreshCaches();
+  }
+
   async function saveField(key, value, normalize) {
     if(key===engine.data.textOverrideKey)return saveAllTextOverrides(value);
     const isSettings = key === engine.data.settingsKey;
     const outerBefore = isSettings ? engine.normalizeSettings(store.read()[key]) : null;
-    const requested=clone(value) || {};
+    const requested=isSettings ? {...value,placeSwitches:{...value?.placeSwitches}} : clone(value) || {};
     if(outerBefore)for(const [packageId,enabled]of Object.entries(requested.packages || {})){
       if(enabled===outerBefore.packages?.[packageId])continue;
-      const target=placeBodyTarget(engine.data,packageId,null);
+      const target=placeBodyTarget(engine.data,packageId,null,readingData(engine.data));
       if(target)(requested.placeSwitches||={})[target.id]=enabled;
     }
     const normalized = normalize(requested);
@@ -170,7 +190,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       draft[key] = before ? updateSparseSettings(draft[key], before, normalized) : normalized;
       if(before)for(const [packageId,enabled]of Object.entries(normalized.packages || {})){
         if(enabled===before.packages?.[packageId])continue;
-        const target=placeBodyTarget(engine.data,packageId,null);
+        const target=placeBodyTarget(engine.data,packageId,null,readingData(engine.data));
         if(target){(draft[key].placeSwitches||={})[target.id]=enabled;delete draft[key].packages?.[packageId];}
       }
     });
@@ -1627,7 +1647,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     readSettings: async () => { refreshCaches(); return clone(settings); },
     readTextOverrides: async () => { refreshCaches(); return clone(textOverrides); },
     readUIPreferences: async () => { refreshCaches(); return clone(uiPreferences); },
-    saveSettings: value => saveField(engine.data.settingsKey, value, engine.normalizeSettings),
+    saveSettings: (value, materialControls) => materialControls ? saveMaterialSwitches(value, materialControls) : saveField(engine.data.settingsKey, value, engine.normalizeSettings),
     saveTextOverrides: value => saveField(engine.data.textOverrideKey, value, engine.normalizeTextOverrides),
     saveUIPreferences: value => saveField(engine.data.uiPreferencesKey, value, engine.normalizeUIPreferences),
     async saveMaterialLibrary(value) {

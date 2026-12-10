@@ -1,3 +1,4 @@
+import {createSearchPageIndex} from '../src/search-page-index.js';
 import { addEnvironmentTree } from './environment-material-tree.js';
 import { packageDisplayName } from '../src/place-metadata.js';
 import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
@@ -18,7 +19,6 @@ import { interfaceMode } from './interface-mode.js';
 const layerNames = { TN: '时间与自然', EX: '外部地域', IN: '内部场所', EV: '明确场景' };
 const materialTabGroups = [['TN', 'EV'], ['IN', 'EX']];
 const isSpatialLayer = layer => layer === 'IN' || layer === 'EX';
-const copy = value => JSON.parse(JSON.stringify(value));
 const nameFields = row => {
   if (!row) return [];
   if (row.nameSurfaceVersion === 1) return [row.name, row.label, row.displayName, ...(row.searchAliases || [])].filter(Boolean);
@@ -27,7 +27,8 @@ const nameFields = row => {
 };
 
 export function buildMaterialsModel(engine, { readingOnly = false, showEmptySpatial = false } = {}) {
-  const data = engine.data, nodes = new Map(), packageNodes = new Map();
+  const data = engine.data;
+  const nodes = new Map(), packageNodes = new Map();
   const library = data.materialLibrary;
   const controls = new Map(data.controlGroups.map(group => [group.controlGroupId, group]));
   const places = new Map(data.places.map(place => [place.placeId, place]));
@@ -161,32 +162,42 @@ export function buildMaterialsModel(engine, { readingOnly = false, showEmptySpat
     return total;
   };
   for (const node of nodes.values()) countDescendantProse(node.id);
-  const documents = [...nodes.values()].filter(node => termNodes.has(node.id)).map(node => ({ node, own: prepareSearchFields([node.name, ...node.terms, node.type, ...(node.sliceIds || []).map(id => nodes.get(id).name)]),
+  const searchDocuments = () => [...nodes.values()].filter(node => termNodes.has(node.id)).map(node => ({ node, fields: prepareSearchFields([node.name, ...node.terms, node.type, ...(node.sliceIds || []).map(id => nodes.get(id).name)]),
     context: prepareSearchFields([...(node.contextTerms || []), ...path(node.id).slice(0, -1).flatMap(parent => [parent.name, ...parent.terms])]) }));
-  let queryKey = '', result = [];
-  return { roots, nodes, packageNodes, termNodes, path, library, search(query) {
+  let queryKey = '', result = [], candidates;
+  const model = { roots, nodes, packageNodes, termNodes, path, library, search(query) {
     const key = normalizeSearchText(query);
     if (key !== queryKey) {
       const tokens = tokenizeSearchQuery(key);
-      result = tokens.length ? documents.filter(row => matchesPreparedSearchFields(row.own, tokens, row.context)).map(row => row.node) : [];
+      result = [];
+      if (tokens.length) {
+        candidates ||= createSearchPageIndex(searchDocuments());
+        for (const row of candidates({tokens})) if (matchesPreparedSearchFields(row.fields,tokens,row.context)) result.push(row.node);
+      }
       queryKey = key;
     }
     return result;
   } };
+  return model;
 }
 
 const controlFor = (node, scope) => scope === 'national' ? {kind:'group',id:materialGroupId(node.categoryId)} : scope === 'body' ? node.bodyControl || (node.packageId ? { kind: 'package', id: node.packageId } : null) : node.control;
 const controlValue = (settings, control) => !control || (control.kind === 'layer' ? settings.layers : control.kind === 'package' ? settings.packages : settings.groups)[control.id] !== false;
-export function applyMaterialSelection(settings, selectedNodes, enabled, scope = 'branch') {
-  const next = copy(settings);
-  for (const node of selectedNodes) {
-    const controls = scope === 'body' && node.bodyControls ? node.bodyControls : [controlFor(node,scope)];
-    for (const control of controls.filter(Boolean)) {
-      const target = control.kind === 'layer' ? next.layers : control.kind === 'package' ? next.packages : next.groups;
-      target[control.id] = Boolean(enabled);
-    }
+const selectionControls = (nodes, scope) => nodes.flatMap(node =>
+  scope === 'body' && node.bodyControls ? node.bodyControls : [controlFor(node,scope)]).filter(Boolean);
+
+function setSelectionControls(settings, controls, enabled) {
+  const next = {...settings};
+  for (const control of controls) {
+    const field = control.kind === 'layer' ? 'layers' : control.kind === 'package' ? 'packages' : 'groups';
+    if (next[field] === settings[field]) next[field] = {...settings[field]};
+    next[field][control.id] = Boolean(enabled);
   }
   return next;
+}
+
+export function applyMaterialSelection(settings, selectedNodes, enabled, scope = 'branch') {
+  return setSelectionControls(settings, selectionControls(selectedNodes, scope), enabled);
 }
 
 export const materialBodySelection = nodes => nodes.filter(node => node.packageId || node.bodyControls?.length);
@@ -349,7 +360,7 @@ export function mountMaterials(ui) {
   }
   function mode() { return state.drill ? 'normal' : state.query ? 'search' : state.modified ? 'modified' : 'normal'; }
   function snapshot() { return { currentId: state.currentId, offset: state.offset, modified: state.modified, highlighted: state.highlighted, drill: state.drill, source: state.source, scrollTop: list.scrollTop }; }
-  function overrideMap() { return ui.engine.normalizeTextOverrides(ui.bridge.store.read().livingJapanTextOverrides).records || {}; }
+  function overrideMap(snapshot) { return ui.engine.normalizeTextOverrides((snapshot || ui.bridge.store.read()).livingJapanTextOverrides).records || {}; }
   function savedPackages() { return new Set(Object.values(overrideMap()).map(record => record.packageId)); }
   function updateIndependentSearch() {
     const catalog = ui.bridge.catalog;
@@ -387,7 +398,7 @@ export function mountMaterials(ui) {
     })).catch(reportError);
   }
 
-  function rows(saved, personalFragments) {
+  function rows(saved, personalFragments, snapshot) {
     const currentMode = mode();
     if (currentMode === 'search') {
       const places = !state.multi && independentSearch?.query === state.query ? independentSearch.rows : [];
@@ -402,7 +413,7 @@ export function mountMaterials(ui) {
         const subject = node.spatialSlice || node.subjectSlice ? model.nodes.get(node.parentId) : node;
         if (model.termNodes.has(subject.id) || !readingOnly && node.emptyEnvironmentEntry) subjects.add(subject);
       }
-      const changedCategories = ui.bridge.store.read().materialLibrary?.categories || {};
+      const changedCategories = (snapshot || ui.bridge.store.read()).materialLibrary?.categories || {};
       for (const node of model.nodes.values()) if (node.environmentSubject && node.layer === 'TN' && Object.hasOwn(changedCategories[node.categoryId]?.regionWakeModes || {},node.regionId)) subjects.add(node);
       return [...subjects];
     }
@@ -713,10 +724,11 @@ export function mountMaterials(ui) {
     getModel();
     updateIndependentSearch();
     syncStickyKey();
-    const settings = ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings), current = model.nodes.get(state.currentId), path = model.path(current.id), currentMode = mode();
-    const records = overrideMap(), saved = new Set(Object.values(records).map(r => r.packageId));
-    const personalFragments = ui.bridge.store.read().materialLibrary?.fragments || {};
-    const allRows = rows(saved,personalFragments), page = materialPage(allRows, state.offset, pageSize); state.offset = page.offset;
+    const stored = ui.bridge.store.read();
+    const settings = ui.engine.normalizeSettings(stored.livingJapanSettings), current = model.nodes.get(state.currentId), path = model.path(current.id), currentMode = mode();
+    const records = overrideMap(stored), saved = new Set(Object.values(records).map(r => r.packageId));
+    const personalFragments = stored.materialLibrary?.fragments || {};
+    const allRows = rows(saved,personalFragments,stored), page = materialPage(allRows, state.offset, pageSize); state.offset = page.offset;
     roots.innerHTML = materialTabGroups.map((layers, i) => {
       const tabs = model.roots.filter(node => layers.includes(node.layer));
       if (!tabs.length) return '';
@@ -807,7 +819,7 @@ export function mountMaterials(ui) {
     searchBar.querySelector('button').hidden = !state.query;
     if (modified) {
       modified.checked = state.modified;
-      const hasAnyChanges = saved.size > 0 || Object.keys(personalFragments).length > 0 || Object.keys(ui.bridge.store.read().materialLibrary?.categories || {}).length > 0;
+      const hasAnyChanges = saved.size > 0 || Object.keys(personalFragments).length > 0 || Object.keys(stored.materialLibrary?.categories || {}).length > 0;
       modified.closest('label').hidden = Boolean(state.query) || (!authorMode && !state.modified && !hasAnyChanges);
     }
     list.scrollTop = previousScroll;
@@ -844,8 +856,8 @@ export function mountMaterials(ui) {
       const selectedMode = target.value;
       target.disabled = true;
       const writing = saveQueue.then(async ()=>{
-        const library = copy(ui.bridge.store.read().materialLibrary || {});
-        library.categories ||= {};
+        const raw = ui.bridge.store.read().materialLibrary || {};
+        const library = {...raw,categories:{...raw.categories}};
         const saved = library.categories[category.id] || {id:category.id,layer:category.layer,name:category.name,parentId:category.parentId};
         library.categories[category.id] = {...saved,regionWakeModes:{...saved.regionWakeModes,[node.regionId]:selectedMode}};
         await ui.bridge.session.runtime.saveMaterialLibrary(library);
@@ -863,16 +875,15 @@ export function mountMaterials(ui) {
     getModel();
     const prior = projectedSettings || ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings);
     const changed = nodes.filter(node => materialState(node, prior, model, scope).own !== value).length;
-    const optimistic = applyMaterialSelection(prior, nodes, value, scope);
+    const controls = selectionControls(nodes,scope);
+    const optimistic = setSelectionControls(prior,controls,value);
     projectedSettings = optimistic; pendingWrites++;
     patchSwitchStates(optimistic);
     busy = true;
     toolbar.querySelectorAll('[data-material-action="bulk-on"],[data-material-action="bulk-off"]').forEach(btn => { btn.disabled = true; });
     saveQueue = saveQueue.then(async () => {
       try {
-        const baseNow = ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings);
-        const nextSettings = applyMaterialSelection(baseNow, nodes, value, scope);
-        await ui.bridge.session.runtime.saveSettings(nextSettings);
+        await ui.bridge.session.runtime.saveSettings(optimistic,controls);
         await ui.bridge.session.refresh();
         ui.notify(nodes.length === 1 ? scope === 'body' || nodes[0].kind === 'package' ? '已' + (value ? '开启' : '关闭') + '本篇正文' : '已' + (value ? '开放' : '暂停') + '当前全组，下级选择保留' : `所选 ${nodes.length} 项正文，实际改动 ${changed} 项；未改全组开关`);
       } catch (error) {

@@ -1367,7 +1367,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   }
 
   function normalizeSettings(input) {
-    var defaults = clone(DATA.defaultSettings);
+    const { groups, packages, ...base } = DATA.defaultSettings;
+    var defaults = {...clone(base), groups:{...groups}, packages:{...packages}};
     var value = input && typeof input === 'object' ? input : {};
     var sourceSchemaVersion = Number.isFinite(Number(value.schemaVersion)) ? Number(value.schemaVersion) : 0;
     var migration = DATA.settingsMigration && DATA.settingsMigration.legacyV2 ? DATA.settingsMigration.legacyV2 : null;
@@ -1507,20 +1508,13 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         defaults.layers[layer] = value.layers[layer];
       }
     });
-    Object.keys(defaults.groups).forEach(function (groupId) {
-      if (value.groups && typeof value.groups[groupId] === 'boolean') {
-        defaults.groups[groupId] = value.groups[groupId];
-      }
-    });
     for (const [groupId, enabled] of Object.entries(value.groups || {})) {
-      if (groupId.startsWith('LJ_ADMIN_PLACE_') && typeof enabled === 'boolean') defaults.groups[groupId] = enabled;
+      if (typeof enabled === 'boolean' && (Object.hasOwn(defaults.groups,groupId) || groupId.startsWith('LJ_ADMIN_PLACE_'))) defaults.groups[groupId] = enabled;
     }
-    DATA.packages.forEach(function (item) {
-      if (value.packages && typeof value.packages[item.id] === 'boolean') {
-        defaults.packages[item.id] = value.packages[item.id];
-      }
-    });
-    defaults.placeSwitches = clone(value.placeSwitches || {});
+    for (const [id, enabled] of Object.entries(value.packages || {})) {
+      if (typeof enabled === 'boolean' && (Object.hasOwn(defaults.packages,id) || getPackageById(id))) defaults.packages[id] = enabled;
+    }
+    defaults.placeSwitches = {...value.placeSwitches};
     if (Object.keys(defaults.placeSwitches).length) {
       var primaryByPlace = new Map();
       DATA.packages.forEach(function(item) {
@@ -2287,7 +2281,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     if (!single) entries.forEach(entry => directMatchesForEntry(entry, layer, storyState, candidates, fullNameSpans));
     const fixedPackages = candidates || channelPackages(layer);
     const vocabulary = matchDirectory?.vocabulary || (calendarFocus || !candidates ? calendarAdminVocabulary(calendarFocus || fixedPackages,layer) : null);
-    const administrative = createAdministrativePlaceMatcher(entries, fixedPackages, matchDirectory?.data || DATA, fullNameSpans, TEXT_CONVERTER, vocabulary);
+    const administrative = createAdministrativePlaceMatcher(entries, fixedPackages, matchDirectory?.data || DATA, fullNameSpans, vocabulary);
     const inspected = new Set(), rejected = [], suppressed = [];
     let chosen;
     for (let start = 0; start < entries.length || !chosen;) {
@@ -2630,7 +2624,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         DATA.canonicalPlaceContexts?.adminNodes, override);
       const data = {...DATA,adminNodes:nodes};
       const vocabulary = {};
-      createAdministrativePlaceMatcher([], [], data, [], TEXT_CONVERTER, vocabulary);
+      createAdministrativePlaceMatcher([], [], data, [], vocabulary);
       directory = {nodes,data,vocabulary};
       matchDirectories.set(key,directory);
     }
@@ -2678,20 +2672,12 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     const entryList = (entries || []).map(locationEntry);
     const texts = entryList.map(entry => normalizeText(entry.text)), formCache = new Map();
     const smartScanner = createSmartTextScanner(texts);
-    function expandVariants(name) {
-      if (!name) return [];
-      const base = /\p{Script=Han}/u.test(name)
-        ? [name, TEXT_CONVERTER.toSimplified(name), TEXT_CONVERTER.toTraditional(name)]
-        : [name];
-      return [...new Set([
-        ...base.filter(Boolean),
-        ...smartScanner.matchedRawSpans(name),
-      ])];
-    }
     function mentionedForms(names) {
       return [...new Set(names.filter(Boolean).flatMap(name => {
         if (!formCache.has(name)) {
-          formCache.set(name, expandVariants(name).filter(form => texts.some(text => text.includes(normalizeText(form)))));
+          const forms = smartScanner.matchedRawSpans(name);
+          // Literal matches preserve the existing exact-name boundary rules.
+          formCache.set(name,texts.some(text => text.includes(normalizeText(name))) ? [name,...forms] : forms);
         }
         return formCache.get(name);
       }))];
@@ -2785,7 +2771,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     // Pre-collect exact full-name spans & administrative matcher for cascading container resolution
     const prelimFullSpans = [];
     entryList.forEach(function (entry) { directMatchesForEntry(entry, 'EX', storyState, transient, prelimFullSpans); });
-    const prelimAdminMatcher = createAdministrativePlaceMatcher(entryList, transient, directory.data, prelimFullSpans, TEXT_CONVERTER,directory.vocabulary);
+    const prelimAdminMatcher = createAdministrativePlaceMatcher(entryList, transient, directory.data, prelimFullSpans, directory.vocabulary);
 
     // Index all mentioned spatial containers across entries (Tier 2 large_belt -> Tier 3 small_belt -> Tier 4 street/station/building -> Tier 5 sub_facility)
     const containerMentionsByEntry = entryList.map(() => []);
@@ -2821,9 +2807,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     // Group chain-brand triggers & surfaceNeedsContext triggers by (adminNodeId, normalizedTrigger)
     const cascadedGroups = new Map();
     const registerCascadeCandidate = (rawTerm, item, isChainBrand) => {
-      for (const variant of expandVariants(rawTerm)) {
+      for (const variant of mentionedForms([rawTerm])) {
         const nv = normalizeText(variant);
-        if (!nv || !texts.some(t => t.includes(nv))) continue;
         const key = (isChainBrand ? 'brand:' : 'name:') + nv;
         if (!cascadedGroups.has(key)) cascadedGroups.set(key, { normalizedTrigger: nv, rawForms: new Set(), byAdmin: new Map(), completeIds: new Set(), isChainBrand });
         const grp = cascadedGroups.get(key);
@@ -3425,7 +3410,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       for (const item of packages) registeredCalendarTerms(item);
       if ((layer === 'EX' || layer === 'IN') && packages.length) {
         const vocabulary = calendarAdminVocabulary(focus,layer);
-        if (!vocabulary.records) createAdministrativePlaceMatcher([],packages,DATA,[],TEXT_CONVERTER,vocabulary);
+        if (!vocabulary.records) createAdministrativePlaceMatcher([],packages,DATA,[],vocabulary);
       }
     }
   }
@@ -4717,7 +4702,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         var override = item.textOverride || {};
         if (override.custom) diagnostics.customTextOverrides.push({ id: item.id, displayName: item.displayName, slotKey: override.slotKey, calendarSegmentId: override.calendarSegmentId, baseChanged: override.baseChanged });
         var keywordSelected = materialResult.diagnostics.selected.some(function (row) { return row.packageId === item.id && row.keyword; });
-        var keyword = keywordSelected ? materialKeywordMatches.find(function (match) { return match.categoryId === item.categoryId; }) : null;
+        var subjectId = DATA.materialLibrary.fragments[item.materialFragmentId]?.subjectId;
+        var keyword = keywordSelected ? materialKeywordMatches.find(function (match) { return match.categoryId === item.categoryId || match.categoryId === subjectId; }) : null;
         return Object.assign(matchSummary({ ...keyword, item: item, reason: 'material_fragment', customText: override.custom, textSlotKey: override.slotKey, textCalendarSegmentId: override.calendarSegmentId, textBaseChanged: override.baseChanged }), { layer: item.layer });
       }));
     if (calendarPlan) {

@@ -143,8 +143,7 @@ export function writeTable(district, rows, reserve, output, spec, geoDesc) {
   }
   // Preserve absent vs explicit null, source precision, alias fields, and per-edge metadata.
   const bytes = pack(reserve?encodeReserveRows(rows):{rows});
-  if (reserve) output.raw(NATIONAL+file,bytes);
-  else output.district(district,NATIONAL+file,bytes);
+  output.district(district,NATIONAL+file,bytes);
   spec.placeTables.push({path:file,districtCode:district,regionCodes:geoDesc.regionCodes,adminNodeIds:geoDesc.adminNodeIds,
     bounds:Number.isFinite(bounds[0])?bounds:null,count:rows.length,jsonBytes:bytes.length,adminDirectIds,adminCounts,...(reserve&&{reserve:true})});
 }

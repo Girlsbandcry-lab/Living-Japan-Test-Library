@@ -1,4 +1,7 @@
 import test from 'node:test';
+import {createHash} from 'node:crypto';
+import {preserveResources} from '../scripts/metro-release/compile-national.mjs';
+import {unchangedRegionOutput} from '../scripts/metro-release/national-name-update.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -6,7 +9,7 @@ import os from 'node:os';
 import { gunzipSync } from 'node:zlib';
 import { decodePlaceRows } from '../src/regional-place-codec.js';
 import { encodeReserveRows } from '../scripts/metro-release/region-v2-encode.mjs';
-import { RegionOutput,sha } from '../scripts/metro-release/region-v2-io.mjs';
+import { RegionOutput,sha,pack,readJson,regionResourceReader } from '../scripts/metro-release/region-v2-io.mjs';
 import { searchTuple,searchBytes } from '../scripts/metro-release/region-v2-places.mjs';
 
 test('district dictionaries preserve every reserve field, absent values and exact coordinates after JSON transport',()=>{
@@ -53,4 +56,44 @@ test('small neighbouring district tables retain distinct paths and one physical 
     assert.ok(path.basename(dir).startsWith('lj-region-compiler-'));
     rmSync(dir,{recursive:true});
   }
+});
+
+test('主表及储备表合并为约两兆的大块，逐份校验旧裸文件与新分组并保持物理与逻辑清单一致',t=>{
+  const dir=mkdtempSync(path.join(os.tmpdir(),'lj-region-compiler-'));
+  t.after(()=>{
+    assert.equal(path.dirname(path.resolve(dir)),path.resolve(os.tmpdir()));
+    assert.ok(path.basename(dir).startsWith('lj-region-compiler-'));
+    rmSync(dir,{recursive:true});
+  });
+  const old=new RegionOutput(path.join(dir,'old'),'local'), fresh=new RegionOutput(path.join(dir,'fresh'),'local');
+  const data=new Map(), placeTables=[];
+  const listing={id:'local',name:'验证区域',regionCodes:['13'],dependencies:[]}, info={version:'local-test'};
+  for(let i=0;i<13;i++) {
+    const file='districts/'+i+'.json.gz',key='data/national/'+file;
+    // Incompressible samples make the transfer budget reproducible across runs.
+    const text=createHash('shake256',{outputLength:384*1024}).update('district '+i).digest('base64');
+    const value={id:i,coordinates:[0.25,12.5],optional:null,body:text};
+    data.set(key,value); placeTables.push({path:file});
+    old.raw(key,pack(value)); fresh.district('130'+i,key,pack(value));
+  }
+  const searchPath='districts/search.json.gz';
+  old.json(searchPath,{rows:[]}); fresh.json(searchPath,{rows:[]});
+  const oldListing=old.finish({},listing,{},{...info}), oldManifest=readJson(path.join(old.root,oldListing.manifestUrl));
+  assert.ok(fresh.pendingDistricts.length,'比较时还有未封装的小分片');
+  preserveResources(fresh,oldManifest,old.root);
+  const newListing=fresh.finish({},listing,{},info), newManifest=readJson(path.join(fresh.root,newListing.manifestUrl));
+  const grouped=newManifest.chunks.filter(chunk=>Object.values(newManifest.files).some(ref=>ref.chunkId===chunk.id && ref.member));
+  assert.equal(grouped.length,2);
+  assert.ok(grouped.every(chunk=>chunk.bytes>=2*1024*1024 && chunk.bytes<=4*1024*1024));
+  assert.ok(newManifest.chunks.length<oldManifest.chunks.length);
+  assert.deepEqual(Object.keys(newManifest.files),Object.keys(oldManifest.files));
+  const verify=unchangedRegionOutput(fresh.root,newManifest), read=regionResourceReader(fresh.root);
+  for(const [key,value] of data) {
+    assert.deepEqual(read(newManifest.files[key]),value);
+    verify.district('',key,pack(value));
+  }
+  verify.json(searchPath,{rows:[]});
+  verify.verify({placeTables,placeSearchPath:searchPath});
+  assert.throws(()=>unchangedRegionOutput(fresh.root,newManifest).raw([...data.keys()][0],pack({id:'坏稿'})));
+  t.diagnostic('13 个区表的分组压缩块为 '+grouped.map(row=>row.bytes).join('、')+' 字节；新旧全部 14 个逻辑文件相同。');
 });

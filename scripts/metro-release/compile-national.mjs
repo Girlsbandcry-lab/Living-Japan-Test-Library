@@ -4,7 +4,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { PublishedRegions } from './region-v2-maintain.mjs';
-import { NATIONAL, RegionOutput, pack, readJson, save, sha } from './region-v2-io.mjs';
+import { NATIONAL, RegionOutput, regionResourceReader, pack, readJson, save, sha } from './region-v2-io.mjs';
 import { classifiedPackages, runtimePackage, compileRegionalPlaces, makeRegionView } from './national-place-packs.mjs';
 import { finishMetro } from './national-metro-merge.mjs';
 import { addApprovedNames } from './national-name-update.mjs';
@@ -16,12 +16,15 @@ const notice='八大区地点按行政区分表，首都圈与公共底图按需
 const framework=readJson(new URL('../../data/region-framework.json',import.meta.url));
 export function preserveResources(output, manifest, root, wanted=()=>true) {
   // Shared immutable blocks are copied once per release. Keep every member path in multi-resource blocks.
-  const selected=new Set();
+  output.flushDistricts();
+  const selected=new Set(), generated=regionResourceReader(output.root), existing=regionResourceReader(root);
   for(const [logical,ref] of Object.entries(manifest.files)) {
     if(!wanted(logical)) continue;
     assert.ok(!/(^|\/)places-[^/]+\.json$/.test(logical),'Preview resource: '+logical);
     if(Object.hasOwn(output.files,logical)) {
-      assert.deepEqual(output.files[logical],ref,logical);continue;
+      const current=output.files[logical];
+      if (current.chunkId!==ref.chunkId || current.member!==ref.member) assert.deepEqual(generated(current),existing(ref),logical);
+      continue;
     }
     output.files[logical]=ref;selected.add(ref.chunkId);
   }

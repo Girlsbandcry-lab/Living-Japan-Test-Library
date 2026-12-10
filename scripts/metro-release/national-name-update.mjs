@@ -2,7 +2,24 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync,unlinkSync} from 'node:fs';
 import path from 'node:path';
 import {runtimePackage,classifiedPackages,compileRegionalPlaces} from './national-place-packs.mjs';
-import {NATIONAL,RegionOutput,readJson,sha,pack,save} from './region-v2-io.mjs';
+import {NATIONAL,RegionOutput,readJson,sha,pack,save,unzip,regionResourceReader} from './region-v2-io.mjs';
+
+// Names-only maintenance preserves the reserve package. Verify its logical files as they are
+// rebuilt, without writing a second set of physical chunks just to compare packaging.
+export function unchangedRegionOutput(root,manifest) {
+  const read=regionResourceReader(root), seen=new Set();
+  function check(key,value) {
+    assert.ok(manifest.files[key],'Missing reserve resource '+key);
+    assert.ok(!seen.has(key),'Duplicate reserve resource '+key);
+    seen.add(key);
+    assert.deepEqual(value,read(manifest.files[key]),key);
+  }
+  const raw=(key,bytes)=>check(key,JSON.parse(unzip(bytes)));
+  return {raw,json:(key,value)=>check(NATIONAL+key,value),district:(_code,key,bytes)=>raw(key,bytes),
+    verify(spec) {
+      for (const path of [...spec.placeTables.map(row=>row.path),spec.placeSearchPath]) assert.ok(seen.has(NATIONAL+path),'Missing compiled reserve resource '+path);
+    }};
+}
 
 function oldPaths(catalog) {
   const resources=new Map();
@@ -64,7 +81,8 @@ export function addApprovedNames({output,receipt,classified,approved,audit,autho
   assert.equal(consumed.size,returns.size,'Unmatched approved IDs');
   const replacement=new Map();
   for(const [group,approved] of grouped) {
-    const id=runtimePackage(group),main=new RegionOutput(output,id),optional=new RegionOutput(output,id+'-reserve');
+    const id=runtimePackage(group),main=new RegionOutput(output,id);
+    const opt=archive.manifests.get(id+'-reserve'),optional=unchangedRegionOutput(output,opt);
     const original=archive.manifests.get(id),listing=archive.listings.get(id);
     const fragment=structuredClone(original.nationalManifestFragment);
     const national=compileRegionalPlaces({name:group,zip:classified,admins,projection,main,optional,registry:new Set(admins.map(r=>r.id)),returns:approved});
@@ -74,9 +92,8 @@ export function addApprovedNames({output,receipt,classified,approved,audit,autho
     const counts=national.official.counts;
     const extra=Object.fromEntries(Object.entries(original.coverage).filter(([key])=>!Object.hasOwn(counts,key)));
     replacement.set(id,makeListing(main,original,listing,fragment,{...counts,...extra}));
-    const opt=archive.manifests.get(id+'-reserve');
     assert.deepEqual(national.reserve,opt.nationalManifestFragment.canonicalPlaces);
-    for(const [key,ref]of Object.entries(optional.files))assert.deepEqual(ref,opt.files[key],key);
+    optional.verify(national.reserve);
     if(draft)draft.rows[id]=national.audit;
     if(report)report.national[id]=national.audit;
   }

@@ -835,8 +835,9 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
     if (districtStore && spec.placeSearchPaths?.length && canonicalPlaceTypeNode(categoryId) && !directIdSearch(options)) {
       scopedParts = partsFor(options,lightParts);
       const prefix = categoryId+'.';
+      const typeMatches = type => type===categoryId || type?.startsWith(prefix);
       candidates = await districtStore.searchIdsByTable(scopedParts.map(part=>part.path),
-        row=>row.type===categoryId || row.type?.startsWith(prefix),signal);
+        row=>typeMatches(row.type),signal,{tokens:[],typeMatches});
     } else if (entry?.version === 1 && entry.vocabularyKey) {
       categoryVocabulary ||= searchVocabularyKey(index,lightParts);
       if (entry.vocabularyKey === await categoryVocabulary) {
@@ -980,7 +981,7 @@ export function createCanonicalPlaces({ index, read, chunkFor, project, present 
         if (row.livingAreaRole !== 'large') return false;
         if (!ownContext.has(row.adminNodeId)) ownContext.set(row.adminNodeId,administrativeContext(row));
         return tokens.every(token=>ownContext.get(row.adminNodeId).some(parent=>parent.includes(token)));
-      },options.signal);
+      },options.signal,{tokens,typeMatches});
     }
     // A small explicit selection already has a direct ID-to-catalog lookup.
     if (!lookupCandidates || !tokens.length || directIdSearch(options)) return new Map();

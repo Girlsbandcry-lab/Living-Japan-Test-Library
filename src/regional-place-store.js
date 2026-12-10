@@ -1,3 +1,4 @@
+import {createSearchPageIndex} from './search-page-index.js';
 import {requestCache} from './request-cache.js';
 import {EX_PLACE_TAXONOMY_V3,IN_PLACE_TAXONOMY_V3,reconcileCanonicalPlaceTaxonomy} from './place-taxonomy-v3.js';
 import {placeRevisions,revisedTableRows} from './regional-place-codec.js';
@@ -316,18 +317,20 @@ export function createRegionalPlaceStore({spec,read,project}) {
         const fields = updates.searchFields.get(row.id) || placeSearchFields(row,row,labels);
         add([row.id,fields,row.classificationId || row.materialTypeId,row.adminNodeId,row.livingAreaRole],true);
       }
-      return rows;
+      return {rows};
     }).catch(error=>{
       searchable = undefined;
       throw error;
     });
   }
 
-  async function searchIdsByTable(paths,predicate,signal) {
+  async function searchIdsByTable(paths,predicate,signal,query) {
     const entries = await getLocators(), updates = await getRevisions();
     const wanted = new Map(paths.map(path=>[path,new Set()]));
     signal?.throwIfAborted();
-    for (const row of await searchVocabulary()) {
+    const catalog = await searchVocabulary();
+    const candidates = query ? (catalog.select ||= createSearchPageIndex(catalog.rows))(query) : catalog.rows;
+    for (const row of candidates) {
       if (!predicate(row)) continue;
       const found = locationIn(row.id,entries,updates);
       const scope = found && districts.get(found.district);

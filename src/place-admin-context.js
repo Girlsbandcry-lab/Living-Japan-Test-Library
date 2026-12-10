@@ -1,6 +1,5 @@
 import { createSmartTextScanner, foldSmartKey } from './smart-name-folding.js';
 import { isPlaceEntityId } from './place-numbers.js';
-import textScript from './legacy/text-script.js';
 
 // LJ-ADMIN-PLACE-PAIR-20261103: named places and appended routes share the same saved administrative identity.
 const idsOf = entity => [entity?.placeId, entity?.id, entity?.legacyPlaceId, ...(entity?.sourceIds || []), ...(entity?.allSourceIds || [])].filter(Boolean);
@@ -91,7 +90,7 @@ export function placeAdministrativeIdentity(entity, data = {}, knownNodes) {
   return { id, node, path, label };
 }
 
-export function createAdministrativePlaceMatcher(entries, candidates, data = {}, fullNameSpans = [], converter = textScript.createConverter(data.textConversion || {}), vocabulary) {
+export function createAdministrativePlaceMatcher(entries, candidates, data = {}, fullNameSpans = [], vocabulary) {
   const nodes = vocabulary?.nodes || administrativeNodes(data, [...candidates, ...(data.places || [])]), identities = vocabulary?.identities || new WeakMap();
   const normalize = value => String(value || '').normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '').toLocaleLowerCase();
   const names = new Map(), ancestry = vocabulary?.ancestry || new Map();
@@ -111,8 +110,8 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
         ...(data.placeNameAliases?.administrativeNames?.[node.name] || [])].filter(Boolean);
       const short = node.name?.length >= 3 && adminShortSuffix[node.kind]?.test(node.name) ? node.name.slice(0,-1) : '';
       if (short) aliases.push(short);
-      const surface = new Set(aliases.flatMap(value => [value, converter.toSimplified(value), converter.toTraditional(value)]).map(normalize));
-      const shortForms = short ? new Set([short,converter.toSimplified(short),converter.toTraditional(short)].map(normalize)) : null;
+      const surface = new Set(aliases.map(normalize));
+      const shortForms = short ? new Set([normalize(short)]) : null;
       const record = {id:node.id, aliases:[...new Set(aliases)], surface, shortForms};
       records.push(record);
       if (vocabulary) {
@@ -367,8 +366,7 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
           !ends[index] && !entries.slice(0,index).some((newer,i) => ends[i] || hardBoundaries.has(newer))) {
         const text = normalize(entry.text), term = text.slice(position,end);
         const exactNames = [entity.name, ...(entity.searchAliases || []), ...(entity.fullNames || []), ...(entity.personalActivationAliases || [])];
-        const matchesName = exactNames.filter(Boolean).some(name => [name,converter.toSimplified(name),converter.toTraditional(name)]
-          .some(value => normalize(value) === term));
+        const matchesName = exactNames.filter(Boolean).some(name => normalize(name) === term || adminScanner.matchedRawSpans(name).includes(term));
         if (matchesName && (!isGreetingPlaceName(term) || entry.locationBoundary != null ||
             visitsGreetingPlace(text.slice(0,position),text.slice(end)))) {
           const competingAddress = fullNameSpans.some(span => span.entry === entry && span.position === position &&

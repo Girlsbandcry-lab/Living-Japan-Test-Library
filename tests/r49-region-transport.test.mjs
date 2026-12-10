@@ -149,28 +149,25 @@ test('first base region unlocks Japan; optional components follow their enabled 
   assert.equal(manager.getState().packages['metro-reserve'].active, false);
   await manager.setEnabled('north', false);
   assert.equal(manager.getState().ready, false);
-  assert.equal(fixture.requests.filter(row => row.url === local(common.chunk.id)).length, 1);
+  assert.equal(fixture.requests.filter(row => row.url === local(common.chunk.id)).length, 0);
   assert.equal(fixture.requests.filter(row => row.url === new URL('common.json', catalogUrl).href).length, 1);
 });
 
-test('bad host write prevents activation and repair refreshes only the damaged hash', async () => {
+test('damaged download prevents upload and repair refreshes only the damaged hash', async () => {
   const fixture = host(), common = block('{}'), metro = block('{"ready":true}');
   fixture.publish('common', common);
   fixture.publish('metro', metro, ['common']);
   const manager = fixture.manager();
   await manager.load();
-  let corrupt = true;
-  fixture.fail = (url, body) => {
-    if (corrupt && body?.name && url.endsWith('/upload') && body.name === local(metro.chunk.id).split('/').pop()) {
-      const write = Buffer.from(body.data, 'base64');
-      write[6] ^= 1;
-      body.data = write.toString('base64');
-    }
-  };
+  const sourceUrl = new URL(metro.chunk.url, catalogUrl).href;
+  const damaged = Buffer.from(metro.data);
+  damaged[6] ^= 1;
+  fixture.remote.set(sourceUrl, damaged);
   await assert.rejects(manager.install('metro'), /校验失败/);
   assert.equal(manager.getState().ready, false);
+  assert.equal(fixture.files.has(local(metro.chunk.id)), false);
   assert.equal(fixture.saved().packages.metro.installed, undefined);
-  corrupt = false;
+  fixture.remote.set(sourceUrl, metro.data);
   await manager.install('metro');
   assert.equal(manager.getState().ready, true);
   const readsBeforeRepair = fixture.requests.filter(row=>row.url === local(common.chunk.id)).length;

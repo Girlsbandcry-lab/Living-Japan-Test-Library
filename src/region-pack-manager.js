@@ -158,7 +158,14 @@ export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch,
       for (const fn of updateListeners) { try { fn(clone(state.updates)); } catch (error) { console.error('[Living Japan] 更新状态订阅失败', error); } }
     }
   };
-  const progress = values => { operation = { ...operation, ...values }; emit(); };
+  let lastTransferUpdate = -Infinity;
+  const progress = (values, transferring = false) => {
+    operation = { ...operation, ...values };
+    const now = performance.now();
+    if (transferring && now - lastTransferUpdate < 100) return;
+    lastTransferUpdate = now;
+    emit();
+  };
   function requireLoaded() { if (!loaded) throw new Error('请先成功读取地区安装记录'); }
   const registryRequest = { cache: 'no-store', credentials: 'same-origin' };
   async function checkRegistryCurrent() {
@@ -415,20 +422,21 @@ export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch,
     const response = await fetcher(url.href, { signal, cache: repair ? 'reload' : url.pathname.includes(chunk.sha256) ? 'force-cache' : 'no-store' });
     if (!response.ok) throw new Error(`地区内容块下载失败（${response.status}）`);
     const reader = response.body?.getReader(), pieces = []; let size = 0;
-    const before = operation.receivedBytes, downloadedBefore = operation.downloadedBytes;
+    const received = count => progress({phase:'downloading',
+      receivedBytes:operation.receivedBytes + count, downloadedBytes:operation.downloadedBytes + count}, true);
     if (reader) {
-      let nextReport = 0, reported = 0;
-      const report = () => progress({ phase: 'downloading', receivedBytes: before + size, downloadedBytes: downloadedBefore + size });
       try {
         for (;;) {
-          abort(signal); const part = await reader.read(); if (part.done) break;
-          pieces.push(part.value); size += part.value.byteLength;
-          if (performance.now() >= nextReport) { report(); reported = size; nextReport = performance.now() + 150; }
+          abort(signal);
+          const part = await reader.read();
+          if (part.done) break;
+          pieces.push(part.value); size += part.value.byteLength; received(part.value.byteLength);
         }
-        if (reported !== size) report();
-      }
-      finally { reader.releaseLock(); }
-    } else { const bytes = new Uint8Array(await response.arrayBuffer()); pieces.push(bytes); size = bytes.byteLength; progress({ phase: 'downloading', receivedBytes: before + size, downloadedBytes: downloadedBefore + size }); }
+      } finally { reader.releaseLock(); }
+    } else {
+      const part = new Uint8Array(await response.arrayBuffer());
+      pieces.push(part); size = part.byteLength; received(size);
+    }
     const bytes = new Uint8Array(size); let at = 0; for (const piece of pieces) { bytes.set(piece, at); at += piece.byteLength; }
     abort(signal);
     if (bytes.byteLength !== chunk.bytes) throw new Error('地区资源字节校验失败');
@@ -493,31 +501,54 @@ export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch,
       }
       for (const { chunk } of blocks.values()) next.chunks[chunk.sha256] ||= { url: '/user/files/' + chunkName(chunk.sha256), bytes: chunk.bytes, sha256: chunk.sha256, verified: false };
       if (staged.size || [...blocks.keys()].some(hash => !previousChunks.has(hash))) await persist(next);
-      for (const { chunk, record } of blocks.values()) {
-        abort(signal);
-        owner = record.manifest.id; blockHash = chunk.sha256;
+      // LJ-3.5.3: six verified transfers share three host write slots.
+      const writers = new Set();
+      let failure;
+      async function transfer({chunk, record}) {
+        const hash = chunk.sha256, stored = registry.chunks[hash];
         let reuse = reusable(chunk);
-        const stored = registry.chunks[chunk.sha256];
-        if (!reuse && previousChunks.has(chunk.sha256)) {
-          progress({ phase: 'verifying' });
+        if (!reuse && previousChunks.has(hash)) {
           try {
             await checkPackBytes(await readBytes(stored.url, 'reload'), chunk);
-            reuse = (unreadable.get(chunk.sha256) || stored.problem) !== 'corrupted';
-          } catch { /* Resume missing or damaged content from its immutable source. */ }
+            reuse = (unreadable.get(hash) || stored.problem) !== 'corrupted';
+          } catch { /* A missing or damaged partial download is fetched again. */ }
         }
-        if (reuse) progress({ receivedBytes: operation.receivedBytes + chunk.bytes, reusedBytes: operation.reusedBytes + chunk.bytes, downloadTotalBytes: operation.downloadTotalBytes - (needsDownload.has(chunk.sha256) ? chunk.bytes : 0) });
-        else {
-          progress({ phase: 'downloading', downloadTotalBytes: operation.downloadTotalBytes + (needsDownload.has(chunk.sha256) ? 0 : chunk.bytes) });
-          const bytes = await download(chunk, record.manifestUrl, signal, previousChunks.has(chunk.sha256));
-          abort(signal); progress({ phase: 'saving' });
-          const url = await upload(chunkName(chunk.sha256), bytes);
-          progress({ phase: 'verifying' });
-          await checkPackBytes(await readBytes(url, 'reload'), chunk);
+        abort(signal);
+        if (reuse) {
+          progress({receivedBytes:operation.receivedBytes + chunk.bytes, reusedBytes:operation.reusedBytes + chunk.bytes,
+            downloadTotalBytes:operation.downloadTotalBytes - (needsDownload.has(hash) ? chunk.bytes : 0)}, true);
+        } else {
+          if (!needsDownload.has(hash)) progress({downloadTotalBytes:operation.downloadTotalBytes + chunk.bytes}, true);
+          const bytes = await download(chunk, record.manifestUrl, signal, previousChunks.has(hash));
+          await checkPackBytes(bytes, chunk);
+          while (writers.size >= 3) await Promise.race([...writers].map(write => write.catch(() => {})));
+          abort(signal);
+          const writing = upload(chunkName(hash), bytes);
+          writers.add(writing);
+          try { await writing; } finally { writers.delete(writing); }
         }
-        registry.chunks[chunk.sha256] = { url: stored.url, bytes: chunk.bytes, sha256: chunk.sha256, verified: true };
-        unreadable.delete(chunk.sha256);
-        verifiedLocalChunks.add(chunk.sha256);
-        progress({ completedBlocks: operation.completedBlocks + 1 });
+        registry.chunks[hash] = {url:stored.url, bytes:chunk.bytes, sha256:hash, verified:true};
+        unreadable.delete(hash);
+        verifiedLocalChunks.add(hash);
+        progress({completedBlocks:operation.completedBlocks + 1}, operation.completedBlocks + 1 < blocks.size);
+      }
+      async function worker(queue) {
+        for (const item of queue) {
+          try { abort(signal); await transfer(item); }
+          catch (error) {
+            if (!failure) {
+              failure = error; owner = item.record.manifest.id; blockHash = item.chunk.sha256;
+              controller.abort();
+            }
+            break;
+          }
+        }
+      }
+      for (const record of prepared.values()) {
+        const items = record.manifest.chunks.map(chunk => blocks.get(chunk.sha256)).filter(item => item.record === record);
+        const queue = items.values();
+        await Promise.all(Array.from({length:Math.min(6, items.length)}, () => worker(queue)));
+        if (failure) throw failure;
       }
       owner = null; blockHash = null;
       abort(signal);
