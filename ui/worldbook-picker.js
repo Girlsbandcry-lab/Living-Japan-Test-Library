@@ -1,5 +1,6 @@
 import {worldbookCategory} from '../src/worldbook-categories.js';
 import {comparePhoneticHeadNames} from '../src/cast-character-reader.js';
+import {WORLDBOOK_CLASSIFIER_LABEL} from '../src/sub-api-bindings.js';
 import {esc} from './dom.js';
 
 const lamps = {blue:'蓝灯常驻',green:'绿灯关键词',grey:'灰灯停用'};
@@ -7,7 +8,7 @@ const PAGE = 75;
 
 export function mountWorldbookPicker(host, {
   entries=[], tags=new Map(), state={}, getPurpose, setPurpose, purposes=[['selected','选用']],
-  onSelectionChange=()=>{}, onClassify, busy=false, onRead,
+  onSelectionChange=()=>{}, onClassify, classifier, onError, busy=false, onRead,
 }) {
   if (!host) return;
   const byKey = new Map(entries.map(e=>[e.entryKey,e]));
@@ -28,7 +29,8 @@ export function mountWorldbookPicker(host, {
   host.classList.add('lj-wbp');
   host.innerHTML=`<div class="lj-wbp-tools"><input type="search" data-wbp-search aria-label="搜索世界书条目" placeholder="搜条目名、UID 或触发词" value="${esc(state.query)}">
     <select data-wbp-sort aria-label="目录排序">${options([['default','原书顺序'],['groups','按 AI 细类分组'],['phonetic_asc','按名称升序'],['phonetic_desc','按名称倒序'],['core_asc','略前缀按名称']],state.sort)}</select>
-    ${onClassify?`<button type="button" data-wbp-act="classify" ${busy||!entries.length?'disabled':''}>${busy?'正在分类…':tags.size?'重新 AI 细分类':'AI 细分类'}</button>`:''}
+    ${classifier?`<label class="lj-wbp-classifier">${WORLDBOOK_CLASSIFIER_LABEL} <select data-wbp-classifier>${classifier.options()}</select></label>`:''}
+    ${onClassify?`<button type="button" data-wbp-act="classify" ${busy||!entries.length?'disabled':''}>${busy?'正在分类…':tags.size?'重新分类':'开始分类'}</button>`:''}
     <button type="button" data-wbp-act="batch" aria-haspopup="dialog" aria-expanded="false">批量勾选</button></div>
     <div class="lj-wbp-categories" data-wbp-filters></div>
     <div class="lj-wbp-list lj-cmodal-entry-scroll" data-wbp-list></div>
@@ -84,8 +86,17 @@ export function mountWorldbookPicker(host, {
     if(!event.target.matches('[data-wbp-search]'))return;
     state.query=event.target.value; list.scrollTop=0;drawRows();
   };
-  host.onchange=event=>{
+  host.onchange=async event=>{
     const target=event.target;
+    if(target.matches('[data-wbp-classifier]')) {
+      const start=host.querySelector('[data-wbp-act="classify"]');
+      target.disabled=true;
+      if (start) start.disabled=true;
+      try { await classifier.save(target.value); }
+      catch (error) { target.innerHTML=classifier.options(); onError?.(error); }
+      finally { target.disabled=false; if (start) start.disabled=busy||!entries.length; }
+      return;
+    }
     if(target.matches('[data-wbp-sort]')){state.sort=target.value;state.sortChosen=true;drawRows();return;}
     if(target.matches('[data-wbp-purpose]')){state.purpose=target.value;return;}
     const e=byKey.get(target.closest('[data-wbp-row]')?.dataset.wbpRow);

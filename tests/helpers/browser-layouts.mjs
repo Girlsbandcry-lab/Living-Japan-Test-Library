@@ -20,13 +20,12 @@ const browser = [
 
 export const systemBrowser = {skip: browser ? false : '需要 Chrome / Chromium / Edge，可设置 CHROME_BIN'};
 
-export async function runLayoutCheck(t, layouts, moduleImports, check, fixtures = {}) {
+export async function runLayoutCheck(t, layouts, moduleImports, check, fixtures = {}, { waitForFrames = Object.keys(fixtures).length > 0 } = {}) {
   const profile = await mkdtemp(join(tmpdir(), 'living-japan-layouts-'));
   t.after(() => rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}));
-  const waitForWorker = Object.keys(fixtures).length > 0;
-  let finishWorker;
+  let finishFrames;
   let pendingFrames = layouts.length;
-  const workerDone = new Promise(resolve => { finishWorker = resolve; });
+  const framesDone = new Promise(resolve => { finishFrames = resolve; });
   const server = createServer(async (req,res) => {
     const {pathname} = new URL(req.url,'http://localhost');
     try {
@@ -35,13 +34,13 @@ export async function runLayoutCheck(t, layouts, moduleImports, check, fixtures 
         const widths = {desktop:1100, portrait:560, mobile:340};
         const frames = layouts.map(layout => '<iframe width="'+widths[layout]+'" src="/ui/'+(layout==='desktop'?'desktop':'portrait')+'.html?layout='+layout+'"></iframe>');
         res.write('<!doctype html><body>'+frames.join('')+'<script>onload=async()=>{document.body.textContent=JSON.stringify(await Promise.all(Array.from(frames,w=>w.layoutTestResult||"fixture did not finish")))}</script>');
-        // Chrome's virtual clock can reach the DOM dump before module Workers finish real I/O.
-        if (waitForWorker) await workerDone;
+        // Keep the parent loading until the requested child modules and their asynchronous checks finish.
+        if (waitForFrames) await framesDone;
         res.end();
         return;
       }
-      if (pathname === '/worker-finished') {
-        if (--pendingFrames === 0) finishWorker();
+      if (pathname === '/frame-finished') {
+        if (--pendingFrames === 0) finishFrames();
         res.writeHead(204).end();
         return;
       }
@@ -56,7 +55,7 @@ export async function runLayoutCheck(t, layouts, moduleImports, check, fixtures 
           window.layoutTestResult = new Promise(resolve => window.addEventListener('load', async () => {
             try { await (${check})(); resolve('ok'); }
             catch (error) { resolve(document.body.dataset.layout + ': ' + error.stack); }
-          }))${waitForWorker ? ".finally(()=>fetch('/worker-finished'))" : ''};
+          }))${waitForFrames ? ".finally(()=>fetch('/frame-finished'))" : ''};
         </script>`;
         source = source.replace('<script type="module" src="./controller.js"></script>', () => script);
       }

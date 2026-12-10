@@ -46,6 +46,52 @@ test('1640 条目录与重号附书各有明确归属，漏号和冲突保留为
   assert.equal(cachedWorldbookCategories(entries,{taskSystemPrompts:{worldbookCatalog:'我的分类规则'}},storage),null);
 });
 
+test('据点与制作用同一个分类连接发出同样的目录，选择与解绑即时生效',systemBrowser,async t=>{
+  const imports = "import {createWorkbenchCopilot} from '/ui/workbench-copilot-actions.js'; import {createAnchorWorkflow} from '/src/cast-anchor-modal-workflow.js';";
+  const results = await runLayoutCheck(t,['desktop'],imports,async()=>{
+    const check=(ok,message)=>{if(!ok) throw Error(message);};
+    const settings={subApiPresets:['writing','location','catalog','new'].map(id=>({id,name:id,model:id,viaTavern:false,url:'https://example.invalid/v1'})),
+      subApiBindings:{anchorPlanner:'custom:location',authorWorkbench:'custom:writing',worldbookClassifier:'custom:catalog'},
+      taskSystemPrompts:{worldbookCatalog:'共享目录测试规则'}};
+    const store={read:()=>({livingJapanSettings:settings}),update:async write=>write({livingJapanSettings:settings})};
+    const sources=[{bookName:'书',uid:1,entryKey:'书::1',title:'标题',content:'禁止出现的正文',keys:['触发词'],light:'green'}];
+    const host=document.createElement('section');document.body.append(host);
+    const state={activeKey:'A',selectedProfileId:'custom:writing',connectionProfiles:[],availableWorldbooks:[],loadedBookNames:['书'],
+      bookPickerState:{},bookCategories:new Map(),pickedMap:new Map(),evalPackSuggestions:[],charBlueEntries:sources,
+      workshopSummaryEntries:[],aiChatHistory:[],checklist:[],stagingItems:[],compileWarnings:[],aiChatInput:'',
+      surveyCustomText:'',aiStreamingPreview:'',aiSubMode:'workspace',batchSize:1};
+    const draft={title:'工程',mapId:'japan',places:[],workbenchMaterials:[]}, context={chatId:'test'};
+    const records=[], reports=[];
+    const send=async request=>{records.push([request.presetId,request.model,request.messages]);return 'B1|资料|1';};
+    const bench=createWorkbenchCopilot({state,panel:()=>host,shell:host,currentDraft:()=>draft,resolveHostContext:()=>context,
+      renderActiveSector(){},refreshConnectionProfiles(){},markDirty(){},notify:message=>reports.push(message),
+      bridge:{store,copilotSendRequest:send},hostWin:window,hostDoc:document});
+    const modalState={wbEntries:sources,aiQuickTags:new Map()};
+    const anchor=createAnchorWorkflow({modalState,requests:{customSender:send},currentSettings:()=>settings,keyStorage:()=>null,
+      getContext:()=>context,resolvePlannerApi(){throw Error('分类用了选址连接');},setStatus:message=>reports.push(message),render(){}});
+    bench.renderAiPanel();
+    const select=()=>host.querySelector('[data-wbp-classifier]');
+    const classify=async()=>{
+      host.querySelector('[data-wbp-act="classify"]').click();
+      for(let i=0;state.bookPickerState.classifying && i<40;i++)await new Promise(done=>setTimeout(done,5));
+    };
+    const selectBinding=async value=>{
+      const el=select();el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}));await Promise.resolve();
+    };
+    check(select().value==='custom:catalog','制作台显示当前全局分类连接');
+    await classify();
+    await anchor.runAiQuickClassify({forceRefresh:true});
+    await selectBinding('custom:new');await classify();await anchor.runAiQuickClassify({forceRefresh:true});
+    check(JSON.stringify(records.map(r=>r.slice(0,2)))===JSON.stringify(['catalog','catalog','new','new'].map(v=>[v,v])),JSON.stringify({records,reports}));
+    const prompt=JSON.stringify(records[0][2]);
+    check(records.every(r=>JSON.stringify(r[2])===prompt) && prompt.includes('共享目录测试规则') && prompt.includes('标题') && !prompt.includes('禁止出现的正文'),'两端使用相同目录提示词');
+    check(state.selectedProfileId==='custom:writing' && settings.subApiBindings.anchorPlanner==='custom:location','选址与写作连接保留');
+    await selectBinding('');await classify();await anchor.runAiQuickClassify({forceRefresh:true});
+    check(records.length===4 && select().selectedOptions[0].text==='未绑定','解绑后不再发送');
+  });
+  assert.deepEqual(results,['ok']);
+});
+
 test('共享选择器三端日夜灯态、全量正反选、清空及悬浮抽屉零位移',systemBrowser,async t=>{
   const layouts=['desktop','portrait','mobile'];
   const results=await runLayoutCheck(t,layouts,"import {mountWorldbookPicker} from '/ui/worldbook-picker.js';",async()=>{
@@ -86,7 +132,7 @@ test('共享选择器三端日夜灯态、全量正反选、清空及悬浮抽�
       check(unknown?.textContent.includes('(200)'),'首次打开全部条目可由未分类筛出');
       unknown.click();
       check(host.querySelectorAll('[data-wbp-row]').length>0,'首次未分类筛选看得到原条目');
-      check(host.querySelector('[data-wbp-act=classify]').textContent==='AI 细分类','未分类未虚构成功状态');
+      check(host.querySelector('[data-wbp-act=classify]').textContent==='开始分类','未分类未虚构成功状态');
       host.querySelector('[data-wbp-act=classify]').click();check(refresh===false,'首次点击不应跳过缓存查验');
       const manyTags=new Map(entries.map((e,i)=>[e.entryKey,'校园支线角色与事件'+(i%135)]));
       mountWorldbookPicker(host,{entries,tags:manyTags,state:{},getPurpose:()=>'',setPurpose:()=>{}});

@@ -1,5 +1,14 @@
 // LJ-R60B-SUB-API: an absent slot may inherit once; an explicitly detached slot stays detached.
-export const SUB_API_FUNCTION_SLOTS = Object.freeze(['anchorPlanner', 'postReplyCast', 'fuzzyTimePlace', 'authorWorkbench']);
+export const SUB_API_FUNCTION_SLOTS = Object.freeze(['anchorPlanner', 'postReplyCast', 'fuzzyTimePlace', 'authorWorkbench', 'worldbookClassifier']);
+export const WORLDBOOK_CLASSIFIER_LABEL = '各模块分类条目 AI';
+
+// A migrated classifier can coexist with older, independently configured workbench projects.
+export function hasSharedSubApiPool(settings) {
+  const bindings = settings?.subApiBindings;
+  return Array.isArray(settings?.subApiPresets) || Boolean(bindings &&
+    (!Object.hasOwn(bindings, 'worldbookClassifier') || Object.keys(bindings).length > 1));
+}
+
 export const UNBOUND_SUB_API_LABEL = '（原预设已失效，请重新选择）';
 export const UNBOUND_SUB_API_ERROR = '当前功能绑定的副接口预设已失效或被删除，请先挂上有效的副接口预设后再试';
 
@@ -28,14 +37,26 @@ export function normalizeCopilotProjectBinding(value, presets, inventory, shared
   return named && !sharedPool ? named.slice(11) : named;
 }
 
-export function normalizeSubApiBindings(rawBindings, presets = [], legacy = null, inventory = null) {
+export function normalizeSubApiBindings(rawBindings, presets = [], legacy = null, inventory = null, legacyProjects = []) {
   const saved = rawBindings || {};
   const prior = legacy?.mode === 'st_profile' && legacy.profileId && legacy.profileId !== '__active__';
   const first = presets[0];
   const initial = prior ? validSubApiBinding('st_profile:' + legacy.profileId, presets, inventory)
     : first ? validSubApiBinding('custom:' + first.id, presets, inventory) : inventory?.defaultProfileId ? 'st_profile:' + inventory.defaultProfileId : '';
-  return Object.fromEntries(SUB_API_FUNCTION_SLOTS.map(slot => [slot,
+  const slots = Object.fromEntries(SUB_API_FUNCTION_SLOTS.map(slot => [slot,
     Object.hasOwn(saved, slot) ? validSubApiBinding(saved[slot], presets, inventory) : initial]));
+  // LJ-S1-CLASSIFIER: both directory pickers inherit the same previously configured connection once.
+  if (!Object.hasOwn(saved, 'worldbookClassifier')) {
+    const namedSlots = Object.hasOwn(saved, 'anchorPlanner') || Object.hasOwn(saved, 'authorWorkbench');
+    const oldGlobal = validSubApiBinding(saved.anchorPlanner, presets, inventory) ||
+      validSubApiBinding(saved.authorWorkbench, presets, inventory) ||
+      (!namedSlots && (prior || legacy?.mode === 'custom_direct') ? initial : '');
+    const projects = new Set(Array.from(legacyProjects, ref => validSubApiBinding(ref, presets, inventory)).filter(Boolean));
+    if (oldGlobal) slots.worldbookClassifier = oldGlobal;
+    else if (projects.size) slots.worldbookClassifier = projects.size === 1 ? [...projects][0] : '';
+    else if (namedSlots) slots.worldbookClassifier = '';
+  }
+  return slots;
 }
 
 export const SUB_API_PROFILE_UNAVAILABLE = '酒馆连接方案暂时无法读取，请等连接管理器就绪后再试。';

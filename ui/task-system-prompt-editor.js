@@ -1,7 +1,7 @@
 import { normalizeTaskSystemPrompts, TASK_SYSTEM_PROMPTS, taskSystemPrompt } from '../src/task-system-prompts.js';
 import { slotName, missingTaskSlots, orderedTaskMacros, declaredTaskSlots } from '../src/task-prompt-materials.js';
 import { normalizeSubApiPresets } from '../src/sub-api-config.js';
-import { normalizeSubApiBindings, normalizeCopilotProjectBinding, subApiProfileInventory } from '../src/sub-api-bindings.js';
+import { hasSharedSubApiPool, normalizeSubApiBindings, normalizeCopilotProjectBinding, subApiProfileInventory } from '../src/sub-api-bindings.js';
 import { frameBoundary, framePresetBlocks, orderFrameBlocks } from '../src/sub-api-preset-frame.js';
 import { paceRuleText } from '../src/cast-story-period.js';
 import { esc } from './dom.js';
@@ -14,7 +14,7 @@ function frameLabels(key, settings, context, project) {
   const inventory = subApiProfileInventory(context);
   const slot = key === 'timePlaceLight' ? 'fuzzyTimePlace' : key === 'castExtract' ? 'postReplyCast' : 'anchorPlanner';
   const binding = workbench ? normalizeCopilotProjectBinding(project.selectedProfileId,presets,inventory,
-    Array.isArray(settings.subApiPresets) || Boolean(settings.subApiBindings)) :
+    hasSharedSubApiPool(settings)) :
     normalizeSubApiBindings(settings.subApiBindings,presets,settings.subApi,inventory)[slot];
   const frame = presets.find(item=>'custom:'+item.id === binding)?.presetFrame;
   if (!frame || frame.mode === 'off') return ['不使用','不使用'];
@@ -28,7 +28,7 @@ function frameLabels(key, settings, context, project) {
 
 export function mountTaskSystemPromptEditor({ content, settings, save, message, context, workbenchState }) {
   const drafts = new Map();
-  let personaDraft, lifeDraft;
+  let personaDraft, lifeDraft, pendingPersonaToggle;
   let active = Object.keys(TASK_SYSTEM_PROMPTS)[0];
   let open = false;
   let showOrder = false;
@@ -70,12 +70,14 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
     ];
     const options = Object.entries(TASK_SYSTEM_PROMPTS).map(([key, item]) =>
       `<option value="${key}"${active === key ? ' selected' : ''}>${esc(item.label)}</option>`).join('');
-    return `<div class="lj-persona-head"><label for="lj-task-persona-text">AI 人格定位</label>
-      <label class="lj-persona-toggle"><input type="checkbox" role="switch" aria-label="启用 AI 人格定位" data-persona-enabled${current.subApiPersonaEnabled === true ? ' checked' : ''}>启用</label></div>
-      <div class="lj-wrapper-field"><textarea id="lj-task-persona-text" rows="3" data-persona-text aria-describedby="lj-task-persona-note">${esc(personaDraft ?? current.subApiPersona ?? '')}</textarea></div>
+    const personaEnabled = pendingPersonaToggle?.checked ?? (current.subApiPersonaEnabled === true);
+    return `<div class="lj-persona-head"><span id="lj-task-persona-label">AI 人格定位</span>
+      <label class="lj-persona-toggle"><input type="checkbox" role="switch" aria-label="启用 AI 人格定位" aria-controls="lj-task-persona-fields" data-persona-enabled${personaEnabled ? ' checked' : ''}>启用</label></div>
+      <div id="lj-task-persona-fields"${personaEnabled ? '' : ' hidden'}>
+      <div class="lj-wrapper-field"><textarea id="lj-task-persona-text" rows="3" data-persona-text aria-labelledby="lj-task-persona-label" aria-describedby="lj-task-persona-note">${esc(personaDraft ?? current.subApiPersona ?? '')}</textarea></div>
       <div class="lj-task-prompt-footer lj-persona-footer"><small id="lj-task-persona-note">启用后放在本阶段资料前。预设自带的人格会保留。</small>
       <div class="lj-prompt-actions"><button type="button" class="lj-button" data-persona-action="reset" aria-label="恢复默认人格">↻ 恢复默认</button>
-      <button type="button" class="lj-button is-accent" data-persona-action="save">保存人格</button></div></div>
+      <button type="button" class="lj-button is-accent" data-persona-action="save">保存人格</button></div></div></div>
       <div class="lj-task-prompt-toolbar"><label class="lj-wrapper-field"><span>任务模式</span><select data-task-prompt-select>${options}</select></label>
       <div class="lj-prompt-actions"><button type="button" class="lj-button" data-task-prompt-action="reset">↻ 恢复默认</button>
       <button type="button" class="lj-button is-accent" data-task-prompt-action="save">保存修改</button></div></div>
@@ -94,9 +96,17 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
     return TASK_SYSTEM_PROMPTS[active].inlineRequired?.includes('时间切片与场外步频口径')
       ? order+'。'+paceRuleText(current) : order;
   }
-  function refreshPersonaOrder() {
+  // LJ-QUEUE-1.4-PERSONA: folding the editor keeps the unsaved text in place.
+  function syncPersona(current = settings()) {
+    const enabled = pendingPersonaToggle?.checked ?? (current.subApiPersonaEnabled === true);
+    const toggle = content.querySelector('[data-persona-enabled]');
+    const group = content.querySelector('#lj-task-persona-fields');
+    if (toggle) toggle.checked = enabled;
+    if (group) group.hidden = !enabled;
+    const box = content.querySelector('[data-persona-text]');
+    if (box && personaDraft == null && box.value !== (current.subApiPersona ?? '')) box.value = current.subApiPersona ?? '';
     const label = content.querySelector('[data-task-persona-order]');
-    if (label) label.textContent = personaOrder(settings());
+    if (label) label.textContent = personaOrder(current);
   }
   function warning(text) {
     const spec = TASK_SYSTEM_PROMPTS[active];
@@ -133,13 +143,14 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
   }, true);
   content.addEventListener('change', event => {
     if (event.target.matches?.('[data-persona-enabled]')) {
-      const checked = event.target.checked;
+      const request = {checked:event.target.checked};
+      pendingPersonaToggle = request;
+      syncPersona();
       const syncEnabled = () => {
-        const toggle = content.querySelector('[data-persona-enabled]');
-        if (toggle) toggle.checked = settings().subApiPersonaEnabled === true;
-        refreshPersonaOrder();
+        if (pendingPersonaToggle === request) pendingPersonaToggle = undefined;
+        syncPersona();
       };
-      persist(current => ({...current, subApiPersonaEnabled:checked}), syncEnabled, syncEnabled);
+      persist(current => ({...current, subApiPersonaEnabled:request.checked}), syncEnabled, syncEnabled);
       return;
     }
     if (!event.target.matches?.('[data-task-prompt-select]')) return;
@@ -177,9 +188,7 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
           const box = content.querySelector('[data-persona-text]');
           if (box) box.value = value;
         }
-        const toggle = content.querySelector('[data-persona-enabled]');
-        if (reset && toggle) toggle.checked = false;
-        refreshPersonaOrder();
+        syncPersona();
         message(reset ? '已恢复默认人格' : '已保存 AI 人格定位', 'success');
       });
       return;
@@ -206,5 +215,5 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
       message(reset ? '已恢复本模式的内置提示词' : '已保存本模式的提示词', 'success');
     });
   });
-  return { html };
+  return { html, syncPersona };
 }

@@ -30,13 +30,16 @@ function contextWith(profiles) {
   return {context,sends,main};
 }
 
-test('四个全新槽各自可继承首项，显式空、已删或保留字均持久脱挂，重建同名预设不复活', () => {
+test('五个功能的有效绑定、目录继承优先级，显式空、已删或保留字均持久脱挂，重建同名预设不复活', () => {
   const known = subApiProfileInventory(contextWith([{id:'host'}]).context);
   for (const slot of SUB_API_FUNCTION_SLOTS) {
     for (const ref of ['', 'custom:lost','st_profile:lost','st_profile:__active__','__active__']) {
       const saved = normalizeSubApiBindings({[slot]:ref}, [a,b], null, known);
       assert.equal(saved[slot],'');
-      assert.ok(SUB_API_FUNCTION_SLOTS.filter(s => s !== slot).every(s => saved[s] === 'custom:a'));
+      for (const other of SUB_API_FUNCTION_SLOTS.filter(s => s !== slot)) {
+        const inheritedDetached = other === 'worldbookClassifier' && ['anchorPlanner','authorWorkbench'].includes(slot);
+        assert.equal(saved[other],inheritedDetached ? '' : 'custom:a');
+      }
       const reopened = normalizeSubApiBindings(JSON.parse(JSON.stringify(saved)), [b,{...a,id:'lost'}], null, known);
       assert.equal(reopened[slot],'');
       assert.throws(() => resolveSubApiSlotConfig({subApiBindings:reopened,subApiPresets:[b]},slot),exactError(UNBOUND_SUB_API_ERROR));

@@ -3,7 +3,7 @@ import { readStoryFloor as normalizeMessage } from '../chat-story-floor.js';
 import { normalizeTaskSystemPrompts } from '../task-system-prompts.js';
 import { normalizedPreSendMode } from '../work-calendar.js';
 import { cadenceFloorsOf, sliceModeOf } from '../cast-story-period.js';
-import { normalizeSubApiBindings, SUB_API_FUNCTION_SLOTS } from '../sub-api-bindings.js';
+import { hasSharedSubApiPool, normalizeSubApiBindings, SUB_API_FUNCTION_SLOTS } from '../sub-api-bindings.js';
 import { normalizeSubApiConfig, normalizeSubApiPresets } from '../sub-api-config.js';
 import { createSmartTextScanner, foldSmartKey } from '../smart-name-folding.js';
 import { createEventVenueIndex, matchSceneEventVenues } from '../event-venues.js';
@@ -1385,10 +1385,11 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       .map(slot => [slot,value.subApiTaskReasoning[slot]]));
     const subPresets = normalizeSubApiPresets(value.subApiPresets, defaults.subApi);
     defaults.subApiPresets = subPresets;
-    if (!Array.isArray(value.subApiPresets) && !value.subApiBindings &&
+    if (!hasSharedSubApiPool(value) &&
         value.subApi?.mode === 'st_profile' && value.subApi.profileId === '__active__') {
       delete defaults.subApiPresets;
-      delete defaults.subApiBindings;
+      if (value.subApiBindings) defaults.subApiBindings = { ...value.subApiBindings };
+      else delete defaults.subApiBindings;
     } else {
       defaults.subApiBindings = normalizeSubApiBindings(value.subApiBindings, subPresets, defaults.subApi);
     }

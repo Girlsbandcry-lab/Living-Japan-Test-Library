@@ -16,7 +16,7 @@ import { applyAdvancedBody, applyAdvancedHeaders, parseAdvancedFields, postProce
 import { buildSubApiModelsRequest, buildSubApiProtocolRequest, parseSubApiModelIds, readSubApiProtocolResponse, resolveSubApiProtocolUrl } from './sub-api-protocol.js';
 import { sendSubApiHttpRequest, withSubApiDeadline } from './sub-api-transport.js';
 
-import { SUB_API_FUNCTION_SLOTS, UNBOUND_SUB_API_ERROR, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory } from './sub-api-bindings.js';
+import { hasSharedSubApiPool, SUB_API_FUNCTION_SLOTS, UNBOUND_SUB_API_ERROR, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory } from './sub-api-bindings.js';
 export { SUB_API_FUNCTION_SLOTS, normalizeSubApiBindings };
 
 import { readSubApiPresetKey, readSubApiPresetHeaders } from './sub-api-credentials.js';
@@ -281,19 +281,18 @@ export function listSubApiProfiles(context, { includeActiveMain = false } = {}) 
 }
 
 /**
- * Resolves any of the 4 function slots ('anchorPlanner' | 'postReplyCast' | 'fuzzyTimePlace' | 'authorWorkbench')
+ * Resolves a named function slot
  * to a complete `{ config, apiKey, binding, label }` from `livingJapanSettings`.
  */
 export function resolveSubApiSlotConfig(settings = {}, slotKey = 'anchorPlanner', context = null, storage = undefined) {
   const src = settings && typeof settings === 'object' ? settings : {};
   const legacySub = src.subApi && typeof src.subApi === 'object' ? src.subApi : null;
-  const hasExplicitPool = Array.isArray(src.subApiPresets);
   const presets = normalizeSubApiPresets(src.subApiPresets, legacySub);
   const inventory = subApiProfileInventory(context);
   const bindings = normalizeSubApiBindings(src.subApiBindings, presets, legacySub, inventory);
 
   // Backward compatibility for callers/tests that only set `settings.subApi` without `subApiPresets` / `subApiBindings`
-  if (!hasExplicitPool && !src.subApiBindings && legacySub) {
+  if (slotKey !== 'worldbookClassifier' && !hasSharedSubApiPool(src) && legacySub) {
     const cfg = normalizeSubApiConfig(restoreSubApiLocalFields(legacySub, storage));
     if (cfg.mode === 'st_profile' && cfg.profileId !== '__active__' && inventory.authoritative && !inventory.profiles.some(p => p.id === cfg.profileId)) throw new Error(UNBOUND_SUB_API_ERROR);
     const key = cfg.mode === 'custom_direct' ? readSubApiPresetKey('custom_default', storage, cfg) : '';

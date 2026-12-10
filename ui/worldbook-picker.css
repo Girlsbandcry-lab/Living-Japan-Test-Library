@@ -5,7 +5,8 @@
   min-width:0;display:grid;gap:6px;color:var(--wbp-ink)
 }
 .lj-wbp-tools,.lj-wbp-categories{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
-.lj-wbp-tools input{min-width:10ch;flex:1 1 15ch}.lj-wbp-tools select{max-width:100%}
+.lj-wbp-classifier{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0;max-width:100%}
+.lj-wbp-tools input{min-width:10ch;flex:1 1 15ch}.lj-wbp-tools select{max-width:100%}.lj-wbp-classifier select{min-width:0;max-width:min(100%,23ch)}
 .lj-wbp button,.lj-wbp select,.lj-wbp-tools input,.lj-wbp-pop button,.lj-wbp-pop select{font:inherit;padding:3px 7px;color:inherit;background:transparent;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:5px;cursor:pointer}
 .lj-wbp-categories{font-size:12px;max-block-size:7.5em;align-content:start;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:3px}.lj-wbp-categories button[aria-pressed=true]{background:color-mix(in srgb,currentColor 14%,transparent);font-weight:700}
 .lj-wbp-list{max-height:clamp(180px,35vh,380px);overflow:auto;overscroll-behavior:contain}

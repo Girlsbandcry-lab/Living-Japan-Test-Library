@@ -1,4 +1,4 @@
-import { normalizeCopilotProjectBinding, subApiProfileInventory, UNBOUND_SUB_API_LABEL } from '../src/sub-api-bindings.js';
+import { hasSharedSubApiPool, normalizeCopilotProjectBinding, subApiProfileInventory, UNBOUND_SUB_API_LABEL } from '../src/sub-api-bindings.js';
 import { normalizeSubApiPresets } from '../src/sub-api-client.js';
 import {
   sanitizeAsciiSlug, runWorkbenchPreflight, buildWorkZipBundle, readWorkZipBundle,
@@ -228,7 +228,7 @@ export function createWorkbenchProjects({
     const ctx = resolveHostContext();
     const liveSettings = bridge.store?.read?.()?.livingJapanSettings || null;
     const { profiles, defaultProfileId } = listCopilotConnectionProfiles(ctx, liveSettings);
-    const sharedPool = Array.isArray(liveSettings?.subApiPresets) || Boolean(liveSettings?.subApiBindings);
+    const sharedPool = hasSharedSubApiPool(liveSettings);
     if (state.selectedProfileId === undefined || (state.followSharedProfile && state.selectedProfileId === previousDefaultProfile)) {
       state.selectedProfileId = defaultProfileId;
     }
@@ -246,7 +246,7 @@ export function createWorkbenchProjects({
 
   function reconcileSubApiBindings() {
     const settings = bridge.store?.read?.()?.livingJapanSettings;
-    const sharedPool = Array.isArray(settings?.subApiPresets) || Boolean(settings?.subApiBindings);
+    const sharedPool = hasSharedSubApiPool(settings);
     const presets = normalizeSubApiPresets(settings?.subApiPresets, settings?.subApi);
     const inventory = subApiProfileInventory(resolveHostContext());
     for (const {draft} of state.projects.values()) {

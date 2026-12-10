@@ -51,7 +51,7 @@ test('制作台未打开时也清理工程引用，重启后保持未挂载，�
     profileList.length=0;
     await handlers.get('delete')();
     assert.deepEqual(store.read().livingJapanSettings.subApiBindings,
-      {anchorPlanner:'',postReplyCast:'custom:b',authorWorkbench:''});
+      {anchorPlanner:'',postReplyCast:'custom:b',authorWorkbench:'',worldbookClassifier:''});
     for(const [i,ref] of ['', 'custom:b','',undefined,''].entries()){
       assert.deepEqual((await workshop.read(keys[i])).workbenchCopilot,
         {worldNotes:'旧工程的写作要求',...(ref===undefined?{}:{selectedProfileId:ref})});
@@ -66,6 +66,42 @@ test('制作台未打开时也清理工程引用，重启后保持未挂载，�
     assert.equal((await workshop.read(keys[2])).workbenchCopilot.selectedProfileId,'');
     assert.equal(store.read().livingJapanSettings.subApiBindings.authorWorkbench,'');
   } finally { sync.destroy(); }
+});
+
+test('分类绑定只在旧档首次读取时继承，原选址、全局制作台、多个旧工程依次核定', async () => {
+  const inventory = [{id:'a'},{id:'b'}];
+  const context = {ConnectionManagerRequestService:{getSupportedProfiles:()=>inventory}};
+  for (const [bindings, projectRefs, expected] of [
+    [{anchorPlanner:'st_profile:a',authorWorkbench:'st_profile:b'}, ['b'], 'st_profile:a'],
+    [{anchorPlanner:'st_profile:lost',authorWorkbench:'st_profile:b'}, ['a'], 'st_profile:b'],
+    [undefined, ['a','a','__active__'], 'st_profile:a'],
+    [undefined, ['a','b','__active__'], ''],
+    [{worldbookClassifier:'',anchorPlanner:'st_profile:a'}, ['a'], ''],
+    [{worldbookClassifier:'st_profile:lost',anchorPlanner:'st_profile:a'}, ['b'], ''],
+  ]) {
+    const settings = {subApi:{mode:'st_profile',profileId:'__active__'},...(bindings && {subApiBindings:bindings})};
+    const drafts = [...projectRefs];
+    const store = {read:()=>({livingJapanSettings:settings}),subscribe:()=>()=>{},
+      update:async mutate=>mutate({livingJapanSettings:settings})};
+    const workshop = {reconcileCopilotProfiles:async validate=>{
+      for (const [i, ref] of drafts.entries()) drafts[i] = validate(ref);
+    }};
+    const connect = ()=>watchSubApiBindings({store,workshop,getContext:()=>context});
+    let sync = connect();
+    await sync.refresh();
+    assert.equal(settings.subApiBindings.worldbookClassifier,expected);
+    if (!bindings) {
+      assert.deepEqual(drafts,projectRefs);
+      assert.equal(resolveSubApiSlotConfig(settings,'postReplyCast',context).config.profileId,'__active__');
+    }
+    sync.destroy();
+    settings.subApiBindings.anchorPlanner = 'st_profile:b';
+    drafts.reverse();
+    sync = connect();
+    await sync.refresh();
+    assert.equal(settings.subApiBindings.worldbookClassifier,expected);
+    sync.destroy();
+  }
 });
 
 test('本机 HTTP 验证在途流式降级沿用原模型和密钥，删除后的新任务零发网', {timeout:12000}, async t => {

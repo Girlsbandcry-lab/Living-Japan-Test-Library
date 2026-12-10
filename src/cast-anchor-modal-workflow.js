@@ -53,7 +53,7 @@ export function cloneAnchor(c) {
 
 export function createAnchorWorkflow({
   modalState, dom, requests, document, getContext, getCatalog, getEngine, getActiveStagePlace,
-  inspectEnvironmentReadiness, fetcher, onSaved, onDiagnostic, keyStorage, currentSettings, resolvePlannerApi, setStatus,
+  inspectEnvironmentReadiness, fetcher, onSaved, onDiagnostic, keyStorage, currentSettings, classifierSettings=currentSettings, resolvePlannerApi, setStatus,
   currentViewScrollKey, rememberScrolls, restoreScrolls, render, updateStreamingDomInPlace,
 }) {
   const draftDefaults = structuredClone(modalState);
@@ -306,8 +306,6 @@ export function createAnchorWorkflow({
 
   async function runAiQuickClassify({ forceRefresh = false } = {}) {
     if (modalState.classifyingDir || !modalState.wbEntries.length || !ownsPanel()) return;
-    const api = resolvePlannerApi();
-    if (!api) return;
     const activeEntries = modalState.wbEntries;
     const sequence = ++classificationSeq;
     const guard = watchCreativeRequest(getContext,{sequence,report:onDiagnostic,
@@ -317,8 +315,7 @@ export function createAnchorWorkflow({
     render();
     try {
       const tags = await aiQuickClassifyWorldbookEntries({
-        settings:currentSettings(), entries:activeEntries, context:getContext?.(),
-        readBatchApi:anchorBatchConnection(api.binding,resolvePlannerApi,getContext,Boolean(requests.customSender)),
+        settings:classifierSettings(), entries:activeEntries, context:getContext?.(),
         forceRefresh, isCurrent:guard.current, storage:keyStorage(), fetcher, customSender:requests.customSender,
       });
       if (!guard.current()) return;

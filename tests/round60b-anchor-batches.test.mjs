@@ -35,6 +35,7 @@ function delayedTransport(reply) {
 for(const action of ['删除','改挂','原编号更新']){
   test(`据点向导的61条目录单次发送，在途时${action}预设，已发送的请求用原连接完成`,async()=>{
     const {resolve,preset,settings,storage}=setup(), statuses=[];
+    settings.subApiBindings = {worldbookClassifier:'custom:first',anchorPlanner:'custom:other'};
     const entries=Array.from({length:61},(_,i)=>({bookName:'书',uid:i,entryKey:'书::'+i,light:'blue',title:'词条'+i}));
     const modalState={wbEntries:entries,wbFilter:'all',aiQuickTags:new Map()};
     const tx=delayedTransport(()=>'B1|校园生活圈|0-60');
@@ -44,7 +45,7 @@ for(const action of ['删除','改挂','原编号更新']){
     const run=workflow.runAiQuickClassify({forceRefresh:true});
     await tx.started;
     if(action==='删除')settings.subApiPresets.shift();
-    else if(action==='改挂')settings.subApiBindings.anchorPlanner='custom:other';
+    else if(action==='改挂')settings.subApiBindings.worldbookClassifier='custom:other';
     else {
       Object.assign(preset,{url:'https://new.example.invalid/v1',model:'new',maxTokens:14000});
       writeSubApiPresetKey('first','test-key-2',storage);

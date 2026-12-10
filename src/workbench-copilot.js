@@ -4,7 +4,7 @@ import { postProcessSubApiMessages } from './sub-api-options.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { assemblePresetFrame, buildTaskMessages, framePresetBlocks, taskStoryExcerpt, worldbookFramePart } from './sub-api-preset-frame.js';
 import { applySubApiTaskReasoning, describeSubApiPreset } from './sub-api-config.js';
-import { validSubApiBinding, normalizeCopilotProjectBinding, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory, UNBOUND_SUB_API_ERROR } from './sub-api-bindings.js';
+import { hasSharedSubApiPool, validSubApiBinding, normalizeCopilotProjectBinding, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory, UNBOUND_SUB_API_ERROR } from './sub-api-bindings.js';
 // Living Japan Phase 2 · 独立作者制作台在线参谋、角色卡世界书与洁净无历史批跑引擎 (src/workbench-copilot.js)
 // 1. 复用酒馆 ConnectionManagerRequestService / ChatCompletionService / TextCompletionService 走同通道独立后台请求；
 //    绝不写入主聊天楼层 (context.chat)，绝不触发正则脚本、总结器或 {{livingjapan}} 宏展开。
@@ -89,7 +89,7 @@ function looksLikeSearchModel(label = '') {
  */
 export function listCopilotConnectionProfiles(context, settings = null) {
   const out = [];
-  const hasSharedPool = Boolean(Array.isArray(settings?.subApiPresets) || settings?.subApiBindings);
+  const hasSharedPool = hasSharedSubApiPool(settings);
   if (hasSharedPool) {
     const presets = normalizeSubApiPresets(settings.subApiPresets, settings.subApi);
     const inventory = subApiProfileInventory(context);
@@ -157,7 +157,7 @@ export function listCopilotConnectionProfiles(context, settings = null) {
  * - Never triggers chat regex scripts, summarizers, or `{{livingjapan}}` macro expansion
  */
 function copilotPreset(settings, context, profileId) {
-  const sharedPool = Array.isArray(settings?.subApiPresets) || Boolean(settings?.subApiBindings);
+  const sharedPool = hasSharedSubApiPool(settings);
   const presets = normalizeSubApiPresets(settings?.subApiPresets, settings?.subApi);
   const rawProfileStr = normalizeCopilotProjectBinding(profileId, presets, subApiProfileInventory(context), sharedPool);
   const preset = rawProfileStr.startsWith('custom:') ? presets.find(p => 'custom:' + p.id === rawProfileStr) : null;

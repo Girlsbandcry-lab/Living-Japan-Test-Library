@@ -1,7 +1,8 @@
 import { saveAnchorDraft } from './cast-anchor-draft.js';
 import { createAnchorBudgetDisplay } from './cast-anchor-request-budget.js';
 import {mountWorldbookPicker} from '../ui/worldbook-picker.js';
-import { subApiProfileInventory, UNBOUND_SUB_API_LABEL } from './sub-api-bindings.js';
+import { classifierControl, subApiSlotOptions } from '../ui/sub-api-binding-select.js';
+import { subApiProfileInventory } from './sub-api-bindings.js';
 // Phase 2 Redesigned Unified Character Permanent Anchor Modal (src/cast-anchor-modal.js)
 // - Persistent top-layer <dialog data-lj-cast-anchor-modal> shell: zero innerHTML wipe on dialog, zero scroll jump,
 //   backdrop click never closes or aborts streaming, '✕' hides temporarily while preserving draft & streaming progress.
@@ -14,7 +15,6 @@ import { subApiProfileInventory, UNBOUND_SUB_API_LABEL } from './sub-api-binding
 import { esc } from '../ui/dom.js';
 import { mountSmartTooltips, renderTipLabelHtml } from './lj-smart-tooltip.js';
 import {
-  listSubApiProfiles,
   normalizeSubApiBindings,
   normalizeSubApiPresets,
   resolveSubApiSlotConfig,
@@ -294,35 +294,19 @@ export function createCastAnchorPlannerModal({
     return '第 ③ 步：敲定具体据点 ＆ 写入主世界书';
   }
 
+  const directoryClassifier = classifierControl(store, getContext);
   function buildPlannerSlotOptionsHtml() {
-    const s = currentSettings();
-    const presets = normalizeSubApiPresets(s.subApiPresets, s.subApi);
-    const bindings = normalizeSubApiBindings(s.subApiBindings, presets, s.subApi, subApiProfileInventory(getContext?.()));
-    const selected = bindings.anchorPlanner;
-    const { profiles } = listSubApiProfiles(getContext?.());
-    const customHtml = presets.map(p => {
-      const ref = `custom:${p.id}`;
-      return `<option value="${esc(ref)}"${ref === selected ? ' selected' : ''}>★ ${esc(p.name)}${p.model ? ` (${esc(p.model)})` : ''}</option>`;
-    }).join('');
-    const profHtml = profiles.map(p => {
-      const ref = `st_profile:${p.id}`;
-      return `<option value="${esc(ref)}"${ref === selected ? ' selected' : ''}>🔗 ${esc(p.rawName || p.name)}${p.model ? ` (${esc(p.model)})` : ''}</option>`;
-    }).join('');
-    const listed = presets.some(p => 'custom:' + p.id === selected) || profiles.some(p => 'st_profile:' + p.id === selected);
-    const unavailable = listed ? '' : `<option value="${esc(selected || '')}" selected>${selected ? '（所选酒馆连接暂不可用）' : UNBOUND_SUB_API_LABEL}</option>`;
-    return unavailable + (
-      (customHtml ? `<optgroup label="独立副接口预设">${customHtml}</optgroup>` : '') +
-      (profHtml ? `<optgroup label="酒馆已保存连接">${profHtml}</optgroup>` : '')
-    );
+    return subApiSlotOptions(currentSettings(), 'anchorPlanner', getContext);
   }
 
   function refreshSubApiBindings() {
     if (!dom.dialog?.open) return;
     budgets.refresh();
-    const fields = dom.dialog.querySelectorAll('select[data-anchor-slot-select="anchorPlanner"]');
-    if (!fields.length) return;
-    const options = buildPlannerSlotOptionsHtml();
-    for (const field of fields) field.innerHTML = options;
+    for (const field of dom.dialog.querySelectorAll('select[data-anchor-slot-select="anchorPlanner"]')) {
+      field.innerHTML = buildPlannerSlotOptionsHtml();
+    }
+    const classifier = dom.dialog.querySelector('[data-wbp-classifier]');
+    if (classifier) classifier.innerHTML = directoryClassifier.options();
   }
 
   function extraInventoryBooks() {
@@ -463,7 +447,7 @@ export function createCastAnchorPlannerModal({
   const workflow = createAnchorWorkflow({
     modalState, dom, requests, document, getContext, getCatalog, getEngine, getActiveStagePlace,
     inspectEnvironmentReadiness, fetcher, onSaved, onDiagnostic, keyStorage, currentSettings, resolvePlannerApi,
-    setStatus, currentViewScrollKey, rememberScrolls, restoreScrolls, render, updateStreamingDomInPlace,
+    classifierSettings:()=>store?.read?.()?.livingJapanSettings, setStatus, currentViewScrollKey, rememberScrolls, restoreScrolls, render, updateStreamingDomInPlace,
   });
   const budgets = createAnchorBudgetDisplay(dom, workflow.previewRequest);
   const events = createAnchorEvents({
@@ -520,6 +504,7 @@ export function createCastAnchorPlannerModal({
         if(value==='char') modalState.selectedCharKeys.add(e.entryKey);
       },
       onSelectionChange:()=>{persistDraft();dom.footHost.innerHTML=views.renderWizardStep1BodyAndFoot().foot;},
+      classifier:directoryClassifier, onError:error=>{setStatus(error.message, 'error');render();},
       onClassify:forceRefresh=>workflow.runAiQuickClassify({forceRefresh}),
       onRead:e=>{
         rememberScrolls();modalState.readingEntryKey=e.entryKey;modalState.lastReadEntryKey=e.entryKey;

@@ -21,7 +21,7 @@ function host() {
   return {sent,rows,context};
 }
 
-test('四槽按预设选择主 API、宿主指名连接或自填线路，结果标记与真正被调用的通道相符', async()=>{
+test('五槽按预设选择主 API、宿主指名连接或自填线路，结果标记与真正被调用的通道相符', async()=>{
   const {sent,context}=host();
   const settings={
     subApiPresets:[
@@ -30,7 +30,7 @@ test('四槽按预设选择主 API、宿主指名连接或自填线路，结果�
         reasoningEffort:'medium',extraBody:'{"service_tier":"flex"}'},
       {id:'direct',mode:'custom_direct',model:'direct-test',url:'https://invalid.test/exact#',viaTavern:false,stream:false,sendTemperature:false,maxTokens:99000},
     ],
-    subApiBindings:{anchorPlanner:'custom:main',postReplyCast:'custom:bound',fuzzyTimePlace:'custom:direct',authorWorkbench:'st_profile:named'},
+    subApiBindings:{anchorPlanner:'custom:main',postReplyCast:'custom:bound',fuzzyTimePlace:'custom:direct',authorWorkbench:'st_profile:named',worldbookClassifier:'custom:direct'},
   };
   const transports=[];
   const fetcher=async(url,init)=>{sent.push({mode:'direct',url,body:JSON.parse(init.body)});return Response.json({choices:[{message:{content:'direct response'}}]});};
@@ -39,8 +39,8 @@ test('四槽按预设选择主 API、宿主指名连接或自填线路，结果�
     const result=await sendSubApiRequest({context,...selected,messages,fetcher,requireEndMarker:false});
     transports.push(result.transport);
   }
-  assert.deepEqual(sent.map(row=>row.mode),['main','profile','direct','profile']);
-  assert.deepEqual(transports,['tavern-main','tavern-profile','browser','tavern-profile']);
+  assert.deepEqual(sent.map(row=>row.mode),['main','profile','direct','profile','direct']);
+  assert.deepEqual(transports,['tavern-main','tavern-profile','browser','tavern-profile','browser']);
   assert.equal(sent[0].payload.model,'main-test');
   assert.equal(sent[0].payload.max_tokens,96000);
   assert.ok(!Object.hasOwn(sent[0].payload,'temperature'));
@@ -60,7 +60,7 @@ test('从宿主删除具名连接会禁用引用该连接的共用预设和制�
   rows.length=0;
   const stale=error=>error.message===UNBOUND_SUB_API_ERROR;
   const cleaned=normalizeSubApiBindings(settings.subApiBindings,settings.subApiPresets,null,subApiProfileInventory(context));
-  assert.deepEqual(Object.values(cleaned),['','','','']);
+  assert.deepEqual(cleaned,Object.fromEntries(SUB_API_FUNCTION_SLOTS.map(slot=>[slot,''])));
   for(const slot of SUB_API_FUNCTION_SLOTS) assert.throws(()=>resolveSubApiSlotConfig(settings,slot,context),stale);
   await assert.rejects(sendSubApiRequest({context,config:selected.config,messages,requireEndMarker:false}),stale);
   await assert.rejects(sendIndependentCopilotRequest({context,settings,profileId:'custom:named-wrapper',messages}),stale);
@@ -108,7 +108,7 @@ test('宿主确认删除后连同包裹预设的指向清空；同号重建无�
   const {context,rows}=host();
   let persisted={livingJapanSettings:{
     subApiPresets:['keep-name','change-target'].map(id=>({id,name:id,mode:'st_profile',profileId:'named'})),
-    subApiBindings:{anchorPlanner:'custom:keep-name',authorWorkbench:'custom:change-target'},
+    subApiBindings:{anchorPlanner:'custom:keep-name',authorWorkbench:'custom:change-target',postReplyCast:'st_profile:named'},
   }};
   const listeners=new Set();
   let release,markEntered,paused=false;
@@ -120,7 +120,7 @@ test('宿主确认删除后连同包裹预设的指向清空；同号重建无�
       const next=structuredClone(persisted);fn(next);persisted=next;
       for(const listener of listeners) listener(structuredClone(persisted));
     }};
-  const savedDrafts=['custom:keep-name','custom:change-target'];
+  const savedDrafts=['custom:keep-name','custom:change-target','st_profile:named'];
   const workshop={reconcileCopilotProfiles:async validate=>{for(let i=0;i<savedDrafts.length;i++)savedDrafts[i]=validate(savedDrafts[i]);}};
   const watcher=watchSubApiBindings({store,workshop,getContext:()=>context});
   try {
@@ -143,8 +143,10 @@ test('宿主确认删除后连同包裹预设的指向清空；同号重建无�
       ['keep-name','st_profile',''],['change-target','st_profile','replacement'],
     ]);
     assert.equal(current.subApiBindings.anchorPlanner,'');
+    assert.equal(current.subApiBindings.worldbookClassifier,'');
     assert.equal(current.subApiBindings.authorWorkbench,'custom:change-target');
-    assert.deepEqual(savedDrafts,['','custom:change-target']);
+    assert.equal(current.subApiBindings.postReplyCast,'');
+    assert.deepEqual(savedDrafts,['','custom:change-target','']);
     assert.throws(()=>resolveSubApiSlotConfig(current,'anchorPlanner',context),{message:UNBOUND_SUB_API_ERROR});
     assert.equal(resolveSubApiSlotConfig(current,'authorWorkbench',context).config.profileId,'replacement');
     finish({content:'旧请求正常收尾'});assert.equal((await running).text,'旧请求正常收尾');

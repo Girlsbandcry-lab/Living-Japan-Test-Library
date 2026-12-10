@@ -1,6 +1,6 @@
 import { buildTaskMessages } from './sub-api-preset-frame.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
-import { sendSubApiRequest } from './sub-api-client.js';
+import { resolveSubApiSlotConfig, sendSubApiRequest } from './sub-api-client.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 
 // LJ-R62B-WORLDBOOK-UID: one compact catalogue per request, validated against each book's actual UIDs.
@@ -87,7 +87,7 @@ export function parseWorldbookCategories(raw, books) {
 }
 
 export async function aiQuickClassifyWorldbookEntries({
-  entries=[], settings=null, context=null, subApiConfig={}, apiKey, readBatchApi=()=>({config:subApiConfig, apiKey}),
+  entries=[], settings=null, context=null, subApiConfig=null, apiKey, readBatchApi,
   isCurrent, forceRefresh=false, storage=globalThis.localStorage, fetcher=globalThis.fetch, customSender=null, send=null, signal=null,
 }={}) {
   const books = directory(entries);
@@ -103,7 +103,8 @@ export async function aiQuickClassifyWorldbookEntries({
   let response;
   if (send) response = await send(request);
   else {
-    const connection = readBatchApi();
+    const connection = readBatchApi?.() || (subApiConfig && {config:subApiConfig, apiKey}) ||
+      resolveSubApiSlotConfig(settings, 'worldbookClassifier', context, storage);
     const presetLimit = connection.config?.presetId || connection.config?.mode !== 'st_profile';
     response = await sendSubApiRequest({context,...connection,...request,maxTokens:presetLimit ? connection.config?.maxTokens : request.maxTokens,
       requireEndMarker:false,fetcher,customSender});

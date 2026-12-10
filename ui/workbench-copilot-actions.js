@@ -1,9 +1,10 @@
 import {watchCreativeRequest} from '../src/sub-api-task-diagnostics.js';
+import { classifierControl } from './sub-api-binding-select.js';
 import { mountWorldbookPicker } from './worldbook-picker.js';
 import { aiQuickClassifyWorldbookEntries } from '../src/worldbook-categories.js';
 import { captureWorkbenchRequest } from '../src/workbench-request.js';
 import { requestSourceContents, requestSourcesHtml } from './workbench-request-sources.js';
-import { SUB_API_PROFILE_UNAVAILABLE, UNBOUND_SUB_API_ERROR } from '../src/sub-api-bindings.js';
+import { hasSharedSubApiPool, SUB_API_PROFILE_UNAVAILABLE, UNBOUND_SUB_API_ERROR } from '../src/sub-api-bindings.js';
 import {
   sendIndependentCopilotRequest, defaultWorkshopWorldbookName, createWorkbenchPacketSource,
   parseSurveyEvalResponse, parseChecklistLines, runStatelessChecklistQueue,
@@ -259,7 +260,7 @@ export function createWorkbenchCopilot({
       state.selectedProfileId = selected;
       state.followSharedProfile = false;
       try {
-        if (bridge.store?.update && (shared?.subApiBindings || Array.isArray(shared?.subApiPresets))) {
+        if (bridge.store?.update && hasSharedSubApiPool(shared)) {
           await bridge.store.update(draft => {
             const settings = draft.livingJapanSettings;
             (settings.subApiBindings ||= {}).authorWorkbench = selected;
@@ -343,18 +344,18 @@ export function createWorkbenchCopilot({
           markDirty();
           for (const mode of ['discussion','batch','survey']) updateRequestSources(host,mode);
         },
+        classifier:classifierControl(bridge.store,resolveHostContext), onError:error=>notify(error.message,true),
         onClassify:async forceRefresh=>{
           if (pickerState.classifying) return;
           const context=resolveHostContext();
-          const settings=bridge.store?.read?.()?.livingJapanSettings, profileId=state.selectedProfileId;
+          const settings=bridge.store?.read?.()?.livingJapanSettings;
           const guard = watchCreativeRequest(resolveHostContext,{report:bridge.reportSubApiDiagnostic,
             isCurrent:()=>currentDraft() === bindingDraft && state.charBlueEntries === entries});
           pickerState.classifying = true;
           renderAiPanel();
           try {
-            const tags=await aiQuickClassifyWorldbookEntries({entries,settings,forceRefresh,isCurrent:guard.current,storage:hostWin.localStorage,
-              send:request=>sendIndependentCopilotRequest({...request,includeStory:false,context,settings,profileId,
-                customSender:bridge.copilotSendRequest,includePreset:false})});
+            const tags=await aiQuickClassifyWorldbookEntries({entries,settings,context,forceRefresh,isCurrent:guard.current,storage:hostWin.localStorage,
+              fetcher:bridge.fetcher,customSender:bridge.copilotSendRequest});
             if (guard.current()) state.bookCategories=tags;
           } catch (error) {if (guard.current()) { guard.reportError(error); notify(error.message || String(error),true); }}
           finally {pickerState.classifying=false;if (currentDraft()===bindingDraft) renderAiPanel();}

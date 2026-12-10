@@ -5,7 +5,8 @@ import {frameEditorHtml, pickFrameBlocks} from './sub-api-frame-picker.js';
 import { restoreSubApiLocalFields, saveSubApiLocalFields, splitSubApiLocalFields } from '../src/sub-api-options-local.js';
 import { describeSubApiPreset } from '../src/sub-api-config.js';
 import { effortOptions, presetEditorHtml, validatePresetEditor } from './sub-api-preset-editor.js';
-import { subApiProfileInventory, validSubApiBinding, UNBOUND_SUB_API_LABEL } from '../src/sub-api-bindings.js';
+import { classifierControl, subApiBindingOptions } from './sub-api-binding-select.js';
+import { subApiProfileInventory, WORLDBOOK_CLASSIFIER_LABEL } from '../src/sub-api-bindings.js';
 import { BUILTIN_WRAPPER_SET, resolveActiveWrapper, resolveWrapperChoices } from '../src/wrapper-modes.js';
 import { clampPlaceCount, expansionCountLimits, normalizePlaceExpansion } from '../src/place-expansion-options.js';
 import { MAP_POINT_CATEGORIES, MAP_POINT_GROUPS, normalizeMapPointVisibility } from '../src/map-point-categories.js';
@@ -452,27 +453,6 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     subApiDraftDirty = false;
   }
 
-  function buildSubApiBindingOptionsHtml(value, selectedId) {
-    const presets = normalizeSubApiPresets(value?.subApiPresets, value?.subApi);
-    const { profiles } = listSubApiProfiles(hostContext());
-    const inventory = subApiProfileInventory(hostContext());
-    const available = presets.filter(p => validSubApiBinding('custom:' + p.id, presets, inventory));
-    const customOpts = available.map(p => {
-      const ref = `custom:${p.id}`;
-      return `<option value="${esc(ref)}"${ref === selectedId ? ' selected' : ''}>★ ${esc(p.name)}${p.model ? `（${esc(p.model)}）` : ''}</option>`;
-    }).join('');
-    const profileOpts = profiles.map(p => {
-      const ref = `st_profile:${p.id}`;
-      return `<option value="${esc(ref)}"${ref === selectedId ? ' selected' : ''}>🔗 ${esc(p.rawName || p.name)}${p.model ? `（${esc(p.model)}）` : ''}</option>`;
-    }).join('');
-    const listed = available.some(p => 'custom:' + p.id === selectedId) || profiles.some(p => 'st_profile:' + p.id === selectedId);
-    const unavailable = listed ? '' : `<option value="${esc(selectedId || '')}" selected>${selectedId ? '（所选酒馆连接暂不可用）' : UNBOUND_SUB_API_LABEL}</option>`;
-    return unavailable + (
-      (customOpts ? `<optgroup label="独立副接口预设">${customOpts}</optgroup>` : '') +
-      (profileOpts ? `<optgroup label="酒馆已保存的连接方案">${profileOpts}</optgroup>` : '')
-    );
-  }
-
   function renderRichRow(labelHtml, controlHtml, note = '', extraClass = '') {
     return desktop
       ? `<div class="set12-row${extraClass ? ` ${extraClass}` : ''}"><div class="set12-copy"><strong>${labelHtml}</strong>${note ? `<p>${esc(note)}</p>` : ''}</div><div class="set12-control">${controlHtml}</div></div>`
@@ -491,7 +471,10 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   function renderCastAndSubApiGroupsHtml(value, mode) {
     const castMode = resolveCastMode(value);
     const presets = normalizeSubApiPresets(value?.subApiPresets, value?.subApi);
-    const bindings = normalizeSubApiBindings(value?.subApiBindings, presets, value?.subApi, subApiProfileInventory(hostContext()));
+    const saved = store.read().livingJapanSettings;
+    const inventory = subApiProfileInventory(hostContext());
+    const bindings = normalizeSubApiBindings(value?.subApiBindings, presets, value?.subApi, inventory);
+    bindings.worldbookClassifier = normalizeSubApiBindings(saved?.subApiBindings, presets, saved?.subApi, inventory).worldbookClassifier;
     const { profiles: tavernProfiles } = listSubApiProfiles(hostContext());
 
     if (openSubApiDrawerId && !presets.some(p => p.id === openSubApiDrawerId)) {
@@ -536,7 +519,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
           toggle('castOffstageSettlement',value.castOffstageSettlement === 'next_send',slowSettlement));
         castRows += renderRichRow(
           `<span class="lj-subrow-accent">↳ 回复后角色定位与场外生活</span>`,
-          `<select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="postReplyCast" aria-label="回复后角色定位与场外生活副接口">${buildSubApiBindingOptionsHtml(value, bindings.postReplyCast)}</select>`,
+          `<select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="postReplyCast" aria-label="回复后角色定位与场外生活副接口">${subApiBindingOptions(value, bindings.postReplyCast, hostContext())}</select>`,
           '',
           'lj-mode-subrow'
         );
@@ -586,13 +569,13 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       const curWait = String(value.preSendFastSemanticTimeoutSec || 6);
       readingRows += renderRichRow(
         `<span class="lj-subrow-accent">↳ 发信前校准接口</span>`,
-        `<div class="lj-fuzzy-sub-controls"><select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="fuzzyTimePlace" aria-label="发信前时空校准副接口">${buildSubApiBindingOptionsHtml(value, bindings.fuzzyTimePlace)}</select>${select('preSendFastSemanticTimeoutSec', curWait, waitOpts)}</div>`,
+        `<div class="lj-fuzzy-sub-controls"><select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="fuzzyTimePlace" aria-label="发信前时空校准副接口">${subApiBindingOptions(value, bindings.fuzzyTimePlace, hostContext())}</select>${select('preSendFastSemanticTimeoutSec', curWait, waitOpts)}</div>`,
         '',
         'lj-mode-subrow'
       );
     }
     readingRows +=
-      row('跳过用户输入', toggle('skipUserLocationInput', value.skipUserLocationInput === true, '跳过用户输入'), '本地脚本跳过本轮玩家原文。轻语义开启时仍按读取设置分析本轮输入。', true) +
+      row('跳过用户输入', toggle('skipUserLocationInput', value.skipUserLocationInput === true, '跳过用户输入'), '打开后，本地脚本会略过你这轮写的话。已开启的轻语义仍会读你的输入，判断时间和地点有没有变化。', true) +
       row('具名地点正文', toggle('namedPlaceBodiesEnabled', value.namedPlaceBodiesEnabled, '具名地点正文'), '总控具体地点的常驻正文、专属词条、介绍及周边和下辖名录。时令与公共同类词条仍按各自开关带出。单处停用可去「地区」页。', true) +
       row('详细诊断', toggle('diagnostics', value.diagnostics, '详细诊断'), '保留每轮读取来源、未命中原因与展开明细，供你在「诊断」页查看。这些记录不会发给 AI。', true);
 
@@ -600,10 +583,12 @@ export function mountSettings(ui,{renderInitially=true}={}) {
 
     // Group 3: 多渠道副接口预设库
     const activeSlots = [];
-    if (castMode !== 'off') activeSlots.push(['anchorPlanner', '安排角色常驻据点 ＆ 速览世界书目录', '选址']);
+    if (castMode !== 'off') activeSlots.push(['anchorPlanner', '安排角色常驻据点', '选址']);
     if (castMode === 'sub_api') activeSlots.push(['postReplyCast', '回复后角色定位与场外生活', '回复后定位']);
     if (fuzzyOn) activeSlots.push(['fuzzyTimePlace', '发信前时空校准', '发信前校准']);
     if (mode === 'author') activeSlots.push(['authorWorkbench', '作者独立制作台：AI 辅助创作', '制作台']);
+
+    activeSlots.push(['worldbookClassifier', WORLDBOOK_CLASSIFIER_LABEL, '目录分类']);
 
     const usageNamesFor = targetRef => activeSlots
       .filter(([slotKey]) => bindings[slotKey] === targetRef)
@@ -620,7 +605,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const slotRowsHtml = activeSlots.length
       ? activeSlots.map(([slotKey, label]) => renderRichRow(
           esc(label),
-          `<div class="lj-fuzzy-sub-controls lj-task-binding"><select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="${slotKey}" aria-label="${esc(label)}">${buildSubApiBindingOptionsHtml(value, bindings[slotKey])}</select>${taskEffortControl(slotKey,label)}</div>`
+          `<div class="lj-fuzzy-sub-controls lj-task-binding"><select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="${slotKey}" aria-label="${esc(label)}">${subApiBindingOptions(value, bindings[slotKey], hostContext(), slotKey === 'worldbookClassifier')}</select>${taskEffortControl(slotKey,label)}</div>`
         )).join('')
       : `<div class="lj-subapi-idle-note">当前未开启需要调用副接口的功能（未启用功能的接口分配行已自动收起；下方预设抽屉仍可随时新建备用）</div>`;
 
@@ -909,21 +894,24 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const text = select('textScript', reading.textScript, [['simplified', '简体中文'], ['traditional', '繁體中文（港台）']], 'reading');
     const history = `<input${desktop ? '' : ' class="input grow"'} type="number" min="0" max="${maxHistoryDepth}" step="1" data-settings-reading="historyDepth" value="${esc(reading.historyDepth)}" aria-label="回看 AI 回复层数">`;
     const boundaries = [['start', '开始'], ['end', '结束']].map(([key, label]) => `<label>${label}<input${desktop ? '' : ' class="input"'} type="text" data-settings-boundary="${key}" value="${esc(reading.currentUserBoundary[key])}" aria-label="本轮输入${label}标签"></label>`).join('');
-    const boundaryHelp = '平时直接写即可。匹配到完整的起止标签时，只读最后一对标签之间的文字。留空或找不到完整的一对时，读整条，排除标签照常生效。';
+    // LJ-QUEUE-1.4-READING: share the reading rules across the three layouts.
+    const historyHelp = '本地脚本最多往前看这么多条 AI 回复，填 0 就不回看。找到有效状态栏就按最近一栏判断，跳过更早的无标签正文。日期可从更早的有效栏补齐。范围内全无有效栏时才读正文。';
+    const boundaryHelp = '本地脚本和轻语义读你这轮输入时，取最后一对完整标签之间的文字。留空或没找到完整的一对，就读整条输入中未被排除的部分。';
+    const channelHelp = '优先标签填状态栏名称，排除标签填想略过的片段，如弹幕。本地脚本按各通道排除，两种语义 AI 合用四个通道的排除标签。三者都会自动略过思考和 MVU 变量更新块。';
     const channels = CHANNELS.map(([key, name]) => `<section class="${desktop ? 'set12-channel' : mobile ? 'mobile-reading-channel' : 'settings-channel lj-settings-channel'} lj-channel-setting-card" data-layer="${key}" id="lj-channel-${key}">${desktop ? `<h4><i class="lj-layer-chip" data-layer="${key}">${esc(LAYER_SHORT[key] || key)}</i>${esc(name)}</h4>` : `<b><i class="lj-layer-chip" data-layer="${key}">${esc(LAYER_SHORT[key] || key)}</i>${esc(name)}</b>`}${[['priority', '优先'], ['excluded', '排除']].map(([kind, label]) => `<label><span class="lj-setting-tag-label"><span class="lj-tag-role ${kind === 'priority' ? 'is-prio' : 'is-excl'}">${label}</span>标签</span><input${desktop ? '' : ' class="input"'} type="text" data-settings-channel="${key}" data-tag-kind="${kind}" value="${esc(reading.channelTags[key][kind].join('、'))}" aria-label="${name}${label}标签"></label>`).join('')}</section>`).join('');
     if (desktop) {
       return group('文字与读取范围', '',
         row('界面与新输出文字', text) +
-        row('回看 AI 回复层数', history, '0 表示仅读本轮输入。') +
+        row('回看 AI 回复层数', history, historyHelp) +
         row('本轮用户输入边界', `<div class="set12-boundary">${boundaries}</div>`, boundaryHelp)) +
-        group('四条读取通道', '多标签用顿号或逗号分隔', `<div class="set12-channelgrid">${channels}</div>`);
+        group('四条读取通道', '多标签用顿号或逗号分隔', `<div class="set12-copy"><p>${channelHelp}</p></div><div class="set12-channelgrid">${channels}</div>`);
     }
     const options = mobile
-      ? `<div class="set-row"><div class="mobile-reading-options"><label>正文文字${text}</label><label>回看层数${history}</label></div></div>`
-      : row('界面与新输出文字', text) + row('回看 AI 回复层数', history, '0 表示不回看。');
+      ? `<div class="set-row"><div class="mobile-reading-options"><label>正文文字${text}</label><label>回看层数${history}</label></div><p>${historyHelp}</p></div>`
+      : row('界面与新输出文字', text) + row('回看 AI 回复层数', history, historyHelp);
     return group('读取设置', '', options +
       `<div class="set-row"><div class="set-label"><b>本轮用户输入边界</b></div><p>${boundaryHelp}</p><div class="${mobile ? 'mobile-reading-boundary' : 'set-control lj-settings-boundary'}">${boundaries}</div></div>` +
-      `<div class="set-row" id="settingsChannels"><div class="set-label"><b>四条读取通道</b></div><p>多个标签用顿号或逗号分隔。</p>${channels}</div>`, 'settings-reading');
+      `<div class="set-row" id="settingsChannels"><div class="set-label"><b>四条读取通道</b></div><p>${channelHelp}多个标签用顿号或逗号分隔。</p>${channels}</div>`, 'settings-reading');
   }
 
   function favoritesHtml() {
@@ -1966,6 +1954,10 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       const val = input.value;
       try {
         await saving(async () => {
+          if (slotKey === 'worldbookClassifier') {
+            await classifierControl(store,hostContext).save(val);
+            return;
+          }
           const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
           const presets = normalizeSubApiPresets(next.subApiPresets, next.subApi);
           next.subApiBindings = normalizeSubApiBindings({ ...(next.subApiBindings || {}), [slotKey]: val }, presets, next.subApi, subApiProfileInventory(hostContext()));
@@ -2418,13 +2410,13 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     s.subApiPresets,
     s.subApiBindings, s.subApiTaskReasoning,
     s.taskSystemPrompts,
-    s.subApiPersona, s.subApiPersonaEnabled,
     interfaceMode(ui),
   ]);
   let observedCastSubApiSig = computeCastSubApiSig(settings());
   let observedWrapperSignature = JSON.stringify([settings().wrapperMode, settings().wrappers, settings().wrapperProfiles]);
   const syncLocationInput = () => {
     const current = settings();
+    taskPromptEditor.syncPersona(current);
     const nextCastSubApiSig = computeCastSubApiSig(current);
     if (nextCastSubApiSig !== observedCastSubApiSig) {
       observedCastSubApiSig = nextCastSubApiSig;

@@ -611,6 +611,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-subapi-slot-select{
 .lj-task-prompt-footer small {flex:1 1 170px;color:var(--muted)}
 .lj-persona-head,.lj-persona-toggle,.lj-prompt-actions {display:flex;align-items:center;gap:8px}
 .lj-persona-head {justify-content:space-between;font-size:13px;font-weight:600}
+#lj-task-persona-fields:not([hidden]) {display:grid;gap:8px}
 .lj-persona-toggle {cursor:pointer}
 .lj-persona-toggle input {accent-color:var(--accent)}
 .lj-prompt-actions {flex-wrap:wrap}

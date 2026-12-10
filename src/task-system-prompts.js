@@ -1,3 +1,4 @@
+import { WORLDBOOK_CLASSIFIER_LABEL } from './sub-api-bindings.js';
 import { CAST_LIFE_TASK } from './cast-life-task-prompt.js';
 import { CAST_ANCHOR_TASKS } from './cast-anchor-task-prompts.js';
 import { WORKBENCH_TASKS } from './workbench-task-prompts.js';
@@ -88,7 +89,7 @@ export const LOCKED_ANCHOR_HOP2_PROMPT = [
 ].join('\n');
 
 export const TASK_SYSTEM_PROMPTS = Object.freeze({
-  worldbookCatalog:{label:'世界书目录智能细分类',text:WB_DIRECTORY_QUICK_CLASSIFY_PROMPT,
+  worldbookCatalog:{label:WORLDBOOK_CLASSIFIER_LABEL,text:WB_DIRECTORY_QUICK_CLASSIFY_PROMPT,
     format:catalogueFormat,slots:['worldbook_catalog'],required:['worldbook_catalog']},
   ...CAST_ANCHOR_TASKS,
   timePlaceLight:{label:'发信前 · 轻语义',text:FAST_SEMANTIC_SYSTEM_PROMPT,format:FAST_SEMANTIC_FORMAT,
