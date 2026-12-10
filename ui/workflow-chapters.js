@@ -7,7 +7,7 @@ const multiPlaceScene = '4月12日，傍晚18:00，小雨。我们先路过示�
 const overnightScene = (day, time) => `2026年11月${day}日，${time}。我们在示例县示例市木窗咖啡店，等夜场散席。`;
 const overnightEntry = 'demo-overnight';
 
-const macroStep = step('macro', '回自己酒馆时，确认一下 {{livingjapan}} 在不在', '在「设置 → 资料与管理」下载配套世界书，导入酒馆并勾为全局世界书。它已放好 {{livingjapan}} 和时间地点栏。', 'illustration', {
+const macroStep = step('macro', '回自己酒馆时，确认一下 {{livingjapan}} 在不在', '打开新角色卡时，先选现代或架空历法，再选时间地点栏的样式。确认后，背景宏和定位规则会一起写入角色书。以后可以在「设置 → 常用设置」切换。', 'illustration', {
   kind: 'macro',
   kicker: '回真实酒馆前的最后一步核对',
   title: '怎么确定背景资料真的喂给了写作 AI？',

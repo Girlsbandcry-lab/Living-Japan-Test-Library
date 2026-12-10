@@ -1,6 +1,7 @@
 @import url("./ui/clear-actions.css");
 @import url("./ui/worldbook-picker.css");
 @import url("./ui/scrollbars.css");
+@import url("./ui/character-book-wizard.css");
 .lj-program-update-dialog{
   --lj-reload-ink:#23364a;--lj-reload-paper:#fbf9f4;--lj-reload-line:#c4cdd4;
   --lj-reload-action:#1b5c9e;--lj-reload-accent:var(--lj-update-ok,#128765);

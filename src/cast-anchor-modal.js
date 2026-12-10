@@ -12,7 +12,6 @@ import { subApiProfileInventory, UNBOUND_SUB_API_LABEL } from './sub-api-binding
 //   1-click peer reuse strip, storyName + aliases editing, zero-AI manualEdit subview, and in-place write receipt.
 
 import { esc } from '../ui/dom.js';
-import { bookTimeLocDescription, bookTimeLocField } from '../ui/book-time-loc-choice.js';
 import { mountSmartTooltips, renderTipLabelHtml } from './lj-smart-tooltip.js';
 import {
   listSubApiProfiles,
@@ -34,9 +33,8 @@ export function createCastAnchorPlannerModal({
   getEngine,
   getActiveStagePlace = () => null,
   saveSettingsPatch = null,
-  injectBoundCharacterWorldbook = null,
+  openCharacterBookSetup = null,
   cleanInjectedCharacterWorldbook = null,
-  mountGlobalCompanionWorldbook = null,
   inspectEnvironmentReadiness = null,
   beginMapPick = null,
   beginScopePick = null,
@@ -335,18 +333,25 @@ export function createCastAnchorPlannerModal({
     const r = modalState.readiness;
     const primary = r?.boundPrimaryBook ?? modalState.primaryWorldbookLabel;
     const hasCard = modalState.cards.length > 0;
+    const groupId = getContext?.()?.groupId;
+    const isGroup = groupId != null && groupId !== '';
     const isForbiddenPrimary = Boolean(
       primary && (modalState.forbiddenBookNames.has(primary) || modalState.forbiddenBookNames.has(primary.toLowerCase()))
     );
 
-    if (hasCard && (!primary || isForbiddenPrimary)) {
+    const setupButton = `<button type="button" class="lj-cmodal-btn is-primary" data-anchor-action="fix-inject-bound" ${modalState.fixingEnv ? 'disabled' : ''}>配置角色书</button>`;
+    if (hasCard && !primary && !r?.characterBookMacroReady) {
+      return '<div class="lj-cmodal-envbar is-warn"><div class="lj-cmodal-env-copy"><strong>尚未绑定主世界书</strong>' +
+        '<span>配置时可以选择酒馆里已有的世界书。</span></div>' + setupButton + '</div>';
+    }
+    if (hasCard && isForbiddenPrimary) {
       const bindable = modalState.availableWorldbooks.filter(b =>
         b && !modalState.forbiddenBookNames.has(b) && !modalState.forbiddenBookNames.has(b.toLowerCase())
       );
       return (
         `<div class="lj-cmodal-envbar is-warn">` +
           `<div class="lj-cmodal-env-copy">` +
-            `<strong>⚠ 当前角色卡尚未绑定私有主世界书：</strong>` +
+            `<strong>保存角色据点需要一本角色专用的主世界书</strong>` +
             `<span>可绑定酒馆已有世界书，或一键新建空白专属主世界书</span>` +
           `</div>` +
           `<div class="lj-cmodal-env-actions">` +
@@ -371,27 +376,13 @@ export function createCastAnchorPlannerModal({
       return `<div class="lj-cmodal-envbar is-warn"><div class="lj-cmodal-env-copy"><strong>${esc(issue)}</strong></div>` +
         '<button type="button" class="lj-cmodal-btn" data-anchor-action="refresh-readiness">↻ 重新检测</button></div>';
     }
-    if (r?.canReadWrite && (!r.hasMacro || (!r.hasTimeLoc && !r.timeLocTemplateOff))) {
-      const issue = r.macroState === 'bound-inactive' ? `《${r.inactiveMacroBook}》有背景宏，但当前发言角色没有启用这本书。`
-        : r.hasMacro ? '背景宏已就位，缺少启用的时间地点栏。'
-        : '当前角色书和已启用的世界书里未找到开启的 {{livingjapan}} 条目。';
-      const field = bookTimeLocField();
-      const targets = r.timeLocTargets || {};
-      const describe = (label, target) => target?.bookName ? `${label}《${target.bookName}》${bookTimeLocDescription(target)}` : '';
-      const targetNote = [describe('角色书', targets.bound), describe('全局书', targets.global)].filter(Boolean).join('　');
-      return (
-        `<div class="lj-cmodal-envbar is-warn">` +
-          `<div class="lj-cmodal-env-copy">` +
-            `<strong>${esc(issue)}</strong>` +
-            (targetNote ? `<span>${esc(targetNote)}</span>` : '') +
-          `</div>` +
-          `<div class="lj-cmodal-env-actions">` +
-            `<label>${field.label} <select class="lj-cmodal-select is-mini" data-anchor-book-time-loc>${field.options.map(o => `<option value="${o.value}">${esc(o.label)}</option>`).join('')}</select></label>` +
-            `<button type="button" class="lj-cmodal-btn is-primary" data-anchor-action="fix-mount-global" ${modalState.fixingEnv ? 'disabled' : ''}>一键挂载全局配套世界书</button>` +
-            `<button type="button" class="lj-cmodal-btn" data-anchor-action="fix-inject-bound" ${modalState.fixingEnv || !r.boundPrimaryBook ? 'disabled' : ''}>直接补入当前角色书</button>` +
-          `</div>` +
-        `</div>`
-      );
+    if (r?.canReadWrite && hasCard && !r.characterBookMacroReady) {
+      return '<div class="lj-cmodal-envbar is-warn"><div class="lj-cmodal-env-copy"><strong>角色书缺少已启用的背景宏</strong>' +
+        (primary ? `<span>主世界书《${esc(primary)}》</span>` : '') + '</div>' + setupButton + '</div>';
+    }
+    if (r?.canReadWrite && hasCard && !isGroup && r.timeLocTargets?.bound?.mode === 'absent') {
+      return '<div class="lj-cmodal-envbar is-warn"><div class="lj-cmodal-env-copy"><strong>背景宏已就位，缺少时间地点栏。</strong></div>' +
+        setupButton + '</div>';
     }
 
     const regexWarnText = r?.regexWarning && typeof r.regexWarning === 'object'
@@ -473,8 +464,8 @@ export function createCastAnchorPlannerModal({
   });
   const budgets = createAnchorBudgetDisplay(dom, workflow.previewRequest);
   const events = createAnchorEvents({
-    modalState, dom, requests, views, workflow, document, getContext, injectBoundCharacterWorldbook,
-    cleanInjectedCharacterWorldbook, mountGlobalCompanionWorldbook, beginMapPick, beginScopePick, onSaved,
+    modalState, dom, requests, views, workflow, document, getContext, openCharacterBookSetup,
+    cleanInjectedCharacterWorldbook, beginMapPick, beginScopePick, onSaved,
     currentSettings, updatePlannerSlotBinding, setStatus, rememberScrolls, restoreScrolls, render, close,
   });
 

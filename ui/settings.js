@@ -14,8 +14,6 @@ import { mountQuotaActions, quotaGroupControls, quotaSceneControls } from './pee
 import { PEER_PLACE_CATEGORIES, PEER_PLACE_GROUPS } from '../src/peer-place-selection.js';
 import { GUIDE_CHAPTERS } from './guide.js';
 import { normalizeBirdScale, readThemePreference } from '../src/ui-preferences.js';
-import { downloadCompanionWorldbook } from '../src/companion-worldbook.js';
-import { bookTimeLocDescription, bookTimeLocField, bookTimeLocOptions, bookTimeLocReceipt } from './book-time-loc-choice.js';
 import { WORKFLOW_CHAPTER_OPTIONS } from './workflow-chapters.js';
 import { interfaceMode, changeInterfaceMode, loadLocalWork, chooseLocalWork } from './interface-mode.js';
 import {
@@ -717,7 +715,10 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const baseInterfaceRows = row('界面模式', '<div class="lj-interface-controls">' +
       (desktop ? bird + modes : modes + bird) + '</div>') +
       row('悬浮小山雀大小', typeof birdSizeControls === 'function' ? birdSizeControls() : '', '在聊天页悬浮的小山雀倍率（1.0×～3.0×），拖动或点预设立即生效。') +
-      row('新人导览与教程', '<div class="lj-work-settings-actions">' + button('workflow-all', '▶ 新人流程导览', true) + button('guide-all', '？ 界面按钮讲解') + button('open-guide-archive', '分章复看与世界书 ↗') + '</div>', '零风险示例沙盘演示完整操作流程，或打开实时按钮讲解卡指哪查哪。') +
+      row('新人导览与教程', '<div class="lj-work-settings-actions">' + button('workflow-all', '▶ 新人流程导览', true) + button('guide-all', '？ 界面按钮讲解') + button('open-guide-archive', '分章复看 ↗') + '</div>', '零风险示例沙盘演示完整操作流程，或打开实时按钮讲解卡指哪查哪。') +
+      row('角色主世界书', '<div class="lj-work-settings-actions">' +
+        button('patch-companion-worldbook', '设置时间地点栏', true) +
+        button('clean-companion-worldbook', '清理注入条目') + '</div>') +
       (ui.bridge.localWorks ? row('资料与作品管理', '<div class="lj-work-settings-actions">' + button('load-local-work', '载入文件') + button('choose-local-work', '选择作品') + '</div>') : '') +
       (ui.bridge.phoneLayoutOnly ? row('界面布局', '手机竖屏') : row('横版／竖版／手机版', controlButtons([['desktop', '横版'], ['portrait', '竖版'], ['mobile', '手机版']]))) +
       row('界面主题', select('theme', readThemePreference(saved), [['auto', '跟随系统'], ['day', '和纸日间（锁定）'], ['night', '深夜墨色（锁定）']])) +
@@ -1127,10 +1128,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const chapterSelect = (chapters, attribute, label) => `<select ${attribute} aria-label="${label}">${chapters.map(({ id, label }) => `<option value="${esc(id)}">${esc(label)}</option>`).join('')}</select>`;
     const workflowControls = chapterSelect(WORKFLOW_CHAPTER_OPTIONS, 'data-workflow-chapter', '选择流程章节') + button('workflow-chapter', '看这一章') + button('workflow-all', '从头看完整流程', true);
     const pageGuideControls = chapterSelect(GUIDE_CHAPTERS, 'data-page-guide-chapter', '选择页面讲解') + button('guide-page', '讲解这一页') + button('guide-all', '顺读全部页面讲解');
-    const companion = backupRow('配套世界书', '<p>补入背景宏 <code>{{livingjapan}}</code> 和角色定位时，可选本书正文时间栏。</p>',
-      button('patch-companion-worldbook', '一键补入世界书条目', true) + button('companion-worldbook', '下载内置配套世界书') +
-      (ui.bridge.cleanInjectedCharacterWorldbook ? button('clean-companion-worldbook', '清理角色书注入条目') : ''));
-    const guideRows = companion + backupRow('完整流程演示', '<p>第一次用，选身份看入门演示。想单学地图、改正文或设条件，可以从下面选一章。</p>', workflowControls, true) +
+    const guideRows = backupRow('完整流程演示', '<p>第一次用，选身份看入门演示。想单学地图、改正文或设条件，可以从下面选一章。</p>', workflowControls, true) +
       backupRow('页面讲解 · 查按钮用途', '<p>选一个页面，再按按钮名称查用途。讲解会指出它在界面上的位置。</p>', pageGuideControls, true);
     const backup = backupRow(desktop ? '个人配置与自建点位 JSON' : '个人配置与自建点位', `<p>${esc(backupNote)}</p>`, exportControls + button('import', '导入个人 JSON') + file);
     const orphanList = `<ul>${Object.entries(overrides.orphans).map(([key, item]) => {
@@ -1140,7 +1138,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     if (desktop) {
       return group('用户资料备份', `${Object.keys(overrides.records).length} 段修改稿`, backup) +
         group('扩展与资料包更新', '保留个人保存', programRow + packageRow) +
-        group('世界书与分章教程复看', '', guideRows) +
+        group('分章教程复看', '', guideRows) +
         (Object.keys(overrides.orphans).length ? group('未对应旧稿', '仍在备份中保留', `<div class="set12-guide">${orphanList}</div>`) : '');
     }
     return group('资料与管理', '', backup +
@@ -1813,17 +1811,6 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     }
   });
 
-  async function downloadBookWithTimeLoc() {
-    const answer = await ui.ask({
-      title:'下载配套世界书', message:'将生成一份新的配套世界书文件。',
-      fields:[bookTimeLocField({exists:false})],
-      choices:[{id:'cancel',label:'取消'}, {id:'download',label:'下载',primary:true}],
-    });
-    if (answer?.id !== 'download') return;
-    await downloadCompanionWorldbook(content.ownerDocument, bookTimeLocOptions(answer.values.timeLocMode));
-    message('配套世界书已下载，可在酒馆导入并启用。', 'success');
-  }
-
   async function commonChange(key, value) {
     if (key === 'interfaceMode') {
       try { if (await changeInterfaceMode(ui, value, requestLeave)) message('界面模式已保存'); }
@@ -2031,8 +2018,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const target = event.target.closest('[data-settings-action]'); if (!target || busy) return;
     const action = target.dataset.settingsAction;
     try {
-      if (action === 'companion-worldbook') await downloadBookWithTimeLoc();
-      else if (action === 'clean-companion-worldbook') {
+      if (action === 'clean-companion-worldbook') {
         const ready = await ui.bridge.inspectEnvironmentReadiness({includeTimeLocTargets:false});
         const bookName = ready?.boundPrimaryBook;
         if (!bookName) { message('请先打开已绑定主世界书的角色卡。'); return; }
@@ -2045,47 +2031,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
         message(`已从《${bookName}》移除 ${result.removedCount} 条注入条目。`, 'success');
       }
       else if (action === 'patch-companion-worldbook') {
-        if (!ui.bridge.patchCurrentWorldbook) throw new Error('当前环境未连接酒馆世界书接口，请点「下载内置配套世界书」手动导入');
-        const depth = settings().castRuleDepth;
-        const r = await ui.bridge.inspectEnvironmentReadiness?.();
-        const slotHint = r?.macroState === 'slot-closed' ? '背景宏所在的「World Info (↑Char)／角色定义之前」插槽尚未启用。' : '';
-        if (r?.macroState === 'unknown') { message('世界书未能完整读取，请重试检测。'); return; }
-        if (!slotHint && r?.canReadWrite && (!r.hasMacro || (!r.hasTimeLoc && !r.timeLocTemplateOff))) {
-          const boundHint = r.boundPrimaryBook ? `「${r.boundPrimaryBook}」` : '';
-          const bound = r.timeLocTargets?.bound;
-          const answer = await ui.ask({
-            title: !r.globalBooks?.length && r.boundPrimaryBook ? '未挂全局世界书，可直接补入角色书' : '补齐当前会话的世界书条目',
-            message: (r.macroState === 'bound-inactive' ? `《${r.inactiveMacroBook}》有宏条目，但当前发言角色没有启用它。`
-              : r.hasMacro ? '背景宏已就位，当前未启用时间地点栏。' : '当前使用的书中缺少已开启的 {{livingjapan}} 条目。') +
-              (r.boundPrimaryBook ? `补入目标：《${r.boundPrimaryBook}》。${bookTimeLocDescription(bound)}另存新书默认现代。` : '可下载新的配套书。'),
-            fields:[bookTimeLocField(r.boundPrimaryBook ? bound : {exists:false})],
-            choices: [
-              ...(r.boundPrimaryBook ? [{ id: 'inject_bound', label: `直接注入当前绑定角色书${boundHint}`, primary: true }] : []),
-              { id: 'download', label: '下载内置配套世界书' },
-              { id: 'cancel', label: '暂不操作' },
-            ],
-          });
-          const options = bookTimeLocOptions(answer?.values?.timeLocMode);
-          if (answer?.id === 'download') {
-            await downloadCompanionWorldbook(content.ownerDocument, options);
-            message('已触发内置配套世界书下载；导入酒馆后在「世界书 → 全局世界书」勾选即可。');
-          } else if (answer?.id === 'inject_bound') {
-            if (!ui.bridge.injectBoundCharacterWorldbook) throw new Error('当前环境未连接角色世界书写入接口');
-            const res = await ui.bridge.injectBoundCharacterWorldbook({depth, bookName:r.boundPrimaryBook, ...options});
-            message(`已补入角色世界书《${res.bookName}》。${bookTimeLocReceipt(res)}`, 'success');
-          }
-        } else {
-          const target = r?.timeLocTargets?.patch;
-          if (!target?.bookName) { message(slotHint || '未找到可补入的世界书。请先启用一本世界书，或下载新的配套书。'); return; }
-          const answer = await ui.ask({
-            title:'补入当前世界书', message:`目标：《${target.bookName}》。${bookTimeLocDescription(target)}${slotHint}`,
-            fields:[bookTimeLocField(target)],
-            choices:[{id:'cancel',label:'取消'}, {id:'apply',label:'补入本书',primary:true}],
-          });
-          if (answer?.id !== 'apply') return;
-          const res = await ui.bridge.patchCurrentWorldbook({depth, bookName:target.bookName, ...bookTimeLocOptions(answer.values.timeLocMode)});
-          message(`已补入世界书《${res.bookName}》。${bookTimeLocReceipt(res)}`, 'success');
-        }
+        const result = await ui.bridge.openCharacterBookSetup();
+        if (result?.bookName) message(`已设置角色世界书《${result.bookName}》。`, 'success');
       }
       else if (action === 'set-cast-mode') {
         const nextMode = target.dataset.castMode || 'inline';
@@ -2382,7 +2329,6 @@ export function mountSettings(ui,{renderInitially=true}={}) {
         openTab('backup');
         const guideAnchor = content.querySelector('[data-workflow-chapter]');
         const scrollBox = guideAnchor?.closest('.set12-group')
-          || content.querySelector('[data-settings-action="companion-worldbook"]')?.closest('.lj-backup-row')
           || guideAnchor?.closest('.lj-backup-row');
         scrollBox?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
       }
@@ -2519,5 +2465,5 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   }
   document.defaultView?.addEventListener('pagehide', event => { if (!event.persisted) destroy(); });
   if (renderInitially) render();
-  return { render, requestLeave, openTab, destroy, hasUnsaved, activateLayout, suspendLayout, quotaEditsForScene, downloadBookWithTimeLoc };
+  return { render, requestLeave, openTab, destroy, hasUnsaved, activateLayout, suspendLayout, quotaEditsForScene };
 }

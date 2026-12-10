@@ -1,11 +1,14 @@
 import { applyScopeSelection } from '../ui/scope-selection.js';
 import {
   cleanInjectedEntriesFromBoundCharacterBook,
-  ensureCompanionGlobalWorldbookMounted,
+  companionSetupKey,
+  inspectCompanionSetup,
+  unselectLegacyCompanionBooks,
   injectCompanionEntriesIntoBoundCharacterBook,
   inspectCastEnvironmentReadiness,
-  patchCurrentWorldbookWithCastLocator,
 } from './companion-worldbook.js';
+import { createCharacterBookOnboarding } from './character-book-onboarding.js';
+import { showCharacterBookWizard } from '../ui/character-book-wizard.js';
 import { createFloatingEntry } from './floating-entry.js';
 import { createFloatingAmbient } from './floating-ambient.js';
 import { createCastFloorTracker, installCastMessageFormatter } from './cast-tag-parser.js';
@@ -201,6 +204,10 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   // Compiled once, after the pack mode, shared materials and the save's place contexts are all in the data.
   baseline.engine = createBaselineEngine(baseline.data);
   let ambient, castTracker, castUi, anchorModal, subApiCastExtractor, fastSemanticController;
+  let characterBookSetup, disposed = false;
+  function checkCharacterBook() {
+    return characterBookSetup?.check().catch(error => console.error('[Living Japan] 读取角色主世界书失败', error));
+  }
   let castReadsInline = () => false;
   const castRefreshScheduler = createCastRefreshScheduler(() => castTracker?.refresh());
   const castViewScheduler = createCastRefreshScheduler(() => {
@@ -227,7 +234,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   }
   async function repairWorldbook(repair, opts) {
     const ctx = readContext();
-    const res = await repair(ctx, {depth: session.engine.normalizeSettings(store.read().livingJapanSettings).castRuleDepth, doc: document, ...opts});
+    const res = await repair(readContext, {depth: session.engine.normalizeSettings(store.read().livingJapanSettings).castRuleDepth, doc: document, ...opts});
     bookWriteCompleted(res);
     const sameChat = () => {
       const live = readContext();
@@ -258,6 +265,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
         return;
       }
       if (type === 'chat-changed') {
+        void checkCharacterBook();
         entry.setGuardSummary?.({kind:'none', chatChanged:true});
         subApiCastExtractor?.cancelActive?.();
         castRefreshScheduler.cancel();
@@ -393,10 +401,8 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
         const next = session.engine.normalizeSettings({ ...store.read().livingJapanSettings, ...patch });
         await session.runtime.saveSettings(next);
       },
-      patchCurrentWorldbook: opts => bridge.patchCurrentWorldbook(opts),
-      injectBoundCharacterWorldbook: opts => bridge.injectBoundCharacterWorldbook(opts),
+      openCharacterBookSetup: () => bridge.openCharacterBookSetup(),
       cleanInjectedCharacterWorldbook: opts => bridge.cleanInjectedCharacterWorldbook(opts),
-      mountGlobalCompanionWorldbook: opts => bridge.mountGlobalCompanionWorldbook(opts),
       inspectEnvironmentReadiness: opts => bridge.inspectEnvironmentReadiness(opts),
       beginMapPick: req => bridge.beginCastMapPick(req),
       beginScopePick: req => bridge.beginCastScopePick(req),
@@ -773,6 +779,8 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   }
   async function open({offerTour = true} = {}) {
     if (offerTour && workflowTour && !externalBoard && (!shell || shell.hidden)) {
+      await beforeTour();
+      if (disposed) return;
       void workflowTour.offer(enterWorkspace).catch(error => entry.setError?.(error));
       if (workflowTour.isOpen()) return;
     }
@@ -780,6 +788,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   }
   // LJ-R41-GUARD-ACTIONS: route to the live layout after it has finished its first render.
   async function runGuardAction(action) {
+    if (action === 'setup-worldbook') return bridge.openCharacterBookSetup();
     if (action === 'copy') {
       const text = '{{livingjapan}}';
       if (window.navigator.clipboard?.writeText) return window.navigator.clipboard.writeText(text);
@@ -792,12 +801,52 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       } finally { field.remove(); }
       return;
     }
-    if (packages?.required && action !== 'download') return enterWorkspace();
+    if (packages?.required) return enterWorkspace();
     if (readyGuardFrame && shell && !shell.hidden) return readyGuardFrame.LivingJapanView.openGuardDestination(action);
     guardDestination = action;
     if (!shell || shell.hidden) showWorkspace();
   }
-  const workflowTour = workflowDemo ? null : createWorkflowTourHost({ baseUrl, store, layout, onOpen:prepareFirstMap });
+  const workflowTour = workflowDemo ? null : createWorkflowTourHost({
+    baseUrl, store, layout, onOpen:prepareFirstMap, onClose:checkCharacterBook,
+  });
+  const currentBookKey = () => companionSetupKey(readContext());
+  async function beforeTour() {
+    let key;
+    do {
+      key = currentBookKey();
+      await checkCharacterBook();
+    } while (!disposed && currentBookKey() !== key);
+  }
+  if (!workflowDemo) {
+    let seenThisSession = false;
+    characterBookSetup = createCharacterBookOnboarding({
+      getKey:currentBookKey,
+      inspect:() => inspectCompanionSetup(readContext, {doc:document}),
+      tourIsOpen:() => workflowTour.isOpen(),
+      isFirstVisit:() => !seenThisSession && !readContext()?.extensionSettings?.livingJapanCharacterBookPromptSeen,
+      markVisited() {
+        seenThisSession = true;
+        const ctx = readContext();
+        if (ctx?.extensionSettings) {
+          ctx.extensionSettings.livingJapanCharacterBookPromptSeen = true;
+          ctx.saveSettingsDebounced?.();
+        }
+      },
+      show:(setup, signal) => showCharacterBookWizard({
+        document, setup, signal, theme:readThemePreference(store.read()),
+        onConfirm:opts => repairWorldbook(injectCompanionEntriesIntoBoundCharacterBook, {
+          ...opts, targetKey:setup.key, groupId:setup.groupId,
+        }),
+        onUnselectLegacy:names => unselectLegacyCompanionBooks(readContext, {doc:document, names}),
+      }),
+    });
+    const readyEvent = context?.eventTypes?.APP_READY;
+    if (readyEvent && context.eventSource?.on) {
+      const onReady = () => { void checkCharacterBook(); };
+      context.eventSource.on(readyEvent, onReady);
+      bookEventListeners.push([readyEvent, onReady]);
+    }
+  }
   const bridge = {
     reconcileSubApiBindings: () => bindingSync.refresh(),
     baseline, session, store, catalog, board, updates, updateNotices, get context() { return readContext(); }, baseUrl, state, fetcher, packages, interfacePreferences, localWorks, workshop, sharedMaterialTransportFor,
@@ -847,7 +896,10 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       baseline.data.sharedMaterials = terms.registration(undefined, regionRows());
       await session.refresh(true); emit();
     }} : null,
-    workflowDemo, workflowTour, castTracker, castUi, subApiCastExtractor, fastSemanticController,
+    workflowDemo, workflowTour:workflowTour && { ...workflowTour, async start(...args) {
+      await beforeTour();
+      return !disposed && workflowTour.start(...args);
+    } }, castTracker, castUi, subApiCastExtractor, fastSemanticController,
     openCastPanel: (opts = {}) => anchorModal?.open({ initialView: 'overview', ...opts }),
     openCastAnchorPlanner: (opts = {}) => anchorModal?.open({ initialView: 'overview', ...opts }),
     async beginCastScopePick(request = {}) {
@@ -936,17 +988,12 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       else castUi?.focusCharacterAfterMapPick?.(pick.charId, pick.surface);
       return true;
     },
-    patchCurrentWorldbook: (opts = {}) => patchCurrentWorldbookWithCastLocator(readContext, {
-      depth: session.engine.normalizeSettings(store.read().livingJapanSettings).castRuleDepth,
-      doc: document,
-      ...opts,
-    }).then(bookWriteCompleted),
     injectBoundCharacterWorldbook: (opts = {}) => repairWorldbook(injectCompanionEntriesIntoBoundCharacterBook, opts),
     cleanInjectedCharacterWorldbook: (opts = {}) => cleanInjectedEntriesFromBoundCharacterBook(readContext, {
       doc: document,
       ...opts,
     }).then(bookWriteCompleted),
-    mountGlobalCompanionWorldbook: (opts = {}) => repairWorldbook(ensureCompanionGlobalWorldbookMounted, {fetcher, ...opts}),
+    openCharacterBookSetup: () => characterBookSetup?.check(true),
     inspectEnvironmentReadiness: (opts = {}) => inspectWorldbook({includeTimeLocTargets: true, ...opts}),
     openPackages: (...args) => packages?.open(...args),
     canLeave: async ask => !frame?.contentWindow?.LivingJapanView?.leave || await frame.contentWindow.LivingJapanView.leave(ask),
@@ -997,6 +1044,8 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     guideHost: { document, openQuickMenu: () => entry.openMenu?.() },
     metrics: { startupMs: Math.round(performance.now() - started), baselineRelease: baseline.data.releaseId },
     destroy() {
+      disposed = true;
+      characterBookSetup?.destroy();
       bindingSync.destroy();
       castViewScheduler.destroy();
       castRefreshScheduler.destroy();
@@ -1007,7 +1056,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   globalThis.LivingJapanBridge = bridge;
   const outsideClick = event => {
     if (!shell || shell.hidden || pinned || workflowTour?.isOpen() || hasOpenFrameModal(frame)) return;
-    if (document.querySelector?.('dialog[data-lj-exclusive-modal][open],dialog[data-lj-cast-anchor-modal][open]')) return;
+    if (document.querySelector?.('dialog[data-lj-exclusive-modal][open],dialog[data-lj-cast-anchor-modal][open],dialog.lj-character-book-wizard[open]')) return;
     const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
     const hitProtected = path.some(node => node?.matches?.('[data-lj-region-panel],[data-lj-guide],[data-lj-exclusive-modal],[data-lj-cast-anchor-modal],[data-lj-workbench],[data-lj-workbench-dialog],#living-japan-workflow-tour,.lj-program-update-dialog,#living-japan-cast-pc,#living-japan-mobile-cast-bar,#living-japan-fast-semantic-bar'));
     if (hitProtected) return;
@@ -1031,5 +1080,6 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     },
   });
   await bindingSync.refresh().catch(error => console.error('[Living Japan] 副接口引用清理未完成', error));
+  void checkCharacterBook();
   return bridge;
 }

@@ -406,7 +406,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     const action = event.target.closest?.('[data-guard-action]');
     if (!action) return;
     const id = action.dataset.guardAction;
-    if (id !== 'download' && id !== 'copy') closeHelp();
+    if (id !== 'copy') closeHelp();
     try {
       if (id === 'copy' && !action.style.minWidth) action.style.minWidth = `${Math.ceil(action.getBoundingClientRect().width || 64)}px`;
       Promise.resolve(onGuardAction?.(id)).then(() => {

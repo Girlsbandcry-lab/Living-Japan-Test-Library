@@ -741,6 +741,7 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
       ensureCastStyles(document);
       await new Promise(r => setTimeout(r, 30));
 
+      let anchorBookSetupCalls = 0;
       const castPanel = createCastAnchorPlannerModal({
         document,
         window,
@@ -754,7 +755,10 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
           subs.forEach(s => s());
         },
         patchCurrentWorldbook: opts => patchCurrentWorldbookWithCastLocator(stContext, { doc: document, ...opts }),
-        injectBoundCharacterWorldbook: opts => injectCompanionEntriesIntoBoundCharacterBook(stContext, { doc: document, ...opts }),
+        openCharacterBookSetup: () => {
+          anchorBookSetupCalls++;
+          return injectCompanionEntriesIntoBoundCharacterBook(stContext, { doc: document, timeLocMode: 'modern_minimal' });
+        },
         inspectEnvironmentReadiness: () => inspectCastEnvironmentReadiness(stContext, {
           doc: document,
           castSourceMode: storeState.livingJapanSettings.castSourceMode,
@@ -765,13 +769,13 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
       });
 
       const layout = document.body.dataset.layout || 'desktop';
-      let lastAskArgs = null;
+      let openedBookSetup = 0;
       const ui = {
         layout: layout === 'desktop' ? 'desktop' : 'portrait',
         engine,
         esc: s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
         notify: () => {},
-        ask: async args => { lastAskArgs = args; return 'cancel'; },
+        ask: async () => 'cancel',
         state: { selected: null, regionCode: '00' },
         bridge: {
           store,
@@ -780,6 +784,7 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
           context: stContext,
           phoneLayoutOnly: layout === 'mobile',
           subscribe: fn => store.subscribe(fn),
+          openCharacterBookSetup: async () => { openedBookSetup++; return null; },
           openCastPanel: () => castPanel.open({ initialTab: 'settings' }),
           openCastAnchorPlanner: () => castPanel.open({ initialTab: 'anchors' }),
           patchCurrentWorldbook: opts => patchCurrentWorldbookWithCastLocator(stContext, { doc: document, ...opts }),
@@ -853,16 +858,12 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
       check(storeState.livingJapanSettings.castTrackingEnabled === true && storeState.livingJapanSettings.castSourceMode === 'main_tag', '快捷控制菜单应同步切回正文顺带模式');
       check(Boolean(rootEl.querySelector('[data-settings-common="castNarrativeIdentity"]')), '从快捷菜单开启角色定位后，常用设置必须实时同步展开子项');
 
-      // 1C) Verify 设置 -> 资料与管理 -> 配套世界书 foolproof ask dialog when global worldbook/{{livingjapan}} is missing
-      settingsMod.openTab('backup');
-      await new Promise(r => setTimeout(r, 20));
-      const patchBtnInBackup = rootEl.querySelector('[data-settings-action="patch-companion-worldbook"]');
-      check(Boolean(patchBtnInBackup), '资料与管理页必须包含一键补入世界书条目按钮');
-      patchBtnInBackup.click();
+      // 1C) The common settings open the current card's two-step setup.
+      const configureBook = rootEl.querySelector('[data-settings-action="patch-companion-worldbook"]');
+      check(Boolean(configureBook), '常用设置可直接设置角色主世界书');
+      configureBook.click();
       await new Promise(r => setTimeout(r, 30));
-      check(Boolean(lastAskArgs && lastAskArgs.title.includes('未挂全局世界书')), '未挂全局世界书时点补入必须弹出防呆选择提醒');
-      check(lastAskArgs.choices.some(c => c.id === 'inject_bound'), '防呆提醒必须提供跳过全局直接注入当前绑定角色书选项');
-      settingsMod.openTab('common');
+      check(openedBookSetup === 1, '手动注入使用角色书两步选择');
 
       // 1D) Open redesigned standalone 角色常驻据点 modal (#living-japan-anchor-dialog) via Quick Controls
       const quickCastBtn = quickMenuHost.querySelector('[data-quick-open-cast-panel]');
@@ -874,12 +875,13 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
       const dlg = document.getElementById('living-japan-anchor-dialog');
       check(Boolean(dlg && dlg.open), '独立角色常驻据点面板必须以原生 showModal 打开');
 
-      // Top 1-line environment health bar -> click 1-click inject into bound character worldbook -> turns green ready!
+      // The anchor dashboard opens the same card setup used elsewhere.
       const injectBtn = dlg.querySelector('[data-anchor-action="fix-inject-bound"]');
-      check(Boolean(injectBtn), '缺 {{livingjapan}} 时顶部健康条必须提供直接补入当前角色书按钮');
+      check(injectBtn?.textContent === '配置角色书', '缺宏时据点面板应提供统一配置入口');
+      check(!dlg.querySelector('[data-anchor-action="fix-mount-global"], [data-anchor-book-time-loc]'), '据点面板不应另开全局挂载或模板选择入口');
       injectBtn.click();
       await new Promise(r => setTimeout(r, 50));
-      check(Boolean(dlg.querySelector('.lj-cmodal-envbar.is-ok') && dlg.textContent.includes('测试角色绑定书')), '直接补入当前角色书后顶部健康条应立即收为单行绿色就绪态');
+      check(anchorBookSetupCalls === 1 && dlg.querySelector('.lj-cmodal-envbar.is-ok') && dlg.textContent.includes('测试角色绑定书'), '角色书配置完成后据点面板应重新读取就绪状态');
 
       // Enter AI 3-Step Wizard -> Step 1: Reader subpage scrollTop preservation & Step 2 main-panel region scope linkage!
       dlg.querySelector('[data-anchor-action="enter-wizard"]').click();

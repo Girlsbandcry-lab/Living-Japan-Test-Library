@@ -29,8 +29,8 @@ test('巡检气泡逐项分流，关闭后按正文楼数复醒，肥鸟在四�
       return r.width > 0 && r.height > 0 && r.left >= -1 && r.top >= -1 && r.right <= size[0]+1 && r.bottom <= size[1]+1;
     };
     const expected = {
-      'missing-macro':['download','copy','diagnostics'], 'dropped-macro':['download','diagnostics'],
-      'missing-both':['calendar','download','diagnostics'], 'missing-time':['calendar','download','diagnostics'],
+      'missing-macro':['setup-worldbook','copy','diagnostics'], 'dropped-macro':['setup-worldbook','diagnostics'],
+      'missing-both':['calendar','setup-worldbook','diagnostics'], 'missing-time':['calendar','setup-worldbook','diagnostics'],
       'missing-month-day':['calendar','diagnostics'],
       'ambiguous-place':['map','diagnostics'], 'missing-place':['map','diagnostics'],
     };

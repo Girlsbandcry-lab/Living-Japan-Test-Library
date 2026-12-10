@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  cleanInjectedEntriesFromBoundCharacterBook, companionWorldbookName, companionWorldbookTitle, downloadCompanionWorldbook, ensureCompanionGlobalWorldbookMounted,
-  injectCompanionEntriesIntoBoundCharacterBook, inspectCastEnvironmentReadiness, patchCurrentWorldbookWithCastLocator,
+  cleanInjectedEntriesFromBoundCharacterBook, companionWorldbookName, companionWorldbookTitle, downloadCompanionWorldbook,
+  injectCompanionEntriesIntoBoundCharacterBook, inspectCastEnvironmentReadiness, inspectCompanionSetup,
+  patchCurrentWorldbookWithCastLocator, unselectLegacyCompanionBooks,
 } from '../src/companion-worldbook.js';
 import { bookTimeLocState, isManagedTimeRule, stageTimeRule, timeLocTemplates } from '../src/companion-time-loc.js';
 import { saveAnchorsToCharacterPrimaryWorldbook } from '../src/cast-anchor-worldbook.js';
@@ -20,10 +21,17 @@ function host(initial, bound = '角色测试本') {
   };
   return {ctx, books, inject:opts => injectCompanionEntriesIntoBoundCharacterBook(ctx, {doc:null, ...opts}),
     patch:opts => patchCurrentWorldbookWithCastLocator(ctx, {doc:null, bookName:bound, ...opts}),
-    inspect:() => inspectCastEnvironmentReadiness(ctx,{doc:null}),
-    mount:opts => ensureCompanionGlobalWorldbookMounted(ctx,{doc:null, fetcher:async()=>new Response(JSON.stringify(original)), ...opts})};
+    inspect:() => inspectCastEnvironmentReadiness(ctx,{doc:null})};
 }
 const active = book => Object.values(book.entries).filter(row => isManagedTimeRule(row) && !row.disable);
+
+async function offlineCopy(timeLocMode) {
+  let output;
+  const link = {remove(){},click(){output = fetch(this.href).then(r => r.json());}};
+  const doc = {createElement:() => link,body:{append(){}}};
+  await downloadCompanionWorldbook(doc,{timeLocMode,fetcher:async()=>new Response(JSON.stringify(original))});
+  return output;
+}
 
 test('角色书的现代、舞台与关闭原位切换，两个独立宏仍启用，关闭后修复与检测均沿用', async () => {
   const h = host({'角色测试本':{entries:{}}});
@@ -68,37 +76,40 @@ test('改写过的正式条目只切开关，普通作者条目与独立自写�
   assert.equal(bookTimeLocState({entries:{10:note}}).mode,'absent');
 });
 
-test('全局旧 B 与角色书分别生效，近似书名和正文引用宏不能拿去挂全局', async () => {
+test('旧题记全局书仅取消勾选，角色书可独立换型及清理，库存中的引用宏不参与据点检测', async () => {
   const oldB = copy(original);
   oldB.entries[0].disable = true;
   oldB.entries[2].disable = false;
-  const h = host({'角色测试本':{entries:{}},[companionWorldbookTitle]:oldB});
-  await h.mount({});
-  assert.equal(active(h.books.get(companionWorldbookTitle))[0].uid, 2);
+  const note = {entries:{0:{comment:'传记',content:'作者曾用 {{livingjapan}} 写作',constant:false,disable:true}}};
+  const h = host({'角色测试本':{entries:{}},[companionWorldbookTitle]:oldB, 'Living Japan 作者资料':note});
+  h.ctx.extensionSettings.world_info.globalSelect.push(companionWorldbookTitle);
+  const setup = await inspectCompanionSetup(h.ctx,{doc:null});
+  assert.deepEqual(setup.legacyGlobalBooks,[companionWorldbookTitle]);
+  assert.equal(setup.ready,false);
+  assert.deepEqual((await unselectLegacyCompanionBooks(h.ctx,{doc:null,names:setup.legacyGlobalBooks})).removed, [companionWorldbookTitle]);
+  assert.deepEqual(h.ctx.extensionSettings.world_info.globalSelect,[]);
   await h.inject({timeLocMode:'stage'});
-  await h.patch({timeLocMode:'off'});
+  await h.inject({timeLocMode:'off'});
+  const read = h.ctx.loadWorldInfo;
+  const readNames = [];
+  h.ctx.loadWorldInfo = async name => { readNames.push(name); return read(name); };
+  h.ctx.getWorldInfoNames = () => assert.fail('据点检测不应检索酒馆书库');
   const r = await h.inspect();
+  assert.deepEqual(readNames,['角色测试本']);
+  assert.deepEqual(Object.keys(r.timeLocTargets),['bound']);
   assert.equal(r.timeLocTargets.bound.mode, 'off');
-  assert.equal(r.timeLocTargets.global.mode, 'modern_epigraph');
-  assert.equal(r.hasTimeLoc,true);
-  const privateBook = {entries:{0:{comment:'传记',content:'作者曾用 {{livingjapan}} 写作',constant:false,disable:true}}};
-  const before = copy(privateBook);
-  const other = host({'Living Japan 作者资料':privateBook, '角色测试本':{entries:{}}});
-  assert.equal((await other.inspect()).timeLocTargets.global.exists, false);
-  const {bookName} = await other.mount({timeLocMode:'off'});
-  assert.equal(bookName,companionWorldbookTitle);
-  assert.deepEqual(other.books.get('Living Japan 作者资料'), before);
-  assert.equal(active(other.books.get(bookName)).length, 0);
-  await assert.rejects(other.inject({bookName:'已切换的另一本书',timeLocMode:'stage'}),/角色书已更换/);
+  assert.equal(r.hasTimeLoc,false);
+  assert.equal(r.characterBookMacroReady,true);
+  assert.equal((await cleanInjectedEntriesFromBoundCharacterBook(h.ctx,{doc:null})).removedCount,3);
+  assert.deepEqual(h.books.get('角色测试本').entries,{});
+  assert.deepEqual(h.books.get(companionWorldbookTitle),oldB);
+  assert.deepEqual(h.books.get('Living Japan 作者资料'),note);
+  await assert.rejects(h.inject({bookName:'已切换的另一本书',timeLocMode:'stage'}),/角色书已更换/);
 });
 
 test('四套和关闭均从原件生成副本，旧版 A/B 替换为单个自家条目，两个池和两种宏原样保留', async () => {
   for (const mode of [...Object.keys(timeLocTemplates), 'off']) {
-    let output;
-    const link = {remove(){},click(){output = fetch(this.href).then(r => r.json());}};
-    const doc={createElement:()=>link,body:{append(){}}};
-    await downloadCompanionWorldbook(doc,{timeLocMode:mode,fetcher:async()=>new Response(JSON.stringify(original))});
-    const downloaded=await output;
+    const downloaded=await offlineCopy(mode);
     assert.equal(bookTimeLocState(downloaded).mode,mode);
     const rules = Object.values(downloaded.entries).filter(isManagedTimeRule);
     assert.equal(rules.length,1);
@@ -133,10 +144,8 @@ test('四套模板任意互换沿用同一 UID，关闭后也能清理，作者�
   }
 });
 
-test('新增全局书默认新极简，改名副本仍能识别，角色书自行复制素材池不会被认作配套书', async () => {
-  const h = host({'角色测试本':{entries:{}}});
-  await h.mount({});
-  const generated = h.books.get(companionWorldbookTitle);
+test('改名导入的离线书可取消全局勾选，角色书复制素材池不触发迁移', async () => {
+  const generated = await offlineCopy();
   assert.equal(bookTimeLocState(generated).mode,'modern_minimal');
   assert.deepEqual(active(generated).map(e=>e.content),[timeLocTemplates.modern_minimal.content]);
   assert.equal(Object.values(generated.entries).filter(isManagedTimeRule).length,1);
@@ -147,14 +156,25 @@ test('新增全局书默认新极简，改名副本仍能识别，角色书自�
   assert.equal(anchors.createdNewBook,true);
   assert.deepEqual(other.books.get(renamed),generated);
   other.ctx.extensionSettings.world_info.globalSelect.push(renamed);
-  assert.equal((await other.mount({timeLocMode:'stage_epigraph'})).bookName,renamed);
-  assert.equal(bookTimeLocState(other.books.get(renamed)).mode,'stage_epigraph');
+  const setup = await inspectCompanionSetup(other.ctx,{doc:null});
+  assert.deepEqual(setup.legacyGlobalBooks,[renamed]);
+  assert.deepEqual((await unselectLegacyCompanionBooks(other.ctx,{doc:null,names:[renamed]})).removed,[renamed]);
+  assert.deepEqual(other.books.get(renamed),generated);
+  await other.inject({timeLocMode:'stage_epigraph'});
+  assert.equal(bookTimeLocState(other.books.get(anchors.bookName)).mode,'stage_epigraph');
+  assert.deepEqual(other.books.get(renamed),generated);
+
+  const trimmed = host({[renamed]:{entries:Object.fromEntries([0,1,2].map(uid=>[uid,original.entries[uid]]))}});
+  trimmed.ctx.extensionSettings.world_info.globalSelect.push(renamed);
+  assert.deepEqual((await inspectCompanionSetup(trimmed.ctx,{doc:null})).legacyGlobalBooks,[renamed]);
 
   const personal = host({'角色测试本':{entries:{}}});
   await personal.inject({timeLocMode:'modern_epigraph'});
   personal.books.get('角色测试本').entries[12] = {...copy(original.entries[3]),uid:12};
   personal.ctx.extensionSettings.world_info.globalSelect.push('角色测试本');
-  assert.equal((await personal.mount({})).bookName,companionWorldbookTitle);
+  assert.deepEqual((await inspectCompanionSetup(personal.ctx,{doc:null})).legacyGlobalBooks,[]);
+  assert.deepEqual((await unselectLegacyCompanionBooks(personal.ctx,{names:['角色测试本'],doc:null})).removed,[]);
+  assert.deepEqual(personal.ctx.extensionSettings.world_info.globalSelect,['角色测试本']);
 });
 
 test('清理同时识别改过标题与丢掉标记的自家模板；空书、读取失败及读书间换卡能分清', async () => {
@@ -181,10 +201,7 @@ test('清理同时识别改过标题与丢掉标记的自家模板；空书、�
 });
 
 test('用默认文件名回导并绑定新配套书，换型后清理只移除生成的模板', async () => {
-  let download;
-  const doc = {body:{append(){}},createElement:() => ({remove(){},click(){download=fetch(this.href).then(r=>r.json());}})};
-  await downloadCompanionWorldbook(doc,{timeLocMode:'stage_epigraph',fetcher:async()=>new Response(JSON.stringify(original))});
-  const h = host({[companionWorldbookTitle]:await download},companionWorldbookTitle);
+  const h = host({[companionWorldbookTitle]:await offlineCopy('stage_epigraph')},companionWorldbookTitle);
   await h.inject({timeLocMode:'modern_epigraph'});
   assert.equal(bookTimeLocState(h.books.get(companionWorldbookTitle)).mode,'modern_epigraph');
   const clean = await cleanInjectedEntriesFromBoundCharacterBook(h.ctx,{bookName:companionWorldbookTitle,doc:null});
@@ -200,7 +217,7 @@ test('旧配套书改名后直接清理保留原六条，再选新模板仍只�
   const clean=()=>cleanInjectedEntriesFromBoundCharacterBook(h.ctx,{bookName:name,doc:null});
   assert.equal((await clean()).removedCount,0);
   assert.deepEqual(h.books.get(name),original);
-  await h.patch({timeLocMode:'stage_epigraph'});
+  await h.inject({timeLocMode:'stage_epigraph'});
   assert.deepEqual(active(h.books.get(name)).map(e=>e.livingJapanOwned),['stage_epigraph']);
   assert.equal((await clean()).removedCount,1);
   const remaining=h.books.get(name).entries;

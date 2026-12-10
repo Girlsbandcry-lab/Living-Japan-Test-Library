@@ -271,7 +271,8 @@ test('手写条目引用宏、时间栏或据点模板时，补入、重写据�
   const fresh=Object.values(book.entries).find(e=>e.livingJapanOwned==='modern_minimal');
   delete fresh.livingJapanOwned; // A prior release's unmarked, canonical time rule.
   assert.equal((await cleanInjectedEntriesFromBoundCharacterBook(ctx,{doc:null})).removedCount,2);
-  assert.deepEqual(Object.values(book.entries),manual);
+  assert.deepEqual(Object.values(book.entries),manual.map(row => row.uid === 5
+    ? {...row,position:0,order:1,ignoreBudget:true} : row));
 });
 
 test('成功回包中区分从未调用、被预设截断、正常、空展开以及流式先结束后回执',async()=>{

@@ -755,7 +755,6 @@ function dispose(){
 globalThis.LivingJapanView={
   ui,modules,dispose,suspendLayout,activateLayout,
   async openGuardDestination(action) {
-    if (action === 'download') return modules.settings.downloadBookWithTimeLoc();
     if (action === 'diagnostics') return ui.showPage('diagnostic', {actualRecord:true});
     if (action === 'map') return ui.showPage('map');
     if (action === 'region') return ui.showPage('region');

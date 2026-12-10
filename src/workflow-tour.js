@@ -21,7 +21,7 @@ export function createWorkflowOffer({ store, start }) {
   };
 }
 
-export function createWorkflowTourHost({ baseUrl, store, layout = () => 'desktop', onOpen, document: doc = globalThis.document } = {}) {
+export function createWorkflowTourHost({ baseUrl, store, layout = () => 'desktop', onOpen, onClose, document: doc = globalThis.document } = {}) {
   let active = null, lastRole = null;
   const view = doc.defaultView;
   const roleChoices = [
@@ -44,7 +44,10 @@ export function createWorkflowTourHost({ baseUrl, store, layout = () => 'desktop
     run.settle(resume !== false && Boolean(run.afterClose));
     run.panel.close(); run.panel.remove();
     if (run.previousFocus?.isConnected) run.previousFocus.focus({ preventScroll: true });
-    if (resume !== false) run.afterClose?.();
+    if (resume !== false) {
+      run.afterClose?.();
+      onClose?.();
+    }
   }
 
   function roleForChapter(chapter) {

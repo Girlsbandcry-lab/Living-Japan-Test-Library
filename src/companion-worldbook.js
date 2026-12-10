@@ -59,10 +59,10 @@ async function resolveActiveSessionCards(ctx = {}) {
 }
 
 // LJ-R57-BOUND-BOOK: use the same active speaker, book selection and prompt order as the host.
-async function hostBookSelection(ctx, doc) {
+async function hostBookSelection(ctx, doc, includeOrder = true) {
   if (typeof ctx.loadWorldInfo === 'function' && ctx.loadWorldInfo === globalThis.SillyTavern?.getContext?.()?.loadWorldInfo) {
     const wi = await import('/scripts/world-info.js');
-    const manager = ctx.mainApi === 'openai' ? (await import('/scripts/openai.js')).promptManager : null;
+    const manager = includeOrder && ctx.mainApi === 'openai' ? (await import('/scripts/openai.js')).promptManager : null;
     const order = manager?.activeCharacter ? manager.getPromptOrderForCharacter(manager.activeCharacter) : null;
     return { global: [...wi.selected_world_info], charLore: wi.world_info.charLore, order };
   }
@@ -77,16 +77,84 @@ function currentSpeaker(ctx) {
   return ctx.characterId == null || ctx.characterId === '' ? null : ctx.characters?.[ctx.characterId];
 }
 
+const readContext = context => (typeof context === 'function' ? context() : context) || {};
+const hasGroup = ctx => ctx.groupId != null && ctx.groupId !== '';
+const cardSetupBooks = (ctx, members) => new Set([
+  ...members.map(resolveCharacterPrimaryWorldbookName), hasGroup(ctx) && ctx.chatMetadata?.world_info,
+].filter(Boolean));
+const activeBackgroundMacro = book => Object.values(book?.entries || {}).some(row => row && !row.disable && isLivingJapanMacroEntry(row));
+
+// LJ-2.2-CARD-BOOK: group reminders follow the group, while a confirmed write follows one card.
+export function companionSetupKey(ctx = {}) {
+  if (hasGroup(ctx)) return 'group:' + ctx.groupId;
+  const card = currentSpeaker(ctx);
+  return card ? 'card:' + (card.avatar || ctx.characterId) : '';
+}
+
+export async function inspectCompanionSetup(context = {}, {doc = globalThis.document} = {}) {
+  const ctx = readContext(context);
+  const key = companionSetupKey(ctx);
+  const cards = key ? await resolveActiveSessionCards(ctx) : [];
+  const members = cards.map(card => ({
+    cardId: ctx.characters.indexOf(card), cardName: card.name || card.data?.name || card.avatar || '当前角色',
+    bookName: resolveCharacterPrimaryWorldbookName(card),
+  }));
+  const target = members.find(m => String(m.cardId) === String(ctx.characterId)) || (!hasGroup(ctx) && members[0]);
+  const books = ctx.getWorldInfoNames?.() || [];
+  const result = {
+    key, cardId: target?.cardId ?? null, cardName: target?.cardName || '', bookName: target?.bookName || '',
+    groupId: ctx.groupId ?? '', members, books, ready:false, legacyGlobalBooks:[],
+    canWrite: typeof ctx.loadWorldInfo === 'function' && typeof ctx.saveWorldInfo === 'function',
+  };
+  if (!key || !result.canWrite) return result;
+  const {global:globalBooks} = await hostBookSelection(ctx, doc, false);
+  const bound = cardSetupBooks(ctx, cards);
+  for (const name of new Set([...globalBooks, ...bound])) {
+    const book = await ctx.loadWorldInfo(name).catch(() => null);
+    const entries = Object.values(book?.entries || {});
+    if (globalBooks.includes(name) && (name === companionWorldbookTitle || hasBundledCompanionEntries(entries))) {
+      result.legacyGlobalBooks.push(name);
+    }
+    if (bound.has(name) && activeBackgroundMacro(book)) result.ready = true;
+  }
+  return result;
+}
+
+export async function unselectLegacyCompanionBooks(context = {}, {doc = globalThis.document, names = []} = {}) {
+  const ctx = readContext(context);
+  const setup = await inspectCompanionSetup(ctx, {doc});
+  const removed = setup.legacyGlobalBooks.filter(name => names.includes(name));
+  if (!removed.length) return {removed};
+  const select = doc?.getElementById?.('world_info');
+  if (select?.options) {
+    for (const option of select.options) {
+      const name = setup.books[Number(option.value)] || option.textContent?.trim();
+      if (removed.includes(name)) option.selected = false;
+    }
+    const win = doc.defaultView || globalThis;
+    if (typeof win.$ === 'function') win.$(select).trigger('change');
+    else select.dispatchEvent(new win.Event('change', {bubbles:true}));
+  }
+  if (ctx.loadWorldInfo === globalThis.SillyTavern?.getContext?.()?.loadWorldInfo) {
+    const {selected_world_info} = await import('/scripts/world-info.js');
+    if (removed.some(name => selected_world_info.includes(name))) throw new Error('旧配套书仍被全局勾选，请在酒馆世界书中取消勾选。');
+  } else if (Array.isArray(ctx.extensionSettings?.world_info?.globalSelect)) {
+    const wi = ctx.extensionSettings.world_info;
+    wi.globalSelect = wi.globalSelect.filter(name => !removed.includes(name));
+    ctx.saveSettingsDebounced?.();
+  }
+  return {removed};
+}
+
 function patchBookNames(globalBooks, chatBook, cards, allNames) {
   return [...new Set([...globalBooks, chatBook, ...cards.map(card => resolveCharacterPrimaryWorldbookName(card)),
     ...allNames.filter(name => /Living\s*Japan/i.test(name))].filter(Boolean))];
 }
 
-async function findPatchBook(ctx, names, cache = new Map()) {
+async function findPatchBook(ctx, names) {
   let first = null;
   for (const name of names) {
-    if (!cache.has(name)) cache.set(name, await ctx.loadWorldInfo?.(name).catch(() => null));
-    const book = cache.get(name);
+    const book = await ctx.loadWorldInfo?.(name).catch(() => null);
     if (!book) continue;
     first ||= { name, book };
     const entries = Object.values(book.entries || {});
@@ -98,25 +166,11 @@ async function findPatchBook(ctx, names, cache = new Map()) {
 }
 
 export function hasBundledCompanionEntries(entries) {
-  return entries.some(entry => entry?.comment === '展开宏&提示词注入位置' && entry.content === CANONICAL_MACRO_ENTRY_CONTENT)
-    && entries.some(entry => entry?.comment === CAST_LOCATOR_ENTRY_COMMENT && entry.content === '{{ljworldcast}}')
-    && entries.some(entry => !isManagedTimeRule(entry) && isMainStoryTimeRule(entry, companionWorldbookTitle));
-}
-
-async function globalCompanionName(ctx, names, booksRead, inspectInventory, globalBooks) {
-  if (names.includes(companionWorldbookTitle)) return companionWorldbookTitle;
-  const candidates = new Set([...globalBooks, ...names.filter(n => /Living\s*Japan/i.test(n) && !/常驻据点/.test(n))]);
-  for (const name of candidates) {
-    if (inspectInventory && !booksRead.has(name)) {
-      try { booksRead.set(name, await ctx.loadWorldInfo?.(name)); } catch {}
-    }
-    const entries = Object.values(booksRead.get(name)?.entries || {});
-    if (hasBundledCompanionEntries(entries)) return name;
-    if (entries.some(e => e?.comment === '【必开二选一】time_loc时间栏A')
-      && entries.some(e => e?.comment === '【必开二选一】time_loc时间栏B_带社会名人题记版')
-      && entries.some(isLivingJapanMacroEntry)) return name;
-  }
-  return '';
+  if (!entries.some(entry => entry?.comment === '展开宏&提示词注入位置' && entry.content === CANONICAL_MACRO_ENTRY_CONTENT)) return false;
+  const hasOriginalPair = entries.some(entry => entry?.comment === '【必开二选一】time_loc时间栏A')
+    && entries.some(entry => entry?.comment === '【必开二选一】time_loc时间栏B_带社会名人题记版');
+  return hasOriginalPair || (entries.some(entry => entry?.comment === CAST_LOCATOR_ENTRY_COMMENT && entry.content === '{{ljworldcast}}')
+    && entries.some(entry => !isManagedTimeRule(entry) && isMainStoryTimeRule(entry, companionWorldbookTitle)));
 }
 
 export async function inspectCastEnvironmentReadiness(context = {}, {
@@ -128,7 +182,6 @@ export async function inspectCastEnvironmentReadiness(context = {}, {
 } = {}) {
   const ctx = (typeof context === 'function' ? context() : context) || {};
   const canReadWrite = typeof ctx.loadWorldInfo === 'function' && typeof ctx.saveWorldInfo === 'function';
-  const allNames = typeof ctx.getWorldInfoNames === 'function' ? ctx.getWorldInfoNames() : [];
   const selection = await hostBookSelection(ctx, doc);
   const globalBooks = selection.global;
   const boundBooks = [];
@@ -196,21 +249,10 @@ export async function inspectCastEnvironmentReadiness(context = {}, {
     }
   }
 
-  const inventoryCompanionName = await globalCompanionName(ctx, allNames, booksRead, includeTimeLocTargets, globalBooks);
   const boundPrimaryBook = resolveCharacterPrimaryWorldbookName(speaker);
-  let timeLocTargets;
-  if (includeTimeLocTargets) {
-    const globalName = inventoryCompanionName || companionWorldbookTitle;
-    if (inventoryCompanionName && !booksRead.has(globalName)) {
-      try { booksRead.set(globalName, await ctx.loadWorldInfo?.(globalName)); } catch {}
-    }
-    const patch = await findPatchBook(ctx, patchBookNames(globalBooks, ctx.chatMetadata?.world_info, sessionCards, allNames), booksRead);
-    timeLocTargets = {
-      bound: bookTimeLocState(booksRead.get(boundPrimaryBook), boundPrimaryBook),
-      global: bookTimeLocState(booksRead.get(globalName), globalName),
-      patch: bookTimeLocState(patch.book, patch.name),
-    };
-  }
+  const timeLocTargets = includeTimeLocTargets
+    ? {bound: bookTimeLocState(booksRead.get(boundPrimaryBook), boundPrimaryBook)}
+    : undefined;
   const beforeSlotClosed = Array.isArray(selection.order) && !selection.order.some(p => p.identifier === 'worldInfoBefore' && p.enabled);
   const macroState = macroBook
     ? (beforeSlotClosed && activeMacroPositions.every(p => p === 0) ? 'slot-closed' : 'present')
@@ -233,7 +275,7 @@ export async function inspectCastEnvironmentReadiness(context = {}, {
     globalBooks,
     boundBooks,
     boundPrimaryBook,
-    inventoryCompanionName,
+    characterBookMacroReady: [...cardSetupBooks(ctx, sessionCards)].some(name => activeBackgroundMacro(booksRead.get(name))),
     hasMacro,
     macroBook,
     macroScope,
@@ -422,25 +464,44 @@ export async function injectCompanionEntriesIntoBoundCharacterBook(context = {},
   doc = globalThis.document,
   timeLocMode,
   bookName: expectedBookName,
+  bindBookName = '', targetKey, cardId, groupId,
 } = {}) {
-  const ctx = (typeof context === 'function' ? context() : context) || {};
+  const ctx = readContext(context);
   if (typeof ctx.loadWorldInfo !== 'function' || typeof ctx.saveWorldInfo !== 'function') {
-    throw new Error('当前环境未连接酒馆世界书接口，请点「下载内置配套世界书」手动导入。');
+    throw new Error('当前环境未连接酒馆世界书接口。');
   }
   const targetDepth = normalizeCastRuleDepth(depth);
-  if (currentSpeaker(ctx)) await ctx.unshallowCharacter?.(ctx.characterId);
-  const speaker = currentSpeaker(ctx);
-  const boundName = resolveCharacterPrimaryWorldbookName(speaker);
-  if (!boundName) {
-    throw new Error('请先打开要补入的角色卡，并给这张卡绑定主世界书。');
+  const key = targetKey ?? companionSetupKey(ctx);
+  const id = cardId ?? ctx.characterId;
+  const initialCard = id == null || id === '' ? null : ctx.characters?.[id];
+  if (!initialCard) throw new Error('请先选择要补入的角色卡。');
+  const avatar = initialCard.avatar;
+  function targetCard() {
+    const live = readContext(context);
+    const card = live.characters?.[id];
+    const group = hasGroup(live) && live.groups?.find(g => String(g.id) === String(live.groupId));
+    if (!card || (avatar ? card.avatar !== avatar : card !== initialCard) || key !== companionSetupKey(live)
+      || (groupId != null && String(groupId) !== String(live.groupId ?? ''))
+      || (hasGroup(live) ? (!group?.members?.includes(avatar) || group.disabled_members?.includes(avatar)) : String(live.characterId) !== String(id))) {
+      throw new Error('当前角色或群聊已更换，请重新选择。');
+    }
+    return card;
   }
-  if (expectedBookName && expectedBookName !== boundName) throw new Error('当前角色书已更换，请重新选择。');
+  targetCard();
+  await ctx.unshallowCharacter?.(id);
+  const previousName = resolveCharacterPrimaryWorldbookName(targetCard());
+  const boundName = previousName || bindBookName;
+  if (!boundName) throw new Error('请先打开要补入的角色卡，并给这张卡绑定主世界书。');
+  if ((bindBookName && bindBookName !== boundName) || (expectedBookName && expectedBookName !== boundName)) throw new Error('当前角色书已更换，请重新选择。');
+  if (bindBookName && !ctx.getWorldInfoNames?.().includes(bindBookName)) throw new Error('请选择酒馆中已有的世界书。');
 
-  const loaded = await ctx.loadWorldInfo(boundName).catch(() => null);
-  if (!loaded || typeof loaded !== 'object') {
+  const originalBook = await ctx.loadWorldInfo(boundName).catch(() => null);
+  if (!originalBook || typeof originalBook !== 'object') {
     throw new Error(`未能读取当前绑定的角色世界书「${boundName}」，请确认该世界书存在。`);
   }
+  const loaded = structuredClone(originalBook);
   const entriesObj = checkedEntries(loaded, boundName);
+  if (resolveCharacterPrimaryWorldbookName(targetCard()) !== previousName) throw new Error('当前角色书已更换，请重新选择。');
   const list = () => Object.values(entriesObj).filter(e => e && typeof e === 'object');
   const allocIds = () => {
     const cur = list();
@@ -451,7 +512,12 @@ export async function injectCompanionEntriesIntoBoundCharacterBook(context = {},
   };
 
   let addedMacro = false;
-  let macroEntry = list().find(e => isLivingJapanMacroEntry(e) && (e.comment === CANONICAL_MACRO_ENTRY_COMMENT || (e.constant && !e.disable)));
+  const macros = list().filter(isLivingJapanMacroEntry);
+  // Without a title or owner, the recognizer accepts only a standalone macro.
+  const isPureMacro = entry => isLivingJapanMacroEntry({content:entry.content});
+  const pureMacros = macros.filter(isPureMacro);
+  let macroEntry = macros.find(entry => !entry.disable && !isPureMacro(entry))
+    || pureMacros.find(entry => !entry.disable) || pureMacros[0];
   if (!macroEntry) {
     const { uid, displayIndex } = allocIds();
     macroEntry = buildBaseConstantEntry({
@@ -467,20 +533,29 @@ export async function injectCompanionEntriesIntoBoundCharacterBook(context = {},
     entriesObj[String(uid)] = macroEntry;
     macroEntry.livingJapanOwned = 'macro';
     addedMacro = true;
-  } else if (macroEntry.comment === CANONICAL_MACRO_ENTRY_COMMENT && macroEntry.content === CANONICAL_MACRO_ENTRY_CONTENT) {
-    macroEntry.disable = false;
-    macroEntry.constant = true;
-    macroEntry.ignoreBudget = true;
-    macroEntry.excludeRecursion = true;
-    macroEntry.preventRecursion = true;
   }
+  Object.assign(macroEntry, {position:0, order:1, ignoreBudget:true, disable:false, constant:true});
+  for (const entry of pureMacros) {
+    if (entry !== macroEntry) entry.disable = true;
+  }
+  const macroUid = macroEntry.uid ?? Object.keys(entriesObj).find(key => entriesObj[key] === macroEntry);
 
   const timeResult = setBookTimeLoc(loaded, boundName, timeLocMode, targetDepth);
 
-  if (!speaker.data?.extensions?.world) {
-    if (typeof ctx.writeExtensionField !== 'function') throw new Error('角色书尚未在酒馆中绑定。请先在角色卡上绑定这本主世界书。');
-    await ctx.writeExtensionField(ctx.characterId, 'world', boundName);
-    if (currentSpeaker(ctx)?.data?.extensions?.world !== boundName) throw new Error('酒馆尚未启用这个角色的主世界书，请重新绑定后再补入。');
+  if (!targetCard().data?.extensions?.world) {
+    if (avatar && typeof ctx.writeExtensionFieldBulk === 'function') {
+      const result = await ctx.writeExtensionFieldBulk([avatar], 'world', boundName);
+      if (!result?.updated?.includes(avatar)) throw new Error('酒馆未能保存角色书绑定，请重试。');
+    } else {
+      if (typeof ctx.writeExtensionField !== 'function') throw new Error('请先在酒馆角色卡上绑定这本主世界书。');
+      await ctx.writeExtensionField(id, 'world', boundName);
+    }
+    if (targetCard().data?.extensions?.world !== boundName) throw new Error('酒馆尚未启用这个角色的主世界书，请重新绑定后再补入。');
+    if (String(readContext(context).characterId) === String(id)) {
+      const input = doc?.getElementById?.('character_world');
+      if (input) input.value = boundName;
+      doc?.getElementById?.('world_button')?.classList?.add('world_set');
+    }
   }
   alignCastEntries(loaded, targetDepth, {bound: true});
   await saveCastWorldInfo(ctx, boundName, loaded);
@@ -489,8 +564,12 @@ export async function injectCompanionEntriesIntoBoundCharacterBook(context = {},
     worldInfoCache.delete(boundName);
   }
   const savedBook = await ctx.loadWorldInfo(boundName);
-  const saved = Object.values(checkedEntries(savedBook, boundName)).filter(e => e?.constant === true && !e.disable);
-  if (![isLivingJapanMacroEntry, isCastLocatorEntry].every(match => saved.some(match))
+  const savedEntries = checkedEntries(savedBook, boundName);
+  const savedMacro = savedEntries[macroUid];
+  const saved = Object.values(savedEntries).filter(e => e?.constant === true && !e.disable);
+  if (!isLivingJapanMacroEntry(savedMacro) || savedMacro.disable || savedMacro.constant !== true
+    || savedMacro.position !== 0 || savedMacro.order !== 1 || savedMacro.ignoreBudget !== true
+    || !saved.some(isCastLocatorEntry)
     || bookTimeLocState(savedBook, boundName).mode !== timeResult.timeLoc.mode) {
     throw new Error('酒馆回读时未找到完整条目，请检查世界书保存结果，再试一次。');
   }
@@ -504,101 +583,11 @@ export async function injectCompanionEntriesIntoBoundCharacterBook(context = {},
   };
 }
 
-export async function ensureCompanionGlobalWorldbookMounted(context = {}, {
-  depth = 4,
-  doc = globalThis.document,
-  fetcher = globalThis.fetch,
-  timeLocMode, bookName: expectedBookName,
-} = {}) {
-  const ctx = (typeof context === 'function' ? context() : context) || {};
-  if (typeof ctx.loadWorldInfo !== 'function' || typeof ctx.saveWorldInfo !== 'function') {
-    throw new Error('当前环境未连接酒馆世界书接口，请点「下载配套世界书」手动导入并在全局世界书勾选。');
-  }
-  const targetDepth = normalizeCastRuleDepth(depth);
-  let allNames = typeof ctx.getWorldInfoNames === 'function' ? ctx.getWorldInfoNames() : [];
-  const booksRead = new Map();
-  let targetName = await globalCompanionName(ctx, allNames, booksRead, true, activeGlobalWorldbookNames(ctx, doc));
-  let bookData = targetName ? booksRead.get(targetName) || await ctx.loadWorldInfo(targetName).catch(() => null) : null;
-  if (expectedBookName && expectedBookName !== (targetName || companionWorldbookTitle)) throw new Error('目标全局书已更换，请重新选择。');
-  let importedNew = false;
-
-  if (!bookData || typeof bookData !== 'object') {
-    if (targetName) throw new Error(`未能读取已有世界书「${targetName}」，已停止写入。`);
-    if (typeof fetcher !== 'function') {
-      throw new Error('未能读取内置配套世界书模板，请点「下载配套世界书」手动导入。');
-    }
-    const resp = await fetcher(new URL('../data/' + companionWorldbookName, import.meta.url).href);
-    if (!resp?.ok) throw new Error('读取内置配套世界书模板失败，请点「下载配套世界书」手动导入。');
-    bookData = await resp.json();
-    targetName = companionWorldbookTitle;
-    importedNew = true;
-  }
-
-  checkedEntries(bookData, targetName);
-  const entriesList = Object.values(bookData.entries).filter(e => e && typeof e === 'object');
-
-  for (const e of entriesList) {
-    if (isLivingJapanMacroEntry(e)) {
-      e.disable = false;
-      e.constant = true;
-      e.ignoreBudget = true;
-    }
-  }
-  const timeResult = setBookTimeLoc(bookData, targetName, timeLocMode || (importedNew ? 'modern_minimal' : ''), targetDepth, {freshCopy:importedNew});
-  alignCastEntries(bookData, targetDepth, {bound: true});
-  await saveCastWorldInfo(ctx, targetName, bookData);
-  try { await ctx.updateWorldInfoList?.(); } catch {}
-  try { await ctx.reloadWorldInfoEditor?.(targetName); } catch {}
-
-  // Activate in SillyTavern Global Worldbooks (#world_info or extensionSettings.world_info.globalSelect)
-  allNames = typeof ctx.getWorldInfoNames === 'function' ? ctx.getWorldInfoNames() : allNames;
-  let mountedGlobal = false;
-  const selectEl = doc?.getElementById?.('world_info');
-  if (selectEl?.options) {
-    for (const opt of selectEl.options) {
-      const rawVal = String(opt.value ?? '').trim();
-      const idx = rawVal !== '' ? Number(rawVal) : NaN;
-      const optBookName = (Number.isInteger(idx) && idx >= 0 && allNames[idx]) ? allNames[idx] : String(opt.textContent || '').trim();
-      if (optBookName === targetName) {
-        if (!opt.selected) {
-          opt.selected = true;
-          const win = doc.defaultView || globalThis;
-          if (typeof win.$ === 'function') {
-            try { win.$(selectEl).trigger('change'); } catch {}
-          } else {
-            const Ev = win.Event || Event;
-            selectEl.dispatchEvent(new Ev('change', { bubbles: true }));
-          }
-        }
-        mountedGlobal = true;
-        break;
-      }
-    }
-  }
-  if (!mountedGlobal && ctx.extensionSettings) {
-    ctx.extensionSettings.world_info ||= {};
-    const gs = (ctx.extensionSettings.world_info.globalSelect ||= []);
-    if (Array.isArray(gs) && !gs.includes(targetName)) {
-      gs.push(targetName);
-      try { ctx.saveSettingsDebounced?.(); } catch {}
-    }
-    mountedGlobal = true;
-  }
-
-  return {
-    bookName: targetName,
-    importedNew,
-    mountedGlobal,
-    depth: targetDepth,
-    ...timeResult,
-  };
-}
-
 function activeGlobalWorldbookNames(ctx, doc) {
-  const names = typeof ctx.getWorldInfoNames === 'function' ? ctx.getWorldInfoNames() : [];
   const selected = [];
   const selectEl = doc?.getElementById?.('world_info');
-  if (selectEl?.selectedOptions) {
+  if (selectEl?.selectedOptions?.length) {
+    const names = ctx.getWorldInfoNames?.() || [];
     for (const opt of selectEl.selectedOptions) {
       const rawVal = String(opt.value ?? '').trim();
       const idx = rawVal !== '' ? Number(rawVal) : NaN;
@@ -620,12 +609,12 @@ function activeGlobalWorldbookNames(ctx, doc) {
 export async function patchCurrentWorldbookWithCastLocator(context = {}, { depth = 4, bookName: explicitBookName = '', doc = globalThis.document, timeLocMode } = {}) {
   const ctx = (typeof context === 'function' ? context() : context) || {};
   if (typeof ctx.loadWorldInfo !== 'function' || typeof ctx.saveWorldInfo !== 'function') {
-    throw new Error('当前环境未连接酒馆世界书读写接口，请使用「下载配套世界书」导入');
+    throw new Error('当前环境未连接酒馆世界书读写接口，请在角色聊天中重试。');
   }
   const targetDepth = normalizeCastRuleDepth(depth);
   const names = explicitBookName ? [explicitBookName] : patchBookNames(activeGlobalWorldbookNames(ctx, doc),
     ctx.chatMetadata?.world_info, await resolveActiveSessionCards(ctx), ctx.getWorldInfoNames?.() || []);
-  if (!names.length) throw new Error('未检测到已启用的世界书。请先启用全局或角色世界书，或下载配套世界书。');
+  if (!names.length) throw new Error('未检测到已启用的世界书，请在角色卡上绑定一本主世界书。');
   const {name: chosenName, book: chosenData} = await findPatchBook(ctx, names);
   if (!chosenData) throw new Error('未能读取目标世界书数据，请确认世界书存在且未被占用。');
   checkedEntries(chosenData, chosenName);

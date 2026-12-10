@@ -1,0 +1,47 @@
+.lj-character-book-wizard {
+  --lj-cbw-paper:#fbf9f4;
+  --lj-cbw-ink:#253b46;
+  --lj-cbw-muted:#546773;
+  --lj-cbw-line:#bac7c9;
+  --lj-cbw-accent:#23625d;
+  --lj-cbw-tint:#e9f2ec;
+  color-scheme:light;
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;
+  width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 28px);
+  height:fit-content;overflow-y:auto;padding:clamp(16px,4vw,24px);
+  color:var(--lj-cbw-ink);background:var(--lj-cbw-paper);border:1px solid var(--lj-cbw-line);
+  border-radius:12px;box-shadow:0 14px 46px #101d3136;
+  font:14px/1.5 "LJ Sans",sans-serif;text-align:start;text-shadow:none;
+}
+.lj-character-book-wizard[data-theme="night"] {
+  color-scheme:dark;--lj-cbw-paper:#172735;--lj-cbw-ink:#e5eef3;--lj-cbw-muted:#b3c6ce;
+  --lj-cbw-line:#4b646c;--lj-cbw-accent:#91d1c4;--lj-cbw-tint:#223e42;
+}
+.lj-character-book-wizard::backdrop {background:#14252f66}
+.lj-character-book-wizard h2 {margin:0;font:650 18px/1.45 "LJ Sans",sans-serif;color:inherit}
+.lj-character-book-wizard p {margin:8px 0 0;overflow-wrap:anywhere;font:inherit}
+.lj-character-book-wizard .lj-cbw-target {color:var(--lj-cbw-muted)}
+.lj-character-book-wizard label {display:grid;gap:4px;margin-top:10px;overflow-wrap:anywhere}
+.lj-character-book-wizard select,.lj-character-book-wizard button {
+  box-sizing:border-box;min-width:0;max-width:100%;min-height:38px;padding:6px 10px;border-radius:7px;
+  font:inherit;color:var(--lj-cbw-ink);background:var(--lj-cbw-paper);border:1px solid var(--lj-cbw-line);
+}
+.lj-character-book-wizard select {width:100%}
+.lj-character-book-wizard button {cursor:pointer}
+.lj-character-book-wizard button:disabled {opacity:.5;cursor:default}
+.lj-character-book-wizard button:focus-visible,.lj-character-book-wizard select:focus-visible {
+  outline:2px solid var(--lj-cbw-accent);outline-offset:2px;
+}
+.lj-character-book-wizard .lj-cbw-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.lj-character-book-wizard .lj-cbw-choices button {min-height:48px;font-weight:600}
+.lj-character-book-wizard .lj-cbw-choices button[aria-pressed="true"],.lj-character-book-wizard .lj-cbw-confirm {
+  color:var(--lj-cbw-accent);background:var(--lj-cbw-tint);border-color:var(--lj-cbw-accent);font-weight:650;
+}
+.lj-character-book-wizard footer {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;margin-top:16px}
+.lj-character-book-wizard footer button:first-child {margin-inline-end:auto;background:transparent;border-color:transparent;color:var(--lj-cbw-muted)}
+.lj-character-book-wizard .lj-cbw-legacy {margin-top:14px;padding-top:12px;border-top:1px solid var(--lj-cbw-line)}
+.lj-character-book-wizard .lj-cbw-legacy p {margin:0 0 6px}
+.lj-character-book-wizard .lj-cbw-status:empty {display:none}
+@media(pointer:coarse) {
+  .lj-character-book-wizard button,.lj-character-book-wizard select {min-height:44px}
+}
