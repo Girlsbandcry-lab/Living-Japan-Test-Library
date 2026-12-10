@@ -439,7 +439,7 @@ export function createAnchorWorkflow({
 
     const targetCharacters = sourceChars.map(c => {
       const {aliasesText,prefText,...confirmed} = c;
-      const charBoundKeys = [
+      const charBoundKeys = c.sharedAreaKeys ?? [
         ...(c.homeAreaKeys || []),
         ...(c.schoolAreaKeys || []), ...(c.workAreaKeys || []),
         ...(c.leisureAreaKeys || []),
@@ -526,7 +526,7 @@ export function createAnchorWorkflow({
             ['workAreaKeys','workCandidates','selectedWorkIdx'],
             ['leisureAreaKeys','hangoutCandidates','selectedHangoutIndices'],
           ]) {
-            if (s2[areas]?.length === 0) {
+            if (s2.sharedAreaKeys?.length === 0 || (!s2.sharedAreaKeys && s2[areas]?.length === 0)) {
               cand[candidates] = [];
               cand[selection] = selection === 'selectedHangoutIndices' ? [] : -1;
             }

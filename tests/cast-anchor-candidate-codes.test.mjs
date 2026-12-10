@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {parseProposedCandidatesResponse,proposeCharacterAnchorCandidates} from '../src/cast-anchor-candidates.js';
+import {parseProposedCandidatesResponse,prepareCandidateBatch,proposeCharacterAnchorCandidates} from '../src/cast-anchor-candidates.js';
 
 function directory(entries) {
   return new Map(entries.map(([code,name])=>[code,{code,entity:{id:code,name,livingAreaRole:'small'},standardPath:'海城·'+name}]));
@@ -68,4 +68,52 @@ test('一人补跑漏写姓名时仅接收一份有真实目录编号的四槽�
     slots.split('\n')[0]]) {
     await assert.rejects(run(raw),/未返回有效/u);
   }
+});
+
+test('短协议按人物和用途还原四槽，商住点位楼上不提升为街区，目录外短号不产生候选',async()=>{
+  const selectedAreas=[{areaKey:'port',label:'海港'}];
+  const nodes=directory([['S01','旧街'],['P001','唱片屋'],['P003','海港综合学园'],['P004','河岸']]);
+  const shop=nodes.get('P001');
+  shop.entity={id:'shop',name:'唱片屋',kind:'poi',materialTypeId:'in.store'};
+  shop.parentSubzone=nodes.get('S01').entity;
+  nodes.get('P003').entity.materialTypeId='in.education.school';
+  const lines=['<thinking>','[CAST_PLACE_CANDIDATES]','角色：阿海','住处候选1: S01',
+    '[/CAST_PLACE_CANDIDATES]','</thinking>','[CAST_PLACE_CANDIDATES]','角色：阿海',
+    '住处候选1: [P001] | 住在自家唱片屋楼上','住处候选2: S01 | 与同学合租',
+    '学校或工作候选1: P001 | 放学后打工的唱片行店员','学校或工作候选2: P003 | 就读高二部',
+    '常去据点候选1: P004 | 傍晚沿河散步','常去据点候选2: A01 | 大区不能作门店',
+    '常去据点候选3: P999 | 目录外','角色: 寻子','学校或工作候选1: P003 | 在学园任教',
+    '[/CAST_PLACE_CANDIDATES]','角色：阿海','住处候选1: S01'].join('\n');
+  const result=await proposeCharacterAnchorCandidates({targetCharacters:[{name:'阿海'},{name:'寻子'}],selectedAreas,
+    prepareBatch:async()=>({batchAreas:selectedAreas,drilldown:{nodeByCode:nodes,stats:{}},messages:[{role:'user',content:'本批目录'}]}),
+    customSender:async()=>lines});
+  assert.equal(result.truncated,false);
+  const [student,teacher]=result.candidateSets;
+  assert.deepEqual(student.homeCandidates.map(item=>item.path),['海城·唱片屋','海城·旧街']);
+  assert.equal(student.schoolCandidates[0].note,'就读高二部');
+  assert.equal(student.workCandidates[0].code,'P001');
+  assert.deepEqual(student.hangoutCandidates.map(item=>item.code),['P004']);
+  assert.equal(teacher.workCandidates[0].code,'P003');
+  assert.deepEqual(teacher.schoolCandidates,[]);
+  assert.deepEqual(await parseProposedCandidatesResponse('[CAST_PLACE_CANDIDATES]\n角色：阿海\n学校或工作候选1: S01\n住处候选1: P999\n[/CAST_PLACE_CANDIDATES]',nodes),[]);
+});
+
+test('二跳只送确认后的共同理由和活动片区；玩家清空理由后不会从旧推荐恢复',async()=>{
+  const options={selectedAreas:[{code:'A01',areaKey:'port',label:'海港',entity:{id:'port',name:'海港',livingAreaRole:'large'},kind:'flat_bucket',directLeaves:[]},
+    {code:'A02',areaKey:'town',label:'山城',entity:{id:'town',name:'山城',livingAreaRole:'large'},kind:'flat_bucket',directLeaves:[]}],catalog:{browsePage:async()=>({items:[]})}};
+  const person={name:'阿海',sharedAreaKeys:['port'],profile:'夜班人',areaReason:'能走路上下班',
+    recommendations:[{areaKey:'port',reason:'过期理由'}]};
+  const first=await prepareCandidateBatch({...options,targetCharacters:[person]});
+  assert.deepEqual(first.batchAreas.map(x=>x.areaKey),['port']);
+  const packet = first.messages.map(x=>x.content).join('\n');
+  assert.equal(packet.split('能走路上下班').length,2);
+  assert.ok(packet.includes('活动片区：海港'));
+  assert.doesNotMatch(packet,/过期理由|工作／兼职片区：无/);
+  const empty=await prepareCandidateBatch({...options,targetCharacters:[{...person,areaReason:''}]});
+  assert.doesNotMatch(empty.messages.map(x=>x.content).join('\n'),/过期理由|能走路上下班/);
+  const minimal=await prepareCandidateBatch({...options,targetCharacters:[person],
+    settings:{taskSystemPrompts:{castPlaces:'只按目录挑选。\n{{片区与场所地理树}}'}}});
+  const reduced=minimal.messages.map(x=>x.content).join('\n');
+  assert.ok(reduced.includes('阿海'));
+  assert.doesNotMatch(reduced,/夜班人|<character_profiles>/);
 });

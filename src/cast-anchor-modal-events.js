@@ -30,7 +30,7 @@ export function createAnchorEvents({
 
   const slotLabels = {home:'住处', school:'学校', work:'工作／兼职', hangout:'常去处'};
   function updateAreaReason(character, slotField, areaKey, reason) {
-    const reasonField = slotField.replace('AreaKeys','Recommendations');
+    const reasonField = slotField === 'sharedAreaKeys' ? 'recommendations' : slotField.replace('AreaKeys','Recommendations');
     const previous = character[reasonField] ?? (character.recommendations || [])
       .filter(item=>(character[slotField] || []).includes(item.areaKey));
     const rows = previous.filter(item=>item.areaKey !== areaKey);
@@ -750,7 +750,7 @@ export function createAnchorEvents({
       const ak = t.value;
       t.value = '';
       const c = modalState.suggestedCharacters[Number(cIdxStr)];
-      if (c && ak) {
+      if (c && ak && (field !== 'sharedAreaKeys' || c[field].length < 2)) {
         updateAreaReason(c,field,ak,null);
         c[field] = [...new Set([...(c[field] || []), ak])];
         render();

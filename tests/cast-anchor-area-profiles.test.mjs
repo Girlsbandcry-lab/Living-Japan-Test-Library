@@ -34,8 +34,8 @@ test('第一步一并收回舞台基调、多位人物侧写及各自的四槽�
     customSender:async ({messages,onProgress})=>{
       sent++;
       const request = messages.map(m=>m.content).join('\n');
-      assert.match(request,/80～150/);
-      assert.match(request,/2～4/);
+      assert.match(request,/IF 存在玩家指定舞台或架空映射/);
+      assert.match(request,/逐角色五维速写与通勤圈核对/);
       assert.match(request,/严格模式/);
       assert.match(request,/<fictional_stage>[\s\S]*联合学院/u);
       assert.doesNotMatch(request,/<user_override>/u);
@@ -77,14 +77,19 @@ test('旧画像和合并学业工作槽仍可识别；只有手填文字进入�
   assert.match(request,/迁入模式/);
 });
 
-test('第二步的自定义规则漏写世界观宏时仍送已确认的舞台基调；旧草稿的空基调不占位置',()=>{
+test('两步只在选用上下文宏时送阶段共识，旧版独立人物宏也能只取人物',()=>{
   const rule = '先看人物。\n{{角色侧写档案}}\n{{候选空间目录}}';
   const settings = {taskSystemPrompts:{castPlaces:rule,castAreas:rule}};
   const slots = {character_profiles:'人物',spatial_catalog:'目录',world_lore:tone};
   const materials = (taskKey,slots)=>buildTaskMessages({taskKey,settings,slots}).map(m=>m.content).join('\n');
   const packet = materials('castPlaces',slots);
-  assert.equal(packet.split(tone).length,2);
-  assert.ok(packet.indexOf('<world_lore>')>packet.indexOf('</spatial_catalog>'));
+  assert.ok(packet.includes('<character_profiles>'));
+  assert.doesNotMatch(packet,/<world_lore>/u);
+  for (const taskKey of ['castAreas','castPlaces']) {
+    const withContext=buildTaskMessages({taskKey,slots,settings:{taskSystemPrompts:{[taskKey]:'{{补充世界书与角色上下文}}'}}});
+    assert.equal(withContext[1].content.split(tone).length,2);
+    assert.ok(withContext[1].content.includes('人物'));
+  }
   assert.doesNotMatch(materials('castPlaces',{...slots,world_lore:' '}),/<world_lore>/u);
   assert.doesNotMatch(materials('castAreas',slots),/<world_lore>/u);
 });
@@ -105,4 +110,27 @@ test('分行写的爱好与较长理由可在确认页完整修改',()=>{
   assert.equal(result.warn,'');
   assert.equal(result.characters[0].hobbies,'在旧书店翻乐谱\n在河堤夜跑');
   assert.equal(result.characters[0].homeRecommendations[0].reason,reason);
+});
+
+test('短方案只采纳正式块里真实的一至两个大区，共同理由不拆成四槽',async()=>{
+  const response = ['<thinking>','[CAST_AREA_PLAN]','影子 | A02 | 忽略','[/CAST_AREA_PLAN]','</thinking>',
+    '[CAST_AREA_PLAN]','青禾 | A99, [A01], A02, A03 | 夜校和书店在相邻街区',
+    '南川 | A98 | 查无此地','[/CAST_AREA_PLAN]','路人 | A02 | 忽略'].join('\n');
+  const options = {selectedAreas:areas, includeCardBio:true, characterEntries:[{title:'不相关的同事',content:'其他人的资料'}],
+    cards:[{name:'青禾',description:'晚班后在夜校读书。后文不应重发'.repeat(120),personality:'喜欢夜跑。'},
+      {name:'路人',description:'路人的原卡'}], customSender:async()=>response};
+  const result = await suggestCharacterLargeAreas(options);
+  assert.equal(result.truncated,false);
+  assert.deepEqual(result.recommendedAreaKeys,['ridge','village']);
+  assert.equal(result.characters.length,1);
+  const [char] = result.characters;
+  assert.equal(char.name,'青禾');
+  assert.deepEqual(char.sharedAreaKeys,['ridge','village']);
+  assert.equal(char.areaReason,'夜校和书店在相邻街区');
+  assert.equal(char.profile,'晚班后在夜校读书；喜欢夜跑');
+  assert.equal(char.schoolAreaKeys,undefined);
+  const truncated = await suggestCharacterLargeAreas({...options, includeCardBio:false, customSummaryText:'青禾',
+    customSender:async()=>response.slice(0,response.lastIndexOf('[/CAST_AREA_PLAN]'))});
+  assert.equal(truncated.truncated,true);
+  assert.equal(truncated.characters[0].profile,'');
 });

@@ -277,7 +277,7 @@ export function createCastAnchorPlannerModal({
       return { label: '← 上一步', action: 'go-step1' };
     }
     if (modalState.step3Streaming) {
-      return { label: '← 取消生成，返回修改四槽生活片区', action: 'cancel-stream-slots' };
+      return { label: '← 取消生成，返回修改活动片区', action: 'cancel-stream-slots' };
     }
     return { label: '← 上一步', action: 'go-step2-slots' };
   }
@@ -424,7 +424,7 @@ export function createCastAnchorPlannerModal({
     const wizardNav = modalState.subView === 'wizard'
       ? `<div class="lj-cmodal-steps" role="tablist" aria-label="选址三步引导">` +
           `<button type="button" class="${modalState.activeStep === 1 ? 'is-on' : ''}" data-anchor-action="goto-step" data-step="1">① 绑参考书＆勾条目</button>` +
-          `<button type="button" class="${modalState.activeStep === 2 ? 'is-on' : ''}" data-anchor-action="goto-step" data-step="2">② 圈地区＆分四槽片区</button>` +
+          `<button type="button" class="${modalState.activeStep === 2 ? 'is-on' : ''}" data-anchor-action="goto-step" data-step="2">② 圈地区＆选活动大区</button>` +
           `<button type="button" class="${modalState.activeStep === 3 ? 'is-on' : ''}" data-anchor-action="goto-step" data-step="3" ${!modalState.batchCandidates.length && !modalState.draftCharacters.length ? 'disabled' : ''}>③ 敲定据点写入</button>` +
         `</div>`
       : '';

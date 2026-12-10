@@ -50,6 +50,17 @@ test('进阶提示词可展开、逐模式切换保存，并单独恢复默认',
       if (!get('format').readOnly || get('format').value!==spec.format || get('format').getBoundingClientRect().height<=0) throw Error(key+' 的只读格式');
       if (get('order').querySelectorAll('li').length!==6) throw Error(key+' 的发送顺序');
     }
+    for (const [key,tag,opening] of [['castAreas','area_catalog','[CAST_AREA_PLAN]'],['castPlaces','place_catalog','[CAST_PLACE_CANDIDATES]']]) {
+      pick(key);
+      if (get('text').value.includes(opening) || !get('format').value.includes(opening)) throw Error(key+' 定界只在只读区');
+      for (const name of ['玩家最高指令与偏好','架空舞台与现世地理映射','补充世界书与角色上下文']) {
+        if (!get('text').value.includes('{{'+name+'}}')) throw Error(key+' 遗漏宏 '+name);
+      }
+      type('{{玩家最高指令与偏好}}');
+      if (!get('warning').textContent.includes('资料段末尾')) throw Error(key+' 删除必选目录提示');
+      get('insert="'+tag+'"').click();
+      if (!get('warning').hidden) throw Error(key+' 空的可选资料不需要补发');
+    }
     for (const key of ['timePlaceLight','castExtract']) {
       pick(key);
       const macro = '时间切片与场外步频口径';

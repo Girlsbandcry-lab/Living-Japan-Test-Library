@@ -1,3 +1,4 @@
+import { formatAnchorAreaTree } from './cast-anchor-directory-tree.js';
 import { ANCHOR_PROFILE_FIELDS } from './cast-anchor-task-prompts.js';
 import { selectedStageTree } from './cast-anchor-stage-priority.js';
 import { buildTaskMessages, worldbookFramePart } from './sub-api-preset-frame.js';
@@ -5,8 +6,8 @@ import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 export { WB_DIRECTORY_QUICK_CLASSIFY_PROMPT, STEPPED_AREA_SUGGEST_PROMPT } from './task-system-prompts.js';
 // Character dossiers, worldbook entry classification and broad-area suggestions.
 import { isContainerCardName } from './cast-character-reader.js';
-import { sendSubApiRequest } from './sub-api-client.js';
-import { SCHOOL_KEYWORD_RE } from './cast-anchor-spatial-catalog.js';
+import { sendSubApiRequest, stripReasoningBlocks } from './sub-api-client.js';
+import { foldKey, SCHOOL_KEYWORD_RE } from './cast-anchor-spatial-catalog.js';
 import { sanitizePlainNote, buildAnchorWorldbookEntryText } from './cast-anchor-worldbook.js';
 
 function materialField(label, value) {
@@ -78,13 +79,7 @@ export function assembleCharacterDossierText(castSnapshot, {
 
 export { aiQuickClassifyWorldbookEntries } from './worldbook-categories.js';
 
-export function formatSelectedLargeAreasCatalog(areas = []) {
-  return (Array.isArray(areas) ? areas : []).map(a => {
-    const sum = String(a.summary || a.hint || '').trim();
-    const label = (a.stageTitle ? '【优先舞台·' + a.stageTitle + '】' : '') + a.label;
-    return sum ? `${a.code} | ${label} | ${sum}` : `${a.code} | ${label}`;
-  }).join('\n');
-}
+export { formatAnchorAreaTree as formatSelectedLargeAreasCatalog } from './cast-anchor-directory-tree.js';
 
 export function steppedDossierSlots({
   cards = [],
@@ -180,7 +175,7 @@ export function splitStructuredCharacterBlocks(rawText, {keepUnnamed = false} = 
       continue;
     }
     const cleanLine = line.replace(/^[-*•]+\s*/u, '');
-    if (/^角色全名\s*[:：]/u.test(cleanLine)) {
+    if (/^角色(?:全名)?\s*[:：]/u.test(cleanLine)) {
       if (hasCharacterNameInCurrent) {
         flush();
       }
@@ -199,8 +194,54 @@ export function splitStructuredCharacterBlocks(rawText, {keepUnnamed = false} = 
 // LJ-4.2-ANCHOR-PROFILES: shared stage tone and the four written dimensions beside each person's area choices.
 const profileColumns = Object.fromEntries(ANCHOR_PROFILE_FIELDS.map(([key,label]) => [label,key]));
 
+// LJ-4.2-SHORT-PLAN: only public protocol rows may select catalog nodes.
+export function anchorReplySection(rawText, marker) {
+  const text = stripReasoningBlocks(rawText);
+  const start = '[' + marker + ']';
+  const end = '[/' + marker + ']';
+  let found = false, inside = false;
+  const sections = [];
+  for (const line of text.split(/\r?\n/u)) {
+    if (line.trim() === start) {
+      found = inside = true;
+      sections.push([]);
+    } else if (line.trim() === end) {
+      inside = false;
+    } else if (inside) {
+      sections.at(-1).push(line);
+    }
+  }
+  return { text:found ? sections.map(lines=>lines.join('\n')).join('\n') : text,
+    compact:found, closed:found ? !inside : /===\s*END\s*===/iu.test(text) };
+}
+
 export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()) {
-  const text = String(rawText || '').trim();
+  const {text, compact} = anchorReplySection(rawText, 'CAST_AREA_PLAN');
+  if (compact) {
+    const characters = [];
+    const names = new Set();
+    for (const line of text.split(/\r?\n/u)) {
+      const columns = line.trim().split(/\s*[|｜]\s*/u);
+      if (columns.length !== 3) continue;
+      const [name, codes, reason] = columns;
+      if (!name || isContainerCardName(name) || names.has(name)) continue;
+      const keys = new Set();
+      const recommendations = [];
+      for (const token of codes.split(/[,，、]/u)) {
+        const code = /^\[?(A\d+)\]?$/iu.exec(token.trim())?.[1].toUpperCase();
+        const area = areaByCode.get(code);
+        if (!area || keys.has(area.areaKey)) continue;
+        keys.add(area.areaKey);
+        recommendations.push({code,areaKey:area.areaKey,label:area.label,reason});
+        if (recommendations.length === 2) break;
+      }
+      if (!recommendations.length) continue;
+      names.add(name);
+      characters.push({name, areaReason:reason, sharedAreaKeys:[...keys], recommendations});
+    }
+    return {stageTone:'', warn:'', characters,
+      recommendedAreaKeys:[...new Set(characters.flatMap(character=>character.sharedAreaKeys))]};
+  }
   const header = text.split(/^[ \t]*(?:===\s*CHAR(?:_AREA)?\s*===|角色全名\s*[:：])/imu, 1)[0];
   const toneText = /^[ \t]*舞台基调\s*[:：]([\s\S]*)/mu.exec(header)?.[1] || '';
   const stageTone = toneText.split(/^[ \t]*(?:WARN\s*[:：]|===)/imu, 1)[0].trim();
@@ -356,12 +397,24 @@ export function buildAreaSuggestionMessages(input, dossier = steppedDossierSlots
   return buildTaskMessages({
     settings:input.settings, taskKey:'castAreas', includeStory:input.includeStory,
     slots:{...dossier, user_override:input.userHint, fictional_stage:selectedStageTree(input.selectedAreas),
-      spatial_catalog:formatSelectedLargeAreasCatalog(input.selectedAreas)},
+      area_catalog:formatAnchorAreaTree(input.selectedAreas)},
     command:'请按本次目录为所选人物推荐片区。玩家未指定安排、目录也没有优先舞台时，'
       + (input.projectionMode === 'strict'
-        ? '本轮用严格模式：原设地点在目录外时如实提醒，保留原设。'
-        : '本轮用迁入模式：原设地点在目录外时，按其功能与气质迁入相合的片区。'),
+        ? '本轮用严格模式：按角色当前生活的城市选择对应片区。'
+        : '本轮用迁入模式：角色当前生活的片区在目录外时，选功能与气质相合的片区。'),
   });
+}
+
+function selectedCharacterReference(name, input) {
+  const matches = value => Boolean(value) && foldKey(value) === foldKey(name);
+  const card = input.includeCardBio && input.cards.find(card=>!card.isContainer && matches(card.name));
+  const persona = input.includePersona && matches(input.persona?.name) && input.persona;
+  const entry = subApiWorldbookEntries(input.characterEntries)
+    .find(entry=>matches(entry.title) || matches(entry.comment));
+  const facts = [card?.description, card?.personality, persona?.description, entry?.content]
+    .map(value => String(value || '').trim().split(/[。！？\r\n]/u, 1)[0].trim())
+    .filter(Boolean);
+  return [...new Set(facts)].slice(0,2).map(fact=>Array.from(fact).slice(0,60).join('')).join('；');
 }
 
 export async function suggestCharacterLargeAreas({
@@ -377,6 +430,7 @@ export async function suggestCharacterLargeAreas({
   includePersona = false,
   persona = null,
   selectedAreas = [],
+  dossier = null,
   userHint = '',
   projectionMode = 'project',
   fetcher = globalThis.fetch,
@@ -389,8 +443,8 @@ export async function suggestCharacterLargeAreas({
   }
   const input = {settings,cards,worldEntries,characterEntries,customSummaryText,includeCardBio,includeStory,
     includePersona,persona,userHint,projectionMode,selectedAreas};
-  const dossier = steppedDossierSlots(input);
-  if (!dossier.character_profiles) {
+  const materials = dossier ?? steppedDossierSlots(input);
+  if (!materials.character_profiles) {
     throw new Error('请先勾选想分析的角色条目、填写自拟大总结，或勾选角色卡本体／玩家人设。');
   }
 
@@ -400,7 +454,7 @@ export async function suggestCharacterLargeAreas({
     context,
     config: subApiConfig,
     apiKey,
-    messages: buildAreaSuggestionMessages(input, dossier),
+    messages: buildAreaSuggestionMessages(input, materials),
     requireEndMarker: false,
     allowWarnOnly: true,
     onProgress,
@@ -410,7 +464,10 @@ export async function suggestCharacterLargeAreas({
   });
 
   const parsed = parseSuggestedLargeAreasResponse(reply.text, areaByCode);
-  const hasEndMarker = /===\s*END\s*===/iu.test(reply.text);
+  const {closed:hasEndMarker, compact} = anchorReplySection(reply.text,'CAST_AREA_PLAN');
+  if (compact) {
+    for (const character of parsed.characters) character.profile = selectedCharacterReference(character.name,input);
+  }
   if (!parsed.characters.length && !parsed.warn) {
     const err = new Error('副接口未从本次回复中解析出有效角色块（可能思考耗时过长被截断或格式未对齐），可展开查看模型思考与原始回复后点「原地重试」。');
     err.rawText = reply.rawText || reply.text || '';

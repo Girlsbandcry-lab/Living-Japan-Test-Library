@@ -1,7 +1,7 @@
 import { CAST_ANCHOR_TASKS } from './cast-anchor-task-prompts.js';
 import { WORKBENCH_TASKS } from './workbench-task-prompts.js';
 import { slotName } from './task-prompt-materials.js';
-import { stripLegacyTaskFormat } from './task-prompt-legacy-formats.js';
+import { previousAnchorRules, stripLegacyTaskFormat } from './task-prompt-legacy-formats.js';
 
 export const STEPPED_AREA_SUGGEST_PROMPT = CAST_ANCHOR_TASKS.castAreas.text;
 export const STEPPED_CANDIDATES_PROPOSE_PROMPT = CAST_ANCHOR_TASKS.castPlaces.text;
@@ -172,6 +172,7 @@ export function editableTaskRule(key, saved) {
   let text = normalized;
   if (text.includes(spec.format)) text = text.replaceAll(spec.format,'').trimEnd();
   text = removeLegacyBlock(key,stripLegacyTaskFormat(key,text));
+  if (text.trim() === previousAnchorRules[key]) return spec.text;
   if (key === 'castPlaces') {
     text = text.replace(/^[ \t]*\{\{可选近期剧情摘录\}\}[ \t]*(?:\n|$)/gmu,'').replaceAll('{{可选近期剧情摘录}}','');
   }
@@ -198,5 +199,6 @@ export function migrateSemanticTaskPrompts(input) {
 
 export function normalizeTaskSystemPrompts(input) {
   return Object.fromEntries(Object.entries(migrateSemanticTaskPrompts(input) || {}).filter(([key,text]) =>
-    (Object.hasOwn(TASK_SYSTEM_PROMPTS,key) || Object.hasOwn(oldAnchorDefaults,key)) && hasText(text) && text !== builtin(key)));
+    (Object.hasOwn(TASK_SYSTEM_PROMPTS,key) || Object.hasOwn(oldAnchorDefaults,key)) && hasText(text) &&
+    (Object.hasOwn(previousAnchorRules,key) ? editableTaskRule(key,text) : text) !== builtin(key)));
 }

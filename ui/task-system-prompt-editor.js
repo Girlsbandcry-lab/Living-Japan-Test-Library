@@ -1,5 +1,5 @@
 import { normalizeTaskSystemPrompts, TASK_SYSTEM_PROMPTS, taskSystemPrompt } from '../src/task-system-prompts.js';
-import { slotName, missingTaskSlots, orderedTaskSlots } from '../src/task-prompt-materials.js';
+import { slotName, missingTaskSlots, orderedTaskMacros, declaredTaskSlots } from '../src/task-prompt-materials.js';
 import { normalizeSubApiPresets } from '../src/sub-api-config.js';
 import { normalizeSubApiBindings, normalizeCopilotProjectBinding, subApiProfileInventory } from '../src/sub-api-bindings.js';
 import { frameBoundary, framePresetBlocks, orderFrameBlocks } from '../src/sub-api-preset-frame.js';
@@ -85,7 +85,7 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
       <details class="lj-task-order" data-task-prompt-order${showOrder ? ' open' : ''}><summary>本模式发送顺序</summary><ol>${order.map(([label,detail,attr=''])=>`<li><strong>${esc(label)}</strong><span ${attr}>${esc(detail)}</span></li>`).join('')}</ol></details>`;
   }
   function slotOrder(text) {
-    return orderedTaskSlots(TASK_SYSTEM_PROMPTS[active],text).map(slotName).join(' → ') || '按本轮选材组装';
+    return orderedTaskMacros(TASK_SYSTEM_PROMPTS[active],text).map(slotName).join(' → ') || '按本轮选材组装';
   }
   function personaOrder(current) {
     return current.subApiPersonaEnabled && current.subApiPersona?.trim() ? '规则、固定格式、已启用的人格' : '规则、固定格式';
@@ -101,7 +101,7 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
     const rules = inline.length ? '缺少「'+inline.join('」「')+'」，发送时会补在规则段末尾。' : '';
     let materials = '';
     if (names.length) {
-      const anySlot = spec.slots.some(tag=>text.includes('{{'+slotName(tag)+'}}'));
+      const anySlot = declaredTaskSlots(spec,text).length > 0;
       materials = anySlot ? '缺少「'+names.join('」「')+'」，发送时会把这部分资料补在资料段末尾。' : '没有资料宏，将按本模式默认顺序带入已选资料。';
     }
     return [rules,materials].filter(Boolean).join(' ');

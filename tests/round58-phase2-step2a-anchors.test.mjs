@@ -348,7 +348,7 @@ function createMockMetroCatalog({ megaPointsCount = 3 } = {}) {
   };
 }
 
-test('Step 2A 零长正文两跳与 >150 点自适应三跳选址、住处误选单店/公园自动上提、可选玩家人设与精简标准路径', async () => {
+test('Step 2A 密集地区两跳选址、可选玩家人设、街区住处与标准路径', async () => {
   // 1) Concise <time_loc>-caliber path + Home auto-promotion unit checks
   const catNormal = createMockMetroCatalog({ megaPointsCount: 30 });
   assert.equal(
@@ -414,43 +414,25 @@ test('Step 2A 零长正文两跳与 >150 点自适应三跳选址、住处误选
       if (hopCalls.length === 1) {
         assert.match(combinedPayload, /星野遥/, '勾选纳入玩家人设后，第 1 跳资料应包含 {{user}} 人设与人设世界书');
         assert.match(combinedPayload, /星野遥住川崎便宜公寓/, '玩家白话调整意见应传入选址上下文');
-        return [
-          'WARN: 无',
-          '=== CHAR ===',
-          '角色全名: 高桥莲',
-          '画像提炼: 大学生，预算普通，常去新宿与吉祥寺看书散步',
-          '候选大带: A01, A02',
-          '=== END ===',
-          '=== CHAR ===',
-          '角色全名: 星野遥',
-          '画像提炼: 独立吉他手，住川崎平价公寓，常去大众酒场',
-          '候选大带: A03',
-          '=== END ===',
-        ].join('\n');
+        assert.match(combinedPayload, /<area_catalog>/);
+        return '[CAST_AREA_PLAN]\n高桥莲 | A01,A02 | 住处靠近书店和学校\n星野遥 | A03 | 川崎排练\n[/CAST_AREA_PLAN]';
       }
-      // Deliberately bind 高桥莲's 住处 to a single park/shop node (P003 井之头恩赐公园) to test auto-promotion!
-      const userDir = messages.find(m => m.role === 'user')?.content || '';
-      const parkCode = /-\s*(P\d+)\s*\|\s*井之头恩赐公园/u.exec(userDir)?.[1] || 'P001';
-      const bookCode = /-\s*(P\d+)\s*\|\s*纪伊国屋书店新宿本店/u.exec(userDir)?.[1] || 'P001';
-      const univCode = /-\s*(P\d+)\s*\|\s*早稻田大学早稻田校区/u.exec(userDir)?.[1] || 'B02';
-      const kwsAreaCode = /\[(B\d+)\]\s*神奈川县·川崎市·川崎区·川崎站东口一带/u.exec(userDir)?.[1] || 'B04';
-      const izkCode = /-\s*(P\d+)\s*\|\s*丸大酒场川崎店/u.exec(userDir)?.[1] || 'P004';
+      assert.match(combinedPayload, /住在川崎车站附近的年轻吉他手/, '第二跳保留已选玩家人设的短摘录');
+      assert.doesNotMatch(combinedPayload, /角色常驻世界书设定|玩家人设绑定世界书/);
+      const dir = combinedPayload.match(/<place_catalog>([\s\S]*?)<\/place_catalog>/u)?.[1] || '';
+      function codeFor(name) {
+        const row = dir.split('\n').find(line => line.includes(name) && /\[[SP]\d+\]/u.test(line));
+        assert.ok(row,'目录缺少 '+name);
+        return row.match(/\[([SP]\d+)\]/u)[1];
+      }
+      const book = codeFor('纪伊国屋书店新宿本店');
       return [
-        '=== ANCHOR ===',
-        '角色全名: 高桥莲',
-        `住处: ${parkCode} | 离车站步行八分钟的木造公寓`,
-        `学校: ${univCode} | 工作日白天上课的校区`,
-        `工作: ${bookCode} | 周末打工的书店`,
-        `常去1: ${bookCode} | 常去三楼翻找专业书和新书`,
-        '常去2: 无',
-        '=== END ===',
-        '=== ANCHOR ===',
-        '角色全名: 星野遥',
-        `住处: ${kwsAreaCode} | 老式钢筋团地单间`,
-        '学校或工作: 无',
-        `常去1: ${izkCode} | 排练完顺路喝一杯的地方`,
-        '常去2: 无',
-        '=== END ===',
+        '[CAST_PLACE_CANDIDATES]','角色: 高桥莲',
+        '住处候选1: '+codeFor('吉祥寺一带')+' | 车站附近的木造公寓',
+        '学校或工作候选1: '+codeFor('早稻田大学早稻田校区')+' | 工作日白天上课',
+        '学校或工作候选2: '+book+' | 周末打工的店员','常去据点候选1: '+book+' | 常去三楼翻找新书',
+        '角色: 星野遥','住处候选1: '+codeFor('川崎站东口一带')+' | 老式钢筋团地单间',
+        '常去据点候选1: '+codeFor('丸大酒场川崎店')+' | 排练完顺路喝一杯','[/CAST_PLACE_CANDIDATES]',
       ].join('\n');
     },
   });
@@ -461,15 +443,14 @@ test('Step 2A 零长正文两跳与 >150 点自适应三跳选址、住处误选
   assert.equal(
     plan2Hop.characters[0].home.path,
     '东京都·武藏野市·吉祥寺一带',
-    '第 2 跳误把住处绑进井之头恩赐公园单点时，必须自动上提至所属小生活带「吉祥寺一带」',
+    '住处的短号还原到所属生活带「吉祥寺一带」',
   );
-  assert.equal(plan2Hop.characters[0].home.promotedFrom, '井之头恩赐公园');
   assert.match(plan2Hop.characters[0].school.path,/早稻田/);
   assert.match(plan2Hop.characters[0].work.path,/书店/);
   assert.equal(plan2Hop.characters[1].name, '星野遥');
   assert.equal(plan2Hop.characters[1].home.path, '神奈川县·川崎市·川崎区·川崎站东口一带');
 
-  // 3) Adaptive 3-Hop when selected large area has > 150 points
+  // A densely populated district still takes just two requests.
   const catMega = createMockMetroCatalog({ megaPointsCount: 165 });
   const hop3Calls = [];
   const plan3Hop = await planCharacterPermanentAnchors({
@@ -478,38 +459,16 @@ test('Step 2A 零长正文两跳与 >150 点自适应三跳选址、住处误选
     includePersona: false,
     customSender: async ({ messages }) => {
       hop3Calls.push(messages);
-      if (hop3Calls.length === 1) {
-        return [
-          'WARN: 无',
-          '=== CHAR ===',
-          '角色全名: 高桥莲',
-          '画像提炼: 早稻田学生',
-          '候选大带: A01',
-          '=== END ===',
-        ].join('\n');
-      }
-      if (hop3Calls.length === 2) {
-        assert.equal(messages[0].content, LOCKED_ANCHOR_SUBZONE_PROMPT, '超 150 点大带必须触发锁死中间跳提示词');
-        return [
-          '=== SUBZONE ===',
-          '角色全名: 高桥莲',
-          '候选小带: B01, B02',
-          '=== END ===',
-        ].join('\n');
-      }
-      return [
-        '=== ANCHOR ===',
-        '角色全名: 高桥莲',
-        '住处: B02 | 校区附近的木造二层公寓',
-        '学校或工作: P002 | 平时上课的早稻田校区',
-        '常去1: P001 | 课后翻找新书的书店',
-        '常去2: 无',
-        '=== END ===',
-      ].join('\n');
+      if (hop3Calls.length === 1) return '[CAST_AREA_PLAN]\n高桥莲 | A01 | 到校方便\n[/CAST_AREA_PLAN]';
+      const dir = messages.map(msg=>msg.content).join('\n').match(/<place_catalog>([\s\S]*?)<\/place_catalog>/u)?.[1] || '';
+      assert.doesNotMatch(dir,/\[B\d+\]|所属 A\d+|约 \d+ 处/);
+      const code = dir.split('\n').find(line=>line.includes('早稻田一带'))?.match(/\[(S\d+)\]/u)?.[1];
+      assert.ok(code);
+      return '[CAST_PLACE_CANDIDATES]\n角色: 高桥莲\n住处候选1: '+code+' | 校区附近的木造二层公寓\n[/CAST_PLACE_CANDIDATES]';
     },
   });
-  assert.equal(hop3Calls.length, 3, '候选大带总点位 > 150 处时必须触发自适应第 3 跳');
-  assert.equal(plan3Hop.usedIntermediateHop, true);
+  assert.equal(hop3Calls.length, 2, '超过150处也只发两次请求');
+  assert.equal(plan3Hop.usedIntermediateHop, false);
   assert.equal(plan3Hop.characters[0].home.path, '东京都·新宿区·早稻田一带');
 
   // 4) 19 Independent Board (createBoardCatalog) compatibility
@@ -529,11 +488,12 @@ test('Step 2A 零长正文两跳与 >150 点自适应三跳选址、住处误选
     context: fakeContext,
     catalog: boardCatalog,
     customSender: async ({ messages }) => {
-      const sys = messages[0].content;
-      if (sys === LOCKED_ANCHOR_HOP1_PROMPT) {
-        return 'WARN: 无\n=== CHAR ===\n角色全名: 高桥莲\n画像提炼: 浅草剧场常客\n候选大带: A01\n=== END ===';
-      }
-      return '=== ANCHOR ===\n角色全名: 高桥莲\n住处: B01 | 兴行街后巷木造二楼\n学校或工作: 无\n常去1: P001 | 散场后常去喝咖啡\n常去2: 无\n=== END ===';
+      const text = messages.map(m=>m.content).join('\n');
+      if (text.includes('[CAST_AREA_PLAN]')) return '[CAST_AREA_PLAN]\n高桥莲 | A01 | 靠近剧场\n[/CAST_AREA_PLAN]';
+      const home = text.match(/\[(S\d+)\][^\n]*浅草六区兴行街/u)?.[1];
+      const cafe = text.match(/\[(P\d+)\][^\n]*凌云阁咖啡馆/u)?.[1];
+      assert.ok(home && cafe,'独立板块街区和实际咖啡馆都需可选');
+      return '[CAST_PLACE_CANDIDATES]\n角色: 高桥莲\n住处候选1: '+home+' | 兴行街后巷木造二楼\n常去据点候选1: '+cafe+' | 散场后喝咖啡\n[/CAST_PLACE_CANDIDATES]';
     },
   });
   assert.equal(boardPlan.characters[0].home.path, '浅草区·浅草六区兴行街');

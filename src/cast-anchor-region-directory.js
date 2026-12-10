@@ -1,21 +1,16 @@
 // Region scopes and compact area directories used during stepped anchor selection.
 import { stageScopeGroup, stageScopeAreas } from './cast-anchor-stage-priority.js';
 import { estimateEntryTokens } from './cast-character-reader.js';
-import { selectAnchorDirectoryRows } from './cast-anchor-directory-selection.js';
+export { buildHybridAreaDrilldownDirectory } from './cast-anchor-spatial-catalog.js';
 import {
   cleanName,
   appendUniqueSegment,
   adminPrefixSegments,
-  buildStandardAnchorPath,
-  isValidHomeGeographicAnchor,
   isAdminDirectoryNode,
   shortSummaryHint,
   isStreetCornerReserveEntity,
-  placeCategoryShortLabel,
-  placeDirectoryType,
   buildSpatialAnchorCatalog,
   readAnchorDirectoryChildren,
-  collectAnchorVenueRows,
 } from './cast-anchor-spatial-catalog.js';
 
 /**
@@ -339,182 +334,4 @@ export async function loadLargeAreasForScopes(catalog, scopeIds = [], {
     areaByKey: new Map(areas.map(a => [a.areaKey, a])),
     totalTokens: areas.reduce((s, a) => s + a.estTokens, 0),
   };
-}
-
-function spatialChildGroups(children) {
-  const subzones = [], loose = [];
-  for (const child of children) {
-    if (!child || isAdminDirectoryNode(child) || child.livingAreaRole === 'large') continue;
-    const container = child.hasChildren || Number(child.childCount) > 0;
-    const venue = child.canonicalPlace || ['poi','station','facility','building','floor','facility_section','named_place'].includes(child.kind);
-    const district = child.livingAreaRole === 'small' || (container && !venue && isValidHomeGeographicAnchor(child));
-    (district ? subzones : loose).push(child);
-  }
-  return {subzones,loose};
-}
-
-function preferredLocation(group,row,prior) {
-  if (!prior) return true;
-  const refScore = (candidate,owner) => {
-    const direct = candidate.parents.at(-1)?.id || owner.node.entity.id;
-    const v = candidate.entity;
-    if (v.related?.some(edge=>edge.kind==='within' && edge.membershipKind==='facility_member' && edge.id===direct)) return 3;
-    if (v.parentId===direct) return 2;
-    return Number(Boolean(v.related?.some(edge=>edge.kind==='within' && edge.id===direct) ||
-      v.parents?.some(ref=>(ref?.id ?? ref)===direct)));
-  };
-  const delta = refScore(row,group)-refScore(prior.row,prior.group) || row.parents.length-prior.row.parents.length ||
-    Number(prior.group.direct)-Number(group.direct) || Number(group.stage)-Number(prior.group.stage);
-  if (delta) return delta>0;
-  return group.node.entity.id < prior.group.node.entity.id;
-}
-
-function renderDirectoryVenues(group, rank, registerVenue) {
-  const tree = new Map();
-  for (const row of group.rows.filter(row=>rank.has(row)).sort((a,b)=>rank.get(a)-rank.get(b))) {
-    let children = tree;
-    for (const entity of [...row.parents,row.entity]) {
-      const key = entity.id || cleanName(entity);
-      if (!children.has(key)) children.set(key,{entity,children:new Map()});
-      const branch = children.get(key);
-      if (entity === row.entity) branch.row = row;
-      children = branch.children;
-    }
-  }
-  const lines = [];
-  function append(branches, depth) {
-    const indent = '  '.repeat(depth);
-    let compactType = '', compact = [];
-    function flush() {
-      if (compact.length) lines.push(`${indent}【${compactType}】${compact.join('｜')}`);
-      compact = [];
-    }
-    for (const branch of branches.values()) {
-      const row = branch.row;
-      if (!row) {
-        flush();
-        lines.push(`${indent}${cleanName(branch.entity)}`);
-      } else {
-        const code = registerVenue(group,row);
-        if (!row.summary && !branch.children.size) {
-          if (compactType !== row.category || compact.length >= 8) flush();
-          compactType = row.category;
-          compact.push(`[${code}] ${row.name}`);
-          continue;
-        }
-        flush();
-        lines.push(`${indent}[${code}] ${row.name} | ${row.category}${row.summary ? ' | '+row.summary : ''}`);
-      }
-      if (branch.children.size) append(branch.children,depth+1);
-    }
-    flush();
-  }
-  append(tree,group.direct ? 1 : 2);
-  return lines;
-}
-
-export async function buildHybridAreaDrilldownDirectory(catalog, selectedAreas = [], {
-  data = {}, hintText = '', maxTokenBudget,
-} = {}) {
-  if (!catalog || typeof catalog.browsePage !== 'function') throw new Error('当前地图目录尚未就绪。');
-  if (!selectedAreas.length) throw new Error('请先勾选至少 1 个要下钻的大生活带。');
-  const seenRoots = new Set();
-  const areas = [...selectedAreas].sort((a,b)=>Number(!!b.stageTitle)-Number(!!a.stageTitle)).filter(area=>{
-    const id = area.entity?.id || area.areaKey;
-    if (!id || seenRoots.has(id) || catalog.isPlaceHidden?.(id) || isStreetCornerReserveEntity(area.entity)) return false;
-    seenRoots.add(id);
-    return true;
-  });
-  const nodeByCode = new Map(), legacyAreaCodes = new Map();
-  const usedCodes = new Set(areas.map(area=>area.code).filter(Boolean));
-  const sections = [], groups = [], entities = new Set(seenRoots);
-  let aSeq = 1, sSeq = 1, pSeq = 1, bSeq = 1;
-  let summaryVenueCount = 0, compactVenueCount = 0;
-  for (const area of areas) {
-    let code = area.code;
-    if (!/^A\d+$/u.test(code || '') || nodeByCode.has(code)) {
-      do { code = 'A'+String(aSeq++).padStart(2,'0'); } while (usedCodes.has(code));
-      usedCodes.add(code);
-    }
-    const path = await buildStandardAnchorPath(area.entity,{catalog,data}) || area.label || '';
-    const root = {code,kind:area.singleStageVenue ? 'venue' : 'area',entity:area.entity,parentSubzone:area.entity,standardPath:path};
-    nodeByCode.set(code,root);
-    const summary = shortSummaryHint(area.entity,88,data) || area.summary || '';
-    const category = area.singleStageVenue ? ' | '+placeCategoryShortLabel(area.entity) : '';
-    const name = path.endsWith(area.label) ? path : area.label || path;
-    const section = {head:`[${code}] ${name}${category}${summary ? ' | '+summary : ''}`,groups:[]};
-    sections.push(section);
-    let children;
-    if (area.kind === 'flat_bucket') children = area.directLeaves || [];
-    else if (area.kind === 'municipality_bucket' || area.kind === 'municipality_supplement') {
-      children = area.lazyJurisdictionId && !area.directLeaves ? await readAnchorDirectoryChildren(catalog,area.lazyJurisdictionId) :
-        [...(area.directSubzones || []),...(area.directLeaves || [])];
-    } else children = await readAnchorDirectoryChildren(catalog,area.entity.id);
-    const {subzones,loose} = spatialChildGroups(children);
-    const addGroup = (node, direct, directLeaves, legacy = true)=>{
-      const group = {areaKey:area.areaKey || code, stage:!!area.stageTitle, node, direct, directLeaves, rows:[]};
-      if (legacy) legacyAreaCodes.set('B'+String(bSeq++).padStart(2,'0'),node.code);
-      section.groups.push(group);
-      groups.push(group);
-    };
-    for (const sub of subzones) {
-      if (catalog.isPlaceHidden?.(sub.id) || isStreetCornerReserveEntity(sub) || entities.has(sub.id)) continue;
-      entities.add(sub.id);
-      const subCode = 'S'+String(sSeq++).padStart(2,'0');
-      const subPath = await buildStandardAnchorPath(sub,{catalog,data}) || [area.adminPrefix,cleanName(sub)].filter(Boolean).join('·');
-      const node = {code:subCode,kind:'subzone',entity:sub,parentSubzone:sub,standardPath:subPath};
-      nodeByCode.set(subCode,node);
-      addGroup(node,false,null);
-    }
-    const hadDirectGroup = loose.length > 0 || !section.groups.length;
-    const hasOtherMembers = area.entity.related?.some(edge=>edge.kind==='contains') ||
-      area.entity.canonicalPlace && ['facility','station'].includes(area.entity.kind);
-    if (hadDirectGroup || hasOtherMembers) addGroup(root,true,loose,hadDirectGroup);
-    if (area.singleStageVenue) {
-      if (summary) summaryVenueCount++;
-      else compactVenueCount++;
-    }
-  }
-  const summaryLength = areas.length >= 4 ? 32 : 88;
-  const owners = new Map();
-  for (let offset=0; offset<groups.length; offset+=8) {
-    const batch = groups.slice(offset,offset+8);
-    const batches = await Promise.all(batch.map(g=>collectAnchorVenueRows(catalog,g.node.entity,{directLeaves:g.directLeaves,subzoneIds:entities})));
-    for (const [index,records] of batches.entries()) {
-      for (const record of records) {
-        const entity = record.entity, name = cleanName(entity);
-        if (!name || entities.has(entity.id)) continue;
-        const row = {...record,name,...placeDirectoryType(entity),summary:shortSummaryHint(entity,summaryLength,data)};
-        batch[index].rows.push(row);
-        const group = batch[index];
-        if (preferredLocation(group,row,owners.get(entity.id))) owners.set(entity.id,{group,row});
-      }
-    }
-  }
-  for (const group of groups) group.rows = group.rows.filter(row=>owners.get(row.entity.id).row===row);
-  const selected = selectAnchorDirectoryRows(groups,{hintText,maxTokenBudget,areaCount:areas.length});
-  const rank = new Map(Array.from(selected,(row,i)=>[row,i]));
-  function registerVenue(group,row) {
-    const code = 'P'+String(pSeq++).padStart(3,'0');
-    const segments = String(group.node.standardPath || '').split('·').filter(Boolean);
-    for (const parent of row.parents) appendUniqueSegment(segments,cleanName(parent));
-    appendUniqueSegment(segments,row.name);
-    nodeByCode.set(code,{code,kind:'venue',entity:row.entity,parentSubzone:group.node.entity,standardPath:segments.join('·')});
-    if (row.summary) summaryVenueCount++;
-    else compactVenueCount++;
-    return code;
-  }
-  const text = sections.map(section=>{
-    const lines = [section.head];
-    for (const group of section.groups) {
-      if (!group.direct) {
-        const summary = shortSummaryHint(group.node.entity,summaryLength,data);
-        lines.push(`  [${group.node.code}] ${cleanName(group.node.entity)}${summary ? ' | '+summary : ''}`);
-      }
-      for (const line of renderDirectoryVenues(group,rank,registerVenue)) lines.push(line);
-    }
-    return lines.join('\n');
-  }).join('\n\n');
-  return {text,nodeByCode,legacyAreaCodes,stats:{areaCount:areas.length, subzoneCount:sSeq-1,
-    summaryVenueCount,compactVenueCount,estTokens:estimateEntryTokens(text)}};
 }

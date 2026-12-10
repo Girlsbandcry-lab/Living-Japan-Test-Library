@@ -72,6 +72,19 @@ test('片区确认逐人编辑舞台、侧写和偏好，四槽理由独立，�
     check(body.querySelector('[data-step2-stage-tone]').value==='改为夜间河港' && body.querySelector('[data-step2-pref]').value==='须沿河步行','切人后全局编辑保留');
     check([...body.querySelectorAll('[data-step2-profile]')].every(e=>e.value==='改过的'+e.dataset.step2Profile),'切人后四项侧写保留');
     check(body.querySelector('[data-step2-char-pref]').value==='靠近车站' && body.querySelector('[data-step2-alias]').value==='阿晓','个人偏好与简称保留');
+    const compact={name:'雾枝',profile:'高中生，晚间兼职',areaReason:'靠近学校',sharedAreaKeys:['A'],
+      recommendations:[{areaKey:'A',reason:'靠近学校'}]};
+    state.suggestedCharacters.push(compact);render();person('雾枝');
+    check(body.querySelectorAll('[data-add-char-area]').length===1,'新协议只确认共用的活动大区');
+    fill('[data-step2-profile="areaReason"]','课后步行打工');
+    fill('[data-step2-profile="profile"]','喜爱唱片的高中生');
+    const shared=body.querySelector('[data-add-char-area="2:sharedAreaKeys"]');
+    shared.value='B';shared.dispatchEvent(new Event('change',{bubbles:true}));
+    check(body.querySelector('[data-add-char-area="2:sharedAreaKeys"]').disabled && compact.sharedAreaKeys.length===2,'两大区可以确认');
+    body.querySelector('[data-anchor-action="remove-char-area"][data-slot-field="sharedAreaKeys"][data-area-key="A"]').click();
+    person('晓');person('雾枝');
+    check(compact.sharedAreaKeys.join()==='B' && compact.areaReason==='课后步行打工' &&
+      body.querySelector('[data-step2-profile="profile"]').value==='喜爱唱片的高中生','换区和换人物后保留一份理由与侧写');
     foot.querySelector('[data-anchor-action="run-step3-propose"]').click();
     check(retried && foot.querySelector('[data-anchor-action="goto-step"]'),'先前候选和重新生成都有入口');
   });

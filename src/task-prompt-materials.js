@@ -1,5 +1,7 @@
 // LJ-4.1-MATERIALS: editable slots order the separate user-material message.
 const names = {
+  stage_mapping:'架空舞台与现世地理映射', supplement_context:'补充世界书与角色上下文',
+  area_catalog:'大区地理树', place_catalog:'片区与场所地理树',
   user_override:'玩家最高指令与偏好', fictional_stage:'架空包舞台树', world_lore:'世界观与阶段共识',
   character_profiles:'角色侧写档案', spatial_catalog:'候选空间目录', story_excerpt:'可选近期剧情摘录',
   stage_prose_style:'舞台文风与白描约束', worldbook_catalog:'世界书条目目录',
@@ -13,31 +15,42 @@ const names = {
 export const slotName = tag => names[tag];
 const slotToken = tag => '{{' + slotName(tag) + '}}';
 
-export function missingTaskSlots(spec, text) {
-  return (spec.required || []).filter(tag => !text.includes(slotToken(tag)));
+// A named macro can select several independent sources. Old single-source macros still select just that source.
+function sourcesFor(spec, tag) {
+  return spec.groups?.[tag] || spec.legacySlots?.[tag] || [tag];
 }
-
-export function orderedTaskSlots(spec, rule) {
-  const slots = spec.slots || [];
-  const referenced = slots.filter(tag => rule.includes(slotToken(tag)))
+export function declaredTaskSlots(spec, rule) {
+  const tags = [...(spec.slots || []),...Object.values(spec.groups || {}).flat(),...Object.keys(spec.legacySlots || {})];
+  return [...new Set(tags)].filter(tag => rule.includes(slotToken(tag)))
     .sort((a,b) => rule.indexOf(slotToken(a)) - rule.indexOf(slotToken(b)));
-  return referenced.length ? [...referenced,...missingTaskSlots(spec,rule)] : slots;
+}
+export function missingTaskSlots(spec, rule) {
+  const referenced = new Set(declaredTaskSlots(spec,rule).flatMap(tag => sourcesFor(spec,tag)));
+  return (spec.required || []).filter(tag => !referenced.has(tag));
+}
+export function orderedTaskMacros(spec, rule) {
+  const referenced = declaredTaskSlots(spec,rule);
+  return referenced.length ? [...referenced,...missingTaskSlots(spec,rule)] : spec.slots || [];
+}
+export function orderedTaskSlots(spec, rule) {
+  return [...new Set(orderedTaskMacros(spec,rule).flatMap(tag => sourcesFor(spec,tag)))];
 }
 
 export function compileTaskPrompt(spec, rule, values = {}) {
   const ordered = orderedTaskSlots(spec,rule);
-  const filled = tag => typeof values[tag] === 'string' && values[tag].trim();
-  const materials = [...new Set(ordered)].filter(filled)
-    .map(tag => '<' + tag + '>\n' + values[tag] + '\n</' + tag + '>').join('\n\n');
+  const value = tag => values[tag] ?? (spec.legacySlots?.spatial_catalog?.includes(tag) ? values.spatial_catalog : undefined);
+  const filled = tag => typeof value(tag) === 'string' && value(tag).trim();
+  const materials = ordered.filter(filled)
+    .map(tag => '<' + tag + '>\n' + value(tag) + '\n</' + tag + '>').join('\n\n');
   // Drop stand-alone declarations; inline references stay readable without repeating their data.
-  const declared = (spec.slots || []).filter(tag => rule.includes(slotToken(tag)));
+  const declared = declaredTaskSlots(spec,rule);
   const instructions = declared.length ? rule.split(/\r?\n/u).flatMap(line => {
     let visible = line;
     let declaration = line;
     for (const tag of declared) {
       const token = slotToken(tag);
       declaration = declaration.replaceAll(token,'');
-      visible = visible.replaceAll(token,filled(tag) ? '【' + slotName(tag) + '】' : '');
+      visible = visible.replaceAll(token,sourcesFor(spec,tag).some(filled) ? '【' + slotName(tag) + '】' : '');
     }
     return !declaration.trim() && line.trim() ? [] : [visible];
   }).join('\n').trimEnd() : rule;

@@ -42,7 +42,7 @@ test('两步选址按来源发资料，保留世界书原文；可选摘录和�
     includeCardBio:true, selectedAreas:[area],userHint:'只为这名人物安排'};
   const api={presetFrame:{mode:'off'},promptPostprocess:'default'};
   const msgs=prepareSubApiMessages(buildAreaSuggestionMessages(first),ctx,api);
-  const source = msgs.find(m=>m.content.includes('<spatial_catalog>')).content;
+  const source = msgs.find(m=>m.content.includes('\n</area_catalog>')).content;
   const part = (text,tag) => text.split('<'+tag+'>')[1]?.split('</'+tag+'>')[0]?.trim();
   assert.ok(source.split('</world_lore>')[0].includes('来源书 · UID 0）\n'+raw));
   assert.ok(source.split('<character_profiles>')[1].split('</character_profiles>')[0].includes('角色描述：\n'+raw));
@@ -135,15 +135,16 @@ test('第二步目录保留确认画像及玩家点名的店，原卡、世界�
 test('旧选址规则保留原文、按默认顺序附资料及单份格式；新规则漏掉必要目录时补回',()=>{
   const first={selectedAreas:[{code:'A01',label:'城东书店街'}],customSummaryText:'小青是人类学者。',userHint:'仅选东岸'};
   for (const [rules,order] of [
-    ['尽量采用我写的设定。',['user_override','character_profiles','spatial_catalog']],
-    ['我的规则\n{{角色侧写档案}}\n{{玩家最高指令与偏好}}',['character_profiles','user_override','spatial_catalog']],
+    ['尽量采用我写的设定。',['user_override','character_profiles','area_catalog']],
+    ['我的规则\n{{角色侧写档案}}\n{{玩家最高指令与偏好}}',['character_profiles','user_override','area_catalog']],
   ]) {
     const messages=buildAreaSuggestionMessages({...first,settings:{taskSystemPrompts:{castAreas:rules}}});
     const packet=messages.map(m=>m.content).join('\n');
-    assert.equal(packet.split('=== CHAR_AREA ===').length,2);
+    assert.equal(packet.split('[CAST_AREA_PLAN]').length,2);
     assert.equal(packet.split('小青是人类学者。').length,2);
-    assert.ok(packet.includes('A01 | 城东书店街'));
-    assert.deepEqual([...packet.matchAll(/<(\w+)>/gu)].map(hit=>hit[1]),order);
+    assert.ok(packet.includes('· [A01] 城东书店街'));
+    const materials=messages.find(message=>message.content.includes('\n</area_catalog>')).content;
+    assert.deepEqual([...materials.matchAll(/<(\w+)>/gu)].map(hit=>hit[1]),order);
   }
 });
 

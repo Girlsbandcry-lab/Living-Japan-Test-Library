@@ -400,10 +400,10 @@ export function createAnchorViews({
       const body =
         `<section class="lj-cmodal-card">` +
           `<div class="lj-cmodal-slot-card-head">` +
-            `<strong>${tip('舞台投射模式', '优先按玩家的明确要求和已提权的架空舞台选址。没有这些限制且原设地点超出目录时，可将角色迁入所选地区，或严格保留原设并提示缺少匹配。')}</strong>` +
+            `<strong>${tip('舞台投射模式', '先看玩家指定的舞台与架空映射。没有指定时，以角色当下生活的城市为准，可保留该城市或迁入所选地区。')}</strong>` +
             `<div class="lj-cmodal-seg">` +
               `<button type="button" class="${projMode === 'project' ? 'is-on' : ''}" data-anchor-action="set-stage-projection" data-proj="project">迁入／投射至当前地图舞台（推荐）</button>` +
-              `<button type="button" class="${projMode === 'strict' ? 'is-on' : ''}" data-anchor-action="set-stage-projection" data-proj="strict">严格按原设地区匹配</button>` +
+              `<button type="button" class="${projMode === 'strict' ? 'is-on' : ''}" data-anchor-action="set-stage-projection" data-proj="strict">按角色当前城市匹配</button>` +
             `</div>` +
           `</div>` +
         `</section>` +
@@ -456,9 +456,9 @@ export function createAnchorViews({
         `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
         anchorBudgetButton('areas') +
         (modalState.suggestedCharacters.length
-          ? '<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="go-step2-slots">继续确认已有四槽片区 →</button>'
+          ? '<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="go-step2-slots">继续确认已有活动片区 →</button>'
           : `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="run-step2-suggest" ${modalState.loadingAreas || !modalState.scopedAreas.length ? 'disabled' : ''}>` +
-          `${modalState.loadingAreas ? '正在加载生活带…' : '✦ 让 AI 按角色分配四槽生活片区 →'}` +
+          `${modalState.loadingAreas ? '正在加载生活带…' : '✦ 让 AI 为每名角色选活动大区 →'}` +
         `</button>`);
       return { body, foot };
     }
@@ -467,6 +467,7 @@ export function createAnchorViews({
     const allAreas = modalState.scopedAreas;
     const renderSlotAreaRow = (c, cIdx, slotField, reasonField, slotTitle) => {
       const pickedKeys = Array.isArray(c[slotField]) ? c[slotField] : [];
+      const shared = slotField === 'sharedAreaKeys';
       const recReasonByKey = new Map((c[reasonField] ?? c.recommendations ?? []).map(r => [r.areaKey, r.reason]));
       return (
         `<div class="lj-cmodal-area-slot-row">` +
@@ -480,11 +481,11 @@ export function createAnchorViews({
                 `<span class="lj-cmodal-pill is-ok lj-cmodal-area-choice">` +
                   `<span${area?.summary ? ` title="${esc(area.summary)}"` : ''}>${esc(label)}</span>` +
                   `<button type="button" class="lj-cmodal-pill-x" data-anchor-action="remove-char-area" data-clear-ready="true" data-char-idx="${cIdx}" data-slot-field="${slotField}" data-area-key="${esc(ak)}" aria-label="移除${esc(slotTitle)}的${esc(label)}">×</button>` +
-                  `<textarea rows="1" class="lj-cmodal-textarea" data-step2-area-reason data-char-idx="${cIdx}" data-slot-field="${slotField}" data-area-key="${esc(ak)}" placeholder="补充选址理由" aria-label="${esc(c.name)}的${esc(slotTitle)} · ${esc(label)}选址理由">${esc(reason)}</textarea>`+
+                  (shared ? '' : `<textarea rows="1" class="lj-cmodal-textarea" data-step2-area-reason data-char-idx="${cIdx}" data-slot-field="${slotField}" data-area-key="${esc(ak)}" placeholder="补充选址理由" aria-label="${esc(c.name)}的${esc(slotTitle)} · ${esc(label)}选址理由">${esc(reason)}</textarea>`)+
                 `</span>`
               );
             }).join('') +
-            `<select class="lj-cmodal-select is-mini" data-add-char-area="${cIdx}:${slotField}" aria-label="添加${esc(slotTitle)}">` +
+            `<select class="lj-cmodal-select is-mini" data-add-char-area="${cIdx}:${slotField}" ${shared && pickedKeys.length >= 2 ? 'disabled' : ''} aria-label="添加${esc(slotTitle)}">` +
               `<option value="">＋ 换／添片区…</option>` +
               allAreas.filter(a => !pickedKeys.includes(a.areaKey)).map(a =>
                 `<option value="${esc(a.areaKey)}">${esc(a.label)}${a.summary ? `（${esc(a.summary.slice(0, 18))}）` : ''}</option>`
@@ -498,7 +499,8 @@ export function createAnchorViews({
     const roster = modalState.suggestedCharacters;
     const cIdx = Math.max(0,roster.findIndex(c => c.name === modalState.reviewCharacterName));
     const c = roster[cIdx];
-    const profileFields = c?.profile ? [...ANCHOR_PROFILE_FIELDS,['profile','原有侧写']] : ANCHOR_PROFILE_FIELDS;
+    const shared = Array.isArray(c?.sharedAreaKeys);
+    const profileFields = shared ? [['areaReason','落位理由'],['profile','人物参考']] : c?.profile ? [...ANCHOR_PROFILE_FIELDS,['profile','原有侧写']] : ANCHOR_PROFILE_FIELDS;
     const charCard = c ?
       `<article class="lj-cmodal-card" data-step2-char="${cIdx}">` +
         `<div class="lj-cmodal-two-col">` +
@@ -509,19 +511,20 @@ export function createAnchorViews({
         `<div class="lj-cmodal-two-col">`+
         profileFields.map(([key,label])=>`<label class="lj-cmodal-field"><span>${label}</span><textarea class="lj-cmodal-textarea" rows="2" data-step2-profile="${key}" data-char-idx="${cIdx}">${esc(c[key] || '')}</textarea></label>`).join('')+
         `</div>`+
+        (shared ? renderSlotAreaRow(c, cIdx, 'sharedAreaKeys', 'recommendations', '活动大区') :
         renderSlotAreaRow(c, cIdx, 'homeAreaKeys', 'homeRecommendations', '🏠 居住片区') +
         renderSlotAreaRow(c, cIdx, 'schoolAreaKeys', 'schoolRecommendations', '🏫 学校片区') +
         renderSlotAreaRow(c, cIdx, 'workAreaKeys', 'workRecommendations', '🏢 工作／兼职片区') +
-        renderSlotAreaRow(c, cIdx, 'leisureAreaKeys', 'leisureRecommendations', '☕ 休闲片区') +
+        renderSlotAreaRow(c, cIdx, 'leisureAreaKeys', 'leisureRecommendations', '☕ 休闲片区')) +
         `<label class="lj-cmodal-field"><span>个人选址偏好</span><textarea class="lj-cmodal-textarea" rows="2" data-step2-char-pref="${cIdx}">${esc(c.prefText || '')}</textarea></label>` +
       `</article>` : '';
 
     const body =
-      renderAiTraceBarHtml(2, { retryAction: 'run-step2-suggest', retryLabel: '↻ 重新生成四槽片区' }) +
+      renderAiTraceBarHtml(2, { retryAction: 'run-step2-suggest', retryLabel: '↻ 重新选择活动大区' }) +
       `<div class="lj-cmodal-two-col"><label class="lj-cmodal-field"><span>整体舞台基调</span><textarea class="lj-cmodal-textarea" rows="2" data-step2-stage-tone>${esc(modalState.stageTone || '')}</textarea></label>`+
       `<label class="lj-cmodal-field"><span>选址总偏好</span><textarea class="lj-cmodal-textarea" rows="2" data-step2-pref>${esc(modalState.step2PreferenceText || '')}</textarea></label></div>`+
       `<div class="lj-cmodal-overview-tools">` +
-        `<span class="lj-cmodal-muted">各槽都可留空。</span>` +
+        (shared ? '' : '<span class="lj-cmodal-muted">各槽都可留空。</span>') +
         (typeof beginScopePick === 'function'
           ? `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="jump-main-scope-pick">＋ 去地区页增选其他行政区 ↗</button>`
           : '') +

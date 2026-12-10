@@ -1,8 +1,10 @@
+import { estimateEntryTokens } from './cast-character-reader.js';
 import { stageScopeGroup, stageScopeAreas } from './cast-anchor-stage-priority.js';
 import { collectAnchorVenueRows, readAnchorDirectoryChildren, isAdminDirectoryNode, isStreetCornerReserveEntity } from './cast-anchor-venue-rows.js';
 export { collectAnchorVenueRows, readAnchorDirectoryChildren, isAdminDirectoryNode, isStreetCornerReserveEntity };
 import { canonicalPlaceTypeNode, resolveCanonicalTypeId } from './place-taxonomy-v3.js';
 import { placeIntroduction } from './place-metadata.js';
+import { anchorAreaDirectoryPath, formatAnchorAreaTree, formatAnchorDirectoryTree } from './cast-anchor-directory-tree.js';
 import { selectAnchorDirectoryRows } from './cast-anchor-directory-selection.js';
 // Shared spatial catalog, canonical paths and home-area promotion.
 import { isLivingArea } from './living-area-map.js';
@@ -438,7 +440,7 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
           label: adminPrefix || cleanName(jurisdiction),
           directSubzones,
           directLeaves,
-          lazyJurisdictionId: !directSubzones.length ? jurisdiction.id : null,
+          lazyJurisdictionId: jurisdiction.id,
           approxCount: directSubzones.reduce((sum, s) => sum + Math.max(1, Number(s.childCount) || 1), 0) + Math.max(directLeaves.length, Number(jurisdiction.childCount) || 0),
           hint: directSubzones.slice(0, 4).map(cleanName).filter(Boolean).join('、'),
         });
@@ -451,6 +453,7 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
           label: `${adminPrefix}·直属与补充街区`,
           directSubzones,
           directLeaves,
+          lazyJurisdictionId: jurisdiction.id,
           approxCount: directSubzones.reduce((sum, s) => sum + Math.max(1, Number(s.childCount) || 1), directLeaves.length),
           hint: directSubzones.slice(0, 4).map(cleanName).filter(Boolean).join('、'),
         });
@@ -580,99 +583,172 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
   }
 
   function formatHop1CatalogText() {
-    return areaEntries.map(area => {
-      const stage = area.stageTitle ? '【优先舞台·' + area.stageTitle + '】' : '';
-      const extra = area.hint ? `（${area.hint}）` : '';
-      return `${area.code} | ${stage}${area.label}${extra}`;
-    }).join('\n');
-  }
-
-  async function prepareIntermediateSubzoneCatalog(megaAreaCodes = []) {
-    const bEntries = [];
-    const bByCode = new Map();
-    let seq = 1;
-    for (const code of megaAreaCodes) {
-      const info = await inspectAreaSubzones(code);
-      if (!info) continue;
-      for (const sub of info.subzones) {
-        const bCode = `B${String(seq++).padStart(2, '0')}`;
-        const entry = { bCode, ...sub };
-        bEntries.push(entry);
-        bByCode.set(bCode, entry);
-      }
-    }
-    const text = bEntries.map(b =>
-      `${b.bCode} | ${b.label}（所属 ${b.areaCode} · 约 ${b.pointCount} 处）`
-    ).join('\n');
-    return { bEntries, bByCode, text };
+    return formatAnchorAreaTree(areaEntries);
   }
 
   async function prepareHop2Directory(selectedSubzones = [], { hintText = rawHintText, maxTokenBudget } = {}) {
-    const nodeByCode = new Map();
-    const sections = [];
-    const groups = [];
-    const ownerById = new Map();
-    const subzoneIds = new Set(selectedSubzones.flatMap(sub=>
-      (subzoneCache.get(sub.areaCode)?.subzones || [sub]).map(row=>row.entity.id)));
+    const picks = new Map();
     for (const sub of selectedSubzones) {
-      if (catalog.isPlaceHidden?.(sub.entity.id) || isStreetCornerReserveEntity(sub.entity)) continue;
-      const rows = await collectAnchorVenueRows(catalog,sub.entity,{directLeaves:sub.directLeaves,subzoneIds,
-        includeSelf:Boolean(areaByCode.get(sub.areaCode)?.singleStageVenue)});
-      for (const row of rows) {
-        row.name = cleanName(row.entity);
-        Object.assign(row,placeDirectoryType(row.entity));
-        row.summary = shortSummaryHint(row.entity,84,data);
-        const prior = ownerById.get(row.entity.id);
-        if (!prior || prior.parents.length<row.parents.length) ownerById.set(row.entity.id,row);
-      }
-      groups.push({sub, areaKey:sub.areaCode, rows});
+      const area = areaByCode.get(sub.areaCode);
+      if (!area) continue;
+      if (!picks.has(area)) picks.set(area,{...area,directoryChildren:[]});
+      picks.get(area).directoryChildren.push(...(sub.directLeaves ?? [sub.entity]));
     }
-    for (const group of groups) group.rows = group.rows.filter(row=>row.name && ownerById.get(row.entity.id)===row);
-    const chosen = selectAnchorDirectoryRows(groups,{hintText,maxTokenBudget});
-    const rank = new Map([...chosen].map((row,i)=>[row,i]));
-    let bSeq = 1;
-    let pSeq = 1;
-
-    for (const {sub,rows} of groups) {
-      const bCode = `B${String(bSeq++).padStart(2, '0')}`;
-      const subPath = sub.label || await buildStandardAnchorPath(sub.entity, { catalog, data });
-      nodeByCode.set(bCode, {
-        code: bCode,
-        kind: 'subzone',
-        entity: sub.entity,
-        parentSubzone: sub.entity,
-        standardPath: subPath,
-      });
-
-      const lines = [`[${bCode}] ${subPath} | 小生活带/街区（可作住处与街区锚点）`];
-
-      for (const row of rows.filter(r=>chosen.has(r)).sort((a,b)=>rank.get(a)-rank.get(b))) {
-        const pCode = `P${String(pSeq++).padStart(3, '0')}`;
-        const parentPath = row.parents.map(cleanName).filter(Boolean);
-        nodeByCode.set(pCode, {
-          code: pCode,
-          kind: 'venue',
-          entity: row.entity,
-          parentSubzone: sub.entity,
-          standardPath: parentPath.length ? [subPath,...parentPath,row.name].join('·') : '',
-        });
-        lines.push('  - '+[pCode,row.name,row.category,parentPath.join('·'),row.summary].filter(Boolean).join(' | '));
-      }
-      sections.push(lines.join('\n'));
-    }
-
-    return {
-      nodeByCode,
-      text: sections.join('\n\n'),
-    };
+    if (!picks.size) return {nodeByCode:new Map(),text:''};
+    return buildHybridAreaDrilldownDirectory(catalog,[...picks.values()],{data,hintText,maxTokenBudget});
   }
 
-  return {
-    areaEntries,
-    areaByCode,
-    formatHop1CatalogText,
-    inspectAreaSubzones,
-    prepareIntermediateSubzoneCatalog,
-    prepareHop2Directory,
+  return {areaEntries,areaByCode,formatHop1CatalogText,inspectAreaSubzones,prepareHop2Directory};
+}
+
+function preferredLocation(group,row,prior) {
+  if (!prior) return true;
+  const refScore = (candidate,owner) => {
+    const direct = candidate.parents.at(-1)?.id || owner.node.entity.id;
+    const v = candidate.entity;
+    if (v.related?.some(edge=>edge.kind==='within' && edge.membershipKind==='facility_member' && edge.id===direct)) return 3;
+    if (v.parentId===direct) return 2;
+    return Number(Boolean(v.related?.some(edge=>edge.kind==='within' && edge.id===direct) ||
+      v.parents?.some(ref=>(ref?.id ?? ref)===direct)));
   };
+  const delta = refScore(row,group)-refScore(prior.row,prior.group) || row.parents.length-prior.row.parents.length ||
+    Number(prior.group.direct)-Number(group.direct) || Number(group.stage)-Number(prior.group.stage);
+  if (delta) return delta>0;
+  return group.node.entity.id < prior.group.node.entity.id;
+}
+
+function appendDirectoryVenues(lines, depth, group, rank, registerVenue) {
+  const tree = new Map();
+  for (const row of group.rows.filter(row=>rank.has(row)).sort((a,b)=>rank.get(a)-rank.get(b))) {
+    let children = tree;
+    for (const entity of [...row.parents,row.entity]) {
+      const key = entity.id || cleanName(entity);
+      if (!children.has(key)) children.set(key,{entity,children:new Map()});
+      const branch = children.get(key);
+      if (entity === row.entity) branch.row = row;
+      children = branch.children;
+    }
+  }
+  function write(branches, level) {
+    const indent = '  '.repeat(level);
+    for (const branch of branches.values()) {
+      const row = branch.row;
+      const code = row ? '['+registerVenue(group,row)+'] ' : '';
+      const details = row ? [row.category,row.summary].filter(Boolean).join('｜') : '';
+      lines.push(indent + '· ' + code + cleanName(branch.entity) + (details ? '（'+details+'）' : ''));
+      write(branch.children,level+1);
+    }
+  }
+  write(tree,depth);
+}
+
+export async function buildHybridAreaDrilldownDirectory(catalog, selectedAreas = [], {
+  data = {}, hintText = '', maxTokenBudget,
+} = {}) {
+  if (!catalog || typeof catalog.browsePage !== 'function') throw new Error('当前地图目录尚未就绪。');
+  if (!selectedAreas.length) throw new Error('请先勾选至少 1 个要下钻的大生活带。');
+  const seenRoots = new Set();
+  const areas = [...selectedAreas].sort((a,b)=>Number(!!b.stageTitle)-Number(!!a.stageTitle)).filter(area=>{
+    const id = area.entity?.id || area.areaKey;
+    if (!id || seenRoots.has(id) || catalog.isPlaceHidden?.(id) || isStreetCornerReserveEntity(area.entity)) return false;
+    seenRoots.add(id);
+    return true;
+  });
+  const nodeByCode = new Map(), legacyNodes = [];
+  const sections = [], groups = [], entities = new Set(seenRoots);
+  let sSeq = 1, pSeq = 1;
+  function registerNode(node) {
+    node.code = node.kind === 'venue' ? 'P'+String(pSeq++).padStart(3,'0') : 'S'+String(sSeq++).padStart(2,'0');
+    nodeByCode.set(node.code,node);
+    return node.code;
+  }
+  let summaryVenueCount = 0, compactVenueCount = 0;
+  for (const area of areas) {
+    const path = await buildStandardAnchorPath(area.entity,{catalog,data}) || area.label || '';
+    const isVenue = area.singleStageVenue || !area.entity.livingAreaRole &&
+      ['poi','station','facility','building','floor','facility_section','named_place'].includes(area.entity.kind);
+    const root = {kind:isVenue ? 'venue' : 'subzone',entity:area.entity,parentSubzone:area.entity,standardPath:path};
+    const summary = shortSummaryHint(area.entity,88,data) || area.summary || '';
+    const name = path.endsWith(area.label) ? path : area.label || path;
+    if (path === cleanName(area.entity) && name.endsWith('·'+path)) root.standardPath = name;
+    const section = {path:anchorAreaDirectoryPath(area,name),summary,groups:[]};
+    sections.push(section);
+    let children;
+    if (area.directoryChildren) children = area.directoryChildren;
+    else if (area.kind === 'flat_bucket') children = area.directLeaves || [];
+    else if (area.kind === 'municipality_bucket' || area.kind === 'municipality_supplement') {
+      children = area.lazyJurisdictionId ? await readAnchorDirectoryChildren(catalog,area.lazyJurisdictionId) :
+        [...(area.directSubzones || []),...(area.directLeaves || [])];
+    } else children = await readAnchorDirectoryChildren(catalog,area.entity.id);
+    const {subzones,loose} = spatialChildGroups(children);
+    const addGroup = (node, direct, directLeaves, legacy = true)=>{
+      const group = {areaKey:area.areaKey || area.entity.id, stage:!!area.stageTitle, node, direct, directLeaves, rows:[]};
+      if (legacy) legacyNodes.push(node);
+      section.groups.push(group);
+      groups.push(group);
+    };
+    for (const sub of subzones) {
+      if (catalog.isPlaceHidden?.(sub.id) || isStreetCornerReserveEntity(sub) || entities.has(sub.id)) continue;
+      entities.add(sub.id);
+      const subPath = await buildStandardAnchorPath(sub,{catalog,data});
+      const standardPath = !subPath || subPath === cleanName(sub) ? [area.adminPrefix,cleanName(sub)].filter(Boolean).join('·') : subPath;
+      const node = {kind:'subzone',entity:sub,parentSubzone:sub,standardPath};
+      addGroup(node,false,null);
+    }
+    const hadDirectGroup = loose.length > 0 || !section.groups.length;
+    const hasOtherMembers = area.entity.related?.some(edge=>edge.kind==='contains') ||
+      area.entity.canonicalPlace && ['facility','station'].includes(area.entity.kind);
+    if (hadDirectGroup || isVenue) {
+      section.getCode = () => registerNode(root);
+    }
+    if (hadDirectGroup || hasOtherMembers) addGroup(root,true,loose,hadDirectGroup);
+    if (isVenue) {
+      section.category = placeCategoryShortLabel(area.entity);
+      if (summary) summaryVenueCount++;
+      else compactVenueCount++;
+    }
+  }
+  const summaryLength = areas.length >= 4 ? 32 : 88;
+  const owners = new Map();
+  for (let offset=0; offset<groups.length; offset+=8) {
+    const batch = groups.slice(offset,offset+8);
+    const batches = await Promise.all(batch.map(g=>collectAnchorVenueRows(catalog,g.node.entity,{directLeaves:g.directLeaves,subzoneIds:entities})));
+    for (const [index,records] of batches.entries()) {
+      for (const record of records) {
+        const entity = record.entity, name = cleanName(entity);
+        if (!name || entities.has(entity.id)) continue;
+        const row = {...record,name,...placeDirectoryType(entity),summary:shortSummaryHint(entity,summaryLength,data)};
+        batch[index].rows.push(row);
+        const group = batch[index];
+        if (preferredLocation(group,row,owners.get(entity.id))) owners.set(entity.id,{group,row});
+      }
+    }
+  }
+  for (const group of groups) group.rows = group.rows.filter(row=>owners.get(row.entity.id).row===row);
+  const selected = selectAnchorDirectoryRows(groups,{hintText,maxTokenBudget,areaCount:areas.length});
+  const rank = new Map(Array.from(selected,(row,i)=>[row,i]));
+  function registerVenue(group,row) {
+    const segments = String(group.node.standardPath || '').split('·').filter(Boolean);
+    for (const parent of row.parents) appendUniqueSegment(segments,cleanName(parent));
+    appendUniqueSegment(segments,row.name);
+    const code = registerNode({kind:'venue',entity:row.entity,parentSubzone:group.node.entity,standardPath:segments.join('·')});
+    if (row.summary) summaryVenueCount++;
+    else compactVenueCount++;
+    return code;
+  }
+  for (const section of sections) {
+    section.appendChildren = (lines,depth) => {
+      for (const group of section.groups) {
+        if (!group.direct) {
+          const summary = shortSummaryHint(group.node.entity,summaryLength,data);
+          lines.push('  '.repeat(depth)+'· ['+registerNode(group.node)+'] '+cleanName(group.node.entity)+(summary ? '（'+summary+'）' : ''));
+        }
+        appendDirectoryVenues(lines,depth+(group.direct ? 0 : 1),group,rank,registerVenue);
+      }
+    };
+  }
+  const text = formatAnchorDirectoryTree(sections);
+  const legacyAreaCodes = new Map(legacyNodes.map((node,i)=>['B'+String(i+1).padStart(2,'0'),node.code]));
+  return {text,nodeByCode,legacyAreaCodes,stats:{areaCount:areas.length, subzoneCount:sSeq-1,
+    summaryVenueCount,compactVenueCount,estTokens:estimateEntryTokens(text)}};
 }

@@ -73,12 +73,12 @@ test('两种选址目录都把挂在日本地图上的架空包置顶，向角�
   const {areas}=await loadLargeAreasForScopes(catalog,scopes.defaultScopeIds,{data,scopeIndex:scopes});
   assert.equal(areas[0].entity.id,stage.id);
   const request=buildAreaSuggestionMessages({settings:{},selectedAreas:areas,selectedChars:[],userHint:'角色老家在东京'});
-  assert.match(JSON.stringify(request),/现实故乡排在这些舞台之后/);
+  assert.match(JSON.stringify(request),/优先服从玩家本局指定的舞台与架空世界映射/u);
   const directory=await buildHybridAreaDrilldownDirectory(catalog,areas,{data});
   assert.ok([...directory.nodeByCode.values()].some(r=>r.kind==='venue' && r.entity.id===stage.id));
   const full=await buildSpatialAnchorCatalog(catalog,{data});
   assert.equal(full.areaEntries[0].entity.id,stage.id);
-  assert.match(full.formatHop1CatalogText(),/A01.+优先舞台/u);
+  assert.match(full.formatHop1CatalogText(),/\[A01\].*学院篇·中央礼堂/u);
 });
 
 test('作品实际组合后的学院、礼堂、小卖部在日本地图上的两套选址目录按原ID下钻',async()=>{
@@ -95,12 +95,14 @@ test('作品实际组合后的学院、礼堂、小卖部在日本地图上的�
     assert.equal(areas[0].entity.id,root.id);
     const first = buildAreaSuggestionMessages({selectedAreas:areas});
     const next = await prepareCandidateBatch({catalog,data:opts.data,selectedAreas:areas,targetCharacters:[{name:'小遥'}]});
-    for (const request of [first,next.messages]) {
+    for (const [request,tag,code] of [[first,'area_catalog','A01'],[next.messages,'place_catalog','P001']]) {
       const tags = request.map(m=>m.content).join('\n');
       const stageTree=/<fictional_stage>([\s\S]*?)<\/fictional_stage>/u.exec(tags)?.[1];
       assert.match(stageTree,/联合学院篇\n\s+联合学院 · 中央礼堂/u);
       assert.doesNotMatch(stageTree,/校内小卖部/u);
-      assert.match(tags,/<spatial_catalog>[\s\S]*?(?:A01|B01)[\s\S]*?<\/spatial_catalog>/u);
+      const directoryText=tags.split('<'+tag+'>\n').at(-1).split('\n</'+tag+'>')[0];
+      assert.ok(directoryText.includes('['+code+']'));
+      assert.doesNotMatch(directoryText,/\[B\d+\]|所属\s*A\d+/u);
     }
     const compact=await buildHybridAreaDrilldownDirectory(catalog,areas,opts);
     const full=await buildSpatialAnchorCatalog(catalog,opts);

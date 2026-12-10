@@ -1,21 +1,18 @@
-import { stagePlanningInstructions } from './cast-anchor-stage-priority.js';
 import { anchorPlaceHint } from './cast-anchor-place-hints.js';
-import { taskSystemPrompt } from './task-system-prompts.js';
 export { LOCKED_ANCHOR_HOP1_PROMPT, LOCKED_ANCHOR_SUBZONE_PROMPT, LOCKED_ANCHOR_HOP2_PROMPT } from './task-system-prompts.js';
-// Original adaptive two- or three-step character anchor planner.
+import { materializeCandidateSelection, proposeCharacterAnchorCandidates } from './cast-anchor-candidates.js';
+import { parseAnchorSlotLine, inferWorkOrSchoolKind } from './cast-anchor-slot.js';
+export { parseAnchorSlotLine, inferWorkOrSchoolKind } from './cast-anchor-slot.js';
 import { isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
-import { buildTaskMessages } from './sub-api-preset-frame.js';
-import { sendSubApiRequest } from './sub-api-client.js';
 import {
-  SCHOOL_KEYWORD_RE,
   cleanName,
   foldKey,
   buildStandardAnchorPath,
   promoteHomeAnchorEntity,
   buildSpatialAnchorCatalog,
 } from './cast-anchor-spatial-catalog.js';
-import { sanitizePlainNote, buildAnchorWorldbookEntryText } from './cast-anchor-worldbook.js';
-import { assembleCharacterDossierText } from './cast-anchor-area-suggestion.js';
+import { buildAnchorWorldbookEntryText } from './cast-anchor-worldbook.js';
+import { assembleCharacterDossierText, suggestCharacterLargeAreas } from './cast-anchor-area-suggestion.js';
 
 export function parseHop1Response(rawText, validAreaMap = new Map()) {
   const text = String(rawText || '').trim();
@@ -88,44 +85,6 @@ export function parseSubzoneHopResponse(rawText, validSubzoneMap = new Map()) {
   }
 
   return selections;
-}
-
-export function parseAnchorSlotLine(rawValue) {
-  const val = String(rawValue || '').trim();
-  if (!val || /^无(?:[（(].*[）)])?$/u.test(val) || /^none$/i.test(val)) return null;
-  const parts = val.split(/\s*[|｜丨]\s*/u);
-  const codeMatch = /\b([ABPS]\d+)\b/i.exec(parts[0] || '');
-  const code = codeMatch ? codeMatch[1].toUpperCase() : '';
-  if (!code) return null;
-  let storyName = '';
-  const noteParts = [];
-  for (const seg of parts.slice(1)) {
-    const cleanSeg = String(seg || '').trim();
-    if (!cleanSeg) continue;
-    const sm = /^(?:故事(?:内)?称呼|故事名)\s*[=:：]\s*(.+)$/u.exec(cleanSeg);
-    if (sm && !storyName) {
-      storyName = sanitizePlainNote(sm[1], 24);
-    } else {
-      noteParts.push(cleanSeg);
-    }
-  }
-  const note = sanitizePlainNote(noteParts.join('，'));
-  return { code, ...(storyName ? { storyName } : {}), note };
-}
-
-export function inferWorkOrSchoolKind(entity, note = '', profile = '') {
-  const combined = [
-    cleanName(entity),
-    entity?.displayType || entity?.type || entity?.peer?.type || '',
-    note,
-    profile,
-  ].join(' ');
-  const typeId = String(entity?.materialTypeId || entity?.typeId || entity?.peer?.materialTypeId || '');
-  if (/^in\.education\b/i.test(typeId)) return '学校';
-  if (SCHOOL_KEYWORD_RE.test(combined) && !/(?:教师|老师|教授|讲师|职员|校医|保安)/u.test(note)) {
-    return '学校';
-  }
-  return '工作';
 }
 
 export async function parseHop2Response(rawText, validNodeMap = new Map(), {
@@ -229,10 +188,7 @@ export async function parseHop2Response(rawText, validNodeMap = new Map(), {
   return results;
 }
 
-/**
- * Runs the zero-long-prose adaptive 2-hop (3-hop when >150-point mega area is picked)
- * character permanent anchor planning pipeline.
- */
+// The automatic entry uses the same two requests and catalogues as the interactive planner.
 export async function planCharacterPermanentAnchors({
   context,
   catalog,
@@ -272,160 +228,31 @@ export async function planCharacterPermanentAnchors({
         includePersona,
         previousAnchors,
       });
-  const feedback = String(userFeedback || '').trim() ? '\n【玩家补充调整意见】\n' + userFeedback : '';
-  const spatialCatalog = await buildSpatialAnchorCatalog(catalog, { data });
-
-  if (!spatialCatalog.areaEntries.length) {
-    throw new Error('当前地图包尚未加载可用的地区生活带目录，请先确认已安装地区资料包。');
-  }
-
-  const hop1CatalogText = spatialCatalog.formatHop1CatalogText();
-  onProgress?.({ stage: 'hop1', label: '正在分析角色生活圈与日常活动大区…' });
-
-  const hop1Reply = await sendSubApiRequest({
-    context,
-    ...readBatchApi(),
-    messages: buildTaskMessages({
-      settings, instructions: stagePlanningInstructions(taskSystemPrompt(settings, 'autoAreas'), spatialCatalog.areaEntries), includeStory,
-      materials: [ '【角色卡与世界书资料】\n' + dossierText, '【当前可用地区大生活带目录】\n' + hop1CatalogText ],
-      command: '从本次生活带目录初选每名角色的活动范围。' + feedback,
-    }),
-    requireEndMarker: true,
-    allowWarnOnly: true,
-    fetcher,
-    customSender,
-    signal,
+  const {areaEntries} = await buildSpatialAnchorCatalog(catalog, {data});
+  if (!areaEntries.length) throw new Error('当前地图包尚未加载可用的地区生活带目录，请先确认已安装地区资料包。');
+  const areas = areaEntries.map(area => ({...area, areaKey:area.areaKey || area.code}));
+  const connection = readBatchApi();
+  onProgress?.({stage:'hop1', label:'正在分析角色生活圈与日常活动大区…'});
+  const plan = await suggestCharacterLargeAreas({
+    context, settings, subApiConfig:connection.config, apiKey:connection.apiKey,
+    dossier:{character_profiles:dossierText}, includeStory, userHint:userFeedback, selectedAreas:areas,
+    cards:castSnapshot.cards, includeCardBio:!customDossierText,
+    includePersona:!customDossierText && includePersona, persona:castSnapshot.persona,
+    fetcher, customSender, signal,
   });
-
-  const hop1Parsed = parseHop1Response(hop1Reply.text, spatialCatalog.areaByCode);
-  if (!hop1Parsed.characters.length) {
-    if (hop1Parsed.warn) {
-      return {
-        warn: hop1Parsed.warn,
-        characters: [],
-        usedIntermediateHop: false,
-        castSnapshot,
-      };
-    }
-    throw new Error('副接口未能识别出可安排的登场角色，请检查角色卡设定或换一个连接模型重试。');
-  }
-
-  // Inspect selected large areas to determine whether > 150-point Adaptive Intermediate Subzone Hop is needed
-  const uniqueSelectedAreas = [...new Set(hop1Parsed.characters.flatMap(c => c.areaCodes))];
-  const megaAreaCodes = [];
-  for (const code of uniqueSelectedAreas) {
-    const info = await spatialCatalog.inspectAreaSubzones(code);
-    if (info?.exceedsThreshold) {
-      megaAreaCodes.push(code);
-    }
-  }
-
-  let usedIntermediateHop = false;
-  let subzoneSelections = new Map();
-  let intermediateByCode = new Map();
-
-  if (megaAreaCodes.length > 0) {
-    usedIntermediateHop = true;
-    onProgress?.({ stage: 'subzone_hop', label: '候选大区点位较多，正在进一步细选小生活带…' });
-    const megaPrep = await spatialCatalog.prepareIntermediateSubzoneCatalog(megaAreaCodes);
-    intermediateByCode = megaPrep.bByCode;
-
-    const megaCodeSet = new Set(megaAreaCodes);
-    const affectedProfilesText = hop1Parsed.characters
-      .filter(c => c.areaCodes.some(code => megaCodeSet.has(code)))
-      .map(c => `- ${c.name}：${c.profile || '按角色设定匹配'}（候选大带：${c.areaCodes.join(', ')}）`)
-      .join('\n');
-
-    const subzoneReply = await sendSubApiRequest({
-      context,
-      ...readBatchApi(),
-      messages: buildTaskMessages({
-        settings, instructions: taskSystemPrompt(settings, 'autoSubzones'),
-        materials: [ '【角色画像提炼】\n' + affectedProfilesText, '【超大带下属小生活带目录】\n' + megaPrep.text ],
-        command: '从对应大区挑选小生活带。' + feedback,
-      }),
-      requireEndMarker: true,
-      fetcher,
-      customSender,
-      signal,
-    });
-
-    subzoneSelections = parseSubzoneHopResponse(subzoneReply.text, intermediateByCode);
-  }
-
-  // Collect active subzones for Hop 2
-  const chosenSubzones = [];
-  const seenSubzoneEntities = new Set();
-  const pushSubzone = sub => {
-    if (!sub?.entity) return;
-    const key = `${sub.areaCode}:${sub.entity.id || sub.label}`;
-    if (seenSubzoneEntities.has(key)) return;
-    seenSubzoneEntities.add(key);
-    chosenSubzones.push(sub);
-  };
-
-  const megaSet = new Set(megaAreaCodes);
-  for (const char of hop1Parsed.characters) {
-    const charKey = foldKey(char.name) || char.name;
-    const pickedBCodes = subzoneSelections.get(charKey) || [];
-    for (const bCode of pickedBCodes) {
-      const found = intermediateByCode.get(bCode);
-      if (found) pushSubzone(found);
-    }
-
-    for (const aCode of char.areaCodes) {
-      const info = await spatialCatalog.inspectAreaSubzones(aCode);
-      if (!info) continue;
-      if (megaSet.has(aCode)) {
-        // If intermediate hop didn't return any B-code from this mega area for this character, include top 3 subzones as safety fallback
-        const hasPickedInThisArea = pickedBCodes.some(bCode => intermediateByCode.get(bCode)?.areaCode === aCode);
-        if (!hasPickedInThisArea) {
-          for (const sub of info.subzones.slice(0, 3)) pushSubzone(sub);
-        }
-      } else {
-        for (const sub of info.subzones) pushSubzone(sub);
-      }
-    }
-  }
-
-  onProgress?.({ stage: 'hop2', label: '正在为每名角色匹配住处、学校、工作和常去场所…' });
-  const allProfilesText = hop1Parsed.characters
-    .map(c => `- ${c.name}：${c.profile || '按原设匹配'}`)
-    .join('\n');
-
-  const hop2Directory = await spatialCatalog.prepareHop2Directory(chosenSubzones, {
-    hintText: [...hop1Parsed.characters.map(character => character.profile), userFeedback].filter(Boolean).join('\n'),
+  const result = {warn:plan.warn, characters:[], usedIntermediateHop:false, castSnapshot};
+  if (!plan.characters.length) return result;
+  const targets = plan.characters.map(person => ({
+    ...person, boundAreaKeys:person.sharedAreaKeys ?? person.recommendations.map(item => item.areaKey),
+  }));
+  const selected = new Set(targets.flatMap(person => person.boundAreaKeys));
+  onProgress?.({stage:'hop2', label:'正在为每名角色匹配住处、学校、工作和常去场所…'});
+  const proposed = await proposeCharacterAnchorCandidates({
+    context, catalog, data, settings, readBatchApi, targetCharacters:targets, stageTone:plan.stageTone,
+    selectedAreas:areas.filter(area => selected.has(area.areaKey)), userFeedback, fetcher, customSender, signal,
   });
-
-  const hop2Reply = await sendSubApiRequest({
-    context,
-    ...readBatchApi(),
-    messages: buildTaskMessages({
-      settings, instructions: stagePlanningInstructions(taskSystemPrompt(settings, 'autoPlaces'), chosenSubzones.map(sub => spatialCatalog.areaByCode.get(sub.areaCode)).filter(Boolean)),
-      materials: [ '【角色画像提炼】\n' + allProfilesText, '【候选区域小生活带及下辖地点目录】\n' + hop2Directory.text ],
-      command: '为每名角色确认各类可用地点。' + feedback,
-    }),
-    requireEndMarker: true,
-    fetcher,
-    customSender,
-    signal,
-  });
-
-  const characters = await parseHop2Response(hop2Reply.text, hop2Directory.nodeByCode, {
-    catalog,
-    data,
-    hop1Profiles: hop1Parsed.characters,
-  });
-
-  if (!characters.length) {
-    throw new Error('副接口未返回有效的住处与常去处结果，请重试或换一个连接模型。');
-  }
-
-  return {
-    warn: hop1Parsed.warn,
-    characters,
-    usedIntermediateHop,
-    castSnapshot,
-    synthesizedText: buildAnchorWorldbookEntryText(characters),
-  };
+  if (proposed.missingCharacterNames.length) throw new Error(proposed.lastErrorMessage ||
+    '副接口未返回有效据点：' + proposed.missingCharacterNames.join('、'));
+  const characters = proposed.candidateSets.map(materializeCandidateSelection);
+  return {...result, characters, synthesizedText:buildAnchorWorldbookEntryText(characters)};
 }

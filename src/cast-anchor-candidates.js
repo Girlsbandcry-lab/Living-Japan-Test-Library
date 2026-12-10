@@ -9,8 +9,8 @@ import { isSubApiContextLimitError, sendSubApiRequest } from './sub-api-client.j
 import { cleanName, foldKey, buildStandardAnchorPath, promoteHomeAnchorEntity } from './cast-anchor-spatial-catalog.js';
 import { sanitizePlainNote } from './cast-anchor-worldbook.js';
 import { buildHybridAreaDrilldownDirectory } from './cast-anchor-region-directory.js';
-import { splitStructuredCharacterBlocks } from './cast-anchor-area-suggestion.js';
-import { parseAnchorSlotLine, inferWorkOrSchoolKind } from './cast-anchor-plan.js';
+import { anchorReplySection, splitStructuredCharacterBlocks } from './cast-anchor-area-suggestion.js';
+import { parseAnchorSlotLine, inferWorkOrSchoolKind } from './cast-anchor-slot.js';
 
 export async function parseProposedCandidatesResponse(rawText, validNodeMap = new Map(), {
   catalog = null,
@@ -18,10 +18,10 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
   targetProfiles = [],
   legacyAreaCodes,
 } = {}) {
-  const text = String(rawText || '').trim();
+  const {text, compact} = anchorReplySection(rawText,'CAST_PLACE_CANDIDATES');
   let charLineBlocks = splitStructuredCharacterBlocks(text);
   // LJ-4.4-SINGLE-CANDIDATE: a retry for one selected person can identify one unnamed four-slot reply.
-  const singleTarget = !charLineBlocks.length && targetProfiles?.length === 1 ? targetProfiles[0] : null;
+  const singleTarget = !compact && !charLineBlocks.length && targetProfiles?.length === 1 ? targetProfiles[0] : null;
   if (singleTarget?.name) {
     charLineBlocks = splitStructuredCharacterBlocks(text,{keepUnnamed:true});
     if (charLineBlocks.length !== 1) return [];
@@ -39,8 +39,8 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
   }
 
   async function resolveCandidateLine(rawValue, { isHome = false } = {}) {
-    const slot = parseAnchorSlotLine(rawValue);
-    if (!slot) return null;
+    const slot = parseAnchorSlotLine(rawValue, compact ? Infinity : undefined);
+    if (!slot || (compact && !(isHome ? /^[SP]/u : /^P/u).test(slot.code))) return null;
     let code = listedCode(validNodeMap,slot.code);
     if (!code && slot.code.startsWith('B')) {
       code = legacyAreaCodes ? legacyAreaCodes.get(listedCode(legacyAreaCodes,slot.code))
@@ -51,7 +51,7 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
 
     let finalEntity = node.entity;
     let promotedFrom = '';
-    if (isHome) {
+    if (isHome && !compact) {
       const promoted = await promoteHomeAnchorEntity(node.entity, {
         catalog,
         parentSubzone: node.parentSubzone,
@@ -83,7 +83,7 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
       placeHint: anchorPlaceHint(finalEntity, data),
       path,
       ...(storyName ? { storyName } : {}),
-      note: sanitizePlainNote(rawNote, 22),
+      note: sanitizePlainNote(rawNote, compact ? Infinity : 22),
       ...(promotedFrom ? { promotedFrom } : {}),
     };
   }
@@ -113,7 +113,7 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
     const rawHangouts = [];
 
     for (const line of lines) {
-      const mName = /^角色全名\s*[:：]\s*(.+)$/u.exec(line);
+      const mName = /^角色(?:全名)?\s*[:：]\s*(.+)$/u.exec(line);
       if (mName) { name = mName[1].trim(); continue; }
       const mAlias = /^(?:常用简称|故事简称|简称)\s*[:：]\s*(.+)$/u.exec(line);
       if (mAlias) {
@@ -133,7 +133,7 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
       if (mWork) { rawWorks.push(mWork[1].trim()); continue; }
       const legacy = /^学校或工作(?:候选\s*\d*)?\s*[:：]\s*(.+)$/u.exec(line);
       if (legacy) { rawLegacy.push(legacy[1].trim()); continue; }
-      const mHang = /^常去(?:处)?(?:候选\s*\d*|\s*\d+)?\s*[:：]\s*(.+)$/u.exec(line);
+      const mHang = /^常去(?:处|据点)?(?:候选\s*\d*|\s*\d+)?\s*[:：]\s*(.+)$/u.exec(line);
       if (mHang) { rawHangouts.push(mHang[1].trim()); continue; }
       // A returned bare target name can be followed by the model's closing note.
       if (singleTarget && lines[0] === singleTarget.name &&
@@ -160,14 +160,21 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
     for (const line of rawLegacy) {
       const pick = await resolveCandidateLine(line);
       if (!pick || rawWorkKind === '无') continue;
-      const kind = rawWorkKind || inferWorkOrSchoolKind(validNodeMap.get(pick.code)?.entity, pick.note, prof?.profile || '');
+      const entity = validNodeMap.get(pick.code)?.entity;
+      let kind = rawWorkKind;
+      if (!kind && compact) {
+        const role = pick.note;
+        if (/打工|兼职|上班|任教|值班|店员|学徒|工读|教师|老师|教职|教授|讲师|职员|校医|保安/u.test(role)) kind = '工作';
+        else if (/就读|在读|入学|就学|学生|上学|年级|班级|高[一二三]|初[一二三]/u.test(role)) kind = '学校';
+      }
+      kind ||= inferWorkOrSchoolKind(entity, pick.note, compact ? '' : prof?.profile || '');
       const list = kind === '学校' ? schoolCandidates : workCandidates;
       if (!list.some(item=>item.path===pick.path)) list.push(pick);
     }
     const hangoutCandidates = dedupCandidates(
       (await Promise.all(rawHangouts.map(r => resolveCandidateLine(r, { isHome: false })))).filter(Boolean)
     );
-    if (singleTarget && ![homeCandidates,schoolCandidates,workCandidates,hangoutCandidates].some(list=>list.length)) continue;
+    if ((singleTarget || compact) && ![homeCandidates,schoolCandidates,workCandidates,hangoutCandidates].some(list=>list.length)) continue;
     const resolvedName = prof?.name || name;
     const dedupCharKey = foldKey(resolvedName) || resolvedName;
     // Skip truncated tail stubs that have a character header line but no candidate lines
@@ -211,6 +218,17 @@ function confirmedCharacterMaterial(character, areaByKey) {
     rows.push((fields.length ? '补充画像（以已确认分项为准）：' : '画像：')+profile);
     hints.push(profile);
   }
+  if (Array.isArray(character.sharedAreaKeys)) {
+    const picked = character.sharedAreaKeys.map(key=>areaByKey.get(key)?.label).filter(Boolean);
+    if (picked.length) rows.push('活动片区：'+picked.join('、'));
+    const reason = String(character.areaReason ?? character.recommendations?.[0]?.reason ?? '').trim();
+    if (reason) {
+      rows.push('落位理由：'+reason);
+      hints.push(reason);
+    }
+    if (character.preference) hints.push(character.preference);
+    return {text:rows.join('\n'), hints};
+  }
   let hasSlots = false;
   for (const [key,label] of areaSlots) {
     const selected = character[key+'AreaKeys'];
@@ -240,8 +258,9 @@ export async function prepareCandidateBatch({
   const areaByKey = new Map(selectedAreas.map(a => [a.areaKey, a]));
   const batchAreaKeySet = new Set();
   for (const c of batchChars) {
-    if (Array.isArray(c.boundAreaKeys)) {
-      for (const ak of c.boundAreaKeys) {
+    const selected = c.boundAreaKeys ?? c.sharedAreaKeys;
+    if (Array.isArray(selected)) {
+      for (const ak of selected) {
         if (areaByKey.has(ak)) batchAreaKeySet.add(ak);
       }
     }
@@ -261,9 +280,9 @@ export async function prepareCandidateBatch({
   const messages = buildTaskMessages({
     settings,taskKey:'castPlaces',
     slots:{world_lore:stageTone, character_profiles:profileLines,
-      fictional_stage:selectedStageTree(batchAreas), spatial_catalog:drilldown.text,
+      fictional_stage:selectedStageTree(batchAreas), place_catalog:drilldown.text,
       user_override:override},
-    command:'请只为本批角色生成四槽候选。',
+    command:'请为本批角色挑选据点候选：'+batchChars.map(character=>character.name).join('、')+'。',
   });
   return {batchAreas,drilldown,messages};
 }
@@ -351,7 +370,7 @@ export async function proposeCharacterAnchorCandidates({
       if (reply.rawText || reply.text) {
         rawReplies.push(batchPrefixLabel ? `${batchPrefixLabel}\n${reply.rawText || reply.text}` : (reply.rawText || reply.text));
       }
-      if (!/===\s*END\s*===/iu.test(reply.text || '')) {
+      if (!anchorReplySection(reply.text,'CAST_PLACE_CANDIDATES').closed) {
         anyTruncated = true;
       }
 
