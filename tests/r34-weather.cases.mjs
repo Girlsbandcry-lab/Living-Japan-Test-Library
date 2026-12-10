@@ -10,6 +10,7 @@ const runtime = JSON.parse(await readFile(new URL('../data/empty-runtime.json', 
 const engine = createBaselineEngine(runtime);
 const ordinary = '<time_loc>Time: 4月5日 18:00\n「暴雪纷飞的旧梦」\nWeather：初春夜晚微凉</time_loc>';
 const oldRain = '<time_loc>Time: 4月5日 08:00\nWeather：大雨</time_loc>';
+const oldRainProse = 'Time: 4月5日 08:00\nWeather：大雨';
 
 function check({ history = [oldRain, ordinary], user = '我们去买杯热饮吧', skip = false, type, visual, source }) {
   const chat = [...history.map(mes => ({ is_user: false, mes })), { is_user: true, mes: user }];
@@ -27,8 +28,9 @@ function check({ history = [oldRain, ordinary], user = '我们去买杯热饮吧
 
 test('AI 显式天气封顶，玩家的天气仍可覆盖，跳过玩家时不偷读旧雨或题词', () => {
   check({ type: null, visual: 'none', source: 'assistant_history' });
-  check({ history: [oldRain, '天气：小雨\nWeather：微凉'], type: null, visual: 'none', source: 'assistant_history' });
-  check({ history: [oldRain, '天气：微凉'], type: null, visual: 'none', source: 'assistant_history' });
+  check({ history: [oldRainProse, '天气：小雨\nWeather：微凉'], type: null, visual: 'none', source: 'assistant_history' });
+  check({ history: [oldRainProse, '天气：微凉'], type: null, visual: 'none', source: 'assistant_history' });
+  check({ history: [oldRain, '天气：微凉'], type: 'heavy_rain', visual: 'rain', source: 'assistant_history' });
   check({ user: '突然下起了暴雨', type: 'rainstorm', visual: 'rain', source: 'current_user' });
   check({ user: '突然下起了暴雨', skip: true, type: null, visual: 'none', source: 'assistant_history' });
   check({ user: 'Weather: 微凉\n转眼下起小雨', type: 'light_rain', visual: 'rain', source: 'current_user' });
@@ -40,8 +42,8 @@ test('空白或省略天气字段仍从同日补天气，跨日之前的声明�
   }
   check({ history: [oldRain, '<time_loc>Time: 4月5日 10:00 小雨</time_loc>'], type: 'light_rain', visual: 'rain', source: 'assistant_history' });
   check({ history: [oldRain, '<time_loc>Time: 4月5日 10:00 暴雪\nWeather: 微凉</time_loc>'], type: null, visual: 'none', source: 'assistant_history' });
-  check({ history: [oldRain, 'Weather: 微凉\n4月5日 大雨 → 4月6日 小雨'], type: 'light_rain', visual: 'rain', source: 'assistant_history' });
-  check({ history: [oldRain, 'Weather: 阴\n题词「暴雪纷飞的旧梦」'], type: 'cloudy', visual: 'cloudy', source: 'assistant_history' });
+  check({ history: [oldRainProse, 'Weather: 微凉\n4月5日 大雨 → 4月6日 小雨'], type: 'light_rain', visual: 'rain', source: 'assistant_history' });
+  check({ history: [oldRainProse, 'Weather: 阴\n题词「暴雪纷飞的旧梦」'], type: 'cloudy', visual: 'cloudy', source: 'assistant_history' });
 });
 
 test('暴雨命中现有大雨资料条件与显式天气包，仍可与小雨和一般大雨区分', () => {

@@ -268,7 +268,7 @@ export function detectGenericVenueIntents(entries = [], {maxEntries=2, layer, ca
       hits.push({...hit,position:hit.position+offset,triggerEnd:hit.triggerEnd+offset,entryIndex,entry});
     }
     for (const id of terms.rejected) seen.add(id);
-    if (bounded || hits.length) break;
+    if (bounded || entry.hasPriorityTags || hits.length) break;
   }
   return hits;
 }

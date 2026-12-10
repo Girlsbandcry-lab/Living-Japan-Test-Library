@@ -11,7 +11,7 @@ import { readStoryClock, nextCalendarDay } from '../story-time-nodes.js';
 import { dateCandidates, latestExplicitYear, weekdayCandidates } from '../story-calendar-tokens.js';
 import { storyDatesIn, storyTimeNodes } from '../story-time-nodes.js';
 import { trafficChannelText, inputChannelPlaceText } from '../traffic-comment.js';
-import { maskTimeLocChapters, placeScanText, structuredSceneFields } from '../structured-scene-fields.js';
+import { maskSceneActivity, maskTimeLocChapters, placeScanText, structuredSceneFields } from '../structured-scene-fields.js';
 import { localDayPeriods, matchesWeatherType } from '../material-conditions.js';
 // LJ-EXT-LEGACY-ENGINE
 import { selectMaterialFragments, MATERIAL_ANY_REGION_ID, isPlaceBodyPackage } from '../material-library.js';
@@ -959,17 +959,6 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   }
 
 
-  function normalizeMessages(rawMessages) {
-    if (!Array.isArray(rawMessages)) return [];
-    return rawMessages.map(function (raw, index) {
-      var item = normalizeMessage(raw);
-      if (item) item.messageIndex = index;
-      return item;
-    }).filter(function (item) {
-      return item && !item.hidden;
-    });
-  }
-
   const directPackagesByLayer = new Map();
   function channelPackages(layer) {
     if (!directPackagesByLayer.has(layer)) {
@@ -1006,20 +995,27 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     return scene.replace(/<\/?[\w:.-]+(?:\s[^<>]*)?>/gu,blank);
   }
 
+  function hasVisiblePriorityBody(block) {
+    const lines = block.text.replace(/<br\b[^>]*>/giu,'\n').replace(/<[^<>]*>/gu,' ')
+      .replace(/&(?:nbsp|#0*160|#x0*a0);/giu,' ').split(/[\r\n]/u);
+    return lines.some(line => {
+      if (!line.trim()) return false;
+      const fields = structuredSceneFields(line);
+      return !fields.length || fields.some(field => field.value);
+    });
+  }
+
   function selectChannelText(rawText, layer, isCurrentUser, settings, natureReading) {
     const channel = settings.channelTags[layer];
     const current = isCurrentUser ? readCurrentUserInput(rawText, settings.currentUserBoundary, channel.excluded) : null;
     const text = current ? current.text : stripExcludedTags(rawText, channel.excluded);
     // D145_STRICT_PRIORITY_TAGS: after exclusions and the user's boundary, read only matching priority blocks.
-    const visible = natureReading ? text.replace(/<!--[\s\S]*?(?:-->|$)/gu,part=>part.replace(/[^\r\n]/g,' ')) : text;
-    const scanText = maskTimeLocChapters(visible,natureReading);
-    const priorityBodies = extractTagBodiesDetailed(scanText, channel.priority, text);
-    if (natureReading) {
-      const defaultCard = priorityBodies.every(block => /^(?:time_loc|time_format|title)$/iu.test(block.tagName)) &&
-        exactTagSignature(channel.priority,DATA.defaultSettings.channelTags.TN.priority);
-      if (!priorityBodies.length || defaultCard) {
-        return {text:natureSceneText(scanText), path:current?.path || 'visible', tagNames:current?.tagNames || [], hasPriorityTags:false};
-      }
+    const visible = text.replace(/<!--[\s\S]*?(?:-->|$)/gu,part=>
+      !natureReading && /^<!--\s*(?:traffic|location)\s+info\s*[：:]/iu.test(part) ? part : part.replace(/[^\r\n]/g,' '));
+    const scanText = maskTimeLocChapters(visible,true);
+    const blocks = extractTagBodiesDetailed(scanText, channel.priority, text);
+    const priorityBodies = blocks.filter(hasVisiblePriorityBody);
+    if (natureReading && priorityBodies.length) {
       return {text:priorityBodies.map(block => natureSceneText(/^(?:time_loc|time_format|title)$/iu.test(block.tagName)
         ? scanText.slice(block.start,block.end) : block.text)).join('\n'), path:'priority',
         tagNames:[...new Set(priorityBodies.map(block=>block.tagName))], hasPriorityTags:true};
@@ -1031,7 +1027,14 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       tagNames: [...new Set(priorityBodies.map(item => item.tagName))],
       hasPriorityTags: true,
     };
-    return { text: scanText, path: current?.path || 'visible', tagNames: current?.tagNames || [], hasPriorityTags: false };
+    let prose = scanText;
+    for (const {start,end} of blocks) {
+      prose = prose.slice(0,start) + prose.slice(start,end).replace(/[^\r\n]/g,' ') + prose.slice(end);
+    }
+    const fallback = natureReading ? natureSceneText(prose).replace(
+      /(?:仿佛|彷彿|宛如|犹如|猶如|如同|恰似|就像)[^，,。！？!?；;\n\r]*?(?=[，,。！？!?；;\n\r]|但|却|卻|真的有|$)/gu,
+      part=>' '.repeat(part.length)) : prose;
+    return { text: fallback, path: current?.path || 'visible', tagNames: current?.tagNames || [], hasPriorityTags: false };
   }
 
   function collectChannelEntries(rawMessages, layer, depth, requestType, rawSettings, normalizedSettings = false) {
@@ -1039,50 +1042,58 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       normalizedSettings ? rawSettings : normalizeSettings(rawSettings || DATA.defaultSettings));
   }
 
-  function collectNormalizedChannelEntries(rawMessages, layer, depth, requestType, settings, natureReading = false) {
-    var messages = normalizeMessages(rawMessages);
-    var retry = requestType === 'regenerate' || requestType === 'swipe';
-    var currentIndex = messages.length - 1;
-    if (retry) {
-      while (currentIndex >= 0 && messages[currentIndex].role !== 'user') currentIndex--;
+  function collectNormalizedChannelEntries(rawMessages, layer, depth, requestType, settings, keywordLane) {
+    const natureReading = keywordLane === 'TN:nature';
+    const messages = Array.isArray(rawMessages) ? rawMessages : [];
+    const retry = requestType === 'regenerate' || requestType === 'swipe';
+    const lastPlayer = retry ? messages.findLastIndex(raw=>
+      (raw?.role === 'user' || raw?.is_user === true) && normalizeMessage(raw)?.role === 'user') : -1;
+    // LJ-QUEUE-1.2-HISTORY: older cards can supply time state or qualify a current address.
+    const entries = [], history = [];
+    const inheritTime = layer === 'TN' && !keywordLane;
+    const placeReader = !keywordLane && (layer === 'EX' || layer === 'IN');
+    const lastPlace = text => structuredSceneFields(text).findLast(f => f.value && (f.kind === 'location' || f.kind === 'destination'))?.value;
+    let atCurrent = true, foundPriority = false, historyIndex = 0;
+    for (let messageIndex = lastPlayer < 0 ? messages.length-1 : lastPlayer; messageIndex >= 0; --messageIndex) {
+      const raw = messages[messageIndex], floor = normalizeMessage(raw);
+      if (!floor) continue;
+      if (atCurrent) {
+        atCurrent = false;
+        if (floor.role === 'user') {
+          if (!settings.skipUserLocationInput || raw.ljPreSendScene) {
+            const current = selectChannelText(floor.text, layer, true, settings, natureReading);
+            entries.push({...current, source:'current_user', historyIndex:0, messageIndex,
+              ...(layer === 'TN' && raw.ljPreSendScene ? {ljPreSendScene:raw.ljPreSendScene} : {})});
+          }
+          continue;
+        }
+      }
+      if (floor.role !== 'assistant') continue;
+      // A managed scene always retains its latest confirmed AI card, including at zero lookback.
+      if (!historyIndex && !(depth > 0) && !raw.ljManagedSceneCard) break;
+      historyIndex++;
+      const selected = selectChannelText(floor.text, layer, false, settings, natureReading);
+      if (selected.hasPriorityTags && foundPriority && !inheritTime) {
+        const text = lastPlace(selected.text);
+        if (text) history[0].previousTaggedLocation = {text,source:'assistant_history',historyIndex,messageIndex};
+        break;
+      }
+      if (selected.hasPriorityTags && !foundPriority) {
+        history.length = 0;
+        foundPriority = true;
+      }
+      if (!foundPriority || selected.hasPriorityTags) {
+        history.push({...selected, source:'assistant_history', historyIndex, messageIndex});
+      }
+      if (historyIndex >= depth) break;
+      if (selected.hasPriorityTags && !inheritTime && !(placeReader && lastPlace(selected.text))) break;
     }
-    var hasCurrentUser = currentIndex >= 0 && messages[currentIndex].role === 'user';
-    var entries = [];
-    const rawCurrent = hasCurrentUser ? rawMessages[messages[currentIndex].messageIndex] : null;
-    if (hasCurrentUser && (!settings.skipUserLocationInput || rawCurrent?.ljPreSendScene)) {
-      var current = selectChannelText(messages[currentIndex].text, layer, true, settings, natureReading);
-      entries.push({
-        text: current.text,
-        path: current.path,
-        tagNames: current.tagNames,
-        source: 'current_user',
-        historyIndex: 0,
-        messageIndex: messages[currentIndex].messageIndex,
-        ...(layer === 'TN' && rawCurrent?.ljPreSendScene ? {ljPreSendScene:rawCurrent.ljPreSendScene} : {}),
-        hasPriorityTags: current.hasPriorityTags
-      });
-    }
-    var assistants = [];
-    var historyStart = hasCurrentUser ? currentIndex - 1 : messages.length - 1;
-    for (var before = historyStart; before >= 0; before -= 1) {
-      if (messages[before].role === 'assistant') assistants.push({ item: messages[before] });
-    }
-    const baselineDepth = rawMessages?.[assistants[0]?.item.messageIndex]?.ljManagedSceneCard ? 1 : 0;
-    assistants.slice(0, Math.max(baselineDepth, depth)).forEach(function (record, historyIndex) {
-      var selected = selectChannelText(record.item.text, layer, false, settings, natureReading);
-      entries.push({
-        text: selected.text,
-        path: selected.path,
-        tagNames: selected.tagNames,
-        source: 'assistant_history',
-        historyIndex: historyIndex + 1,
-        messageIndex: record.item.messageIndex,
-        hasPriorityTags: selected.hasPriorityTags
-      });
-    });
+    entries.push(...history);
     for (const entry of entries) {
       entry.text = inputChannelPlaceText(entry.text, layer, entry.source === 'current_user');
-      const location = structuredSceneFields(entry.text).findLast(field => field.kind === 'location' || field.kind === 'destination');
+      const fields = structuredSceneFields(entry.text);
+      if (layer !== 'EV') entry.text = maskSceneActivity(entry.text, fields);
+      const location = fields.findLast(field => field.kind === 'location' || field.kind === 'destination');
       entry.locationBoundary = location?.value ?? null;
     }
     return entries;
@@ -3268,7 +3279,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       if (!group) return;
       const natureReading = lane === 'TN:nature', layer = natureReading ? 'TN' : lane;
       const terms = group.terms;
-      var entries = collectNormalizedChannelEntries(rawMessages, layer, settings.historyDepth, requestType, settings, natureReading);
+      var entries = collectNormalizedChannelEntries(rawMessages, layer, settings.historyDepth, requestType, settings, lane);
       if (layer === 'TN') entries = entries.map(function (entry) {
         return Object.assign({}, entry, { text: maskTrafficDurationForTimeChannel(entry.text), diagnosticText: entry.text });
       });

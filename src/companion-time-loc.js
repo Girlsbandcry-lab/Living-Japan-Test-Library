@@ -26,12 +26,13 @@ function buildTimeLoc(calendar, epigraph = false) {
   const label = format.name + (epigraph ? ' · 章节题记' : ' · 极简');
   const count = epigraph ? '六' : '三';
   const content = [
-    `每轮正文开头输出一个 <time_loc> 块，字段名保持原样。同一片场固定${count}行。`,
+    `每轮正文开头输出一个 <time_loc> 块，字段名保持原样。常规${count}行，转场或有具体活动时按需加行。`,
     '<time_loc>',
     ...(epigraph ? ['No：两位回次号', 'Title：本轮短标题', 'Epigraph：本轮一句题词'] : []),
     'Time：' + format.time,
     'Location：' + format.location,
     'Weather：气象主词，眼前的草木或季节生物',
+    'Activity：本轮正在进行的具体活动（可选）',
     '</time_loc>',
     ...(epigraph ? [
       'No 从 00 或 01 起随回次递增。Title 写 4～14 字，Epigraph 写 15～40 字，两行都省去外引号。',
@@ -40,6 +41,7 @@ function buildTimeLoc(calendar, epigraph = false) {
     format.timeGuide,
     format.placeGuide,
     '本轮转场才在 Location 下增写 Next Location。前者写开场处，后者写最后到达处。',
+    'Activity 只在当前片场有具体活动时用三至五个字简写，如逛祭典、朋友聚餐、泡温泉。日常闲聊时整行省略。',
     'Weather 写本轮结束时所在片场的实况。先写标准气象主词，如晴、多云、阴、小雨、雷雨、小雪、强风、台风、雨停。',
     '随后写一句当场能看到的草木或能听见、看见的季节生物，例如「小雨，石阶的苔藓湿亮」「晴，树上传来蝉鸣」。封闭室内看不到外景时只写已知气象主词，天气未知就写未明。',
     '背景已给出的当季气温与日照天色照实写。未给时不猜摄氏度数，也不凭钟点断定黄昏。',
@@ -67,6 +69,10 @@ export function isTimeRuleOwner(value) {
 
 // Exact length and FNV-1a fingerprints of previously installed text, including punctuation and newlines.
 const previousRules = [
+  {title:timeLocTemplates.modern_minimal.title, mode:'modern_minimal', injected:true, length:560, hash:'e449bf4451eb3314'},
+  {title:timeLocTemplates.modern_epigraph.title, mode:'modern_epigraph', injected:true, length:962, hash:'13ace468697531e2'},
+  {title:timeLocTemplates.stage_minimal.title, mode:'stage_minimal', injected:true, length:500, hash:'d5c4fa027fb3b0e9'},
+  {title:timeLocTemplates.stage_epigraph.title, mode:'stage_epigraph', injected:true, length:749, hash:'f25a2c1cf1db4412'},
   {title: '【Living Japan】time_loc时间栏A', mode: 'modern_minimal', injected: true, length: 485, hash: '2b6425d650eaa276'},
   {title: '【Living Japan】time_loc时间栏·当前舞台', mode: 'stage_minimal', injected: true, length: 268, hash: 'd1bc3f754b7d1f73'},
   {title: '【必开二选一】time_loc时间栏A', mode: 'modern_minimal', length: 1086, hash: 'eec45aeb908aab80'},

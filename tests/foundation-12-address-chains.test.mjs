@@ -63,3 +63,23 @@ test('相容上级允许省略中间层级，同一上级下的同名点和同�
   assert.deepEqual(match([adminNamesake,home],'东仪宅（神奈川县·川崎市·中原区）').directPlaceIds,[home.id]);
   assert.deepEqual(match([adminNamesake,home],'神奈川县·川崎市·中原区').directPlaceIds,[]);
 });
+
+test('上楼的地点栏仅限辨认本楼已写的同名点，旧场馆与活动不会成为本楼命中',()=>{
+  const rows=[home,osakaHome];
+  const old='<time_loc>Location：神奈川县·川崎市·东仪宅\nActivity：大阪市咖啡馆聚餐</time_loc>';
+  const previous=[old,'他们又谈起了大阪市的主题公园。'];
+  assert.deepEqual(match(rows,...previous,'<time_loc>Location：东仪宅</time_loc>').directPlaceIds,[home.id]);
+  for(const card of ['Location：无名走廊','Time：09:00']) {
+    const floors=[...previous,'<time_loc>'+card+'</time_loc>'];
+    const result=match(rows,...floors);
+    assert.deepEqual(result.directPlaceIds,[]);
+    assert.equal(result.activeAdministrativeContext,null);
+    const chat=floors.map(mes=>({is_user:false,mes}));
+    for(const layer of ['EX','IN','EV']) {
+      const visible=engine.collectChannelEntries(chat,layer,4,'preview',{}).map(entry=>entry.text).join('\n');
+      assert.doesNotMatch(visible,/川崎市|东仪宅|大阪市|咖啡馆|聚餐|主题公园/u);
+    }
+  }
+  const wrongField='<time_loc>Location：无名走廊\nActivity：川崎市咖啡馆聚餐</time_loc>';
+  assert.deepEqual(match(rows,wrongField,'<time_loc>Location：东仪宅</time_loc>').directPlaceIds,[]);
+});

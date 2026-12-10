@@ -88,3 +88,26 @@ test('目录候选召回之前即屏蔽字段，仅地点的真实值或换行�
   assert.doesNotMatch(probe,/Time：|17:00|Weather|大雪|Location/u);
   assert.equal(probe.indexOf('TIME'),raw.indexOf('TIME'));assert.equal(probe.indexOf('咖啡馆'),raw.indexOf('咖啡馆'));
 });
+
+test('可选活动行可以触发 EV，独立地点、泛场馆、时间与其他通道关键词只读各自的正文',()=>{
+  const input=block('Scene：新宿区 紫藤馆 | Activity：咖啡馆聚餐 | Weather：晴');
+  assert.deepEqual(structuredSceneFields(input).map(f=>[f.kind,f.value]),
+    [['location','新宿区 紫藤馆'],['activity','咖啡馆聚餐'],['weather','晴']]);
+  for(const key of ['Activity','当前活动','活動']) {
+    const only=block(key+'：咖啡馆聚餐');
+    assert.deepEqual(locate(only,null,[site('20100','咖啡馆')]).directPlaceIds,[]);
+    assert.deepEqual(detectGenericVenueIntents([{text:only}]),[]);
+  }
+  assert.deepEqual(locate(input).directPlaceIds,[flowerShop.id]);
+  const categories={},fragments={};
+  for (const layer of ['TN','IN','EX','EV']) {
+    categories[layer]={id:layer,name:layer,layer,activationKeywords:['聚餐']};
+    fragments[layer]={id:layer,title:layer,categoryId:layer,regionId:'@any',body:layer+'聚餐测试正文。'};
+  }
+  const real=createBaselineEngine(data,{materialLibrary:{categories,fragments}});
+  const {prompt}=real.runEngine([{is_user:false,mes:input}],{historyDepth:2},{requestType:'normal'});
+  assert.match(prompt,/EV聚餐测试正文/u);
+  assert.doesNotMatch(prompt,/(?:IN|EX|TN)聚餐测试正文/u);
+  const time=engine.resolveTimeStateDetailed(entries(block('Activity：23:58 午夜聚餐'),null,'TN')).state;
+  assert.equal(time.clockEndpoint,null);
+});

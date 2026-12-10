@@ -41,7 +41,9 @@ test('同日能补钟点与天气，跨日、跨年、跨午夜及无日期相�
   assert.equal(unknown.state.clockEndpoint,null); assert.equal(unknown.state.weather,null);
   const reordered = read(block('Weather: 大雪\nTime: 07:15\nDate: 次日'),old);
   assert.deepEqual([reordered.state.date.day,reordered.state.clockEndpoint.minutes,reordered.state.weather.type],[1,435,'heavy_snow']);
-  const stepped = read('次日。','次日。',old);
+  const mixed = read('次日。','次日。',old);
+  assert.deepEqual([mixed.state.date.month,mixed.state.date.day],[1,1]);
+  const stepped = read('次日。',block('Time: 次日'),old);
   assert.deepEqual([stepped.state.date.month,stepped.state.date.day],[1,2]);
 });
 test('完整钟点区间推进到终点，只在真正的未来计划中生成时间节点',()=>{

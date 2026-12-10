@@ -12,7 +12,9 @@ test('四套规范保留时地字段、天气观察与转场次序，题记只�
   for (const [mode, {content, calendar}] of Object.entries(timeLocTemplates)) {
     const fields = content.match(/\n<time_loc>\n([^<]+)\n<\/time_loc>/u)[1].split('\n').map(line => line.split('：')[0]);
     const epigraph = mode.endsWith('_epigraph');
-    assert.deepEqual(fields, [...(epigraph ? ['No','Title','Epigraph'] : []), 'Time','Location','Weather']);
+    assert.deepEqual(fields, [...(epigraph ? ['No','Title','Epigraph'] : []), 'Time','Location','Weather','Activity']);
+    assert.match(content, /Activity.*三[至到五～—]+.{0,4}字/u);
+    assert.match(content, /日常闲聊.*省略/u);
     assert.match(content, /Location 下增写 Next Location/u);
     assert.match(content, /封闭室内.*只写已知气象主词/u);
     assert.match(content, /气温与日照天色照实写/u);

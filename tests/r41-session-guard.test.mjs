@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createSession } from '../src/session.js';
 import { createBoardRuntime } from '../src/board-runtime.js';
@@ -166,6 +167,29 @@ test('酒馆抽出题记后，按本轮实际激活的书与条目识别历法',
     assert.equal(h.notices.at(-1),expected === 'stage' ? 'none' : 'missing-month-day');
   }
   h.session.stop();
+});
+
+test('发信时四种上一版注入模板沿用各自历法并获得活动行，手改和封存原条目保留', async () => {
+  const previous = JSON.parse(await readFile(new URL('./fixtures/time-loc-before-activity.json',import.meta.url),'utf8'));
+  const shipped = JSON.parse(await readFile(new URL('../data/【Living Japan】世界书_自带时间地点栏和展开宏位置.json',import.meta.url),'utf8'));
+  const h = await host();
+  try {
+    h.session.engine.data.workCalendarBase = 'gregorian';
+    await h.start();
+    const modes = Object.keys(previous);
+    const oldRows = modes.map((mode,uid)=>({...previous[mode],world:'角色书',uid}));
+    const edited = {...oldRows[0],content:oldRows[0].content+'。'};
+    const keep = [edited,shipped.entries[0],shipped.entries[2],{...oldRows[1],disable:true}];
+    const rows = [...oldRows,...keep];
+    h.emit('WORLDINFO_ENTRIES_LOADED',{characterLore:rows});
+    for (const [index,mode] of modes.entries()) {
+      assert.match(rows[index].content,/Activity：/u);
+      assert.equal(rows[index].content,timeLocTemplates[mode].content);
+      assert.equal(oldRows[index].content,previous[mode].content);
+      assert.equal(rows[index].uid,oldRows[index].uid);
+    }
+    assert.deepEqual(rows.slice(modes.length),keep);
+  } finally {h.session.stop();}
 });
 
 test('巡检计楼只数新落地的正文，同楼重写、复查和工具回执保持原数', async () => {

@@ -47,8 +47,11 @@ test('工具楼不挤占四类抓词的历史深度、本人近期语义或角�
     {is_user:true,mes:'继续'}];
   for (const layer of ['EX','IN','TN','EV']) {
     const entries=engine.collectChannelEntries(chat,layer,2,'normal',{});
-    assert.deepEqual(entries.map(e=>e.messageIndex),[5,3,1]);
+    assert.deepEqual(entries.map(e=>e.messageIndex),layer==='TN'?[5,3,1]:[5,3]);
     assert.doesNotMatch(entries.map(e=>e.text).join(''),/工具城|伪动向/);
+    const prose=engine.collectChannelEntries(chat,layer,2,'normal',{channelTags:{[layer]:{priority:[]}}});
+    assert.deepEqual(prose.map(e=>e.messageIndex),[5,3,1]);
+    assert.doesNotMatch(prose.map(e=>e.text).join(''),/工具城|伪动向/);
   }
   const floors=semanticFloorContext({settings:{preSendRecentFloors:2},chat,userIdx:5,freeCalendar:true});
   assert.deepEqual(floors.texts,['[第2楼 · 正文] 上一幕','[第4楼 · 正文] '+narrative]);

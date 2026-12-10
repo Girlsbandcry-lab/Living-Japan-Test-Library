@@ -6,7 +6,7 @@ import { continuedSceneHasPlace, storyProgressBeyondInput } from './pre-send-sem
 import { createCalibrationFrame } from './calibration-frame.js';
 import { userPackageId } from './baseline.js';
 import { createGroupRerollTracker } from './cast-group-reroll.js';
-import { isManagedTimeRule, originalTimeMode, timeLocTemplates } from './companion-time-loc.js';
+import { isInjectedTimeRule, originalTimeMode, timeLocTemplates } from './companion-time-loc.js';
 import { injectionGuardKind, guardHasDate, worldbookGuardKind } from './guard-diagnostics.js';
 import { normalizeSurfacePlaceEntity } from './place-surface-names.js';
 import { projectLoadedText } from './text-resources.js';
@@ -504,29 +504,26 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   function onLoreLoaded(sources) {
     const req = currentRequest;
     const books = [sources?.globalLore, sources?.characterLore, sources?.chatLore, sources?.personaLore];
-    if (engine.data.workCalendarBase === 'free') {
-      for (const rows of books) {
-        if (!Array.isArray(rows)) continue;
-        for (const [index, entry] of rows.entries()) {
-          if (!entry || entry.disable) continue;
-          const mode = originalTimeMode(entry);
-          const template = mode === 'modern_epigraph' ? timeLocTemplates.stage_epigraph :
-            mode === 'modern_minimal' ? timeLocTemplates.stage_minimal : null;
-          if (template) rows[index] = {...entry, comment:template.title, content:template.content};
+    // SillyTavern expands random epigraphs between loading a book and reporting its active entries.
+    const trackSources = req && !req.dryRun && !req.outbound;
+    if (trackSources) req.timeRuleSources = new Map();
+    for (const rows of books) {
+      if (!Array.isArray(rows)) continue;
+      for (const [index, entry] of rows.entries()) {
+        if (!entry || entry.disable) continue;
+        const mode = originalTimeMode(entry);
+        if (!mode) continue;
+        const targetMode = engine.data.workCalendarBase === 'free' ? mode.replace(/^modern_/, 'stage_') : mode;
+        const template = timeLocTemplates[targetMode];
+        if (targetMode !== mode || (entry.content !== template.content && isInjectedTimeRule(entry))) {
+          rows[index] = {...entry, ...(targetMode !== mode && {comment:template.title}), content:template.content};
+        }
+        if (trackSources && entry.world && entry.uid != null) {
+          req.timeRuleSources.set(JSON.stringify([entry.world, entry.uid]), template.calendar);
         }
       }
     }
-    if (!req || req.dryRun || req.outbound) return;
-    // SillyTavern expands random epigraphs between loading a book and reporting its active entries.
-    req.timeRuleSources = new Map();
-    for (const rows of books) {
-      for (const entry of rows || []) {
-        if (!entry?.world || entry.uid == null || entry.disable || !isManagedTimeRule(entry)) continue;
-        const template = timeLocTemplates[originalTimeMode(entry)];
-        if (template) req.timeRuleSources.set(JSON.stringify([entry.world, entry.uid]), template.calendar);
-      }
-    }
-    if (!req.collectLore) return;
+    if (!trackSources || !req.collectLore) return;
     const ctx = readContext();
     const speaker = ctx.characters?.[ctx.characterId];
     const extra = ctx.extensionSettings?.world_info?.charLore?.find(row => row.name === speaker?.avatar?.replace(/\.[^.]+$/, ''))?.extraBooks || [];

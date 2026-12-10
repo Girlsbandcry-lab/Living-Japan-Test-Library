@@ -4,6 +4,7 @@ const keys = {
   destination: ['Next Location', 'Next Scene', 'Next Place', 'Destination', '下一地点', '下一地點', '下一场景', '下一場景', '转场地点', '轉場地點', '目的地'],
   time: ['Time', 'Date', '时间', '時間', '日期', '当前时间', '當前時間'],
   weather: ['Weather', '天气', '天氣', '气象', '氣象'],
+  activity: ['Activity', '活动', '活動', '当前活动', '當前活動'],
   chapter: ['No', 'Title', 'Epigraph', '回次', '标题', '標題', '题记', '題記', '题词', '題詞', '序言'],
 };
 const kindByKey = new Map(Object.entries(keys).flatMap(([kind, names]) => names.map(name => [name.toLowerCase(), kind])));
@@ -114,9 +115,20 @@ export function placeScanText(text, fields = structuredSceneFields(text)) {
   if (!fields.length) return text;
   let masked = '', cursor = 0;
   for (const field of fields) {
-    const stop = field.kind === 'time' || field.kind === 'weather' ? field.end : field.valueStart;
+    const stop = field.kind === 'location' || field.kind === 'destination' ? field.valueStart : field.end;
     masked += text.slice(cursor, field.start) + ' '.repeat(stop - field.start);
     cursor = stop;
   }
   return masked + text.slice(cursor);
+}
+
+// LJ-QUEUE-1.2-ACTIVITY: the event channel keeps the activity; other local readers keep the original offsets.
+export function maskSceneActivity(text, fields) {
+  let masked = '', cursor = 0;
+  for (const field of fields) {
+    if (field.kind !== 'activity') continue;
+    masked += text.slice(cursor,field.start) + ' '.repeat(field.end-field.start);
+    cursor = field.end;
+  }
+  return cursor ? masked + text.slice(cursor) : text;
 }

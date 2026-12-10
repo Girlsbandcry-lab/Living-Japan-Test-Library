@@ -131,7 +131,9 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
     }
     if (vocabulary) Object.assign(vocabulary,{nodes,records,keys,byPrefix,ancestry,identities});
   }
-  const adminScanner = createSmartTextScanner((entries || []).map(e => e?.text || ''),vocabulary?.keys);
+  const previousLocation = entries.at(-1)?.previousTaggedLocation;
+  const areaEntries = previousLocation ? [...entries, previousLocation] : entries;
+  const adminScanner = createSmartTextScanner(areaEntries.map(e => e?.text || ''),vocabulary?.keys);
   let possible;
   if (vocabulary) {
     possible = new Set();
@@ -159,7 +161,7 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
     const label = normalize(path.join(' ')), start = event.end - label.length;
     return start >= 0 && text.slice(start,event.end) === label && (!start || /[\s：:，,。；;（(]/u.test(text[start-1]));
   });
-  const occurrenceLists = entries.map(entry => {
+  const occurrenceLists = areaEntries.map(entry => {
     const text = normalize(entry.text), found = [], nameSpans = fullNameSpans.filter(span => span.entry === entry);
     for (const [name, ids] of names) {
       let index = text.indexOf(name);
@@ -252,6 +254,8 @@ export function createAdministrativePlaceMatcher(entries, candidates, data = {},
     return { ids, evidence: event };
   };
   const ends = [];
+  // The previous card qualifies a leaf written in the new card without becoming the current area.
+  if (previousLocation) ends[entries.length] = occurrenceLists.at(-1).reduce(advance,null);
   const isLocationBoundary = entry => entry.locationBoundary != null;
   const addressNumber = /(?:\d{1,4}|[一二三四五六七八九十百〇零]{1,5})\s*(?:丁目|番(?:地|号)?|[-‐−]\s*\d)/u;
   let context = null;

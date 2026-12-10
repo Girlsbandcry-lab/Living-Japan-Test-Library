@@ -34,6 +34,20 @@ function compiled({ keywords = [], cold = false, place } = {}) {
 const chat=(...messages)=>messages.map(mes=>({mes,is_user:false}));
 const terms = text => detectGenericVenueIntents([{text}]).map(hit=>hit.trigger);
 const ids = r=>r.diagnostics.materialPipeline.selected.map(s=>s.id);
+test('读完最近的有效优先标签就停止找泛场馆；全无标签时照常回看',()=>{
+  const older = {text:'她去商店街的咖啡馆。'};
+  const card = {text:'Weather：晴',hasPriorityTags:true};
+  for (const layer of ['IN','EX']) {
+    assert.deepEqual(detectGenericVenueIntents([card,older],{layer}),[]);
+    const fallback = detectGenericVenueIntents([{text:'她点点头。'},older],{layer});
+    assert.ok(fallback.length);
+    assert.ok(fallback.every(hit=>hit.entry === older));
+    const current = {text:'商店街中的咖啡馆',hasPriorityTags:true};
+    const hits = detectGenericVenueIntents([current,older],{layer});
+    assert.ok(hits.length);
+    assert.ok(hits.every(hit=>hit.entry === current));
+  }
+});
 test('否定长词不产生内嵌短词，多次提及各自判断，字面地点与虚拟用法分开',()=>{
   assert.deepEqual(terms('不去古书店。'),[]);
   assert.deepEqual(terms('没去过附近的那家咖啡馆；没有进美术馆。'),[]);
