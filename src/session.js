@@ -351,9 +351,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const newerPlace = wantResolvedId && request.type === 'continue' && continuedSceneHasPlace(request.chat);
     request.semanticParentDestination = parentFallback && !newerPlace ? request.fastSemanticResult.resolvedPlacePath : '';
     const parentAlreadySelected = !ids.length && places.placeMatchDiagnostics?.activeAdministrativeContext?.id === wantResolvedId;
-    const needsFocus = parentFallback ? !parentAlreadySelected && !(ids.length === 1 && ids[0] === wantResolvedId) :
-      !ids.length || (!ids.includes(wantResolvedId) && places.placeMatchDiagnostics?.selectedEntry?.source !== 'current_user');
-    if (wantResolvedId && !newerPlace && (needsFocus || (mapPlaceId && !ids.includes(mapPlaceId)))) {
+    const alreadySelected = (ids.length === 1 && ids[0] === wantResolvedId) || (parentFallback && parentAlreadySelected);
+    if (wantResolvedId && !newerPlace && !alreadySelected) {
       places = await preparePlaceRequest(
         request.type,
         settings,
