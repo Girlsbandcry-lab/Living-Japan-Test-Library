@@ -15,7 +15,7 @@ test('九种任务都可见身份和单份固定格式，每个内置材料宏�
       if (!spec.floorSlots?.includes(tag)) assert.ok(spec.text.includes('{{'+slotName(tag)+'}}'),key+' '+tag);
     }
     assert.deepEqual(missingTaskSlots(spec,spec.text),[]);
-    const [system,...rest] = buildTaskMessages({settings:{},taskKey:key,slots:{}});
+    const [system,...rest] = buildTaskMessages({settings:{peerQuotaScene:'auto'},taskKey:key,slots:{}});
     assert.equal(system.content.split(spec.format).length,2,key);
     assert.doesNotMatch(system.content,/戏外任务助手|\{\{[^{}]+\}\}/u,key);
     assert.deepEqual(rest,[],key);

@@ -818,7 +818,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       const streetLocked = isPeerQuotaLocked(item.id,index);
       const locked = streetLocked || (isAdultPeerCategory(item.id,index) && adultLocked);
       const shownVal = locked ? 0 : (quotaDrafts.has(item.id) ? quotaDrafts.get(item.id) : configuredFor(item.id));
-      const edited = !locked && Number(shownVal) !== baselineFor(item.id);
+      const edited = !locked && (quotas.peerQuotaScene === 'auto'
+        ? quotaDrafts.has(item.id) || Object.hasOwn(quotas.peerPlaceQuotas,item.id)
+        : Number(shownVal) !== baselineFor(item.id));
       const lockTip = streetLocked ? ' title="街边随机抽取固定为 0，可手动指定地点"' :
         locked ? ' title="已在上方「周边与下辖地点展开 → 成人场所」设为不出现（生效 0 个）"' : '';
       return `<div class="lj-peer-quota-control"><label class="${edited ? 'has-quota-edit' : ''}"${lockTip}><input type="number" min="0" max="20" step="1" inputmode="numeric" data-peer-place-quota="${esc(item.id)}" value="${esc(shownVal)}"${locked ? ' disabled' : ''} aria-label="${esc(item.label)}附近名额"><span>个</span></label></div>`;
@@ -850,12 +852,16 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const config = settings();
     const peerMode = config.peerSelectionMode;
     const scene = peerScenes.find(([id])=>id===config.peerQuotaScene)?.[1] || config.peerQuotaProfiles.find(p=>p.id===config.peerQuotaScene)?.name;
+    const autoScene = config.peerQuotaScene === 'auto';
+    const quotaHelp = autoScene
+      ? '轻语义顺带选景，关闭或没选到时用日常街景。下方显示日常名额，手调值对每轮自动选景都生效。'
+      : '数字是各分类的名额上限，填 0 就不出现。内置剧情预设让同一大类、中类共用名额，优先选符合场景的常见场所。';
     return `<details class="lj-settings-fold-card lj-quota-group" data-settings-card="quotas" ${cardOpen.quotas ? 'open' : ''}>` +
-      `<summary class="lj-settings-fold-summary" data-place-category-mode="introductions"><span class="lj-fold-title"><strong>附近与下辖地点分类名额</strong><small>各分类数字仅代表该场景下的最大出现名额（0＝完全不出现）；昼夜自动权重开启时会按故事时刻优先当班与 24h 场所</small></span><span class="lj-fold-badge">${esc(scene)} · ${peerMode === 'redraw' ? '每轮重抽' : '固定名单'}</span></summary>` +
+      `<summary class="lj-settings-fold-summary" data-place-category-mode="introductions"><span class="lj-fold-title"><strong>附近与下辖地点分类名额</strong><small>${quotaHelp}</small></span><span class="lj-fold-badge" title="${esc(scene)}">${esc(autoScene ? '自动随剧情' : scene)} · ${peerMode === 'redraw' ? '每轮重抽' : '固定名单'}</span></summary>` +
       `<div class="lj-map-point-settings lj-peer-quota-mode" data-cat-panel="quotas">` + quotaSceneControls(config,esc) +
       `<div class="lj-map-point-search"><label class="lj-quota-mode-inline">抽取方式<select data-settings-common="peerSelectionMode"><option value="fixed" ${peerMode !== 'redraw' ? 'selected' : ''}>固定名单</option><option value="redraw" ${peerMode === 'redraw' ? 'selected' : ''}>每轮重新抽</option></select></label><input type="search" data-cat-card="quotas" data-quota-card-search value="${esc(quotaCard.query)}" placeholder="搜索要调整名额的地点分类" autocomplete="off">${mapPointButton('清空', `data-cat-card="quotas" data-clear-ready="true" data-map-point-clear-search${quotaCard.query ? '' : ' hidden'}`)}</div>` +
       `<div data-cat-browser="quotas">${renderCategoryBrowser('quotas', visibility)}</div>` +
-      `<p class="lj-map-point-note">收藏的地点优先。暖铜色圆点表示这项名额与当前方案不同。</p>` +
+      `<p class="lj-map-point-note">收藏的地点优先。暖铜色圆点表示这项名额已手动调整。</p>` +
       `</div></details>`;
   }
 
@@ -1632,7 +1638,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   function trackPeerQuota(input){
     const id=input.dataset.peerPlaceQuota;
     const current=settings();
-    const sameAsSaved=input.value!=='' && input.valueAsNumber===configuredForId(current,id);
+    const explicit = current.peerQuotaScene !== 'auto' || Object.hasOwn(current.peerPlaceQuotas,id);
+    const sameAsSaved=explicit && input.value!=='' && input.valueAsNumber===configuredForId(current,id);
     const replacingValue=writingPeerQuota?.id===id && writingPeerQuota.value!==input.valueAsNumber;
     if(sameAsSaved && !replacingValue) quotaDrafts.delete(id);
     else quotaDrafts.set(id,input.value);
@@ -1755,7 +1762,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       if (input.value !== '') input.value = clampPlaceCount(input.value,20);
       trackPeerQuota(input);
       const cur = settings();
-      input.closest('label')?.classList.toggle('has-quota-edit',input.value !== '' && input.valueAsNumber !== baselineForId(cur,input.dataset.peerPlaceQuota));
+      input.closest('label')?.classList.toggle('has-quota-edit',input.value !== '' && (cur.peerQuotaScene === 'auto' || input.valueAsNumber !== baselineForId(cur,input.dataset.peerPlaceQuota)));
       syncSaveBar();
       return;
     }

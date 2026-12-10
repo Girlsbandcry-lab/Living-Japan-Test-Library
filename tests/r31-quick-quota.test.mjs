@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runLayoutCheck, systemBrowser } from './helpers/browser-layouts.mjs';
 import { quickScenePatch } from '../src/quick-controls.js';
-import { editQuotaProfile, normalizePeerScenes } from '../src/peer-quota-profiles.js';
+import { configuredQuota, editQuotaProfile, normalizePeerScenes } from '../src/peer-quota-profiles.js';
+import { quotaGroupControls, quotaSceneControls } from '../ui/peer-quota-controls.js';
 
 const category = 'in.dining.noodles';
 const daily = { ...normalizePeerScenes({}), peerPlaceQuotas: { [category]: 4 }, peerUniformQuota: 7 };
@@ -27,13 +28,24 @@ test('quick controls restore both scenes’ adjustments and include the open set
   assert.deepEqual(quickScenePatch(deleted, 'personal:studio'), {});
 });
 
+test('自动档按日常数值手动锁定细类后仍能恢复默认，切到手动档保留这项修改',()=>{
+  const auto={...daily,...quickScenePatch(daily,'auto')};
+  const amount=configuredQuota(auto, category);
+  const selected={...auto,peerPlaceQuotas:{[category]:amount}};
+  assert.match(quotaSceneControls(selected,String),/value="auto" selected>自动随剧情切换（轻语义辅助）/);
+  assert.match(quotaGroupControls({id:'sample',categoryIds:[category]},selected,String),/data-quota-restore="sample"/);
+  const manual={...selected,...quickScenePatch(selected,'school')};
+  assert.equal(manual.peerSceneOverrides.auto[category],amount);
+  assert.equal(quickScenePatch(manual,'auto').peerPlaceQuotas[category],amount);
+});
+
 test('a legacy save without an explicit scene keeps its manual daily quota after switching', () => {
   const first = quickScenePatch({ peerPlaceQuotas: { [category]: 12 } }, 'night');
   assert.deepEqual(first.peerSceneOverrides.daily, { [category]: 12 });
   assert.deepEqual(quickScenePatch(first, 'daily').peerPlaceQuotas, { [category]: 12 });
 });
 
-test('host and panel controls follow the stored wrapper, eight scenes, and edits to personal profiles', systemBrowser, async t => {
+test('host and panel controls follow the stored wrapper, automatic and manual scenes, and edits to personal profiles', systemBrowser, async t => {
   const imports = `
     import { mountQuickControls } from '/src/quick-controls.js';
     import { editQuotaProfile, normalizePeerScenes } from '/src/peer-quota-profiles.js';
@@ -79,7 +91,17 @@ test('host and panel controls follow the stored wrapper, eight scenes, and edits
     await savedClick(document.activeElement);
     for (const el of both) check(el.querySelector('[data-wrapper-mode=background]').getAttribute('aria-checked') === 'true', 'panel to host');
     const select = el => el.querySelector('select[aria-label="周边倾向"]');
-    for (const el of both) check(select(el).options.length === 8 && select(el).querySelector('optgroup').label === '内置场景', 'eight built-ins');
+    for (const el of both) {
+      const auto = select(el).querySelector('option[value="auto"]');
+      check(auto?.textContent === '自动随剧情切换（轻语义辅助）' && auto.closest('optgroup').label === '内置场景','automatic scene available');
+    }
+    select(host).value = 'auto';
+    select(host).dispatchEvent(new Event('change',{bubbles:true}));
+    await Promise.resolve();
+    for (const el of both) check(select(el).value === 'auto','both menus retain automatic mode');
+    select(panel).value = 'daily';
+    select(panel).dispatchEvent(new Event('change',{bubbles:true}));
+    await Promise.resolve();
     const editProfile = async (action, name) => store.update(draft => {
       const raw = draft.livingJapanSettings || {};
       draft.livingJapanSettings = editQuotaProfile({...raw, ...normalizePeerScenes(raw)}, action, 'test-route', name);

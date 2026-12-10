@@ -537,7 +537,7 @@ const groups = {
       "主开关关掉时旁边的子项会自动置灰防空调；底部「成人场所」统一由一处三档下拉总控（不出现／18:00–05:00 夜间自动放开并提权／全天允许），与下方分类名额实时联动。",
       {tab:'favorites',open:'expansion',fallbackTarget:'[data-settings-card="expansion"] > summary'}),
     step('settings',['[data-quota-field="peerQuotaScene"]','[data-quota-manager]','[data-place-category-mode="introductions"]'],"场景倾向与个人配额方案管理",
-      "内置日常、逛街餐饮、校园通勤等 8 套周边场景方案，切换就能成套改写各类邻店带出几个；点「方案管理…」还能把调顺手的配额另存为个人方案。",
+      "可以手选日常街景、逛街与美食等方案，也可以选「自动随剧情切换」。轻语义在原来那次请求里一并选景，没有结果时用日常街景。点「方案管理…」可另存个人方案。",
       "在小山雀右键菜单或顶栏快捷菜单里改「周边倾向」，切的就是这里的同一套方案。",
       {tab:'favorites',open:'quotas',fallbackTarget:'[data-place-category-mode="introductions"]'}),
     step('settings','[data-peer-place-quota]',"单类附近与下辖名额微调 · 暖铜色圆点标记",

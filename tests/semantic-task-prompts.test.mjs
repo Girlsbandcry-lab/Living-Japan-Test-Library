@@ -5,7 +5,7 @@ import { createBaselineEngine } from '../src/baseline.js';
 import { createSession } from '../src/session.js';
 import { createPreSendFastSemanticController } from '../src/cast-sub-api-runtime.js';
 import { expandPaceRule } from '../src/cast-story-period.js';
-import { FAST_SEMANTIC_FORMAT, normalizeTaskSystemPrompts, TASK_SYSTEM_PROMPTS, taskSystemPrompt } from '../src/task-system-prompts.js';
+import { fastSemanticFormat, normalizeTaskSystemPrompts, TASK_SYSTEM_PROMPTS, taskSystemPrompt } from '../src/task-system-prompts.js';
 
 test('编辑清单与可运行默认分开，旧自动选址的三份设置可读且经其他模式保存仍保留', () => {
   const oldKeys = ['autoAreas','autoSubzones','autoPlaces'];
@@ -86,7 +86,7 @@ test('轻档与旧重档设置实际均发轻档提示，恢复后使用当前�
   const expanded = expandPaceRule(TASK_SYSTEM_PROMPTS.timePlaceLight.text.split('\n').filter(line=>!line.startsWith('{{') || line==='{{时间切片与场外步频口径}}').join('\n'),{});
   for (const payload of [await received('light',{}), await received('global',{timePlaceGlobal:'私存重档'})]) assert.ok(payload.includes(expanded));
   for (const payload of [light,heavy]) {
-    assert.ok(payload.includes(FAST_SEMANTIC_FORMAT));
+    assert.ok(payload.includes(fastSemanticFormat({})));
     assert.match(payload,/3 时间切片/u);
     assert.doesNotMatch(payload,/\{\{时间切片与场外步频口径\}\}/u);
   }

@@ -253,6 +253,7 @@ export function mountQuickControls(menu, {
     }
     visibleScene = displayed('peerQuotaScene', settings.peerQuotaScene);
     select.value = visibleScene;
+    select.title = select.selectedOptions[0]?.textContent || '';
     const overrides = visibleScene === settings.peerQuotaScene ? settings.peerPlaceQuotas : settings.peerSceneOverrides[visibleScene];
     dot.hidden = !Object.keys(overrides || {}).length;
   }

@@ -5,7 +5,7 @@
 import { DEFAULT_PEER_PLACE_QUOTA, introducedPlaceIds, normalizePeerPlaceQuotas, peerPlaceCategoryId } from './peer-place-selection.js';
 import { canonicalPlaceTypeNode, resolveCanonicalTypeId } from './place-taxonomy-v3.js';
 import {pointSpatialType,pointTypeIndex} from './metro-point-categories.js';
-import { effectivePeerQuota, isAdultPeerCategory, isPeerQuotaLocked, peerQuotaOwner } from './peer-quota-profiles.js';
+import { effectivePeerQuota, isAdultPeerCategory, isPeerQuotaLocked, peerQuotaOwner, peerSceneSampling } from './peer-quota-profiles.js';
 import { placeIntroduction } from './place-metadata.js';
 import { chainPlaceIdentity } from './chain-place-names.js';
 import { isFavoritePlace, normalizeFavoritePlaceIds } from './place-favorites.js';
@@ -335,8 +335,15 @@ export function categoryTimeOfDayDelta(categoryId, timeInput) {
   return outsideGap <= 90 ? 4 : 6;
 }
 
-function drawSubset(rows, limit, random) {
+function drawSubset(rows, limit, random, weights) {
   if (rows.length <= limit) return rows;
+  // Exponential races sample a fixed-size set without replacement. Existing rank tiers always win first.
+  if (weights && rows.some(row=>weights.get(row.id) > 1)) {
+    const tickets = rows.map(row=>({row,score:-Math.log1p(-random()) / weights.get(row.id)}));
+    tickets.sort((a,b)=>a.score-b.score);
+    const keep = new Set(tickets.slice(0,limit).map(ticket=>ticket.row.id));
+    return rows.filter(row=>keep.has(row.id));
+  }
   const shuffled = [...rows];
   for (let i = 0; i < limit; i++) {
     const at = i + Math.floor(random() * (shuffled.length - i));
@@ -421,7 +428,8 @@ export function selectContextualPeerPlaces(rows, {
     ? storyTimeSlot(storyState)
     : null;
   const slotToken = slot !== null ? `slot:${slot}` : null;
-  const ranks = new Map(), poolRanks = new Map();
+  const sampling = peerSceneSampling(settings,typeIndex,{internalLimit,ignoreCategoryQuotas,usedByCategory});
+  const ranks = new Map(), poolRanks = new Map(), weights = new Map();
   for (const { row, marked, summary, copy, category, type } of records) {
     const baseRank = marked ? (summary ? 0 : 1) : !summary ? 4 : copy && copies.get(copy) > 1 ? 3 : 2;
     const id = peerQuotaOwner(quotaSettings,category,typeIndex);
@@ -444,6 +452,7 @@ export function selectContextualPeerPlaces(rows, {
         ? (primaryBoost ? (baseRank <= 2 ? baseRank : baseRank + 2) : (baseRank <= 1 ? baseRank + 3 : baseRank + 5))
         : baseRank;
     }
+    weights.set(row.id, sampling?.weight(category) || 1);
     ranks.set(row.id, baseRank);
     poolRanks.set(row.id, poolRank);
     if (!categories.has(id)) categories.set(id, []);
@@ -459,29 +468,46 @@ export function selectContextualPeerPlaces(rows, {
     candidateIds: candidates.map(row => row.id),
     favoriteIds: candidates.filter(row => ranks.get(row.id) < 2).map(row => row.id),
   }));
-  if (capacityOnly) return groups.reduce((total, group) => total + Math.min(group.quota, group.candidateIds.length), 0);
-  const boostKey = boosted?.size ? [...boosted].sort() : null;
-  const secBoostKey = secondaryBoosted?.size ? [...secondaryBoosted].sort() : null;
+  const pools = new Map();
+  for (const group of groups) for (const id of sampling?.poolPath(group.categoryId) || []) {
+    if (!pools.has(id)) pools.set(id,{id,level:typeIndex.byId.get(id).level,groups:[]});
+    pools.get(id).groups.push(group.categoryId);
+  }
+  // First share the middle folder, then the root, including places attached to a folder directly.
+  const orderedPools = [...pools.values()].sort((a,b)=>b.level-a.level);
+  for (const pool of orderedPools) pool.remaining = sampling.remaining(pool.id);
+  function applyPools(selected,draw) {
+    for (const pool of orderedPools) {
+      const available = pool.groups.flatMap(id=>selected.get(id));
+      if (available.length <= pool.remaining) continue;
+      const admitted = new Set(draw(available,pool.remaining));
+      for (const id of pool.groups) selected.set(id,selected.get(id).filter(row=>admitted.has(row)));
+    }
+    return [...selected.values()].flat();
+  }
+  const capacityRows = new Map(groups.map(g=>[g.categoryId,g.candidateIds.slice(0,g.quota)]));
+  const capacity = applyPools(capacityRows,(ids,limit)=>ids.slice(0,limit)).length;
+  if (capacityOnly) return capacity;
   const groupTuple = groups.map(group => [group.categoryId, group.quota,
-    group.candidateIds.map(id => [id, ranks.get(id)]).sort(([a], [b]) => a.localeCompare(b)),
+    group.candidateIds.map(id => [id, ranks.get(id),poolRanks.get(id),weights.get(id)]).sort(([a], [b]) => a.localeCompare(b)),
+    sampling?.poolPath(group.categoryId).map(id=>[id,sampling.remaining(id)]),
   ]).sort(([a], [b]) => a.localeCompare(b));
-  const key = JSON.stringify((slotToken || secBoostKey)
-    ? [totalLimit, boostKey, secBoostKey, slotToken, groupTuple]
-    : [totalLimit, boostKey, groupTuple]);
+  const key = JSON.stringify([totalLimit,sampling?.scene,slotToken,groupTuple]);
   function rankedDraw(candidates, limit, rankMap = ranks) {
     const selected = [];
     const tiers = [...new Set(candidates.map(row => rankMap.get(row.id)))].sort((a, b) => a - b);
     for (const rank of tiers) {
       if (selected.length >= limit) break;
-      selected.push(...drawSubset(candidates.filter(row => rankMap.get(row.id) === rank), limit - selected.length, random));
+      selected.push(...drawSubset(candidates.filter(row => rankMap.get(row.id) === rank), limit - selected.length, random, sampling ? weights : null));
     }
     return selected;
   }
   let chosen = cache.key === key ? cache.chosen : cache.prediction?.key === key ? cache.prediction.chosen : null;
   if (!chosen) {
-    const chosenByType = groups.map(group => rankedDraw(categories.get(group.categoryId), group.quota, ranks));
-    const retained = new Set(rankedDraw(chosenByType.flat(), totalLimit, poolRanks).map(row => row.id));
-    chosen = Object.fromEntries(groups.map((group, index) => [group.categoryId, chosenByType[index].map(row => row.id).filter(id => retained.has(id))]));
+    const chosenByType = new Map(groups.map(group => [group.categoryId,rankedDraw(categories.get(group.categoryId), group.quota)]));
+    const available = applyPools(chosenByType,(entries,limit)=>rankedDraw(entries,limit,poolRanks));
+    const retained = new Set(rankedDraw(available, totalLimit, poolRanks).map(row => row.id));
+    chosen = Object.fromEntries([...chosenByType].map(([id,rows])=>[id,rows.map(row => row.id).filter(key => retained.has(key))]));
   }
   cache.key = key;
   cache.chosen = chosen;
@@ -490,6 +516,7 @@ export function selectContextualPeerPlaces(rows, {
     candidateIds,
     adultIds,
     unintroducedIds,
+    capacity,
     rows: Object.values(chosen).flat().sort((a, b) => poolRanks.get(a) - poolRanks.get(b) || ranks.get(a) - ranks.get(b)).map(id => byId.get(id)),
     groups: groups.map(group => ({ ...group, selectedIds: [...chosen[group.categoryId]] })),
   };

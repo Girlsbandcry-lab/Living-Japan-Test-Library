@@ -92,7 +92,8 @@ function taskSections(info, excerpt) {
 
 // LJ-4.1-TASK-FRAME: visible rules, selected data, side chat and command share one request layout.
 export function buildTaskMessages({settings, taskKey, instructions, slots = {}, materials = [], history = [], command = '', latestQuestion = '', includeStory = false}) {
-  const spec = TASK_SYSTEM_PROMPTS[taskKey];
+  const template = TASK_SYSTEM_PROMPTS[taskKey];
+  const spec = template?.formatFor ? {...template,format:template.formatFor(settings)} : template;
   let rule = stripEjsTemplates(instructions ?? taskSystemPrompt(settings,taskKey));
   if (spec?.inlineRequired?.includes('时间切片与场外步频口径')) {
     const pace = '{{时间切片与场外步频口径}}';

@@ -293,3 +293,48 @@ test('收到了结束标记却没有可用字段时回到本地；旧格式的�
   assert.equal(actual.status,'no_change');
   assert.ok(actual.augmentedChat);
 });
+
+test('自动档在同轮准备和正文展开用同一场景，下一楼与离线预览各自回退', async t=>{
+  let responseScene = 'night';
+  const wire = [], reads = [], runs = [];
+  const saved = engine.normalizeSettings({...settings,peerQuotaScene:'auto',preSendSemanticTrigger:'always',
+    peerPlaceQuotas:{'in.dining':2},peerSceneOverrides:{night:{'in.dining':7,'in.drinking':4},daily:{'in.drinking':1}}});
+  const observedEngine = {...engine,runEngine(chat,config,options){
+    runs.push([config.peerQuotaScene,config.peerPlaceQuotas]);
+    return engine.runEngine(chat,config,options);
+  }};
+  const host = await sessionHost(t,{customSender:request=>{
+    wire.push(request.messages);
+    return packet('折算天气: 无'+(responseScene ? '\n场景倾向: '+responseScene : ''));
+  }},{selectedSettings:saved,placeEngine:observedEngine,prepareRequest:async(chat,config,options)=>{
+    reads.push([config.peerQuotaScene,config.peerPlaceQuotas]);
+    return prepare.prepareRequest(chat,config,options);
+  }});
+  const original = structuredClone(saved);
+  const {ctx,session,emit,macro} = host;
+  async function send(text) {
+    await emit('GENERATION_STARTED','normal',{},false);
+    await emit('GENERATION_AFTER_COMMANDS','normal',{},false);
+    ctx.chat.push(player(text));
+    await emit('MESSAGE_SENT',ctx.chat.length-1);
+    const prompt=[{role:'system',content:macro()},{role:'user',content:text}];
+    await emit('GENERATE_AFTER_DATA',{prompt},false);
+    await emit('CHAT_COMPLETION_SETTINGS_READY',{messages:structuredClone(prompt)});
+    return session.runtime.getLastDiagnostics();
+  }
+  const chosen=await send('我们下楼去喝一杯。');
+  assert.deepEqual(chosen.peerSceneSelection,{scene:'night',source:'semantic'});
+  assert.deepEqual(reads.at(-1),['night',{'in.dining':2,'in.drinking':4}]);
+  assert.deepEqual(runs.at(-1),reads.at(-1));
+  assert.equal(wire.length,1);
+  responseScene='';
+  ctx.chat.push(ai(card));
+  const missing=await send('我们再往前走。');
+  assert.deepEqual(missing.peerSceneSelection,{scene:'daily',source:'fallback'});
+  assert.deepEqual(reads.at(-1),['daily',{'in.dining':2,'in.drinking':1}]);
+  assert.deepEqual(runs.at(-1),reads.at(-1));
+  await session.preview();
+  assert.deepEqual(runs.at(-1),reads.at(-1));
+  assert.equal(wire.length,2);
+  assert.deepEqual(saved,original);
+});

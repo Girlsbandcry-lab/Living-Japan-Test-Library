@@ -15,7 +15,7 @@ export function editableGroupCategoryIds(categoryIds, value,index) {
 export function quotaGroupControls(group,value,esc,index) {
   const editableIds = editableGroupCategoryIds(group.categoryIds,value,index);
   if (!editableIds.length) return '';
-  const changed = editableIds.some(id => value.peerPlaceQuotas[id] !== undefined && value.peerPlaceQuotas[id] !== defaultAdultModeQuota(value,id,index));
+  const changed = editableIds.some(id => value.peerPlaceQuotas[id] !== undefined && (value.peerQuotaScene === 'auto' || value.peerPlaceQuotas[id] !== defaultAdultModeQuota(value,id,index)));
   const gid=esc(group.id);
   return '<div class="lj-quota-batch">'+(changed?'<button type="button" class="lj-quota-quiet" data-quota-restore="'+gid+'">恢复默认</button>':'')+
     '<label>本组设为<input type="number" min="0" max="20" step="1" data-quota-group="'+gid+'" aria-label="本组名额"></label><button type="button" class="lj-button" data-quota-apply="'+gid+'">应用</button></div>';

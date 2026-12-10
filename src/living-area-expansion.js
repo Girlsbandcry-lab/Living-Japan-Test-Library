@@ -4,7 +4,7 @@ import { expandInternalPlaces, logicalRelatives, isAreaBoundary, isSpatialShell,
 import { placeReferenceCategory, placeReferenceType, placeIntroduction } from './place-metadata.js';
 import {pointSpatialType,pointTypeIndex} from './metro-point-categories.js';
 import { introducedPlaceIds, peerPlaceCategoryId } from './peer-place-selection.js';
-import { ADULT_BOOST_CATEGORIES, effectivePeerQuota, peerQuotaOwner, isAdultPeerCategory, isNightAdultWindow } from './peer-quota-profiles.js';
+import { ADULT_BOOST_CATEGORIES, effectivePeerQuota, peerQuotaOwner, peerSceneSampling, isAdultPeerCategory, isNightAdultWindow } from './peer-quota-profiles.js';
 import { selectContextualPeerPlaces, storyTimeBand } from './peer-time-weights.js';
 import { isFavoritePlace } from './place-favorites.js';
 import { isHiddenPlace, normalizeHiddenPlaceIds } from './place-hidden.js';
@@ -197,11 +197,12 @@ export function placeListPolicy(data,settings,textOverrides,saved,storyState) {
   }
   const stemCache = new Map();
   function contained(rows, venueFor, names = new Map(), {surroundings = [], internalLimit, usedByCategory} = {}) {
+    const sampling = peerSceneSampling(settings,typeIndex,{internalLimit,usedByCategory});
     function priority(row) {
       const type = pointSpatialType(row,typeIndex)?.id || peerPlaceCategoryId(row);
       const owner = peerQuotaOwner(settings,type,typeIndex);
       const quota = effectivePeerQuota(settings,owner,internalLimit,quotaOpts);
-      if (isHiddenPlace(row,hidden,data) || quota <= (usedByCategory?.get(owner) || 0)) return -1;
+      if (isHiddenPlace(row,hidden,data) || quota <= (usedByCategory?.get(owner) || 0) || sampling?.poolPath(owner).some(id=>!sampling.remaining(id))) return -1;
       return (settings.placeExpansion?.onlyIntroducedOrFavorite && introduced(row) ? 4 : 0)
         + (isFavoritePlace(row,favorites,data) ? 2 : 0) + (placeIntroduction(row,data).trim() ? 1 : 0);
     }
@@ -357,7 +358,7 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
       info.filteredByIntroducedOnly+=selected.unintroducedIds.length;info.adultFiltered+=selected.adultIds.length;
       info.eligibleCount+=selected.candidateIds.length-selected.unintroducedIds.length;
       if (!ignoreCategoryQuotas) {
-        info.categoryQuotaFiltered += selected.groups.reduce((sum, g) => sum + Math.max(0, g.candidateIds.length - g.quota), 0);
+        info.categoryQuotaFiltered += selected.candidateIds.length - selected.unintroducedIds.length - selected.capacity;
       }
       for (const row of selected.rows) {
         info.selectedIds.push(row.id);reserved.add(row.id);

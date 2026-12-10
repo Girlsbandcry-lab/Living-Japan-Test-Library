@@ -2,6 +2,7 @@ import {readSwipeExtra} from './cast-timeline.js';
 import {captureFloorTicket, capturePostReplyFloorTicket, capturePreSendFloorTicket, currentChatKey, floorTicketReason, samePostReplyText} from './sub-api-floor-ticket.js';
 import {resolvePostReplyWorldContext} from './post-reply-world-context.js';
 import { buildPreSendMessages, hasEstablishedTimeLoc, managedSceneChat, semanticCue, semanticFloorContext, semanticPlayerInput } from './pre-send-semantic.js';
+import { peerSceneChoices, peerSceneFromCode } from './peer-scene-choice.js';
 import { normalizedPreSendMode } from './work-calendar.js';
 import { explicitSceneDirections, maskGeoComments } from './traffic-comment.js';
 export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task-system-prompts.js';
@@ -63,7 +64,7 @@ function reasoningErrorCode(error) {
   return ['reasoning_exhausted','reasoning_only'].includes(error?.code) ? error.code : '';
 }
 
-export function parseFastSemanticReply(rawText) {
+export function parseFastSemanticReply(rawText,sceneChoices = []) {
   const cleaned = stripReasoningBlocks(String(rawText ?? ''));
   if (!cleaned) {
     return { ok: false, reason: 'empty', placePath: '', resolvedTime: '', resolvedWeather: '' };
@@ -76,6 +77,7 @@ export function parseFastSemanticReply(rawText) {
 
   const result = {ok:true,reason:'ok',placePath:'',resolvedTime:'',resolvedWeather:'',eventName:'',paceSignal:'',hasWeatherDecision:false};
   let hasRecognizedField = false;
+  const chosenScenes = new Set();
 
   for (const rawLine of body.split(/\r?\n/u)) {
     const line = /^\s*[-*•]?\s*([^:：]+?)\s*[:：]\s*(.*?)\s*$/u.exec(rawLine);
@@ -91,6 +93,10 @@ export function parseFastSemanticReply(rawText) {
     else if (/^(跨度|跨度信号|时间跨度信号|时间跨度|(?:pace|span)_?signal)$/iu.test(key)) {
       result.paceSignal = castPaceSignal(value);
       if (!result.paceSignal) continue;
+    } else if (key === '景' || key === '场景倾向') {
+      const scene = peerSceneFromCode(sceneChoices,value);
+      if (!scene) continue;
+      chosenScenes.add(scene);
     } else if (key === '本轮与主角互动') {
       const kinds = {碰面:'meet',通联:'contact',重逢:'reunion'};
       const interactions = value.split(/[、，,；;]/u).flatMap(item => {
@@ -101,6 +107,7 @@ export function parseFastSemanticReply(rawText) {
     } else continue;
     hasRecognizedField = true;
   }
+  if (chosenScenes.size === 1) [result.peerQuotaScene] = chosenScenes;
   return hasRecognizedField ? result : {...result,ok:false,reason:'no_valid_fields'};
 }
 
@@ -681,7 +688,7 @@ export function createSubApiCastExtractor({
 
 function applySceneCalibration(view,record,latencyMs,cached = false) {
   const {semanticLines,sceneHint,preSendPace,castInteractions,...facts} = record;
-  const applied = Boolean(semanticLines.length || sceneHint.eventIds?.length);
+  const applied = Boolean(semanticLines.length || sceneHint.eventIds?.length || facts.peerQuotaScene);
   const status = applied ? 'applied' : 'no_change';
   return {...facts,status,latencyMs,...(cached ? {cached:true} : {}),...(preSendPace ? {preSendPace} : {}),
     ...(castInteractions ? {castInteractions} : {}),...view(semanticLines,sceneHint),diagnostics:{...facts,applied,status:cached ? 'cached_'+status : status,latencyMs}};
@@ -878,6 +885,8 @@ export function createPreSendFastSemanticController({
     }
     const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar});
     const sliceMode = sliceModeOf(settings);
+    const sceneChoices = peerSceneChoices(settings);
+    const sceneMenuKey = JSON.stringify(sceneChoices);
     const cacheKey = JSON.stringify([ticket.chatId,ticket.owner, userIdx, slotResolved.binding, semanticUserText, comments, mapPlaceId,
       settings.currentUserBoundary, excluded, sliceMode, freeCalendar, engine?.data?.boardId, floors]);
     if (retry) {
@@ -889,7 +898,12 @@ export function createPreSendFastSemanticController({
         return {status:'cache_miss',...view(),diagnostics:lastRunDiagnostics};
       }
       rememberSentence(cacheKey, c);
-      const cachedHit = applySceneCalibration(view,c.record,0,true);
+      let record = c.record;
+      if (record.peerQuotaScene && c.sceneMenuKey !== sceneMenuKey) {
+        record = {...record};
+        delete record.peerQuotaScene;
+      }
+      const cachedHit = applySceneCalibration(view,record,0,true);
       lastRunDiagnostics = cachedHit.diagnostics;
       return cachedHit;
     }
@@ -945,7 +959,7 @@ export function createPreSendFastSemanticController({
         if (abortController.signal.aborted || targetProblem()) return {status:'aborted'};
 
         const messages = buildPreSendMessages({settings,freeCalendar,originalInput:semanticUserText,progressionInput,
-            castState,floors,castNotes:cast.text,world:{...world,setting,space}});
+            castState,floors,castNotes:cast.text,sceneChoices,world:{...world,setting,space}});
         attemptedRequest = true;
         const apiRes = await sendSubApiRequest({context:getContext,config:slotResolved.config,apiKey:slotResolved.apiKey,messages,
           requireEndMarker: true,
@@ -956,7 +970,7 @@ export function createPreSendFastSemanticController({
 
         if (abortController.signal.aborted || targetProblem()) return {status:'aborted'};
 
-        const parsed = parseFastSemanticReply(apiRes.text);
+        const parsed = parseFastSemanticReply(apiRes.text,sceneChoices);
         if (!parsed.ok) {
           return { status: 'invalid_format', reason: parsed.reason };
         }
@@ -984,11 +998,12 @@ export function createPreSendFastSemanticController({
           ...(eventIds?.length ? {eventIds} : {})};
         const record = {semanticLines,sceneHint,resolvedPlaceId,resolvedPlacePath,resolvedTime,
           resolvedWeather,candidateCount:candidates.length,
+          ...(parsed.peerQuotaScene ? {peerQuotaScene:parsed.peerQuotaScene} : {}),
           ...(hit?.parentFallback ? {parentFallback:true,verifiedParentPath:hit.verifiedParentPath} : {}),
           ...(eventIds?.length ? {resolvedEvent:parsed.eventName} : {}),
           ...(settings.castSourceMode === 'sub_api' && settings.castTrackingEnabled !== false && parsed.castInteractions ? {castInteractions:parsed.castInteractions} : {}),
           ...(parsed.paceSignal ? {preSendPace:{paceSignal:parsed.paceSignal,sliceMode}} : {})};
-        rememberSentence(cacheKey,{record,input:userText,progressionInput});
+        rememberSentence(cacheKey,{record,input:userText,progressionInput,sceneMenuKey});
         return applySceneCalibration(view,record,Math.max(1,Date.now()-startedAt));
       } catch (err) {
         if (err?.name === 'TimeoutError') return { status: 'timeout' };

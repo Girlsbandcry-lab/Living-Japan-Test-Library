@@ -55,6 +55,7 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
     const current = settings();
     const value = drafts.get(active) ?? taskSystemPrompt(current, active);
     const spec = TASK_SYSTEM_PROMPTS[active];
+    const format = spec.formatFor?.(current) ?? spec.format;
     const slots = spec.slots || [];
     const chips = [
       ...(spec.inlineRequired || []).map(name=>`<button type="button" data-task-prompt-inline="${esc(name)}" title="插入 {{${esc(name)}}}">${esc(name)}</button>`),
@@ -84,7 +85,7 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
       ${active === 'castExtract' ? '<label class="lj-wrapper-field"><span>场外生活的玩家偏好（可选）</span><textarea rows="2" data-cast-life-preference>'+esc(lifeDraft ?? current.castLifePreference ?? '')+'</textarea></label>' : ''}
       ${chips ? `<div class="lj-task-slot-chips" role="group" aria-label="插入宏"><span>插入宏</span>${chips}</div>` : ''}
       <label class="lj-wrapper-field"><span>任务思路与写作规则</span><textarea rows="8" data-task-prompt-text aria-describedby="lj-task-slot-note">${esc(value)}</textarea></label>
-      <label class="lj-wrapper-field"><span>输出格式底壳（只读）</span><textarea readonly rows="${Math.min(6,Math.max(2,spec.format.split('\n').length))}" data-task-prompt-format aria-label="固定输出格式">${esc(spec.format)}</textarea></label>
+      <label class="lj-wrapper-field"><span>输出格式底壳（只读）</span><textarea readonly rows="${Math.min(6,Math.max(2,format.split('\n').length))}" data-task-prompt-format aria-label="固定输出格式">${esc(format)}</textarea></label>
       <small id="lj-task-slot-note" data-task-prompt-warning aria-live="polite"${note ? '' : ' hidden'}>${esc(note)}</small>
       <details class="lj-task-order" data-task-prompt-order${showOrder ? ' open' : ''}><summary>本模式发送顺序</summary><ol>${order.map(([label,detail,attr=''])=>`<li><strong>${esc(label)}</strong><span ${attr}>${esc(detail)}</span></li>`).join('')}</ol></details>`;
   }

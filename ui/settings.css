@@ -264,6 +264,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-settings-float-save
   font-weight:600;
   white-space:nowrap;
 }
+.lj-quota-group .lj-fold-badge{max-width:45%;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
 .lj-quota-mode-inline{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:var(--muted);font-size:13px}
 .lj-quota-mode-inline select{height:30px;padding:0 6px;border:1px solid var(--control-line);border-radius:4px;background:var(--panel);color:var(--ink);font-size:12.5px}
 
@@ -342,6 +343,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-settings-float-save
 
 .lj-quota-tools,.lj-quota-batch,.lj-quota-tools label,.lj-quota-batch label{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}
 .lj-quota-tools{padding:10px 14px;gap:10px 14px;border-bottom:1px solid var(--control-line);box-sizing:border-box}
+.lj-quota-tools select{max-width:100%}
 .lj-quota-tools select,.lj-quota-tools button,.lj-quota-tools input,.lj-quota-batch input,.lj-quota-batch button,.lj-peer-quota-mode .lj-map-point-search>label select{height:30px}
 .lj-quota-tools label:last-child{margin-inline-start:auto}
 .lj-quota-tools input,.lj-quota-batch input{box-sizing:border-box;width:52px}

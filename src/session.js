@@ -1,3 +1,4 @@
+import { automaticPeerScenes } from './peer-quota-profiles.js';
 import {recordCastDisclosure} from './cast-tag-parser.js';
 import { castNarrative, landedCastScene } from './cast-offstage-schedule.js';
 import {capturePostReplyFloorTicket, capturePreSendFloorTicket, floorTicketReason} from './sub-api-floor-ticket.js';
@@ -372,8 +373,17 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     return false;
   }
 
+  // LJ-QUEUE-2.5: select once for this expansion, without changing the stored scene or the next turn.
+  function settingsForScene(config, sceneId) {
+    if (config.peerQuotaScene !== 'auto') return config;
+    const scene = sceneId && automaticPeerScenes(config).some(([id]) => id === sceneId) ? sceneId : 'daily';
+    return {...config,peerQuotaScene:scene,peerPlaceQuotas:{...config.peerSceneOverrides?.[scene],...config.peerPlaceQuotas}};
+  }
+
   async function prepareScene(request) {
-    let places = await preparePlaceRequest(request.type, settings, request.chat, request.peerPlaceSelectionCache);
+    const turnSettings = settingsForScene(settings,request.fastSemanticResult?.peerQuotaScene);
+    if (settings.peerQuotaScene === 'auto') request.autoSceneSettings = turnSettings;
+    let places = await preparePlaceRequest(request.type, turnSettings, request.chat, request.peerPlaceSelectionCache);
     if (!calibrationActive(request)) return;
     const mapPlaceId = request.fastSemanticResult?.mapPlaceId;
     const wantResolvedId = mapPlaceId || request.fastSemanticResult?.resolvedPlaceId;
@@ -386,7 +396,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (wantResolvedId && !newerPlace && !alreadySelected) {
       places = await preparePlaceRequest(
         request.type,
-        settings,
+        turnSettings,
         request.chat,
         request.peerPlaceSelectionCache,
         { focusPlaceId: wantResolvedId, exclusiveFocus: true },
@@ -394,7 +404,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       if (!calibrationActive(request)) return;
     }
     Object.assign(request, places);
-    await prepareGenerationBodies(request.chat, settings, { ...places, requestType:request.type, textOverrides, parentStationSelectionCache:request.parentStationSelectionCache, interestSelectionCache:request.interestSelectionCache, peerPlaceSelectionCache:request.peerPlaceSelectionCache });
+    await prepareGenerationBodies(request.chat, turnSettings, { ...places, requestType:request.type, textOverrides, parentStationSelectionCache:request.parentStationSelectionCache, interestSelectionCache:request.interestSelectionCache, peerPlaceSelectionCache:request.peerPlaceSelectionCache });
     if (!calibrationActive(request)) return;
     request.preparingText = false;
   }
@@ -437,7 +447,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     try {
       const placeOptions = prepareUserData?.prepareRequest ? { directPlaceIds: request.directPlaceIds || [], placeMatchDiagnostics: request.placeMatchDiagnostics, livingExpansion: request.livingExpansion } : {};
       if (request.semanticParentDestination) placeOptions.semanticParentDestination = request.semanticParentDestination;
-      const result = engine.runEngine(request.chat || messages(), settings, { ...placeOptions, ...exclusiveOptions(), requestType: request.type, textOverrides, parentStationSelectionCache: request.parentStationSelectionCache, interestSelectionCache: request.interestSelectionCache, peerPlaceSelectionCache: request.peerPlaceSelectionCache });
+      const turnSettings = request.autoSceneSettings || settingsForScene(settings);
+      const result = engine.runEngine(request.chat || messages(), turnSettings, { ...placeOptions, ...exclusiveOptions(), requestType: request.type, textOverrides, parentStationSelectionCache: request.parentStationSelectionCache, interestSelectionCache: request.interestSelectionCache, peerPlaceSelectionCache: request.peerPlaceSelectionCache });
       if (request.castTurn && settings.masterEnabled !== false && settings.castSourceMode === 'sub_api' && settings.castTrackingEnabled !== false) {
         const life = getCastMainContext({...request.castTurn,interactions:request.fastSemanticResult?.castInteractions || []});
         if (life?.b1 || life?.b2) {
@@ -447,6 +458,9 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       }
       lastDiagnostics = {
         ...result.diagnostics,
+        ...(settings.peerQuotaScene === 'auto' ? {peerSceneSelection:{
+          scene:turnSettings.peerQuotaScene, source:request.fastSemanticResult?.peerQuotaScene === turnSettings.peerQuotaScene ? 'semantic' : 'fallback',
+        }} : {}),
         ...(request.fastSemanticResult?.diagnostics ? { fastSemantic: request.fastSemanticResult.diagnostics } : {}),
         route: 'macro',
         macro: '{{' + engine.data.macroName + '}}',
@@ -888,11 +902,12 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   }
   async function previewCurrent(settingsOverride, { calendarTrial, calendarContext, silent = false } = {}) {
     refreshCaches();
+    const previewSettings = () => settingsForScene(settingsOverride ? engine.normalizeSettings(settingsOverride) : settings);
     if (calendarTrial) {
       const saved = runtimeState();
       let job = calendarPlans.get(calendarTrial);
       if (!job || job.revision !== saved.revision || job.override !== settingsOverride) {
-        const selectedSettings = settingsOverride ? engine.normalizeSettings(settingsOverride) : settings;
+        const selectedSettings = previewSettings();
         const chat = [{is_user:false, mes:calendarTrial.text}];
         const scope=calendarTrial.scope;
         const spatial=calendarLocationScope(scope,saved.revision,settingsOverride);
@@ -916,7 +931,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       return engine.runEngine(job.chat,job.selectedSettings,job.options);
     }
     if (calendarContext) {
-      const selectedSettings = settingsOverride ? engine.normalizeSettings(settingsOverride) : settings;
+      const selectedSettings = previewSettings();
       const chat = messages();
       const composer = globalThis.document?.getElementById('send_textarea');
       if (!composer?.readOnly && !selectedSettings.skipUserLocationInput && composer?.value?.trim()) chat.push({is_user:true,mes:composer.value.trim()});
@@ -930,7 +945,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     // LJ-PREVIEW-SNAPSHOT-20261103: one chat input, and an obsolete trial cannot publish a record.
     const serial = ++previewSerial;
     const startedAt = now();
-    const selectedSettings = settingsOverride ? engine.normalizeSettings(settingsOverride) : settings;
+    const selectedSettings = previewSettings();
     const selectedTextOverrides = textOverrides;
     const peerPlaceSelectionCache = peerCache(selectedSettings, true);
     const chat = clone(messages());

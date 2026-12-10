@@ -6,10 +6,43 @@ import { canonicalPlaceTypeNode } from './place-taxonomy-v3.js';
 import { boardContainerLevel } from './board-region-containers.js';
 
 // LJ-PEER-SCENES-20261130
-export const peerScenes = [
-  ['daily','日常街景'], ['shopping','逛街与美食'], ['band','乐队与二次元'], ['night','深夜横丁与酒馆'],
-  ['walk','古街社寺与散步'], ['school','校园与放学路'], ['minimal','极简省字数'], ['uniform','全部统一'],
+const storyScenes = [
+  ['daily','日常街景','日常'], ['shopping','逛街与美食','逛吃'], ['band','乐队与二次元','乐队'],
+  ['night','深夜横丁与酒馆','夜饮'], ['walk','古街社寺与散步','古街'], ['school','校园与放学路','放学'],
 ];
+export const peerScenes = [...storyScenes, ['minimal','极简省字数'], ['uniform','全部统一'], ['auto','自动随剧情切换（轻语义辅助）']];
+export function automaticPeerScenes(settings = {}) {
+  const available = new Map(storyScenes.map(row=>[row[0],row]));
+  for (const profile of settings.peerQuotaProfiles || []) {
+    if (profile?.id && profile.name?.trim() && !sceneIndex.has(profile.id)) available.set(profile.id,[profile.id,profile.name]);
+  }
+  return [...available.values()];
+}
+
+// LJ-QUEUE-2.5: folder totals are shared by their descendants; leaf allowances still cap each individual subtype.
+// Columns follow the six story scenes above, then minimal.
+const folderTotals = {
+  'in.dining':[9,12,7,7,6,9,2], 'in.drinking':[2,3,5,11,2,1,1], 'in.retail':[7,7,4,4,4,7,2],
+  'in.specialty':[4,8,9,2,5,7,1], 'in.subculture':[1,3,7,2,1,3,1], 'in.entertainment':[2,4,8,5,2,3,1],
+  'in.culture-leisure':[3,3,3,3,6,4,1], 'in.religion':[1,1,1,1,6,1,1], 'in.transport':[3,2,3,3,2,3,1],
+  'in.medical-life':[3,3,2,2,2,2,1], 'in.public-welfare':[1,1,1,1,2,1,1], 'in.education':[1,1,2,1,1,6,1],
+  'in.living-work':[2,2,2,2,3,2,1], 'in.complex-amenities':[3,7,4,3,2,3,1], 'in.stalls-vendors':[2,5,2,5,5,3,1],
+  'ex.living-belt':[2,1,1,1,2,2,1], 'ex.commercial-street':[3,5,3,3,5,4,1],
+  'ex.nightlife-alley':[2,2,3,6,2,1,1], 'ex.center-work':[2,2,2,1,2,2,1],
+  'ex.residential-district':[2,1,1,1,2,3,1], 'ex.historic-sando':[2,2,1,1,6,2,1],
+  'ex.parks-gardens':[3,2,2,2,6,4,1], 'ex.streets-bridges':[2,2,2,2,5,3,1],
+  'ex.waterfront-coast':[2,2,1,1,5,3,1], 'ex.mountains-rural':[1,1,1,1,5,2,1],
+};
+const commonTypes = {
+  daily:'diner gyudon ramen soba udon bakery chain-cafe konbini supermarket mini-super drugstore local-bookstore bicycle-shop commuter-station local-shotengai',
+  shopping:'cafe-sweets fashion-beauty mall-building fresh-specialty downtown-fashion 100yen-shop discount-donki zakka-ceramics local-shotengai',
+  band:'livehouse music-studio musical-instruments records-vinyl jazz-vinyl live-acoustic-folk-bar karaoke-box game-center anime-chain retro-videogame doujin-manga chika-idol-stage',
+  night:'izakaya-kushi tachinomi-bistro bar-nightclub snack-bar ramen yakitori guard-shita lantern-roji micro-yokocho konbini taxi-stand yatai-chaya',
+  walk:'shrine temple sando-monzen old-post-kurazukuri japanese-flower-garden slope-stair-pass river-canal-greenway wagashi matcha-saryo koshobou omiyage-shop',
+  school:'middle-high-school middle-school high-school gate-shokoko commuter-station gakuseigai stationery local-bookstore bakery konbini gyudon crepe-softserve burger-chicken bicycle-shop',
+  minimal:'konbini diner ramen chain-cafe rail-station local-shotengai',
+};
+const preferred = new Map(Object.entries(commonTypes).map(([scene,names])=>[scene,new Set(names.split(' '))]));
 const amounts = {
   'in.dining': [3,4,2,2,2,3,1], 'in.drinking': [2,2,2,5,1,0,1],
   'in.retail': [2,3,2,2,2,3,0], 'in.specialty': [2,4,3,1,2,3,1],
@@ -70,13 +103,29 @@ export function peerQuotaOwner(settings,id,index,ignoreOwn=false) {
   for (let i=row.pathIds.length-1;i>=0;i--) {
     const key=row.pathIds[i];
     if (key===row.standardId || i===0) return key;
-    if ((!ignoreOwn || key!==id) && (typeof settings?.peerPlaceQuotas?.[key]==='number' || typeof profile?.quotas[key]==='number')) return key;
+    if ((!ignoreOwn || key!==id) && (typeof settings?.peerPlaceQuotas?.[key]==='number' || settings?.peerQuotaScene === 'auto' && typeof settings.peerSceneOverrides?.daily?.[key]==='number' || typeof profile?.quotas[key]==='number')) return key;
   }
   return id;
 }
+function folderTotal(scene,id) {
+  const node = canonicalPlaceTypeNode(id);
+  if (!node || node.isLeaf) return undefined;
+  const root = node.parentId || node.id;
+  const total = folderTotals[root]?.[sceneIndex.get(scene)];
+  if (total === undefined || !node.parentId) return total;
+  return Math.ceil(total * 2 / 3);
+}
+function sourceScene(settings) {
+  const id = settings.peerQuotaScene || 'daily';
+  if (id === 'auto') return 'daily';
+  return sceneIndex.has(id) ? id : settings.peerQuotaProfiles?.find(row=>row.id===id)?.baseScene || 'uniform';
+}
 function builtinQuota(scene, id) {
   if (isPeerQuotaLocked(id)) return 0;
-  const parts = (legacy[id] || id).split('.');
+  const canonical = legacy[id] || id;
+  const cap = folderTotal(scene,canonical);
+  if (cap !== undefined) return cap;
+  const parts = canonical.split('.');
   const rules = options.get(scene);
   for (let i=parts.length-1;i>=2;i--) if (rules?.has(parts[i])) return rules.get(parts[i]);
   return amounts[parts.slice(0,2).join('.')]?.[sceneIndex.get(scene)] ?? 1;
@@ -98,10 +147,11 @@ export function sceneQuota(settings,id,index) {
   const scene = settings.peerQuotaScene || 'daily';
   const custom = !sceneIndex.has(scene) && settings.peerQuotaProfiles?.find(p=>p.id===scene);
   if (custom && typeof custom.quotas[id] === 'number') return clampPlaceCount(custom.quotas[id], 20);
+  if (scene === 'auto' && typeof settings.peerSceneOverrides?.daily?.[id] === 'number') return settings.peerSceneOverrides.daily[id];
   const parent=peerQuotaOwner(settings,id,index,true);
   if (parent!==id) return configuredQuota(settings,parent,index);
   if (scene === 'uniform') return clampPlaceCount(settings.peerUniformQuota, 20, 5);
-  return (tables[scene] || tables.daily)[id] ?? 1;
+  return (tables[scene] || tables[sourceScene(settings)] || tables.daily)[id] ?? 1;
 }
 export function configuredQuota(settings,id,index) {
   if (isPeerQuotaLocked(id,index)) return 0;
@@ -146,6 +196,43 @@ export function effectivePeerQuota(settings,id,internalLimit,options={}) {
   }
   return internalLimit === undefined || settings.placeExpansion?.memberSceneQuotas ? amount : Math.min(amount,internalLimit);
 }
+// Resolve shared budgets once per draw, including the same-building places already printed.
+export function peerSceneSampling(settings,index,{internalLimit,ignoreCategoryQuotas,usedByCategory} = {}) {
+  if (!settings || ignoreCategoryQuotas || internalLimit !== undefined && !settings.placeExpansion?.memberSceneQuotas) return null;
+  const scene = sourceScene(settings);
+  const favored = preferred.get(scene);
+  if (!favored) return null;
+  const own = settings.peerPlaceQuotas || {};
+  const profile = settings.peerQuotaProfiles?.find(p=>p.id===settings.peerQuotaScene);
+  const daily = settings.peerQuotaScene === 'auto' ? settings.peerSceneOverrides?.daily : null;
+  const edited = id => Object.hasOwn(own,id) || Object.hasOwn(daily || {},id) ||
+    Object.hasOwn(profile?.quotas || {},id) && profile.quotas[id] !== tables[scene]?.[id];
+  const paths = new Map(), spent = new Map(), raised = new Map();
+  function poolPath(id) {
+    if (paths.has(id)) return paths.get(id);
+    const node = index.byId.get(id) || index.byId.get(legacy[id]);
+    let path = [];
+    if (node?.standardId && !isAdultPeerCategory(id,index)) {
+      path = node.pathIds.filter(key=>folderTotal(scene,key) !== undefined);
+      // A deliberately enlarged leaf may raise a factory pool, while a parent explicitly set by the author stays a hard limit.
+      if (edited(id)) for (const pool of path) {
+        if (!edited(pool)) raised.set(pool,Math.max(raised.get(pool) || 0,configuredQuota(settings,id,index)));
+      }
+    }
+    paths.set(id,path);
+    return path;
+  }
+  for (const [id,count] of usedByCategory || []) {
+    for (const pool of poolPath(id)) spent.set(pool,(spent.get(pool) || 0)+count);
+  }
+  const remaining = id => Math.max(0,Math.max(configuredQuota(settings,id,index),raised.get(id) || 0)-(spent.get(id) || 0));
+  function weight(id) {
+    const node = index.byId.get(id) || index.byId.get(legacy[id]);
+    if (!node?.standardId || isAdultPeerCategory(id,index)) return 1;
+    return node.pathIds.some(key=>favored.has(key.split('.').at(-1))) ? 6 : 1;
+  }
+  return {scene,poolPath,remaining,weight};
+}
 export function quotaDifferences(settings, edits,index) {
   const deltas = {...settings.peerPlaceQuotas};
   const updated = {...settings,peerPlaceQuotas:deltas};
@@ -153,7 +240,7 @@ export function quotaDifferences(settings, edits,index) {
   for (const [id,raw] of rows) {
     if (isPeerQuotaLocked(id,index)) continue;
     const value = clampPlaceCount(raw, 20);
-    if (value === defaultAdultModeQuota(updated, id,index)) delete deltas[id];
+    if (settings.peerQuotaScene !== 'auto' && value === defaultAdultModeQuota(updated, id,index)) delete deltas[id];
     else deltas[id] = value;
   }
   return deltas;
@@ -175,7 +262,7 @@ export function editQuotaProfile(current, action, id, name,index,ids) {
   if (action === 'create') {
     if (!name?.trim() || profiles.some(p=>p.id===id)) throw Error('请填写新方案名称');
     const next = switchQuotaScene(current,id);
-    return {...next,peerPlaceQuotas:{},peerQuotaProfiles:[...profiles,{id,name:name.trim(),quotas:snapshotQuotas(current,index,ids)}]};
+    return {...next,peerPlaceQuotas:{},peerQuotaProfiles:[...profiles,{id,name:name.trim(),baseScene:sourceScene(current),quotas:snapshotQuotas(current,index,ids)}]};
   }
   if (at < 0) throw Error('找不到这个个人方案');
   if (action === 'use') return switchQuotaScene(current,id);
@@ -183,7 +270,7 @@ export function editQuotaProfile(current, action, id, name,index,ids) {
     if (!name?.trim()) throw Error('请填写方案名称');
     profiles[at] = {...profiles[at],name:name.trim()};
   } else if (action === 'overwrite') {
-    profiles[at] = {...profiles[at],quotas:snapshotQuotas(current,index,ids)};
+    profiles[at] = {...profiles[at],baseScene:sourceScene(current),quotas:snapshotQuotas(current,index,ids)};
   } else if (action === 'delete') profiles.splice(at,1);
   let next = current.peerQuotaScene===id && action==='delete' ? switchQuotaScene(current,'daily') : current;
   next = {...next,peerQuotaProfiles:profiles,peerSceneOverrides:{...next.peerSceneOverrides}};

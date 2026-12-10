@@ -1,6 +1,7 @@
 import { readStoryFloor, semanticFloorText } from './chat-story-floor.js';
 import { castNarrative } from './cast-offstage-schedule.js';
 import { maskTimeLocChapters, structuredSceneFields } from './structured-scene-fields.js';
+import { peerSceneChoices, peerSceneMenu } from './peer-scene-choice.js';
 import { buildTaskMessages } from './sub-api-preset-frame.js';
 import { readCurrentUserInput, semanticExcludedTags } from './current-user-input.js';
 export { semanticAnchorPeople } from './pre-send-cast-facts.js';
@@ -132,7 +133,7 @@ export function semanticFloorContext({settings,chat,userIdx,freeCalendar}) {
   return {texts,cards,stageTime,lastLocation};
 }
 
-export function buildPreSendMessages({settings,freeCalendar,originalInput,progressionInput,castState,floors,world = {},castNotes}) {
+export function buildPreSendMessages({settings,freeCalendar,originalInput,progressionInput,castState,floors,world = {},castNotes,sceneChoices = peerSceneChoices(settings)}) {
   const recent = (floors.cards || []).map(card=>'<time_loc>\n'+card+'\n</time_loc>').join('\n');
   const current = [(freeCalendar && floors.stageTime) || castState.timeWeatherSummary || castState.clockLabel,
     castState.fullStageLabel || castState.mainLocationLabel || castState.mainPlace?.name].filter(Boolean).join('\n');
@@ -144,6 +145,7 @@ export function buildPreSendMessages({settings,freeCalendar,originalInput,progre
   };
   return buildTaskMessages({settings,taskKey:'timePlaceLight',slots,
     command:'结合本轮玩家输入和剧情推进，在正式结果区逐行填写地点、时间、天气、活动和时间跨度。'+
+      (sceneChoices.length ? '\n选景：'+peerSceneMenu(sceneChoices) : '')+
       '\n\n【本轮玩家原始输入】\n'+originalInput+
       '\n\n玩家原话结束。现在只提交校准结果。正式结果区首行原样写 === FAST_SEMANTIC ===，末行原样写 === END ===，中间逐行照写格式所列的字段全名和判定值。首尾两行都要保留。'});
 }

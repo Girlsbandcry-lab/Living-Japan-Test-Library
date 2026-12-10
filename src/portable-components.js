@@ -83,7 +83,7 @@ const settings = record({
   peerQuotaScene: label,
   peerUniformQuota: { type: 'integer', minimum: 0, maximum: 20 },
   adultPlacesMode: { enum: ['hidden','preset','night_open'] },
-  peerQuotaProfiles: list(record({ id: identifier, name: label, quotas: { type: 'object', additionalProperties: nonnegative } }, ['id','name','quotas'])),
+  peerQuotaProfiles: list(record({ id: identifier, name: label, baseScene: identifier, quotas: { type: 'object', additionalProperties: nonnegative } }, ['id','name','quotas'])),
   peerSceneOverrides: { type: 'object', additionalProperties: { type: 'object', additionalProperties: nonnegative } },
   peerPlaceQuotas: { type: 'object', additionalProperties: nonnegative },
   currentUserBoundary: record({ start: text, end: text }, ['start', 'end']),

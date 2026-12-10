@@ -85,3 +85,49 @@ test('重试时上文换枝或更改年月不沿用旧结果，也不重复发�
   assert.equal((await run('continue')).status,'cache_miss');
   assert.equal(calls,1);
 });
+
+test('自动场景与时空共用单包，命中个人方案，旧格式与手动档都不会改变本轮场景',async t=>{
+  const ctx={chatId:'scene-choice',ConnectionManagerRequestService:{getSupportedProfiles:()=>[{id:'sem'}]}};
+  const packets=[];
+  let lines=['景:4'];
+  const control=createPreSendFastSemanticController({document:null,getContext:()=>ctx,getEngine:()=>engine,
+    customSender:({messages})=>{packets.push(messages.map(m=>m.content).join('\n'));return {content:result(lines)};}});
+  t.after(()=>control.destroy());
+  const chat=[{role:'user',content:'开场。'},{role:'assistant',content:'<time_loc>Time: 06-15 18:00</time_loc>店门开了。'},
+    {role:'user',content:'我们现在去喝酒。'}];
+  const personal={id:'user-harbor',name:'港口看船',quotas:{}};
+  const auto={...settings,peerQuotaScene:'auto',peerQuotaProfiles:[personal],
+    taskSystemPrompts:{timePlaceLight:'自定规则甲。\n'+result(['折算天气: 无'])+'\n自定规则乙。'}};
+  const run=(cfg=auto,requestType='normal')=>control.runPreSend({chat,requestType,settings:cfg,userMessageConfirmed:true});
+  const night=await run();
+  assert.equal(night.status,'applied');
+  assert.equal(night.peerQuotaScene,'night');
+  assert.equal(night.diagnostics.peerQuotaScene,'night');
+  assert.equal(packets.length,1);
+  assert.match(packets[0],/4夜饮/u);
+  assert.match(packets[0],/P1港口看船/u);
+  assert.match(packets[0],/自定规则甲。\n自定规则乙。/u);
+  assert.equal(packets[0].match(/^=== FAST_SEMANTIC ===$/gmu)?.length,1);
+  assert.equal(packets[0].match(/^景[:：]/gmu)?.length,1);
+  assert.ok(!JSON.stringify(night.augmentedChat).includes('peerQuotaScene'));
+  assert.equal((await run(auto,'swipe')).peerQuotaScene,'night');
+  assert.equal(packets.length,1);
+  lines=['场景倾向: P1','时间跨度信号: slow'];
+  assert.equal((await run()).peerQuotaScene,personal.id);
+  const manual={...auto,peerQuotaScene:'school'};
+  assert.equal((await run(manual,'regenerate')).peerQuotaScene,undefined);
+  const renamed=await run({...auto,peerQuotaProfiles:[{...personal,name:'新场景'}]},'regenerate');
+  assert.equal(renamed.peerQuotaScene,undefined);
+  assert.equal(renamed.preSendPace.paceSignal,'slow');
+  assert.equal(packets.length,2);
+  const ignored=await run(manual);
+  assert.equal(ignored.peerQuotaScene,undefined);
+  assert.doesNotMatch(packets.at(-1),/^景:|场景倾向|港口看船|4夜饮/mu);
+  for(const decision of [[],['场景倾向: 1/4'],['场景倾向: P2'],['场景倾向: 4','场景倾向: 2'],['场景倾向: uniform']]){
+    lines=[...decision,'折算天气: 无'];
+    const reply=await run();
+    assert.equal(reply.peerQuotaScene,undefined);
+    assert.equal(reply.augmentedChat.at(-1).ljPreSendScene.keepWeather,true);
+  }
+  assert.equal(packets.length,8);
+});

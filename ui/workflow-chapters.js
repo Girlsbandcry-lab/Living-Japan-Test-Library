@@ -124,7 +124,7 @@ export const WORKFLOW_CHAPTERS = [
     steps: [
       step('scene', '先拿默认设置跑一遍木窗咖啡店场景', '聊天内容不变，我们先看默认情况下提示词里除了木窗咖啡店还会顺带捎上谁。', 'host.chat', { text: scene }, { surface: 'host' }),
       step('before', '全文里顺手带出了同会馆的邻店「石阶咖啡角」', '因为两家店同属庭院会馆，默认周边展开会把同层邻店的名字和一句话简介列进「附近场所」供 AI 备查。', 'diagnostic.preview', { tab: 'prompt' }, { passages: [{ label: '同楼邻店', text: '石阶咖啡角' }] }),
-      step('zero', '这场只想专心写店内对手戏？把精品咖啡馆附近名额设为 0', '进「设置 → 地点设置 → 附近与下辖地点分类名额」，平时切「场景倾向」（8 套内置场景或自存个人方案）就能一键换整套配额；单改某一类为 0 时（旁会亮起暖铜色微调圆点），连收藏店也不会再往周边名单里塞。', 'settings.set', { scope: 'quota', key: 'in.dining.cafe-sweets.boutique-cafe', value: 0 }),
+      step('zero', '这场只想专心写店内对手戏？把精品咖啡馆附近名额设为 0', '进「设置 → 地点设置 → 附近与下辖地点分类名额」，平时切「场景倾向」（自动随剧情、手动预设或个人方案）就能一键换整套配额；单改某一类为 0 时（旁会亮起暖铜色微调圆点），连收藏店也不会再往周边名单里塞。', 'settings.set', { scope: 'quota', key: 'in.dining.cafe-sweets.boutique-cafe', value: 0 }),
       step('result', '再刷预览：邻店干净收起，木窗咖啡店自家正文还在', '配额只管顺带列出的周边和下辖名单，绝不会误伤人物当前站着的主舞台正文。', 'diagnostic.preview', { tab: 'prompt' }, { passages: [{ label: '主舞台常驻描写', text: '木窗咖啡店开在庭院会馆临街的一侧' }] }),
       step('quick', '同一份素材，五档「外围提示词强度」决定让 AI 怎么用', '打开快捷菜单看这五档：「背景」只当客观备查；「简写」一笔带过；「标准」自然融入日常动作；「细写」放慢镜头写足光影陈设；「引导」允许借天气、周边去处或当期活动顺势推着剧情往下走。', 'host.quickMenu', {}, { surface: 'host', target: '#living-japan-floating-menu .lj-entry-wrapper' }),
       step('detailed', '点一下切成「细写」，当场生效不用另点保存', '外围档位和下面的「周边倾向」场景都是即点即存，边聊边换节奏特别顺手。', 'host.quickMode', { mode: 'detailed' }, { surface: 'host' }),
@@ -184,7 +184,7 @@ const tipsChapter = {
   id: 'tips', label: '隐藏操作与顺手捷径',
   summary: '把界面里不看说明书很难自己撞见的高效手势、双击暗门和防串台机制一次摸透。',
   steps: [
-    step('tip-bird', '暗门 1：小山雀能双击秒睡、贴四边探头，还能秒切周边倾向', '除了左键开面板、右键（手机长按）开这个菜单，平时在聊天界面直接「双击小山雀」就能当场暂停或恢复注入；嫌挡视线就把它拖到屏幕任意一边松手，闲置一秒它会自动缩进屏边只露半个小脑袋！菜单里的「周边倾向」还能一键切换日常、逛街等 8 套周边配额方案。', 'host.quickScene', { scene: 'daily' }, { actionLabel: '试试切换周边倾向', surface: 'host', target: '#living-japan-floating-menu [data-quick-scene]' }),
+    step('tip-bird', '暗门 1：小山雀能双击秒睡、贴四边探头，还能秒切周边倾向', '除了左键开面板、右键（手机长按）开这个菜单，平时在聊天界面直接「双击小山雀」就能当场暂停或恢复注入；嫌挡视线就把它拖到屏幕任意一边松手，闲置一秒它会自动缩进屏边只露半个小脑袋！菜单里的「周边倾向」还能手动切换周边名额方案，或让轻语义随剧情自动挑选。', 'host.quickScene', { scene: 'daily' }, { actionLabel: '试试切换周边倾向', surface: 'host', target: '#living-japan-floating-menu [data-quick-scene]' }),
     step('tip-keep-bird', '暗门 2：开面板也能留着小山雀，拉乱窗口双击边框秒复原', '默认开大面板时小山雀会退居幕后；想让它一直陪在旁边，把「打开面板时同时保留小山雀」勾上就行。另外：电脑窗口拉歪了双击窗口边缘缩放柄、竖版或手机地图上下比例拖乱了双击中间双线分隔条，都能一秒弹回默认舒服尺寸！', 'settings.open', { tab: 'common' }, { actionLabel: '查看保留小山雀开关', target: '[data-settings-common="keepBirdWithPanel"]' }),
     step('tip-double-title', '暗门 3：不用找追加键，直接双击店名大标题就能塞进聊天框', '在地图选中地点后，对着卡片上的店名大标题（或者地图上的点位）直接双击，带省市区和上级楼宇的标准全名就进了输入框！竖版和手机搜地点时，点第一下行尾会亮起「· 再点开卡」，2.5 秒内再点同一行直接展开详情；地图边上的空常用槽也能点一下直接存入当前地点。', 'map.doubleClickAppend', { entity: 'cafe' }, { actionLabel: '示范双击标题追加', surface: 'host' }),
     step('tip-reading-filter', '暗门 4：点亮「有稿」筛掉纯背景点，跳远了还能连退 5 步视野', '首都圈几十万个点看花眼时，点一下地图工具区的「有稿」，没写独立正文和专属词条的点会立刻淡化退后（光标了收藏金星或只有通用类型词条的点绝不混进来充数）。搜点或点路径跳远以后，旁边还会自动浮出「↶ 回上一视野」，最多能连退 5 步回到刚才逛的街口。', 'map.readingFilter', { enabled: true }, { actionLabel: '点亮「有稿」筛选', practice: true }),
