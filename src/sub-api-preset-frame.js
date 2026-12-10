@@ -142,20 +142,23 @@ function storyExcerpt(ctx, depth = 5) {
   return lines.reverse().join('\n\n');
 }
 
+// LJ-4.4-STORY-OPT-IN: preview and transport use the same task-level consent and material selection.
+export function taskStoryExcerpt(messages, ctx, depth) {
+  const info = messages[0]?.[taskSources];
+  if (info?.includeStory !== true || (info.spec && !orderedTaskSlots(info.spec,info.rule).includes('story_excerpt'))) return '';
+  return storyExcerpt(ctx,depth);
+}
+
 export function assemblePresetFrame(messages, context, frame, sources = {}) {
   if (sources.directoryOnly) return messages;
   const config = normalizePresetFrame(frame);
   const task = [...messages];
   const info = task[0]?.[taskSources];
   const ctx = hostContext(context);
-  if ((info?.includeStory || sources.workbench === true) &&
-      (!info?.spec || orderedTaskSlots(info.spec,info.rule).includes('story_excerpt'))) {
-    const excerpt = storyExcerpt(ctx, config.historyDepth);
-    if (excerpt && info?.spec?.slots.includes('story_excerpt')) {
-      task.splice(0,info.historyAt,...taskSections(info,excerpt));
-    } else if (excerpt && !info?.spec) {
-      task.splice(info?.historyAt ?? (task[0]?.role === 'system' ? 1 : 0),0,{role:'user',content:'【只读主聊天摘录】\n'+excerpt});
-    }
+  const excerpt = taskStoryExcerpt(task,ctx,config.historyDepth);
+  if (excerpt) {
+    if (info.spec) task.splice(0,info.historyAt,...taskSections(info,excerpt));
+    else task.splice(info.historyAt,0,{role:'user',content:'【只读主聊天摘录】\n'+excerpt});
   }
   if (config.mode === 'off') return task;
   const live = config.mode === 'live';

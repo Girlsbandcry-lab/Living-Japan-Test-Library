@@ -6,7 +6,8 @@ import { createWorkbenchSourcePicker } from '../src/workbench-picker.js';
 import { readThemePreference } from '../src/ui-preferences.js';
 import { esc, createWorkbenchShell, bindWorkbenchWindowDrag } from './workbench-shell.js';
 import { createWorkbenchProjects } from './workbench-projects.js';
-import { DEFAULT_WORKBENCH_NOTES, newProjectView, stagingWarning } from './workbench-project-session.js';
+import { newProjectView, stagingWarning } from './workbench-project-session.js';
+import { projectWritingSettings } from '../src/workbench-prose-style.js';
 import { createWorkbenchCopilot } from './workbench-copilot-actions.js';
 import { createWorkbenchLibraryPanels } from './workbench-library-panels.js';
 import { createWorkbenchMap } from './workbench-map-actions.js';
@@ -79,7 +80,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     aiBusyLabel: '',
     aiAbortController: null,
     aiStreamingPreview: '',
-    worldNotes: DEFAULT_WORKBENCH_NOTES,
+    ...projectWritingSettings(),
     evalSummary: '',
     evalPackSuggestions: [],
     checklist: [],

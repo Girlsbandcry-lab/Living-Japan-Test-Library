@@ -1,5 +1,4 @@
-import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
-import { assemblePresetFrame, buildTaskMessages } from './sub-api-preset-frame.js';
+export { assembleCopilotPrompt } from './workbench-copilot.js';
 export { WORKBENCH_OUTPUT_FORMAT } from './workbench-task-prompts.js';
 // Phase 2 Author Workbench · Zero-Escape Delimited Block Compiler & Prompt Assembler
 // Locked strictly to === ITEM: PLACE | SLICE | MAT === + === BODY === + === END === (SQL dropped per approved spec).
@@ -371,59 +370,6 @@ VENUE: 西侧应急医疗室
 === BODY ===
 八月中旬夜晚，海港栈桥方向会准时腾起连串水上花火，远近海岸都能听见低沉回响。
 === END ===`;
-
-/**
- * Builds the copyable prompt for external or secondary AI (0 bytes of local pack prose leaked).
- */
-export function assembleCopilotPrompt({
-  settings, context, includeStory = false, historyDepth, customIdea = '',
-  project,
-  worldNotes = '',
-  blueEntries = [],
-  workshopSummaryEntries = [],
-  pickedTitles = [],
-  checklistRows = [],
-  targetNode = null,
-  userRequest = '',
-  taskKind = 'place-batch',
-} = {}) {
-  const title = project?.title || '《未命名作品》';
-  const baseMapLabel = project?.mapId ? `，目标底图：${project.mapId}` : '';
-  const packLabel = project?.packKind === 'standalone-board'
-    ? '独立地区块 (standalone-board)'
-    : `地区补充包 (board-addon)${baseMapLabel}`;
-
-  const treeLines = (project?.nodes || []).slice(0, 80).map(n => {
-    const parent = (project?.nodes || []).find(p => p.id === n.parentId);
-    return `- ${n.name}${n.hasSubMap ? ' [子底图容器]' : ''}${parent ? `（上级：${parent.name}）` : '（顶层）'}`;
-  });
-
-  const activeLoreBlocks = [
-    ...subApiWorldbookEntries(blueEntries).filter(e => e?.checked !== false && e?.content).map(e => `### [所选世界书] ${e.title}\n${String(e.content)}`),
-    ...subApiWorldbookEntries(workshopSummaryEntries).filter(e => e?.checked !== false && e?.content).map(e => `### [工坊阶段共识] ${e.title}\n${String(e.content)}`),
-  ];
-
-  const pendingTargets = (checklistRows || []).filter(r => r && !r.done);
-
-  const taskPrompts = {
-    'tree-pack':'规划 3～6 个空间层级节点，可含有子平面的容器与下属具体地点。',
-    'place-batch':'为目标区域生成 2～4 个具名地点的简介和常驻环境正文。',
-    'slice-batch':'为目标地点补充 2～3 条特定时段、天气或事件触发的专属切片。',
-    'general-mat':'为本包生成 2～3 篇可复用的通用背景词条。',
-  };
-  const target = targetNode ? [targetNode.name && '当前聚焦地点：'+targetNode.name,
-    (targetNode.category || targetNode.type) && '分类：'+(targetNode.category || targetNode.type),
-    targetNode.summary && '现有简介：'+targetNode.summary].filter(Boolean).join('\n') : '';
-  const request = userRequest.trim() || taskPrompts[taskKind] || taskPrompts['place-batch'];
-  const messages = buildTaskMessages({settings,taskKey:'workbenchChecklist',slots:{
-    user_override:customIdea, stage_prose_style:worldNotes, world_lore:activeLoreBlocks.join('\n\n'),
-    project_draft:['作品名称：'+title,'包形态：'+packLabel,target].filter(Boolean).join('\n'),
-    spatial_catalog:[treeLines.join('\n'),pickedTitles.length && '已勾参考目录名：'+pickedTitles.join('、')].filter(Boolean).join('\n'),
-    batch_targets:[request,formatChecklistLines(pendingTargets)].filter(Boolean).join('\n'),
-  },command:'请依据本次目标完成创作，交给作者审改。'});
-  return assemblePresetFrame(messages,context,{mode:'off',historyDepth},{workbench:includeStory})
-    .map(message=>message.content).join('\n\n');
-}
 
 const VALID_CHECKLIST_KINDS = new Set(['PLACE', 'SLICE', 'MAT']);
 

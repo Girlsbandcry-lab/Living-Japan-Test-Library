@@ -1,6 +1,6 @@
 import { postProcessSubApiMessages } from './sub-api-options.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
-import { assemblePresetFrame, buildTaskMessages, worldbookFramePart } from './sub-api-preset-frame.js';
+import { assemblePresetFrame, buildTaskMessages, framePresetBlocks, taskStoryExcerpt, worldbookFramePart } from './sub-api-preset-frame.js';
 import { describeSubApiPreset } from './sub-api-config.js';
 import { validSubApiBinding, normalizeCopilotProjectBinding, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory, UNBOUND_SUB_API_ERROR } from './sub-api-bindings.js';
 // Living Japan Phase 2 · 独立作者制作台在线参谋、角色卡世界书与洁净无历史批跑引擎 (src/workbench-copilot.js)
@@ -160,14 +160,63 @@ function copilotPreset(settings, context, profileId) {
   return {rawProfileStr, preset, frame:preset?.presetFrame};
 }
 
-export function prepareCopilotMessages({messages,context,settings,profileId,includeStory=false,frameSources={}}) {
+export function prepareCopilotMessages({messages,context,settings,profileId,frameSources={}}) {
   const {preset,frame} = copilotPreset(settings,context,profileId);
-  const framed = assemblePresetFrame(messages,context,frame,{workbench:includeStory,...frameSources});
+  const framed = assemblePresetFrame(messages,context,frame,frameSources);
   return postProcessSubApiMessages(framed,preset?.promptPostprocess || 'strict');
 }
 
+export function buildWorkbenchRequestMessages(request, {settings, availablePacks, batchRows} = {}) {
+  const input = {...request.input, settings, includeStory:request.includeStory === true};
+  switch (request.mode) {
+    case 'survey': return buildSurveyEvalMessages({...input, availablePacks:availablePacks || []});
+    case 'batch': return buildStatelessChecklistBatchMessages({...input,
+      batchRows:batchRows ?? input.checklist?.slice(0,request.batchSize)});
+    case 'discussion': return buildDiscussionTurnMessages(input);
+    case 'summary': return buildSummaryDraftMessages(input);
+    default: throw Error('无法识别工作台任务。');
+  }
+}
+
+// LJ-4.4-WORKBENCH-PACKET: preview, clipboard and transport share one expansion per current input.
+export function createWorkbenchPacketSource() {
+  const lastByMode = new Map();
+  return function packet(request, {settings, context, availablePacks, batchRows, messages} = {}) {
+    const source = messages ?? buildWorkbenchRequestMessages(request,{settings,availablePacks,batchRows});
+    const {rawProfileStr,preset,frame} = copilotPreset(settings,context,request.profileId);
+    if (request.profileId && request.profileId !== '__active__' && !rawProfileStr) throw Error(UNBOUND_SUB_API_ERROR);
+    const ctx = (typeof context === 'function' ? context() : context) || {};
+    const attached = frame && frame.mode !== 'off';
+    const blocks = attached ? framePresetBlocks(ctx,frame.name,frame.mode === 'live') : [];
+    const key = JSON.stringify([request.draftKey, source, rawProfileStr, preset?.promptPostprocess, frame, blocks,
+      ctx.chatId, ctx.characterId, ctx.name1, ctx.name2,
+      taskStoryExcerpt(source,ctx,frame?.historyDepth)]);
+    const previous = lastByMode.get(request.mode);
+    if (previous?.key === key) return previous.packet;
+    const final = prepareCopilotMessages({messages:source,context:ctx,settings,profileId:request.profileId});
+    const packet = {messages:final,text:final.map(message=>message.content).join('\n\n'),
+      tokens:final.reduce((n,message)=>n+estimateTextTokens(message.content)+4,0),command:source.at(-1)?.content};
+    lastByMode.set(request.mode,{key,packet});
+    return packet;
+  };
+}
+
+export function assembleCopilotPrompt({settings,context,includeStory=false,profileId,project={},targetNode,
+  userRequest='',customIdea='',worldNotes='',stageProseStyle='',blueEntries=[],workshopSummaryEntries=[],
+  pickedTitles=[],checklistRows=[],taskKind='place-batch'} = {}) {
+  const rows = checklistRows.filter(row=>row && !row.done);
+  if (!rows.length) rows.push({kind:taskKind==='slice-batch' ? 'SLICE' : taskKind==='general-mat' ? 'MAT' : 'PLACE',
+    name:targetNode?.name || project.title || '本轮目标',brief:userRequest});
+  const request = {mode:'batch',profileId,includeStory,batchSize:Math.min(rows.length,3),input:{
+    draft:project, targetNode, checklist:rows, customIdea:rows[0]?.brief===userRequest ? customIdea : [customIdea,userRequest].filter(Boolean).join('\n'),
+    spatialTitles:buildTitlesOnlySpatialTree(project.nodes || project.places), worldNotes,stageProseStyle,
+    blueEntries,workshopSummaryEntries,pickedTitles,
+  }};
+  return createWorkbenchPacketSource()(request,{settings,context}).text;
+}
+
 export async function sendIndependentCopilotRequest({
-  includeStory = false, frameSources = {},
+  frameSources = {}, preparedMessages,
   context,
   settings = null,
   customSender = null,
@@ -201,7 +250,7 @@ export async function sendIndependentCopilotRequest({
     try {
       const res = await sendSubApiRequest({ context, config: { ...config, includePreset, enableWebSearch },
         apiKey: selected?.apiKey || '',
-        messages: normalizedMessages, frameSources:{workbench:includeStory,...frameSources}, stream, requireEndMarker: false, signal,
+        messages: normalizedMessages, preparedMessages, frameSources, stream, requireEndMarker: false, signal,
         onProgress: info => {
           reasoning = info.reasoningText;
           const next = info.rawPartialText || info.partialText || '';
@@ -224,7 +273,7 @@ export async function sendIndependentCopilotRequest({
 
   let rawResult;
   try {
-    rawResult = await customSender({ profileId: resolvedProfileId, messages: prepareCopilotMessages({messages:normalizedMessages,context,settings,profileId,includeStory,frameSources}),
+    rawResult = await customSender({ profileId: resolvedProfileId, messages: preparedMessages ?? prepareCopilotMessages({messages:normalizedMessages,context,settings,profileId,frameSources}),
       maxTokens, includePreset: Boolean(includePreset && !frameSources.directoryOnly && (!frame || frame.mode === 'off')), stream, enableWebSearch, signal });
   } catch (err) {
     if (signal?.aborted || err?.name === 'AbortError' || err?.cause?.name === 'AbortError') {
@@ -487,7 +536,7 @@ export function buildTitlesOnlySpatialTree(places = []) {
  * Survey Evaluation Request: receives ONLY pack directory titles (0 bytes of local pack prose!).
  */
 export function buildSurveyEvalMessages({
-  settings,
+  settings, includeStory = false, stageProseStyle = '',
   draft,
   themes = [],
   scaleLabel = '中型舞台（10～35 处点位与切片）',
@@ -506,9 +555,9 @@ export function buildSurveyEvalMessages({
     '作者当前包形态：'+(draft?.packKind || 'board-addon'),
     '预估规模：'+scaleLabel,
   ].filter(Boolean).join('\n');
-  return buildTaskMessages({settings,taskKey:'workbenchSurvey',slots:{
-    project_survey:questionnaire, user_override:customIdea, stage_prose_style:worldNotes,
-    world_lore:bookTitles.length ? '已勾选的世界书目录（仅标题）：'+bookTitles.join('、') : '',
+  return buildTaskMessages({settings,includeStory,taskKey:'workbenchSurvey',slots:{
+    project_survey:questionnaire, user_override:customIdea, stage_prose_style:stageProseStyle,
+    world_lore:[worldNotes,bookTitles.length ? '已勾选的世界书目录（仅标题）：'+bookTitles.join('、') : ''].filter(Boolean).join('\n\n'),
     pack_catalog:packCatalogLines.join('\n'),
   },command:'评估本次开局问卷，给出建议与待写清单。'});
 }
@@ -530,8 +579,8 @@ function spatialCatalogText(treeLines,pickedTitles) {
  * - NEVER carries `aiChatHistory`, NEVER carries prior batches' generated prose, NEVER carries existing `place.body`!
  */
 export function buildStatelessChecklistBatchMessages({
-  settings,
-  draft,
+  settings, includeStory = false, stageProseStyle = '',
+  draft, targetNode,
   spatialTitles,
   worldNotes = '',
   customIdea = '',
@@ -553,9 +602,9 @@ export function buildStatelessChecklistBatchMessages({
 
   const targets = rows.map((r,idx) =>
     (idx+1)+'. 类别：'+r.kind+' ｜ 名称：'+r.name+' ｜ 上级/支系：'+(r.parent || '顶层')+' ｜ 切入点：'+(r.brief || '按舞台设定展开空间细节'));
-  return buildTaskMessages({settings,taskKey:'workbenchChecklist',slots:{
-    user_override:customIdea, stage_prose_style:worldNotes, world_lore:loreParts.join('\n\n'),
-    project_draft:projectDraftText(draft), spatial_catalog:spatialCatalogText(treeLines,cleanPickedTitles),
+  return buildTaskMessages({settings,includeStory,taskKey:'workbenchChecklist',slots:{
+    user_override:customIdea, stage_prose_style:stageProseStyle, world_lore:[worldNotes,...loreParts].filter(Boolean).join('\n\n'),
+    project_draft:projectDraftText(draft,targetNode), spatial_catalog:spatialCatalogText(treeLines,cleanPickedTitles),
     batch_targets:targets.join('\n'),
   },command:'按本批待写目标逐项创作，交给作者审改。'});
 }
@@ -564,7 +613,7 @@ export function buildStatelessChecklistBatchMessages({
  * Independent Copilot Discussion Turn (used for planning checklist, discussing layout, or single-item drafting).
  */
 export function buildDiscussionTurnMessages({
-  settings,
+  settings, includeStory = false, stageProseStyle = '',
   draft,
   spatialTitles,
   worldNotes = '',
@@ -601,8 +650,8 @@ export function buildDiscussionTurnMessages({
       content: String(m.text || m.content),
     }));
 
-  return buildTaskMessages({settings,taskKey:'workbenchDiscussion',slots:{
-    user_override:customIdea, stage_prose_style:worldNotes, world_lore:loreParts.join('\n\n'),
+  return buildTaskMessages({settings,includeStory,taskKey:'workbenchDiscussion',slots:{
+    user_override:customIdea, stage_prose_style:stageProseStyle, world_lore:[worldNotes,...loreParts].filter(Boolean).join('\n\n'),
     project_draft:projectDraftText(draft,targetNode), spatial_catalog:spatialCatalogText(treeLines,cleanPickedTitles),
     batch_targets:formatChecklistLines(pendingRows),
   },history:recentTurns,command:finalUserText,latestQuestion:finalUserText});
@@ -612,15 +661,15 @@ export function buildDiscussionTurnMessages({
  * Stage Summary Distillation Request (produces editable draft for human approval card; NEVER writes to World Info directly!).
  */
 export function buildSummaryDraftMessages({
-  settings, draft, chatHistory = [], worldNotes = '',
+  settings, includeStory = false, stageProseStyle = '', draft, chatHistory = [], worldNotes = '',
 } = {}) {
   const transcript = (chatHistory || [])
     .filter(m => ['user','assistant'].includes(m?.role) && String(m.text || m.content || '').trim())
     .map(m => `[${m.role === 'user' ? '作者' : 'AI参谋'}] ${String(m.text || m.content)}`)
     .join('\n\n');
 
-  return buildTaskMessages({settings,taskKey:'workbenchSummary',slots:{
-    project_draft:projectDraftText(draft), discussion_record:transcript, stage_prose_style:worldNotes,
+  return buildTaskMessages({settings,includeStory,taskKey:'workbenchSummary',slots:{
+    project_draft:projectDraftText(draft), discussion_record:transcript, stage_prose_style:stageProseStyle, world_lore:worldNotes,
   },command:'请从上述讨论中提炼已拍板的阶段共识，供作者审改确认。'});
 }
 
@@ -629,24 +678,13 @@ export function buildSummaryDraftMessages({
  * Enforces `batchSize` in `1..3` and constructs a fresh, zero-history message array per batch.
  */
 export async function runStatelessChecklistQueue({
-  settings,
-  draft,
-  spatialTitles,
-  checklist = [],
-  batchSize = 2,
-  runAll = false,
-  worldNotes = '',
-  customIdea = '',
-  mountCharWorldbook = true,
-  blueEntries = [],
-  mountWorkshopWorldbook = true,
-  workshopSummaryEntries = [],
-  pickedTitles = [],
+  settings, checklist = [], batchSize = 2, runAll = false,
   sendBatch,
   onBatchStart = null,
   onBatchStream = null,
   onBatchDone = null,
   signal = null,
+  ...input
 } = {}) {
   const clampedSize = Math.max(1, Math.min(3, Math.floor(Number(batchSize) || 2)));
   const pendingAll = (checklist || []).filter(item => item && !item.done);
@@ -667,17 +705,7 @@ export async function runStatelessChecklistQueue({
     onBatchStart?.({ batchIndex: b + 1, totalBatches, batchRows });
 
     // Construct a 100% fresh stateless prompt — zero prior batch prose!
-    const messages = buildStatelessChecklistBatchMessages({
-      settings,
-      draft, spatialTitles,
-      worldNotes, customIdea,
-      mountCharWorldbook,
-      blueEntries,
-      mountWorkshopWorldbook,
-      workshopSummaryEntries,
-      pickedTitles,
-      batchRows,
-    });
+    const messages = buildWorkbenchRequestMessages({mode:'batch',input,includeStory:input.includeStory},{settings,batchRows});
 
     const response = await sendBatch({
       messages,

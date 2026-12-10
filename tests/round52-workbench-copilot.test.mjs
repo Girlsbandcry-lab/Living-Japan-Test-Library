@@ -216,7 +216,7 @@ test('角色卡世界书全灯可选，阶段总结先审后写独立世界书',
 
 test('工作台四模式只发送所选资料，删掉必需插槽后仍带本轮目标且格式与编辑器相同',()=>{
   const inputs = {
-    draft:{title:'白石港'}, customIdea:'保留第一人称偏好', worldNotes:'石阶的潮气',
+    draft:{title:'白石港'}, customIdea:'保留第一人称偏好', stageProseStyle:'石阶的潮气', worldNotes:'潮时决定船期',
     availablePacks:[{category:'region-poi',id:'a',title:'可选港口目录',body:'不可读取此处'}],
     bookTitles:['河口旧约'], blueEntries:[{title:'潮时',content:'西岸开渡',checked:true}],
     spatialTitles:['- 灯塔'], batchRows:[{kind:'PLACE',name:'灯塔内厅'}],

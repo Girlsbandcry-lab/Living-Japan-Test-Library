@@ -40,5 +40,5 @@ test('作者自定指令、人格、地图、世界书和命令中的同名文�
     assert.equal(messages.split(value).length - 1, 1, value);
   }
   const copy = assembleCopilotPrompt({ blueEntries: entries, project: { mapId: 'japan' }, userRequest: idea });
-  for (const value of [source, idea, '目标底图：japan']) assert.equal(copy.split(value).length - 1, 1, value);
+  for (const value of [source, idea, '目标底图 japan']) assert.equal(copy.split(value).length - 1, 1, value);
 });

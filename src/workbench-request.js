@@ -4,6 +4,7 @@ import { orderedTaskSlots } from './task-prompt-materials.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 import { WORKBENCH_TASKS } from './workbench-task-prompts.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
+import { activeStageProseStyle } from './workbench-prose-style.js';
 
 const modeKey = {survey:'workbenchSurvey',batch:'workbenchChecklist',discussion:'workbenchDiscussion',summary:'workbenchSummary'};
 
@@ -80,6 +81,7 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
     input: {
       draft: {title: draft?.title, packKind: draft?.packKind, mapId: draft?.mapId},
       worldNotes: String(state.worldNotes || ''),
+      stageProseStyle: activeStageProseStyle(state),
       bookTitles, blueEntries, workshopSummaryEntries, spatialTitles, pickedTitles, checklist, targetNode, chatHistory,
       userMessage: String(userMessage), taskKind, themes: [...themes],
       scaleLabel: state.surveyScaleLabel, customIdea: String(state.surveyCustomText || ''),

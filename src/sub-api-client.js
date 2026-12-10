@@ -458,6 +458,7 @@ export function prepareSubApiMessages(messages, context, config, frameSources = 
 
 export async function sendSubApiRequest({
   frameSources = {},
+  preparedMessages,
   context = null,
   config = {},
   apiKey = undefined,
@@ -476,7 +477,7 @@ export async function sendSubApiRequest({
     includePreset: config.includePreset === true, enableWebSearch: config.enableWebSearch };
   if (normalized.mode === 'st_profile' && (!normalized.profileId || (normalized.presetId && normalized.profileId === '__active__'))) throw new Error(UNBOUND_SUB_API_ERROR);
   stream = stream !== false && normalized.stream;
-  const mergedMessages = prepareSubApiMessages(messages, context, normalized, frameSources);
+  const mergedMessages = preparedMessages ?? prepareSubApiMessages(messages, context, normalized, frameSources);
   if (frameSources.directoryOnly || normalized.presetFrame.mode !== 'off') normalized.includePreset = false;
   if (!mergedMessages.length) {
     throw new Error('发送给副接口的消息内容为空。');

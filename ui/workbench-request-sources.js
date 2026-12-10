@@ -27,6 +27,11 @@ export function requestSourceContents(request, batchRows) {
       ${names('已选素材标题',input.pickedTitles)}
       ${names(batch ? '本批目标' : '待写目标',(batch ? targets : input.checklist).map(r=>r.name))}
       ${survey && request.catalogTitles ? names('资料包目录',request.catalogTitles) : ''}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">
+        <button type="button" class="wb-btn" data-wb-packet-action="preview" ${amount===0?'disabled':''}>查看待发原文</button>
+        <button type="button" class="wb-btn" data-wb-packet-action="copy" ${amount===0?'disabled':''}>复制本次提示词</button>
+      </div>
+      <textarea readonly hidden data-wb-packet-preview aria-label="本次待发原文" rows="6" style="width:100%;box-sizing:border-box;resize:vertical"></textarea>
     </div>`;
 }
 

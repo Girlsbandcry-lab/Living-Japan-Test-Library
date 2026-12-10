@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createWorkbenchProjects, migrateDraftNamespace} from '../ui/workbench-projects.js';
 import {stageWorkbenchItems,importWorkbenchItems} from '../src/workbench-staging.js';
-import {DEFAULT_WORKBENCH_NOTES} from '../ui/workbench-project-session.js';
+import {DEFAULT_STAGE_PROSE_STYLE} from '../src/workbench-prose-style.js';
+import {validateContentFile} from '../src/content-file.js';
 
 function deferred() {
   let resolve;
@@ -77,6 +78,8 @@ test('作者切工程后有各自的讨论、待审卡、来源勾选和未发�
   state.stagingItems.push({kind:'PLACE',name:'甲地点'});
   state.aiChatInput = '甲的输入';
   state.includeMainStory = true;
+  state.stageProseEnabled = false;
+  state.stageProseText = '先写门口的声响。';
   state.pickedMap.set('title',{title:'甲来源'});
   state.requestSourcesOpen.discussion = true;
   state.worldNotes = '甲风格';
@@ -91,7 +94,9 @@ test('作者切工程后有各自的讨论、待审卡、来源勾选和未发�
   assert.equal(state.pickedMap.size,0);
   assert.equal(state.aiChatInput,'');
   assert.equal(state.includeMainStory,false);
-  assert.equal(state.worldNotes,DEFAULT_WORKBENCH_NOTES);
+  assert.equal(state.worldNotes,'');
+  assert.equal(state.stageProseEnabled,true);
+  assert.equal(state.stageProseText,DEFAULT_STAGE_PROSE_STYLE);
   assert.equal(state.summaryApprovalOpen,false);
   await projects.refreshCharacterWorldbook('乙角色书');
   assert.equal(state.charBlueEntries[0].checked,true);
@@ -103,6 +108,8 @@ test('作者切工程后有各自的讨论、待审卡、来源勾选和未发�
   assert.equal(state.aiChatInput,'甲的输入');
   assert.equal(state.includeMainStory,true);
   assert.equal(state.worldNotes,'甲风格');
+  assert.equal(state.stageProseEnabled,false);
+  assert.equal(state.stageProseText,'先写门口的声响。');
   assert.equal(state.summaryApprovalOpen,true);
   assert.equal(state.charBlueEntries[0].checked,false);
   const oldRead = projects.refreshCharacterWorldbook('迟到的角色书');
@@ -111,6 +118,32 @@ test('作者切工程后有各自的讨论、待审卡、来源勾选和未发�
   await oldRead;
   assert.equal(state.charBlueEntries[0].content,'乙角色书正文');
   assert.equal(state.charBlueEntries[0].checked,true);
+});
+
+test('白描与世界设定分开保存：只迁出旧默认规则，逐字保留作者旧稿和主动清空的白描',async()=>{
+  const {projects,state}=workshopView();
+  await projects.loadInitialProjects();
+  const draft=projects.currentDraft();
+  const oldDefault='自然中文白描空间格局、材质细节、照明与动线，禁写空洞抒情套话与人物台词。';
+  const personal='  雨城在海堤上。\r\n出入要登记。  ';
+  for(const [old,expected] of [[oldDefault,''],[personal,personal]]) {
+    draft.workbenchCopilot={worldNotes:old};
+    await projects.syncCopilotStateFromDraft(draft);
+    assert.equal(state.stageProseEnabled,true);
+    assert.equal(state.stageProseText,DEFAULT_STAGE_PROSE_STYLE);
+    assert.equal(state.worldNotes,expected);
+    state.stageProseEnabled=false;
+    state.stageProseText='';
+    state.includeMainStory=true;
+    projects.persistCopilotFieldsOntoDraft(draft);
+    const copy=JSON.parse(JSON.stringify(draft));
+    assert.deepEqual(validateContentFile(copy).errors,[]);
+    await projects.syncCopilotStateFromDraft(copy);
+    assert.equal(state.worldNotes,expected);
+    assert.equal(state.stageProseEnabled,false);
+    assert.equal(state.stageProseText,'');
+    assert.equal(state.includeMainStory,true);
+  }
 });
 
 test('保存中途换工程，仍写发起时版本，迟返不更改新工程的当前选择和待保存提示', async () => {

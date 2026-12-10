@@ -12,7 +12,8 @@ import {
 } from '../src/workbench-copilot.js';
 import { cachedWorldbookCategories } from '../src/worldbook-categories.js';
 import { flashFeedback, esc } from './workbench-shell.js';
-import { createProjectViews, DEFAULT_WORKBENCH_NOTES, stagingWarning } from './workbench-project-session.js';
+import { createProjectViews, stagingWarning } from './workbench-project-session.js';
+import { projectWritingSettings } from '../src/workbench-prose-style.js';
 
 export function migrateDraftNamespace(draft, nextAuthorId, nextWorkId, state) {
   if (!draft || !Array.isArray(draft.places)) return;
@@ -314,6 +315,8 @@ export function createWorkbenchProjects({
       selectedProfileId: state.selectedProfileId ?? '',
       ...(state.followSharedProfile && state.selectedProfileId === previousDefaultProfile ? { followSharedProfile: true } : {}),
       worldNotes: String(state.worldNotes || ''),
+      stageProseEnabled: state.stageProseEnabled !== false,
+      stageProseText: state.stageProseText,
       surveyCustomText: String(state.surveyCustomText || ''),
       scaleLabel: String(state.surveyScaleLabel || ''),
       ...(state.discussionStarted ? {discussionStarted:true} : {}),
@@ -347,7 +350,7 @@ export function createWorkbenchProjects({
     state.checklist = Array.isArray(draft.workbenchChecklist)
       ? structuredClone(draft.workbenchChecklist)
       : [];
-    state.worldNotes = typeof cfg.worldNotes === 'string' ? cfg.worldNotes : DEFAULT_WORKBENCH_NOTES;
+    Object.assign(state, projectWritingSettings(cfg));
     state.surveyCustomText = String(cfg.surveyCustomText || '');
     state.surveyScaleLabel = String(cfg.scaleLabel || '中型舞台（10～35 处点位与条件切片）');
     state.includeMainStory = cfg.includeMainStory === true;

@@ -4,17 +4,16 @@ import { captureWorkbenchRequest } from '../src/workbench-request.js';
 import { requestSourceContents, requestSourcesHtml } from './workbench-request-sources.js';
 import { SUB_API_PROFILE_UNAVAILABLE, UNBOUND_SUB_API_ERROR } from '../src/sub-api-bindings.js';
 import {
-  sendIndependentCopilotRequest, defaultWorkshopWorldbookName, buildSurveyEvalMessages,
+  sendIndependentCopilotRequest, defaultWorkshopWorldbookName, createWorkbenchPacketSource,
   parseSurveyEvalResponse, parseChecklistLines, runStatelessChecklistQueue,
-  buildDiscussionTurnMessages, buildSummaryDraftMessages, parseSummaryDraftResponse,
-  buildStatelessChecklistBatchMessages, prepareCopilotMessages, estimateTextTokens,
+  parseSummaryDraftResponse,
   commitStageSummaryToWorldbook,
 } from '../src/workbench-copilot.js';
 import { sanitizeAsciiSlug } from '../src/workbench-zip.js';
 import { migrateDraftNamespace } from './workbench-projects.js';
 import { flashFeedback, esc } from './workbench-shell.js';
 import {
-  assembleCopilotPrompt, cleanLabelField, parseDelimitedBlocks, SAMPLE_DELIMITED_TEMPLATE,
+  cleanLabelField, parseDelimitedBlocks, SAMPLE_DELIMITED_TEMPLATE,
   splitMultiValues,
 } from '../src/workbench-protocol.js';
 import { stageWorkbenchItems, importWorkbenchItems } from '../src/workbench-staging.js';
@@ -61,6 +60,11 @@ export function createWorkbenchCopilot({
   }
 
   let surveyCatalog = [], catalogRead;
+  function loadSurveyCatalog() {
+    if (!catalogRead) catalogRead=listAllPackTitlesOnly().then(packs => (surveyCatalog=packs))
+      .finally(()=>{ catalogRead=null; });
+    return catalogRead;
+  }
   function requestPreview(mode, taskKind = '', host) {
     const themes = mode === 'survey' && host ? [...host.querySelectorAll('.wb-q-theme:checked')].map(n=>n.value) : [];
     const snapshot = captureRequest(mode,currentDraft(),{
@@ -69,7 +73,6 @@ export function createWorkbenchCopilot({
     if (mode === 'survey' && host) {
       const field = key => host.querySelector('[data-ai-inp="'+key+'"]')?.value;
       snapshot.input.draft.title = field('title')?.trim() || snapshot.input.draft.title;
-      snapshot.input.worldNotes = field('worldNotes') ?? snapshot.input.worldNotes;
       snapshot.input.customIdea = field('surveyCustom') ?? snapshot.input.customIdea;
       snapshot.input.scaleLabel = host.querySelector('input[name="wbSurveyScale"]:checked')?.value || snapshot.input.scaleLabel;
       const kind = host.querySelector('input[name="wbSurveyPackKind"]:checked')?.value || 'auto';
@@ -77,33 +80,26 @@ export function createWorkbenchCopilot({
     }
     return snapshot;
   }
-  function estimateRequest(request, batchRows) {
-    if (request.mode === 'summary' && !request.input.chatHistory.length) { request.estimatedTokens = 0; return; }
-    const settings = bridge.store?.read?.()?.livingJapanSettings;
-    const input = {...request.input,settings};
-    let messages;
-    if (request.mode === 'survey') {
-      const availablePacks=request.availablePacks || surveyCatalog;
-      request.catalogTitles=availablePacks.slice(0,48).map(p=>cleanLabelField(p.title));
-      messages=buildSurveyEvalMessages({...input,availablePacks});
-    } else if (request.mode === 'batch') {
-      const rows=batchRows || input.checklist.slice(0,request.batchSize);
-      if (!rows.length) { request.estimatedTokens=0;return; }
-      messages=buildStatelessChecklistBatchMessages({...input,batchRows:rows});
-    } else if (request.mode === 'summary') messages=buildSummaryDraftMessages(input);
-    else messages=buildDiscussionTurnMessages(input);
-    try {
-      const sent=prepareCopilotMessages({messages,context:resolveHostContext(),settings,profileId:request.profileId,
-        includeStory:request.includeStory});
-      request.estimatedTokens=sent.reduce((sum,row)=>sum+estimateTextTokens(row.content)+4,0);
-    } catch {request.estimatedTokens=null;}
+  const preparePacket = createWorkbenchPacketSource();
+  function packetFor(request, batchRows, messages) {
+    return preparePacket(request,{settings:bridge.store?.read?.()?.livingJapanSettings,context:resolveHostContext(),
+      availablePacks:request.availablePacks || surveyCatalog, batchRows, messages});
+  }
+  function estimateRequest(request, batchRows, sentPacket) {
+    if (request.mode === 'survey') request.catalogTitles=(request.availablePacks || surveyCatalog).slice(0,48).map(p=>cleanLabelField(p.title));
+    if (request.mode === 'summary' && !request.input.chatHistory.length || request.mode === 'batch' && !request.input.checklist.length) {
+      request.estimatedTokens=0;
+      return;
+    }
+    try { request.estimatedTokens=(sentPacket || packetFor(request,batchRows)).tokens; }
+    catch { request.estimatedTokens=null; }
   }
 
   function requestSources(mode) {
     const draft = currentDraft();
     const running = activeJob?.draft === draft && activeJob.request.mode === mode && activeJob.request.draftKey === state.activeKey ? activeJob : null;
     const snapshot = running?.request || requestPreview(mode);
-    estimateRequest(snapshot,running?.batchRows);
+    estimateRequest(snapshot,running?.batchRows,running?.packet);
     return requestSourcesHtml(snapshot, state.requestSourcesOpen?.[mode], running?.batchRows);
   }
 
@@ -158,14 +154,14 @@ export function createWorkbenchCopilot({
     }
   }
 
-  function invokeCopilotChannel(request, { messages, maxTokens = 2800, onStream = null, signal = null }) {
+  function invokeCopilotChannel(request, { packet = packetFor(request), maxTokens = 2800, onStream = null, signal = null }) {
+    if (activeJob?.request === request) activeJob.packet = packet;
     return sendIndependentCopilotRequest({
       context: resolveHostContext(),
       settings: bridge.store?.read?.()?.livingJapanSettings || null,
       customSender: bridge.copilotSendRequest || null,
       profileId: request.profileId,
-      includeStory: request.includeStory,
-      messages,
+      messages:packet.messages, preparedMessages:packet.messages,
       maxTokens,
       includePreset: request.includePreset,
       stream: true,
@@ -198,8 +194,6 @@ export function createWorkbenchCopilot({
     }
     const scaleChoice = host.querySelector('input[name="wbSurveyScale"]:checked')?.value;
     if (scaleChoice) state.surveyScaleLabel = scaleChoice;
-    const wn = host.querySelector('[data-ai-inp="worldNotes"]')?.value;
-    if (wn !== undefined) state.worldNotes = wn;
     persistCopilotFieldsOntoDraft(draft);
     markDirty();
     return { themes, kindChoice };
@@ -209,6 +203,7 @@ export function createWorkbenchCopilot({
     if (activeJob?.request.mode === mode) return;
     const details = host.querySelector(`[data-wb-request-sources="${mode}"]`);
     if (!details) return;
+    details.dataset.taskKind=taskKind;
     const snapshot = requestPreview(mode,taskKind,host);
     estimateRequest(snapshot);
     details.innerHTML = requestSourceContents(snapshot);
@@ -217,6 +212,33 @@ export function createWorkbenchCopilot({
   function bindSharedWorldbookAndConnectionControls(host) {
     const bindingDraft = currentDraft();
     for (const row of host.querySelectorAll('[data-wb-request-sources]')) {
+      row.addEventListener('click',async event=>{
+        const button=event.target.closest('[data-wb-packet-action]');
+        if (!button) return;
+        try {
+          const mode=row.dataset.wbRequestSources;
+          if (mode==='survey' && !activeJob) await loadSurveyCatalog();
+          if (currentDraft()!==bindingDraft || !row.isConnected) return;
+          const running=activeJob?.draft===bindingDraft && activeJob.request.mode===mode ? activeJob : null;
+          const request=running?.request || requestPreview(mode,row.dataset.taskKind || '',host);
+          const packet=running?.packet || packetFor(request,running?.batchRows);
+          const output=row.querySelector('[data-wb-packet-preview]');
+          if (button.dataset.wbPacketAction==='preview') {
+            output.value=packet.text;
+            output.hidden=!output.hidden;
+            return;
+          }
+          if (hostWin.navigator?.clipboard?.writeText) {
+            try {await hostWin.navigator.clipboard.writeText(packet.text);flashFeedback(button,'✓ 已复制');return;}
+            catch { /* Leave the same text selected for manual copying below. */ }
+          }
+          output.hidden=false;
+          output.value=packet.text;
+          output.focus();output.select();
+          if (hostDoc.execCommand?.('copy')) flashFeedback(button,'✓ 已复制');
+          else notify('已选中待发原文，可手动复制。');
+        } catch(error) {notify(error.message || String(error),true);}
+      });
       row.addEventListener('toggle', () => {
         if (row.isConnected === false || currentDraft() !== bindingDraft) return;
         (state.requestSourcesOpen ||= {})[row.dataset.wbRequestSources] = row.open;
@@ -255,10 +277,24 @@ export function createWorkbenchCopilot({
       for (const mode of ['discussion','batch','survey']) updateRequestSources(host, mode);
     });
 
-    host.querySelector('[data-ai-chk="includeMainStory"]')?.addEventListener('change', event => {
-      state.includeMainStory = event.target.checked;
+    function writingSourceChanged() {
       markDirty();
-      renderAiPanel();
+      for (const mode of ['survey','discussion','summary','batch']) updateRequestSources(host, mode);
+    }
+    for (const field of ['stageProseEnabled','includeMainStory']) {
+      host.querySelector(`[data-ai-chk="${field}"]`)?.addEventListener('change', event => {
+        state[field] = event.target.checked;
+        writingSourceChanged();
+      });
+    }
+    const notes = host.querySelector('[data-ai-inp="worldNotes"]') || host.querySelector('[data-ai-inp="worldNotesStudio"]');
+    notes?.addEventListener('input', event => {
+      state.worldNotes = event.target.value;
+      writingSourceChanged();
+    });
+    host.querySelector('[data-ai-inp="stageProseText"]')?.addEventListener('input', event => {
+      state.stageProseText = event.target.value;
+      writingSourceChanged();
     });
 
     host.querySelector('[data-ai-chk="mountCharWorldbook"]')?.addEventListener('change', e => {
@@ -343,8 +379,9 @@ export function createWorkbenchCopilot({
       currentDraft().fictionalStageBoost = event.target.checked;
       markDirty();
     });
-    if (!catalogRead) catalogRead=listAllPackTitlesOnly().then(packs=>{surveyCatalog=packs;});
-    catalogRead.then(()=>{if (state.aiSubMode==='survey') updateRequestSources(host,'survey');});
+    if (!surveyCatalog.length) loadSurveyCatalog().then(()=>{
+      if (state.aiSubMode==='survey') updateRequestSources(host,'survey');
+    });
     for (const control of host.querySelectorAll('input[data-ai-inp], input.wb-q-theme, input[name="wbSurveyPackKind"], input[name="wbSurveyScale"]')) {
       control.addEventListener('input',()=>updateRequestSources(host,'survey'));
     }
@@ -407,13 +444,11 @@ export function createWorkbenchCopilot({
       const request = captureRequest('survey', draft, {themes});
       await runCopilotJob(request, draft, '正在通过当前通道评估开局问卷并定制目标清单…', async signal => {
         try {
-          const availablePacks = await listAllPackTitlesOnly();
+          const availablePacks = await loadSurveyCatalog();
           if (signal.aborted || !isJobOwner(request,draft)) return;
           request.availablePacks = availablePacks;
-          const messages = buildSurveyEvalMessages({...request.input, availablePacks, settings: bridge.store?.read?.()?.livingJapanSettings});
           renderActiveSector();
           const res = await invokeCopilotChannel(request, {
-            messages,
             maxTokens: 2400,
             signal,
             onStream: text => {
@@ -462,12 +497,6 @@ export function createWorkbenchCopilot({
       renderActiveSector();
     });
 
-    host.querySelector('[data-ai-inp="worldNotesStudio"]')?.addEventListener('input', e => {
-      state.worldNotes = e.target.value;
-      for (const mode of ['discussion','summary','batch']) updateRequestSources(host,mode);
-      markDirty();
-    });
-
     host.querySelectorAll('[data-ai-focus-node]').forEach(btn => {
       btn.addEventListener('click', () => {
         const nid = btn.dataset.aiFocusNode;
@@ -483,50 +512,6 @@ export function createWorkbenchCopilot({
         state.jumpedFromAiGuide = true;
         state.activeSector = 'picker';
         renderActiveSector();
-      });
-    });
-
-    host.querySelectorAll('[data-ai-copy-prompt]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const taskKind = btn.dataset.aiCopyPrompt;
-        const targetNode = draft.places.find(p => p.id === state.targetNodeForAi) || null;
-        const preferences = bridge.store?.read?.()?.livingJapanSettings;
-        const promptText = assembleCopilotPrompt({
-          settings:preferences, context:resolveHostContext(), includeStory:state.includeMainStory === true,
-          project: {
-            title: draft.title,
-            packKind: draft.packKind,
-            mapId: draft.mapId,
-            nodes: draft.places,
-          },
-          worldNotes:state.worldNotes, customIdea:state.surveyCustomText,
-          blueEntries: state.mountCharWorldbook ? state.charBlueEntries : [],
-          workshopSummaryEntries: state.mountWorkshopWorldbook ? state.workshopSummaryEntries : [],
-          pickedTitles: [...state.pickedMap.values()].map(e => e.title),
-          checklistRows: state.checklist,
-          targetNode,
-          taskKind,
-        });
-        state.assembledPromptPreview = promptText;
-        try {
-          if (hostWin.navigator?.clipboard?.writeText) {
-            await hostWin.navigator.clipboard.writeText(promptText);
-          } else {
-            const tmp = hostDoc.createElement('textarea');
-            tmp.value = promptText;
-            hostDoc.body.append(tmp);
-            tmp.select();
-            hostDoc.execCommand('copy');
-            tmp.remove();
-          }
-          flashFeedback(btn, '✓ 已复制提示词');
-          notify('已复制洁净组装提示词（含所选世界书与目录树，0 字底表正文泄露）');
-        } catch {
-          state.manualPasteOpen = true;
-          state.rawPasteText = promptText;
-          renderAiPanel();
-          notify('剪贴板受限，已展开手贴框并放入组装提示词供复制');
-        }
       });
     });
 
@@ -629,12 +614,13 @@ export function createWorkbenchCopilot({
         async signal => {
           try {
             const result = await runStatelessChecklistQueue({
-              ...request.input, batchSize:request.batchSize, runAll,
+              ...request.input, includeStory:request.includeStory, batchSize:request.batchSize, runAll,
               settings: bridge.store?.read?.()?.livingJapanSettings,
               signal,
               onBatchStart: ({ batchIndex, totalBatches, batchRows }) => {
                 if (!isJobOwner(request,draft)) return;
                 activeJob.batchRows = batchRows;
+                activeJob.packet = null;
                 state.aiBusyLabel = `洁净单发第 ${batchIndex}/${totalBatches} 批：${batchRows.map(r => r.name).join('、')}`;
                 state.aiStreamingPreview = '';
                 renderAiPanel();
@@ -654,10 +640,10 @@ export function createWorkbenchCopilot({
                 markDirty();
                 renderAiPanel();
               },
-              sendBatch: ({ messages, signal: batchSignal, onStream }) => {
+              sendBatch: ({ messages, batchRows, signal: batchSignal, onStream }) => {
                 if (!isJobOwner(request,draft) || batchSignal.aborted) return {aborted:true,content:''};
                 if (state.selectedProfileId !== request.profileId) throw new Error(UNBOUND_SUB_API_ERROR);
-                return invokeCopilotChannel(request, { messages, maxTokens: 3200, signal: batchSignal, onStream });
+                return invokeCopilotChannel(request, { packet:packetFor(request,batchRows,messages), maxTokens: 3200, signal: batchSignal, onStream });
               },
             });
             if (!isJobOwner(request,draft)) return;
@@ -691,8 +677,10 @@ export function createWorkbenchCopilot({
       }
       if (state.aiBusy || currentDraft() !== draft) return;
       const request = captureRequest('discussion', draft, {userMessage, taskKind});
-      const messages = buildDiscussionTurnMessages({...request.input, settings: bridge.store?.read?.()?.livingJapanSettings});
-      const shownUserLabel = messages.at(-1).content;
+      let packet;
+      try { packet=packetFor(request); }
+      catch(error) {notify(error.message || String(error),true);return;}
+      const shownUserLabel = packet.command;
       state.discussionStarted = true;
       state.aiChatHistory.push({ role: 'user', text: shownUserLabel });
       state.aiChatInput = '';
@@ -700,7 +688,7 @@ export function createWorkbenchCopilot({
       await runCopilotJob(request, draft, '参谋正在独立后台回复（不写聊天楼层）…', async signal => {
         try {
           const res = await invokeCopilotChannel(request, {
-            messages,
+            packet,
             maxTokens: 2800,
             signal,
             onStream: text => {
@@ -776,9 +764,7 @@ export function createWorkbenchCopilot({
       const request = captureRequest('summary', draft);
       await runCopilotJob(request, draft, '正在提炼阶段共识草稿（不会自动写入世界书，提炼后交由你审改拍板）…', async signal => {
         try {
-          const messages = buildSummaryDraftMessages({...request.input, settings: bridge.store?.read?.()?.livingJapanSettings});
           const res = await invokeCopilotChannel(request, {
-            messages,
             maxTokens: 1400,
             signal,
             onStream: text => { if (isJobOwner(request,draft)) state.aiStreamingPreview = text; },

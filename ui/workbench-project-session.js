@@ -1,5 +1,4 @@
 // LJ-R60C-PROJECT-SESSION: review cards, conversation and unsent input belong to one open draft.
-export const DEFAULT_WORKBENCH_NOTES = '自然中文白描空间格局、材质细节、照明与动线，禁写空洞抒情套话与人物台词。';
 
 export function newProjectView() {
   return {

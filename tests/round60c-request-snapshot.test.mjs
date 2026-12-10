@@ -38,9 +38,34 @@ test('问卷只收选中标题，首次参谋聊天后批写可继续使用亲�
   assert.deepEqual(first.input.blueEntries,[{title:'兼职排班',content:'礼拜三晚上值班',position:1}]);
   state.includeMainStory=true;
   assert.equal(captureWorkbenchRequest('discussion',state,draft).includeStory,true);
-  assert.equal(captureWorkbenchRequest('survey',state,draft).includeStory,false);
+  assert.equal(captureWorkbenchRequest('survey',state,draft).includeStory,true);
   state.discussionStarted=true;
   assert.deepEqual(captureWorkbenchRequest('batch',state,draft).input.blueEntries,first.input.blueEntries);
+});
+
+test('四模式取材都遵循当前工程的白描与剧情选择，规则清空能原样保留',()=>{
+  const state=makeState(), draft=makeDraft('白描工程');
+  state.worldNotes='海上学院只有南门。';
+  for(const mode of ['survey','discussion','batch','summary']){
+    delete state.stageProseText;
+    state.stageProseEnabled=true;
+    state.includeMainStory=false;
+    const init=captureWorkbenchRequest(mode,state,draft);
+    assert.equal(init.includeStory,false);
+    assert.match(init.input.stageProseStyle,/进出动线/u);
+    state.stageProseText='先写走廊的脚步声。';
+    state.includeMainStory=true;
+    const tuned=captureWorkbenchRequest(mode,state,draft);
+    assert.equal(tuned.includeStory,true);
+    assert.equal(tuned.input.stageProseStyle,state.stageProseText);
+    state.stageProseEnabled=false;
+    const off=captureWorkbenchRequest(mode,state,draft);
+    assert.equal(off.input.stageProseStyle,'');
+    assert.equal(off.input.worldNotes,state.worldNotes);
+    state.stageProseEnabled=true;
+    state.stageProseText='';
+    assert.equal(captureWorkbenchRequest(mode,state,draft).input.stageProseStyle,'');
+  }
 });
 
 test('摘要与讨论真实消息使用同一过滤、截断、轮数与 Token 数据，批次零历史零底库正文', () => {
@@ -218,6 +243,8 @@ test('三个宽度和两种主题可点开取材清单，实际发出的讨论�
         }
         sent.push(req);return {content:'已收到，本次只讨论。'};
       }};
+    let copied='';
+    Object.defineProperty(window.navigator,'clipboard',{configurable:true,value:{writeText:async value=>{copied=value;}}});
     const api=await open({bridge});
     const find=selector=>api.shell.querySelector(selector);
     const ok=(value,reason)=>{if(!value)throw Error(width+' '+reason);};
@@ -226,6 +253,18 @@ test('三个宽度和两种主题可点开取材清单，实际发出的讨论�
       const css=document.querySelector('link[data-lj-workbench-css]');
       if (!css.sheet) await new Promise(resolve=>{css.onload=resolve;});
       ok(find('[data-wb-request-sources="survey"]'),'问卷取材');
+      const proseSwitch=()=>find('[data-ai-chk="stageProseEnabled"]');
+      const storySwitch=()=>find('[data-ai-chk="includeMainStory"]');
+      const styleBox=()=>find('[data-ai-inp="stageProseText"]');
+      ok(proseSwitch().checked && !storySwitch().checked,'问卷默认开白描、关剧情');
+      styleBox().closest('details').querySelector('summary').click();
+      styleBox().value='先描写门口声响。';
+      styleBox().dispatchEvent(new Event('input',{bubbles:true}));
+      storySwitch().click();
+      proseSwitch().click();
+      const config=api.state.projects.get(api.state.activeKey).draft.workbenchCopilot;
+      ok(config.includeMainStory && !config.stageProseEnabled && config.stageProseText===styleBox().value,'工程记录两项选择与微调原文');
+      ok(styleBox().clientWidth>0 && styleBox().getBoundingClientRect().right<=width+2,'问卷白描微调框越界');
       ok(find('[data-wbp-filter="green"]').textContent.includes('1023'),'制作台绿灯目录齐全');
       find('[data-wbp-filter="green"]').click();
       const pick=find('[data-wbp-check]');
@@ -251,6 +290,7 @@ test('三个宽度和两种主题可点开取材清单，实际发出的讨论�
         api.state.workshopSummaryEntries=[{title:'总结条目',content:'总结实际内容',checked:true}];
         api.state.checklist=[{id:'sample',name:'批目标',kind:'PLACE',done:false}];
         find('[data-wb-tab="ai"]').click();
+        ok(storySwitch().checked && !proseSwitch().checked && styleBox().value==='先描写门口声响。','切到参谋台继承问卷的白描和剧情选项');
         if(width<850) find('[data-studio-pane="discussion"]')?.click();
         for(const mode of ['discussion','batch']){
           const row=find('[data-wb-request-sources="'+mode+'"]');
@@ -265,9 +305,15 @@ test('三个宽度和两种主题可点开取材清单，实际发出的讨论�
             const field=find('[data-ai-inp="chatPromptInput"]');field.value='这次的对话';field.dispatchEvent(new Event('input',{bubbles:true}));
           }
           const predicted=Number(row.querySelector('[data-estimated-tokens]').dataset.estimatedTokens);
+          row.querySelector('[data-wb-packet-action="preview"]').click();
+          const box=row.querySelector('[data-wb-packet-preview]');
+          ok(!box.hidden && box.readOnly,'待发原文可以展开且为只读');
+          row.querySelector('[data-wb-packet-action="copy"]').click();await tick();
+          ok(copied && copied===box.value,'剪贴板文本与可见原文不同 '+mode);
           find(mode==='discussion' ? '[data-ai-act="send-chat-turn"]' : '[data-ai-act="run-next-checklist-batch"]').click();
           while(api.state.aiBusy)await tick();
           const req=sent.at(-1), prompt=req.messages.map(m=>m.content).join('\n');
+          ok(copied===req.messages.map(m=>m.content).join('\n\n'),'实际请求与已复制原文不同 '+mode);
           const {estimateTextTokens}=await import('/src/workbench-copilot.js');
           ok(predicted===req.messages.reduce((sum,row)=>sum+estimateTextTokens(row.content)+4,0),'胶囊与实发消息估值不一致 '+mode);
           ok(req.profileId==='custom:demo' && prompt.includes('蓝灯实际内容') && prompt.includes('总结实际内容') && prompt.includes('工程目录'),'请求与来源一致');

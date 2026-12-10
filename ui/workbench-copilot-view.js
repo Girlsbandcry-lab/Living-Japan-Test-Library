@@ -20,6 +20,19 @@ export function createWorkbenchCopilotView({
       ${names.length ? '<div data-wb-book-picker></div>' : '<span class="wb-help">可从上方选择世界书。</span>'}
     </section>`;
   }
+  function writingSources(notesField) {
+    return `<div class="wb-writing-sources">
+      <div class="wb-writing-options">
+        <label><input type="checkbox" data-ai-chk="stageProseEnabled" ${state.stageProseEnabled !== false ? 'checked' : ''}> 启用舞台白描</label>
+        <label><input type="checkbox" data-ai-chk="includeMainStory" ${state.includeMainStory ? 'checked' : ''}> 参考近期剧情</label>
+      </div>
+      <details><summary>微调白描规则</summary>
+        <textarea rows="4" data-ai-inp="stageProseText" aria-label="舞台白描规则">${esc(state.stageProseText)}</textarea>
+      </details>
+      <label><span class="wb-help">工程补充设定</span>
+        <textarea rows="2" data-ai-inp="${notesField}">${esc(state.worldNotes)}</textarea></label>
+    </div>`;
+  }
   function renderAiPanel() {
     const host = panel('ai');
     const draft = currentDraft();
@@ -165,10 +178,7 @@ export function createWorkbenchCopilotView({
               <div class="wb-card">
                 <div class="wb-card-title">3. 世界书与写作设定</div>
                 ${worldbookSources()}
-                <div style="margin-top:10px;">
-                  <span class="wb-label">世界观与文风底线备注（所有后台请求与提示词自动附带）：</span>
-                  <input type="text" data-ai-inp="worldNotes" value="${esc(state.worldNotes)}" style="width:100%;" />
-                </div>
+                ${writingSources('worldNotes')}
               </div>
 
               <div class="wb-card" data-ai-el="builtinResultBox" hidden style="border:1.5px solid var(--wb-ok);background:var(--wb-ok-soft);">
@@ -263,7 +273,6 @@ export function createWorkbenchCopilotView({
                 <input type="checkbox" data-ai-chk="includeChannelPreset" ${state.includeChannelPreset ? 'checked' : ''} />
                 <span>附带当前通道采样预设参数</span>
               </label>
-              <label><input type="checkbox" data-ai-chk="includeMainStory" ${state.includeMainStory ? 'checked' : ''}> 附带只读主聊天摘录</label>
               ${state.aiBusy ? `
                 <div style="padding:7px 9px;border-radius:5px;border:1px solid var(--wb-copper);background:var(--wb-warn-soft);display:flex;align-items:center;justify-content:space-between;gap:6px;">
                   <span style="font-size:13px;font-weight:700;color:var(--wb-copper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(state.aiBusyLabel || '请求中…')}</span>
@@ -288,10 +297,7 @@ export function createWorkbenchCopilotView({
                 <span class="wb-help" style="flex:none;">${(budget.summaryTokens / 10000).toFixed(1)}万</span>
               </label>
 
-              <label>
-                <span class="wb-help" style="display:block;font-weight:600;margin-bottom:3px;">文风与世界观底线</span>
-                <textarea rows="2" data-ai-inp="worldNotesStudio" style="width:100%;font-size:13.5px;">${esc(state.worldNotes)}</textarea>
-              </label>
+              ${writingSources('worldNotesStudio')}
             </div>
 
             <div class="wb-card" style="padding:11px;display:flex;flex-direction:column;gap:7px;">
@@ -313,7 +319,7 @@ export function createWorkbenchCopilotView({
                   </button>
                 `).join('') || '<div class="wb-help">尚无地点，可按清单批跑或手贴编译</div>'}
               </div>
-              <button type="button" class="wb-btn" data-ai-copy-prompt="place-batch" style="width:100%;" title="无需在线 API 时，一键复制含勾选的世界书设定与目录树的零转义提示词到外部模型">一键复制洁净组装提示词</button>
+
             </div>
           </aside>
 

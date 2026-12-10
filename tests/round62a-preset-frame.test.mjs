@@ -15,12 +15,14 @@ test('制作台六段依次成形：原文逐字、主聊只作可选材料、�
   const frame={mode:'live',historyDepth:1};
   const settings={subApiPresets:[{id:'one',presetFrame:frame,promptPostprocess:'default'}]};
   const before=' \t前置原文\r\n{{user}}  ',after='\u00a0后置原文\n ';
-  const messages=buildDiscussionTurnMessages({chatHistory:[{role:'user',text:'另一轮参谋讨论'}],userMessage:'本轮提问',
+  const discussion={chatHistory:[{role:'user',text:'另一轮参谋讨论'}],userMessage:'本轮提问',
     blueEntries:[{bookName:'甲',uid:0,title:'前',content:before,position:0},{bookName:'乙',uid:0,title:'后',content:after,position:1},
-      {title:'略',content:'未选原文',checked:false}]});
+      {title:'略',content:'未选原文',checked:false}]};
+  let messages=buildDiscussionTurnMessages(discussion);
   const input={messages,context:ctx,settings,profileId:'custom:one'};
   assert.doesNotMatch(prepareCopilotMessages(input).map(m=>m.content).join(''),/上一幕|旧剧情/);
-  input.includeStory=true;
+  messages=buildDiscussionTurnMessages({...discussion,includeStory:true});
+  input.messages=messages;
   const prepared=prepareCopilotMessages(input).map(m=>m.content);
   assert.equal(prepared[0],'预设头');
   assert.equal(prepared[1],messages[0].content);
@@ -175,4 +177,20 @@ test('三种宽度下挑块浮层不推移原控件，可以改选、排序、�
     }
   },{'/fixture/frame-browser-check.json':{}});
   assert.deepEqual(results,sizes.map(()=>'ok'));
+});
+
+test('只有任务里的明确勾选可以读主聊，工作台来源标记与无任务的旧调用均不能越过开关',()=>{
+  const closedHost={get chat(){throw new Error('未勾选时读取了主聊天');}};
+  const flag={workbench:true};
+  const old=[{role:'system',content:'旧任务'}];
+  assert.deepEqual(assemblePresetFrame(old,closedHost,{},flag),old);
+  for(const value of [undefined,false,1,'true']) {
+    const task=buildTaskMessages({taskKey:'workbenchDiscussion',includeStory:value,command:'侧聊'});
+    assert.deepEqual(assemblePresetFrame(task,closedHost,{},flag),task);
+  }
+  const picked=buildTaskMessages({taskKey:'workbenchDiscussion',includeStory:true,command:'侧聊'});
+  const chat=[{is_user:true,mes:'仅供此次选择的主聊标记'}];
+  const output=assemblePresetFrame(picked,{chat},{},{}).map(m=>m.content).join('\n');
+  assert.equal(output.split('仅供此次选择的主聊标记').length,2);
+  assert.match(output,/<story_excerpt>\s*\[用户\] 仅供此次选择的主聊标记\s*<\/story_excerpt>/u);
 });
