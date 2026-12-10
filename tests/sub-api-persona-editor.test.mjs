@@ -23,6 +23,10 @@ test('三端独立保存人格与轻档规则，编辑器只列现行任务，�
     expect(mode().options.length===9 && !mode().querySelector('[value="timePlace"],[value="timePlaceGlobal"]'), '九个当前任务');
     type(persona(),'说话有条理，保留 <换行>\n第二段');
     pick('timePlaceLight');type(rule(),'单独的轻模式规则');
+    const format=find('textarea[aria-label="固定输出格式"]');
+    expect(format?.readOnly && format.value.includes('slow | slice_shift | day_jump | long_jump'),'固定格式含四种跨度');
+    format.closest('details').open=true;
+    expect(format.getBoundingClientRect().right<=window.innerWidth,'固定格式不超出屏幕');
     find('[data-task-prompt-action="save"]').click();await tick();
     expect(prefs.taskSystemPrompts.timePlaceLight==='单独的轻模式规则','保存轻模式');
     expect(!Object.hasOwn(prefs.taskSystemPrompts,'timePlaceGlobal'),'不会新增废弃重档');
@@ -34,6 +38,7 @@ test('三端独立保存人格与轻档规则，编辑器只列现行任务，�
     enabled().click();await tick();expect(prefs.subApiPersonaEnabled===true,'启用保存');
     enabled().click();await tick();expect(prefs.subApiPersonaEnabled===false && prefs.subApiPersona.includes('第二段'),'关掉保留原文');
     pick('castExtract');type(rule(),'回复后角色规则');find('[data-task-prompt-action="save"]').click();await tick();
+    expect(!find('textarea[aria-label="固定输出格式"]'),'其他任务没有发前格式');
     find('[data-task-prompt-action="reset"]').click();await tick();
     expect(!('castExtract' in prefs.taskSystemPrompts) && prefs.taskSystemPrompts.timePlaceLight==='单独的轻模式规则','单独恢复回复后任务');
     expect(rule().value===TASK_SYSTEM_PROMPTS.castExtract.text && persona().value===prefs.subApiPersona, '恢复后重读独立字段');

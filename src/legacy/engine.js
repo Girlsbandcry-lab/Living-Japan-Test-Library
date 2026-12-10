@@ -1128,7 +1128,14 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var hasCurrentUser = currentIndex >= 0 && messages[currentIndex].role === 'user';
     var entries = [];
     if (hasCurrentUser && !settings.skipUserLocationInput) {
-      var current = selectChannelText(messages[currentIndex].text, layer, true, settings, natureReading);
+      const rawCurrent = rawMessages[messages[currentIndex].messageIndex];
+      const calibration = rawCurrent?.ljPreSendInput;
+      var current = selectChannelText(calibration?.source ?? messages[currentIndex].text, layer, true, settings, natureReading);
+      if (calibration) {
+        const facts = natureReading ? natureSceneText(calibration.fields) : calibration.fields;
+        const scopedWeather = !natureReading && layer === 'TN' && /<time_loc\b/iu.test(current.text);
+        current.text += '\n' + (scopedWeather ? '<time_loc>\n' + facts + '\n</time_loc>' : facts);
+      }
       entries.push({
         text: current.text,
         path: current.path,
@@ -1136,8 +1143,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         source: 'current_user',
         historyIndex: 0,
         messageIndex: messages[currentIndex].messageIndex,
-        ...(layer === 'TN' && rawMessages[messages[currentIndex].messageIndex]?.ljPreSendScene
-          ? {ljPreSendScene:rawMessages[messages[currentIndex].messageIndex].ljPreSendScene} : {}),
+        ...(layer === 'TN' && rawCurrent?.ljPreSendScene ? {ljPreSendScene:rawCurrent.ljPreSendScene} : {}),
         hasPriorityTags: current.hasPriorityTags
       });
     }
@@ -1363,7 +1369,13 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
           (/[～~至到]\s*$/u.test(between) && parseTimeRangeState(between))) return null;
     }
     const anchor = resolveTimeStateDetailed(entries.slice(1));
-    const nodes = storyTimeNodes(current.text,marks,anchor.state,parseTimeRangeState,parseWeatherState);
+    const decision = current.ljPreSendScene;
+    if (decision?.weather) {
+      anchor.state.weather = parseWeatherState(decision.weather,true);
+      anchor.sources.weather = current;
+    }
+    const readPlannedWeather = decision?.keepWeather || decision?.weather ? () => null : parseWeatherState;
+    const nodes = storyTimeNodes(current.text,marks,anchor.state,parseTimeRangeState,readPlannedWeather);
     if (!nodes.length) return null;
     return {anchor,nodes};
   }
@@ -3994,6 +4006,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var parentStationAnchorIds = [];
     var restoredTimeState = null;
     var timeNodes = [];
+    let timeNodeUserIndex;
     var eventTimeState = null;
 
     function rememberRecognition(match) {
@@ -4064,6 +4077,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
           const timeline = plannedStoryTime(timeEntries);
           if (timeline) {
             timeNodes = timeline.nodes;
+            timeNodeUserIndex = timeEntries[0].messageIndex;
             timeResult = timeline.anchor;
             diagnostics.timeNodes = timeNodes.map(({label,state}) => ({label,date:state.date,weekday:state.effectiveWeekday,clockEndpoint:state.clockEndpoint}));
           }
@@ -4593,8 +4607,11 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     function runTimeNode(node) {
       const context = options?.livingExpansion?.timeNodePlaces?.[node.key];
       const messages = rawMessages.slice();
-      const last = messages.at(-1);
-      if (last && typeof last === 'object') messages[messages.length-1] = {...last,mes:node.text,content:node.text,text:node.text};
+      const user = messages[timeNodeUserIndex];
+      if (user && typeof user === 'object') {
+        const {ljPreSendInput,...row} = user;
+        messages[timeNodeUserIndex] = {...row,mes:node.text,content:node.text,text:node.text};
+      }
       return runEngine(messages,settings,{...options,...context,timeNodeState:node.state});
     }
     if (bodyPlan && !calendarPlan) {

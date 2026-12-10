@@ -116,6 +116,7 @@ test('第3段只收推进，第5段逐字保留玩家换行和宏字面', async 
   assert.equal(combined.split(original).length,2);
   assert.ok(combined.indexOf('独立推进暗号。')<combined.indexOf('结合本轮玩家输入和剧情推进'));
   assert.ok(combined.indexOf('结合本轮玩家输入和剧情推进')<combined.indexOf(original));
+  assert.match(combined.slice(combined.indexOf(original)+original.length),/首行原样写 === FAST_SEMANTIC ===，末行原样写 === END ===/u);
   control.destroy();
 });
 

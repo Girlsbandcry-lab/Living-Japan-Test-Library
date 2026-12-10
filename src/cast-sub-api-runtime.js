@@ -651,9 +651,13 @@ function applySceneCalibration(chat,userIdx,boundary,record,latencyMs,cached = f
     diagnostics:{...facts,applied,status:cached ? 'cached_'+status : status,latencyMs}};
   if (semanticLines.length || Object.keys(sceneHint).length) {
     const row = chat[userIdx];
-    const field = row.mes !== undefined ? 'mes' : 'content';
+    const field = row.mes != null ? 'mes' : row.message != null ? 'message' : 'content';
+    const source = readStoryFloor(row).text;
     result.augmentedChat = chat.slice();
-    result.augmentedChat[userIdx] = {...row,[field]:injectSemanticLinesIntoUserText(row[field],semanticLines,boundary),
+    result.augmentedChat[userIdx] = {...row,...(semanticLines.length && {
+      [field]:injectSemanticLinesIntoUserText(source,semanticLines,boundary),
+      ljPreSendInput:{source,fields:semanticLines.join('\n')},
+    }),
       ...(Object.keys(sceneHint).length ? {ljPreSendScene:sceneHint} : {})};
   }
   return result;
@@ -928,7 +932,8 @@ export function createPreSendFastSemanticController({
         const eventIds = world.eventIdsByTitle.get(parsed.eventName);
         const keepWeather = parsed.hasWeatherDecision && (!parsed.resolvedWeather ||
           (engine?.parseWeatherState && !engine.parseWeatherState(parsed.resolvedWeather,true)));
-        const sceneHint = {...dateHint,...(keepWeather ? {keepWeather:true} : {}),
+        const sceneHint = {...dateHint,...(keepWeather ? {keepWeather:true} :
+          parsed.resolvedWeather ? {weather:parsed.resolvedWeather} : {}),
           ...(eventIds?.length ? {eventIds} : {})};
         const record = {semanticLines,sceneHint,resolvedPlaceId,resolvedPlacePath,resolvedTime,
           resolvedWeather:parsed.resolvedWeather,candidateCount:candidates.length,

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createBaselineEngine } from '../src/baseline.js';
+import { createPreSendFastSemanticController } from '../src/cast-sub-api-runtime.js';
 import { calibrateSemanticClock } from '../src/pre-send-scene-facts.js';
 
 const engine = createBaselineEngine(JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url))));
@@ -50,4 +51,46 @@ test('只有语义明确维持天气时才跳过本轮玩家天气抓词，实�
   }
   assert.equal(run([previous,player('她问：“明天会不会刮台风？”')]).weather?.type,'typhoon');
   assert.equal(run([previous,player('暴雨终于过去了。\nWeather：雨停，紫阳花仍在滴水')]).weather?.type,'not_raining');
+});
+
+test('玩家自带当前输入边界、优先标签和多段日期时，当轮真实时间和气象均采用校准结果', async t => {
+  const ctx = {chatId:'overlay',ConnectionManagerRequestService:{getSupportedProfiles:()=>[{id:'sem'}]}};
+  const control = createPreSendFastSemanticController({document:null,getContext:()=>ctx,
+    customSender:()=>({content:'=== FAST_SEMANTIC ===\n折算时间: 01-01 08:00\n折算天气: 小雨，紫阳花湿亮\n时间跨度信号: day_jump\n=== END ==='})});
+  t.after(()=>control.destroy());
+  for (const [text, priority] of [
+    ['<time_loc>Location: 港口</time_loc>\n次日天亮，开始下雨。'],
+    ['<time_loc>Time: 12月30日</time_loc><title>旧年</title><time_loc>Time: 12月31日</time_loc>\n次日天亮。'],
+    ['<本轮用户输入><turn>12月30日备好船。12月31日到了港口。</turn>\n次日出发。</本轮用户输入><turn>外侧无关内容</turn>',['turn']],
+  ]) {
+    const chat=[assistant('选择开场。'),player('去港口。'),card('2054年12月31日 07:00'),player(text)];
+    const settings = engine.normalizeSettings({preSendSemanticMode:'light',preSendSemanticTrigger:'always',
+      subApiBindings:{fuzzyTimePlace:'st_profile:sem'},...(priority && {channelTags:{TN:{priority}}})});
+    const result = await control.runPreSend({chat,settings,engine,userMessageConfirmed:true});
+    assert.equal(result.status,'applied');
+    const {diagnostics} = engine.runEngine(result.augmentedChat,settings,{requestType:'normal'});
+    const {date,clockEndpoint,weather} = diagnostics.restoredStoryState;
+    assert.deepEqual([date.year,date.month,date.day,clockEndpoint.hour,weather.type],[2055,1,1,8,'light_rain']);
+    assert.equal(diagnostics.timeNodes?.length || 0,0);
+    assert.equal(chat.at(-1).mes,text);
+  }
+});
+
+test('多日期计划按语义判定保留当天天气，预报和旧闻不能重写每个计划节点', async t => {
+  const ctx = {chatId:'weather-plan',ConnectionManagerRequestService:{getSupportedProfiles:()=>[{id:'sem'}]}};
+  let decision;
+  const control = createPreSendFastSemanticController({document:null,getContext:()=>ctx,
+    customSender:()=>({content:'=== FAST_SEMANTIC ===\n折算天气: '+decision+'\n=== END ==='})});
+  t.after(()=>control.destroy());
+  const settings=engine.normalizeSettings({preSendSemanticMode:'light',preSendSemanticTrigger:'always',
+    subApiBindings:{fuzzyTimePlace:'st_profile:sem'}});
+  for (const [weather,expected] of [['无','clear'],['小雨','light_rain']]) {
+    decision=weather;
+    const chat=[assistant('开场'),player('出门'),card('2024年6月1日 07:00'),player('她问：“6月1日会刮台风吗？6月2日会下暴雨吗？”')];
+    const result=await control.runPreSend({chat,settings,engine,userMessageConfirmed:true});
+    const entries=engine.collectChannelEntries(result.augmentedChat,'TN',5,'normal',settings);
+    const plan=engine.plannedStoryTime(entries);
+    assert.equal(plan.anchor.state.weather.type,expected);
+    assert.deepEqual(plan.nodes.map(node=>node.state.weather?.type ?? null),[expected,null]);
+  }
 });

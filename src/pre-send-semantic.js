@@ -95,5 +95,6 @@ export function buildPreSendMessages({settings,freeCalendar,originalInput,progre
   const instructions = expandPaceRule(prompt.includes(macro) ? prompt : prompt+'\n'+macro, settings) + '\n\n' + FAST_SEMANTIC_FORMAT;
   return buildTaskMessages({settings,instructions,materials,
     command:'结合本轮玩家输入和剧情推进，在正式结果区逐行填写地点、时间、天气、活动和时间跨度。'+
-      '\n\n【本轮玩家原始输入】\n'+originalInput});
+      '\n\n【本轮玩家原始输入】\n'+originalInput+
+      '\n\n玩家原话结束。现在只提交校准结果。正式结果区首行原样写 === FAST_SEMANTIC ===，末行原样写 === END ===，中间逐行照写五个字段全名和判定值。首尾两行都要保留。'});
 }
