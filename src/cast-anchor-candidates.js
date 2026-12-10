@@ -1,4 +1,5 @@
 import { stagePlanningInstructions } from './cast-anchor-stage-priority.js';
+import { anchorPlaceHint } from './cast-anchor-place-hints.js';
 import { buildTaskMessages } from './sub-api-preset-frame.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 export { STEPPED_CANDIDATES_PROPOSE_PROMPT } from './task-system-prompts.js';
@@ -57,6 +58,7 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
       code: slot.code,
       entityId: finalEntity.id || '',
       placeName: cleanName(finalEntity),
+      placeHint: anchorPlaceHint(finalEntity, data),
       path,
       ...(storyName ? { storyName } : {}),
       note: sanitizePlainNote(rawNote, 22),

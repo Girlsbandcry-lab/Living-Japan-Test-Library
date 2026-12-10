@@ -1,4 +1,5 @@
 import { stagePlanningInstructions } from './cast-anchor-stage-priority.js';
+import { anchorPlaceHint } from './cast-anchor-place-hints.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 export { LOCKED_ANCHOR_HOP1_PROMPT, LOCKED_ANCHOR_SUBZONE_PROMPT, LOCKED_ANCHOR_HOP2_PROMPT } from './task-system-prompts.js';
 // Original adaptive two- or three-step character anchor planner.
@@ -162,6 +163,7 @@ export async function parseHop2Response(rawText, validNodeMap = new Map(), {
     return {
       entityId: finalEntity.id || '',
       placeName: cleanName(finalEntity),
+      placeHint: anchorPlaceHint(finalEntity, data),
       path,
       note: slot.note,
       ...(slot.storyName ? {storyName:slot.storyName} : {}),

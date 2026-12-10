@@ -42,7 +42,7 @@ import {
 const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const TASK_SPEC_PATH = new URL('./fixtures/cast-anchor-locked-samples.md', import.meta.url);
 
-test('Step 2A 四章 3 段锁死内置提示词与常驻据点世界书模板逐字原样零改动', async () => {
+test('Step 2A 三段定稿提示词逐字一致，旧平铺据点无损迁入共享树', async () => {
   const specMd = (await readFile(TASK_SPEC_PATH, 'utf8')).replace(/\r\n/g, '\n');
 
   const extractFencedAfter = heading => {
@@ -92,11 +92,10 @@ test('Step 2A 四章 3 段锁死内置提示词与常驻据点世界书模板逐
     },
   ]);
   assert.ok(sampleRendered.startsWith(LOCKED_ANCHOR_WORLDBOOK_HEADER));
-  assert.equal(
-    sampleRendered,
-    extractFencedAfter('#### 5. 最终合成写入角色默认主世界书的蓝灯短条目标准模板'),
-    '合成世界书条目必须与标准模板逐字一致',
-  );
+  const flatSample = extractFencedAfter('#### 5. 最终合成写入角色默认主世界书的蓝灯短条目标准模板');
+  assert.equal(buildAnchorWorldbookEntryText(parseAnchorWorldbookText(flatSample)), sampleRendered);
+  assert.equal(sampleRendered.split('\n')[0], '角色名册：高桥莲、宫崎凛');
+  assert.equal(sampleRendered.split('东京都').length - 1, 1);
 
   const reparsed = parseAnchorWorldbookText(sampleRendered);
   assert.equal(reparsed.length, 2);

@@ -309,11 +309,21 @@ export function createAnchorEvents({
         work: d.work?.path ? {...d.work} : null,
         hangouts: (d.hangouts || []).filter(place=>place?.path).map(place=>({...place})),
       };
-      let baseList = modalState.draftCharacters.map(cloneAnchor);
-      if (d.editingKey) {
-        baseList = baseList.filter(c => (foldSmartKey(c.name, { compactSpaces: true }) || c.name) !== d.editingKey);
+      const baseList = modalState.draftCharacters.map(cloneAnchor);
+      const nameKey = name => foldSmartKey(name, { compactSpaces: true }) || name;
+      const idx = baseList.findIndex(c => nameKey(c.name) === d.editingKey);
+      let merged;
+      if (idx >= 0) {
+        const previous = baseList[idx];
+        if (previous.aliases && previous.aliases.join(', ') === d.aliasesText) record.aliases = previous.aliases;
+        if (baseList.some((c, i) => i !== idx && nameKey(c.name) === nameKey(cleanName))) {
+          baseList.splice(idx, 1);
+        } else {
+          baseList[idx] = record;
+          merged = baseList;
+        }
       }
-      const merged = mergeCharacterAnchors(baseList, [record]);
+      merged ??= mergeCharacterAnchors(baseList, [record]);
       modalState.manualDraft = null;
       if (modalState.resumeView === 'manualEdit') {
         modalState.resumeView = modalState.activeStep > 1 || modalState.selectedCharKeys.size || modalState.selectedWorldKeys.size || modalState.customSummaryText.trim() ? 'wizard' : '';

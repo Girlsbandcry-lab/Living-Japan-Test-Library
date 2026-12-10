@@ -4,6 +4,7 @@ import {cachedWorldbookCategories, UNCATEGORIZED} from './worldbook-categories.j
 import { createAnchorBudgetSource } from './cast-anchor-request-budget.js';
 import { buildAreaSuggestionMessages } from './cast-anchor-area-suggestion.js';
 import { prepareCandidateBatch } from './cast-anchor-candidates.js';
+import { anchorPlaceHint, fillAnchorPlaceHints } from './cast-anchor-place-hints.js';
 import { esc } from '../ui/dom.js';
 import { educationAndWorkAnchors, readCharacterWorldbookCatalog } from './cast-character-reader.js';
 import {
@@ -219,6 +220,7 @@ export function createAnchorWorkflow({
       entityId: finalEntity?.id || '',
       placeName: String(finalEntity?.name || finalEntity?.label || '').trim(),
       path: stdPath,
+      placeHint: anchorPlaceHint(finalEntity, engine?.data),
       ...(keepStoryName ? { storyName: keepStoryName } : {}),
       note: keepNote || '',
     };
@@ -252,6 +254,8 @@ export function createAnchorWorkflow({
     modalState.busy = true;
     render();
     try {
+      nextAnchors = await fillAnchorPlaceHints(nextAnchors, getCatalog?.(), getEngine?.()?.data);
+      if (owner !== anchorDraftId(getContext?.())) return;
       const result = await saveAnchorsToCharacterPrimaryWorldbook({ context: ctx, characterAnchors: nextAnchors, doc: document });
       if (owner !== anchorDraftId(getContext?.())) return;
       savePanelCharacters(nextAnchors);

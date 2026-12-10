@@ -1,4 +1,5 @@
 import { isMainStoryTimeRule, livingJapanMacroKind, subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
+import { ANCHOR_ROSTER_PREFIX, readAnchorTree } from './cast-anchor-tree.js';
 // Phase 2 Step 1A: Shared read-only character card (unshallow + container filter) & active {{user}} persona reader.
 export const ANCHOR_ENTRY_COMMENT = '【Living Japan】角色常驻据点';
 export const CAST_LOCATOR_ENTRY_COMMENT = '【不用关闭】由拓展本体开关控制的正文角色定位器';
@@ -39,6 +40,7 @@ export function parseAnchorWorldbookText(rawContent) {
   const text = String(rawContent || '').trim();
   if (!text) return [];
   const lines = text.split(/\r?\n/);
+  if (lines[0].startsWith(ANCHOR_ROSTER_PREFIX)) return readAnchorTree(lines);
   const characters = [];
   let current = null;
 
@@ -64,7 +66,7 @@ export function parseAnchorWorldbookText(rawContent) {
     const trimmed = rawLine.trim();
     if (!trimmed || trimmed.startsWith('[') || trimmed.startsWith('下面是各角色')) continue;
     const bullet = /^[-*•]\s+(.+)$/u.exec(trimmed);
-    if (bullet && !/^(?:住处|学校|工作|学校或工作|工作[／/]兼职|兼职|常去处?)\s*[:：]/u.test(bullet[1])) {
+    if (bullet && !/^(?:简称|常用简称|别名|住处|学校|工作|学校或工作|工作[／/]兼职|兼职|常去处?)\s*[:：]/u.test(bullet[1])) {
       let rawHeader = bullet[1].trim();
       let aliases = [];
       let isPlayerPersona = false;
@@ -104,7 +106,7 @@ export function parseAnchorWorldbookText(rawContent) {
       continue;
     }
     if (!current) continue;
-    const field = /^(?:[·•]\s*)?(简称|常用简称|别名|住处|学校或工作|学校|工作|工作[／/]兼职|兼职|常去处?)\s*[:：]\s*(.+)$/u.exec(trimmed);
+    const field = /^(?:[-*·•]\s*)?(简称|常用简称|别名|住处|学校或工作|学校|工作|工作[／/]兼职|兼职|常去处?)\s*[:：]\s*(.+)$/u.exec(trimmed);
     if (!field) continue;
     const [, kind, rest] = field;
     if (kind === '简称' || kind === '常用简称' || kind === '别名') {
@@ -191,7 +193,8 @@ export function comparePhoneticHeadNames(aRaw = '', bRaw = '', direction = 'asc'
 
 export function isOwnedAnchorWorldbookEntry(entry) {
   return entry?.comment === ANCHOR_ENTRY_COMMENT &&
-    (entry.livingJapanOwned === 'anchor' || /^\[角色常驻活动据点\]\r?\n下面是各角色/u.test(String(entry.content || '')));
+    (entry.livingJapanOwned === 'anchor' || String(entry.content || '').startsWith(ANCHOR_ROSTER_PREFIX)
+      || /^\[角色常驻活动据点\]\r?\n下面是各角色/u.test(String(entry.content || '')));
 }
 
 function isAnchorSource(entry) {

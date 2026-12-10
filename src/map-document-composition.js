@@ -155,19 +155,27 @@ function workSettings(layers) {
 // LJ-2.3-STAGE-OWNERS: publish only the rows that survived overlays, withdrawals and missing regions.
 function collectFictionalStages(places, works, mapFile, owners, geography) {
   const stages = new Map(), stageFor = new Map();
+  const freeCalendarFiles = new Set();
   const keyOf = file => JSON.stringify([file.mapId, file.authorId, file.workId || null]);
   const files = mapFile && !works.some(work => keyOf(work) === keyOf(mapFile)) ? [mapFile, ...works] : works;
   for (const file of files) {
-    if (!readPackAttributes(file).fictionalStageBoost) continue;
+    const attributes = readPackAttributes(file);
+    if (attributes.calendarBase === 'free') freeCalendarFiles.add(file);
+    if (!attributes.fictionalStageBoost) continue;
     const key = keyOf(file);
     const stage = {key, title:file.title || file.mapName || file.mapId, rows:new Map()};
     stages.set(key,stage);
     stageFor.set(file,stage);
   }
-  if (!stages.size) return [];
-  if (mapFile) stageFor.set(mapFile,stages.get(keyOf(mapFile)));
+  if (!stages.size && !freeCalendarFiles.size) return [];
+  if (mapFile) {
+    const activeMap = files.find(file => keyOf(file) === keyOf(mapFile));
+    if (freeCalendarFiles.has(activeMap)) freeCalendarFiles.add(mapFile);
+    stageFor.set(mapFile,stages.get(keyOf(mapFile)));
+  }
   for (const row of places) {
     const source = owners.get(row.id)?.work || (geography.has(row.id) && mapFile);
+    if (freeCalendarFiles.has(source)) row.sourceCalendarBase = 'free';
     const stage = stageFor.get(source);
     if (stage) {
       row.fictionalStageBoost = true;

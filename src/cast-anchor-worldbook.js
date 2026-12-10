@@ -1,7 +1,8 @@
-import { educationAndWorkAnchors } from './cast-character-reader.js';
+import { ANCHOR_ROSTER_PREFIX, writeAnchorTree } from './cast-anchor-tree.js';
 // Permanent-anchor entry presentation, ownership, binding and persistence.
 import {
   ANCHOR_ENTRY_COMMENT,
+  educationAndWorkAnchors,
   isContainerCardName,
   isInternalLivingJapanEntry,
   isOwnedAnchorWorldbookEntry,
@@ -11,10 +12,7 @@ import {
 import { checkedEntries, companionWorldbookTitle, hasBundledCompanionEntries, nextEntryUid } from './companion-worldbook.js';
 import { isTimeRuleOwner } from './sub-api-worldbook-sources.js';
 
-export const LOCKED_ANCHOR_WORLDBOOK_HEADER = [
-  '[角色常驻活动据点]',
-  '下面是各角色日常居住、上学上班与平时常去的标准地理锚点（括号里是场所形态和习惯补充；输出 `<ljworld_cast>` 地点路径时，只填括号前面的标准路径）：',
-].join('\n');
+export const LOCKED_ANCHOR_WORLDBOOK_HEADER = ANCHOR_ROSTER_PREFIX;
 
 export function sanitizePlainNote(rawNote, maxLen = 18) {
   let note = String(rawNote ?? '')
@@ -29,63 +27,11 @@ export function sanitizePlainNote(rawNote, maxLen = 18) {
   return note;
 }
 
-function formatSlotWithNote(slot) {
-  if (!slot || !String(slot.path || '').trim()) return '';
-  const path = String(slot.path).trim();
-  const note = sanitizePlainNote(slot.note, 24);
-  const rawStory = sanitizePlainNote(slot.storyName || '', 24);
-  const leafSegment = path.split(/\s*[·・]\s*/u).at(-1) || '';
-  const storyPart = (rawStory && rawStory !== leafSegment && rawStory !== path)
-    ? `故事称呼：${rawStory}`
-    : '';
-  const combinedNote = storyPart && note
-    ? `${storyPart}｜${note}`
-    : (storyPart || note);
-  return combinedNote ? `${path}（${combinedNote}）` : path;
-}
-
-/**
- * Synthesizes the locked `[角色常驻活动据点]` blue-light worldbook entry text.
- * Preserves 100% verbatim output when optional `aliases` / `storyName` / `isPlayerPersona` are absent.
- */
 export function buildAnchorWorldbookEntryText(characterAnchors = []) {
-  const validChars = (Array.isArray(characterAnchors) ? characterAnchors : [])
-    .filter(c => c && String(c.name || '').trim() && !isContainerCardName(c.name));
-  if (!validChars.length) return '';
-
-  const blocks = validChars.map(char => {
-    const cleanCharName = String(char.name).trim();
-    const aliasList = Array.isArray(char.aliases)
-      ? char.aliases.map(s => String(s || '').trim()).filter(s => s && s !== cleanCharName)
-      : (typeof char.aliases === 'string'
-          ? char.aliases.split(/\s*[,，、/／]\s*/u).map(s => s.trim()).filter(s => s && s !== cleanCharName)
-          : []);
-    const headerMeta = [];
-    if (aliasList.length) headerMeta.push(`简称：${aliasList.join('、')}`);
-    if (char.isPlayerPersona === true) headerMeta.push('玩家角色');
-    const headLine = headerMeta.length
-      ? `- ${cleanCharName}（${headerMeta.join('｜')}）`
-      : `- ${cleanCharName}`;
-    const lines = [headLine];
-    const homeStr = formatSlotWithNote(char.home);
-    if (homeStr) {
-      lines.push(`  住处：${homeStr}`);
-    }
-    const {school,work} = educationAndWorkAnchors(char);
-    for (const [label,place] of [['学校',school],['工作',work]]) {
-      const text = formatSlotWithNote(place);
-      if (text) lines.push(`  ${label}：${text}`);
-    }
-    const hangoutStrs = (Array.isArray(char.hangouts) ? char.hangouts : [])
-      .map(formatSlotWithNote)
-      .filter(Boolean);
-    if (hangoutStrs.length) {
-      lines.push(`  常去：${hangoutStrs.join('；')}`);
-    }
-    return lines.join('\n');
-  });
-
-  return `${LOCKED_ANCHOR_WORLDBOOK_HEADER}\n\n${blocks.join('\n')}`;
+  const people = (Array.isArray(characterAnchors) ? characterAnchors : [])
+    .filter(person => person && !isContainerCardName(person.name))
+    .map(person => ({...person, ...educationAndWorkAnchors(person)}));
+  return writeAnchorTree(people);
 }
 
 export function collectForbiddenSharedWorldbookNames(ctx = {}, doc = null) {

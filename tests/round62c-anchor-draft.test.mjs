@@ -34,3 +34,20 @@ test('按片区或类型勾选只作用于当前层，反选逐个翻转', () =>
   applyScopeSelection(selected,[...visible],'remove');
   assert.deepEqual([...selected],['other']);
 });
+
+test('修改首位人物保留名册位置、原简称和地点题注，可清除个人习惯', async () => {
+  const {createAnchorEvents} = await import('../src/cast-anchor-modal-events.js');
+  const original = {name:'明', aliases:['小明', 'A/B'], isPlayerPersona:true,
+    work:{path:'港区·琥珀',placeHint:'纯喫茶',note:'吧台'}};
+  const state = {draftCharacters:[original, {name:'铃'}], manualDraft:{
+    ...original, editingKey:'明', name:'明子', aliasesText:'小明, A/B', work:{...original.work,note:''},
+  }};
+  let saved;
+  const events = createAnchorEvents({modalState:state, views:{}, workflow:{savePanelCharacters:list=>saved=list}});
+  await events.handleClick({target:{closest:selector=>selector==='[data-anchor-action]' ?
+    {dataset:{anchorAction:'save-manual-char'}} : null}});
+  assert.deepEqual(saved.map(c=>c.name), ['明子','铃']);
+  assert.deepEqual(saved[0].aliases, original.aliases);
+  assert.equal(saved[0].isPlayerPersona,true);
+  assert.deepEqual(saved[0].work, {...original.work,note:''});
+});
