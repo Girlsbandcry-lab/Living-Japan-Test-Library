@@ -19,7 +19,13 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
   legacyAreaCodes,
 } = {}) {
   const text = String(rawText || '').trim();
-  const charLineBlocks = splitStructuredCharacterBlocks(text);
+  let charLineBlocks = splitStructuredCharacterBlocks(text);
+  // LJ-4.4-SINGLE-CANDIDATE: a retry for one selected person can identify one unnamed four-slot reply.
+  const singleTarget = !charLineBlocks.length && targetProfiles?.length === 1 ? targetProfiles[0] : null;
+  if (singleTarget?.name) {
+    charLineBlocks = splitStructuredCharacterBlocks(text,{keepUnnamed:true});
+    if (charLineBlocks.length !== 1) return [];
+  }
   const profileByKey = new Map((targetProfiles || []).map(c => [foldKey(c.name) || c.name, c]));
 
   // Historic replies may pad a number differently or use the old B series for living areas.
@@ -99,6 +105,7 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
   const seenResultKeys = new Set();
   for (const lines of charLineBlocks) {
     let name = '';
+    let unknownField = false;
     let aliases = [];
     let rawWorkKind = '';
     const rawHomes = [];
@@ -128,8 +135,20 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
       if (legacy) { rawLegacy.push(legacy[1].trim()); continue; }
       const mHang = /^常去(?:处)?(?:候选\s*\d*|\s*\d+)?\s*[:：]\s*(.+)$/u.exec(line);
       if (mHang) { rawHangouts.push(mHang[1].trim()); continue; }
+      // A returned bare target name can be followed by the model's closing note.
+      if (singleTarget && lines[0] === singleTarget.name &&
+          (line === singleTarget.name || (line === lines.at(-1) && /^备注\s*[:：]/u.test(line)))) continue;
+      unknownField = true;
     }
 
+    if (singleTarget) {
+      const labels = lines.map(line=>line.split(/[:：]/u,1)[0].replace(/\s+/gu,''));
+      const fullSlots = rawHomes.length && rawSchools.length && rawWorks.length && rawHangouts.length;
+      const knownAliases = [singleTarget.name,...(singleTarget.aliases || [])];
+      if (!fullSlots || unknownField || new Set(labels).size !== labels.length ||
+          aliases.some(alias=>!knownAliases.includes(alias))) continue;
+      name = singleTarget.name;
+    }
     if (!name || isContainerCardName(name)) continue;
     const prof = profileByKey.get(foldKey(name) || name);
 
@@ -148,6 +167,7 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
     const hangoutCandidates = dedupCandidates(
       (await Promise.all(rawHangouts.map(r => resolveCandidateLine(r, { isHome: false })))).filter(Boolean)
     );
+    if (singleTarget && ![homeCandidates,schoolCandidates,workCandidates,hangoutCandidates].some(list=>list.length)) continue;
     const resolvedName = prof?.name || name;
     const dedupCharKey = foldKey(resolvedName) || resolvedName;
     // Skip truncated tail stubs that have a character header line but no candidate lines

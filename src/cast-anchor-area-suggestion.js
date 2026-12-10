@@ -159,13 +159,13 @@ export function assembleSteppedWorldbookDossier(input) {
  * 2) Consecutive `=== CHAR_AREA / CANDIDATES ===` headers without intermediate `=== END ===`
  * 3) Mid-generation max_tokens truncation missing the trailing `=== END ===`
  */
-export function splitStructuredCharacterBlocks(rawText) {
+export function splitStructuredCharacterBlocks(rawText, {keepUnnamed = false} = {}) {
   const blocks = [];
   let currentLines = [];
   let hasCharacterNameInCurrent = false;
 
   const flush = () => {
-    if (hasCharacterNameInCurrent && currentLines.length) {
+    if ((hasCharacterNameInCurrent || keepUnnamed) && currentLines.length) {
       blocks.push(currentLines);
     }
     currentLines = [];
@@ -188,7 +188,7 @@ export function splitStructuredCharacterBlocks(rawText) {
       currentLines.push(cleanLine);
       continue;
     }
-    if (hasCharacterNameInCurrent) {
+    if (hasCharacterNameInCurrent || keepUnnamed) {
       currentLines.push(cleanLine);
     }
   }

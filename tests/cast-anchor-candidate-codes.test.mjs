@@ -39,3 +39,33 @@ test('实际发送后的候选回填采用本批目录记下的旧编号映射',
   assert.equal(result.candidateSets[0].homeCandidates[0].code,'A23');
   assert.equal(result.candidateSets[0].hangoutCandidates[0].code,'S01');
 });
+
+test('一人补跑漏写姓名时仅接收一份有真实目录编号的四槽，不替错名或多人代填',async()=>{
+  const nodeByCode=directory([['S01','花街'],['P001','旧书屋'],['P004','花街学院'],['P003','花街店'],['P007','海湾'],['P017','河堤']]);
+  const selectedAreas=[{areaKey:'near',label:'花街'}];
+  const slots=['住处候选1: S01','学校候选1: 无','工作候选1: P001','常去候选1: P001'].join('\n');
+  const run=(output,names=['林希'])=>proposeCharacterAnchorCandidates({
+    targetCharacters:names.map(name=>({name})),selectedAreas,
+    prepareBatch:async()=>({batchAreas:selectedAreas,drilldown:{nodeByCode,stats:{}},messages:[{role:'user',content:'本批目录'}]}),
+    customSender:async()=>output,
+  });
+  for(const raw of [slots,'=== CANDIDATES ===\n'+slots+'\n=== END ===']) {
+    const result=await run(raw);
+    assert.deepEqual(result.missingCharacterNames,[]);
+    assert.equal(result.candidateSets[0].name,'林希');
+    assert.equal(result.candidateSets[0].workCandidates[0].code,'P001');
+  }
+  const liveLayout=['林希','住处候选1: S01','学校候选1: P004','工作候选1: P003','常去候选1: P003',
+    '常去候选2: P007','常去候选3: P017','备注：沿街步行。'].join('\n');
+  const [person]=(await run(liveLayout)).candidateSets;
+  assert.equal(person.name,'林希');
+  assert.deepEqual([person.homeCandidates[0].code,person.schoolCandidates[0].code,person.workCandidates[0].code],['S01','P004','P003']);
+  assert.deepEqual(person.hangoutCandidates.map(item=>item.code),['P003','P007','P017']);
+  await assert.rejects(run(liveLayout.replace('林希','另一人')),/未返回有效/u);
+  await assert.rejects(run(slots,['甲','乙']),/未返回有效/u);
+  for(const raw of ['角色全名: 另一人\n'+slots,'另一人\n'+slots,'角色: 另一人\n'+slots,
+    slots+'\n=== END ===\n'+slots,slots+'\n'+slots,slots.replaceAll('S01','S90').replaceAll('P001','P090'),
+    slots.split('\n')[0]]) {
+    await assert.rejects(run(raw),/未返回有效/u);
+  }
+});
