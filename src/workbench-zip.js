@@ -553,8 +553,10 @@ export function runWorkbenchPreflight(draft) {
  * Packages a validated Workbench draft into a standard `.zip` release bundle ready for download
  * AND 1-click re-import via daily `设置 → 载入文件`.
  */
+import {publicDiagnosticValue} from './sub-api-text.js';
+
 export async function buildWorkZipBundle(rawDraft, { fetcher = globalThis.fetch, knownBoards } = {}) {
-  const draft = structuredClone(rawDraft);
+  const draft = publicDiagnosticValue(rawDraft);
   const preflight = runWorkbenchPreflight(draft);
   if (!preflight.ok) {
     throw new Error(preflight.issues.join('\n'));
@@ -822,7 +824,7 @@ export async function readWorkZipBundle(zipInput) {
     const raw = entries.get(name);
     if (!raw) return null;
     try {
-      return JSON.parse(decoder.decode(raw).replace(/^\uFEFF/u, ''));
+      return publicDiagnosticValue(JSON.parse(decoder.decode(raw).replace(/^\uFEFF/u, '')));
     } catch {
       throw new Error(`压缩包内的 ${name} 不是有效的 JSON。`);
     }
@@ -838,7 +840,7 @@ export async function readWorkZipBundle(zipInput) {
     // Fallback: scan any top-level .json in the zip
     for (const [name, bytes] of entries) {
       if (!name.endsWith('.json')) continue;
-      const parsed = JSON.parse(decoder.decode(bytes).replace(/^\uFEFF/u, ''));
+      const parsed = publicDiagnosticValue(JSON.parse(decoder.decode(bytes).replace(/^\uFEFF/u, '')));
       if (parsed?.format === 'living-japan-author-places') {
         return { collection: null, mapFile: null, placesFile: parsed, materialsFile: null, creditsManifest: null, submapFiles: new Map() };
       }

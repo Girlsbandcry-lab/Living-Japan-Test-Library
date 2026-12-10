@@ -94,6 +94,9 @@ body[data-lj-mobile-bar=active]:not(:has([data-lj-guide],#living-japan-workflow-
   box-shadow:0 8px 22px rgba(15,32,52,.18); animation:lj-shima-speech-in 180ms ease-out;
 }
 [data-theme="night"] .lj-shima-speech-bubble { box-shadow:0 10px 26px rgba(0,0,0,.5); }
+.lj-shima-speech-action { touch-action:none; }
+.lj-shima-speech-bubble[data-moved] { animation:none; }
+.lj-shima-speech-bubble[data-moved]::after { display:none; }
 .lj-shima-speech-bubble[data-timed] { animation:lj-shima-speech-in 180ms ease-out,lj-shima-speech-out 160ms ease-in var(--lj-speech-fade,7840ms) forwards; }
 .lj-shima-speech-bubble::after {
   content:""; position:absolute; width:6px; height:6px; top:var(--lj-tail-top,10px); right:-4px;

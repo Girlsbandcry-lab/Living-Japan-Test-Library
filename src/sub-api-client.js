@@ -1,4 +1,5 @@
-import {cleanSubApiError,stripEjsTemplates} from './sub-api-text.js';
+import {cleanSubApiError,redactCredentialText,requestCredentialValues,stripEjsTemplates} from './sub-api-text.js';
+import {publicSubApiUrl} from './sub-api-options-backup.js';
 import { assemblePresetFrame } from './sub-api-preset-frame.js';
 import { checkNamedPresetTemperature, hostProfile, hostReasoningOverrides, namedProfileOverrides, processMainProfileRequest } from './sub-api-host-profile.js';
 import { reasoningEndpointKey, reasoningOptionRejected, removeReasoningOptions, sendWithAdapterReasoning, withReasoningCompatibility } from './sub-api-reasoning-compat.js';
@@ -39,8 +40,9 @@ export async function fetchSubApiModels({ url, apiKey = '', config = {}, context
       format: preset.format, transport: preset.viaTavern ? 'tavern' : 'browser', operation: 'models' });
     if (!response.ok) throw new Error('模型列表读取失败（HTTP ' + response.status + '），可直接手填模型名。');
     const payload = typeof response.json === 'function' ? await response.json() : JSON.parse(await response.text());
-    return { url: request.url, models: parseSubApiModelIds(preset.format, payload) };
-  });
+    const secrets = requestCredentialValues(request,apiKey);
+    return {url:publicSubApiUrl(request.url,apiKey),models:parseSubApiModelIds(preset.format,payload).map(id=>redactCredentialText(id,secrets))};
+  }).catch(error=>{throw cleanSubApiError(error,requestCredentialValues(request,apiKey));});
 }
 
 export function mergeConsecutiveRoleMessages(messages = []) {
@@ -514,12 +516,18 @@ export async function sendSubApiRequest({
     ? String(apiKey || '')
     : readSubApiPresetKey(normalized.presetId || 'custom_default', undefined, normalized);
 
+  let secrets = requestCredentialValues({url:normalized.url},effectiveKey);
+  const advanced = normalized.mode === 'custom_direct' ? parseAdvancedFields(normalized) : null;
+  if (advanced) {
+    const {extraHeaders,extraBody} = advanced;
+    secrets = requestCredentialValues({url:normalized.url,headers:extraHeaders,privateBody:extraBody},effectiveKey);
+  }
   const startedAt = Date.now();
   let liveContent = '';
   let liveReasoning = '';
   const emitProgress = (textChunk = liveContent, reasoningChunk = liveReasoning) => {
-    liveContent = stripEjsTemplates(textChunk, {partial:true});
-    liveReasoning = stripEjsTemplates(reasoningChunk, {partial:true});
+    liveContent = redactCredentialText(stripEjsTemplates(textChunk, {partial:true}),secrets);
+    liveReasoning = redactCredentialText(stripEjsTemplates(reasoningChunk, {partial:true}),secrets);
     if (typeof onProgress !== 'function') return;
     const combinedReasoning = buildCombinedReasoning(liveContent, liveReasoning);
     const cleanedPartial = stripReasoningBlocks(liveContent);
@@ -569,7 +577,6 @@ export async function sendSubApiRequest({
           return typeof value === 'function' ? consumeStStreamGenerator(value,signal,emitProgress) : value;
         },signal);
       } else if (normalized.mode === 'custom_direct') {
-        const advanced = parseAdvancedFields(normalized);
         const build = (streaming, effort) => {
           const request = buildSubApiProtocolRequest({ ...normalized, reasoningEffort:effort, apiKey: effectiveKey, messages: mergedMessages,
             maxTokens: effectiveMaxTokens, temperature: effectiveTemp, stream: streaming });
@@ -623,7 +630,7 @@ export async function sendSubApiRequest({
       }
     });
   } catch (error) {
-    const reqErr = cleanSubApiError(error);
+    const reqErr = cleanSubApiError(error,secrets);
     if (reqErr && typeof reqErr === 'object' && reqErr.name !== 'AbortError') {
       const salvagedReasoning = buildCombinedReasoning(liveContent, liveReasoning);
       if (salvagedReasoning && !reqErr.reasoningText) reqErr.reasoningText = salvagedReasoning;
@@ -636,15 +643,15 @@ export async function sendSubApiRequest({
     if (heartbeatTimer) clearInterval(heartbeatTimer);
   }
 
-  const result = finalizeSubApiReply(rawPayload, {requireEndMarker,allowWarnOnly,maxTokens:effectiveMaxTokens,liveReasoning,
+  const result = finalizeSubApiReply(rawPayload, {requireEndMarker,allowWarnOnly,maxTokens:effectiveMaxTokens,liveReasoning,secrets,
     elapsedSec:Math.max(0, Math.floor((Date.now() - startedAt) / 1000)),emitProgress});
   return {...result,messagesSent:mergedMessages,transport:route};
 }
 
-export function finalizeSubApiReply(rawPayload, {requireEndMarker=false, allowWarnOnly=false, maxTokens, liveReasoning='', elapsedSec=0, emitProgress} = {}) {
-  const rawText = stripEjsTemplates(extractReplyContent(rawPayload));
-  const rawReasoning = stripEjsTemplates(extractReasoningContent(rawPayload));
-  const finishReason = String(
+export function finalizeSubApiReply(rawPayload, {requireEndMarker=false, allowWarnOnly=false, maxTokens, liveReasoning='', elapsedSec=0, emitProgress,secrets=[]} = {}) {
+  const rawText = redactCredentialText(stripEjsTemplates(extractReplyContent(rawPayload)),secrets);
+  const rawReasoning = redactCredentialText(stripEjsTemplates(extractReasoningContent(rawPayload)),secrets);
+  const finishReason = redactCredentialText(
     rawPayload?.finishReason
     || rawPayload?.incomplete_details?.reason
     || rawPayload?.finish_reason
@@ -652,7 +659,7 @@ export function finalizeSubApiReply(rawPayload, {requireEndMarker=false, allowWa
     || rawPayload?.stop_reason
     || rawPayload?.promptFeedback?.blockReason
     || rawPayload?.candidates?.[0]?.finishReason
-    || ''
+    || '', secrets
   );
   emitProgress?.(rawText, rawReasoning || liveReasoning);
 

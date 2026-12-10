@@ -182,7 +182,7 @@ test('从服务端旧预设分拆至本机，仅原目的地恢复私有地址/�
   assert.equal(restoreSubApiLocalFields(saved,device).url,saved.url);
 });
 
-test('按已知主密钥完整值私存无标签查询/正文，保留同名公开查询值和普通子串；还原后仍只认原目的地',()=>{
+test('公开查询保留同名公开值，正文内相同凭证片段仅在原设备和原目的地还原',()=>{
   const map=new Map(),device={getItem:k=>map.get(k) ?? null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
   const apiKey='opaque-demo-value',vendor={code:apiKey,userLabel:'prefix-'+apiKey,options:['normal',apiKey]};
   const input={id:'foreign',format:'openai_chat',apiKey,url:'https://a.invalid/v1?p='+apiKey+'&p=public',
@@ -190,7 +190,7 @@ test('按已知主密钥完整值私存无标签查询/正文，保留同名公�
   const {shared}=splitSubApiLocalFields(input);
   assert.equal(shared.apiKey,undefined);
   assert.equal(shared.url,'https://a.invalid/v1?p=public');
-  assert.deepEqual(JSON.parse(shared.extraBody),{userLabel:'prefix-'+apiKey,options:['normal']});
+  assert.deepEqual(JSON.parse(shared.extraBody),{userLabel:'prefix-[已隐藏]',options:['normal']});
   assert.deepEqual(saveSubApiLocalFields(input,device),shared);
   writeSubApiPresetKey(input.id,apiKey,device,shared);
   writeSubApiPresetHeaders(input.id,'X-Account-Token: extra',device,shared);

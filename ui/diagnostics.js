@@ -1,4 +1,5 @@
 import { MATERIAL_LAYER_LABELS as LABELS } from '../src/material-catalog.js';
+import {publicDiagnosticValue,redactCredentialText} from '../src/sub-api-text.js';
 import {birdGuards} from '../src/bird-guard-copy.js';
 import {guardDateState} from '../src/guard-diagnostics.js';
 import {storyClockPeriod} from '../src/story-time-nodes.js';
@@ -19,7 +20,7 @@ const FIRST_ROWS = 60, MORE_ROWS = 100, RAW_LIMIT = 12000;
 // LJ-DIAGNOSTIC-READING-20261130: keep the full record for search and copy while limiting what enters the page.
 export function diagnosticJson(record) {
   if (!record) return '{\n  "status": "no_record"\n}';
-  if (!jsonByRecord.has(record)) jsonByRecord.set(record, JSON.stringify(record, null, 2));
+  if (!jsonByRecord.has(record)) jsonByRecord.set(record, JSON.stringify(publicDiagnosticValue(record), null, 2));
   return jsonByRecord.get(record);
 }
 
@@ -42,7 +43,7 @@ export function estimatePromptTokens(text) {
 }
 
 export function diagnosticReadingHtml(record, {tab, recordKind, desktop, expandedRawRecord, esc}) {
-  const prompt = tab === 'prompt', text = prompt ? record?.prompt || '' : diagnosticJson(record);
+  const prompt = tab === 'prompt', text = prompt ? redactCredentialText(record?.prompt) : diagnosticJson(record);
   const label = recordKind === 'calendar' ? '日历沙盘试算' : recordKind === 'preview' ? '预览' : '实际';
   const title = prompt ? label+'注入提示词全文' : '原始诊断 JSON';
   const long = !prompt && text.length > RAW_LIMIT, gated = long && expandedRawRecord !== record;
@@ -412,7 +413,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     return desktop ? `<div class="check11-channels">${channels}</div>` : channels;
   }
 
-  function readingText(record) { return tab === 'prompt' ? record?.prompt || '' : diagnosticJson(record); }
+  function readingText(record) { return tab === 'prompt' ? redactCredentialText(record?.prompt) : diagnosticJson(record); }
 
 
   function render() {

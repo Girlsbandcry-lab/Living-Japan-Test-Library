@@ -1,4 +1,5 @@
 import {cleanBody, isRecord, isSecretField, parseAdvancedFields} from './sub-api-advanced-fields.js';
+import {publicDiagnosticValue,redactCredentialText} from './sub-api-text.js';
 
 import {normalizePresetFrame} from './sub-api-preset-frame.js';
 
@@ -12,9 +13,12 @@ export function publicSubApiUrl(source,knownKey='') {
   let url;
   try { url = new URL(source, 'https://sub-api.invalid'); }
   catch { return ''; }
-  const secretParams = [...url.searchParams].filter(([key,value])=>isSecretField(key) || (knownKey && value===knownKey));
-  const secretHash = /(?:[?&#]|^#)(?:key|api[-_]?key|token|access[-_]?token|signature|password|secret)=/i.test(url.hash);
-  if (!url.username && !url.password && !secretParams.length && !secretHash) return source;
+  const privateValue = value=>redactCredentialText(value,[knownKey]) !== value;
+  const secretParams = [...url.searchParams].filter(([key,value])=>isSecretField(key) || privateValue(value));
+  const secretHash = privateValue(url.hash);
+  const path = redactCredentialText(url.pathname,[knownKey]);
+  if (!url.username && !url.password && !secretParams.length && !secretHash && path === url.pathname) return source;
+  if (path !== url.pathname) url.pathname = path;
   url.username = ''; url.password = '';
   for (const [key,value] of secretParams) url.searchParams.delete(key,value);
   if (secretHash) url.hash = '';
@@ -22,7 +26,9 @@ export function publicSubApiUrl(source,knownKey='') {
 }
 function cleanUrls(value,knownKey) {
   if (knownKey && value===knownKey) return undefined;
-  if (typeof value === 'string' && /^https?:\/\//i.test(value)) return publicSubApiUrl(value,knownKey);
+  if (typeof value === 'string') {
+    return /^https?:\/\//i.test(value) ? publicSubApiUrl(value,knownKey) : redactCredentialText(value,[knownKey]);
+  }
   if (Array.isArray(value)) return value.map(item=>cleanUrls(item,knownKey)).filter(item=>item!==undefined);
   if (isRecord(value)) return Object.fromEntries(Object.entries(value)
     .map(([key,item]) => [key,cleanUrls(item,knownKey)]).filter(([,item])=>item!==undefined));
@@ -52,7 +58,7 @@ export function portablePreset(preset) {
       copy[field] = '';
     }
   }
-  return copy;
+  return publicDiagnosticValue(copy,[knownKey]);
 }
 function portableFields(object) {
   const copy = {...object};
@@ -66,5 +72,8 @@ function portableFields(object) {
 export function portableSubApiSettings(data) {
   const result = portableFields(data);
   if (isRecord(result.livingJapanSettings)) result.livingJapanSettings = portableFields(result.livingJapanSettings);
-  return result;
+  const keys = [data.subApi,data.livingJapanSettings?.subApi,...(Array.isArray(data.subApiPresets)?data.subApiPresets:[]),
+    ...(Array.isArray(data.livingJapanSettings?.subApiPresets)?data.livingJapanSettings.subApiPresets:[])]
+    .map(preset=>preset?.apiKey || preset?.api_key).filter(Boolean);
+  return publicDiagnosticValue(result,keys);
 }

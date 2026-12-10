@@ -85,7 +85,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   const announcement = make('button', 'lj-shima-speech-action');
   announcement.type = 'button';
   const speechMeasure = document.createElement('canvas').getContext('2d');
-  let speechText = '', speechLayout = '';
+  let speechText = '', speechLayout = '', speechDrag = null, speechOffset = {x:0,y:0}, movedSpeech = false;
   const dismiss = make('button', 'lj-shima-speech-dismiss', '×');
   dismiss.type = 'button'; dismiss.setAttribute('aria-label', '收起提醒');
   bubble.append(announcement, dismiss);
@@ -294,6 +294,10 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   function hideSpeech() {
     clear('speech');
     bubble.hidden = true;
+    speechDrag = null;
+    speechOffset = {x:0,y:0};
+    bubble.style.translate = '';
+    delete bubble.dataset.moved;
     delete bubble.dataset.timed;
   }
   // LJ-BASE14-GUARD-COOLDOWN: once dismissed, repeat only after enough new story replies.
@@ -400,7 +404,36 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     positionCard(helpCard);
     helpClose.focus({preventScroll:true});
   }
-  on(announcement, 'click', () => guardKind === 'none' ? activateNotice() : openHelp());
+  // LJ-5.4-GUARD-DRAG: a drag moves only this reminder; an ordinary click still opens its help.
+  on(announcement, 'pointerdown', event => {
+    if (event.button !== 0 || event.isPrimary === false) return;
+    movedSpeech = false;
+    speechDrag = {id:event.pointerId, x:event.clientX, y:event.clientY, rect:bubble.getBoundingClientRect(), offset:speechOffset};
+    try { announcement.setPointerCapture(event.pointerId); } catch {}
+  });
+  on(announcement, 'pointermove', event => {
+    if (event.pointerId !== speechDrag?.id) return;
+    const {rect,offset} = speechDrag, view = box();
+    const dx = event.clientX - speechDrag.x, dy = event.clientY - speechDrag.y;
+    if (!movedSpeech && Math.hypot(dx,dy) < 6) return;
+    movedSpeech = true;
+    clear('speech');
+    bubble.dataset.moved = 'true';
+    const clamp = (n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+    speechOffset = {
+      x:offset.x + clamp(dx,view.left + 3 - rect.left,view.left + view.width - 3 - rect.right),
+      y:offset.y + clamp(dy,view.top + 3 - rect.top,view.top + view.height - 3 - rect.bottom),
+    };
+    bubble.style.translate = speechOffset.x + 'px ' + speechOffset.y + 'px';
+    event.preventDefault();
+  });
+  for (const name of ['pointerup','pointercancel','lostpointercapture']) on(announcement,name,event=>{
+    if (event.pointerId === speechDrag?.id) speechDrag = null;
+  });
+  on(announcement, 'click', event => {
+    if (movedSpeech && event.detail) { movedSpeech = false; return; }
+    if (guardKind === 'none') activateNotice(); else openHelp();
+  });
   on(helpClose, 'click', () => closeHelp(true));
   on(helpCard, 'click', event => {
     const action = event.target.closest?.('[data-guard-action]');
@@ -632,7 +665,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   });
   on(control, 'pointerleave', event => {
     if (event.pointerType === 'touch') return;
-    hovered = false; if (!focused) hideSpeech(); scheduleIdle();
+    hovered = false; if (!focused && !speechDrag) hideSpeech(); scheduleIdle();
   });
   on(control, 'focusin', () => { focused = true; reveal(); showSpeech(false); });
   on(control, 'focusout', event => { focused = control.contains(event.relatedTarget); if (!focused && !hovered) hideSpeech(); scheduleIdle(); });
