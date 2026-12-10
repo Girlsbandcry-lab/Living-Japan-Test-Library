@@ -240,7 +240,7 @@ label.set-label{cursor:pointer;border-radius:3px}label.set-label:hover{backgroun
 <div class="region-drawer" id="regionDrawer" hidden><div class="drawer-bar"><button class="back lj-nav-back-accent" id="closeRegionDrawer">← 返回</button><b>行政结构</b><button type="button" class="lj-button lj-mini-act" data-action="browse-collapse-tree" title="收起所有已展开的行政层级" disabled>收起全部</button></div><div class="crumb" id="regionDrawerCrumb"></div><div class="region-tree" id="regionTree"></div></div>
 </section>
 <section class="page" data-page-root="package" aria-label="词条" hidden>
-<div class="pkg-roots" id="packageRoots"></div>
+<nav class="pkg-roots" id="packageRoots" aria-label="词条通道"></nav>
 <div class="pkg-context"><div class="rowline"><button class="back lj-nav-back-accent" id="packageBack">← 返回上一级</button><div class="grow crumb" id="packageCrumbs"></div></div><div class="rowline"><label class="tiny muted grow"><select id="packageSibling" aria-label="同级词条切换"></select></label><span class="tiny muted" id="packageEffective">当前生效</span><button class="switch on" id="packageCurrentSwitch" aria-label="当前词条层开关" aria-pressed="true"></button></div></div>
 <div class="related-title"><b>当前层直接内容</b><label class="modified-filter"><input id="packageModifiedOnly" type="checkbox" aria-label="只看更改"><span>已改</span></label><span id="packageOffCount">0 项关闭</span></div><div class="package-scroll"><div class="list pkg-list" id="packageList"></div></div><div class="notice pkg-notice">整行进入下一层；开关独立点击。最末级条目可查看正文并编辑修改稿。</div>
 </section>

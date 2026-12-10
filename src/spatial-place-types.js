@@ -12,6 +12,7 @@ export function spatialPlaceTypeIndex(categories = emptyCategories) {
     .filter(row => row && (row.layer === 'IN' || row.layer === 'EX') && row.nodeRole !== 'material_tag')
     .map(row => [row.id,row]));
   const byId = new Map(), visiting = new Set();
+  const parents = new Set([...source.values()].map(row=>row.parentId));
   function resolve(id) {
     if (byId.has(id)) return byId.get(id);
     const node = source.get(id);
@@ -23,9 +24,12 @@ export function spatialPlaceTypeIndex(categories = emptyCategories) {
     const name = node.name || node.label;
     if (!name) return null;
     const pathIds = [...(parent?.pathIds || []),id], pathNames = [...(parent?.pathNames || []),name];
+    const explicitTag = pathIds.map(key=>source.get(key)?.expansionTag?.trim()).findLast(Boolean);
     const prefix = node.prefix || node.categoryCode || parent?.prefix || node.layer;
     const standard = node.prefix && node.iconId && canonicalPlaceTypeNode(id);
     const row = {...node, id, name, label:name, parentId:parent?.id || null, level:pathIds.length,
+      spatialKind:node.spatialKind === 'folder' || parents.has(id) ? 'folder' : 'leaf',
+      effectiveExpansionTag:explicitTag || name,
       pathIds, pathNames, groupId:pathIds[0], groupLabel:pathNames[0],
       middleId:pathIds.length > 2 ? pathIds.at(-2) : null, middleLabel:pathIds.length > 2 ? pathNames.at(-2) : null,
       prefix, categoryCode:prefix, iconId:node.iconId || parent?.iconId || defaultIcons[node.layer],

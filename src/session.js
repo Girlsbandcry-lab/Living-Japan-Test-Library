@@ -13,6 +13,7 @@ import { normalizeSurfacePlaceEntity } from './place-surface-names.js';
 import { projectLoadedText } from './text-resources.js';
 import { refreshPlaceReadingBody } from './place-reading.js';
 import { materialOwnFragmentId, materialPackageId, normalizeMaterialLibrary } from './material-library.js';
+import {spatialSubjectRows, readSpatialDraft, stageSpatialSubject, writeSpatialBodies} from './spatial-material-subject.js';
 import { computeUserExclusiveOverlayForPlace, normalizePlaceExclusiveEntry, normalizePlaceExclusiveOrderMap, normalizePlaceExclusiveOverlayMap, openPlaceExclusiveModal,
   orderPlaceExclusiveEntries, sameExclusiveEntryContent, stablePlaceExclusiveEntryId, PLACE_EXCLUSIVE_ORDER_KEY, PLACE_EXCLUSIVE_STORAGE_KEY } from './place-exclusive-entries.js';
 import { migrateLegacyTextFile } from './personal-material-ids.js';
@@ -1605,21 +1606,28 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       refreshCaches(Boolean(await prepareUserData?.(store.read())) || true);
       return clone(normalized);
     },
-    async createSpatialCategory({layer, parentId = null, name}) {
-      const label = String(name || '').trim();
-      if (!label || !['IN','EX'].includes(layer)) throw new Error('请选择场馆或户外通道，并填写分类名称');
-      const row = {id:crypto.randomUUID(), name:label, layer, parentId:parentId || null, nodeRole:'place_type'};
+    async readSpatialSubject(id) {
+      refreshCaches();
+      await ensureBodies(spatialSubjectRows(engine.data,id).map(row=>materialPackageId(row.id)));
+      return readSpatialDraft(engine,id,textOverrides);
+    },
+    async saveSpatialSubject(input,original) {
+      if (input.id && !original) original=await runtime.readSpatialSubject(input.id);
+      if (original && original.id!==input.id) throw Error('编辑前后的空间分类编号不相符');
+      let saved;
       await store.update(draft => {
-        const library = normalizeMaterialLibrary(draft.materialLibrary);
-        const parent = row.parentId && engine.data.materialLibrary?.categories[row.parentId];
-        if (row.parentId && (parent?.layer !== layer || parent.nodeRole === 'material_tag')) throw new Error('请选择同通道中的上层地点分类');
-        library.categories[row.id] = row;
-        draft.materialLibrary = library;
-        initialEngine.withUserData(draft);
+        refreshCaches();
+        const {bodies,...row}=stageSpatialSubject(draft,engine.data,input,original);
+        const updated=initialEngine.withUserData(runtimeState(draft));
+        writeSpatialBodies(updated,draft,bodies);
+        saved=row;
       });
       await prepareUserData?.(store.read());
       refreshCaches(true);
-      return clone(row);
+      return saved;
+    },
+    createSpatialCategory({layer,parentId=null,name}) {
+      return runtime.saveSpatialSubject({layer,parentId,name,nodeRole:'place_type',kind:'leaf'});
     },
     // LJ-R28-MATERIAL-DELETE: commit the library and only its owned draft slots in one verified write.
     async deletePersonalMaterials({categoryIds = [], fragmentIds = []}) {

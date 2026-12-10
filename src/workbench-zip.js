@@ -7,7 +7,7 @@ import { validateComponentFile } from './portable-components.js';
 import { isOfficialPlaceNumber, isWorkPlaceId, isWorkExclusiveId } from './place-numbers.js';
 import { parseHumanConditionText, cleanLabelField, cleanProseBody, splitMultiValues, workbenchItemAnnotations } from './workbench-protocol.js';
 import { boardContainerLevel, boardContainerLabel, boardContainerTypeError } from './board-region-containers.js';
-import { workbenchMapId, workbenchSpatialTree } from './workbench-spatial-categories.js';
+import { workbenchMapId, workbenchSpatialTree, workbenchSpatialDescriptor } from './workbench-spatial-categories.js';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -335,7 +335,7 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
     if (!id || categories.has(id)) return;
     const row=rows.get(id);
     if (!row) throw Error('找不到草稿分类：'+id);
-    categories.set(id,{id,name:row.name,layer:row.layer,nodeRole:'place_type',canonicalId:id,...(row.parentId && {parentId:row.parentId})});
+      categories.set(id,{...workbenchSpatialDescriptor(row),canonicalId:id});
     includeSpatial(row.parentId);
   }
   for (const row of draft.workbenchCategories || []) includeSpatial(row.id);

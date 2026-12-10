@@ -130,8 +130,10 @@ import { evaluateConditionWindow,validateConditions } from './material-condition
 export function boardMaterialRegistrations(data, personal) {
   if (data.sharedMaterials) {
     const combined = normalizeMaterialLibrary(data.sharedMaterials), overrides = normalizeMaterialLibrary(personal);
+    const unavailable = new Set();
     for (const key of maps) for (const [id, row] of Object.entries(overrides[key])) {
       const source = combined[key][id];
+      if (key === 'categories' && row.spatialSourceOnly && !source) { unavailable.add(id); continue; }
       if (!isSharedMaterialId(id) && !row.sharedBodyRef) {
         const sharesSubject = key === 'categories' && source?.canonicalId === id ||
           key === 'fragments' && source?.ownBody && source.sharedBodyRef && !Object.hasOwn(row,'body');
@@ -140,19 +142,24 @@ export function boardMaterialRegistrations(data, personal) {
       }
       if (!source) continue;
       if (key === 'categories' && row.activationKeywords) source.activationKeywords = row.activationKeywords;
+      if (key === 'categories' && ['IN','EX'].includes(source.layer)) {
+        for (const field of ['name','parentId','expansionTag','spatialKind','hiddenSliceIds','canOwnBody']) if (Object.hasOwn(row,field)) source[field]=row[field];
+      }
       if (key === 'categories' || key === 'fragments') {
         for (const field of ['headingMode', 'displayTitle']) if (Object.hasOwn(row, field)) source[field] = row[field];
       }
       if (key === 'fragments') {
-        Object.assign(source, { title: row.title, regionId: row.regionId, conditions: row.conditions || {} });
+        if (['IN','EX'].includes(combined.categories[source.categoryId]?.layer)) {
+          for (const field of ['title','regionId','conditions']) if (Object.hasOwn(row,field)) source[field]=row[field];
+        } else Object.assign(source, { title: row.title, regionId: row.regionId, conditions: row.conditions || {} });
         if (row.calendar) source.calendar = row.calendar;
         else if (row.clearCalendar) delete source.calendar;
         if (Object.hasOwn(row, 'eventPreview')) source.eventPreview = row.eventPreview;
         if (row.clearPending) delete source.pendingCondition;
       }
     }
-    const unavailable = new Set();
     function availableCategory(id, path = new Set()) {
+      if (unavailable.has(id)) return false;
       const row = combined.categories[id];
       if (!row) return !isSharedMaterialId(id);
       if (!row.parentId || path.has(id)) return true;
@@ -168,7 +175,11 @@ export function boardMaterialRegistrations(data, personal) {
   if (!data.isolatedBoardRuntime) return personal;
   const seed = normalizeMaterialLibrary(data.boardMaterials);
   const saved = normalizeMaterialLibrary(personal);
-  for (const key of maps) Object.assign(seed[key], saved[key]);
+  for (const key of maps) for (const [id,row] of Object.entries(saved[key])) {
+    const existing = seed[key][id];
+    const layer = key==='categories' ? existing?.layer : key==='fragments' ? seed.categories[existing?.categoryId]?.layer : null;
+    seed[key][id] = layer==='IN' || layer==='EX' ? {...existing,...row} : row;
+  }
   Object.assign(seed.regions, data.boardFolderRegions || {});
   for (const place of Object.values(seed.places)) {
     const current = data.canonicalPlaceContexts?.rows?.[place.id];
@@ -307,6 +318,10 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
     };
   }
   for (const category of Object.values(library.categories)) {
+    for (const id of category.hiddenSliceIds || []) {
+      const slice = library.fragments[id];
+      if (slice?.categoryId === category.id && !slice.ownBody) delete library.fragments[id];
+    }
     if (category.canOwnBody === false) continue;
     for (const regionId of category.layer === 'TN' ? materialRegionRows(library).map(region => region.id) : ['']) {
       const id = materialOwnFragmentId(category.id, regionId);

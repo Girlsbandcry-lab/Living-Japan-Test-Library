@@ -82,6 +82,21 @@ test('a named building prints one heading, its own material first and grouped me
   assert.equal(off.plan.entries[0].members.length, 0);
 });
 
+test('地点展开采用最近的归纳签，无签则用分类全名，地点资料仍保留正式分类', () => {
+  const {data,mall,shop,neighbor,second} = shoppingStreet();
+  const tag = '咖啡和蛋糕，也有可以坐下来听的现场演出';
+  data.materialLibrary = {categories:{
+    hall:{id:'hall',layer:'IN',name:'综合演艺空间',expansionTag:tag},
+    room:{id:'room',layer:'IN',parentId:'hall',name:'小型独立咖啡演出场'},
+    books:{id:'books',layer:'IN',name:'小型旧书店'},
+  }};
+  shop.typeId='room'; neighbor.typeId='hall'; second.typeId='books';
+  const {text}=preview(data,mall,settings({placeExpansion:{memberSummaries:0}}));
+  assert.ok(text.includes(tag+'：咖啡店、隔壁书店'),text);
+  assert.ok(text.includes('小型旧书店：站边旧书店'),text);
+  assert.equal(data.materialLibrary.categories.room.name,'小型独立咖啡演出场');
+});
+
 test('category and total limits protect favorites even against many chain summaries, reranking the fixed pick after edits', () => {
   const items = [
     row('20001','分店甲', {typePathIds:[food],chainBrand:'品牌',summary:'同一段'}),

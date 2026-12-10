@@ -12,8 +12,8 @@ import { placeExpansionCard } from '../ui/place-expansion-settings.js';
 
 const json = path=>readFile(new URL('../data/materials/'+path,import.meta.url),'utf8').then(JSON.parse);
 
-test('A6 四树编辑表单、标题、节庆场馆和浮动公历通过同一编辑入口读写',async()=>{
-  for(const [layer,heading] of [['TN','none'],['EX','category'],['IN','category'],['EV','formal']]) {
+test('天气与节庆编辑表单继续保留提示词标题、节庆场馆和浮动公历',async()=>{
+  for(const [layer,heading] of [['TN','none'],['EV','formal']]) {
     const cat={id:'cat',layer,name:'活动'}, f={id:'sample',categoryId:'cat',title:'管理名',regionId:'@any',conditions:{}};
     let saved;
     const library={regions:{},categories:{cat},fragments:{sample:f}};

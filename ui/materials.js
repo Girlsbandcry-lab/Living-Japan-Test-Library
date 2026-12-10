@@ -3,6 +3,7 @@ import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
 import { normalizeTnAutoRegional, regionalTnIds, tnLeafChoices, tnModes } from '../src/tn-auto-regional.js';
 import { materialPackageId, singleEntryCategoryTarget, materialFragmentHasContent, isPlaceBodyPackage, materialGroupId, materialLayerGroupId, materialRegionGroupId, materialCategoryNodeId, materialRegionPath, materialRegionRows, categoryPath, MATERIAL_ANY_REGION_ID } from '../src/material-library.js';
 import { readingData } from '../src/reading-data.js';
+import { spatialPlaceTypeIndex } from '../src/spatial-place-types.js';
 import { canonicalPlaceContext, placeParentContexts } from '../src/place-identities.js';
 import { normalizeSearchText, tokenizeSearchQuery, prepareSearchFields, matchesPreparedSearchFields } from '../src/search-text.js';
 import { unassignedPlaceLabel } from './place-heading.js';
@@ -13,6 +14,8 @@ import { interfaceMode } from './interface-mode.js';
 
 // LJ-EXT-MATERIALS
 const layerNames = { TN: '时间与自然', EX: '外部地域', IN: '内部场所', EV: '明确场景' };
+const materialTabGroups = [['TN', 'EV'], ['IN', 'EX']];
+const isSpatialLayer = layer => layer === 'IN' || layer === 'EX';
 const copy = value => JSON.parse(JSON.stringify(value));
 const nameFields = row => {
   if (!row) return [];
@@ -21,7 +24,7 @@ const nameFields = row => {
     ...(row.fullNames || []), ...(row.aliases || []), ...(row.searchAliases || []), ...(row.chainSearchOnlyNames || [])].filter(Boolean);
 };
 
-export function buildMaterialsModel(engine, { readingOnly = false } = {}) {
+export function buildMaterialsModel(engine, { readingOnly = false, showEmptySpatial = false } = {}) {
   const data = engine.data, nodes = new Map(), packageNodes = new Map();
   const library = data.materialLibrary;
   const controls = new Map(data.controlGroups.map(group => [group.controlGroupId, group]));
@@ -37,8 +40,9 @@ export function buildMaterialsModel(engine, { readingOnly = false } = {}) {
     return fields;
   };
   const register = node => { nodes.set(node.id, node); return node; };
-  const roots = data.layerOrder.map(layer => register({ id: 'layer:' + layer, name: library ? MATERIAL_LAYER_LABELS[layer] : layerNames[layer], layer, kind: 'layer', type: '词条通道', parentId: null, children: [], control: { kind: 'group', id: materialLayerGroupId(layer) }, terms: [layerNames[layer]] }));
+  const roots = materialTabGroups.flat().filter(layer => data.layerOrder.includes(layer)).map(layer => register({ id: 'layer:' + layer, name: layer === 'TN' ? '天气与环境' : MATERIAL_LAYER_LABELS[layer], layer, kind: 'layer', type: '词条通道', parentId: null, children: [], control: { kind: 'group', id: materialLayerGroupId(layer) }, terms: [layerNames[layer], MATERIAL_LAYER_LABELS[layer]] }));
   if (library) {
+    const spatial = spatialPlaceTypeIndex(library.categories);
     const hasTimeCategories = Object.values(library.categories).some(category => category.layer === 'TN');
     for (const region of materialRegionRows(library)) {
       if (library.isolatedBoard && region.id === MATERIAL_ANY_REGION_ID && !hasTimeCategories) continue;
@@ -46,7 +50,8 @@ export function buildMaterialsModel(engine, { readingOnly = false } = {}) {
     }
     for (const category of Object.values(library.categories)) {
       const regionIds = category.layer === 'TN' ? materialRegionRows(library).map(region => region.id) : [''];
-      for (const regionId of regionIds) register({ id: materialCategoryNodeId(category.id, regionId), name: category.name, layer: category.layer, categoryId: category.id, regionId, kind: 'material-category', type: '分类词条', parentId: category.parentId ? materialCategoryNodeId(category.parentId, regionId) : regionId ? 'material-region:' + regionId : 'layer:' + category.layer, children: [], control: { kind: 'group', id: materialGroupId(category.id, regionId) }, terms: nameFields(category) });
+      const spatialKind = spatial.byId.get(category.id)?.spatialKind || (isSpatialLayer(category.layer) ? 'material_tag' : null);
+      for (const regionId of regionIds) register({ id: materialCategoryNodeId(category.id, regionId), name: category.name, layer: category.layer, categoryId: category.id, regionId, kind: 'material-category', spatialKind, type: '分类词条', parentId: category.parentId ? materialCategoryNodeId(category.parentId, regionId) : regionId ? 'material-region:' + regionId : 'layer:' + category.layer, children: [], control: { kind: 'group', id: materialGroupId(category.id, regionId) }, terms: nameFields(category) });
     }
   }
   for (const group of data.controlGroups.filter(group => group.kind === 'administrative')) {
@@ -122,7 +127,8 @@ export function buildMaterialsModel(engine, { readingOnly = false } = {}) {
   const termNodes = new Set();
   for (const node of nodes.values()) {
     if (node.spatialSlice) continue;
-    if (readingOnly && node.kind !== 'layer' && !readableNodes.has(node.id)) continue;
+    const revealEmpty = showEmptySpatial && isSpatialLayer(node.layer) && node.kind === 'material-category';
+    if (readingOnly && node.kind !== 'layer' && !revealEmpty && !readableNodes.has(node.id)) continue;
     if (['layer', 'material-region', 'material-category'].includes(node.kind) || (node.package && !isPlaceBodyPackage(node.package))) {
       for (const parent of path(node.id)) termNodes.add(parent.id);
     }
@@ -279,7 +285,7 @@ export function mountMaterials(ui) {
     }
   }
   const state = ui.state.materials ||= { currentId: 'layer:TN', query: '', offset: 0, multi: false, selected: [], modified: false, drill: false, source: null, searchBase: null, highlighted: null };
-  let model, modelData, readingOnly, busy = false, composing = false, paintTimer = null, focusRequest = 0;
+  let model, modelData, readingOnly, showEmptySpatial, busy = false, composing = false, paintTimer = null, focusRequest = 0;
   let independentSearch = null;
   const independentScope = 'materials-unassigned';
   function cancelPendingPaint() { clearTimeout(paintTimer); paintTimer = null; }
@@ -314,15 +320,18 @@ export function mountMaterials(ui) {
   const dockHint = select('ljPackageTextDock')?.querySelector('.pkg10-reader-empty');
   function updateDockHint(node) {
     if (!dockHint) return;
-    const directory = node && !node.packageId;
+    const directory = node && (!node.packageId || readingOnly && node.spatialKind && !node.hasDirectProse);
     dockHint.querySelector('strong').textContent = directory ? node.name : '点击左侧词条阅读正文';
-    dockHint.querySelector('p').textContent = directory ? '此目录没有独立正文。' : '行尾直接控制「全组」与「本篇」开关；点右侧的数字按钮可进入子项。';
+    dockHint.querySelector('p').textContent = directory
+      ? (node.spatialKind ? '此分类尚未填写通用正文。' : '此目录没有独立正文。')
+      : '行尾直接控制「全组」与「本篇」开关；点右侧的数字按钮可进入子项。';
   }
   function getModel() {
     const simple = interfaceMode(ui) === 'simple';
-    if (modelData !== ui.engine.data || readingOnly !== simple) {
-      modelData = ui.engine.data; readingOnly = simple;
-      model = buildMaterialsModel(ui.engine, { readingOnly });
+    const revealEmpty = simple && Boolean(state.showEmptySpatial);
+    if (modelData !== ui.engine.data || readingOnly !== simple || showEmptySpatial !== revealEmpty) {
+      modelData = ui.engine.data; readingOnly = simple; showEmptySpatial = revealEmpty;
+      model = buildMaterialsModel(ui.engine, { readingOnly, showEmptySpatial });
     }
     if (!model.termNodes.has(state.currentId)) state.currentId = model.path(state.currentId).reverse().find(node => model.termNodes.has(node.id))?.id || model.roots[0].id;
     return model;
@@ -512,15 +521,19 @@ export function mountMaterials(ui) {
     let maxLen = 0;
     for (const v of variants) {
       const text = records[v.slotKey]?.body ?? v.body;
-      maxLen = Math.max(maxLen, String(text ?? '').trim().length);
+      maxLen = Math.max(maxLen, Array.from(String(text ?? '').trim()).length);
     }
     const hasOverride = saved.has(node.packageId);
     const personal = personalFragment(node,fragments);
     const hasShared = Boolean(node.package.sharedBodyRef?.hasText);
+    if (node.spatialKind === 'folder') {
+      const count = maxLen || Array.from(String(node.package.body || '').trim()).length || node.package.sharedBodyRef?.charCount;
+      return `<span class="lj-material-prose-tag" data-fallback-body="${esc(node.packageId)}"${count ? '' : ' data-await-count'}>[${count ? '泛类兜底·'+count+'字' : '泛类兜底'}]</span>`;
+    }
     const src = hasOverride ? '修改稿' : personal ? '个人' : hasShared ? '收稿' : '内置';
     const srcKind = hasOverride ? 'override' : personal ? 'personal' : hasShared ? 'shared' : 'builtin';
-    const seal = (hasOverride || personal) ? '<span class="lj-row-badge is-draft lj-material-seal" title="' + (hasOverride ? '已覆写原厂正文' : '个人自建词条') + '">改</span>' : '';
-    if (!hasOverride && !maxLen) maxLen = String(node.package.body ?? '').trim().length;
+    const seal = !node.spatialKind && (hasOverride || personal) ? '<span class="lj-row-badge is-draft lj-material-seal" title="' + (hasOverride ? '已覆写原厂正文' : '个人自建词条') + '">改</span>' : '';
+    if (!hasOverride && !maxLen) maxLen = Array.from(String(node.package.body ?? '').trim()).length;
     if (maxLen) return seal + '<span class="lj-material-prose-tag" data-prose-src="' + srcKind + '">' + src + ' · ' + maxLen + '字</span>';
     // LJ-SHARED-BODY-COUNT-20261129: a known body can still be waiting for its first read.
     if (hasShared && !hasOverride) {
@@ -541,10 +554,10 @@ export function mountMaterials(ui) {
     const library = ui.engine.data.materialLibrary;
     const fragment = node.fragmentId && library?.fragments[node.fragmentId];
     const condition = fragment ? fragmentConditionText(library, fragment, { compact: true }) : '';
-    const details = [node.type, ancestry].filter(Boolean).join(' · ');
+    const details = [node.spatialKind ? '' : node.type, ancestry].filter(Boolean).join(' · ');
     const branchCount = countHtml(node,branchCounts(node,settings,saved,records));
-    const conditionHTML = condition ? `<span class="lj-material-list-condition">${esc(condition)}</span>` : '';
-    const spatialCategory = node.kind === 'material-category' && (node.layer === 'IN' || node.layer === 'EX');
+    const spatialCategory = Boolean(node.spatialKind);
+    const conditionHTML = !spatialCategory && condition ? `<span class="lj-material-list-condition">${esc(condition)}</span>` : '';
     const canReadRow = spatialCategory
       ? (node.packageId || node.sliceIds?.length) && (!readingOnly || node.hasDirectProse)
       : node.packageId && (desktop || ownProse || node.flattened || node.kind !== 'material-category');
@@ -555,7 +568,7 @@ export function mountMaterials(ui) {
     const autoPill = node.kind === 'material-category' && autoIds.has(node.categoryId) ? '<span class="lj-material-prose-tag">地区全局</span>' : '';
     const prosePill = autoPill + nodeProseBadge(node, ownProse, saved, records, personalFragments);
     const pLabel = pauseLabel(node, control);
-    const inlinePause = `<span class="lj-material-paused lj-paused-badge" data-material-reason="${esc(node.id)}" title="${esc(control.reasons.join('；'))}" ${control.effective ? 'hidden' : ''}>${esc(pLabel)}</span>`;
+    const inlinePause = spatialCategory ? '' : `<span class="lj-material-paused lj-paused-badge" data-material-reason="${esc(node.id)}" title="${esc(control.reasons.join('；'))}" ${control.effective ? 'hidden' : ''}>${esc(pLabel)}</span>`;
 
     const hasBranch = node.branchControl && (node.children.length || node.sliceIds?.length || node.flattened && !control.branchOn);
     const branchSwitch = hasBranch ? `<span class="lj-material-switch-cell" data-switch-cell="branch"><span>全组</span>${multi ? `<small data-multi-branch>${control.branchOn ? '开' : '关'}</small>` : switchHTML(node, control.branchOn, 'branch')}</span>` : '';
@@ -563,8 +576,9 @@ export function mountMaterials(ui) {
     const switches = branchSwitch || bodySwitch ? `<div class="lj-material-switch-stack">${branchSwitch}${bodySwitch}</div>` : '';
     const drillPill = renderDrillButton(node.children.length, `data-material-enter="${esc(node.id)}"`)
       || (drillSlotKind ? `<span class="lj-drill-slot-spacer${drillSlotKind === 'wide' ? ' is-wide' : ''}" aria-hidden="true"></span>` : '');
-    const actionsHTML = `<div class="lj-material-actions">${switches}${drillPill}</div>`;
-    const folder = node.kind === 'material-region' ? '<span class="lj-material-folder" aria-hidden="true"></span>' : '';
+    const edit = spatialCategory && !readingOnly && !multi ? button('编辑','edit-spatial',`data-category-id="${esc(node.categoryId)}" aria-label="编辑${esc(node.name)}"`) : '';
+    const actionsHTML = `<div class="lj-material-actions">${edit}${switches}${drillPill}</div>`;
+    const folder = node.kind === 'material-region' || node.spatialKind === 'folder' ? '<span class="lj-material-folder" aria-hidden="true"></span>' : '';
     const titleInner = `<span class="lj-material-title-line">${folder}<span class="${desktop ? 'pkg10-name' : 'lj-name'}">${esc(node.name)}</span>${regionPill}${prosePill}</span><span class="lj-meta"><span class="lj-meta-text">${esc(details)}</span>${branchCount}${inlinePause}</span>${conditionHTML}`;
     const stateCls = rowStateClasses(node, control).join(' ');
 
@@ -668,7 +682,12 @@ export function mountMaterials(ui) {
     const records = overrideMap(), saved = new Set(Object.values(records).map(r => r.packageId));
     const personalFragments = ui.bridge.store.read().materialLibrary?.fragments || {};
     const allRows = rows(saved,personalFragments), page = materialPage(allRows, state.offset, pageSize); state.offset = page.offset;
-    roots.innerHTML = model.roots.map(node => `<button type="button" class="${desktop ? 'pkg10-root ' : ''}${node.id === path[0].id ? 'on ' : ''}${materialState(node, settings, model).branchOn ? 'enabled' : ''}" data-layer="${esc(node.layer || '')}" data-material-enter="${esc(node.id)}"><span><i></i>${esc(node.name)}</span></button>`).join('');
+    roots.innerHTML = materialTabGroups.map((layers, i) => {
+      const tabs = model.roots.filter(node => layers.includes(node.layer));
+      if (!tabs.length) return '';
+      return `<div class="lj-material-tab-group" role="group" aria-label="${i ? '地点分类' : '环境与活动'}">` + tabs.map(node =>
+        `<button type="button" class="${desktop ? 'pkg10-root ' : ''}${node.id === path[0].id ? 'on ' : ''}${materialState(node, settings, model).branchOn ? 'enabled' : ''}" aria-pressed="${node.id === path[0].id}" data-layer="${esc(node.layer)}" data-material-enter="${esc(node.id)}"><span><i></i>${esc(node.name)}</span></button>`).join('') + '</div>';
+    }).join('');
     const siblings = current.parentId ? model.nodes.get(current.parentId).children.map(id => model.nodes.get(id)) : model.roots;
     if (currentMode === 'search') {
       sibling.innerHTML = '<option value="">正在跨地域搜索全部词条…</option>';
@@ -690,8 +709,10 @@ export function mountMaterials(ui) {
     const canAdd = authorMode && ui.engine.data.materialLibrary && ['layer', 'material-region', 'material-category'].includes(current.kind);
     const isUserCat = authorMode && current.kind === 'material-category' && ui.materialEditor?.isUserCategory?.(current.categoryId);
     const isUserReg = authorMode && current.kind === 'material-region' && ui.materialEditor?.isUserRegion?.(current.regionId);
+    const currentSpatial = Boolean(current.spatialKind);
+    const editCurrent = authorMode && currentSpatial ? button('编辑', 'edit-spatial', `data-category-id="${esc(current.categoryId)}"`) : '';
     const userNodeBtns = isUserCat
-      ? button('改名', 'rename-node') + button('删除', 'delete-node', 'class="lj-button is-danger"')
+      ? (currentSpatial ? '' : button('改名', 'rename-node')) + button('删除', 'delete-node', 'class="lj-button is-danger"')
       : isUserReg
         ? button('改名', 'rename-region') + button('删除', 'delete-region', 'class="lj-button is-danger"')
         : '';
@@ -702,7 +723,7 @@ export function mountMaterials(ui) {
       const curEmptyUntouchedCat = current.kind === 'material-category' && !curOwnProse && !saved.has(current.packageId);
       if (!curEmptyUntouchedCat && (curOwnProse || !current.children.length)) {
         bodyTools = `<span class="lj-material-currentbody"><span>本篇</span>${switchHTML(current, status.bodyOn, 'body')}${button('查看本篇正文', 'read', target)}</span>`;
-      } else if (authorMode) {
+      } else if (authorMode && !currentSpatial) {
         bodyTools = button('＋写本篇正文', 'write', target);
       }
     }
@@ -710,8 +731,11 @@ export function mountMaterials(ui) {
       ? (state.multi
         ? `<span data-selected-count>已选 ${selected.length} 项</span>${button('全选', 'all')}${button('清空', 'none', `data-clear-ready="${Boolean(selected.length)}"`)}${button('开启所选', 'bulk-on', `class="lj-button is-accent" ${selected.length && !busy ? '' : 'disabled'}`)}${button('关闭所选', 'bulk-off', selected.length && !busy ? '' : 'disabled')}${button('完成', 'multi')}`
         : `<span>全库 · ${allRows.length} 项匹配</span>${button('批量开关', 'multi', 'class="lj-button is-accent"')}`)
-      : `<span>${currentMode === 'modified' ? '全部修改稿' : esc(current.name)} · ${allRows.length} 项</span>${bodyTools}${userNodeBtns}${canAdd && currentMode === 'normal' ? `<button type="button" class="lj-button lj-material-add" data-material-action="add">＋新增</button>` : ''}`;
+      : `<span>${currentMode === 'modified' ? '全部修改稿' : esc(current.name)} · ${allRows.length} 项</span>${bodyTools}${currentMode === 'normal' ? editCurrent : ''}${userNodeBtns}${canAdd && currentMode === 'normal' ? `<button type="button" class="lj-button lj-material-add" data-material-action="add">＋新增</button>` : ''}`;
     if (authorMode && currentMode === 'normal' && ui.bridge.sharedMaterials) toolbar.insertAdjacentHTML('beforeend', button('词条收稿', 'receipts'));
+    if (!authorMode && isSpatialLayer(current.layer) && currentMode === 'normal') {
+      toolbar.insertAdjacentHTML('beforeend', `<label class="lj-material-empty-filter"><input type="checkbox" data-show-empty-spatial ${showEmptySpatial ? 'checked' : ''}>显示空分类</label>`);
+    }
     if (tnToolbar && !state.tnDraft) {
       const policy = normalizeTnAutoRegional(settings.tnAutoRegional);
       const options = Object.entries(tnModes).map(([id, name]) => `<option value="${id}" ${policy.mode === id ? 'selected' : ''}>${name}${id === 'custom' ? '（已选 ' + policy.customEnabledIds.length + ' 项）' : ''}</option>`).join('');
@@ -734,6 +758,17 @@ export function mountMaterials(ui) {
       }
       return heading + rowHTML(node, settings, saved, records, autoIds, personalFragments, drillSlotKind);
     }).join('') || emptyMarkup;
+    const unreadCounts = [...list.querySelectorAll('[data-fallback-body][data-await-count]')];
+    if (unreadCounts.length && ui.bridge.session.ensureBodies) {
+      void ui.bridge.session.ensureBodies(unreadCounts.map(el => el.dataset.fallbackBody)).then(() => {
+        for (const el of unreadCounts) {
+          if (!el.isConnected) continue;
+          const body = readingData(ui.engine.data).packages.get(el.dataset.fallbackBody)?.body;
+          const count = Array.from((body || '').trim()).length;
+          if (count) el.textContent = '[泛类兜底·'+count+'字]';
+        }
+      }).catch(error => { for (const el of unreadCounts) el.title = error.message; });
+    }
     updateDockHint(page.rows.find(node => node.id === state.highlighted));
     footer.innerHTML = `<span>${page.total ? page.offset + 1 : 0}–${Math.min(page.offset + pageSize, page.total)} / ${page.total}</span>${button('上一页', 'prev', page.hasPrevious ? '' : 'disabled')}${button('下一页', 'next', page.hasNext ? '' : 'disabled')}`;
     const count = select(desktop ? 'pkg10ListCount' : 'packageOffCount'); if (count) count.textContent = materialBodySelection(allRows).filter(node => !materialState(node, settings, model, 'body').own).length + ' 项本篇关闭';
@@ -789,7 +824,11 @@ export function mountMaterials(ui) {
   }
   root.addEventListener('change', async event => {
     const target = event.target;
-    if (target.matches('[data-tn-id]') && state.tnDraft) {
+    if (target.matches('[data-show-empty-spatial]')) {
+      state.showEmptySpatial = target.checked;
+      state.offset = 0;
+      render(); toolbar.querySelector('[data-show-empty-spatial]')?.focus({preventScroll:true});
+    } else if (target.matches('[data-tn-id]') && state.tnDraft) {
       const ids = new Set(state.tnDraft.ids), id = target.dataset.tnId;
       if (target.checked) ids.add(id); else ids.delete(id);
       state.tnDraft.ids = [...ids];
@@ -890,6 +929,7 @@ export function mountMaterials(ui) {
         if (action === 'receipts') { await receipts(); render(); }
         if (action === 'return-place') await ui.returnToPlace();
         if (action === 'add') await ui.materialEditor.add(model.nodes.get(state.currentId));
+        if (action === 'edit-spatial') await ui.materialEditor.editSpatialCategory(target.dataset.categoryId);
         if (action === 'rename-node') await ui.materialEditor.renameCategory?.(model.nodes.get(state.currentId)?.categoryId);
         if (action === 'delete-node') { const cur = model.nodes.get(state.currentId); await ui.materialEditor.deleteCategory?.(cur?.categoryId, cur?.regionId); }
         if (action === 'rename-region') await ui.materialEditor.renameRegion?.(model.nodes.get(state.currentId)?.regionId);

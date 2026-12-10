@@ -450,6 +450,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
   const visible = row => row && !isHiddenPlace(row, hidden, data);
   const textVisible = row => visible(row) && !placeTextGroupBlockReason(plan.placeTextSettings, row);
   const library = data.materialLibrary;
+  const typeIndex = library && pointTypeIndex(data);
   const selections = new Map();
   for (const row of materialResult.diagnostics.selected || []) {
     if (!selections.has(row.packageId)) selections.set(row.packageId, []);
@@ -484,7 +485,8 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
     emittedIds.add(item.id); placedIds.add(item.id);
     if (item.materialFragmentId) placedMaterials.push({packageId:item.id, entityId:owner.row.id});
     if (type) {
-      const category = library?.categories?.[item.categoryId]?.name || item.promptHeading?.title || item.displayName;
+      const category = typeIndex?.byId.get(item.categoryId)?.effectiveExpansionTag ||
+        library?.categories?.[item.categoryId]?.name || item.promptHeading?.title || item.displayName;
       if (!owner.types.has(category)) owner.types.set(category, []);
       owner.types.get(category).push(item);
     } else if (item.materialFragmentId || item.placeExclusive) owner.attachments.push(item);
@@ -589,7 +591,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
       else if (isAreaPeerList && (row.livingAreaRole === 'small' || row.livingAreaRole === 'large')) {
         unintroducedAreas.push(name);
       } else {
-        let type = placeReferenceType(row);
+        let type = pointSpatialType(row,typeIndex)?.effectiveExpansionTag || placeReferenceType(row);
         if (!type || /^(?:地点|其他|其它)$/.test(type)) type = '周边点位';
         if (!byType.has(type)) byType.set(type, []);
         byType.get(type).push(name);

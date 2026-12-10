@@ -5,6 +5,7 @@ import { formatWeekdaysLabel, normalizeWeekdays, validateConditions } from '../s
 import { placeIntroduction } from '../src/place-metadata.js';
 import { canonicalPlaceContext, placeIdentityIds, placeStorageId, personalPlaceRecord, placeBindingGroups } from '../src/place-identities.js';
 import { interfaceMode } from './interface-mode.js';
+import { openSpatialMaterialEditor } from './spatial-material-editor.js';
 
 const weatherOptions = [
   ['clear', '晴朗'], ['cloudy', '阴天／多云'], ['rain', '下雨'], ['light_rain', '小雨'], ['steady_rain', '持续降雨'], ['heavy_rain', '大雨／雷雨'],
@@ -53,6 +54,15 @@ const describeDate = point => {
 const linesOf = value => [...new Set(String(value || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean))];
 const defaultHeading = layer => layer === 'EV' ? 'formal' : layer === 'TN' ? 'none' : 'category';
 const weekdaysChinese = '日一二三四五六';
+
+function usageFields(fragment,category,advanced = false) {
+  return [
+    {id:'headingMode',label:'提示词标题模式',value:fragment.headingMode || category.headingMode || defaultHeading(category.layer),options:[
+      {value:'formal',label:'正式展示全名'},{value:'category',label:'跟随所属分类名合并'},{value:'none',label:'隐藏标题（纯正文）'}]},
+    {id:'displayTitle',label:'提示词展示全名',value:fragment.displayTitle || '',placeholder:'留空时沿用去掉工程后缀的名称',visibleWhen:{id:'headingMode',value:'formal'}},
+    {id:'activationKeywords',label:'独立有效词（每行一个）',value:(category.activationKeywords || []).join('\n'),multiline:true,rows:2,advanced},
+  ];
+}
 
 function editableDate(text) {
   const clean = text.trim();
@@ -157,7 +167,7 @@ export function createMaterialEditor(ui) {
   const allowed = async () => isAuthor() && (!ui.reader || await ui.reader.leave());
 
   function isUserCategory(id) {
-    if (!id || builtinCategoryIds.has(id) || isSharedMaterialId(id)) return false;
+    if (!id || builtinCategoryIds.has(id) || isSharedMaterialId(id) || ui.engine.data.sharedMaterials?.categories?.[id]) return false;
     const saved = ui.bridge.store.read().materialLibrary?.categories || {};
     return Object.hasOwn(saved, id);
   }
@@ -170,7 +180,7 @@ export function createMaterialEditor(ui) {
   }
 
   function isUserFragment(id) {
-    if (!id || String(id).startsWith('@own/') || String(id).startsWith('builtin:') || isSharedMaterialId(id) || library()?.fragments[id]?.builtin) return false;
+    if (!id || String(id).startsWith('@own/') || String(id).startsWith('builtin:') || isSharedMaterialId(id) || library()?.fragments[id]?.builtin || ui.engine.data.sharedMaterials?.fragments?.[id]) return false;
     const saved = ui.bridge.store.read().materialLibrary?.fragments || {};
     return Object.hasOwn(saved, id);
   }
@@ -180,9 +190,32 @@ export function createMaterialEditor(ui) {
     await ui.refresh();
   }
 
+  async function spatialForm(categoryId, defaults, options) {
+    const runtime = ui.bridge.session.runtime;
+    const original = categoryId ? await runtime.readSpatialSubject(categoryId) : null;
+    const saved = await openSpatialMaterialEditor({library:library(),subject:original || defaults,weatherOptions,...options,
+      save:draft => runtime.saveSpatialSubject(draft,original)});
+    if (!saved) return false;
+    await ui.refresh();
+    if (!categoryId) await ui.locateMaterialNode(materialCategoryNodeId(saved.id));
+    else await ui.reader?.refreshActive?.();
+    ui.notify(categoryId ? '分类与正文已保存' : '分类已建立');
+    return true;
+  }
+
+  async function editSpatialCategory(categoryId,options) {
+    if (!['IN','EX'].includes(library()?.categories[categoryId]?.layer) || !(await allowed())) return false;
+    return spatialForm(categoryId,null,options);
+  }
+
   async function add(node, initialTab = 'category') {
     if (!node || !library() || !(await allowed())) return;
     const parent = node.categoryId ? library().categories[node.categoryId] : null;
+    if (['IN','EX'].includes(node.layer)) {
+      if (initialTab === 'fragment' && parent) return spatialForm(parent.id,null,{addSlice:true});
+      return spatialForm(null,{layer:node.layer,parentId:parent?.id || null,kind:'leaf',
+        nodeRole:parent?.nodeRole === 'material_tag' ? 'material_tag' : 'place_type',name:'',expansionTag:'',body:'',slices:[]});
+    }
     const tabs = [
       {
         id: 'category',
@@ -209,7 +242,7 @@ export function createMaterialEditor(ui) {
     }
 
     let activeTab = initialTab;
-    let drafts = { name: '', mode: 'bound', title: '', regionId: node.regionId || (['IN','EX'].includes(node.layer) ? MATERIAL_ANY_REGION_ID : defaultMaterialRegion(library())), regionName: '' };
+    let drafts = { name: '', mode: 'bound', title: '', regionId: node.regionId || defaultMaterialRegion(library()), regionName: '' };
 
     while (true) {
       const fields = [
@@ -242,13 +275,6 @@ export function createMaterialEditor(ui) {
       if (activeTab === 'category') {
         const name = (result.values.name || '').trim();
         if (!name) { ui.notify('请填写分类名称', 'error'); continue; }
-        if (['IN','EX'].includes(node.layer) && parent?.nodeRole !== 'material_tag') {
-          const row = await ui.bridge.session.runtime.createSpatialCategory({layer:node.layer, parentId:parent?.id, name});
-          await ui.refresh();
-          await ui.locateMaterialNode(materialCategoryNodeId(row.id));
-          ui.notify('分类已建立，正文可随时补充');
-          return;
-        }
         const id = crypto.randomUUID(), value = raw();
         value.categories[id] = { id, name, parentId: parent?.id || null, layer: node.layer, ...(result.values.mode === 'regional' ? { autoRegional: true } : {}) };
         await persist(value);
@@ -436,11 +462,53 @@ export function createMaterialEditor(ui) {
     return true;
   }
 
+  async function spatialUsage(fragment,cat) {
+    const id = fragment.id, stored = raw();
+    const savedCategory = stored.categories[cat.id], savedFragment = stored.fragments[id];
+    const canRestore = Object.hasOwn(savedCategory || {},'activationKeywords') ||
+      ['headingMode','displayTitle'].some(key => Object.hasOwn(savedFragment || {},key));
+    const fields = usageFields(fragment,cat);
+    const result = await ui.ask({title:'取用设置',message:cat.name + ' › ' + (fragment.ownBody ? '常设基底' : fragment.title) +
+      '。标题用于本篇正文，独立有效词用于整个分类。',fields,confirmDiscard:true,
+      choices:[...(canRestore ? [{id:'restore',label:'恢复默认取用设置'}] : []),cancel,saveChoice]});
+    if (result?.id !== 'restore' && result?.id !== 'save') return;
+    const value = raw(), restore = result.id === 'restore';
+    const source = ui.engine.data.sharedMaterials?.categories?.[cat.id];
+    const sourceOnly = source && (ui.engine.data.isolatedBoardRuntime || !builtinCategoryIds.has(cat.id));
+    if (restore) {
+      if (value.categories[cat.id]) delete value.categories[cat.id].activationKeywords;
+      if (value.fragments[id]) {
+        delete value.fragments[id].headingMode;
+        delete value.fragments[id].displayTitle;
+        if (Object.keys(value.fragments[id]).every(key => key === 'id' || key === 'categoryId')) delete value.fragments[id];
+      }
+    } else {
+      const {headingMode,displayTitle,activationKeywords} = result.values;
+      const nextTitle = (displayTitle ?? fields[1].value).trim();
+      if (headingMode !== fields[0].value || nextTitle !== fields[1].value) {
+        const row = value.fragments[id] ||= {id,categoryId:cat.id};
+        if (headingMode !== fields[0].value) row.headingMode = headingMode;
+        if (nextTitle !== fields[1].value) row.displayTitle = nextTitle;
+      }
+      const nextWords = linesOf(activationKeywords);
+      if (JSON.stringify(nextWords) !== JSON.stringify(cat.activationKeywords || [])) {
+        (value.categories[cat.id] ||= {id:cat.id}).activationKeywords = nextWords;
+      }
+      if (sourceOnly && (value.fragments[id] || value.categories[cat.id])) (value.categories[cat.id] ||= {id:cat.id}).spatialSourceOnly = true;
+    }
+    await persist(value);
+    await ui.reader?.refreshActive?.();
+    ui.notify(restore ? '已恢复默认取用设置' : '取用设置已保存');
+  }
+
   async function editFragment(id) {
     if (!(await allowed())) return;
     const fragment = library()?.fragments[id];
     let draftValues={};
     if (!fragment) return;
+    if (['IN','EX'].includes(library().categories[fragment.categoryId]?.layer)) {
+      return spatialUsage(fragment,library().categories[fragment.categoryId]);
+    }
     while (fragment) {
       const c = fragment.conditions || {}, cal = fragment.calendar || null;
       const cat = library().categories[fragment.categoryId];
@@ -457,10 +525,7 @@ export function createMaterialEditor(ui) {
         message: compactName(library(), cat.id) + (fixedRegion ? ' · 适用气候圈：'+materialRegionPath(library(),fragment.regionId).at(-1).name : ''),
         fields: [
           {id:'title',label:'后台管理名称',value:fragment.title,placeholder:'仅在词条目录与诊断列表显示'},
-          {id:'headingMode',label:'提示词标题模式',value:fragment.headingMode || cat.headingMode || defaultHeading(layer),options:[
-            {value:'formal',label:'正式展示全名'},{value:'category',label:'跟随所属分类名合并'},{value:'none',label:'隐藏标题（纯正文）'}]},
-          {id:'displayTitle',label:'提示词展示全名',value:fragment.displayTitle || '',placeholder:'留空时沿用去掉工程后缀的名称',visibleWhen:{id:'headingMode',value:'formal'}},
-          {id:'activationKeywords',label:'独立有效词（每行一个）',value:words.join('\n'),multiline:true,rows:2,advanced:!isEvent},
+          ...usageFields(fragment,cat,!isEvent),
           ...(isEvent ? [{id:'placeNames',label:'关联举办场馆名（每行一个）',value:(fragment.eventPreview?.placeNames || []).join('\n'),multiline:true,rows:2},
             {id:'schedule',label:'公历会期（每行一段，固定月日或浮动星期）',value:schedule,multiline:true,rows:2,placeholder:'例：5月第3个星期五 至 5月第3个星期日'}] : []),
           {id:'leadDays',label:'节前预热天数（0～14）',type:'number',value:String(cal?.leadDays ?? fragment.eventPreview?.planning?.leadDays ?? 0),advanced:!isEvent},
@@ -683,6 +748,7 @@ export function createMaterialEditor(ui) {
 
   return {
     add,
+    editSpatialCategory,
     editFragment,
     editIntroduction,
     chooseCategory,

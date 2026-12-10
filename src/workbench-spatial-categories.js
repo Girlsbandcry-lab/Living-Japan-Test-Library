@@ -11,7 +11,9 @@ export function workbenchMapId(draft) {
 }
 
 // A draft carries its empty folders and the paths it uses from its host board when published.
-const descriptor = row => ({id:row.id,name:row.name,layer:row.layer,nodeRole:'place_type',...(row.parentId ? {parentId:row.parentId} : {})});
+export const workbenchSpatialDescriptor = row => ({id:row.id,name:row.name,layer:row.layer,nodeRole:'place_type',
+  ...(row.parentId ? {parentId:row.parentId} : {}),
+  ...(row.spatialKind ? {spatialKind:row.spatialKind} : {}), ...(row.expansionTag ? {expansionTag:row.expansionTag} : {})});
 export function workbenchSpatialTree(draft = {}, bridge) {
   const mapId = workbenchMapId(draft);
   const hostId = bridge?.board?.id || bridge?.board?.mapId || 'japan';
@@ -21,7 +23,7 @@ export function workbenchSpatialTree(draft = {}, bridge) {
   for (const row of board) if (isSpatial(row)) rows.set(row.id,row);
   for (const row of draft.workbenchCategories || []) if (isSpatial(row)) {
     const inherited=rows.get(row.id);
-    if (!inherited || row.id.startsWith(`wb:${draft.authorId}/${draft.workId}/`)) rows.set(row.id,{...inherited,...row});
+    if (!live || !inherited || row.id.startsWith(`wb:${draft.authorId}/${draft.workId}/`)) rows.set(row.id,{...inherited,...row});
   }
   const paths = new Map([...rows.values()].map(row=>[JSON.stringify([row.layer,row.parentId || '',row.name]),row.id]));
   const materialIds = new Map();
@@ -41,7 +43,7 @@ export function workbenchSpatialTree(draft = {}, bridge) {
       let id = paths.get(key);
       if (!id) {
         id = `wb:${draft.authorId}/${draft.workId}/${item.ch}/${path.join('/')}`;
-        rows.set(id, descriptor({id,name,layer:item.ch,parentId}));
+        rows.set(id, workbenchSpatialDescriptor({id,name,layer:item.ch,parentId}));
         paths.set(key,id);
       }
       parentId = id;
@@ -63,7 +65,7 @@ export function recordWorkbenchType(draft, id, rows) {
   const path = [];
   for (let row=rows.get(id); row && !known.has(row.id); row=rows.get(row.parentId)) {
     known.add(row.id);
-    path.unshift(descriptor(row));
+    path.unshift(workbenchSpatialDescriptor(row));
   }
   directory.push(...path);
 }
@@ -75,7 +77,7 @@ export function createWorkbenchCategory(draft, {name,layer,parentId}, bridge) {
   if (parentId && rows.get(parentId)?.layer !== layer) throw Error('上级分类已变更，请重新选择。');
   if ([...rows.values()].some(row=>row.layer===layer && (row.parentId || '')===(parentId || '') && row.name===label)) throw Error('该目录下已有同名分类。');
   const id = `wb:${draft.authorId}/${draft.workId}/${crypto.randomUUID()}`;
-  const row = descriptor({id,name:label,parentId,layer});
+  const row = workbenchSpatialDescriptor({id,name:label,parentId,layer});
   rows.set(id,row);
   recordWorkbenchType(draft,id,rows);
   return row;

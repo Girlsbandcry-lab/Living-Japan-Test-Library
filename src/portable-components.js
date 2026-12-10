@@ -28,7 +28,7 @@ const condition = record({
 });
 const headingMode = { enum: ['formal', 'category', 'none'] };
 const category = record(
-  { id: key, name: label, headingMode, displayTitle: text, parentId: key, layer: { enum: layers }, activationKeywords: list(label), autoRegional: boolean, canonicalId: key, nodeRole: { enum: ['place_type', 'material_tag', 'category'] } },
+  { id: key, name: label, headingMode, displayTitle: text, parentId: key, layer: { enum: layers }, activationKeywords: list(label), autoRegional: boolean, canonicalId: key, nodeRole: { enum: ['place_type', 'material_tag', 'category'] }, spatialKind:{enum:['folder','leaf']}, expansionTag:text },
   ['id', 'name', 'layer'],
 );
 const region = record({ id: key, name: label, parentId: key, prefectureCodes: list(label) }, ['id', 'name']);

@@ -10,6 +10,13 @@ import {spatialMaterialFormat, spatialMaterialRelease} from './spatial-material-
 const digest = text => packSha256(new TextEncoder().encode(text));
 const same = samePublicationContent;
 const clone = structuredClone;
+const proseLength = body => [...body.trim()].length;
+// Word counts are local display metadata. Older receipts attest to the same prose by its hash.
+function publicationFragment(row) {
+  const {charCount,...bodyRef}=row.bodyRef;
+  return {...row,bodyRef};
+}
+const publicationHeader = release => ({...release,fragments:release.fragments.map(publicationFragment)});
 const empty = () => ({ version: 2, works: [] });
 const sourceKey = row => JSON.stringify([row.authorId, row.workId]);
 const workVersion = (work, version) => work.versions.find(item => item.version === version);
@@ -98,7 +105,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
     const bodies = new Map(), rows = [];
     for (const {body, ...fragment} of fragments) {
       const hash = await digest(body);
-      rows.push({ ...fragment, bodyRef: { hash, hasText: Boolean(body.trim()) } });
+      rows.push({ ...fragment, bodyRef: { hash, hasText: Boolean(body.trim()), charCount:proseLength(body) } });
       bodies.set(hash, body);
     }
     return { header: compactWorkSourceIds({ ...meta, ...(spatialLayer ? {spatialLayer} : {}), fragments:rows }), bodies };
@@ -168,7 +175,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
               replacements.set(hash,{cleanHash:newHash,...(Object.keys(compiled).length?{compiled}:{})});
             }
           }
-          fragments.push({...fragment,bodyRef:{hash:newHash,hasText:Boolean(text.trim())}});
+          fragments.push({...fragment,bodyRef:{hash:newHash,hasText:Boolean(text.trim()),charCount:proseLength(text)}});
         }
         work.versions[position] = await compactWorkSourceIds({...version,fragments});
       }
@@ -207,7 +214,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       const effective = worksFor(next).find(row => sourceKey(row) === sourceKey(file));
       const old = effective && workVersion(effective, file.version);
       const header = incremental && effective ? mergeLeafBatch(previousVersion(effective, file.version), prepared.header) : prepared.header;
-      if (old && !same(old, header)) throw new Error('同一版本已有不同内容，请更换作品版本号后收取');
+      if (old && !same(publicationHeader(old),publicationHeader(header))) throw new Error('同一版本已有不同内容，请更换作品版本号后收取');
       if (old) return { key: effective.key, version: file.version, duplicate: true };
       const work = saveWork(next, effective || { key: await workKey(file), authorId: file.authorId, workId: file.workId, active: null });
       const knownHashes = new Set(next.works.flatMap(w => w.versions.flatMap(v => v.fragments.map(f => f.bodyRef.hash))));
@@ -225,7 +232,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
     const current = new Map((old?.fragments || []).map(f => [f.id, f]));
     const latest = new Map(release.fragments.map(f => [f.id, f]));
     return { added: [...latest.keys()].filter(k => !current.has(k)), removed: [...current.keys()].filter(k => !latest.has(k)),
-      updated: [...latest].filter(([k,v]) => current.has(k) && !same(v, current.get(k))).map(([k]) => k) };
+      updated: [...latest].filter(([k,v]) => current.has(k) && !same(publicationFragment(v),publicationFragment(current.get(k)))).map(([k]) => k) };
   }
   function list() {
     return worksFor(index).flatMap(work => work.versions.map(v => {
@@ -283,7 +290,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
         const id = fragmentKey(work,v,f);
         const { bodyRef, ...fragment } = f;
         const bundledBody = bundledBodies.get(bodyRef.hash);
-        const sharedBodyRef = bundledBody === undefined ? bodyRef : { ...bodyRef, charCount: bundledBody.trim().length };
+        const sharedBodyRef = bundledBody === undefined || bodyRef.charCount!==undefined ? bodyRef : { ...bodyRef, charCount:proseLength(bundledBody) };
         library.fragments[id] = { ...fragment, ...origin, ...(officialEvent ? { officialJapanEvent: true, officialEventSourceId:f.id } : {}), id, categoryId:idFor(f.categoryId), regionId:regionFor(fragment.regionId), sharedBodyRef };
       }
       for (const b of v.bindings || []) {

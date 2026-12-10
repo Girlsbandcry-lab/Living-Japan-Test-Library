@@ -1,10 +1,17 @@
 /* LJ-EXT-MATERIALS-LAYOUT-V7: channel-tinted root tabs, quiet inline switch cells, shared drill-down buttons */
 .lj-material-list-condition{display:block;margin-top:2px;color:var(--muted);font-size:13px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
 #pkg10Roots .pkg10-root>span{display:inline-flex;align-items:center;gap:6px}
-#device #packageRoots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0}
+#pkg10Roots,#device #packageRoots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(10px,2vw,24px);min-width:0;position:relative}
+:is(#pkg10Roots,#packageRoots)::before{content:"";position:absolute;inset-block:16%;inset-inline-start:50%;width:2px;background:color-mix(in srgb,var(--muted) 70%,var(--line));transform:translateX(-50%);pointer-events:none}
+.lj-material-tab-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+#pkg10Roots .lj-material-tab-group button{min-width:0;white-space:nowrap}
 #device #packageRoots button{min-width:0;padding-inline:1px;white-space:nowrap}
 #device #packageRoots button>span{display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
 #device #packageRoots button i{flex:none;margin:0}
+@media(max-width:365px){#device #packageRoots button i{display:none}}
+.lj-material-empty-filter{display:inline-flex;align-items:center;gap:5px;margin-inline-start:auto;min-height:28px;white-space:nowrap;color:var(--ink);font-size:13px;cursor:pointer}
+.lj-material-empty-filter input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
+.lj-material-actions [data-material-action="edit-spatial"]{min-height:28px;padding:2px 7px;white-space:nowrap}
 #device .lj-material-searchrow{display:grid;grid-template-columns:minmax(0,1fr) auto;max-width:100%}
 #device .lj-material-searchrow .lj-material-search{min-width:0;width:100%}
 #device .lj-material-searchrow .modified-filter{white-space:nowrap}
@@ -18,7 +25,7 @@
 .lj-material-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:none}
 .lj-material-paused{flex:none;border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);border-radius:99px;background:var(--warn-soft);color:var(--warn,#9e5818);font-size:11px;font-weight:600;min-height:20px;padding:1px 6px;white-space:nowrap}
 
-/* Root 4-Channel Signature Accents (TN / EX / IN / EV) */
+/* Channel accents for the two groups of material tabs. */
 :is(#pkg10Roots,#packageRoots) button[data-layer="TN"]{--ch-hue:#286073}
 :is(#pkg10Roots,#packageRoots) button[data-layer="EX"]{--ch-hue:#2d684c}
 :is(#pkg10Roots,#packageRoots) button[data-layer="IN"]{--ch-hue:#8e5829}

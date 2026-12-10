@@ -304,6 +304,13 @@ export function createReader(ui) {
 
   async function edit() {
     if (interfaceMode(ui) === 'simple') return false;
+    const data = engine().data;
+    const fragment = data.materialLibrary?.fragments[packageById(active.variant?.packageId)?.materialFragmentId];
+    if (fragment && ['IN','EX'].includes(data.materialLibrary.categories[fragment.categoryId]?.layer)) {
+      mode = 'read';
+      render();
+      return ui.materialEditor.editSpatialCategory(fragment.categoryId,{focusSlice:fragment.ownBody ? null : fragment.id});
+    }
     active.writeTarget = { type: 'personal' };
     if (!active.variant) {
       const entity = active.entity;
@@ -644,6 +651,7 @@ export function createReader(ui) {
     const changed = textOverrideRec && textOverrideRec.baseBuiltinSha256 !== v.bodySha256;
 
     const fragment = p?.materialFragmentId && engine().data.materialLibrary?.fragments[p.materialFragmentId];
+    const spatialFragment = fragment && ['IN','EX'].includes(engine().data.materialLibrary.categories[fragment.categoryId]?.layer);
     const hasPlaceIdentity = isPlaceBodyPackage(p) || (!p && !entity.materialFragmentId);
     const identity = placeIdentityInfo(entity, p, engine().data);
 
@@ -707,10 +715,10 @@ export function createReader(ui) {
 
     const infoActionBtns = [
       !simple && hasPlaceIdentity ? `<button type="button" class="lj-button" data-reader="introduction">编辑一句话介绍</button>` : '',
-      !simple && (fragment || hasPlaceIdentity) ? `<button type="button" class="lj-button is-accent" data-reader="${fragment ? 'conditions' : 'new'}">${fragment ? '编辑适用条件' : '新增正文空位'}</button>` : '',
+      !simple && (fragment || hasPlaceIdentity) ? `<button type="button" class="lj-button is-accent" data-reader="${fragment ? 'conditions' : 'new'}">${spatialFragment ? '取用设置' : fragment ? '编辑适用条件' : '新增正文空位'}</button>` : '',
     ].filter(Boolean).join('');
 
-    const userFragBtns = !simple && isUserFrag
+    const userFragBtns = !simple && isUserFrag && !spatialFragment
       ? `<div class="lj-reader-info-user-actions"><button type="button" class="lj-button" data-reader="rename-material">改名片段</button><button type="button" class="lj-button is-danger" data-reader="delete-material">删除自建片段</button></div>`
       : '';
     const info = `<details class="lj-reader-info-pop" data-reader-info data-category-id="${esc(categoryId)}" ${active.infoOpen ? 'open' : ''}><summary>资料信息</summary><section class="lj-reader-info-panel"><header class="lj-reader-info-head"><b>资料信息</b><button type="button" data-reader="info-close" aria-label="关闭资料信息">×</button></header><div class="lj-reader-identity">${identityMarkup}</div>${infoActionBtns ? `<div class="lj-reader-info-actions">${infoActionBtns}</div>` : ''}${userFragBtns}</section></details>`;
@@ -725,8 +733,8 @@ export function createReader(ui) {
       : '';
 
     const baseModes = docked
-      ? [['read', '阅读'], ['edit', '编辑修改稿']]
-      : [['read', '阅读'], ['original', '原文'], ['edit', '编辑修改稿']];
+      ? [['read', '阅读'], ['edit', spatialFragment ? '编辑分类' : '编辑修改稿']]
+      : [['read', '阅读'], ['original', '原文'], ['edit', spatialFragment ? '编辑分类' : '编辑修改稿']];
     const modes = simple ? (record ? [['read', '当前'], ['original', '原文']] : []) : baseModes;
     const modeSeg = modes.length
       ? `<nav class="lj-reader-mode-seg" aria-label="正文与修改稿">${modes.map(([id, label]) => `<button type="button" class="${mode === id || (docked && id === 'read' && mode === 'original') ? 'on' : ''}" data-reader="${id}" aria-pressed="${mode === id || (docked && id === 'read' && mode === 'original')}">${label}</button>`).join('')}${docked && !simple ? `<button type="button" class="${mode === 'original' ? 'on' : ''}" data-reader="compare" aria-pressed="${mode === 'original'}">${mode === 'original' ? '回正文' : '原文'}</button>` : ''}</nav>`
@@ -746,8 +754,8 @@ export function createReader(ui) {
     const surfaceActions = hasPlaceIdentity
       ? `<button type="button" class="lj-reader-chip-btn" data-reader="children" hidden title="跳转至地区页下辖列表">下辖 ↗</button>` +
         (!simple ? `<button type="button" class="lj-reader-chip-btn${active.introOpen ? ' on' : ''}" data-reader="toggle-intro" title="原地修改一句话介绍">简介</button><button type="button" class="lj-reader-chip-btn lj-cross-jump-btn" data-reader="place-materials" title="跳转到地区页挂接词条">挂词条 ↗</button><button type="button" class="lj-reader-chip-btn lj-cross-jump-btn" data-reader="place-data" title="跳转到地区页编辑点位资料">点位资料 ↗</button>` : '')
-      : (!simple && fragment ? '<button type="button" class="lj-reader-chip-btn" data-reader="conditions">适用条件</button>' : '') +
-        (!simple && (singleEntry || entity.spatialCategoryId) ? '<button type="button" class="lj-reader-chip-btn" data-reader="add-fragment">＋新增片段</button>' : '') + boundShortcut;
+      : (!simple && fragment && !spatialFragment ? '<button type="button" class="lj-reader-chip-btn" data-reader="conditions">适用条件</button>' : '') +
+        (!simple && (singleEntry || entity.spatialCategoryId) ? `<button type="button" class="lj-reader-chip-btn" data-reader="add-fragment">${spatialFragment ? '＋添加切片' : '＋新增片段'}</button>` : '') + boundShortcut;
 
     const boundDrawer = fragment && active.boundOpen
       ? `<section class="lj-reader-bound-drawer" aria-label="已挂接点位反查清单"><div class="lj-reader-bound-head"><b>显式挂接「${esc(categoryName)}」的点位 · ${boundCount} 处</b><button type="button" class="lj-reader-chip-btn" data-reader="toggle-bound" data-category-id="${esc(categoryId)}">收起</button></div>${boundListHTML}</section>`

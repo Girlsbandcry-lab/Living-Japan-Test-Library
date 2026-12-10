@@ -421,10 +421,12 @@ async function checkMaterialRowClicks() {
   library.fragments.note = {id:'note',categoryId:'written',title:'午间切片',regionId:'@any',body:'午间切片的独立正文。'};
   const engine = createBaselineEngine(runtime,user);
   const errors = [];
+  const edits = [];
   const ui = {
     layout,engine,state:{page:'package'},
     bridge:{store:{read:()=>user},session:{engine},catalog:{},placeReadingIndex:createPlaceReadingIndex(engine.data,user)},
     getEntityForPackage:()=>null,showPage:async()=>true,notify:(message,type)=>{if(type==='error')errors.push(message);},
+    materialEditor:{editSpatialCategory:(categoryId,{focusSlice})=>edits.push({categoryId,focusSlice})},
   };
   ui.reader = createReader(ui);
   ui.openReader = ui.reader.open;
@@ -456,7 +458,8 @@ async function checkMaterialRowClicks() {
         reader.querySelector('.lj-reader-main').textContent.includes(slice), '切换后仍应位于同一分类并显示切片正文');
       reader.querySelector('[data-reader="edit"]').click();
       await tick();
-      requireState(reader.querySelector('textarea')?.value === slice, '编辑框应打开当前切片');
+      const edited = edits.at(-1);
+      requireState(edited?.categoryId === 'written' && edited.focusSlice === 'note' && library.fragments[edited.focusSlice].body === slice, '空间编辑器应打开当前分类并聚焦刚读的切片');
     }
     if (reader && !desktop) {
       reader.querySelector('[data-reader="close"]').click();
