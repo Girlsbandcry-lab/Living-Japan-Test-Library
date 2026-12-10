@@ -2471,7 +2471,7 @@ export function mountMap(ui, initialState = ui.state) {
       firstHistoryPress={x:event.clientX,y:event.clientY,until:performance.now()+(event.pointerType==='touch'?350:500)};
     }
   },{capture:true,signal:touchEvents.signal});
-  mountMapIntroHover(document, () => current()?.displayType || current()?.type, touchEvents.signal);
+  const dismissIntro = mountMapIntroHover(document, () => current()?.displayType || current()?.type, touchEvents.signal);
   if (narrowRouteDetails) touchEvents.signal.addEventListener('abort', narrowRouteDetails.destroy, {once:true});
   function startTouch(event) {
     touchedPlace = null;
@@ -2587,6 +2587,7 @@ export function mountMap(ui, initialState = ui.state) {
   async function render() {
     if (local.normalMapReturn && !local.full && !desktop && state.page === 'map') await setFullMap(false);
     renderControls(); applyFullMap(false); renderSelection(); await ensureMap();
+    map?.setGeographyVisible?.(layoutActive && state.page === 'map');
     ensureSearchCleared();
     if (!layoutActive || dead) return;
     if(!board){
@@ -2614,6 +2615,8 @@ export function mountMap(ui, initialState = ui.state) {
     if (mapReady) state.mapView = map.getView();
     map?.setHoveredSearchEntity?.(null);
     map?.closePickList?.();
+    dismissIntro();
+    readResize?.disconnect();
     layoutActive = false; ++focusRequest; ++regionRequest;
     map?.cancelLivingOutlineSync?.();
     map?.suspendLayout?.();
@@ -2623,8 +2626,12 @@ export function mountMap(ui, initialState = ui.state) {
     const cleared = ensureSearchCleared();
     if (layoutActive) return;
     layoutActive = true;
+    if (readResize) for (const button of document.querySelectorAll('button')) {
+      if (narrowReadLabels.has(button)) readResize.observe(button);
+    }
     if (!map) return;
     const saved = state.mapView;
+    map.setGeographyVisible?.(state.page === 'map');
     await map.activateLayout?.();
     if (layoutActive && mapReady && !dead) castTracking?.refresh(true);
     if (layoutActive && saved && JSON.stringify(saved) !== JSON.stringify(map.getView())) {
@@ -2646,5 +2653,5 @@ export function mountMap(ui, initialState = ui.state) {
     if (desktop && local.fullMapDock.desktop) local.details = !local.fullMapDock.desktop.collapsed;
     if (splitter && !desktop) splitter.useState(local.splitHeights ||= preparedHeights || {});
   }
-  return { render, renderCastPositions, select, locate, clearSearch, focusIntent, focusCurrent, setRegion, setFullMap, renderBrandControl, beginPositionPick, previewPosition, beginLivingAreaDraw, cancelLivingAreaDraw, isLivingAreaDrawing:()=>Boolean(areaDrawing), prewarm, useLiveState, suspendLayout, activateLayout, destroy() { toolbarClearance.destroy(); castTracking?.destroy(); areaDrawing?.control?.destroy(); clearTimeout(livingOutlineTimer); touchEvents.abort(); readResize?.disconnect(); ++focusRequest; dead = true; if (layoutActive) invalidateSearch(); composingInput = null; splitter?.destroy(); bottomSheet?.destroy(); parentSelection.destroy(); relatedSelection.destroy(); routeRefresh.destroy(); castRouteRefresh.destroy(); if (map && layoutActive) state.mapView = map.getView(); map?.destroy(); document.defaultView?.removeEventListener('blur', leaveMapWindow); document.removeEventListener('click', handleClick); document.removeEventListener('dblclick', doubleClick); document.removeEventListener('change', pageChange); document.removeEventListener('keydown', pageKeyDown); } };
+  return { setPageVisible: visible => map?.setGeographyVisible?.(visible && layoutActive), render, renderCastPositions, select, locate, clearSearch, focusIntent, focusCurrent, setRegion, setFullMap, renderBrandControl, beginPositionPick, previewPosition, beginLivingAreaDraw, cancelLivingAreaDraw, isLivingAreaDrawing:()=>Boolean(areaDrawing), prewarm, useLiveState, suspendLayout, activateLayout, destroy() { toolbarClearance.destroy(); castTracking?.destroy(); areaDrawing?.control?.destroy(); clearTimeout(livingOutlineTimer); touchEvents.abort(); readResize?.disconnect(); ++focusRequest; dead = true; if (layoutActive) invalidateSearch(); composingInput = null; splitter?.destroy(); bottomSheet?.destroy(); parentSelection.destroy(); relatedSelection.destroy(); routeRefresh.destroy(); castRouteRefresh.destroy(); if (map && layoutActive) state.mapView = map.getView(); map?.destroy(); document.defaultView?.removeEventListener('blur', leaveMapWindow); document.removeEventListener('click', handleClick); document.removeEventListener('dblclick', doubleClick); document.removeEventListener('change', pageChange); document.removeEventListener('keydown', pageKeyDown); } };
 }

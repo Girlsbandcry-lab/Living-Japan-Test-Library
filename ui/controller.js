@@ -179,6 +179,7 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
     return ok;
   },
   async displayPage(page, settingsTab, calendarTrial, chatPreview, syncRegionSelection = false, actualRecord = false){
+    modules.map?.setPageVisible?.(page === 'map');
     if(page!=='region')modules.region?.refreshBreadcrumbs?.();
     if(layout==='desktop')for(const [key,id]of Object.entries(pageIds))$('#'+id).hidden=key!==page;
     else{$$('[data-page-root]').forEach(n=>{const active=n.dataset.pageRoot===page;n.hidden=!active;n.classList.toggle('active',active);});$$('[data-go]').forEach(n=>n.classList.toggle('active',n.dataset.go===page));}

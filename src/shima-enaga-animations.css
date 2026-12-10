@@ -56,24 +56,24 @@
     82% { opacity: 0.50; }
     100% { opacity: 0; transform: translate(2.5px, -6.5px) scale(1.05); }
   }
-  .shima-awake-wrap { transform-origin: 32px 44px; animation: shima-awake-breathe 3.4s ease-in-out infinite; }
-  .shima-loaf-wrap { transform-origin: 32px 46px; animation: shima-loaf-breathe 4.2s ease-in-out infinite; }
-  .shima-eyes-open { transform-origin: 29px 24px; animation: shima-blink 4.7s ease-in-out infinite; }
-  .shima-crown-anim { transform-origin: 25px 14px; animation: crown-breeze 3.6s ease-in-out infinite; }
-  .shima-crown-gale .shima-crown-anim { animation: crown-gale 1.15s ease-in-out infinite; }
-  .wx-rain-1 { animation: rain-fall 1.1s linear infinite; }
-  .wx-rain-2 { animation: rain-fall 1.1s linear 0.42s infinite; }
-  .wx-rain-3 { animation: rain-fall 1.1s linear 0.78s infinite; }
-  .wx-snow-1 { animation: snow-drift 2.6s ease-in-out infinite; }
-  .wx-snow-2 { animation: snow-drift 2.6s ease-in-out 0.9s infinite; }
-  .wx-snow-3 { animation: snow-drift 2.6s ease-in-out 1.8s infinite; }
-  .wx-cloud { animation: cloud-glide 4.5s ease-in-out infinite; }
-  .wx-wind-1 { stroke-dasharray: 38; animation: wind-curl-flow 1.75s ease-out infinite; }
-  .wx-wind-2 { stroke-dasharray: 28; animation: wind-curl-flow 1.75s ease-out 0.65s infinite; }
-  .wx-wind-leaf { transform-box: fill-box; transform-origin: center; animation: wind-leaf-fly 1.75s ease-in-out 0.25s infinite; }
-  .wx-kinder-sun { transform-origin: 0px 0px; animation: sun-gentle-spin 6s ease-in-out infinite; }
-  .shima-zzz-a { animation: sleep-z-drift 3.4s ease-out infinite; }
-  .shima-zzz-b { animation: sleep-z-drift 3.4s ease-out 1.6s infinite; }
+  :where([data-bird-motion]) .shima-awake-wrap { transform-origin: 32px 44px; animation: shima-awake-breathe 3.4s ease-in-out infinite; }
+  :where([data-bird-motion]) .shima-loaf-wrap { transform-origin: 32px 46px; animation: shima-loaf-breathe 4.2s ease-in-out infinite; }
+  :where([data-bird-motion]) .shima-eyes-open { transform-origin: 29px 24px; animation: shima-blink 4.7s ease-in-out infinite; }
+  :where([data-bird-motion]) .shima-crown-anim { transform-origin: 25px 14px; animation: crown-breeze 3.6s ease-in-out infinite; }
+  :where([data-bird-motion]) .shima-crown-gale .shima-crown-anim { animation: crown-gale 1.15s ease-in-out infinite; }
+  :where([data-bird-motion]) .wx-rain-1 { animation: rain-fall 1.1s linear infinite; }
+  :where([data-bird-motion]) .wx-rain-2 { animation: rain-fall 1.1s linear 0.42s infinite; }
+  :where([data-bird-motion]) .wx-rain-3 { animation: rain-fall 1.1s linear 0.78s infinite; }
+  :where([data-bird-motion]) .wx-snow-1 { animation: snow-drift 2.6s ease-in-out infinite; }
+  :where([data-bird-motion]) .wx-snow-2 { animation: snow-drift 2.6s ease-in-out 0.9s infinite; }
+  :where([data-bird-motion]) .wx-snow-3 { animation: snow-drift 2.6s ease-in-out 1.8s infinite; }
+  :where([data-bird-motion]) .wx-cloud { animation: cloud-glide 4.5s ease-in-out infinite; }
+  :where([data-bird-motion]) .wx-wind-1 { stroke-dasharray: 38; animation: wind-curl-flow 1.75s ease-out infinite; }
+  :where([data-bird-motion]) .wx-wind-2 { stroke-dasharray: 28; animation: wind-curl-flow 1.75s ease-out 0.65s infinite; }
+  :where([data-bird-motion]) .wx-wind-leaf { transform-box: fill-box; transform-origin: center; animation: wind-leaf-fly 1.75s ease-in-out 0.25s infinite; }
+  :where([data-bird-motion]) .wx-kinder-sun { transform-origin: 0px 0px; animation: sun-gentle-spin 6s ease-in-out infinite; }
+  :where([data-bird-motion]) .shima-zzz-a { animation: sleep-z-drift 3.4s ease-out infinite; }
+  :where([data-bird-motion]) .shima-zzz-b { animation: sleep-z-drift 3.4s ease-out 1.6s infinite; }
   @keyframes shima-top-trapeze-swing {
     0%, 100% { transform: rotate(-6.5deg) translateY(0px); }
     25% { transform: rotate(0deg) translateY(1.2px) scale(1.012, 0.99); }
@@ -94,10 +94,10 @@
     0%, 100% { transform: translateY(0.7px); }
     50% { transform: translateY(-1.7px); }
   }
-  .shima-top-swing-wrap { transform-origin: 32px 6px; animation: shima-top-trapeze-swing 2.7s ease-in-out infinite; }
-  .shima-bottom-balance-wrap { transform-origin: 32px 54px; animation: shima-bottom-roller-balance 1.95s ease-in-out infinite; }
-  .shima-tread-l { animation: shima-tread-left 0.98s ease-in-out infinite; }
-  .shima-tread-r { animation: shima-tread-right 0.98s ease-in-out infinite; }
+  :where([data-bird-motion]) .shima-top-swing-wrap { transform-origin: 32px 6px; animation: shima-top-trapeze-swing 2.7s ease-in-out infinite; }
+  :where([data-bird-motion]) .shima-bottom-balance-wrap { transform-origin: 32px 54px; animation: shima-bottom-roller-balance 1.95s ease-in-out infinite; }
+  :where([data-bird-motion]) .shima-tread-l { animation: shima-tread-left 0.98s ease-in-out infinite; }
+  :where([data-bird-motion]) .shima-tread-r { animation: shima-tread-right 0.98s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) {
     .shima-awake-wrap, .shima-loaf-wrap, .shima-eyes-open, .shima-crown-anim,
     .shima-crown-gale .shima-crown-anim, .wx-rain-1, .wx-rain-2, .wx-rain-3,

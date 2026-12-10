@@ -55,7 +55,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   instances.get(document)?.();
   window ||= document.defaultView || globalThis;
   ensureEntryStyles(document);
-  const cleanup = [], timers = { idle: null, press: null, click: null, pulse: null, speech: null };
+  const cleanup = [], timers = { idle: null, motion: null, press: null, click: null, pulse: null, speech: null };
   const now = () => window.performance?.now() ?? Date.now();
   const later = (fn, ms) => window.setTimeout(fn, ms);
   const clear = key => { if (timers[key] !== null) window.clearTimeout(timers[key]); timers[key] = null; };
@@ -112,6 +112,19 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   const nextGuardFloor = new Map();
   let birdScale, outer = 58, castCompanion = null, perchedMode = false, openAnchorPlanner = null, openCastPanel = null;
   const media = window.matchMedia?.('(prefers-color-scheme: dark)');
+
+  // LJ-3.5.2: the bird only schedules animation during a visible interaction.
+  function restBird() {
+    clear('motion');
+    control.removeAttribute('data-bird-motion');
+  }
+  function animateBird() {
+    if (destroyed || isOpen || document.hidden) return;
+    clear('motion');
+    control.setAttribute('data-bird-motion', '');
+    timers.motion = later(restBird, 3000);
+  }
+  on(document, 'visibilitychange', () => { if (document.hidden) restBird(); });
 
   function companionSnapshot() {
     const theme = readThemePreference(saved);
@@ -586,6 +599,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
       settings.masterEnabled = settings.masterEnabled === false;
     }).then(() => {
       if (destroyed || mapId !== targetMap) return;
+      animateBird();
       clear('pulse');
       const awake = store.read().livingJapanSettings?.masterEnabled !== false;
       control.setAttribute('data-pulse', awake ? 'wake' : 'sleep');
@@ -613,6 +627,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     else if (event.key === 'Escape') closeMenu(true);
   });
   on(button, 'pointerdown', event => {
+    animateBird();
     if (event.button === 2) clear('click');
     if (event.button !== undefined && event.button !== 0) return;
     if (gesture) return;
@@ -662,7 +677,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   for (const type of ['pointerup', 'pointercancel']) on(document, type, finish);
   on(control, 'pointerenter', event => {
     if (event.pointerType === 'touch') return;
-    hovered = true; reveal(); showSpeech(false);
+    animateBird(); hovered = true; reveal(); showSpeech(false);
   });
   on(control, 'pointerleave', event => {
     if (event.pointerType === 'touch') return;
@@ -718,12 +733,13 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   }
   instances.set(document, destroy);
   return {
-    button, control, destroy, setError, openMenu, setUpdateSummary, setGuardSummary, setWrapperChoices: controls.setWrapperChoices,
+    button, control, destroy, animateBird, setError, openMenu, setUpdateSummary, setGuardSummary, setWrapperChoices: controls.setWrapperChoices,
     setAmbientState(state) {
       const season = SEASONS.has(state?.season) ? state.season : 'none';
       const daypart = DAYPARTS.has(state?.daypart) ? state.daypart : 'none';
       const weather = WEATHER.has(state?.weather) ? state.weather : 'none';
       if (destroyed || (season === ambient.season && daypart === ambient.daypart && weather === ambient.weather)) return;
+      if (ambient.daypart !== 'none' || ambient.weather !== 'none') animateBird();
       ambient = { season, daypart, weather };
       render();
     },
@@ -810,6 +826,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     setOpen(value) {
       const leavingPanel = isOpen && !value;
       isOpen = Boolean(value);
+      if (isOpen) restBird();
       control.setAttribute('data-panel-open', String(isOpen));
       positionInViewport();
       if (isOpen && !control.hasAttribute('data-keep-with-panel')) { closeHelp(); hideSpeech(); }

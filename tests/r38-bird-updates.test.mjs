@@ -36,9 +36,11 @@ test('更新气泡按版本组合唤醒、收起和分流，保留山雀手势�
       check(control.dataset.bubbleSide==='right' && /本体有新版本/.test(action.textContent),'左侧气泡');
       check(getComputedStyle(dot).backgroundColor===(theme==='night'?'rgb(126, 194, 250)':'rgb(27, 92, 158)'),'程序色');
       const svg=button.firstElementChild;
-      check(getComputedStyle(svg).animationName.includes('lj-shima-chirp-hop'),'缺轻跳');
+      check(getComputedStyle(svg).animationName === 'none','静息不循环');
       advance(7999); check(!bubble.hidden,'过早收起'); advance(1); check(bubble.hidden && !dot.hidden,'八秒收起');
       control.dispatchEvent(new PointerEvent('pointerenter')); check(!bubble.hidden,'悬停再现');
+      check(getComputedStyle(svg).animationName.includes('lj-shima-chirp-hop'),'悬停短暂轻跳');
+      advance(3000); check(getComputedStyle(svg).animationName === 'none','三秒后应静息');
       action.click(); check(programs===1,'程序入口');
       ui.setUpdateSummary(summary('packs')); check(action.textContent.includes('首都圈资料有更新'),'资料单轨');
       action.click(); check(packs===1,'资料入口');

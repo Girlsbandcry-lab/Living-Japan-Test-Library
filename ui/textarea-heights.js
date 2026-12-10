@@ -23,8 +23,8 @@ export function mountTextareaHeights(doc, store, initialPreferences, notify) {
     field.style.height = Math.max(minimum, Math.min(height,maximum))+'px';
     field.classList.add('lj-textarea-sized');
   }
-  function restore(force=false) {
-    for (const field of fields) {
+  function restore(force=false, candidates=fields) {
+    for (const field of candidates) {
       if (!force && restored.has(field)) continue;
       const height = heights[fieldSlot(field)];
       if (Number.isFinite(height) && height > 0) apply(field,height);
@@ -69,8 +69,25 @@ export function mountTextareaHeights(doc, store, initialPreferences, notify) {
       }, {changed:'textareaHeights'});
     } catch (error) { notify?.('输入框高度未能保存：'+error.message,'error'); }
   }
-  const resize = () => { if (!drag) restore(true); };
-  const observer = new win.MutationObserver(() => restore());
+  let resizeFrame = 0, lastHeight = 0;
+  const resize = () => {
+    if (drag) return;
+    const viewport = win.innerHeight;
+    if (resizeFrame && lastHeight === viewport) return;
+    if (resizeFrame) win.cancelAnimationFrame(resizeFrame);
+    lastHeight = viewport;
+    restore(true);
+    resizeFrame = win.requestAnimationFrame(() => { resizeFrame = 0; });
+  };
+  const observer = new win.MutationObserver(records => {
+    const added = new Set();
+    for (const record of records) for (const node of record.addedNodes) {
+      if (node.nodeType !== 1) continue;
+      if (node.tagName === 'TEXTAREA') added.add(node);
+      else for (const field of node.getElementsByTagName('textarea')) added.add(field);
+    }
+    restore(false, added);
+  });
   observer.observe(doc.body,{childList:true, subtree:true});
   restore();
   doc.addEventListener('pointerdown',start,true);
@@ -79,6 +96,7 @@ export function mountTextareaHeights(doc, store, initialPreferences, notify) {
   win.addEventListener('resize',resize);
   return () => {
     cancel();
+    win.cancelAnimationFrame(resizeFrame);
     observer.disconnect();
     doc.removeEventListener('pointerdown',start,true);
     win.removeEventListener('pointerup',finish,true);

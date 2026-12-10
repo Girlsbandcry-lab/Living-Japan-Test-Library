@@ -97,10 +97,29 @@ export function registerHostEntries({ open, openPackages = open, onProgramUpdate
       document.getElementById(id)?.remove(); node?.remove();
       node = entry(id, kind); owned.set(id, node); parent.append(node);
     }
+    if (!observer) return;
+    observer.disconnect();
+    const parents = [...owned.values()].filter(node => node.isConnected).map(node => node.parentNode);
+    if (parents.length < 2) {
+      observer.observe(document.body || document.documentElement, {childList:true, subtree:true});
+    } else {
+      const watched = new Set();
+      for (let parent of parents) while (parent && !watched.has(parent)) {
+        watched.add(parent);
+        observer.observe(parent, {childList:true});
+        parent = parent.parentElement;
+      }
+    }
   }
   const Observer = document.defaultView?.MutationObserver || globalThis.MutationObserver;
-  const observer = Observer ? new Observer(mount) : null;
-  observer?.observe(document.body || document.documentElement, { childList: true, subtree: true });
+  const view = document.defaultView;
+  let scheduled = false;
+  const observer = Observer ? new Observer(() => {
+    if (scheduled || (owned.size === 2 && [...owned.values()].every(node => node.isConnected && node.parentNode?.id === (node.id === 'living-japan-wand-entry' ? 'extensionsMenu' : 'extensions_settings')))) return;
+    scheduled = true;
+    const refresh = () => { scheduled = false; mount(); };
+    if (view?.requestAnimationFrame) view.requestAnimationFrame(refresh); else queueMicrotask(refresh);
+  }) : null;
   const ready = context.eventTypes?.APP_READY || context.event_types?.APP_READY;
   if (ready) context.eventSource?.on?.(ready, mount);
   mount();

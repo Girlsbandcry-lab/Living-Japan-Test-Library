@@ -13,7 +13,9 @@ export function mountMapIntroHover(doc, focusCategory, signal) {
 
   const labelForSource = () => clippedMapIntroText(source, source.dataset.mapIntroType ?? focusCategory());
 
+  let frame = 0;
   function dismiss() {
+    view.cancelAnimationFrame(frame); frame = 0;
     view.clearTimeout(timer);
     observer.disconnect();
     bubble?.remove();
@@ -47,14 +49,17 @@ export function mountMapIntroHover(doc, focusCategory, signal) {
       bubble.className = 'lj-map-intro-tip';
       bubble.setAttribute('role','tooltip');
       doc.body.append(bubble);
-      observer.observe(doc.body,{subtree:true,childList:true,characterData:true});
+      observer.observe(source,{subtree:true,childList:true,characterData:true});
+      for (let parent = source.parentElement; parent; parent = parent.parentElement) observer.observe(parent,{childList:true});
       if (view.frameElement) observer.observe(view.frameElement,{attributes:true,attributeFilter:['hidden']});
     }
     if (bubble.textContent !== label) bubble.textContent = label;
     position();
   }
 
-  const observer = new view.MutationObserver(show);
+  const observer = new view.MutationObserver(() => {
+    if (!frame) frame = view.requestAnimationFrame(() => { frame = 0; show(); });
+  });
   doc.addEventListener('pointerover', event => {
     if (event.pointerType !== 'mouse' || event.buttons) return;
     const next = event.target.closest?.(selector);
@@ -82,4 +87,5 @@ export function mountMapIntroHover(doc, focusCategory, signal) {
   view.addEventListener('blur',dismiss,{signal});
   view.addEventListener('resize',dismiss,{signal});
   signal.addEventListener('abort',dismiss,{once:true});
+  return dismiss;
 }

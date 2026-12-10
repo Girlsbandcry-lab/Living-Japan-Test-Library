@@ -18,7 +18,7 @@ function readAtlas(baseUrl) {
       if (!response.ok) throw new Error('无法读取现代底图地理资料');
       return response.json();
     }).catch(error => {
-      atlasFiles.delete(url);
+      if (atlasFiles.get(url) === loading) atlasFiles.delete(url);
       throw error;
     });
     atlasFiles.set(url, loading);
@@ -26,17 +26,27 @@ function readAtlas(baseUrl) {
   return atlasFiles.get(url);
 }
 
+export function releaseModernGeography(baseUrl) {
+  atlasFiles.delete(new URL('data/boards/modern-geography.json.gz', baseUrl).href);
+}
+
 function readGeography(baseUrl) {
   const url = new URL('data/boards/modern-geography.json.gz', baseUrl).href;
   if (!atlasFiles.has(url)) {
     const loading = fetch(url).then(async response => {
       if (!response.ok) throw new Error('无法读取现代底图边界与海岸');
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(bytes));
-      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-      return new Response(stream).json();
+      const reader = response.body.getReader();
+      let first = await reader.read();
+      while (!first.done && !first.value.length) first = await reader.read();
+      const stream = new ReadableStream({
+        start(controller) { if (!first.done) controller.enqueue(first.value); },
+        async pull(controller) { const part = await reader.read(); if (part.done) controller.close(); else controller.enqueue(part.value); },
+        cancel(reason) { return reader.cancel(reason); },
+      });
+      const gzip = first.value?.[0] === 0x1f;
+      return new Response(gzip ? stream.pipeThrough(new DecompressionStream('gzip')) : stream).json();
     }).catch(error => {
-      atlasFiles.delete(url);
+      if (atlasFiles.get(url) === loading) atlasFiles.delete(url);
       throw error;
     });
     atlasFiles.set(url, loading);

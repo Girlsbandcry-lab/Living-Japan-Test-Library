@@ -4,7 +4,7 @@ import {pointSpatialType} from './metro-point-categories.js';
 import {drawMapPointIcon, mapPointIconId} from './map-point-icons.js';
 import { sheetId, positionOnSheet, coordinatesInSheet } from './board-coordinates.js';
 import { createBoardVectorLayer } from './board-vector-layer.js';
-import { createModernBoardLayer, isModernBoardSheet } from './board-modern-layer.js';
+import { createModernBoardLayer, isModernBoardSheet, releaseModernGeography } from './board-modern-layer.js';
 import {createCameraFrames,createCastFlights,fitCastCamera,projectToCamera} from './cast-map-camera.js';
 export { sheetId, boardCoordinateLabel, positionOnSheet, coordinatesInSheet } from './board-coordinates.js';
 
@@ -149,6 +149,27 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     if (raster) raster.onload = raster.onerror = null;
     base = raster = null; alignWhenLoaded=null; artwork.replaceChildren();
   }
+  let geographyIdle, geographyReleased = false;
+  function setGeographyVisible(visible) {
+    if (!isModernBoardSheet(sheet)) return;
+    if (visible) {
+      clearTimeout(geographyIdle);
+      geographyIdle = null;
+      if (geographyReleased) {
+        geographyReleased = false;
+        void loadVector(sheet, null, ++revision);
+      }
+    } else if (!geographyIdle && !geographyReleased && (win.top?.innerWidth || win.innerWidth) <= 768) {
+      geographyIdle = setTimeout(() => {
+        geographyIdle = null;
+        if (!isModernBoardSheet(sheet)) return;
+        ++revision;
+        clearLayers();
+        releaseModernGeography(baseUrl);
+        geographyReleased = true;
+      }, 1500);
+    }
+  }
   function sheetReady() {
     alignWhenLoaded?.(); alignWhenLoaded=null;
     render(); changed();
@@ -181,6 +202,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     const next = sheets.find(s=>sheetId(s)===id);
     if (!next) return;
     castFlights.cancel();
+    clearTimeout(geographyIdle); geographyIdle = null; geographyReleased = false;
     const ticket = ++revision;
     castMinZoom=.6;
     clearLayers(); sheet=next; zoom=1; center=[.5,.5]; legacyOffset=null; picked=null; error.hidden=true;
@@ -331,7 +353,8 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     },
     setPlaceMarks({favoriteIds,bodyIds,hasContent:effectiveContent}){favoriteMarks=new Set(favoriteIds);contentMarks=new Set(bodyIds);hasContent=effectiveContent;markers();},
     setReadingFilter(value){if(readingFilter!==value){readingFilter=value;markers();}},
-    suspendLayout(){castFlights.cancel();layoutActive=false;resize.disconnect();win.cancelAnimationFrame(frameId);frameId=0;},
+    setGeographyVisible,
+    suspendLayout(){setGeographyVisible(false);castFlights.cancel();layoutActive=false;resize.disconnect();win.cancelAnimationFrame(frameId);frameId=0;},
     activateLayout(){layoutActive=true;resize.observe(surface);resize.observe(layer);if(interactionViewport)resize.observe(interactionViewport);schedule();},
     setView(v) {
       castFlights.cancel();
@@ -365,7 +388,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
       if (key===visibilityKey && index===typeIndex) return;
       typeIndex=index; pointVisibility=next; visibilityKey=key; markers();
     },setRoute(){},releaseLivingFocus(){},
-    destroy(){castFlights.cancel();layoutActive=false;++revision;resize.disconnect();win.cancelAnimationFrame(frameId);clearLayers();layer.remove();}
+    destroy(){clearTimeout(geographyIdle);if(isModernBoardSheet(sheet))releaseModernGeography(baseUrl);castFlights.cancel();layoutActive=false;++revision;resize.disconnect();win.cancelAnimationFrame(frameId);clearLayers();layer.remove();}
   };
 }
 

@@ -82,7 +82,10 @@ export function createFloatingAmbient({doc, entry, getEngine, getChat}) {
       lastMessages = null;
       sync();
     },
-    sessionChanged(type) { if (sessionChanges.has(type)) sync(); },
+    sessionChanged(type) {
+      if (type === 'user-message-sent' || type === 'generation-ended') entry.animateBird?.();
+      if (sessionChanges.has(type)) sync();
+    },
     destroy() { clearTimeout(timer); doc.removeEventListener('input', onInput); },
   };
 }

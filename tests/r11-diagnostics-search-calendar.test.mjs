@@ -20,7 +20,7 @@ function r11MapFixture(local={query:'',regionCode:'metro',searchCategoryId:'',hi
     setTheme:noop,setHiddenPlaces:noop,setPositionPick:noop,setPointVisibility:noop,syncSelection:noop,setHoveredSearchEntity:noop,
     getView:()=>({regionCode:'metro'}),getSearchBounds:()=>[0,0,10,10],suspendLayout:noop,activateLayout:noop});
   const source=r11MapFiles[0],names=['invalidateSearch','ensureSearchCleared','clearSearch','matchesSearch','reconcileSearch','search','setQuery','renderSearch','render','suspendLayout','activateLayout','choose','click'];
-  const sandbox={pointTypeIndex,calls,local,map,recenterButton:rec,clearTimeout,setTimeout,searchScope:'map-search-test',renderControls:noop,renderSelection:noop,
+  const sandbox={dismissIntro:noop,readResize:null,pointTypeIndex,calls,local,map,recenterButton:rec,clearTimeout,setTimeout,searchScope:'map-search-test',renderControls:noop,renderSelection:noop,
     applyFullMap:noop,ensureMap:async()=>map,refreshRoute:noop,syncPlaceMarks:noop,syncDesktopPanel:noop,current:()=>null,
     remember:e=>e,run:x=>x(),focusIntent:()=>1,focusCurrent:()=>true,resolve:async id=>({id}),locate:noop,
     board:true,desktop:false,splitter:null,searchRegionSummary:()=>'',createSearchResultItem:e=>e,
