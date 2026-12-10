@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {buildAreaSuggestionMessages} from '../src/cast-anchor-area-suggestion.js';
+import {buildAreaSuggestionMessages,suggestCharacterLargeAreas} from '../src/cast-anchor-area-suggestion.js';
 import {prepareCandidateBatch} from '../src/cast-anchor-candidates.js';
 import {createAnchorBudgetSource, createAnchorBudgetDisplay, anchorBudgetButton} from '../src/cast-anchor-request-budget.js';
 import {prepareSubApiMessages} from '../src/sub-api-client.js';
@@ -29,7 +29,7 @@ test('为角色估算实际预设排列后的整条请求，重复发送复用�
   opts.selectedAreas=[];assert.deepEqual(await source.previewRequest('places'),{messages:[],tokens:0});
 });
 
-test('选中世界书在片区与地点步骤保留原文和书名；只读摘录可独立启用，补充要求在最后',async()=>{
+test('两步选址按来源发资料，保留世界书原文；可选摘录和玩家偏好各只发送一次',async()=>{
   const raw=' \t{{user}}\r\n' + '留'.repeat(7001) + '\u00a0 ';
   const sample={bookName:'来源书',uid:0,title:'日程',content:raw};
   const ctx={chat:[{is_user:true,mes:'主聊只读原文 {{user}}'}], substituteParams(){throw Error('正文不得展开宏');}};
@@ -38,18 +38,46 @@ test('选中世界书在片区与地点步骤保留原文和书名；只读摘�
     includeCardBio:true, selectedAreas:[area],userHint:'只为这名人物安排'};
   const api={presetFrame:{mode:'off'},promptPostprocess:'default'};
   const msgs=prepareSubApiMessages(buildAreaSuggestionMessages(first),ctx,api);
-  assert.ok(msgs[2].content.includes('来源书 · UID 0）\n'+raw));
-  assert.ok(msgs[2].content.includes('角色描述：\n'+raw));
-  assert.match(msgs.at(-2).content,/【只读主聊天摘录】\n\[用户\] 主聊只读原文 \{\{user\}\}/);
-  assert.ok(msgs.at(-1).content.endsWith(first.userHint));
-  assert.ok(!msgs[2].content.includes(first.userHint));
+  const source = msgs.find(m=>m.content.includes('<spatial_catalog>')).content;
+  const part = (text,tag) => text.split('<'+tag+'>')[1]?.split('</'+tag+'>')[0]?.trim();
+  assert.ok(source.split('</world_lore>')[0].includes('来源书 · UID 0）\n'+raw));
+  assert.ok(source.split('<character_profiles>')[1].split('</character_profiles>')[0].includes('角色描述：\n'+raw));
+  assert.equal(part(source,'story_excerpt'),'[用户] 主聊只读原文 {{user}}');
+  assert.equal(part(source,'user_override'),first.userHint);
+  assert.equal(msgs.map(m=>m.content).join('').split(first.userHint).length,2);
+  assert.equal(part(source,'fictional_stage'),undefined);
   const batch=await prepareCandidateBatch({catalog:{browsePage:async()=>({items:[]})},selectedAreas:[area],
-    targetCharacters:[{name:'甲',preference:'办公室',boundAreaKeys:['a']}],characterDossierParts:[msgs[2].content],
+    targetCharacters:[{name:'甲',preference:'办公室',boundAreaKeys:['a']}],dossierSlots:{world_lore:raw,character_profiles:'勾选人物原设'},
     userFeedback:'全局要求'});
   const candidates=prepareSubApiMessages(batch.messages,ctx,api);
-  assert.ok(candidates[2].content.includes(raw));
+  const selected = candidates.find(m=>m.content.includes('<user_override>')).content;
+  assert.ok(selected.includes('<world_lore>\n'+raw+'\n</world_lore>'));
+  assert.ok(part(selected,'character_profiles').includes('勾选人物原设'));
   assert.doesNotMatch(candidates.map(m=>m.content).join(''),/主聊只读原文/);
-  assert.ok(candidates.at(-1).content.endsWith('甲：办公室\n全局要求'));
+  assert.equal(part(selected,'user_override'),'甲：办公室\n全局要求');
+});
+
+test('旧选址规则保留原文、按默认顺序附资料及单份格式；新规则漏掉必要目录时补回',()=>{
+  const first={selectedAreas:[{code:'A01',label:'城东书店街'}],customSummaryText:'小青是人类学者。',userHint:'仅选东岸'};
+  for (const [rules,order] of [
+    ['尽量采用我写的设定。',['user_override','character_profiles','spatial_catalog']],
+    ['我的规则\n{{角色侧写档案}}\n{{玩家最高指令与偏好}}',['character_profiles','user_override','spatial_catalog']],
+  ]) {
+    const messages=buildAreaSuggestionMessages({...first,settings:{taskSystemPrompts:{castAreas:rules}}});
+    const packet=messages.map(m=>m.content).join('\n');
+    assert.equal(packet.split('=== CHAR_AREA ===').length,2);
+    assert.equal(packet.split('小青是人类学者。').length,2);
+    assert.ok(packet.includes('A01 | 城东书店街'));
+    assert.deepEqual([...packet.matchAll(/<(\w+)>/gu)].map(hit=>hit[1]),order);
+  }
+});
+
+test('选址勾选了空正文条目时，提示补入人物资料，未向副接口发请求',async()=>{
+  let sent=0;
+  await assert.rejects(suggestCharacterLargeAreas({selectedAreas:[{code:'A01',label:'小城'}],
+    characterEntries:[{uid:0,title:'人物空条目',content:' \n '}],
+    customSender:async()=>{sent++;return '';}}),/请先勾选想分析的角色条目/);
+  assert.equal(sent,0);
 });
 
 test('红字胶囊使用紧凑万位数，点击显示完整待发材料并按原文展示特殊字符',systemBrowser,async t=>{

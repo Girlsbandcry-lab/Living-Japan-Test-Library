@@ -611,5 +611,16 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-subapi-slot-select{
 .lj-persona-toggle {cursor:pointer}
 .lj-persona-toggle input {accent-color:var(--accent)}
 .lj-prompt-actions {flex-wrap:wrap}
-.lj-task-prompt-help {color:var(--muted)}
+.lj-task-slot-chips {display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
+.lj-task-slot-chips span {font-size:12px;color:var(--muted)}
+.lj-task-slot-chips button {font:inherit;font-size:12px;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:3px 7px;border:1px solid var(--control-line);border-radius:5px;background:var(--panel);color:var(--ink);cursor:pointer}
+.lj-task-slot-chips button:is(:focus-visible,:hover) {border-color:var(--accent);color:var(--accent)}
+.lj-task-prompt-editor [data-task-prompt-format] {background:transparent;font-family:ui-monospace,monospace;line-height:1.45}
+.lj-task-prompt-editor [data-task-prompt-warning] {color:#81600a;overflow-wrap:anywhere}
+:is(body[data-theme="night"],.v7[data-theme="night"],.device.night) [data-task-prompt-warning] {color:#efcb73}
+.lj-task-prompt-editor [data-task-prompt-warning][hidden] {display:none}
+.lj-task-order summary {padding:4px 0;cursor:pointer}
+.lj-task-order ol {margin:4px 0 0;padding-inline-start:1.8em;font-size:13px;line-height:1.5}
+.lj-task-order li {padding:2px 0;overflow-wrap:anywhere}
+.lj-task-order li span {margin-inline-start:0.7em;color:var(--muted)}
 .lj-persona-footer {padding-bottom:10px;border-bottom:1px solid var(--line);align-items:center}

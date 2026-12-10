@@ -1,4 +1,7 @@
-import { readStoryFloor } from './chat-story-floor.js';
+import { TASK_SYSTEM_PROMPTS, taskSystemPrompt } from './task-system-prompts.js';
+import { compileTaskPrompt, orderedTaskSlots } from './task-prompt-materials.js';
+import { expandPaceRule } from './cast-story-period.js';
+import { assistantStoryText, readStoryFloor } from './chat-story-floor.js';
 
 const strings = values => Array.isArray(values) ? [...new Set(values.filter(value => typeof value === 'string' && value))] : [];
 
@@ -68,7 +71,6 @@ export function worldbookFramePart(entry, title) {
 
 const present = value => typeof value === 'string' && value.trim().length > 0;
 const taskSources = Symbol('Living Japan task material');
-const assistantIdentity = '你是戏外任务助手。按当前任务规则处理资料。';
 
 // LJ-SUBAPI-PERSONA: expression is user-authored text, separate from task rules and from host macros.
 export function subApiPersonaText(settings) {
@@ -77,13 +79,28 @@ export function subApiPersonaText(settings) {
 }
 
 // LJ-R62-SUBAPI-SECTIONS: only the task producer may designate a side-chat question or request main-chat excerpts.
-export function buildTaskMessages({settings, instructions, materials = [], history = [], command = '', latestQuestion = '', includeStory = false}) {
-  const messages = [{role:'system', content:assistantIdentity}, {role:'system', content:instructions}];
-  const persona = subApiPersonaText(settings);
-  if (persona) messages.push({role:'system',content:persona});
-  const text = materials.filter(present).join('\n\n');
-  if (text) messages.push({role:'user', content:'【本次任务资料】\n' + text});
-  Object.defineProperty(messages[0],taskSources,{value:{historyAt:messages.length, latestQuestion, includeStory}});
+function taskSections(info, excerpt) {
+  const {spec, rule, slots, materials, persona} = info;
+  const compiled = spec ? compileTaskPrompt(spec,rule,excerpt ? {...slots,story_excerpt:excerpt} : slots) :
+    {instructions:rule,materials:materials.filter(present).join('\n\n')};
+  const sections = [{role:'system',content:compiled.instructions}];
+  if (persona) sections.push({role:'system',content:persona});
+  if (compiled.materials) sections.push({role:'user',content:'【本次任务资料】\n' + compiled.materials});
+  return sections;
+}
+
+// LJ-4.1-TASK-FRAME: visible rules, selected data, side chat and command share one request layout.
+export function buildTaskMessages({settings, taskKey, instructions, slots = {}, materials = [], history = [], command = '', latestQuestion = '', includeStory = false}) {
+  const spec = TASK_SYSTEM_PROMPTS[taskKey];
+  let rule = instructions ?? taskSystemPrompt(settings,taskKey);
+  if (spec?.inlineRequired?.includes('时间切片与场外步频口径')) {
+    const pace = '{{时间切片与场外步频口径}}';
+    rule = expandPaceRule(rule.includes(pace) ? rule : rule+'\n'+pace,settings);
+  }
+  const info = {spec, rule, slots, materials, persona:subApiPersonaText(settings), latestQuestion, includeStory};
+  const messages = taskSections(info);
+  info.historyAt = messages.length;
+  Object.defineProperty(messages[0],taskSources,{value:info});
   for (const turn of history) {
     if (['user','assistant'].includes(turn.role) && present(turn.content)) messages.push({role:turn.role, content:turn.content});
   }
@@ -114,10 +131,15 @@ function expandFrameText(text, ctx, latestQuestion) {
 }
 
 function storyExcerpt(ctx, depth = 5) {
-  const rows = (Array.isArray(ctx.chat) ? ctx.chat : []).map(readStoryFloor).filter(floor => present(floor?.text));
-  const chosen = depth === 0 ? rows : rows.slice(-depth);
-  if (!chosen.length) return '';
-  return '【只读主聊天摘录】\n' + chosen.map(row => '[' + (row.role === 'user' ? '用户' : '助手') + '] ' + row.text).join('\n\n');
+  const chat = ctx.chat || [];
+  const lines = [];
+  for (let i=chat.length-1; i>=0 && (!depth || lines.length<depth); i--) {
+    const row = readStoryFloor(chat[i]);
+    if (!row) continue;
+    const text = row.role === 'assistant' ? assistantStoryText(row.text) : row.text;
+    if (present(text)) lines.push('['+(row.role === 'user' ? '用户' : '助手')+'] '+text);
+  }
+  return lines.reverse().join('\n\n');
 }
 
 export function assemblePresetFrame(messages, context, frame, sources = {}) {
@@ -126,9 +148,14 @@ export function assemblePresetFrame(messages, context, frame, sources = {}) {
   const task = [...messages];
   const info = task[0]?.[taskSources];
   const ctx = hostContext(context);
-  if (info?.includeStory || sources.workbench === true) {
+  if ((info?.includeStory || sources.workbench === true) &&
+      (!info?.spec || orderedTaskSlots(info.spec,info.rule).includes('story_excerpt'))) {
     const excerpt = storyExcerpt(ctx, config.historyDepth);
-    if (excerpt) task.splice(info?.historyAt ?? (task[0]?.role === 'system' ? 1 : 0),0,{role:'user',content:excerpt});
+    if (excerpt && info?.spec?.slots.includes('story_excerpt')) {
+      task.splice(0,info.historyAt,...taskSections(info,excerpt));
+    } else if (excerpt && !info?.spec) {
+      task.splice(info?.historyAt ?? (task[0]?.role === 'system' ? 1 : 0),0,{role:'user',content:'【只读主聊天摘录】\n'+excerpt});
+    }
   }
   if (config.mode === 'off') return task;
   const live = config.mode === 'live';

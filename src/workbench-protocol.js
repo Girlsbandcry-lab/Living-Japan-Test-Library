@@ -1,4 +1,6 @@
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
+import { assemblePresetFrame, buildTaskMessages } from './sub-api-preset-frame.js';
+export { WORKBENCH_OUTPUT_FORMAT } from './workbench-task-prompts.js';
 // Phase 2 Author Workbench · Zero-Escape Delimited Block Compiler & Prompt Assembler
 // Locked strictly to === ITEM: PLACE | SLICE | MAT === + === BODY === + === END === (SQL dropped per approved spec).
 
@@ -341,14 +343,6 @@ export function serializeDelimitedBlocks(items = []) {
   }).join('\n\n');
 }
 
-// LJ-R62: Send the field layout; the filled sample is only for the author's preview.
-export const WORKBENCH_OUTPUT_FORMAT = [
-  '按目标类别选一种开头：=== ITEM: PLACE ===、=== ITEM: SLICE === 或 === ITEM: MAT ===。',
-  '每个字段独占一行，写成“字段名: 内容”。PLACE 填 NAME、PARENT，可加 ORIG、ALIAS、FULL_NAMES；有下属平面的地点可加 SUBMAP: true。',
-  'SLICE 填 PARENT、TITLE；MAT 填 CHANNEL、BRANCH、TITLE，按需填 VENUE。三类均可按资料填 TYPE、SUMMARY、COND。',
-  '字段之后另起一行写 === BODY ===，接正文。最后另起一行写 === END ===。',
-].join('\n');
-
 export const SAMPLE_DELIMITED_TEMPLATE = `=== ITEM: PLACE ===
 NAME: 西侧应急医疗室
 ORIG: 第一救護室
@@ -382,6 +376,7 @@ VENUE: 西侧应急医疗室
  * Builds the copyable prompt for external or secondary AI (0 bytes of local pack prose leaked).
  */
 export function assembleCopilotPrompt({
+  settings, context, includeStory = false, historyDepth, customIdea = '',
   project,
   worldNotes = '',
   blueEntries = [],
@@ -411,37 +406,23 @@ export function assembleCopilotPrompt({
   const pendingTargets = (checklistRows || []).filter(r => r && !r.done);
 
   const taskPrompts = {
-    'tree-pack': '请根据上述舞台设定，规划 3～6 个空间层级节点（可含 `SUBMAP: true` 的楼层/园区容器与下属具体房间/店铺），全部采用 `=== ITEM: PLACE ===` 输出。',
-    'place-batch': '请为目标区域生成 2～4 个具名地点的完整信息（含一句话简介 SUMMARY 与环境质感常驻正文），全部采用 `=== ITEM: PLACE ===` 输出。',
-    'slice-batch': '请为目标地点补充 2～3 条特定时段/天气/事件触发的专属条件词条，全部采用 `=== ITEM: SLICE ===` 输出。',
-    'general-mat': '请生成 2～3 篇可复用的本包通用背景词条（通道可选 TN / IN / EX / EV），全部采用 `=== ITEM: MAT ===` 输出。',
+    'tree-pack':'规划 3～6 个空间层级节点，可含有子平面的容器与下属具体地点。',
+    'place-batch':'为目标区域生成 2～4 个具名地点的简介和常驻环境正文。',
+    'slice-batch':'为目标地点补充 2～3 条特定时段、天气或事件触发的专属切片。',
+    'general-mat':'为本包生成 2～3 篇可复用的通用背景词条。',
   };
-
-  return [
-    '# 本次地点与词条写作任务',
-    '',
-    `## 1. 当前作品工程壳`,
-    `- 作品名称：${title}`,
-    `- 包形态：${packLabel}`,
-    worldNotes.trim() ? `- 世界观与文风底线：${worldNotes.trim()}` : '',
-    activeLoreBlocks.length ? `\n## 2. 已挂载常驻世界观底座\n${activeLoreBlocks.join('\n\n')}` : '',
-    '',
-    `## 3. 当前空间目录树（仅标题结构，不含本地包正文）`,
-    treeLines.length ? treeLines.join('\n') : '- （尚无节点，请从顶层主区域开始规划）',
-    pickedTitles.length ? `\n## 4. 已勾选参考目录名（仅标题，0 字底表正文）\n${pickedTitles.map(t => `- ${t}`).join('\n')}` : '',
-    targetNode ? `\n## 5. 当前聚焦扩写点位\n- 名称：${targetNode.name}\n- 分类：${targetNode.category || targetNode.type || '具名地点'}\n- 现有简介：${targetNode.summary || '（待补）'}` : '',
-    pendingTargets.length ? `\n## 6. 当前待写目标清单\n${formatChecklistLines(pendingTargets)}` : '',
-    '',
-    `## 7. 本次创作要求`,
-    userRequest.trim() || taskPrompts[taskKind] || taskPrompts['place-batch'],
-    '',
-    `## 8. 严格输出格式（禁止输出 JSON 或 SQL，唯一使用 === ITEM === 纯文本定界块）`,
-    `- 严守命名红线：\`NAME\` 写自然中文表面名；未改译的异文原名填入 \`ORIG\`（仅供留档备查，绝不混入搜索或激活）；\`TITLE\` 支持 \`短标题·后台备注\`（圆点后备注不会发给聊天 AI）。`,
-    '- PLACE 的 ALIAS 写著名别名，FULL_NAMES 写完整激活名。TYPE 可写 目录中的细类中文名、四段编号，或“地域容器:自定义称谓”。MAT 的 CHANNEL、BRANCH 和 VENUE 分别是通道、归档支系与活动场地。',
-    `- 正文要求：自然中文白描空间格局、材质细节、光线声响与动线，不写人物台词剧情，无需任何引号转义。`,
-    '',
-    WORKBENCH_OUTPUT_FORMAT,
-  ].filter(Boolean).join('\n');
+  const target = targetNode ? [targetNode.name && '当前聚焦地点：'+targetNode.name,
+    (targetNode.category || targetNode.type) && '分类：'+(targetNode.category || targetNode.type),
+    targetNode.summary && '现有简介：'+targetNode.summary].filter(Boolean).join('\n') : '';
+  const request = userRequest.trim() || taskPrompts[taskKind] || taskPrompts['place-batch'];
+  const messages = buildTaskMessages({settings,taskKey:'workbenchChecklist',slots:{
+    user_override:customIdea, stage_prose_style:worldNotes, world_lore:activeLoreBlocks.join('\n\n'),
+    project_draft:['作品名称：'+title,'包形态：'+packLabel,target].filter(Boolean).join('\n'),
+    spatial_catalog:[treeLines.join('\n'),pickedTitles.length && '已勾参考目录名：'+pickedTitles.join('、')].filter(Boolean).join('\n'),
+    batch_targets:[request,formatChecklistLines(pendingTargets)].filter(Boolean).join('\n'),
+  },command:'请依据本次目标完成创作，交给作者审改。'});
+  return assemblePresetFrame(messages,context,{mode:'off',historyDepth},{workbench:includeStory})
+    .map(message=>message.content).join('\n\n');
 }
 
 const VALID_CHECKLIST_KINDS = new Set(['PLACE', 'SLICE', 'MAT']);

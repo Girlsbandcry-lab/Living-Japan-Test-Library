@@ -17,9 +17,21 @@ export async function stageScopeAreas(scope, catalog) {
     const leaf = !root.children?.length && !entity.hasChildren && !entity.childCount;
     areas.push({areaKey:'stage:' + root.id, scopeId:scope.id, scopeLabel:scope.name, label:entity.name,
       kind:leaf ? 'flat_bucket' : 'standalone_folder', entity, stageTitle:scope.name,
+      stageVenues:(root.children || []).filter(child=>!catalog.isPlaceHidden?.(child.id)).map(child=>child.name).filter(Boolean),
       ...(leaf ? {directLeaves:[entity], singleStageVenue:true} : {})});
   }
   return areas;
+}
+
+export function selectedStageTree(areas = []) {
+  const groups = new Map();
+  for (const area of areas) {
+    if (!area.stageTitle || !area.label) continue;
+    if (!groups.has(area.stageTitle)) groups.set(area.stageTitle, []);
+    const venues = area.stageVenues?.join('、');
+    groups.get(area.stageTitle).push('  '+area.label+(venues ? ' · '+venues : ''));
+  }
+  return [...groups].map(([title,rows])=>[title,...rows].join('\n')).join('\n');
 }
 
 export function stagePlanningInstructions(instructions, areas) {

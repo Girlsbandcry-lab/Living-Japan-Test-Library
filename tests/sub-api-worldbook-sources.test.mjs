@@ -70,7 +70,7 @@ test('分类输入和缓存签名按同一目录计算，无可用条目不发�
   const storage={getItem:()=>stored,setItem:(_,v)=>stored=v};
   const send=async({messages})=>{
     calls++;
-    assert.deepEqual(messages[1].content,'[B1] 角色书\n2|'+note.comment+'|蓝|');
+    assert.ok(messages[1].content.includes('<worldbook_catalog>\n[B1] 角色书\n2|'+note.comment+'|蓝|\n</worldbook_catalog>'));
     assert.doesNotMatch(requestTexts(messages),marker);
     assert.ok(!requestTexts(messages).includes(historyText));
     return 'B1|行程|2';
@@ -122,7 +122,7 @@ test('最终激活/EJS与数据库逐条取材，主聊原包与已经发生的�
   assert.ok(payload.messages[0].content.includes(rule.content));
   assert.ok(payload.messages[0].content.includes(stage.content));
   const worldContext={...captured,activatedLore:source};
-  const {materials}=await postReplyMaterials({chat:[],floorIndex:0,worldContext,castState:{characters:[]}});
-  assert.doesNotMatch(materials.join('\n'),marker);
-  assert.ok(materials.join('\n').includes(historyText));
+  const {slots}=await postReplyMaterials({chat:[],floorIndex:0,worldContext,castState:{characters:[]}});
+  assert.doesNotMatch(Object.values(slots).join('\n'),marker);
+  assert.ok(Object.values(slots).join('\n').includes(historyText));
 });

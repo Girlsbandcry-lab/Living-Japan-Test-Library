@@ -83,7 +83,7 @@ test('轻档与旧重档设置实际均发轻档提示，恢复后使用当前�
   assert.match(light,/轻档试验规则甲/);assert.doesNotMatch(light,/重档试验规则乙/);
   assert.match(heavy,/轻档试验规则甲/);assert.doesNotMatch(heavy,/重档试验规则乙/);
   assert.match(await received('light',{timePlace:'原有时地规则'}),/原有时地规则/);
-  const expanded = expandPaceRule(TASK_SYSTEM_PROMPTS.timePlaceLight.text,{});
+  const expanded = expandPaceRule(TASK_SYSTEM_PROMPTS.timePlaceLight.text.split('\n').filter(line=>!line.startsWith('{{') || line==='{{时间切片与场外步频口径}}').join('\n'),{});
   for (const payload of [await received('light',{}), await received('global',{timePlaceGlobal:'私存重档'})]) assert.ok(payload.includes(expanded));
   for (const payload of [light,heavy]) {
     assert.ok(payload.includes(FAST_SEMANTIC_FORMAT));

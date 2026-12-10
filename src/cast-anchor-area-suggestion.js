@@ -1,7 +1,6 @@
-import { stagePlanningInstructions } from './cast-anchor-stage-priority.js';
+import { selectedStageTree } from './cast-anchor-stage-priority.js';
 import { buildTaskMessages, worldbookFramePart } from './sub-api-preset-frame.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
-import { taskSystemPrompt } from './task-system-prompts.js';
 export { WB_DIRECTORY_QUICK_CLASSIFY_PROMPT, STEPPED_AREA_SUGGEST_PROMPT } from './task-system-prompts.js';
 // Character dossiers, worldbook entry classification and broad-area suggestions.
 import { isContainerCardName } from './cast-character-reader.js';
@@ -86,7 +85,7 @@ export function formatSelectedLargeAreasCatalog(areas = []) {
   }).join('\n');
 }
 
-function steppedDossierParts({
+export function steppedDossierSlots({
   cards = [],
   worldEntries = [],
   characterEntries = [],
@@ -102,9 +101,6 @@ function steppedDossierParts({
     worldParts.push(worldbookFramePart(e,`[世界观 · ${e.title || e.comment || e.uid}]`));
   }
   const cleanCustomSummary = String(customSummaryText ?? '');
-  if (cleanCustomSummary.trim()) {
-    worldParts.push(`[玩家自填设定与人物大总结]\n${cleanCustomSummary}`);
-  }
 
   const charParts = [];
   if (includeCardBio) {
@@ -117,7 +113,7 @@ function steppedDossierParts({
         materialField('性格特征', card.personality),
         materialField('场景背景', card.scenario),
       ].filter(Boolean);
-      if (fields.length > 1) charParts.push(fields.join('\n'));
+      if (fields.length > 1 || (!card.isContainer && card.name)) charParts.push(fields.join('\n'));
     }
   }
 
@@ -143,14 +139,16 @@ function steppedDossierParts({
     charParts.push(pLines.join('\n'));
   }
 
-  return [
-    '【所选世界观与背景框架】', ...worldParts,
-    '【本次待分析的角色设定（请只为以下角色规划）】', ...charParts,
-  ];
+  if (cleanCustomSummary.trim()) {
+    const section = charParts.length ? worldParts : charParts;
+    section.push(`[玩家自填设定与人物大总结]\n${cleanCustomSummary}`);
+  }
+  return {world_lore:worldParts.join('\n\n'),character_profiles:charParts.join('\n\n')};
 }
 
 export function assembleSteppedWorldbookDossier(input) {
-  return steppedDossierParts(input).filter(Boolean).join('\n\n');
+  const slots = steppedDossierSlots(input);
+  return [slots.world_lore, slots.character_profiles].filter(Boolean).join('\n\n');
 }
 
 /**
@@ -330,13 +328,12 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
   return { warn, characters, recommendedAreaKeys };
 }
 
-export function buildAreaSuggestionMessages(input) {
-  const dossier = steppedDossierParts(input);
-  const areaCatalogText = formatSelectedLargeAreasCatalog(input.selectedAreas);
+export function buildAreaSuggestionMessages(input, dossier = steppedDossierSlots(input)) {
   return buildTaskMessages({
-    settings:input.settings, instructions:stagePlanningInstructions(taskSystemPrompt(input.settings,'castAreas'),input.selectedAreas || []), includeStory:input.includeStory,
-    materials:[...dossier, '【所选范围大生活带目录（含一句话介绍）】\n' + areaCatalogText],
-    command:['请按本次目录为所选人物推荐片区。',input.userHint].filter(Boolean).join('\n'),
+    settings:input.settings, taskKey:'castAreas', includeStory:input.includeStory,
+    slots:{...dossier, user_override:input.userHint, fictional_stage:selectedStageTree(input.selectedAreas),
+      spatial_catalog:formatSelectedLargeAreasCatalog(input.selectedAreas)},
+    command:'请按本次目录为所选人物推荐片区。',
   });
 }
 
@@ -362,11 +359,10 @@ export async function suggestCharacterLargeAreas({
   if (!selectedAreas.length) {
     throw new Error('请先在地区范围里勾选至少一个市区或大生活带。');
   }
-  const hasAnyCharInput = characterEntries.length > 0
-    || Boolean(String(customSummaryText || '').trim())
-    || (includeCardBio && cards.some(c => c.description || c.personality || c.scenario || !c.isContainer))
-    || (includePersona && persona?.name);
-  if (!hasAnyCharInput) {
+  const input = {settings,cards,worldEntries,characterEntries,customSummaryText,includeCardBio,includeStory,
+    includePersona,persona,userHint,selectedAreas};
+  const dossier = steppedDossierSlots(input);
+  if (!dossier.character_profiles) {
     throw new Error('请先勾选想分析的角色条目、填写自拟大总结，或勾选角色卡本体／玩家人设。');
   }
 
@@ -376,8 +372,7 @@ export async function suggestCharacterLargeAreas({
     context,
     config: subApiConfig,
     apiKey,
-    messages: buildAreaSuggestionMessages({ settings, cards, worldEntries, characterEntries, customSummaryText,
-      includeCardBio, includeStory, includePersona, persona, userHint, selectedAreas }),
+    messages: buildAreaSuggestionMessages(input, dossier),
     requireEndMarker: false,
     allowWarnOnly: true,
     onProgress,

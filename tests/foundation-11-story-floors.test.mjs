@@ -54,9 +54,9 @@ test('工具楼不挤占四类抓词的历史深度、本人近期语义或角�
   assert.deepEqual(floors.texts,['[第2楼 · 正文] 上一幕','[第4楼 · 正文] '+narrative]);
   assert.equal(floors.stageTime,'');
   assert.doesNotMatch(floors.texts.join(''),/工具城|伪动向/);
-  const {materials}=await postReplyMaterials({chat,floorIndex:5,castState:{},anchors:[]});
-  assert.match(materials.join(''),/上一幕/);
-  assert.doesNotMatch(materials.join(''),/工具城|伪动向/);
+  const {slots}=await postReplyMaterials({chat,floorIndex:5,castState:{},anchors:[]});
+  assert.match(Object.values(slots).join(''),/上一幕/);
+  assert.doesNotMatch(Object.values(slots).join(''),/工具城|伪动向/);
 });
 
 test('角色副接口跳过末尾工具楼，只读真正文，追加角色结果后保留工具参数及另一右滑分支', async () => {

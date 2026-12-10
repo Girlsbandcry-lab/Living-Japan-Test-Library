@@ -35,8 +35,9 @@ test('用户开启的人格紧贴资料，仅一次；多项预设人格、阶�
         format==='claude_messages' ? [...body.system.map(m=>m.text),...body.messages.map(m=>m.content)] :
           [...body.systemInstruction.parts.map(p=>p.text),...body.contents.flatMap(m=>m.parts.map(p=>p.text))];
       const all=texts.join('\n\n');
-      const order=frame.mode==='off' ? ['戏外任务助手',rules,persona,source,command] :
-        ['外框自己的第一份人格','外框自己的第二份人格','戏外任务助手',rules,persona,source,command,'外框收尾'];
+      assert.doesNotMatch(all,/戏外任务助手/);
+      const order=frame.mode==='off' ? [rules,persona,source,command] :
+        ['外框自己的第一份人格','外框自己的第二份人格',rules,persona,source,command,'外框收尾'];
       let previous=-1;
       for(const item of order) {const next=all.indexOf(item);assert(next>previous,format+' '+frame.mode+' '+item);previous=next;}
       assert.equal(all.split(persona).length,2);
@@ -57,21 +58,21 @@ test('用户开启的人格紧贴资料，仅一次；多项预设人格、阶�
 test('制作台四阶段、发前轻语义和角色各步从同一个用户设置取人格，预算预览会更新',async()=>{
   for(const build of [buildDiscussionTurnMessages, buildStatelessChecklistBatchMessages, buildSurveyEvalMessages, buildSummaryDraftMessages]) {
     const rows=build({settings,batchRows:[{kind:'PLACE',name:'示例地点'}]});
-    assert.ok(rows[2].content.endsWith(persona));
-    assert.equal(rows[2].role,'system');
-    assert.equal(rows.filter((_,i)=>i!==2).some(m=>m.content.includes(persona)),false);
+    assert.ok(rows[1].content.endsWith(persona));
+    assert.equal(rows[1].role,'system');
+    assert.equal(rows.filter((_,i)=>i!==1).some(m=>m.content.includes(persona)),false);
   }
   const semantic=buildPreSendMessages({settings,originalInput:'原始输入',candidates:[],floors:{texts:[]},castState:{}});
-  assert.ok(semantic[2].content.endsWith(persona));
-  assert.equal(semantic[2].role,'system');
+  assert.ok(semantic[1].content.endsWith(persona));
+  assert.equal(semantic[1].role,'system');
   const area={areaKey:'a',code:'A01',label:'示例区',kind:'flat_bucket',entity:{id:'a',name:'区'},directLeaves:[]};
   const input={settings:{...settings},selectedAreas:[area],targetCharacters:[{name:'甲',boundAreaKeys:['a']}],
     catalog:{browsePage:async()=>({items:[]})}};
   const budget=createAnchorBudgetSource({areaRequestInput:()=>input,candidateRequestInput:()=>input,buildAreaSuggestionMessages,
     prepareCandidateBatch,context:()=>null,config:()=>({presetFrame:{mode:'off'},promptPostprocess:'default'})});
-  for(const stage of ['areas','places']) assert.ok((await budget.previewRequest(stage)).messages[2].content.endsWith(persona));
+  for(const stage of ['areas','places']) assert.ok((await budget.previewRequest(stage)).messages[1].content.endsWith(persona));
   input.settings.subApiPersona='另一种说话风格';
-  assert.ok((await budget.previewRequest('places')).messages[2].content.endsWith(input.settings.subApiPersona));
+  assert.ok((await budget.previewRequest('places')).messages[1].content.endsWith(input.settings.subApiPersona));
   input.settings.subApiPersonaEnabled=false;
   assert.ok((await budget.previewRequest('places')).messages.every(m=>!m.content.includes(input.settings.subApiPersona)));
 });
@@ -89,7 +90,7 @@ test('已落地回复唤醒独立角色定位时，实际发送的场外任务�
   await extractor.onGenerationEnded({requestType:'normal',replyTarget:{chatId:ctx.chatId,floorIndex:1,swipeId:0,text:reply}});
   assert.ok(sent);
   const text=sent.map(m=>m.content).join('\n');
-  const markers=['戏外任务助手','测试场外规则',persona,'【当前已确认主场景与时间天气】',reply];
+  const markers=['测试场外规则',persona,'<scene_context>',reply];
   assert.deepEqual(markers.map(str=>text.indexOf(str)),markers.map(str=>text.indexOf(str)).toSorted((a,b)=>a-b));
   assert.ok(markers.every(str=>text.includes(str)));
   assert.equal(text.split(persona).length,2);
@@ -109,14 +110,18 @@ test('角色向导与制作台分类均只送系统规则和目录；人格保�
     ...req,settings:options,context:host,profileId:'custom:demo',customSender:sender})});
   assert.equal(packets.length,2);
   for (const packet of packets) {
-    assert.deepEqual(packet.map(m=>m.role),['system','user']);
-    assert.equal(packet[0].content,'本次分类规则\n\n【副 AI 说话人格与语气】\n'+persona);
-    assert.match(packet[1].content,/示例书\n0\|标题\|蓝\|字/);
-    assert.doesNotMatch(packet.map(m=>m.content).join(''),/不能出现的私有正文|外框开场/);
+    const all=packet.map(m=>m.content).join('\n\n');
+    assert.equal(packet[0].role,'system');
+    const order=['本次分类规则','书号|分类名|UID列表',persona,'<worldbook_catalog>','示例书\n0|标题|蓝|字','</worldbook_catalog>','请按书号'];
+    const positions=order.map(part=>all.indexOf(part));
+    assert.ok(positions.every((at,i)=>at>=0 && (!i || at>positions[i-1])));
+    assert.doesNotMatch(all,/不能出现的私有正文|外框开场/);
   }
   const off={...options,subApiPersonaEnabled:false};
   await aiQuickClassifyWorldbookEntries({...shared,settings:off,forceRefresh:true,send:sender});
-  assert.equal(packets[2][0].content,'本次分类规则');
-  assert.equal(packets[2][1].content,packets[0][1].content);
+  assert.ok(packets[2][0].content.startsWith('本次分类规则'));
+  assert.ok(!packets[2].some(m=>m.content.includes(persona)));
+  const catalogue=packet=>packet.map(m=>m.content).join('\n').match(/<worldbook_catalog>[\s\S]+?<\/worldbook_catalog>/u)?.[0];
+  assert.equal(catalogue(packets[2]),catalogue(packets[0]));
   assert.equal(cachedWorldbookCategories(entries,{...options,subApiPersona:'语气已改'},storage).get('示例书::0'),'日常');
 });

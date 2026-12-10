@@ -1,7 +1,6 @@
 import { postProcessSubApiMessages } from './sub-api-options.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { assemblePresetFrame, buildTaskMessages, worldbookFramePart } from './sub-api-preset-frame.js';
-import { taskSystemPrompt } from './task-system-prompts.js';
 import { describeSubApiPreset } from './sub-api-config.js';
 import { validSubApiBinding, normalizeCopilotProjectBinding, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory, UNBOUND_SUB_API_ERROR } from './sub-api-bindings.js';
 // Living Japan Phase 2 · 独立作者制作台在线参谋、角色卡世界书与洁净无历史批跑引擎 (src/workbench-copilot.js)
@@ -21,7 +20,6 @@ import {
   formatChecklistLines,
   parseSurveyEvalResponse,
   parseSummaryDraftResponse,
-  WORKBENCH_OUTPUT_FORMAT,
 } from './workbench-protocol.js';
 import {
   normalizeSubApiPresets,
@@ -502,39 +500,28 @@ export function buildSurveyEvalMessages({
     `- ${p.category} | ${p.id} | ${cleanLabelField(p.title)}${p.badge ? `（${cleanLabelField(p.badge)}）` : ''}`,
   );
 
-  const materials = [
-    worldNotes.trim() ? `\n【文风与世界观底线】\n${worldNotes.trim()}` : '',
-    bookTitles.length ? `已勾选的世界书目录：${bookTitles.join('、')}` : '',
-
-    `## 作者开局立项问卷`,
-    `- 暂定作品名：${draft?.title || '《新建舞台作品》'}`,
-    `- 勾选题材倾向：${themes.length ? themes.join(' ＋ ') : '未限定'}`,
-    `- 作者当前包形态选择：${draft?.packKind || 'board-addon'}`,
-    `- 预估体量规模：${scaleLabel}`,
-    '',
-    `## 本机可挑拣现成资料包目录标题（仅目录名，不含正文）`,
-    packCatalogLines.length ? packCatalogLines.join('\n') : '（本次没有可用的资料包目录）',
-    '',
-  ];
-  const format = [
-    `## 请严格按以下零转义纯文本标签格式返回（不要输出 JSON 或代码块外壳）：`,
-    `=== EVAL ===`,
-    `PACK_KIND: board-addon 或 standalone-board`,
-    `SUMMARY: 用 2～3 句自然中文给出架构建议与分层思路`,
-    `PICK_PACK: 通道名(official-mat/region-poi/author-work/personal-save) | 目录ID或标题 | 一句话推荐查阅理由`,
-    `=== CHECKLIST ===`,
-    `- [ ] PLACE | 顶层或子容器名称 | 顶层（或上级名） | 一句话空间定位与切入点`,
-    `- [ ] PLACE | 具体场所或房间名 | 所属上级名称 | 一句话材质动线切入点`,
-    `- [ ] SLICE | 专属条件场景名·后台备注 | 所属地点名称 | 时段或天气触发条件与切入点`,
-    `- [ ] MAT | 本包通用词条名 | TN或IN或EX或EV·支系名 | 适用范围与环境质感切入点`,
-    `=== END_EVAL ===`,
+  const questionnaire = [
+    draft?.title && '作品名称：'+draft.title,
+    themes.length && '题材倾向：'+themes.join(' ＋ '),
+    '作者当前包形态：'+(draft?.packKind || 'board-addon'),
+    '预估规模：'+scaleLabel,
   ].filter(Boolean).join('\n');
+  return buildTaskMessages({settings,taskKey:'workbenchSurvey',slots:{
+    project_survey:questionnaire, user_override:customIdea, stage_prose_style:worldNotes,
+    world_lore:bookTitles.length ? '已勾选的世界书目录（仅标题）：'+bookTitles.join('、') : '',
+    pack_catalog:packCatalogLines.join('\n'),
+  },command:'评估本次开局问卷，给出建议与待写清单。'});
+}
 
-  return buildTaskMessages({
-    settings, instructions:[taskSystemPrompt(settings,'workbenchSurvey'),format].join('\n\n'),
-    materials,
-    command:['评估本次开局问卷，给出建议与待写清单。',customIdea].filter(Boolean).join('\n'),
-  });
+function projectDraftText(draft, targetNode) {
+  return [draft?.title && '作品：'+draft.title,draft?.packKind && '包形态：'+draft.packKind,
+    draft?.mapId && '目标底图 '+draft.mapId,
+    targetNode?.name && '当前聚焦节点：'+targetNode.name+(targetNode.type ? '（'+targetNode.type+'）' : ''),
+    targetNode?.summary && '聚焦点简介：'+targetNode.summary].filter(Boolean).join('\n');
+}
+
+function spatialCatalogText(treeLines,pickedTitles) {
+  return [treeLines.join('\n'),pickedTitles.length && '已勾参考目录名（仅标题）：'+pickedTitles.join('、')].filter(Boolean).join('\n');
 }
 
 /**
@@ -547,6 +534,7 @@ export function buildStatelessChecklistBatchMessages({
   draft,
   spatialTitles,
   worldNotes = '',
+  customIdea = '',
   mountCharWorldbook = true,
   blueEntries = [],
   mountWorkshopWorldbook = true,
@@ -563,29 +551,13 @@ export function buildStatelessChecklistBatchMessages({
   const treeLines = spatialTitles ?? buildTitlesOnlySpatialTree(draft?.places || []);
   const cleanPickedTitles = (pickedTitles || []).map(t => cleanLabelField(t)).filter(Boolean).slice(0, 50);
 
-  const baseMapLabel = draft?.mapId ? ` · 目标底图 ${draft.mapId}` : '';
-  const materials = [
-    worldNotes.trim() ? `\n【本项目文风与世界观底线】\n${worldNotes.trim()}` : '',
-    ...loreParts,
-
-    `## 当前作品`,
-    `- 作品名称：${draft?.title || '《未命名作品》'}`,
-    `- 包形态：${draft?.packKind === 'standalone-board' ? 'standalone-board（独立地区块）' : `board-addon（补充包${baseMapLabel}）`}`,
-    '',
-    `## 已有空间目录标题树（仅用于对齐 PARENT 上级名称与防重名）`,
-    treeLines.length ? treeLines.join('\n') : '- （当前尚无已导入地点，若目标含顶层容器请先建顶层）',
-    cleanPickedTitles.length ? `\n## 已勾选参考素材标题（仅标题）\n${cleanPickedTitles.map(t => `- ${t}`).join('\n')}` : '',
-    '',
-  ];
-  const command = [
-    `## 本批唯一待生成目标（共 ${rows.length} 项，请逐项完整输出 === ITEM === 定界块）`,
-    rows.map((r, idx) => `${idx + 1}. 类别：${r.kind} ｜ 名称：${r.name} ｜ 上级/支系：${r.parent || '顶层'} ｜ 切入点：${r.brief || '按舞台设定展开空间细节'}`).join('\n'),
-    '',
-  ].filter(Boolean).join('\n');
-
-  return buildTaskMessages({
-    settings, instructions:[taskSystemPrompt(settings,'workbenchChecklist'),WORKBENCH_OUTPUT_FORMAT].join('\n\n'), materials, command,
-  });
+  const targets = rows.map((r,idx) =>
+    (idx+1)+'. 类别：'+r.kind+' ｜ 名称：'+r.name+' ｜ 上级/支系：'+(r.parent || '顶层')+' ｜ 切入点：'+(r.brief || '按舞台设定展开空间细节'));
+  return buildTaskMessages({settings,taskKey:'workbenchChecklist',slots:{
+    user_override:customIdea, stage_prose_style:worldNotes, world_lore:loreParts.join('\n\n'),
+    project_draft:projectDraftText(draft), spatial_catalog:spatialCatalogText(treeLines,cleanPickedTitles),
+    batch_targets:targets.join('\n'),
+  },command:'按本批待写目标逐项创作，交给作者审改。'});
 }
 
 /**
@@ -596,6 +568,7 @@ export function buildDiscussionTurnMessages({
   draft,
   spatialTitles,
   worldNotes = '',
+  customIdea = '',
   mountCharWorldbook = true,
   blueEntries = [],
   mountWorkshopWorldbook = true,
@@ -613,29 +586,13 @@ export function buildDiscussionTurnMessages({
   const pendingRows = (checklist || []).filter(r => !r.done).slice(0, 30);
 
   const taskQuickPrompts = {
-    'tree-pack': '请结合当前设定，帮我规划 3～6 个空间层级节点（楼层容器加 `SUBMAP: true`），直接按 `=== ITEM: PLACE ===` 纯文本块输出。',
-    'place-batch': targetNode
-      ? `请围绕当前聚焦地点「${targetNode.name}」扩写完整常驻环境正文与一句话简介，按 \`=== ITEM: PLACE ===\` 输出。`
-      : '请为当前舞台生成 2～3 个核心具名地点的简介与常驻正文，按 `=== ITEM: PLACE ===` 输出。',
-    'slice-batch': targetNode
-      ? `请为地点「${targetNode.name}」补充 2～3 条不同时段或天气的专属条件词条，按 \`=== ITEM: SLICE ===\`（PARENT: ${targetNode.name}）输出。`
-      : '请补充 2～3 条特定时段/天气的专属条件切片，按 `=== ITEM: SLICE ===` 输出。',
-    'general-mat': '请为本作品生成 2 篇通用背景词条（可选 TN/IN/EX/EV），按 `=== ITEM: MAT ===` 输出。',
-    'plan-checklist': '请帮我增补或优化「待写目标清单」，每行按 `- [ ] PLACE|SLICE|MAT | 名称 | 上级归属 | 一句话切入点` 输出，暂不展开长正文。',
+    'tree-pack':'请规划 3～6 个空间层级节点，有楼层或园区的容器标明下属平面。',
+    'place-batch': targetNode ? '请扩写「'+targetNode.name+'」的常驻环境正文与一句话简介。' : '请为舞台生成 2～3 个核心具名地点的简介与常驻正文。',
+    'slice-batch': targetNode ? '请为「'+targetNode.name+'」补充 2～3 条不同时段或天气的专属条件切片。' : '请补充 2～3 条特定时段或天气的专属条件切片。',
+    'general-mat':'请为本作品生成两篇通用背景词条。',
+    'plan-checklist':'请增补或优化待写清单，暂不展开长正文。',
   };
-
   const finalUserText = String(userMessage || '').trim() ? userMessage : taskQuickPrompts[taskKind] || taskQuickPrompts['place-batch'];
-
-  const materials = [
-    worldNotes.trim() ? `\n【文风与世界观底线】\n${worldNotes.trim()}` : '',
-    ...loreParts,
-    `\n【当前工程骨架（仅目录标题，0 字本地包正文）】\n作品：${draft?.title || '《未命名作品》'}（${draft?.packKind || 'board-addon'}）`,
-    treeLines.length ? `已有节点：\n${treeLines.join('\n')}` : '已有节点：（尚无）',
-    cleanPickedTitles.length ? `已勾参考目录名：${cleanPickedTitles.join('、')}` : '',
-    targetNode ? `当前聚焦节点：${targetNode.name}（${targetNode.type || '具名地点'}）` : '',
-    pendingRows.length ? `当前待写清单：\n${formatChecklistLines(pendingRows)}` : '',
-  ];
-
   const recentTurns = (chatHistory || [])
     .filter(m => m && (m.role === 'user' || m.role === 'assistant') && String(m.text || m.content || '').trim())
     .slice(-10)
@@ -644,8 +601,11 @@ export function buildDiscussionTurnMessages({
       content: String(m.text || m.content),
     }));
 
-  return buildTaskMessages({settings, instructions:taskSystemPrompt(settings,'workbenchDiscussion'), materials,
-    history:recentTurns, command:finalUserText, latestQuestion:finalUserText});
+  return buildTaskMessages({settings,taskKey:'workbenchDiscussion',slots:{
+    user_override:customIdea, stage_prose_style:worldNotes, world_lore:loreParts.join('\n\n'),
+    project_draft:projectDraftText(draft,targetNode), spatial_catalog:spatialCatalogText(treeLines,cleanPickedTitles),
+    batch_targets:formatChecklistLines(pendingRows),
+  },history:recentTurns,command:finalUserText,latestQuestion:finalUserText});
 }
 
 /**
@@ -659,13 +619,9 @@ export function buildSummaryDraftMessages({
     .map(m => `[${m.role === 'user' ? '作者' : 'AI参谋'}] ${String(m.text || m.content)}`)
     .join('\n\n');
 
-  return buildTaskMessages({
-    settings, instructions:[taskSystemPrompt(settings,'workbenchSummary'),
-      '输出格式：TITLE: 阶段共识：一句话概括本轮敲定的核心空间规则\n=== BODY ===\n分条列出已拍板的空间层级、材质基调与命名共识。\n=== END ==='].join('\n\n'),
-    materials:[`作品名称：${draft?.title || '《未命名作品》'}`,
-      worldNotes.trim() && `文风底线：${worldNotes}`, '【待提炼讨论原文】\n' + transcript],
-    command:'请从上述讨论中提炼已拍板的阶段共识，供作者审改确认。',
-  });
+  return buildTaskMessages({settings,taskKey:'workbenchSummary',slots:{
+    project_draft:projectDraftText(draft), discussion_record:transcript, stage_prose_style:worldNotes,
+  },command:'请从上述讨论中提炼已拍板的阶段共识，供作者审改确认。'});
 }
 
 /**
@@ -680,6 +636,7 @@ export async function runStatelessChecklistQueue({
   batchSize = 2,
   runAll = false,
   worldNotes = '',
+  customIdea = '',
   mountCharWorldbook = true,
   blueEntries = [],
   mountWorkshopWorldbook = true,
@@ -713,7 +670,7 @@ export async function runStatelessChecklistQueue({
     const messages = buildStatelessChecklistBatchMessages({
       settings,
       draft, spatialTitles,
-      worldNotes,
+      worldNotes, customIdea,
       mountCharWorldbook,
       blueEntries,
       mountWorkshopWorldbook,

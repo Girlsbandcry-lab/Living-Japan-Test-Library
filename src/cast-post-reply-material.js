@@ -1,4 +1,4 @@
-import { readStoryFloor } from './chat-story-floor.js';
+import { assistantStoryText, readStoryFloor } from './chat-story-floor.js';
 import { educationAndWorkAnchors } from './cast-character-reader.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { buildStandardAnchorPath, cleanName, isAdminDirectoryNode } from './cast-anchor-spatial-catalog.js';
@@ -23,7 +23,7 @@ function recentCastHistory(chat, floorIndex) {
     if (assistant) assistants++;
     const raw = floor.text;
     if (assistants && assistants <= 3 && excerpts.length < 6) {
-      const text = castNarrative(raw);
+      const text = castNarrative(assistant ? assistantStoryText(raw) : raw);
       if (text) excerpts.unshift(`楼${i} ${assistant ? '正文' : '玩家'}：${text.length <= 500 ? text : text.slice(0,225) + ' … ' + text.slice(-270)}`);
     }
     if (assistant && trail.length < 6) {
@@ -32,11 +32,11 @@ function recentCastHistory(chat, floorIndex) {
     }
     if (summary && assistants > 3 && trail.length === 6) break;
   }
-  return [
-    summary && '【酒馆已存剧情摘要】\n' + summary,
-    excerpts.length && '【近期可见剧情摘录】\n' + excerpts.join('\n'),
-    trail.length && '【历史角色位置轨迹】\n' + trail.join('\n'),
-  ].filter(Boolean);
+  return {
+    story_progress:summary && '【酒馆已存剧情摘要】\n'+summary,
+    story_excerpt:excerpts.length ? excerpts.join('\n') : '',
+    cast_trail:trail.length ? trail.join('\n') : '',
+  };
 }
 
 async function neighborhood(entity, catalog) {
@@ -101,19 +101,19 @@ async function characterCircles(characters, anchors, catalog, data, signal, know
 }
 
 export async function postReplyMaterials({chat, floorIndex, worldContext = {}, castState, anchors, catalog, data, signal}) {
-  const materials = recentCastHistory(chat,floorIndex);
+  const slots = recentCastHistory(chat,floorIndex);
   const known = new Map();
-  if (worldContext.progressionInput) materials.push('【本轮推进输入】\n' + worldContext.progressionInput);
-  if (worldContext.databaseSummary) materials.push('【本轮数据库推进结果】\n' + worldContext.databaseSummary);
-  for (const row of subApiWorldbookEntries(worldContext.activatedLore)) {
-    if (typeof row.content !== 'string' || !row.content.trim() || row.content === worldContext.databaseSummary) continue;
-    materials.push(`【本轮已激活并渲染的世界书：${row.world} · UID ${row.uid}${row.title ? ' · ' + row.title : ''}】\n${row.content}`);
-  }
+  slots.story_progress = [slots.story_progress,
+    worldContext.progressionInput && '【本轮推进输入】\n'+worldContext.progressionInput,
+    worldContext.databaseSummary && '【本轮数据库推进结果】\n'+worldContext.databaseSummary].filter(Boolean).join('\n\n');
+  slots.world_lore = subApiWorldbookEntries(worldContext.activatedLore)
+    .filter(row=>typeof row.content === 'string' && row.content.trim() && row.content !== worldContext.databaseSummary)
+    .map(row=>'【本轮已激活并渲染的世界书：'+row.world+' · UID '+row.uid+(row.title ? ' · '+row.title : '')+'】\n'+row.content).join('\n\n');
   const target = worldContext.targetedStatus;
-  if (target?.name) materials.push('【发信前已定向核实的人物状态】\n' + [target.name,target.location,target.status].filter(Boolean).join('｜'));
+  if (target?.name) slots.character_profiles = '【发信前已定向核实的人物状态】\n'+[target.name,target.location,target.status].filter(Boolean).join('｜');
   const circles = await characterCircles(castState.characters,anchors,catalog,data,signal,known);
-  if (circles.length) materials.push('【按人物关联的生活圈真实街区与店铺】\n' + circles.join('\n'));
-  return {materials,known};
+  if (circles.length) slots.spatial_catalog = '【按人物关联的生活圈真实街区与店铺】\n'+circles.join('\n');
+  return {slots,known};
 }
 
 async function verifiedPlace(rawPath, {catalog, data, known}) {

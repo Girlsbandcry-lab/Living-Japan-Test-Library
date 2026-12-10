@@ -6,6 +6,8 @@ import { createCanonicalPlaces } from '../src/canonical-places.js';
 import { buildCapitalPlaceDirectory, applyCapitalPlaceDirectory } from '../src/capital-map-directory.js';
 import { validateContentFile } from '../src/content-file.js';
 import { ZERO_PROSE_PLACE_TYPE_IDS } from '../src/material-catalog.js';
+import { assembleCopilotPrompt } from '../src/workbench-protocol.js';
+import { WORKBENCH_TASKS } from '../src/workbench-task-prompts.js';
 import { metroMapPointAppearance } from '../src/metro-point-categories.js';
 import { sceneQuota } from '../src/peer-quota-profiles.js';
 import { PLACE_EDIT_TYPES } from '../src/place-edits.js';
@@ -26,7 +28,7 @@ import {
   loadAvailableWorldbooks,
   readWorkbenchWorldbook,
   commitStageSummaryToWorldbook,
-  buildSurveyEvalMessages,
+  buildSurveyEvalMessages, buildStatelessChecklistBatchMessages, buildDiscussionTurnMessages,
   buildSummaryDraftMessages,
   runStatelessChecklistQueue,
   parseSurveyEvalResponse,
@@ -178,9 +180,9 @@ test('角色卡世界书全灯可选，阶段总结先审后写独立世界书',
       { role: 'assistant', text: '明白，已按同心圆双回廊与北向核心筒定稿。' },
     ],
   });
-  assert.deepEqual(draftMsgs.map(m => m.role), ['system','system','user','user']);
-  assert.match(draftMsgs[0].content,/戏外任务助手/);
-  assert.match(draftMsgs[2].content,/【待提炼讨论原文】\n\[作者\] 地下二层/);
+  assert.deepEqual(draftMsgs.map(m => m.role), ['system','user','user']);
+  assert.match(draftMsgs[0].content,/你是作者的设定记录员/u);
+  assert.match(draftMsgs[1].content,/<discussion_record>\n\[作者\] 地下二层/u);
   assert.match(draftMsgs.at(-1).content,/提炼已拍板的阶段共识/);
   assert.equal(editCallCount, 0, '提炼草稿阶段严禁自动写入世界书');
 
@@ -210,6 +212,43 @@ test('角色卡世界书全灯可选，阶段总结先审后写独立世界书',
   assert.equal(savedBook.entries['0'].disable, false);
   assert.match(savedBook.entries['0'].comment, /人工审定版/);
   assert.match(savedBook.entries['0'].content, /西侧设无窗医疗室/);
+});
+
+test('工作台四模式只发送所选资料，删掉必需插槽后仍带本轮目标且格式与编辑器相同',()=>{
+  const inputs = {
+    draft:{title:'白石港'}, customIdea:'保留第一人称偏好', worldNotes:'石阶的潮气',
+    availablePacks:[{category:'region-poi',id:'a',title:'可选港口目录',body:'不可读取此处'}],
+    bookTitles:['河口旧约'], blueEntries:[{title:'潮时',content:'西岸开渡',checked:true}],
+    spatialTitles:['- 灯塔'], batchRows:[{kind:'PLACE',name:'灯塔内厅'}],
+    chatHistory:[{role:'user',text:'同意东楼梯通往平台'}],
+  };
+  const cases=[
+    ['workbenchSurvey',buildSurveyEvalMessages,{project_survey:'白石港',pack_catalog:'可选港口目录'}],
+    ['workbenchChecklist',buildStatelessChecklistBatchMessages,{spatial_catalog:'灯塔',batch_targets:'灯塔内厅'}],
+    ['workbenchDiscussion',buildDiscussionTurnMessages,{spatial_catalog:'灯塔'}],
+    ['workbenchSummary',buildSummaryDraftMessages,{project_draft:'白石港',discussion_record:'东楼梯通往平台'}],
+  ];
+  for (const [taskKey,build,required] of cases) {
+    const rule='作者手写规则\n{{舞台文风与白描约束}}';
+    const messages=build({...inputs,settings:{taskSystemPrompts:{[taskKey]:rule}}});
+    const [rules,material]=messages;
+    assert.equal(rules.content,'作者手写规则\n\n'+WORKBENCH_TASKS[taskKey].format);
+    assert.ok(material.content.includes('<stage_prose_style>\n石阶的潮气\n</stage_prose_style>'));
+    for (const [tag,value] of Object.entries(required)) {
+      const matches=[...material.content.matchAll(new RegExp('<'+tag+'>([\\s\\S]*?)</'+tag+'>','g'))];
+      assert.equal(matches.length,1,tag); assert.ok(matches[0][1].includes(value),value);
+    }
+    assert.doesNotMatch(material.content,/不可读取此处|<world_lore>|<story_excerpt>|<user_override>/u);
+  }
+  const online=buildStatelessChecklistBatchMessages(inputs)[1].content;
+  assert.match(online,/<user_override>\n保留第一人称偏好\n<\/user_override>/u);
+  assert.match(online,/<world_lore>[\s\S]*西岸开渡[\s\S]*<\/world_lore>/u);
+  const empty=buildDiscussionTurnMessages({draft:inputs.draft})[1].content;
+  assert.doesNotMatch(empty,/<spatial_catalog>|<world_lore>|<stage_prose_style>|<batch_targets>/u);
+  const copy=assembleCopilotPrompt({project:inputs.draft,targetNode:{name:'焦点站台',summary:'站台东首临海'},
+    settings:{taskSystemPrompts:{workbenchChecklist:'复制时的作者规则\n{{当前工程草稿}}'}}});
+  assert.ok(copy.includes('复制时的作者规则') && copy.includes(WORKBENCH_TASKS.workbenchChecklist.format));
+  assert.match(copy,/<project_draft>[\s\S]*站台东首临海[\s\S]*<\/project_draft>/u);
 });
 
 test('制作台读取目标书失败或拿到无效条目时中止，保留原书', async () => {

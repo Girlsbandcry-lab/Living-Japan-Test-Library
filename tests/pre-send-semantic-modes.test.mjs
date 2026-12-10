@@ -75,7 +75,7 @@ test('寻人结合常驻据点与已知位置辨别目的地，忽略重档的�
     assert.equal(res.status,'invalid_format');
     const body = packets.at(-1).map(m=>m.content).join('\n');
     assert.match(body,/工作据点示例/);
-    assert.match(body,/角色据点与上次位置/);
+    assert.match(body,/<cast_anchors>/);
     assert.match(body,/上次位置：春禾住处/);
     assert.doesNotMatch(body,/排练室加班|成品词条/);
     assert.equal(res.targetedStatus,undefined);

@@ -1,7 +1,6 @@
-import { stagePlanningInstructions } from './cast-anchor-stage-priority.js';
+import { selectedStageTree } from './cast-anchor-stage-priority.js';
 import { anchorPlaceHint } from './cast-anchor-place-hints.js';
 import { buildTaskMessages } from './sub-api-preset-frame.js';
-import { taskSystemPrompt } from './task-system-prompts.js';
 export { STEPPED_CANDIDATES_PROPOSE_PROMPT } from './task-system-prompts.js';
 // Stepped candidate proposals, selected anchors and per-character merge.
 import { educationAndWorkAnchors, isContainerCardName } from './cast-character-reader.js';
@@ -163,7 +162,7 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
 
 export async function prepareCandidateBatch({
   catalog, data = {}, settings, targetCharacters: batchChars = [], characterDossierText = '',
-  characterDossierParts = null, selectedAreas, userFeedback = '', includeStory = false, maxTokenBudget = 22000,
+  characterDossierParts = null, dossierSlots, selectedAreas, userFeedback = '', includeStory = false, maxTokenBudget = 22000,
 }) {
   const areaByKey = new Map(selectedAreas.map(a => [a.areaKey, a]));
   const batchAreaKeySet = new Set();
@@ -178,9 +177,11 @@ export async function prepareCandidateBatch({
     ? [...batchAreaKeySet].map(k => areaByKey.get(k)).filter(Boolean)
     : selectedAreas;
 
+  const dossier = dossierSlots || {character_profiles:characterDossierParts?.join('\n\n') || characterDossierText};
   const drilldown = await buildHybridAreaDrilldownDirectory(catalog, batchAreas, {
     data,
-    hintText: `${batchChars.map(c => [c.name,c.profile,...(c.boundAreaLabels || []),c.preference].filter(Boolean).join(' ')).join('\n')}\n${characterDossierText}\n${userFeedback}`,
+    hintText:[...batchChars.map(c => [c.name,c.profile,...(c.boundAreaLabels || []),c.preference].filter(Boolean).join(' ')),
+      dossier.world_lore,dossier.character_profiles,userFeedback].filter(Boolean).join('\n'),
     maxTokenBudget,
   });
 
@@ -194,10 +195,11 @@ export async function prepareCandidateBatch({
     .join('\n');
   const requirements = batchChars.filter(c=>c.preference?.trim()).map(c=>c.name + '：' + c.preference);
   const messages = buildTaskMessages({
-    settings, instructions:stagePlanningInstructions(taskSystemPrompt(settings,'castPlaces'),batchAreas), includeStory,
-    materials:['【本次待选址角色画像与四槽选区】\n' + (profileLines || '（根据下方角色设定提取）'),
-      ...(characterDossierParts || [characterDossierText]), '【候选片区小生活带与正式地点清单】\n' + drilldown.text],
-    command:['请只为本批角色生成四槽候选。', ...requirements, userFeedback].filter(Boolean).join('\n'),
+    settings, taskKey:'castPlaces', includeStory,
+    slots:{...dossier, character_profiles:[profileLines,dossier.character_profiles].filter(Boolean).join('\n\n'),
+      fictional_stage:selectedStageTree(batchAreas), spatial_catalog:drilldown.text,
+      user_override:[...requirements,userFeedback].filter(Boolean).join('\n')},
+    command:'请只为本批角色生成四槽候选。',
   });
   return {batchAreas,drilldown,messages};
 }
@@ -214,6 +216,7 @@ export async function proposeCharacterAnchorCandidates({
   targetCharacters = [],
   characterDossierText = '',
   characterDossierParts = null,
+  dossierSlots,
   selectedAreas = [],
   userFeedback = '', includeStory = false,
   maxTokenBudget = 22000,
@@ -243,7 +246,7 @@ export async function proposeCharacterAnchorCandidates({
     const batchChars = batches[bIdx];
 
     const {batchAreas, drilldown, messages} = await prepareBatch({
-      catalog, data, settings, targetCharacters:batchChars, characterDossierText, characterDossierParts,
+      catalog, data, settings, targetCharacters:batchChars, characterDossierText, characterDossierParts, dossierSlots,
       selectedAreas, userFeedback, includeStory, maxTokenBudget,
     });
     for (const a of batchAreas) totalAreaSet.add(a.areaKey || a.label);

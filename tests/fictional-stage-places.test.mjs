@@ -8,6 +8,7 @@ import {createBoardCatalog} from '../src/board-catalog.js';
 import {buildSpatialAnchorCatalog,buildStandardAnchorPath} from '../src/cast-anchor-spatial-catalog.js';
 import {inspectSpatialRegionScopes,loadLargeAreasForScopes,buildHybridAreaDrilldownDirectory} from '../src/cast-anchor-region-directory.js';
 import {buildAreaSuggestionMessages} from '../src/cast-anchor-area-suggestion.js';
+import {prepareCandidateBatch} from '../src/cast-anchor-candidates.js';
 
 const data=JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url)));
 const nodes=[{id:'01001',name:'中原区',kind:'ward'}, {id:'01002',name:'住吉区',kind:'ward'}];
@@ -92,6 +93,15 @@ test('作品实际组合后的学院、礼堂、小卖部在日本地图上的�
     const scopeIndex=await inspectSpatialRegionScopes(catalog,opts);
     const {areas}=await loadLargeAreasForScopes(catalog,[scopeIndex.groups[0].scopes[0].id],{...opts,scopeIndex});
     assert.equal(areas[0].entity.id,root.id);
+    const first = buildAreaSuggestionMessages({selectedAreas:areas});
+    const next = await prepareCandidateBatch({catalog,data:opts.data,selectedAreas:areas,targetCharacters:[{name:'小遥'}]});
+    for (const request of [first,next.messages]) {
+      const tags = request.map(m=>m.content).join('\n');
+      const stageTree=/<fictional_stage>([\s\S]*?)<\/fictional_stage>/u.exec(tags)?.[1];
+      assert.match(stageTree,/联合学院篇\n\s+联合学院 · 中央礼堂/u);
+      assert.doesNotMatch(stageTree,/校内小卖部/u);
+      assert.match(tags,/<spatial_catalog>[\s\S]*?(?:A01|B01)[\s\S]*?<\/spatial_catalog>/u);
+    }
     const compact=await buildHybridAreaDrilldownDirectory(catalog,areas,opts);
     const full=await buildSpatialAnchorCatalog(catalog,opts);
     assert.equal(full.areaEntries[0].entity.id,root.id);

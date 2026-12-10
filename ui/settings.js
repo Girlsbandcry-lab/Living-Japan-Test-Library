@@ -224,7 +224,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
 
   const settings = () => ui.engine.normalizeSettings(store.read().livingJapanSettings);
   const worldSettingScope = () => semanticWorldScope(ui.bridge.board, hostContext() || {});
-  const taskPromptEditor = mountTaskSystemPromptEditor({ content, settings, message, save: value => session.runtime.saveSettings(value) });
+  const taskPromptEditor = mountTaskSystemPromptEditor({ content, settings, message, context:hostContext,
+    workbenchState:()=>ui.bridge.workbenchInstance?.state, save:value=>session.runtime.saveSettings(value) });
   const maxHistoryDepth = ui.engine.normalizeSettings({ historyDepth: Number.MAX_SAFE_INTEGER }).historyDepth;
   const scroller = () => desktop ? content.querySelector('.set12-scroll') || content : content;
   const rememberScroll = () => { scrolls[tab] = scroller().scrollTop || 0; };

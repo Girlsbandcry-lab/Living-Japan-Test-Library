@@ -56,10 +56,14 @@ export function createWorkbenchCopilot({
     return packs;
   }
 
+  function captureRequest(mode,draft,options = {}) {
+    return captureWorkbenchRequest(mode,state,draft,{...options,settings:bridge.store?.read?.()?.livingJapanSettings});
+  }
+
   let surveyCatalog = [], catalogRead;
   function requestPreview(mode, taskKind = '', host) {
     const themes = mode === 'survey' && host ? [...host.querySelectorAll('.wb-q-theme:checked')].map(n=>n.value) : [];
-    const snapshot = captureWorkbenchRequest(mode,state,currentDraft(),{
+    const snapshot = captureRequest(mode,currentDraft(),{
       themes,taskKind,userMessage:mode === 'discussion' ? String(state.aiChatInput || '') : '',
     });
     if (mode === 'survey' && host) {
@@ -400,7 +404,7 @@ export function createWorkbenchCopilot({
     host.querySelector('[data-ai-act="run-ai-survey-eval"]')?.addEventListener('click', async () => {
       const { themes, kindChoice } = applySurveyFieldsToDraft(host);
       const draft = currentDraft();
-      const request = captureWorkbenchRequest('survey', state, draft, {themes});
+      const request = captureRequest('survey', draft, {themes});
       await runCopilotJob(request, draft, '正在通过当前通道评估开局问卷并定制目标清单…', async signal => {
         try {
           const availablePacks = await listAllPackTitlesOnly();
@@ -486,14 +490,16 @@ export function createWorkbenchCopilot({
       btn.addEventListener('click', async () => {
         const taskKind = btn.dataset.aiCopyPrompt;
         const targetNode = draft.places.find(p => p.id === state.targetNodeForAi) || null;
+        const preferences = bridge.store?.read?.()?.livingJapanSettings;
         const promptText = assembleCopilotPrompt({
+          settings:preferences, context:resolveHostContext(), includeStory:state.includeMainStory === true,
           project: {
             title: draft.title,
             packKind: draft.packKind,
             mapId: draft.mapId,
             nodes: draft.places,
           },
-          worldNotes: [state.worldNotes, state.surveyCustomText].filter(Boolean).join('；'),
+          worldNotes:state.worldNotes, customIdea:state.surveyCustomText,
           blueEntries: state.mountCharWorldbook ? state.charBlueEntries : [],
           workshopSummaryEntries: state.mountWorkshopWorldbook ? state.workshopSummaryEntries : [],
           pickedTitles: [...state.pickedMap.values()].map(e => e.title),
@@ -612,7 +618,7 @@ export function createWorkbenchCopilot({
     });
 
     const executeChecklistBatchRun = async (runAll = false) => {
-      const request = captureWorkbenchRequest('batch', state, draft);
+      const request = captureRequest('batch', draft);
       const pending = request.input.checklist;
       if (!pending.length) {
         notify('清单中没有未完成的目标项（可新增目标或取消勾选已有项重跑）', true);
@@ -684,7 +690,7 @@ export function createWorkbenchCopilot({
         return;
       }
       if (state.aiBusy || currentDraft() !== draft) return;
-      const request = captureWorkbenchRequest('discussion', state, draft, {userMessage, taskKind});
+      const request = captureRequest('discussion', draft, {userMessage, taskKind});
       const messages = buildDiscussionTurnMessages({...request.input, settings: bridge.store?.read?.()?.livingJapanSettings});
       const shownUserLabel = messages.at(-1).content;
       state.discussionStarted = true;
@@ -767,7 +773,7 @@ export function createWorkbenchCopilot({
         renderAiPanel();
         return;
       }
-      const request = captureWorkbenchRequest('summary', state, draft);
+      const request = captureRequest('summary', draft);
       await runCopilotJob(request, draft, '正在提炼阶段共识草稿（不会自动写入世界书，提炼后交由你审改拍板）…', async signal => {
         try {
           const messages = buildSummaryDraftMessages({...request.input, settings: bridge.store?.read?.()?.livingJapanSettings});

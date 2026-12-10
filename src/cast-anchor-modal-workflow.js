@@ -1,8 +1,7 @@
 import { anchorDraftId, readAnchorDraft, restoreAnchorDraft, saveAnchorDraft } from './cast-anchor-draft.js';
-import { worldbookFramePart } from './sub-api-preset-frame.js';
 import {cachedWorldbookCategories, UNCATEGORIZED} from './worldbook-categories.js';
 import { createAnchorBudgetSource } from './cast-anchor-request-budget.js';
-import { buildAreaSuggestionMessages } from './cast-anchor-area-suggestion.js';
+import { buildAreaSuggestionMessages, steppedDossierSlots } from './cast-anchor-area-suggestion.js';
 import { prepareCandidateBatch } from './cast-anchor-candidates.js';
 import { anchorPlaceHint, fillAnchorPlaceHints } from './cast-anchor-place-hints.js';
 import { esc } from '../ui/dom.js';
@@ -435,14 +434,7 @@ export function createAnchorWorkflow({
       for (const k of c.leisureAreaKeys || []) drillAreaKeys.add(k);
     }
     const areasToDrill = [...drillAreaKeys].map(k => modalState.scopedAreaByKey.get(k)).filter(Boolean);
-    const worldEntries = [...modalState.selectedWorldKeys].map(k => modalState.wbByKey.get(k)).filter(Boolean);
-    const characterEntries = [...modalState.selectedCharKeys].map(k => modalState.wbByKey.get(k)).filter(Boolean);
-    const charDossierParts = [
-      ...worldEntries.map(e => worldbookFramePart(e,`[世界观：${e.title}]`)),
-      ...characterEntries.map(e => worldbookFramePart(e,`[角色设定：${e.title}]`)),
-      modalState.customSummaryText.trim() ? `[补充说明]\n${modalState.customSummaryText}` : '',
-    ].filter(Boolean);
-    const charDossier = charDossierParts.join('\n\n');
+    const sources = areaRequestInput();
 
     const targetCharacters = sourceChars.map(c => {
       const charBoundKeys = [
@@ -472,9 +464,9 @@ export function createAnchorWorkflow({
     return {
       catalog:getCatalog?.(), data:getEngine?.()?.data, settings:currentSettings(),
       targetCharacters,
-      characterDossierText: charDossier, characterDossierParts: charDossierParts,
+      dossierSlots:steppedDossierSlots(sources),
       selectedAreas: areasToDrill,
-      userFeedback: modalState.step2PreferenceText,
+      userFeedback:sources.userHint,
       includeStory: modalState.includeMainStory,
     };
   }

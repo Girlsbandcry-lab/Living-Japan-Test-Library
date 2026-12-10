@@ -6,7 +6,7 @@ import {runLayoutCheck,systemBrowser} from './helpers/browser-layouts.mjs';
 
 test('1640 条目录与重号附书各有明确归属，漏号和冲突保留为未分类、陌生号忽略，正文从未进入请求',async()=>{
   const data=Object.fromEntries(Array.from({length:1640},(_,uid)=>[uid,{uid,disable:uid<918,constant:uid%2===0,
-    comment:uid===20?'小雪的放学后打工事件':'目录'+uid,key:['小雪'],content:'绝不可发送的正文',position:uid%2}]));
+    comment:uid===20?'小雪的放学后打工事件':'目录'+uid,key:uid===920 ? [] : ['小雪'],content:'绝不可发送的正文',position:uid%2}]));
   const original=JSON.stringify(data);
   const entries=[...worldbookPickerEntries('小说本体',{entries:data}),...worldbookPickerEntries('附书',{entries:{20:{uid:20,comment:'另一条目',content:'电影原作全文'}}})];
   assert.equal(entries.filter(e=>e.light==='grey').length,918);
@@ -18,6 +18,9 @@ test('1640 条目录与重号附书各有明确归属，漏号和冲突保留为
     assert.deepEqual(frameSources,{directoryOnly:true});
     assert.match(text,/\[B1\] 小说本体/);assert.match(text,/\[B2\] 附书/);
     assert.match(text,/20\|小雪的放学后打工事件\|灰\|小雪/);
+    assert.match(text,/^920\|目录920\|蓝\|$/mu);
+    assert.equal(text.split('<worldbook_catalog>').length,2);
+    assert.match(messages[0].content,/四至八个汉字/u);
     assert.equal(text.split('\n').filter(line=>/^\d+\|/u.test(line)).length,1641);
     assert.doesNotMatch(text,/绝不可发送|电影原作全文/);
     return 'B1|日常打工事件|20\nB1|学院生活|0-19,21-1639\nB2|影视资料|20';
@@ -26,6 +29,8 @@ test('1640 条目录与重号附书各有明确归属，漏号和冲突保留为
   assert.equal(calls,1);assert.equal(tags.size,1641);assert.equal(tags.get('附书::20'),'影视资料');
   assert.equal(tags.get('小说本体::20'),'日常打工事件');assert.equal(JSON.stringify(data),original);
   assert.equal(cachedWorldbookCategories(entries,{},storage).size,1641);
+  const oldStorage = new Map([['living_japan_worldbook_categories_v3', [...store.values()][0]]]);
+  assert.equal(cachedWorldbookCategories(entries,{},{getItem:key=>oldStorage.get(key)}),null);
   const reply='B1|学院|0 - 1630,8000\nB1|学院|0\nB1|打工|43\nB1||1631\nB1|不明|1632\nB1|未知|1633\nB2|附书|20\nB99|错误书|1';
   const partial=await aiQuickClassifyWorldbookEntries({entries,storage,forceRefresh:true,send:async()=>reply});
   assert.equal(partial.size,1641);
@@ -38,6 +43,7 @@ test('1640 条目录与重号附书各有明确归属，漏号和冲突保留为
     assert.deepEqual(cachedWorldbookCategories(entries,{},storage),partial);
   }
   assert.equal(cachedWorldbookCategories([{...entries[0],light:'blue'},...entries.slice(1)],{},storage),null);
+  assert.equal(cachedWorldbookCategories(entries,{taskSystemPrompts:{worldbookCatalog:'我的分类规则'}},storage),null);
 });
 
 test('共享选择器三端日夜灯态、全量正反选、清空及悬浮抽屉零位移',systemBrowser,async t=>{

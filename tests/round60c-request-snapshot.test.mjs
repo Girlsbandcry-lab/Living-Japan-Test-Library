@@ -63,10 +63,10 @@ test('摘要与讨论真实消息使用同一过滤、截断、轮数与 Token �
   assert.equal(request.input.spatialTitles.length,100);
   assert.equal(request.input.pickedTitles.length,40);
   assert.equal(request.input.checklist.length,30);
-  assert.deepEqual(messages.slice(0,3).map(m=>m.role),['system','system','user']);
-  assert.match(messages[2].content,/所选世界书设定/);
+  assert.deepEqual(messages.slice(0,2).map(m=>m.role),['system','user']);
+  assert.match(messages[1].content,/<world_lore>[\s\S]*所选世界书设定/u);
   assert.equal(messages.at(-1).content,'今天的讨论');
-  assert.deepEqual(messages.slice(3,-1).map(m=>m.content),state.aiChatHistory.slice(2,12).map(m=>m.text));
+  assert.deepEqual(messages.slice(2,-1).map(m=>m.content),state.aiChatHistory.slice(2,12).map(m=>m.text));
   for(const term of ['目录号99','素材号39','目标号29','已勾角色','已勾总结']) assert.ok(html.includes(term)&&joined.includes(term),term);
   for(const term of ['目录号100','素材号40','目标号30','未勾角色','空蓝灯','原名甲','本地正文甲','本地正文乙','外来系统字句']) assert.ok(!html.includes(term)&&!joined.includes(term),term);
   assert.match(html,/5 轮（10 条）/u); assert.match(html,/本地底表词条正文 0 B/u);
@@ -78,6 +78,25 @@ test('摘要与讨论真实消息使用同一过滤、截断、轮数与 Token �
   for(const term of ['目标号2','目标号3','目标号4','素材号49']) assert.ok(next.includes(term)&&details.includes(term),term);
   for(const term of ['目标号5','素材号50','本地正文甲','侧聊标记-','未勾正文','蓝灯正文','原名甲']) assert.ok(!next.includes(term)&&!details.includes(term),term);
   assert.match(details,/前序批次历史正文 0 B · 侧聊记录 0 轮/u);
+});
+
+test('作者删掉可选资料宏时，取材明细与最终发送同步，仍保留必需目录和当前侧聊',()=>{
+  const state=makeState(), draft=makeDraft('海港');
+  state.includeMainStory=true;
+  state.charBlueEntries=[{title:'旧教规',content:'只供书中留存'}];
+  state.workshopSummaryEntries=[{title:'渡口规则',content:'只供书中留存'}];
+  state.checklist=[{kind:'PLACE',name:'待写旧站台'}];
+  draft.places=[{id:'p',name:'入场灯塔'}];
+  const settings={taskSystemPrompts:{workbenchDiscussion:'先按舞台文风讨论。\n{{舞台文风与白描约束}}'}};
+  const request=captureWorkbenchRequest('discussion',state,draft,{userMessage:'请聊聊灯塔。',settings});
+  const html=requestSourcesHtml(request,true);
+  const text=buildDiscussionTurnMessages({...request.input,settings}).map(row=>row.content).join('\n');
+  for(const term of ['旧教规','渡口规则','待写旧站台','已附只读主聊天摘录']) {
+    assert.ok(!html.includes(term) && !text.includes(term),term);
+  }
+  assert.ok(html.includes('入场灯塔') && text.includes('入场灯塔'));
+  assert.equal(request.includeStory,false);
+  assert.deepEqual([state.charBlueEntries.length,state.workshopSummaryEntries.length,state.checklist.length],[1,1,1]);
 });
 
 function workbench(sender, sourcePicker = {listPacks:async()=>[]}, saveCurrentProject = async()=>true) {

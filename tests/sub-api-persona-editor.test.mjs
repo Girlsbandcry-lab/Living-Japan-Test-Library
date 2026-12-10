@@ -38,7 +38,7 @@ test('三端独立保存人格与轻档规则，编辑器只列现行任务，�
     enabled().click();await tick();expect(prefs.subApiPersonaEnabled===true,'启用保存');
     enabled().click();await tick();expect(prefs.subApiPersonaEnabled===false && prefs.subApiPersona.includes('第二段'),'关掉保留原文');
     pick('castExtract');type(rule(),'回复后角色规则');find('[data-task-prompt-action="save"]').click();await tick();
-    expect(!find('textarea[aria-label="固定输出格式"]'),'其他任务没有发前格式');
+    expect(find('textarea[aria-label="固定输出格式"]').value===TASK_SYSTEM_PROMPTS.castExtract.format,'切换到回复后模式的专用格式');
     find('[data-task-prompt-action="reset"]').click();await tick();
     expect(!('castExtract' in prefs.taskSystemPrompts) && prefs.taskSystemPrompts.timePlaceLight==='单独的轻模式规则','单独恢复回复后任务');
     expect(rule().value===TASK_SYSTEM_PROMPTS.castExtract.text && persona().value===prefs.subApiPersona, '恢复后重读独立字段');

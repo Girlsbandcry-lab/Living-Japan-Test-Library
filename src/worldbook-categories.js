@@ -1,10 +1,10 @@
-import { subApiPersonaText } from './sub-api-preset-frame.js';
+import { buildTaskMessages } from './sub-api-preset-frame.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { sendSubApiRequest } from './sub-api-client.js';
 import { taskSystemPrompt } from './task-system-prompts.js';
 
 // LJ-R62B-WORLDBOOK-UID: one compact catalogue per request, validated against each book's actual UIDs.
-const cacheId = 'living_japan_worldbook_categories_v3';
+const cacheId = 'living_japan_worldbook_categories_v4';
 const singleLine = text => String(text ?? '').replace(/[\r\n\t|]+/gu,' ').trim();
 
 export const UNCATEGORIZED = '未分类';
@@ -96,8 +96,8 @@ export async function aiQuickClassifyWorldbookEntries({
   const cached = !forceRefresh && findCached(books,prompt,storage);
   if (cached) return cached;
   const lines = books.map((book,i)=>'[B'+(i+1)+'] '+singleLine(book.name)+'\n'+book.rows.join('\n')).join('\n\n');
-  const instructions = [prompt,subApiPersonaText(settings)].filter(Boolean).join('\n\n');
-  const messages = [{role:'system',content:instructions},{role:'user',content:lines}];
+  const messages = buildTaskMessages({settings,taskKey:'worldbookCatalog',slots:{worldbook_catalog:lines},
+    command:'请按书号和 UID 对本次完整目录进行细分类。'});
   const frameSources = {directoryOnly:true};
   const request = {messages, signal, frameSources, maxTokens:60000, stream:false};
   let response;

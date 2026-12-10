@@ -489,7 +489,7 @@ test('Step 2A 零长正文两跳与 >150 点自适应三跳选址、住处误选
         ].join('\n');
       }
       if (hop3Calls.length === 2) {
-        assert.equal(messages[0].content, '你是戏外任务助手。按当前任务规则处理资料。\n\n' + LOCKED_ANCHOR_SUBZONE_PROMPT, '超 150 点大带必须触发锁死中间跳提示词');
+        assert.equal(messages[0].content, LOCKED_ANCHOR_SUBZONE_PROMPT, '超 150 点大带必须触发锁死中间跳提示词');
         return [
           '=== SUBZONE ===',
           '角色全名: 高桥莲',
@@ -530,7 +530,7 @@ test('Step 2A 零长正文两跳与 >150 点自适应三跳选址、住处误选
     catalog: boardCatalog,
     customSender: async ({ messages }) => {
       const sys = messages[0].content;
-      if (sys === '你是戏外任务助手。按当前任务规则处理资料。\n\n' + LOCKED_ANCHOR_HOP1_PROMPT) {
+      if (sys === LOCKED_ANCHOR_HOP1_PROMPT) {
         return 'WARN: 无\n=== CHAR ===\n角色全名: 高桥莲\n画像提炼: 浅草剧场常客\n候选大带: A01\n=== END ===';
       }
       return '=== ANCHOR ===\n角色全名: 高桥莲\n住处: B01 | 兴行街后巷木造二楼\n学校或工作: 无\n常去1: P001 | 散场后常去喝咖啡\n常去2: 无\n=== END ===';

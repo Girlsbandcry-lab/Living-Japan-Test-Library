@@ -1,62 +1,24 @@
-// LJ-R62A-TASK-PROMPTS: the editor and each outbound task use these same instructions.
-const WORKBENCH_ITEM_FIELDS = 'PLACE、SLICE、MAT 均可附 TYPE、SUMMARY、COND、BODY。TYPE 可填目录中的末级分类名、四段编号或“地域容器:自定义称谓”。SLICE 的 PARENT 指向宿主，其 TYPE 仅说明当前切片；MAT 的 TYPE 与 BRANCH、CHANNEL、VENUE 分别填写。';
+import { CAST_ANCHOR_TASKS } from './cast-anchor-task-prompts.js';
+import { WORKBENCH_TASKS } from './workbench-task-prompts.js';
+import { slotName } from './task-prompt-materials.js';
+import { stripLegacyTaskFormat } from './task-prompt-legacy-formats.js';
 
+export const STEPPED_AREA_SUGGEST_PROMPT = CAST_ANCHOR_TASKS.castAreas.text;
+export const STEPPED_CANDIDATES_PROPOSE_PROMPT = CAST_ANCHOR_TASKS.castPlaces.text;
 export const WB_DIRECTORY_QUICK_CLASSIFY_PROMPT = [
-  '你在整理用户的小说世界书目录。每本书以 [B1] 书名开头，行内为 UID|条目名|灯态|简短触发词。不同书可能有相同 UID。',
-  '根据每本书的实际内容线索，自拟有用、易辨认的中文细分类，如学院场景、剧情事件、人物档案、阵营设定、系统规则；需要时按作品或支线细分。触发词或事件标题里出现人名，并不等于人物档案。三个灯态都要整理。',
-  '严格每行输出 书号|分类名|UID列表。例如 B1|学院场景|3,7,10-22 。连续同类的 UID 可合并为闭区间，只覆盖该区间内实际存在的 UID；避免与其他分类的区间重叠。可多行写同一个分类。不复述标题，不加说明、表头或 Markdown。',
-  '按编号检查，每本书的每一个 UID 必须恰好出现一次。用连续范围压缩长串，优先保证全覆盖。',
+  '你是小说世界书的目录整理助手。每本书独立归类，依据条目标题、灯态和已有触发词辨认用途。人名出现在标题或触发词里，不一定是人物档案。',
+  '用四至八个汉字命名细类，如学院场景、人物档案或阵营设定。让作者一眼能看出这组条目的内容。',
+  '三种灯态都收录，包括触发词为空的常驻条目。逐书核对每个 UID 恰好归类一次。同类连续编号可合并闭区间，不跨入其他分类。',
+  '{{世界书条目目录}}',
 ].join('\n');
 
-export const STEPPED_AREA_SUGGEST_PROMPT = [
-  '你是角色生活空间规划助手。请阅读玩家本次勾选的【世界观框架】、【本次待分析的角色设定】以及【所选范围大生活带目录（含一句话介绍）】，只为本次待分析的角色规划建议下钻的大生活带（忽略未勾选的路人或“旁白/模拟器/群像舞台”等非人物容器名）。',
-  '',
-  '规则：',
-  '1. 原设优先与实景投影：如果设定写明了角色的居住地、学校、工作地或常去处，优先匹配对应的大生活带编号；若设定只给出虚构名称，根据原型或环境特征匹配当前目录中合适的大生活带；若原设明确锁定的城市完全不在本次目录内，在 `WARN:` 行用一句话如实提醒。',
-  '2. 结合人物设定和作息，分别填写居住大带、学校大带、工作大带、休闲大带。四项均可填“无”；有依据的每项选1～2个编号并说明理由。在校兼打工的人应同时填写学校、工作两项。提取角色在故事里最常用的简称。',
-  '3. 每名角色必须独立占一段 `=== CHAR_AREA ===` 至 `=== END ===`，严禁把多名角色合并进同一段；内部思考请保持简练扼要，不要耗费过多字数反复纠结，优先确保把所有勾选角色的正文块完整输出。',
-  '4. 严格按下面的纯文本块格式输出，只填目录中真实存在的 A 编号，使用平实自然的现代白话，不要输出多余寒暄：',
-  '',
-  'WARN: 无（若有跨城市或目录外提醒就写一句说明）',
-  '=== CHAR_AREA ===',
-  '角色全名: ',
-  '常用简称: （逗号分隔，没有填 无）',
-  '画像提炼: （35字内概括身份、居住经济档次、日常作息与核心爱好）',
-  '居住大带: A01（简短推荐理由）',
-  '学校大带: A02（简短推荐理由；没有填 无）',
-  '工作大带: A04（工作或兼职；没有填 无）',
-  '休闲大带: A03（简短推荐理由）',
-  '推荐大带: A01（简短推荐理由）; A02（简短推荐理由）; A03（简短推荐理由）',
-  '=== END ===',
-].join('\n');
-
-export const STEPPED_CANDIDATES_PROPOSE_PROMPT = [
-  '你是角色生活空间选址助手。根据【待选址角色画像与设定】及【候选片区小生活带与正式地点清单】，独立为住处、学校、工作或兼职、常去处寻找候选。四项都可空。片区为空或设定不支持时，该项填“无”。',
-  '',
-  '选址颗粒度与候选规则：',
-  '1. 有居住片区时可提供 1～3 个住处候选，从目录里的小生活带或居住区域选点，用14字内说明住房形态。勿把住处绑定到单店或学校。',
-  '2. 学校、工作或兼职各自提供 0～3 个候选。在校兼打工的角色两项都填。优先选具体校区、办公地或店铺(P编号)。虚构学校或单位可投影到合适的真实地点或所在小生活带(P/B编号)，备注可写“故事称呼=原设名称 | 简短理由”。',
-  '3. 有休闲片区时可给出多处常去候选，优先选具体场所(P编号)，各附14字内日常习惯。',
-  '4. 每名角色必须独立占一段 `=== CANDIDATES ===` 至 `=== END ===`，严禁把多名角色的住处或学校混进同一角色名下；内部思考请保持简明扼要，不要过度展开长篇推理，优先保证所有角色完整输出。',
-  '5. 语言要求：所有备注统一用干净自然的现代白话，禁用文言词与方言词。',
-  '',
-  '严格按下面的纯文本块格式输出（只填清单中真实存在的 B/P 编号，不要输出多余解释）：',
-  '',
-  '=== CANDIDATES ===',
-  '角色全名: ',
-  '常用简称: （逗号分隔，没有填 无）',
-  '住处候选1: B01 | 14字内居住形态与贴合理由',
-  '住处候选2: B02 | 14字内居住形态与贴合理由',
-  '学校候选1: P005 | 故事称呼=原设校名 | 14字内理由',
-  '工作候选1: P009 | 打工时段或工作内容',
-  '常去候选1: P002 | 14字内日常休闲习惯',
-  '常去候选2: P008 | 14字内日常休闲习惯',
-  '常去候选3: P011 | 14字内日常休闲习惯',
-  '=== END ===',
-].join('\n');
+const catalogueFormat = '书号|分类名|UID列表\n例如 B1|学院场景|3,7,10-22。每行一组，不加表头或说明。';
+const declarations = tags => tags.map(tag => '{{' + slotName(tag) + '}}').join('\n');
+const semanticSlots = ['world_setting','season_weather','event_list','world_loc_info','cast_anchors','calendar_rule','scene_context','story_excerpt','story_progress'];
+const castSlots = ['scene_context','character_profiles','cast_trail','story_excerpt','story_progress','world_lore','spatial_catalog','reply_text'];
 
 export const SUB_API_CAST_EXTRACT_PROMPT = [
-  '你是后台角色位置与场外生活记录助手。结合本轮已渲染的角色资料、数据库推进结果、近期剧情与角色位置轨迹、已确认时地天气与星期、常驻据点和生活圈真实地点，阅读末段【本轮落地正文原文】，记录这次回复结束时的人物位置、活动及变化。',
+  '你是后台角色位置与场外生活记录助手。结合本轮已渲染的角色资料、数据库推进结果、近期剧情与角色位置轨迹、已确认时地天气与星期、常驻据点和生活圈真实地点，阅读本轮已经落地的正文，记录这次回复结束时的人物位置、活动及变化。',
   '',
   '规则：',
   '1. 收录范围：每次最多记录 3～5 名角色，包括本轮主场景的在场角色，以及本轮未出场但近期和当前主线有关联的角色；忽略纯背景路人，跳过“旁白/系统/模拟器/群像舞台”等非人物容器名。',
@@ -65,8 +27,11 @@ export const SUB_API_CAST_EXTRACT_PROMPT = [
   '   - 场外角色结合当前时间、星期、天气、上一轮位置基线与常驻据点，照作品目录从上级区域写到具体场所，避开含混指代，保留能确认的地点层级；移动距离须与经过时间合拍，不要无故瞬移凑场。',
   '   - 仅当剧情明确失联或刻意留白悬念时，第二栏才填 `位置未明`。',
   '3. 场外生活：从人物自己的目标、关系、时间安排、上一位置与实时状态推演行动。需要换地点时，选择可在真实目录命中的标准地点，优先人物据点、与其关联的生活圈街区和店铺。资料不足时延续上次已知位置或标为位置未明，不杜撰店铺。若发信前已定向核实某位角色，接续该状态并补齐其他有关人物，本轮正文的最终事实优先。第三栏用一句平实的话写清动作、心情或前事余波，不替玩家角色决定行动。',
-  '4. 严格按以下格式输出并收尾，不要输出多余解释：',
-  '',
+  '{{时间切片与场外步频口径}}',
+  declarations(castSlots),
+].join('\n');
+
+const castFormat = [
   '<ljworld_cast>',
   '角色全名 | 地点路径 | 当前状态与动向',
   '</ljworld_cast>',
@@ -74,12 +39,13 @@ export const SUB_API_CAST_EXTRACT_PROMPT = [
 ].join('\n');
 
 export const FAST_SEMANTIC_SYSTEM_PROMPT = [
-  '根据本轮玩家原话、剧情推进和已确认的场景，校准本轮结束时的时空。可用 <thinking>判定摘要</thinking> 简记已确认的时间基准、地点指代和天气意图。简单情况几个字即可，复杂情况可补充必要的日期或指代依据。正式字段只写在摘要之外的结果区。',
+  '你是故事时空校准助手。根据本轮玩家原话、剧情推进和已确认的场景，校准本轮结束时的时空。可用 <thinking>判定摘要</thinking> 简记已确认的时间基准、地点指代和天气意图。简单情况几个字即可，复杂情况可补充必要的日期或指代依据。正式字段只写在摘要之外的结果区。',
   '角色姓名中的地名、台词里谈到的外地和未来行程都不构成本轮转场。地点未变或只在假设、回忆中出现，填“无”。确实前往某地时，优先采用启用作品中的同名舞台，再用空间树或角色据点辨认指代。跨城名所和常见同名地即使在局部树外，也可按可靠地理知识补全省、市、区与目的地，用·连接。无法确定归属时填“无”。',
   '相对时间从最近已知的故事日期推进，区间取结束时刻。公历只写 MM-DD 和已知的时刻或时段，不补年份。自由历法沿用故事纪年和时令。没有时间推进时填“无”。',
   '先判天气意图。寒暄、问预报、回忆或比喻都填“无”，沿用当前天气。当场变天、雨停或起风才写新的标准气象词。玩家明确写雨停，就写“雨停”，不要据此推断晴、阴或多云。现场确实发生看花、听蝉或喂猫等互动，可保留相应风物词。天气未变时只保留现场风物词。',
   '只从活动目录照抄本轮确实发生的特殊活动名。提及、假设或尚未开始都填“无”。根据本轮起止时间及切片口径，从四个跨度值中只选一个。',
   '{{时间切片与场外步频口径}}',
+  declarations(semanticSlots),
 ].join('\n');
 
 export const FAST_SEMANTIC_FORMAT = [
@@ -139,46 +105,15 @@ export const LOCKED_ANCHOR_HOP2_PROMPT = [
   '=== END ===',
 ].join('\n');
 
-const WORKBENCH_SURVEY_PROMPT = [
-  '你是负责规划舞台空间的参谋。',
-  '你的任务是根据作者填写的开局问卷与常驻世界观，完成三件事：',
-  '1. 判断推荐包形态（`board-addon` 挂靠现有城市母底图，或 `standalone-board` 使用独立底图的地区块）；',
-  '2. 仅根据下方「本机已装资料目录标题清单」（你看不到任何本地词条正文），挑出 1～3 个最值得作者点开审阅勾选的现成资料包；',
-  '3. 拟定一份轻量、结构清晰的「待写目标清单」（每行只写类别、名称、上级归属、一句话切入点，不要在评估阶段一口气长篇堆砌全部正文）。',
-].join('\n');
-
-const WORKBENCH_CHECKLIST_PROMPT = [
-  '你负责撰写舞台空间与环境词条。',
-  WORKBENCH_ITEM_FIELDS,
-  '请严格遵守以下写作与格式铁律：',
-  '1. 唯一采用零转义纯文本定界块协议：`=== ITEM: PLACE | SLICE | MAT ===` 起头，键值行写元信息，`=== BODY ===` 下方直出自然中文多段纯文本正文，`=== END ===` 收尾；严禁输出 JSON、SQL 或 Markdown 代码块围栏。',
-  '2. 命名规范：`NAME` 写自然中文表面名；外文原名仅写入 `ORIG` 留档（绝不混入搜索名）；专属切片与词条 `TITLE` 可用 `短标题·后台备注`。',
-  '3. 环境白描质感：写清场所身份、整体轮廓、入口动线、材质肌理、照明与声响细节；禁写空洞抒情套话、广告语或具体剧情台词。若当前通道支持联网搜索，对现实街区与场馆请先核实方位与空间特征。',
-].join('\n');
-
-const WORKBENCH_DISCUSSION_PROMPT = [
-  '你是作者的舞台与环境设定参谋。结合本次讨论，协助作者规划、取舍和修改设定。',
-  WORKBENCH_ITEM_FIELDS,
-  '- 当作者与你商量架构或排期时：用简明自然中文回答；若需新增待写排期，可在回复末尾附上 `=== CHECKLIST ===` 与 `- [ ] PLACE|SLICE|MAT | 名称 | 上级归属 | 一句话切入点` 行。',
-  '- 当作者要求直接生成或扩写地点、专属切片、通用词条时：统一使用零转义 `=== ITEM: PLACE | SLICE | MAT ===` + `=== BODY ===` + `=== END ===` 纯文本定界块（禁用 JSON / SQL），工作台会自动提取进右侧待导入草稿台供作者改字。',
-].join('\n');
-
-const WORKBENCH_SUMMARY_PROMPT = [
-  '你负责整理作者已经敲定的设定。',
-  '请将下方工作讨论中已经敲定的空间结构、动线规则、材质基调与命名共识，浓缩为一条可长期挂载到工坊世界书的常驻设定摘要。',
-  '只保留明确结论与空间硬规则，剔除寒暄废话。',
-].join('\n');
-
 export const TASK_SYSTEM_PROMPTS = Object.freeze({
-  worldbookCatalog: { label: '世界书目录智能细分类', text: WB_DIRECTORY_QUICK_CLASSIFY_PROMPT },
-  castAreas: { label: '角色常驻据点 · 大生活带规划', text: STEPPED_AREA_SUGGEST_PROMPT },
-  castPlaces: { label: '角色常驻据点 · 具体地点落位', text: STEPPED_CANDIDATES_PROPOSE_PROMPT },
-  timePlaceLight: { label: '发信前 · 轻语义', text: FAST_SEMANTIC_SYSTEM_PROMPT },
-  castExtract: { label: '回复后角色定位与场外生活', text: SUB_API_CAST_EXTRACT_PROMPT },
-  workbenchSurvey: { label: '制作台 · 开篇问卷与工程评估', text: WORKBENCH_SURVEY_PROMPT },
-  workbenchChecklist: { label: '制作台 · 地点清单与词条草拟', text: WORKBENCH_CHECKLIST_PROMPT },
-  workbenchDiscussion: { label: '制作台 · AI 参谋侧聊', text: WORKBENCH_DISCUSSION_PROMPT },
-  workbenchSummary: { label: '制作台 · 阶段共识总结', text: WORKBENCH_SUMMARY_PROMPT },
+  worldbookCatalog:{label:'世界书目录智能细分类',text:WB_DIRECTORY_QUICK_CLASSIFY_PROMPT,
+    format:catalogueFormat,slots:['worldbook_catalog'],required:['worldbook_catalog']},
+  ...CAST_ANCHOR_TASKS,
+  timePlaceLight:{label:'发信前 · 轻语义',text:FAST_SEMANTIC_SYSTEM_PROMPT,format:FAST_SEMANTIC_FORMAT,
+    inlineRequired:['时间切片与场外步频口径'],slots:semanticSlots,required:['scene_context','event_list','world_loc_info']},
+  castExtract:{label:'回复后角色定位与场外生活',text:SUB_API_CAST_EXTRACT_PROMPT,format:castFormat,
+    inlineRequired:['时间切片与场外步频口径'],slots:castSlots,required:['scene_context','character_profiles','reply_text']},
+  ...WORKBENCH_TASKS,
 });
 
 const oldAnchorDefaults = {
@@ -187,12 +122,63 @@ const oldAnchorDefaults = {
 const hasText = value => typeof value === 'string' && Boolean(value.trim());
 const builtin = key => TASK_SYSTEM_PROMPTS[key]?.text ?? oldAnchorDefaults[key];
 
+const legacyBlocks = {
+  castAreas: {start:'===CHAR_AREA===',field:/^(?:角色全名|常用简称|故事简称|简称|画像提炼|(?:居住|住处|学校|单位|学校或工作|工作(?:[／/]兼职)?|兼职|常去|休闲|推荐|候选|建议)大带)\s*[:：]/u},
+  castPlaces: {start:'===CANDIDATES===',field:/^(?:角色全名|常用简称|故事简称|简称|单位类型|(?:住处|学校|学校或工作|工作(?:[／/]兼职)?|兼职|常去)候选\s*\d*)\s*[:：]/u},
+  timePlaceLight: {start:'===FAST_SEMANTIC===',field:/^(?:地点(?:路径)?|标准地点(?:链|路径)|命中地点|补充地点路径|(?:折算|标准)?时间|时间折算|(?:折算)?天气|天气折算|(?:特殊)?活动名?|(?:时间)?跨度(?:信号)?|(?:pace|span)_?signal)\s*[:：]/iu},
+  castExtract: {start:'<LJWORLD_CAST>',end:'</LJWORLD_CAST>',field:/^[^|｜]+[|｜][^|｜]+[|｜][^|｜]+$/u},
+};
+function removeLegacyBlock(key, text) {
+  const spec = legacyBlocks[key];
+  if (!spec) return text;
+  const marker = line => line.trim().replace(/[ \t]/g,'').toUpperCase();
+  const lines = text.split('\n'), kept = [];
+  for (let i=0; i<lines.length; ++i) {
+    if (marker(lines[i]) !== spec.start) {kept.push(lines[i]); continue;}
+    let end = i+1;
+    while (end < lines.length && !/^\s*(?:===|<\/?ljworld_cast>)/iu.test(lines[end])) end++;
+    const body = lines.slice(i+1,end).filter(line => line.trim());
+    if (end === lines.length || marker(lines[end]) !== (spec.end || '===END===') ||
+        !body.some(line => spec.field.test(line.trim()))) {
+      kept.push(lines[i]);
+      continue;
+    }
+    if (key === 'castAreas') {
+      let previous = kept.length-1;
+      while (previous >= 0 && !kept[previous].trim()) previous--;
+      if (previous >= 0 && /^\s*WARN\s*[:：]/iu.test(kept[previous])) kept.length=previous;
+    }
+    kept.push(...body.filter(line => !spec.field.test(line.trim())));
+    i = end;
+    if (spec.end) {
+      let next = i+1;
+      while (next < lines.length && !lines[next].trim()) next++;
+      if (marker(lines[next] || '') === '===END===') i=next;
+    }
+  }
+  return kept.join('\n');
+}
+
+// Remove a recognized machine example only. Preserve prose on either side and custom settings on disk.
+export function editableTaskRule(key, saved) {
+  const spec = TASK_SYSTEM_PROMPTS[key];
+  if (!spec?.format) return saved;
+  const normalized = saved.replace(/\r\n/g,'\n');
+  let text = normalized;
+  if (text.includes(spec.format)) text = text.replaceAll(spec.format,'').trimEnd();
+  text = removeLegacyBlock(key,stripLegacyTaskFormat(key,text));
+  if (text === normalized) return saved;
+  return saved.includes('\r\n') && !/(?<!\r)\n/u.test(saved) ? text.replaceAll('\n','\r\n') : text;
+}
+
 export function taskSystemPrompt(settings, key) {
   const fallback = builtin(key);
   if (fallback === undefined) return undefined;
   const settingsMap = settings?.taskSystemPrompts || {};
   const saved = key === 'timePlaceLight' && !Object.hasOwn(settingsMap,key) ? settingsMap.timePlace : settingsMap[key];
-  return hasText(saved) ? saved : fallback;
+  if (!hasText(saved)) return fallback;
+  const rule = editableTaskRule(key,saved);
+  return hasText(rule) ? rule : fallback;
 }
 
 export function migrateSemanticTaskPrompts(input) {

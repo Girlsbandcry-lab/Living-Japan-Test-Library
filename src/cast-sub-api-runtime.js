@@ -1,4 +1,3 @@
-import { taskSystemPrompt } from './task-system-prompts.js';
 import { buildPreSendMessages, hasEstablishedTimeLoc, managedSceneChat, semanticCue, semanticFloorContext } from './pre-send-semantic.js';
 import { normalizedPreSendMode } from './work-calendar.js';
 import { explicitSceneDirections, maskGeoComments } from './traffic-comment.js';
@@ -135,7 +134,7 @@ export function parseFastSemanticReply(rawText) {
 function buildCastExtractionMessages({
   settings,
   replyText,
-  extraMaterials,
+  extraSlots,
   castState = {},
   cardInfo = {},
   previousRows = [],
@@ -207,14 +206,15 @@ function buildCastExtractionMessages({
   });
 
   return buildTaskMessages({
-    settings, instructions: taskSystemPrompt(settings, 'castExtract'),
-    materials: [
-      '【当前已确认主场景与时间天气】\n' + stageParts.join('\n'),
-      '【核心登场角色与常驻据点参考】\n' + charLines.join('\n'),
-      '【上一轮已知角色位置基线】\n' + prevLines.join('\n'),
-      ...extraMaterials,
-    ],
-    command: '根据以下最新完整正文结算各角色当下的位置与行动，输出角色定位尾签。\n【本轮落地正文原文】\n' + replyText,
+    settings, taskKey:'castExtract',
+    slots:{
+      ...extraSlots,
+      scene_context:stageParts.join('\n'),
+      character_profiles:[charLines.join('\n'),prevLines.length && '【上一轮已知角色位置基线】\n'+prevLines.join('\n'),
+        extraSlots.character_profiles].filter(Boolean).join('\n\n'),
+      reply_text:replyText,
+    },
+    command:'根据本轮落地正文和已知资料，结算各角色当下的位置与行动，输出角色定位尾签。',
     latestQuestion: '',
   });
 }
@@ -437,12 +437,12 @@ export function createSubApiCastExtractor({
         let rows = previousRows;
         if (trigger) {
           const catalog=getCatalog?.(), data=getEngine?.()?.data;
-          const {materials:extraMaterials,known} = await postReplyMaterials({
+          const {slots:extraSlots,known} = await postReplyMaterials({
             chat, floorIndex:targetFloorIndex, worldContext, castState, anchors:cardInfo.anchoredCharacters,
             catalog,data,signal:abortController.signal,
           });
           if (abortController.signal.aborted || !targetStillActive()) return { status:'stale_floor' };
-          const messages = buildCastExtractionMessages({ settings, replyText, castState, cardInfo, previousRows, extraMaterials });
+          const messages = buildCastExtractionMessages({ settings, replyText, castState, cardInfo, previousRows, extraSlots });
           const slot = resolveSubApiSlotConfig(settings, 'postReplyCast', ctx);
           const res = await sendSubApiRequest({
             context:getContext, config:slot.config, apiKey:slot.apiKey, messages, requireEndMarker:false,

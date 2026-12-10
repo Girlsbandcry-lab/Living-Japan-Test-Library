@@ -1,6 +1,11 @@
 import { buildTitlesOnlySpatialTree, estimateTextTokens } from './workbench-copilot.js';
 import { cleanLabelField } from './workbench-protocol.js';
+import { orderedTaskSlots } from './task-prompt-materials.js';
+import { taskSystemPrompt } from './task-system-prompts.js';
+import { WORKBENCH_TASKS } from './workbench-task-prompts.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
+
+const modeKey = {survey:'workbenchSurvey',batch:'workbenchChecklist',discussion:'workbenchDiscussion',summary:'workbenchSummary'};
 
 const instructionLabels = {
   discussion: '普通讨论', 'plan-checklist': '规划目标清单', 'tree-pack': '生成目录树',
@@ -29,13 +34,15 @@ function recentDiscussion(history = []) {
 }
 
 // LJ-R60C-REQUEST: prompts and their source list use the same bounded, project-owned input.
-export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', taskKind = '', themes = [] } = {}) {
+export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', taskKind = '', themes = [], settings } = {}) {
+  const key = modeKey[mode];
+  const slots = new Set(orderedTaskSlots(WORKBENCH_TASKS[key],taskSystemPrompt(settings,key)));
   const discussion = mode === 'discussion';
   const batch = mode === 'batch';
   const survey = mode === 'survey';
   const started = state.discussionStarted || (state.aiChatHistory || []).some(row=>row.role==='user');
-  const withLore = discussion || (batch && started);
-  const bookTitles = survey && state.mountCharWorldbook !== false
+  const withLore = slots.has('world_lore') && (discussion || (batch && started));
+  const bookTitles = survey && slots.has('world_lore') && state.mountCharWorldbook !== false
     ? subApiWorldbookEntries(state.charBlueEntries).filter(e=>e?.checked!==false).map(e=>e.title).filter(Boolean) : [];
   const blueEntries = mountedEntries(withLore && state.mountCharWorldbook !== false, state.charBlueEntries);
   const workshopSummaryEntries = mountedEntries(withLore && state.mountWorkshopWorldbook !== false, state.workshopSummaryEntries);
@@ -51,7 +58,7 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
     pickedTitles = [...(state.pickedMap?.values() || [])]
       .map(row => cleanLabelField(row.title)).filter(Boolean).slice(0, discussion ? 40 : 50);
     const pending = (state.checklist || []).filter(row => row && !row.done && (!batch || cleanLabelField(row.name)));
-    checklist = (discussion ? pending.slice(0, 30) : pending)
+    checklist = (slots.has('batch_targets') ? (discussion ? pending.slice(0, 30) : pending) : [])
       .map(({id, kind, name, parent, brief}) => ({id, kind, name, parent, brief, done: false}));
   }
 
@@ -60,7 +67,7 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
   const profileId = state.selectedProfileId;
   const instruction = discussion && !userMessage.trim() && instructionLabels[taskKind] ? taskKind : mode;
   return {
-    mode, includeStory: !survey && state.includeMainStory === true, draftKey: state.activeKey, targetNodeId: target?.id || null,
+    mode, includeStory: slots.has('story_excerpt') && state.includeMainStory === true, draftKey: state.activeKey, targetNodeId: target?.id || null,
     containerId: state.selectedContainerId || null, profileId,
     profileLabel: state.connectionProfiles?.find(profile => profile.id === profileId)?.name || profileId || '未挂载',
     includePreset: Boolean(state.includeChannelPreset),
@@ -72,7 +79,7 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
     batchSize: Math.max(1, Math.min(3, Math.floor(Number(state.batchSize) || 2))),
     input: {
       draft: {title: draft?.title, packKind: draft?.packKind, mapId: draft?.mapId},
-      worldNotes: survey || mode === 'summary' ? String(state.worldNotes || '') : [state.worldNotes, state.surveyCustomText].filter(Boolean).join('；'),
+      worldNotes: String(state.worldNotes || ''),
       bookTitles, blueEntries, workshopSummaryEntries, spatialTitles, pickedTitles, checklist, targetNode, chatHistory,
       userMessage: String(userMessage), taskKind, themes: [...themes],
       scaleLabel: state.surveyScaleLabel, customIdea: String(state.surveyCustomText || ''),

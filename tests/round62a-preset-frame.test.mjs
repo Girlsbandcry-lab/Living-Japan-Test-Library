@@ -23,12 +23,13 @@ test('制作台六段依次成形：原文逐字、主聊只作可选材料、�
   input.includeStory=true;
   const prepared=prepareCopilotMessages(input).map(m=>m.content);
   assert.equal(prepared[0],'预设头');
-  assert.match(prepared[1],/戏外任务助手/);
-  assert.equal(prepared[2],messages[1].content);
+  assert.equal(prepared[1],messages[0].content);
+  assert.doesNotMatch(prepared.join(''),/戏外任务助手/);
   assert.equal(prepareCopilotMessages(input)[0].role,'system');
-  assert.ok(prepared[3].includes('甲 · UID 0）\n'+before));
-  assert.ok(prepared[3].includes('乙 · UID 0）\n'+after));
-  assert.deepEqual(prepared.slice(4),['【只读主聊天摘录】\n[助手] 上一幕 {{user}}','另一轮参谋讨论','本轮提问','本次提问 本轮提问']);
+  assert.ok(prepared[2].includes('甲 · UID 0）\n'+before));
+  assert.ok(prepared[2].includes('乙 · UID 0）\n'+after));
+  assert.ok(prepared[2].includes('<story_excerpt>\n[助手] 上一幕 {{user}}\n</story_excerpt>'));
+  assert.deepEqual(prepared.slice(3),['另一轮参谋讨论','本轮提问','本次提问 本轮提问']);
   for (const raw of [before,after,'上一幕','另一轮参谋讨论']) assert.equal(prepared.filter(s=>s.includes(raw)).length,1);
   assert.doesNotMatch(prepared.join(''),/未选原文|隐藏页|旧剧情|已执行的宏|动态槽秘密/);
   let actual;
