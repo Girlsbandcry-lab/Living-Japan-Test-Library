@@ -436,6 +436,7 @@ export function selectContextualPeerPlaces(rows, {
     const matches = set => type ? type.pathIds.some(key=>set?.has(key)) : matchCategoryTree(set,category);
     const primaryBoost = matches(boosted);
     const secBoost = !primaryBoost && matches(secondaryBoosted);
+    const scheduleId = type?.standardId || type?.pathIds.findLast(id=>canonicalPlaceTypeNode(id)) || category;
     let poolRank;
     if (slotToken || secondaryBoosted?.size) {
       // Strict non-overlapping hierarchy:
@@ -446,7 +447,7 @@ export function selectContextualPeerPlaces(rows, {
           ? 2 + baseRank
           : secBoost
             ? 5 + baseRank
-            : 16 + baseRank + (slotToken ? categoryTimeOfDayDelta(type?.standardId || category, slotToken) : 0);
+            : 16 + baseRank + (slotToken ? categoryTimeOfDayDelta(scheduleId, slotToken) : 0);
     } else {
       poolRank = boosted?.size
         ? (primaryBoost ? (baseRank <= 2 ? baseRank : baseRank + 2) : (baseRank <= 1 ? baseRank + 3 : baseRank + 5))

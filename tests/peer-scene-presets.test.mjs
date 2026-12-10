@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { automaticPeerScenes, peerScenes, normalizePeerScenes, quotaCategoryIds, sceneQuota, effectivePeerQuota, configuredQuota, quotaDifferences, switchQuotaScene, editQuotaProfile } from '../src/peer-quota-profiles.js';
+import { automaticPeerScenes, isAdultPeerCategory, peerScenes, normalizePeerScenes, quotaCategoryIds, sceneQuota, effectivePeerQuota, configuredQuota, quotaDifferences, switchQuotaScene, editQuotaProfile } from '../src/peer-quota-profiles.js';
 import {selectContextualPeerPlaces} from '../src/peer-time-weights.js';
-import {METRO_POINT_CATEGORIES} from '../src/metro-point-categories.js';
+import {METRO_POINT_CATEGORIES,pointTypeIndex} from '../src/metro-point-categories.js';
 import { createUserStore } from '../src/storage.js';
 import { updateSparseSettings } from '../src/personal-place-data.js';
 
@@ -152,4 +152,41 @@ test('自动模式下日常的已存微调与本档自定并存，选择目录�
   assert.deepEqual(quotaDifferences(auto,{[diner]:6}),{[diner]:6});
   assert.deepEqual(automaticPeerScenes({...auto,peerQuotaProfiles:[{id:'mine',name:'我的雨天'}]}).map(row=>row[0]),
     ['daily','shopping','band','night','walk','school','mine']);
+});
+
+test('七套预设的成人类额度一致，独立作品自建子类沿显式父夹继承允许、关闭、夜间开放与手动额度',()=>{
+  const outdoor='ex.nightlife-alley.neon-entertainment.fuzoku-district';
+  const book=[
+    {id:adult,name:'旅馆',layer:'IN'},
+    {id:'作者的旅馆分类',name:'星云',layer:'IN',parentId:adult},
+    {id:'in.adult.video-dating.adult-shop',name:'用品店',layer:'IN'},
+    {id:'nightQuarter',name:'夜街',layer:'EX'},
+    {id:outdoor,name:'花街',layer:'EX',parentId:'nightQuarter'},
+    {id:'作者的小巷',name:'潮巷',layer:'EX',parentId:outdoor},
+    {id:'jazz',name:'普通爵士酒吧',layer:'EX',parentId:'nightQuarter'},
+  ];
+  const data={isolatedBoardRuntime:true,materialLibrary:{categories:book}};
+  const index=pointTypeIndex(data), at=hour=>({clockEndpoint:{hour,minute:0,minutes:hour*60}});
+  for(const [peerQuotaScene] of peerScenes.slice(0,7)){
+    for(const id of [adult,outdoor,'作者的旅馆分类','作者的小巷','in.adult.video-dating.adult-shop']){
+      const rows=Array.from({length:5},(_,i)=>({id:id+i,typeId:id,name:'位置'+i}));
+      const settings={...defaults(),peerQuotaScene};
+      const count=(adultPlacesMode,hour,quotas={})=>selectContextualPeerPlaces(rows,{
+        data,settings:{...settings,adultPlacesMode,peerPlaceQuotas:quotas},storyState:at(hour),totalLimit:24,
+      }).rows.length;
+      assert.equal(effectivePeerQuota({...settings,adultPlacesMode:'preset'},id,undefined,{typeIndex:index,storyState:at(13)}),1);
+      assert.equal(count('hidden',22),0);
+      assert.equal(count('preset',13),1);
+      assert.equal(count('preset',22),1);
+      assert.equal(count('night_open',13),0);
+      assert.equal(count('night_open',22),id.endsWith('adult-shop') ? 1 : 2);
+      assert.equal(count('night_open',22,{[id]:4}),4);
+      assert.equal(count('night_open',22,{[id]:0}),0);
+      for(const parent of id === '作者的小巷' ? [outdoor] : id === '作者的旅馆分类' ? [adult] : []) {
+        assert.equal(count('night_open',22,{[parent]:1}),1);
+        assert.equal(count('night_open',22,{[parent]:0}),0);
+      }
+    }
+    assert.equal(isAdultPeerCategory('jazz',index),false);
+  }
 });
