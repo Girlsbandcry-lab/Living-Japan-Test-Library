@@ -111,7 +111,7 @@ export function createCastAnchorPlannerModal({
     readingEntryKey: '',
     lastReadEntryKey: '',
 
-    // Step 2: Scopes & Per-Character 3-Slot Large Areas
+    // Step 2: Shared stage and per-character areas
     scopeIndex: null,
     stageProjectionMode: 'project', // 'project' | 'strict'
     inlineScopeDrawerOpen: false,
@@ -124,7 +124,10 @@ export function createCastAnchorPlannerModal({
     scopedAreaByKey: new Map(),
     scopedAreaTokens: 0,
     step2PreferenceText: '',
-    suggestedCharacters: [], // { name, aliasesText, profile, homeAreaKeys, schoolAreaKeys, workAreaKeys, leisureAreaKeys, prefText, recommendations }
+    knownStageScopeIds: null,
+    stageTone: '',
+    reviewCharacterName: '',
+    suggestedCharacters: [],
 
     // Step 3: Specific Candidates & StoryName / Aliases
     batchCandidates: [],
@@ -286,7 +289,7 @@ export function createCastAnchorPlannerModal({
     if (modalState.subView === 'receipt') return '主世界书写入完成回执';
     if (modalState.activeStep === 1) return '第 ① 步：绑参考世界书 ＆ 勾角色条目';
     if (modalState.activeStep === 2) {
-      return modalState.step2Phase === 'slots' ? '第 ② 步：确认各角色四槽生活片区' : '第 ② 步：圈选故事活动大地区';
+      return modalState.step2Phase === 'slots' ? '第 ② 步：确认舞台、角色侧写与生活片区' : '第 ② 步：圈选故事活动大地区';
     }
     return '第 ③ 步：敲定具体据点 ＆ 写入主世界书';
   }
@@ -602,7 +605,7 @@ export function createCastAnchorPlannerModal({
     });
     dom.dialog.addEventListener('input', ev => { events.handleInput(ev); persistDraft(); });
     dom.dialog.addEventListener('input', event => {
-      if (event.target.matches('[data-step2-pref], [data-step2-char-pref], [data-step2-alias]')) budgets.refresh();
+      if (event.target.matches('[data-step2-stage-tone], [data-step2-profile], [data-step2-area-reason], [data-step2-pref], [data-step2-char-pref], [data-step2-alias]')) budgets.refresh();
     });
     dom.dialog.addEventListener('click', budgets.click);
     dom.dialog.addEventListener('change', ev => { void events.handleChange(ev).finally(persistDraft); });

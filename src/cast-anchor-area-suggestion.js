@@ -1,3 +1,4 @@
+import { ANCHOR_PROFILE_FIELDS } from './cast-anchor-task-prompts.js';
 import { selectedStageTree } from './cast-anchor-stage-priority.js';
 import { buildTaskMessages, worldbookFramePart } from './sub-api-preset-frame.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
@@ -195,10 +196,16 @@ export function splitStructuredCharacterBlocks(rawText) {
   return blocks;
 }
 
+// LJ-4.2-ANCHOR-PROFILES: shared stage tone and the four written dimensions beside each person's area choices.
+const profileColumns = Object.fromEntries(ANCHOR_PROFILE_FIELDS.map(([key,label]) => [label,key]));
+
 export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()) {
   const text = String(rawText || '').trim();
+  const header = text.split(/^[ \t]*(?:===\s*CHAR(?:_AREA)?\s*===|角色全名\s*[:：])/imu, 1)[0];
+  const toneText = /^[ \t]*舞台基调\s*[:：]([\s\S]*)/mu.exec(header)?.[1] || '';
+  const stageTone = toneText.split(/^[ \t]*(?:WARN\s*[:：]|===)/imu, 1)[0].trim();
   let warn = '';
-  const warnMatch = /^\s*WARN\s*[:：]\s*(.+)$/imu.exec(text);
+  const warnMatch = /^[ \t]*WARN[ \t]*[:：][ \t]*([^\r\n]*)$/imu.exec(text);
   if (warnMatch) {
     const rawWarn = warnMatch[1].trim();
     if (rawWarn && !/^无(?:[（(].*[）)])?$/u.test(rawWarn)) {
@@ -224,7 +231,7 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
         code,
         areaKey: area?.areaKey || code,
         label: area?.label || code,
-        reason: sanitizePlainNote(m[2] || '', 36),
+        reason: sanitizePlainNote(m[2], Infinity),
       });
     }
     return list;
@@ -235,11 +242,25 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
     let aliases = [];
     let workKind = '';
     let profile = '';
+    const dimensions = {identity:'', livingStandard:'', workAttitude:'', hobbies:''};
     let rawHomeLine = '';
     let rawSchoolLine = '', rawLegacyLine = '', rawWorkLine = '';
     let rawLeisureLine = '';
     let rawAreaLine = '';
+    let activeColumn = '';
     for (const line of lines) {
+      const column = /^([^:：]+)\s*[:：]\s*(.*)$/u.exec(line);
+      if (column) {
+        const label = column[1].trim();
+        activeColumn = Object.hasOwn(profileColumns,label) ? profileColumns[label] : '';
+        if (activeColumn) {
+          dimensions[activeColumn] = column[2].trim();
+          continue;
+        }
+      } else if (activeColumn) {
+        dimensions[activeColumn] = [dimensions[activeColumn],line].filter(Boolean).join('\n');
+        continue;
+      }
       const mName = /^角色全名\s*[:：]\s*(.+)$/u.exec(line);
       if (mName) { name = mName[1].trim(); continue; }
       const mAlias = /^(?:常用简称|故事简称|简称)\s*[:：]\s*(.+)$/u.exec(line);
@@ -274,7 +295,7 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
     if (!name || isContainerCardName(name)) continue;
 
     if (rawLegacyLine && workKind !== '无') {
-      if (workKind === '学校' || (!workKind && SCHOOL_KEYWORD_RE.test(profile))) rawSchoolLine ||= rawLegacyLine;
+      if (workKind === '学校' || (!workKind && SCHOOL_KEYWORD_RE.test(dimensions.identity || profile))) rawSchoolLine ||= rawLegacyLine;
       else rawWorkLine ||= rawLegacyLine;
     }
     const schoolRecs = extractAreaRecsFromLine(rawSchoolLine);
@@ -302,8 +323,10 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
       }
     }
 
-    const fallbackKey = recommendations[0]?.areaKey;
-    const homeAreaKeys = homeRecs.length ? homeRecs.map(r=>r.areaKey) : (!rawHomeLine && !rawSchoolLine && !rawWorkLine && !rawLeisureLine && fallbackKey ? [fallbackKey] : []);
+    if (!rawHomeLine && !rawSchoolLine && !rawWorkLine && !rawLeisureLine && recommendations[0]) {
+      homeRecs.push(recommendations[0]);
+    }
+    const homeAreaKeys = homeRecs.map(r=>r.areaKey);
     const schoolAreaKeys = schoolRecs.map(r=>r.areaKey);
     const workAreaKeys = workRecs.map(r=>r.areaKey);
     const leisureAreaKeys = leisureRecs.map(r=>r.areaKey);
@@ -312,6 +335,7 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
       name,
       ...(aliases.length ? { aliases } : {}),
       profile,
+      ...dimensions,
       homeRecommendations: homeRecs,
       schoolRecommendations: schoolRecs,
       workRecommendations: workRecs,
@@ -325,7 +349,7 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
   }
 
   const recommendedAreaKeys = [...new Set(characters.flatMap(c => c.recommendations.map(r => r.areaKey)))];
-  return { warn, characters, recommendedAreaKeys };
+  return { stageTone, warn, characters, recommendedAreaKeys };
 }
 
 export function buildAreaSuggestionMessages(input, dossier = steppedDossierSlots(input)) {
@@ -333,7 +357,10 @@ export function buildAreaSuggestionMessages(input, dossier = steppedDossierSlots
     settings:input.settings, taskKey:'castAreas', includeStory:input.includeStory,
     slots:{...dossier, user_override:input.userHint, fictional_stage:selectedStageTree(input.selectedAreas),
       spatial_catalog:formatSelectedLargeAreasCatalog(input.selectedAreas)},
-    command:'请按本次目录为所选人物推荐片区。',
+    command:'请按本次目录为所选人物推荐片区。玩家未指定安排、目录也没有优先舞台时，'
+      + (input.projectionMode === 'strict'
+        ? '本轮用严格模式：原设地点在目录外时如实提醒，保留原设。'
+        : '本轮用迁入模式：原设地点在目录外时，按其功能与气质迁入相合的片区。'),
   });
 }
 
@@ -351,6 +378,7 @@ export async function suggestCharacterLargeAreas({
   persona = null,
   selectedAreas = [],
   userHint = '',
+  projectionMode = 'project',
   fetcher = globalThis.fetch,
   customSender = null,
   signal = null,
@@ -360,7 +388,7 @@ export async function suggestCharacterLargeAreas({
     throw new Error('请先在地区范围里勾选至少一个市区或大生活带。');
   }
   const input = {settings,cards,worldEntries,characterEntries,customSummaryText,includeCardBio,includeStory,
-    includePersona,persona,userHint,selectedAreas};
+    includePersona,persona,userHint,projectionMode,selectedAreas};
   const dossier = steppedDossierSlots(input);
   if (!dossier.character_profiles) {
     throw new Error('请先勾选想分析的角色条目、填写自拟大总结，或勾选角色卡本体／玩家人设。');

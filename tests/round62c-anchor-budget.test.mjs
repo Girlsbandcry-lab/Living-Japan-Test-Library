@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {buildAreaSuggestionMessages,suggestCharacterLargeAreas} from '../src/cast-anchor-area-suggestion.js';
-import {prepareCandidateBatch} from '../src/cast-anchor-candidates.js';
+import {prepareCandidateBatch,proposeCharacterAnchorCandidates} from '../src/cast-anchor-candidates.js';
 import {createAnchorBudgetSource, createAnchorBudgetDisplay, anchorBudgetButton} from '../src/cast-anchor-request-budget.js';
 import {prepareSubApiMessages} from '../src/sub-api-client.js';
 import {estimateEntryTokens} from '../src/cast-character-reader.js';
@@ -55,6 +55,56 @@ test('两步选址按来源发资料，保留世界书原文；可选摘录和�
   assert.ok(part(selected,'character_profiles').includes('勾选人物原设'));
   assert.doesNotMatch(candidates.map(m=>m.content).join(''),/主聊只读原文/);
   assert.equal(part(selected,'user_override'),'甲：办公室\n全局要求');
+});
+
+test('确认后的第二步预估、发送与分人重试沿用编辑结果，旧一行画像也不重发原书',async()=>{
+  const api={mode:'custom_direct',presetFrame:{mode:'off'},promptPostprocess:'default'};
+  const context={chat:[{is_user:true,mes:'可选摘录指纹'}]};
+  const makeArea=(id,code,name)=>({areaKey:id,code,label:name,kind:'flat_bucket',entity:{id,name,livingAreaRole:'small'},directLeaves:[]});
+  const [wharf,town]=[makeArea('pier','A01','海港码头'),makeArea('town','A02','北镇')];
+  const character={name:'海音',aliases:['小音'],identity:'大学生',livingStandard:'和室友合租',workAttitude:'只做夜班',
+    hobbies:'收集船票',preference:'在水边',boundAreaKeys:['pier','town'],homeAreaKeys:['pier'],schoolAreaKeys:[],workAreaKeys:['town'],leisureAreaKeys:['pier'],
+    homeRecommendations:[{areaKey:'pier',code:'A01',reason:'靠近渡轮'},{areaKey:'town',code:'A02',reason:'未接受的住处'}],
+    workRecommendations:[{areaKey:'town',code:'A02',reason:'夜班市场'}],leisureRecommendations:[{areaKey:'pier',code:'A01',reason:'码头收票'}]};
+  const opts={data:{},userFeedback:'按已确认资格找店',stageTone:'雨港仍靠渡船联络',targetCharacters:[character],dossierSlots:{world_lore:'旧世界书全文指纹',character_profiles:'旧人物原料指纹'},
+    characterDossierText:'旧拼接原料指纹',catalog:{browsePage:async()=>({items:[]})},selectedAreas:[wharf,town],includeStory:true};
+  let builds=0;
+  const budget=createAnchorBudgetSource({areaRequestInput:()=>opts,candidateRequestInput:()=>opts,buildAreaSuggestionMessages,
+    prepareCandidateBatch:async input=>{builds++;return prepareCandidateBatch(input);},context:()=>context,config:()=>api});
+  const messageText=messages=>messages.map(m=>m.content).join('\n');
+  const previous=messageText((await budget.previewRequest('places')).messages);
+  for(const text of ['<world_lore>\n雨港仍靠渡船联络\n</world_lore>','海音','小音','大学生','和室友合租','只做夜班','收集船票',
+    '海港码头（靠近渡轮）','A02 北镇（夜班市场）','海港码头（码头收票）','可选摘录指纹','在水边'])assert.ok(previous.includes(text),text);
+  assert.doesNotMatch(previous,/旧世界书全文指纹|旧人物原料指纹|旧拼接原料指纹|未接受的住处/u);
+  opts.stageTone='寒潮中的渡口'; character.livingStandard='攒钱买船'; character.homeAreaKeys=['town']; character.homeRecommendations=[];
+  const revised=await budget.previewRequest('places');
+  assert.equal(builds,2);
+  const latest=messageText(revised.messages);
+  for(const text of ['寒潮中的渡口','攒钱买船','住处片区：A02 北镇']) assert.ok(latest.includes(text),text);
+  assert.doesNotMatch(latest,/雨港仍靠渡船联络|和室友合租|靠近渡轮/u);
+  let sent;
+  await proposeCharacterAnchorCandidates({...opts,context,prepareBatch:budget.candidateBatch,subApiConfig:api,customSender:packet=>{
+    sent=packet.messages;
+    return '=== CANDIDATES ===\n角色全名: 海音\n住处候选: 无\n学校候选: 无\n工作候选: 无\n常去候选: 无\n=== END ===';
+  }});
+  assert.equal(builds,2);
+  assert.deepEqual(sent,revised.messages);
+  opts.stageTone='';opts.includeStory=false;opts.targetCharacters=[{name:'晚春',profile:'旧档一句画像',boundAreaKeys:['town']}];
+  const old=messageText((await budget.previewRequest('missing')).messages);
+  assert.ok(old.includes('旧档一句画像'));
+  assert.doesNotMatch(old,/<world_lore>|旧世界书全文指纹|旧人物原料指纹|海音|可选摘录指纹/u);
+
+  const legacy=opts.targetCharacters[0];
+  Object.assign(legacy,{hobbies:'放学去码头拍照',homeAreaKeys:['town'],workAreaKeys:['town'],
+    recommendations:[{areaKey:'town',reason:'旧推荐说明'}],workRecommendations:[]});
+  const mixed=messageText((await budget.previewRequest('places')).messages);
+  for(const value of ['旧档一句画像','空间爱好：放学去码头拍照','住处片区：A02 北镇（旧推荐说明）','工作／兼职片区：A02 北镇'])
+    assert.ok(mixed.includes(value),value);
+  assert.doesNotMatch(mixed,/工作／兼职片区：A02 北镇（旧推荐说明）/u);
+
+  legacy.identity=legacy.profile;
+  const deduped=messageText((await budget.previewRequest('places')).messages);
+  assert.equal(deduped.split('旧档一句画像').length-1,1);
 });
 
 test('旧选址规则保留原文、按默认顺序附资料及单份格式；新规则漏掉必要目录时补回',()=>{

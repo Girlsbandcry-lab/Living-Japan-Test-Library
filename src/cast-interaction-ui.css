@@ -2242,6 +2242,19 @@ html[data-lj-host-theme="night"],
 }
 .lj-cmodal-area-slot-label { font-size: 12px; font-weight: 700; color: var(--ljc-ink); }
 .lj-cmodal-area-slot-chips { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.lj-cmodal-area-choice {
+  box-sizing: border-box; display: grid; grid-template-columns: minmax(0,1fr) auto;
+  flex: 1 1 180px; min-width: 0; max-width: 100%; gap: 2px 5px; padding: 3px 6px; border-radius: 6px;
+}
+.lj-cmodal-area-choice > span { min-width: 0; overflow-wrap: anywhere; }
+.lj-cmodal-area-choice .lj-cmodal-pill-x { flex: none; }
+.lj-cmodal-area-choice [data-step2-area-reason] {
+  grid-column: 1 / -1; field-sizing: content; min-height: 1.9em; max-height: 12em;
+  padding: 2px 5px; font-size: 12px;
+}
+.lj-anchor-dialog :is([data-step2-stage-tone],[data-step2-profile]) {
+  field-sizing: content; min-height: 3.9em; max-height: 12em;
+}
 
 .lj-cmodal-stream-card { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
 .lj-cmodal-stream-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

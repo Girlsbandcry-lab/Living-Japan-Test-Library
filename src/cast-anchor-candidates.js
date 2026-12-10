@@ -1,3 +1,4 @@
+import { ANCHOR_PROFILE_FIELDS } from './cast-anchor-task-prompts.js';
 import { selectedStageTree } from './cast-anchor-stage-priority.js';
 import { anchorPlaceHint } from './cast-anchor-place-hints.js';
 import { buildTaskMessages } from './sub-api-preset-frame.js';
@@ -160,9 +161,41 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
   return results;
 }
 
+const areaSlots = [['home','住处'],['school','学校'],['work','工作／兼职'],['leisure','休闲']];
+
+// LJ-4.2-CONFIRMED-PROFILES: the confirmed choices and their reasons travel with each character.
+function confirmedCharacterText(character, areaByKey) {
+  const aliases = Array.isArray(character.aliases) ? character.aliases.join('、') : character.aliases;
+  const rows = ['- '+character.name+(aliases ? '（简称：'+aliases+'）' : '')];
+  const fields = ANCHOR_PROFILE_FIELDS.filter(([key]) => character[key]?.trim());
+  for (const [key,label] of fields) rows.push(label+'：'+character[key]);
+  const profile = character.profile?.trim();
+  if (profile && !fields.some(([key]) => character[key].trim() === profile)) {
+    rows.push((fields.length ? '补充画像（以已确认分项为准）：' : '画像：')+profile);
+  }
+  let hasSlots = false;
+  for (const [key,label] of areaSlots) {
+    const selected = character[key+'AreaKeys'];
+    if (!Array.isArray(selected)) continue;
+    hasSlots = true;
+    const recommendations = character[key+'Recommendations'] ?? character.recommendations ?? [];
+    const places = [];
+    for (const areaKey of new Set(selected)) {
+      const area = areaByKey.get(areaKey);
+      if (!area) continue;
+      const rec = recommendations.find(item=>item.areaKey===areaKey);
+      const name = [area.code || rec?.code,area.label || rec?.label].filter(Boolean).join(' ');
+      if (name) places.push(name+(rec?.reason ? '（'+rec.reason+'）' : ''));
+    }
+    rows.push(label+'片区：'+(places.join('、') || '无'));
+  }
+  if (!hasSlots && character.boundAreaLabels?.length) rows.push('指定下钻大生活带：'+character.boundAreaLabels.join('、'));
+  return rows.join('\n');
+}
+
 export async function prepareCandidateBatch({
   catalog, data = {}, settings, targetCharacters: batchChars = [], characterDossierText = '',
-  characterDossierParts = null, dossierSlots, selectedAreas, userFeedback = '', includeStory = false, maxTokenBudget = 22000,
+  characterDossierParts = null, dossierSlots, stageTone, selectedAreas, userFeedback = '', includeStory = false, maxTokenBudget = 22000,
 }) {
   const areaByKey = new Map(selectedAreas.map(a => [a.areaKey, a]));
   const batchAreaKeySet = new Set();
@@ -177,28 +210,25 @@ export async function prepareCandidateBatch({
     ? [...batchAreaKeySet].map(k => areaByKey.get(k)).filter(Boolean)
     : selectedAreas;
 
-  const dossier = dossierSlots || {character_profiles:characterDossierParts?.join('\n\n') || characterDossierText};
-  const drilldown = await buildHybridAreaDrilldownDirectory(catalog, batchAreas, {
-    data,
-    hintText:[...batchChars.map(c => [c.name,c.profile,...(c.boundAreaLabels || []),c.preference].filter(Boolean).join(' ')),
-      dossier.world_lore,dossier.character_profiles,userFeedback].filter(Boolean).join('\n'),
-    maxTokenBudget,
-  });
-
-  const profileLines = batchChars
-    .map(c => {
-      const bound = Array.isArray(c.boundAreaLabels) && c.boundAreaLabels.length
-        ? `（指定下钻大生活带：${c.boundAreaLabels.join('、')}）`
-        : '';
-      return `- ${c.name}${c.profile ? `：${c.profile}` : ''}${bound}`;
-    })
-    .join('\n');
+  const confirmed = typeof stageTone === 'string';
+  const dossier = confirmed ? {world_lore:stageTone} :
+    (dossierSlots || {character_profiles:characterDossierParts?.join('\n\n') || characterDossierText});
+  const profileLines = batchChars.map(character => {
+    if (confirmed) return confirmedCharacterText(character,areaByKey);
+    const bound = character.boundAreaLabels?.length ? '（指定下钻大生活带：'+character.boundAreaLabels.join('、')+'）' : '';
+    return '- '+character.name+(character.profile ? '：'+character.profile : '')+bound;
+  }).join('\n');
   const requirements = batchChars.filter(c=>c.preference?.trim()).map(c=>c.name + '：' + c.preference);
+  const override = [...requirements,userFeedback].filter(Boolean).join('\n');
+  const drilldown = await buildHybridAreaDrilldownDirectory(catalog,batchAreas,{
+    data, maxTokenBudget,
+    hintText:[profileLines,dossier.world_lore,dossier.character_profiles,override].filter(Boolean).join('\n'),
+  });
   const messages = buildTaskMessages({
-    settings, taskKey:'castPlaces', includeStory,
+    settings,taskKey:'castPlaces',includeStory,
     slots:{...dossier, character_profiles:[profileLines,dossier.character_profiles].filter(Boolean).join('\n\n'),
       fictional_stage:selectedStageTree(batchAreas), spatial_catalog:drilldown.text,
-      user_override:[...requirements,userFeedback].filter(Boolean).join('\n')},
+      user_override:override},
     command:'请只为本批角色生成四槽候选。',
   });
   return {batchAreas,drilldown,messages};
@@ -216,7 +246,7 @@ export async function proposeCharacterAnchorCandidates({
   targetCharacters = [],
   characterDossierText = '',
   characterDossierParts = null,
-  dossierSlots,
+  dossierSlots, stageTone,
   selectedAreas = [],
   userFeedback = '', includeStory = false,
   maxTokenBudget = 22000,
@@ -246,7 +276,7 @@ export async function proposeCharacterAnchorCandidates({
     const batchChars = batches[bIdx];
 
     const {batchAreas, drilldown, messages} = await prepareBatch({
-      catalog, data, settings, targetCharacters:batchChars, characterDossierText, characterDossierParts, dossierSlots,
+      catalog, data, settings, targetCharacters:batchChars, characterDossierText, characterDossierParts, dossierSlots, stageTone,
       selectedAreas, userFeedback, includeStory, maxTokenBudget,
     });
     for (const a of batchAreas) totalAreaSet.add(a.areaKey || a.label);

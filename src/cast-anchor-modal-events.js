@@ -29,6 +29,14 @@ export function createAnchorEvents({
   }
 
   const slotLabels = {home:'住处', school:'学校', work:'工作／兼职', hangout:'常去处'};
+  function updateAreaReason(character, slotField, areaKey, reason) {
+    const reasonField = slotField.replace('AreaKeys','Recommendations');
+    const previous = character[reasonField] ?? (character.recommendations || [])
+      .filter(item=>(character[slotField] || []).includes(item.areaKey));
+    const rows = previous.filter(item=>item.areaKey !== areaKey);
+    if (reason !== null) rows.push({...previous.find(item=>item.areaKey === areaKey),areaKey,reason});
+    character[reasonField] = rows;
+  }
   const selectionField = {home:'selectedHomeIdx', school:'selectedSchoolIdx', work:'selectedWorkIdx'};
   function draftSlot(draft, slot) {
     if (!slot.startsWith('hangout-')) return draft[slot] ||= {};
@@ -99,6 +107,8 @@ export function createAnchorEvents({
       modalState.includeCardBio = false;
       modalState.selectedScopeIds.clear();
       modalState.suggestedCharacters = [];
+      modalState.stageTone = '';
+      modalState.reviewCharacterName = '';
       modalState.batchCandidates = [];
       modalState.resumeView = '';
       modalState.readingEntryKey = '';
@@ -487,6 +497,7 @@ export function createAnchorEvents({
       const field = btn.dataset.slotField;
       const ak = btn.dataset.areaKey;
       if (c && Array.isArray(c[field])) {
+        updateAreaReason(c,field,ak,null);
         c[field] = c[field].filter(x => x !== ak);
         render();
       }
@@ -600,6 +611,20 @@ export function createAnchorEvents({
       modalState.step2PreferenceText = t.value;
       return;
     }
+    if (t.hasAttribute('data-step2-stage-tone')) {
+      modalState.stageTone = t.value;
+      return;
+    }
+    if (t.hasAttribute('data-step2-area-reason')) {
+      const c = modalState.suggestedCharacters[Number(t.dataset.charIdx)];
+      if (c) updateAreaReason(c,t.dataset.slotField,t.dataset.areaKey,t.value);
+      return;
+    }
+    if (t.dataset.step2Profile) {
+      const c = modalState.suggestedCharacters[Number(t.dataset.charIdx)];
+      if (c) c[t.dataset.step2Profile] = t.value;
+      return;
+    }
     if (t.dataset.step2Alias !== undefined) {
       const c = modalState.suggestedCharacters[Number(t.dataset.step2Alias)];
       if (c) {
@@ -654,6 +679,12 @@ export function createAnchorEvents({
     const t = event.target;
     if (!t) return;
 
+    if (t.hasAttribute('data-step2-review-character')) {
+      modalState.reviewCharacterName = t.value;
+      render();
+      dom.bodyScroll?.querySelector('[data-step2-review-character]')?.focus({preventScroll:true});
+      return;
+    }
     if (t.hasAttribute('data-scope-category')) { await applyScopeBatch('add', t.value); return; }
     if (t.hasAttribute('data-delete-person')) {
       if (t.checked) modalState.deleteSelection.add(t.dataset.deletePerson);
@@ -720,6 +751,7 @@ export function createAnchorEvents({
       t.value = '';
       const c = modalState.suggestedCharacters[Number(cIdxStr)];
       if (c && ak) {
+        updateAreaReason(c,field,ak,null);
         c[field] = [...new Set([...(c[field] || []), ak])];
         render();
       }

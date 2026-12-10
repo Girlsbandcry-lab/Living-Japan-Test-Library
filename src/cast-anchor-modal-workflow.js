@@ -1,7 +1,7 @@
 import { anchorDraftId, readAnchorDraft, restoreAnchorDraft, saveAnchorDraft } from './cast-anchor-draft.js';
 import {cachedWorldbookCategories, UNCATEGORIZED} from './worldbook-categories.js';
 import { createAnchorBudgetSource } from './cast-anchor-request-budget.js';
-import { buildAreaSuggestionMessages, steppedDossierSlots } from './cast-anchor-area-suggestion.js';
+import { buildAreaSuggestionMessages } from './cast-anchor-area-suggestion.js';
 import { prepareCandidateBatch } from './cast-anchor-candidates.js';
 import { anchorPlaceHint, fillAnchorPlaceHints } from './cast-anchor-place-hints.js';
 import { esc } from '../ui/dom.js';
@@ -58,6 +58,7 @@ export function createAnchorWorkflow({
   const draftDefaults = structuredClone(modalState);
   let contextSeq = 0;
   let areaLoadSeq = 0;
+  let indexedCatalog, indexedData, indexedStages;
   let manualSearchSeq = 0;
 
   async function refreshScopedLargeAreas() {
@@ -165,11 +166,29 @@ export function createAnchorWorkflow({
         modalState.draftCharacters = (wbCat.anchoredCharacters || []).map(cloneAnchor);
       }
       const cat = getCatalog?.();
-      const engine = getEngine?.();
-      if (cat && !modalState.scopeIndex) {
-        modalState.scopeIndex = await inspectSpatialRegionScopes(cat, { data: engine?.data || {} });
+      const data = getEngine?.()?.data;
+      const scopeChanged = cat && (!modalState.scopeIndex || indexedCatalog !== cat ||
+        indexedData !== data || indexedStages !== data?.fictionalStages);
+      if (scopeChanged) {
+        const index = await inspectSpatialRegionScopes(cat,{data:data || {}});
+        if (seq !== contextSeq) return;
+        modalState.scopeIndex = index;
+        modalState.perScopeAreaCache.clear();
+        indexedCatalog = cat;
+        indexedData = data;
+        indexedStages = data?.fictionalStages;
       }
-      if (seq !== contextSeq) return;
+      const scopeIndex = modalState.scopeIndex;
+      if (scopeIndex && (scopeChanged || !sameChat)) {
+        const stageIds = scopeIndex.groups.flatMap(group => group.scopes.filter(scope => scope.stage).map(scope => scope.id));
+        const selected = modalState.selectedScopeIds;
+        for (const id of selected) if (!scopeIndex.scopeById.has(id)) selected.delete(id);
+        // Newly enabled stages participate by default. A stage the player deselected stays deselected.
+        if (Array.isArray(modalState.knownStageScopeIds)) {
+          for (const id of stageIds) if (!modalState.knownStageScopeIds.includes(id)) selected.add(id);
+        }
+        modalState.knownStageScopeIds = stageIds;
+      }
       if (!sameChat && !saved && modalState.scopeIndex && modalState.selectedScopeIds.size === 0) {
         const stagePlace = getActiveStagePlace?.();
         const allScopes = (modalState.scopeIndex.groups || []).flatMap(g => g.scopes);
@@ -192,7 +211,7 @@ export function createAnchorWorkflow({
         else if (matched) modalState.selectedScopeIds.add(matched);
         else if (allScopes[0]) modalState.selectedScopeIds.add(allScopes[0].id);
       }
-      if (!sameChat) await refreshScopedLargeAreas();
+      if (!sameChat || scopeChanged) await refreshScopedLargeAreas();
       if (seq !== contextSeq) return;
       modalState.catalogReady = true;
     } catch (err) {
@@ -310,11 +329,6 @@ export function createAnchorWorkflow({
     const characterEntries = [...modalState.selectedCharKeys].map(k => modalState.wbByKey.get(k)).filter(Boolean);
     const s = currentSettings();
     const usePersona = s.castNarrativeIdentity === 'user_in_story' && modalState.includePersona;
-    const projPrefix = modalState.stageProjectionMode === 'strict'
-      ? ''
-      : '【舞台投射指令：若角色原设属于架空校园、虚构地名或其他作品同城迁入，请直接将其投射分配到下方所选目录中最契合气质的大生活带，不要因城市不同而拒绝分配】';
-    const combinedStep2Hint = [projPrefix, modalState.step2PreferenceText.trim()].filter(Boolean).join('；');
-
     return {
       settings: s,
       cards: modalState.cards,
@@ -326,7 +340,8 @@ export function createAnchorWorkflow({
       includePersona: usePersona,
       persona: modalState.personaInfo,
       selectedAreas: modalState.scopedAreas,
-      userHint: combinedStep2Hint,
+      userHint: modalState.step2PreferenceText,
+      projectionMode: modalState.stageProjectionMode,
     };
   }
 
@@ -378,18 +393,14 @@ export function createAnchorWorkflow({
       const personaFold = usePersona && modalState.personaInfo?.name
         ? foldSmartKey(modalState.personaInfo.name, { compactSpaces: true })
         : '';
+      modalState.stageTone = res.stageTone || '';
+      modalState.reviewCharacterName = '';
       modalState.suggestedCharacters = (res.characters || []).map(c => {
         const cFold = foldSmartKey(c.name, { compactSpaces: true });
         return {
-          name: c.name,
+          ...c,
           aliasesText: Array.isArray(c.aliases) ? c.aliases.join(', ') : '',
           isPlayerPersona: Boolean(personaFold && cFold === personaFold),
-          profile: c.profile || '',
-          homeAreaKeys: [...(c.homeAreaKeys || [])],
-          schoolAreaKeys: [...(c.schoolAreaKeys || [])],
-          workAreaKeys: [...(c.workAreaKeys || [])],
-          leisureAreaKeys: [...(c.leisureAreaKeys || [])],
-          recommendations: c.recommendations || [],
           prefText: '',
         };
       });
@@ -426,47 +437,30 @@ export function createAnchorWorkflow({
       ? modalState.suggestedCharacters.filter(c => missingFoldSet.has(foldSmartKey(c.name, { compactSpaces: true }) || c.name))
       : modalState.suggestedCharacters;
 
-    const drillAreaKeys = new Set();
-    for (const c of sourceChars) {
-      for (const k of c.homeAreaKeys || []) drillAreaKeys.add(k);
-      for (const k of c.schoolAreaKeys || []) drillAreaKeys.add(k);
-      for (const k of c.workAreaKeys || []) drillAreaKeys.add(k);
-      for (const k of c.leisureAreaKeys || []) drillAreaKeys.add(k);
-    }
-    const areasToDrill = [...drillAreaKeys].map(k => modalState.scopedAreaByKey.get(k)).filter(Boolean);
-    const sources = areaRequestInput();
-
     const targetCharacters = sourceChars.map(c => {
+      const {aliasesText,prefText,...confirmed} = c;
       const charBoundKeys = [
         ...(c.homeAreaKeys || []),
         ...(c.schoolAreaKeys || []), ...(c.workAreaKeys || []),
         ...(c.leisureAreaKeys || []),
       ].filter(Boolean);
-      const areaNames = keys => (keys || []).map(k => modalState.scopedAreaByKey.get(k)?.label || k).join('、') || '无';
-      const slotDesc = [
-        '住处片区=' + areaNames(c.homeAreaKeys),
-        '学校片区=' + areaNames(c.schoolAreaKeys),
-        '工作／兼职片区=' + areaNames(c.workAreaKeys),
-        '休闲片区=' + areaNames(c.leisureAreaKeys),
-      ];
 
       return {
-        name: c.name,
-        aliases: splitAliases(c.aliasesText),
-        isPlayerPersona: Boolean(c.isPlayerPersona),
-        profile: c.profile,
-        preference: c.prefText,
-        boundAreaLabels: slotDesc,
+        ...confirmed,
+        aliases: splitAliases(aliasesText),
+        preference: prefText,
         boundAreaKeys: [...new Set(charBoundKeys)],
       };
     });
+    const drillAreaKeys = new Set(targetCharacters.flatMap(c => c.boundAreaKeys));
+    const areasToDrill = [...drillAreaKeys].map(key => modalState.scopedAreaByKey.get(key)).filter(Boolean);
 
     return {
       catalog:getCatalog?.(), data:getEngine?.()?.data, settings:currentSettings(),
       targetCharacters,
-      dossierSlots:steppedDossierSlots(sources),
+      stageTone:modalState.stageTone || '',
       selectedAreas: areasToDrill,
-      userFeedback:sources.userHint,
+      userFeedback:modalState.step2PreferenceText,
       includeStory: modalState.includeMainStory,
     };
   }

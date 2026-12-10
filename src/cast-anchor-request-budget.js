@@ -7,8 +7,10 @@ export function createAnchorBudgetSource({areaRequestInput, candidateRequestInpu
   prepareCandidateBatch, context, config}) {
   let last;
   function candidateBatch(input) {
-    const key = JSON.stringify([input.targetCharacters, input.dossierSlots ?? input.characterDossierParts ?? input.characterDossierText,
-      input.selectedAreas.map(a => [a.areaKey,a.code,a.stageTitle,a.stageVenues]), input.userFeedback, input.includeStory, input.maxTokenBudget ?? 22000,
+    const confirmed = typeof input.stageTone === 'string';
+    const source = confirmed ? ['confirmed',input.stageTone] : ['original',input.dossierSlots ?? input.characterDossierParts ?? input.characterDossierText];
+    const key = JSON.stringify([input.targetCharacters,source,
+      input.selectedAreas.map(a => [a.areaKey,a.code,a.label,a.stageTitle,a.stageVenues]), input.userFeedback, input.includeStory, input.maxTokenBudget ?? 22000,
       taskSystemPrompt(input.settings,'castPlaces'), input.settings?.subApiPersonaEnabled === true && input.settings.subApiPersona]);
     if (!last || last.catalog !== input.catalog || last.data !== input.data || last.key !== key) {
       const record = {catalog:input.catalog, data:input.data, key};

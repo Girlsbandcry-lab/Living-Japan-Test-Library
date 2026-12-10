@@ -1,3 +1,4 @@
+import { ANCHOR_PROFILE_FIELDS } from './cast-anchor-task-prompts.js';
 import { scopeBulkControls } from '../ui/scope-selection.js';
 import { anchorBudgetButton } from './cast-anchor-request-budget.js';
 import { esc } from '../ui/dom.js';
@@ -399,10 +400,10 @@ export function createAnchorViews({
       const body =
         `<section class="lj-cmodal-card">` +
           `<div class="lj-cmodal-slot-card-head">` +
-            `<strong>${tip('舞台投射模式', '「迁入／投射至当前地图舞台」可将综漫同城、架空校园、异世界或自设角色自然投射到当前所选地图区域并保留故事内原称呼；「严格原设地区」则仅匹配原设写明的真实日本城市，不在目录内时如实提示。')}</strong>` +
+            `<strong>${tip('舞台投射模式', '优先按玩家的明确要求和已提权的架空舞台选址。没有这些限制且原设地点超出目录时，可将角色迁入所选地区，或严格保留原设并提示缺少匹配。')}</strong>` +
             `<div class="lj-cmodal-seg">` +
               `<button type="button" class="${projMode === 'project' ? 'is-on' : ''}" data-anchor-action="set-stage-projection" data-proj="project">迁入／投射至当前地图舞台（推荐）</button>` +
-              `<button type="button" class="${projMode === 'strict' ? 'is-on' : ''}" data-anchor-action="set-stage-projection" data-proj="strict">严格按原设城市匹配</button>` +
+              `<button type="button" class="${projMode === 'strict' ? 'is-on' : ''}" data-anchor-action="set-stage-projection" data-proj="strict">严格按原设地区匹配</button>` +
             `</div>` +
           `</div>` +
         `</section>` +
@@ -464,9 +465,9 @@ export function createAnchorViews({
 
     // step2Phase === 'slots'
     const allAreas = modalState.scopedAreas;
-    const renderSlotAreaRow = (c, cIdx, slotField, slotTitle) => {
+    const renderSlotAreaRow = (c, cIdx, slotField, reasonField, slotTitle) => {
       const pickedKeys = Array.isArray(c[slotField]) ? c[slotField] : [];
-      const recReasonByKey = new Map((c.recommendations || []).map(r => [r.areaKey, r.reason]));
+      const recReasonByKey = new Map((c[reasonField] ?? c.recommendations ?? []).map(r => [r.areaKey, r.reason]));
       return (
         `<div class="lj-cmodal-area-slot-row">` +
           `<span class="lj-cmodal-area-slot-label">${esc(slotTitle)}</span>` +
@@ -474,11 +475,12 @@ export function createAnchorViews({
             pickedKeys.map(ak => {
               const area = modalState.scopedAreaByKey.get(ak);
               const label = area?.label || ak;
-              const reason = recReasonByKey.get(ak) || area?.summary || '';
+              const reason = recReasonByKey.get(ak) || '';
               return (
-                `<span class="lj-cmodal-pill is-ok" title="${esc(reason)}">` +
-                  `${esc(label)}${reason ? ` <small>· ${esc(reason.slice(0, 14))}</small>` : ''}` +
-                  `<button type="button" class="lj-cmodal-pill-x" data-anchor-action="remove-char-area" data-clear-ready="true" data-char-idx="${cIdx}" data-slot-field="${slotField}" data-area-key="${esc(ak)}">×</button>` +
+                `<span class="lj-cmodal-pill is-ok lj-cmodal-area-choice">` +
+                  `<span${area?.summary ? ` title="${esc(area.summary)}"` : ''}>${esc(label)}</span>` +
+                  `<button type="button" class="lj-cmodal-pill-x" data-anchor-action="remove-char-area" data-clear-ready="true" data-char-idx="${cIdx}" data-slot-field="${slotField}" data-area-key="${esc(ak)}" aria-label="移除${esc(slotTitle)}的${esc(label)}">×</button>` +
+                  `<textarea rows="1" class="lj-cmodal-textarea" data-step2-area-reason data-char-idx="${cIdx}" data-slot-field="${slotField}" data-area-key="${esc(ak)}" placeholder="补充选址理由" aria-label="${esc(c.name)}的${esc(slotTitle)} · ${esc(label)}选址理由">${esc(reason)}</textarea>`+
                 `</span>`
               );
             }).join('') +
@@ -493,37 +495,44 @@ export function createAnchorViews({
       );
     };
 
-    const charCards = modalState.suggestedCharacters.map((c, cIdx) =>
+    const roster = modalState.suggestedCharacters;
+    const cIdx = Math.max(0,roster.findIndex(c => c.name === modalState.reviewCharacterName));
+    const c = roster[cIdx];
+    const profileFields = c?.profile ? [...ANCHOR_PROFILE_FIELDS,['profile','原有侧写']] : ANCHOR_PROFILE_FIELDS;
+    const charCard = c ?
       `<article class="lj-cmodal-card" data-step2-char="${cIdx}">` +
-        `<div class="lj-cmodal-char-head">` +
-          `<div class="lj-cmodal-char-title">` +
-            `<strong>${esc(c.name)}</strong>` +
-            `<input type="text" class="lj-cmodal-input is-inline-alias" data-step2-alias="${cIdx}" value="${esc(c.aliasesText || '')}" placeholder="简称（例：雪乃）" aria-label="${esc(c.name)}常用简称" />` +
-          `</div>` +
+        `<div class="lj-cmodal-two-col">` +
+          `<label class="lj-cmodal-field"><span>确认角色（${cIdx+1} / ${roster.length}）</span><select class="lj-cmodal-select" data-step2-review-character aria-label="选择确认角色">` +
+          roster.map((person,i)=>`<option value="${esc(person.name)}"${i === cIdx ? ' selected' : ''}>${esc(person.name)}${person.isPlayerPersona ? '（玩家角色）' : ''}</option>`).join('') +
+          `</select></label><label class="lj-cmodal-field"><span>常用简称</span><input type="text" class="lj-cmodal-input" data-step2-alias="${cIdx}" value="${esc(c.aliasesText || '')}"></label>` +
         `</div>` +
-        (c.profile ? `<div class="lj-cmodal-entry-sub">${esc(c.profile)}</div>` : '') +
-        renderSlotAreaRow(c, cIdx, 'homeAreaKeys', '🏠 居住片区') +
-        renderSlotAreaRow(c, cIdx, 'schoolAreaKeys', '🏫 学校片区') +
-        renderSlotAreaRow(c, cIdx, 'workAreaKeys', '🏢 工作／兼职片区') +
-        renderSlotAreaRow(c, cIdx, 'leisureAreaKeys', '☕ 休闲片区') +
-        `<input type="text" class="lj-cmodal-input is-compact" data-step2-char-pref="${cIdx}" value="${esc(c.prefText || '')}" placeholder="该角色单人微调要求（选填，例：学校故事名叫总武高中，常去安静书店）…" />` +
-      `</article>`
-    ).join('');
+        `<div class="lj-cmodal-two-col">`+
+        profileFields.map(([key,label])=>`<label class="lj-cmodal-field"><span>${label}</span><textarea class="lj-cmodal-textarea" rows="2" data-step2-profile="${key}" data-char-idx="${cIdx}">${esc(c[key] || '')}</textarea></label>`).join('')+
+        `</div>`+
+        renderSlotAreaRow(c, cIdx, 'homeAreaKeys', 'homeRecommendations', '🏠 居住片区') +
+        renderSlotAreaRow(c, cIdx, 'schoolAreaKeys', 'schoolRecommendations', '🏫 学校片区') +
+        renderSlotAreaRow(c, cIdx, 'workAreaKeys', 'workRecommendations', '🏢 工作／兼职片区') +
+        renderSlotAreaRow(c, cIdx, 'leisureAreaKeys', 'leisureRecommendations', '☕ 休闲片区') +
+        `<label class="lj-cmodal-field"><span>个人选址偏好</span><textarea class="lj-cmodal-textarea" rows="2" data-step2-char-pref="${cIdx}">${esc(c.prefText || '')}</textarea></label>` +
+      `</article>` : '';
 
     const body =
       renderAiTraceBarHtml(2, { retryAction: 'run-step2-suggest', retryLabel: '↻ 重新生成四槽片区' }) +
+      `<div class="lj-cmodal-two-col"><label class="lj-cmodal-field"><span>整体舞台基调</span><textarea class="lj-cmodal-textarea" rows="2" data-step2-stage-tone>${esc(modalState.stageTone || '')}</textarea></label>`+
+      `<label class="lj-cmodal-field"><span>选址总偏好</span><textarea class="lj-cmodal-textarea" rows="2" data-step2-pref>${esc(modalState.step2PreferenceText || '')}</textarea></label></div>`+
       `<div class="lj-cmodal-overview-tools">` +
         `<span class="lj-cmodal-muted">各槽都可留空。</span>` +
         (typeof beginScopePick === 'function'
           ? `<button type="button" class="lj-cmodal-btn is-mini" data-anchor-action="jump-main-scope-pick">＋ 去地区页增选其他行政区 ↗</button>`
           : '') +
       `</div>` +
-      charCards;
+      charCard;
 
     const foot =
       `<button type="button" class="lj-cmodal-btn is-back" data-anchor-action="${back.action}">${esc(back.label)}</button>` +
       `<div class="lj-cmodal-foot-right">` +
         anchorBudgetButton('places') +
+        (modalState.batchCandidates.length && roster.length ? '<button type="button" class="lj-cmodal-btn" data-anchor-action="run-step3-propose">按当前资料重选</button>' : '') +
         (modalState.batchCandidates.length
           ? '<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="goto-step" data-step="3">继续选择已有候选据点 →</button>'
           : `<button type="button" class="lj-cmodal-btn is-primary lj-cmodal-cta" data-anchor-action="run-step3-propose" ${!modalState.suggestedCharacters.length ? 'disabled' : ''}>✦ 下钻这些片区，生成具体候选据点 →</button>`) +

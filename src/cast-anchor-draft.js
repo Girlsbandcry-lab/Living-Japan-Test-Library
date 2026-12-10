@@ -7,7 +7,7 @@ export function anchorDraftId(ctx = {}) {
 
 const fields = ['selectedWorldKeys', 'selectedCharKeys', 'selectedScopeIds', 'extraLoadedBooks',
   'includeCardBio', 'includePersona', 'includeMainStory', 'customSummaryText', 'stageProjectionMode', 'step2PreferenceText',
-  'suggestedCharacters', 'batchCandidates', 'activeStep', 'subView', 'step2Phase', 'step3MissingNames',
+  'knownStageScopeIds', 'stageTone', 'reviewCharacterName', 'suggestedCharacters', 'batchCandidates', 'activeStep', 'subView', 'step2Phase', 'step3MissingNames',
   'batchDirectoryStats', 'manualDraft', 'draftCharacters', 'managedThroughFloor', 'pickerState',
   'resumeView', 'readingEntryKey', 'customSummaryOpen', 'inlineScopeDrawerOpen'];
 const selections = new Set(['selectedWorldKeys', 'selectedCharKeys', 'selectedScopeIds']);

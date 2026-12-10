@@ -123,7 +123,7 @@ const hasText = value => typeof value === 'string' && Boolean(value.trim());
 const builtin = key => TASK_SYSTEM_PROMPTS[key]?.text ?? oldAnchorDefaults[key];
 
 const legacyBlocks = {
-  castAreas: {start:'===CHAR_AREA===',field:/^(?:角色全名|常用简称|故事简称|简称|画像提炼|(?:居住|住处|学校|单位|学校或工作|工作(?:[／/]兼职)?|兼职|常去|休闲|推荐|候选|建议)大带)\s*[:：]/u},
+  castAreas: {start:'===CHAR_AREA===',field:/^(?:角色全名|常用简称|故事简称|简称|画像提炼|身份主轴|收入消费与居住层次|学业或工作态度|空间爱好|(?:居住|住处|学校|单位|学校或工作|工作(?:[／/]兼职)?|兼职|常去|休闲|推荐|候选|建议)大带)\s*[:：]/u},
   castPlaces: {start:'===CANDIDATES===',field:/^(?:角色全名|常用简称|故事简称|简称|单位类型|(?:住处|学校|学校或工作|工作(?:[／/]兼职)?|兼职|常去)候选\s*\d*)\s*[:：]/u},
   timePlaceLight: {start:'===FAST_SEMANTIC===',field:/^(?:地点(?:路径)?|标准地点(?:链|路径)|命中地点|补充地点路径|(?:折算|标准)?时间|时间折算|(?:折算)?天气|天气折算|(?:特殊)?活动名?|(?:时间)?跨度(?:信号)?|(?:pace|span)_?signal)\s*[:：]/iu},
   castExtract: {start:'<LJWORLD_CAST>',end:'</LJWORLD_CAST>',field:/^[^|｜]+[|｜][^|｜]+[|｜][^|｜]+$/u},
@@ -146,7 +146,12 @@ function removeLegacyBlock(key, text) {
     if (key === 'castAreas') {
       let previous = kept.length-1;
       while (previous >= 0 && !kept[previous].trim()) previous--;
-      if (previous >= 0 && /^\s*WARN\s*[:：]/iu.test(kept[previous])) kept.length=previous;
+      for (const header of [/^\s*WARN\s*[:：]/iu,/^\s*舞台基调\s*[:：]/u]) {
+        if (previous >= 0 && header.test(kept[previous])) {
+          kept.length=previous--;
+          while (previous >= 0 && !kept[previous].trim()) previous--;
+        }
+      }
     }
     kept.push(...body.filter(line => !spec.field.test(line.trim())));
     i = end;
