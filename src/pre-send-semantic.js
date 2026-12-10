@@ -47,7 +47,8 @@ export function managedSceneChat(chat,userIdx,settings,requestType) {
     if (i === userIdx) continue;
     const cards = sceneCards(readStoryFloor(chat[i]));
     if (cards.length) {
-      rows[i] = {role:'assistant',ljManagedSceneCard:true,mes:cards.map(value=>'<time_loc>\n'+value+'\n</time_loc>').join('\n')};
+      const retained = settings.historyDepth === 0 ? cards.slice(-1) : cards;
+      rows[i] = {role:'assistant',ljManagedSceneCard:true,mes:retained.map(value=>'<time_loc>\n'+value+'\n</time_loc>').join('\n')};
       remaining--;
     }
   }

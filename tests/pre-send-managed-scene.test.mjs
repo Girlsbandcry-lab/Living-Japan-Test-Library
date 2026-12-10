@@ -183,11 +183,13 @@ test('主模型出站保留整句，只有准备地点和背景正文的副本�
 test('回看深度零仍保留最后一张已确认卡作为当前场景，普通本地读取仍为零层',async t=>{
   const {run}=setup(t);
   const zero=engine.normalizeSettings({...settings,historyDepth:0});
-  const chat=[...history,player(forecast)];
+  const old='<time_loc>Location：旧港\nWeather：大雪</time_loc>';
+  const chat=[...history.slice(0,2),ai(old+card),...history.slice(3),player(forecast)];
   const managed=await run(chat,{settings:zero});
   const scene=engine.runEngine(managed.augmentedChat,zero,{}).diagnostics.restoredStoryState;
   assert.deepEqual([scene.date?.month,scene.date?.day,scene.clockEndpoint?.hour,scene.weather?.type],[6,15,11,'clear']);
   assert.deepEqual((await prepare.prepareRequest(managed.augmentedChat,zero,{engine,requestType:'normal'})).directPlaceIds,['11001']);
+  assert.doesNotMatch(engine.collectChannelEntries(managed.augmentedChat,'EX',0,'normal',zero).map(e=>e.text).join('\n'),/旧港/u);
   const local=engine.collectChannelEntries(chat,'EX',0,'normal',zero);
   assert.deepEqual(local.map(entry=>entry.source),['current_user']);
 });
