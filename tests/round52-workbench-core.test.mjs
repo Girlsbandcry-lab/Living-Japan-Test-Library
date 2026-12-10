@@ -10,7 +10,19 @@ import {
   buildWorkZipBundle,
   readWorkZipBundle,
   buildFlatWebpFilename,
+  createZipBytes,
+  extractZipEntries,
 } from '../src/workbench-zip.js';
+
+test('Node 有压缩流但不支持原始 DEFLATE 时，工作台仍能往返压缩 ZIP', async t => {
+  const unsupported = () => { throw new TypeError('unsupported deflate-raw'); };
+  for (const api of ['CompressionStream', 'DecompressionStream']) t.mock.method(globalThis, api, unsupported);
+  const content = '学院北区的春日'.repeat(100);
+  const bytes = await createZipBytes([{name:'sample.txt', data:content}]);
+  assert.equal(new DataView(bytes.buffer, bytes.byteOffset).getUint16(8, true), 8);
+  const files = await extractZipEntries(bytes);
+  assert.equal(new TextDecoder().decode(files.get('sample.txt')), content);
+});
 
 test('=== ITEM === 零转义纯文本块双向编译：保留单双引号多段正文、清洗占位词并分离原名', () => {
   const { items, warnings } = parseDelimitedBlocks(SAMPLE_DELIMITED_TEMPLATE);

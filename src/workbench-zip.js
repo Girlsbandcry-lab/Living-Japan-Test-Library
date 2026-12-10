@@ -30,19 +30,30 @@ export function crc32(bytes) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
+// LJ-3.1-ZIP: early Node 20 provides web streams without raw DEFLATE.
+function rawZipStream(Stream) {
+  if (typeof Stream !== 'function') return null;
+  try {
+    return new Stream('deflate-raw');
+  } catch (error) {
+    if (!globalThis.process?.versions?.node) throw error;
+    return null;
+  }
+}
+
 async function deflateRawBytes(bytes) {
-  if (typeof CompressionStream === 'function') {
-    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
+  const stream = rawZipStream(globalThis.CompressionStream);
+  if (stream) {
+    return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
   }
   const { deflateRawSync } = await import('node:zlib');
   return new Uint8Array(deflateRawSync(bytes));
 }
 
 async function inflateRawBytes(bytes) {
-  if (typeof DecompressionStream === 'function') {
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
+  const stream = rawZipStream(globalThis.DecompressionStream);
+  if (stream) {
+    return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
   }
   const { inflateRawSync } = await import('node:zlib');
   return new Uint8Array(inflateRawSync(bytes));
