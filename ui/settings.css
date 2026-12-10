@@ -518,6 +518,9 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-cast-mode-seg{displ
 body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-farfloor-controls .lj-cast-mode-seg{grid-template-columns:repeat(2,minmax(0,1fr))}
 body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-cast-mode-seg button{padding:0 4px;font-size:12px;text-align:center}
 
+.lj-task-binding .lj-subapi-slot-select{flex:1 1 11rem;min-width:0;max-width:100%}
+.lj-task-effort{display:inline-flex;align-items:center;gap:5px;max-width:100%;white-space:nowrap}
+.lj-task-effort select{min-width:0;max-width:100%}
 .lj-farfloor-controls,.lj-fuzzy-sub-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;width:100%;justify-content:flex-end}
 body:is([data-layout="portrait"],[data-layout="mobile"]) :is(.lj-farfloor-controls,.lj-fuzzy-sub-controls){justify-content:stretch}
 .lj-subapi-slot-select{min-width:220px;max-width:100%}

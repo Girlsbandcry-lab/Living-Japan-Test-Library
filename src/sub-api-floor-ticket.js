@@ -1,0 +1,42 @@
+import {floorContent,readStoryFloor} from './chat-story-floor.js';
+
+export function currentChatKey(ctx = {}) {
+  return String(ctx.chatId || ctx.getCurrentChatId?.() || ctx.groupId || (ctx.characterId ?? 'default'));
+}
+
+function chatOwner(ctx) {
+  if (ctx.groupId != null && ctx.groupId !== '') return JSON.stringify(['group', String(ctx.groupId)]);
+  return JSON.stringify(['character', ctx.characterId ?? '', ctx.characters?.[ctx.characterId]?.avatar ?? '']);
+}
+
+function bodyText(value) {
+  return typeof value === 'string' ? value : JSON.stringify(value ?? '');
+}
+
+// LJ51-FLOOR-TICKET: keep the original object and immutable full content only in memory.
+export function captureFloorTicket(ctx = {}, floorIndex = -1, {chat = ctx.chat, sequence} = {}) {
+  const row = chat?.[floorIndex];
+  return {chatId:currentChatKey(ctx), owner:chatOwner(ctx), floorIndex, sequence, row,
+    swipeId:row?.swipe_id ?? 0, text:bodyText(floorContent(row))};
+}
+
+export function capturePreSendFloorTicket(ctx, userIndex, {chat = ctx.chat, sequence} = {}) {
+  const ticket = captureFloorTicket(ctx,userIndex,{chat,sequence});
+  for (let i = userIndex - 1; i >= 0; i--) {
+    if (readStoryFloor(chat?.[i])?.role !== 'assistant') continue;
+    ticket.sceneSource = captureFloorTicket(ctx,i,{chat,sequence});
+    break;
+  }
+  return ticket;
+}
+
+export function floorTicketReason(ticket, ctx = {}, {chat = ctx.chat, sequence, expectedText = ticket.text} = {}) {
+  if (ticket.chatId !== currentChatKey(ctx) || ticket.owner !== chatOwner(ctx)) return '已切换聊天或角色';
+  if (sequence !== undefined && ticket.sequence !== sequence) return '已有更新的请求';
+  if (ticket.floorIndex < 0) return '';
+  const row = chat?.[ticket.floorIndex];
+  if (!row || row !== ticket.row) return '目标楼层已移除或替换';
+  if ((row.swipe_id ?? 0) !== ticket.swipeId) return '目标楼层已翻页';
+  if (bodyText(floorContent(row)) !== bodyText(expectedText)) return '目标楼层正文已改变';
+  return ticket.sceneSource ? floorTicketReason(ticket.sceneSource,ctx,{chat,sequence}) : '';
+}

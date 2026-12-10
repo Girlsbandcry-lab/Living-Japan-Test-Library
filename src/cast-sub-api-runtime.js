@@ -1,3 +1,4 @@
+import {captureFloorTicket, capturePreSendFloorTicket, currentChatKey, floorTicketReason} from './sub-api-floor-ticket.js';
 import { buildPreSendMessages, hasEstablishedTimeLoc, managedSceneChat, semanticCue, semanticFloorContext } from './pre-send-semantic.js';
 import { normalizedPreSendMode } from './work-calendar.js';
 import { explicitSceneDirections, maskGeoComments } from './traffic-comment.js';
@@ -69,8 +70,8 @@ function isNoneValue(raw) {
   return !s || /^(?:无|無|none|null|n\/a|未变|不变|不适用|无需折算|-|—)$/iu.test(s);
 }
 
-function currentChatKeyFromContext(ctx) {
-  return String(ctx?.chatId || ctx?.getCurrentChatId?.() || ctx?.groupId || ctx?.characterId || 'default');
+function reasoningErrorCode(error) {
+  return ['reasoning_exhausted','reasoning_only'].includes(error?.code) ? error.code : '';
 }
 
 export function parseSubApiCastReply(rawText) {
@@ -228,6 +229,7 @@ export function createSubApiCastExtractor({
   fetcher = globalThis.fetch,
   customSender = null,
   onSwipeStateChange = null,
+  onDiagnostic = null,
   refreshBeforeExtract = () => tracker?.refresh?.(),
 } = {}) {
   let activeJob = null;
@@ -243,9 +245,10 @@ export function createSubApiCastExtractor({
     return engine?.normalizeSettings ? engine.normalizeSettings(raw) : raw;
   }
 
-  function swipeKey(chatId, floorIndex, swipeId = 0) {
+  function swipeKey(ctx, floorIndex, swipeId = 0) {
     const sw = Number.isInteger(Number(swipeId)) && Number(swipeId) >= 0 ? Number(swipeId) : 0;
-    return `${chatId}#${floorIndex}#${sw}`;
+    const {chatId,owner} = captureFloorTicket(ctx,-1);
+    return JSON.stringify([chatId,owner,floorIndex,sw]);
   }
 
   function currentSwipeIdOf(msg) {
@@ -258,7 +261,6 @@ export function createSubApiCastExtractor({
       return 'none';
     }
     const ctx = suppliedCtx || getContext?.() || {};
-    const chatId = currentChatKeyFromContext(ctx);
     const msg = ctx?.chat?.[floorIndex];
     if (!visibleAssistant(msg)) return 'none';
     const mesText = assistantStoryText(floorContent(msg));
@@ -266,15 +268,15 @@ export function createSubApiCastExtractor({
       return 'none';
     }
     const sw = swipeId !== undefined ? swipeId : currentSwipeIdOf(msg);
-    const pending = pendingSwipeMap.get(swipeKey(chatId, floorIndex, sw));
-    return pending?.status || 'none';
+    const pending = pendingSwipeMap.get(swipeKey(ctx, floorIndex, sw));
+    return pending?.row.deref() === msg ? pending.status : 'none';
   }
 
   function markPendingSwipesSkippedOnNextSend() {
-    const chatId = currentChatKeyFromContext(getContext?.() || {});
+    const {chatId,owner} = captureFloorTicket(getContext?.() || {},-1);
     let changed = false;
     for (const entry of pendingSwipeMap.values()) {
-      if (entry.chatId === chatId && entry.status === 'pending') {
+      if (entry.chatId === chatId && entry.owner === owner && entry.status === 'pending') {
         entry.status = 'skipped';
         changed = true;
       }
@@ -293,9 +295,7 @@ export function createSubApiCastExtractor({
   function cancelIfTargetChanged() {
     if (!activeJob) return;
     const ctx = getContext?.() || {};
-    const msg = ctx.chat?.[activeJob.floorIndex];
-    if (!msg || activeJob.chatId !== currentChatKeyFromContext(ctx) ||
-        activeJob.swipeId !== currentSwipeIdOf(msg) || activeJob.text !== floorContent(msg)) cancelActive();
+    if (floorTicketReason(activeJob.ticket, ctx)) cancelActive();
   }
 
   function findTargetAssistantFloor(chat, allowBeforeUser = false) {
@@ -343,10 +343,11 @@ export function createSubApiCastExtractor({
       return { status: 'already_has_inline_tag', floorIndex: targetFloorIndex };
     }
 
-    const chatId = currentChatKeyFromContext(ctx);
+    const chatId = currentChatKey(ctx);
     const floorSig = computeAssistantFloorSignature(targetMsg);
     if (!floorSig) return { status: 'empty_floor' };
-    const worldContext = capture?.chatId === chatId && capture.text === mesText ? capture.worldContext : {};
+    const owner = captureFloorTicket(ctx,-1).owner;
+    const worldContext = capture?.chatId === chatId && capture.owner === owner && capture.text === mesText ? capture.worldContext : {};
     const narrative = castNarrative(replyText);
     const addedNarrative = previousText === undefined ? narrative : narrative.slice(castNarrative(assistantStoryText(previousText)).length);
     const slow = !force && worldContext.preSendPace?.paceSignal === 'slow';
@@ -356,25 +357,26 @@ export function createSubApiCastExtractor({
       return { status: 'cached', floorIndex: targetFloorIndex };
     }
 
-    if (!force && activeJob && activeJob.chatId === chatId && activeJob.floorIndex === targetFloorIndex && activeJob.swipeId === targetSwipeId && activeJob.text === mesText) {
+    if (!force && activeJob?.floorIndex === targetFloorIndex && !floorTicketReason(activeJob.ticket, ctx)) {
       return activeJob.promise;
     }
 
     cancelActive();
     const serial = ++jobSerial;
     const abortController = new AbortController();
-    const swMapKey = swipeKey(chatId, targetFloorIndex, targetSwipeId);
-    const targetStillActive = () => {
-      const live = getContext?.() || {};
-      const msg = live.chat?.[targetFloorIndex];
-      return currentChatKeyFromContext(live) === chatId && msg === targetMsg && visibleAssistant(msg) &&
-        currentSwipeIdOf(msg) === targetSwipeId && floorContent(msg) === mesText;
-    };
+    const swMapKey = swipeKey(ctx, targetFloorIndex, targetSwipeId);
+    let ticket = captureFloorTicket(ctx, targetFloorIndex, {sequence:serial});
+    const targetProblem = () => floorTicketReason(ticket, getContext?.() || {}, {sequence:jobSerial}) ||
+      (abortController.signal.aborted ? '请求已取消' : !visibleAssistant(targetMsg) ? '目标楼层已隐藏' : '');
+    function checkTarget() {
+      const reason = targetProblem();
+      if (reason) throw new Error(reason);
+    }
 
     const runPromise = Promise.resolve().then(async () => {
       try {
         if (!quiet) await refreshBeforeExtract();
-        if (abortController.signal.aborted) return { status: 'aborted' };
+        checkTarget();
 
         let castState = tracker?.getState?.() || {};
         if (!quiet && targetFloorIndex < chat.length - 1 && typeof tracker?.resolveSceneForChat === 'function') {
@@ -412,7 +414,7 @@ export function createSubApiCastExtractor({
         if (!userInStory && Array.isArray(cardInfo.anchoredCharacters)) {
           cardInfo.anchoredCharacters = cardInfo.anchoredCharacters.filter(ac => !ac?.isPlayerPersona);
         }
-        if (abortController.signal.aborted) return { status: 'aborted' };
+        checkTarget();
 
         // Exclude current targetFloorIndex so Re-roll/Swipe never reads a discarded draft as previous baseline
         const continuationRows = parseLatestCastFromText(assistantStoryText(previousText));
@@ -425,7 +427,7 @@ export function createSubApiCastExtractor({
           const priorScene = await tracker.resolveSceneForChat(prior);
           before = priorScene?.castCivilTime || priorScene;
         }
-        if (abortController.signal.aborted || !targetStillActive()) return { status:'stale_floor' };
+        checkTarget();
         const trigger = force ? 'manual' : offstageTrigger({
           assessment, interval:settings.castOffstageInterval, tracked:castState.characters,
           previousRows, anchors:cardInfo.anchoredCharacters,
@@ -441,26 +443,24 @@ export function createSubApiCastExtractor({
             chat, floorIndex:targetFloorIndex, worldContext, castState, anchors:cardInfo.anchoredCharacters,
             catalog,data,signal:abortController.signal,
           });
-          if (abortController.signal.aborted || !targetStillActive()) return { status:'stale_floor' };
+          checkTarget();
           const messages = buildCastExtractionMessages({ settings, replyText, castState, cardInfo, previousRows, extraSlots });
           const slot = resolveSubApiSlotConfig(settings, 'postReplyCast', ctx);
           const res = await sendSubApiRequest({
             context:getContext, config:slot.config, apiKey:slot.apiKey, messages, requireEndMarker:false,
             fetcher, customSender:senderOverride || customSender, signal:abortController.signal,
           });
-          if (abortController.signal.aborted || serial !== jobSerial) return { status:'aborted' };
+          checkTarget();
           rows = await verifyPostReplyPositions(parseSubApiCastReply(res.text),{
             catalog,data,known,previousRows,anchors:cardInfo.anchoredCharacters,signal:abortController.signal,
           });
-          if (abortController.signal.aborted || serial !== jobSerial) return {status:'aborted'};
+          checkTarget();
         }
 
         // Verify target floor & swipe still match and were not deleted/regenerated/swiped while awaiting Sub-API
         const liveCtx = getContext?.() || {};
         const liveMsg = liveCtx?.chat?.[targetFloorIndex];
-        if (!targetStillActive()) {
-          return { status: 'stale_floor' };
-        }
+        checkTarget();
 
         // Section 12 MVU-style floor writeback: write <ljworld_cast> with internal objective note directly to floor & swipe tail
         const formatted = formatFloorCastTagBlock(rows, { includeInternalNote: true });
@@ -477,12 +477,16 @@ export function createSubApiCastExtractor({
           const previousLength = swipes?.length, extra = liveMsg.extra, previousDisplay = extra?.display_text;
           upsertFloorMessageCastTag(liveMsg, tagBlock);
           const written = liveMsg[field], writtenSwipe = swipes?.[targetSwipeId], writtenDisplay = extra?.display_text;
-          if (activeJob?.serial === serial) activeJob.text = written;
+          const unwrittenTicket = ticket;
+          ticket = captureFloorTicket(liveCtx, targetFloorIndex, {sequence:serial});
+          activeJob.ticket = ticket;
           updatedSig = computeAssistantFloorSignature(liveMsg) || floorSig;
           const save = liveCtx.saveChatConditional || liveCtx.saveChat || liveCtx.saveChatDebounced;
           try {
             await save?.call(liveCtx);
           } catch (error) {
+            checkTarget();
+            ticket = activeJob.ticket = unwrittenTicket;
             if (currentSwipeIdOf(liveMsg) === targetSwipeId) {
               if (liveMsg[field] === written) liveMsg[field] = original;
               if (extra && extra.display_text === writtenDisplay && typeof previousDisplay === 'string') extra.display_text = previousDisplay;
@@ -493,27 +497,31 @@ export function createSubApiCastExtractor({
             }
             throw error;
           }
-          const current = getContext?.() || {};
-          if (abortController.signal.aborted || serial !== jobSerial ||
-              currentChatKeyFromContext(current) !== chatId || current.chat?.[targetFloorIndex] !== liveMsg ||
-              currentSwipeIdOf(liveMsg) !== targetSwipeId || liveMsg[field] !== written) return { status: 'stale_floor' };
-          if (capture?.chatId === chatId && capture.text === mesText) capture.text = written;
+          checkTarget();
+          if (capture?.chatId === chatId && capture.owner === owner && capture.text === mesText) capture.text = written;
           try { liveCtx.updateMessageBlock?.(targetFloorIndex, liveMsg, { rerenderMessage: true }); } catch {}
         }
 
         pendingSwipeMap.delete(swMapKey);
-        await tracker?.recordSubApiFloorCast?.(targetFloorIndex, rows, { chatId, floorSig: updatedSig });
+        await tracker?.recordSubApiFloorCast?.(targetFloorIndex, rows, { chatId, floorSig: updatedSig, isCurrent:() => !targetProblem() });
+        checkTarget();
         onSwipeStateChange?.();
 
         const outcome = { status: 'updated', trigger: trigger || 'local', chatId, floorIndex: targetFloorIndex, swipeId: targetSwipeId, floorSig: updatedSig, rows, tagBlock };
         lastResult = outcome;
         return outcome;
       } catch (err) {
-        if (err?.name === 'AbortError' || abortController.signal.aborted) {
-          return { status: 'aborted' };
+        const reason = targetProblem();
+        if (reason) {
+          onDiagnostic?.({chatId,owner:ticket.owner,code:'stale_ticket',message:reason});
+          return {status:abortController.signal.aborted || serial !== jobSerial ? 'aborted' : 'stale_floor',reason};
         }
+        if (err?.name === 'AbortError') return {status:'aborted'};
+        const errorCode = reasoningErrorCode(err);
+        if (errorCode) onDiagnostic?.({chatId,owner:ticket.owner,code:errorCode,message:err.message});
         const fallbackOutcome = {
           status: 'fallback',
+          ...(errorCode ? {errorCode} : {}),
           chatId,
           floorIndex: targetFloorIndex,
           error: String(err?.message || err),
@@ -528,7 +536,7 @@ export function createSubApiCastExtractor({
       }
     });
 
-    activeJob = { serial, chatId, floorIndex: targetFloorIndex, swipeId: targetSwipeId, floorSig, text: mesText, abortController, promise: runPromise };
+    activeJob = {serial,ticket,floorIndex:targetFloorIndex,abortController,promise:runPromise};
     return runPromise;
   }
 
@@ -541,13 +549,12 @@ export function createSubApiCastExtractor({
     const ctx = getContext?.() || {};
     const msg = ctx?.chat?.[floorIndex];
     if (!visibleAssistant(msg)) return { status: 'no_assistant_floor' };
-    const chatId = currentChatKeyFromContext(ctx);
+    const chatId = currentChatKey(ctx);
     const sw = currentSwipeIdOf(msg);
-    const key = swipeKey(chatId, floorIndex, sw);
+    const key = swipeKey(ctx, floorIndex, sw);
     if (pendingSwipeMap.get(key)?.status === 'generating' &&
-        activeJob?.chatId === chatId && activeJob.floorIndex === floorIndex &&
-        activeJob.swipeId === sw && activeJob.text === floorContent(msg)) return activeJob.promise;
-    const attempt = { status: 'generating', chatId, floorIndex, swipeId: sw };
+        activeJob?.floorIndex === floorIndex && !floorTicketReason(activeJob.ticket, ctx)) return activeJob.promise;
+    const attempt = {status:'generating',chatId,floorIndex,swipeId:sw,row:new WeakRef(msg),owner:captureFloorTicket(ctx,-1).owner};
     pendingSwipeMap.set(key, attempt);
     onSwipeStateChange?.();
     try {
@@ -571,10 +578,17 @@ export function createSubApiCastExtractor({
     if (meta?.requestType === 'quiet' || meta?.requestType === 'impersonate') return Promise.resolve({ status: 'skipped_type' });
 
     const ctx = getContext?.() || {};
-    const chatId = currentChatKeyFromContext(ctx);
+    const chatId = currentChatKey(ctx);
     const target = meta.replyTarget;
     const floorIndex = target?.floorIndex;
     const msg = ctx.chat?.[floorIndex];
+    if (target?.ticket) {
+      const reason = floorTicketReason(target.ticket,ctx);
+      if (reason) {
+        onDiagnostic?.({chatId:target.ticket.chatId,owner:target.ticket.owner,code:'stale_ticket',message:reason});
+        return Promise.resolve({status:'no_landed_reply',reason});
+      }
+    }
     if (!Number.isInteger(floorIndex) || !visibleAssistant(msg) || chatId !== target.chatId ||
         currentSwipeIdOf(msg) !== target.swipeId || floorContent(msg) !== target.text ||
         !castNarrative(assistantStoryText(target.text))) return Promise.resolve({ status:'no_landed_reply' });
@@ -587,7 +601,7 @@ export function createSubApiCastExtractor({
     if (meta.worldContext) {
       let branches = worldByMessage.get(msg);
       if (!branches) { branches = new Map(); worldByMessage.set(msg, branches); }
-      branches.set(target.swipeId, {chatId,text:target.text,worldContext:meta.worldContext});
+      branches.set(target.swipeId, {chatId,owner:captureFloorTicket(ctx,-1).owner,text:target.text,worldContext:meta.worldContext});
     } else worldByMessage.get(msg)?.delete(target.swipeId);
 
     // A newly swiped or regenerated branch remains pending until the user selects it for positioning.
@@ -602,7 +616,7 @@ export function createSubApiCastExtractor({
       }
       cancelActive();
       const sw = currentSwipeIdOf(msg);
-      pendingSwipeMap.set(swipeKey(chatId, floorIndex, sw), { status: 'pending', chatId, floorIndex, swipeId: sw });
+      pendingSwipeMap.set(swipeKey(ctx, floorIndex, sw), {status:'pending',chatId,floorIndex,swipeId:sw,row:new WeakRef(msg),owner:captureFloorTicket(ctx,-1).owner});
       onSwipeStateChange?.();
       return Promise.resolve({ status: 'pending_swipe_confirm', chatId, floorIndex, swipeId: sw });
     }
@@ -651,11 +665,13 @@ export function createPreSendFastSemanticController({
   tracker,
   fetcher = globalThis.fetch,
   customSender = null,
+  onDiagnostic = null,
 } = {}) {
   let barEl = null;
   let activeRun = null;
   let lastRunDiagnostics = null;
   // LJ59-SEMANTIC-SEND: only confirmed user input can open the network path.
+  let runSerial = 0;
   const sameSentenceCache = new Map();
   let cacheWorld;
   function rememberSentence(key, result) {
@@ -721,14 +737,14 @@ export function createPreSendFastSemanticController({
     if (barEl) barEl.hidden = true;
   }
 
-  function skipCurrent(reason = 'skipped') {
+  function skipCurrent(status = 'skipped', reason = '') {
     if (!activeRun) return false;
     const run = activeRun;
     activeRun = null;
     hideStatusBar();
     if (run.timer) clearTimeout(run.timer);
     try { run.abortController.abort(new DOMException('Fast semantic skipped', 'AbortError')); } catch {}
-    run.settle({ status: reason });
+    run.settle(reason ? {status,reason} : {status});
     return true;
   }
 
@@ -767,9 +783,10 @@ export function createPreSendFastSemanticController({
       return { status: 'skipped_type' };
     }
 
+    if (activeRun) skipCurrent('superseded');
+    const sequence = ++runSerial;
     const userIdx = findTargetUserIndex(chat, requestType);
     if (userIdx < 0) return { status: 'no_user_turn' };
-    if (!retry && activeRun) skipCurrent('superseded');
     if (!hasEstablishedTimeLoc(chat, userIdx)) {
       const status = 'awaiting_first_time_loc';
       lastRunDiagnostics = {applied:false,status,latencyMs:0};
@@ -809,6 +826,9 @@ export function createPreSendFastSemanticController({
 
     // Reuse cached fast-semantic resolution on Swipe / Regenerate of the exact same user input sentence!
     const ctx = getContext?.() || {};
+    const detachedChat = ctx.chat?.[userIdx] ? undefined : chat;
+    const ticket = capturePreSendFloorTicket(ctx,userIdx,{chat:detachedChat,sequence});
+    const targetProblem = () => floorTicketReason(ticket,getContext?.() || {},{chat:detachedChat,sequence:runSerial});
     let slotResolved;
     try { slotResolved = resolveSubApiSlotConfig(settings, 'fuzzyTimePlace', ctx); }
     catch (err) {
@@ -822,7 +842,7 @@ export function createPreSendFastSemanticController({
     }
     const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar});
     const sliceMode = sliceModeOf(settings);
-    const cacheKey = JSON.stringify([currentChatKeyFromContext(ctx), userIdx, slotResolved.binding, originalUserText, mapPlaceId, sliceMode, freeCalendar, engine?.data?.boardId, floors]);
+    const cacheKey = JSON.stringify([ticket.chatId,ticket.owner, userIdx, slotResolved.binding, originalUserText, mapPlaceId, sliceMode, freeCalendar, engine?.data?.boardId, floors]);
     if (retry) {
       const c = sameSentenceCache.get(cacheKey);
       const changedYear = c && Object.hasOwn(c.record.sceneHint,'dateYear') && calibrateSemanticClock(c.record.resolvedTime,
@@ -859,6 +879,7 @@ export function createPreSendFastSemanticController({
     }, timeoutMs);
 
     activeRun = {
+      targetProblem,
       abortController,
       timer,
       settle: settleRace,
@@ -870,7 +891,7 @@ export function createPreSendFastSemanticController({
       try {
         const catalog = getCatalog?.() || null;
         const state = tracker?.getState?.() || {};
-        const chatId = currentChatKeyFromContext(ctx);
+        const chatId = currentChatKey(ctx);
         const castState = state.chatId && state.chatId !== chatId ? {} : state;
         const userText = [visibleWithoutGeo,progressionInput].filter(Boolean).join('\n');
         const cast = semanticCastFacts({settings,state:castState,input:userText,recent:floors.texts});
@@ -884,7 +905,7 @@ export function createPreSendFastSemanticController({
         const candidates = spaceRows.concat(cast.places.map(place => ({
           segments:splitHierarchySegments(place.path),placeId:place.entity?.id,storyName:place.storyName,
         })));
-        if (abortController.signal.aborted) return { status: 'aborted' };
+        if (abortController.signal.aborted || targetProblem()) return {status:'aborted'};
 
         const messages = buildPreSendMessages({settings,freeCalendar,originalInput:semanticUserText,progressionInput,
             castState,floors,castNotes:cast.text,world:{...world,setting,space}});
@@ -896,7 +917,7 @@ export function createPreSendFastSemanticController({
           signal: abortController.signal,
         });
 
-        if (abortController.signal.aborted) return { status: 'aborted' };
+        if (abortController.signal.aborted || targetProblem()) return {status:'aborted'};
 
         const parsed = parseFastSemanticReply(apiRes.text);
         if (!parsed.ok) {
@@ -912,7 +933,7 @@ export function createPreSendFastSemanticController({
         const resolvedPlaceId = hit?.id || '';
         const resolvedPlacePath = hit?.path || '';
 
-        if (abortController.signal.aborted) return { status: 'aborted' };
+        if (abortController.signal.aborted || targetProblem()) return {status:'aborted'};
         const semanticLines = [];
         if (resolvedTime) semanticLines.push(`Time：${resolvedTime}`);
         if (resolvedWeather) semanticLines.push(`Weather：${resolvedWeather}`);
@@ -934,12 +955,20 @@ export function createPreSendFastSemanticController({
       } catch (err) {
         if (err?.name === 'TimeoutError') return { status: 'timeout' };
         if (err?.name === 'AbortError') return { status: 'aborted' };
-        return { status: 'error', error: String(err?.message || err) };
+        const errorCode = reasoningErrorCode(err);
+        return {status:'error',error:String(err?.message || err),...(errorCode ? {errorCode} : {})};
       }
     })();
 
     try {
-      const outcome = await Promise.race([racePromise, taskPromise]);
+      let outcome = await Promise.race([racePromise, taskPromise]);
+      const reason = outcome.reason && outcome.status === 'stale_floor' ? outcome.reason : targetProblem();
+      if (reason) {
+        onDiagnostic?.({chatId:ticket.chatId,owner:ticket.owner,code:'stale_ticket',message:reason});
+        outcome = {status:outcome.status === 'superseded' ? 'superseded' : 'stale_floor',reason};
+      } else if (outcome.errorCode) {
+        onDiagnostic?.({chatId:ticket.chatId,owner:ticket.owner,code:outcome.errorCode,message:outcome.error});
+      }
       const latencyMs = Math.max(1, Date.now() - startedAt);
       const finalOutcome = outcome?.diagnostics
         ? outcome
@@ -950,12 +979,13 @@ export function createPreSendFastSemanticController({
               applied: false,
               status: outcome?.status || 'passthrough',
               latencyMs,
-              ...(outcome?.error ? { error: outcome.error } : {}),
+              ...(outcome?.error ? {error:outcome.error,errorCode:outcome.errorCode} : {}),
+              ...(reason ? {reason} : {}),
             },
           };
       if (!attemptedRequest && ['error','timeout'].includes(outcome.status)) Object.assign(finalOutcome,view());
-      if (mapPlaceId) finalOutcome.mapPlaceId = mapPlaceId;
-      if (outcome?.status !== 'superseded') lastRunDiagnostics = finalOutcome.diagnostics;
+      if (!reason && mapPlaceId) finalOutcome.mapPlaceId = mapPlaceId;
+      if (!reason && outcome?.status !== 'superseded') lastRunDiagnostics = finalOutcome.diagnostics;
       return finalOutcome;
     } finally {
       clearTimeout(timer);
@@ -979,6 +1009,10 @@ export function createPreSendFastSemanticController({
   return {
     runPreSend,
     skipCurrent: () => skipCurrent('skipped'),
+    cancelIfTargetChanged() {
+      const reason = activeRun?.targetProblem();
+      if (reason) skipCurrent('stale_floor',reason);
+    },
     isRunning: () => Boolean(activeRun),
     getStatusBar: () => barEl,
     getLastDiagnostics: () => lastRunDiagnostics,

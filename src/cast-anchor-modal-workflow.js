@@ -1,3 +1,4 @@
+import {watchCreativeRequest} from './sub-api-task-diagnostics.js';
 import { anchorDraftId, readAnchorDraft, restoreAnchorDraft, saveAnchorDraft } from './cast-anchor-draft.js';
 import {cachedWorldbookCategories, UNCATEGORIZED} from './worldbook-categories.js';
 import { createAnchorBudgetSource } from './cast-anchor-request-budget.js';
@@ -52,12 +53,20 @@ export function cloneAnchor(c) {
 
 export function createAnchorWorkflow({
   modalState, dom, requests, document, getContext, getCatalog, getEngine, getActiveStagePlace,
-  inspectEnvironmentReadiness, fetcher, onSaved, keyStorage, currentSettings, resolvePlannerApi, setStatus,
+  inspectEnvironmentReadiness, fetcher, onSaved, onDiagnostic, keyStorage, currentSettings, resolvePlannerApi, setStatus,
   currentViewScrollKey, rememberScrolls, restoreScrolls, render, updateStreamingDomInPlace,
 }) {
   const draftDefaults = structuredClone(modalState);
   let contextSeq = 0;
-  let areaLoadSeq = 0;
+  let areaLoadSeq = 0, classificationSeq = 0, placementSeq = 0;
+  function ownsPanel() {
+    return !modalState.chatSignature || modalState.chatSignature === anchorDraftId(getContext?.());
+  }
+  function watchPlacement(ctrl) {
+    const sequence = ++placementSeq;
+    return watchCreativeRequest(getContext,{includeFloor:modalState.includeMainStory === true, sequence,
+      isCurrent:()=>requests.activeAbort === ctrl && placementSeq === sequence && ownsPanel(),report:onDiagnostic});
+  }
   let indexedCatalog, indexedData, indexedStages;
   let manualSearchSeq = 0;
 
@@ -266,7 +275,7 @@ export function createAnchorWorkflow({
   }
 
   async function persistAnchorsToPrimaryBook(nextAnchors, { showReceipt = false } = {}) {
-    if (modalState.busy || !nextAnchors.length) return;
+    if (modalState.busy || !nextAnchors.length || !ownsPanel()) return;
     const ctx = getContext?.() || {};
     const owner = anchorDraftId(ctx);
     modalState.busy = true;
@@ -274,8 +283,9 @@ export function createAnchorWorkflow({
     try {
       nextAnchors = await fillAnchorPlaceHints(nextAnchors, getCatalog?.(), getEngine?.()?.data);
       if (owner !== anchorDraftId(getContext?.())) return;
-      const result = await saveAnchorsToCharacterPrimaryWorldbook({ context: ctx, characterAnchors: nextAnchors, doc: document });
-      if (owner !== anchorDraftId(getContext?.())) return;
+      const result = await saveAnchorsToCharacterPrimaryWorldbook({ context: ctx, characterAnchors: nextAnchors, doc: document,
+        isCurrent:()=>owner === anchorDraftId(getContext?.()) && ownsPanel() });
+      if (!result || owner !== anchorDraftId(getContext?.())) return;
       savePanelCharacters(nextAnchors);
       modalState.bookContainsAnchors = true;
       modalState.primaryWorldbookLabel = result.bookName;
@@ -295,11 +305,13 @@ export function createAnchorWorkflow({
   }
 
   async function runAiQuickClassify({ forceRefresh = false } = {}) {
-    if (modalState.classifyingDir || !modalState.wbEntries.length) return;
+    if (modalState.classifyingDir || !modalState.wbEntries.length || !ownsPanel()) return;
     const api = resolvePlannerApi();
     if (!api) return;
     const activeEntries = modalState.wbEntries;
-    const owner = modalState.chatSignature;
+    const sequence = ++classificationSeq;
+    const guard = watchCreativeRequest(getContext,{sequence,report:onDiagnostic,
+      isCurrent:()=>sequence === classificationSeq && ownsPanel() && activeEntries === modalState.wbEntries});
     modalState.classifyingDir = true;
     setStatus('正在整理 '+activeEntries.length+' 条世界书目录…','info');
     render();
@@ -307,9 +319,9 @@ export function createAnchorWorkflow({
       const tags = await aiQuickClassifyWorldbookEntries({
         settings:currentSettings(), entries:activeEntries, context:getContext?.(),
         readBatchApi:anchorBatchConnection(api.binding,resolvePlannerApi,getContext,Boolean(requests.customSender)),
-        forceRefresh, storage:keyStorage(), fetcher, customSender:requests.customSender,
+        forceRefresh, isCurrent:guard.current, storage:keyStorage(), fetcher, customSender:requests.customSender,
       });
-      if (owner!==modalState.chatSignature || activeEntries!==modalState.wbEntries) return;
+      if (!guard.current()) return;
       modalState.aiQuickTags=tags;
       modalState.pickerState ||= {};
       if (!modalState.pickerState.sortChosen) modalState.pickerState.sort='groups';
@@ -317,10 +329,11 @@ export function createAnchorWorkflow({
       const kinds=new Set(tags.values()); kinds.delete(UNCATEGORIZED);
       setStatus('已整理 '+tags.size+' 条目录，'+kinds.size+' 个细类'+(unknown?'，另有 '+unknown+' 条未分类':'')+'。',unknown?'warn':'ok');
     } catch (err) {
-      if (owner===modalState.chatSignature && activeEntries===modalState.wbEntries) setStatus('目录分类未完成：'+(err.message||err),'error');
+      if (!guard.current()) return;
+      guard.reportError(err);
+      setStatus('目录分类未完成：'+(err.message||err),'error');
     } finally {
-      modalState.classifyingDir = false;
-      render();
+      if (sequence === classificationSeq) { modalState.classifyingDir = false; render(); }
     }
   }
 
@@ -351,6 +364,7 @@ export function createAnchorWorkflow({
   });
 
   async function runStep2AreaSuggest() {
+    if (!ownsPanel()) return;
     if (!modalState.scopedAreas.length) {
       setStatus('请先圈选至少 1 个活动行政区', 'warn');
       return;
@@ -363,6 +377,7 @@ export function createAnchorWorkflow({
     requests.activeAbort?.abort();
     const ctrl = new AbortController();
     requests.activeAbort = ctrl;
+    const guard = watchPlacement(ctrl);
     modalState.step2Phase = 'streaming';
     modalState.streamStats = { elapsedSec: 0, reasoningChars: 0, contentChars: 0, batchLabel: '', reasoningText: '', partialText: '', rawPartialText: '' };
     setStatus('', 'info');
@@ -377,9 +392,9 @@ export function createAnchorWorkflow({
         fetcher,
         customSender: requests.customSender,
         signal: ctrl.signal,
-        onProgress: updateStreamingDomInPlace,
+        onProgress: progress => { if (guard.current()) updateStreamingDomInPlace?.(progress); },
       });
-      if (ctrl.signal.aborted) return;
+      if (!guard.current() || ctrl.signal.aborted) return;
       modalState.lastAiTrace = {
         step: 2,
         reasoningText: res.reasoningText || modalState.streamStats.reasoningText || '',
@@ -410,7 +425,8 @@ export function createAnchorWorkflow({
       modalState.step2Phase = 'slots';
       render({ preserveScroll: false });
     } catch (err) {
-      if (ctrl.signal.aborted) return;
+      if (!guard.current() || ctrl.signal.aborted) return;
+      guard.reportError(err);
       modalState.lastAiTrace = {
         step: 2,
         reasoningText: err?.reasoningText || modalState.streamStats.reasoningText || '',
@@ -424,7 +440,14 @@ export function createAnchorWorkflow({
       setStatus(err.message || String(err), 'error');
       render({ preserveScroll: false });
     } finally {
-      if (requests.activeAbort === ctrl) requests.activeAbort = null;
+      if (requests.activeAbort === ctrl) {
+        if (!guard.current() && ownsPanel()) {
+          if (modalState.step2Phase === 'streaming') modalState.step2Phase = modalState.suggestedCharacters.length ? 'slots' : 'scope';
+          modalState.step3Streaming = false;
+          render({preserveScroll:true});
+        }
+        requests.activeAbort = null;
+      }
     }
   }
 
@@ -465,6 +488,7 @@ export function createAnchorWorkflow({
   }
 
   async function runStep3CandidatesPropose({ onlyMissing = false } = {}) {
+    if (!ownsPanel()) return;
     const input = candidateRequestInput(onlyMissing);
     if (!input.targetCharacters.length) return;
     if (!input.selectedAreas.length) {
@@ -490,6 +514,7 @@ export function createAnchorWorkflow({
     requests.activeAbort?.abort();
     const ctrl = new AbortController();
     requests.activeAbort = ctrl;
+    const guard = watchPlacement(ctrl);
     modalState.activeStep = 3;
     modalState.step3Streaming = true;
     modalState.streamStats = { elapsedSec: 0, reasoningChars: 0, contentChars: 0, batchLabel: '', reasoningText: '', partialText: '', rawPartialText: '' };
@@ -504,9 +529,9 @@ export function createAnchorWorkflow({
         fetcher,
         customSender: requests.customSender,
         signal: ctrl.signal,
-        onProgress: updateStreamingDomInPlace,
+        onProgress: progress => { if (guard.current()) updateStreamingDomInPlace?.(progress); },
       });
-      if (ctrl.signal.aborted) return;
+      if (!guard.current() || ctrl.signal.aborted) return;
       modalState.lastAiTrace = {
         step: 3,
         reasoningText: res.reasoningText || modalState.streamStats.reasoningText || '',
@@ -516,6 +541,7 @@ export function createAnchorWorkflow({
         truncated: Boolean(res.truncated),
         errorMsg: res.lastErrorMessage || '',
       };
+      if (res.lastErrorCode) guard.reportError({code:res.lastErrorCode,message:res.lastErrorMessage});
       const byStep2Key = new Map(modalState.suggestedCharacters.map(c => [foldSmartKey(c.name, { compactSpaces: true }) || c.name, c]));
       const incomingCands = (res.candidateSets || []).map(cand => {
         const s2 = byStep2Key.get(foldSmartKey(cand.name, { compactSpaces: true }) || cand.name);
@@ -564,7 +590,8 @@ export function createAnchorWorkflow({
       }
       render({ preserveScroll: false });
     } catch (err) {
-      if (ctrl.signal.aborted) return;
+      if (!guard.current() || ctrl.signal.aborted) return;
+      guard.reportError(err);
       modalState.lastAiTrace = {
         step: 3,
         reasoningText: err?.reasoningText || modalState.streamStats.reasoningText || '',
@@ -583,7 +610,14 @@ export function createAnchorWorkflow({
       setStatus(err.message || String(err), 'error');
       render({ preserveScroll: false });
     } finally {
-      if (requests.activeAbort === ctrl) requests.activeAbort = null;
+      if (requests.activeAbort === ctrl) {
+        if (!guard.current() && ownsPanel()) {
+          if (modalState.step2Phase === 'streaming') modalState.step2Phase = modalState.suggestedCharacters.length ? 'slots' : 'scope';
+          modalState.step3Streaming = false;
+          render({preserveScroll:true});
+        }
+        requests.activeAbort = null;
+      }
     }
   }
 

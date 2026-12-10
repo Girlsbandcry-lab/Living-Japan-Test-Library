@@ -1,12 +1,28 @@
 const emptyReply=()=>({content:'',reasoning:'',finishReason:''});
 const text=value=>typeof value==='string'?value:'';
 
+export function subApiTokenUsage(payload) {
+  const usage = payload?.usage || payload?.usageMetadata || {};
+  const reasoning = usage.completion_tokens_details?.reasoning_tokens ?? usage.output_tokens_details?.reasoning_tokens ??
+    usage.reasoning_tokens ?? usage.thoughtsTokenCount ?? payload?.reasoningTokens;
+  const completion = usage.completion_tokens ?? usage.output_tokens ?? usage.candidatesTokenCount ?? payload?.completionTokens;
+  return {
+    ...(Number.isFinite(reasoning) && reasoning > 0 ? {reasoningTokens:reasoning} : {}),
+    ...(Number.isFinite(completion) && completion > 0 ? {completionTokens:completion} : {}),
+  };
+}
+
 function upstreamError(value,status) {
   if(!value || typeof value!=='object')return null;
   if(!value.error && value.type!=='error' && value.type!=='response.failed' && value.status!=='failed' && !value.error_code)return null;
   const detail=text(value.error?.message) || text(value.error) || text(value.response?.error?.message) ||
     text(value.error_msg) || text(value.message) || (status?'HTTP '+status:'上游返回失败状态');
-  return new Error('副接口请求失败：'+detail);
+  const err = new Error('副接口请求失败：'+detail);
+  const info = value.error || value.response?.error;
+  err.status = status || info?.status;
+  err.param = info?.param;
+  err.code = info?.code || value.error_code;
+  return err;
 }
 function contentParts(parts,result) {
   for(const part of parts || []) {
@@ -50,7 +66,7 @@ export function parseSubApiProtocolReply(format,payload) {
     result.reasoning ||= text(payload.reasoning_content) || text(payload.reasoning);
     result.finishReason=text(payload.stop_reason) || text(payload.finishReason) || text(payload.promptFeedback?.blockReason);
   }
-  return result;
+  return Object.assign(result,subApiTokenUsage(payload));
 }
 
 const partState=new WeakMap();
@@ -64,6 +80,7 @@ function append(acc,delta) {
   acc.content+=delta.content;
   acc.reasoning+=delta.reasoning;
   if(delta.finishReason)acc.finishReason=delta.finishReason;
+  Object.assign(acc,subApiTokenUsage(delta));
 }
 
 export function applySubApiProtocolEvent(format,event,acc=emptyReply()) {
@@ -71,6 +88,7 @@ export function applySubApiProtocolEvent(format,event,acc=emptyReply()) {
   const value=Object.hasOwn(event,'data')?event.data:event;
   if(!value || typeof value!=='object')return acc;
   const kind=value.type || event.event;
+  Object.assign(acc,subApiTokenUsage(value.response || value.message || value));
   const error=upstreamError(value);
   if(error)throw error;
   if(kind==='error')throw new Error(text(value.message) || '副接口返回了错误事件。');
@@ -105,7 +123,11 @@ function replyFromBody(format,raw,response) {
   if(trimmed.startsWith('{') || trimmed.startsWith('[')) {
     try {payload=JSON.parse(trimmed);} catch {throw new Error('副接口返回了不完整的 JSON。');}
   }
-  if(response.ok===false)throw upstreamError(payload,response.status) || new Error('副接口请求失败（HTTP '+response.status+'）');
+  if(response.ok===false) {
+    const error = upstreamError(payload,response.status) || new Error('副接口请求失败（HTTP '+response.status+'）');
+    error.status = response.status;
+    throw error;
+  }
   if(Array.isArray(payload)){
     const acc=emptyReply();
     for(const piece of payload)append(acc,parseSubApiProtocolReply(format,piece));

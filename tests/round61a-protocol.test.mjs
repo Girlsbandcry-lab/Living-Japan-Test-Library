@@ -6,11 +6,11 @@ import {
 } from '../src/sub-api-protocol.js';
 
 const fixture={url:'https://gateway.invalid/tenant/v2?sig=x%2Fy%2Bz',model:'sample',apiKey:'fixture-key',maxTokens:64000,sendTemperature:true,temperature:.75,
-  stream:true,messages:[{role:'system',content:'场景'},{role:'user',content:'写一行'},{role:'assistant',content:'好的。'}]};
+  stream:true,reasoningEffort:'low',messages:[{role:'system',content:'场景'},{role:'user',content:'写一行'},{role:'assistant',content:'好的。'}]};
 const formats=SUB_API_PROTOCOL_FORMATS;
 const generate=(format,more={})=>buildSubApiProtocolRequest({...fixture,format,...more});
 
-test('四种协议按原路径、鉴权和角色组包，保留64000/131072额度及默认低思考，温度可停发',()=>{
+test('四种协议按原路径、鉴权和角色组包，保留64000/131072额度及显式低思考，温度可停发',()=>{
   const cloned=structuredClone(fixture);
   const [chat,responses,claude,gemini]=formats.map(key=>generate(key));
   assert.equal(chat.url,'https://gateway.invalid/tenant/v2/chat/completions?sig=x%2Fy%2Bz');
@@ -21,7 +21,7 @@ test('四种协议按原路径、鉴权和角色组包，保留64000/131072额�
   assert.equal(responses.url,'https://gateway.invalid/tenant/v2/responses?sig=x%2Fy%2Bz');
   assert.equal(responses.headers.Authorization,'Bearer fixture-key');
   assert.deepEqual(responses.body.input,fixture.messages.slice(1));assert.equal(responses.body.instructions,'场景');
-  assert.deepEqual(responses.body.reasoning,{effort:'low',summary:'auto'});
+  assert.deepEqual(responses.body.reasoning,{effort:'low'});
   assert.equal(responses.body.max_output_tokens,64000);
   assert.equal(claude.headers['x-api-key'],'fixture-key');assert.ok(claude.headers['anthropic-version']);
   assert.equal(claude.url,'https://gateway.invalid/tenant/v2/messages?sig=x%2Fy%2Bz');
@@ -43,7 +43,7 @@ test('四种协议按原路径、鉴权和角色组包，保留64000/131072额�
     assert.ok(!Object.hasOwn(absent,'reasoning_effort') && !Object.hasOwn(absent,'reasoning') && !Object.hasOwn(absent,'thinking')
       && !Object.hasOwn(absent,'output_config') && !Object.hasOwn(absent.generationConfig || {},'thinkingConfig'));
   }
-  assert.equal(generate('gemini_interactions',{model:'gemini-3-flash-preview',reasoningEffort:'medium'}).body.generationConfig.thinkingConfig.thinkingLevel,'MEDIUM');
+  assert.equal(generate('gemini_interactions',{model:'gemini-3-flash-preview',reasoningEffort:'medium'}).body.generationConfig.thinkingConfig.thinkingLevel,'LOW');
   assert.deepEqual(fixture,cloned);
 });
 

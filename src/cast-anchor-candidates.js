@@ -434,6 +434,7 @@ export async function proposeCharacterAnchorCandidates({
   if (!combinedCandidates.length) {
     const baseMsg = lastBatchError?.message || '副接口未返回有效的候选据点，可展开查看模型思考与原始回复后点「原地重试」。';
     const err = new Error(baseMsg);
+    err.code = lastBatchError?.code;
     err.reasoningText = reasoningReplies.join('\n\n---\n\n');
     err.rawText = rawReplies.join('\n\n---\n\n');
     err.partialText = err.rawText;
@@ -445,6 +446,7 @@ export async function proposeCharacterAnchorCandidates({
     missingCharacterNames,
     truncated: anyTruncated || missingCharacterNames.length > 0,
     lastErrorMessage: lastBatchError?.message || '',
+    lastErrorCode: lastBatchError?.code,
     reasoningText: reasoningReplies.join('\n\n---\n\n'),
     rawText: rawReplies.join('\n\n---\n\n'),
     directoryStats: {

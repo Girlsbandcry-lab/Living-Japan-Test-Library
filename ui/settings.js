@@ -4,7 +4,7 @@ import {pickSemanticWorldSetting} from './semantic-world-setting-choice.js';
 import {frameEditorHtml, pickFrameBlocks} from './sub-api-frame-picker.js';
 import { restoreSubApiLocalFields, saveSubApiLocalFields, splitSubApiLocalFields } from '../src/sub-api-options-local.js';
 import { describeSubApiPreset } from '../src/sub-api-config.js';
-import { presetEditorHtml, validatePresetEditor } from './sub-api-preset-editor.js';
+import { effortOptions, presetEditorHtml, validatePresetEditor } from './sub-api-preset-editor.js';
 import { subApiProfileInventory, validSubApiBinding, UNBOUND_SUB_API_LABEL } from '../src/sub-api-bindings.js';
 import { BUILTIN_WRAPPER_SET, resolveActiveWrapper, resolveWrapperChoices } from '../src/wrapper-modes.js';
 import { clampPlaceCount, expansionCountLimits, normalizePlaceExpansion } from '../src/place-expansion-options.js';
@@ -607,10 +607,18 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       .filter(([slotKey]) => bindings[slotKey] === targetRef)
       .map(([, , shortName]) => shortName);
 
+    function taskEffortControl(slot, label) {
+      const preset = presets.find(item => bindings[slot] === 'custom:' + item.id);
+      const effort = value.subApiTaskReasoning?.[slot] ?? preset?.reasoningEffort ?? 'default';
+      const fast = slot === 'fuzzyTimePlace' || slot === 'postReplyCast';
+      const hint = fast ? '发前校准与回复后定位建议选关或低。' : '本任务的思考强度';
+      return '<label class="lj-task-effort" title="'+hint+'"><span>思考</span><select data-subapi-task-effort="'+slot+'" aria-label="'+esc(label)+'思考强度">'+
+        effortOptions.map(([key,name])=>'<option value="'+key+'"'+(key===effort?' selected':'')+'>'+name+'</option>').join('')+'</select></label>';
+    }
     const slotRowsHtml = activeSlots.length
       ? activeSlots.map(([slotKey, label]) => renderRichRow(
           esc(label),
-          `<select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="${slotKey}" aria-label="${esc(label)}">${buildSubApiBindingOptionsHtml(value, bindings[slotKey])}</select>`
+          `<div class="lj-fuzzy-sub-controls lj-task-binding"><select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="${slotKey}" aria-label="${esc(label)}">${buildSubApiBindingOptionsHtml(value, bindings[slotKey])}</select>${taskEffortControl(slotKey,label)}</div>`
         )).join('')
       : `<div class="lj-subapi-idle-note">当前未开启需要调用副接口的功能（未启用功能的接口分配行已自动收起；下方预设抽屉仍可随时新建备用）</div>`;
 
@@ -1931,6 +1939,17 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       catch (error) { message(error.message, 'error'); }
       return;
     }
+    if (input.matches('select[data-subapi-task-effort]')) {
+      const slot = input.dataset.subapiTaskEffort, effort = input.value;
+      try {
+        await saving(async () => {
+          const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
+          next.subApiTaskReasoning = {...next.subApiTaskReasoning,[slot]:effort};
+          await session.runtime.saveSettings(next);
+        }, '本任务的思考强度已保存');
+      } catch (error) { message(error.message,'error'); }
+      return;
+    }
     if (input.matches('select[data-subapi-slot]')) {
       const slotKey = input.dataset.subapiSlot;
       const val = input.value;
@@ -2386,7 +2405,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     worldSettingScope(), semanticWorldChoice(store.read(), worldSettingScope()),
     s.preSendFastSemanticTimeoutSec,
     s.subApiPresets,
-    s.subApiBindings,
+    s.subApiBindings, s.subApiTaskReasoning,
     s.taskSystemPrompts,
     s.subApiPersona, s.subApiPersonaEnabled,
     interfaceMode(ui),

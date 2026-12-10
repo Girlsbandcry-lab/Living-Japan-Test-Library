@@ -45,7 +45,7 @@ test('四槽按预设选择主 API、宿主指名连接或自填线路，结果�
   assert.equal(sent[0].payload.max_tokens,96000);
   assert.ok(!Object.hasOwn(sent[0].payload,'temperature'));
   assert.equal(sent[1].id,'named');assert.equal(sent[1].limit,88000);assert.equal(sent[1].options.stream,false);
-  assert.deepEqual(JSON.parse(sent[1].override.custom_include_body),{reasoning_effort:'medium',service_tier:'flex'});
+  assert.deepEqual(JSON.parse(sent[1].override.custom_include_body),{reasoning_effort:'low',service_tier:'flex'});
   assert.deepEqual(JSON.parse(sent[1].override.custom_exclude_body),['temperature']);
   assert.equal(sent[2].url,'https://invalid.test/exact');
   assert.equal(sent[2].body.max_tokens ?? sent[2].body.max_completion_tokens,99000);

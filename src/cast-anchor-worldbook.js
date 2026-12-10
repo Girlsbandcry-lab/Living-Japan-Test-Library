@@ -188,7 +188,7 @@ function upsertTopAnchorEntryInBookData(bookData, contentText) {
  */
 export async function saveAnchorsToCharacterPrimaryWorldbook({
   context,
-  characterAnchors = [],
+  characterAnchors = [], isCurrent = () => true,
   doc = globalThis.document,
 } = {}) {
   const ctx = (typeof context === 'function' ? context() : context) || {};
@@ -224,6 +224,7 @@ export async function saveAnchorsToCharacterPrimaryWorldbook({
     throw new Error('未找到当前聊天的角色卡，无法绑定并写入角色主世界书。');
   }
 
+  if (!isCurrent()) return null;
   const forbiddenSharedNames = collectForbiddenSharedWorldbookNames(ctx, doc);
 
   const existingBookNames = new Set(
@@ -236,6 +237,8 @@ export async function saveAnchorsToCharacterPrimaryWorldbook({
   // in group chat, if members share a worldbook or we write to lead/matched member books without duplicating).
   const leadRef = targetCardRefs[0];
   let targetBookName = resolveCharacterPrimaryWorldbookName(leadRef.card);
+  const originalBook = targetBookName;
+  const sameBook = () => resolveCharacterPrimaryWorldbookName(leadRef.card) === originalBook;
   let createdNewBook = false;
   let loadedData = null;
 
@@ -256,6 +259,7 @@ export async function saveAnchorsToCharacterPrimaryWorldbook({
     }
   }
 
+  if (!isCurrent() || !sameBook()) return null;
   if (!targetBookName || isForbiddenBook) {
     const taken = new Set([...forbiddenSharedNames, ...existingBookNames, ...[...existingBookNames].map(s => s.toLowerCase())]);
     targetBookName = sanitizeBookNameForCharacter(leadRef.card?.name || leadRef.card?.data?.name || '角色', taken);
@@ -263,17 +267,22 @@ export async function saveAnchorsToCharacterPrimaryWorldbook({
     await saveCastWorldInfo(ctx, targetBookName, loadedData);
     createdNewBook = true;
 
+    if (!isCurrent() || !sameBook()) return null;
     leadRef.card.world = targetBookName;
     ((leadRef.card.data ||= {}).extensions ||= {}).world = targetBookName;
     if (typeof ctx.writeExtensionField === 'function') {
       await ctx.writeExtensionField(leadRef.chid, 'world', targetBookName);
     }
+    if (!isCurrent()) return null;
     syncBoundWorldDomIfActive(doc, Number(ctx.characterId) === Number(leadRef.chid), targetBookName);
   }
 
+  if (!isCurrent() || resolveCharacterPrimaryWorldbookName(leadRef.card) !== targetBookName) return null;
   const { data: updatedData, createdNewEntry, uid } = upsertTopAnchorEntryInBookData(loadedData, contentText);
   await saveCastWorldInfo(ctx, targetBookName, updatedData);
+  if (!isCurrent()) return null;
   try { await ctx.updateWorldInfoList?.(); } catch {}
+  if (!isCurrent()) return null;
   try { await ctx.reloadWorldInfoEditor?.(targetBookName); } catch {}
 
   return {

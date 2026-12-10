@@ -104,7 +104,39 @@ test('关发信前校准仍把本轮激活成品交给回复后专职，旧回�
   session.stop();
 });
 
-function testHost(mode,castSourceMode) {
+
+test('准备背景资料期间改楼，过期宏、场外步频与山雀均不会落进新分支',async()=>{
+  const started = Promise.withResolvers(), release = Promise.withResolvers(), notes = [];
+  const prepareUserData = async () => false;
+  prepareUserData.prepareRequest = async () => {started.resolve();await release.promise;return {directPlaceIds:[]};};
+  const target = testHost('light','sub_api',{onDiagnostic:e=>notes.push(e),prepareUserData});
+  const {emit,ctx,session,seen,macro} = target;
+  await session.start();
+  try {
+    await emit('GENERATION_AFTER_COMMANDS','normal',{},false);
+    ctx.chat.push({is_user:true,mes:'本轮原文'});
+    await emit('MESSAGE_SENT',ctx.chat.length-1);
+    const messages = [{role:'system',content:macro()}];
+    await emit('GENERATE_AFTER_DATA',{prompt:messages},false);
+    const final = emit('CHAT_COMPLETION_SETTINGS_READY',{messages});
+    await started.promise;
+    ctx.chat[1].mes='新的分支';
+    release.resolve();
+    await final;
+    assert.equal(messages[0].content,'');
+    ctx.chat.push({is_user:false,mes:'真实回复'});
+    await emit('MESSAGE_RECEIVED',2,'normal');
+    await emit('GENERATION_ENDED');
+    await new Promise(r=>setTimeout(r,5));
+    assert.equal(seen.meta.worldContext,null);
+    assert.equal(seen.meta.replyTarget,null);
+    assert.equal(session.runtime.getGuardKind(),'none');
+    assert.equal(notes.length,1);
+    assert.equal(notes[0].code,'stale_ticket');
+  } finally {session.stop();}
+});
+
+function testHost(mode,castSourceMode,overrides = {}) {
   const events=new Map(),types=['GENERATION_STARTED','GENERATION_AFTER_COMMANDS','MESSAGE_SENT','GENERATE_AFTER_DATA','CHAT_COMPLETION_SETTINGS_READY','MESSAGE_RECEIVED','GENERATION_ENDED'];
   const ctx={chatId:'sample',chat:[{is_user:true,mes:'玩家原话'}],eventTypes:Object.fromEntries(types.map(v=>[v,v])),mainApi:'openai',
     macros:{register(name,def){if(name==='livingjapan') macro=def.handler;},registry:{unregisterMacro(){}}},
@@ -115,7 +147,7 @@ function testHost(mode,castSourceMode) {
     runEngine:()=>({prompt:'背景',diagnostics:{},packageIds:[]})};
   const session=createSession({context:()=>ctx,store:{read:()=>({})},engine,
     preSendHook:async args=>{seen.calls.push(args);return {status:'no_change',preSendPace:{paceSignal:'slow',sliceMode:'three'},targetedStatus:{name:'春禾',location:'排练室',status:'不在书店'}};},
-    onChange:notice=>{if(notice.type==='generation-ended')seen.meta=notice.generationMeta;}});
+    onChange:notice=>{if(notice.type==='generation-ended')seen.meta=notice.generationMeta;},...overrides});
   const emit=(type,...args)=>events.get(type)?.(...args);
   async function book(rendered){
     const row={world:'人物',uid:1,comment:'设定',content:'template'};

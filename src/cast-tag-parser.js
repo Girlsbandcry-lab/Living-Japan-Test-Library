@@ -1,3 +1,5 @@
+import {stripEjsTemplates} from './sub-api-text.js';
+import {currentChatKey} from './sub-api-floor-ticket.js';
 import { editAssistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
 import { anchorDraftId, readAnchorDraft } from './cast-anchor-draft.js';
 // Phase 2 Step 1A: <ljworld_cast> 5th-channel parser, path resolver, per-floor snapshot tracker & native collapsible bubble formatter.
@@ -26,7 +28,7 @@ function stripRuleBlocks(text) {
 }
 
 export function extractCastBlocks(rawText) {
-  const cleaned = stripRuleBlocks(String(rawText ?? ''));
+  const cleaned = stripRuleBlocks(stripEjsTemplates(rawText));
   if (!/ljworld_cast/i.test(cleaned)) return [];
   const blocks = [];
   for (const match of cleaned.matchAll(RAW_CAST_BLOCK_RE)) {
@@ -39,8 +41,18 @@ export function extractCastBlocks(rawText) {
 
 export const CAST_TAG_INTERNAL_NOTE = '[后台自动附记（正文勿输出）：仅记录近期角色客观位置与动向，故事内人物不可跨空间知晓非同地点角色动态]';
 
+function cleanCastRows(rows) {
+  return (Array.isArray(rows) ? rows : []).filter(Boolean).map(row => {
+    const clean = {...row};
+    for (const field of ['name','rawPlace','placePath','rawPath','subSpace','remark','status']) {
+      if (typeof clean[field] === 'string') clean[field] = stripEjsTemplates(clean[field]);
+    }
+    return clean;
+  }).filter(row => String(row.name || '').trim());
+}
+
 export function formatFloorCastTagBlock(rows = [], { includeInternalNote = true } = {}) {
-  const validRows = (Array.isArray(rows) ? rows : []).filter(r => r && String(r.name || '').trim());
+  const validRows = cleanCastRows(rows);
   if (!validRows.length) return '';
   const bodyLines = [];
   if (includeInternalNote) {
@@ -62,8 +74,8 @@ export function formatFloorCastTagBlock(rows = [], { includeInternalNote = true 
 const REPLACE_CAST_TAG_RE = /\n?<ljworld_cast\b[^>]*>[\s\S]*?<\/ljworld_cast>/giu;
 
 export function upsertFloorMessageCastTag(msg, tagBlock) {
-  if (!msg || typeof msg !== 'object' || !String(tagBlock || '').trim()) return false;
-  const cleanBlock = String(tagBlock).trim();
+  const cleanBlock = stripEjsTemplates(tagBlock).trim();
+  if (!msg || typeof msg !== 'object' || !cleanBlock) return false;
   const applyToText = raw => {
     const base = editAssistantStoryText(raw, text => text.replace(REPLACE_CAST_TAG_RE, ''));
     if (Array.isArray(base)) {
@@ -92,7 +104,7 @@ export function upsertFloorMessageCastTag(msg, tagBlock) {
 }
 
 export function parseCastLines(blockBody) {
-  const text = String(blockBody ?? '').trim();
+  const text = stripEjsTemplates(blockBody).trim();
   if (!text) return [];
   const rows = [];
   const seenNames = new Set();
@@ -370,13 +382,18 @@ export async function resolveCurrentMainScene({ chat = [], engine, settings, cat
 
 const SUB_CAST_SNAPSHOT_STORAGE_ID = 'living_japan_sub_cast_snapshots_v1';
 
-export function computeAssistantFloorSignature(rawMsg) {
+export function computeAssistantFloorSignature(rawMsg, legacy = false) {
   if (!rawMsg || typeof rawMsg !== 'object') return '';
   const value = floorContent(rawMsg);
   const text = (typeof value === 'string' ? value : JSON.stringify(value)).trim();
   if (!text) return '';
   const swipePart = Number.isInteger(rawMsg.swipe_id) ? `sw${rawMsg.swipe_id}:` : '';
-  return `${swipePart}${text.length}:${text.slice(0, 96)}:${text.slice(-96)}`;
+  const previous = `${swipePart}${text.length}:${text.slice(0, 96)}:${text.slice(-96)}`;
+  if (legacy) return previous;
+  const full = typeof value === 'string' ? value : JSON.stringify(value);
+  let hash = 2166136261;
+  for (let i = 0; i < full.length; i++) hash = Math.imul(hash ^ full.charCodeAt(i), 16777619);
+  return `${previous}:${(hash >>> 0).toString(36)}`;
 }
 
 function readPersistedSubCastSnapshots() {
@@ -464,7 +481,8 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
           const sigMap = new Map();
           for (const [sig, rec] of Object.entries(sigsObj)) {
             if (Array.isArray(rec?.rows) && rec.rows.length) {
-              sigMap.set(sig, { rows: rec.rows, updatedAt: Number(rec.updatedAt) || 0 });
+              const rows = cleanCastRows(rec.rows);
+              if (rows.length) sigMap.set(sig, { rows, updatedAt: Number(rec.updatedAt) || 0 });
             }
           }
           if (sigMap.size) floorMap.set(fIdx, sigMap);
@@ -522,9 +540,6 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
   }
 
 
-  function currentChatKey(ctx) {
-    return String(ctx?.chatId || ctx?.getCurrentChatId?.() || ctx?.groupId || ctx?.characterId || 'default');
-  }
   function currentBookIdentity(ctx) {
     return JSON.stringify([currentChatKey(ctx), ctx.characterId, ctx.groupId, ctx.chatMetadata?.persona || ctx.userAvatar]);
   }
@@ -545,6 +560,12 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     return chatOverrides.get(chatKey);
   }
 
+  function snapshotScope(ctx, chatKey = currentChatKey(ctx)) {
+    if (ctx.groupId != null && ctx.groupId !== '') return JSON.stringify(['group',String(ctx.groupId),chatKey]);
+    const card = ctx.characters?.[ctx.characterId]?.avatar || ctx.characterId;
+    return card != null && card !== '' ? JSON.stringify(['character',String(card),chatKey]) : chatKey;
+  }
+
   function subSnapshotsFor(chatKey) {
     if (!subApiSnapshots.has(chatKey)) {
       subApiSnapshots.set(chatKey, new Map());
@@ -552,7 +573,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     return subApiSnapshots.get(chatKey);
   }
 
-  function pruneRolledBackOverrides(chatKey, ov, chat) {
+  function pruneRolledBackOverrides(scope, ov, chat) {
     if (Number.isInteger(ov.clearedThroughFloor) && ov.clearedThroughFloor >= chat.length) {
       ov.clearedThroughFloor = chat.length - 1;
       if (persistSubSnapshots) writePersistedCastOverrides(chatOverrides);
@@ -565,12 +586,12 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       if (rec.floorIndex >= 0) {
         const currentSig = computeAssistantFloorSignature(chat[rec.floorIndex]) ||
           String(chat[rec.floorIndex]?.mes ?? chat[rec.floorIndex]?.content ?? '').slice(0, 120);
-        if (rec.floorSig && currentSig !== rec.floorSig) {
+        if (rec.floorSig && currentSig !== rec.floorSig && computeAssistantFloorSignature(chat[rec.floorIndex],true) !== rec.floorSig) {
           ov.placeOverrides.delete(charKey);
         }
       }
     }
-    const floorMap = subApiSnapshots.get(chatKey);
+    const floorMap = subApiSnapshots.get(scope);
     if (floorMap?.size) {
       let pruned = false;
       for (const floorIdx of [...floorMap.keys()]) {
@@ -581,6 +602,16 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       }
       if (pruned && persistSubSnapshots) writePersistedSubCastSnapshots(subApiSnapshots);
     }
+  }
+
+  function snapshotAt(sigMap, msg, sig) {
+    if (sigMap.has(sig)) return sigMap.get(sig);
+    // Upgrade an older saved signature only against its current floor.
+    if (!msg || sig !== computeAssistantFloorSignature(msg)) return null;
+    const legacy = computeAssistantFloorSignature(msg,true);
+    const record = sigMap.get(legacy);
+    if (record) { sigMap.delete(legacy); sigMap.set(sig,record); }
+    return record;
   }
 
   function lookupAssistantFloorRows(chatKey, floorIndex, rawMsg) {
@@ -603,7 +634,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const sigMap = floorMap?.get(floorIndex);
     if (sigMap?.size) {
       const sig = computeAssistantFloorSignature(rawMsg);
-      const snap = sig ? sigMap.get(sig) : null;
+      const snap = sig ? snapshotAt(sigMap,rawMsg,sig) : null;
       if (snap?.rows?.length) {
         return { rows: snap.rows, sourceKind: 'sub_api' };
       }
@@ -622,7 +653,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     return { engine, catalog, prepareRequest, settings, readPath };
   }
 
-  async function refresh({ force = false } = {}) {
+  async function refresh({ force = false, isCurrent } = {}) {
     const ctx = getContext?.() || {};
     const chat = Array.isArray(ctx.chat) ? ctx.chat : [];
     const chatKey = currentChatKey(ctx);
@@ -633,9 +664,11 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       if (force) pathCache.clear();
     }
     const serial = ++refreshSerial;
+    const current = () => serial === refreshSerial && currentBookIdentity(getContext?.() || {}) === identity && (!isCurrent || isCurrent());
     const { engine, catalog, prepareRequest, settings, readPath } = currentPathContext();
     const ov = overridesFor(chatKey);
-    pruneRolledBackOverrides(chatKey, ov, chat);
+    const scope = snapshotScope(ctx,chatKey);
+    pruneRolledBackOverrides(scope, ov, chat);
 
     const userInStory = settings.castNarrativeIdentity === 'user_in_story';
     const [mainScene, cardInfo] = await Promise.all([
@@ -646,7 +679,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
         hasAnchorWorldbookEntry: false,
       })),
     ]);
-    if (serial !== refreshSerial) return latestState;
+    if (!current()) return latestState;
     const draft = readAnchorDraft(anchorDraftId(ctx));
     const managed = Number.isInteger(draft?.managedThroughFloor);
     if (managed) cardInfo.anchoredCharacters = draft.draftCharacters;
@@ -662,7 +695,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       if (Number.isInteger(ov.clearedThroughFloor) && ov.clearedThroughFloor >= 0 && i <= ov.clearedThroughFloor) {
         break;
       }
-      const found = lookupAssistantFloorRows(chatKey, i, chat[i]);
+      const found = lookupAssistantFloorRows(scope, i, chat[i]);
       if (found?.rows?.length) {
         castFloorIndex = i;
         parsedRows = found.rows;
@@ -822,9 +855,10 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const resolvedCharacters = [];
     for (let index = 0; index < workingRows.length; index += 4) {
       resolvedCharacters.push(...await Promise.all(workingRows.slice(index, index + 4).map(resolveCharacter)));
-      if (serial !== refreshSerial) return latestState;
+      if (!current()) return latestState;
     }
 
+    if (!current()) return latestState;
     latestState = {
       chatId: chatKey,
       floorIndex: castFloorIndex >= 0 ? castFloorIndex : chat.length - 1,
@@ -944,22 +978,23 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     return refresh();
   }
 
-  async function recordSubApiFloorCast(floorIndex, rawCastOrRows, { chatId = '', floorSig = '' } = {}) {
+  async function recordSubApiFloorCast(floorIndex, rawCastOrRows, { chatId = '', floorSig = '', isCurrent } = {}) {
     if (!Number.isInteger(floorIndex) || floorIndex < 0) return latestState;
     const ctx = getContext?.() || {};
     const chatKey = String(chatId || currentChatKey(ctx));
     const chat = Array.isArray(ctx.chat) ? ctx.chat : [];
     const targetMsg = chat[floorIndex];
-    const sig = String(floorSig || computeAssistantFloorSignature(targetMsg) || '').trim();
-    if (!sig) return latestState;
+    const sig = computeAssistantFloorSignature(targetMsg);
+    if (!sig || chatKey !== currentChatKey(ctx) || (floorSig && sig !== floorSig) ||
+        readStoryFloor(targetMsg)?.role !== 'assistant' || (isCurrent && !isCurrent())) return latestState;
     const rows = Array.isArray(rawCastOrRows)
-      ? rawCastOrRows
+      ? cleanCastRows(rawCastOrRows)
       : (parseLatestCastFromText(String(rawCastOrRows || '')).length
           ? parseLatestCastFromText(String(rawCastOrRows || ''))
           : parseCastLines(String(rawCastOrRows || '')));
     if (!rows.length) return latestState;
 
-    const floorMap = subSnapshotsFor(chatKey);
+    const floorMap = subSnapshotsFor(snapshotScope(ctx,chatKey));
     let sigMap = floorMap.get(floorIndex);
     if (!sigMap) {
       sigMap = new Map();
@@ -971,23 +1006,26 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     }
     sigMap.set(sig, { rows: rows.slice(), updatedAt: Date.now() });
     if (persistSubSnapshots) writePersistedSubCastSnapshots(subApiSnapshots);
-    return refresh();
+    return refresh({isCurrent});
   }
 
   function getSubApiFloorSnapshot(floorIndex, { chatId = '', floorSig = '' } = {}) {
     if (!Number.isInteger(floorIndex) || floorIndex < 0) return null;
     const ctx = getContext?.() || {};
     const chatKey = String(chatId || currentChatKey(ctx));
-    const sigMap = subApiSnapshots.get(chatKey)?.get(floorIndex);
+    if (chatKey !== currentChatKey(ctx)) return null;
+    const sigMap = subApiSnapshots.get(snapshotScope(ctx,chatKey))?.get(floorIndex);
     if (!sigMap?.size) return null;
     const sig = String(floorSig || computeAssistantFloorSignature(ctx.chat?.[floorIndex]) || '').trim();
-    if (sig) return sigMap.get(sig) || null;
+    if (sig) return snapshotAt(sigMap,ctx.chat?.[floorIndex],sig) || null;
     return [...sigMap.values()].at(-1) || null;
   }
 
   function listPreviousFloorRows(beforeFloorIndex, { chatId = '' } = {}) {
     const ctx = getContext?.() || {};
     const chatKey = String(chatId || currentChatKey(ctx));
+    if (chatKey !== currentChatKey(ctx)) return [];
+    const scope = snapshotScope(ctx,chatKey);
     const ov = overridesFor(chatKey);
     const chat = Array.isArray(ctx.chat) ? ctx.chat : [];
     const startIdx = Math.min(chat.length - 1, Number(beforeFloorIndex) - 1);
@@ -995,7 +1033,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
       if (Number.isInteger(ov.clearedThroughFloor) && ov.clearedThroughFloor >= 0 && i <= ov.clearedThroughFloor) {
         break;
       }
-      const found = lookupAssistantFloorRows(chatKey, i, chat[i]);
+      const found = lookupAssistantFloorRows(scope, i, chat[i]);
       if (found?.rows?.length) {
         const draft = readAnchorDraft(anchorDraftId(ctx));
         const allowed = Number.isInteger(draft?.managedThroughFloor) && i <= draft.managedThroughFloor ?
@@ -1010,7 +1048,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
   }
 
   function clearSubApiSnapshots(chatId = '') {
-    if (chatId) subApiSnapshots.delete(String(chatId));
+    if (chatId) subApiSnapshots.delete(snapshotScope(getContext?.() || {},String(chatId)));
     else subApiSnapshots.clear();
     if (persistSubSnapshots) writePersistedSubCastSnapshots(subApiSnapshots);
   }

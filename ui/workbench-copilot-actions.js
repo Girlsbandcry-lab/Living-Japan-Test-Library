@@ -1,3 +1,4 @@
+import {watchCreativeRequest} from '../src/sub-api-task-diagnostics.js';
 import { mountWorldbookPicker } from './worldbook-picker.js';
 import { aiQuickClassifyWorldbookEntries } from '../src/worldbook-categories.js';
 import { captureWorkbenchRequest } from '../src/workbench-request.js';
@@ -103,8 +104,9 @@ export function createWorkbenchCopilot({
     return requestSourcesHtml(snapshot, state.requestSourcesOpen?.[mode], running?.batchRows);
   }
 
+  let jobSequence = 0;
   function isJobOwner(request, draft) {
-    return activeJob?.request === request && currentDraft() === draft && state.activeKey === request.draftKey;
+    return activeJob?.request === request && activeJob.guard.current() && activeJob.draft === draft;
   }
 
   function clearJob() {
@@ -122,7 +124,11 @@ export function createWorkbenchCopilot({
     }
     if (state.activeKey !== request.draftKey || currentDraft() !== draft) return null;
     const controller = new AbortController();
-    const job = {request,draft,controller};
+    const sequence = ++jobSequence;
+    const guard = watchCreativeRequest(resolveHostContext,{includeFloor:request.includeStory,bindChat:request.includeStory,
+      sequence,isCurrent:()=>jobSequence === sequence && currentDraft() === draft && state.activeKey === request.draftKey,
+      report:bridge.reportSubApiDiagnostic});
+    const job = {request,draft,controller,guard};
     activeJob = job;
     state.aiBusy = true;
     state.aiBusyLabel = labelText;
@@ -155,7 +161,8 @@ export function createWorkbenchCopilot({
   }
 
   function invokeCopilotChannel(request, { packet = packetFor(request), maxTokens = 2800, onStream = null, signal = null }) {
-    if (activeJob?.request === request) activeJob.packet = packet;
+    const job = activeJob?.request === request ? activeJob : null;
+    if (job) job.packet = packet;
     return sendIndependentCopilotRequest({
       context: resolveHostContext(),
       settings: bridge.store?.read?.()?.livingJapanSettings || null,
@@ -168,7 +175,7 @@ export function createWorkbenchCopilot({
       enableWebSearch: request.enableWebSearch,
       signal,
       onStream,
-    });
+    }).catch(error => { job?.guard.reportError(error); throw error; });
   }
 
   function applySurveyFieldsToDraft(host) {
@@ -340,14 +347,16 @@ export function createWorkbenchCopilot({
           if (pickerState.classifying) return;
           const context=resolveHostContext();
           const settings=bridge.store?.read?.()?.livingJapanSettings, profileId=state.selectedProfileId;
+          const guard = watchCreativeRequest(resolveHostContext,{report:bridge.reportSubApiDiagnostic,
+            isCurrent:()=>currentDraft() === bindingDraft && state.charBlueEntries === entries});
           pickerState.classifying = true;
           renderAiPanel();
           try {
-            const tags=await aiQuickClassifyWorldbookEntries({entries,settings,forceRefresh,storage:hostWin.localStorage,
+            const tags=await aiQuickClassifyWorldbookEntries({entries,settings,forceRefresh,isCurrent:guard.current,storage:hostWin.localStorage,
               send:request=>sendIndependentCopilotRequest({...request,includeStory:false,context,settings,profileId,
                 customSender:bridge.copilotSendRequest,includePreset:false})});
-            if (currentDraft()===bindingDraft && state.charBlueEntries===entries) state.bookCategories=tags;
-          } catch (error) {notify(error.message || String(error),true);}
+            if (guard.current()) state.bookCategories=tags;
+          } catch (error) {if (guard.current()) { guard.reportError(error); notify(error.message || String(error),true); }}
           finally {pickerState.classifying=false;if (currentDraft()===bindingDraft) renderAiPanel();}
         },
       });

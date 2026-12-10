@@ -4,12 +4,12 @@ import { readFile } from 'node:fs/promises';
 import { createBaselineEngine } from '../src/baseline.js';
 import { expandPaceRule, sliceModeOf } from '../src/cast-story-period.js';
 import { createSubApiCastExtractor } from '../src/cast-sub-api-runtime.js';
-import { parseLatestCastFromText, resolveCurrentMainScene, upsertFloorMessageCastTag } from '../src/cast-tag-parser.js';
+import { computeAssistantFloorSignature, createCastFloorTracker, parseLatestCastFromText, resolveCurrentMainScene, upsertFloorMessageCastTag } from '../src/cast-tag-parser.js';
 
 function fixture(interval = 0, catalog, engine) {
   const ctx = { chatId: 'test', chat: [], ConnectionManagerRequestService: { getSupportedProfiles: () => [{ id: 'test' }] } };
   const settings = { castSourceMode: 'sub_api', castOffstageInterval: interval, subApiBindings: { postReplyCast: 'st_profile:test' } };
-  const calls = [], response = {text:'<ljworld_cast>\n葵 | 在场 | 同行\n莉央 | 杉并区·公寓 | 看书\n</ljworld_cast>'};
+  const calls = [], diagnostics = [], response = {text:'<ljworld_cast>\n葵 | 在场 | 同行\n莉央 | 杉并区·公寓 | 看书\n</ljworld_cast>'};
   const home={id:'home',name:'公寓',adminNodes:[{kind:'ward',name:'杉并区'}]};
   catalog ??= {get:id=>id==='home'?home:null,resolve:async id=>id==='home'?home:null,search:async q=>q.includes('公寓')?[home]:[]};
   const scene = { dateLabel:'12/06', clockLabel:'16:05', hasMainStage:true, mainLocationLabel:'车站' };
@@ -26,7 +26,7 @@ function fixture(interval = 0, catalog, engine) {
     resolveSceneForChat: async chat => chat.at(-1)?.scene || {},
   };
   const extractor = createSubApiCastExtractor({ getContext: () => ctx, getEngine:()=>engine, getCatalog:() => catalog, getStore: () => ({ read: () => ({ livingJapanSettings:settings }) }), tracker,
-    customSender: req => {calls.push(req.messages);return {content:response.text};} });
+    onDiagnostic:row=>diagnostics.push(row),customSender: req => {calls.push(req.messages);return {content:response.text};} });
   function add(text) {
     ctx.chat.push({ is_user:true, mes:'上一条玩家消息不应出现在定位请求' });
     ctx.chat.push({ is_user:false, mes:text, swipe_id:0, swipes:[text], scene:{...scene} });
@@ -37,8 +37,91 @@ function fixture(interval = 0, catalog, engine) {
     return { chatId:ctx.chatId, floorIndex, swipeId:row.swipe_id, text:row.mes, previousText };
   }
   const ended = (replyTarget,requestType = 'normal',worldContext) => extractor.onGenerationEnded({requestType,replyTarget,worldContext});
-  return { ctx,scene,calls,extractor,tracker,response,add,target,ended,settings };
+  return { ctx,scene,calls,extractor,tracker,response,add,target,ended,settings,diagnostics };
 }
+
+
+test('同名聊天切卡后晚到的回复不入库，旧世界书回读完成也不能覆盖新诊断',async()=>{
+  for (const phase of ['model','tracker']) {
+    const f = fixture();
+    const original = f.add('葵进了书店。');
+    const entered = Promise.withResolvers(), finish = Promise.withResolvers();
+    f.ctx.characterId = 0;
+    let writes = 0;
+    f.tracker.recordSubApiFloorCast = async () => {
+      writes++;
+      if (phase === 'tracker') {entered.resolve();await finish.promise;}
+    };
+    const run = f.extractor.extractForLatestFloor({force:true,senderOverride:async()=>{
+      if (phase === 'model') {entered.resolve();await finish.promise;}
+      return {content:f.response.text};
+    }});
+    await entered.promise;
+    const other = {...f.ctx.chat[original.floorIndex],mes:'另一张卡的正文',swipes:['另一张卡的正文']};
+    f.ctx.characterId = 1;
+    f.ctx.chat[original.floorIndex] = other;
+    finish.resolve();
+    assert.equal((await run).status,'stale_floor');
+    assert.equal(writes,phase === 'model' ? 0 : 1);
+    assert.equal(other.mes,'另一张卡的正文');
+    assert.equal(f.extractor.getLastResult(),null);
+    assert.equal(f.diagnostics.length,1);
+    assert.deepEqual(f.diagnostics[0],{code:'stale_ticket',chatId:'test',owner:'["character",0,""]',message:'已切换聊天或角色'});
+  }
+});
+
+test('回复后思考占用输出时保留错误类别和来源，副接口状态与原楼分开',async()=>{
+  const f = fixture(), floor=f.add('新的回复。');
+  const result = await f.extractor.extractForLatestFloor({force:true,senderOverride:()=>{
+    throw Object.assign(new Error('思考占满输出上限'),{code:'reasoning_exhausted'});
+  }});
+  assert.equal(result.status,'fallback');
+  assert.equal(result.errorCode,'reasoning_exhausted');
+  assert.equal(f.ctx.chat[floor.floorIndex].mes,floor.text);
+  assert.equal(f.diagnostics[0].message,'思考占满输出上限');
+});
+
+
+test('角色快照区分同名聊天、同文楼的卡与群，以及等长中段改文',async()=>{
+  const text='首'.repeat(100)+'甲'+'尾'.repeat(100);
+  const ctx={chatId:'故事',characterId:0,characters:[{avatar:'甲.png'},{avatar:'乙.png'}],chat:[{mes:text,is_user:false}]};
+  const tracker=createCastFloorTracker({getContext:()=>ctx,persistSubSnapshots:false});
+  const read=()=>tracker.getSubApiFloorSnapshot(0)?.rows[0].name;
+  const record=async name=>tracker.recordSubApiFloorCast(0,[{name,rawPlace:'在场'}]);
+  await record('小月');
+  assert.equal(read(),'小月');
+  ctx.characterId=1;
+  assert.equal(read(),undefined);
+  await record('阿晴');
+  ctx.groupId='1';
+  assert.equal(read(),undefined);
+  await record('合唱社');
+  delete ctx.groupId;
+  assert.equal(read(),'阿晴');
+  ctx.characterId=0;
+  assert.equal(read(),'小月');
+  ctx.chat[0].mes=text.replace('甲','乙');
+  assert.equal(read(),undefined);
+  await tracker.recordSubApiFloorCast(0,[{name:'过期'}],{floorSig:computeAssistantFloorSignature({mes:text})});
+  assert.equal(read(),undefined);
+});
+
+test('老宿主快照可按现楼签名读取，已有角色标签的历史楼保留原名册', async t=>{
+  const row={mes:'旧楼正文',is_user:false};
+  const oldSig=computeAssistantFloorSignature(row,true);
+  const storage={getItem:key=>key.includes('sub_cast_snapshots')
+    ? JSON.stringify({故事:{0:{[oldSig]:{rows:[{name:'旧名册',rawPlace:'在场'}]}}}}) : null,setItem(){}};
+  const oldWindow=globalThis.window;
+  globalThis.window={localStorage:storage};
+  t.after(()=>{if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;});
+  const ctx={chatId:'故事',chat:[row]};
+  const tracker=createCastFloorTracker({getContext:()=>ctx});
+  assert.equal(tracker.getSubApiFloorSnapshot(0).rows[0].name,'旧名册');
+  ctx.characterId=2;
+  assert.equal(tracker.getSubApiFloorSnapshot(0),null);
+  row.mes+='\n<ljworld_cast>\n旧名册 | 在场 | 同行\n</ljworld_cast>';
+  assert.equal(tracker.listPreviousFloorRows(1)[0].name,'旧名册');
+});
 
 test('只有落地的活动分支可触发，继续生成空结束、旧分支与空白续写零调用', async () => {
   const f=fixture(), original=f.add('先前的正文');

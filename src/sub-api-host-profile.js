@@ -1,13 +1,33 @@
 import { applyAdvancedBody, parseAdvancedFields } from './sub-api-options.js';
 import { subApiProfileInventory } from './sub-api-bindings.js';
+import { normalizeSubApiReasoningEffort } from './sub-api-config.js';
+import { chatReasoningFields } from './sub-api-protocol.js';
+import { removeReasoningOptions } from './sub-api-reasoning-compat.js';
 
 export function namedProfileOverrides(ctx, profileId, config) {
   const profile = hostProfile(ctx, profileId);
-  if (profile?.api !== 'custom') return {};
+  const address = ctx.ConnectionManagerRequestService?.getProfile?.(profileId)?.['api-url'];
+  return hostReasoningOverrides(profile && {...profile,url:address}, config, ctx);
+}
+
+export function hostReasoningOverrides(profile, config, ctx) {
+  if (!profile || ctx?.CONNECT_API_MAP?.[profile.api]?.selected === 'textgenerationwebui') return {};
+  const effort = normalizeSubApiReasoningEffort(config.reasoningEffort);
+  if (profile.api !== 'custom') {
+    if (effort === 'default') return config.omitRejectedReasoning && config.includePreset ? {reasoning_effort:null} : {};
+    if (profile.api === 'deepseek') return effort === 'off' ? {include_reasoning:false} : {include_reasoning:true,reasoning_effort:'low'};
+    if (['claude','anthropic'].includes(profile.api)) return {reasoning_effort:effort === 'off' ? 'auto' : 'low'};
+    if (['makersuite','vertexai'].includes(profile.api)) return {reasoning_effort:effort === 'off' ? 'min' : 'low'};
+    return chatReasoningFields(profile.model || '', '', effort);
+  }
   const {extraBody, excludeBody, extraHeaders} = parseAdvancedFields(config);
-  const base = ['low', 'medium', 'high'].includes(config.reasoningEffort) ? {reasoning_effort:config.reasoningEffort} : {};
+  const base = chatReasoningFields(profile.model || '', profile.url || '', effort);
   const additions = applyAdvancedBody(base, {extraBody, excludeBody, sendTemperature:config.sendTemperature !== false});
+  if (config.omitRejectedReasoning) removeReasoningOptions(additions);
   const removed = excludeBody.filter(key => !key.includes('.'));
+  if (config.omitRejectedReasoning && config.includePreset) {
+    for (const field of ['reasoning_effort','reasoning','thinking']) if (!removed.includes(field)) removed.push(field);
+  }
   if (config.sendTemperature === false && !removed.includes('temperature')) removed.push('temperature');
   for (const path of excludeBody.filter(key => key.includes('.'))) {
     const root = path.split('.')[0];
@@ -21,6 +41,7 @@ export function namedProfileOverrides(ctx, profileId, config) {
     headers[name === 'authorization' ? 'Authorization' : name === 'content-type' ? 'Content-Type' : key] = value;
   }
   return {
+    ...(config.omitRejectedReasoning && config.includePreset ? {reasoning_effort:null} : {}),
     ...(Object.keys(additions).length ? {custom_include_body:JSON.stringify(additions)} : {}),
     ...(removed.length ? {custom_exclude_body:JSON.stringify(removed)} : {}),
     ...(Object.keys(headers).length ? {custom_include_headers:JSON.stringify(headers)} : {}),
@@ -46,20 +67,21 @@ function keepNativeCustomExclusions(data) {
 }
 
 export async function processMainProfileRequest(ctx, type, payload, options, config, signal) {
+  const extractData = Boolean(payload.stream);
   const service = type === 'openai' ? ctx.ChatCompletionService : ctx.TextCompletionService;
-  if (config.sendTemperature !== false || !options.presetName) return service.processRequest(payload, options, true, signal);
+  if (config.sendTemperature !== false || !options.presetName) return service.processRequest(payload, options, extractData, signal);
   const manager = ctx.getPresetManager?.(type);
   if (!manager?.getCompletionPresetByName) throw new Error(temperatureConflict);
   const preset = manager.getCompletionPresetByName(options.presetName);
   const nativeOptions = {...options, presetName: undefined};
-  if (!preset) return service.processRequest(payload, nativeOptions, true, signal);
+  if (!preset) return service.processRequest(payload, nativeOptions, extractData, signal);
   if (!service.createRequestData || !service.presetToGeneratePayload) throw new Error(temperatureConflict);
   // processRequest strips undefined before merging presets. Use the public final merge instead.
   const result = await service.presetToGeneratePayload(preset, {}, {...service.createRequestData(payload), temperature: undefined});
   delete result.temperature;
   keepNativeCustomExclusions(result);
   signal?.throwIfAborted();
-  return service.processRequest(result, nativeOptions, true, signal);
+  return service.processRequest(result, nativeOptions, extractData, signal);
 }
 
 export function hostProfile(ctx, id) {

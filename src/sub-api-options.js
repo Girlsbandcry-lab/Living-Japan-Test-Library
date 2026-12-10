@@ -1,4 +1,5 @@
 import {cleanBody, cleanExtraHeaders, isRecord, safeKey} from './sub-api-advanced-fields.js';
+import {stripEjsTemplates} from './sub-api-text.js';
 export {parseAdvancedFields} from './sub-api-advanced-fields.js';
 
 export function normalizeAdvancedOptions(raw={}) {
@@ -55,14 +56,42 @@ function combineContent(left, right) {
   const parts = value => Array.isArray(value) ? value : value ? [{type:'text',text:value}] : [];
   return [...parts(left), ...parts(right)];
 }
+function cleanContentParts(parts) {
+  const clean = [];
+  const textOf = part => typeof part === 'string' ? part : part?.text;
+  for (let i = 0; i < parts.length;) {
+    const first = parts[i++];
+    if (typeof textOf(first) !== 'string') {
+      clean.push(first);
+      continue;
+    }
+    const start = i - 1;
+    while (i < parts.length && typeof textOf(parts[i]) === 'string' && parts[i]?.thought === first?.thought) i++;
+    const run = parts.slice(start, i);
+    const joined = run.map(textOf).join('');
+    const safe = stripEjsTemplates(joined);
+    if (safe === joined) clean.push(...run);
+    else if (safe) {
+      const individual = run.map(part => {
+        const text = stripEjsTemplates(textOf(part));
+        return typeof part === 'string' ? text : {...part,text};
+      }).filter(part => textOf(part));
+      if (individual.map(textOf).join('') === safe) clean.push(...individual);
+      else clean.push(typeof first === 'string' ? safe : {...first,text:safe});
+    }
+  }
+  return clean;
+}
+
 export function postProcessSubApiMessages(messages, mode='default') {
   const input = Array.isArray(messages) ? messages : [{role:'user', content:String(messages ?? '')}];
-  const source = input.filter(message => message && (typeof message.content === 'string' ?
-    message.content.trim().length : Array.isArray(message.content) && message.content.length)).map(message => {
+  const source = input.filter(message => typeof message?.content === 'string' || Array.isArray(message?.content)).map(message => {
     const copy = structuredClone(message);
     copy.role = String(copy.role || 'user').toLowerCase();
+    if (typeof copy.content === 'string') copy.content = stripEjsTemplates(copy.content);
+    if (Array.isArray(copy.content)) copy.content = cleanContentParts(copy.content);
     return copy;
-  });
+  }).filter(message => typeof message.content === 'string' ? message.content.trim() : Array.isArray(message.content) && message.content.length);
   if (!source.length) return source;
   if (mode !== 'merge' && mode !== 'strict') return source;
   const merged = [];

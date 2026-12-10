@@ -983,7 +983,7 @@ test('分步世界书与大生活带下钻引擎：蓝灯/绿灯按需勾选防�
   const exhausted = validateStructuredClosure('', { requireEndMarker: true, hasReasoningOnly: true, finishReason:'length' });
   assert.equal(exhausted.ok, false);
   assert.equal(exhausted.reason, 'reasoning_exhausted');
-  assert.match(exhausted.message, /思考阶段耗尽/);
+  assert.match(exhausted.message, /思考占满输出上限.*关或低.*调大输出上限/);
 
   // 1) Multi-route giant worldbook simulation (MVU system blue + route world blue + green character details + grey disabled + extra inventory book)
   const rawMainBook = {

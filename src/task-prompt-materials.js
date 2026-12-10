@@ -1,4 +1,5 @@
 // LJ-4.1-MATERIALS: editable slots order the separate user-material message.
+import {stripEjsTemplates} from './sub-api-text.js';
 const names = {
   stage_mapping:'架空舞台与现世地理映射', supplement_context:'补充世界书与角色上下文',
   area_catalog:'大区地理树', place_catalog:'片区与场所地理树',
@@ -38,10 +39,13 @@ export function orderedTaskSlots(spec, rule) {
 
 export function compileTaskPrompt(spec, rule, values = {}) {
   const ordered = orderedTaskSlots(spec,rule);
-  const value = tag => values[tag] ?? (spec.legacySlots?.spatial_catalog?.includes(tag) ? values.spatial_catalog : undefined);
-  const filled = tag => typeof value(tag) === 'string' && value(tag).trim();
+  const cleaned = new Map(ordered.map(tag => {
+    const source = values[tag] ?? (spec.legacySlots?.spatial_catalog?.includes(tag) ? values.spatial_catalog : undefined);
+    return [tag, typeof source === 'string' ? stripEjsTemplates(source) : ''];
+  }));
+  const filled = tag => Boolean(cleaned.get(tag)?.trim());
   const materials = ordered.filter(filled)
-    .map(tag => '<' + tag + '>\n' + value(tag) + '\n</' + tag + '>').join('\n\n');
+    .map(tag => '<' + tag + '>\n' + cleaned.get(tag) + '\n</' + tag + '>').join('\n\n');
   // Drop stand-alone declarations; inline references stay readable without repeating their data.
   const declared = declaredTaskSlots(spec,rule);
   const instructions = declared.length ? rule.split(/\r?\n/u).flatMap(line => {

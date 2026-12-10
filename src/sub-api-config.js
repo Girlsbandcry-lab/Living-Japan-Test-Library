@@ -16,6 +16,17 @@ export const SUB_API_FORMATS = Object.freeze({
   gemini_interactions: '兼容 Gemini（generateContent）',
 });
 
+// LJ-5.1-REASONING: historical "none" omitted the parameter entirely.
+export function normalizeSubApiReasoningEffort(value) {
+  if (value === 'off') return 'off';
+  return ['low', 'medium', 'high'].includes(value) ? 'low' : 'default';
+}
+
+export function applySubApiTaskReasoning(config, settings, slot) {
+  const override = settings?.subApiTaskReasoning?.[slot];
+  return ['default', 'off', 'low'].includes(override) ? { ...config, reasoningEffort: override } : config;
+}
+
 export function normalizeSubApiConfig(raw = {}) {
   const src = raw || {};
   const { extraHeaders, ...advanced } = normalizeAdvancedOptions(src);
@@ -34,7 +45,7 @@ export function normalizeSubApiConfig(raw = {}) {
     maxTokens: Math.round(bounded(src.maxTokens, 60000, 64, Number.MAX_SAFE_INTEGER)),
     temperature: Math.round(bounded(src.temperature, 1, 0, 2) * 100) / 100,
     ...advanced,
-    reasoningEffort: choice(src.reasoningEffort, ['low', 'medium', 'high', 'none'], 'low'),
+    reasoningEffort: normalizeSubApiReasoningEffort(src.reasoningEffort),
     presetFrame: normalizePresetFrame(src.presetFrame),
   };
 }

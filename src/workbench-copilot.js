@@ -1,7 +1,9 @@
+import {cleanSubApiError,stripEjsTemplates} from './sub-api-text.js';
+import {subApiTokenUsage} from './sub-api-protocol-response.js';
 import { postProcessSubApiMessages } from './sub-api-options.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { assemblePresetFrame, buildTaskMessages, framePresetBlocks, taskStoryExcerpt, worldbookFramePart } from './sub-api-preset-frame.js';
-import { describeSubApiPreset } from './sub-api-config.js';
+import { applySubApiTaskReasoning, describeSubApiPreset } from './sub-api-config.js';
 import { validSubApiBinding, normalizeCopilotProjectBinding, normalizeSubApiBindings, requireNamedSubApiProfile, subApiProfileInventory, UNBOUND_SUB_API_ERROR } from './sub-api-bindings.js';
 // Living Japan Phase 2 · 独立作者制作台在线参谋、角色卡世界书与洁净无历史批跑引擎 (src/workbench-copilot.js)
 // 1. 复用酒馆 ConnectionManagerRequestService / ChatCompletionService / TextCompletionService 走同通道独立后台请求；
@@ -12,6 +14,7 @@ import { validSubApiBinding, normalizeCopilotProjectBinding, normalizeSubApiBind
 
 import { worldbookPickerEntries } from './cast-character-reader.js';
 import { withFileWriteLock } from './file-write-lock.js';
+import { sendWithAdapterReasoning } from './sub-api-reasoning-compat.js';
 import {
   cleanLabelField,
   cleanProseBody,
@@ -24,6 +27,7 @@ import {
 import {
   normalizeSubApiPresets,
   resolveSubApiSlotConfig,
+  finalizeSubApiReply,
   sendSubApiRequest,
 } from './sub-api-client.js';
 
@@ -244,7 +248,7 @@ export async function sendIndependentCopilotRequest({
     const selected = preset ? resolveSubApiSlotConfig({ ...settings,
       subApiBindings: { ...settings?.subApiBindings, authorWorkbench: rawProfileStr } }, 'authorWorkbench', context) : null;
     const config = selected ? { ...selected.config, presetFrame:frame }
-      : { mode: named === '__active__' ? 'st_main' : 'st_profile', profileId: named, maxTokens };
+      : applySubApiTaskReasoning({ mode: named === '__active__' ? 'st_main' : 'st_profile', profileId: named, maxTokens },settings,'authorWorkbench');
     let partial = '';
     let reasoning = '';
     try {
@@ -271,56 +275,67 @@ export async function sendIndependentCopilotRequest({
     requireNamedSubApiProfile(context, resolvedProfileId, true);
   }
 
+  const complete = payload => {
+    const reply = finalizeSubApiReply(payload,{maxTokens});
+    return {content:reply.text,reasoning:reply.reasoningText,aborted:false};
+  };
   let rawResult;
   try {
-    rawResult = await customSender({ profileId: resolvedProfileId, messages: preparedMessages ?? prepareCopilotMessages({messages:normalizedMessages,context,settings,profileId,frameSources}),
-      maxTokens, includePreset: Boolean(includePreset && !frameSources.directoryOnly && (!frame || frame.mode === 'off')), stream, enableWebSearch, signal });
+    const outgoing = preparedMessages ? postProcessSubApiMessages(preparedMessages)
+      : prepareCopilotMessages({messages:normalizedMessages,context,settings,profileId,frameSources});
+    const config = applySubApiTaskReasoning({...preset,profileId:resolvedProfileId},settings,'authorWorkbench');
+    rawResult = await sendWithAdapterReasoning(customSender,{profileId:resolvedProfileId,messages:outgoing,
+      maxTokens,includePreset:Boolean(includePreset && !frameSources.directoryOnly && (!frame || frame.mode === 'off')),stream,enableWebSearch,signal},config);
   } catch (err) {
     if (signal?.aborted || err?.name === 'AbortError' || err?.cause?.name === 'AbortError') {
       return { content: '', reasoning: '', aborted: true };
     }
-    throw err;
+    throw cleanSubApiError(err);
   }
 
   // Handle streaming AsyncGenerator factory `() => AsyncGenerator<{ text, state }>`
   if (typeof rawResult === 'function') {
     let latestText = '';
     let latestReasoning = '';
+    const usage = {};
+    let finishReason = '';
+    const partial = () => ({
+      content: stripEjsTemplates(latestText, {partial:true}),
+      reasoning: stripEjsTemplates(latestReasoning, {partial:true}),
+      aborted:true,
+    });
     try {
       for await (const chunk of rawResult()) {
         if (signal?.aborted) {
-          return { content: latestText, reasoning: latestReasoning, aborted: true };
+          return partial();
         }
         if (typeof chunk === 'string') {
           latestText = chunk;
         } else if (chunk && typeof chunk === 'object') {
           if (typeof chunk.text === 'string') latestText = chunk.text;
           else if (typeof chunk.content === 'string') latestText += chunk.content;
-          if (chunk.state?.reasoning) latestReasoning = chunk.state.reasoning;
+          latestReasoning = chunk.state?.reasoning ?? chunk.reasoning ?? chunk.reasoning_content ?? latestReasoning;
+          finishReason = chunk.finishReason || chunk.finish_reason || chunk.state?.finishReason || finishReason;
+          Object.assign(usage, subApiTokenUsage(chunk.state), subApiTokenUsage(chunk));
         }
-        onStream?.(latestText);
+        onStream?.(stripEjsTemplates(latestText, {partial:true}));
       }
     } catch (err) {
       if (signal?.aborted || err?.name === 'AbortError') {
-        return { content: latestText, reasoning: latestReasoning, aborted: true };
+        return partial();
       }
-      throw err;
+      throw cleanSubApiError(err);
     }
-    return { content: latestText, reasoning: latestReasoning, aborted: Boolean(signal?.aborted) };
+    return signal?.aborted ? partial() : complete({content:latestText,reasoning:latestReasoning,finishReason,...usage});
   }
 
-  if (typeof rawResult === 'string') {
-    onStream?.(rawResult);
-    return { content: rawResult, reasoning: '', aborted: false };
+  if (rawResult?.aborted || signal?.aborted) {
+    return {content:stripEjsTemplates(typeof rawResult === 'string' ? rawResult : rawResult?.content ?? rawResult?.text, {partial:true}),
+      reasoning:stripEjsTemplates(rawResult?.reasoning, {partial:true}),aborted:true};
   }
-
-  const content = String(rawResult?.content ?? rawResult?.text ?? '');
-  onStream?.(content);
-  return {
-    content,
-    reasoning: String(rawResult?.reasoning ?? ''),
-    aborted: false,
-  };
+  const reply = complete(rawResult);
+  onStream?.(reply.content);
+  return reply;
 }
 
 // ============================================================================
@@ -410,8 +425,8 @@ export async function commitStageSummaryToWorldbook({
   fetcher = globalThis.fetch,
 } = {}) {
   const cleanBook = cleanLabelField(bookName);
-  const cleanTitle = cleanLabelField(entryTitle);
-  const cleanBody = cleanProseBody(entryBody);
+  const cleanTitle = cleanLabelField(stripEjsTemplates(entryTitle));
+  const cleanBody = cleanProseBody(stripEjsTemplates(entryBody));
   if (!cleanBook) throw new Error('请填写要写入的独立世界书名称。');
   if (!cleanTitle) throw new Error('请填写阶段总结标题。');
   if (!cleanBody) throw new Error('阶段总结正文不能为空。');

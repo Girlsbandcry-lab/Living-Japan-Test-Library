@@ -1,3 +1,4 @@
+import {captureFloorTicket, capturePreSendFloorTicket, floorTicketReason} from './sub-api-floor-ticket.js';
 import { assistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
 import { continuedSceneHasPlace } from './pre-send-semantic.js';
 import { createCalibrationFrame } from './calibration-frame.js';
@@ -31,7 +32,7 @@ import {
 
 // LJ-EXT-SESSION
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
-export function createSession({ engine: initialEngine, store, context = {}, onChange = () => {}, prepareUserData, textResources, ensureSharedBodies, canCapturePersonalPlaces = true, workshop, preSendHook = null, onAbortPreSend = null, inspectWorldbook = null } = {}) {
+export function createSession({ engine: initialEngine, store, context = {}, onChange = () => {}, prepareUserData, textResources, ensureSharedBodies, canCapturePersonalPlaces = true, workshop, preSendHook = null, onAbortPreSend = null, onDiagnostic = null, inspectWorldbook = null } = {}) {
   let engine = initialEngine;
   let usingDraftPreviews = false;
   const newPlaceDrafts = new Set();
@@ -332,6 +333,10 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       }
       request.chat = workingChat;
       if (request.deferScene) {
+        if (request.userMessageConfirmed || ['continue','swipe','regenerate'].includes(request.type)) {
+          const idx = workingChat.findLastIndex(row => readStoryFloor(row)?.role === 'user');
+          if (idx >= 0) request.semanticTicket = capturePreSendFloorTicket(readContext(),idx,{sequence:request.id});
+        }
         request.preparingText = false;
         return;
       }
@@ -341,9 +346,19 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     }
   }
 
+  function calibrationActive(request) {
+    if (request !== currentRequest || request.ended || request.staleFloor) return false;
+    const ticket = request.semanticTicket;
+    const reason = ticket && floorTicketReason(ticket,readContext(),{sequence:request.id});
+    if (!reason) return true;
+    request.staleFloor = true;
+    onDiagnostic?.({chatId:ticket.chatId,owner:ticket.owner,code:'stale_ticket',message:reason});
+    return false;
+  }
+
   async function prepareScene(request) {
     let places = await preparePlaceRequest(request.type, settings, request.chat, request.peerPlaceSelectionCache);
-    if (currentRequest !== request) return;
+    if (!calibrationActive(request)) return;
     const mapPlaceId = request.fastSemanticResult?.mapPlaceId;
     const wantResolvedId = mapPlaceId || request.fastSemanticResult?.resolvedPlaceId;
     const ids = places.directPlaceIds || [];
@@ -360,16 +375,16 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         request.peerPlaceSelectionCache,
         { focusPlaceId: wantResolvedId, exclusiveFocus: true },
       );
-      if (currentRequest !== request) return;
+      if (!calibrationActive(request)) return;
     }
     Object.assign(request, places);
     await prepareGenerationBodies(request.chat, settings, { ...places, requestType:request.type, textOverrides, parentStationSelectionCache:request.parentStationSelectionCache, interestSelectionCache:request.interestSelectionCache, peerPlaceSelectionCache:request.peerPlaceSelectionCache });
-    if (currentRequest !== request) return;
+    if (!calibrationActive(request)) return;
     request.preparingText = false;
   }
 
   function recordPreparationError(request, error) {
-    if (currentRequest !== request) return;
+    if (!calibrationActive(request)) return;
     request.preparingText = false;
     request.preparationError = String(error?.message || error);
     lastDiagnostics = {route:'macro', requestType:request.type, gate:request.gate, error:request.preparationError};
@@ -455,11 +470,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   function onMessageMutated() {
     groupReroll.observe(readContext());
+    if (currentRequest?.fastSemanticResult && !currentRequest.outbound) calibrationActive(currentRequest);
     notify('chat-mutated');
   }
 
   function onMessageDeleted(length) {
     groupReroll.deleted(readContext(), length);
+    if (currentRequest?.fastSemanticResult && !currentRequest.outbound) calibrationActive(currentRequest);
     notify('chat-mutated');
   }
 
@@ -537,7 +554,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   async function finishCalibration(payload, req) {
     const {frame} = req;
     const {found, chat, originalInput, progressionInput} = readTurnMaterials(payload, req);
-    if (!found || req.ended) {
+    if (!found || !calibrationActive(req)) {
       frame.fill(payload, '');
       return;
     }
@@ -546,20 +563,23 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       const semanticRead = req.userMessageConfirmed || ['swipe','regenerate','continue'].includes(req.type);
       if (semanticRead) {
         try {
-          req.fastSemanticResult = await preSendHook({chat, requestType:req.type, userMessageConfirmed:!!req.userMessageConfirmed,
+          const result = await preSendHook({chat, requestType:req.type, userMessageConfirmed:!!req.userMessageConfirmed,
             settings, engine, originalInput, progressionInput});
+          if (['stale_floor','superseded'].includes(result?.status)) req.staleFloor = true;
+          if (!calibrationActive(req)) return '';
+          req.fastSemanticResult = result;
         } catch { /* A failed semantic request still uses the local scene. */ }
       }
-      if (req !== currentRequest || req.ended) return '';
-      if (req.fastSemanticResult?.preSendPace) req.worldContext.preSendPace = req.fastSemanticResult.preSendPace;
+      if (!calibrationActive(req)) return '';
       req.chat = req.fastSemanticResult?.augmentedChat || chat;
       await prepareScene(req);
-      if (req !== currentRequest || req.ended) return '';
+      if (!calibrationActive(req)) return '';
+      if (req.fastSemanticResult?.preSendPace) req.worldContext.preSendPace = req.fastSemanticResult.preSendPace;
       return expandScene();
     })();
     try {
       const scene = await req.calibration;
-      frame.fill(payload, req === currentRequest && !req.ended ? scene : '');
+      frame.fill(payload, calibrationActive(req) ? scene : '');
     } catch (error) {
       frame.fill(payload, '');
       recordPreparationError(req, error);
@@ -617,6 +637,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const request = currentRequest;
     if (dryRun || !request || request.dryRun || !request.gate.allowed || request.outbound) return;
     request.outbound = true;
+    if (request.staleFloor) return;
     const expanded = request.expansion;
     if (!expanded) {
       if (inspectWorldbook) request.worldbookEvidence = inspectWorldbook().catch(() => null);
@@ -656,6 +677,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       const grew = prior?.index === index && prior.swipeId === swipeId && floor.text.startsWith(assistantStoryText(prior.text)) && floor.text.slice(assistantStoryText(prior.text).length).trim();
       if (continued ? grew : landed) {
         request.replyTarget = {chatId:request.chatId, floorIndex:index, swipeId, text:raw, previousText:continued ? prior.text : undefined};
+        Object.defineProperty(request.replyTarget,'ticket',{value:captureFloorTicket(ctx,index)});
       }
     }
     if (!request.dryRun) groupReroll.observe(readContext());
@@ -701,7 +723,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (permitted && lastActualInjection?.status !== 'error') {
       const base = request.expansion || lastActualInjection;
       let status = 'expanded', reason;
-      if (stopped) status = reason = 'aborted_by_user';
+      if (request.staleFloor) { status = 'rejected'; reason = 'stale_ticket'; }
+      else if (stopped) status = reason = 'aborted_by_user';
       else if (request.streamFailed || (readContext().eventTypes?.MESSAGE_RECEIVED && !request.replyReceived)) {
         status = 'error';
         reason = 'generation_interrupted';
@@ -717,7 +740,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         lastDiagnostics = { ...base.diagnostics, actualPrompt: '', reason };
         lastActualInjection = { ...base, status, prompt: '', completedAt: now(), diagnostics: lastDiagnostics };
       }
-      if (started && settings.masterEnabled !== false && !stopped && status !== 'error') {
+      if (started && settings.masterEnabled !== false && !request.staleFloor && !stopped && status !== 'error') {
         lastDiagnostics = {...lastActualInjection.diagnostics, calendarMode:calendarMode(request)};
         lastActualInjection = {...lastActualInjection, diagnostics:lastDiagnostics};
         if (addedGuardFloor(request)) guardFloor++;
@@ -733,8 +756,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         stopped: Boolean(stopped),
         streamFailed: Boolean(request.streamFailed),
         requestType: request.type,
-        replyTarget: request.replyTarget ?? null,
-        worldContext: request.worldContext ?? null,
+        replyTarget: request.staleFloor ? null : request.replyTarget ?? null,
+        worldContext: request.staleFloor ? null : request.worldContext ?? null,
         dryRun: Boolean(request.dryRun),
       },
     });

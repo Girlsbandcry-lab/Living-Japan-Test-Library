@@ -119,9 +119,9 @@ test('显式酒馆主 API 缺服务时零次改借当前具名方案；官方与
   assert.deepEqual([named,chatCalls],[0,0]);ctx.mainApi='openai';await sendMain();assert.deepEqual([named,chatCalls],[0,1]);
   delete ctx.ChatCompletionService;await assert.rejects(sendMain());assert.equal(named,0);
   const config={sendTemperature:false,reasoningEffort:'high',extraBody:'{"nested":{"yes":true,"no":false},"temperature":1}',excludeBody:'["nested.no"]',extraHeaders:'{"X-Local-Test":"value"}'};
-  assert.deepEqual(namedProfileOverrides(ctx,'vendor',config),{});
+  assert.deepEqual(namedProfileOverrides(ctx,'vendor',config),{reasoning_effort:'low'});
   const opts=namedProfileOverrides(ctx,'clone',config);
-  assert.deepEqual(JSON.parse(opts.custom_include_body),{reasoning_effort:'high',nested:{yes:true}});
+  assert.deepEqual(JSON.parse(opts.custom_include_body),{reasoning_effort:'low',nested:{yes:true}});
   assert.deepEqual(JSON.parse(opts.custom_exclude_body),['temperature']);
   assert.deepEqual(JSON.parse(opts.custom_include_headers),{'X-Local-Test':'value'});
   assert.deepEqual(namedProfileOverrides(ctx,'clone',{reasoningEffort:'none'}),{});

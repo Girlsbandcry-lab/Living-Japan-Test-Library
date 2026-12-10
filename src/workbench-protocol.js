@@ -1,3 +1,4 @@
+import {stripEjsTemplates} from './sub-api-text.js';
 export { assembleCopilotPrompt } from './workbench-copilot.js';
 export { WORKBENCH_OUTPUT_FORMAT } from './workbench-task-prompts.js';
 // Phase 2 Author Workbench · Zero-Escape Delimited Block Compiler & Prompt Assembler
@@ -197,7 +198,7 @@ function parseCoordinateField(raw) {
  * Tolerant parser for `=== ITEM: PLACE | SLICE | MAT ===` ... `=== BODY ===` ... `=== END ===`.
  */
 export function parseDelimitedBlocks(rawText, { requireClosedEnd = false } = {}) {
-  const source = String(rawText ?? '').replace(/\r\n?/gu, '\n');
+  const source = stripEjsTemplates(rawText).replace(/\r\n?/gu, '\n');
   const items = [];
   const warnings = [];
   const blockRegex = /===\s*ITEM\s*:\s*([A-Za-z_]+)\s*===\s*\n([\s\S]*?)(===\s*END\s*===|(?=\n===\s*ITEM\s*:)|$)/gu;
@@ -388,7 +389,7 @@ function normalizeChecklistKind(raw = '') {
  * or `PLACE | 名称 | 上级归属 | 一句话切入点`
  */
 export function parseChecklistLines(rawText = '') {
-  const lines = String(rawText || '').replace(/\r\n?/gu, '\n').split('\n');
+  const lines = stripEjsTemplates(rawText).replace(/\r\n?/gu, '\n').split('\n');
   const out = [];
   let seq = 0;
 
@@ -464,7 +465,7 @@ function normalizePickerCategory(raw = '') {
  * Parses zero-escape survey evaluation output (`=== EVAL ===` + `PICK_PACK:` + `=== CHECKLIST ===`).
  */
 export function parseSurveyEvalResponse(rawText = '', knownPacks = []) {
-  const source = String(rawText || '').replace(/\r\n?/gu, '\n');
+  const source = stripEjsTemplates(rawText).replace(/\r\n?/gu, '\n');
   let packKind = null;
   const summaryLines = [];
   const packSuggestions = [];
@@ -535,7 +536,7 @@ export function parseSurveyEvalResponse(rawText = '', knownPacks = []) {
  * Parses stage summary draft (`TITLE:` + `=== BODY === ... === END ===`) for human review before Worldbook write.
  */
 export function parseSummaryDraftResponse(rawText = '', fallbackTitle = '阶段共识记录') {
-  const source = String(rawText || '').replace(/\r\n?/gu, '\n').trim();
+  const source = stripEjsTemplates(rawText).replace(/\r\n?/gu, '\n').trim();
   let title = '';
   const titleMatch = /^TITLE\s*[:：]\s*(.+)$/imu.exec(source);
   if (titleMatch) {

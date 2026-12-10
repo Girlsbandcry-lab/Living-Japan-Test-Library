@@ -1,3 +1,4 @@
+import {stripEjsTemplates} from './sub-api-text.js';
 import { TASK_SYSTEM_PROMPTS, taskSystemPrompt } from './task-system-prompts.js';
 import { compileTaskPrompt, orderedTaskSlots } from './task-prompt-materials.js';
 import { expandPaceRule } from './cast-story-period.js';
@@ -74,7 +75,7 @@ const taskSources = Symbol('Living Japan task material');
 
 // LJ-SUBAPI-PERSONA: expression is user-authored text, separate from task rules and from host macros.
 export function subApiPersonaText(settings) {
-  const persona = settings?.subApiPersona;
+  const persona = stripEjsTemplates(settings?.subApiPersona);
   return settings?.subApiPersonaEnabled === true && present(persona) ? '【副 AI 说话人格与语气】\n' + persona : '';
 }
 
@@ -92,7 +93,7 @@ function taskSections(info, excerpt) {
 // LJ-4.1-TASK-FRAME: visible rules, selected data, side chat and command share one request layout.
 export function buildTaskMessages({settings, taskKey, instructions, slots = {}, materials = [], history = [], command = '', latestQuestion = '', includeStory = false}) {
   const spec = TASK_SYSTEM_PROMPTS[taskKey];
-  let rule = instructions ?? taskSystemPrompt(settings,taskKey);
+  let rule = stripEjsTemplates(instructions ?? taskSystemPrompt(settings,taskKey));
   if (spec?.inlineRequired?.includes('时间切片与场外步频口径')) {
     const pace = '{{时间切片与场外步频口径}}';
     rule = expandPaceRule(rule.includes(pace) ? rule : rule+'\n'+pace,settings);
@@ -121,13 +122,13 @@ export function frameBoundary(blocks) {
 }
 
 function expandFrameText(text, ctx, latestQuestion) {
-  const input = String(text).replace(/\{\{\s*(?:lastMessage|lastCharMessage)\s*\}\}/giu, '');
+  const input = stripEjsTemplates(text).replace(/\{\{\s*(?:lastMessage|lastCharMessage)\s*\}\}/giu, '');
   // Restore the side-chat question after evaluating the frame, so macros inside the question stay verbatim.
   let marker = '\uE000LJ_QUESTION\uE001';
   while (input.includes(marker)) marker += '\uE001';
   const template = input.replace(/\{\{\s*lastUserMessage\s*\}\}/giu, latestQuestion ? marker : '');
   const result = ctx.substituteParams ? ctx.substituteParams(template, {replaceCharacterCard:false}) : template;
-  return result.replaceAll(marker, () => latestQuestion);
+  return stripEjsTemplates(result.replaceAll(marker, () => stripEjsTemplates(latestQuestion)));
 }
 
 function storyExcerpt(ctx, depth = 5) {
@@ -136,7 +137,7 @@ function storyExcerpt(ctx, depth = 5) {
   for (let i=chat.length-1; i>=0 && (!depth || lines.length<depth); i--) {
     const row = readStoryFloor(chat[i]);
     if (!row) continue;
-    const text = row.role === 'assistant' ? assistantStoryText(row.text) : row.text;
+    const text = stripEjsTemplates(row.role === 'assistant' ? assistantStoryText(row.text) : row.text);
     if (present(text)) lines.push('['+(row.role === 'user' ? '用户' : '助手')+'] '+text);
   }
   return lines.reverse().join('\n\n');

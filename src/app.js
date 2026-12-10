@@ -1,3 +1,4 @@
+import {createSubApiDiagnostics} from './sub-api-task-diagnostics.js';
 import { applyScopeSelection } from '../ui/scope-selection.js';
 import {
   cleanInjectedEntriesFromBoundCharacterBook,
@@ -257,7 +258,12 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     }
     return res;
   }
+  const subApiDiagnostics = createSubApiDiagnostics(readContext,{
+    notify: text => globalThis.toastr?.info?.(text), refresh: () => emit('sub-api-diagnostic'),
+  });
+  const onDiagnostic = subApiDiagnostics.record;
   const session = createSession({
+    onDiagnostic,
     engine: baseline.engine,
     store,
     context: readContext,
@@ -286,6 +292,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       } else if (type === 'user-message-sent') {
         subApiCastExtractor?.markPendingSwipesSkippedOnNextSend?.();
       } else if (type === 'chat-mutated') {
+        fastSemanticController?.cancelIfTargetChanged?.();
         subApiCastExtractor?.cancelIfTargetChanged?.();
       }
       ambient?.sessionChanged(type);
@@ -373,6 +380,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       bookEventListeners.push([event, listener]);
     }
     subApiCastExtractor = createSubApiCastExtractor({
+      onDiagnostic,
       getCatalog: () => catalog,
       getContext: readContext,
       getStore: () => store,
@@ -389,6 +397,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       },
     });
     fastSemanticController = createPreSendFastSemanticController({
+      onDiagnostic,
       document,
       getBoard: () => board,
       getContext: readContext,
@@ -401,6 +410,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       fetcher,
     });
     anchorModal = createCastAnchorPlannerModal({
+      onDiagnostic,
       document,
       window,
       store,
@@ -861,6 +871,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     }
   }
   const bridge = {
+    reportSubApiDiagnostic:onDiagnostic, readSubApiDiagnostic:subApiDiagnostics.read,
     reconcileSubApiBindings: () => bindingSync.refresh(),
     baseline, session, store, catalog, board, updates, updateNotices, get context() { return readContext(); }, baseUrl, state, fetcher, packages, interfacePreferences, localWorks, workshop, sharedMaterialTransportFor,
     activateDraftPreviews,

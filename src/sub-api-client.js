@@ -1,7 +1,10 @@
+import {cleanSubApiError,stripEjsTemplates} from './sub-api-text.js';
 import { assemblePresetFrame } from './sub-api-preset-frame.js';
-import { checkNamedPresetTemperature, hostProfile, namedProfileOverrides, processMainProfileRequest } from './sub-api-host-profile.js';
+import { checkNamedPresetTemperature, hostProfile, hostReasoningOverrides, namedProfileOverrides, processMainProfileRequest } from './sub-api-host-profile.js';
+import { reasoningEndpointKey, reasoningOptionRejected, removeReasoningOptions, sendWithAdapterReasoning, withReasoningCompatibility } from './sub-api-reasoning-compat.js';
+import { subApiTokenUsage } from './sub-api-protocol-response.js';
 import { restoreSubApiLocalFields } from './sub-api-options-local.js';
-import { normalizeSubApiConfig, normalizeSubApiPreset, normalizeSubApiPresets } from './sub-api-config.js';
+import { applySubApiTaskReasoning, normalizeSubApiConfig, normalizeSubApiPreset, normalizeSubApiPresets } from './sub-api-config.js';
 export function isSubApiContextLimitError(error) {
   const detail = typeof error === 'string' ? error : [error?.code,error?.message].filter(Boolean).join(' ');
   return /context_length_exceeded|maximum context length|context (?:window|length).{0,30}(?:exceed|limit|too (?:long|large))|(?:exceed|larger than).{0,35}context (?:window|length)|(?:prompt|input)(?: length)? (?:is )?too (?:long|large)|payload too large|request entity too large|HTTP\s*413|超过.{0,12}上下文|上下文.{0,12}(?:超限|过长|超过)/iu.test(detail);
@@ -58,7 +61,7 @@ export function extractInlineThinkBlocks(rawText) {
 }
 
 export function stripReasoningBlocks(rawText) {
-  const text = String(rawText ?? '');
+  const text = stripEjsTemplates(rawText);
   let visible = '', start = 0, depth = 0;
   for (const match of text.matchAll(/<(\/?)(?:thinking|think)\b[^>]*>/giu)) {
     if (!depth) visible += text.slice(start,match.index);
@@ -124,21 +127,24 @@ function extractReasoningContent(payload) {
   return '';
 }
 
-export function validateStructuredClosure(text, { requireEndMarker = true, allowWarnOnly = false, hasReasoningOnly = false, finishReason = '' } = {}) {
+export function validateStructuredClosure(text, { requireEndMarker = true, allowWarnOnly = false, hasReasoningOnly = false, finishReason = '',
+  reasoningTokens = 0, completionTokens = 0, maxTokens = Infinity } = {}) {
   const cleaned = stripReasoningBlocks(text);
   if (/^(?:content_filter|SAFETY|PROHIBITED_CONTENT|BLOCKLIST)$/iu.test(finishReason)) {
     return {ok:false, cleaned, reason:'content_filter', message:'服务商的内容过滤中止了本次回复（'+finishReason+'）。'};
   }
   if (!cleaned) {
-    if (hasReasoningOnly) {
-      if (!/^(?:length|max_tokens|max_output_tokens)$/iu.test(finishReason)) {
-        return {ok:false, cleaned:'', reason:'reasoning_only', message:'副接口只返回了思考过程，没有返回正文。'};
+    if (hasReasoningOnly || reasoningTokens > 0 || completionTokens > 0) {
+      const exhausted = /^(?:length|max_tokens|max_output_tokens)$/iu.test(finishReason) || Math.max(reasoningTokens,completionTokens) >= maxTokens;
+      if (!exhausted) {
+        return {ok:false, cleaned:'', reason:'reasoning_only', message:'副接口已消耗输出额度，但没有返回正文，可能用于模型思考。可将副接口思考档位调为关或低，或调大输出上限。'};
       }
       return {
         ok: false,
         cleaned: '',
         reason: 'reasoning_exhausted',
-        message: '副接口在内部思考阶段耗尽了回复额度，没有返回正文。',
+        message: (hasReasoningOnly || reasoningTokens > 0 ? '模型思考占满输出上限，没有返回正文。' : '输出额度已经用完，正文为空，可能被模型思考占满。') +
+          '建议把副接口思考档位调为关或低，或调大输出上限。',
       };
     }
     return { ok: false, cleaned: '', reason: 'empty', message: '副接口未返回可用的正文。' };
@@ -292,7 +298,7 @@ export function resolveSubApiSlotConfig(settings = {}, slotKey = 'anchorPlanner'
     return {
       slotKey,
       binding: cfg.mode === 'custom_direct' ? `custom:${presets[0].id}` : `st_profile:${cfg.profileId}`,
-      config: cfg,
+      config: applySubApiTaskReasoning(cfg, src, slotKey),
       apiKey: key,
       label: cfg.mode === 'custom_direct' ? (cfg.model || '自填独立副接口') : cfg.profileId,
     };
@@ -305,7 +311,7 @@ export function resolveSubApiSlotConfig(settings = {}, slotKey = 'anchorPlanner'
     const matched = inventory.profiles.find(p => p.id === profileId);
     return {
       slotKey, binding: rawBind,
-      config: normalizeSubApiConfig({ mode: 'st_profile', profileId, maxTokens: legacySub?.maxTokens, temperature: legacySub?.temperature }),
+      config: applySubApiTaskReasoning(normalizeSubApiConfig({ mode: 'st_profile', profileId, maxTokens: legacySub?.maxTokens, temperature: legacySub?.temperature }), src, slotKey),
       apiKey: '', label: `🔗 ${matched?.name || profileId}`,
     };
   }
@@ -315,7 +321,7 @@ export function resolveSubApiSlotConfig(settings = {}, slotKey = 'anchorPlanner'
   return {
     slotKey,
     binding: `custom:${preset.id}`,
-    config: { ...normalizeSubApiConfig({ ...restoreSubApiLocalFields(preset, storage), presetId: preset.id }), extraHeaders: readSubApiPresetHeaders(preset.id, storage, preset) },
+    config: applySubApiTaskReasoning({ ...normalizeSubApiConfig({ ...restoreSubApiLocalFields(preset, storage), presetId: preset.id }), extraHeaders: readSubApiPresetHeaders(preset.id, storage, preset) }, src, slotKey),
     apiKey: preset.mode === 'custom_direct' ? readSubApiPresetKey(preset.id, storage, preset) : '',
     label: `★ ${preset.name}${preset.model ? `（${preset.model}）` : ''}`,
   };
@@ -323,7 +329,8 @@ export function resolveSubApiSlotConfig(settings = {}, slotKey = 'anchorPlanner'
 
 async function consumeStStreamGenerator(genFactory, signal, emitProgress) {
   let latestText = '';
-  let latestReasoning = '';
+  let latestReasoning = '', finishReason = '';
+  const usage = {};
   for await (const chunk of genFactory()) {
     if (signal?.aborted) {
       const abortErr = new Error('Cancelled');
@@ -333,6 +340,8 @@ async function consumeStStreamGenerator(genFactory, signal, emitProgress) {
     if (typeof chunk === 'string') {
       latestText = chunk;
     } else if (chunk && typeof chunk === 'object') {
+      Object.assign(usage,subApiTokenUsage(chunk),subApiTokenUsage(chunk.state));
+      finishReason = chunk.finishReason || chunk.choices?.[0]?.finish_reason || finishReason;
       if (typeof chunk.text === 'string') latestText = chunk.text;
       else if (typeof chunk.content === 'string') latestText += chunk.content;
       if (typeof chunk.state?.reasoning === 'string') latestReasoning = chunk.state.reasoning;
@@ -340,7 +349,7 @@ async function consumeStStreamGenerator(genFactory, signal, emitProgress) {
     }
     emitProgress(latestText, latestReasoning);
   }
-  return { content: latestText, reasoning: latestReasoning };
+  return { content: latestText, reasoning: latestReasoning, finishReason, ...usage };
 }
 
 async function sendViaSillyTavernProfile({
@@ -428,6 +437,7 @@ async function sendViaSillyTavernProfile({
         model,
         chat_completion_source: source,
         custom_url: oai.custom_url,
+        ...hostReasoningOverrides({api:source, model, url:oai.custom_url}, config, ctx),
         vertexai_region: oai.vertexai_region,
         reverse_proxy: oai.reverse_proxy,
         proxy_password: oai.proxy_password,
@@ -441,6 +451,9 @@ async function sendViaSillyTavernProfile({
     );
   }
 
+  if (!stream && profileId === '__active__' && rawOut && typeof rawOut === 'object' && typeof rawOut.content !== 'string' && ctx.extractMessageFromData) {
+    rawOut = {...rawOut, content:ctx.extractMessageFromData(rawOut,ctx.mainApi || 'openai') || extractReplyContent(rawOut), reasoning:extractReasoningContent(rawOut)};
+  }
   if (rawOut === undefined) {
     throw new Error('未检测到可用的酒馆连接方案，请先在「设置 → 常用设置 → 多渠道副接口预设库」填写独立副接口或保存酒馆连接方案。');
   }
@@ -449,6 +462,13 @@ async function sendViaSillyTavernProfile({
     return consumeStStreamGenerator(rawOut, signal, emitProgress || (() => {}));
   }
   return rawOut;
+}
+
+function buildCombinedReasoning(rawContent, extReasoning) {
+  const inlineThink = extractInlineThinkBlocks(rawContent);
+  const ext = String(extReasoning || '').trim();
+  if (ext && inlineThink && !ext.includes(inlineThink)) return ext + '\n\n' + inlineThink;
+  return ext || inlineThink || '';
 }
 
 export function prepareSubApiMessages(messages, context, config, frameSources = {}) {
@@ -477,7 +497,8 @@ export async function sendSubApiRequest({
     includePreset: config.includePreset === true, enableWebSearch: config.enableWebSearch };
   if (normalized.mode === 'st_profile' && (!normalized.profileId || (normalized.presetId && normalized.profileId === '__active__'))) throw new Error(UNBOUND_SUB_API_ERROR);
   stream = stream !== false && normalized.stream;
-  const mergedMessages = preparedMessages ?? prepareSubApiMessages(messages, context, normalized, frameSources);
+  const mergedMessages = preparedMessages ? postProcessSubApiMessages(preparedMessages)
+    : prepareSubApiMessages(messages, context, normalized, frameSources);
   if (frameSources.directoryOnly || normalized.presetFrame.mode !== 'off') normalized.includePreset = false;
   if (!mergedMessages.length) {
     throw new Error('发送给副接口的消息内容为空。');
@@ -496,15 +517,9 @@ export async function sendSubApiRequest({
   const startedAt = Date.now();
   let liveContent = '';
   let liveReasoning = '';
-  const buildCombinedReasoning = (rawContent, extReasoning) => {
-    const inlineThink = extractInlineThinkBlocks(rawContent);
-    const ext = String(extReasoning || '').trim();
-    if (ext && inlineThink && !ext.includes(inlineThink)) return `${ext}\n\n${inlineThink}`;
-    return ext || inlineThink || '';
-  };
   const emitProgress = (textChunk = liveContent, reasoningChunk = liveReasoning) => {
-    liveContent = String(textChunk || '');
-    liveReasoning = String(reasoningChunk || '');
+    liveContent = stripEjsTemplates(textChunk, {partial:true});
+    liveReasoning = stripEjsTemplates(reasoningChunk, {partial:true});
     if (typeof onProgress !== 'function') return;
     const combinedReasoning = buildCombinedReasoning(liveContent, liveReasoning);
     const cleanedPartial = stripReasoningBlocks(liveContent);
@@ -533,67 +548,82 @@ export async function sendSubApiRequest({
       if (typeof customSender === 'function') {
         route = 'custom-sender';
         if (normalized.mode === 'st_profile' && normalized.profileId !== '__active__') requireNamedSubApiProfile(context, normalized.profileId, true);
-        return withSubApiPluginSkipGuard(context, ctx => customSender({
-          context: ctx,
-          mode: normalized.mode,
-          profileId: normalized.profileId,
-          presetId: normalized.presetId || '',
-          url: normalized.mode === 'custom_direct' ? resolveSubApiProtocolUrl({ ...normalized, stream }) : '',
-          rawUrl: normalized.url,
-          model: normalized.model,
-          apiKey: effectiveKey,
-          messages: mergedMessages,
-          maxTokens: effectiveMaxTokens,
-          ...(normalized.sendTemperature ? { temperature: effectiveTemp } : {}),
-          stream: Boolean(stream),
-          onProgress: emitProgress,
-          skipFlags: skipMeta,
-          signal,
-        }), signal);
+        return withSubApiPluginSkipGuard(context, async ctx => {
+          const value = await sendWithAdapterReasoning(customSender, {
+            context: ctx,
+            mode: normalized.mode,
+            profileId: normalized.profileId,
+            presetId: normalized.presetId || '',
+            url: normalized.mode === 'custom_direct' ? resolveSubApiProtocolUrl({ ...normalized, stream }) : '',
+            rawUrl: normalized.url,
+            model: normalized.model,
+            apiKey: effectiveKey,
+            messages: mergedMessages,
+            maxTokens: effectiveMaxTokens,
+            ...(normalized.sendTemperature ? { temperature: effectiveTemp } : {}),
+            stream: Boolean(stream),
+            onProgress: emitProgress,
+            skipFlags: skipMeta,
+            signal,
+          }, normalized);
+          return typeof value === 'function' ? consumeStStreamGenerator(value,signal,emitProgress) : value;
+        },signal);
       } else if (normalized.mode === 'custom_direct') {
         const advanced = parseAdvancedFields(normalized);
-        const build = streaming => {
-          const request = buildSubApiProtocolRequest({ ...normalized, apiKey: effectiveKey, messages: mergedMessages,
+        const build = (streaming, effort) => {
+          const request = buildSubApiProtocolRequest({ ...normalized, reasoningEffort:effort, apiKey: effectiveKey, messages: mergedMessages,
             maxTokens: effectiveMaxTokens, temperature: effectiveTemp, stream: streaming });
           request.body = applyAdvancedBody(request.body, { ...advanced, sendTemperature: normalized.sendTemperature });
+          if (effort === 'default' && normalized.reasoningEffort !== 'default') removeReasoningOptions(request.body);
           request.headers = applyAdvancedHeaders(request.headers, advanced);
           return request;
         };
         const send = request => sendSubApiHttpRequest({ request, context, fetcher, signal, format: normalized.format,
           transport: normalized.viaTavern ? 'tavern' : 'browser', operation: 'generate',
           onRoute: value => { route = value; console.info('[Living Japan] 副接口发送', normalized.format, value); } });
-        let response = await send(build(stream));
-        if (response.status === 413) throw new Error('副接口输入超过长度限制（HTTP 413）');
-        if (stream && [400, 422].includes(response.status)) {
-          const detail = await response.text();
-          if (isSubApiContextLimitError(detail)) {
-            const err = new Error('本次输入超过模型上下文长度。');
-            err.code = 'context_length_exceeded';
-            throw err;
+        let streaming = stream;
+        async function attempt(effort) {
+          const response = await send(build(streaming,effort));
+          if (response.status === 413) throw new Error('副接口输入超过长度限制（HTTP 413）');
+          if ([400, 422].includes(response.status)) {
+            const detail = await response.text();
+            if (isSubApiContextLimitError(detail)) {
+              throw Object.assign(new Error('本次输入超过模型上下文长度。'), {code:'context_length_exceeded'});
+            }
+            if (streaming && /stream(?:ing)?[^\n]{0,64}(?:not supported|unsupported|not allowed)|(?:unsupported|does not support)[^\n]{0,48}stream/iu.test(detail)) {
+              signal.throwIfAborted();
+              streaming = false;
+              return attempt(effort);
+            }
+            const error = new Error('副接口请求未通过（HTTP ' + response.status + '）');
+            let problem;
+            try { problem = JSON.parse(detail)?.error; } catch {}
+            if (reasoningOptionRejected(typeof problem === 'object' && problem ? problem : {message:detail})) {
+              error.code = 'unsupported_reasoning_parameter';
+            }
+            throw error;
           }
-          if (!/stream(?:ing)?[^\n]{0,64}(?:not supported|unsupported|not allowed)|(?:unsupported|does not support)[^\n]{0,48}stream/iu.test(detail)) {
-            throw new Error('副接口请求未通过（HTTP ' + response.status + '）');
-          }
-          signal?.throwIfAborted?.();
-          response = await send(build(false));
+          return readSubApiProtocolResponse(normalized.format, response, {signal,onUpdate:emitProgress});
         }
-        return readSubApiProtocolResponse(normalized.format, response, { signal, onUpdate: emitProgress });
+        return withReasoningCompatibility(reasoningEndpointKey(normalized),normalized.reasoningEffort,signal,attempt);
       } else {
         console.info('[Living Japan] 副接口发送', route);
-        return withSubApiPluginSkipGuard(context, ctx => sendViaSillyTavernProfile({
-          config: normalized,
-          ctx,
-          profileId: normalized.profileId,
-          messages: mergedMessages,
-          maxTokens: effectiveMaxTokens,
-          temperature: effectiveTemp,
-          stream: Boolean(stream),
-          emitProgress,
-          signal,
-        }), signal);
+        return withSubApiPluginSkipGuard(context, ctx => {
+          const active = ctx?.chatCompletionSettings || {};
+          const target = normalized.profileId === '__active__' ? {api:active.chat_completion_source,
+            model:ctx?.getChatCompletionModel?.() || active[active.chat_completion_source + '_model'],url:active.custom_url} :
+            hostProfile(ctx,normalized.profileId);
+          const key = reasoningEndpointKey(normalized,target);
+          return withReasoningCompatibility(key,normalized.reasoningEffort,signal, effort => sendViaSillyTavernProfile({
+            config: {...normalized,reasoningEffort:effort,omitRejectedReasoning:effort !== normalized.reasoningEffort},
+            ctx,profileId:normalized.profileId,messages:mergedMessages,maxTokens:effectiveMaxTokens,
+            temperature:effectiveTemp,stream:Boolean(stream),emitProgress,signal,
+          }));
+        }, signal);
       }
     });
-  } catch (reqErr) {
+  } catch (error) {
+    const reqErr = cleanSubApiError(error);
     if (reqErr && typeof reqErr === 'object' && reqErr.name !== 'AbortError') {
       const salvagedReasoning = buildCombinedReasoning(liveContent, liveReasoning);
       if (salvagedReasoning && !reqErr.reasoningText) reqErr.reasoningText = salvagedReasoning;
@@ -606,27 +636,36 @@ export async function sendSubApiRequest({
     if (heartbeatTimer) clearInterval(heartbeatTimer);
   }
 
-  const rawText = extractReplyContent(rawPayload);
-  const rawReasoning = extractReasoningContent(rawPayload);
+  const result = finalizeSubApiReply(rawPayload, {requireEndMarker,allowWarnOnly,maxTokens:effectiveMaxTokens,liveReasoning,
+    elapsedSec:Math.max(0, Math.floor((Date.now() - startedAt) / 1000)),emitProgress});
+  return {...result,messagesSent:mergedMessages,transport:route};
+}
+
+export function finalizeSubApiReply(rawPayload, {requireEndMarker=false, allowWarnOnly=false, maxTokens, liveReasoning='', elapsedSec=0, emitProgress} = {}) {
+  const rawText = stripEjsTemplates(extractReplyContent(rawPayload));
+  const rawReasoning = stripEjsTemplates(extractReasoningContent(rawPayload));
   const finishReason = String(
     rawPayload?.finishReason
+    || rawPayload?.incomplete_details?.reason
+    || rawPayload?.finish_reason
     || rawPayload?.choices?.[0]?.finish_reason
     || rawPayload?.stop_reason
     || rawPayload?.promptFeedback?.blockReason
     || rawPayload?.candidates?.[0]?.finishReason
     || ''
   );
-  emitProgress(rawText, rawReasoning || liveReasoning);
+  emitProgress?.(rawText, rawReasoning || liveReasoning);
 
   const finalReasoning = buildCombinedReasoning(rawText, rawReasoning || liveReasoning);
   const strippedRaw = stripReasoningBlocks(rawText);
   const hadInlineThink = /<think(?:ing)?\b/iu.test(String(rawText || ''));
-  const elapsedSec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
   const check = validateStructuredClosure(rawText, {
     requireEndMarker,
     allowWarnOnly,
     finishReason,
     hasReasoningOnly: !strippedRaw && (Boolean(finalReasoning) || hadInlineThink),
+    ...subApiTokenUsage(rawPayload),
+    maxTokens,
   });
   if (!check.ok) {
     const err = new Error(check.message);
@@ -646,8 +685,6 @@ export async function sendSubApiRequest({
     finishReason,
     elapsedSec,
     closureReason: check.reason,
-    messagesSent: mergedMessages,
-    transport: route,
   };
 }
 

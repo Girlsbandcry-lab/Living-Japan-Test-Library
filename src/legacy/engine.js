@@ -2,7 +2,7 @@ import { readStoryFloor as normalizeMessage } from '../chat-story-floor.js';
 import { normalizeTaskSystemPrompts } from '../task-system-prompts.js';
 import { normalizedPreSendMode } from '../work-calendar.js';
 import { sliceModeOf } from '../cast-story-period.js';
-import { normalizeSubApiBindings } from '../sub-api-bindings.js';
+import { normalizeSubApiBindings, SUB_API_FUNCTION_SLOTS } from '../sub-api-bindings.js';
 import { normalizeSubApiConfig, normalizeSubApiPresets } from '../sub-api-config.js';
 import { createSmartTextScanner, foldSmartKey } from '../smart-name-folding.js';
 import { createEventVenueIndex, matchSceneEventVenues } from '../event-venues.js';
@@ -1446,6 +1446,9 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     defaults.taskSystemPrompts = normalizeTaskSystemPrompts(value.taskSystemPrompts);
     const rawSub = value.subApi && typeof value.subApi === 'object' ? value.subApi : (defaults.subApi || {});
     defaults.subApi = normalizeSubApiConfig(rawSub);
+    defaults.subApiTaskReasoning = Object.fromEntries(SUB_API_FUNCTION_SLOTS
+      .filter(slot => ['default','off','low'].includes(value.subApiTaskReasoning?.[slot]))
+      .map(slot => [slot,value.subApiTaskReasoning[slot]]));
     const subPresets = normalizeSubApiPresets(value.subApiPresets, defaults.subApi);
     defaults.subApiPresets = subPresets;
     if (!Array.isArray(value.subApiPresets) && !value.subApiBindings &&

@@ -48,6 +48,8 @@ test('实际设置页预设抽屉在横版、电脑竖版、手机昼夜均可�
         applyTheme(theme);
         const mode=field('mode');
         clickable(mode,'切换连接方式');
+        clickable(field('reasoningEffort'),'思考强度');
+        ok([...field('reasoningEffort').options].map(x=>x.value).join(',')==='default,off,low','预设的三个思考档位');
         change(mode,'st_main');await pause();
         ok(!field('profileId') && !field('format') && !field('url') && !field('extraBody'),'主通道字段显隐');
         change(field('mode'),'st_profile');await pause();
@@ -89,6 +91,11 @@ test('实际设置页预设抽屉在横版、电脑竖版、手机昼夜均可�
       ok(!field('extraBody'),'切回主API，没显示高级栏');
       host.querySelector('[data-settings-action="subapi-save-preset"]').click();await pause();
       if(saves!==2)erroneousLines.push('切到主API后，隐藏的高级栏阻止了保存：'+(host.querySelector('#lj-settings-status')?.textContent || ''));
+      const effort = host.querySelector('[data-subapi-task-effort]');
+      clickable(effort,'任务思考档位');
+      const slot = effort.dataset.subapiTaskEffort;
+      change(effort,'off');await pause();
+      ok(persist.livingJapanSettings.subApiTaskReasoning[slot]==='off','任务思考档位独立保存');
       ok(!erroneousLines.length,erroneousLines.join('；'));
     }finally{page.destroy?.();}
   },{'/fixture/editor-runtime.json':runtime});

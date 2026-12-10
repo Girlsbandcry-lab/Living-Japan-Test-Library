@@ -88,7 +88,7 @@ export function parseWorldbookCategories(raw, books) {
 
 export async function aiQuickClassifyWorldbookEntries({
   entries=[], settings=null, context=null, subApiConfig={}, apiKey, readBatchApi=()=>({config:subApiConfig, apiKey}),
-  forceRefresh=false, storage=globalThis.localStorage, fetcher=globalThis.fetch, customSender=null, send=null, signal=null,
+  isCurrent, forceRefresh=false, storage=globalThis.localStorage, fetcher=globalThis.fetch, customSender=null, send=null, signal=null,
 }={}) {
   const books = directory(entries);
   if (!books.length) return new Map();
@@ -108,6 +108,7 @@ export async function aiQuickClassifyWorldbookEntries({
     response = await sendSubApiRequest({context,...connection,...request,maxTokens:presetLimit ? connection.config?.maxTokens : request.maxTokens,
       requireEndMarker:false,fetcher,customSender});
   }
+  if (isCurrent && !isCurrent()) return new Map();
   const tags = parseWorldbookCategories(typeof response==='string'?response:response.text ?? response.content,books);
   remember(books,tags,prompt,storage);
   return tags;

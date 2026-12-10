@@ -1,5 +1,5 @@
 // LJ-R61A-SUB-API-PROTOCOL: resolve and serialize once for both HTTP transports.
-import { SUB_API_FORMATS } from './sub-api-config.js';
+import { SUB_API_FORMATS, normalizeSubApiReasoningEffort } from './sub-api-config.js';
 import { postProcessSubApiMessages } from './sub-api-options.js';
 export { parseSubApiProtocolReply, applySubApiProtocolEvent, readSubApiProtocolResponse } from './sub-api-protocol-response.js';
 
@@ -7,7 +7,21 @@ export const SUB_API_PROTOCOL_FORMATS = Object.freeze(Object.keys(SUB_API_FORMAT
 const endpoints={openai_chat:'chat/completions',openai_responses:'responses',claude_messages:'messages'};
 const providerTail=/\/(?:chat\/completions|completions|responses|messages|models\/[^/]+:(?:streamGenerateContent|generateContent)|models)$/iu;
 const isGemini=format=>format==='gemini_interactions';
-const budgets={low:1024,medium:4096,high:8192};
+export function chatReasoningFields(model, url, effort) {
+  if (effort === 'default') return {};
+  const off = effort === 'off';
+  if (URL.canParse(url) && new URL(url).hostname === 'api.deepseek.com') {
+    return off ? {thinking:{type:'disabled'}} : {thinking:{type:'enabled'},reasoning_effort:'low'};
+  }
+  return {reasoning_effort:openAiEffort(model, effort)};
+}
+
+function openAiEffort(model, effort) {
+  if (effort !== 'off') return 'low';
+  if (/^gpt-5(?:-(?:mini|nano|20\d{2})\b|$)/iu.test(model)) return 'minimal';
+  if (/^(?:o[134](?:-|$)|gpt-6(?:-|$))/iu.test(model)) return 'low';
+  return 'none';
+}
 
 function protocol(format) {
   if(!format)return 'openai_chat';
@@ -73,52 +87,58 @@ function leadingInstructions(messages) {
   while(firstTurn<messages.length && ['system','developer'].includes(messages[firstTurn].role))firstTurn++;
   return {system:messages.slice(0,firstTurn).map(textOf),turns:messages.slice(firstTurn)};
 }
-function effortFor(value) {
-  if(value==null || value==='')return 'low';
-  if(value==='none' || Object.hasOwn(budgets,value))return value;
-  throw new Error('未识别的副接口思考强度。');
+function geminiThinkingConfig(model, effort) {
+  const modern = /(?:^|\/)gemini-[3-9](?:[.-]|$)/iu.test(model);
+  if (effort === 'low') return modern ? {thinkingLevel:'LOW',includeThoughts:true} : {thinkingBudget:1024,includeThoughts:true};
+  if (!modern) return {thinkingBudget:/2\.5-pro/iu.test(model) ? 128 : 0};
+  const nearOff = /gemini-3(?:\.[1-6])?-flash/iu.test(model);
+  return {thinkingLevel:nearOff ? 'MINIMAL' : 'LOW'};
 }
 
 export function buildSubApiProtocolRequest({
   format='openai_chat',url,model,apiKey,messages=[],stream=false,maxTokens=60000,
-  sendTemperature=false,temperature=1,reasoningEffort='low',
+  sendTemperature=false,temperature=1,reasoningEffort='default',
 }={}) {
   format=protocol(format);
   model=String(model || '').trim();
   if(!model)throw new Error('请先填写副接口模型名称。');
   if(!url)throw new Error('请先填写副接口地址。');
   const headers={...requestHeaders(format,apiKey,stream),'Content-Type':'application/json'};
-  const effort=effortFor(reasoningEffort);
+  const effort=normalizeSubApiReasoningEffort(reasoningEffort);
   const temp=sendTemperature && Number.isFinite(temperature) ? {temperature} : {};
   let body;
   if(format==='openai_chat'){
-    const outputKey=/^(?:o[1-9](?:-|$)|gpt-5(?:[.-]|$))/iu.test(model)?'max_completion_tokens':'max_tokens';
-    body={model,messages,[outputKey]:maxTokens,stream,...temp,...(effort==='none'?{}:{reasoning_effort:effort})};
+    const outputKey=/^(?:o[1-9](?:-|$)|gpt-[56](?:[.-]|$))/iu.test(model)?'max_completion_tokens':'max_tokens';
+    body={model,messages,[outputKey]:maxTokens,stream,...temp,...chatReasoningFields(model,url,effort)};
+    if (stream && URL.canParse(url) && new URL(url).hostname === 'api.openai.com') {
+      body.stream_options = {include_usage:true};
+    }
   }else if(format==='openai_responses'){
     const {system,turns}=leadingInstructions(messages);
     body={model,input:turns.map(message=>({role:message.role,content:textOf(message)})),max_output_tokens:maxTokens,stream,...temp};
     if(system.length)body.instructions=system.join('\n\n');
-    if(effort!=='none')body.reasoning={effort,summary:'auto'};
+    if(effort!=='default')body.reasoning={effort:openAiEffort(model,effort)};
   }else{
     if(format==='claude_messages'){
       const {system,turns}=leadingInstructions(messages);
       const alternating=postProcessSubApiMessages(turns,'strict');
       body={model,messages:alternating.map(message=>({role:message.role,content:textOf(message)})),max_tokens:maxTokens,stream,...temp};
       if(system.length)body.system=system.map(text=>({type:'text',text}));
-      if(effort!=='none') {
-        if(/(?:opus|sonnet)-4[-.](?:[6-9]|\d{2})/iu.test(model)) {
+      if(effort==='off') {
+        body.thinking={type:'disabled'};
+      }else if(effort==='low') {
+        if(/(?:opus|sonnet)-4[-.](?:[6-9]|\d{2})|claude-(?:(?:opus-|sonnet-)?5|fable)/iu.test(model)) {
           body.thinking={type:'adaptive'};body.output_config={effort};
         }else if(maxTokens>1024){
-          body.thinking={type:'enabled',budget_tokens:Math.min(budgets[effort],maxTokens-1)};
+          body.thinking={type:'enabled',budget_tokens:1024};
         }
       }
     }else{
       const {system,turns}=leadingInstructions(messages);
-      const modern=/(?:^|\/)gemini-[3-9](?:[.-]|$)/iu.test(model);
+
       body={contents:turns.map(message=>({role:message.role==='assistant'?'model':'user',parts:[{text:textOf(message)}]})),
         generationConfig:{maxOutputTokens:maxTokens,...temp}};
-      if(effort!=='none')body.generationConfig.thinkingConfig={
-        ...(modern ? {thinkingLevel:effort.toUpperCase()} : {thinkingBudget:budgets[effort]}),includeThoughts:true};
+      if(effort!=='default')body.generationConfig.thinkingConfig=geminiThinkingConfig(model,effort);
       if(system.length)body.systemInstruction={parts:system.map(text=>({text}))};
     }
   }

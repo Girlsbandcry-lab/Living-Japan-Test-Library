@@ -1,9 +1,10 @@
+import {stripEjsTemplates} from './sub-api-text.js';
 // LJ-2.4: The roster and its place tree are the editable, round-trippable anchor entry.
 export const ANCHOR_ROSTER_PREFIX = '角色名册：';
 
 // Quote only values that would otherwise become part of the tree's punctuation.
 function field(value, reserved) {
-  const text = String(value ?? '');
+  const text = stripEjsTemplates(value);
   return /["\\\r\n]|^\s|\s$/u.test(text) || reserved.test(text) ? JSON.stringify(text) : text;
 }
 
@@ -54,9 +55,10 @@ function rosterRefs(people) {
 }
 
 function addSlot(root, person, label, slot) {
-  if (!String(slot?.path ?? '').trim()) return;
+  const path = stripEjsTemplates(slot?.path);
+  if (!path.trim()) return;
   let node = root;
-  for (const part of String(slot.path).split('·')) {
+  for (const part of path.split('·')) {
     if (!node.children.has(part)) node.children.set(part, {children: new Map(), entries: []});
     node = node.children.get(part);
   }

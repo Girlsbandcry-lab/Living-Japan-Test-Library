@@ -368,9 +368,11 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     }
     const columns = desktop ? '<div class="check11-tablehead check11-tablehead-v4"><span>内容名称</span><span>状态</span><span>怎么找来的</span><span>具体说明</span><span>快捷操作</span></div>' : '';
     const tailHtml=`<div class="lj-diag-list-tail">${footer}</div>`;
+    const notice = recordKind === 'calendar' ? null : ui.bridge.readSubApiDiagnostic?.();
+    const subApiNotice = notice ? '<p class="lj-subapi-diagnostic" role="status"><strong>最近一次副接口提醒</strong> '+esc(notice.message)+'</p>' : '';
     const contents = filter==='closed' ? '<section class="lj-blocked-this-run"><h3>本轮被开关拦下的内容</h3>'+
       (rows.length?columns+resultRowsHtml(record,rows):'<p>'+(query.trim() && data.some(r=>r.status==='closed')?'没有符合当前检索的内容。':'这轮聊天没有原本符合条件却被临时拦下的词条')+'</p>')+tailHtml+'</section>'+currentScopeHtml()
-      : readingSummary(record, place) + columns + resultRowsHtml(record, rows) + tailHtml;
+      : subApiNotice + readingSummary(record, place) + columns + resultRowsHtml(record, rows) + tailHtml;
     if (desktop && (!input || !list)) {
       main.innerHTML = `<section class="check11-results"><div class="check11-filterbar"><div class="check11-filters">${filtersHtml()}</div><input class="check11-search" type="search" data-lj-diag-query aria-label="检索诊断名称、类型、来源或原因" placeholder="检索名称、触发词、来源或原因…" value="${esc(query)}"><button type="button" class="check11-action" data-clear-ready="true" data-lj-diag-clear aria-label="清除诊断搜索" hidden>清除</button></div><div class="check11-list" data-lj-diag-list>${contents}</div><div class="check11-foot"><span data-lj-diag-visible>显示 ${rows.length} / ${total} 条</span><span>点条目查看详情，点右侧按钮前往对应开关或正文</span></div></section>`;
     } else if (!list) {

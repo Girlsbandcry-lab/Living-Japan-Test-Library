@@ -9,6 +9,42 @@ const card = '<time_loc>Time：灰潮第三钟\nLocation：塔门</time_loc>';
 const start = player('选择港口开场。');
 const current = player('明早出发。');
 
+test('发前迟到回包不能更新场景、缓存和步频，诊断绑定原聊天及角色', async t => {
+  for (const mutate of [
+    ctx => {ctx.chatId = '另一个聊天';}, ctx => {ctx.characterId++;}, ctx => {ctx.chat.pop();},
+    ctx => {ctx.chat[3] = {...ctx.chat[3]};}, ctx => {ctx.chat[3].swipe_id = 1;},
+    ctx => {ctx.chat[2].swipe_id = 1;},
+    (ctx,control) => {ctx.chat[2].swipe_id=1;control.cancelIfTargetChanged();ctx.chat[2].swipe_id=0;},
+    ctx => {ctx.chat[3].mes[0].text = '修改过的玩家原句';}
+  ]) {
+    const chat = [reply('开场'),start,reply(card),player([{type:'text',text:'去城里。'}])];
+    const ctx = {chatId:'同名聊天',characterId:0,chat,
+      ConnectionManagerRequestService:{getSupportedProfiles:()=>[{id:'sem'}]}};
+    const diagnostics = [];
+    const control = createPreSendFastSemanticController({getContext:()=>ctx,onDiagnostic:e=>diagnostics.push(e)});
+    t.after(()=>control.destroy());
+    const started = Promise.withResolvers(), response = Promise.withResolvers();
+    const options = {chat:structuredClone(chat),userMessageConfirmed:true,settings:{preSendSemanticMode:'light',
+      preSendSemanticTrigger:'always',subApiBindings:{fuzzyTimePlace:'st_profile:sem'}}};
+    const run = control.runPreSend({...options,senderOverride:()=>{started.resolve();return response.promise;}});
+    await started.promise;
+    mutate(ctx,control);
+    response.resolve({content:'=== FAST_SEMANTIC ===\n折算天气: 晴\n时间跨度信号: slow\n=== END ==='});
+    const outcome = await run;
+    assert.equal(outcome.status,'stale_floor');
+    assert.equal(outcome.augmentedChat,undefined);
+    assert.equal(outcome.preSendPace,undefined);
+    assert.equal(control.getLastDiagnostics(),null);
+    assert.equal(diagnostics.length,1);
+    assert.equal(diagnostics[0].chatId,'同名聊天');
+    assert.equal(diagnostics[0].code,'stale_ticket');
+    assert.match(diagnostics[0].owner,/character/u);
+    ctx.chatId='同名聊天';ctx.characterId=0;ctx.chat=structuredClone(options.chat);
+    assert.equal((await control.runPreSend({...options,requestType:'regenerate'})).status,'cache_miss');
+  }
+});
+
+
 test('轻语义须在玩家与 AI 正文完成首栏后开启，开场、冒写、隐层与未结束的栏均无效', () => {
   const menu = reply('请选择开场线'), scene = reply(card);
   for (const history of [

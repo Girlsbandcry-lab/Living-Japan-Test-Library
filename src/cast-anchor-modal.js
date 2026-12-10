@@ -39,7 +39,7 @@ export function createCastAnchorPlannerModal({
   beginMapPick = null,
   beginScopePick = null,
   fetcher = globalThis.fetch,
-  onSaved = null,
+  onSaved = null, onDiagnostic,
 } = {}) {
   if (!document?.body) {
     return { open() {}, close() {}, destroy() {}, isOpen: () => false, getState: () => ({}) };
@@ -462,7 +462,7 @@ export function createCastAnchorPlannerModal({
   });
   const workflow = createAnchorWorkflow({
     modalState, dom, requests, document, getContext, getCatalog, getEngine, getActiveStagePlace,
-    inspectEnvironmentReadiness, fetcher, onSaved, keyStorage, currentSettings, resolvePlannerApi,
+    inspectEnvironmentReadiness, fetcher, onSaved, onDiagnostic, keyStorage, currentSettings, resolvePlannerApi,
     setStatus, currentViewScrollKey, rememberScrolls, restoreScrolls, render, updateStreamingDomInPlace,
   });
   const budgets = createAnchorBudgetDisplay(dom, workflow.previewRequest);
