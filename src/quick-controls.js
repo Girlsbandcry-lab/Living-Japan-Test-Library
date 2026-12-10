@@ -1,3 +1,4 @@
+import { setWorkSemanticMode } from './work-calendar.js';
 import { MATERIAL_LAYER_LABELS } from './material-catalog.js';
 import { normalizePeerScenes, normalizeQuotaValues, peerScenes, quotaDifferences, switchQuotaScene } from './peer-quota-profiles.js';
 import { WRAPPER_MODES, normalizeWrapperSettings, resolveWrapperChoices } from './wrapper-modes.js';
@@ -386,4 +387,3 @@ export function mountQuickControls(menu, {
     },
   };
 }
-import { setWorkSemanticMode } from './work-calendar.js';

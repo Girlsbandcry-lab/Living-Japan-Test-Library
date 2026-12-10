@@ -1,3 +1,4 @@
+import { setWorkSemanticMode } from './work-calendar.js';
 import { educationAndWorkAnchors } from './cast-character-reader.js';
 // Phase 2 Step 1B: PC Shima three-tier scroll + Mobile/narrow multi-layer washi bottom bar
 // + V3.1 39-group drama actions & transit distance dynamic travel modes.
@@ -2288,4 +2289,3 @@ export function createCastInteractionUI({
     getState: () => ({ ...uiState, isMobile: isMobileSurface() }),
   };
 }
-import { setWorkSemanticMode } from './work-calendar.js';

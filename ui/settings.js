@@ -1,3 +1,4 @@
+import { setWorkSemanticMode } from '../src/work-calendar.js';
 import {frameEditorHtml, pickFrameBlocks} from './sub-api-frame-picker.js';
 import { restoreSubApiLocalFields, saveSubApiLocalFields, splitSubApiLocalFields } from '../src/sub-api-options-local.js';
 import { describeSubApiPreset } from '../src/sub-api-config.js';
@@ -2471,4 +2472,3 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   if (renderInitially) render();
   return { render, requestLeave, openTab, destroy, hasUnsaved, activateLayout, suspendLayout, quotaEditsForScene };
 }
-import { setWorkSemanticMode } from '../src/work-calendar.js';
