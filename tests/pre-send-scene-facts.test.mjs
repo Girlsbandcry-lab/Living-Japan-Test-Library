@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createBaselineEngine } from '../src/baseline.js';
 import { createPreSendFastSemanticController } from '../src/cast-sub-api-runtime.js';
-import { calibrateSemanticClock } from '../src/pre-send-scene-facts.js';
+import { calibrateSemanticClock, calibrateSemanticWeather } from '../src/pre-send-scene-facts.js';
 
 const engine = createBaselineEngine(JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url))));
 const assistant = mes => ({role:'assistant',mes});
@@ -92,5 +92,42 @@ test('多日期计划按语义判定保留当天天气，预报和旧闻不能�
     const plan=engine.plannedStoryTime(entries);
     assert.equal(plan.anchor.state.weather.type,expected);
     assert.deepEqual(plan.nodes.map(node=>node.state.weather?.type ?? null),[expected,null]);
+  }
+});
+
+test('模型用阴或多云代称已经停雨时，保留玩家写的雨停和现场风物', () => {
+  const weather = (input,reply) => calibrateSemanticWeather(reply,input,engine.parseWeatherState);
+  for (const reply of ['多云','阴']) {
+    assert.equal(weather('十五分钟后到了元旦，雨已经停了。',reply),'雨停');
+    assert.equal(weather('雨已经停了。她在街角喂流浪猫。',reply+'，喂流浪猫'),'雨停，喂流浪猫');
+    assert.equal(weather('<time_loc>Weather：雨停，石阶上的紫阳花湿亮。</time_loc>',reply),'雨停，石阶上的紫阳花湿亮。');
+    for (const input of ['她说：“雨已经停了。”','黑板上写着雨已经停了。','她念出了《雨已经停了》。',
+      '要是雨已经停了，就能出门了。','天气预报说明天雨会停。','昨天雨已经停了。',
+      '<time_loc>Weather：雨停，随后转为多云</time_loc>','<think>雨已经停了。</think>窗外还是老样子。',
+      '并不是雨已经停了。','雨已经停了吗？','雨已经停了，随后天气转为多云。','雨已经停了。过了半小时，天空放晴了。']) {
+      assert.equal(weather(input,reply),reply,input);
+    }
+  }
+  assert.equal(weather('雨已经停了，台风登岸。','台风'),'台风');
+  assert.equal(weather('雨已经停了。',''),'');
+  assert.equal(weather('雨已经停了。','看紫阳花'),'看紫阳花');
+  assert.equal(weather('雨已经停了，可以听到蝉鸣。','阴天伴着蝉鸣'),'雨停，伴着蝉鸣');
+  assert.equal(weather('她问“明天会多云吗？”雨已经停了。','多云'),'雨停');
+});
+
+test('当轮和同句重试的天气行与诊断都沿用玩家写明的雨停，聊天原件可复用', async t => {
+  const ctx={chatId:'rain-stopped',ConnectionManagerRequestService:{getSupportedProfiles:()=>[{id:'sem'}]}};
+  const control=createPreSendFastSemanticController({document:null,getContext:()=>ctx,
+    customSender:()=>({content:'=== FAST_SEMANTIC ===\n折算时间: 01-01 00:05\n折算天气: 多云，街猫从廊下出来\n时间跨度信号: day_jump\n=== END ==='})});
+  t.after(()=>control.destroy());
+  const settings=engine.normalizeSettings({preSendSemanticMode:'light',preSendSemanticTrigger:'always',subApiBindings:{fuzzyTimePlace:'st_profile:sem'}});
+  const text='十五分钟后到了元旦，雨已经停了，街猫从廊下出来。';
+  const chat=[assistant('开场'),player('出发'),card('2024年12月31日 23:50'),player(text)];
+  for (const requestType of ['normal','regenerate']) {
+    const result=await control.runPreSend({chat,settings,engine,userMessageConfirmed:true,requestType});
+    assert.equal(result.resolvedWeather,'雨停，街猫从廊下出来');
+    const {date,weather}=engine.runEngine(result.augmentedChat,settings,{requestType}).diagnostics.restoredStoryState;
+    assert.deepEqual([date.year,date.month,date.day,weather.type],[2025,1,1,'not_raining']);
+    assert.equal(chat.at(-1).mes,text);
   }
 });

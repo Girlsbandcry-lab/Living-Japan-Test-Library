@@ -20,7 +20,7 @@ export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task
 import { buildLocalSemanticCandidates, selectSemanticPlace } from './pre-send-local-places.js';
 import { buildSemanticWorldTrees, usesStageSemanticCalendar } from './pre-send-world-trees.js';
 import { sliceModeOf } from './cast-story-period.js';
-import { calibrateSemanticClock } from './pre-send-scene-facts.js';
+import { calibrateSemanticClock, calibrateSemanticWeather } from './pre-send-scene-facts.js';
 import { foldSemanticTree } from './semantic-place-tree.js';
 import { semanticCastFacts } from './pre-send-cast-facts.js';
 import { readSemanticWorldSetting } from './semantic-world-setting.js';
@@ -916,9 +916,10 @@ export function createPreSendFastSemanticController({
         }
 
         const {time:resolvedTime,...dateHint} = calibrateSemanticClock(parsed.resolvedTime,{chat,userIdx,input:userText,freeCalendar,paceSignal:parsed.paceSignal});
+        const resolvedWeather = calibrateSemanticWeather(parsed.resolvedWeather,userText,engine?.parseWeatherState);
         const hit = hasExplicitGeoComment ? null : await selectSemanticPlace(parsed.placePath,candidates,{
           catalog,engine,settings,userText:visibleWithoutGeo,prepareRequest:getPrepareRequest?.() || catalog?.prepare?.prepareRequest,
-          history:chat.slice(0,userIdx),sceneTime:resolvedTime,sceneWeather:parsed.resolvedWeather,
+          history:chat.slice(0,userIdx),sceneTime:resolvedTime,sceneWeather:resolvedWeather,
         });
         const resolvedPlaceId = hit?.id || '';
         const resolvedPlacePath = hit?.path || '';
@@ -926,17 +927,17 @@ export function createPreSendFastSemanticController({
         if (abortController.signal.aborted) return { status: 'aborted' };
         const semanticLines = [];
         if (resolvedTime) semanticLines.push(`Time：${resolvedTime}`);
-        if (parsed.resolvedWeather) semanticLines.push(`Weather：${parsed.resolvedWeather}`);
+        if (resolvedWeather) semanticLines.push(`Weather：${resolvedWeather}`);
         if (resolvedPlacePath) semanticLines.push(`Location：${resolvedPlacePath}`);
 
         const eventIds = world.eventIdsByTitle.get(parsed.eventName);
-        const keepWeather = parsed.hasWeatherDecision && (!parsed.resolvedWeather ||
-          (engine?.parseWeatherState && !engine.parseWeatherState(parsed.resolvedWeather,true)));
+        const keepWeather = parsed.hasWeatherDecision && (!resolvedWeather ||
+          (engine?.parseWeatherState && !engine.parseWeatherState(resolvedWeather,true)));
         const sceneHint = {...dateHint,...(keepWeather ? {keepWeather:true} :
-          parsed.resolvedWeather ? {weather:parsed.resolvedWeather} : {}),
+          resolvedWeather ? {weather:resolvedWeather} : {}),
           ...(eventIds?.length ? {eventIds} : {})};
         const record = {semanticLines,sceneHint,resolvedPlaceId,resolvedPlacePath,resolvedTime,
-          resolvedWeather:parsed.resolvedWeather,candidateCount:candidates.length,
+          resolvedWeather,candidateCount:candidates.length,
           ...(hit?.parentFallback ? {parentFallback:true,verifiedParentPath:hit.verifiedParentPath} : {}),
           ...(eventIds?.length ? {resolvedEvent:parsed.eventName} : {}),
           ...(parsed.paceSignal ? {preSendPace:{paceSignal:parsed.paceSignal,sliceMode}} : {})};
