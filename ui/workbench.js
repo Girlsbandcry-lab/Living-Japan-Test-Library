@@ -40,6 +40,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     baseUrl: bridge.baseUrl,
     fetcher: bridge.fetcher,
     baseline: bridge.baseline,
+    readPersonalLibrary: () => bridge.session?.engine?.data.materialLibrary,
     sharedMaterialTransportFor: bridge.sharedMaterialTransportFor || (name => ({
       read: async () => {
         const r = await (bridge.fetcher || fetch)(`/user/files/${name}`, { cache: 'no-store' });

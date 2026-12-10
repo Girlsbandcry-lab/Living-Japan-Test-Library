@@ -9,11 +9,28 @@ import {createSharedMaterials} from '../src/shared-materials.js';
 import {materialPackageId,materialOwnFragmentId} from '../src/material-library.js';
 import {spatialPlaceTypeIndex} from '../src/spatial-place-types.js';
 import {buildPortableMaterialsFile} from '../src/workbench-zip.js';
+import {formatConditionSummary,parseHumanConditionText} from '../src/workbench-protocol.js';
 import {validateComponentFile} from '../src/portable-components.js';
 
 const runtime=JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url),'utf8'));
 const board={id:'realm',name:'独立板块',activationRule:'folder',places:[],materials:[]};
 const base=()=>createBoardRuntime(structuredClone(runtime),board);
+
+test('工作台原样保留指定基底与全天切片，作者改写显示的时间仍保留其他条件',()=>{
+  const conditions={months:[4,7,10],weekdays:[1,2,3,4,5],weatherTypes:['light_rain','cloudy'],startTime:'07:30',endTime:'09:30'};
+  const cond=formatConditionSummary(conditions);
+  const edited=cond.replace('09:30','10:00');
+  assert.deepEqual(parseHumanConditionText(edited).conditions,{...conditions,endTime:'10:00'});
+  const categoryId='station',common={categoryId,ch:'IN',branch:'车站',title:'示例',body:'  逐字\r\n正文<br>  '};
+  const pack=buildPortableMaterialsFile({authorId:'auth',workId:'trip',version:1,title:'作品',mapId:'realm',
+    workbenchCategories:[{id:categoryId,name:'车站',layer:'IN',nodeRole:'place_type'}],workbenchMaterials:[
+      {...common,id:'all-hours',cond:'全时段'}, {...common,id:'cut',conditions,cond,ownBody:false},
+      {...common,id:'my-base',conditions:{},cond:'',ownBody:true},
+    ]},'realm');
+  assert.deepEqual(pack.fragments.map(f=>[f.id,Boolean(f.ownBody)]),[['all-hours',false],['cut',false],['my-base',true]]);
+  assert.deepEqual(pack.fragments[1].conditions,conditions);
+  assert.ok(pack.fragments.every(f=>f.body===common.body));
+});
 function personalStorage() {
   let saved=null;
   return {read:async()=>structuredClone(saved),write:async v=>{saved=structuredClone(v);}};

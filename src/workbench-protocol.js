@@ -1,4 +1,5 @@
 import {stripEjsTemplates} from './sub-api-text.js';
+import {WEEKDAY_SHORT_LABELS} from './material-conditions.js';
 export { assembleCopilotPrompt } from './workbench-copilot.js';
 export { WORKBENCH_OUTPUT_FORMAT } from './workbench-task-prompts.js';
 // Phase 2 Author Workbench · Zero-Escape Delimited Block Compiler & Prompt Assembler
@@ -24,6 +25,12 @@ export function cleanProseBody(raw) {
 export function workbenchItemAnnotations(item) {
   const {typeId, type, summary} = item;
   return {...(typeId && {typeId}), ...(type && {type}), ...(summary && {summary})};
+}
+
+export function workbenchFragmentMetadata(item) {
+  const fields = ['headingMode','displayTitle','sourcePath','defaultEnabled','scopeNote',
+    'pendingCondition','dateTrigger','calendar','eventPreview','typeId','type','summary'];
+  return Object.fromEntries(fields.filter(key => item[key] != null).map(key => [key, structuredClone(item[key])]));
 }
 
 export function splitMultiValues(raw) {
@@ -65,6 +72,7 @@ const WEATHER_KEYWORDS = [
 const WEEKDAY_MAP = {
   日: 0, 天: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6,
 };
+const weatherCodes = new Set(WEATHER_KEYWORDS.map(([,code]) => code));
 
 /**
  * Parses a human-friendly condition string (e.g. "6月-8月 · 19:00-02:00 · 雨/阴 · 触发词：停电、备用电源")
@@ -160,6 +168,14 @@ export function parseHumanConditionText(raw) {
   }
   if (weathers.size) conditions.weatherTypes = [...weathers];
 
+  // Match the numeric lists and weather codes shown when editing an existing condition.
+  for (const part of text.split(/\s*·\s*/u)) {
+    const list = /^(\d+(?:\/\d+)*)(月|日)$/u.exec(part);
+    if (list) conditions[list[2] === '月' ? 'months' : 'daysOfMonth'] = list[1].split('/').map(Number);
+    const codes=part.split('/');
+    if (codes.every(code=>weatherCodes.has(code))) conditions.weatherTypes=codes;
+  }
+
   return { conditions, activationKeywords, raw: text };
 }
 
@@ -168,6 +184,8 @@ export function formatConditionSummary(conditions = {}, fallbackRaw = '') {
   const parts = [];
   if (conditions.months?.length) parts.push(`${conditions.months.join('/')}月`);
   if (conditions.daysOfMonth?.length) parts.push(`${conditions.daysOfMonth.join('/')}日`);
+  if (conditions.monthParts?.length) parts.push(conditions.monthParts.map(part=>['上旬','中旬','下旬'][part]).join('/'));
+  if (conditions.weekdays?.length) parts.push(conditions.weekdays.map(day=>WEEKDAY_SHORT_LABELS[day]).join('/'));
   if (conditions.startDate && conditions.endDate) parts.push(`${conditions.startDate}～${conditions.endDate}`);
   if (conditions.startTime && conditions.endTime) parts.push(`${conditions.startTime}–${conditions.endTime}`);
   if (conditions.weatherTypes?.length) parts.push(conditions.weatherTypes.join('/'));

@@ -4,7 +4,7 @@ import { isOfficialPlaceNumber, isWorkPlaceId, isWorkExclusiveId, legacyOfficial
   reserveWorkExclusiveId, workPlaceIdPattern, workIdentityPart, workNamespace } from './place-numbers.js';
 
 import { text, label, identifier, shortId, boolean, list, record, inspect } from './file-format.js';
-import { componentSchemas, validateComponentFile } from './portable-components.js';
+import { componentSchemas, spatialCategoryFields, validateComponentFile } from './portable-components.js';
 import { spatialMaterialFormat } from './spatial-material-source.js';
 import { validateConditions } from './material-conditions.js';
 import { normalizeLivingAreaBoundary } from './living-area-draw.js';
@@ -107,16 +107,13 @@ const subMapPosition = record(
   },
   ['u', 'v'],
 );
+const materialFileFields = componentSchemas['living-japan-materials'].properties;
 const workbenchMaterialItem = record(
   {
-    id: label,
+    ...materialFileFields.fragments.items.properties,
     ch: { enum: ['TN', 'IN', 'EX', 'EV'] },
     branch: text,
-    categoryId: label,
-    title: label,
-    typeId: label, type: label, summary: text,
     cond: text,
-    body: text,
     eventVenueNames: list(label),
   },
   ['id', 'ch', 'title', 'body'],
@@ -222,7 +219,9 @@ export const authorFileSchema = {
       withdrawnPlaceIds: list(publicPlaceId),
       credits: list(label),
       workbenchMaterials: list(workbenchMaterialItem),
-      workbenchCategories: list(record({id:label,name:label,layer:{enum:['IN','EX']},parentId:label,nodeRole:{const:'place_type'},spatialKind:{enum:['folder','leaf']},expansionTag:text},['id','name','layer'])),
+      workbenchRegions: materialFileFields.regions,
+      workbenchCategories: list(record({id:label,name:label,layer:{enum:['IN','EX']},parentId:label,
+        nodeRole:{enum:['place_type','material_tag']},...spatialCategoryFields},['id','name','layer'])),
       workbenchChecklist: list(workbenchChecklistItem),
       workbenchCopilot: workbenchCopilotConfig,
       defaultSettings: record({

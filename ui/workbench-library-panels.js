@@ -479,7 +479,7 @@ export function createWorkbenchLibraryPanels({
         } else {
           if (!base) {
             const path=workbenchTypeChoices(draft,bridge).find(row=>row.id===emptySelection.id)?.pathNames || [emptySelection.name];
-            base={id:'wbmat_'+crypto.randomUUID(),ch:emptySelection.layer,categoryId:emptySelection.id,branch:path.join(' / '),title:'常设基底',cond:''};
+            base={id:'wbmat_'+crypto.randomUUID(),ch:emptySelection.layer,categoryId:emptySelection.id,branch:path.join(' / '),title:'常设基底',ownBody:true,cond:''};
             draft.workbenchMaterials.push(base);state.selectedMaterialId=base.id;
           }
           base.body=body;
@@ -488,6 +488,7 @@ export function createWorkbenchLibraryPanels({
       });
     }
     if (!curMat) return;
+    const originalCond = curMat.cond, originalConditions = curMat.conditions, originalBase = curMat.ownBody;
     const choose=host.querySelector('[data-mat-category]');
     choose?.addEventListener('click',()=>{
       const id=workbenchSpatialTree(draft,bridge).materialIds.get(curMat);
@@ -506,6 +507,11 @@ export function createWorkbenchLibraryPanels({
           curMat.eventVenueNames = splitMultiValues(inp.value);
         } else {
           curMat[f] = inp.value;
+          if (f==='cond' && spatialLayer(curMat.ch)) {
+            if (inp.value===originalCond && originalConditions) curMat.conditions=originalConditions;
+            else delete curMat.conditions;
+            if (originalBase===true) curMat.ownBody=inp.value===originalCond || !inp.value.trim() || inp.value.trim()==='全时段';
+          }
           if (f==='ch') delete curMat.categoryId;
         }
         const bc = host.querySelector('[data-mat-el="bodyCount"]');

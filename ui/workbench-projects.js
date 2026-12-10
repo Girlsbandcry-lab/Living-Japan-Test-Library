@@ -5,7 +5,8 @@ import {
 } from '../src/workbench-zip.js';
 import { isOfficialPlaceNumber } from '../src/place-numbers.js';
 import { readPackAttributes } from '../src/work-pack-attributes.js';
-import { cleanLabelField, formatConditionSummary, workbenchItemAnnotations } from '../src/workbench-protocol.js';
+import { cleanLabelField, formatConditionSummary, workbenchItemAnnotations, workbenchFragmentMetadata } from '../src/workbench-protocol.js';
+import { spatialLayer, workbenchSpatialDescriptor } from '../src/workbench-spatial-categories.js';
 import {
   defaultWorkshopWorldbookName, listCopilotConnectionProfiles, loadAvailableWorldbooks,
   boundWorkbenchWorldbooks, readWorkbenchWorldbook,
@@ -570,6 +571,7 @@ export function createWorkbenchProjects({
       let placesFile = null;
       let fallbackMaterials = [];
       let fallbackCategories = [];
+      let fallbackRegions = [];
       let isStandalone = false;
       if (/\.zip$/iu.test(file.name)) {
         const unpacked = await readWorkZipBundle(new Uint8Array(await file.arrayBuffer()));
@@ -580,18 +582,19 @@ export function createWorkbenchProjects({
         };
         if (unpacked.materialsFile) {
           const catMap = new Map((unpacked.materialsFile.categories || []).map(c => [c.id, c]));
-          fallbackCategories = [...catMap.values()].filter(c=>['IN','EX'].includes(c.layer) && c.nodeRole !== 'material_tag')
-            .map(({id,name,layer,parentId})=>({id,name,layer,nodeRole:'place_type',...(parentId && {parentId})}));
+          fallbackCategories = [...catMap.values()].filter(c=>spatialLayer(c.layer)).map(workbenchSpatialDescriptor);
+          fallbackRegions = unpacked.materialsFile.regions || [];
           fallbackMaterials = unpacked.materialsFile.fragments.map((f, idx) => {
             const cat = catMap.get(f.categoryId);
             return {
               id: f.id || `wbmat_imp_${idx + 1}`,
               ch: cat?.layer || 'TN',
               branch: cat?.name || '导入支系',
-              ...(fallbackCategories.some(row=>row.id===f.categoryId) && {categoryId:f.categoryId}),
+              ...(spatialLayer(cat?.layer) && {categoryId:f.categoryId,ownBody:f.ownBody===true,
+                conditions:f.conditions || {},regionId:f.regionId,...workbenchFragmentMetadata(f)}),
               title: f.title || `词条_${idx + 1}`,
               ...workbenchItemAnnotations(f),
-              cond: formatConditionSummary(f.conditions),
+              cond: f.ownBody ? '' : formatConditionSummary(f.conditions),
               ...(f.eventPreview?.placeNames?.length ? { eventVenueNames: [...f.eventPreview.placeNames] } : {}),
               body: f.body || '',
             };
@@ -614,6 +617,7 @@ export function createWorkbenchProjects({
         credits: placesFile.credits || [],
         workbenchMaterials: placesFile.workbenchMaterials?.length ? placesFile.workbenchMaterials : fallbackMaterials,
         workbenchCategories: placesFile.workbenchCategories || (placesFile.workbenchMaterials?.length ? [] : fallbackCategories),
+        workbenchRegions: placesFile.workbenchRegions || fallbackRegions,
       };
       const key = draftKeyOf(importedDraft.authorId, importedDraft.workId);
       if (state.projects.has(key)) {

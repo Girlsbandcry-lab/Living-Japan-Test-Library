@@ -4,7 +4,6 @@ import { placeTypeChoices } from './place-type-choices.js';
 import { foldSemanticTree } from './semantic-place-tree.js';
 
 export const spatialLayer = layer => layer === 'IN' || layer === 'EX';
-const isSpatial = row => spatialLayer(row.layer) && row.nodeRole !== 'material_tag';
 export function workbenchMapId(draft) {
   return draft.packKind === 'standalone-board'
     ? (draft.standaloneMapId || (draft.mapId !== 'japan' && draft.mapId) || `${draft.authorId}-${draft.workId}`).slice(0,60)
@@ -12,25 +11,33 @@ export function workbenchMapId(draft) {
 }
 
 // A draft carries its empty folders and the paths it uses from its host board when published.
-export const workbenchSpatialDescriptor = row => ({id:row.id,name:row.name,layer:row.layer,nodeRole:'place_type',
-  ...(row.parentId ? {parentId:row.parentId} : {}),
-  ...(row.spatialKind ? {spatialKind:row.spatialKind} : {}), ...(row.expansionTag ? {expansionTag:row.expansionTag} : {})});
+export function workbenchSpatialDescriptor(row) {
+  const category = {id:row.id,name:row.name,layer:row.layer,nodeRole:row.nodeRole === 'material_tag' ? 'material_tag' : 'place_type'};
+  if (row.parentId) category.parentId = row.parentId;
+  for (const key of ['spatialKind','expansionTag','defaultExpansionTag','headingMode','displayTitle']) {
+    if (row[key] !== undefined) category[key] = row[key];
+  }
+  if (row.activationKeywords) category.activationKeywords = [...row.activationKeywords];
+  return category;
+}
 export function workbenchSpatialTree(draft = {}, bridge) {
   const mapId = workbenchMapId(draft);
   const hostId = bridge?.board?.id || bridge?.board?.mapId || 'japan';
   const live = hostId === mapId && (bridge?.session?.engine || bridge?.engine)?.data.materialLibrary?.categories;
   const board = live ? Object.values(live) : mapId === 'japan' ? JAPAN_SPATIAL_DIRECTORY : [];
-  const rows = new Map();
-  for (const row of board) if (isSpatial(row)) rows.set(row.id,row);
-  for (const row of draft.workbenchCategories || []) if (isSpatial(row)) {
-    const inherited=rows.get(row.id);
-    if (!live || !inherited || row.id.startsWith(`wb:${draft.authorId}/${draft.workId}/`)) rows.set(row.id,{...inherited,...row});
+  const categories = new Map();
+  for (const row of board) if (spatialLayer(row.layer)) categories.set(row.id,row);
+  for (const row of draft.workbenchCategories || []) if (spatialLayer(row.layer)) {
+    const inherited=categories.get(row.id);
+    if (!live || !inherited || row.id.startsWith(`wb:${draft.authorId}/${draft.workId}/`)) categories.set(row.id,{...inherited,...row});
   }
+  // Unnumbered paths in older drafts describe place types. Only an explicit material ID selects a tag.
+  const rows = new Map([...categories].filter(([,row])=>row.nodeRole !== 'material_tag'));
   const paths = new Map([...rows.values()].map(row=>[JSON.stringify([row.layer,row.parentId || '',row.name]),row.id]));
   const materialIds = new Map();
   for (const item of draft.workbenchMaterials || []) {
     if (!spatialLayer(item.ch)) continue;
-    if (item.categoryId && rows.get(item.categoryId)?.layer === item.ch) {
+    if (item.categoryId && categories.get(item.categoryId)?.layer === item.ch) {
       materialIds.set(item, item.categoryId);
       continue;
     }
@@ -44,14 +51,16 @@ export function workbenchSpatialTree(draft = {}, bridge) {
       let id = paths.get(key);
       if (!id) {
         id = `wb:${draft.authorId}/${draft.workId}/${item.ch}/${path.join('/')}`;
-        rows.set(id, workbenchSpatialDescriptor({id,name,layer:item.ch,parentId}));
+        const row = workbenchSpatialDescriptor({id,name,layer:item.ch,parentId});
+        rows.set(id,row);
+        categories.set(id,row);
         paths.set(key,id);
       }
       parentId = id;
     }
     if (parentId) materialIds.set(item,parentId);
   }
-  return {rows,materialIds};
+  return {rows,categories,materialIds};
 }
 
 export function workbenchTypeChoices(draft = {}, bridge) {

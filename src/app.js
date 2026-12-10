@@ -934,7 +934,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       }
       warmOtherLayout(true);
     },
-    sharedMaterials: terms ? { list:terms.list, receive:terms.receive, previousFragments:terms.previousFragments, registration:terms.registration, ensureBodies:terms.ensureBodies, async adopt(key,version) {
+    sharedMaterials: terms ? { list:terms.list, readEdition:terms.readEdition, receive:terms.receive, previousFragments:terms.previousFragments, registration:terms.registration, ensureBodies:terms.ensureBodies, async adopt(key,version) {
       await terms.adopt(key,version, fixed => createBaselineEngine({...baseline.data,sharedMaterials:fixed},store.read()), regionRows());
       baseline.data.sharedMaterials = terms.registration(undefined, regionRows());
       await session.refresh(true); emit();

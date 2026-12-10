@@ -5,7 +5,7 @@ import { validateContentFile } from './content-file.js';
 import { readPackAttributes } from './work-pack-attributes.js';
 import { validateComponentFile } from './portable-components.js';
 import { isOfficialPlaceNumber, isWorkPlaceId, isWorkExclusiveId } from './place-numbers.js';
-import { parseHumanConditionText, cleanLabelField, cleanProseBody, splitMultiValues, workbenchItemAnnotations } from './workbench-protocol.js';
+import { parseHumanConditionText, cleanLabelField, cleanProseBody, splitMultiValues, workbenchItemAnnotations, workbenchFragmentMetadata } from './workbench-protocol.js';
 import { boardContainerLevel, boardContainerLabel, boardContainerTypeError } from './board-region-containers.js';
 import { workbenchMapId, workbenchSpatialTree, workbenchSpatialDescriptor } from './workbench-spatial-categories.js';
 
@@ -330,16 +330,17 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
 
   const categories = new Map();
   const fragments = [];
-  const {rows,materialIds} = workbenchSpatialTree(draft);
+  const {categories:sourceCategories,materialIds} = workbenchSpatialTree(draft);
   function includeSpatial(id) {
     if (!id || categories.has(id)) return;
-    const row=rows.get(id);
+    const row=sourceCategories.get(id);
     if (!row) throw Error('找不到草稿分类：'+id);
-      categories.set(id,{...workbenchSpatialDescriptor(row),canonicalId:id});
+    categories.set(id,{...workbenchSpatialDescriptor(row),canonicalId:id});
     includeSpatial(row.parentId);
   }
   for (const row of draft.workbenchCategories || []) includeSpatial(row.id);
   const baseCategories = new Set();
+  const declaredBases = new Set(items.filter(item=>item.ownBody===true).map(item=>materialIds.get(item)));
 
   items.forEach((item, index) => {
     const layer = ['TN', 'IN', 'EX', 'EV'].includes(item.ch) ? item.ch : 'TN';
@@ -347,7 +348,9 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
     const catSlug = sanitizeAsciiSlug(branchName, `cat-${index + 1}`);
     const spatialId = materialIds.get(item);
     const catId = spatialId || `wb.${draft.authorId}.${draft.workId}.${layer.toLowerCase()}.${catSlug}-${index + 1}`;
-    const parsedCond = parseHumanConditionText(item.cond || '');
+    // LJ-WB-SPATIAL-ROUNDTRIP: a copied condition object is authoritative over its display text.
+    const typed = spatialId && item.conditions != null;
+    const parsedCond = typed ? {conditions:item.conditions,activationKeywords:[]} : parseHumanConditionText(item.cond || '');
     const catRecord = {
       id: catId,
       name: branchName,
@@ -373,18 +376,19 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
     const frag = {
       id: fragId,
       title: cleanLabelField(item.title) || `词条_${index + 1}`,
-      ...workbenchItemAnnotations(item),
+      ...(spatialId ? workbenchFragmentMetadata(item) : workbenchItemAnnotations(item)),
       categoryId: catId,
-      regionId: '@any',
-      body: cleanProseBody(item.body),
+      regionId: spatialId && item.regionId || '@any',
+      body: spatialId ? String(item.body ?? '') : cleanProseBody(item.body),
       ...(Object.keys(parsedCond.conditions).length ? { conditions: parsedCond.conditions } : {}),
       ...(layer === 'EV' && hasDateCond && !venueNames.length ? { dateTrigger: true } : {}),
       ...(layer === 'EV' && venueNames.length ? { eventPreview: { placeNames: venueNames } } : {}),
     };
-    if (spatialId && (!item.cond?.trim() || item.cond.trim()==='全时段') && !baseCategories.has(catId)) {
+    const isBase = item.ownBody ?? (!declaredBases.has(catId) && (!item.cond?.trim() || item.cond.trim()==='全时段'));
+    if (spatialId && isBase && !baseCategories.has(catId)) {
       frag.ownBody=true;
       baseCategories.add(catId);
-    }
+    } else if (spatialId && item.ownBody != null) frag.ownBody=false;
     fragments.push(frag);
   });
 
@@ -397,7 +401,7 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
     title: `${draft.title} · 通用背景词条`,
     version: Number(draft.version) || 1,
     categories: [...categories.values()],
-    regions: [],
+    regions: structuredClone(draft.workbenchRegions || []),
     fragments,
     bindings: [],
   };
@@ -733,6 +737,7 @@ export async function buildWorkZipBundle(rawDraft, { fetcher = globalThis.fetch,
     ...(draft.withdrawnPlaceIds?.length ? { withdrawnPlaceIds: draft.withdrawnPlaceIds } : {}),
     ...(preflight.credits.length ? { credits: preflight.credits } : {}),
     ...(draft.workbenchCategories?.length ? {workbenchCategories:draft.workbenchCategories} : {}),
+    ...(draft.workbenchRegions?.length ? {workbenchRegions:draft.workbenchRegions} : {}),
     ...(draft.workbenchMaterials?.length ? {
       workbenchMaterials: draft.workbenchMaterials.map((m, idx) => ({
         ...m,

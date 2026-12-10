@@ -12,7 +12,7 @@ export function spatialMaterialRelease(file) {
   const categories = JAPAN_SPATIAL_DIRECTORY.filter(node => node.layer === layer).map(node => {
     const row = {id:node.id, canonicalId:node.id, name:node.name, layer, nodeRole:node.nodeRole};
     if (node.parentId) row.parentId = node.parentId;
-    for (const key of ['activationKeywords','displayTitle','headingMode']) {
+    for (const key of ['activationKeywords','displayTitle','headingMode','defaultExpansionTag','expansionTag','spatialKind']) {
       if (node[key] !== undefined) row[key] = node[key];
     }
     return row;

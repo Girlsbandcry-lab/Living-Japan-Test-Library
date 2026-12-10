@@ -23,11 +23,12 @@ const workVersion = (work, version) => work.versions.find(item => item.version =
 const preparedBundledReleases = new WeakMap();
 const previousVersion = (work, version) => workVersion(work, version) || work.versions.filter(v => !version || v.version < version).sort((a,b) => b.version-a.version)[0];
 const spatialIdsByEdition = new WeakMap();
+const canonicalSpatialCategory = c => (c?.layer === 'IN' || c?.layer === 'EX')
+  && (c.nodeRole === 'place_type' || c.nodeRole === 'material_tag') && c.canonicalId === c.id;
 function isSpatialSubject(edition,id) {
   if (edition.spatialLayer) return true;
   if (!spatialIdsByEdition.has(edition)) {
-    const subjects = edition.categories.filter(c => (c.layer === 'IN' || c.layer === 'EX')
-      && c.nodeRole === 'place_type' && c.canonicalId === c.id);
+    const subjects = edition.categories.filter(canonicalSpatialCategory);
     spatialIdsByEdition.set(edition,new Set(subjects.map(c => c.id)));
   }
   return spatialIdsByEdition.get(edition).has(id);
@@ -96,8 +97,13 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
     file = spatialMaterialRelease(file);
     if (file?.format !== 'living-japan-materials' || file.mapId !== mapId) throw new Error('请选择属于当前地图的词条作品');
     if (!spatialLayer && Array.isArray(file.categories) && Array.isArray(file.fragments)) {
-      const layers = new Map(file.categories.map(c=>[c?.id,c?.layer]));
-      file = {...file,fragments:file.fragments.map(f=>f && typeof f==='object' ? cleanMaterialFragment(f,layers.get(f.categoryId)) : f)};
+      const categories = new Map(file.categories.map(c=>[c?.id,c]));
+      file = {...file,fragments:file.fragments.map(f=>{
+        const category = categories.get(f?.categoryId);
+        if (!f || typeof f !== 'object') return f;
+        if (canonicalSpatialCategory(category) && (typeof f.ownBody==='boolean' || f.conditions)) return f;
+        return cleanMaterialFragment(f,category?.layer);
+      })};
     }
     const result = validateComponentFile(file);
     if (!result.valid) throw new Error(result.errors.map(e => e.path + ' ' + e.message).join('\n'));
@@ -253,6 +259,16 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
     const previous = previousVersion(work, version);
     return (previous?.fragments || []).map(f => ({id:f.id,categoryId:f.categoryId,title:f.title,sourcePath:f.sourcePath,bodyHash:f.bodyRef.hash}));
   }
+  async function readEdition(key, version) {
+    await queue;
+    const work = worksFor(index).find(row => row.key === key);
+    const edition = work && workVersion(work, version);
+    if (!edition) return null;
+    const {categories,regions} = edition;
+    const fragments = [];
+    for (const {bodyRef,...row} of edition.fragments) fragments.push({...row,body:await body(bodyRef)});
+    return structuredClone({categories,regions,fragments});
+  }
   async function adopt(key, version, validate, regions) {
     return edit(async next => {
       const work = worksFor(next).find(w => w.key === key);
@@ -325,5 +341,5 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
     sync?.(data,{shared:fresh});
     return true;
   }
-  return { load, list, previousFragments, receive, adopt, registration, ensureBodies };
+  return { load, list, readEdition, previousFragments, receive, adopt, registration, ensureBodies };
 }
