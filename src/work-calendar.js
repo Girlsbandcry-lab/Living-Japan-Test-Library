@@ -9,7 +9,13 @@ export function workCalendarState(board = {}) {
   return {calendarBase:freeSources.length ? 'free' : files.length ? 'gregorian' : null, freeSources:[...new Set(freeSources)].sort()};
 }
 
-const modeOf = settings => settings?.preSendSemanticMode ?? (settings?.preSendFastSemanticEnabled ? 'light' : 'off');
+// LJ-3.1-SEMANTIC-MODE: legacy global and the earlier boolean switch both resolve to the current two modes.
+export function normalizedPreSendMode(settings = {}) {
+  const mode = settings.preSendSemanticMode;
+  if (mode === 'off') return 'off';
+  if (mode === 'light' || mode === 'global') return 'light';
+  return settings.preSendFastSemanticEnabled === true ? 'light' : 'off';
+}
 
 export async function activateWorkCalendar(store, freeSources) {
   const previous = store.read().extensionUi?.workCalendar;
@@ -20,14 +26,14 @@ export async function activateWorkCalendar(store, freeSources) {
     const settings = draft.livingJapanSettings ||= {};
     let restoreOff = prior?.restoreOff === true;
     if (freeSources.length) {
-      if (modeOf(settings) === 'off' && freeSources.some(id => !prior?.sources?.includes(id))) {
+      if (normalizedPreSendMode(settings) === 'off' && freeSources.some(id => !prior?.sources?.includes(id))) {
         settings.preSendSemanticMode = 'light';
         settings.preSendFastSemanticEnabled = true;
         restoreOff = true;
       }
       ui.workCalendar = {sources:freeSources, restoreOff};
     } else {
-      if (restoreOff && modeOf(settings) === 'light') {
+      if (restoreOff && normalizedPreSendMode(settings) === 'light') {
         settings.preSendSemanticMode = 'off';
         settings.preSendFastSemanticEnabled = false;
       }
@@ -36,12 +42,13 @@ export async function activateWorkCalendar(store, freeSources) {
   });
 }
 
-export async function setWorkSemanticMode(store, mode, view = globalThis.window) {
+export async function setWorkSemanticMode(store, requestedMode, view = globalThis.window) {
+  const mode = normalizedPreSendMode({preSendSemanticMode:requestedMode});
   let warn = false;
   await store.update(draft => {
     const settings = draft.livingJapanSettings ||= {};
     const calendar = draft.extensionUi?.workCalendar;
-    warn = mode === 'off' && modeOf(settings) !== 'off' && !!calendar?.sources?.length;
+    warn = mode === 'off' && normalizedPreSendMode(settings) !== 'off' && !!calendar?.sources?.length;
     if (calendar) calendar.restoreOff = false;
     settings.preSendSemanticMode = mode;
     settings.preSendFastSemanticEnabled = mode !== 'off';

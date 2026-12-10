@@ -388,6 +388,8 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
   ].map(n => [n, n]));
 
   const liveChat = [
+    { is_user: false, mes:'请选择开场线' },
+    { is_user: true, mes:'从车站开始。' },
     {
       is_user: false,
       mes: '周二傍晚在下北泽淋了小雨。\n<time_loc>\nTime：12月08日 周二 18:00 小雨\nLocation：东京都·世田谷区·下北泽\n</time_loc>',
@@ -504,7 +506,7 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
   }
   async function sendUserSentence() {
     // Run each normal submission from the same history fixture in SillyTavern's event order.
-    liveChat.splice(1);
+    liveChat.splice(3);
     await callbacks.get('GENERATION_AFTER_COMMANDS')('normal', {}, false);
     liveChat.push({ is_user: true, mes: originalUserSentence });
     await callbacks.get('MESSAGE_SENT')(liveChat.length - 1);
@@ -515,7 +517,7 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
   assert.equal(capturedPreparedCalls.at(-1).lastText, originalUserSentence);
 
   // Case B: Enabled -> Sub-API resolves P01 + 12月12日 周六 17:30 + 晴 into ephemeral request.chat ONLY
-  storeState.livingJapanSettings.preSendSemanticMode = 'global';
+  storeState.livingJapanSettings.preSendSemanticMode = 'light';
   storeState.livingJapanSettings.preSendFastSemanticEnabled = true;
   storeState.revision += 1;
   capturedPreparedCalls = [];
@@ -833,11 +835,12 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
         // Toggle fuzzy time/place recognition -> fuzzyTimePlace slot + wait timeout auto-expand
         const semanticSelect = rootEl.querySelector('select[data-settings-common="preSendSemanticMode"]');
         check(semanticSelect?.value === 'off', '时空校准默认关闭');
-        check([...semanticSelect.options].map(o => o.value).join('|') === 'off|light|global','两档语义与关闭均可选择');
-        semanticSelect.value = 'global';
+        check([...semanticSelect.options].map(o => o.value).join('|') === 'off|light','本地识别与轻语义两档可选');
+        semanticSelect.value = 'light';
         semanticSelect.dispatchEvent(new Event('change',{bubbles:true}));
         await new Promise(r => setTimeout(r, 25));
-        check(storeState.livingJapanSettings.preSendSemanticMode === 'global', '关闭角色定位后仍可选全局重语义');
+        check(storeState.livingJapanSettings.preSendSemanticMode === 'light', '关闭角色定位后仍可选轻语义');
+        check(!rootEl.querySelector('[data-settings-common="preSendTagFloors"]'), '不再显示重档的标签回看选项');
         check(Boolean(rootEl.querySelector('[data-subapi-slot="fuzzyTimePlace"]')), '开启模糊识别后必须展开其专属副接口与等待秒数');
       // 1B) Verify Quick Controls syncs immediately back into Settings auto-collapse!
       const quickMenuHost = document.createElement('div');
@@ -943,15 +946,16 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
         customSender: () => new Promise(() => {}),
       });
 
+      const history = [{role:'user',content:'开始'},{role:'assistant',content:'<time_loc>Time：16:00</time_loc>'}];
       const pendingDay = ctrl.runPreSend({
         userMessageConfirmed: true,
-        chat: [{ is_user: true, mes: '下周六傍晚回老地方' }],
+        chat: [...history,{ is_user: true, mes: '下周六傍晚回老地方' }],
         requestType: 'normal',
       });
       // Supersede immediately with a second runPreSend and confirm the status bar remains visible after microtasks!
       const pendingDay2 = ctrl.runPreSend({
         userMessageConfirmed: true,
-        chat: [{ is_user: true, mes: '下周日傍晚回老地方' }],
+        chat: [...history,{ is_user: true, mes: '下周日傍晚回老地方' }],
         requestType: 'normal',
       });
       const supersededOut = await pendingDay;
@@ -970,7 +974,7 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
       storeState.extensionUi.theme = 'night';
       const pendingNight = ctrl.runPreSend({
         userMessageConfirmed: true,
-        chat: [{ is_user: true, mes: '除夕夜去神社参拜' }],
+        chat: [...history,{ is_user: true, mes: '除夕夜去神社参拜' }],
         requestType: 'normal',
         timeoutMsOverride: 75,
       });

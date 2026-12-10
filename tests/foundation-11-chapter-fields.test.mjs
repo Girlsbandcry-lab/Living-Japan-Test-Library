@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { createBaselineEngine } from '../src/baseline.js';
 import { createPreSendFastSemanticController } from '../src/cast-sub-api-runtime.js';
-import { semanticCue, semanticFloorContext, semanticScope } from '../src/pre-send-semantic.js';
+import { semanticAnchorPeople, semanticCue, semanticFloorContext } from '../src/pre-send-semantic.js';
 
 const data = JSON.parse(await readFile(new URL('../data/empty-runtime.json', import.meta.url), 'utf8'));
 const engine = createBaselineEngine(data);
@@ -48,18 +48,17 @@ test('简繁题记、紧凑字段和带引语的题词均隔离，栏外散文�
   assert.equal(standalone.text, 'Title: 川崎');
 });
 
-test('发信前读历史时地标签仅收真正字段；单独的题词不会制造天气、节庆或角色语义', () => {
+test('发信前读取近期可见正文，题词不会制造天气、日期或寻人信号', () => {
   const chapter = block('No：06\nTitle：台风\nEpigraph：黄金周要去京都找她。');
   const actual = block('题词：暴雪像往事。\nLocation：川崎\nWeather：晴天');
-  const floors = semanticFloorContext({settings:{}, mode:'global', userIdx:2, chat:[
+  const floors = semanticFloorContext({settings:{}, freeCalendar:true, userIdx:2, chat:[
     {is_user:false, mes:chapter}, {is_user:false, mes:actual + '桌边有人等候。'},
   ]});
-  assert.equal(floors.tags.length, 1);
-  assert.match(floors.tags[0], /Location：川崎\nWeather：晴天/u);
-  assert.doesNotMatch(floors.tags[0], /题词|暴雪/u);
+  assert.equal(floors.stageTime, '');
+  assert.doesNotMatch(floors.texts.join(''), /题词|台风|京都|暴雪/u);
   assert.match(floors.texts[0], /桌边有人等候/u);
   assert.equal(semanticCue(chapter, {checkPeople:true}), false);
-  assert.equal(semanticScope('global', chapter, '', {}).target, false);
+  assert.deepEqual(semanticAnchorPeople(chapter,{anchoredCharacters:[{name:'京都'}]}), []);
   assert.equal(semanticCue(actual), true);
 });
 
@@ -73,17 +72,17 @@ test('独占一行的题记写了 Weather、Location 或内嵌标签，四通道
       assert.equal(entry.locationBoundary, mes.includes(facts) ? '川崎' : null);
       assert.equal(engine.resolveTimeState([entry]).weather, null);
     }
-    const floors = semanticFloorContext({settings:{}, mode:'global', userIdx:1, chat:[{is_user:false, mes}]});
-    assert.doesNotMatch(floors.tags.join(''), /北海道|暴雨|七夕|台风|初雪/u);
-    if (mes.includes(facts)) assert.match(floors.tags[0], /Location：川崎/u);
-    else assert.equal(floors.tags.length, 0);
+    const floors = semanticFloorContext({settings:{}, freeCalendar:true, userIdx:1, chat:[{is_user:false, mes}]});
+    assert.doesNotMatch(floors.texts.join('') + floors.stageTime, /北海道|暴雨|七夕|台风|初雪/u);
+    assert.equal(floors.stageTime, mes.includes(facts) ? '2021-11-20 17:00' : '');
   }
 });
 
 test('玩家输入与剧情推进粘有题记时，实际发送的语义请求与地点查询都只用实况，聊天原件仍完整', async t => {
   const original = block('Title：北海道的暴雨\nTime：17:00\nLocation：川崎') + ' 我们停在窗边。';
   const progression = block('Epigraph：鸭川的夏蝉。\nWeather：晴天') + ' 她看了一眼钟。';
-  const chat = [{is_user:true, mes:original}];
+  const chat = [{is_user:false, mes:'请选择开场'}, {is_user:true,mes:'开始'},
+    {is_user:false,mes:block('Time：16:00')+'她走进车站。'}, {is_user:true, mes:original}];
   const queries = [], packets = [];
   const control = createPreSendFastSemanticController({
     document:null,
@@ -103,5 +102,5 @@ test('玩家输入与剧情推进粘有题记时，实际发送的语义请求�
     assert.doesNotMatch(text, /北海道|鸭川|夏蝉/u);
     for (const fact of ['17:00', '川崎', '晴天', '我们停在窗边', '她看了一眼钟']) assert.ok(text.includes(fact), fact);
   }
-  assert.equal(chat[0].mes, original);
+  assert.equal(chat.at(-1).mes, original);
 });

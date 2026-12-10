@@ -89,9 +89,9 @@ test('仅确认的本人新楼放行，空缓存连续右滑和完全重生成�
     assert.equal((await position.confirmSwipeFloor(1)).status, 'updated');
     assert.deepEqual([semanticSends,positionSends],[0,1]);
     assert.match(ctx.chat[1].swipes[0], /小森葵/);
-    ctx.chat[1].mes = '候选二';
+    ctx.chat[1].mes = '候选二<time_loc>Location：车站</time_loc>';
     ctx.chat[1].swipe_id = 1;
-    ctx.chat[1].swipes.push('候选二');
+    ctx.chat[1].swipes.push(ctx.chat[1].mes);
     await position.onGenerationEnded({ replyTarget:landedReply(ctx),requestType:'swipe'});
     await events.get('GENERATION_AFTER_COMMANDS')('normal',{automatic_trigger:true},false);
     ctx.chat.push({is_user:true,mes:'自动发出的测试文字'});
@@ -117,9 +117,10 @@ test('最近32条按聊天、楼层、预设和原文区分；继续生成从助
   const make = () => createPreSendFastSemanticController({document:null,getContext:()=>ctx,
     customSender:() => {calls++; return {content:'=== FAST_SEMANTIC ===\n折算天气: 晴\n=== END ==='};}});
   let controller = make();
+  const history = [{role:'user',content:'开始'}, {role:'assistant',content:'<time_loc>Time：16:00</time_loc>'}];
   const run = (kind, text, opts={}) => controller.runPreSend({
     requestType:kind,userMessageConfirmed:kind === 'normal',settings,
-    chat:[{is_user:true,mes:text},...(kind === 'continue' ? [{is_user:false,mes:'助手尾楼'}] : [])],...opts,
+    chat:[...history,{is_user:true,mes:text},...(kind === 'continue' ? [{is_user:false,mes:'助手尾楼'}] : [])],...opts,
   });
   for (let i=0; i<32; i++) assert.equal((await run('normal','明天 '+i)).status,'applied');
   assert.equal((await run('continue','明天 0')).cached,true);
@@ -127,13 +128,13 @@ test('最近32条按聊天、楼层、预设和原文区分；继续生成从助
   assert.equal((await run('regenerate','明天 1')).status,'cache_miss');
   const result = await run('continue','明天 0');
   assert.equal(result.cached,true);
-  assert.match(result.augmentedChat[0].mes,/Weather：晴/);
-  assert.equal(result.augmentedChat[1].mes,'助手尾楼');
+  assert.match(result.augmentedChat.at(-2).mes,/Weather：晴/);
+  assert.equal(result.augmentedChat.at(-1).mes,'助手尾楼');
   assert.equal((await run('swipe','明天 0 ')).status,'cache_miss');
   ctx.chatId='B';
   assert.equal((await run('regenerate','明天 0')).status,'cache_miss');
   ctx.chatId='A';
-  assert.equal((await run('swipe','明天 0',{chat:[{}, {is_user:true,mes:'明天 0'}]})).status,'cache_miss');
+  assert.equal((await run('swipe','明天 0',{chat:[...history, {}, {is_user:true,mes:'明天 0'}]})).status,'cache_miss');
   settings.subApiBindings.fuzzyTimePlace='st_profile:f2';
   assert.equal((await run('swipe','明天 0')).status,'cache_miss');
   controller.destroy();

@@ -18,6 +18,7 @@ import { placeIntroduction } from './place-metadata.js';
 import { reservePlaceNumber, isPlaceEntityId, legacyOfficialExclusiveId, parseLegacyOfficialExclusiveId, reserveWorkPlaceId, reserveWorkExclusiveId } from './place-numbers.js';
 import { removeCreatedPlaceData, personalPlaceReferenceIds, hasPersonalPlaceWork, capturePersonalPlace, migratePlaceBodyRecords, placeBodyTarget, updateSparseSettings,stripProjectedPlaceRecords,prunePersonalPlaces,placeBodyRecord } from './personal-place-data.js';
 import { migrateSemanticTaskPrompts } from './task-system-prompts.js';
+import { normalizedPreSendMode } from './work-calendar.js';
 import { draftPlace, draftPlaceFields, draftExclusiveFields, writeDraftPlace } from './author-workshop.js';
 import { directlyUnder, livingAreaMembershipChanges } from './living-area-draw.js';
 import {
@@ -146,6 +147,10 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       }
       if (before && Object.hasOwn(draft[key]?.taskSystemPrompts || {},'timePlace')) {
         draft[key].taskSystemPrompts = migrateSemanticTaskPrompts(draft[key].taskSystemPrompts);
+      }
+      if (isSettings && draft[key]?.preSendSemanticMode === 'global') {
+        draft[key].preSendSemanticMode = 'light';
+        draft[key].preSendFastSemanticEnabled = true;
       }
       draft[key] = before ? updateSparseSettings(draft[key], before, normalized) : normalized;
       if(before)for(const [packageId,enabled]of Object.entries(normalized.packages || {})){
@@ -277,14 +282,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     }
     const openai = ctx.mainApi === 'openai';
     const event = openai ? ctx.eventTypes?.CHAT_COMPLETION_SETTINGS_READY : ctx.eventTypes?.GENERATE_AFTER_DATA;
-    const calibrate = preSendHook && settings.skipUserLocationInput !== true &&
-      (settings.preSendSemanticMode ? settings.preSendSemanticMode !== 'off' : settings.preSendFastSemanticEnabled === true);
+    const calibrate = preSendHook && settings.skipUserLocationInput !== true && normalizedPreSendMode(settings) === 'light';
     const parallelLife = settings.castTrackingEnabled !== false && settings.castSourceMode === 'sub_api';
     if (!dryRun && gate.allowed && ['normal','swipe','regenerate','continue'].includes(type) &&
         event && settings.masterEnabled !== false && (calibrate || parallelLife)) {
       req.frame = createCalibrationFrame();
       req.deferScene = Boolean(calibrate);
-      req.collectLore = parallelLife || settings.preSendSemanticMode === 'global';
+      req.collectLore = parallelLife;
       req.finalOpenAI = openai;
       if (ctx.eventSource?.makeLast) ctx.eventSource.makeLast(event, openai ? onFinalChat : onOutgoingPrompt);
     }
@@ -527,13 +531,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       const extra = progressionInput.slice(0, -originalInput.length);
       if (/\r?\n$/u.test(extra)) progressionInput = extra.replace(/(?:\r?\n)+$/u, '');
     }
-    req.worldContext ??= {activatedLore, databaseSummary, progressionInput, targetedStatus:null};
-    return {found, chat, originalInput, progressionInput, activatedLore, databaseSummary};
+    req.worldContext ??= {activatedLore, databaseSummary, progressionInput};
+    return {found, chat, originalInput, progressionInput};
   }
 
   async function finishCalibration(payload, req) {
     const {frame} = req;
-    const {found, chat, originalInput, progressionInput, activatedLore, databaseSummary} = readTurnMaterials(payload, req);
+    const {found, chat, originalInput, progressionInput} = readTurnMaterials(payload, req);
     if (!found || req.ended) {
       frame.fill(payload, '');
       return;
@@ -544,24 +548,14 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       if (semanticRead) {
         try {
           req.fastSemanticResult = await preSendHook({chat, requestType:req.type, userMessageConfirmed:!!req.userMessageConfirmed,
-            settings, engine, originalInput, progressionInput, activatedLore, databaseSummary});
+            settings, engine, originalInput, progressionInput});
         } catch { /* A failed semantic request still uses the local scene. */ }
       }
       if (req !== currentRequest || req.ended) return '';
       req.chat = req.fastSemanticResult?.augmentedChat || chat;
       await prepareScene(req);
       if (req !== currentRequest || req.ended) return '';
-      const scene = expandScene();
-      const target = req.fastSemanticResult?.targetedStatus;
-      if (!target?.name || !(target.location || target.status)) return scene;
-      req.worldContext.targetedStatus = target;
-      const note = [target.name, target.location, target.status].filter(Boolean).join(' · ');
-      const withStatus = [scene, '【本轮查访对象】' + note].filter(Boolean).join('\n');
-      if (req.expansion) {
-        req.expansion.prompt = withStatus;
-        req.expansion.diagnostics.actualPrompt = withStatus;
-      }
-      return withStatus;
+      return expandScene();
     })();
     try {
       const scene = await req.calibration;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildLocalSemanticCandidates, createPreSendFastSemanticController } from '../src/cast-sub-api-runtime.js';
 import { storyEndpointMinutes, storyPeriodAt } from '../src/cast-story-period.js';
-import { semanticFloorContext, semanticScope } from '../src/pre-send-semantic.js';
+import { semanticAnchorPeople, semanticFloorContext } from '../src/pre-send-semantic.js';
 
 function fixture() {
   const packets = [];
@@ -13,7 +13,7 @@ function fixture() {
   const tracker = {getState:()=>({
     timeWeatherSummary:'12月8日 16:30 · 晴',mainPlace:store,hasMainStage:true,fullStageLabel:store.name,
     characters:[{name:'竹野春禾',placeEntity:home}],
-    anchoredCharacters:[{name:'竹野春禾',work:{path:'工作据点示例'}}],
+    anchoredCharacters:[{name:'竹野春禾',aliases:['春禾'],work:{path:'工作据点示例'}}],
   })};
   const control = createPreSendFastSemanticController({document:null,getContext:()=>ctx,tracker,
     customSender:payload=>{packets.push(payload.messages);return {content:'=== FAST_SEMANTIC ===\n命中候选: P01\n折算时间: 17:30\n=== END ==='};}});
@@ -31,7 +31,7 @@ function fixture() {
 test('智能同时看玩家和推进，闲聊及未确认楼层不唤醒，强制仅对确认新轮发包', async () => {
   const {run,packets,control} = fixture();
   assert.equal((await run('off')).status,'disabled');
-  for(const input of ['好的。','她对那个人说谢谢。','比上次做得好。','这件事过去以后，我们就放心了。'])
+  for(const input of ['好的。','我在找钥匙。','她对那个人说谢谢。','比上次做得好。','这件事过去以后，我们就放心了。'])
     assert.equal((await run('light',{originalInput:input,progressionInput:''})).status,'no_trigger');
   assert.equal((await run('global',{userMessageConfirmed:false})).status,'skipped_type');
   assert.equal(packets.length,0);
@@ -42,49 +42,46 @@ test('智能同时看玩家和推进，闲聊及未确认楼层不唤醒，强�
   control.destroy();
 });
 
-test('轻重的近期原文、历史标签、确认据点和成品词条按来源分开，仅资料段包含故事', async () => {
+test('迁移的全局档与轻档发送同一份近期原文和本地候选，均不读取历史标签与世界书', async () => {
   const {run,packets,control} = fixture();
-  assert.equal((await run('light')).resolvedPlaceId,'shop:01');
   const text = ()=>packets.at(-1).filter(m=>m.role!=='system').map(m=>m.content).join('\n');
-  const light=text();
+  assert.equal((await run('light')).resolvedPlaceId,'shop:01');
+  const light = text();
   for (const snippet of ['前文7结束','前文8结束','好的。','转场到先前的店','12月8日','新桥咖啡馆']) assert.ok(light.includes(snippet),snippet);
-  assert.doesNotMatch(light,/角色7|前文6结束|第7站|工作据点示例|春禾住处|成品词条|脏|私有推理|整段宿主历史/);
-  await run('global',{originalInput:'按暗号去那家店。'});
-  const heavy=text();
-  for(const snippet of ['第3站','第8站','角色8','前文7结束','竹野春禾','春禾住处','工作据点示例','成品词条乙']) assert.ok(heavy.includes(snippet),snippet);
-  assert.equal(heavy.split('成品词条甲').length,2);
-  assert.doesNotMatch(heavy,/前文6结束|第2站|脏|私有推理|整段宿主历史/);
-  assert.ok(packets.at(-1).every(m=>m.role!=='assistant'));
-  await run('global',{}, {preSendRecentFloors:0,preSendTagFloors:5});
-  assert.doesNotMatch(text(),/前文\d结束|第3站/);
-  assert.match(text(),/第4站/);
+  for (const mode of ['light','global']) {
+    await run(mode,{databaseSummary:'整份剧情摘要'});
+    assert.equal(text(),light);
+    assert.doesNotMatch(text(),/角色7|前文6结束|第7站|工作据点示例|春禾住处|成品词条|脏|私有推理|整段宿主历史|整份剧情摘要/);
+    assert.ok(packets.at(-1).every(m=>m.role!=='assistant'));
+  }
+  await run('global',{}, {preSendRecentFloors:0,preSendTagFloors:8});
+  assert.doesNotMatch(text(),/前文\d结束|第\d站/);
   await run('light',{}, {preSendRecentFloors:5});
   assert.match(text(),/前文4结束/);
   assert.doesNotMatch(text(),/前文3结束/);
   control.destroy();
 });
 
-test('同档找人时分开书店地址与人物去向，不读整本设定；跨档才核对当班证据', async () => {
+test('寻人只借相关常驻据点辨别目的地，忽略重档的人物动态和整书资料', async () => {
   const {run,packets,control} = fixture();
-  const row = evidence=>()=>({content:'=== FAST_SEMANTIC ===\n目标人物状态: 竹野春禾 | 排练室 | 正在排练，不在店里 | '+evidence+'\n=== END ==='});
-  function captures() {return packets.at(-1).map(m=>m.content).join('\n');}
-  await run('global',{originalInput:'去她打工的书店。',progressionInput:'',databaseSummary:'完整数据库总结标识'},{preSendSemanticTrigger:'always'});
-  assert.doesNotMatch(captures(),/成品词条|完整数据库总结标识/);
-  await run('global',{originalInput:'去她说的“倒数第三盏灯”找她。',progressionInput:''});
-  assert.match(captures(),/成品词条甲/);
-  const immediate = await run('global',{originalInput:'去春禾打工的书店。',progressionInput:'去她打工的书店。',
-    senderOverride:row('排练室')});
-  assert.deepEqual(immediate.targetedStatus,{name:'竹野春禾',location:'排练室',status:'正在排练，不在店里'});
-  assert.doesNotMatch(immediate.augmentedChat.at(-1).mes,/排练室/);
-  const future = {originalInput:'明天下午去找她',progressionInput:'',databaseSummary:'次日下午春禾排练，不在店。'};
-  await run('global',future);
-  assert.match(captures(),/成品词条甲/);
-  assert.match(captures(),/次日下午春禾排练/);
-  const unknown = await run('global',{...future,senderOverride:row('旧楼里提过她要排练')});
-  assert.equal(unknown.targetedStatus.location,'');
-  assert.match(unknown.targetedStatus.status,/待确认/);
-  const confirmed = await run('global',{...future,senderOverride:row('次日下午春禾排练')});
-  assert.equal(confirmed.targetedStatus.location,'排练室');
+  for (const mode of ['light','global']) {
+    const res = await run(mode,{originalInput:'去她打工的店找春禾',progressionInput:'',
+      databaseSummary:'明天去排练室加班',senderOverride:({messages})=>{
+        packets.push(messages);
+        return {content:'=== FAST_SEMANTIC ===\n目标人物状态: 春禾 | 排练室 | 正在排练\n=== END ==='};
+      }});
+    assert.equal(res.status,'no_change');
+    const body = packets.at(-1).map(m=>m.content).join('\n');
+    assert.match(body,/工作据点示例/);
+    assert.match(body,/相关角色常驻据点/);
+    assert.doesNotMatch(body,/春禾住处|排练室加班|成品词条/);
+    assert.equal(res.targetedStatus,undefined);
+  }
+  const roster={anchoredCharacters:[{name:'青山葵',aliases:['小葵']},{name:'木村凛',aliases:['小凛']}]};
+  assert.deepEqual(semanticAnchorPeople('去学校找小凛',roster),[roster.anchoredCharacters[1]]);
+  assert.deepEqual(semanticAnchorPeople('她打工的店',roster,['小葵刚离开','小凛说起工作']),[roster.anchoredCharacters[1]]);
+  assert.deepEqual(semanticAnchorPeople('去她打工的店',roster),[]);
+  assert.deepEqual(semanticAnchorPeople('天气转晴',roster,['小葵']),[]);
   control.destroy();
 });
 
@@ -96,7 +93,7 @@ test('五个故事时段按区间结束时刻，支持跨午夜、半点边界�
   assert.equal(storyEndpointMinutes('没有钟点'),null);
 });
 
-test('原文和标签楼各自计数：密集无签楼夹在标签间仍取到近五个带签可见楼', () => {
+test('只采样近期可见原文，旧存档设置的标签楼数失效', () => {
   const floors = [];
   for(let i=0;i<7;i++) floors.push({is_user:false,mes:'楼签<time_loc>Time：标记'+i+'</time_loc>'},
     {is_user:false,mes:'无签可见'+i},{is_user:false,extra:{isHidden:true},mes:'隐藏<time_loc>Time：隐藏签</time_loc>'});
@@ -104,10 +101,11 @@ test('原文和标签楼各自计数：密集无签楼夹在标签间仍取到�
   const taken=semanticFloorContext({settings:{preSendRecentFloors:2,preSendTagFloors:5},mode:'global',chat:floors,userIdx:floors.length});
   assert.equal(taken.texts.length,2);
   assert.match(taken.texts.join(' '),/倒数第二条.+相邻最后一条/);
-  assert.deepEqual(taken.tags.map(v=>v.match(/标记\d/u)?.[0]),['标记2','标记3','标记4','标记5','标记6']);
+  assert.equal(taken.tags,undefined);
+  assert.doesNotMatch(taken.texts.join(' '), /隐藏|标记/u);
 });
 
-test('第3段只收推进，第5段逐字保留玩家换行和宏字面；同为午后第二天找人仍跨日', async () => {
+test('第3段只收推进，第5段逐字保留玩家换行和宏字面', async () => {
   const {run,packets,control}=fixture();
   const original='  玩家原句{{char}}保持\n\n并保留空行。  ';
   await run('global',{originalInput:original,progressionInput:'独立推进暗号。'},{preSendSemanticTrigger:'always'});
@@ -115,23 +113,16 @@ test('第3段只收推进，第5段逐字保留玩家换行和宏字面；同为
   assert.equal(combined.split(original).length,2);
   assert.ok(combined.indexOf('独立推进暗号。')<combined.indexOf('结合本轮玩家输入和剧情推进'));
   assert.ok(combined.indexOf('结合本轮玩家输入和剧情推进')<combined.indexOf(original));
-  assert.equal(semanticScope('global','第二天下午去找她','',{clockLabel:'15:00'}).changed,true);
-  assert.equal(semanticScope('global','今天下午去找她','',{clockLabel:'15:00'}).changed,false);
   control.destroy();
 });
 
-test('全局智能已有地图选点依然核实要找的人，明确选点本身及闲聊不触发', async () => {
+test('已有明确地图选点时不核实人物去向，旧档也只按轻档处理', async () => {
   const {run,packets,control}=fixture();
   const geo='<!-- location info: 东京站 -->';
-  for(const text of ['前往东京站。','再见。','你说得对。']) {
+  for(const text of ['前往东京站。','再见。','你说得对。','去这里找她。']) {
     assert.equal((await run('global',{originalInput:text+geo,progressionInput:''})).status,'passthrough_explicit_comment');
   }
   assert.equal(packets.length,0);
-  const result=await run('global',{originalInput:'去这里找她。'+geo,progressionInput:'',
-    senderOverride:()=>({content:'=== FAST_SEMANTIC ===\n命中候选: P01\n目标人物状态: 竹野春禾 | 排练室 | 在排练 | 正在排练\n=== END ==='})});
-  assert.equal(result.status,'applied');
-  assert.equal(result.targetedStatus.name,'竹野春禾');
-  assert.equal(result.resolvedPlaceId,'');
   control.destroy();
 });
 

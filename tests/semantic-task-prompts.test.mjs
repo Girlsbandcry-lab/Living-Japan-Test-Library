@@ -8,7 +8,9 @@ import { normalizeTaskSystemPrompts, TASK_SYSTEM_PROMPTS, taskSystemPrompt } fro
 
 test('编辑清单与可运行默认分开，旧自动选址的三份设置可读且经其他模式保存仍保留', () => {
   const oldKeys = ['autoAreas','autoSubzones','autoPlaces'];
-  assert.ok(TASK_SYSTEM_PROMPTS.timePlaceLight && TASK_SYSTEM_PROMPTS.timePlaceGlobal);
+  assert.ok(TASK_SYSTEM_PROMPTS.timePlaceLight);
+  assert.ok(!Object.hasOwn(TASK_SYSTEM_PROMPTS,'timePlaceGlobal'));
+  assert.equal(taskSystemPrompt({taskSystemPrompts:{timePlaceGlobal:'私存重档'}},'timePlaceGlobal'),undefined);
   assert.ok(!Object.hasOwn(TASK_SYSTEM_PROMPTS,'timePlace'));
   assert.equal(TASK_SYSTEM_PROMPTS.castExtract.label,'回复后角色定位与场外生活');
   for (const key of oldKeys) {
@@ -20,7 +22,7 @@ test('编辑清单与可运行默认分开，旧自动选址的三份设置可�
   for (const key of oldKeys) assert.equal(taskSystemPrompt({taskSystemPrompts:saved},key),original[key]);
 });
 
-test('旧时地原样迁移至两项，分别恢复后不会重现；已有的新项优先', async () => {
+test('旧时地原样迁移至轻档，恢复后不重现；已有轻档优先', async () => {
   const engine = createBaselineEngine(JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url),'utf8')));
   const old = '  请保留空格\r\n{{char}}\n';
   const first = engine.normalizeSettings({subApiPersona:old,taskSystemPrompts:{timePlace:old}});
@@ -30,14 +32,17 @@ test('旧时地原样迁移至两项，分别恢复后不会重现；已有的�
   assert.equal(engine.normalizeSettings({subApiPersona:old,subApiPersonaEnabled:'true'}).subApiPersonaEnabled,false);
   assert.equal(engine.normalizeSettings({subApiPersona:'  \r\n '}).subApiPersona,'');
   assert.equal(engine.normalizeSettings({}).subApiPersona,'');
-  assert.deepEqual(first.taskSystemPrompts,{timePlaceLight:old,timePlaceGlobal:old});
+  assert.deepEqual(first.taskSystemPrompts,{timePlaceLight:old});
   const lightReset={...first.taskSystemPrompts}; delete lightReset.timePlaceLight;
   const second=engine.normalizeSettings({...first,taskSystemPrompts:lightReset});
-  assert.deepEqual(second.taskSystemPrompts,{timePlaceGlobal:old});
+  assert.deepEqual(second.taskSystemPrompts,{});
   assert.equal(taskSystemPrompt(second,'timePlaceLight'),TASK_SYSTEM_PROMPTS.timePlaceLight.text);
   const changed=normalizeTaskSystemPrompts({timePlace:old,timePlaceGlobal:'独立重档'});
-  assert.deepEqual(changed,{timePlaceLight:old,timePlaceGlobal:'独立重档'});
-  assert.deepEqual(normalizeTaskSystemPrompts({...changed,timePlaceGlobal:TASK_SYSTEM_PROMPTS.timePlaceGlobal.text}),{timePlaceLight:old});
+  assert.deepEqual(changed,{timePlaceLight:old});
+  assert.deepEqual(normalizeTaskSystemPrompts({...changed,timePlace:'旧时地'}),{timePlaceLight:old});
+  assert.equal(engine.normalizeSettings({preSendSemanticMode:'global',preSendFastSemanticEnabled:false}).preSendSemanticMode,'light');
+  assert.equal(engine.normalizeSettings({preSendFastSemanticEnabled:true}).preSendSemanticMode,'light');
+  assert.equal(engine.normalizeSettings({preSendSemanticMode:'off',preSendFastSemanticEnabled:true}).preSendSemanticMode,'off');
 });
 
 test('通过实际保存入口恢复合并前的轻档，只迁移旧时地键并保留其余原始拓展字段', async () => {
@@ -49,7 +54,7 @@ test('通过实际保存入口恢复合并前的轻档，只迁移旧时地键�
   const restored=engine.normalizeSettings(raw.livingJapanSettings);
   delete restored.taskSystemPrompts.timePlaceLight;
   await session.runtime.saveSettings(restored);
-  assert.deepEqual(raw.livingJapanSettings.taskSystemPrompts,{autoAreas:'早期自动规划',futureTask:'未来版原件',timePlaceGlobal:'旧时地'});
+  assert.deepEqual(raw.livingJapanSettings.taskSystemPrompts,{autoAreas:'早期自动规划',futureTask:'未来版原件'});
   assert.equal(raw.livingJapanSettings.otherTopLevel,'勿动');
   const reread=engine.normalizeSettings(raw.livingJapanSettings);
   assert.equal(taskSystemPrompt(reread,'timePlaceLight'),TASK_SYSTEM_PROMPTS.timePlaceLight.text);
@@ -60,24 +65,26 @@ test('通过实际保存入口恢复合并前的轻档，只迁移旧时地键�
   session.stop();
 });
 
-test('轻量和全局实际取各自提示；旧文件未经编辑即可发，恢复后重新使用当前档默认', async () => {
+test('轻档与旧重档设置实际均发轻档提示，恢复后使用当前默认', async () => {
   const packets=[];
   const ctrl=createPreSendFastSemanticController({document:null,getContext:()=>({chatId:'sample',
     ConnectionManagerRequestService:{getSupportedProfiles:()=>[{id:'model'}]}}),
     customSender:({messages})=>{packets.push(messages);return {content:'=== FAST_SEMANTIC ===\n=== END ==='};}});
   const received = async (mode,overrides) => {
-    await ctrl.runPreSend({chat:[{is_user:true,mes:'下周一去车站。'}],userMessageConfirmed:true,
+    const chat = [{is_user:false,mes:'请选择开场。'}, {is_user:true,mes:'开始。'},
+      {is_user:false,mes:'<time_loc>Time：4月1日 10:00</time_loc>走出车门。'}, {is_user:true,mes:'下周一去车站。'}];
+    await ctrl.runPreSend({chat,userMessageConfirmed:true,
       settings:{preSendSemanticMode:mode,subApiBindings:{fuzzyTimePlace:'st_profile:model'},taskSystemPrompts:overrides}});
     return packets.at(-1).filter(m=>m.role==='system').map(m=>m.content).join('\n');
   };
   const custom = {timePlaceLight:'轻档试验规则甲',timePlaceGlobal:'重档试验规则乙'};
   const light=await received('light',custom), heavy=await received('global',custom);
   assert.match(light,/轻档试验规则甲/);assert.doesNotMatch(light,/重档试验规则乙/);
-  assert.match(heavy,/重档试验规则乙/);assert.doesNotMatch(heavy,/轻档试验规则甲/);
+  assert.match(heavy,/轻档试验规则甲/);assert.doesNotMatch(heavy,/重档试验规则乙/);
   assert.match(await received('light',{timePlace:'原有时地规则'}),/原有时地规则/);
   assert.ok((await received('light',{})).includes(TASK_SYSTEM_PROMPTS.timePlaceLight.text));
-  assert.ok((await received('global',{})).includes(TASK_SYSTEM_PROMPTS.timePlaceGlobal.text));
-  assert.notEqual(TASK_SYSTEM_PROMPTS.timePlaceLight.text,TASK_SYSTEM_PROMPTS.timePlaceGlobal.text);
+  assert.ok((await received('global',{timePlaceGlobal:'私存重档'})).includes(TASK_SYSTEM_PROMPTS.timePlaceLight.text));
+  assert.doesNotMatch(TASK_SYSTEM_PROMPTS.timePlaceLight.text,/目标人物状态/);
   ctrl.destroy();
 });
 
@@ -95,6 +102,7 @@ test('两个设置窗口先后入队，保存任务规则时保留另一窗口�
   const saved=await session.runtime.readSettings();
   assert.equal(saved.subApiPersona,'另一窗口刚保存的语气');
   assert.equal(saved.subApiPersonaEnabled,true);
-  assert.deepEqual(saved.taskSystemPrompts,{timePlaceGlobal:'保留重档',timePlaceLight:'只改轻档'});
+  assert.deepEqual(saved.taskSystemPrompts,{timePlaceLight:'只改轻档'});
+  assert.equal(raw.livingJapanSettings.taskSystemPrompts.timePlaceGlobal,'保留重档');
   session.stop();
 });

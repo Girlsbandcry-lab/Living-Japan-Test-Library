@@ -1,4 +1,4 @@
-import { setWorkSemanticMode } from '../src/work-calendar.js';
+import { normalizedPreSendMode, setWorkSemanticMode } from '../src/work-calendar.js';
 import {frameEditorHtml, pickFrameBlocks} from './sub-api-frame-picker.js';
 import { restoreSubApiLocalFields, saveSubApiLocalFields, splitSubApiLocalFields } from '../src/sub-api-options-local.js';
 import { describeSubApiPreset } from '../src/sub-api-config.js';
@@ -559,19 +559,17 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       : `<section class="set-group" id="lj-settings-cast-group"><h3 class="lj-mob-head-flex"><span>角色定位与故事视角</span>${castMode !== 'off' ? button('open-cast-panel', '角色常驻据点 ↗', false, '', 'soft lj-mob-head-action') : '<span class="save-note">已关闭</span>'}</h3>${castRows}</section>`;
 
     // Group 2: 聊天读取与时间地点识别
-    const semanticMode = value.preSendSemanticMode ?? (value.preSendFastSemanticEnabled ? 'light' : 'off');
+    const semanticMode = normalizedPreSendMode(value);
     const fuzzyOn = semanticMode !== 'off';
     let readingRows = renderRichRow(
-      tipLabel('发信前时空校准', '轻语义用近期剧情辨认时间和地点。全局重语义找人时先看已知行踪和据点。遇到设定暗指或跳到另一个时段找人，再查本轮生效的角色资料和剧情纪要。'),
-      select('preSendSemanticMode', semanticMode, [['off', '关 · 本地识别'], ['light', '轻语义'], ['global', '全局重语义']])
+      tipLabel('发信前时空校准', '轻语义结合本轮输入和近期剧情，辨认转场、时间与天气变化。'),
+      select('preSendSemanticMode', semanticMode, [['off', '关 · 本地识别'], ['light', '发信前 · 轻语义']])
     );
     if (fuzzyOn) {
       readingRows += renderRichRow('校准时机', select('preSendSemanticTrigger', value.preSendSemanticTrigger || 'smart',
         [['smart', '智能按需'], ['always', '每轮校准']]));
       readingRows += renderRichRow('发信前回看近期剧情', select('preSendRecentFloors', String(value.preSendRecentFloors ?? 2),
         [0, 1, 2, 3, 4, 5].map(n => [String(n), n ? n + ' 楼' : '不附带'])));
-      if (semanticMode === 'global') readingRows += renderRichRow('发信前回看时地与角色标签', select('preSendTagFloors',
-        String(value.preSendTagFloors ?? 6), [5, 6, 7, 8].map(n => [String(n), n + ' 个有标签的楼层'])));
       const waitOpts = [3, 5, 6, 8, 12, value.preSendFastSemanticTimeoutSec || 6].filter((n, i, a) => a.indexOf(n) === i).sort((a,b) => a-b).map(n => [String(n), '最多等 ' + n + ' 秒']);
       const curWait = String(value.preSendFastSemanticTimeoutSec || 6);
       readingRows += renderRichRow(
@@ -1861,7 +1859,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       else {
         const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
         if (key.startsWith('layer:')) next.layers[key.slice(6)] = value;
-        else if (['castHistoryKeepTurns','castRuleDepth','preSendFastSemanticTimeoutSec','preSendRecentFloors','preSendTagFloors','castOffstageInterval'].includes(key)) next[key] = Number(value);
+        else if (['castHistoryKeepTurns','castRuleDepth','preSendFastSemanticTimeoutSec','preSendRecentFloors','castOffstageInterval'].includes(key)) next[key] = Number(value);
         else next[key] = value;
         await session.runtime.saveSettings(next);
       }
@@ -2367,7 +2365,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     s.castNarrativeIdentity,
     s.castFarFloorMode,
     s.castHistoryKeepTurns,
-    s.preSendSemanticMode, s.preSendSemanticTrigger, s.preSendRecentFloors, s.preSendTagFloors, s.castOffstageInterval,
+    s.preSendSemanticMode, s.preSendSemanticTrigger, s.preSendRecentFloors, s.castOffstageInterval,
     s.preSendFastSemanticTimeoutSec,
     s.subApiPresets,
     s.subApiBindings,

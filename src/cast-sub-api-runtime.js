@@ -1,6 +1,6 @@
 import { taskSystemPrompt } from './task-system-prompts.js';
-import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
-import { buildPreSendMessages, semanticCue, semanticFloorContext, semanticScope, verifiedTarget } from './pre-send-semantic.js';
+import { buildPreSendMessages, hasEstablishedTimeLoc, semanticAnchorPeople, semanticCue, semanticFloorContext } from './pre-send-semantic.js';
+import { normalizedPreSendMode } from './work-calendar.js';
 import { maskTimeLocChapters } from './structured-scene-fields.js';
 export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task-system-prompts.js';
 // Phase 2 Step 2B:
@@ -9,7 +9,7 @@ export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task
 //    - Runs asynchronously after main AI reply completes (zero main chat blocking, zero .jsonl mutation).
 //    - Binds extracted cast rows to per-floor rollback snapshots in castTracker; seamlessly falls back to
 //      previous valid state on network/API errors, aborts, or floor deletion/regeneration.
-// 2) Optional pre-send scene calibration (light/global, default off):
+// 2) Optional lightweight pre-send scene calibration (default off):
 //    - Generous configurable timeout (default 6s, 2~20s clamped).
 //    - Gently displays "正在快读语义… [跳过直接发]" above the send bar during pre-send resolution.
 //    - Performs local candidate narrowing first (strictly surfaceName + searchAliases only; originalName forbidden),
@@ -108,20 +108,15 @@ export function parseFastSemanticReply(rawText) {
   let candidateCode = '';
   let resolvedTime = '';
   let resolvedWeather = '';
-  let targetedStatus = null;
 
   for (const rawLine of String(body || '').split(/\r?\n/)) {
     const line = rawLine.trim().replace(/^[-*•]\s*/u, '');
     if (!line) continue;
-    const m = /^(命中候选|候选编号|candidate|折算时间|标准时间|时间折算|折算天气|天气折算|目标人物状态)\s*[:：]\s*(.+)$/iu.exec(line);
+    const m = /^(命中候选|候选编号|candidate|折算时间|标准时间|时间折算|折算天气|天气折算)\s*[:：]\s*(.+)$/iu.exec(line);
     if (!m) continue;
     const key = m[1].toLowerCase();
     const val = m[2].trim();
-    if (key === '目标人物状态') {
-      const [name,loc,status,evidence] = val.split(/\s*[|｜]\s*/u);
-      if (!isNoneValue(name) && (loc || status)) targetedStatus = {name,
-        location:isNoneValue(loc) ? '' : loc,status:isNoneValue(status) ? '' : status,evidence:evidence || ''};
-    } else if (key.includes('候选') || key === 'candidate') {
+    if (key.includes('候选') || key === 'candidate') {
       if (!isNoneValue(val)) {
         const codeMatch = /\b(P\d{2,3})\b/iu.exec(val);
         if (codeMatch) candidateCode = codeMatch[1].toUpperCase();
@@ -143,7 +138,6 @@ export function parseFastSemanticReply(rawText) {
     candidateCode,
     resolvedTime,
     resolvedWeather,
-    targetedStatus,
   };
 }
 
@@ -920,18 +914,14 @@ export function createPreSendFastSemanticController({
     engine: suppliedEngine = null,
     originalInput = null,
     progressionInput: rawProgressionInput = '',
-    activatedLore: suppliedLore = [],
-    databaseSummary = '',
     timeoutMsOverride = null,
     senderOverride = null,
   } = {}) {
-    const activatedLore = subApiWorldbookEntries(suppliedLore);
     const engine = suppliedEngine || getEngine?.();
     const storeData = getStore?.()?.read?.() || {};
     const settings = suppliedSettings || (engine?.normalizeSettings ? engine.normalizeSettings(storeData.livingJapanSettings) : (storeData.livingJapanSettings || {}));
 
-    const mode = settings.preSendSemanticMode ?? (settings.preSendFastSemanticEnabled ? 'light' : 'off');
-    if (settings.masterEnabled === false || mode === 'off' || settings.skipUserLocationInput === true) {
+    if (settings.masterEnabled === false || normalizedPreSendMode(settings) === 'off' || settings.skipUserLocationInput === true) {
       return { status: 'disabled' };
     }
     const retry = ['swipe', 'regenerate', 'continue'].includes(requestType);
@@ -941,6 +931,12 @@ export function createPreSendFastSemanticController({
 
     const userIdx = findTargetUserIndex(chat, requestType);
     if (userIdx < 0) return { status: 'no_user_turn' };
+    if (!retry && activeRun) skipCurrent('superseded');
+    if (!hasEstablishedTimeLoc(chat, userIdx)) {
+      const status = 'awaiting_first_time_loc';
+      lastRunDiagnostics = {applied:false,status,latencyMs:0};
+      return {status,latencyMs:0,diagnostics:lastRunDiagnostics};
+    }
 
     const rawMsg = chat[userIdx];
     const originalUserText = readStoryFloor(rawMsg).text;
@@ -952,11 +948,10 @@ export function createPreSendFastSemanticController({
 
     const hasExplicitGeoComment = GEO_COMMENT_TEST_RE.test(semanticUserText) || GEO_COMMENT_TEST_RE.test(maskTimeLocChapters(originalUserText));
     const visibleWithoutGeo = semanticUserText.replace(GEO_COMMENT_GLOBAL_RE, ' ').trim();
-    if (!retry && activeRun) skipCurrent('superseded');
     const freeCalendar = engine?.data?.workCalendarBase === 'free';
     if (!retry && !freeCalendar && settings.preSendSemanticTrigger !== 'always' &&
-        !semanticCue(visibleWithoutGeo, {explicitPlace:hasExplicitGeoComment,checkPeople:mode === 'global'}) &&
-        !semanticCue(progressionInput, {explicitPlace:hasExplicitGeoComment,checkPeople:mode === 'global'})) {
+        !semanticCue(visibleWithoutGeo, {explicitPlace:hasExplicitGeoComment}) &&
+        !semanticCue(progressionInput, {explicitPlace:hasExplicitGeoComment})) {
       const status = hasExplicitGeoComment ? 'passthrough_explicit_comment' : 'no_trigger';
       lastRunDiagnostics = {applied:false,status,latencyMs:0};
       return {status,diagnostics:lastRunDiagnostics};
@@ -979,7 +974,7 @@ export function createPreSendFastSemanticController({
         return { status: 'cache_miss', diagnostics: lastRunDiagnostics };
       }
       rememberSentence(cacheKey, c);
-      if (!c.semanticLines?.length && !c.targetedStatus) {
+      if (!c.semanticLines?.length) {
         const cachedNoChange = {
           status: 'no_change',
           cached: true,
@@ -1006,7 +1001,6 @@ export function createPreSendFastSemanticController({
         resolvedPlacePath: c.resolvedPlacePath,
         resolvedTime: c.resolvedTime,
         resolvedWeather: c.resolvedWeather,
-        targetedStatus: c.targetedStatus,
         candidateCode: c.candidateCode,
         latencyMs: 0,
         diagnostics: {
@@ -1059,17 +1053,13 @@ export function createPreSendFastSemanticController({
         const state = tracker?.getState?.() || {};
         const chatId = currentChatKeyFromContext(ctx);
         const castState = state.chatId && state.chatId !== chatId ? {} : state;
-        const floors = semanticFloorContext({settings,mode,chat,userIdx,tracker,chatId,freeCalendar});
-        const scope = semanticScope(mode,semanticUserText,progressionInput,castState);
-        const referenceTexts = [...floors.texts,...floors.tags];
-        if (scope.deep) {
-          if (databaseSummary) referenceTexts.push(databaseSummary);
-          for (const entry of activatedLore) if (entry?.world && entry.uid != null && entry.content?.trim()) referenceTexts.push(entry.content);
-        }
+        const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar});
+        const userText = [visibleWithoutGeo,progressionInput].filter(Boolean).join('\n');
+        const anchorPeople = semanticAnchorPeople(userText,castState,floors.texts);
         const candidates = await buildLocalSemanticCandidates({
-          userText: [visibleWithoutGeo,progressionInput].filter(Boolean).join('\n'),
-          referenceTexts,
-          castState: mode === 'global' ? castState : {...castState,characters:[],anchoredCharacters:[]},
+          userText,
+          referenceTexts:floors.texts,
+          castState: {...castState,characters:[],anchoredCharacters:anchorPeople},
           storeData, catalog, engine,
         });
         if (abortController.signal.aborted) return { status: 'aborted' };
@@ -1078,8 +1068,8 @@ export function createPreSendFastSemanticController({
           context: getContext,
           config: slotResolved.config,
           apiKey: slotResolved.apiKey,
-          messages: buildPreSendMessages({settings,mode,freeCalendar,originalInput:semanticUserText,progressionInput,
-            activatedLore,databaseSummary,castState,candidates,floors,scope}),
+          messages: buildPreSendMessages({settings,freeCalendar,originalInput:semanticUserText,progressionInput,
+            castState,candidates,floors,anchorPeople}),
           requireEndMarker: true,
           fetcher,
           customSender: senderOverride || customSender,
@@ -1109,13 +1099,12 @@ export function createPreSendFastSemanticController({
 
         if (abortController.signal.aborted) return { status: 'aborted' };
         const semanticLines = [];
-        const targetedStatus = verifiedTarget(parsed.targetedStatus,scope,castState,{progressionInput,activatedLore,databaseSummary});
         if (parsed.resolvedTime) semanticLines.push(`Time：${parsed.resolvedTime}`);
         if (parsed.resolvedWeather) semanticLines.push(`Weather：${parsed.resolvedWeather}`);
         if (resolvedPlacePath) semanticLines.push(`Location：${resolvedPlacePath}`);
 
         const latencyMs = Math.max(1, Date.now() - startedAt);
-        if (!semanticLines.length && !targetedStatus) {
+        if (!semanticLines.length) {
           rememberSentence(cacheKey, { semanticLines: [], candidateCount: candidates.length });
           return {
             status: 'no_change',
@@ -1130,7 +1119,6 @@ export function createPreSendFastSemanticController({
           resolvedPlacePath,
           resolvedTime: parsed.resolvedTime,
           resolvedWeather: parsed.resolvedWeather,
-          targetedStatus,
           candidateCode: hitCandidate?.code || '',
           candidateCount: candidates.length,
         });
@@ -1154,7 +1142,6 @@ export function createPreSendFastSemanticController({
           resolvedPlacePath,
           resolvedTime: parsed.resolvedTime,
           resolvedWeather: parsed.resolvedWeather,
-          targetedStatus,
           candidateCode: hitCandidate?.code || '',
           latencyMs,
           diagnostics: {
@@ -1191,7 +1178,7 @@ export function createPreSendFastSemanticController({
               ...(outcome?.error ? { error: outcome.error } : {}),
             },
           };
-      lastRunDiagnostics = finalOutcome.diagnostics;
+      if (outcome?.status !== 'superseded') lastRunDiagnostics = finalOutcome.diagnostics;
       return finalOutcome;
     } finally {
       clearTimeout(timer);

@@ -50,10 +50,10 @@ test('工具楼不挤占四类抓词的历史深度、本人近期语义或角�
     assert.deepEqual(entries.map(e=>e.messageIndex),[5,3,1]);
     assert.doesNotMatch(entries.map(e=>e.text).join(''),/工具城|伪动向/);
   }
-  const floors=semanticFloorContext({settings:{preSendRecentFloors:2},mode:'global',chat,userIdx:5});
+  const floors=semanticFloorContext({settings:{preSendRecentFloors:2},chat,userIdx:5,freeCalendar:true});
   assert.deepEqual(floors.texts,['[第2楼 · 正文] 上一幕','[第4楼 · 正文] '+narrative]);
-  assert.match(floors.tags.join(''),/川崎/);
-  assert.doesNotMatch(floors.tags.join(''),/工具城|伪动向/);
+  assert.equal(floors.stageTime,'');
+  assert.doesNotMatch(floors.texts.join(''),/工具城|伪动向/);
   const {materials}=await postReplyMaterials({chat,floorIndex:5,castState:{},anchors:[]});
   assert.match(materials.join(''),/上一幕/);
   assert.doesNotMatch(materials.join(''),/工具城|伪动向/);

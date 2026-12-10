@@ -27,7 +27,7 @@ test('只提取最终消息中获准并渲染的角色资料及数据库纪要�
   assert.doesNotMatch(wire,/⟦LJ|PRIVATE|UNRELATED/u);
 });
 
-test('正文实际出站前只校准一次，玩家原话、推进补充、查访对象与当轮回复页分别绑定',async()=>{
+test('正文出站前只校准一次，角色书资料留给同轮回复后的角色定位',async()=>{
   const target=testHost('global','sub_api');
   const {emit,ctx,session,book,seen}=target;
   await session.start();
@@ -45,8 +45,10 @@ test('正文实际出站前只校准一次，玩家原话、推进补充、查�
   assert.equal(seen.calls.length,1);
   assert.equal(seen.calls[0].originalInput,'玩家原话');
   assert.equal(seen.calls[0].progressionInput,'数据库推进后的玩家输入');
-  assert.deepEqual(seen.calls[0].activatedLore.map(x=>x.content),['已渲染42']);
-  assert.match(payload.messages[0].content,/背景.*\n.*春禾.*排练室/u);
+  assert.equal(seen.calls[0].activatedLore,undefined);
+  assert.equal(seen.calls[0].databaseSummary,undefined);
+  assert.match(payload.messages[0].content,/背景/u);
+  assert.doesNotMatch(payload.messages[0].content,/本轮查访对象|排练室/u);
   assert.doesNotMatch(JSON.stringify(payload),/⟦LJ/u);
   ctx.chat.push({is_user:false,swipe_id:0,mes:'新回复'});
   await emit('MESSAGE_RECEIVED',ctx.chat.length-1,'normal');
@@ -54,7 +56,8 @@ test('正文实际出站前只校准一次，玩家原话、推进补充、查�
   await new Promise(resolve=>setTimeout(resolve,5));
   assert.equal(seen.meta.replyTarget.text,'新回复');
   assert.equal(seen.meta.replyTarget.swipeId,0);
-  assert.equal(seen.meta.worldContext.targetedStatus.location,'排练室');
+  assert.deepEqual(seen.meta.worldContext.activatedLore.map(x=>x.content),['已渲染42']);
+  assert.equal(seen.meta.worldContext.targetedStatus,undefined);
   session.stop();
 });
 

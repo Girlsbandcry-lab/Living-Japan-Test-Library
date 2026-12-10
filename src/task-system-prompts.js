@@ -73,35 +73,20 @@ export const SUB_API_CAST_EXTRACT_PROMPT = [
   '=== END ===',
 ].join('\n');
 
-const semanticOutput = [
+export const FAST_SEMANTIC_SYSTEM_PROMPT = [
+  '你负责在发信前快速校准当前场景。阅读本轮玩家原句、数据库推进、近期可见对话、当前时地天气和本地地点候选。结合说话前后的场景，辨认“刚才的店”“回老地方”等指代。',
+  '',
+  '本轮确有转场或指定目的地时，从本地候选单选相符的编号（如 P03）。候选不足或地点没变时填“无”。分清正在发生的变化和对往事、假设、意向的谈论。',
+  '相对时间按作品已确认的日期、历法或时段换算，区间取结束时刻，保留故事能确定的精度。天气有变化时填简短天气词。没有变化的字段填“无”。',
+  '',
+  '按下方格式逐行填写地点编号、时间和天气，保留结束标记。',
+  '',
   '=== FAST_SEMANTIC ===',
   '命中候选: 无',
   '折算时间: 无',
   '折算天气: 无',
-  '目标人物状态: 无',
   '=== END ===',
 ].join('\n');
-
-const semanticSceneRules = [
-  '本轮确有转场或指定目的地时，从本地候选单选相符的编号（如 P03）。候选不足或地点没变时填“无”。分清正在发生的变化和对往事、假设、意向的谈论。',
-  '相对时间按作品已确认的日期、历法或时段换算，区间取结束时刻，保留故事能确定的精度。天气有变化时填简短天气词。没有变化的字段填“无”。',
-].join('\n');
-
-const lightSemanticPrompt = [
-  '你负责在发信前快速校准当前场景。阅读本轮玩家原句、数据库推进、近期可见对话、当前时地天气和本地地点候选。结合说话前后的场景，辨认“刚才的店”“回老地方”等指代。',
-  semanticSceneRules,
-  '这一档只填写地点编号、时间和天气，目标人物状态填“无”。按下方格式逐行输出，保留结束标记。',
-  semanticOutput,
-].join('\n\n');
-
-export const FAST_SEMANTIC_SYSTEM_PROMPT = [
-  '你负责在发信前校准当前场景与本轮要找的人。对照玩家原句、数据库推进、近期可见对话、故事时地标签和角色轨迹，处理地点指代、跨时段转场和人物去向。',
-  semanticSceneRules,
-  '地点编号填玩家要去的地方。目标人物此刻在哪里、是否在目的地，另填在目标人物状态里。据点只说明人物与该地的日常关联。',
-  '同一时段优先沿用最新可信的角色轨迹。跨日或跨时段找人时，把旧轨迹当作先前事实，根据本轮明确的新动向、已激活世界书成品或数据库纪要核定当时的排班和去向。暗号或别称应与本轮给出的资料相互印证。证据不足的字段填“未知”。',
-  '目标人物只填本轮寻找或明确追问的人，格式为“姓名 | 人物实际地点 | 该时段客观状态 | 当前依据原文短句”。无查访对象时该行填“无”。按下方格式逐行输出，保留结束标记。',
-  semanticOutput,
-].join('\n\n');
 
 export const LOCKED_ANCHOR_HOP1_PROMPT = [
   '你是角色生活空间规划助手。请阅读下方的【角色卡与世界书资料】和【当前可用地区大生活带目录】，识别本卡需要追踪的核心登场角色（忽略纯背景路人；如果主卡名称本身是“旁白/模拟器/群像舞台”这类非人物容器，请忽略容器名，只提取故事里实际登场的核心人物），为每名角色规划日常活动大区。',
@@ -184,8 +169,7 @@ export const TASK_SYSTEM_PROMPTS = Object.freeze({
   worldbookCatalog: { label: '世界书目录智能细分类', text: WB_DIRECTORY_QUICK_CLASSIFY_PROMPT },
   castAreas: { label: '角色常驻据点 · 大生活带规划', text: STEPPED_AREA_SUGGEST_PROMPT },
   castPlaces: { label: '角色常驻据点 · 具体地点落位', text: STEPPED_CANDIDATES_PROPOSE_PROMPT },
-  timePlaceLight: { label: '发信前轻语义', text: lightSemanticPrompt },
-  timePlaceGlobal: { label: '发信前全局重语义', text: FAST_SEMANTIC_SYSTEM_PROMPT },
+  timePlaceLight: { label: '发信前 · 轻语义', text: FAST_SEMANTIC_SYSTEM_PROMPT },
   castExtract: { label: '回复后角色定位与场外生活', text: SUB_API_CAST_EXTRACT_PROMPT },
   workbenchSurvey: { label: '制作台 · 开篇问卷与工程评估', text: WORKBENCH_SURVEY_PROMPT },
   workbenchChecklist: { label: '制作台 · 地点清单与词条草拟', text: WORKBENCH_CHECKLIST_PROMPT },
@@ -196,22 +180,21 @@ export const TASK_SYSTEM_PROMPTS = Object.freeze({
 const oldAnchorDefaults = {
   autoAreas:LOCKED_ANCHOR_HOP1_PROMPT, autoSubzones:LOCKED_ANCHOR_SUBZONE_PROMPT, autoPlaces:LOCKED_ANCHOR_HOP2_PROMPT,
 };
-const semanticKeys = ['timePlaceLight','timePlaceGlobal'];
 const hasText = value => typeof value === 'string' && Boolean(value.trim());
 const builtin = key => TASK_SYSTEM_PROMPTS[key]?.text ?? oldAnchorDefaults[key];
 
 export function taskSystemPrompt(settings, key) {
+  const fallback = builtin(key);
+  if (fallback === undefined) return undefined;
   const settingsMap = settings?.taskSystemPrompts || {};
-  const saved = !Object.hasOwn(settingsMap,key) && semanticKeys.includes(key) ? settingsMap.timePlace : settingsMap[key];
-  return hasText(saved) ? saved : builtin(key);
+  const saved = key === 'timePlaceLight' && !Object.hasOwn(settingsMap,key) ? settingsMap.timePlace : settingsMap[key];
+  return hasText(saved) ? saved : fallback;
 }
 
 export function migrateSemanticTaskPrompts(input) {
   if (!Object.hasOwn(input || {},'timePlace')) return input;
   const {timePlace,...saved} = input;
-  if (hasText(timePlace)) {
-    for (const key of semanticKeys) if (!Object.hasOwn(saved,key)) saved[key] = timePlace;
-  }
+  if (hasText(timePlace) && !Object.hasOwn(saved,'timePlaceLight')) saved.timePlaceLight = timePlace;
   return saved;
 }
 

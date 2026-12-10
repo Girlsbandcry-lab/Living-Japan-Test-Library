@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runLayoutCheck, systemBrowser } from './helpers/browser-layouts.mjs';
 
-test('三端独立保存人格与启停，轻重恢复互不覆盖，重绘留住未保存文字', systemBrowser, async t => {
+test('三端独立保存人格与轻档规则，编辑器只列现行任务，重绘留住未保存文字', systemBrowser, async t => {
   const imports = "import {mountTaskSystemPromptEditor} from '/ui/task-system-prompt-editor.js';import {TASK_SYSTEM_PROMPTS} from '/src/task-system-prompts.js';";
   const result = await runLayoutCheck(t,['desktop','portrait','mobile'],imports,async () => {
     const host=document.createElement('div');document.body.append(host);
@@ -20,12 +20,12 @@ test('三端独立保存人格与启停，轻重恢复互不覆盖，重绘留�
     host.innerHTML=panel.html();
     find('[data-task-prompt-editor]').open=true;await tick();
     expect(persona() && !enabled().checked && persona().value==='', '默认不开启且可留空');
-    expect(mode().options.length===10 && !mode().querySelector('[value="timePlace"]'), '十个当前模式');
+    expect(mode().options.length===9 && !mode().querySelector('[value="timePlace"],[value="timePlaceGlobal"]'), '九个当前任务');
     type(persona(),'说话有条理，保留 <换行>\n第二段');
     pick('timePlaceLight');type(rule(),'单独的轻模式规则');
     find('[data-task-prompt-action="save"]').click();await tick();
     expect(prefs.taskSystemPrompts.timePlaceLight==='单独的轻模式规则','保存轻模式');
-    expect(prefs.taskSystemPrompts.timePlaceGlobal==='合并旧版个人写法','未操作档继承迁移');
+    expect(!Object.hasOwn(prefs.taskSystemPrompts,'timePlaceGlobal'),'不会新增废弃重档');
     expect(!Object.hasOwn(prefs.taskSystemPrompts,'timePlace'),'旧合并键不再复活');
     host.innerHTML=panel.html();
     expect(persona().value.includes('<换行>'),'切换和重绘时保留人格草稿');
@@ -33,9 +33,10 @@ test('三端独立保存人格与启停，轻重恢复互不覆盖，重绘留�
     expect(prefs.subApiPersona===persona().value && !prefs.subApiPersonaEnabled, '只保存文字');
     enabled().click();await tick();expect(prefs.subApiPersonaEnabled===true,'启用保存');
     enabled().click();await tick();expect(prefs.subApiPersonaEnabled===false && prefs.subApiPersona.includes('第二段'),'关掉保留原文');
-    pick('timePlaceGlobal');find('[data-task-prompt-action="reset"]').click();await tick();
-    expect(!('timePlaceGlobal' in prefs.taskSystemPrompts) && prefs.taskSystemPrompts.timePlaceLight==='单独的轻模式规则','单独恢复重档');
-    expect(rule().value===TASK_SYSTEM_PROMPTS.timePlaceGlobal.text && persona().value===prefs.subApiPersona, '恢复后重读独立字段');
+    pick('castExtract');type(rule(),'回复后角色规则');find('[data-task-prompt-action="save"]').click();await tick();
+    find('[data-task-prompt-action="reset"]').click();await tick();
+    expect(!('castExtract' in prefs.taskSystemPrompts) && prefs.taskSystemPrompts.timePlaceLight==='单独的轻模式规则','单独恢复回复后任务');
+    expect(rule().value===TASK_SYSTEM_PROMPTS.castExtract.text && persona().value===prefs.subApiPersona, '恢复后重读独立字段');
     enabled().click();await tick();type(persona(),'');find('[data-persona-action="save"]').click();await tick();
     expect(prefs.subApiPersona==='' && prefs.subApiPersonaEnabled, '可以只清空文字');
     type(persona(),'新语气');find('[data-persona-action="save"]').click();await tick();

@@ -54,18 +54,16 @@ test('用户开启的人格紧贴资料，仅一次；多项预设人格、阶�
   for(const empty of ['', ' \r\n\t ', null]) assert.deepEqual(buildTaskMessages({settings:{subApiPersonaEnabled:true,subApiPersona:empty},instructions:rules,materials:[source],command}),legacy);
 });
 
-test('制作台四阶段、发前轻重和角色各步从同一个用户设置取人格，预算预览会更新',async()=>{
+test('制作台四阶段、发前轻语义和角色各步从同一个用户设置取人格，预算预览会更新',async()=>{
   for(const build of [buildDiscussionTurnMessages, buildStatelessChecklistBatchMessages, buildSurveyEvalMessages, buildSummaryDraftMessages]) {
     const rows=build({settings,batchRows:[{kind:'PLACE',name:'示例地点'}]});
     assert.ok(rows[2].content.endsWith(persona));
     assert.equal(rows[2].role,'system');
     assert.equal(rows.filter((_,i)=>i!==2).some(m=>m.content.includes(persona)),false);
   }
-  for(const mode of ['light','global']) {
-    const rows=buildPreSendMessages({settings,mode,originalInput:'原始输入',candidates:[],floors:{texts:[],tags:[]},castState:{},scope:{}});
-    assert.ok(rows[2].content.endsWith(persona));
-    assert.equal(rows[2].role,'system');
-  }
+  const semantic=buildPreSendMessages({settings,originalInput:'原始输入',candidates:[],floors:{texts:[]},castState:{}});
+  assert.ok(semantic[2].content.endsWith(persona));
+  assert.equal(semantic[2].role,'system');
   const area={areaKey:'a',code:'A01',label:'示例区',kind:'flat_bucket',entity:{id:'a',name:'区'},directLeaves:[]};
   const input={settings:{...settings},selectedAreas:[area],targetCharacters:[{name:'甲',boundAreaKeys:['a']}],
     catalog:{browsePage:async()=>({items:[]})}};

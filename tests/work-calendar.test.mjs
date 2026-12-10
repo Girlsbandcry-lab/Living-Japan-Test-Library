@@ -41,7 +41,7 @@ test('首次开启、关闭提示、刷新与撤下作品分别保留自动和�
   await setWorkSemanticMode(store,'global',view);
   await activateWorkCalendar(store,['月海']);
   await activateWorkCalendar(store,[]);
-  assert.equal(data.livingJapanSettings.preSendSemanticMode,'global');
+  assert.equal(data.livingJapanSettings.preSendSemanticMode,'light');
   assert.equal(warnings.length,1);
 });
 
@@ -54,7 +54,8 @@ test('自由时名实际交给轻语义、地点条件和角色行踪，关闭�
   const data=applyAuthorPlaces(template,await composeMapPlaces({works:[file],basePlace:()=>null}));
   data.workCalendarBase='free';
   const engine=createBaselineEngine(data);
-  const chat=[{is_user:false,mes:'<time_loc>Time：新历3年6月12日 灰潮\nLocation：月海钟楼</time_loc>'},{is_user:true,mes:'蓝轮将至。'}];
+  const chat=[{is_user:false,mes:'请选择开场。'}, {is_user:true,mes:'前往钟楼。'},
+    {is_user:false,mes:'<time_loc>Time：新历3年6月12日 灰潮\nLocation：月海钟楼</time_loc>钟响了。'}, {is_user:true,mes:'蓝轮将至。'}];
   const settings={preSendSemanticMode:'light',subApiBindings:{fuzzyTimePlace:'st_profile:sem'}};
   const before=await resolveCurrentMainScene({chat,engine,settings:engine.normalizeSettings(settings)});
   assert.match(before.dateLabel,/灰潮/u);
