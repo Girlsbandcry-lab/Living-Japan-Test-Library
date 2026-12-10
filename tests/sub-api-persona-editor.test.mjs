@@ -64,6 +64,10 @@ test('三端独立保存人格与轻档规则，编辑器只列现行任务，�
     pick('timePlaceLight');type(rule(),'单独的轻模式规则');
     const format=find('textarea[aria-label="固定输出格式"]');
     expect(format?.readOnly && format.value.includes('slow | slice_shift | day_jump | long_jump'),'固定格式含四种跨度');
+    prefs.peerQuotaScene='auto';panel.syncPersona(prefs);
+    expect(format.value.includes('景:编号') && rule().value==='单独的轻模式规则','外部启用自动选景时刷新格式并保留草稿');
+    prefs.peerQuotaScene='daily';panel.syncPersona(prefs);
+    expect(!format.value.includes('景:编号') && rule().value==='单独的轻模式规则','外部改回手动时收起选景行并保留草稿');
     format.closest('details').open=true;
     expect(format.getBoundingClientRect().right<=window.innerWidth,'固定格式不超出屏幕');
     await clickAndSave(find('[data-task-prompt-action="save"]'));

@@ -108,6 +108,9 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
     if (box && personaDraft == null && box.value !== (current.subApiPersona ?? '')) box.value = current.subApiPersona ?? '';
     const label = content.querySelector('[data-task-persona-order]');
     if (label) label.textContent = personaOrder(current);
+    const format = TASK_SYSTEM_PROMPTS[active].formatFor?.(current);
+    const output = content.querySelector('[data-task-prompt-format]');
+    if (format && output && output.value !== format) output.value = format;
   }
   function warning(text) {
     const spec = TASK_SYSTEM_PROMPTS[active];

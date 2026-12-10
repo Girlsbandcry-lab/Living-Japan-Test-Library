@@ -47,8 +47,14 @@ test('进阶提示词可展开、逐模式切换保存，并单独恢复默认',
     if (get('select').options.length !== Object.keys(TASK_SYSTEM_PROMPTS).length) throw Error('模式缺失');
     for (const [key,spec] of Object.entries(TASK_SYSTEM_PROMPTS)) {
       pick(key);
-      if (!get('format').readOnly || get('format').value!==spec.format || get('format').getBoundingClientRect().height<=0) throw Error(key+' 的只读格式');
+      const format=spec.formatFor?.(settings) ?? spec.format;
+      if (!get('format').readOnly || get('format').value!==format || get('format').getBoundingClientRect().height<=0) throw Error(key+' 的只读格式');
       if (get('order').querySelectorAll('li').length!==6) throw Error(key+' 的发送顺序');
+    }
+    for (const preset of ['auto','daily']) {
+      settings={...settings,peerQuotaScene:preset};
+      pick('timePlaceLight');
+      if (get('format').value.includes('景:编号')!==(preset==='auto')) throw Error(preset+' 的轻语义选景行');
     }
     for (const [key,tag,opening] of [['castAreas','area_catalog','[CAST_AREA_PLAN]'],['castPlaces','place_catalog','[CAST_PLACE_CANDIDATES]']]) {
       pick(key);
