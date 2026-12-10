@@ -545,7 +545,7 @@ export function createRegionPackManager({ sourceUrl, fetcher = globalThis.fetch,
         }
       }
       for (const record of prepared.values()) {
-        const items = record.manifest.chunks.map(chunk => blocks.get(chunk.sha256)).filter(item => item.record === record);
+        const items = [...blocks.values()].filter(item => item.record === record);
         const queue = items.values();
         await Promise.all(Array.from({length:Math.min(6, items.length)}, () => worker(queue)));
         if (failure) throw failure;

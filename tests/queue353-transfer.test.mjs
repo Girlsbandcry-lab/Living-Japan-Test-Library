@@ -109,3 +109,16 @@ test('并发中途失败不激活半包，重新启动后保留已经写入的�
   assert.equal(op.completedBlocks, op.totalBlocks);
 });
 
+test('同一次清单的两个逻辑块共用相同散列，下载、写入和进度只算一次', async () => {
+  const host = transferHost();
+  const original = host.chunks[0];
+  host.chunks.push({...original,id:'logical-copy'});
+  const manager = host.manager();
+  await manager.load();
+  await manager.install('kinki');
+  const op = manager.getState().operation;
+  assert.equal(host.pulls.get(original.sha256), 1);
+  assert.equal(op.completedBlocks, op.totalBlocks);
+  assert.equal(op.receivedBytes, op.totalBytes);
+});
+
