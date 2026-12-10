@@ -19,13 +19,15 @@ export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task
 
 import { buildLocalSemanticCandidates, selectSemanticPlace } from './pre-send-local-places.js';
 import { buildSemanticWorldTrees, usesStageSemanticCalendar } from './pre-send-world-trees.js';
+import { sliceModeOf } from './cast-story-period.js';
+import { calibrateSemanticClock } from './pre-send-scene-facts.js';
 import { foldSemanticTree } from './semantic-place-tree.js';
 import { semanticCastFacts } from './pre-send-cast-facts.js';
 import { readSemanticWorldSetting } from './semantic-world-setting.js';
 import { splitHierarchySegments } from './cast-place-path.js';
 import { educationAndWorkAnchors, isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
 import { assistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
-import { castNarrative, lastCastAssessment, LOCAL_CAST_NOTE, offstageTrigger, visibleAssistant } from './cast-offstage-schedule.js';
+import { castNarrative, hasCastEventWords, lastCastAssessment, LOCAL_CAST_NOTE, offstageTrigger, visibleAssistant } from './cast-offstage-schedule.js';
 import { postReplyMaterials, verifyPostReplyPositions } from './cast-post-reply-material.js';
 import { buildTaskMessages } from './sub-api-preset-frame.js';
 import { stripStandaloneCastTags } from './cast-prompt-rule.js';
@@ -108,37 +110,24 @@ export function parseFastSemanticReply(rawText) {
   const blockMatch = /===\s*FAST_SEMANTIC\s*===([\s\S]*?)===\s*END\s*===/iu.exec(cleaned);
   const body = blockMatch ? blockMatch[1] : cleaned.split(/===\s*END\s*===/iu)[0];
 
-  let placePath = '';
-  let resolvedTime = '';
-  let resolvedWeather = '';
-
-  for (const rawLine of String(body || '').split(/\r?\n/)) {
-    const line = rawLine.trim().replace(/^[-*•]\s*/u, '');
+  const result = {ok:true,reason:'ok',placePath:'',resolvedTime:'',resolvedWeather:'',eventName:'',paceSignal:'',hasWeatherDecision:false};
+  const legacySpan = {'无大跳':'slow','跨时段':'slice_shift','跨日':'day_jump'};
+  for (const rawLine of body.split(/\r?\n/u)) {
+    const line = /^\s*[-*•]?\s*([^:：]+?)\s*[:：]\s*(.*?)\s*$/u.exec(rawLine);
     if (!line) continue;
-    const m = /^(地点路径|命中地点|折算时间|标准时间|时间折算|折算天气|天气折算)\s*[:：]\s*(.+)$/iu.exec(line);
-    if (!m) continue;
-    const key = m[1].toLowerCase();
-    const val = m[2].trim();
-    if (key.includes('地点')) {
-      if (!isNoneValue(val)) placePath = val;
-    } else if (key.includes('时间')) {
-      if (!isNoneValue(val)) {
-        resolvedTime = val.slice(0, 48).trim();
-      }
-    } else if (key.includes('天气')) {
-      if (!isNoneValue(val)) {
-        resolvedWeather = val.slice(0, 16).trim();
-      }
+    const [,key,raw] = line;
+    const value = isNoneValue(raw) ? '' : raw;
+    if (/^(地点路径|标准地点链|标准地点路径|命中地点|补充地点路径)$/u.test(key) && value) result.placePath = value;
+    else if (/^(折算时间|标准时间|时间折算)$/u.test(key)) result.resolvedTime = value;
+    else if (/^(折算天气|天气折算)$/u.test(key)) {
+      result.hasWeatherDecision = Boolean(raw);
+      result.resolvedWeather = value;
+    } else if (/^(特殊活动名|特殊活动|活动名)$/u.test(key)) result.eventName = value;
+    else if (/^(时间跨度信号|时间跨度|(?:pace|span)_?signal)$/iu.test(key)) {
+      result.paceSignal = /^(slow|slice_shift|day_jump|long_jump)$/u.test(value) ? value : (Object.hasOwn(legacySpan,value) ? legacySpan[value] : '');
     }
   }
-
-  return {
-    ok: true,
-    reason: 'ok',
-    placePath,
-    resolvedTime,
-    resolvedWeather,
-  };
+  return result;
 }
 
 function buildCastExtractionMessages({
@@ -355,6 +344,11 @@ export function createSubApiCastExtractor({
     const chatId = currentChatKeyFromContext(ctx);
     const floorSig = computeAssistantFloorSignature(targetMsg);
     if (!floorSig) return { status: 'empty_floor' };
+    const worldContext = capture?.chatId === chatId && capture.text === mesText ? capture.worldContext : {};
+    const narrative = castNarrative(replyText);
+    const addedNarrative = previousText === undefined ? narrative : narrative.slice(castNarrative(assistantStoryText(previousText)).length);
+    const slow = !force && worldContext.preSendPace?.paceSignal === 'slow';
+    const quiet = slow && !hasCastEventWords(addedNarrative);
 
     if (!force && previousText === undefined && tracker?.getSubApiFloorSnapshot?.(targetFloorIndex, { chatId, floorSig })) {
       return { status: 'cached', floorIndex: targetFloorIndex };
@@ -375,13 +369,13 @@ export function createSubApiCastExtractor({
         currentSwipeIdOf(msg) === targetSwipeId && floorContent(msg) === mesText;
     };
 
-    const runPromise = (async () => {
+    const runPromise = Promise.resolve().then(async () => {
       try {
-        await refreshBeforeExtract();
+        if (!quiet) await refreshBeforeExtract();
         if (abortController.signal.aborted) return { status: 'aborted' };
 
         let castState = tracker?.getState?.() || {};
-        if (targetFloorIndex < chat.length - 1 && typeof tracker?.resolveSceneForChat === 'function') {
+        if (!quiet && targetFloorIndex < chat.length - 1 && typeof tracker?.resolveSceneForChat === 'function') {
           try {
             const sliceScene = await tracker.resolveSceneForChat(chat.slice(0, targetFloorIndex + 1));
             if (sliceScene) {
@@ -405,7 +399,7 @@ export function createSubApiCastExtractor({
         }
         if (castState.castCivilTime) castState = {...castState,...castState.castCivilTime};
         const userInStory = settings.castNarrativeIdentity === 'user_in_story';
-        const cardInfo = await (tracker?.readActiveCharacters || readActiveCastCharacters)(ctx, {
+        const cardInfo = quiet ? {anchoredCharacters:[]} : await (tracker?.readActiveCharacters || readActiveCastCharacters)(ctx, {
           includeWorldbooks: true,
           includePersona: userInStory,
         }).catch(() => ({
@@ -423,24 +417,23 @@ export function createSubApiCastExtractor({
         const previousRows = continuationRows.length ? continuationRows : tracker?.listPreviousFloorRows?.(targetFloorIndex, { chatId }) || [];
         const assessment = force ? null : lastCastAssessment(chat, targetFloorIndex, previousText);
         let before = assessment?.scene;
-        if (assessment && !before && tracker?.resolveSceneForChat) {
+        if (assessment && !before && (!slow || assessment.floorIndex === targetFloorIndex) && tracker?.resolveSceneForChat) {
           const prior = chat.slice(0, assessment.floorIndex + 1);
           if (assessment.floorIndex === targetFloorIndex) prior[assessment.floorIndex] = {...targetMsg,mes:previousText,content:previousText};
           const priorScene = await tracker.resolveSceneForChat(prior);
           before = priorScene?.castCivilTime || priorScene;
         }
         if (abortController.signal.aborted || !targetStillActive()) return { status:'stale_floor' };
-        const narrative = castNarrative(replyText);
         const trigger = force ? 'manual' : offstageTrigger({
           assessment, interval:settings.castOffstageInterval, tracked:castState.characters,
           previousRows, anchors:cardInfo.anchoredCharacters,
-          narrative:previousText === undefined ? narrative : narrative.slice(castNarrative(assistantStoryText(previousText)).length),
+          narrative:addedNarrative, preSendPace:worldContext.preSendPace, sliceMode:settings.castTimeSliceMode,
           before, after:castState,
           inferProgression:getEngine?.()?.data?.workCalendarBase !== 'free' || settings.preSendSemanticMode !== 'off',
         });
+        if (slow && !trigger && !previousRows.length) return {status:'slow',floorIndex:targetFloorIndex};
         let rows = previousRows;
         if (trigger) {
-          const worldContext = capture?.chatId === chatId && capture.text === mesText ? capture.worldContext : {};
           const catalog=getCatalog?.(), data=getEngine?.()?.data;
           const {materials:extraMaterials,known} = await postReplyMaterials({
             chat, floorIndex:targetFloorIndex, worldContext, castState, anchors:cardInfo.anchoredCharacters,
@@ -531,7 +524,7 @@ export function createSubApiCastExtractor({
           activeJob = null;
         }
       }
-    })();
+    });
 
     activeJob = { serial, chatId, floorIndex: targetFloorIndex, swipeId: targetSwipeId, floorSig, text: mesText, abortController, promise: runPromise };
     return runPromise;
@@ -593,7 +586,7 @@ export function createSubApiCastExtractor({
       let branches = worldByMessage.get(msg);
       if (!branches) { branches = new Map(); worldByMessage.set(msg, branches); }
       branches.set(target.swipeId, {chatId,text:target.text,worldContext:meta.worldContext});
-    }
+    } else worldByMessage.get(msg)?.delete(target.swipeId);
 
     // A newly swiped or regenerated branch remains pending until the user selects it for positioning.
     if (meta?.requestType === 'swipe' || meta?.requestType === 'regenerate') {
@@ -650,6 +643,22 @@ function injectSemanticLinesIntoUserText(originalText, semanticLines, boundary =
   return `${src.trimEnd()}\n${block}`;
 }
 
+function applySceneCalibration(chat,userIdx,boundary,record,latencyMs,cached = false) {
+  const {semanticLines,sceneHint,preSendPace,...facts} = record;
+  const applied = Boolean(semanticLines.length || sceneHint.eventIds?.length);
+  const status = applied ? 'applied' : 'no_change';
+  const result = {...facts,status,latencyMs,...(cached ? {cached:true} : {}),...(preSendPace ? {preSendPace} : {}),
+    diagnostics:{...facts,applied,status:cached ? 'cached_'+status : status,latencyMs}};
+  if (semanticLines.length || Object.keys(sceneHint).length) {
+    const row = chat[userIdx];
+    const field = row.mes !== undefined ? 'mes' : 'content';
+    result.augmentedChat = chat.slice();
+    result.augmentedChat[userIdx] = {...row,[field]:injectSemanticLinesIntoUserText(row[field],semanticLines,boundary),
+      ...(Object.keys(sceneHint).length ? {ljPreSendScene:sceneHint} : {})};
+  }
+  return result;
+}
+
 export function createPreSendFastSemanticController({
   document: doc = globalThis.document,
   getContext,
@@ -657,6 +666,7 @@ export function createPreSendFastSemanticController({
   getEngine,
   getCatalog,
   getBoard,
+  getPrepareRequest,
   tracker,
   fetcher = globalThis.fetch,
   customSender = null,
@@ -666,6 +676,7 @@ export function createPreSendFastSemanticController({
   let lastRunDiagnostics = null;
   // LJ59-SEMANTIC-SEND: only confirmed user input can open the network path.
   const sameSentenceCache = new Map();
+  let cacheWorld;
   function rememberSentence(key, result) {
     sameSentenceCache.delete(key);
     sameSentenceCache.set(key, result);
@@ -812,53 +823,23 @@ export function createPreSendFastSemanticController({
       lastRunDiagnostics = { applied: false, status: 'error', latencyMs: 0, error };
       return { status: 'error', error, diagnostics: lastRunDiagnostics };
     }
-    const cacheKey = JSON.stringify([currentChatKeyFromContext(ctx), userIdx, slotResolved.binding, originalUserText]);
+    if (cacheWorld !== engine?.data) {
+      sameSentenceCache.clear();
+      cacheWorld = engine?.data;
+    }
+    const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar});
+    const sliceMode = sliceModeOf(settings);
+    const cacheKey = JSON.stringify([currentChatKeyFromContext(ctx), userIdx, slotResolved.binding, originalUserText, sliceMode, freeCalendar, floors]);
     if (retry) {
       const c = sameSentenceCache.get(cacheKey);
-      if (!c) {
+      const changedYear = c && Object.hasOwn(c.record.sceneHint,'dateYear') && calibrateSemanticClock(c.record.resolvedTime,
+        {chat,userIdx,input:c.input,freeCalendar,paceSignal:c.record.preSendPace?.paceSignal}).dateYear !== c.record.sceneHint.dateYear;
+      if (!c || changedYear || (progressionInput && progressionInput !== c.progressionInput)) {
         lastRunDiagnostics = { applied: false, status: 'cache_miss', latencyMs: 0 };
         return { status: 'cache_miss', diagnostics: lastRunDiagnostics };
       }
       rememberSentence(cacheKey, c);
-      if (!c.semanticLines?.length) {
-        const cachedNoChange = {
-          status: 'no_change',
-          cached: true,
-          latencyMs: 0,
-          diagnostics: { applied: false, status: 'cached_no_change', latencyMs: 0, candidateCount: c.candidateCount || 0 },
-        };
-        lastRunDiagnostics = cachedNoChange.diagnostics;
-        return cachedNoChange;
-      }
-      const augmentedChat = chat.map((m, idx) => {
-        if (idx !== userIdx || !m || typeof m !== 'object') return m;
-        const nextText = injectSemanticLinesIntoUserText(
-          m.mes ?? m.content ?? '',
-          c.semanticLines,
-          settings.currentUserBoundary,
-        );
-        return m.mes !== undefined ? { ...m, mes: nextText } : { ...m, content: nextText };
-      });
-      const cachedHit = {
-        status: 'applied',
-        cached: true,
-        augmentedChat,
-        resolvedPlaceId: c.resolvedPlaceId,
-        resolvedPlacePath: c.resolvedPlacePath,
-        resolvedTime: c.resolvedTime,
-        resolvedWeather: c.resolvedWeather,
-        latencyMs: 0,
-        diagnostics: {
-          applied: true,
-          status: 'cached_applied',
-          latencyMs: 0,
-          candidateCount: c.candidateCount || 0,
-          resolvedPlacePath: c.resolvedPlacePath,
-          resolvedPlaceId: c.resolvedPlaceId,
-          resolvedTime: c.resolvedTime,
-          resolvedWeather: c.resolvedWeather,
-        },
-      };
+      const cachedHit = applySceneCalibration(chat,userIdx,settings.currentUserBoundary,c.record,0,true);
       lastRunDiagnostics = cachedHit.diagnostics;
       return cachedHit;
     }
@@ -897,7 +878,6 @@ export function createPreSendFastSemanticController({
         const state = tracker?.getState?.() || {};
         const chatId = currentChatKeyFromContext(ctx);
         const castState = state.chatId && state.chatId !== chatId ? {} : state;
-        const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar});
         const userText = [visibleWithoutGeo,progressionInput].filter(Boolean).join('\n');
         const cast = semanticCastFacts({settings,state:castState,input:userText,recent:floors.texts});
         const world = buildSemanticWorldTrees(engine?.data || {},settings);
@@ -931,66 +911,31 @@ export function createPreSendFastSemanticController({
           return { status: 'invalid_format', reason: parsed.reason };
         }
 
-        const hit = hasExplicitGeoComment ? null : await selectSemanticPlace(parsed.placePath,candidates,{catalog,engine});
+        const {time:resolvedTime,...dateHint} = calibrateSemanticClock(parsed.resolvedTime,{chat,userIdx,input:userText,freeCalendar,paceSignal:parsed.paceSignal});
+        const hit = hasExplicitGeoComment ? null : await selectSemanticPlace(parsed.placePath,candidates,{
+          catalog,engine,settings,prepareRequest:getPrepareRequest?.() || catalog?.prepare?.prepareRequest,
+          history:chat.slice(0,userIdx),sceneTime:resolvedTime,sceneWeather:parsed.resolvedWeather,
+        });
         const resolvedPlaceId = hit?.id || '';
         const resolvedPlacePath = hit?.path || '';
 
         if (abortController.signal.aborted) return { status: 'aborted' };
         const semanticLines = [];
-        if (parsed.resolvedTime) semanticLines.push(`Time：${parsed.resolvedTime}`);
+        if (resolvedTime) semanticLines.push(`Time：${resolvedTime}`);
         if (parsed.resolvedWeather) semanticLines.push(`Weather：${parsed.resolvedWeather}`);
         if (resolvedPlacePath) semanticLines.push(`Location：${resolvedPlacePath}`);
 
-        const latencyMs = Math.max(1, Date.now() - startedAt);
-        if (!semanticLines.length) {
-          rememberSentence(cacheKey, { semanticLines: [], candidateCount: candidates.length });
-          return {
-            status: 'no_change',
-            latencyMs,
-            diagnostics: { applied: false, status: 'no_change', latencyMs, candidateCount: candidates.length },
-          };
-        }
-
-        rememberSentence(cacheKey, {
-          semanticLines: semanticLines.slice(),
-          resolvedPlaceId,
-          resolvedPlacePath,
-          resolvedTime: parsed.resolvedTime,
-          resolvedWeather: parsed.resolvedWeather,
-          candidateCount: candidates.length,
-        });
-
-        const augmentedChat = chat.map((m, idx) => {
-          if (idx !== userIdx || !m || typeof m !== 'object') return m;
-          const nextText = injectSemanticLinesIntoUserText(
-            m.mes ?? m.content ?? '',
-            semanticLines,
-            settings.currentUserBoundary,
-          );
-          return m.mes !== undefined
-            ? { ...m, mes: nextText }
-            : { ...m, content: nextText };
-        });
-
-        return {
-          status: 'applied',
-          augmentedChat,
-          resolvedPlaceId,
-          resolvedPlacePath,
-          resolvedTime: parsed.resolvedTime,
-          resolvedWeather: parsed.resolvedWeather,
-          latencyMs,
-          diagnostics: {
-            applied: true,
-            status: 'applied',
-            latencyMs,
-            candidateCount: candidates.length,
-            resolvedPlacePath,
-            resolvedPlaceId,
-            resolvedTime: parsed.resolvedTime,
-            resolvedWeather: parsed.resolvedWeather,
-          },
-        };
+        const eventIds = world.eventIdsByTitle.get(parsed.eventName);
+        const keepWeather = parsed.hasWeatherDecision && (!parsed.resolvedWeather ||
+          (engine?.parseWeatherState && !engine.parseWeatherState(parsed.resolvedWeather,true)));
+        const sceneHint = {...dateHint,...(keepWeather ? {keepWeather:true} : {}),
+          ...(eventIds?.length ? {eventIds} : {})};
+        const record = {semanticLines,sceneHint,resolvedPlaceId,resolvedPlacePath,resolvedTime,
+          resolvedWeather:parsed.resolvedWeather,candidateCount:candidates.length,
+          ...(eventIds?.length ? {resolvedEvent:parsed.eventName} : {}),
+          ...(parsed.paceSignal ? {preSendPace:{paceSignal:parsed.paceSignal,sliceMode}} : {})};
+        rememberSentence(cacheKey,{record,input:userText,progressionInput});
+        return applySceneCalibration(chat,userIdx,settings.currentUserBoundary,record,Math.max(1,Date.now()-startedAt));
       } catch (err) {
         if (err?.name === 'TimeoutError') return { status: 'timeout' };
         if (err?.name === 'AbortError') return { status: 'aborted' };
@@ -1029,6 +974,7 @@ export function createPreSendFastSemanticController({
   function destroy() {
     skipCurrent('destroyed');
     sameSentenceCache.clear();
+    cacheWorld = undefined;
     barEl?.remove();
     barEl = null;
   }

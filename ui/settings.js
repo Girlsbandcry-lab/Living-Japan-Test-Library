@@ -528,6 +528,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
         castRows += renderRichRow(tipLabel('场外生活推进', '同一时段内，同行者跟着当前地点走，场外人物接着做手上的事。换时段、跨日或有人进出场、联络时，副 AI 会结合角色资料、剧情纪要、先前行踪和附近店铺安排接下来的活动。'),
           select('castOffstageInterval', String(value.castOffstageInterval ?? 0),
             [['0','按生活时段推进'], ['6','同一时段满 6 轮也推进']]));
+        castRows += renderRichRow('场外时间切片',
+          select('castTimeSliceMode', value.castTimeSliceMode || 'five',
+            [['three','每天 3 个时段'], ['five','每天 5 个时段'], ['days','按天推进']]));
         castRows += renderRichRow(
           `<span class="lj-subrow-accent">↳ 回复后角色定位与场外生活</span>`,
           `<select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="postReplyCast" aria-label="回复后角色定位与场外生活副接口">${buildSubApiBindingOptionsHtml(value, bindings.postReplyCast)}</select>`,
@@ -2378,7 +2381,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     s.castNarrativeIdentity,
     s.castFarFloorMode,
     s.castHistoryKeepTurns,
-    s.preSendSemanticMode, s.preSendSemanticTrigger, s.preSendRecentFloors, s.castOffstageInterval,
+    s.preSendSemanticMode, s.preSendSemanticTrigger, s.preSendRecentFloors, s.castOffstageInterval, s.castTimeSliceMode,
     worldSettingScope(), semanticWorldChoice(store.read(), worldSettingScope()),
     s.preSendFastSemanticTimeoutSec,
     s.subApiPresets,

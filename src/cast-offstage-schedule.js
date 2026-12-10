@@ -15,13 +15,17 @@ export function castNarrative(text) {
     .replace(/<!--[\s\S]*?-->/gu,'').trim();
 }
 
-function timeChanged(before, after) {
+export function hasCastEventWords(narrative) {
+  return contact.test(narrative) || arrival.test(narrative) || departure.test(narrative);
+}
+
+function timeChanged(before, after, sliceMode) {
   if (!before || !after) return false;
   if (before.dateLabel && after.dateLabel && before.dateLabel !== after.dateLabel) return true;
   const a = storyEndpointMinutes(before.clockLabel), b = storyEndpointMinutes(after.clockLabel);
   if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
   const midnight = (a < 1440 && b >= 1440) || (a % 1440 >= 1320 && b % 1440 < 300);
-  return midnight || storyPeriodAt(a) !== storyPeriodAt(b);
+  return midnight || storyPeriodAt(a, sliceMode) !== storyPeriodAt(b, sliceMode);
 }
 
 // LJ-POST-CAST-CADENCE: derive cadence from the selected branches, including after reload or rollback.
@@ -42,10 +46,18 @@ export function lastCastAssessment(chat, floorIndex, previousText) {
   return null;
 }
 
-export function offstageTrigger({assessment, interval, previousRows, anchors, tracked, narrative, before, after, inferProgression = true}) {
-  if (!assessment || !previousRows.length) return 'initial';
-  if (inferProgression && timeChanged(before, after)) return 'period';
-  if (inferProgression && Number(interval) === 6 && assessment.turns + 1 >= 6) return 'six_turns';
+export function offstageTrigger({assessment, interval, previousRows, anchors, tracked, narrative, before, after, inferProgression = true, preSendPace, sliceMode}) {
+  const pace = preSendPace?.paceSignal;
+  const mode = preSendPace?.sliceMode || sliceMode;
+  if (pace !== 'slow') {
+    if (!assessment || !previousRows.length) return 'initial';
+    if (inferProgression) {
+      if (pace === 'day_jump' || pace === 'long_jump' || (mode !== 'days' && pace === 'slice_shift')) return 'period';
+      if (timeChanged(before, after, mode)) return 'period';
+      if (Number(interval) === 6 && assessment.turns + 1 >= 6) return 'six_turns';
+    }
+  }
+  if (!hasCastEventWords(narrative)) return '';
   const sentences = narrative.split(/[。！？!?；;\n]|然而|但是|可是|这时/u);
   const registered = new Map();
   for (const row of [...(anchors || []), ...(tracked || []), ...previousRows]) {
@@ -63,7 +75,7 @@ export function offstageTrigger({assessment, interval, previousRows, anchors, tr
         if (!subject) continue;
         if (contact.test(clause)) return 'contact';
         if (arrival.test(clause)) return 'arrival';
-        if (row.isPresent && departure.test(clause)) return 'departure';
+        if ((row.isPresent || (pace === 'slow' && !previousRows.length)) && departure.test(clause)) return 'departure';
       }
     }
   }

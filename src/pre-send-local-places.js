@@ -1,6 +1,7 @@
 import {adminPrefixSegments, buildStandardAnchorPath} from './cast-anchor-spatial-catalog.js';
 import {resolveCastPlacePath, splitHierarchySegments} from './cast-place-path.js';
-import {directSpaceParentIds, registeredAliasesOf, surfaceNameOf} from './place-surface-names.js';
+import {completePlaceNames, directSpaceParentIds, registeredAliasesOf, surfaceNameOf} from './place-surface-names.js';
+import {extractLivingAreaStems} from './living-area-stems.js';
 import {isFloorSection} from './place-expansion-options.js';
 import {foldSmartKey} from './smart-name-folding.js';
 
@@ -68,7 +69,7 @@ export async function buildLocalSemanticCandidates({userText = '', lastLocation 
   }
   return Promise.all([...rows.values()].map(async row => {
     const path = await buildStandardAnchorPath(row,{catalog,data}).catch(() => '');
-    return {segments:splitHierarchySegments(path || publicName(row)),placeId:row.id};
+    return {segments:splitHierarchySegments(path || publicName(row)),placeId:row.id,fictionalStageBoost:!!row.fictionalStageBoost};
   }));
 }
 
@@ -88,19 +89,60 @@ async function indexedAnchorIds(path, catalog, data) {
   return new Set(verified.filter(Boolean));
 }
 
-// Match only places actually shown in the submitted tree or cast notes. An ambiguous leaf needs a parent.
-export async function selectSemanticPlace(answer, rows, {catalog,engine} = {}) {
+function orderedParents(asked, actual) {
+  let start = 0;
+  for (const parent of asked) {
+    start = actual.indexOf(parent,start) + 1;
+    if (!start) return false;
+  }
+  return true;
+}
+
+// LJ-3.3-CROSS-CITY: a model-supplied address may leave the local tree, but the active catalog owns its identity.
+async function matchOutsideTree(segments, {catalog,engine,prepareRequest,settings,history,sceneTime,sceneWeather}) {
+  if (segments.length < 2 || !prepareRequest) return null;
+  const leaf = key(segments.at(-1)), parents = segments.slice(0,-1).map(key);
+  const text = [sceneTime && 'Time：'+sceneTime, sceneWeather && 'Weather：'+sceneWeather, 'Location：'+segments.join('·')].filter(Boolean).join('\n');
+  const messages = [...(history || []), {is_user:true,mes:text}];
+  const result = await prepareRequest(messages,settings,{engine,requestType:'normal',matchOnly:true});
+  const {directPlaceIds:ids = [], placeMatchDiagnostics:d} = result || {};
+  if (ids.length !== 1 || d?.ambiguousPlaceIds?.length) return null;
+  const id = ids[0], evidence = d?.matches?.find(hit=>hit.id===id);
+  if ((d?.selectedEntry?.source || evidence?.source?.source) !== 'current_user') return null;
+  if (catalog?.isPlaceHidden?.(id)) return null;
+  const row = result.focusPlace?.id === id ? result.focusPlace : await catalog?.resolve?.(id) || catalog?.get?.(id);
+  if (!row || row.isAdministrative || row.isNavigation || row.browseOnly) return null;
+  const names = [...completePlaceNames(row),...extractLivingAreaStems(row).map(stem=>stem.term)];
+  if (!names.some(name=>key(name)===leaf) && key(evidence?.trigger || '')!==leaf) return null;
+  const path = await buildStandardAnchorPath(row,{catalog,data:engine?.data || {}});
+  const actualParents = splitHierarchySegments(path).slice(0,-1).map(key);
+  return orderedParents(parents,actualParents) || row.fictionalStageBoost ? {path,id} : null;
+}
+
+export async function selectSemanticPlace(answer, rows, options = {}) {
+  const {catalog,engine} = options;
   if (!answer) return null;
-  const wanted = pathKey(splitHierarchySegments(answer));
+  const segments = splitHierarchySegments(answer), wanted = pathKey(segments);
   if (!wanted) return null;
+  rows = rows.filter(row=>!row.placeId || !catalog?.isPlaceHidden?.(row.placeId));
+  const leaf = key(segments.at(-1));
+  const preferred = rows.filter(row => {
+    if (!row.placeId || key(row.segments.at(-1))!==leaf) return false;
+    return row.fictionalStageBoost || engine?.data?.canonicalPlaceContexts?.rows?.[row.placeId]?.fictionalStageBoost ||
+      catalog?.get?.(row.placeId)?.fictionalStageBoost;
+  });
+  if (preferred.length && new Set(preferred.map(row=>row.placeId)).size===1) {
+    return {id:preferred[0].placeId,path:preferred[0].segments.join('·')};
+  }
   const matches = new Map(), ids = new Set();
-  for (const row of rows) {
+  for (const row of preferred.length ? preferred : rows) {
     const path = row.segments.join('·'), canonical = pathKey(row.segments);
     if (canonical !== wanted && !canonical.endsWith('·' + wanted) && (!row.storyName || key(row.storyName) !== wanted)) continue;
     if (row.placeId) ids.add(row.placeId);
     if (!matches.has(canonical) || row.placeId) matches.set(canonical,{path,id:row.placeId || ''});
   }
-  if (!matches.size || ids.size > 1) return null;
+  if (!matches.size) return await matchOutsideTree(segments,options).catch(()=>null);
+  if (ids.size > 1) return null;
   if (matches.size > 1 && [...matches.values()].some(hit => !hit.id)) return null;
   const chosen = matches.values().next().value;
   if (chosen.id) return chosen;

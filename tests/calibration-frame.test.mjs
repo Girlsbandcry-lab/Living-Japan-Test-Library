@@ -50,6 +50,7 @@ test('正文出站前只校准一次，角色书资料留给同轮回复后的�
   assert.match(payload.messages[0].content,/背景/u);
   assert.doesNotMatch(payload.messages[0].content,/本轮查访对象|排练室/u);
   assert.doesNotMatch(JSON.stringify(payload),/⟦LJ/u);
+  assert.doesNotMatch(JSON.stringify(payload),/preSendPace|paceSignal|slow|sliceMode/u);
   ctx.chat.push({is_user:false,swipe_id:0,mes:'新回复'});
   await emit('MESSAGE_RECEIVED',ctx.chat.length-1,'normal');
   await emit('GENERATION_ENDED');
@@ -57,6 +58,8 @@ test('正文出站前只校准一次，角色书资料留给同轮回复后的�
   assert.equal(seen.meta.replyTarget.text,'新回复');
   assert.equal(seen.meta.replyTarget.swipeId,0);
   assert.deepEqual(seen.meta.worldContext.activatedLore.map(x=>x.content),['已渲染42']);
+  assert.deepEqual(seen.meta.worldContext.preSendPace,{paceSignal:'slow',sliceMode:'three'});
+  assert.doesNotMatch(JSON.stringify(ctx.chat),/preSendPace|paceSignal|slow|sliceMode/u);
   assert.equal(seen.meta.worldContext.targetedStatus,undefined);
   session.stop();
 });
@@ -111,7 +114,7 @@ function testHost(mode,castSourceMode) {
     normalizeSettings:()=>({masterEnabled:true,castSourceMode,preSendSemanticMode:mode}),normalizeTextOverrides:()=>({}),normalizeUIPreferences:()=>({}),
     runEngine:()=>({prompt:'背景',diagnostics:{},packageIds:[]})};
   const session=createSession({context:()=>ctx,store:{read:()=>({})},engine,
-    preSendHook:async args=>{seen.calls.push(args);return {targetedStatus:{name:'春禾',location:'排练室',status:'不在书店'}};},
+    preSendHook:async args=>{seen.calls.push(args);return {status:'no_change',preSendPace:{paceSignal:'slow',sliceMode:'three'},targetedStatus:{name:'春禾',location:'排练室',status:'不在书店'}};},
     onChange:notice=>{if(notice.type==='generation-ended')seen.meta=notice.generationMeta;}});
   const emit=(type,...args)=>events.get(type)?.(...args);
   async function book(rendered){

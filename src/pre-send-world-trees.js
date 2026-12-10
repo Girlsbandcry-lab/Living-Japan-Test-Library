@@ -54,7 +54,7 @@ function materialIndex(data) {
   function register(layer, names, controls = [], fragment) {
     const segments = names.filter((name, i) => name && name !== names[i-1]);
     if (segments.length) rows.push({layer, segments, controls, packageKey:fragment && materialPackageId(fragment.id),
-      enabled:fragment?.defaultEnabled !== false});
+      fragmentId:fragment?.id, enabled:fragment?.defaultEnabled !== false});
   }
   const paths = new Map();
   function ancestry(category) {
@@ -116,6 +116,14 @@ function compactMaterials(index, settings) {
   }
   index.materialKey = key;
   index.folded = Object.fromEntries(Object.entries(byTag).map(([tag, rows]) => [tag, foldSemanticTree(rows)]));
+  const eventIdsByTitle = new Map();
+  for (const row of byTag.eventList) {
+    if (!row.fragmentId) continue;
+    const title = row.segments.at(-1);
+    if (!eventIdsByTitle.has(title)) eventIdsByTitle.set(title,[]);
+    eventIdsByTitle.get(title).push(row.fragmentId);
+  }
+  index.folded.eventIdsByTitle = eventIdsByTitle;
   return index.folded;
 }
 
@@ -166,7 +174,7 @@ function spatialRows(data, hidden) {
       if (count >= 2) description = '';
       samples.set(parent, count + 1);
     }
-    rows.push({placeId, segments:names, ...(description ? {description} : {})});
+    rows.push({placeId, segments:names, ...(!free || row.fictionalStageBoost ? {fictionalStageBoost:true} : {}), ...(description ? {description} : {})});
   }
   return rows;
 }

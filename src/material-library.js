@@ -514,7 +514,7 @@ function bindingsForContexts(contexts, table) {
   return byContext;
 }
 
-export function selectMaterialFragments({ data, settings, eventVenueIds, eventStoryState, recognizedPackages = [], placeContexts = [], keywordMatches = [], storyState = {}, resolveBody, blockReason, bodyPlan, phaseBodyIds, replacedEventIds }) {
+export function selectMaterialFragments({ data, settings, semanticEventIds, eventVenueIds, eventStoryState, recognizedPackages = [], placeContexts = [], keywordMatches = [], storyState = {}, resolveBody, blockReason, bodyPlan, phaseBodyIds, replacedEventIds }) {
   const library = data.materialLibrary;
   // LJ-MATERIAL-STATUS-20261103: permission and applicability are recorded independently of selection.
   const diagnostics = { contexts: [], keywordMatches, evaluated: [], selected: [], skipped: [], legacyClimateSkipped: [] };
@@ -554,7 +554,9 @@ export function selectMaterialFragments({ data, settings, eventVenueIds, eventSt
   const keywordsByCategory = new Map(keywordMatches.map(match => [match.categoryId, match]));
   const directContexts = diagnostics.contexts.filter(context => !context.attachedOnly && !context.climateOnly);
   const fallbackRegionContexts = diagnostics.contexts.filter(context => !context.attachedOnly);
-  const keywordContexts = keywordMatches.length ? (fallbackRegionContexts.length ? fallbackRegionContexts : [{ entityId: null, climateRegionId: null }]).map(context => ({ ...context, keywordOnly: true })) : [];
+  const semanticEvents = (semanticEventIds || []).map(id=>library.fragments[id]).filter(fragment=>library.categories[fragment?.categoryId]?.layer === 'EV');
+  const semanticIds = new Set(semanticEvents.map(fragment=>fragment.id));
+  const keywordContexts = keywordMatches.length || semanticEvents.length ? (fallbackRegionContexts.length ? fallbackRegionContexts : [{ entityId: null, climateRegionId: null }]).map(context => ({ ...context, keywordOnly: true })) : [];
   const packagesByFragment = index.packages, ownBodies = new Map();
   const dateContexts = (storyState?.date || storyState?.weekday) && index.dated.length
     ? (fallbackRegionContexts.length ? fallbackRegionContexts : [{entityId:null,climateRegionId:null}]).map(c => ({...c,dateOnly:true})) : [];
@@ -611,14 +613,16 @@ export function selectMaterialFragments({ data, settings, eventVenueIds, eventSt
       if (context.keywordOnly || bindings?.size) {
         const ids = context.keywordOnly ? keywordsByCategory.keys() : bindings.keys();
         const bound = Array.from(ids).flatMap(id => index.byCategory.get(id) || emptyRows);
-        fragments = new Set([...bound, ...regional]);
+        fragments = new Set([...bound, ...regional, ...(context.keywordOnly ? semanticEvents : [])]);
       } else fragments = regional;
     }
     for (const fragment of fragments) {
       const category = library.categories[fragment.categoryId];
       const links = (bindings?.get(fragment.categoryId) || emptyRows).filter(b => !b.ownOnly || fragment.ownBody);
       const attached = links.length > 0;
-      const keywordMatch = context.keywordOnly ? keywordsByCategory.get(category.id) : null;
+      const semanticEvent = semanticIds.has(fragment.id);
+      const keywordMatch = context.keywordOnly ? keywordsByCategory.get(category.id) ||
+        (semanticEvent && {trigger:fragment.title,source:'pre_send_event'}) : null;
       const keyword = Boolean(keywordMatch);
       const regionUnspecified = keyword && !keywordMatch.natureKeywords && !keywordMatch.genericFallback && !regionIds.length && fragment.regionId !== MATERIAL_ANY_REGION_ID;
       const regionMatchNote = regionUnspecified ? '未指定地域·按活动词匹配' : null;
@@ -636,7 +640,7 @@ export function selectMaterialFragments({ data, settings, eventVenueIds, eventSt
       if (emptyOwn && ((!attached && !keyword) || !regionMatches)) continue;
       if (emptyOwn && hasCategoryText(category.id)) continue;
       const state = fragment.officialJapanEvent ? eventStoryState || storyState : storyState;
-      const event = category.layer==='EV' && eventOccurrence(fragment,state || {},data.calendarSegments,{venue:eventVenueIds?.has(fragment.id),keyword:keywordsByCategory.has(category.id)});
+      const event = category.layer==='EV' && eventOccurrence(fragment,state || {},data.calendarSegments,{venue:eventVenueIds?.has(fragment.id),keyword:semanticEvent || keywordsByCategory.has(category.id)});
       if(event?.reason==='floating_session')continue;
       const phase = event ? event.phase : fragment.calendar && materialCalendarPhase(fragment.calendar,state,data.calendarSegments,fragment.title);
       const blocker = blockReason(item) || ((attached && (context.canonical || fragment.categoryId === matchedCatId ? links.some(b => b.enabled === false) : !links.some(b => b.enabled !== false))) ? 'binding_off' : null);

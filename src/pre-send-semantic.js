@@ -3,7 +3,8 @@ import { castNarrative } from './cast-offstage-schedule.js';
 import { maskTimeLocChapters, structuredSceneFields } from './structured-scene-fields.js';
 import { stripReasoningBlocks } from './sub-api-client.js';
 import { buildTaskMessages } from './sub-api-preset-frame.js';
-import { taskSystemPrompt } from './task-system-prompts.js';
+import { expandPaceRule } from './cast-story-period.js';
+import { FAST_SEMANTIC_FORMAT, taskSystemPrompt } from './task-system-prompts.js';
 export { semanticAnchorPeople } from './pre-send-cast-facts.js';
 
 const movement = /转场|换个地方|镜头(?:转向|转到|切到|切换)|(?:前往|赶往|动身去|出发去|抵达|折返|搬到|来到了?|走进|走出|走到|驶向|进入|离开|移步|转到|赶到|来到|搬去)|(?:[回去到进]那[里儿家边个间]|回(?:家|学校|公司|店里|老地方)|去(?:找|见|往|趟)|(?:^|[，。！：、\s]|我们|一起|想|打算|决定|准备|先|再|带.{1,6})去(?!(?:年|掉|除|世|向|留|意)))/u;
@@ -25,7 +26,7 @@ function limited(value, min, max, fallback) {
   return Number.isInteger(value) ? Math.min(max, Math.max(min,value)) : fallback;
 }
 
-function sceneCards(floor) {
+export function sceneCards(floor) {
   if (floor?.role !== 'assistant' || !/<time_loc\b/iu.test(floor.text)) return [];
   const text = assistantStoryText(floor.text)
     .replace(/<!--[\s\S]*?(?:-->|$)|<ljworld_cast(?:_rule)?\b[^>]*>[\s\S]*?(?:<\/ljworld_cast(?:_rule)?\s*>|$)/giu, '')
@@ -89,7 +90,10 @@ export function buildPreSendMessages({settings,freeCalendar,originalInput,progre
     castState.fullStageLabel || castState.mainLocationLabel || castState.mainPlace?.name].filter(Boolean).join('\n'));
   add('近期可见原文',floors.texts.join('\n\n'));
   add('本轮数据库剧情推进',progressionInput);
-  return buildTaskMessages({settings, instructions:taskSystemPrompt(settings,'timePlaceLight'),materials,
-    command:'结合本轮玩家输入和剧情推进，按格式返回时间和天气。地点行写「地点路径: 上级·地点」或「地点路径: 无」。'+
+  const prompt = taskSystemPrompt(settings,'timePlaceLight');
+  const macro = '{{时间切片与场外步频口径}}';
+  const instructions = expandPaceRule(prompt.includes(macro) ? prompt : prompt+'\n'+macro, settings) + '\n\n' + FAST_SEMANTIC_FORMAT;
+  return buildTaskMessages({settings,instructions,materials,
+    command:'结合本轮玩家输入和剧情推进，在正式结果区逐行填写地点、时间、天气、活动和时间跨度。'+
       '\n\n【本轮玩家原始输入】\n'+originalInput});
 }

@@ -1,4 +1,4 @@
-import { normalizeTaskSystemPrompts, TASK_SYSTEM_PROMPTS, taskSystemPrompt } from '../src/task-system-prompts.js';
+import { FAST_SEMANTIC_FORMAT, normalizeTaskSystemPrompts, TASK_SYSTEM_PROMPTS, taskSystemPrompt } from '../src/task-system-prompts.js';
 import { esc } from './dom.js';
 
 export function mountTaskSystemPromptEditor({ content, settings, save, message }) {
@@ -40,7 +40,8 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message }
       <div class="lj-prompt-actions"><button type="button" class="lj-button" data-task-prompt-action="reset">↻ 恢复默认</button>
       <button type="button" class="lj-button is-accent" data-task-prompt-action="save">保存修改</button></div></div>
       <small class="lj-task-prompt-help">这是该模式的内置提示词，可直接改。未改过的模式会随扩展更新自动升级。</small>
-      <label class="lj-wrapper-field"><span>系统提示词</span><textarea rows="8" data-task-prompt-text>${esc(value)}</textarea></label>`;
+      <label class="lj-wrapper-field"><span>系统提示词</span><textarea rows="8" data-task-prompt-text>${esc(value)}</textarea></label>
+      ${active === 'timePlaceLight' ? `<details><summary>固定输出格式（只读）</summary><label class="lj-wrapper-field"><textarea readonly rows="7" aria-label="固定输出格式">${esc(FAST_SEMANTIC_FORMAT)}</textarea></label></details>` : ''}`;
   }
   function html() {
     return `<details class="lj-task-prompt-editor" data-task-prompt-editor${open ? ' open' : ''}><summary>AI 人格与各模式的系统提示词（进阶）</summary><div data-task-prompt-fields>${open ? fields() : ''}</div></details>`;

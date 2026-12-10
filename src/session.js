@@ -552,6 +552,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         } catch { /* A failed semantic request still uses the local scene. */ }
       }
       if (req !== currentRequest || req.ended) return '';
+      if (req.fastSemanticResult?.preSendPace) req.worldContext.preSendPace = req.fastSemanticResult.preSendPace;
       req.chat = req.fastSemanticResult?.augmentedChat || chat;
       await prepareScene(req);
       if (req !== currentRequest || req.ended) return '';

@@ -394,6 +394,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       getStore: () => store,
       getEngine: () => session.engine,
       getCatalog: () => catalog.forSession || catalog,
+      getPrepareRequest: () => prepareUserData?.prepareRequest,
       tracker: castTracker,
       fetcher,
     });

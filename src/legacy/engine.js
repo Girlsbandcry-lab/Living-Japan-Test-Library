@@ -1,6 +1,7 @@
 import { readStoryFloor as normalizeMessage } from '../chat-story-floor.js';
 import { normalizeTaskSystemPrompts } from '../task-system-prompts.js';
 import { normalizedPreSendMode } from '../work-calendar.js';
+import { sliceModeOf } from '../cast-story-period.js';
 import { normalizeSubApiBindings } from '../sub-api-bindings.js';
 import { normalizeSubApiConfig, normalizeSubApiPresets } from '../sub-api-config.js';
 import { createSmartTextScanner, foldSmartKey } from '../smart-name-folding.js';
@@ -1135,6 +1136,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         source: 'current_user',
         historyIndex: 0,
         messageIndex: messages[currentIndex].messageIndex,
+        ...(layer === 'TN' && rawMessages[messages[currentIndex].messageIndex]?.ljPreSendScene
+          ? {ljPreSendScene:rawMessages[messages[currentIndex].messageIndex].ljPreSendScene} : {}),
         hasPriorityTags: current.hasPriorityTags
       });
     }
@@ -1217,7 +1220,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
           }
         } else {
           const prefix = preferredMarks.length ? timeFields.filter(f => f.valueStart < mark.end).map(f => text.slice(f.valueStart,Math.min(mark.end,f.end))).join('\n') : text.slice(0,mark.end);
-          next = dateStateFromCandidate(mark, mark.year ?? latestExplicitYear(prefix) ?? year);
+          const semanticDate = j === marks.length - 1 && preferredMarks.length && Object.hasOwn(entry.ljPreSendScene || {},'dateYear');
+          next = dateStateFromCandidate(mark, semanticDate ? entry.ljPreSendScene.dateYear : (latestExplicitYear(prefix) ?? year));
           if (!next) continue;
           if (differentCalendarDays(date,next)) ++dayGroup;
         }
@@ -1283,7 +1287,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         if (state.weekday) sources.weekday = entry;
       }
       // LJ-R34-WEATHER: an assistant's latest declaration owns this day's weather, even when ordinary.
-      if (!sources.weather) {
+      if (!sources.weather && !entry.ljPreSendScene?.keepWeather) {
         const dayFields = fields.filter(f => f.end >= start);
         const onlyScene = entry.path === 'priority' && entry.tagNames?.length === 1 && entry.tagNames[0].toLowerCase() === 'time_loc';
         const blocks = !onlyScene && dayFields.length && text.includes('<') ? extractTagBodiesDetailed(text, ['time_loc']) : [];
@@ -1425,6 +1429,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     const boundedSetting = (value, fallback, min, max) => Number.isInteger(value) ? Math.max(min, Math.min(max, value)) : fallback;
     defaults.preSendRecentFloors = boundedSetting(value.preSendRecentFloors, 2, 0, 5);
     defaults.castOffstageInterval = Number(value.castOffstageInterval) === 6 ? 6 : 0;
+    defaults.castTimeSliceMode = sliceModeOf(value);
     const rawFastTimeout = Number(value.preSendFastSemanticTimeoutSec ?? defaults.preSendFastSemanticTimeoutSec);
     defaults.preSendFastSemanticTimeoutSec = Number.isFinite(rawFastTimeout)
       ? Math.min(20, Math.max(2, Math.round(rawFastTimeout)))
@@ -4038,8 +4043,10 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       }
     }
 
+    let semanticEventIds;
     DATA.layerOrder.forEach(function (layer) {
       var entries = collectNormalizedChannelEntries(rawMessages, layer, settings.historyDepth, requestType, settings);
+      if (layer === 'EV' && entries[0]?.source === 'current_user') semanticEventIds = rawMessages[entries[0].messageIndex]?.ljPreSendScene?.eventIds;
       var inspected;
       var state = null;
       var stateSources = null;
@@ -4561,7 +4568,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var materialKeywordMatches = collectMaterialKeywordMatches(rawMessages, settings, requestType);
     materialKeywordMatches.push(...collectGenericVenueFallbackMatches(readVenueIntents(), settings, livingExpansion, diagnostics.placeMatch, materialKeywordMatches, recognized, recognizedDetails, restoredTimeState));
     const effectiveEventState = eventTimeState || restoredTimeState;
-    var materialResult = selectMaterialFragments({ data: DATA, settings: settings,
+    var materialResult = selectMaterialFragments({ data: DATA, settings: settings, semanticEventIds,
       eventStoryState: eventTimeState,
       eventVenueIds: (effectiveEventState?.date || effectiveEventState?.weekday) ? matchCurrentEventVenues(rawMessages, settings, requestType, diagnostics.placeMatch, livingExpansion?.materialContexts) : undefined,
       keywordMatches: materialKeywordMatches.map(function (match) { var { entry, ...evidence } = match; return evidence; }),

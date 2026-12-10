@@ -87,7 +87,7 @@ test('未提权的架空作品仍能借小点介绍表现区域，现代提权�
     {id:'a',name:'环海地区',children:[{id:'b',name:'雾港',children:[{id:'s0'}]},{id:'cellar',name:'地下室'}]},
   ]}]};
   assert.deepEqual(buildSemanticWorldTrees(stage).spaceRows.map(row=>row.placeId),['a','b']);
-  assert.deepEqual(buildSemanticWorldTrees(stage,{hiddenPlaceIds:['a']}).spaceRows,[{placeId:'b',segments:['雾港']}]);
+  assert.deepEqual(buildSemanticWorldTrees(stage,{hiddenPlaceIds:['a']}).spaceRows,[{placeId:'b',segments:['雾港'],fictionalStageBoost:true}]);
 });
 
 test('无作品历法标记的内置自由舞台使用自己的空间与时令，公历作品可明确覆盖',()=>{

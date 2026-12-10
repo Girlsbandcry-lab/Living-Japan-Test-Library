@@ -1,0 +1,77 @@
+import { readStoryFloor } from './chat-story-floor.js';
+import { sceneCards } from './pre-send-semantic.js';
+import { dateCandidates, parseCalendarNumberToken } from './story-calendar-tokens.js';
+import { structuredSceneFields } from './structured-scene-fields.js';
+
+const writtenYear = /(?:[0-9]{4}|[〇零一二三四五六七八九]{4}|[一二三四五六七八九]千[〇零一二三四五六七八九百十]{0,8})\s*年/gu;
+const shiftedYears = /([0-9零〇一二两兩三四五六七八九十百千]+|若干|许多|数|好几|几|多)年[之以]?([前后])/u;
+const namedOffsets = {前年:-2,去年:-1,明年:1,后年:2};
+
+function priorCalendar(chat, userIdx) {
+  let month, newerMonth, rollovers = 0;
+  for (let i = userIdx - 1; i >= 0; --i) {
+    const cards = sceneCards(readStoryFloor(chat[i]));
+    for (const card of cards.reverse()) {
+      for (const field of structuredSceneFields(card).reverse()) {
+        if (field.kind !== 'time') continue;
+        const marks = dateCandidates(field.value,false,true);
+        for (const mark of marks.reverse()) {
+          month ??= mark.month;
+          if (mark.month > newerMonth) ++rollovers;
+          newerMonth = mark.month;
+          if (mark.year != null) return {year:mark.year + rollovers,month};
+        }
+        const fieldText = field.value.normalize('NFKC');
+        const declared = fieldText.match(writtenYear)?.[0];
+        if (declared && fieldText.startsWith(declared)) {
+          return {year:parseCalendarNumberToken(declared.replace(/\s*年/u,'')) + rollovers,month};
+        }
+      }
+    }
+  }
+  return {year:null,month};
+}
+
+function sceneYear(input, target, previous, paceSignal) {
+  const fields = structuredSceneFields(input).filter(field => field.kind === 'time');
+  const datedInput = fields.length ? fields.map(field => field.value).join('\n') : input;
+  const explicit = dateCandidates(datedInput,false,true).findLast(mark => mark.year != null &&
+    mark.month === target.month && mark.day === target.day &&
+    (fields.length || /^\s*(?:时间来到|时间跳到|时间推进到|转眼到了?|转眼间|现在是|到了?)?\s*$/u.test(input.slice(0,mark.index))));
+  if (explicit) return explicit.year;
+  if (previous.year == null) return null;
+  // A quoted mention of “ten years later” cannot advance a turn the semantic pass identified as continuous.
+  if (!paceSignal || paceSignal === 'long_jump') {
+    const jump = shiftedYears.exec(input);
+    if (jump) {
+      if (/若干|许|数|几|多/u.test(jump[1])) return null;
+      const distance = parseCalendarNumberToken(jump[1].replace(/[两兩]/gu,'二'));
+      return previous.year + (jump[2] === '后' ? distance : -distance);
+    }
+    const offset = /前年|去年|明年|后年/u.exec(input);
+    if (offset) return previous.year + namedOffsets[offset[0]];
+  }
+  const backwards = /昨天|昨日|前天|上个?月|(?:天|日|周|星期|个月)(?:之|以)?前/u.test(input);
+  if (backwards && target.month > previous.month) return previous.year - 1;
+  if (!backwards && target.month < previous.month) return previous.year + 1;
+  return previous.year;
+}
+
+// LJ-3.3-SEMANTIC-CLOCK: only the story can establish the year of a model-supplied month and day.
+export function calibrateSemanticClock(value, {chat,userIdx,input = '',freeCalendar,paceSignal} = {}) {
+  let time = String(value || '').trim();
+  if (!time || freeCalendar) return {time};
+  time = time.normalize('NFKC');
+  for (const mark of dateCandidates(time,false,true).reverse()) {
+    if (mark.year != null) time = time.slice(0,mark.index) + mark.month + '月' +
+      (mark.day == null ? (mark.partText || '') : mark.day + '日') + time.slice(mark.end);
+  }
+  time = time.replace(writtenYear,'').replace(/(?<!\d)\d{4}[-/.](?=\d{1,2}[-/.]\d{1,2}(?!\d))/gu,'')
+    .replace(/(?<!\d)\d{4}(?!\d)/gu,'').trim();
+  const target = dateCandidates(time,false,true).at(-1);
+  if (!target) return {time};
+  const dateYear = sceneYear(input.normalize('NFKC'),target,priorCalendar(chat,userIdx),paceSignal);
+  if (dateYear != null) time = time.slice(0,target.index) + dateYear + '年' + target.month + '月' +
+    (target.day == null ? (target.partText || '') : target.day + '日') + time.slice(target.end);
+  return {time,dateYear};
+}

@@ -58,11 +58,15 @@ export function extractInlineThinkBlocks(rawText) {
 }
 
 export function stripReasoningBlocks(rawText) {
-  return String(rawText ?? '')
-    .replace(/<think\b[^>]*>[\s\S]*?<\/think>/giu, '')
-    .replace(/<thinking\b[^>]*>[\s\S]*?<\/thinking>/giu, '')
-    .replace(/<think(?:ing)?\b[^>]*>[\s\S]*$/giu, '')
-    .trim();
+  const text = String(rawText ?? '');
+  let visible = '', start = 0, depth = 0;
+  for (const match of text.matchAll(/<(\/?)(?:thinking|think)\b[^>]*>/giu)) {
+    if (!depth) visible += text.slice(start,match.index);
+    if (match[1]) depth = Math.max(0,depth-1);
+    else if (!match[0].endsWith('/>')) depth++;
+    start = match.index + match[0].length;
+  }
+  return (visible + (depth ? '' : text.slice(start))).trim();
 }
 
 function extractReplyContent(payload) {

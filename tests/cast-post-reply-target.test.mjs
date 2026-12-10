@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createBaselineEngine } from '../src/baseline.js';
+import { expandPaceRule, sliceModeOf } from '../src/cast-story-period.js';
 import { createSubApiCastExtractor } from '../src/cast-sub-api-runtime.js';
 import { parseLatestCastFromText, resolveCurrentMainScene, upsertFloorMessageCastTag } from '../src/cast-tag-parser.js';
 
@@ -36,7 +37,7 @@ function fixture(interval = 0, catalog, engine) {
     return { chatId:ctx.chatId, floorIndex, swipeId:row.swipe_id, text:row.mes, previousText };
   }
   const ended = (replyTarget,requestType = 'normal',worldContext) => extractor.onGenerationEnded({requestType,replyTarget,worldContext});
-  return { ctx,scene,calls,extractor,tracker,response,add,target,ended };
+  return { ctx,scene,calls,extractor,tracker,response,add,target,ended,settings };
 }
 
 test('只有落地的活动分支可触发，继续生成空结束、旧分支与空白续写零调用', async () => {
@@ -96,6 +97,67 @@ test('仅明确入场、实际收发联络与离场立即触发；提名、心�
   ]) {
     const f=fixture();await f.ended(f.add('平静的日常。'));await f.ended(f.add(line));assert.equal(f.calls.length,calls,line);
   }
+});
+
+test('两种历法的慢聊均跳过首次调用和六轮微推，真实联络、到离场与手动重算即时处理', async () => {
+  const slow = {preSendPace:{paceSignal:'slow',sliceMode:'five'}};
+  for (const workCalendarBase of ['gregorian','free']) {
+    const f = fixture(6, undefined, {data:{workCalendarBase}});
+    let reads = 0;
+    const read = f.tracker.readActiveCharacters;
+    f.tracker.readActiveCharacters = (...args) => { reads++; return read(...args); };
+    assert.equal((await f.ended(f.add('两人继续聊昨晚的点心。'),'normal',slow)).status,'slow');
+    assert.equal(reads,0);
+    assert.equal(f.calls.length,0);
+    assert.doesNotMatch(f.ctx.chat.at(-1).mes,/ljworld_cast|slow|preSendPace/u);
+    assert.equal((await f.ended(f.add('阿莉给我发来一条短信。'),'normal',slow)).trigger,'contact');
+    for(let i = 0; i < 7; i++) {
+      assert.equal((await f.ended(f.add('两人继续聊天。'),'normal',slow)).trigger,'local');
+    }
+    assert.equal(f.calls.length,1);
+    assert.equal(reads,1);
+    assert.doesNotMatch(JSON.stringify(f.ctx.chat),/preSendPace|paceSignal|sliceMode|slow/u);
+    assert.equal((await f.ended(f.add('莉央推门而入。'),'normal',slow)).trigger,'arrival');
+    assert.equal((await f.ended(f.add('葵起身离开。'),'normal',slow)).trigger,'departure');
+    assert.equal((await f.extractor.extractForLatestFloor({force:true})).trigger,'manual');
+    assert.equal(f.calls.length,4);
+  }
+});
+
+test('切片设置、发信前提示和无信号时的场外推进使用同样的分界', async () => {
+  const macro = '{{时间切片与场外步频口径}}';
+  assert.equal(sliceModeOf({}),'five');
+  assert.equal(sliceModeOf({castTimeSliceMode:'旧值'}),'five');
+  for (const [mode, sameDayCalls, words] of [
+    ['three',1,/三段.*16:30/su], ['five',2,/五段.*22:00/su], ['days',1,/同日内均为 slow/u],
+  ]) {
+    const f = fixture();
+    f.settings.castTimeSliceMode = mode;
+    const rule = expandPaceRule('前文'+macro+'后文', f.settings);
+    assert.match(rule,words);
+    assert.doesNotMatch(rule,/\{\{/u);
+    f.scene.clockLabel = '08:59';
+    await f.ended(f.add('窗外亮起来了。'));
+    f.scene.clockLabel = '09:00';
+    await f.ended(f.add('窗外依旧明亮。'));
+    assert.equal(f.calls.length,sameDayCalls);
+    f.scene.dateLabel = '12/07';
+    await f.ended(f.add('早餐仍在桌上。'));
+    assert.equal(f.calls.length,sameDayCalls+1);
+  }
+});
+
+test('自由历法时刻不明时，当轮跨段、跨日与长跳信号也能推进', async () => {
+  const f = fixture(0,undefined,{data:{workCalendarBase:'free'}});
+  f.scene.clockLabel = '暮鼓初响';
+  f.scene.dateLabel = '星历霜月';
+  f.settings.preSendSemanticMode = 'light';
+  await f.ended(f.add('卫兵守着门。'));
+  for(const paceSignal of ['slice_shift','day_jump','long_jump']) {
+    const worldContext = {preSendPace:{paceSignal,sliceMode:'three'}};
+    assert.equal((await f.ended(f.add('卫兵依然守着门。'),'normal',worldContext)).trigger,'period');
+  }
+  assert.equal(f.calls.length,4);
 });
 
 test('继续同一楼已有定位签时，新增正文仍能更新当前分支且只留一份签',async()=>{
