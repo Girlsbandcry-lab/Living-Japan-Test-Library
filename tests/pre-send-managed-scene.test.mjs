@@ -138,7 +138,7 @@ test('关闭、首轮、接口错误、超时和手点跳过均保留原有本�
   assert.equal(engine.runEngine(skipped.augmentedChat || chat,settings,{}).diagnostics.restoredStoryState.weather.type,'rainstorm');
 });
 
-async function sessionHost(t, options = {}) {
+async function sessionHost(t, options = {}, {placeEngine = engine, prepareRequest = prepare.prepareRequest} = {}) {
   const {run,ctx,sent}=setup(t,options);
   const events=new Map(), types=['GENERATION_STARTED','GENERATION_AFTER_COMMANDS','MESSAGE_SENT','GENERATE_AFTER_DATA','CHAT_COMPLETION_SETTINGS_READY'];
   let macro;
@@ -148,17 +148,53 @@ async function sessionHost(t, options = {}) {
   const prepared=[];
   const init=async()=>false;
   init.prepareRequest=async (chat,selected,options)=>{
-    const result=await prepare.prepareRequest(chat,selected,options);
+    const result=await prepareRequest(chat,selected,options);
     prepared.push(result.directPlaceIds);
     return result;
   };
-  const session=createSession({context:()=>ctx,engine,store:{read:()=>({[engine.data.settingsKey]:settings})},prepareUserData:init,
+  const session=createSession({context:()=>ctx,engine:placeEngine,store:{read:()=>({[placeEngine.data.settingsKey]:settings})},prepareUserData:init,
     preSendHook:options=>run(options.chat,options)});
   t.after(()=>session.stop());
   await session.start();
   const emit=(key,...args)=>events.get(key)?.(...args);
   return {run,ctx,sent,session,prepared,emit,macro};
 }
+
+test('世界书岗位已核对为 04PK0 罗森，当前输入的组合地点只匹配父楼 04PIV 时仍展开店铺',async t=>{
+  const nodes=[{id:'01001',name:'东京都',kind:'prefecture'},{id:'04MIF',name:'港区',kind:'special_ward',parentId:'01001'}];
+  const area={id:'04PIF',name:'麻布十番商业街周边',kind:'life_area',adminNodeId:'04MIF'};
+  const office={id:'04PIV',name:'麻布十番Monte Plaza麻布',kind:'facility',parentId:area.id,adminNodeId:'04MIF',nameSurfaceVersion:1};
+  const shop={id:'04PK0',name:'罗森 麻布十番店',kind:'poi',parentId:office.id,adminNodeId:'04MIF',nameSurfaceVersion:1};
+  const rows=new Map([area,office,shop].map(row=>[row.id,row]));
+  const path=['东京都','港区',area.name,office.name,shop.name].join('·');
+  const lookup={get:id=>rows.get(id),resolve:async id=>rows.get(id),isPlaceHidden:()=>false,
+    activationCandidates:async()=>[office],resolveReserveInScope:async(term,scope)=>term===shop.name && scope.parentId===office.id ? shop : null};
+  const sample={...structuredClone(data),adminNodes:nodes};
+  const placeEngine=createBaselineEngine(sample);
+  const local=await createCanonicalContextPreparer({data:sample,catalog:lookup,index:{runtimeSource:{kind:'overture'},canonicalPlaces:{},adminNodes:nodes}});
+  const passes=[];
+  const {ctx,session,emit,macro}=await sessionHost(t,{
+    getCatalog:()=>lookup,getPrepareRequest:()=>local.prepareRequest,
+    tracker:{getState:()=>({anchoredCharacters:[{name:'小葵',work:{path,storyName:'她打工的店'}}]})},
+    customSender:()=>packet('地点: 她打工的店\n天气: 无'),
+  },{placeEngine,prepareRequest:async(chat,selected,options)=>{
+    const result=await local.prepareRequest(chat,selected,options);
+    passes.push({ids:result.directPlaceIds,source:result.placeMatchDiagnostics?.selectedEntry?.source});
+    return result;
+  }});
+  await emit('GENERATION_STARTED','normal',{},false);
+  await emit('GENERATION_AFTER_COMMANDS','normal',{},false);
+  const text='去她打工的店找小葵。';
+  ctx.chat.push(player(text));
+  await emit('MESSAGE_SENT',ctx.chat.length-1);
+  const prompt=[{role:'system',content:macro()},{role:'user',content:text}];
+  await emit('GENERATE_AFTER_DATA',{prompt},false);
+  await emit('CHAT_COMPLETION_SETTINGS_READY',{messages:structuredClone(prompt)});
+  const diagnostics=session.runtime.getLastDiagnostics();
+  assert.equal(diagnostics.fastSemantic.resolvedPlaceId,shop.id);
+  assert.deepEqual(passes[0],{ids:[office.id],source:'current_user'});
+  assert.deepEqual(diagnostics.placeMatch.directPlaceIds,[shop.id]);
+});
 
 test('主模型出站保留整句，只有准备地点和背景正文的副本使用已接管场景',async t=>{
   const {ctx,sent,session,prepared,emit,macro}=await sessionHost(t);
