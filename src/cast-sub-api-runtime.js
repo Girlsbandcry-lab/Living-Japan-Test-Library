@@ -1,6 +1,7 @@
 import { taskSystemPrompt } from './task-system-prompts.js';
-import { buildPreSendMessages, hasEstablishedTimeLoc, semanticCue, semanticFloorContext } from './pre-send-semantic.js';
+import { buildPreSendMessages, hasEstablishedTimeLoc, managedSceneChat, semanticCue, semanticFloorContext } from './pre-send-semantic.js';
 import { normalizedPreSendMode } from './work-calendar.js';
+import { buildLocationComment } from './traffic-comment.js';
 import { maskTimeLocChapters } from './structured-scene-fields.js';
 export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task-system-prompts.js';
 // Phase 2 Step 2B:
@@ -52,7 +53,6 @@ export function normalizeFastSemanticTimeoutSec(value) {
 }
 
 const RULE_BLOCK_RE = /<ljworld_cast_rule\b[^>]*>[\s\S]*?<\/ljworld_cast_rule>/giu;
-const GEO_COMMENT_TEST_RE = /<!--\s*(?:traffic|location)\s+info\s*[：:]([\s\S]*?)-->/iu;
 const GEO_COMMENT_GLOBAL_RE = /<!--\s*(?:traffic|location)\s+info\s*[：:]([\s\S]*?)-->/giu;
 
 function cleanMessageExcerpt(rawText, maxChars = 900) {
@@ -629,38 +629,12 @@ export function createSubApiCastExtractor({
 // Part 2: Experimental Pre-Send Fast Semantic Mode
 // ============================================================================
 
-function injectSemanticLinesIntoUserText(originalText, semanticLines, boundary = null) {
-  const block = semanticLines.filter(Boolean).join('\n');
-  if (!block) return originalText;
-  const src = String(originalText ?? '');
-  const endTag = String(boundary?.end || '').trim();
-  if (endTag) {
-    const lastEnd = src.lastIndexOf(endTag);
-    if (lastEnd >= 0) {
-      return `${src.slice(0, lastEnd).trimEnd()}\n${block}\n${src.slice(lastEnd)}`;
-    }
-  }
-  return `${src.trimEnd()}\n${block}`;
-}
-
-function applySceneCalibration(chat,userIdx,boundary,record,latencyMs,cached = false) {
+function applySceneCalibration(view,record,latencyMs,cached = false) {
   const {semanticLines,sceneHint,preSendPace,...facts} = record;
   const applied = Boolean(semanticLines.length || sceneHint.eventIds?.length);
   const status = applied ? 'applied' : 'no_change';
-  const result = {...facts,status,latencyMs,...(cached ? {cached:true} : {}),...(preSendPace ? {preSendPace} : {}),
-    diagnostics:{...facts,applied,status:cached ? 'cached_'+status : status,latencyMs}};
-  if (semanticLines.length || Object.keys(sceneHint).length) {
-    const row = chat[userIdx];
-    const field = row.mes != null ? 'mes' : row.message != null ? 'message' : 'content';
-    const source = readStoryFloor(row).text;
-    result.augmentedChat = chat.slice();
-    result.augmentedChat[userIdx] = {...row,...(semanticLines.length && {
-      [field]:injectSemanticLinesIntoUserText(source,semanticLines,boundary),
-      ljPreSendInput:{source,fields:semanticLines.join('\n')},
-    }),
-      ...(Object.keys(sceneHint).length ? {ljPreSendScene:sceneHint} : {})};
-  }
-  return result;
+  return {...facts,status,latencyMs,...(cached ? {cached:true} : {}),...(preSendPace ? {preSendPace} : {}),
+    ...view(semanticLines,sceneHint),diagnostics:{...facts,applied,status:cached ? 'cached_'+status : status,latencyMs}};
 }
 
 export function createPreSendFastSemanticController({
@@ -671,6 +645,7 @@ export function createPreSendFastSemanticController({
   getCatalog,
   getBoard,
   getPrepareRequest,
+  readMapAppend,
   tracker,
   fetcher = globalThis.fetch,
   customSender = null,
@@ -803,19 +778,33 @@ export function createPreSendFastSemanticController({
     const originalUserText = readStoryFloor(rawMsg).text;
     const semanticUserText = maskTimeLocChapters(String(originalInput ?? originalUserText));
     const progressionInput = maskTimeLocChapters(String(rawProgressionInput ?? ''));
-    if ((!semanticUserText.trim() && !progressionInput) || semanticUserText.trimStart().startsWith('/')) {
-      return { status: 'passthrough_empty' };
-    }
-
-    const hasExplicitGeoComment = GEO_COMMENT_TEST_RE.test(semanticUserText) || GEO_COMMENT_TEST_RE.test(maskTimeLocChapters(originalUserText));
+    const rawComments = [...new Set([...(originalUserText.match(GEO_COMMENT_GLOBAL_RE) || []),...(semanticUserText.match(GEO_COMMENT_GLOBAL_RE) || [])])];
+    const picks = readMapAppend?.(chat,userIdx) || [];
+    const comments = rawComments.length ? rawComments : picks.map(pick=>buildLocationComment(pick.text)).filter(Boolean);
+    const mapPlaceId = !rawComments.length && picks.at(-1)?.id;
+    const hasExplicitGeoComment = comments.length > 0;
     const visibleWithoutGeo = semanticUserText.replace(GEO_COMMENT_GLOBAL_RE, ' ').trim();
+    let sceneRows;
+    function backgroundRows() {
+      return sceneRows ||= managedSceneChat(chat,userIdx,settings,requestType);
+    }
+    function view(lines = [],scene = {}) {
+      const mes = [...lines,...comments].join('\n');
+      const current = {role:'user',mes,...(Object.keys(scene).length ? {ljPreSendScene:scene} : {})};
+      const augmentedChat = backgroundRows().slice();
+      augmentedChat[userIdx] = current;
+      return {augmentedChat,...(mapPlaceId ? {mapPlaceId} : {})};
+    }
+    if ((!semanticUserText.trim() && !progressionInput) || semanticUserText.trimStart().startsWith('/')) {
+      return {status:'passthrough_empty',...view()};
+    }
     const freeCalendar = usesStageSemanticCalendar(engine?.data);
     if (!retry && !freeCalendar && settings.preSendSemanticTrigger !== 'always' &&
         !semanticCue(visibleWithoutGeo, {explicitPlace:hasExplicitGeoComment}) &&
         !semanticCue(progressionInput, {explicitPlace:hasExplicitGeoComment})) {
       const status = hasExplicitGeoComment ? 'passthrough_explicit_comment' : 'no_trigger';
       lastRunDiagnostics = {applied:false,status,latencyMs:0};
-      return {status,diagnostics:lastRunDiagnostics};
+      return {status,...view(),diagnostics:lastRunDiagnostics};
     }
 
     // Reuse cached fast-semantic resolution on Swipe / Regenerate of the exact same user input sentence!
@@ -825,7 +814,7 @@ export function createPreSendFastSemanticController({
     catch (err) {
       const error = String(err?.message || err);
       lastRunDiagnostics = { applied: false, status: 'error', latencyMs: 0, error };
-      return { status: 'error', error, diagnostics: lastRunDiagnostics };
+      return {status:'error',error,...view(),diagnostics:lastRunDiagnostics};
     }
     if (cacheWorld !== engine?.data?.materialLibrary) {
       sameSentenceCache.clear();
@@ -833,17 +822,17 @@ export function createPreSendFastSemanticController({
     }
     const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar});
     const sliceMode = sliceModeOf(settings);
-    const cacheKey = JSON.stringify([currentChatKeyFromContext(ctx), userIdx, slotResolved.binding, originalUserText, sliceMode, freeCalendar, engine?.data?.boardId, floors]);
+    const cacheKey = JSON.stringify([currentChatKeyFromContext(ctx), userIdx, slotResolved.binding, originalUserText, mapPlaceId, sliceMode, freeCalendar, engine?.data?.boardId, floors]);
     if (retry) {
       const c = sameSentenceCache.get(cacheKey);
       const changedYear = c && Object.hasOwn(c.record.sceneHint,'dateYear') && calibrateSemanticClock(c.record.resolvedTime,
         {chat,userIdx,input:c.input,freeCalendar,paceSignal:c.record.preSendPace?.paceSignal}).dateYear !== c.record.sceneHint.dateYear;
       if (!c || changedYear || (progressionInput && progressionInput !== c.progressionInput)) {
         lastRunDiagnostics = { applied: false, status: 'cache_miss', latencyMs: 0 };
-        return { status: 'cache_miss', diagnostics: lastRunDiagnostics };
+        return {status:'cache_miss',...view(),diagnostics:lastRunDiagnostics};
       }
       rememberSentence(cacheKey, c);
-      const cachedHit = applySceneCalibration(chat,userIdx,settings.currentUserBoundary,c.record,0,true);
+      const cachedHit = applySceneCalibration(view,c.record,0,true);
       lastRunDiagnostics = cachedHit.diagnostics;
       return cachedHit;
     }
@@ -876,6 +865,7 @@ export function createPreSendFastSemanticController({
     };
     showStatusBar();
 
+    let attemptedRequest = false;
     const taskPromise = (async () => {
       try {
         const catalog = getCatalog?.() || null;
@@ -896,12 +886,10 @@ export function createPreSendFastSemanticController({
         })));
         if (abortController.signal.aborted) return { status: 'aborted' };
 
-        const apiRes = await sendSubApiRequest({
-          context: getContext,
-          config: slotResolved.config,
-          apiKey: slotResolved.apiKey,
-          messages: buildPreSendMessages({settings,freeCalendar,originalInput:semanticUserText,progressionInput,
-            castState,floors,castNotes:cast.text,world:{...world,setting,space}}),
+        const messages = buildPreSendMessages({settings,freeCalendar,originalInput:semanticUserText,progressionInput,
+            castState,floors,castNotes:cast.text,world:{...world,setting,space}});
+        attemptedRequest = true;
+        const apiRes = await sendSubApiRequest({context:getContext,config:slotResolved.config,apiKey:slotResolved.apiKey,messages,
           requireEndMarker: true,
           fetcher,
           customSender: senderOverride || customSender,
@@ -919,7 +907,7 @@ export function createPreSendFastSemanticController({
         const resolvedWeather = calibrateSemanticWeather(parsed.resolvedWeather,userText,engine?.parseWeatherState);
         const hit = hasExplicitGeoComment ? null : await selectSemanticPlace(parsed.placePath,candidates,{
           catalog,engine,settings,userText:visibleWithoutGeo,prepareRequest:getPrepareRequest?.() || catalog?.prepare?.prepareRequest,
-          history:chat.slice(0,userIdx),sceneTime:resolvedTime,sceneWeather:resolvedWeather,
+          history:backgroundRows().slice(0,userIdx),sceneTime:resolvedTime,sceneWeather:resolvedWeather,
         });
         const resolvedPlaceId = hit?.id || '';
         const resolvedPlacePath = hit?.path || '';
@@ -942,7 +930,7 @@ export function createPreSendFastSemanticController({
           ...(eventIds?.length ? {resolvedEvent:parsed.eventName} : {}),
           ...(parsed.paceSignal ? {preSendPace:{paceSignal:parsed.paceSignal,sliceMode}} : {})};
         rememberSentence(cacheKey,{record,input:userText,progressionInput});
-        return applySceneCalibration(chat,userIdx,settings.currentUserBoundary,record,Math.max(1,Date.now()-startedAt));
+        return applySceneCalibration(view,record,Math.max(1,Date.now()-startedAt));
       } catch (err) {
         if (err?.name === 'TimeoutError') return { status: 'timeout' };
         if (err?.name === 'AbortError') return { status: 'aborted' };
@@ -965,6 +953,8 @@ export function createPreSendFastSemanticController({
               ...(outcome?.error ? { error: outcome.error } : {}),
             },
           };
+      if (!attemptedRequest && ['error','timeout'].includes(outcome.status)) Object.assign(finalOutcome,view());
+      if (mapPlaceId) finalOutcome.mapPlaceId = mapPlaceId;
       if (outcome?.status !== 'superseded') lastRunDiagnostics = finalOutcome.diagnostics;
       return finalOutcome;
     } finally {

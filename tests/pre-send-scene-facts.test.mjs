@@ -76,7 +76,7 @@ test('玩家自带当前输入边界、优先标签和多段日期时，当轮�
   }
 });
 
-test('多日期计划按语义判定保留当天天气，预报和旧闻不能重写每个计划节点', async t => {
+test('语义接管后询问两个日期的预报仍在本日，沿用晴或采纳实际小雨', async t => {
   const ctx = {chatId:'weather-plan',ConnectionManagerRequestService:{getSupportedProfiles:()=>[{id:'sem'}]}};
   let decision;
   const control = createPreSendFastSemanticController({document:null,getContext:()=>ctx,
@@ -89,9 +89,9 @@ test('多日期计划按语义判定保留当天天气，预报和旧闻不能�
     const chat=[assistant('开场'),player('出门'),card('2024年6月1日 07:00'),player('她问：“6月1日会刮台风吗？6月2日会下暴雨吗？”')];
     const result=await control.runPreSend({chat,settings,engine,userMessageConfirmed:true});
     const entries=engine.collectChannelEntries(result.augmentedChat,'TN',5,'normal',settings);
-    const plan=engine.plannedStoryTime(entries);
-    assert.equal(plan.anchor.state.weather.type,expected);
-    assert.deepEqual(plan.nodes.map(node=>node.state.weather?.type ?? null),[expected,null]);
+    assert.equal(engine.plannedStoryTime(entries),null);
+    const {date,weather:current}=engine.resolveTimeStateDetailed(entries).state;
+    assert.deepEqual([date.month,date.day,current.type],[6,1,expected]);
   }
 });
 

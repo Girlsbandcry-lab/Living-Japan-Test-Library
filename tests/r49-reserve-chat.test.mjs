@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createBaselineEngine } from '../src/baseline.js';
 import { createCanonicalContextPreparer } from '../src/place-identities.js';
-import { rememberReserveAppend } from '../src/reserve-chat.js';
+import { rememberReserveAppend, readMapAppend } from '../src/reserve-chat.js';
 import { createRegionalPlaceStore } from '../src/regional-place-store.js';
 
 const empty = JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url),'utf8'));
@@ -12,6 +12,22 @@ const elsewhere = {id:'00008',name:'大田区',kind:'special_ward',regionCode:'1
 const parent = {id:'00005',name:'银光商场',searchAliases:['银光广场'],nameSurfaceVersion:1,kind:'facility',regionCode:'13',adminNodeId:district.id};
 const shop = {id:'00006',name:'铃木咖啡',searchAliases:['铃木茶室'],originalName:'档案里的旧字',kind:'poi',
   nameSurfaceVersion:1,regionCode:'13',adminNodeId:district.id,related:[{id:parent.id,kind:'within'}]};
+
+test('普通地图点选绑定这一聊天和原楼，发前删去地点或更换聊天时失效',()=>{
+  const map={}, host={chatId:'A',chat:[{is_user:false,mes:'在路上。'}]};
+  const first='台东区·银光商场', second='台东区·银光商场·铃木咖啡';
+  rememberReserveAppend(map,parent,first,()=>host);
+  rememberReserveAppend(map,shop,second,()=>host);
+  const read = text => readMapAppend(map,[...host.chat,{is_user:true,mes:text}],1);
+  assert.deepEqual(read('我们去'+first+'，再去'+second),[{id:parent.id,text:first},{id:shop.id,text:second}]);
+  assert.deepEqual(read('我们改去'+first),[{id:parent.id,text:first}]);
+  assert.deepEqual(read('我们改去'+second),[{id:shop.id,text:second}]);
+  assert.deepEqual(read('我们改去别处'),[]);
+  assert.deepEqual(readMapAppend(map,[...host.chat,{role:'tool',content:second}],1),[]);
+  assert.deepEqual(readMapAppend(map,[...host.chat,{is_user:false,mes:'过了一天。'},{is_user:true,mes:second}],2),[]);
+  host.chatId='B';
+  assert.deepEqual(read(second),[]);
+});
 
 async function setup() {
   const data = structuredClone(empty);

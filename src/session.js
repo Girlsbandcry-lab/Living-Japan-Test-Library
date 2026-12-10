@@ -343,13 +343,14 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   async function prepareScene(request) {
     let places = await preparePlaceRequest(request.type, settings, request.chat, request.peerPlaceSelectionCache);
     if (currentRequest !== request) return;
-    const wantResolvedId = request.fastSemanticResult?.resolvedPlaceId;
+    const mapPlaceId = request.fastSemanticResult?.mapPlaceId;
+    const wantResolvedId = mapPlaceId || request.fastSemanticResult?.resolvedPlaceId;
     const ids = places.directPlaceIds || [];
     const parentFallback = request.fastSemanticResult?.parentFallback === true;
     const parentAlreadySelected = !ids.length && places.placeMatchDiagnostics?.activeAdministrativeContext?.id === wantResolvedId;
     const needsFocus = parentFallback ? !parentAlreadySelected && !(ids.length === 1 && ids[0] === wantResolvedId) :
       !ids.length || (!ids.includes(wantResolvedId) && places.placeMatchDiagnostics?.selectedEntry?.source !== 'current_user');
-    if (wantResolvedId && needsFocus) {
+    if (wantResolvedId && (needsFocus || (mapPlaceId && !ids.includes(mapPlaceId)))) {
       places = await preparePlaceRequest(
         request.type,
         settings,

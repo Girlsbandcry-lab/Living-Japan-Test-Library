@@ -38,6 +38,22 @@ export function sceneCards(floor) {
     }));
 }
 
+// LJ-3.4-MANAGED-SCENE: retain host floor indices, but only confirmed AI cards reach the background reader.
+export function managedSceneChat(chat,userIdx,settings,requestType) {
+  const rows = new Array(chat.length).fill(null);
+  let remaining = Math.max(0, Math.min(20, settings.historyDepth ?? 20));
+  const end = requestType === 'continue' ? chat.length-1 : userIdx-1;
+  for (let i=end; i>=0 && remaining>0; i--) {
+    if (i === userIdx) continue;
+    const cards = sceneCards(readStoryFloor(chat[i]));
+    if (cards.length) {
+      rows[i] = {role:'assistant',mes:cards.map(value=>'<time_loc>\n'+value+'\n</time_loc>').join('\n')};
+      remaining--;
+    }
+  }
+  return rows;
+}
+
 // LJ-3.1-FIRST-SCENE: a greeting alone cannot establish the first played turn.
 export function hasEstablishedTimeLoc(chat, userIdx) {
   let receivedPlayerReply = false;

@@ -1129,13 +1129,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var entries = [];
     if (hasCurrentUser && !settings.skipUserLocationInput) {
       const rawCurrent = rawMessages[messages[currentIndex].messageIndex];
-      const calibration = rawCurrent?.ljPreSendInput;
-      var current = selectChannelText(calibration?.source ?? messages[currentIndex].text, layer, true, settings, natureReading);
-      if (calibration) {
-        const facts = natureReading ? natureSceneText(calibration.fields) : calibration.fields;
-        const scopedWeather = !natureReading && layer === 'TN' && /<time_loc\b/iu.test(current.text);
-        current.text += '\n' + (scopedWeather ? '<time_loc>\n' + facts + '\n</time_loc>' : facts);
-      }
+      var current = selectChannelText(messages[currentIndex].text, layer, true, settings, natureReading);
       entries.push({
         text: current.text,
         path: current.path,
@@ -4610,8 +4604,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       const messages = rawMessages.slice();
       const user = messages[timeNodeUserIndex];
       if (user && typeof user === 'object') {
-        const {ljPreSendInput,...row} = user;
-        messages[timeNodeUserIndex] = {...row,mes:node.text,content:node.text,text:node.text};
+        messages[timeNodeUserIndex] = {...user,mes:node.text,content:node.text,text:node.text};
       }
       return runEngine(messages,settings,{...options,...context,timeNodeState:node.state});
     }

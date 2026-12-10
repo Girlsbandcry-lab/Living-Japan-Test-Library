@@ -1,6 +1,7 @@
 import { structuredSceneFields } from './structured-scene-fields.js';
 import { registeredAliasesOf } from './place-surface-names.js';
 import { normalizeSearchText } from './search-text.js';
+import { readStoryFloor } from './chat-story-floor.js';
 
 const pending = new WeakMap();
 const localDistrict = new Set(['city','ward','special_ward','town','village']);
@@ -9,7 +10,7 @@ const chatKey = host => host.getCurrentChatId?.() ?? host.chatId ?? host.chat;
 
 // LJ-R49-SCOPED-RESERVE: explicit selections belong to their chat and input, while field matches belong to their span.
 export function rememberReserveAppend(catalog, entity, text, readContext) {
-  if (!catalog?.reserveStatus || !entity?.id || !text) return;
+  if (!catalog || !entity?.id || !text) return;
   const host = readContext(), key = chatKey(host), messageIndex = host.chat?.length;
   if (key == null || !Number.isInteger(messageIndex)) return;
   let batch = pending.get(catalog);
@@ -18,6 +19,28 @@ export function rememberReserveAppend(catalog, entity, text, readContext) {
     pending.set(catalog,batch);
   }
   batch.items.push({id:entity.id,text});
+}
+
+// LJ-3.4-MAP-APPEND: the selected identity only follows its own chat floor while the appended label is still present.
+export function readMapAppend(catalog,chat,userIdx) {
+  const batch = pending.get(catalog), floor = readStoryFloor(chat?.[userIdx]);
+  if (!batch || batch.messageIndex!==userIdx || batch.key!==chatKey(batch.readContext()) || floor?.role!=='user') return [];
+  const found = [];
+  // A shorter address can also occur inside a longer, separately appended address.
+  const picks = batch.items.slice().reverse().sort((a,b)=>b.text.length-a.text.length);
+  for (const pick of picks) {
+    if (catalog.isPlaceHidden?.(pick.id)) continue;
+    for (let from=floor.text.length;from>=0;) {
+      const start=floor.text.lastIndexOf(pick.text,from), end=start+pick.text.length;
+      if (start<0) break;
+      if (!found.some(span=>start<span.end && end>span.start)) {
+        found.push({start,end,pick});
+        break;
+      }
+      from=start-1;
+    }
+  }
+  return found.sort((a,b)=>a.start-b.start).map(span=>span.pick);
 }
 
 function qualifierNames(admin,parent,nodes) {
@@ -87,7 +110,7 @@ export async function resolveScopedReserveMatch({entries,candidates,catalog,node
     };
     for (const pick of manual) {
       const start = entry.text.lastIndexOf(pick.text);
-      if (start<0 || await catalog.reserveStatus(pick.id)!=='installed') continue;
+      if (start<0 || await catalog.reserveStatus?.(pick.id)!=='installed') continue;
       offer(await catalog.resolve(pick.id),start,start+pick.text.length,true);
     }
     const tail = entries.slice(i+1);

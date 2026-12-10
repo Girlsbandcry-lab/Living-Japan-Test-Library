@@ -129,7 +129,7 @@ test('最近32条按聊天、楼层、预设和原文区分；继续生成从助
   const result = await run('continue','明天 0');
   assert.equal(result.cached,true);
   assert.match(result.augmentedChat.at(-2).mes,/Weather：晴/);
-  assert.equal(result.augmentedChat.at(-1).mes,'助手尾楼');
+  assert.equal(result.augmentedChat.at(-1),null,'继续生成的背景副本不读取没有时空栏的助手正文');
   assert.equal((await run('swipe','明天 0 ')).status,'cache_miss');
   ctx.chatId='B';
   assert.equal((await run('regenerate','明天 0')).status,'cache_miss');

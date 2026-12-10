@@ -19,7 +19,7 @@ import { createCastInteractionUI, ensureCastStyles, upgradeRenderedChatCastBlock
 import { createCastAnchorPlannerModal } from './cast-anchor-modal.js';
 import { createPreSendFastSemanticController, createSubApiCastExtractor } from './cast-sub-api-runtime.js';
 import { loadBaseline, addUserDataToData, createBaselineEngine } from './baseline.js';
-import { rememberReserveAppend } from './reserve-chat.js';
+import { rememberReserveAppend, readMapAppend } from './reserve-chat.js';
 import { createSession } from './session.js';
 import { createUserStore, createSillyTavernTransport } from './storage.js';
 import { createUpdateManager } from './updates.js';
@@ -163,6 +163,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   const button = entry.button;
   const catalog = externalBoard ? createBoardCatalog(board, {data:{}}) : createCatalog({ baseData: baseline.data, baseUrl, fetcher, packSnapshot, startupThread, placeCacheFormat, warmChatNames:true, onChunkError:packages?.manager?.reportChunkError });
   const sessionBoardCatalog = externalBoard ? createBoardCatalog(board, {data:baseline.data}) : null;
+  const sessionPlaceCatalog = sessionBoardCatalog || catalog.forSession || catalog;
   if (composed && !externalBoard) catalog.setAuthorPlaces(composed.places,composed.withdrawnIds,composed.placeAliases,{previewOnly:false});
   const publicPlaces = new Map((externalBoard ? [...board.groups, ...board.places] : composed?.places || []).map(row => [row.id,row]));
   const mapId = board?.mapId || board?.id || 'japan';
@@ -181,7 +182,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       Object.assign(syncBoth, sessionBoardCatalog.prepare);
       prepare = syncBoth;
     } else {
-      prepare = await createCanonicalContextPreparer({ data, catalog: catalog.forSession || catalog, index:await catalog.loadIndex(), baseUrl, fetcher, packSnapshot });
+      prepare = await createCanonicalContextPreparer({ data, catalog: sessionPlaceCatalog, index:await catalog.loadIndex(), baseUrl, fetcher, packSnapshot });
     }
     if (!prepare || !workshop) return prepare;
     prepare.resolveWorkshopPlace = async id => {
@@ -393,7 +394,8 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       getContext: readContext,
       getStore: () => store,
       getEngine: () => session.engine,
-      getCatalog: () => catalog.forSession || catalog,
+      getCatalog: () => sessionPlaceCatalog,
+      readMapAppend: (chat,userIdx) => readMapAppend(sessionPlaceCatalog,chat,userIdx),
       getPrepareRequest: () => prepareUserData?.prepareRequest,
       tracker: castTracker,
       fetcher,
@@ -1041,8 +1043,9 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     },
     append(name,entity) {
       const settings=session.engine.normalizeSettings(store.read().livingJapanSettings);
-      const result = session.engine.appendPlaceNameToChatInput(document,usesSurfaceNames(entity) ? name : session.engine.outputTextForScript(name,settings));
-      if (result.ok && entity?.id) rememberReserveAppend(catalog,entity,name,readContext);
+      const label = usesSurfaceNames(entity) ? name : session.engine.outputTextForScript(name,settings);
+      const result = session.engine.appendPlaceNameToChatInput(document,label);
+      if (result.ok && entity?.id) rememberReserveAppend(sessionPlaceCatalog,entity,label,readContext);
       return result;
     },
     appendTraffic(comment) {
