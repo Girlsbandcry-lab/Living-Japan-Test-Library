@@ -79,6 +79,13 @@ const periodMinutes = new Map(storyPeriods.map(([word,at])=>{
   const [hour,minute]=at.split(':').map(Number);return [word,hour*60+minute];
 }));
 export function storyPeriodClock(word) { return periodMinutes.get(canonicalPeriods[word] || word); }
+export function storyClockPeriod(state) {
+  const point = state?.clockEndpoint ?? state?.timeRange?.endPoint;
+  if (point?.period) return point.period;
+  // Old diagnostics saved the representative hour and the source word without a precision marker.
+  const word = state?.timeRange?.raw?.trim();
+  return Number.isInteger(storyPeriodClock(word)) ? word : '';
+}
 export function broadStoryClocks(text) {
   const result=[];
   for(const match of text.matchAll(new RegExp(periodWords,'gu'))){
@@ -88,7 +95,7 @@ export function broadStoryClocks(text) {
     if(/[《〈][^》〉]*$/u.test(left) && /^[^《〈]*[》〉]/u.test(right))continue;
     if(/^(?:书店|酒店|旅馆|酒吧|咖啡馆|商店|株式会社|拉面店)/u.test(right))continue;
     const minutes=storyPeriodClock(match[0]);
-    result.push({kind:'point',start:null,endPoint:{hour:Math.floor(minutes/60),minute:minutes%60,minutes},raw:match[0],index,end});
+    result.push({kind:'point',start:null,endPoint:{hour:Math.floor(minutes/60),minute:minutes%60,minutes,period:match[0]},raw:match[0],index,end});
   }
   return result;
 }
@@ -200,7 +207,7 @@ export function storyTimeNodes(text, records, anchor, parseTimeRangeState, parse
   function add(date, weekday, clause, hasYear, monthDay) {
     const timeRange=parseTimeRangeState(clause), parsed=timeRange?.endPoint;
     const [period,hour]=daypart(clause,parsed?.minutes);
-    const clockEndpoint=parsed||{minutes:hour*60,hour,minute:0};
+    const clockEndpoint=parsed||{minutes:hour*60,hour,minute:0,period};
     if (parsed?.dayOffset === 1) {
       if (date) date = nextCalendarDay(hasYear ? date.getUTCFullYear() : null, date.getUTCMonth()+1, date.getUTCDate());
       if (Number.isInteger(weekday)) weekday = (weekday+1)%7;

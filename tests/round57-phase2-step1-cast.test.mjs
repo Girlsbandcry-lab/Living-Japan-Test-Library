@@ -928,7 +928,8 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
 
     // 4) Switch to narrow mobile 360px viewport -> hides floating bird, shows Layer 0 + mutually exclusive upward sheets
     fakeWin.innerWidth = 360;
-    formSheld.style.width = '360px';
+    frameElement.style.cssText = 'border:0;width:360px;height:640px';
+    formSheld.style.cssText = 'position:fixed;bottom:0;left:0;width:360px';
     castUi.render();
 
     check(document.body.dataset.ljMobileBar === 'active', 'Mobile bar body flag missing at 360px');
@@ -937,6 +938,29 @@ test('Step 1B：PC 山雀三层纸轴（合拢竖轴 / 左右立轴8行432px卷�
     check(mobBar && !mobBar.hidden && mobBar.nextElementSibling === sendForm, 'Mobile bar must mount right above #send_form');
     const layer0 = mobBar.querySelector('.lj-mob-layer0');
     check(layer0.scrollWidth <= 361, 'Mobile Layer 0 overflowed 360px width: ' + layer0.scrollWidth);
+
+    const tap = node => {
+      const rect = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width/2, rect.top + rect.height/2);
+      check(hit && node.contains(hit), '手机提醒按钮无法点中：' + node.className);
+      hit.click();
+    };
+    for (const theme of ['day','night']) {
+      await store.update(d=>{d.extensionUi.theme=theme;});
+      entry.setGuardSummary({kind:'missing-month-day',floor:1});
+      const bubble=entry.control.querySelector('.lj-shima-speech-bubble'), card=entry.control.querySelector('.lj-shima-help');
+      const r=bubble.getBoundingClientRect();
+      check(r.width>0 && r.left>=0 && r.right<=360 && r.top>=0 && r.bottom<=mobBar.getBoundingClientRect().top, '手机底栏上方缺少山雀提醒');
+      check(!entry.button.offsetWidth && entry.control.dataset.theme===theme,'手机上出现重复山雀或主题未同步');
+      tap(bubble.querySelector('.lj-shima-speech-action'));
+      check(!card.hidden && card.offsetWidth>0 && card.getBoundingClientRect().bottom<=mobBar.getBoundingClientRect().top,'手机小抄遮挡底栏');
+      tap(card.querySelector('.lj-shima-help-close'));
+      entry.setGuardSummary({kind:'missing-month-day',floor:2});
+      tap(bubble.querySelector('.lj-shima-speech-dismiss'));
+      entry.setGuardSummary({kind:'missing-month-day',floor:3});
+      check(getComputedStyle(entry.control).display==='none','关闭后应回到原来的单底栏');
+      entry.setGuardSummary({kind:'none',chatChanged:true});
+    }
 
     // Tap [控制 ▾] -> upward controls sheet; then tap [10人 ▴] -> switches mutually exclusively to roster sheet
     mobBar.querySelector('[data-cast-action="toggle-mobile-controls"]').click();

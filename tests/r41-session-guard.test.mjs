@@ -7,6 +7,7 @@ import { modernTimeRule, modernTimeTitle, stageTimeRule, stageTimeTitle } from '
 import { injectionGuardKind } from '../src/guard-diagnostics.js';
 import { birdGuards } from '../src/bird-guard-copy.js';
 import { storyDateDiagnosticText } from '../ui/diagnostics.js';
+import { readStoryClock } from '../src/story-time-nodes.js';
 import { cleanInjectedEntriesFromBoundCharacterBook, inspectCastEnvironmentReadiness, injectCompanionEntriesIntoBoundCharacterBook } from '../src/companion-worldbook.js';
 import { clearAllAnchorsFromPrimaryWorldbook, saveAnchorsToCharacterPrimaryWorldbook } from '../src/cast-anchor-planner.js';
 
@@ -19,6 +20,12 @@ test('巡检按公历月日与时刻分别提醒，自由历法保留地点和�
   const classify = diagnostics => injectionGuardKind({status:'expanded',diagnostics});
   const clockOnly = make({clockEndpoint:clock});
   assert.equal(classify(clockOnly),'missing-month-day');
+  for (const [word, expected] of [['下午','missing-time'],['深夜','missing-time'],['下午四点','missing-month-day'],['下午三点一刻～四点半','missing-month-day']]) {
+    const timeRange = readStoryClock(word);
+    assert.equal(classify(make({timeRange,clockEndpoint:timeRange.endPoint})),expected,word);
+  }
+  const oldPeriod = {hour:15,minute:0,minutes:900};
+  assert.equal(classify(make({clockEndpoint:oldPeriod,timeRange:{raw:'下午',endPoint:oldPeriod}})),'missing-time');
   assert.equal(classify(make({timeRange:{endPoint:{hour:0,minute:0}}})),'missing-month-day');
   assert.equal(classify(make({date:{month:4,day:null,monthPart:0},clockEndpoint:clock})),'missing-month-day');
   assert.equal(classify(make({clockEndpoint:clock},{placeMatch:{directPlaceIds:[]}})),'missing-month-day');

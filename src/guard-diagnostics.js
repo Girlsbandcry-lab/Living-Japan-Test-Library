@@ -1,3 +1,5 @@
+import {storyClockPeriod} from './story-time-nodes.js';
+
 const ambiguousReasons = new Set([
   'administrative_context_missing', 'administrative_context_ambiguous',
   'administrative_context_mismatch', 'ambiguous_named_place',
@@ -9,7 +11,7 @@ export function guardDateState(diagnostics) {
   const state = diagnostics?.restoredStoryState ?? diagnostics?.channels?.TN?.state;
   if (Number.isInteger(state?.date?.month) && Number.isInteger(state.date.day)) return 'day';
   const clock = state?.clockEndpoint ?? state?.timeRange?.endPoint;
-  if (Number.isInteger(clock?.hour) && Number.isInteger(clock.minute)) return 'clock-without-day';
+  if (Number.isInteger(clock?.hour) && Number.isInteger(clock.minute) && !storyClockPeriod(state)) return 'clock-without-day';
   return Number.isInteger(state?.date?.month) ? 'partial' : 'absent';
 }
 

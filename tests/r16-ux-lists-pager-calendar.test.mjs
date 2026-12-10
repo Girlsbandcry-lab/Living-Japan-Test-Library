@@ -160,6 +160,11 @@ test('小日历同份计划按需取正文；诊断显示四项并在返回后�
     assert.match(html('check11Records'),/data-lj-diag-record="calendar" class="on"/);
     const tiles=html('check11Content');
     for(const value of ['故事日期','2026年1月1日','当前时刻','02:00','天气状态','下雨','所在地点','测试公园'])assert.ok(tiles.includes(value),value);
+    const periodState={...state, clockEndpoint:{hour:15,minute:0}, timeRange:{raw:'下午'}};
+    diagnostic.openCalendarTrial({...record,diagnostics:{...diag,restoredStoryState:periodState}});
+    assert.match(html('check11Content'),/下午（时段）/);
+    assert.doesNotMatch(html('check11Content'),/15:00/);
+    diagnostic.openCalendarTrial(record);
     assert.equal(await diagnostic.refreshPreviewOnReturn(),true);
     assert.equal(chatReads,0);assert.equal(calls.length,3);
     assert.notEqual(calls[2].req,calls[0].req);assert.equal(calls[2].text,calls[0].text);

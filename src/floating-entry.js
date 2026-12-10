@@ -164,6 +164,10 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     const view = window.visualViewport;
     return { left: view?.offsetLeft || 0, top: view?.offsetTop || 0, width: view?.width || window.innerWidth, height: view?.height || window.innerHeight };
   }
+  function mobileGuardAnchor() {
+    if (document.body.dataset.ljMobileBar !== 'active' || document.querySelector('[data-lj-guide],#living-japan-workflow-tour')) return null;
+    return document.querySelector('#living-japan-mobile-cast-bar [data-cast-action="open-main-panel"]');
+  }
   function openPanelRect() {
     if (!isOpen || !control.hasAttribute('data-keep-with-panel')) return null;
     const panel = document.getElementById?.('living-japan-viewport');
@@ -206,23 +210,25 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   }
   function positionSpeech() {
     if (bubble.hidden) return;
-    const view = box(), rect = control.getBoundingClientRect();
+    const dock = bubble.dataset.speechKind === 'guard' && mobileGuardAnchor();
+    const view = box(), rect = (dock || control).getBoundingClientRect();
     const leftRoom = rect.left - view.left - 12;
     const rightRoom = view.left + view.width - rect.right - 12;
     const right = rightRoom > leftRoom;
     const sideRoom = right ? rightRoom : leftRoom;
     const above = rect.top - view.top, below = view.top + view.height - rect.bottom;
-    const vertical = sideRoom < 145 && Math.max(above, below) >= 160;
+    const vertical = dock || sideRoom < 145 && Math.max(above, below) >= 160;
     const space = Math.max(1,vertical ? view.width - 12 : sideRoom);
     control.style.setProperty('--lj-bubble-space',space+'px');
     layoutSpeech(space);
     // LJ-R62D-BIRD-SPEECH: keep the whole sentence readable when the bird sits near the screen centre.
     if (vertical) {
-      const down = below > above;
+      const down = !dock && below > above;
       control.dataset.bubbleSide = down ? 'below' : 'above';
       const left = Math.max(view.left + 6, Math.min(rect.left + (rect.width - bubble.offsetWidth) / 2, view.left + view.width - 6 - bubble.offsetWidth));
-      control.style.setProperty('--lj-bubble-left', (left - rect.left) + 'px');
-      control.style.setProperty('--lj-bubble-top', (down ? rect.height + 9 : -bubble.offsetHeight - 9) + 'px');
+      control.style.setProperty('--lj-bubble-left', (dock ? left : left - rect.left) + 'px');
+      const top = down ? rect.height + 9 : -bubble.offsetHeight - 9;
+      control.style.setProperty('--lj-bubble-top', (dock ? Math.max(view.top + 3, rect.top + top) : top) + 'px');
       control.style.setProperty('--lj-tail-left', (rect.left + rect.width / 2 - left - 3) + 'px');
       return;
     }
@@ -370,7 +376,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   }
   function focusBird() {
     returningFocus = true;
-    try { button.focus({preventScroll:true}); } finally { returningFocus = false; }
+    try { (mobileGuardAnchor() || button).focus({preventScroll:true}); } finally { returningFocus = false; }
   }
   function closeHelp(restoreFocus = false) {
     if (helpCard.hidden) return;
@@ -500,7 +506,8 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
     render();
   }
   function positionCard(card) {
-    const view = box(), rect = control.getBoundingClientRect();
+    const dock = card === helpCard && mobileGuardAnchor();
+    const view = box(), rect = (dock || control).getBoundingClientRect();
     card.style.maxHeight = Math.max(1, view.height - 16) + 'px';
     card.style.maxWidth = Math.max(1, view.width - 16) + 'px';
     const size = card.getBoundingClientRect();

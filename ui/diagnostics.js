@@ -1,6 +1,7 @@
 import { MATERIAL_LAYER_LABELS as LABELS } from '../src/material-catalog.js';
 import {birdGuards} from '../src/bird-guard-copy.js';
 import {guardDateState} from '../src/guard-diagnostics.js';
+import {storyClockPeriod} from '../src/story-time-nodes.js';
 import { ambiguousAreaMessage } from './diagnostic-reasons.js';
 import {diagnosticEntries} from './diagnostic-entries.js';
 import {currentDisabledScopes} from './diagnostic-disabled.js';
@@ -216,7 +217,8 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
       ? [point.hour, point.minute].map(value => String(value).padStart(2, '0')).join(':') : '';
     const endpoint = clock(state?.clockEndpoint ?? state?.timeRange?.endPoint);
     const start = clock(state?.timeRange?.start);
-    const time = start && endpoint ? `${start}–${endpoint}（取 ${endpoint}）` : endpoint;
+    const period = storyClockPeriod(state);
+    const time = period ? `${period}（时段）` : start && endpoint ? `${start}–${endpoint}（取 ${endpoint}）` : endpoint;
     const weatherLabels = { clear: '晴朗', cloudy: '阴天／多云', rain: '下雨', light_rain: '小雨', steady_rain: '持续降雨', heavy_rain: '大雨／雷雨', rainstorm: '暴雨', light_snow: '小雪', heavy_snow: '大雪', snow: '降雪', snow_cover: '积雪', strong_wind: '强风', typhoon: '台风', typhoon_approach:'台风前夕', post_typhoon:'台风过后', not_raining: '雨停' };
     const weather = state?.weather, weatherText = weather?.type === 'breeze' ? '微风' :
       weatherLabels[weather?.type] || weather?.trigger || (sources?.weather ? '已读到天气栏' : '');
