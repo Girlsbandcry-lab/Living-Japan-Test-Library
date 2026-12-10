@@ -1,6 +1,5 @@
 import { normalizeMaterialLibrary, materialPackageId, materialCategoryNodeId, materialOwnFragmentId, categoryPath, regionPath, inferClimateRegion, defaultMaterialRegion, MATERIAL_ANY_REGION_ID, materialRegionRows, materialRegionPath, isUniversalMaterial } from '../src/material-library.js';
 import { BUILTIN_MATERIAL_CATEGORIES, MATERIAL_LAYER_LABELS, MATERIAL_REGIONS } from '../src/material-catalog.js';
-import { VENUE_MATERIAL_CATEGORIES } from '../src/venue-material-catalog.js';
 import { isSharedMaterialId } from '../src/material-identifiers.js';
 import { formatWeekdaysLabel, normalizeWeekdays, validateConditions } from '../src/material-conditions.js';
 import { placeIntroduction } from '../src/place-metadata.js';
@@ -19,7 +18,7 @@ const geographicRegionOptions = library => Object.values(library.regions).map(re
 const materialRegionOptions = library => materialRegionRows(library).map(region => ({ value: region.id, label: materialRegionPath(library, region.id).filter(row => library.isolatedBoard || row.id !== 'jp' || row.id === region.id).map(row => row.name).join(' › ') }));
 const monthPartOptions = ['上旬（1—10日）', '中旬（11—20日）', '下旬（21日至月底）'].map((label, value) => ({ value: String(value), label }));
 
-const builtinCategoryIds = new Set([...BUILTIN_MATERIAL_CATEGORIES.map(r => r.id), ...VENUE_MATERIAL_CATEGORIES.map(r => r.id)]);
+const builtinCategoryIds = new Set(BUILTIN_MATERIAL_CATEGORIES.map(r => r.id));
 const builtinRegionIds = new Set([MATERIAL_ANY_REGION_ID, ...MATERIAL_REGIONS.map(r => r.id)]);
 
 // LJ-TIME-PRESET-20261103: shortcuts fill the existing minute endpoints; the helper itself is never stored.

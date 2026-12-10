@@ -1,4 +1,4 @@
-import { EX_PLACE_TAXONOMY_V3, IN_PLACE_TAXONOMY_V3 } from './place-taxonomy-v3.js';
+import { JAPAN_SPATIAL_DIRECTORY } from '../data/materials/japan-spatial-directory.js';
 import { natureKeywords } from './tn-nature-keywords.js';
 // LJ-MATERIAL-CATALOG-01: empty classification paths and explicit climate regions share stable identities.
 export const MATERIAL_LAYER_LABELS = {
@@ -62,11 +62,6 @@ export function isRetiredLegacyMaterialId(id) {
   const branch = id.indexOf('.', 3);
   return retiredMaterialFamilies.has(branch < 0 ? id : id.slice(0, branch));
 }
-export const ZERO_PROSE_PLACE_TYPE_IDS = new Set([
-  ...EX_PLACE_TAXONOMY_V3.filter(row => row.id === 'ex.living-belt' || row.id.startsWith('ex.living-belt.')).map(row => row.id),
-  'in.retail.home-kiosk.general-specialty-shop', 'in.culture-leisure.sports-onsen.ball-court-ground',
-  'in.education.nursery-elementary.elem-school', 'in.education.middle-high.middle-high-school', 'in.education.university-vocational.university-campus',
-]);
 export const BUILTIN_MATERIAL_CATEGORIES = [
   ...family('tn.light', '天光与昼夜', 'TN', [
     ['slot-00-03', '午夜至三点'], ['slot-03-06', '三点至六点'], ['slot-06-09', '六点至九点'], ['slot-09-12', '九点至正午'],
@@ -113,31 +108,7 @@ export const BUILTIN_MATERIAL_CATEGORIES = [
     ['freshwater', '淡水生物'], ['marine', '海岸与海洋生物'],
   ], { autoRegional: true }).map(withNatureKeywords),
 
-  ...EX_PLACE_TAXONOMY_V3.map(({ id, name, parentId, layer, nodeRole, prefix, iconId }) => ({ id, name, parentId, layer, nodeRole, prefix, iconId })),
-  { id: 'ex.streetscape-puzzle', name: '街面通用物件、建筑外立面与街区状态拼图', parentId: null, layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.street-objects', name: '街角公共物件与道路附属构造', parentId: 'ex.streetscape-puzzle', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.street-objects.utility-pole-mirror', name: '电线杆架空线网与窄巷转角凸面镜', parentId: 'ex.streetscape-puzzle.street-objects', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.street-objects.guardrail-bollard-tactile', name: '人行道防护栏、车止石柱与视觉盲道砖', parentId: 'ex.streetscape-puzzle.street-objects', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.street-objects.postbox-payphone-board', name: '街角红色邮筒、公用电话亭与町会揭示板', parentId: 'ex.streetscape-puzzle.street-objects', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.street-objects.garbage-station-net', name: '社区垃圾集积所与防乌鸦回收网', parentId: 'ex.streetscape-puzzle.street-objects', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.street-objects.election-poster-realty', name: '街边选举海报栏、防犯标语牌与不动产招贴架', parentId: 'ex.streetscape-puzzle.street-objects', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.street-objects.shop-awning-noren-shutter', name: '临街商铺遮雨棚、暖帘挂杆与闭店金属卷帘门', parentId: 'ex.streetscape-puzzle.street-objects', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.building-facade', name: '街区典型建筑外立面与院落围界', parentId: 'ex.streetscape-puzzle', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.building-facade.nagaya-machiya-lattice', name: '低层木造长屋与传统町家木格子立面', parentId: 'ex.streetscape-puzzle.building-facade', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.building-facade.tiled-zakkyo-sleeve-sign', name: '瓷砖贴面中小杂居楼与外挂铁梯袖招牌立面', parentId: 'ex.streetscape-puzzle.building-facade', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.building-facade.concrete-glass-curtain', name: '现代清水混凝土与玻璃幕墙商业办公立面', parentId: 'ex.streetscape-puzzle.building-facade', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.building-facade.ikkodate-wall-hedge-gate', name: '独栋住宅矮石墙、修剪绿篱与金属门柱院门', parentId: 'ex.streetscape-puzzle.building-facade', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.building-facade.apartment-corridor-balcony', name: '集合住宅外廊、逃生隔板晾衣阳台与底楼驻轮棚外景', parentId: 'ex.streetscape-puzzle.building-facade', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.planting-construction', name: '街面植栽微景与施工空铺日常切面', parentId: 'ex.streetscape-puzzle', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.planting-construction.street-tree-grate-bed', name: '城市道路行道树列、树池护栅与街角花坛', parentId: 'ex.streetscape-puzzle.planting-construction', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.planting-construction.alley-potted-plants', name: '窄巷民居门前密集花盆与塑料箱盆栽列', parentId: 'ex.streetscape-puzzle.planting-construction', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.planting-construction.vacant-shutter-lot', name: '空铺招租卷帘街面与待拆围栏空地', parentId: 'ex.streetscape-puzzle.planting-construction', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.planting-construction.roadwork-night-marshal', name: '市政道路管线开挖与夜间交通诱导施工围挡', parentId: 'ex.streetscape-puzzle.planting-construction', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.ambient-community', name: '跨街区环境声味与社群日常切面', parentId: 'ex.streetscape-puzzle', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.ambient-community.rail-elevated-rumble', name: '铁道沿线电车轰鸣、架线颤音与过路风震', parentId: 'ex.streetscape-puzzle.ambient-community', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.ambient-community.exhaust-laundry-scent', name: '后巷换气扇油烟、烘焙豆香与阳台柔顺剂气味', parentId: 'ex.streetscape-puzzle.ambient-community', layer: 'EX', nodeRole: 'material_tag' },
-  { id: 'ex.streetscape-puzzle.ambient-community.multilang-bulletin-chat', name: '多语种生活告示、町会回览板与街角邻里寒暄', parentId: 'ex.streetscape-puzzle.ambient-community', layer: 'EX', nodeRole: 'material_tag' },
-  ...IN_PLACE_TAXONOMY_V3.map(({ id, name, parentId, layer, nodeRole, prefix, iconId }) => ({ id, name, parentId, layer, nodeRole, prefix, iconId })),
+  ...JAPAN_SPATIAL_DIRECTORY,
 ];
 
 export const MATERIAL_REGIONS = [

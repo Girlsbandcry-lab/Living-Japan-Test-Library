@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {EX_PLACE_TAXONOMY_V3,IN_PLACE_TAXONOMY_V3,resolvePlaceTaxonomyNode} from '../src/place-taxonomy-v3.js';
-import {VENUE_MATERIAL_SOURCE} from '../src/venue-material-catalog.js';
+import {JAPAN_SPATIAL_DIRECTORY} from '../data/materials/japan-spatial-directory.js';
 import {applyMetroPointFixesToRows} from '../scripts/apply-metro-point-fixes.mjs';
 
 test('all 605 metro stage assignments refer to their matching V3.2 leaf',async()=>{
@@ -14,7 +14,10 @@ test('all 605 metro stage assignments refer to their matching V3.2 leaf',async()
     'in.retail.home-kiosk.general-specialty-shop','ex.historic-sando.kofun-ancient-ruins.monument-stele-ruins']){
     assert.ok(byId.has(id)&&!parents.has(id));
   }
-  assert.equal(VENUE_MATERIAL_SOURCE.canonicalPurposeCount,543);
+  const venueNodes=JAPAN_SPATIAL_DIRECTORY.filter(row=>row.layer==='IN' && row.nodeRole==='place_type');
+  assert.deepEqual(venueNodes,IN_PLACE_TAXONOMY_V3);
+  assert.equal(venueNodes.length,896);
+  assert.equal(venueNodes.filter(row=>!parents.has(row.id)).length,794);
   const data=JSON.parse(await readFile(new URL('../data/materials/japan-metro-places-SDQ20261130-v4.json',import.meta.url),'utf8'));
   assert.equal(data.version,4);assert.equal(data.places.length,605);
   const explicit=data.places.filter(r=>r.typeId);

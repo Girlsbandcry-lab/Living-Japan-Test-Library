@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PLACE_EDIT_TYPES} from '../src/place-edits.js';
+import {PLACE_EDIT_TYPES,applyPlaceEdit} from '../src/place-edits.js';
 import {placeTypeChoices, searchPlaceTypes} from '../src/place-type-choices.js';
 import {bindWorkbenchPlaceType} from '../ui/workbench-place-type.js';
 
@@ -9,11 +9,12 @@ const home='in.private-home.family-solo-unit.solo-1r-1k-unit';
 const flood='in.living-work.plant-logistics.underground-flood-cathedral';
 const sewer='in.living-work.plant-logistics.giant-sewer-culvert-pump-station';
 
-test('三组目录只提交四段细叶；查中文、全拼、首字母及带调拼音均走分类树',()=>{
+test('三组目录保留906细类，大类和中类也可选；查中文、全拼、首字母及带调拼音均走分类树',()=>{
   const roots=choices.filter(c=>c.level===1);
   assert.deepEqual(['IN','EX','private'].map(key=>roots.filter(r=>r.section===key).length),[16,10,4]);
-  assert.equal(choices.filter(c=>c.selectable).length,906);
-  assert.ok(choices.filter(c=>c.selectable).every(c=>c.id.split('.').length===4));
+  assert.equal(choices.filter(c=>c.selectable).length,1050);
+  assert.equal(choices.filter(c=>c.level===3 && c.selectable).length,906);
+  assert.ok(choices.filter(c=>c.level===3).every(c=>c.id.split('.').length===4));
   for(const [q,id] of [['私人住宅',home],['sī rén',home],['srzz',home],['tiaoxu',flood],['蓄水池',flood],['xs d',sewer],['下水道干线涵洞',sewer]]) {
     assert(searchPlaceTypes(choices,q).some(c=>c.id===id),q);
   }
@@ -22,6 +23,13 @@ test('三组目录只提交四段细叶；查中文、全拼、首字母及带�
   assert(!searchPlaceTypes(choices,'私人住宅').some(c=>!c.selectable));
   const marked=choices.map(c=>({...c,originalName:'分类不采用这个存档原名'}));
   assert.deepEqual(searchPlaceTypes(marked,'这个存档原名'),[]);
+  for (const path of [['in.retail'], ['in.retail','in.retail.convenience-super']]) {
+    const typeId=path.at(-1);
+    const place=applyPlaceEdit({id:'00001',kind:'facility',typeId:home,typePathIds:['layer:IN',home]},
+      {placeEdits:{created:{'00001':{typeId}},overrides:{}}});
+    assert.equal(place.materialTypeId,typeId);
+    assert.deepEqual(place.typePathIds,['layer:IN',...path]);
+  }
 });
 
 function button(){

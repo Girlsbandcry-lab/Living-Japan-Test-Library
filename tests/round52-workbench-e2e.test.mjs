@@ -279,6 +279,16 @@ test('四路只读挑拣器：打通官方库、未启用已装地区包、内�
   // 2. Load entries across all 4 channels
   const tnEntries = await picker.loadPackEntries(officialPacks.find(p => p.id.startsWith('off-tn-')).id);
   assert.ok(tnEntries.length > 0);
+  for (const [pack, id, name, startTime] of [
+    ['off-in-venues', 'FAUD6TNSC', '24小时连锁便利店', '05:30'],
+    ['off-ex-outdoor', 'F721JNBMM', '都心超长地下自由通路与地下广场', '07:30'],
+  ]) {
+    const entries = await picker.loadPackEntries(pack);
+    const slice = entries.find(entry => entry.id === pack + ':' + id);
+    assert.ok(slice?.branch.endsWith(name));
+    assert.ok(slice.body.trim() && !slice.title.includes(name));
+    assert.equal(slice.conditions.startTime, startTime);
+  }
 
   const disabledPackEntries = await picker.loadPackEntries('reg-pack-kansai-demo');
   assert.equal(disabledPackEntries.length, 1);

@@ -6,7 +6,6 @@ import { BUILTIN_MATERIAL_CATEGORIES, isRetiredLegacyMaterialId, LEGACY_TN_CATEG
 import { normalizeTnAutoRegional, regionalTnIds, tnLeafChoices } from './tn-auto-regional.js';
 import { natureFragmentMatches } from './tn-nature-keywords.js';
 import { BUILTIN_METRO_TN_FRAGMENTS } from './builtin-metro-tn-materials.js';
-import { VENUE_MATERIAL_CATEGORIES } from './venue-material-catalog.js';
 import { ownCategory, purgeRetiredMaterialScaffolds } from './retired-material-migration.js';
 import { LEGACY_CATEGORY_REDIRECTS } from './place-taxonomy-v3.js';
 import { canonicalPlaceContext, placeIdentityIds, personalPlaceRecord } from './place-identities.js';
@@ -132,8 +131,13 @@ export function boardMaterialRegistrations(data, personal) {
   if (data.sharedMaterials) {
     const combined = normalizeMaterialLibrary(data.sharedMaterials), overrides = normalizeMaterialLibrary(personal);
     for (const key of maps) for (const [id, row] of Object.entries(overrides[key])) {
-      if (!isSharedMaterialId(id)) { combined[key][id] = row; continue; }
       const source = combined[key][id];
+      if (!isSharedMaterialId(id) && !row.sharedBodyRef) {
+        const sharesSubject = key === 'categories' && source?.canonicalId === id ||
+          key === 'fragments' && source?.ownBody && source.sharedBodyRef && !Object.hasOwn(row,'body');
+        combined[key][id] = sharesSubject ? {...source,...row} : row;
+        continue;
+      }
       if (!source) continue;
       if (key === 'categories' && row.activationKeywords) source.activationKeywords = row.activationKeywords;
       if (key === 'categories' || key === 'fragments') {
@@ -179,7 +183,8 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
   const mergedBuiltinFields = new Map();
   if (!data.isolatedBoardRuntime) {
     const legacyRedirects = { ...LEGACY_CATEGORY_REDIRECTS, ...LEGACY_TN_CATEGORY_REDIRECTS };
-    const knownIds = new Set([...BUILTIN_MATERIAL_CATEGORIES.filter(category => category.layer !== 'IN'), ...VENUE_MATERIAL_CATEGORIES].map(c => c.id));
+    const canonicalCatIds = new Set(BUILTIN_MATERIAL_CATEGORIES.map(c => c.id));
+    const knownIds = new Set(canonicalCatIds);
     for (const id of Object.keys(user.categories)) knownIds.add(id);
     const remap = id => (id && !knownIds.has(id) && legacyRedirects[id]) ? legacyRedirects[id] : id;
     for (const cat of Object.values(user.categories)) { if (cat.parentId) cat.parentId = remap(cat.parentId); }
@@ -198,10 +203,8 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
     }
     for (const bind of Object.values(user.bindings)) { bind.categoryId = remap(bind.categoryId); }
 
-    const allCanonicalCats = [...BUILTIN_MATERIAL_CATEGORIES.filter(c => c.layer !== 'IN'), ...VENUE_MATERIAL_CATEGORIES];
-    const canonicalCatIds = new Set(allCanonicalCats.map(c => c.id));
     const builtinByLayerParentAndName = new Map(
-      allCanonicalCats.filter(c => ['TN', 'IN', 'EX'].includes(c.layer)).map(c => [`${c.layer}||${c.parentId || ''}||${c.name}`, c.id])
+      BUILTIN_MATERIAL_CATEGORIES.filter(c => ['TN', 'IN', 'EX'].includes(c.layer)).map(c => [`${c.layer}||${c.parentId || ''}||${c.name}`, c.id])
     );
     builtinByLayerParentAndName.set('TN||tn.light||月光', 'tn.light.moonlight');
     builtinByLayerParentAndName.set('TN||tn.weather||旬期气候与空气', 'tn.weather.climate-baseline');
@@ -256,11 +259,10 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
   if (data.isolatedBoardRuntime) {
     library = { ...user, isolatedBoard: true };
   } else {
-    const builtin = [...BUILTIN_MATERIAL_CATEGORIES.filter(category => category.layer !== 'IN'), ...VENUE_MATERIAL_CATEGORIES];
-    const seededCategories = Object.fromEntries(builtin.map(c => {
+    const seededCategories = Object.fromEntries(BUILTIN_MATERIAL_CATEGORIES.map(c => {
       const shared = mergedBuiltinFields.get(c.id);
       const saved = user.categories[c.id];
-      const category = saved || Object.assign(clone(c), shared);
+      const category = Object.assign(clone(c), shared, saved);
       if (c.activationKeywords?.length && saved?.activationKeywords === undefined) {
         category.activationKeywords = [...new Set([...c.activationKeywords, ...(shared?.activationKeywords || [])])];
       }
@@ -297,7 +299,7 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
       }
     }
     library = { ...user,
-      categories: { ...seededCategories, ...user.categories },
+      categories: { ...user.categories, ...seededCategories },
       // LJ-R13-CLIMATE: legacy receipts keep the same built-in region IDs and use the current official labels.
       regions: { ...user.regions, ...Object.fromEntries(MATERIAL_REGIONS.map(region =>
         [region.id, { ...user.regions[region.id], ...clone(region) }])) },
@@ -438,7 +440,7 @@ const libraryOwners = new WeakMap(), categoryViews = new WeakMap();
 // LJ-R23-SINGLE-ENTRY: only the visible row is merged; category, package and text IDs stay addressable.
 export function singleEntryCategoryTarget(library, categoryId, regionId = '', data) {
   const category = library?.categories?.[categoryId];
-  if (!category) return null;
+  if (!category || category.layer === 'IN' || category.layer === 'EX') return null;
   data ||= libraryOwners.get(library);
   let view = categoryViews.get(library);
   if (!view || (data && view.data !== data)) {
@@ -461,7 +463,7 @@ export function singleEntryCategoryTarget(library, categoryId, regionId = '', da
   return rows.length === 1 ? {category, fragment:rows[0], flattened:true} : null;
 }
 
-function effectivePlaceType(entity, data, hasCategoryContent) {
+function effectivePlaceType(entity, data, hasCategoryContent, groups, bindings) {
   const library = data?.materialLibrary;
   if (!entity || !library) return null;
   const index = hasCategoryContent ? null : selectionIndex(data, library);
@@ -471,8 +473,9 @@ function effectivePlaceType(entity, data, hasCategoryContent) {
   const id = [entity.materialTypeId, entity.classificationId, entity.typeId, ...path].find(candidate =>
     candidate && (!library.categories || library.categories[candidate]) && library.categories?.[candidate]?.nodeRole !== 'material_tag');
   if (!id) return null;
-  if (hasContent(id, false)) return {id, ownOnly:false};
   const ancestors = library.categories?.[id] ? categoryPath(library,id).slice(0,-1).reverse().map(c=>c.id) : path.filter(p=>p!==id);
+  if (groups && [id,...ancestors].some(categoryId=>groups[materialGroupId(categoryId)] === false)) return null;
+  if (bindings?.get(id)?.some(link => link.enabled === false) || hasContent(id, false)) return {id, ownOnly:false};
   for (const parent of ancestors) if (hasContent(parent, true)) return {id:parent, ownOnly:true};
   return null;
 }
@@ -597,8 +600,11 @@ export function selectMaterialFragments({ data, settings, semanticEventIds, even
     const matchedType = !context.keywordOnly && !context.dateOnly && !context.climateOnly && !context.attachedOnly && !context.areaFallbackOnly && !context.hasAuthoredBody
       ? effectivePlaceType(context, data, (id, ownOnly) => index.byCategory.get(id)?.some(f => {
         const pkg = index.packages.get(f.id);
-        return (!ownOnly || f.ownBody && !blockReason(pkg)) && materialFragmentHasContent(f, pkg, data);
-      })) : null;
+        if (ownOnly && !f.ownBody || !materialFragmentHasContent(f,pkg,data) || blockReason(pkg) || f.pendingCondition) return false;
+        if (f.regionId !== MATERIAL_ANY_REGION_ID && !regionIds.includes(f.regionId)) return false;
+        if (f.calendar && !materialCalendarPhase(f.calendar,storyState,data.calendarSegments,f.title)) return false;
+        return evaluateConditionWindow(f.conditions,storyState,{allowPartialDate:true}).matched;
+      }), settings.groups, bindings) : null;
     const matchedCatId = matchedType?.id;
     if (matchedCatId) {
       if (!bindings?.has(matchedCatId) && !autoTypeReplaced(matchedCatId, Array.from(bindings?.values() || []).flat(), library)) {

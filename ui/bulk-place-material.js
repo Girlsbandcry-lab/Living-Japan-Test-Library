@@ -89,7 +89,7 @@ export function openBulkMaterialPicker(ui, places, {savedState,onEdit,onReturn}=
       if (root) return materialPickerHome(btn);
       const bindings=[...coverage.keys()].map(categoryId=>({categoryId}));
       const regional=state.actionMode==='add' ? foldedRegionalRows(model,library,storeSnap.livingJapanSettings,bindings,state.pending) : null;
-      const page = materialPickerPage(model,state,bindings,40,contentStats,regional);
+      const page = materialPickerPage(model,state,40,regional);
       state.page = page.page;
       const parent = model.byId.get(state.parentId);
       const location = parent?.pathText || MATERIAL_LAYER_LABELS[state.layer];

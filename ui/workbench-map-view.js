@@ -311,7 +311,7 @@ export function createWorkbenchMapView({
 
       <div class="wb-scroll" style="flex:1;min-height:0;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:12px;">
         <div class="wb-card" style="display:flex;flex-direction:column;gap:10px;">
-          <div class="wb-card-title" style="margin:0;">名称、细分类与归属</div>
+          <div class="wb-card-title" style="margin:0;">名称、分类与归属</div>
           <div class="wb-grid-2">
             <label>
               <span class="wb-label">表面名${isOfficial ? '（选填覆写）' : '（必填 · 显示与激活）'}</span>

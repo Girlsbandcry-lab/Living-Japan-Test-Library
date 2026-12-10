@@ -1,5 +1,4 @@
 import {categoryBranchState} from './materials.js';
-import {ZERO_PROSE_PLACE_TYPE_IDS} from '../src/material-catalog.js';
 import {categoryPath,materialFragmentHasContent,resolveAutoPlaceTypeCategory,autoTypeReplaced} from '../src/material-library.js';
 import { esc } from './dom.js';
 import { drillButtonInnerHTML, renderDrillSlot, drillSlotKindForCounts } from './drill-button.js';
@@ -93,14 +92,13 @@ export function regionalPickerNote(info, state, button) {
   return '<div class="lj-material-result-count">'+(state.showGlobal?'已展开':'已自动收起')+' '+info.count+' 项已在「地区全局」生效的词条 '+button('global',state.showGlobal?'收起全局项':'显示全局项')+'</div>';
 }
 
-export function materialPickerPage(model, state, bindings, pageSize = 48, contentStats, regional) {
+export function materialPickerPage(model, state, pageSize = 48, regional) {
   const tokens = normalizeSearchText(state.query).split(' ').filter(Boolean);
   const pending = new Set(state.pending || []);
   let rows;
   if (state.list === 'pending') rows = model.rows.filter(row => pending.has(row.id));
   else if (tokens.length) rows = model.rows.filter(row => tokens.every(token => row.search.includes(token)));
   else rows = model.rows.filter(row => (!state.layer || row.category.layer === state.layer) && row.parentId === state.parentId);
-  if (contentStats) rows = rows.filter(row => !ZERO_PROSE_PLACE_TYPE_IDS.has(row.id) || contentStats.get(row.id)?.hasSubtreeProse || bindings.some(binding => binding.categoryId === row.id));
   if (regional && !state.showGlobal && state.list !== 'pending') rows=rows.filter(row=>!regional.hidden.has(row.id));
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const page = Math.min(Math.max(0, state.page || 0), pageCount - 1);
@@ -259,7 +257,7 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
     if (root) return materialPickerHome(button, true);
     const policy=ui.bridge.store.read().livingJapanSettings;
     const regional=foldedRegionalRows(model,ui.engine.data.materialLibrary,policy,draft.bindings,s.pending);
-    const result = materialPickerPage(model,s,draft.bindings,48,contentStats,regional); s.page = result.page;
+    const result = materialPickerPage(model,s,48,regional); s.page = result.page;
     const parent = model.byId.get(s.parentId), location = parent?.pathText || MATERIAL_LAYER_LABELS[s.layer];
     const drillSlotKind = drillSlotKindForCounts(result.rows.map(row => row?.children?.length || 0));
     const rows = result.rows.map(row=>candidateRow(row,draft,s,contentStats,drillSlotKind)).join('');

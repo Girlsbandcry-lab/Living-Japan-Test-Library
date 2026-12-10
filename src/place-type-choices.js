@@ -20,7 +20,7 @@ function searchForms(label) {
   return forms;
 }
 
-// LJ59B-PLACE-TYPE-PICKER: catalog paths alone supply the selectable leaves and their search names.
+// LJ59B-PLACE-TYPE-PICKER: only canonical spatial categories can be assigned in the ordinary picker.
 export function placeTypeChoices(types) {
   const byId = new Map(types.map(row => [row.id,row]));
   return Array.from(byId.values(),row => {
@@ -32,7 +32,7 @@ export function placeTypeChoices(types) {
     const section = admin ? 'board' : node?.isPrivatePlace ? 'private' : node?.layer || row.layer;
     return {id:row.id,name:row.label || row.name,section,groupId:root?.id,groupLabel:root?.name,
       middleId:level===3 ? middle.id : null,middleLabel:level===3 ? middle.name : null,level,
-      selectable:level===3 && raw.id.split('.').length===4 && raw.isLeaf!==false};
+      selectable:Boolean(raw)};
   });
 }
 

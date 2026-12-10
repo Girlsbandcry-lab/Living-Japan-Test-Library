@@ -7,7 +7,6 @@ import { detectGenericVenueIntents } from '../src/generic-venue-intents.js';
 import { selectPeerPlaces } from '../src/peer-place-selection.js';
 import { diagnosticEntries } from '../ui/diagnostic-entries.js';
 import { BUILTIN_MATERIAL_CATEGORIES } from '../src/material-catalog.js';
-import { VENUE_MATERIAL_CATEGORIES } from '../src/venue-material-catalog.js';
 import { GENERIC_VENUE_INTENTS } from '../src/generic-venue-intents.js';
 
 const input = JSON.parse(await readFile(new URL('../data/empty-runtime.json', import.meta.url)));
@@ -97,7 +96,7 @@ test('真实正文受 IN 2、EX 1 上限，未触发的作者关键词不挤掉�
   assert.ok(direct.diagnostics.materialPipeline.selected.every(row=>!row.genericFallback));
 });
 test('词典全部指向现有分类；泛称提权后同类内保留首选收藏且不超额',()=>{
-  const tax=new Map([...BUILTIN_MATERIAL_CATEGORIES,...VENUE_MATERIAL_CATEGORIES].map(c=>[c.id,c.layer]));
+  const tax=new Map(BUILTIN_MATERIAL_CATEGORIES.map(c=>[c.id,c.layer]));
   for (const term of GENERIC_VENUE_INTENTS) assert.equal(tax.get(term.categoryId),term.layer);
   const rows=[{id:'AAAAA',name:'甲',materialTypeId:coffee,summary:'自家烘焙'},{id:'BBBBB',name:'乙',materialTypeId:coffee,summary:'手冲'}];
   const out=selectPeerPlaces(rows,{quotas:{[coffee]:2},favoritePlaceIds:['AAAAA'],boostedCategories:new Set([coffee]),totalLimit:1,random:()=>0.99});

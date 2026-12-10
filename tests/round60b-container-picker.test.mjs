@@ -89,9 +89,20 @@ test('本体地点编辑、保存、原地重开、改回普通分类；横竖�
       click(host(),'[data-container-name="伯爵领"]');
       ok(state.placeEditor.values.typeId==='board-admin:city','搜索具体称谓');
       openSheet();change(host().querySelector('[data-type-query]'),'input','私人住宅');
-      click(host(),'[data-type-option]');
+      click(host(),'[data-type-option="in.private-home.family-solo-unit.solo-1r-1k-unit"]');
       const final=state.placeEditor.values;
       ok(final.typeId.startsWith('in.') && final.type===final.displayType && !final.type.includes('伯爵领'),'切回正常叶级');
+      for (const id of ['in.retail', 'in.retail.convenience-super']) {
+        openSheet();
+        if (!host().querySelector('[data-type-group="in.retail"]')) click(host(),'[data-type-section="IN"]');
+        click(host(),'[data-type-group="in.retail"]');
+        click(host(),'[data-type-option="'+id+'"]');
+        click(host(),'[data-place-edit="save-stay"]');await tick();
+        ok(model.values.typeId===id && model.values.type===model.values.displayType,'上层分类保存并读回');
+        openSheet();
+        ok(host().querySelector('[data-type-option="'+id+'"]').getAttribute('aria-pressed')==='true','重开标记已保存的上层分类');
+        click(host(),'[data-type-close]');
+      }
     }),['ok']);
   }
 });
@@ -119,6 +130,17 @@ test('制作台按当前工程判断准入、日本宿主可制作独立板块�
       } else click(host,'[data-type-close]');
     }
     ok(changes===3,'只在选用时改变工程');
+    const bind=()=>{
+      host.innerHTML=workbenchPlaceTypeMarkup(node);
+      bindWorkbenchPlaceType({host,node,draft:{packKind:'board-addon',mapId:'japan'},bridge,onChange:()=>changes++});
+      click(host,'[data-wb-type-pick]');
+    };
+    bind();
+    click(host,'[data-type-section="EX"]');click(host,'[data-type-group="ex.streets-bridges"]');
+    click(host,'[data-type-option="ex.streets-bridges.bridge-fumikiri"]');
+    ok(node.typeId==='ex.streets-bridges.bridge-fumikiri' && node.type===node.displayType,'制作台写回户外中类');
+    bind();
+    ok(host.querySelector('[data-type-option="ex.streets-bridges.bridge-fumikiri"]').getAttribute('aria-pressed')==='true','重开制作台显示上层分类');
   }),['ok']);
 });
 

@@ -49,10 +49,10 @@ test('A6 挂接列表保留显式挂接、关键词和选中项，仅折起全�
   const lib={categories},model=buildPlaceMaterialIndex(categories), state={parentId:null,query:'',layer:'TN'};
   const regional=foldedRegionalRows(model,lib,{},[{categoryId:'rain'}]);
   assert.deepEqual([...regional.hidden].sort(),['child','woods']);
-  assert.deepEqual(materialPickerPage(model,state,[],48,null,regional).rows.map(row=>row.id),['rain']);
-  assert.equal(materialPickerPage(model,{...state,layer:'IN'},[],48,null,regional).rows[0].id,'venue');
-  assert.equal(materialPickerPage(model,{...state,query:'新年'},[],48,null,regional).rows[0].id,'event');
-  assert.equal(materialPickerPage(model,{...state,showGlobal:true},[],48,null,regional).rows.length,2);
+  assert.deepEqual(materialPickerPage(model,state,48,regional).rows.map(row=>row.id),['rain']);
+  assert.equal(materialPickerPage(model,{...state,layer:'IN'},48,regional).rows[0].id,'venue');
+  assert.equal(materialPickerPage(model,{...state,query:'新年'},48,regional).rows[0].id,'event');
+  assert.equal(materialPickerPage(model,{...state,showGlobal:true},48,regional).rows.length,2);
 });
 
 test('A4 施工单所列同题及冬夏同人展在作者作品逐项存在，个人可取消或恢复替代',async()=>{

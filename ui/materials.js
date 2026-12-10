@@ -1,5 +1,5 @@
 import { packageDisplayName } from '../src/place-metadata.js';
-import { MATERIAL_LAYER_LABELS, ZERO_PROSE_PLACE_TYPE_IDS } from '../src/material-catalog.js';
+import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
 import { normalizeTnAutoRegional, regionalTnIds, tnLeafChoices, tnModes } from '../src/tn-auto-regional.js';
 import { materialPackageId, singleEntryCategoryTarget, materialFragmentHasContent, isPlaceBodyPackage, materialGroupId, materialLayerGroupId, materialRegionGroupId, materialCategoryNodeId, materialRegionPath, materialRegionRows, categoryPath, MATERIAL_ANY_REGION_ID } from '../src/material-library.js';
 import { readingData } from '../src/reading-data.js';
@@ -69,6 +69,11 @@ export function buildMaterialsModel(engine, { readingOnly = false } = {}) {
       }
       const node = register({ id: 'package:' + item.id, name: fragment.title, layer: item.layer, kind: 'package', type: '词条片段', parentId: materialCategoryNodeId(fragment.categoryId, category?.layer === 'TN' ? fragment.regionId : ''), children: [], packageId: item.id, package: item, fragmentId: fragment.id, categoryId: fragment.categoryId, regionId: fragment.regionId, control: { kind: 'package', id: item.id }, terms: [fragment.title, ...nameFields(fragment), ...nameFields(category)], contextTerms: materialRegionPath(library, fragment.regionId).flatMap(nameFields) });
       packageNodes.set(item.id, node);
+      if (category?.layer === 'IN' || category?.layer === 'EX') {
+        const owner = nodes.get(node.parentId);
+        (owner.sliceIds ||= []).push(node.id);
+        node.spatialSlice = true;
+      }
       continue;
     }
     const group = controls.get(item.uiGroupId);
@@ -105,18 +110,19 @@ export function buildMaterialsModel(engine, { readingOnly = false } = {}) {
     node.branchControl = node.control.kind !== 'package' ? node.control : null;
   }
   const path = id => { const result = [], visited = new Set(); let node = nodes.get(typeof id === 'string' ? id : id.id); while (node && !visited.has(node.id)) { visited.add(node.id); result.unshift(node); node = nodes.get(node.parentId); } return result; };
-  const populated = new Set(), readableNodes = new Set();
-  for (const node of packageNodes.values()) {
+  const readableNodes = new Set();
+  if (readingOnly) for (const node of packageNodes.values()) {
     if (!materialFragmentHasContent(library?.fragments[node.fragmentId], node.package, data)) continue;
-    if (node.fragmentId) for (const parent of path(node.id)) populated.add(parent.categoryId);
-    if (readingOnly && !isPlaceBodyPackage(node.package)) {
+    const subject = node.spatialSlice ? nodes.get(node.parentId) : node;
+    subject.hasDirectProse = true;
+    if (!isPlaceBodyPackage(node.package)) {
       for (const parent of path(node.id)) readableNodes.add(parent.id);
     }
   }
   const termNodes = new Set();
   for (const node of nodes.values()) {
+    if (node.spatialSlice) continue;
     if (readingOnly && node.kind !== 'layer' && !readableNodes.has(node.id)) continue;
-    if (ZERO_PROSE_PLACE_TYPE_IDS.has(node.categoryId) && !populated.has(node.categoryId)) continue;
     if (['layer', 'material-region', 'material-category'].includes(node.kind) || (node.package && !isPlaceBodyPackage(node.package))) {
       for (const parent of path(node.id)) termNodes.add(parent.id);
     }
@@ -131,7 +137,7 @@ export function buildMaterialsModel(engine, { readingOnly = false } = {}) {
     if (n.descendantProseCount !== undefined) return n.descendantProseCount;
     counting.add(id);
     let total = 0;
-    for (const cid of n.children) {
+    for (const cid of [...n.children, ...(n.sliceIds || [])]) {
       const child = nodes.get(cid);
       if (!child) continue;
       if (child.package && (child.package.hasBody || child.package.body || child.package.sharedBodyRef?.hasText)) {
@@ -144,7 +150,7 @@ export function buildMaterialsModel(engine, { readingOnly = false } = {}) {
     return total;
   };
   for (const node of nodes.values()) countDescendantProse(node.id);
-  const documents = [...nodes.values()].filter(node => termNodes.has(node.id)).map(node => ({ node, own: prepareSearchFields([node.name, ...node.terms, node.type]),
+  const documents = [...nodes.values()].filter(node => termNodes.has(node.id)).map(node => ({ node, own: prepareSearchFields([node.name, ...node.terms, node.type, ...(node.sliceIds || []).map(id => nodes.get(id).name)]),
     context: prepareSearchFields([...(node.contextTerms || []), ...path(node.id).slice(0, -1).flatMap(parent => [parent.name, ...parent.terms])]) }));
   let queryKey = '', result = [];
   return { roots, nodes, packageNodes, termNodes, path, search(query) {
@@ -173,7 +179,7 @@ export function applyMaterialSelection(settings, selectedNodes, enabled, scope =
 export const materialBodySelection = nodes => nodes.filter(node => node.packageId);
 
 export function materialState(node, settings, model, scope = 'branch') {
-  return stateAlongPath(node,settings,model.path(node.id),scope,model.termNodes.has(node.id) || isPlaceBodyPackage(node.package));
+  return stateAlongPath(node,settings,model.path(node.id),scope,node.spatialSlice || model.termNodes.has(node.id) || isPlaceBodyPackage(node.package));
 }
 
 const groupStep=(id,name)=>({control:{kind:'group',id},name});
@@ -370,7 +376,13 @@ export function mountMaterials(ui) {
     if (currentMode === 'modified') {
       saved ??= savedPackages();
       personalFragments ??= ui.bridge.store.read().materialLibrary?.fragments || {};
-      return [...model.packageNodes.values()].filter(node => model.termNodes.has(node.id) && (saved.has(node.packageId) || personalFragment(node,personalFragments)));
+      const subjects = new Set();
+      for (const node of model.packageNodes.values()) {
+        if (!saved.has(node.packageId) && !personalFragment(node, personalFragments)) continue;
+        const subject = node.spatialSlice ? model.nodes.get(node.parentId) : node;
+        if (model.termNodes.has(subject.id)) subjects.add(subject);
+      }
+      return [...subjects];
     }
     const children = model.nodes.get(state.currentId).children.map(id => model.nodes.get(id));
     if (!children.some(node => node.kind === 'material-region')) return children;
@@ -390,7 +402,7 @@ export function mountMaterials(ui) {
   }
   const showBranch = (node, settings) => {
     if (!node.branchControl) return false;
-    if (node.children.length || !node.canOwnBody || stickyBranchIds.has(node.id)) return true;
+    if (node.children.length || node.sliceIds?.length || !node.canOwnBody || stickyBranchIds.has(node.id)) return true;
     if (!controlValue(settings, node.branchControl)) { stickyBranchIds.add(node.id); return true; }
     return false;
   };
@@ -474,6 +486,7 @@ export function mountMaterials(ui) {
             pkg.controlGroupIds?.some(id=>settings.groups?.[id]===false)) closed++;
       }
       for(const id of current.children) pending.push(model.nodes.get(id));
+      for(const id of current.sliceIds || []) pending.push(model.nodes.get(id));
     }
     return {total,closed};
   }
@@ -531,7 +544,10 @@ export function mountMaterials(ui) {
     const details = [node.type, ancestry].filter(Boolean).join(' · ');
     const branchCount = countHtml(node,branchCounts(node,settings,saved,records));
     const conditionHTML = condition ? `<span class="lj-material-list-condition">${esc(condition)}</span>` : '';
-    const canReadRow = Boolean(node.packageId) && (desktop || ownProse || node.flattened || node.kind !== 'material-category');
+    const spatialCategory = node.kind === 'material-category' && (node.layer === 'IN' || node.layer === 'EX');
+    const canReadRow = spatialCategory
+      ? (node.packageId || node.sliceIds?.length) && (!readingOnly || node.hasDirectProse)
+      : node.packageId && (desktop || ownProse || node.flattened || node.kind !== 'material-category');
     const action = pick ? 'data-material-pick' : canReadRow ? 'data-material-read' : 'data-material-focus';
     const pickHTML = pick ? `<input class="lj-material-pick" type="checkbox" data-material-pick="${esc(node.id)}" ${selected ? 'checked' : ''} aria-label="选择${esc(node.name)}本篇正文">` : '';
     const regionLabel = currentMode === 'search' ? nodeRegionBadge(node) : '';
@@ -541,7 +557,7 @@ export function mountMaterials(ui) {
     const pLabel = pauseLabel(node, control);
     const inlinePause = `<span class="lj-material-paused lj-paused-badge" data-material-reason="${esc(node.id)}" title="${esc(control.reasons.join('；'))}" ${control.effective ? 'hidden' : ''}>${esc(pLabel)}</span>`;
 
-    const hasBranch = node.branchControl && (node.children.length > 0 || node.flattened && !control.branchOn);
+    const hasBranch = node.branchControl && (node.children.length || node.sliceIds?.length || node.flattened && !control.branchOn);
     const branchSwitch = hasBranch ? `<span class="lj-material-switch-cell" data-switch-cell="branch"><span>全组</span>${multi ? `<small data-multi-branch>${control.branchOn ? '开' : '关'}</small>` : switchHTML(node, control.branchOn, 'branch')}</span>` : '';
     const bodySwitch = showOwnBodyControls ? `<span class="lj-material-switch-cell" data-switch-cell="body"><span>本篇</span>${multi ? `<small data-multi-body>${control.bodyOn ? '开' : '关'}</small>` : switchHTML(node, control.bodyOn, 'body')}</span>` : '';
     const switches = branchSwitch || bodySwitch ? `<div class="lj-material-switch-stack">${branchSwitch}${bodySwitch}</div>` : '';
@@ -820,9 +836,10 @@ export function mountMaterials(ui) {
     const node = model.nodes.get(id);
     if (!node) return;
     const request = ++focusRequest;
-    if (node.packageId && !focusOnly) {
-      const entity = ui.getEntityForPackage(node.packageId) || { id: node.package.placeId || node.packageId, name: node.name, packageIds: [node.packageId] };
-      if (await ui.openReader(entity, node.packageId, editing) === false) return;
+    const entry = node.packageId ? node : model.nodes.get(node.sliceIds?.[0]);
+    if (entry?.packageId && !focusOnly) {
+      const entity = ui.getEntityForPackage(entry.packageId) || { id: entry.package.placeId || entry.packageId, name: node.name, packageIds: [entry.packageId], materialFragmentId: entry.fragmentId };
+      if (await ui.openReader(entity, entry.packageId, editing) === false) return;
     } else if (ui.reader && !(await ui.reader.close())) return;
     if (request !== focusRequest) return;
     state.highlighted = id;
@@ -897,7 +914,8 @@ export function mountMaterials(ui) {
   back.onclick = () => state.source ? returnSource() : enter(model.nodes.get(state.currentId).parentId);
   currentSwitch.onclick = () => { const node = model.nodes.get(state.currentId); save([node], !materialState(node, projectedSettings || ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings), model).own); };
   return { render, async locate(id, options) {
-    getModel(); const fromBody = model.packageNodes.has(id), node = model.packageNodes.get(id) || model.nodes.get(id) || [...model.nodes.values()].find(candidate => candidate.control?.id === id);
+    getModel(); const fromBody = model.packageNodes.has(id), target = model.packageNodes.get(id) || model.nodes.get(id) || [...model.nodes.values()].find(candidate => candidate.control?.id === id);
+    const node = target?.spatialSlice ? model.nodes.get(target.parentId) : target;
     if (!node || !model.termNodes.has(node.id) || !(await ui.showPage('packages', options))) return false;
     if (mode() !== 'normal') state.source = { ...snapshot(), mode: mode() };
     state.currentId = fromBody || node.flattened ? node.parentId : node.id; state.drill = Boolean(state.query || state.modified); state.highlighted = node.id;

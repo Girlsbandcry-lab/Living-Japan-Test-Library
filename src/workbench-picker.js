@@ -5,6 +5,7 @@
 // 3. author-work: localWorks.list() + sharedMaterials.list() (external installed works)
 // 4. personal-save: memory read-only workshop.listPersonal() + userStore customSlots / personal materials
 import { BUILTIN_METRO_TN_FRAGMENTS } from './builtin-metro-tn-materials.js';
+import { spatialMaterialRelease } from './spatial-material-source.js';
 import { BOARD_DEFINITIONS, JAPAN_BOARD_ID, loadBoardDefinition } from './boards.js';
 import { createPackResourceFetcher } from './region-pack-resources.js';
 import { decodePlaceRows, placeRevisions, revisedTableRows } from './regional-place-codec.js';
@@ -276,7 +277,7 @@ export function createWorkbenchSourcePicker({
       }, async () => {
         let data = null;
         try {
-          data = await readJsonUrl(`data/materials/${spec.file}`);
+          data = spatialMaterialRelease(await readJsonUrl(`data/materials/${spec.file}`));
         } catch {
           return [];
         }

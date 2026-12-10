@@ -28,7 +28,7 @@ export function stagingCard(item,draft) {
     target='<label><span class="wb-label">所属通道</span>'+select('channel',['TN','IN','EX','EV'].map(ch=>'<option '+(ch===item.channel?'selected':'')+'>'+ch+'</option>').join(''))+'</label>';
   }
   const resolved=resolveStagingType(item,draft);
-  const typeName=resolved.type?.name || item.category || '选择细分类';
+  const typeName=resolved.type?.name || item.category || '选择分类';
   const type='<label><span class="wb-label">地点分类</span><button type="button" class="wb-btn" data-stg-type="'+id+'" aria-haspopup="dialog">'+esc(typeName)+' ▾</button>'+
     (resolved.error?'<span class="wb-help">'+esc(resolved.error)+'</span>':'')+'</label>';
   return '<div class="wb-card wb-staging-card"><div class="wb-staging-heading"><label><input type="checkbox" data-stg-chk="'+id+'" '+(item.checked?'checked':'')+'> '+({PLACE:'地点',SLICE:'专属切片',MAT:'通用词条'})[item.kind]+'</label>'+

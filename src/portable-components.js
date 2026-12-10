@@ -1,6 +1,7 @@
 import { text, label, identifier, shortId, boolean, list, record, inspect } from './file-format.js';
 import { WRAPPER_IDS } from './wrapper-modes.js';
 import { authorTimePeriods, validateConditions } from './material-conditions.js';
+import { spatialMaterialFormat, spatialMaterialRelease } from './spatial-material-source.js';
 
 // LJ-PORTABLE-COMPONENTS-20261119: publication files describe reusable content and exact component versions.
 const base = {
@@ -49,7 +50,7 @@ const eventPreview = record({
 });
 const fragment = record(
   { id: key, title: label, headingMode, displayTitle: text, categoryId: key, regionId: key, body: text, conditions: condition, calendar:eventCalendar, eventPreview,
-    typeId:label, type:label, summary:text,
+    typeId:label, type:label, summary:text, ownBody:boolean,
     pendingCondition:boolean, sourcePath:text, dateTrigger:boolean, defaultEnabled:boolean, scopeNote:text },
   ['id', 'title', 'categoryId', 'regionId', 'body'],
 );
@@ -140,6 +141,10 @@ export function componentKey(r) {
   return JSON.stringify([r.type, r.mapId, r.authorId, r.type === 'map' ? null : r.workId]);
 }
 export function validateComponentFile(file) {
+  if (file?.format === spatialMaterialFormat) {
+    try { file = spatialMaterialRelease(file); }
+    catch (error) { return {valid:false, errors:[{path:'$.subjects',message:error.message}]}; }
+  }
   if (!Object.hasOwn(componentSchemas, file?.format)) {
     return {valid:false, errors:[{path:'$.format', message:'不支持的作品文件格式'}]};
   }
@@ -278,6 +283,7 @@ const publicationTypes = {
   'living-japan-map': 'map',
   'living-japan-author-places': 'places',
   'living-japan-materials': 'materials',
+  [spatialMaterialFormat]: 'materials',
   'living-japan-config': 'config',
   'living-japan-collection': 'collection',
 };

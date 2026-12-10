@@ -1,4 +1,5 @@
 import { canonicalPlaceContext, placeIdentityIds } from './place-identities.js';
+import { materialFragmentHasContent } from './material-library.js';
 
 const inventories = new WeakMap(), bindingIndexes = new WeakMap();
 const append = (map,key,value) => {
@@ -8,20 +9,35 @@ const append = (map,key,value) => {
 
 export function readingData(data) {
   if (inventories.has(data)) return inventories.get(data);
-  const packages=new Map(), packagesByPlaceId=new Map(), placesById=new Map(), sharedByHash=new Map();
+  const packages=new Map(), packagesByPlaceId=new Map(), spatialPackagesByCategory=new Map(), placesById=new Map(), sharedByHash=new Map();
   for (const p of data.packages || []) {
     packages.set(p.id,p);
     if (p.placeId && !p.materialAnchor && !p.materialFragmentId) append(packagesByPlaceId,p.placeId,p);
+    if (p.materialFragmentId && (p.layer === 'IN' || p.layer === 'EX')) append(spatialPackagesByCategory,p.categoryId,p);
     if (p.sharedBodyRef) append(sharedByHash,p.sharedBodyRef.hash,p);
   }
   for (const place of data.places || []) {
     for (const id of [place.placeId,place.sourceObjectId]) if (id && !placesById.has(id)) placesById.set(id,place);
   }
-  const index={packages,packagesByPlaceId,placesById,sharedByHash,
+  const index={packages,packagesByPlaceId,spatialPackagesByCategory,placesById,sharedByHash,
     controls:new Map((data.controlGroups || []).map(g=>[g.controlGroupId,g])),
     segments:new Map((data.calendarSegments || []).map(s=>[s.id,s]))};
   inventories.set(data,index);
   return index;
+}
+
+// LJ-SPATIAL-SUBJECT-READER: directory and diagnostic links open the same category, with each slice independently addressable.
+export function spatialReadingSubject(data, entity, readingOnly) {
+  const library = data.materialLibrary;
+  const categoryId = library?.fragments?.[entity.materialFragmentId]?.categoryId;
+  const category = library?.categories?.[categoryId];
+  if (category?.layer !== 'IN' && category?.layer !== 'EX') return entity;
+  const packages = readingData(data).spatialPackagesByCategory.get(categoryId) || [];
+  const fragments = library.fragments;
+  const visible = readingOnly ? packages.filter(p => materialFragmentHasContent(fragments[p.materialFragmentId], p, data)) : packages;
+  const own = visible.find(p => fragments[p.materialFragmentId].ownBody);
+  const packageIds = [...(own ? [own.id] : []), ...visible.filter(p => p !== own).map(p => p.id)];
+  return { ...entity, id: 'material-category:' + categoryId, name: category.name, spatialCategoryId: categoryId, packageIds };
 }
 
 export function readingPackageIds(data,entity) {

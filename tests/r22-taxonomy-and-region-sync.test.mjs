@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {reconcileCanonicalPlaceTaxonomy, IN_PLACE_TAXONOMY_V3, EX_PLACE_TAXONOMY_V3, resolveCanonicalTypeId} from '../src/place-taxonomy-v3.js';
-import {ZERO_PROSE_PLACE_TYPE_IDS,RETIRED_LEGACY_SCAFFOLD_PREFIXES} from '../src/material-catalog.js';
+import {RETIRED_LEGACY_SCAFFOLD_PREFIXES} from '../src/material-catalog.js';
 import {createSharedMaterials} from '../src/shared-materials.js';
 import {addMaterialLibraryToData,materialCategoryNodeId,materialPackageId,materialOwnFragmentId,resolveAutoPlaceTypeCategory,selectMaterialFragments} from '../src/material-library.js';
 import {buildMaterialsModel} from '../ui/materials.js';
+import {spatialReadingSubject} from '../src/reading-data.js';
 import {createPlaceReadingIndex} from '../src/place-reading.js';
 
 const catalog = [...IN_PLACE_TAXONOMY_V3,...EX_PLACE_TAXONOMY_V3];
@@ -38,11 +39,11 @@ test('R22-01 十二类预置行的名称、类别和完整路径给出同一结�
   const department={name:'银座三越',materialTypeId:leaf('department-store')};assert.equal(reconcileCanonicalPlaceTaxonomy(department),department);
   assert.equal(resolveCanonicalTypeId('cat.商.mall'),mall);assert.equal(resolveCanonicalTypeId('cat.商.department_store'),leaf('department-store'));
 });
-test('R22-02 官方词条目录只留下正式组，直接载入旧稿也不复活空壳，三个手动街景切片可读',async()=>{
+test('R22-02 词条作者目录容纳所有正式空间分类与手动街景标签，退休工程目录继续排除',async()=>{
   const {base}=await officialData();const library=base.materialLibrary, model=buildMaterialsModel({data:base});
-  for(const [layer,n] of [['EX',10],['IN',20],['EV',13]]) assert.equal(model.nodes.get('layer:'+layer).children.filter(id=>model.nodes.get(id).kind==='material-category').length,n);
-  assert.equal(ZERO_PROSE_PLACE_TYPE_IDS.size,14);assert.equal(RETIRED_LEGACY_SCAFFOLD_PREFIXES.length,11);
-  for(const node of model.termNodes) assert.equal(ZERO_PROSE_PLACE_TYPE_IDS.has(model.nodes.get(node).categoryId),false);
+  for(const [layer,n] of [['EX',11],['IN',20],['EV',13]]) assert.equal(model.nodes.get('layer:'+layer).children.filter(id=>model.nodes.get(id).kind==='material-category').length,n);
+  for (const row of catalog) assert.ok(model.termNodes.has(materialCategoryNodeId(row.id)), row.id);
+  assert.equal(RETIRED_LEGACY_SCAFFOLD_PREFIXES.length,11);
   for(const id of RETIRED_LEGACY_SCAFFOLD_PREFIXES) assert.equal(library.categories[id],undefined);
   assert.equal(Object.values(library.categories).filter(c=>c.parentId==='ex.streetscape-puzzle.ambient-community').length,3);
   const old='ex.architecture.height';const {base:personal,container}=await officialData({fragments:{personal:{id:'personal',categoryId:old,title:'私人词条',regionId:'@any',body:'个人稿'}}});
@@ -50,6 +51,29 @@ test('R22-02 官方词条目录只留下正式组，直接载入旧稿也不复�
     assert.equal(personal.materialLibrary.categories[id],undefined);
   }
   assert.ok(Object.values(container.livingJapanTextOverrides.orphans).some(row => row.body === '个人稿'));
+});
+test('空间分类只出现一次，按切片名找回主体，打开详情能独立选择基底和每个切片',async()=>{
+  const {base}=await officialData(), model=buildMaterialsModel({data:base});
+  const shop = model.nodes.get(materialCategoryNodeId(leaf('konbini')));
+  const slices = shop.sliceIds.map(id => model.nodes.get(id));
+  assert.ok(slices.length > 1);
+  assert.deepEqual(shop.children, []);
+  for (const slice of slices) {
+    assert.equal(model.termNodes.has(slice.id), false);
+    assert.equal(slice.name.startsWith(shop.name+'·'), false);
+    assert.ok(model.search(slice.name).includes(shop));
+  }
+  const entity = {materialFragmentId:slices[0].fragmentId};
+  const author = spatialReadingSubject(base, entity, false);
+  assert.equal(author.name, shop.name);
+  assert.deepEqual(author.packageIds, [shop.packageId, ...slices.map(s => s.packageId)]);
+  base.materialTextRecords = {['P/'+shop.packageId]:{body:''}};
+  const reader = spatialReadingSubject(base, entity, true);
+  assert.deepEqual(reader.packageIds, slices.map(s => s.packageId));
+  const campus = model.nodes.get(materialCategoryNodeId(leaf('elem-school')));
+  assert.ok(model.termNodes.has(campus.id));
+  assert.ok(campus.packageId);
+  assert.equal(buildMaterialsModel({data:base},{readingOnly:true}).termNodes.has(campus.id), false);
 });
 test('R22-03 地点默认类型、手动拼图、单点停用和恢复在实际筛选与阅读计数中一致',async()=>{
   const {base}=await officialData(), entity={id:'0CI5C',name:'Baytown本牧5番街',materialTypeId:mall}, lib=base.materialLibrary;

@@ -30,7 +30,8 @@ body[data-layout="desktop"] .lj-place-editor .lj-type-sheet-search [data-type-cl
 .lj-type-sheet-backdrop .lj-type-sheet-groups [data-type-section]{font-weight:700; border-bottom:1px solid var(--pt-line); border-radius:0}
 .lj-type-sheet-backdrop .lj-type-sheet-groups [data-type-group]{padding-inline-start:13px}
 .lj-type-sheet-backdrop .lj-type-sheet [aria-pressed=true]{background:var(--pt-soft); color:var(--pt-accent); font-weight:700}
-.lj-type-sheet-backdrop .lj-type-sheet-leaves h4{margin:7px 5px 2px; font-size:12px; color:var(--pt-accent)}
+.lj-type-sheet-backdrop .lj-type-sheet-leaves button:has(.lj-type-tier){margin-top:3px;font-weight:700;border-top:1px solid var(--pt-line)}
+.lj-type-sheet-backdrop .lj-type-tier{flex:none}
 .lj-type-sheet-backdrop .lj-type-sheet-leaves small,.lj-type-sheet-backdrop .lj-type-sheet-leaves p{display:block; color:var(--pt-muted); font-size:11px}
 .lj-type-sheet-backdrop .lj-type-sheet-leaves p{margin:8px}
 .lj-type-sheet-backdrop .lj-type-sheet-leaves small{margin-top:2px; line-height:1.35}

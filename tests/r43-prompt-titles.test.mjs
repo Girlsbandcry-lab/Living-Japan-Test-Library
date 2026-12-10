@@ -55,9 +55,11 @@ test('作者片名及专属标题在目录、诊断保留全名，入提示词�
   const only = createBaselineEngine(runtime, {
     materialLibrary:{categories:{[category.id]:category}, fragments:{[fragment.id]:fragment}},
   });
-  const singleRow = buildMaterialsModel(only).packageNodes.get(compiled.id);
-  assert.equal(singleRow.flattened, true);
-  assert.ok(singleRow.terms.includes(publicName));
+  const singleModel = buildMaterialsModel(only), singleRow = singleModel.packageNodes.get(compiled.id);
+  const subject = singleModel.nodes.get(singleRow.parentId);
+  assert.equal(subject.name, category.name);
+  assert.deepEqual(subject.sliceIds, [singleRow.id]);
+  assert.ok(singleModel.search(publicName).includes(subject));
   assert.equal(packageDisplayName(singleRow.package, only.data), publicName);
   assert.equal(listPlaceExclusiveEntries({engine}, market)[0].title, exclusiveName);
   const diagnostics = diagnosticEntries({packageIds:ids, diagnostics:{placeExclusiveEntries:entries.diagnostics}}, {data});

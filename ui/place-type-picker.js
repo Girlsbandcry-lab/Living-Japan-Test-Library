@@ -25,10 +25,10 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
   const backdrop = doc.createElement('div');
   backdrop.className = 'lj-type-sheet-backdrop';
   const unclassified = currentLabel && !current?.selectable && current?.section!=='board';
-  backdrop.innerHTML = `<section class="lj-type-sheet" role="dialog" aria-modal="true" aria-label="V3.2 地点细分类">
-    <header class="lj-type-sheet-head"><strong>V3.2 地点细分类</strong><button type="button" data-type-close aria-label="关闭分类选择">收起 ×</button></header>
+  backdrop.innerHTML = `<section class="lj-type-sheet" role="dialog" aria-modal="true" aria-label="V3.2 地点分类">
+    <header class="lj-type-sheet-head"><strong>V3.2 地点分类</strong><button type="button" data-type-close aria-label="关闭分类选择">收起 ×</button></header>
     <div class="lj-type-sheet-search"><input type="search" data-type-query aria-label="搜索分类或组名" placeholder="搜名称、拼音或首字母"><button type="button" data-type-clear aria-label="清空搜索">×</button></div>
-    ${unclassified ? `<small class="lj-type-sheet-note">当前为「${esc(currentLabel)}」，更改时请选择细分类。</small>` : ''}
+    ${unclassified ? `<small class="lj-type-sheet-note">当前为「${esc(currentLabel)}」，更改时请选择目录中的分类。</small>` : ''}
     <div class="lj-type-sheet-body"><nav class="lj-type-sheet-groups" aria-label="分类分组"></nav><div class="lj-type-sheet-leaves"></div></div></section>`;
   host.append(backdrop);
   const query = backdrop.querySelector('[data-type-query]');
@@ -36,7 +36,10 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
   const leaves = backdrop.querySelector('.lj-type-sheet-leaves');
   const clear = backdrop.querySelector('[data-type-clear]');
   const icon = createPlaceTypeIcon(doc,backdrop);
-  const option = (row, path='') => `<button type="button" data-type-option="${esc(row.id)}" aria-pressed="${row.id===currentId}">${icon(row.id)}<span class="lj-type-option-label">${esc(row.name)}${path ? `<small>${esc(path)}</small>` : ''}</span>${row.id===currentId?'✓':''}</button>`;
+  const option = (row, path='') => {
+    const tier = row.level === 1 ? '大类' : row.level === 2 ? '中类' : '';
+    return `<button type="button" data-type-option="${esc(row.id)}" aria-pressed="${row.id===currentId}">${icon(row.id)}<span class="lj-type-option-label">${esc(row.name)}${path ? `<small>${esc(path)}</small>` : ''}</span>${tier ? `<small class="lj-type-tier">${tier}</small>` : ''}${row.id===currentId?'✓':''}</button>`;
+  };
   function browse() {
     nav.innerHTML = sections.map(key=>{
       const groups=roots.filter(row=>row.section===key);
@@ -45,13 +48,11 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
         (expanded ? '<div class="lj-type-root-list">'+groups.map(root=>`<button type="button" data-type-group="${esc(root.id)}" aria-pressed="${rootId===root.id}">${esc(root.name)}</button>`).join('')+'</div>' : '');
     }).join('') + (containers ? `<button type="button" data-type-section="board" aria-expanded="${section==='board'}">${typeSections.board}</button>` : '');
     if (section==='board' && containers) { leaves.innerHTML=containers.markup(); return; }
-    const rows=choices.filter(row=>row.groupId===rootId && row.selectable);
-    let lastMiddle='';
-    leaves.innerHTML=rows.map(row=>{
-      const heading=lastMiddle!==row.middleId ? `<h4>${esc(row.middleLabel)}</h4>` : '';
-      lastMiddle=row.middleId;
-      return heading+option(row);
-    }).join('') || '<p>选择左侧分组查看细分类。</p>';
+    const root = byId.get(rootId);
+    const rows = choices.filter(row=>row.groupId===rootId);
+    leaves.innerHTML = root ? option(root) + rows.filter(row=>row.level===2).map(middle=>
+      option(middle) + rows.filter(row=>row.middleId===middle.id).map(row=>option(row)).join('')
+    ).join('') : '<p>选择左侧分组查看分类。</p>';
   }
   function refresh() {
     const term=query.value.trim();
@@ -61,7 +62,7 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     if (term) {
       const hits=searchPlaceTypes(choices,term);
       const boardHits=containers ? searchPlaceTypes(boardContainerChoices,term) : [];
-      leaves.innerHTML=hits.map(row=>option(row,[typeSections[row.section],row.groupLabel,row.middleLabel].join(' › '))).join('') +
+      leaves.innerHTML=hits.map(row=>option(row,[typeSections[row.section],row.level>1 && row.groupLabel,row.middleLabel].filter(Boolean).join(' › '))).join('') +
         boardHits.map(row=>containers.option(row,`${row.groupLabel} › ${row.middleLabel}`)).join('') || '<p>没有匹配的分类</p>';
     } else browse();
     leaves.scrollTop=0;

@@ -5,7 +5,7 @@ import { runLayoutCheck, systemBrowser } from './helpers/browser-layouts.mjs';
 import { createCanonicalPlaces } from '../src/canonical-places.js';
 import { buildCapitalPlaceDirectory, applyCapitalPlaceDirectory } from '../src/capital-map-directory.js';
 import { validateContentFile } from '../src/content-file.js';
-import { ZERO_PROSE_PLACE_TYPE_IDS } from '../src/material-catalog.js';
+import { spatialMaterialRelease } from '../src/spatial-material-source.js';
 import { assembleCopilotPrompt } from '../src/workbench-protocol.js';
 import { WORKBENCH_TASKS } from '../src/workbench-task-prompts.js';
 import { metroMapPointAppearance } from '../src/metro-point-categories.js';
@@ -557,13 +557,15 @@ test('三项整所学校末级分类：单轨树对齐、类型抽屉检索、�
   assert.equal(allNodes.filter(r => !parentIds.has(r.id)).length, 906);
 
   const choices = placeTypeChoices(PLACE_EDIT_TYPES);
+  const spatialBook = spatialMaterialRelease(JSON.parse(await readFile(new URL('../data/materials/japan-venues-gemini-v2.json',import.meta.url),'utf8')));
   for (const [id, expectedName, expectedPrefix, expectedIcon] of [
     [ELEM, '小学校园', '校', 'school_wen'],
     [MID_HIGH, '初中与高中校园', '校', 'school_wen'],
     [UNIV, '大学与短期大学校园', '大', 'university_cap'],
   ]) {
     assert.equal(parentIds.has(id), false, `${id} 必须为末级叶分类`);
-    assert.equal(ZERO_PROSE_PLACE_TYPE_IDS.has(id), true, `${id} 无内置通稿时不在词条目录露空壳`);
+    assert.equal(spatialBook.categories.find(row => row.id === id)?.name, expectedName);
+    assert.equal(spatialBook.fragments.some(row => row.categoryId === id), false, `${id} 在词条目录保留空正文分类`);
     const choice = choices.find(c => c.id === id);
     assert.equal(choice?.name, expectedName);
     assert.ok(searchPlaceTypes(choices, expectedName).some(hit => hit.id === id));

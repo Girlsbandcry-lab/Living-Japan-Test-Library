@@ -70,12 +70,15 @@ test('同名同上级原位补写，自定义名称隔离，切片原位追加�
   assert.deepEqual(frag.eventPreview.placeNames,['月岛']);assert.equal(frag.conditions.startTime,'19:00');
 });
 
-test('全906叶支持唯一正式中文/四段ID，五级容器同义、多义、未知与日本锁定',()=>{
-  const draft=project(), leaves=stagingPlaceChoices.filter(row=>row.selectable);
-  assert.equal(leaves.length,906);
-  for(const row of leaves){
+test('1050个空间分类可按编号或唯一中文名选取，五级容器同义、多义、未知与日本锁定',()=>{
+  const draft=project(), categories=stagingPlaceChoices.filter(row=>row.selectable);
+  assert.equal(categories.length,1050);
+  assert.equal(categories.filter(row=>row.level===3).length,906);
+  for(const row of categories){
     assert.equal(resolveStagingType({category:row.id},draft).type.id,row.id);
-    assert.equal(resolveStagingType({category:row.name},draft).type.id,row.id);
+    const named = resolveStagingType({category:row.name},draft);
+    if (categories.some(other=>other.id!==row.id && other.name===row.name)) assert.match(named.error,/多个/);
+    else assert.equal(named.type.id,row.id);
   }
   assert.equal(resolveStagingType({category:'扇区'},draft).type.id,'board-admin:county');
   assert.match(resolveStagingType({category:'州'},draft).error,/多个/);

@@ -4,6 +4,8 @@ import { MATERIAL_REGIONS } from './material-catalog.js';
 import { withFileWriteLock } from './file-write-lock.js';
 import { cleanMaterialFragment } from './material-leaf-import.js';
 import { compactWorkSourceIds, sharedMaterialId, verifySharedIds } from './material-identifiers.js';
+import {materialOwnFragmentId} from './material-library.js';
+import {spatialMaterialFormat, spatialMaterialRelease} from './spatial-material-source.js';
 
 const digest = text => packSha256(new TextEncoder().encode(text));
 const same = samePublicationContent;
@@ -13,6 +15,9 @@ const sourceKey = row => JSON.stringify([row.authorId, row.workId]);
 const workVersion = (work, version) => work.versions.find(item => item.version === version);
 const preparedBundledReleases = new WeakMap();
 const previousVersion = (work, version) => workVersion(work, version) || work.versions.filter(v => !version || v.version < version).sort((a,b) => b.version-a.version)[0];
+const categoryKey = (work,edition,id) => edition.spatialLayer ? id : sharedMaterialId(work.key,id,'category');
+const fragmentKey = (work,edition,row) => edition.spatialLayer && row.ownBody
+  ? materialOwnFragmentId(row.categoryId) : sharedMaterialId(work.key,row.id,'fragment');
 function mergeLeafBatch(previous, next) {
   if (!previous) return next;
   const selected = new Set(next.fragments.map(f => f.categoryId));
@@ -70,8 +75,10 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
   }
 
   async function prepareRelease(file) {
+    const spatialLayer = file?.format === spatialMaterialFormat && file.layer;
+    file = spatialMaterialRelease(file);
     if (file?.format !== 'living-japan-materials' || file.mapId !== mapId) throw new Error('请选择属于当前地图的词条作品');
-    if (Array.isArray(file.categories) && Array.isArray(file.fragments)) {
+    if (!spatialLayer && Array.isArray(file.categories) && Array.isArray(file.fragments)) {
       const layers = new Map(file.categories.map(c=>[c?.id,c?.layer]));
       file = {...file,fragments:file.fragments.map(f=>f && typeof f==='object' ? cleanMaterialFragment(f,layers.get(f.categoryId)) : f)};
     }
@@ -84,7 +91,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       rows.push({ ...fragment, bodyRef: { hash, hasText: Boolean(body.trim()) } });
       bodies.set(hash, body);
     }
-    return { header: compactWorkSourceIds({ ...meta, fragments: rows }), bodies };
+    return { header: compactWorkSourceIds({ ...meta, ...(spatialLayer ? {spatialLayer} : {}), fragments:rows }), bodies };
   }
 
   function prepareBundle() {
@@ -215,7 +222,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       return {
         key: work.key, workId: work.workId, authorId: work.authorId, title: v.title, version: v.version, active: work.active === v.version,
         fragments: v.fragments.map(f => {
-          return { id: f.id, categoryId:f.categoryId, runtimeId:sharedMaterialId(work.key,f.id,'fragment'), termId:sharedMaterialId(work.key,f.categoryId,'category'), title: f.title, path: f.sourcePath, regionId:f.regionId, conditions: f.conditions, calendar:f.calendar, pending: Boolean(f.pendingCondition) };
+          return { id: f.id, categoryId:f.categoryId, runtimeId:fragmentKey(work,v,f), termId:categoryKey(work,v,f.categoryId), title: f.title, path: f.sourcePath, regionId:f.regionId, conditions: f.conditions, calendar:f.calendar, pending: Boolean(f.pendingCondition) };
         }),
         ...difference(work, v),
       };
@@ -252,18 +259,18 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       if (!v) continue;
       const officialEvent = bundledRelease && sourceKey(work) === sourceKey(bundledRelease) && v.version === bundledRelease.version;
       const origin = semanticWorks.has(sourceKey(work)) ? {semanticWorkKey:sourceKey(work)} : {};
-      const idFor = (id, kind='category') => sharedMaterialId(work.key,id,kind);
-      const regionFor = id => id === '@any' || regionIds.has(id) ? id : idFor(id,'region');
+      const idFor = id => categoryKey(work,v,id);
+      const regionFor = id => id === '@any' || regionIds.has(id) ? id : sharedMaterialId(work.key,id,'region');
       for (const r of v.regions || []) if (!regionIds.has(r.id)) {
         const id = regionFor(r.id);
         library.regions[id] = { ...r, id, parentId: r.parentId ? regionFor(r.parentId) : null };
       }
       for (const c of v.categories) {
         const id = idFor(c.id);
-        library.categories[id] = { ...c, ...origin, id, canOwnBody:false, parentId:c.parentId ? idFor(c.parentId) : null };
+        library.categories[id] = { ...c, ...origin, id, canOwnBody:Boolean(v.spatialLayer), parentId:c.parentId ? idFor(c.parentId) : null };
       }
       for (const f of v.fragments) {
-        const id = idFor(f.id,'fragment');
+        const id = fragmentKey(work,v,f);
         const { bodyRef, ...fragment } = f;
         const bundledBody = bundledBodies.get(bodyRef.hash);
         const sharedBodyRef = bundledBody === undefined ? bodyRef : { ...bodyRef, charCount: bundledBody.trim().length };

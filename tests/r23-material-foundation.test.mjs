@@ -7,6 +7,7 @@ import {addUserDataToData} from '../src/baseline.js';
 import {migratePersonalMaterialIds} from '../src/personal-material-ids.js';
 import {sharedMaterialId} from '../src/material-identifiers.js';
 import {buildMaterialsModel} from '../ui/materials.js';
+import {spatialMaterialRelease} from '../src/spatial-material-source.js';
 import {validateComponentFile} from '../src/portable-components.js';
 import {cleanMaterialDisplayTitle, materialPromptHeading, materialGroupId, materialOwnFragmentId, materialPackageId,
   materialCategoryNodeId, resolveAutoPlaceTypeCategory, selectMaterialFragments, singleEntryCategoryTarget} from '../src/material-library.js';
@@ -67,10 +68,22 @@ test('A4 活动条件随正式作品导入，关键词在季节内全天适用�
   assert.notDeepEqual(registered.fragments[source.id].eventPreview.placeNames,['私人会场']);
 });
 
-test('A2 三态标题独立，所有702个分段后台名仍可检索', () => {
-  const rows=[...venues.fragments,...outdoors.fragments].filter(f=>f.title.includes('·'));
-  assert.equal(rows.length,702);
-  for(const f of rows) assert.ok(f.displayTitle && !/(切片|基底|基础通稿)$/.test(f.displayTitle),f.title);
+test('A2 三态标题独立，所有空间主体的常设与切片均可定位至正文槽', () => {
+  for (const work of [venues,outdoors]) {
+    const rows = spatialMaterialRelease(work).fragments;
+    assert.equal(rows.length,work === venues ? 764 : 237);
+    const runtimeRows = official.list().find(w=>w.workId === work.workId && w.active).fragments;
+    const lookup = new Map(runtimeRows.map(row=>[row.id,row]));
+    for (const row of rows) {
+      const receipt = lookup.get(row.id);
+      const fragment = data.materialLibrary.fragments[receipt.runtimeId];
+      assert.equal(fragment.categoryId,row.categoryId);
+      assert.equal(receipt.termId,row.categoryId);
+      assert.equal(fragment.title,row.title);
+      if (row.ownBody) assert.equal(fragment.id,materialOwnFragmentId(row.categoryId));
+      else assert.ok(!row.title.startsWith(data.materialLibrary.categories[row.categoryId].name+'·'),row.title);
+    }
+  }
   const c={name:'综合商厦与车站商业楼',layer:'IN'};
   const slices=['常设基底','雨天地下连通切片'].map(label=>({title:c.name+'·'+label}));
   assert.deepEqual(slices.map(f=>materialPromptHeading(f,c)),Array(2).fill({mode:'category',title:c.name}));
@@ -107,7 +120,7 @@ test('A5 单子同名与六处旧工程目录，旧设置及绑定保全', () =>
     assert.equal(saved.materialLibrary.bindings['place-edit:00001:'+c].categoryId,c);
   }
   const personal={categories:{leaf:{id:'leaf',layer:'IN'}},fragments:{one:{id:'one',categoryId:'leaf',body:'正文'}}};
-  assert.equal(singleEntryCategoryTarget(personal,'leaf').fragment.id,'one');
+  assert.equal(singleEntryCategoryTarget(personal,'leaf'),null);
   personal.fragments.two={id:'two',categoryId:'leaf',body:''};
   assert.equal(singleEntryCategoryTarget(personal,'leaf'),null);
 });
@@ -126,4 +139,32 @@ test('A5 细分类没有正文时逐级找父目录启用的本类通稿，不�
       blockReason:p=>p.id===disabled?'package_off':null, resolveBody:p=>({body:p.body || ''})});
     assert.deepEqual(res.packages.filter(p=>p.layer==='IN').map(p=>p.materialFragmentId),[disabled?outer:own]);
   }
+});
+
+test('仅有晚间切片的细类在白天使用最近的父级基底，晚上使用自己的匹配切片', () => {
+  const parent = '街角餐馆', child = '深夜餐馆';
+  const id = materialOwnFragmentId(parent);
+  const categories = {
+    [parent]:{id:parent,layer:'IN',name:parent},
+    [child]:{id:child,layer:'IN',name:child,parentId:parent},
+  };
+  const fragments = {
+    [id]:{id,categoryId:parent,title:'基底',regionId:'@any',ownBody:true,body:'餐馆通稿'},
+    night:{id:'night',categoryId:child,title:'晚间',regionId:'@any',body:'晚间营业',conditions:{startTime:'18:00',endTime:'23:59'}},
+  };
+  const d = addUserDataToData({...runtime},{materialLibrary:{categories,fragments}});
+  const run = (hour,settings=d.defaultSettings) => selectMaterialFragments({data:d,settings,placeContexts:[{entity:{id:'00001',materialTypeId:child,climateRegionId:'jp'}}],
+    storyState:{clockEndpoint:{hour}},blockReason:p=>p.controlGroupIds.some(g=>settings.groups?.[g]===false) || settings.packages?.[p.id]===false ? 'off' : null,
+    resolveBody:p=>({body:p.body})}).packages.filter(p=>p.layer==='IN').map(p=>p.materialFragmentId);
+  assert.deepEqual(run(12),[id]);
+  assert.deepEqual(run(22),['night']);
+  const closedSlice = {...d.defaultSettings,packages:{...d.defaultSettings.packages,[materialPackageId('night')]:false}};
+  assert.deepEqual(run(22,closedSlice),[id]);
+  const closedClass = {...d.defaultSettings,groups:{...d.defaultSettings.groups,[materialGroupId(child)]:false}};
+  assert.deepEqual(run(12,closedClass),[]);
+  assert.deepEqual(run(22,closedClass),[]);
+  d.materialLibrary.bindings.pause = {id:'pause',entityId:'00001',categoryId:child,enabled:false};
+  assert.deepEqual(run(12),[]);
+  assert.deepEqual(run(22),[]);
+  assert.equal(singleEntryCategoryTarget(d.materialLibrary,child),null);
 });

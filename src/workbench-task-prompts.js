@@ -3,7 +3,7 @@ export const WORKBENCH_OUTPUT_FORMAT = [
   '每个目标输出一个纯文本块，按类别选一种开头：=== ITEM: PLACE ===、=== ITEM: SLICE === 或 === ITEM: MAT ===。',
   '每个字段独占一行，写成“字段名: 内容”。PLACE 填 NAME、PARENT，可加 ORIG、ALIAS、FULL_NAMES；有下属平面的地点可加 SUBMAP: true。',
   'SLICE 填 PARENT、TITLE；MAT 填 CHANNEL、BRANCH、TITLE，按需填 VENUE。三类均可按资料填 TYPE、SUMMARY、COND。',
-  'TYPE 可用末级分类名、四段编号或“地域容器:自定义称谓”。SLICE 的 TYPE 只说明该切片。',
+  'TYPE 可填写地点目录中的大类、中类或细分类名称，也可填写对应编号。同名分类用编号区分。地域容器写成“地域容器:自定义称谓”。SLICE 的 TYPE 只说明该切片。',
   '字段之后另起一行写 === BODY ===，接自然中文正文。最后另起一行写 === END ===。不用 JSON、SQL 或代码围栏。',
 ].join('\n');
 

@@ -72,10 +72,11 @@ test('R44 旧档 237 个目录开关与空槽经真实存储和引擎载入，�
   const model = buildMaterialsModel(engine);
   const categories = Object.values(engine.data.materialLibrary.categories);
   assert.ok(categories.every(c => !isRetiredLegacyMaterialId(c.id)));
-  for (const [layer,count] of [['EV',13],['EX',10],['IN',20]]) {
+  for (const [layer,count] of [['EV',13],['EX',11],['IN',20]]) {
     const ids = model.nodes.get('layer:' + layer).children;
     assert.equal(ids.filter(id => model.nodes.get(id).kind === 'material-category').length,count,layer);
   }
+  assert.ok(model.termNodes.has(materialCategoryNodeId('ex.living-belt')));
   assert.equal(categories.filter(c => c.layer === 'TN' && !c.parentId).length,8);
   const eventsRoot = events.categories.filter(c => c.name === '年中行事');
   assert.deepEqual(eventsRoot.map(c => c.id),['D5ZLLGY2L']);

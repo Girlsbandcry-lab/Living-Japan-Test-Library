@@ -10,12 +10,13 @@ import { createPlaceReadingIndex } from '../src/place-reading.js';
 import { matchPlaceExclusiveEntry } from '../src/place-exclusive-entries.js';
 import { EX_PLACE_TAXONOMY_V3, IN_PLACE_TAXONOMY_V3 } from '../src/place-taxonomy-v3.js';
 import { BUILTIN_MATERIAL_CATEGORIES } from '../src/material-catalog.js';
+import { spatialMaterialRelease } from '../src/spatial-material-source.js';
 import { renderDrillButton } from '../ui/drill-button.js';
 
 const readJson = async rel => JSON.parse(await readFile(new URL(rel, import.meta.url), 'utf8'));
 
 test('Phase 1 四大成品包计数、收藏星、命名与分类树不变量全量核验', async () => {
-  const [placesV4, favV3, venuesV2, outdoorV2, bootSrc] = await Promise.all([
+  const [placesV4, favV3, venueBook, outdoorBook, bootSrc] = await Promise.all([
     readJson('../data/materials/japan-metro-places-SDQ20261130-v4.json'),
     readJson('../data/materials/japan-metro-place-favorites-v3.json'),
     readJson('../data/materials/japan-venues-gemini-v2.json'),
@@ -81,15 +82,16 @@ test('Phase 1 四大成品包计数、收藏星、命名与分类树不变量全
     assert.ok(Number.isFinite(p.coordinates?.latitude) && Number.isFinite(p.coordinates?.longitude));
   }
 
-  assert.equal(venuesV2.version, 2);
-  assert.equal(venuesV2.fragments.length, 764);
-  assert.equal(venuesV2.fragments.filter(f => f.pendingCondition).length, 0);
-  assert.equal(venuesV2.fragments.filter(f => f.defaultEnabled === false && f.scopeNote).length, 43);
-
-  assert.equal(outdoorV2.version, 2);
-  assert.equal(outdoorV2.fragments.length, 237);
-  assert.equal(outdoorV2.fragments.filter(f => f.pendingCondition).length, 0);
-  assert.equal(outdoorV2.fragments.filter(f => f.defaultEnabled === false && f.scopeNote).length, 9);
+  for (const [book,bases,slices,scoped] of [[venueBook,204,560,43],[outdoorBook,96,141,9]]) {
+    assert.equal(book.version,3);
+    const subjects = Object.values(book.subjects);
+    assert.equal(subjects.filter(row=>row.base).length,bases);
+    assert.equal(subjects.flatMap(row=>row.slices).length,slices);
+    const {fragments} = spatialMaterialRelease(book);
+    assert.equal(fragments.length,bases+slices);
+    assert.equal(fragments.filter(f=>f.pendingCondition).length,0);
+    assert.equal(fragments.filter(f=>f.defaultEnabled === false && f.scopeNote).length,scoped);
+  }
 
   assert.equal(EX_PLACE_TAXONOMY_V3.length + IN_PLACE_TAXONOMY_V3.length, 1050);
   const puzzleTags = BUILTIN_MATERIAL_CATEGORIES.filter(c => c.id.startsWith('ex.streetscape-puzzle'));
@@ -158,8 +160,9 @@ test('Phase 1 引擎联调：IN/EX 自动兜底、08:30–18:30 白天收窄、�
     placeContexts: [{ entity: base.canonicalPlaceContexts.rows['0KON1'] }],
     blockReason: p => blockReason(p), resolveBody,
   });
-  const konTitles = konDay.packages.filter(p => p.categoryId === 'in.retail.convenience-super.konbini').map(p => p.displayName);
-  assert.ok(konTitles.some(t => t.includes('常设')), `Expected konbini constant slice, got ${konTitles}`);
+  const konPackages = konDay.packages.filter(p => p.categoryId === 'in.retail.convenience-super.konbini');
+  const konTitles = konPackages.map(p => p.displayName);
+  assert.ok(konPackages.some(p=>data.materialLibrary.fragments[p.materialFragmentId].ownBody && resolveBody(p).body));
   assert.ok(!konTitles.some(t => t.includes('堂食')), `Scoped 堂食 slice must stay isolated by default, got ${konTitles}`);
 
   // Mentioning 百膳 (06ZRF) adds its terminal as an indirect context without fetching the terminal text.
@@ -415,7 +418,7 @@ async function checkMaterialRowClicks() {
   }
   const ownId = materialOwnFragmentId('written');
   library.fragments[ownId] = {id:ownId,categoryId:'written',title:'有正文分类',regionId:'@any',ownBody:true,body:'分类的独立正文。'};
-  library.fragments.note = {id:'note',categoryId:'suite',title:'普通词条',regionId:'@any',body:'普通词条的独立正文。'};
+  library.fragments.note = {id:'note',categoryId:'written',title:'午间切片',regionId:'@any',body:'午间切片的独立正文。'};
   const engine = createBaselineEngine(runtime,user);
   const errors = [];
   const ui = {
@@ -434,7 +437,7 @@ async function checkMaterialRowClicks() {
   function requireState(condition, message) {
     if (!condition || errors.length) throw Error(layout+' '+message+' '+errors.join(' / '));
   }
-  async function clickName(id, expectedTitle, body) {
+  async function clickName(id, expectedTitle, body, slice) {
     const name = row(id)?.querySelector('.lj-material-title-line');
     requireState(name?.getClientRects().length, '缺少可见名称 '+id);
     name.click();
@@ -443,16 +446,28 @@ async function checkMaterialRowClicks() {
     const reader = document.querySelector('.lj-reader-overlay');
     requireState((reader?.querySelector('.lj-reader-head strong')?.textContent ?? null) === expectedTitle, '阅读层不符 '+id);
     if (body) requireState(reader?.querySelector('.lj-reader-main')?.textContent.includes(body), '读到了其他正文 '+id);
+    if (slice) {
+      const select = reader.querySelector('[data-reader-variant]');
+      requireState(select && [...select.options].map(option => option.textContent).join('|') === '常设基底|午间切片', '同一分类内应列出基底和切片');
+      select.selectedIndex = 1;
+      select.dispatchEvent(new Event('change', {bubbles:true}));
+      await tick();
+      requireState(reader.querySelector('.lj-reader-head strong').textContent === expectedTitle &&
+        reader.querySelector('.lj-reader-main').textContent.includes(slice), '切换后仍应位于同一分类并显示切片正文');
+      reader.querySelector('[data-reader="edit"]').click();
+      await tick();
+      requireState(reader.querySelector('textarea')?.value === slice, '编辑框应打开当前切片');
+    }
     if (reader && !desktop) {
       reader.querySelector('[data-reader="close"]').click();
       await tick();
     }
   }
 
-  await clickName(materialCategoryNodeId('written'),'有正文分类','分类的独立正文。');
-  await clickName(materialCategoryNodeId('parent'),desktop ? '空父分类' : null);
-  await clickName(materialCategoryNodeId('empty'),desktop ? '空末级分类' : null);
-  await clickName('package:'+materialPackageId('note'),'普通词条','普通词条的独立正文。');
+  await clickName(materialCategoryNodeId('written'),'有正文分类','分类的独立正文。','午间切片的独立正文。');
+  await clickName(materialCategoryNodeId('parent'),'空父分类');
+  await clickName(materialCategoryNodeId('empty'),'空末级分类');
+  requireState(!row('package:'+materialPackageId('note')), '切片应在分类内选择');
   requireState(!row(materialCategoryNodeId('empty')).querySelector('[data-material-enter]'), '空末级分类多出下钻按钮');
   row(materialCategoryNodeId('parent')).querySelector('[data-material-enter]').click();
   await tick();

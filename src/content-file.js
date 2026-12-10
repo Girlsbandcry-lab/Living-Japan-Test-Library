@@ -5,6 +5,7 @@ import { isOfficialPlaceNumber, isWorkPlaceId, isWorkExclusiveId, legacyOfficial
 
 import { text, label, identifier, shortId, boolean, list, record, inspect } from './file-format.js';
 import { componentSchemas, validateComponentFile } from './portable-components.js';
+import { spatialMaterialFormat } from './spatial-material-source.js';
 import { validateConditions } from './material-conditions.js';
 import { normalizeLivingAreaBoundary } from './living-area-draw.js';
 import { boardContainerTypeError } from './board-region-containers.js';
@@ -310,7 +311,7 @@ export function validateMapCoordinates(places, { baseBoardId, sheets, canProject
 }
 
 export function validateContentFile(value, { knownBoards, strictWorkRelease = false, officialLegacyEntries, readingStoredRelease = false } = {}) {
-  if (Object.hasOwn(componentSchemas, value?.format)) return validateComponentFile(value);
+  if (value?.format === spatialMaterialFormat || Object.hasOwn(componentSchemas, value?.format)) return validateComponentFile(value);
   const errors = [];
   const isMap = value?.format === 'living-japan-map';
   inspect(value, isMap ? mapFileSchema : authorFileSchema, '$', errors);
