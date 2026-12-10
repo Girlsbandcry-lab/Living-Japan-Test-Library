@@ -4,7 +4,8 @@ const digits = '零一二三四五六七八九';
 export const yearToken = '[0-9０-９]{1,6}|[〇零一二三四五六七八九]{4}|[一二三四五六七八九]千[〇零一二三四五六七八九百十]{0,8}';
 const dateToken = '初?(?:[0-9０-９]{1,2}|[一二三四五六七八九十]{1,3}|元|正)';
 const gap = '[ \\t　]*';
-export const writtenMonth = '(?<![0-9０-９〇零一二三四五六七八九十])(?:('+yearToken+')'+gap+'年'+gap+')?('+dateToken+')'+gap+'月';
+const oldLeapYear = '(?:元|[〇零一二三四五六七八九十百千]+)(?='+gap+'年'+gap+'[闰閏])';
+export const writtenMonth = '(?<![0-9０-９〇零一二三四五六七八九十])(?:('+yearToken+'|'+oldLeapYear+')'+gap+'年'+gap+')?(?:[闰閏]'+gap+')?('+dateToken+')'+gap+'月';
 export const writtenDate = writtenMonth + gap+'('+dateToken+')'+gap+'[日号號]';
 
 export function parseCalendarNumberToken(raw) {
@@ -22,6 +23,103 @@ export function parseCalendarNumberToken(raw) {
     return sum+digit;
   }
   return Number([...word].map(value).join(''));
+}
+
+const escapeWord = word => String(word).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const integerWord = '[0-9〇零一二三四五六七八九十百千廿卅]+';
+const realmNumber = word => parseCalendarNumberToken(word?.replace('廿','二十').replace('卅','三十'));
+const realmDay = new RegExp('^\\s*(?:第\\s*)?(初?'+integerWord+')(?:\\s*[日号號]|(?=[\\s，、。|｜;；）)]|[子丑寅卯辰巳午未申酉戌亥][时時]|$))(?![点點时時:：])','u');
+const realmYear = new RegExp('('+integerWord+'|元)\\s*年\\s*$','u');
+const seasonWords = {spring:['春','春季','春天'],summer:['夏','夏季','夏天'],autumn:['秋','秋季','秋天'],winter:['冬','冬季','冬天']};
+const realmVocabularies = new WeakMap();
+const realmText = value => value.replace(/[！-～]/gu,c=>c.normalize('NFKC')).replace(/閏/gu,'闰');
+
+function literalPattern(lookup) {
+  const words = [...lookup.keys()].sort((a,b)=>b.length-a.length).map(word=>{
+    const left = /^[〇零一二三四五六七八九十百千\d]+月$/u.test(word) ? '(?<![a-z0-9〇零一二三四五六七八九十百千])'
+      : /^[a-z0-9]/i.test(word) ? '(?<![a-z0-9])' : '';
+    const right = /[a-z0-9]$/i.test(word) ? '(?![a-z0-9])' : '';
+    return left+escapeWord(word)+right;
+  });
+  return words.length ? new RegExp(words.join('|'),'giu') : null;
+}
+
+function realmVocabulary(spec) {
+  if (realmVocabularies.has(spec)) return realmVocabularies.get(spec);
+  const dates = new Map(), weather = new Map();
+  const key = word => realmText(word).toLowerCase();
+  function monthWords(word) {
+    const numeric = /^(闰?)([〇零一二三四五六七八九十正元\d]+)月$/u.exec(word);
+    if (!numeric) return [word];
+    const n=realmNumber(numeric[2]);
+    const chinese=n<10 ? digits[n] : n<100 ? (n<20?'':digits[Math.floor(n/10)])+'十'+(n%10 ? digits[n%10] : '') : '';
+    return [word,numeric[1]+n+'月',...(chinese ? [numeric[1]+chinese+'月'] : [])];
+  }
+  function setMonth(name,month,folded=false) {
+    for (const word of monthWords(key(name))) if (word && !dates.has(word)) dates.set(word,{month,folded});
+  }
+  for (const month of spec.months || []) {
+    for (const name of [month.name,...(month.aliases || [])]) if (name) setMonth(name,month);
+  }
+  for (const month of spec.months || []) setMonth(month.index+'月',month);
+  // Register folded spellings last so a real intercalary month always wins over its ordinary namesake.
+  for (const [word,{month}] of [...dates]) if (!word.startsWith('闰')) setMonth('闰'+word,month,true);
+  for (const month of spec.months || []) {
+    if (!month.season) continue;
+    const season = month.season;
+    const aliases = Object.entries(seasonWords).find(([id,words])=>season===id || words.includes(season))?.[1] || [];
+    for (const name of new Set([season,...aliases])) {
+      const word = key(name);
+      if (!dates.has(word)) dates.set(word,{season,months:[]});
+      dates.get(word).months?.push(month.index);
+    }
+  }
+  for (const row of spec.customWeathers || []) {
+    for (const name of [row.name,...(row.aliases || []),row.id]) if (name) weather.set(key(name),row.id);
+  }
+  const vocab = {dates,weather,datePattern:literalPattern(dates),weatherPattern:literalPattern(weather)};
+  realmVocabularies.set(spec,vocab);
+  return vocab;
+}
+
+// LJ-QUEUE-3.1: story calendars keep their own month lengths, seasons and named weather.
+export function structuredDateCandidates(value,spec,includeRelative=false) {
+  if (!spec) return [];
+  const text=String(value || ''), source=realmText(text);
+  const {dates,datePattern}=realmVocabulary(spec), marks=[];
+  if (datePattern) for (const match of source.matchAll(datePattern)) {
+    const entry=dates.get(match[0].toLowerCase());
+    let index=match.index, end=index+match[0].length;
+    if (!entry.month) {
+      if (match[0].length===1 && /[\p{L}]/u.test(source[end] || '')) continue;
+      marks.push({year:null,month:null,day:null,monthPart:null,precision:'season',season:entry.season,months:entry.months,
+        raw:text.slice(index,end),index,end});
+      continue;
+    }
+    const {month,folded}=entry, yearMatch=realmYear.exec(source.slice(0,index));
+    if (yearMatch) index=yearMatch.index;
+    const tail=source.slice(end), dayMatch=realmDay.exec(tail);
+    const day=dayMatch ? realmNumber(dayMatch[1]) : null;
+    if (day!=null && (day<1 || day>month.days)) continue;
+    const part=!dayMatch && /^\s*(上旬|中旬|下旬|月初|月中|月末|初(?![一二三四五六七八九十\d])|末)/u.exec(tail);
+    end += (dayMatch || part)?.[0].length || 0;
+    const monthPart=folded ? 2 : day!=null ? Math.min(2,Math.floor((day-1)/10))
+      : part ? (/上|初/u.test(part[1]) ? 0 : /中/u.test(part[1]) ? 1 : 2) : null;
+    marks.push({year:yearMatch ? realmNumber(yearMatch[1]) : null,month:month.index,day,monthPart,...(folded && {foldedLeap:true}),season:month.season,
+      precision:day!=null?'day':monthPart!=null?'month_part':'month',raw:text.slice(index,end),index,end});
+  }
+  if (includeRelative) for (const m of text.matchAll(/次日|翌日|隔天/gu)) {
+    marks.push({relative:true,raw:m[0],index:m.index,end:m.index+m[0].length});
+  }
+  return marks.sort((a,b)=>a.index-b.index);
+}
+
+export function structuredWeather(value,spec) {
+  if (!spec) return null;
+  const text=String(value || ''), {weather,weatherPattern}=realmVocabulary(spec);
+  if (!weatherPattern) return null;
+  const match=[...realmText(text).matchAll(weatherPattern)].at(-1);
+  return match ? {type:weather.get(match[0].toLowerCase()),trigger:text.slice(match.index,match.index+match[0].length),index:match.index,end:match.index+match[0].length} : null;
 }
 
 const jaParen = '[（(\\[【〔]\\s*([月火水木金土日])(?:\\s*[・/／]\\s*祝)?\\s*[）)\\]】〕]';
@@ -57,7 +155,7 @@ function valid(date) {
   const {month,day,year} = date;
   if (month<1 || month>12 || year===0) return false;
   const days=[31, year==null || year%4===0 && (year%100!==0 || year%400===0) ? 29 : 28,31,30,31,30,31,31,30,31,30,31];
-  return day==null || day>=1 && day<=days[month-1];
+  return day==null || day>=1 && day<=(date.foldedLeap ? 31 : days[month-1]);
 }
 
 // LJ-R33-CALENDAR: the engine and planned story nodes consume the same ordered, non-overlapping spans.
@@ -70,14 +168,18 @@ export function dateCandidates(value, includeRelative=false, structuredTime=fals
     if (fields) records.push({...fields,index:match.index,end,raw:text.slice(match.index,end)});
   }
   if (source.includes('月')) {
+    const leap = raw => /[闰閏]/u.test(raw) ? {monthPart:2,foldedLeap:true} : {};
     for (const match of source.matchAll(new RegExp(writtenDate,'gu'))) {
       let year=parseCalendarNumberToken(match[1]), end=match.index+match[0].length;
       const trailing=year==null && suffixYear.exec(source.slice(end));
       if(trailing) { year=parseCalendarNumberToken(trailing[2]); end+=trailing[0].length; }
-      add(match,{year,month:parseCalendarNumberToken(match[2]),day:parseCalendarNumberToken(match[3])},end);
+      add(match,{year,month:parseCalendarNumberToken(match[2]),day:parseCalendarNumberToken(match[3]),...leap(match[0])},end);
     }
     for (const match of source.matchAll(new RegExp(writtenMonth+'(?:'+gap+'(上旬|中旬|下旬|初|中|末))?','gu'))) {
-      add(match,{year:parseCalendarNumberToken(match[1]),month:parseCalendarNumberToken(match[2]),day:null,partText:match[3]||''});
+      add(match,{year:parseCalendarNumberToken(match[1]),month:parseCalendarNumberToken(match[2]),day:null,partText:match[3]||'',...leap(match[0])});
+    }
+    for (const match of source.matchAll(new RegExp(writtenMonth+gap+'(初[〇零一二三四五六七八九十\\d]+|[廿卅][一二三四五六七八九]?)(?:[日号號])?','gu'))) {
+      add(match,{year:realmNumber(match[1]),month:realmNumber(match[2]),day:realmNumber(match[3]),...leap(match[0])});
     }
     // A year and month written with units also allow a numeric day without a suffix.
     for(const match of source.matchAll(/(?<!\d)(\d{1,6})年\s*(\d{1,2})月\s*(\d{1,2})(?!\d)/gu)) {

@@ -28,7 +28,7 @@ export function workbenchItemAnnotations(item) {
 }
 
 export function workbenchFragmentMetadata(item) {
-  const fields = ['headingMode','displayTitle','sourcePath','defaultEnabled','scopeNote',
+  const fields = ['realmId','headingMode','displayTitle','sourcePath','defaultEnabled','scopeNote',
     'pendingCondition','dateTrigger','calendar','eventPreview','typeId','type','summary'];
   return Object.fromEntries(fields.filter(key => item[key] != null).map(key => [key, structuredClone(item[key])]));
 }

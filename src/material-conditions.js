@@ -1,11 +1,27 @@
+import {calendarDayNumber, calendarMonthDays, calendarMonthPart, calendarPartRange, calendarShift, calendarWeekday, calendarWeekLength, storyCalendarMonths} from './material-calendar-axis.js';
+
 export const clock = value => { const m = String(value || '').match(/^(\d{2}):(\d{2})$/); return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : null; };
-export const monthDay = value => { const m = String(value || '').match(/^(\d{2})-(\d{2})$/); if (!m) return null; const date = new Date(Date.UTC(2000, Number(m[1]) - 1, Number(m[2]))); return date.getUTCMonth() + 1 === Number(m[1]) && date.getUTCDate() === Number(m[2]) ? Number(m[1]) * 100 + Number(m[2]) : null; };
+export function monthDay(value, spec) {
+  const point = (spec ? /^(\d+)-(\d+)$/ : /^(\d{2})-(\d{2})$/).exec(String(value || ''));
+  if (!point) return null;
+  const month=Number(point[1]), day=Number(point[2]);
+  if (day < 1 || day > calendarMonthDays(2000,month,spec)) return null;
+  return spec ? calendarDayNumber({year:2000,month,day},spec) : month*100+day;
+}
 export const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 export const WEEKDAY_SHORT_LABELS = { 1: '周一', 2: '周二', 3: '周三', 4: '周四', 5: '周五', 6: '周六', 0: '周日' };
 
-export function normalizeWeekdays(raw) {
+export function calendarWeekChoices(spec) {
+  if (!calendarWeekLength(spec)) return [];
+  return spec?.weekMode==='custom_cycle' ? (spec.weekNames||[]).map((label,i)=>[i,label]) : WEEKDAY_ORDER.map(day=>[day,WEEKDAY_SHORT_LABELS[day]]);
+}
+
+export function normalizeWeekdays(raw,spec) {
   if (!raw) return [];
   const tokens = Array.isArray(raw) ? raw : String(raw).split(/[,，、\s]+/).filter(Boolean);
+  if (spec?.weekMode==='custom_cycle') {
+    return [...new Set(tokens.map(token=>/^\d+$/.test(String(token)) ? Number(token) : spec.weekNames?.indexOf(token)))].filter(n=>Number.isInteger(n) && n>=0 && n<calendarWeekLength(spec));
+  }
   const set = new Set();
   for (const t of tokens) {
     const s = String(t).trim();
@@ -34,9 +50,11 @@ export function formatWeekdaysLabel(weekdays) {
   return norm.map(w => WEEKDAY_SHORT_LABELS[w]).join('、');
 }
 
-export function weekdayMatches(allowedWeekdays, state = {}) {
-  const allowed = normalizeWeekdays(allowedWeekdays);
-  if (!allowed.length || allowed.length === 7) return true;
+export function weekdayMatches(allowedWeekdays, state = {}, spec = state?.calendarSpec) {
+  const length = calendarWeekLength(spec);
+  if (!length || !allowedWeekdays?.length) return true;
+  const allowed = spec?.weekMode === 'custom_cycle' ? allowedWeekdays : normalizeWeekdays(allowedWeekdays);
+  if (allowed.length === length) return true;
   let candidates = null;
   if (Number.isInteger(state?.effectiveWeekday)) {
     candidates = [state.effectiveWeekday];
@@ -51,22 +69,23 @@ export function weekdayMatches(allowedWeekdays, state = {}) {
   } else if (Number.isInteger(state?.date?.weekday)) {
     candidates = [state.date.weekday];
   } else if (Number.isInteger(state?.date?.year) && Number.isInteger(state?.date?.month) && Number.isInteger(state?.date?.day)) {
-    const dt = new Date(Date.UTC(state.date.year, state.date.month - 1, state.date.day));
-    if (dt.getUTCMonth() + 1 === state.date.month && dt.getUTCDate() === state.date.day) {
-      candidates = [dt.getUTCDay()];
-    }
+    const weekday = calendarWeekday(state.date,spec);
+    if (weekday !== null) candidates = [weekday];
   }
   if (!candidates || !candidates.length) return false;
   return candidates.every(w => allowed.includes(w));
 }
 
-export function validateConditions(c = {}) {
+export function validateConditions(c = {}, spec) {
+  const maxMonth = spec?.months?.length || 12;
+  const maxDay = spec?.months?.length ? Math.max(...spec.months.map(row=>row.days)) : 31;
+  const maxWeek = calendarWeekLength(spec) || Infinity;
   if (!c || typeof c!=='object' || Array.isArray(c)) throw new Error('时间条件格式无效');
-  if (c.months && (!Array.isArray(c.months) || c.months.some(m => !Number.isInteger(m) || m < 1 || m > 12))) throw new Error('月份应为1至12');
+  if (c.months && (!Array.isArray(c.months) || c.months.some(m => !Number.isInteger(m) || m < 1 || m > maxMonth))) throw new Error('月份应为1至'+maxMonth);
   if (c.monthParts !== undefined && (!Array.isArray(c.monthParts) || c.monthParts.some(part => !Number.isInteger(part) || part < 0 || part > 2))) throw new Error('旬应选择上旬、中旬或下旬');
-  if (c.weekdays !== undefined && (!Array.isArray(c.weekdays) || c.weekdays.some(w => !Number.isInteger(w) || w < 0 || w > 6))) throw new Error('星期应为周日至周六（0至6）');
-  if (c.daysOfMonth !== undefined && (!Array.isArray(c.daysOfMonth) || c.daysOfMonth.some(d => !Number.isInteger(d) || d < 1 || d > 31))) throw new Error('每月日期应为1至31');
-  if ((c.startDate || c.endDate) && (monthDay(c.startDate) === null || monthDay(c.endDate) === null)) throw new Error('请完整填写起止月日，例如12-20和01-10');
+  if (c.weekdays !== undefined && (!Array.isArray(c.weekdays) || c.weekdays.some(w => !Number.isInteger(w) || w < 0 || w >= maxWeek))) throw new Error('星期序号应为0至'+(maxWeek-1));
+  if (c.daysOfMonth !== undefined && (!Array.isArray(c.daysOfMonth) || c.daysOfMonth.some(d => !Number.isInteger(d) || d < 1 || d > maxDay))) throw new Error('每月日期应为1至'+maxDay);
+  if ((c.startDate || c.endDate) && (monthDay(c.startDate,spec) === null || monthDay(c.endDate,spec) === null)) throw new Error('请完整填写起止月日，例如12-20和01-10');
   if ((c.startTime || c.endTime) && (clock(c.startTime) === null || clock(c.endTime) === null)) throw new Error('请完整填写起止时刻，例如22:00和02:00');
   if (c.weatherTypes && (!Array.isArray(c.weatherTypes) || c.weatherTypes.some(x => typeof x !== 'string'))) throw new Error('天气条件格式无效');
 }
@@ -101,42 +120,92 @@ function preciseWeekdayInRange({ year, month, day }, storyState) {
   const precision = storyState.date?.precision;
   if (candidates.length < 2 || (precision && precision !== 'day') ||
       !Number.isInteger(year) || year < 1 || !Number.isInteger(month) || !Number.isInteger(day)) return null;
-  const exact = new Date(0);
-  exact.setUTCFullYear(year, month - 1, day);
-  if (exact.getUTCFullYear() !== year || exact.getUTCMonth() + 1 !== month || exact.getUTCDate() !== day) return null;
-  const weekday = exact.getUTCDay();
+  const weekday = calendarWeekday({year,month,day},storyState.calendarSpec);
   return candidates.includes(weekday) ? weekday : null;
 }
 
-function shiftedCalendarDates({ year, month, day, monthPart }, storyState, offset) {
-  if (!Number.isInteger(month) || month < 1 || month > 12) return [];
-  const knownYear = Number.isInteger(year) && year > 0;
+function shiftedMonthPart(original, moved, spec) {
+  const folded = original?.monthPart === 2 && calendarMonthPart(original,spec) !== 2;
+  return folded && moved.month === original.month ? 2 : calendarMonthPart(moved,spec);
+}
+
+export function shiftedCalendarDates({year,month,day,monthPart}, storyState, offset, spec = storyState?.calendarSpec) {
+  const knownYear = Number.isInteger(year);
   const knownDay = Number.isInteger(day);
   const days = [];
-  const weekdays = statedWeekdays(storyState);
-  for (const candidateYear of knownYear ? [year] : [2000, 2001]) {
-    const cursor = new Date(0);
-    cursor.setUTCFullYear(candidateYear, month, 0);
-    const monthEnd = cursor.getUTCDate();
-    const first = knownDay ? day : [1, 11, 21][monthPart] ?? 1;
-    const last = knownDay ? day : [10, 20, monthEnd][monthPart] ?? monthEnd;
-    for (let current = Math.max(first, 1); current <= Math.min(last, monthEnd); current++) {
-      cursor.setUTCFullYear(candidateYear, month - 1, current);
-      if (knownYear && !knownDay && weekdays.length && !weekdays.includes(cursor.getUTCDay())) continue;
-      cursor.setUTCDate(current + offset);
-      const previousDay = cursor.getUTCDate();
-      days.push({ year: knownYear ? cursor.getUTCFullYear() : null, month: cursor.getUTCMonth() + 1, day: previousDay, monthPart: previousDay <= 10 ? 0 : previousDay <= 20 ? 1 : 2 });
+  for (const candidateYear of knownYear ? [year] : spec?.months?.length ? [1] : [2000,2001]) {
+    const range = calendarPartRange(monthPart,candidateYear,month,spec);
+    if (!range) continue;
+    const [start,end] = knownDay ? [day,day] : range;
+    const weekdays = statedWeekdays(storyState);
+    for (let d=start; d<=end; d++) {
+      const date = {year:candidateYear,month,day:d};
+      if (knownYear && !knownDay && weekdays.length && !weekdays.includes(calendarWeekday(date,spec))) continue;
+      const prev = calendarShift(date,offset,spec);
+      if (prev) days.push({...prev, year:knownYear ? prev.year : null, monthPart:shiftedMonthPart({...date,monthPart},prev,spec)});
     }
   }
   return days;
 }
 
-export function matchesWeatherType(types, weather) {
-  return types.includes(weather) || (weather === 'rainstorm' && types.includes('heavy_rain'));
+export function matchesWeatherType(types, weather, spec) {
+  const canonical = token => spec?.customWeathers?.find(w=>w.id===token || w.name===token || w.aliases?.includes(token))?.id || token;
+  if (!spec?.customWeathers?.length) return types.includes(weather) || (weather==='rainstorm' && types.includes('heavy_rain'));
+  const current = canonical(weather);
+  return types.some(t=>canonical(t)===current || (current==='rainstorm' && t==='heavy_rain'));
 }
 
-export function evaluateConditionWindow(c = {}, storyState = {}, { allowPartialDate = false, allowUnknownWeather = false } = {}) {
+function overlapMinutes(start,end,clock) {
+  const ranges=(a,b)=>a<=b ? [[a,b]] : [[a,1439],[0,b]];
+  const samples=[];
+  for (const [offset,[first,last]] of ranges(clock.periodStart,clock.periodEnd).entries()) {
+    for (const [low,high] of ranges(start,end)) {
+      const minute=Math.max(first,low);
+      if (minute<=Math.min(last,high)) samples.push({minute,offset});
+    }
+  }
+  return samples;
+}
+
+function periodSample(state, minute, offset, spec) {
+  const sample={...state,clockEndpoint:{hour:Math.floor(minute/60),minute:minute%60,minutes:minute}};
+  if (!offset) return sample;
+  const moved=calendarShift(state.date,offset,spec);
+  if (moved) sample.date={...state.date,...moved,monthPart:shiftedMonthPart(state.date,moved,spec)};
+  const cycle=calendarWeekLength(spec);
+  if (cycle) {
+    const next=n=>(n+offset+cycle)%cycle;
+    const weekdays=statedWeekdays(state).map(next);
+    if (weekdays.length) {
+      sample.weekday={weekdays,...(weekdays.length===1 && {exact:weekdays[0]})};
+      if(sample.date) sample.date={...sample.date,weekdays,weekday:sample.weekday.exact};
+    }
+    if(Number.isInteger(state.effectiveWeekday)) sample.effectiveWeekday=next(state.effectiveWeekday);
+  }
+  return sample;
+}
+
+export function evaluateConditionWindow(c = {}, storyState = {}, { allowPartialDate = false, allowUnknownWeather = false, calendarSpec = storyState?.calendarSpec } = {}) {
+  if (calendarSpec && storyState?.calendarSpec !== calendarSpec) storyState = {...storyState,calendarSpec};
+  const partialDate = storyState?.date;
+  if (calendarSpec && allowPartialDate && partialDate && !Number.isInteger(partialDate.month)) {
+    const months = storyCalendarMonths(partialDate,calendarSpec);
+    if (months.length) {
+      const matches = months.map(month=>evaluateConditionWindow(c,{...storyState,date:{...partialDate,month}},{allowPartialDate,allowUnknownWeather,calendarSpec}));
+      return matches.find(result=>result.matched) || matches[0];
+    }
+  }
   const sMin = clock(c.startTime), eMin = clock(c.endTime);
+  const period=storyState?.clockEndpoint;
+  if (sMin!==null && eMin!==null && Number.isInteger(period?.periodStart) && Number.isInteger(period?.periodEnd)) {
+    let mismatch={matched:false,reason:'time_window_mismatch'};
+    for (const {minute,offset} of overlapMinutes(sMin,eMin,period)) {
+      const hit=evaluateConditionWindow(c,periodSample(storyState,minute,offset,calendarSpec),{allowPartialDate,allowUnknownWeather,calendarSpec});
+      if (hit.matched) return hit;
+      mismatch=hit;
+    }
+    return mismatch;
+  }
   const curMin = Number.isFinite(storyState?.clockEndpoint?.minutes) ? storyState.clockEndpoint.minutes
     : Number.isInteger(storyState?.clockEndpoint?.hour) ? storyState.clockEndpoint.hour * 60 + (storyState.clockEndpoint.minute ?? 0)
     : Number.isFinite(storyState?.time?.minutes) ? storyState.time.minutes
@@ -154,10 +223,18 @@ export function evaluateConditionWindow(c = {}, storyState = {}, { allowPartialD
     year: calendarNumber(storyState?.date?.year ?? storyState?.year),
     month: calendarNumber(storyState?.date?.month ?? storyState?.month),
     day,
-    monthPart: Number.isInteger(day) ? (day <= 10 ? 0 : day <= 20 ? 1 : 2) : calendarNumber(storyState?.date?.monthPart ?? storyState?.monthPart),
+    monthPart: Number.isInteger(storyState?.date?.monthPart) ? storyState.date.monthPart : Number.isInteger(day) ? calendarMonthPart({day,month:Number(storyState?.date?.month ?? storyState?.month)},calendarSpec) : calendarNumber(storyState?.monthPart),
   };
-  const dates = offset && (Number.isInteger(currentDate.day) || c.months?.length || c.daysOfMonth?.length || c.monthParts?.length || c.startDate)
-    ? shiftedCalendarDates(currentDate, storyState || {}, offset) : [currentDate];
+  let filterDate=currentDate;
+  if (calendarSpec && allowPartialDate && !Number.isInteger(day) && (offset || c.daysOfMonth?.length || c.monthParts?.length)) {
+    const range=calendarPartRange(currentDate.monthPart,currentDate.year,currentDate.month,calendarSpec);
+    if (range && range[0]<=range[1]) {
+      const middle=Math.floor((range[0]+range[1])/2);
+      filterDate={...currentDate,day:middle,monthPart:calendarMonthPart({...currentDate,day:middle},calendarSpec)};
+    }
+  }
+  const dates = offset && (Number.isInteger(filterDate.day) || c.months?.length || c.daysOfMonth?.length || c.monthParts?.length || c.startDate)
+    ? shiftedCalendarDates(filterDate, storyState || {}, offset) : [filterDate];
   if (c.months?.length && (!dates.length || !dates.every(date => c.months.includes(date.month)))) {
     return { matched: false, reason: 'month_mismatch' };
   }
@@ -167,23 +244,27 @@ export function evaluateConditionWindow(c = {}, storyState = {}, { allowPartialD
   if (c.daysOfMonth?.length && (!dates.length || !dates.every(date => c.daysOfMonth.includes(date.day)))) {
     return { matched:false, reason:'day_mismatch' };
   }
-  const weekdays = offset ? c.weekdays?.map(day => (day - offset + 7) % 7) : c.weekdays;
+  const cycle = calendarWeekLength(calendarSpec);
+  const weekdays = offset && cycle ? c.weekdays?.map(day => (day - offset + cycle) % cycle) : c.weekdays;
   if (weekdays?.length) {
     const preciseWeekday = crossesMidnight ? preciseWeekdayInRange(currentDate, storyState || {}) : null;
     const weekdayEvidence = preciseWeekday === null ? storyState : { weekday: preciseWeekday };
-    if (!weekdayMatches(weekdays, weekdayEvidence)) return { matched: false, reason: 'weekday_mismatch' };
+    if (!weekdayMatches(weekdays, weekdayEvidence, calendarSpec)) return { matched: false, reason: 'weekday_mismatch' };
   }
   if (c.startDate && c.endDate) {
-    const sOrd = monthDay(c.startDate), eOrd = monthDay(c.endDate);
+    const sOrd = monthDay(c.startDate,calendarSpec), eOrd = monthDay(c.endDate,calendarSpec);
     const matches = dates.length && dates.every(date => {
-      if (!Number.isInteger(date.month)) return false;
-      const within = day => { const ord = date.month * 100 + day; return sOrd <= eOrd ? ord >= sOrd && ord <= eOrd : ord >= sOrd || ord <= eOrd; };
-      if (Number.isInteger(date.day)) return within(date.day);
-      if (!allowPartialDate) return false;
-      const end = new Date(Date.UTC(currentDate.year || 2000, date.month, 0)).getUTCDate();
-      const partial = Number.isInteger(date.monthPart), start = [1,11,21][date.monthPart] || 1, stop = [10,20,end][date.monthPart] || end;
-      for (let day = start; day <= stop; day++) if (within(day) === partial) return partial;
-      return !partial;
+      if (!Number.isInteger(date.month) || sOrd===null || eOrd===null) return false;
+      const precise=Number.isInteger(date.day);
+      if (!precise && !allowPartialDate) return false;
+      const range=precise ? [date.day,date.day] : calendarPartRange(date.monthPart,date.year,date.month,calendarSpec);
+      if (!range || range[0]>range[1]) return false;
+      const ordinal = day => calendarSpec ? calendarDayNumber({year:2000,month:date.month,day},calendarSpec) : date.month*100+day;
+      const first=ordinal(range[0]), last=ordinal(range[1]);
+      if (first===null || last===null) return false;
+      const overlap=precise || Number.isInteger(date.monthPart) || Boolean(calendarSpec);
+      if (sOrd<=eOrd) return overlap ? first<=eOrd && last>=sOrd : first>=sOrd && last<=eOrd;
+      return overlap ? first<=eOrd || last>=sOrd : last<=eOrd || first>=sOrd || sOrd===eOrd+1;
     });
     if (!matches) return { matched: false, reason: 'date_window_mismatch' };
   }
@@ -192,17 +273,14 @@ export function evaluateConditionWindow(c = {}, storyState = {}, { allowPartialD
   }
   if (Array.isArray(c.weatherTypes) && c.weatherTypes.length) {
     const curW = String(storyState?.weather?.type ?? storyState?.weather?.id ?? storyState?.weatherType ?? storyState?.weather ?? '').trim();
-    if (curW ? !matchesWeatherType(c.weatherTypes, curW) : !allowUnknownWeather) return { matched: false, reason: 'weather_mismatch' };
+    if (curW ? !matchesWeatherType(c.weatherTypes, curW, calendarSpec) : !allowUnknownWeather) return { matched: false, reason: 'weather_mismatch' };
   }
   let baseWeekday = storyState?.effectiveWeekday ?? storyState?.weekday?.exact ?? (Number.isInteger(storyState?.weekday) ? storyState.weekday : storyState?.date?.weekday);
-  if (Number.isInteger(currentDate.year) && Number.isInteger(currentDate.month) && Number.isInteger(currentDate.day)) {
-    const date = new Date(0);
-    date.setUTCFullYear(currentDate.year,currentDate.month-1,currentDate.day);
-    if (date.getUTCFullYear() === currentDate.year && date.getUTCMonth()+1 === currentDate.month && date.getUTCDate() === currentDate.day) baseWeekday = date.getUTCDay();
-  }
+  const computedWeekday = calendarWeekday(currentDate,calendarSpec);
+  if (computedWeekday !== null && (!calendarSpec || !Number.isInteger(baseWeekday))) baseWeekday = computedWeekday;
   const date = dates[0];
   const attributedDate = date && Number.isInteger(currentDate.day) && Number.isInteger(date.month) && Number.isInteger(date.day)
     ? { year:Number.isInteger(date.year) ? date.year : null, month:date.month, day:date.day } : null;
-  const attributedWeekday = Number.isInteger(baseWeekday) ? (baseWeekday+offset+7)%7 : null;
+  const attributedWeekday = cycle && Number.isInteger(baseWeekday) ? (baseWeekday+offset+cycle)%cycle : null;
   return { matched:true, matchMode: earlyHours ? 'overnight_prev_day' : 'exact', overnightFromPreviousDay:earlyHours, attributedDate, attributedWeekday };
 }

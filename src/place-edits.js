@@ -13,7 +13,7 @@ import { registeredAliasesOf, storedPlaceNames, surfaceActivationNames, surfaceC
 const clone = value => value === undefined ? undefined : structuredClone(value);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const own = (value, key) => Object.hasOwn(value || {}, key);
-const fields = ['name', 'nameSurfaceVersion', 'originalName', 'searchAliases', 'type', 'displayType', 'typeId', 'subtype', 'fullNames', 'parentId', 'parentIsNavigation', 'parentMembershipKind', 'mapStationId', 'adminNodeId', 'adminPath', 'adminNodes', 'regionCode', 'coordinates', 'boundaryGeometry', 'livingAreaSourceAdminId', 'summary', 'bindings'];
+const fields = ['name', 'nameSurfaceVersion', 'originalName', 'searchAliases', 'type', 'displayType', 'typeId', 'subtype', 'fullNames', 'parentId', 'parentIsNavigation', 'parentMembershipKind', 'mapStationId', 'adminNodeId', 'adminPath', 'adminNodes', 'regionCode', 'coordinates', 'boundaryGeometry', 'livingAreaSourceAdminId', 'summary', 'bindings','realmOverride'];
 export const PLACE_EDIT_TYPES = [...METRO_POINT_CATEGORIES, ...MAP_POINT_CATEGORIES];
 const editableRailStations = new Set(['in.transport.rail-station.mega-terminal','in.transport.rail-station.commuter-station','in.transport.rail-station.unmanned-station']);
 export const isEditableRailStationType = id => editableRailStations.has(resolveCanonicalTypeId(id));
@@ -221,6 +221,7 @@ export function placeEditValues(entity = {}) {
     parentId, adminNodeId: entity.adminNodeId || entity.adminPath?.at(-1) || null, adminPath: clone(entity.adminPath || []), adminNodes: clone(entity.adminNodes || []),
     regionCode: entity.regionCode || '00', coordinates: clone(entity.coordinates || null),
     ...(own(entity,'boundaryGeometry') ? {boundaryGeometry:clone(entity.boundaryGeometry)} : {}),
+    ...(entity.realmOverride && {realmOverride:clone(entity.realmOverride)}),
     ...(boardContainerLevel(entity.typeId) && {type:boardContainerLabel(entity),displayType:boardContainerLabel(entity)}),
     summary: typeof entity.summary === 'string' ? entity.summary : '',
     ...(isRailStation(entity) || isEditableRailStationType(entity.typeId) ? {mapStationId:own(entity,'mapStationId') ? entity.mapStationId : entity.officialRail?.mapStationId || null} : {}) };

@@ -106,16 +106,18 @@ export function hasEstablishedTimeLoc(chat, userIdx, settings) {
   return false;
 }
 
-export function semanticFloorContext({settings,chat,userIdx,freeCalendar}) {
+export function semanticFloorContext({settings,chat,userIdx,freeCalendar,realmEntries}) {
   const recent = limited(settings.preSendRecentFloors,0,5,2);
   const texts = [], cards = [];
   let stageTime = '', lastLocation = '';
-  for (let i=userIdx-1; i>=0 && (texts.length<recent || cards.length<3 || (freeCalendar && !stageTime)); i--) {
+  const localFloors=realmEntries && new Set(realmEntries.filter(row=>!row.realmDateAnchor && !row.realmClockAnchor).map(row=>row.messageIndex));
+  const oldestCard=localFloors ? Math.min(userIdx,...localFloors) : 0;
+  for (let i=userIdx-1; i>=0 && (texts.length<recent || i>=oldestCard && (cards.length<3 || freeCalendar && !stageTime)); i--) {
     const row = chat[i];
     const floor = readStoryFloor(row);
     if (!floor) continue;
     const {role,text} = floor;
-    const scene = sceneCards(floor,settings).at(-1);
+    const scene = (!localFloors || localFloors.has(i)) && sceneCards(floor,settings).at(-1);
     if (i === 0 && !scene) continue;
     if (scene) {
       const fields = structuredSceneFields(scene);
@@ -133,17 +135,33 @@ export function semanticFloorContext({settings,chat,userIdx,freeCalendar}) {
   return {texts,cards,stageTime,lastLocation};
 }
 
-export function buildPreSendMessages({settings,freeCalendar,originalInput,progressionInput,castState,floors,world = {},castNotes,sceneChoices = peerSceneChoices(settings)}) {
+export function semanticCalendarRule(realm,freeCalendar) {
+  const spec=realm?.calendarSpec;
+  const legacyRule='沿用故事自己的纪年、日期和时段，保留专名。根据已给出的换算规则推进时间；没有依据时保留原有精度。';
+  const daylight={normal:'',reversed_season:'季节反转',sunless:'无日照',endless_day:'极昼'};
+  const localRules=[daylight[realm?.daylightProfile],realm?.timeStasis && '当地时间静止'];
+  if (!spec) return [freeCalendar && legacyRule,...localRules].filter(Boolean).join('；');
+  const clock={twelve_shichen:'十二时辰（子时23时起，每时辰2小时）',eight_natural:'自然八时段（凌晨、晨、朝、昼、晡、昏、夜、深夜）','24h':'24小时'};
+  const week={seven_day:'七日一周',ten_day_xun:'每月均分上中下旬',custom_cycle:(spec.weekNames || []).join('、'),none:'无星期'};
+  const months=(spec.months || []).map(m=>m.name+'('+m.days+'天)').join('→');
+  return [months ? '月序 '+months : legacyRule,clock[spec.clockMode || '24h'],week[spec.weekMode],...localRules,
+    spec.customWeathers?.length && '天象 '+spec.customWeathers.map(w=>w.name).join('、'),
+    '保留原有时间精度'].filter(Boolean).join('；').replace(/[\r\n]+/gu,' ');
+}
+
+export function buildPreSendMessages({settings,freeCalendar,realm,originalInput,progressionInput,castState,floors,world = {},castNotes,sceneChoices = peerSceneChoices(settings)}) {
   const recent = (floors.cards || []).map(card=>'<time_loc>\n'+card+'\n</time_loc>').join('\n');
-  const current = [(freeCalendar && floors.stageTime) || castState.timeWeatherSummary || castState.clockLabel,
+  const currentTime = realm ? [floors.realmDate && !floors.stageTime?.includes(floors.realmDate) ? floors.realmDate : '',floors.stageTime].filter(Boolean).join(' ')
+    : (freeCalendar && floors.stageTime) || castState.timeWeatherSummary || castState.clockLabel;
+  const current = [currentTime,realm ? floors.lastLocation :
     castState.fullStageLabel || castState.mainLocationLabel || castState.mainPlace?.name].filter(Boolean).join('\n');
   const slots = {
     world_setting:world.setting, season_weather:world.seasonWeather, event_list:world.eventList, world_loc_info:world.space,
     cast_anchors:castNotes, story_excerpt:floors.texts.join('\n\n'), story_progress:progressionInput,
     scene_context:[recent && '【近期时间地点栏】\n'+recent,current && '【当前已确认故事时空】\n'+current].filter(Boolean).join('\n'),
-    calendar_rule:freeCalendar ? '沿用故事自己的纪年、日期和时段，保留专名。根据已给出的换算规则推进时间；没有依据时保留原有精度。' : '',
+    calendar_rule:semanticCalendarRule(realm,freeCalendar),
   };
-  return buildTaskMessages({settings,taskKey:'timePlaceLight',slots,
+  return buildTaskMessages({settings,taskKey:'timePlaceLight',slots,requiredSlots:realm && slots.calendar_rule ? ['calendar_rule'] : [],
     command:'结合本轮玩家输入和剧情推进，在正式结果区逐行填写地点、时间、天气、活动和时间跨度。'+
       (sceneChoices.length ? '\n选景：'+peerSceneMenu(sceneChoices) : '')+
       '\n\n【本轮玩家原始输入】\n'+originalInput+

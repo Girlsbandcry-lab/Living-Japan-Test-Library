@@ -1,6 +1,6 @@
 import { placeStorageId } from './place-identities.js';
 import { isPlaceEntityId, legacyOfficialExclusiveId } from './place-numbers.js';
-import { clock, monthDay, evaluateConditionWindow, validateConditions, formatWeekdaysLabel, normalizeWeekdays, WEEKDAY_ORDER, WEEKDAY_SHORT_LABELS } from './material-conditions.js';
+import { clock, monthDay, evaluateConditionWindow, validateConditions, calendarWeekChoices, formatWeekdaysLabel, normalizeWeekdays, WEEKDAY_ORDER, WEEKDAY_SHORT_LABELS } from './material-conditions.js';
 import { createSmartTextScanner } from './smart-name-folding.js';
 
 // LJ-PLACE-EXCLUSIVE-ENTRIES-HOOK-V1
@@ -63,12 +63,12 @@ export function normalizePlaceExclusiveEntry(raw = {}, fallbackPlaceId = '', { a
   if (!title) return null;
   const cond = raw.conditions && typeof raw.conditions === 'object' && !Array.isArray(raw.conditions) ? raw.conditions : {};
   const months = Array.isArray(cond.months)
-    ? [...new Set(cond.months.map(Number).filter(m => Number.isInteger(m) && m >= 1 && m <= 12))]
+    ? [...new Set(cond.months.map(Number).filter(m => Number.isInteger(m) && m >= 1))]
     : [];
   const monthParts = Array.isArray(cond.monthParts)
     ? [...new Set(cond.monthParts.map(Number).filter(p => [0, 1, 2].includes(p)))]
     : [];
-  const weekdays = normalizeWeekdays(cond.weekdays);
+  const weekdays = Array.isArray(cond.weekdays) && cond.weekdays.some(v=>Number.isInteger(v) && v>=7) ? [...new Set(cond.weekdays.filter(v=>Number.isInteger(v)&&v>=0))] : normalizeWeekdays(cond.weekdays);
   const weatherTypes = Array.isArray(cond.weatherTypes)
     ? [...new Set(cond.weatherTypes.map(v => String(v || '').trim()).filter(Boolean))]
     : [];
@@ -458,7 +458,7 @@ export function matchPlaceExclusiveEntry(entry, storyState = {}, messageTexts = 
   const body = String(entry.body || '').trim();
   if (!body) return { matched: false, reason: 'empty_body' };
   const c = entry.conditions || {};
-  try { validateConditions(c); } catch { return { matched: false, reason: 'invalid_condition' }; }
+  try { validateConditions(c,options.calendarSpec || storyState?.calendarSpec); } catch { return { matched: false, reason: 'invalid_condition' }; }
 
   const dated=['months','monthParts','weekdays','daysOfMonth','startDate','endDate'].some(key=>c[key]?.length);
   const window = evaluateConditionWindow(c, storyState, {...options,allowUnknownWeather:dated});
@@ -492,12 +492,12 @@ const exclusivePresets = {
   monthParts:{'清空':[]}, weekdays:{'平日':[1,2,3,4,5],'周末':[6,0],'清空':[]}, weatherTypes:{'清空':[]},
 };
 
-function exclusivePicker(key,label,conditions) {
-  const presets=Object.keys(exclusivePresets[key]).map(name => {
+function exclusivePicker(key,label,conditions,options,presetGroups) {
+  const presets=Object.keys(presetGroups[key]).map(name => {
     const clearState = name === '清空' ? ' data-clear-ready="'+Boolean(conditions[key]?.length)+'"' : '';
     return '<button type="button" class="lj-button" data-ex-preset="'+name+'"'+clearState+'>'+name+'</button>';
   }).join('');
-  const pills=exclusiveOptions[key].map(([value,name]) => '<button type="button" class="lj-button" data-ex-choice="'+value+'" aria-pressed="'+Boolean(conditions[key]?.includes(value))+'">'+esc(name)+'</button>').join('');
+  const pills=options[key].map(([value,name]) => '<button type="button" class="lj-button" data-ex-choice="'+esc(value)+'" aria-pressed="'+Boolean(conditions[key]?.includes(value))+'">'+esc(name)+'</button>').join('');
   return '<fieldset class="lj-ex-choices" data-ex-group="'+key+'"><legend>'+label+'</legend><div class="lj-ex-presets">'+presets+'</div><div class="lj-ex-pills">'+pills+'</div></fieldset>';
 }
 
@@ -562,7 +562,12 @@ function confirmExclusiveDelete(doc, ask, isBuiltin, entryTitle) {
   });
 }
 
-export async function openPlaceExclusiveModal({doc, entity, entryId = null, duplicateFromId, existingEntries = [], authorEntries = [], publicEvents = [], ask, onSave, onAfterSave}) {
+export async function openPlaceExclusiveModal({doc, entity, entryId = null, duplicateFromId, existingEntries = [], authorEntries = [], publicEvents = [], calendarSpec, ask, onSave, onAfterSave}) {
+  const periods = calendarSpec?.months;
+  const options = {...exclusiveOptions, ...(periods?.length && {months:periods.map((m,i)=>[i+1,m.name])}),
+    weekdays:calendarWeekChoices(calendarSpec),weatherTypes:[...exclusiveOptions.weatherTypes,...(calendarSpec?.customWeathers || []).filter(w=>!Object.hasOwn(WEATHER_LABELS,w.id)).map(w=>[w.id,w.name])]};
+  const presetGroups = {...exclusivePresets,...(periods?.length && {months:{'清空':[]}}),...(calendarSpec?.weekMode && calendarSpec.weekMode!=='seven_day' && {weekdays:{'清空':[]}})};
+  const picker=(key,label,c)=>exclusivePicker(key,label,c,options,presetGroups);
   if (!doc?.body || !entity) return false;
   if (doc.querySelector?.('[data-lj-exclusive-modal]') && !await requestLeavePlaceExclusiveModal(doc, ask)) return false;
   let liveEntries = [...existingEntries];
@@ -621,11 +626,11 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
       '<div class="lj-ex-scroll">'+field('标题','title','text',current?.title)+
       '<label>正文<textarea data-ex-body rows="4">'+esc(current?.body||'')+'</textarea></label>'+
       '<label>有效触发词（每行一个）<textarea data-ex-kw rows="2">'+esc((current?.activationKeywords||[]).join('\n'))+'</textarea></label>'+
-      exclusivePicker('months','限定月份',c)+exclusivePicker('monthParts','限定旬',c)+
+      picker('months','限定月份',c)+picker('monthParts','限定旬',c)+
       '<div class="lj-ex-pair">'+field('开始月日','start-date','text',c.startDate,'placeholder="MM-DD"')+field('结束月日','end-date','text',c.endDate,'placeholder="MM-DD"')+'</div>'+
-      exclusivePicker('weekdays','限定星期',c)+field('每月固定日期','month-days','text',(c.daysOfMonth || []).join('、'),'placeholder="例如 1、15、28"')+
+      picker('weekdays','限定星期',c)+field('每月固定日期','month-days','text',(c.daysOfMonth || []).join('、'),'placeholder="例如 1、15、28"')+
       '<fieldset data-ex-time-group><legend>限定时段</legend><div class="lj-ex-pair">'+field('开始时刻','start','time',c.startTime)+field('结束时刻','end','time',c.endTime)+'</div>'+
-      '<div class="lj-ex-presets">'+timeShortcuts+'</div></fieldset>'+exclusivePicker('weatherTypes','限定天气（不选即不限）',c)+
+      '<div class="lj-ex-presets">'+timeShortcuts+'</div></fieldset>'+picker('weatherTypes','限定天气（不选即不限）',c)+
       '<fieldset class="lj-ex-replacements"><legend>本条激活时自动替代的同题公共节庆</legend><div data-ex-selected-events>'+selectedEvents()+'</div>'+
       '<input type="search" data-ex-event-query placeholder="搜索节庆名称" aria-label="搜索节庆名称"><div data-ex-event-results></div></fieldset>'+
       '<label class="lj-ex-enabled"><input type="checkbox" data-ex-enabled '+(current?.enabled===false?'':'checked')+'>启用这条词条</label></div>'+
@@ -643,12 +648,13 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
   }
   function formValues() {
     const conditions = {startDate:get('start-date').value, endDate:get('end-date').value, startTime:get('start').value, endTime:get('end').value};
-    for (const [name,options] of Object.entries(exclusiveOptions)) {
+    for (const [name,choices] of Object.entries(options)) {
       const pills = wrap.querySelectorAll('[data-ex-group="'+name+'"] [aria-pressed="true"]');
       const selected = new Set([...pills].map(pill => pill.dataset.exChoice));
-      conditions[name] = options.filter(([id]) => selected.has(String(id))).map(([id]) => id);
+      conditions[name] = choices.filter(([id]) => selected.has(String(id))).map(([id]) => id);
     }
-    for (const id of current?.conditions?.weatherTypes || []) if (!Object.hasOwn(WEATHER_LABELS,id)) conditions.weatherTypes.push(id);
+    for (const id of current?.conditions?.weatherTypes || []) if (!options.weatherTypes.some(([value])=>value===id)) conditions.weatherTypes.push(id);
+    if (!options.weekdays.length) conditions.weekdays=current?.conditions?.weekdays || [];
     return {title:get('title').value, body:get('body').value, enabled:get('enabled').checked, conditions,
       monthDays:get('month-days').value, activationKeywords:get('kw').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
       supersededEventIds:[...replacements].sort()};
@@ -665,9 +671,9 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
     c.startDate = c.startDate.trim();
     c.endDate = c.endDate.trim();
     if (monthDays.trim()) c.daysOfMonth = monthDays.trim().split(/[，,、\s]+/u).map(Number);
-    try { validateConditions(c); } catch(error) {
+    try { validateConditions(c,calendarSpec); } catch(error) {
       let target = 'month-days';
-      if (error.message.includes('月日')) target = monthDay(c.startDate) === null ? 'start-date' : 'end-date';
+      if (error.message.includes('月日')) target = monthDay(c.startDate,calendarSpec) === null ? 'start-date' : 'end-date';
       if (error.message.includes('时刻')) target = clock(c.startTime) === null ? 'start' : 'end';
       return fail(error.message,target);
     }
@@ -817,7 +823,7 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
         return;
       }
       if (btn.hasAttribute('data-ex-preset')) {
-        const active = exclusivePresets[group.dataset.exGroup][btn.dataset.exPreset].map(String);
+        const active = presetGroups[group.dataset.exGroup][btn.dataset.exPreset].map(String);
         for (const option of group.querySelectorAll('[data-ex-choice]')) option.setAttribute('aria-pressed',String(active.includes(option.dataset.exChoice)));
         updateConditionClear(group);
         return;

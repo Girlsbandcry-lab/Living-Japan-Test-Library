@@ -1,7 +1,8 @@
-import { normalizeMaterialLibrary, materialPackageId, materialCategoryNodeId, materialOwnFragmentId, categoryPath, regionPath, inferClimateRegion, defaultMaterialRegion, MATERIAL_ANY_REGION_ID, materialRegionRows, materialRegionPath, isUniversalMaterial } from '../src/material-library.js';
+import {calendarMonthDays} from '../src/material-calendar-axis.js';
+import { materialCalendarFor, normalizeMaterialLibrary, materialPackageId, materialCategoryNodeId, materialOwnFragmentId, categoryPath, regionPath, inferClimateRegion, defaultMaterialRegion, MATERIAL_ANY_REGION_ID, materialRegionRows, materialRegionPath, isUniversalMaterial } from '../src/material-library.js';
 import { BUILTIN_MATERIAL_CATEGORIES, MATERIAL_LAYER_LABELS, MATERIAL_REGIONS } from '../src/material-catalog.js';
 import { isSharedMaterialId } from '../src/material-identifiers.js';
-import { formatWeekdaysLabel, normalizeWeekdays, validateConditions } from '../src/material-conditions.js';
+import { calendarWeekChoices, formatWeekdaysLabel, normalizeWeekdays, validateConditions } from '../src/material-conditions.js';
 import { placeIntroduction } from '../src/place-metadata.js';
 import { canonicalPlaceContext, placeIdentityIds, placeStorageId, personalPlaceRecord, placeBindingGroups } from '../src/place-identities.js';
 import { interfaceMode } from './interface-mode.js';
@@ -45,9 +46,9 @@ export function materialTimePresetChange(fieldId, values) {
 }
 
 const periodNames = { predawn: '凌晨', dawn: '清晨', morning: '上午', midday: '正午', afternoon: '午后', evening: '傍晚', night: '夜间', late_night: '深夜', daylight: '白天' };
-const describeDate = point => {
+const describeDate = (point,spec) => {
     if (!point) return '';
-    if (point.weekday !== undefined) return point.month + '月' + (point.ordinal === -1 ? '最后一个' : '第' + point.ordinal + '个') + '星期' + '日一二三四五六'[point.weekday];
+    if (point.weekday !== undefined) return point.month + '月' + (point.ordinal === -1 ? '最后一个' : '第' + point.ordinal + '个') + (spec?.weekMode==='custom_cycle' ? spec.weekNames[point.weekday] : '星期'+'日一二三四五六'[point.weekday]);
     return point.month + (point.day === -1 ? '月底' : '月' + point.day + '日');
   };
 
@@ -64,25 +65,31 @@ function usageFields(fragment,category,advanced = false) {
   ];
 }
 
-function editableDate(text) {
+function editableDate(text,spec) {
   const clean = text.trim();
+  if (spec?.weekMode==='custom_cycle') {
+    const cycle=/^(\d+)月(?:第(\d+)个|最后一个)(.+)$/u.exec(clean);
+    if (cycle && calendarMonthDays(2000,+cycle[1],spec) && spec.weekNames.includes(cycle[3])) {
+      return {month:+cycle[1],ordinal:cycle[2] ? +cycle[2] : -1,weekday:spec.weekNames.indexOf(cycle[3])};
+    }
+  }
   const nth = /^(\d{1,2})月(?:第([1-5一二三四五])个?|最后一个)(?:星期|周)([一二三四五六日天])$/u.exec(clean);
-  const date = /^(\d{1,2})(?:-|月)(\d{1,2}|底)(?:日)?$/u.exec(clean);
-  if (nth && +nth[1] >= 1 && +nth[1] <= 12) return {month:+nth[1], weekday:weekdaysChinese.indexOf(nth[3].replace('天','日')), ordinal:nth[2] ? Number(nth[2]) || ' 一二三四五'.indexOf(nth[2]) : -1};
+  const date = /^(\d+)(?:-|月)(\d+|底)(?:日)?$/u.exec(clean);
+  if (nth && calendarMonthDays(2000,+nth[1],spec)) return {month:+nth[1], weekday:weekdaysChinese.indexOf(nth[3].replace('天','日')), ordinal:nth[2] ? Number(nth[2]) || ' 一二三四五'.indexOf(nth[2]) : -1};
   if (date) {
     const month = +date[1], day = date[2] === '底' ? -1 : +date[2];
-    if (month >= 1 && month <= 12 && (day === -1 || day > 0 && day <= new Date(Date.UTC(2000,month,0)).getUTCDate())) return {month,day};
+    if (calendarMonthDays(2000,month,spec) && (day === -1 || day > 0 && day <= calendarMonthDays(2000,month,spec))) return {month,day};
   }
   throw new Error('会期请填写月日，或如「5月第3个星期日」');
 }
 
-export function materialSchedule(values, original) {
+export function materialSchedule(values, original,spec) {
   const calendar = {...original}, lines = linesOf(values.schedule);
   if (lines.length) {
     const ranges = lines.map(line => {
       const [first,last = first,...rest] = line.split(/\s*(?:至|～|~)\s*/u);
       if (rest.length) throw new Error('每行填写一段会期');
-      return {start:editableDate(first),end:editableDate(last)};
+      return {start:editableDate(first,spec),end:editableDate(last,spec)};
     });
     Object.assign(calendar,ranges[0],{event:true});
     if(ranges.length>1) calendar.additionalDates=ranges.slice(1); else delete calendar.additionalDates;
@@ -100,7 +107,8 @@ export function fragmentConditionText(library, fragment, { compact = false } = {
   if (!fragment) return '';
   const calendar = fragment.calendar;
   const describeRanges = ranges => ranges.map(({ start, end }) => {
-    const first = describeDate(start), last = describeDate(end);
+    const spec=library?.calendarByRealm?.[fragment.realmId || library.categories?.[fragment.categoryId]?.realmId];
+    const first = describeDate(start,spec), last = describeDate(end,spec);
     return last && last !== first ? first + ' 至 ' + last : first;
   }).join('、');
   // LJ-JAPAN-EVENT-CONDITIONS: show the site's conditions separately from when its writing reference can appear.
@@ -190,10 +198,12 @@ export function createMaterialEditor(ui) {
     await ui.refresh();
   }
 
+  const weatherFor = spec => spec?.customWeathers?.length ? [...weatherOptions,...spec.customWeathers.filter(w=>!weatherOptions.some(o=>o.value===w.id)).map(w=>({value:w.id,label:w.name}))] : weatherOptions;
   async function spatialForm(categoryId, defaults, options) {
     const runtime = ui.bridge.session.runtime;
     const original = categoryId ? await runtime.readSpatialSubject(categoryId) : null;
-    const saved = await openSpatialMaterialEditor({library:library(),subject:original || defaults,weatherOptions,...options,
+    const calendarSpec=materialCalendarFor(ui.engine.data,{},library().categories[categoryId || defaults?.parentId]);
+    const saved = await openSpatialMaterialEditor({library:library(),subject:original || defaults,calendarSpec,weatherOptions:weatherFor(calendarSpec),...options,
       save:draft => runtime.saveSpatialSubject(draft,original)});
     if (!saved) return false;
     await ui.refresh();
@@ -513,11 +523,14 @@ export function createMaterialEditor(ui) {
       const c = fragment.conditions || {}, cal = fragment.calendar || null;
       const cat = library().categories[fragment.categoryId];
       const own = fragment.ownBody, fixedRegion = own && cat?.layer === 'TN';
+      const spec=materialCalendarFor(ui.engine.data,fragment,cat);
+      const customWeek = spec && spec.weekMode!=='seven_day' && spec.weekMode;
+      const weekdayField = values => customWeek ? {multiple:true,options:calendarWeekChoices(spec).map(([id,label])=>({value:String(id),label})),value:(values || []).map(String)} : {pillToggle:'weekdays',value:(values||[]).join(',')};
       const layer = cat.layer, isEvent = layer === 'EV', isWeather = layer === 'TN';
       const baseFragment = ui.engine.data.sharedMaterials?.fragments?.[id];
       const stored = raw(), sourceCategory = ui.engine.data.sharedMaterials?.categories?.[cat.id];
       const canRestore = (fragment.builtin || isSharedMaterialId(id) || own && (builtinCategoryIds.has(cat.id) || sourceCategory)) && (stored.fragments[id] || stored.categories[cat.id]?.activationKeywords);
-      const schedule = cal?.start ? [cal,...cal.additionalDates || []].map(range => describeDate(range.start) + (range.end && describeDate(range.end) !== describeDate(range.start) ? ' 至 ' + describeDate(range.end) : '')).join('\n') : '';
+      const schedule = cal?.start ? [cal,...cal.additionalDates || []].map(range => describeDate(range.start,spec) + (range.end && describeDate(range.end,spec) !== describeDate(range.start,spec) ? ' 至 ' + describeDate(range.end,spec) : '')).join('\n') : '';
       const solarPeriods = [{value:'',label:'不限日照时段'},...Object.entries(periodNames).map(([value,label])=>({value,label}))];
       const solar = cal?.timeWindows?.[0], words = cat.activationKeywords || [];
       const result = await ui.ask({
@@ -527,21 +540,21 @@ export function createMaterialEditor(ui) {
           {id:'title',label:'后台管理名称',value:fragment.title,placeholder:'仅在词条目录与诊断列表显示'},
           ...usageFields(fragment,cat,!isEvent),
           ...(isEvent ? [{id:'placeNames',label:'关联举办场馆名（每行一个）',value:(fragment.eventPreview?.placeNames || []).join('\n'),multiline:true,rows:2},
-            {id:'schedule',label:'公历会期（每行一段，固定月日或浮动星期）',value:schedule,multiline:true,rows:2,placeholder:'例：5月第3个星期五 至 5月第3个星期日'}] : []),
+            {id:'schedule',label:spec?'会期（每行一段）':'公历会期（每行一段，固定月日或浮动星期）',value:schedule,multiline:true,rows:2,placeholder:'例：5月第3个星期五 至 5月第3个星期日'}] : []),
           {id:'leadDays',label:'节前预热天数（0～14）',type:'number',value:String(cal?.leadDays ?? fragment.eventPreview?.planning?.leadDays ?? 0),advanced:!isEvent},
           ...(!fixedRegion ? [{id:'regionId',label:isWeather?'适用气候圈':'适用地域',value:fragment.regionId,options:materialRegionOptions(library()),advanced:!isWeather}] : []),
-          { id: 'months', label: '适用月份', pillToggle:'months', value:(c.months||[]).join('、') },
-          { id: 'monthParts', label:'上中下旬',multiple:true,options:monthPartOptions,value:(c.monthParts||[]).map(String) },
+          { id: 'months', label: '适用月份', ...(spec?.months?.length ? {multiple:true,options:spec.months.map((m,i)=>({value:String(i+1),label:m.name})),value:(c.months||[]).map(String)} : {pillToggle:'months',value:(c.months||[]).join('、')}) },
+          { id: 'monthParts', label:'上中下旬',multiple:true,options:spec?.weekMode==='ten_day_xun' ? ['上旬','中旬','下旬'].map((label,i)=>({label,value:String(i)})) : monthPartOptions,value:(c.monthParts||[]).map(String) },
           { id: 'startDate', label:'起始月日',value:c.startDate || '',placeholder:'12-20',half:true },
           { id: 'endDate', label:'结束月日',value:c.endDate || '',placeholder:'01-10',half:true },
-          { id: 'weekdays', label:'适用星期',pillToggle:'weekdays',value:(c.weekdays||[]).join(',') },
+          { id: 'weekdays', label:'适用星期',...weekdayField(c.weekdays) },
           { id:'timePreset',label:'时刻快捷填写',value:materialTimePreset(c.startTime,c.endTime),options:timePresetOptions,transient:true },
           { id:'startTime',label:'开始时刻',type:'time',value:c.startTime,half:true },{id:'endTime',label:'结束时刻',type:'time',value:c.endTime,half:true},
           ...(isWeather ? [{id:'solarFrom',label:'当地日照时段起',value:solar?.from || '',options:solarPeriods,half:true},
             {id:'solarTo',label:'当地日照时段止',value:solar?.to || '',options:solarPeriods,half:true}]:[]),
-          { id:'weatherTypes',label:'适用天气',multiple:true,options:weatherOptions,value:c.weatherTypes || [] },
+          { id:'weatherTypes',label:'适用天气',multiple:true,options:weatherFor(spec),value:c.weatherTypes || [] },
           ...(isEvent ? [{id:'planningNote',label:'会期参考说明',value:fragment.eventPreview?.planning?.note || '',advanced:true},
-            {id:'planningWeekdays',label:'会期参考适用星期',pillToggle:'weekdays',value:(fragment.eventPreview?.planning?.weekdays || []).join(','),advanced:true},
+            {id:'planningWeekdays',label:'会期参考适用星期',...weekdayField(fragment.eventPreview?.planning?.weekdays),advanced:true},
             {id:'timingNote',label:'举办时间说明',value:fragment.eventPreview?.timingNote || '',advanced:true}] : []),
         ].map(field=>Object.hasOwn(draftValues,field.id) ? {...field,value:draftValues[field.id]} : field),
         choices:[...(canRestore?[{id:'restore',label:'恢复默认条件'}]:[]),cancel,...(fixedRegion && fragment.regionId!==MATERIAL_ANY_REGION_ID ? [{id:'unrestricted',label:'打开不限地域正文'}]:[]),saveChoice],
@@ -568,20 +581,20 @@ export function createMaterialEditor(ui) {
       try {
         const next={...fragment,title:v.title.trim(),headingMode:v.headingMode,displayTitle:v.displayTitle.trim(),
           regionId:fixedRegion ? fragment.regionId : v.regionId,
-          conditions:{...c,months:v.months.split(/[,，、\s]+/).filter(Boolean).map(Number),monthParts:v.monthParts.map(Number),weekdays:normalizeWeekdays(v.weekdays),
+          conditions:{...c,months:(Array.isArray(v.months)?v.months:v.months.split(/[,，、\s]+/)).filter(Boolean).map(Number),monthParts:v.monthParts.map(Number),weekdays:customWeek && !calendarWeekChoices(spec).length ? c.weekdays || [] : normalizeWeekdays(v.weekdays,spec),
             startDate:v.startDate.trim(),endDate:v.endDate.trim(),startTime:v.startTime,endTime:v.endTime,weatherTypes:v.weatherTypes}};
         if(!next.title) throw new Error('请填写后台管理名称');
-        validateConditions(next.conditions);
+        validateConditions(next.conditions,spec);
         let calendar;
         if(isEvent) {
-          calendar=materialSchedule(v,cal);
+          calendar=materialSchedule(v,cal,spec);
           const placeNames=linesOf(v.placeNames);
           const preview={...fragment.eventPreview,placeNames};
           if(preview.venueScopes && v.placeNames!==(fragment.eventPreview.placeNames||[]).join('\n')) {
             const names=new Set(placeNames);
             preview.venueScopes=preview.venueScopes.map(rule=>({...rule,anchors:rule.anchors.filter(name=>names.has(name)),names:rule.names.filter(name=>names.has(name))})).filter(rule=>rule.anchors.length || rule.names.length);
           }
-          const planningWeekdays=normalizeWeekdays(v.planningWeekdays);
+          const planningWeekdays=customWeek && !calendarWeekChoices(spec).length ? preview.planning?.weekdays || [] : normalizeWeekdays(v.planningWeekdays,spec);
           if(preview.planning || v.planningNote.trim() || planningWeekdays.length) preview.planning={...preview.planning,leadDays:Number(v.leadDays),note:v.planningNote.trim(),weekdays:planningWeekdays};
           if(v.timingNote.trim()) preview.timingNote=v.timingNote.trim(); else delete preview.timingNote;
           if(placeNames.length || preview.planning || preview.timingNote || fragment.eventPreview) next.eventPreview=preview;

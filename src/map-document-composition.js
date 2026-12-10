@@ -1,5 +1,6 @@
 import { orderPlaceExclusiveEntries } from './place-exclusive-entries.js';
 import { validatePlaceReferences } from './content-file.js';
+import {calendarWorkKey} from './world-calendar.js';
 import { boardContainerTypeError } from './board-region-containers.js';
 import { normalizeSurfacePlaceEntity, registeredAliasesOf, searchableFullPlaceNames } from './place-surface-names.js';
 import { isOfficialPlaceNumber, isWorkPlaceId, legacyOfficialExclusiveId } from './place-numbers.js';
@@ -167,7 +168,8 @@ function collectFictionalStages(places, works, mapFile, owners, geography) {
     stages.set(key,stage);
     stageFor.set(file,stage);
   }
-  if (!stages.size && !freeCalendarFiles.size) return [];
+  const calendarScope = files.some(f=>f.worldCalendar) || places.some(row=>row.realmOverride);
+  if (!stages.size && !freeCalendarFiles.size && !calendarScope) return [];
   if (mapFile) {
     const activeMap = files.find(file => keyOf(file) === keyOf(mapFile));
     if (freeCalendarFiles.has(activeMap)) freeCalendarFiles.add(mapFile);
@@ -175,6 +177,7 @@ function collectFictionalStages(places, works, mapFile, owners, geography) {
   }
   for (const row of places) {
     const source = owners.get(row.id)?.work || (geography.has(row.id) && mapFile);
+    if (calendarScope && source) row.sourceCalendarWorkKey = calendarWorkKey(source);
     if (freeCalendarFiles.has(source)) row.sourceCalendarBase = 'free';
     const stage = stageFor.get(source);
     if (stage) {

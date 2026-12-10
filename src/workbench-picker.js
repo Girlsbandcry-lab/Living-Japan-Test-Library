@@ -71,8 +71,9 @@ function spatialFields(fragment, categories, regions, {draft = false, layer} = {
   const fields = {categoryPath:categoryPath.map(workbenchSpatialDescriptor),metadata:workbenchFragmentMetadata(fragment)};
   if (categoryPath.length) fields.categoryId = fragment.categoryId;
   if (fragment.regionId) fields.regionId = fragment.regionId;
-  if (regionPath.length) fields.regionPath = regionPath.map(({id,name,parentId,prefectureCodes}) =>
-    ({id,name,...(parentId && {parentId}),...(prefectureCodes && {prefectureCodes:[...prefectureCodes]})}));
+  if (regionPath.length) fields.regionPath = regionPath.map(({id,name,parentId,prefectureCodes,realmOverride}) =>
+    ({id,name,...(parentId && {parentId}),...(prefectureCodes && {prefectureCodes:[...prefectureCodes]}),
+      ...(realmOverride && {realmOverride:structuredClone(realmOverride)})}));
   if (!draft || fragment.conditions !== undefined) fields.conditions = structuredClone(fragment.conditions || {});
   if (!draft || fragment.ownBody !== undefined) fields.ownBody = fragment.ownBody === true;
   return fields;

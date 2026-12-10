@@ -12,6 +12,7 @@ import {
 } from './companion-worldbook.js';
 import { createCharacterBookOnboarding } from './character-book-onboarding.js';
 import { activateWorkCalendar, workCalendarState } from './work-calendar.js';
+import {boardCalendarContext} from './world-calendar.js';
 import { semanticWorkDirectory } from './pre-send-world-trees.js';
 import { showCharacterBookWizard } from '../ui/character-book-wizard.js';
 import { createFloatingEntry } from './floating-entry.js';
@@ -126,6 +127,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   }
   const publicBaseline = await loadBaseline(baseUrl, { fetcher:baselineFetcher, lazyTexts: true, metroNames, board, resolveWorkFile, readAuthorBody });
   const baseline = {...publicBaseline};
+  baseline.data.worldCalendarContext = boardCalendarContext(board || {},composed?.places);
   if (board?.bundledFavoriteIds?.length) {
     const settings = baseline.data.defaultSettings;
     settings.builtinFavoritePlaceIds = [...new Set([...(settings.builtinFavoritePlaceIds || []), ...board.bundledFavoriteIds])];

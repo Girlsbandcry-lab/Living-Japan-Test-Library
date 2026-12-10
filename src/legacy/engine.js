@@ -7,8 +7,12 @@ import { hasSharedSubApiPool, normalizeSubApiBindings, SUB_API_FUNCTION_SLOTS } 
 import { normalizeSubApiConfig, normalizeSubApiPresets } from '../sub-api-config.js';
 import { createSmartTextScanner, foldSmartKey } from '../smart-name-folding.js';
 import { createEventVenueIndex, matchSceneEventVenues } from '../event-venues.js';
-import { readStoryClock, nextCalendarDay } from '../story-time-nodes.js';
-import { dateCandidates, latestExplicitYear, weekdayCandidates } from '../story-calendar-tokens.js';
+import { readStoryClock, structuredClock } from '../story-time-nodes.js';
+import { createRealmSceneReader, olderRealmCards, realmDateCandidates } from '../story-realm-scene.js';
+import { hasWorldCalendar, realmMaterialVisible } from '../world-calendar.js';
+import { calendarShift, calendarMonthDays, calendarMonthPart, calendarWeekday } from '../material-calendar-axis.js';
+import { daylightCalendarDate, fixedDaylightPhase } from '../realm-daylight.js';
+import { dateCandidates, latestExplicitYear, weekdayCandidates, structuredWeather } from '../story-calendar-tokens.js';
 import { storyDatesIn, storyTimeNodes } from '../story-time-nodes.js';
 import { trafficChannelText, inputChannelPlaceText } from '../traffic-comment.js';
 import { maskSceneActivity, maskTimeLocChapters, placeScanText, structuredSceneFields } from '../structured-scene-fields.js';
@@ -57,6 +61,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       }
     }
   }
+  const resolveRealmScene = createRealmSceneReader(DATA);
   var TEXT_CONVERTER = TEXT_SCRIPT.createConverter(DATA.textConversion || {});
   var LOCATION_BROWSER_MODEL = createLocationBrowserModel(DATA);
   var OWNER_KEY = '__livingJapanOwner__';
@@ -282,20 +287,24 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     return dateCandidates(text, includeRelative, structuredTime).at(-1) || null;
   }
 
-  function dateStateFromCandidate(selected, inheritedYear) {
+  function dateStateFromCandidate(selected, inheritedYear, spec) {
     if (!selected || selected.relative) return null;
     var year = selected.year ?? inheritedYear ?? null;
     var month = selected.month;
     var day = selected.day;
-    if (!validCalendarDate({year,month,day})) return null;
+    if (spec && selected.precision === 'season') return {...selected,year};
+    if (spec ? !calendarMonthDays(year,month,spec) || day != null && (day < 1 || day > calendarMonthDays(year,month,spec))
+      : !validCalendarDate({year,month,day})) return null;
     var monthPart = null;
     if (day !== null) monthPart = day <= 10 ? 0 : (day <= 20 ? 1 : 2);
     else if (/^(初|上旬)$/.test(selected.partText)) monthPart = 0;
     else if (/^(中|中旬)$/.test(selected.partText)) monthPart = 1;
     else if (/^(末|下旬)$/.test(selected.partText)) monthPart = 2;
-    var weekday = day === null ? null : calendarUTCDate(year, month, day)?.getUTCDay() ?? null;
+    if (spec?.weekMode === 'ten_day_xun' && day != null) monthPart = calendarMonthPart({year,month,day},spec);
+    if (selected.monthPart != null && (day == null || selected.foldedLeap)) monthPart = selected.monthPart;
+    var weekday = day == null ? null : spec ? calendarWeekday({year,month,day},spec) : calendarUTCDate(year, month, day)?.getUTCDay() ?? null;
     return {
-      year, month, day, monthPart,
+      year, month, day, monthPart, ...(selected.season ? {season:selected.season} : {}),
       ...(weekday !== null ? { weekday, weekdays: [weekday], weekdayDerived: true } : {}),
       precision: day !== null ? 'day' : monthPart !== null ? 'month_part' : 'month',
       raw: selected.raw.trim(),
@@ -529,13 +538,14 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   function resolveLocationTimeFocusState(state) {
     if (!state || !state.date || state.date.day === null || state.date.day === undefined ||
       !Number.isInteger(Number(state.date.day)) || !state.clockEndpoint) return null;
-    var segment = findCalendarSegment(state.date);
-    if (!segment || !segment.anchors) return null;
-    var periods = localDayPeriods(segment.anchors);
+    var segment = findCalendarSegment(daylightCalendarDate(state.date,state.calendarSpec,state.daylightProfile));
+    const fixedPhase = fixedDaylightPhase(state.daylightProfile);
+    if (!fixedPhase && !segment?.anchors) return null;
+    var periods = localDayPeriods(segment?.anchors);
     var endpointMinutes = Number(state.clockEndpoint.minutes);
-    if (!periods || !Number.isFinite(endpointMinutes)) return null;
+    if (!fixedPhase && !periods || !Number.isFinite(endpointMinutes)) return null;
     var phases = ['predawn','dawn','morning','midday','afternoon','pre_sunset','twilight','early_night','late_night'];
-    var phase = phases.find(key => endpointMinutes < periods[key][1]) || 'late_night';
+    var phase = fixedPhase || phases.find(key => endpointMinutes < periods[key][1]) || 'late_night';
     var activePhases = phase === 'predawn' ? ['predawn','late_night'] : [phase];
     var year = state.date.year !== null && state.date.year !== undefined && Number.isInteger(Number(state.date.year))
       ? Number(state.date.year) : null;
@@ -543,12 +553,12 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       ? state.weekday.exact
       : state.date && Number.isInteger(state.date.weekday)
         ? state.date.weekday
-        : calendarUTCDate(year, Number(state.date.month), Number(state.date.day))?.getUTCDay() ?? null;
+        : calendarWeekday(state.date,state.calendarSpec);
     var weekdays = state.weekday && Array.isArray(state.weekday.weekdays) && state.weekday.weekdays.length
       ? state.weekday.weekdays.slice()
       : (weekday !== null ? [weekday] : null);
     return {
-      calendarSegmentId: segment.id,
+      calendarSegmentId: segment?.id ?? null,
       endpointMinutes: endpointMinutes,
       phase: phase,
       activePhases: activePhases,
@@ -651,7 +661,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       return segment && segment.calendarBodies ? String(segment.calendarBodies[activation.calendarBodyKey] || '') : '';
     }
     if (activation.kind === 'calendar_and_clock_variant') {
-      const segment = findCalendarSegment(state && state.date);
+      const segment = findCalendarSegment(daylightCalendarDate(state?.date,state?.calendarSpec,state?.daylightProfile));
       if (!segment || !Array.isArray(segment.daylightRanges)) return '';
       var range = segment.daylightRanges.find(function (item) { return item.packageId === packageItem.id; });
       return range ? String(range.body || '') : '';
@@ -757,7 +767,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var activation = packageItem.activation || {};
     let slotKey=null, calendarSegmentId=null, slotMeta=null, builtinBody;
     if (activation.kind === 'calendar_variant' || activation.kind === 'calendar_and_clock_variant') {
-      const segment = findCalendarSegment(state && state.date);
+      const date = activation.kind === 'calendar_and_clock_variant' ? daylightCalendarDate(state?.date,state?.calendarSpec,state?.daylightProfile) : state?.date;
+      const segment = findCalendarSegment(date);
       const variant = segment && calendarVariantForSegment(packageItem, segment);
       if (variant) {
         slotKey=variant.slotKey; calendarSegmentId=variant.calendarSegmentId;
@@ -864,7 +875,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
 
   function calendarAndTimeMatches(state, activation) {
     if (!state || !state.date || !state.clockEndpoint || !Array.isArray(activation.windows)) return false;
-    var segment = findCalendarSegment(state.date);
+    var segment = findCalendarSegment(daylightCalendarDate(state.date,state.calendarSpec,state.daylightProfile));
     return activation.windows.some(function (window) {
       if (!dateWindowMatches(state.date, window.dateWindow || window)) return false;
       var start = Number(window.startMinute);
@@ -922,12 +933,14 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       };
     }
     if (activation && activation.kind === 'calendar_and_clock_variant') {
-      var segment = findCalendarSegment(state.date);
+      var segment = findCalendarSegment(daylightCalendarDate(state.date,state.calendarSpec,state.daylightProfile));
       var daylightRange = segment && Array.isArray(segment.daylightRanges) ? segment.daylightRanges.find(function (item) { return item.packageId === packageItem.id; }) : null;
       var rangeStart = daylightRange ? clockStringToMinutes(daylightRange.start) : null;
       var rangeEndRaw = daylightRange ? clockStringToMinutes(daylightRange.end) : null;
       var rangeEnd = rangeEndRaw === null ? null : rangeEndRaw + 1;
-      var daylightMatched = Boolean(state.clockEndpoint && rangeStart !== null && rangeEnd !== null && minuteWindowMatches(state.clockEndpoint.minutes, rangeStart, rangeEnd));
+      const fixedPhase = fixedDaylightPhase(state.daylightProfile);
+      const lightMinutes = fixedPhase === 'midday' ? 720 : fixedPhase ? 0 : state.clockEndpoint?.minutes;
+      var daylightMatched = Boolean(Number.isFinite(lightMinutes) && state.date && state.clockEndpoint && rangeStart !== null && rangeEnd !== null && minuteWindowMatches(lightMinutes, rangeStart, rangeEnd));
       return {
         matched: daylightMatched,
         reason: daylightMatched ? 'derived_daylight_range' : null,
@@ -1096,6 +1109,18 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       const location = fields.findLast(field => field.kind === 'location' || field.kind === 'destination');
       entry.locationBoundary = location?.value ?? null;
     }
+    if (inheritTime && entries.length && hasWorldCalendar(DATA)) {
+      entries[0][olderRealmCards] = function* () {
+        let olderIndex = historyIndex;
+        for (let i = entries.at(-1).messageIndex - 1; i >= 0; i--) {
+          const floor = normalizeMessage(messages[i]);
+          if (floor?.role !== 'assistant') continue;
+          ++olderIndex;
+          const card = selectChannelText(floor.text,layer,false,settings,false);
+          if (card.hasPriorityTags) yield {...card,source:'assistant_history',historyIndex:olderIndex,messageIndex:i};
+        }
+      };
+    }
     return entries;
   }
 
@@ -1107,10 +1132,10 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   }
 
   // Structured dates own the scene. A dated aside cannot supply missing weekday, time or weather.
-  function maskOtherDatedProse(text, fields, date) {
+  function maskOtherDatedProse(text, fields, date, realm) {
     function prose(chunk) {
       return chunk.replace(/[^\\n\\r。！？!?]+/gu, sentence =>
-        dateCandidates(sentence).some(mark => differentCalendarDays(mark,date)) ? ' '.repeat(sentence.length) : sentence);
+        realmDateCandidates(sentence,realm).some(mark => differentCalendarDays(mark,date)) ? ' '.repeat(sentence.length) : sentence);
     }
     let result = '', end = 0;
     for (const field of fields) {
@@ -1120,14 +1145,16 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     return result + prose(text.slice(end));
   }
 
-  function storyDayFloors(entries) {
+  function storyDayFloors(entries, realm) {
+    const legacyFree = (realm?.calendarBase ?? DATA.workCalendarBase) === 'free' && !realm?.calendarSpec?.months?.length;
     const floors = [];
     let date = null, dateEntry = null, year = null, dayGroup = 0, stageTimeLabel = '';
+    let frozenClock = false, frozenDate = false;
     for (let i = entries.length - 1; i >= 0; --i) {
-      const entry = entries[i], text = DATA.workCalendarBase === 'free' ? String(entry.text || '') : normalizeText(entry.text);
+      const entry = entries[i], text = legacyFree || realm?.calendarSpec ? String(entry.text || '') : normalizeText(entry.text);
       const fields = structuredSceneFields(text);
       const timeFields = fields.filter(field => field.kind === 'time');
-      if (DATA.workCalendarBase === 'free') {
+      if (legacyFree) {
         const declared = timeFields.at(-1)?.value.trim();
         if (declared && declared !== stageTimeLabel) {
           stageTimeLabel = declared;
@@ -1136,9 +1163,13 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         floors.push({entry,text,fields,timeFields,start:0,dayGroup,stageTimeLabel});
         continue;
       }
-      const preferredMarks = timeFields.flatMap(field => dateCandidates(field.value, true, true).map(mark =>
+      const floorRealm = entry.floorRealm || realm;
+      const stasis = !entry.realmDateAnchor && floorRealm?.timeStasis;
+      if (!stasis) { frozenClock = false; frozenDate = false; }
+      const clockAlreadyFrozen = stasis && frozenClock;
+      const preferredMarks = timeFields.flatMap(field => realmDateCandidates(field.value,floorRealm,!stasis,true).map(mark =>
         ({...mark, index:mark.index + field.valueStart, end:mark.end + field.valueStart})));
-      const marks = preferredMarks.length ? preferredMarks : dateCandidates(text, true);
+      const marks = frozenDate ? [] : preferredMarks.length ? preferredMarks : realmDateCandidates(text,floorRealm,!stasis);
       let start = 0;
       for (const [j, mark] of marks.entries()) {
         const previousGroup = dayGroup;
@@ -1146,15 +1177,13 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         if (mark.relative) {
           ++dayGroup;
           if (date?.day != null) {
-            const calendar = calendarUTCDate(date.year ?? 2000, date.month, date.day);
-            calendar.setUTCDate(calendar.getUTCDate() + 1);
-            next = dateStateFromCandidate({...mark, relative:false, year:date.year == null ? null : calendar.getUTCFullYear(),
-              month:calendar.getUTCMonth()+1, day:calendar.getUTCDate()}, null);
+            const shifted = calendarShift(date,1,realm?.calendarSpec);
+            if (shifted) next = dateStateFromCandidate({...mark,...shifted,relative:false},null,realm?.calendarSpec);
           }
         } else {
           const prefix = preferredMarks.length ? timeFields.filter(f => f.valueStart < mark.end).map(f => text.slice(f.valueStart,Math.min(mark.end,f.end))).join('\n') : text.slice(0,mark.end);
           const semanticDate = j === marks.length - 1 && preferredMarks.length && Object.hasOwn(entry.ljPreSendScene || {},'dateYear');
-          next = dateStateFromCandidate(mark, semanticDate ? entry.ljPreSendScene.dateYear : (latestExplicitYear(prefix) ?? year));
+          next = dateStateFromCandidate(mark, semanticDate ? entry.ljPreSendScene.dateYear : (latestExplicitYear(prefix) ?? year),realm?.calendarSpec);
           if (!next) continue;
           if (differentCalendarDays(date,next)) ++dayGroup;
         }
@@ -1166,15 +1195,26 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         if (date?.year != null) year = date.year;
       }
       if (!marks.length) year = latestExplicitYear(timeFields.map(f=>f.value).join('\n') || text) ?? year;
-      floors.push({entry,text,fields,timeFields,start,dayGroup,date,dateEntry,hasStructuredDate:preferredMarks.length > 0});
+      if (stasis) {
+        frozenDate ||= Boolean(date?.day);
+        if (!frozenClock) {
+          const clockText = timeFields.map(f=>f.value).join('\n') || text;
+          frozenClock = Boolean((floorRealm.calendarSpec && structuredClock(clockText,floorRealm.calendarSpec)) || parseTimeRangeState(clockText));
+        }
+      }
+      floors.push({entry,text,fields,timeFields,start,dayGroup,date,dateEntry,clockAlreadyFrozen,hasStructuredDate:preferredMarks.length > 0});
     }
     return floors.reverse();
   }
 
-  function resolveTimeStateDetailed(entries) {
-    const floors = storyDayFloors(entries);
+  function resolveTimeStateDetailed(entries, realm) {
+    if (realm === undefined && hasWorldCalendar(DATA)) ({entries,realm} = resolveRealmScene(entries));
+    const floors = storyDayFloors(entries,realm);
+    const spec = realm?.calendarSpec;
+    const readWeather = spec ? (text,declared) => structuredWeather(text,spec) || parseWeatherState(text,declared) : parseWeatherState;
     const latest = floors[0];
     const state = {date:latest?.date ?? null, weekday:null, timeRange:null, clockEndpoint:null, weather:null};
+    if (realm) Object.assign(state,{realmId:realm.realmId,calendarBase:realm.calendarBase,calendarSpec:spec,daylightProfile:realm.daylightProfile,timeStasis:realm.timeStasis});
     if (latest?.stageTimeLabel) state.stageTimeLabel = latest.stageTimeLabel;
     const sources = {};
     if (state.date) sources.date = latest.dateEntry;
@@ -1183,7 +1223,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     for (const floor of floors) {
       if (floor.dayGroup !== latest.dayGroup) break;
       const {entry,text,start,timeFields,fields} = floor;
-      const fallback = floor.hasStructuredDate ? maskOtherDatedProse(text,fields,floor.date) : text;
+      if (entry.realmDateAnchor) continue;
+      const fallback = floor.hasStructuredDate ? maskOtherDatedProse(text,fields,floor.date,realm) : text;
       const current = fallback.slice(start);
       function readField(list, parse) {
         for (let i = list.length - 1; i >= 0; --i) {
@@ -1195,14 +1236,14 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         return null;
       }
       function clockAt(input, offset) {
-        const clock = parseTimeRangeState(input);
+        const clock = (spec && structuredClock(input,spec)) || parseTimeRangeState(input);
         if (!clock) return null;
         const endStart = clock.endPointIndex ?? clock.index;
         if (offset + endStart < start) return null;
         return {...clock, index:offset + clock.index, end:offset + clock.end,
           ...(clock.endPointIndex != null ? {endPointIndex:offset + clock.endPointIndex} : {})};
       }
-      if (!state.timeRange) {
+      if (!state.timeRange && !floor.clockAlreadyFrozen) {
         let clock = null;
         for (let i = timeFields.length - 1; i >= 0 && !clock; --i) {
           const field = timeFields[i];
@@ -1215,7 +1256,12 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
           sources.timeRange = sources.clockEndpoint = entry;
         }
       }
-      if (!state.weekday && (!latest.dateEntry || floor.dateEntry)) {
+      if (spec?.weekMode === 'custom_cycle' && !state.weekday) {
+        const source = timeFields.map(field => field.value).join('\n') || current;
+        const named = spec.weekNames?.findIndex(name => source.includes(name)) ?? -1;
+        if (named >= 0) { state.weekday = {exact:named,weekdays:[named],label:spec.weekNames[named]}; sources.weekday = entry; }
+      }
+      if ((!spec || spec.weekMode === 'seven_day') && !state.weekday && (!latest.dateEntry || floor.dateEntry)) {
         state.weekday = readField(timeFields,parseWeekdayState) || parseWeekdayState(current);
         if (state.weekday) sources.weekday = entry;
       }
@@ -1229,14 +1275,14 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         const candidates = (inScene ? sceneFields : dayFields).filter(f => f.kind === 'weather');
         const declaration = candidates.findLast(f => f.end > Math.max(start, f.valueStart));
         if (declaration) {
-          state.weather = readField([declaration], value => parseWeatherState(value, true));
-          if (!state.weather && entry.source === 'current_user' && !inScene) state.weather = parseWeatherState(current);
+          state.weather = readField([declaration], value => readWeather(value, true));
+          if (!state.weather && entry.source === 'current_user' && !inScene) state.weather = readWeather(current);
           sources.weather = entry;
         } else if (!candidates.length) {
-          state.weather = readField(inScene ? sceneFields.filter(f => f.kind === 'time') : timeFields,parseWeatherState);
+          state.weather = readField(inScene ? sceneFields.filter(f => f.kind === 'time') : timeFields,readWeather);
           if (state.weather) sources.weather = entry;
           else if (!inScene && !proseWeather) {
-            const weather = parseWeatherState(current);
+            const weather = readWeather(current);
             if (weather && entry.source === 'current_user') {
               state.weather = weather;
               sources.weather = entry;
@@ -1251,22 +1297,21 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       state.weather = proseWeather.weather;
       sources.weather = proseWeather.entry;
     }
-    if (state.clockEndpoint?.dayOffset === 1) {
+    if (state.clockEndpoint?.dayOffset === 1 && !(sources.timeRange?.floorRealm || realm)?.timeStasis) {
       const sameDateFloor = state.date?.day != null && sources.timeRange === latest.dateEntry;
       if (sameDateFloor) {
-        const date = state.date, next = nextCalendarDay(date.year,date.month,date.day);
-        if (next) state.date = dateStateFromCandidate({...date, year:date.year == null ? null : next.getUTCFullYear(),
-          month:next.getUTCMonth()+1, day:next.getUTCDate()}, null);
+        const date = state.date, next = calendarShift(date,1,spec);
+        if (next) state.date = dateStateFromCandidate({...date,...next},null,spec);
       }
       if (sources.weekday === sources.timeRange && Number.isInteger(state.weekday?.exact) && (sameDateFloor || state.date?.year == null)) {
-        const civilWeekday = (state.weekday.exact+1)%7;
-        state.weekday = {...state.weekday, exact:civilWeekday, weekdays:[civilWeekday], label:WEEKDAY_NAMES_ZH[civilWeekday]};
+        const civilWeekday = (state.weekday.exact+1)%(spec?.weekMode === 'custom_cycle' ? spec.weekNames.length : 7);
+        state.weekday = {...state.weekday, exact:civilWeekday, weekdays:[civilWeekday], label:spec?.weekNames?.[civilWeekday] || WEEKDAY_NAMES_ZH[civilWeekday]};
       }
     }
     state.scannedWeekday = state.weekday;
-    if (Number.isInteger(state.date?.weekday)) {
+    if (Number.isInteger(state.date?.weekday) && !(spec && state.weekday)) {
       const weekday = state.date.weekday;
-      state.weekday = {exact:weekday, weekdays:[weekday], label:WEEKDAY_NAMES_ZH[weekday], derivedFromDate:true, raw:state.date.raw};
+      state.weekday = {exact:weekday, weekdays:[weekday], label:spec?.weekNames?.[weekday] || WEEKDAY_NAMES_ZH[weekday], derivedFromDate:true, raw:state.date.raw};
       sources.weekday = latest.dateEntry;
     }
     state.effectiveWeekday = state.weekday?.exact ?? null;
@@ -1280,8 +1325,9 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     return {state, sources, dayEntries, inspected:entries.slice()};
   }
 
-  function plannedStoryTime(entries) {
-    if (DATA.workCalendarBase === 'free') return null;
+  function plannedStoryTime(entries,realm) {
+    if (realm === undefined && hasWorldCalendar(DATA)) ({entries,realm} = resolveRealmScene(entries));
+    if (realm?.calendarSpec || realm?.timeStasis || (realm?.calendarBase ?? DATA.workCalendarBase) === 'free') return null;
     const current = entries[0];
     if (current?.source !== 'current_user') return null;
     const marks = storyDatesIn(current.text);
@@ -1295,7 +1341,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       if (/(?:->|—>|→)\s*$/u.test(between) ||
           (/[～~至到]\s*$/u.test(between) && parseTimeRangeState(between))) return null;
     }
-    const anchor = resolveTimeStateDetailed(entries.slice(1));
+    const anchor = resolveTimeStateDetailed(entries.slice(1),realm);
     const decision = current.ljPreSendScene;
     if (decision?.weather) {
       anchor.state.weather = parseWeatherState(decision.weather,true);
@@ -3314,7 +3360,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   }
 
   let eventNamesWithDates;
-  function eventCalendarState(timeResult, entries) {
+  function eventCalendarState(timeResult, entries, realm) {
     // A calendar word in an event name belongs to its title, even when it ends the latest message.
     if (!eventNamesWithDates) {
       const names = Object.values(DATA.materialLibrary?.categories || {}).filter(c => c.layer === 'EV')
@@ -3333,7 +3379,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       changed = true;
       return {...entry, text:masked};
     });
-    const {state, sources} = changed ? resolveTimeStateDetailed(maskedEntries) : timeResult;
+    const {state, sources} = changed ? resolveTimeStateDetailed(maskedEntries,realm) : timeResult;
     const date = state.date ? {...state.date} : null;
     let weekday = state.weekday;
     if (date?.year && date.day) {
@@ -3860,6 +3906,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var settings = calendarSandbox ? rawSettings : normalizeSettings(rawSettings);
     var textOverrides = calendarSandbox ? options.textOverrides : normalizeTextOverrides(options && options.textOverrides);
     var requestTypeEarly = options && options.requestType ? options.requestType : 'normal';
+    const realmFocus = options?.focusPlace || options?.directPlaceIds?.[0] || options?.placeMatchDiagnostics?.activeAdministrativeContext;
+    let activeRealm;
     let venueIntents = options?.livingExpansion?.genericVenueIntents;
     function readVenueIntents() {
       if (!venueIntents) {
@@ -3875,14 +3923,16 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         if (earlyStoryState === undefined && needTimeForExpansion && Array.isArray(rawMessages)) {
           const tnEntries = collectNormalizedChannelEntries(rawMessages, 'TN', settings.historyDepth, requestTypeEarly, settings)
             .map(entry => ({ ...entry, text: maskTrafficDurationForTimeChannel(entry.text) }));
-          earlyStoryState = (tnEntries[0]?.source === 'current_user' && plannedStoryTime(tnEntries)?.anchor?.state) ||
-            resolveTimeStateDetailed(tnEntries).state;
+          const scene = resolveRealmScene(tnEntries,realmFocus);
+          earlyStoryState = (scene.entries[0]?.source === 'current_user' && plannedStoryTime(scene.entries,scene.realm)?.anchor?.state) ||
+            resolveTimeStateDetailed(scene.entries,scene.realm).state;
         }
         const boostedPeerCategories = options.boostedPeerCategories || boostedCategorySetFromIntents(readVenueIntents());
         return createLivingAreaExpansion(DATA, options.directPlaceIds, settings, { ...options, boostedPeerCategories, ...(earlyStoryState !== undefined ? { storyState: earlyStoryState } : {}) });
       })() : null;
     var requestPlaces = new Map((livingExpansion?.entries || []).map(entry => [entry.entity.id, entry.entity]));
     function placeAwareBlockReason(item) {
+      if (activeRealm && !item.materialFragmentId && ['TN','EV'].includes(item.layer) && !realmMaterialVisible(activeRealm,item,item)) return 'realm_mismatch';
       var placeId = item.placeId && (canonicalPlaceContext(item.placeId, DATA)?.id || item.placeId);
       return packageBlockReason(item, settings, requestPlaces.get(placeId));
     }
@@ -4005,10 +4055,12 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
           if (maskedText === entry.text) return entry;
           return Object.assign({}, entry, { text: maskedText, diagnosticText: entry.text });
         });
-        var timeResult = resolveTimeStateDetailed(timeEntries);
+        ({entries:timeEntries,realm:activeRealm} = resolveRealmScene(timeEntries,realmFocus));
+        var timeResult = resolveTimeStateDetailed(timeEntries,activeRealm);
+        if (activeRealm) diagnostics.activeRealm = activeRealm.realmId;
         if (options?.timeNodeState) timeResult = {...timeResult,state:options.timeNodeState};
         else if (timeEntries[0]?.source === 'current_user') {
-          const timeline = plannedStoryTime(timeEntries);
+          const timeline = plannedStoryTime(timeEntries,activeRealm);
           if (timeline) {
             timeNodes = timeline.nodes;
             timeNodeUserIndex = timeEntries[0].messageIndex;
@@ -4024,10 +4076,13 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         }
         state = timeResult.state;
         restoredTimeState = state;
-        if (DATA.workCalendarBase !== 'free' && hasEventVenueFragments()) eventTimeState = options?.timeNodeState || (timeNodes.length ? eventCalendarState(timeResult,timeEntries.slice(1)) : eventCalendarState(timeResult, timeEntries));
+        if (activeRealm?.calendarSpec) eventTimeState = state;
+        else if ((activeRealm?.calendarBase ?? DATA.workCalendarBase) !== 'free' && hasEventVenueFragments()) {
+          eventTimeState = options?.timeNodeState || eventCalendarState(timeResult,timeNodes.length ? timeEntries.slice(1) : timeEntries,activeRealm);
+        }
         if (selectedWeather && eventTimeState) eventTimeState.weather = state.weather;
         diagnostics.restoredStoryState = clone(state);
-        var calendarSegment = findCalendarSegment(state.date);
+        var calendarSegment = !activeRealm?.calendarSpec && findCalendarSegment(state.date);
         diagnostics.calendarSelection = calendarSegment ? {
           segmentId: calendarSegment.id, label: calendarSegment.label,
           monthOnlyFallback: state.date.precision === 'month'
@@ -4041,6 +4096,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         DATA.packages.filter(function (item) {
           return item.layer === 'TN' && item.matchMode !== 'link_only' && (!item.activation || item.activation.kind !== 'location_time_overlay');
         }).forEach(function (item) {
+          if (activeRealm && !realmMaterialVisible(activeRealm,item,item)) return;
           var evaluation = evaluateConditionRule(item, state, inspected);
           if (!evaluation.matched) return;
           var runtimeBody = resolveRuntimeBody(item, state);
@@ -4439,7 +4495,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       });
     }
     const exclusiveOwnerIds = new Set(directActivePlaceIdSet);
-    if (!calendarSandbox && DATA.workCalendarBase === 'free' && settings.preSendSemanticMode === 'off') {
+    if (!calendarSandbox && !activeRealm?.calendarSpec && (activeRealm?.calendarBase ?? DATA.workCalendarBase) === 'free' && settings.preSendSemanticMode === 'off') {
       const resident = unique.filter(item => item.placeId && !item.materialFragmentId && !item.materialAnchor &&
         directActivePlaceIdSet.has(canonicalDirectId(item.placeId)) && !hiddenOwnPackage(item));
       if (bodyPlan) return {packageIds:resident.map(item => item.id)};
@@ -4517,7 +4573,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var materialKeywordMatches = collectMaterialKeywordMatches(rawMessages, settings, requestType);
     materialKeywordMatches.push(...collectGenericVenueFallbackMatches(readVenueIntents(), settings, livingExpansion, diagnostics.placeMatch, materialKeywordMatches, recognized, recognizedDetails, restoredTimeState));
     const effectiveEventState = eventTimeState || restoredTimeState;
-    var materialResult = selectMaterialFragments({ data: DATA, settings: settings, semanticEventIds,
+    var materialResult = selectMaterialFragments({ data: DATA, settings: settings, activeRealm, semanticEventIds,
       eventStoryState: eventTimeState,
       eventVenueIds: (effectiveEventState?.date || effectiveEventState?.weekday) ? matchCurrentEventVenues(rawMessages, settings, requestType, diagnostics.placeMatch, livingExpansion?.materialContexts) : undefined,
       keywordMatches: materialKeywordMatches.map(function (match) { var { entry, ...evidence } = match; return evidence; }),
@@ -5069,5 +5125,5 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     };
   }
 
-return { supportsPlaceExclusiveEntries: true, prepareCalendarVocabulary, plannedStoryTime, packageEnabled, authorPlaceExclusiveEntriesFor, placeExclusiveEntriesFor, evaluatePlaceExclusiveEntries, data: DATA, normalizeMessage, normalizeText, normalizeTagList, extractCurrentUserSelection, extractCurrentUserText, extractTagBodiesDetailed, extractTagBodies, stripExcludedTags, maskTrafficDurationForTimeChannel, parseDateState, parseWeekdayState, parseTimeRangeState, parseTimeState, parseDaylightState, parseWeatherState, parsePlantState, parseHumidityState, findTriggerDetailed, dateWindowMatches, minuteWindowMatches, resolveLocationTimeFocusState, applyLocationTimeFocus, wrapLocationTimeFragments, stripLocationTimeFit, collectChannelEntries, resolveTimeStateDetailed, resolveTimeState, resolveNonTimeChannel, resolveCanonicalPlaceMatches, resolveCanonicalPlaceMatchDetailed, evaluateConditionRule, normalizeSettings, normalizeUIPreferences, normalizeTransitFavoritePlaces, emptyTextOverrides, normalizeTextOverrides, editableVariantsForPackage, resolveEffectiveBody, createOverrideRecord, serializeTextOverrides, parseTextOverrideImport, applyNamedPlaceInterests, getPlaceBodyRecords, getPlaceWalkingInterests, getStationAdministrativeRecord, getPlaceStationAdministrativeRecord, createLocationBrowserModel, getPlacePresentation, transitMapFavoritePlaces, assemblePrompt, outputTextForScript, requestGate, appendPlaceNameToChatInput, appendTrafficToChatInput, runEngine };
+return { supportsPlaceExclusiveEntries: true, resolveRealmScene, prepareCalendarVocabulary, plannedStoryTime, packageEnabled, authorPlaceExclusiveEntriesFor, placeExclusiveEntriesFor, evaluatePlaceExclusiveEntries, data: DATA, normalizeMessage, normalizeText, normalizeTagList, extractCurrentUserSelection, extractCurrentUserText, extractTagBodiesDetailed, extractTagBodies, stripExcludedTags, maskTrafficDurationForTimeChannel, parseDateState, parseWeekdayState, parseTimeRangeState, parseTimeState, parseDaylightState, parseWeatherState, parsePlantState, parseHumidityState, findTriggerDetailed, dateWindowMatches, minuteWindowMatches, resolveLocationTimeFocusState, applyLocationTimeFocus, wrapLocationTimeFragments, stripLocationTimeFit, collectChannelEntries, resolveTimeStateDetailed, resolveTimeState, resolveNonTimeChannel, resolveCanonicalPlaceMatches, resolveCanonicalPlaceMatchDetailed, evaluateConditionRule, normalizeSettings, normalizeUIPreferences, normalizeTransitFavoritePlaces, emptyTextOverrides, normalizeTextOverrides, editableVariantsForPackage, resolveEffectiveBody, createOverrideRecord, serializeTextOverrides, parseTextOverrideImport, applyNamedPlaceInterests, getPlaceBodyRecords, getPlaceWalkingInterests, getStationAdministrativeRecord, getPlaceStationAdministrativeRecord, createLocationBrowserModel, getPlacePresentation, transitMapFavoritePlaces, assemblePrompt, outputTextForScript, requestGate, appendPlaceNameToChatInput, appendTrafficToChatInput, runEngine };
 }

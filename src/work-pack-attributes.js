@@ -12,6 +12,7 @@ export function readPackAttributes(file = {}, board = {}) {
     || (file.packKind === 'standalone-board' && !file.baseBoardId)
     || (period ? period !== '现代' : Boolean(mapId || base));
   return {
+    ...(file.worldCalendar && {worldCalendar:structuredClone(file.worldCalendar)}),
     calendarBase:file.calendarBase ?? (independent ? 'free' : 'gregorian'),
     fictionalStageBoost:file.fictionalStageBoost ?? independent,
   };

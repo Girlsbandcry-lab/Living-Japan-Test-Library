@@ -1,7 +1,9 @@
 import { text, label, identifier, shortId, boolean, list, record, inspect } from './file-format.js';
 import { WRAPPER_IDS } from './wrapper-modes.js';
+import {calendarMonthDays,calendarWeekLength} from './material-calendar-axis.js';
 import { authorTimePeriods, validateConditions } from './material-conditions.js';
 import { spatialMaterialFormat, spatialMaterialRelease } from './spatial-material-source.js';
+import {worldCalendarSchema, realmOverrideSchema, validateCalendarDefinition,materialRegionCalendar} from './world-calendar.js';
 
 // LJ-PORTABLE-COMPONENTS-20261119: publication files describe reusable content and exact component versions.
 const base = {
@@ -16,10 +18,10 @@ const switchMap = record(Object.fromEntries(layers.map((key) => [key, boolean]))
 const key = label,
   nonnegative = { type: 'integer', minimum: 0 };
 const condition = record({
-  months: list({ type: 'integer', minimum: 1, maximum: 12 }),
+  months: list({ type: 'integer', minimum: 1 }),
   monthParts: list({ type: 'integer', minimum: 0, maximum: 2 }),
-  weekdays: list({ type: 'integer', minimum: 0, maximum: 6 }),
-  daysOfMonth: list({ type: 'integer', minimum: 1, maximum: 31 }),
+  weekdays: list({ type: 'integer', minimum: 0 }),
+  daysOfMonth: list({ type: 'integer', minimum: 1 }),
   startDate: text,
   endDate: text,
   startTime: text,
@@ -27,24 +29,24 @@ const condition = record({
   weatherTypes: list(label),
 });
 const headingMode = { enum: ['formal', 'category', 'none'] };
-export const spatialCategoryFields = {spatialKind:{enum:['folder','leaf']},expansionTag:text,defaultExpansionTag:text,
+export const spatialCategoryFields = {realmId:label,spatialKind:{enum:['folder','leaf']},expansionTag:text,defaultExpansionTag:text,
   activationKeywords:list(label),headingMode,displayTitle:text};
 const category = record(
   { id:key, name:label, parentId:key, layer:{enum:layers}, autoRegional:boolean, canonicalId:key,
     nodeRole:{enum:['place_type','material_tag','category']}, ...spatialCategoryFields },
   ['id', 'name', 'layer'],
 );
-const region = record({ id: key, name: label, parentId: key, prefectureCodes: list(label) }, ['id', 'name']);
-const calendarPoint = record({ month: {type:'integer',minimum:1,maximum:12}, day: {type:'integer',minimum:-1,maximum:31},
-  weekday:{type:'integer',minimum:0,maximum:6}, ordinal:{type:'integer',minimum:-1,maximum:5} }, ['month']);
+const region = record({ id: key, name: label, parentId: key, prefectureCodes: list(label),realmOverride:realmOverrideSchema }, ['id', 'name']);
+const calendarPoint = record({ month: {type:'integer',minimum:1}, day: {type:'integer',minimum:-1},
+  weekday:{type:'integer',minimum:0}, ordinal:{type:'integer',minimum:-1} }, ['month']);
 const paragraphNumbers = list(nonnegative);
 const eventCalendar = record({ start: calendarPoint, end: calendarPoint, event:boolean, leadDays: nonnegative, tailDays: nonnegative, dayPart: {enum:['day','night']},
   japanSolarTerm: boolean, additionalDates: list(record({start:calendarPoint,end:calendarPoint},['start','end'])),
   timeWindows: list(record({from:{enum:authorTimePeriods},to:{enum:authorTimePeriods}},['from','to'])),
   phaseParagraphs: record({before:paragraphNumbers,during:paragraphNumbers,after:paragraphNumbers}) });
 const eventPlanning = record({
-  leadDays: nonnegative, note: text, weekdays: list({ type: 'integer', minimum: 0, maximum: 6 }),
-  months: list({ type: 'integer', minimum: 1, maximum: 12 }), floatingSession: boolean,
+  leadDays: nonnegative, note: text, weekdays: list({ type: 'integer', minimum: 0 }),
+  months: list({ type: 'integer', minimum: 1 }), floatingSession: boolean,
   dates: list(record({ start: calendarPoint, end: calendarPoint }, ['start','end'])), yearCycle: list(nonnegative),
 });
 const eventPreview = record({
@@ -52,7 +54,7 @@ const eventPreview = record({
   venueScopes: list(record({ area: list(label), names: list(label), anchors: list(label) })),
 });
 const fragment = record(
-  { id: key, title: label, headingMode, displayTitle: text, categoryId: key, regionId: key, body: text, conditions: condition, calendar:eventCalendar, eventPreview,
+  { id: key, title: label, headingMode, displayTitle: text, categoryId: key, regionId: key, realmId:label, body: text, conditions: condition, calendar:eventCalendar, eventPreview,
     typeId:label, type:label, summary:text, ownBody:boolean,
     pendingCondition:boolean, sourcePath:text, dateTrigger:boolean, defaultEnabled:boolean, scopeNote:text },
   ['id', 'title', 'categoryId', 'regionId', 'body'],
@@ -129,7 +131,7 @@ export const componentSchemas = {
   'living-japan-materials': schema(
     'living-japan-materials',
     'Living Japan 词条包',
-    { categories: list(category), regions: list(region), fragments: list(fragment), bindings: list(binding) },
+    { worldCalendar:worldCalendarSchema,realmId:label,categories: list(category), regions: list(region), fragments: list(fragment), bindings: list(binding) },
     ['categories', 'fragments'],
   ),
   'living-japan-config': schema('living-japan-config', 'Living Japan 可分享配置', { settings, wrappers }, []),
@@ -163,6 +165,10 @@ export function validateComponentFile(file) {
     })};
   }
   inspect(file, componentSchemas[file.format], '$', errors);
+  if (!errors.length && file.format==='living-japan-materials') {
+    validateCalendarDefinition(file.worldCalendar,'$.worldCalendar',errors);
+    for (const [i,region] of (file.regions || []).entries()) validateCalendarDefinition(region.realmOverride?.worldCalendar,'$.regions['+i+'].realmOverride.worldCalendar',errors);
+  }
   if (errors.length) return { valid: false, errors };
   function table(name) {
     const map = new Map();
@@ -196,6 +202,7 @@ export function validateComponentFile(file) {
   if (file.format === 'living-japan-materials') {
     const categories = table('categories'),
       regions = table('regions');
+    const regionTable=Object.fromEntries(regions);
     table('fragments');
     tree('categories', categories);
     tree('regions', regions);
@@ -203,24 +210,27 @@ export function validateComponentFile(file) {
       const at = '$.fragments[' + i + ']';
       if (!categories.has(f.categoryId)) issue(at + '.categoryId', '找不到词条分类');
       if (f.regionId !== '@any' && !regions.has(f.regionId)) issue(at + '.regionId', '找不到适用地域');
+      const spec=materialRegionCalendar(file.worldCalendar,regionTable,f.regionId);
       try {
-        validateConditions(f.conditions || {});
+        validateConditions(f.conditions || {},spec);
+        if (f.eventPreview?.planning) validateConditions(f.eventPreview.planning,spec);
       } catch (e) {
         issue(at + '.conditions', e.message);
       }
       const calendar = f.calendar, c = f.conditions || {};
       if (f.dateTrigger && !(calendar?.start || c.startDate || c.months?.length || c.monthParts?.length)) issue(at+'.dateTrigger','按日期独立取用需有日期条件');
-      if (calendar) {
-        if (!calendar.start && (calendar.end || calendar.event || calendar.leadDays || calendar.tailDays || calendar.phaseParagraphs || calendar.additionalDates?.length)) issue(at+'.calendar.start','活动日期缺少起点');
-        const points=[['start',calendar.start],['end',calendar.end]];
-        for (const [index,span] of (calendar.additionalDates||[]).entries()) {
+      if (calendar || f.eventPreview?.planning?.dates?.length) {
+        if (calendar && !calendar.start && (calendar.end || calendar.event || calendar.leadDays || calendar.tailDays || calendar.phaseParagraphs || calendar.additionalDates?.length)) issue(at+'.calendar.start','活动日期缺少起点');
+        const points=[['start',calendar?.start],['end',calendar?.end]];
+        for (const [index,span] of (f.eventPreview?.planning?.dates || []).entries()) points.push(['planning.dates['+index+'].start',span.start],['planning.dates['+index+'].end',span.end]);
+        for (const [index,span] of (calendar?.additionalDates||[]).entries()) {
           points.push(['additionalDates['+index+'].start',span.start],['additionalDates['+index+'].end',span.end]);
         }
         for (const [name,point] of points) {
           if (!point) continue;
-          const last=new Date(Date.UTC(2000,point.month,0)).getUTCDate();
-          const fixed=point.day!==undefined && (point.day===-1 || point.day>=1 && point.day<=last);
-          const weekday=point.weekday!==undefined && [-1,1,2,3,4,5].includes(point.ordinal);
+          const last=calendarMonthDays(2000,point.month,spec), cycle=calendarWeekLength(spec);
+          const fixed=last && point.day!==undefined && (point.day===-1 || point.day>=1 && point.day<=last);
+          const weekday=last && point.weekday!==undefined && point.weekday < cycle && (point.ordinal===-1 || point.ordinal>=1 && point.ordinal<=(spec ? Math.ceil(last/cycle) : 5));
           if (!(fixed && point.weekday===undefined && point.ordinal===undefined || weekday && point.day===undefined)) issue(at+'.calendar.'+name,'请填写有效月日，或指定该月第几个星期几');
         }
       }

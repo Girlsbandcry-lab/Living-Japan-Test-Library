@@ -1,6 +1,6 @@
 import {esc} from './dom.js';
 import {categoryPath} from '../src/material-library.js';
-import {WEEKDAY_ORDER, WEEKDAY_SHORT_LABELS, validateConditions} from '../src/material-conditions.js';
+import {calendarWeekChoices, validateConditions} from '../src/material-conditions.js';
 
 const channelNames = {IN:'场馆与店铺', EX:'街区与户外'};
 const option = (id,name,selected) => `<option value="${esc(id)}"${selected ? ' selected' : ''}>${esc(name)}</option>`;
@@ -22,7 +22,7 @@ function choices(name, options, values = []) {
   return options.map(([value,label]) => `<label><input type="checkbox" name="${name}" value="${esc(value)}"${values.includes(value) ? ' checked' : ''}><span>${esc(label)}</span></label>`).join('');
 }
 
-function sliceEditor(slice, weatherOptions) {
+function sliceEditor(slice, weatherOptions,calendarSpec) {
   const row = document.createElement('details');
   row.dataset.sliceRow = '';
   const c = slice.conditions || {};
@@ -34,7 +34,7 @@ function sliceEditor(slice, weatherOptions) {
       <label>切片短名<input data-slice-title value="${esc(slice.title)}" placeholder="比如：平日晚间"></label>
       <div class="lj-spatial-pair"><label>开始时刻<input type="time" name="startTime" value="${esc(c.startTime)}"></label>
         <label>结束时刻<input type="time" name="endTime" value="${esc(c.endTime)}"></label></div>
-      <fieldset class="lj-spatial-checks lj-spatial-weekdays"><legend>适用星期</legend>${choices('weekdays',WEEKDAY_ORDER.map(day => [day,WEEKDAY_SHORT_LABELS[day]]),c.weekdays)}</fieldset>
+      <fieldset class="lj-spatial-checks lj-spatial-weekdays"><legend>适用星期</legend>${choices('weekdays',calendarWeekChoices(calendarSpec),c.weekdays)}</fieldset>
       <details class="lj-spatial-more"${c.weatherTypes?.length || c.months?.length || c.daysOfMonth?.length || c.monthParts?.length || c.startDate ? ' open' : ''}><summary>天气与日期条件</summary>
         <fieldset class="lj-spatial-checks"><legend>适用天气</legend>${choices('weatherTypes',weather,c.weatherTypes)}</fieldset>
         <div class="lj-spatial-pair">${listField('months','适用月份','如 6、7、8')}${listField('daysOfMonth','每月适用日','如 5、15')}</div>
@@ -60,6 +60,7 @@ function sliceEditor(slice, weatherOptions) {
     const checked = key => [...row.querySelectorAll(`[name="${key}"]:checked`)].map(input => input.value);
     // Preserve the order and absent fields of imported conditions the author left untouched.
     for (const key of ['weekdays','monthParts','weatherTypes','months','daysOfMonth']) {
+      if (key==='weekdays' && !calendarWeekChoices(calendarSpec).length) continue;
       const values = ['months','daysOfMonth'].includes(key) ? numericList(text(`[name="${key}"]`).value)
         : key === 'weatherTypes' ? checked(key) : checked(key).map(Number);
       const previous = c[key] || [];
@@ -76,13 +77,13 @@ function sliceEditor(slice, weatherOptions) {
     }
     const title = text('[data-slice-title]').value.trim();
     if (!title) throw Error('请填写切片短名。');
-    validateConditions(conditions);
+    validateConditions(conditions,calendarSpec);
     return {...slice,title,body:body.value === initialBody ? (slice.body || '') : body.value,conditions};
   }
   return {row,read};
 }
 
-export function openSpatialMaterialEditor({library,subject,weatherOptions,save,focusSlice,addSlice = false}) {
+export function openSpatialMaterialEditor({library,subject,weatherOptions,calendarSpec,save,focusSlice,addSlice = false}) {
   if (document.querySelector('[data-spatial-editor]')) return;
   if (!document.getElementById('lj-spatial-material-style')) {
     const link = document.createElement('link');
@@ -123,7 +124,7 @@ export function openSpatialMaterialEditor({library,subject,weatherOptions,save,f
   showBaseLabel();
   const readers = new WeakMap();
   function appendSlice(slice, expand) {
-    const {row,read} = sliceEditor(slice,weatherOptions);
+    const {row,read} = sliceEditor(slice,weatherOptions,calendarSpec);
     readers.set(row,read);
     list.append(row);
     row.open = Boolean(expand);

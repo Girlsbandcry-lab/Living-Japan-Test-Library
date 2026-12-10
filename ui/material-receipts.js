@@ -1,3 +1,4 @@
+import {materialCalendarFor} from '../src/material-library.js';
 import { parseMaterialLeaves } from '../src/material-leaf-import.js';
 import { fragmentConditionText } from './material-editor.js';
 import { MATERIAL_LAYER_LABELS, MATERIAL_REGIONS } from '../src/material-catalog.js';
@@ -50,6 +51,7 @@ export function materialReceiptDialog(ui) {
       ...meta.values,
       version,
       previousFragments,
+      calendarSpec:materialCalendarFor(ui.engine?.data || {},{regionId:meta.values.regionId}),
       mapId: ui.bridge.board?.mapId || ui.bridge.board?.id || 'japan',
     });
     return library.receive(publication, { incremental: true });

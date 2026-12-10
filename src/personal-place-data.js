@@ -31,7 +31,7 @@ const snapshotOf = (row, id) => ({
   ),
   adminNodes: (row.adminNodes || []).map((node) =>
     Object.fromEntries(
-      ['id', 'name', 'nameJa', 'label', 'kind', 'parentId', 'regionCode', 'aliases']
+      ['id', 'name', 'nameJa', 'label', 'kind', 'parentId', 'regionCode', 'aliases','realmOverride']
         .filter((key) => node[key] !== undefined)
         .map((key) => [key, clone(node[key])]),
     ),

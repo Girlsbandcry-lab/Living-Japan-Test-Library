@@ -185,6 +185,38 @@ export function readStoryClock(text) {
   return candidates[0] || null;
 }
 
+const branches='子丑寅卯辰巳午未申酉戌亥';
+const naturalHours=new Map([
+  [2,0,5,['凌晨','拂晓前']], [6,5,9,['黎明','破晓','清晨','晨曦','晨']], [9,9,12,['早晨','早上','上午','朝']],
+  [12,12,14,['正午','中午','白昼','昼']], [15,14,17,['午后','下午','晡']], [18,17,19,['傍晚','黄昏','暮色','暮','昏']],
+  [20,19,22,['入夜','夜晚','晚上','夜']], [23,22,24,['深夜','午夜','夜半']],
+].flatMap(([hour,start,end,words])=>words.map(word=>[word,{hour,start,end}])));
+const naturalPeriods=new RegExp([...naturalHours.keys()].sort((a,b)=>b.length-a.length).join('|'),'gu');
+
+export function structuredClock(value,spec) {
+  const text=String(value || '').normalize('NFKC'), clock=readStoryClock(text);
+  if (!spec || !['twelve_shichen','eight_natural'].includes(spec.clockMode) || clock && !clock.endPoint.period) return clock;
+  const twelve=spec.clockMode==='twelve_shichen';
+  const matches=text.matchAll(twelve ? /([子丑寅卯辰巳午未申酉戌亥])[时時]/gu : naturalPeriods);
+  const named=[];
+  for (const m of matches) {
+    if (!twelve && m[0].length===1 && /[\p{L}]/u.test(text[m.index+1] || '')) continue;
+    const natural=naturalHours.get(m[0]);
+    const hour=twelve ? (branches.indexOf(m[1])*2+23)%24 : natural.hour;
+    const minutes=hour*60, end=m.index+m[0].length;
+    const [startHour,endHour]=twelve ? [hour,hour+2] : [natural.start,natural.end];
+    const endPoint={hour,minute:0,minutes,period:m[0],precision:'period',
+      periodStart:startHour*60,periodEnd:(endHour*60-1)%1440};
+    named.push({kind:'point',start:null,endPoint,raw:m[0],index:m.index,end});
+  }
+  const last=named.at(-1), preceding=named.at(-2);
+  if (preceding && /^[\s]*(?:至|到|～|~|—|→|-)[\s]*$/u.test(text.slice(preceding.end,last.index))) {
+    return {...last,kind:'range',raw:text.slice(preceding.index,last.end),index:preceding.index,start:preceding.endPoint,
+      endPointIndex:last.index,endpointRaw:last.raw};
+  }
+  return last || clock;
+}
+
 function daypart(text, minutes) {
   if (Number.isInteger(minutes)) {
     const hour=Math.floor(minutes/60);

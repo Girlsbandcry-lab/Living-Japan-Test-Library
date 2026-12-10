@@ -3,6 +3,7 @@ import { packSha256, packBase64 } from './region-pack-resources.js';
 import { publicDiagnosticValue } from './sub-api-text.js';
 import { validateContentFile } from './content-file.js';
 import { readPackAttributes } from './work-pack-attributes.js';
+import {realmOfWork} from './world-calendar.js';
 import { validateComponentFile } from './portable-components.js';
 import { isOfficialPlaceNumber, isWorkPlaceId, isWorkExclusiveId } from './place-numbers.js';
 import { parseHumanConditionText, cleanLabelField, cleanProseBody, splitMultiValues, workbenchItemAnnotations, workbenchFragmentMetadata } from './workbench-protocol.js';
@@ -399,6 +400,7 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
     authorId: draft.authorId,
     workId: `${draft.workId}-materials`,
     title: `${draft.title} · 通用背景词条`,
+    ...(draft.worldCalendar && {worldCalendar:structuredClone(draft.worldCalendar),realmId:realmOfWork(draft)}),
     version: Number(draft.version) || 1,
     categories: [...categories.values()],
     regions: structuredClone(draft.workbenchRegions || []),

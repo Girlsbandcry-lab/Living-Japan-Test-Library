@@ -1,3 +1,4 @@
+import {materialRegionCalendar,hasWorldCalendar,realmMaterialVisible,resolveWorldCalendar} from './world-calendar.js';
 import { completePlaceNames, normalizeSurfacePlaceEntity, storedPlaceNames, surfaceActivationNames, usesSurfaceNames } from './place-surface-names.js';
 import { GENERIC_IN_FALLBACK_LIMIT, GENERIC_EX_FALLBACK_LIMIT } from './generic-venue-intents.js';
 import { isSharedMaterialId } from './material-identifiers.js';
@@ -12,7 +13,7 @@ import { LEGACY_CATEGORY_REDIRECTS } from './place-taxonomy-v3.js';
 import { canonicalPlaceContext, placeIdentityIds, personalPlaceRecord } from './place-identities.js';
 import { isPausedBoardRegion } from './board-region-containers.js';
 import { chainPlaceIdentity, chainPlaceTriggers } from './chain-place-names.js';
-import { materialCalendarPhase, eventOccurrence, eventPhaseParagraphs, cleanMaterialFragment, supersededCalendarEvents } from './material-leaf-import.js';
+import { calendarWindowState,materialCalendarPhase, eventOccurrence, eventPhaseParagraphs, cleanMaterialFragment, supersededCalendarEvents } from './material-leaf-import.js';
 
 // LJ-MATERIAL-PIPELINE-20261030: empty taxonomy, explicit place tags and regional fragments share the existing macro route.
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -128,6 +129,14 @@ export function inferClimateRegion(entity = {}, library, data = null) {
 import { evaluateConditionWindow,validateConditions } from './material-conditions.js';
 
 
+export function materialCalendarFor(data, fragment = {}, category = {}) {
+  const realm = fragment.realmId || category.realmId;
+  const declared = realm && (data.sharedMaterials?.calendarByRealm?.[realm] || data.materialLibrary?.calendarByRealm?.[realm]);
+  if (declared) return materialRegionCalendar(declared,data.materialLibrary?.regions,fragment.regionId);
+  if (fragment.builtin || fragment.officialJapanEvent || realm==='gregorian' || !hasWorldCalendar(data)) return null;
+  return resolveWorldCalendar(data,fragment.regionId).calendarSpec;
+}
+
 export function boardMaterialRegistrations(data, personal) {
   if (data.sharedMaterials) {
     const combined = normalizeMaterialLibrary(data.sharedMaterials), overrides = normalizeMaterialLibrary(personal);
@@ -181,7 +190,7 @@ export function boardMaterialRegistrations(data, personal) {
     const layer = key==='categories' ? existing?.layer : key==='fragments' ? seed.categories[existing?.categoryId]?.layer : null;
     seed[key][id] = layer==='IN' || layer==='EX' ? {...existing,...row} : row;
   }
-  Object.assign(seed.regions, data.boardFolderRegions || {});
+  for (const [id,region] of Object.entries(data.boardFolderRegions || {})) seed.regions[id] = {...seed.regions[id],...region};
   for (const place of Object.values(seed.places)) {
     const current = data.canonicalPlaceContexts?.rows?.[place.id];
     if (current && data.boardFolderRegions) place.climateRegionId = current.climateRegionId;
@@ -334,6 +343,7 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
     }
   }
   data.materialLibrary = library;
+  if (data.sharedMaterials?.calendarByRealm) library.calendarByRealm = data.sharedMaterials.calendarByRealm;
   libraryOwners.set(library, data);
   data.materialTextRecords = container[data.textOverrideKey]?.records || {};
   for (const category of Object.values(library.categories)) {
@@ -359,7 +369,7 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
   for (const fragment of Object.values(library.fragments)) {
     const category = library.categories[fragment.categoryId];
     if (!category || (fragment.regionId !== MATERIAL_ANY_REGION_ID && !library.regions[fragment.regionId]) || !fragment.title?.trim()) throw new Error('片段缺少名称、分类或适用地域');
-    validateConditions(fragment.conditions);
+    validateConditions(fragment.conditions,materialCalendarFor(data,fragment,category));
     const id = materialPackageId(fragment.id), slotKey = 'P/' + id;
     const builtinText = typeof fragment.body === 'string' ? fragment.body : '';
     const hasBuiltinText = Boolean(builtinText.trim());
@@ -541,7 +551,7 @@ function bindingsForContexts(contexts, table) {
   return byContext;
 }
 
-export function selectMaterialFragments({ data, settings, semanticEventIds, eventVenueIds, eventStoryState, recognizedPackages = [], placeContexts = [], keywordMatches = [], storyState = {}, resolveBody, blockReason, bodyPlan, phaseBodyIds, replacedEventIds }) {
+export function selectMaterialFragments({ data, settings, activeRealm, semanticEventIds, eventVenueIds, eventStoryState, recognizedPackages = [], placeContexts = [], keywordMatches = [], storyState = {}, resolveBody, blockReason, bodyPlan, phaseBodyIds, replacedEventIds }) {
   const library = data.materialLibrary;
   // LJ-MATERIAL-STATUS-20261103: permission and applicability are recorded independently of selection.
   const diagnostics = { contexts: [], keywordMatches, evaluated: [], selected: [], skipped: [], legacyClimateSkipped: [] };
@@ -625,7 +635,7 @@ export function selectMaterialFragments({ data, settings, semanticEventIds, even
         const pkg = index.packages.get(f.id);
         if (ownOnly && !f.ownBody || !materialFragmentHasContent(f,pkg,data) || blockReason(pkg) || f.pendingCondition) return false;
         if (f.regionId !== MATERIAL_ANY_REGION_ID && !regionIds.includes(f.regionId)) return false;
-        if (f.calendar && !materialCalendarPhase(f.calendar,storyState,data.calendarSegments,f.title)) return false;
+        if (f.calendar && !materialCalendarPhase(f.calendar,calendarWindowState(f.conditions,storyState),data.calendarSegments,f.title)) return false;
         return evaluateConditionWindow(f.conditions,storyState,{allowPartialDate:true}).matched;
       });
     const matchedType = !context.keywordOnly && !context.dateOnly && !context.climateOnly && !context.attachedOnly && !context.areaFallbackOnly && !context.hasAuthoredBody
@@ -656,6 +666,7 @@ export function selectMaterialFragments({ data, settings, semanticEventIds, even
     }
     for (const fragment of fragments) {
       const category = library.categories[fragment.categoryId];
+      if (activeRealm && ['TN','EV'].includes(category.layer) && !realmMaterialVisible(activeRealm,fragment,category)) continue;
       const links = (bindings?.get(fragment.categoryId) || emptyRows).filter(b => !b.ownOnly || fragment.ownBody);
       const attached = links.length > 0;
       const semanticEvent = semanticIds.has(fragment.id);
@@ -665,7 +676,8 @@ export function selectMaterialFragments({ data, settings, semanticEventIds, even
       const regionUnspecified = keyword && !keywordMatch.natureKeywords && !keywordMatch.genericFallback && !regionIds.length && fragment.regionId !== MATERIAL_ANY_REGION_ID;
       const regionMatchNote = regionUnspecified ? '未指定地域·按活动词匹配' : null;
       const localEvent = context.dateOnly && eventVenueIds?.has(fragment.id);
-      const regionMatches = localEvent || fragment.regionId === MATERIAL_ANY_REGION_ID || regionIds.includes(fragment.regionId) || regionUnspecified;
+      const regionMatches = localEvent || fragment.regionId === MATERIAL_ANY_REGION_ID || regionIds.includes(fragment.regionId) ||
+        activeRealm?.isolationRegionIds.includes(fragment.regionId) || regionUnspecified;
       const calendar = Boolean(context.dateOnly && (fragment.dateTrigger || localEvent));
       const regional = !context.dateOnly && !context.keywordOnly && !context.attachedOnly && category.layer === 'TN' && allowedTn.has(category.id) &&
         (!attached || ['nature_full', 'all', 'custom'].includes(settings.tnAutoRegional?.mode));
@@ -680,7 +692,7 @@ export function selectMaterialFragments({ data, settings, semanticEventIds, even
       const state = fragment.officialJapanEvent ? eventStoryState || storyState : storyState;
       const event = category.layer==='EV' && eventOccurrence(fragment,state || {},data.calendarSegments,{venue:eventVenueIds?.has(fragment.id),keyword:semanticEvent || keywordsByCategory.has(category.id)});
       if(event?.reason==='floating_session')continue;
-      const phase = event ? event.phase : fragment.calendar && materialCalendarPhase(fragment.calendar,state,data.calendarSegments,fragment.title);
+      const phase = event ? event.phase : fragment.calendar && materialCalendarPhase(fragment.calendar,calendarWindowState(fragment.conditions,state),data.calendarSegments,fragment.title);
       const blocker = blockReason(item) || ((attached && (context.canonical || fragment.categoryId === matchedCatId ? links.some(b => b.enabled === false) : !links.some(b => b.enabled !== false))) ? 'binding_off' : null);
       if (localEvent && !fragment.dateTrigger && phase?.stage === 'after') continue;
       const window = event ? event.window || {matched:false,reason:event.reason} : evaluateConditionWindow(fragment.conditions,state || {},{allowPartialDate:true});

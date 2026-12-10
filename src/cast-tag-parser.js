@@ -275,6 +275,10 @@ export function formatTimeWeatherMetaFromState(timeState, dayEntries = []) {
   }
   if (weatherLabel.length > 8) weatherLabel = weatherLabel.slice(0, 8);
 
+  if (timeState?.calendarSpec && d) {
+    const name = timeState.calendarSpec.months?.[d.month-1]?.name;
+    dateLabel = name ? [d.year != null && d.year+'年',name,d.day != null ? d.day+'日' : ['上旬','中旬','下旬'][d.monthPart]].filter(Boolean).join('') : d.season || '';
+  }
   if (timeState?.stageTimeLabel) dateLabel = timeState.stageTimeLabel;
   const dateWeekPart = [dateLabel, weekdayLabel].filter(Boolean).join(' ');
   const timeWeatherSummary = (timeState?.stageTimeLabel ? [dateLabel, weatherLabel] : [dateWeekPart, clockLabel, weatherLabel]).filter(Boolean).join(' · ');
@@ -354,7 +358,7 @@ export async function resolveCurrentMainScene({ chat = [], engine, settings, cat
     if (tnEntries.length) {
       const resolved = engine.resolveTimeStateDetailed(tnEntries);
       timeMeta = formatTimeWeatherMetaFromState(resolved?.state, resolved?.dayEntries || tnEntries);
-      if (resolved?.state && engine.data?.workCalendarBase !== 'free') castCivilTime = postReplyCivilTime(resolved);
+      if (resolved?.state && (resolved.state.calendarBase ?? engine.data?.workCalendarBase) !== 'free') castCivilTime = postReplyCivilTime(resolved);
     }
   } catch {}
 

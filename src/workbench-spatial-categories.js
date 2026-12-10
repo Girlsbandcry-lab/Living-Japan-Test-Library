@@ -14,7 +14,7 @@ export function workbenchMapId(draft) {
 export function workbenchSpatialDescriptor(row) {
   const category = {id:row.id,name:row.name,layer:row.layer,nodeRole:row.nodeRole === 'material_tag' ? 'material_tag' : 'place_type'};
   if (row.parentId) category.parentId = row.parentId;
-  for (const key of ['spatialKind','expansionTag','defaultExpansionTag','headingMode','displayTitle']) {
+  for (const key of ['spatialKind','expansionTag','defaultExpansionTag','headingMode','displayTitle','realmId']) {
     if (row[key] !== undefined) category[key] = row[key];
   }
   if (row.activationKeywords) category.activationKeywords = [...row.activationKeywords];

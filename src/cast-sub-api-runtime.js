@@ -22,8 +22,11 @@ export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task
 
 import { buildLocalSemanticCandidates, selectSemanticPlace } from './pre-send-local-places.js';
 import { buildSemanticWorldTrees, usesStageSemanticCalendar } from './pre-send-world-trees.js';
+import {hasWorldCalendar} from './world-calendar.js';
+import {realmDateCandidates} from './story-realm-scene.js';
+import {structuredWeather} from './story-calendar-tokens.js';
 import { cadenceFloorsOf, sliceModeOf, timeChanged } from './cast-story-period.js';
-import { calibrateSemanticClock, calibrateSemanticWeather } from './pre-send-scene-facts.js';
+import { calibrateSemanticClock, calibrateSemanticWeather, confirmedRealmDate } from './pre-send-scene-facts.js';
 import { foldSemanticTree } from './semantic-place-tree.js';
 import { semanticCastFacts } from './pre-send-cast-facts.js';
 import { readSemanticWorldSetting } from './semantic-world-setting.js';
@@ -373,7 +376,7 @@ export function createSubApiCastExtractor({
           checkTarget();
           floorSig = computeAssistantFloorSignature(targetMsg);
         }
-        const freeCalendar = worldContext.calendarMode === 'stage' || getEngine?.()?.data?.workCalendarBase === 'free';
+        const freeCalendar = worldContext.calendarMode ? worldContext.calendarMode === 'stage' : getEngine?.()?.data?.workCalendarBase === 'free';
         const activeTimeline = tracker?.timelineSelection?.() || {timelineKey,isTimelineFloor};
         const contextAt = i => {
           const row = chat[i], item = worldByMessage.get(row)?.get(currentSwipeIdOf(row));
@@ -845,12 +848,19 @@ export function createPreSendFastSemanticController({
     const hasExplicitGeoComment = comments.length > 0;
     const visibleWithoutGeo = maskGeoComments(semanticUserText).trim();
     let sceneRows;
+    let realm,realmState,realmEntries,confirmedDate;
     function backgroundRows() {
       return sceneRows ||= managedSceneChat(chat,userIdx,settings,requestType);
     }
     function view(lines = [],scene = {}) {
+      if (confirmedDate && !lines.some(line=>line.startsWith('Time：') && realmDateCandidates(line,realm,false,true).length)) {
+        const time=lines.findIndex(line=>line.startsWith('Time：'));
+        lines=[...lines];
+        if (time>=0) lines[time]='Time：'+confirmedDate+' '+lines[time].slice(5);
+        else lines.unshift('Time：'+confirmedDate);
+      }
       const mes = [...lines,...comments].join('\n');
-      const current = {role:'user',mes,ljPreSendScene:scene};
+      const current = {role:'user',mes,ljPreSendScene:realm ? {...scene,realm} : scene};
       const augmentedChat = backgroundRows().slice();
       augmentedChat[userIdx] = current;
       return {augmentedChat,...(mapPlaceId ? {mapPlaceId} : {})};
@@ -858,7 +868,20 @@ export function createPreSendFastSemanticController({
     if ((!semanticUserText.trim() && !progressionInput.trim()) || semanticUserText.trimStart().startsWith('/')) {
       return {status:'passthrough_empty',...view()};
     }
-    const freeCalendar = usesStageSemanticCalendar(engine?.data);
+    if (hasWorldCalendar(engine?.data)) {
+      const localChat=chat.slice(0,userIdx).concat({role:'user',mes:[visibleWithoutGeo,progressionInput].filter(Boolean).join('\n')});
+      const entries=engine.collectChannelEntries(localChat,'TN',settings.historyDepth ?? 4,'normal',
+        {...settings,currentUserBoundary:{},skipUserLocationInput:false});
+      const resolved=engine.resolveRealmScene(entries,mapPlaceId);
+      realm=resolved.realm;
+      realmEntries=resolved.entries;
+      if (realm?.calendarSpec || realm?.calendarBase==='gregorian') {
+        const confirmed=realmEntries.filter(entry=>entry.source!=='current_user');
+        realmState=engine.resolveTimeStateDetailed(confirmed,realm).state;
+        confirmedDate=confirmedRealmDate(realmState.date,realm);
+      }
+    }
+    const freeCalendar = usesStageSemanticCalendar(engine?.data,realm);
     if (!retry && !freeCalendar && settings.preSendSemanticTrigger !== 'always' &&
         !semanticCue(visibleWithoutGeo, {explicitPlace:hasExplicitGeoComment}) &&
         !semanticCue(progressionInput, {explicitPlace:hasExplicitGeoComment})) {
@@ -883,16 +906,17 @@ export function createPreSendFastSemanticController({
       sameSentenceCache.clear();
       cacheWorld = engine?.data?.materialLibrary;
     }
-    const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar});
+    const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar,realmEntries});
+    if (confirmedDate) floors.realmDate=confirmedDate;
     const sliceMode = sliceModeOf(settings);
     const sceneChoices = peerSceneChoices(settings);
     const sceneMenuKey = JSON.stringify(sceneChoices);
     const cacheKey = JSON.stringify([ticket.chatId,ticket.owner, userIdx, slotResolved.binding, semanticUserText, comments, mapPlaceId,
-      settings.currentUserBoundary, excluded, sliceMode, freeCalendar, engine?.data?.boardId, floors]);
+      settings.currentUserBoundary, excluded, sliceMode, freeCalendar, engine?.data?.boardId,realm,floors]);
     if (retry) {
       const c = sameSentenceCache.get(cacheKey);
       const changedYear = c && Object.hasOwn(c.record.sceneHint,'dateYear') && calibrateSemanticClock(c.record.resolvedTime,
-        {chat,userIdx,input:c.input,settings,freeCalendar,paceSignal:c.record.preSendPace?.paceSignal}).dateYear !== c.record.sceneHint.dateYear;
+        {chat,userIdx,input:c.input,settings,freeCalendar,realmAnchor:realm ? realmState?.date || {} : undefined,paceSignal:c.record.preSendPace?.paceSignal}).dateYear !== c.record.sceneHint.dateYear;
       if (!c || changedYear || (progressionInput && progressionInput !== c.progressionInput)) {
         lastRunDiagnostics = { applied: false, status: 'cache_miss', latencyMs: 0 };
         return {status:'cache_miss',...view(),diagnostics:lastRunDiagnostics};
@@ -946,7 +970,7 @@ export function createPreSendFastSemanticController({
         const castState = state.chatId && state.chatId !== chatId ? {} : state;
         const userText = [visibleWithoutGeo,progressionInput].filter(Boolean).join('\n');
         const cast = semanticCastFacts({settings,state:castState,input:userText,recent:floors.texts});
-        const world = buildSemanticWorldTrees(engine?.data || {},settings);
+        const world = buildSemanticWorldTrees(engine?.data || {},settings,realm);
         const [setting,local] = await Promise.all([
           readSemanticWorldSetting(storeData,getBoard?.(),ctx),
           freeCalendar ? [] : buildLocalSemanticCandidates({userText,lastLocation:floors.lastLocation,castState,catalog,engine,settings}),
@@ -958,7 +982,7 @@ export function createPreSendFastSemanticController({
         })));
         if (abortController.signal.aborted || targetProblem()) return {status:'aborted'};
 
-        const messages = buildPreSendMessages({settings,freeCalendar,originalInput:semanticUserText,progressionInput,
+        const messages = buildPreSendMessages({settings,freeCalendar,realm,originalInput:semanticUserText,progressionInput,
             castState,floors,castNotes:cast.text,sceneChoices,world:{...world,setting,space}});
         attemptedRequest = true;
         const apiRes = await sendSubApiRequest({context:getContext,config:slotResolved.config,apiKey:slotResolved.apiKey,messages,
@@ -975,8 +999,10 @@ export function createPreSendFastSemanticController({
           return { status: 'invalid_format', reason: parsed.reason };
         }
 
-        const {time:resolvedTime,...dateHint} = calibrateSemanticClock(parsed.resolvedTime,{chat,userIdx,input:userText,settings,freeCalendar,paceSignal:parsed.paceSignal});
-        const resolvedWeather = calibrateSemanticWeather(parsed.resolvedWeather,userText,engine?.parseWeatherState);
+        const {time:resolvedTime,...dateHint} = calibrateSemanticClock(parsed.resolvedTime,{chat,userIdx,input:userText,settings,freeCalendar,
+          realmAnchor:realm ? realmState?.date || {} : undefined,paceSignal:parsed.paceSignal});
+        const customWeather=structuredWeather(parsed.resolvedWeather,realm?.calendarSpec);
+        const resolvedWeather = customWeather ? parsed.resolvedWeather : calibrateSemanticWeather(parsed.resolvedWeather,userText,engine?.parseWeatherState);
         const hit = hasExplicitGeoComment ? null : await selectSemanticPlace(parsed.placePath,candidates,{
           catalog,engine,settings,userText:visibleWithoutGeo,prepareRequest:getPrepareRequest?.() || catalog?.prepare?.prepareRequest,
           history:backgroundRows().slice(0,userIdx),sceneTime:resolvedTime,sceneWeather:resolvedWeather,
@@ -991,7 +1017,7 @@ export function createPreSendFastSemanticController({
         if (resolvedPlacePath) semanticLines.push(`Location：${resolvedPlacePath}`);
 
         const eventIds = world.eventIdsByTitle.get(parsed.eventName);
-        const keepWeather = parsed.hasWeatherDecision && (!resolvedWeather ||
+        const keepWeather = parsed.hasWeatherDecision && !customWeather && (!resolvedWeather ||
           (engine?.parseWeatherState && !engine.parseWeatherState(resolvedWeather,true)));
         const sceneHint = {...dateHint,...(keepWeather ? {keepWeather:true} :
           resolvedWeather ? {weather:resolvedWeather} : {}),

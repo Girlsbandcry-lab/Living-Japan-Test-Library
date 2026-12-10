@@ -1,16 +1,17 @@
-import { categoryPath, materialGroupId, materialLayerGroupId, materialPackageId } from './material-library.js';
+import { categoryPath, materialGroupId, materialLayerGroupId, materialPackageId, materialRegionGroupId, materialRegionPath } from './material-library.js';
 import { isSharedMaterialId } from './material-identifiers.js';
 import { isHiddenPlace } from './place-hidden.js';
 import { placeIntroduction, shortPlaceIntroduction } from './place-metadata.js';
 import { directSpaceParentIds, surfaceNameOf } from './place-surface-names.js';
 import { isFloorSection } from './place-expansion-options.js';
 import { foldSemanticTree } from './semantic-place-tree.js';
-import { readPackAttributes } from './work-pack-attributes.js';
+import {boardCalendarContext,calendarWorkKey,realmMaterialVisible} from './world-calendar.js';
 
 const indexes = new WeakMap();
 const isSemanticLayer = layer => layer === 'TN' || layer === 'EV';
 
-export function usesStageSemanticCalendar(data = {}) {
+export function usesStageSemanticCalendar(data = {}, realm) {
+  if (realm) return realm.calendarBase === 'free' || Boolean(realm.calendarSpec);
   return data.workCalendarBase ? data.workCalendarBase === 'free' : data.boardCalendarMode === 'stage';
 }
 
@@ -19,12 +20,14 @@ export function semanticWorkDirectory(board, composed) {
   if (!board) return null;
   const files = [board.mapFile, ...(board.works || (board.work ? [board.work] : []))].filter(Boolean);
   const works = new Map();
+  const calendar = boardCalendarContext(board,[]);
   for (const file of files) {
-    if (readPackAttributes(file, board).calendarBase !== 'free') continue;
+    const scope=file===board.mapFile ? calendar.board : calendar.works[calendarWorkKey(file)];
+    if (scope.calendarBase !== 'free') continue;
     const keys = [file.workId, file.workId + '-materials'].map(id => JSON.stringify([file.authorId, id]));
     const headers = (file.workbenchMaterials || []).filter(row => isSemanticLayer(row.ch || 'TN'))
       .map(({ch, branch, title}) => ({layer:ch || 'TN', branch, title}));
-    works.set(keys[0], {keys, headers});
+    works.set(keys[0], {keys, headers,realmId:scope.realmId});
   }
   if (!works.size) return null;
   const placeIds = (composed?.places || []).filter(row => row.sourceCalendarBase === 'free').map(row => row.id);
@@ -43,17 +46,20 @@ function hasActualEntry(fragment, data) {
   return typeof text === 'string' ? Boolean(text.trim()) : Boolean(fragment.body?.trim() || fragment.sharedBodyRef?.hasText);
 }
 
-function materialIndex(data) {
-  const free = usesStageSemanticCalendar(data);
+function materialIndex(data,realm) {
+  const free = usesStageSemanticCalendar(data,realm);
   const nativeStage = free && data.isolatedBoardRuntime && !data.workCalendarBase;
   const library = data.materialLibrary || {};
   const categories = library.categories || {};
   const works = data.semanticWorkDirectory?.works || [];
   const accepted = new Set(works.flatMap(work => work.keys));
+  const workRealms = new Map(works.flatMap(work => work.keys.map(key=>[key,work.realmId])));
   const present = new Set(), rows = [];
   const isFreeMaterial = entry => entry.semanticWorkKey ? accepted.has(entry.semanticWorkKey) :
-    nativeStage || data.isolatedBoardRuntime && !isSharedMaterialId(entry.id);
-  function register(layer, names, controls = [], fragment) {
+    nativeStage || data.isolatedBoardRuntime && !isSharedMaterialId(entry.id) ||
+      realm && (entry.realmId === realm.realmId || realm.isolationRegionIds?.includes(entry.regionId));
+  function register(layer, names, controls = [], fragment, category = {}) {
+    if (realm && !realmMaterialVisible(realm,fragment,{realmId:category.realmId || workRealms.get(fragment?.semanticWorkKey || category.semanticWorkKey)})) return;
     const segments = names.filter((name, i) => name && name !== names[i-1]);
     if (segments.length) rows.push({layer, segments, controls, packageKey:fragment && materialPackageId(fragment.id),
       fragmentId:fragment?.id, enabled:fragment?.defaultEnabled !== false});
@@ -80,7 +86,12 @@ function materialIndex(data) {
     if (free) for (const part of path) represented.add(part.id);
     const labels = free ? path.map(part => part.name) : [path[0].name];
     const controls = path.map(part => materialGroupId(part.id, category.layer === 'TN' ? fragment.regionId : ''));
-    register(category.layer, [...labels, fragment.title], controls, fragment);
+    if (category.layer==='TN' && (fragment.regionId==='@any' || library.regions?.[fragment.regionId])) {
+      for (const region of materialRegionPath(library,fragment.regionId)) {
+        if (library.isolatedBoard || region.id!=='jp' || fragment.regionId==='jp') controls.push(materialRegionGroupId(region.id));
+      }
+    }
+    register(category.layer, [...labels, fragment.title], controls, fragment,category);
   }
   if (free) {
     // A directory with no prose still names a season or activity on its own board.
@@ -89,12 +100,12 @@ function materialIndex(data) {
       present.add(category.semanticWorkKey);
       if (represented.has(category.id)) continue;
       const path = ancestry(category);
-      register(category.layer, path.map(part => part.name), path.map(part => materialGroupId(part.id)));
+      register(category.layer, path.map(part => part.name), path.map(part => materialGroupId(part.id)),undefined,category);
     }
     for (const work of works) {
       if (work.keys.some(key => present.has(key))) continue;
       for (const {layer, branch, title} of work.headers) {
-        if (title && isSemanticLayer(layer)) register(layer, [...String(branch || '').split(/\s*[>＞／]\s*/u), title]);
+        if (title && isSemanticLayer(layer)) register(layer, [...String(branch || '').split(/\s*[>＞／]\s*/u), title],[],undefined,work);
       }
     }
   }
@@ -129,10 +140,10 @@ function compactMaterials(index, settings) {
   return index.folded;
 }
 
-function spatialRows(data, hidden) {
+function spatialRows(data, hidden, realm) {
   const contexts = data.canonicalPlaceContexts?.rows || {};
   const admin = data.canonicalPlaceContexts?.adminNodes || {};
-  const free = usesStageSemanticCalendar(data);
+  const free = usesStageSemanticCalendar(data,realm);
   const rows = [], selected = new Map(), stageParents = new Map();
   if (free) {
     const ids = data.semanticWorkDirectory?.placeIds ?? (data.isolatedBoardRuntime && !data.workCalendarBase ? Object.keys(contexts) : []);
@@ -181,16 +192,17 @@ function spatialRows(data, hidden) {
   return rows;
 }
 
-export function buildSemanticWorldTrees(data = {}, settings = {}) {
+export function buildSemanticWorldTrees(data = {}, settings = {}, realm) {
   let index = indexes.get(data);
-  if (!index) {
-    index = {materialRows:materialIndex(data)};
+  const scopeKey=JSON.stringify([realm?.realmId,realm?.calendarBase,realm?.isolateParentUniversal,realm?.isolationRegionIds]);
+  if (!index || index.scopeKey!==scopeKey) {
+    index = {scopeKey,materialRows:materialIndex(data,realm)};
     indexes.set(data, index);
   }
   const hidden = settings.hiddenPlaceIds || [];
   const spatialKey = JSON.stringify(hidden);
   if (index.spatialKey !== spatialKey) {
-    index.spaceRows = spatialRows(data, new Set(hidden));
+    index.spaceRows = spatialRows(data, new Set(hidden),realm);
     index.spatialKey = spatialKey;
   }
   return {...compactMaterials(index, settings), spaceRows:index.spaceRows};

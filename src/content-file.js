@@ -7,6 +7,7 @@ import { text, label, identifier, shortId, boolean, list, record, inspect } from
 import { componentSchemas, spatialCategoryFields, validateComponentFile } from './portable-components.js';
 import { spatialMaterialFormat } from './spatial-material-source.js';
 import { validateConditions } from './material-conditions.js';
+import {worldCalendarSchema, realmOverrideSchema, resolveWorldCalendar, validateCalendarDefinition} from './world-calendar.js';
 import { normalizeLivingAreaBoundary } from './living-area-draw.js';
 import { boardContainerTypeError } from './board-region-containers.js';
 
@@ -28,6 +29,7 @@ const spatialFields = {
   displayType: label,
   typeId: label,
   regionCode: label,
+  realmOverride: realmOverrideSchema,
   coordinates: { ...coordinate, type: ['object', 'null'] },
 };
 const mapPlace = record(spatialFields, ['id', 'name']);
@@ -38,10 +40,10 @@ const reserveAnchor = record({ id:spatialFields.id, name:label, type:label, type
   coordinates:{...anchorCoordinates,type:['object','null']}, parentIds:list(spatialFields.id), referenceIds:list(spatialFields.id) },
   ['id','name','type','typeId','anchorRole','regionCode','adminNodeId','coordinates','parentIds']);
 const authorExclusiveCondition = record({
-  months: list({ type: 'integer', minimum: 1, maximum: 12 }),
+  months: list({ type: 'integer', minimum: 1 }),
   monthParts: list({ type: 'integer', minimum: 0, maximum: 2 }),
-  weekdays: list({ type: 'integer', minimum: 0, maximum: 6 }),
-  daysOfMonth: list({ type: 'integer', minimum: 1, maximum: 31 }),
+  weekdays: list({ type: 'integer', minimum: 0 }),
+  daysOfMonth: list({ type: 'integer', minimum: 1 }),
   startDate: text,
   endDate: text,
   startTime: text,
@@ -191,6 +193,7 @@ const switches = record({ TN: boolean, EX: boolean, IN: boolean, EV: boolean });
 const packScope = {
   packKind: { enum: ['board-addon', 'standalone-board'] },
   calendarBase: { enum: ['gregorian', 'free'] },
+  worldCalendar: worldCalendarSchema,
   fictionalStageBoost: boolean,
   targetBoardId: identifier,
   requiredRegionPackIds: list(identifier),
@@ -317,6 +320,9 @@ export function validateContentFile(value, { knownBoards, strictWorkRelease = fa
   const isMap = value?.format === 'living-japan-map';
   inspect(value, isMap ? mapFileSchema : authorFileSchema, '$', errors);
   if (errors.length) return { valid: false, errors };
+  validateCalendarDefinition(value.worldCalendar,'$.worldCalendar',errors);
+  const calendarData = value.worldCalendar || value.places.some(row=>row.realmOverride)
+    ? {worldCalendar:value.worldCalendar,canonicalPlaceContexts:{rows:Object.fromEntries(value.places.map(row=>[row.id,row]))}} : null;
   if (value.targetBoardId && value.targetBoardId !== value.mapId)
     errors.push({ path: '$.targetBoardId', message: '母板块须与文件的地图编号一致' });
   if (isMap && value.packKind === 'board-addon')
@@ -346,6 +352,7 @@ export function validateContentFile(value, { knownBoards, strictWorkRelease = fa
     for (const key of ['authorId', 'workId']) inspect(value[key], workHeaderId, '$.' + key, errors);
   }
   value.places.forEach((row, i) => {
+    validateCalendarDefinition(row.realmOverride?.worldCalendar,'$.places['+i+'].realmOverride.worldCalendar',errors);
     const issue = (field, message) => errors.push({ path: '$.places[' + i + '].' + field, message });
     const containerError=boardContainerTypeError(row.typeId,publishedScope);
     if(containerError)issue('typeId',containerError);
@@ -372,7 +379,7 @@ export function validateContentFile(value, { knownBoards, strictWorkRelease = fa
         if (legacyId) seenEntryIds.add(legacyId);
         if (namespaced) workEntries.add(entry.id);
         try {
-          validateConditions(entry.conditions || {});
+          validateConditions(entry.conditions || {},calendarData && resolveWorldCalendar(calendarData,row).calendarSpec);
         } catch (err) {
           issue('exclusiveEntries[' + j + '].conditions', err.message);
         }

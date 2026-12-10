@@ -1,4 +1,4 @@
-import {materialOwnFragmentId, materialPackageId, MATERIAL_ANY_REGION_ID} from './material-library.js';
+import {materialCalendarFor, materialOwnFragmentId, materialPackageId, MATERIAL_ANY_REGION_ID} from './material-library.js';
 import {validateConditions} from './material-conditions.js';
 import {BUILTIN_MATERIAL_CATEGORIES} from './material-catalog.js';
 
@@ -64,7 +64,7 @@ export function stageSpatialSubject(state,data,input,original) {
     const title = shortTitle(shortTitle(slice.title,name),original?.name);
     if (!title) throw Error('请填写条件切片名称');
     const conditions = slice.conditions || {};
-    validateConditions(conditions);
+    validateConditions(conditions,materialCalendarFor(data,source,existing || parent));
     if (!before || before.title!==title || !equal(before.conditions,conditions)) {
       const row = {...library.fragments[sliceId], id:sliceId, categoryId:id,regionId:source?.regionId || MATERIAL_ANY_REGION_ID};
       if (!before || before.title!==title) row.title = title;

@@ -15,6 +15,7 @@ const catalogName = 'living-japan-author-catalog.json';
 const blank = () => ({ format: 'living-japan-author-catalog', schemaVersion: 2, maps: [] });
 const workKey = (authorId, workId) => JSON.stringify([authorId, workId]);
 const publishedAttributes = file => ({
+  ...(file.worldCalendar && {worldCalendar:copy(file.worldCalendar)}),
   ...(file.calendarBase !== undefined ? {calendarBase:file.calendarBase} : {}),
   ...(file.fictionalStageBoost !== undefined ? {fictionalStageBoost:file.fictionalStageBoost} : {}),
 });
@@ -478,7 +479,7 @@ export function createMapContentLibrary({ transportFor, knownBoards, onActiveCha
         }
         if (existing && !existing.bundled) {
           delete existing.sourceHashes; delete existing.basedOn; delete existing.requiredRegionPackIds;
-          delete existing.calendarBase; delete existing.fictionalStageBoost;
+          delete existing.calendarBase; delete existing.fictionalStageBoost; delete existing.worldCalendar;
           Object.assign(existing,entry);
         } else if (existing) map.works.splice(map.works.indexOf(existing),1,entry);
         else map.works.push(entry);

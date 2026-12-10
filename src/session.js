@@ -1,3 +1,4 @@
+import {hasWorldCalendar,resolveWorldCalendar} from './world-calendar.js';
 import { automaticPeerScenes } from './peer-quota-profiles.js';
 import {recordCastDisclosure} from './cast-tag-parser.js';
 import { castNarrative, landedCastScene } from './cast-offstage-schedule.js';
@@ -528,13 +529,15 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     // SillyTavern expands random epigraphs between loading a book and reporting its active entries.
     const trackSources = req && !req.dryRun && !req.outbound;
     if (trackSources) req.timeRuleSources = new Map();
+    const realm = turnRealm(req);
     for (const rows of books) {
       if (!Array.isArray(rows)) continue;
       for (const [index, entry] of rows.entries()) {
         if (!entry || entry.disable) continue;
         const mode = originalTimeMode(entry);
         if (!mode) continue;
-        const targetMode = engine.data.workCalendarBase === 'free' ? mode.replace(/^modern_/, 'stage_') : mode;
+        const targetMode = (realm?.calendarBase ?? engine.data.workCalendarBase) === 'free' ? mode.replace(/^modern_/, 'stage_') :
+          realm ? mode.replace(/^stage_/,'modern_') : mode;
         const template = timeLocTemplates[targetMode];
         if (targetMode !== mode || (entry.content !== template.content && isInjectedTimeRule(entry))) {
           rows[index] = {...entry, ...(targetMode !== mode && {comment:template.title}), content:template.content};
@@ -569,7 +572,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     }
   }
 
-  const calendarMode = request => engine.data.workCalendarBase === 'free' ? 'stage' :
+  function turnRealm(request) {
+    if (!hasWorldCalendar(engine.data)) return null;
+    const entries = engine.collectChannelEntries(request?.chat || messages(),'TN',settings.historyDepth,request?.type,settings,true);
+    return engine.resolveRealmScene(entries,request?.focusPlace || request?.directPlaceIds?.[0]).realm;
+  }
+  const calendarMode = request => hasWorldCalendar(engine.data) ? (turnRealm(request)?.calendarBase === 'free' ? 'stage' : 'modern') :
+    engine.data.workCalendarBase === 'free' ? 'stage' :
     request?.timeRuleMode || (engine.data.workCalendarBase === 'gregorian' ? 'modern' : engine.data.boardCalendarMode) ||
     (engine.data.isolatedBoardRuntime ? 'stage' : 'modern');
 
@@ -937,9 +946,10 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       if (!composer?.readOnly && !selectedSettings.skipUserLocationInput && composer?.value?.trim()) chat.push({is_user:true,mes:composer.value.trim()});
       const entries = engine.collectChannelEntries(chat,'TN',selectedSettings.historyDepth,'preview',selectedSettings,true)
         .map(entry=>({...entry,text:engine.maskTrafficDurationForTimeChannel(entry.text)}));
-      const timeline = entries[0]?.source==='current_user' ? engine.plannedStoryTime?.(entries) : null;
-      const state = (timeline?.anchor || engine.resolveTimeStateDetailed(entries)).state;
       const places = chat.length && selectedSettings.masterEnabled!==false ? await preparePlaceRequest('preview',selectedSettings,chat,{},{matchOnly:true}) : {};
+      const scene = engine.resolveRealmScene?.(entries,places.focusPlace || places.directPlaceIds?.[0]) || {entries};
+      const timeline = scene.entries[0]?.source==='current_user' ? engine.plannedStoryTime?.(scene.entries,scene.realm) : null;
+      const state = (timeline?.anchor || engine.resolveTimeStateDetailed(scene.entries,scene.realm)).state;
       return {restoredStoryState:state,placeMatch:places.placeMatchDiagnostics,focusPlace:places.focusPlace};
     }
     // LJ-PREVIEW-SNAPSHOT-20261103: one chat input, and an obsolete trial cannot publish a record.
@@ -965,7 +975,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     }
     if (serial !== previewSerial) return null;
     const result = engine.runEngine(chat, selectedSettings, { ...placeOptions, ...selection, ...exclusiveOptions(), requestType, textOverrides: selectedTextOverrides });
-    result.diagnostics.calendarMode = calendarMode(currentRequest);
+    result.diagnostics.calendarMode = calendarMode({...placeOptions,chat,type:requestType});
     result.diagnostics.previewInput = draft ? 'draft' : 'chat';
     if (!silent) {
       if (!settingsOverride)rememberPeerPrediction(peerPlaceSelectionCache,selectedSettings);
@@ -1573,6 +1583,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       if (entryId && !currentList.some(entry => entry.id === entryId)) throw new Error('当前作品草稿没有这条个人专属词条。');
       const doc = ownerDocument || globalThis.document?.querySelector('#living-japan-shell iframe:not([hidden])')?.contentDocument;
       return openPlaceExclusiveModal({
+        calendarSpec:resolveWorldCalendar(engine.data,target).calendarSpec,
         doc,
         entity: target,
         entryId,

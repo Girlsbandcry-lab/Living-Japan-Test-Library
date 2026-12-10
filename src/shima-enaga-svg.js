@@ -33,6 +33,8 @@ export function resolveSeasonFromState(timeState, entries = []) {
 }
 
 export function resolveDaypartFromState(timeState, focusPhase = null, daylight = null) {
+  if (timeState?.daylightProfile === 'sunless') return 'night';
+  if (timeState?.daylightProfile === 'endless_day') return 'day';
   const range = timeState?.timeRange;
   const raw = String(range?.endpointRaw ?? range?.raw ?? '');
   if (raw) {

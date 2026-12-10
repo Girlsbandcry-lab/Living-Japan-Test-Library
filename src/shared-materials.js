@@ -6,6 +6,7 @@ import { cleanMaterialFragment } from './material-leaf-import.js';
 import { compactWorkSourceIds, sharedMaterialId, verifySharedIds } from './material-identifiers.js';
 import {materialOwnFragmentId} from './material-library.js';
 import {spatialMaterialFormat, spatialMaterialRelease} from './spatial-material-source.js';
+import {realmOfWork,resolveWorldCalendar} from './world-calendar.js';
 
 const digest = text => packSha256(new TextEncoder().encode(text));
 const same = samePublicationContent;
@@ -292,22 +293,34 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       if (!v) continue;
       const officialEvent = bundledRelease && sourceKey(work) === sourceKey(bundledRelease) && v.version === bundledRelease.version;
       const origin = semanticWorks.has(sourceKey(work)) ? {semanticWorkKey:sourceKey(work)} : {};
+      const realmId = v.realmId || (v.worldCalendar && realmOfWork(v));
+      if (v.worldCalendar) (library.calendarByRealm ||= Object.create(null))[realmId] = v.worldCalendar;
       const idFor = id => categoryKey(work,v,id);
       const regionFor = id => id === '@any' || regionIds.has(id) ? id : sharedMaterialId(work.key,id,'region');
-      for (const r of v.regions || []) if (!regionIds.has(r.id)) {
+      for (const r of v.regions || []) if (!regionIds.has(r.id) || r.realmOverride) {
         const id = regionFor(r.id);
         library.regions[id] = { ...r, id, parentId: r.parentId ? regionFor(r.parentId) : null };
       }
+      const regionRealms = new Map();
+      if (v.regions?.some(r => r.realmOverride)) {
+        const scope = {worldCalendar:v.worldCalendar,worldCalendarContext:{board:{realmId:realmId || 'gregorian'}},materialLibrary:{regions:library.regions}};
+        for (const r of v.regions) {
+          const id = regionFor(r.id), local = resolveWorldCalendar(scope,id);
+          regionRealms.set(id,local.realmId);
+          if (local.calendarSpec) (library.calendarByRealm ||= Object.create(null))[local.realmId] = local.calendarSpec;
+        }
+      }
       for (const c of v.categories) {
         const id = idFor(c.id);
-        library.categories[id] = { ...c, ...origin, id, canOwnBody:isSpatialSubject(v,c.id), parentId:c.parentId ? idFor(c.parentId) : null };
+        library.categories[id] = { ...(realmId && {realmId}), ...c, ...origin, id, canOwnBody:isSpatialSubject(v,c.id), parentId:c.parentId ? idFor(c.parentId) : null };
       }
       for (const f of v.fragments) {
         const id = fragmentKey(work,v,f);
         const { bodyRef, ...fragment } = f;
         const bundledBody = bundledBodies.get(bodyRef.hash);
         const sharedBodyRef = bundledBody === undefined || bodyRef.charCount!==undefined ? bodyRef : { ...bodyRef, charCount:proseLength(bundledBody) };
-        library.fragments[id] = { ...fragment, ...origin, ...(officialEvent ? { officialJapanEvent: true, officialEventSourceId:f.id } : {}), id, categoryId:idFor(f.categoryId), regionId:regionFor(fragment.regionId), sharedBodyRef };
+        const categoryRealm = regionRealms.get(regionFor(f.regionId)) || library.categories[idFor(f.categoryId)]?.realmId;
+        library.fragments[id] = { ...(categoryRealm && {realmId:categoryRealm}), ...fragment, ...origin, ...(officialEvent ? { officialJapanEvent: true, officialEventSourceId:f.id } : {}), id, categoryId:idFor(f.categoryId), regionId:regionFor(fragment.regionId), sharedBodyRef };
       }
       for (const b of v.bindings || []) {
         const id = JSON.stringify([b.entityId,idFor(b.categoryId)]);

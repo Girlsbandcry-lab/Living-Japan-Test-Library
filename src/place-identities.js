@@ -1,3 +1,4 @@
+import { hasWorldCalendar } from './world-calendar.js';
 import { isPlaceEntityId } from './place-numbers.js';
 import { getIdentityOverride, sanitizeIdentity } from './place-identity-overrides.js';
 import { displayRepresentativeId, isSecondaryDisplayPoint, augmentDisplayRepresentative } from './place-display-representatives.js';
@@ -576,6 +577,13 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
       ? [focusPlaceId]
       : unique([focusPlaceId, ...placeMatchDiagnostics.directPlaceIds]);
     if (focusPlaceId) placeMatchDiagnostics.directPlaceIds = directPlaceIds;
+    if (!matchOnly && !timeNode?.state && timeEntries && hasWorldCalendar(engine.data)) {
+      const id = directPlaceIds[0];
+      const focus = scoped.rows?.find(row => row.id === id) || candidates.find(row => row.id === id) || id || admin;
+      const scene = engine.resolveRealmScene(timeEntries,focus);
+      storyState = (scene.entries[0]?.source === 'current_user' && engine.plannedStoryTime(scene.entries,scene.realm)?.anchor?.state) ||
+        engine.resolveTimeStateDetailed(scene.entries,scene.realm).state;
+    }
     if (matchOnly) return {directPlaceIds, placeMatchDiagnostics, changed:revision!==before,
       focusPlace:scoped.rows?.find(row=>row.id===directPlaceIds[0]) || candidates.find(row=>row.id===directPlaceIds[0]) || admin};
     // LJ-030: use the same canonical resolver on each relevant older floor, with the context available at that point.

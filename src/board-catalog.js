@@ -111,7 +111,7 @@ export function createBoardCatalog(board, {data} = {}) {
           const {id, name, label, kind, parentId} = ancestor;
           const aliases = registeredAliasesOf(ancestor);
           const type=boardContainerLabel(ancestor);
-          lineage.unshift({id, name, label:label || name, kind, parentId, ...(type && {type,displayType:type,typeId:ancestor.typeId}), searchAliases:aliases, aliases});
+          lineage.unshift({id, name, label:label || name, kind, parentId, ...(ancestor.realmOverride && {realmOverride:ancestor.realmOverride}), ...(type && {type,displayType:type,typeId:ancestor.typeId}), searchAliases:aliases, aliases});
         }
         ancestor = rows.get(ancestor.parentId);
       }
@@ -131,9 +131,10 @@ export function createBoardCatalog(board, {data} = {}) {
         }
         const lineage=row.adminNodes.filter(node=>boardContainerLevel(node.typeId));
         row.climateRegionId = lineage.at(-1)?.id || top.id;
-        regions[top.id] = { id: top.id, name: top.name, parentId: null };
+        regions[top.id] = { id: top.id, name: top.name, parentId: null, ...(top.realmOverride && {realmOverride:top.realmOverride}) };
         for(const [index,node] of lineage.entries()){
-          regions[node.id]={id:node.id,name:node.name,parentId:lineage[index-1]?.id || (node.id===top.id?null:top.id)};
+          regions[node.id]={id:node.id,name:node.name,parentId:lineage[index-1]?.id || (node.id===top.id?null:top.id),
+            ...(node.realmOverride && {realmOverride:node.realmOverride})};
           adminNodes[node.id]=node;
         }
         const within = row.parentId === rootId ? [] : [{id:row.parentId, kind:'within'}];

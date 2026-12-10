@@ -1,5 +1,7 @@
 import { compactSourceId } from './material-identifiers.js';
 import { japaneseSolarTermDay } from './japan-solar-terms.js';
+import {daylightCalendarDate,fixedDaylightPhase} from './realm-daylight.js';
+import {calendarDateAt, calendarDayNumber, calendarMonthDays, calendarMonthPart, calendarPartRange, calendarWeekday, calendarWeekLength, storyCalendarMonths} from './material-calendar-axis.js';
 import { evaluateConditionWindow, localDayPeriods, normalizeWeekdays, weekdayMatches, WEEKDAY_ORDER } from './material-conditions.js';
 import { packSha256 } from './region-pack-resources.js';
 import { BUILTIN_MATERIAL_CATEGORIES, MATERIAL_REGIONS } from './material-catalog.js';
@@ -120,7 +122,7 @@ function isEventOccasionDescriptor(raw) {
 }
 const numeral = s => ({一:1,二:2,两:2,三:3,四:4,五:5,七:7,十:10,十四:14,十五:15}[s] ?? Number(s));
 const free = value => !value || /^(?:无|不限|全年|全年适用|全年每日|全天|全日|全时段|全天适用|无要求|无特定限制)$/.test(value.trim());
-const dayMs = 86400000;
+
 const pad2 = n => String(n).padStart(2, '0');
 const fmtClock = minutes => {
   const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
@@ -145,13 +147,13 @@ const MONTHLY_SOLAR = {
   12: [375, 405,  990, 1020],
 };
 
-function expandMonthSpan(m1, m2) {
+function expandMonthSpan(m1, m2, length=12) {
   const out = [];
   let cur = m1;
-  for (let guard = 0; guard < 12; guard++) {
+  for (let guard = 0; guard < length; guard++) {
     out.push(cur);
     if (cur === m2) break;
-    cur = cur === 12 ? 1 : cur + 1;
+    cur = cur === length ? 1 : cur + 1;
   }
   return out;
 }
@@ -196,62 +198,86 @@ function shortKey(text) {
   for (const byte of new TextEncoder().encode(text.normalize('NFC'))) hash = BigInt.asUintN(64,(hash ^ BigInt(byte))*0x100000001b3n);
   return hash.toString(36);
 }
-function point(text,last,allowMonthOnly=false) {
+function point(text,last,allowMonthOnly=false,spec) {
   const weekday = /^(\d{1,2})月(?:第([1-5一二三四五])个?|最后一?个?)(?:周|星期|礼拜)([日天一二三四五六])$/.exec(text);
   if(weekday) return {month:+weekday[1],ordinal:weekday[2]?numeral(weekday[2]):-1,weekday:'日一二三四五六'.indexOf(weekday[3].replace('天','日'))};
-  const fixed=/^(\d{1,2})月(?:(\d{1,2})[日号]|([上中下])旬)$/.exec(text);
+  const fixed=/^(\d+)月(?:(\d+)[日号]|([上中下])旬)$/.exec(text);
   if(fixed){
     const month=+fixed[1];
     if(fixed[2])return {month,day:+fixed[2]};
     const part='上中下'.indexOf(fixed[3]);
-    return {month,day:last?[10,20,-1][part]:[1,11,21][part]};
+    const range=calendarPartRange(part,2000,month,spec);
+    return range ? {month,day:last ? (part===2?-1:range[1]) : range[0]} : null;
   }
   if(allowMonthOnly){
-    const m=/^(\d{1,2})月(?:份)?$/.exec(text);
+    const m=/^(\d+)月(?:份)?$/.exec(text);
     if(m)return {month:+m[1],day:last?-1:1};
   }
   return null;
 }
-function asDate(p,year) {
-  if(!p||!Number.isInteger(p.month)||p.month<1||p.month>12)return null;
-  const last=new Date(Date.UTC(year,p.month,0)).getUTCDate();
-  let d=p.day;
-  if(p.ordinal){
-    if(!Number.isInteger(p.weekday)||p.weekday<0||p.weekday>6||![-1,1,2,3,4,5].includes(p.ordinal))return null;
-    const firstWeekday=new Date(Date.UTC(year,p.month-1,p.ordinal===-1?last:1)).getUTCDay();
-    d=p.ordinal===-1?last-(firstWeekday-p.weekday+7)%7:1+(p.weekday-firstWeekday+7)%7+(p.ordinal-1)*7;
+function asDate(p,year,spec) {
+  if (!p) return null;
+  const last = calendarMonthDays(year,p.month,spec);
+  let day = p.day === -1 ? last : p.day;
+  if (p.ordinal) {
+    const length = calendarWeekLength(spec);
+    if (!length || !Number.isInteger(p.weekday) || p.weekday<0 || p.weekday>=length || !(p.ordinal===-1 || Number.isInteger(p.ordinal) && p.ordinal>0)) return null;
+    const anchor = p.ordinal===-1 ? last : 1;
+    const weekday = calendarWeekday({year,month:p.month,day:anchor},spec);
+    if (weekday===null) return null;
+    day = p.ordinal===-1 ? last-(weekday-p.weekday+length)%length : 1+(p.weekday-weekday+length)%length+(p.ordinal-1)*length;
   }
-  if(d===-1)d=last;
-  return Number.isInteger(d)&&d>=1&&d<=last?Date.UTC(year,p.month-1,d):null;
+  return calendarDayNumber({year,month:p.month,day},spec);
 }
+export function calendarWindowState(conditions,state) {
+  if (!state?.calendarSpec || !state.date?.day || !conditions?.startTime || !conditions.endTime ||
+      !(conditions.startTime>conditions.endTime || Number.isInteger(state.clockEndpoint?.periodStart))) return state;
+  const previous=evaluateConditionWindow({startTime:conditions.startTime,endTime:conditions.endTime},state);
+  const date=previous.attributedDate;
+  if (!date || date.month===state.date.month && date.day===state.date.day && date.year===(state.date.year??null)) return state;
+  return {...state,date:{...state.date,...previous.attributedDate,monthPart:calendarMonthPart(previous.attributedDate,state.calendarSpec),
+    weekdays:undefined,weekday:previous.attributedWeekday},weekday:previous.attributedWeekday,effectiveWeekday:previous.attributedWeekday};
+}
+
 function timeMatches(calendar,state,segments) {
   const part=calendar.dayPart, windows=calendar.timeWindows;
   if(!part&&!windows?.length)return true;
-  const stamp=state.clockEndpoint, date=state.date;
-  if(!stamp||!date?.month)return false;
-  const effectiveDay=date.day ?? (Number.isInteger(date.monthPart)?[5,15,25][date.monthPart]:15);
-  const minutes=stamp.minutes??(stamp.hour*60+stamp.minute);
-  const anchors=segments?.find(s=>Number(s.month)===date.month&&(s.dayStart==null||effectiveDay>=Number(s.dayStart))&&(s.dayEnd==null||effectiveDay<=Number(s.dayEnd)))?.anchors;
+  const profile=state.daylightProfile || state.calendarSpec?.daylightProfile;
+  const phase=fixedDaylightPhase(profile);
+  const date=daylightCalendarDate(state.date,state.calendarSpec,profile);
+  const stamp=state.clockEndpoint;
+  if (!phase && (!stamp || !date?.month)) return false;
+  const effectiveDay=date?.day ?? ([5,15,25][date?.monthPart] || 15);
+  const minutes=phase ? (phase==='midday'?720:1410) : stamp.minutes??(stamp.hour*60+stamp.minute);
+  const segment=segments?.find(s=>Number(s.month)===date?.month&&(s.dayStart==null||effectiveDay>=Number(s.dayStart))&&(s.dayEnd==null||effectiveDay<=Number(s.dayEnd)));
+  const solar = state.calendarSpec && MONTHLY_SOLAR[date?.month];
+  const anchors=phase ? {dawn:'05:00',sunrise:'06:00',sunset:'18:00',nightfall:'19:00'} : segment?.anchors ||
+    (solar && {dawn:fmtClock(solar[0]),sunrise:fmtClock(solar[1]),sunset:fmtClock(solar[2]),nightfall:fmtClock(solar[3])});
   if(!Number.isFinite(minutes)||!anchors?.sunrise||!anchors?.sunset)return false;
-  if (windows?.length) {
-    const periods=localDayPeriods(anchors);
-    if (!periods || !windows.some(({from,to})=>{
-      const start=periods[from]?.[0], end=periods[to]?.[1];
-      if (start===undefined || end===undefined) return false;
-      return end>start ? minutes>=start && minutes<end : minutes>=start || minutes<end;
-    })) return false;
-  }
-  if (!part) return true;
+  const periods=windows?.length ? localDayPeriods(anchors) : null;
+  const ranges=(windows || []).map(({from,to})=>[periods?.[from]?.[0],periods?.[to]?.[1]])
+    .filter(([start,end])=>Number.isFinite(start) && Number.isFinite(end));
   const value=s=>{const [h,m]=s.split(':').map(Number);return h*60+m;};
-  const daylight=minutes>=value(anchors.sunrise)&&minutes<value(anchors.sunset);
-  return part==='day'?daylight:part==='night'&&!daylight;
+  const sunrise=value(anchors.sunrise), sunset=value(anchors.sunset);
+  const inside=(minute,start,end)=>start<end ? minute>=start && minute<end : minute>=start || minute<end;
+  const active=minute=>{
+    if (windows?.length && !ranges.some(([start,end])=>inside(minute,start,end))) return false;
+    const day=inside(minute,sunrise,sunset);
+    return !part || (part==='day' ? day : part==='night' && !day);
+  };
+  if (phase || !Number.isInteger(stamp?.periodStart) || !Number.isInteger(stamp?.periodEnd)) return active(minutes);
+  // A named watch can straddle sunrise, sunset or a material window boundary.
+  return [stamp.periodStart,0,sunrise,sunset,...ranges.flat()].some(minute=>minute<1440 &&
+    inside(minute,stamp.periodStart,stamp.periodEnd+1) && active(minute));
 }
 // LJ-026: known historical holiday variants only apply in their calendar era.
 export function materialCalendarPhase(calendar,state={},segments=[],title='',allowAdvanceNotice=false,includeOccurrence=false) {
   const knownYear = state.date?.year;
-  if (knownYear != null && /^天皇诞生日(?:一般参贺)?\s*[（(]平成版[）)]$/.test(title) && (knownYear < 1989 || knownYear > 2018)) return null;
-  if (knownYear != null && /^天皇诞生日(?:一般参贺)?\s*[（(]令和版[）)]$/.test(title) && knownYear < 2020) return null;
+  const spec = state.calendarSpec;
+  if (!spec && knownYear != null && /^天皇诞生日(?:一般参贺)?\s*[（(]平成版[）)]$/.test(title) && (knownYear < 1989 || knownYear > 2018)) return null;
+  if (!spec && knownYear != null && /^天皇诞生日(?:一般参贺)?\s*[（(]令和版[）)]$/.test(title) && knownYear < 2020) return null;
   if(!calendar)return null;
+  if(calendar.japanSolarTerm && spec) return null;
   if(calendar.japanSolarTerm) {
     const day=japaneseSolarTermDay(calendar.start?.month,knownYear);
     if(day) {
@@ -259,14 +285,21 @@ export function materialCalendarPhase(calendar,state={},segments=[],title='',all
       calendar={...calendar,start:point,end:point,additionalDates:[]};
     }
   }
+  if (spec && calendar.start && !Number.isInteger(state.date?.month)) {
+    for (const month of storyCalendarMonths(state.date,spec)) {
+      const phase=materialCalendarPhase(calendar,{...state,date:{...state.date,month}},segments,title,allowAdvanceNotice,includeOccurrence);
+      if (phase) return phase;
+    }
+    return null;
+  }
   const atScheduledTime = timeMatches(calendar,state,segments);
   if(!atScheduledTime && !(allowAdvanceNotice && calendar.event && calendar.leadDays && state.date?.day))return null;
   if(!calendar.start)return {label:'',prefix:''};
   const date=state.date;
   if(!date?.month)return null;
-  const year=date.year||2000;
+  const year=date.year??2000;
   if(date.day){
-    const today=asDate({month:date.month,day:date.day},year);
+    const today=asDate({month:date.month,day:date.day},year,spec);
     if(today===null)return null;
     const spans=[calendar, ...(calendar.additionalDates || [])];
     let best;
@@ -274,11 +307,11 @@ export function materialCalendarPhase(calendar,state={},segments=[],title='',all
       const endpoint=span.end||span.start;
       if(!date.year&&(span.start.ordinal||endpoint.ordinal))continue;
       for (const eventYear of [year,year-1,year+1]) {
-        const start=asDate(span.start,eventYear);
-        let end=asDate(endpoint,eventYear);
+        const start=asDate(span.start,eventYear,spec);
+        let end=asDate(endpoint,eventYear,spec);
         if(start===null||end===null)continue;
-        if(end<start)end=asDate(endpoint,eventYear+1);
-        if(end===null||today<start-(calendar.leadDays||0)*dayMs||today>end+(calendar.tailDays||0)*dayMs)continue;
+        if(end<start)end=asDate(endpoint,eventYear+1,spec);
+        if(end===null||today<start-(calendar.leadDays||0)||today>end+(calendar.tailDays||0))continue;
         const distance=Math.max(start-today,today-end,0);
         if (!best || distance<best.distance) best={start,end,distance,span};
       }
@@ -286,31 +319,37 @@ export function materialCalendarPhase(calendar,state={},segments=[],title='',all
     if (!best) return null;
     const {start,end}=best, stage=today<start?'before':today>end?'after':'during';
     if (!atScheduledTime && stage !== 'before') return null;
-    const startDay = new Date(start);
-    const notice = stage === 'before' ? { ...(allowAdvanceNotice ? {daysUntil:(start-today)/dayMs} : {}),
-      startLabel:(startDay.getUTCMonth()+1)+'月'+startDay.getUTCDate()+'日' } : {};
+    const startDay = calendarDateAt(start,spec);
+    const notice = stage === 'before' ? { ...(allowAdvanceNotice ? {daysUntil:start-today} : {}),
+      startLabel:(spec?.months?.[startDay.month-1]?.name || startDay.month+'月')+startDay.day+'日' } : {};
     const label={before:'节前准备',during:'活动期间',after:'节后回顾'}[stage];
     const paragraphs=calendar.phaseParagraphs?.[stage];
-    const occurrence = includeOccurrence ? {startOffset:(start-today)/dayMs,endOffset:(end-today)/dayMs} : {};
+    const occurrence = includeOccurrence ? {startOffset:start-today,endOffset:end-today} : {};
     return {...notice,...occurrence,matchedSpan:{start:best.span.start,end:best.span.end},label:calendar.event?label:'',stage:calendar.event?stage:null,...(Array.isArray(paragraphs)?{paragraphs}:{})};
   }
-  if(calendar.event)return null;
-  const monthLast=new Date(Date.UTC(year,date.month,0)).getUTCDate();
+  if(calendar.event) {
+    if (!spec) return null;
+    const [start,end]=calendarPartRange(date.monthPart,year,date.month,spec) || [];
+    if (!start || end<start) return null;
+    return materialCalendarPhase(calendar,{...state,date:{...date,day:Math.floor((start+end)/2)}},segments,title,allowAdvanceNotice,includeOccurrence);
+  }
   const hasPart=Number.isInteger(date.monthPart)&&date.monthPart>=0&&date.monthPart<=2;
-  const winFirst=asDate({month:date.month,day:hasPart?[1,11,21][date.monthPart]:1},year);
-  const winLast=asDate({month:date.month,day:hasPart?[10,20,monthLast][date.monthPart]:monthLast},year);
+  const range = calendarPartRange(date.monthPart,year,date.month,spec);
+  if (!range || range[0]>range[1]) return null;
+  const winFirst=asDate({month:date.month,day:range[0]},year,spec);
+  const winLast=asDate({month:date.month,day:range[1]},year,spec);
   if(winFirst===null||winLast===null)return null;
   const spans=[calendar, ...(calendar.additionalDates || [])];
   for (const span of spans) {
     const endpoint=span.end||span.start;
     if(span.start.ordinal||endpoint.ordinal)continue;
     for (const eventYear of [year,year-1,year+1]) {
-      const start=asDate(span.start,eventYear);
-      let end=asDate(endpoint,eventYear);
+      const start=asDate(span.start,eventYear,spec);
+      let end=asDate(endpoint,eventYear,spec);
       if(start===null||end===null)continue;
-      if(end<start)end=asDate(endpoint,eventYear+1);
+      if(end<start)end=asDate(endpoint,eventYear+1,spec);
       if(end===null)continue;
-      const matched=hasPart?(winFirst<=end&&winLast>=start):(winFirst>=start&&winLast<=end);
+      const matched=(hasPart || spec)?(winFirst<=end&&winLast>=start):(winFirst>=start&&winLast<=end);
       if(matched)return {label:'',stage:null,matchedSpan:{start:span.start,end:span.end}};
     }
   }
@@ -320,9 +359,9 @@ export function materialCalendarPhase(calendar,state={},segments=[],title='',all
 export function eventPlanningWindow(rule, fragment, story = {}, occurrence = false) {
   const date = story.date;
   if (!rule) return false;
-  if (rule.yearCycle && (!date?.year || !rule.yearCycle.includes(((date.year-4)%12+12)%12))) return false;
+  if (rule.yearCycle && (story.calendarSpec || !date?.year || !rule.yearCycle.includes(((date.year-4)%12+12)%12))) return false;
   if (rule.weekdays?.length) {
-    const weekdayState = date?.year && date?.day ? {date:{year:date.year,month:date.month,day:date.day}} : story;
+    const weekdayState = !story.calendarSpec && date?.year && date?.day ? {date:{year:date.year,month:date.month,day:date.day}} : story;
     if (!weekdayMatches(rule.weekdays,weekdayState)) return false;
   }
   let spans = rule.dates;
@@ -351,9 +390,10 @@ export function eventOccurrence(fragment,state={},segments=[],{venue=false,keywo
     if(calendar?.dayPart || calendar?.timeWindows) calendar={...calendar,dayPart:null,timeWindows:null};
     if(conditions.startTime || conditions.endTime)conditions={...conditions,startTime:null,endTime:null};
   }
-  const scheduled=calendar && materialCalendarPhase(calendar,state,segments,fragment.title,Boolean(fragment.eventPreview || calendar.leadDays),true);
+  const calendarState = calendarWindowState(conditions,state);
+  const scheduled=calendar && materialCalendarPhase(calendar,calendarState,segments,fragment.title,Boolean(fragment.eventPreview || calendar.leadDays),true);
   const rule=venue && fragment.eventPreview?.planning;
-  const planning=rule && eventPlanningWindow(rule,fragment,state,true);
+  const planning=rule && eventPlanningWindow(rule,fragment,calendarState,true);
   let phase=scheduled;
   if(!calendar?.start && planning && (!calendar || scheduled)) {
     const occurrence=planning===true?{startOffset:0,endOffset:0}:planning;
@@ -385,7 +425,7 @@ export function supersededCalendarEvents(ids, date, replacedEventIds = []) {
   return muted;
 }
 
-function dateSpan(raw) {
+function dateSpan(raw,spec) {
   let wording = String(raw || '')
     .replace(/[（(][^）)]*[）)]/gu, '')
     .replace(/(?:仅当天|仅当日|仅限当天|当天限定|前后|当日|当天)/gu, '')
@@ -420,16 +460,16 @@ function dateSpan(raw) {
   const range=wording.split(/(?:[—–~～至到]|(?<=日)-)/);
   if(range.length>2)return null;
   const allowMonthOnly=range.length===2;
-  const start=point(range[0],false,allowMonthOnly);
+  const start=point(range[0],false,allowMonthOnly,spec);
   if(!start)return null;
   let final=range[1]||range[0];
   const following=/^(?:翌年|次年)/.test(final);
   if(following)final=final.replace(/^(?:翌年|次年)/,'');
   if(/^\d{1,2}[日号]$/.test(final))final=start.month+'月'+final;
-  const end=point(final,true,allowMonthOnly);
-  if(!end||start.month<1||start.month>12||end.month<1||end.month>12)return null;
-  if([start,end].some(x=>x.day!==undefined&&asDate(x,2000)===null))return null;
-  if(following && asDate(end,2000)>=asDate(start,2000))return null;
+  const end=point(final,true,allowMonthOnly,spec);
+  if(!end||start.month<1||start.month>(spec?.months?.length || 12)||end.month<1||end.month>(spec?.months?.length || 12))return null;
+  if([start,end].some(x=>x.day!==undefined&&asDate(x,2000,spec)===null))return null;
+  if(following && asDate(end,2000,spec)>=asDate(start,2000,spec))return null;
   return {start,end};
 }
 function leadFromText(body) {
@@ -620,7 +660,11 @@ function authoredSolarWindows(text) {
 }
 
 
-function parseWeekdayTokens(raw) {
+function parseWeekdayTokens(raw,spec) {
+  if (spec?.weekMode === 'custom_cycle') {
+    const values = String(raw||'').trim().split(/[,，、／/]/u).map(name => spec.weekNames?.indexOf(name.trim()) ?? -1);
+    return values.every(n=>n>=0) ? [...new Set(values)] : null;
+  }
   let cleaned = String(raw || '')
     .replace(/[（(][^）)]*[）)]/gu, '')
     .replace(/^年末年初以外的\s*/u, '')
@@ -660,7 +704,7 @@ function parseWeekdayTokens(raw) {
   return set.size ? WEEKDAY_ORDER.filter(w => set.has(w)) : null;
 }
 
-function parseWeatherTokens(raw) {
+function parseWeatherTokens(raw,spec) {
   const cleaned = String(raw || '')
     .replaceAll('／','/')
     .replace(/(?:[，,、\s]*(?:任选一种|任选其一|其中之一|满足其一即可|满足其一|均可|皆可)|[（(]\s*(?:任选一种|任选其一|其中之一|满足其一即可|满足其一|均可|皆可)\s*[）)])\s*$/u,'')
@@ -669,7 +713,7 @@ function parseWeatherTokens(raw) {
   if (free(cleaned)) return [];
   const parts = cleaned.split(/[,，、]|(?:\s*或\s*)/u).map(x=>x.trim()).filter(Boolean);
   if (!parts.length) return [];
-  const mapped = parts.map(x=>weatherLabels[x]);
+  const mapped = parts.map(x=>spec?.customWeathers?.find(w=>w.id===x || w.name===x || w.aliases?.includes(x))?.id || weatherLabels[x]);
   return mapped.every(Boolean) ? [...new Set(mapped)] : null;
 }
 
@@ -681,23 +725,42 @@ function resolveEventDateTrigger(layer, row, hasKeywords) {
   return TIER1_NATIONWIDE_CALENDAR_TITLES.has(label);
 }
 
-function parseDateValue(raw, body, layer, row, pending, hasKeywords = false) {
-  const trimmed = String(raw || '').trim();
+function authoredMonths(text,spec) {
+  if (!spec?.months?.length) return text;
+  const aliases = new Map();
+  spec.months.forEach((month,i) => {
+    for (const label of [month.name, month.id, ...(month.aliases || [])]) if (label) aliases.set(label,(i+1)+'月');
+  });
+  const labels = [...aliases.keys()].sort((a,b)=>b.length-a.length);
+  let output='';
+  for (let i=0;i<text.length;) {
+    const label=labels.find(s=>text.startsWith(s,i));
+    if (label) {output+=aliases.get(label);i+=label.length;}
+    else output+=text[i++];
+  }
+  return output;
+}
+function parseDateValue(raw, body, layer, row, pending, hasKeywords = false,spec) {
+  const source = String(raw || '').trim();
+  const season = spec?.months?.flatMap((m,i)=>m.season && m.season===source ? [i+1] : []);
+  if (season?.length) return {months:season,dateTrigger:resolveEventDateTrigger(layer,row,hasKeywords)};
+  const trimmed = authoredMonths(source,spec);
+  const monthCount = spec?.months?.length || 12;
   if (!trimmed) return null;
   if (layer === 'EV' && hasKeywords && /及(?:开业|退职|离职)节点/u.test(trimmed)) {
     return { unrestrictedOccasion: true, dateTrigger: false };
   }
   if (trimmed === '春秋彼岸及盂兰盆期') {
-    return parseDateValue('3月中旬—3月下旬或7月中旬或8月中旬或9月中旬—9月下旬', body, layer, row, pending, hasKeywords);
+    return parseDateValue('3月中旬—3月下旬或7月中旬或8月中旬或9月中旬—9月下旬', body, layer, row, pending, hasKeywords,spec);
   }
-  const monthlyFixed = /^每月(\d{1,2})[日号]$/u.exec(trimmed);
-  if (monthlyFixed && +monthlyFixed[1] >= 1 && +monthlyFixed[1] <= 31) {
+  const monthlyFixed = /^每月(\d+)[日号]$/u.exec(trimmed);
+  if (monthlyFixed && +monthlyFixed[1] >= 1 && +monthlyFixed[1] <= (spec?.months?.length ? Math.max(...spec.months.map(m=>m.days)) : 31)) {
     const day = +monthlyFixed[1];
     const skipAug = /除\s*(?:8|八)\s*月休市/u.test(body || '');
     const spans = [];
-    for (let m = 1; m <= 12; m++) {
+    for (let m = 1; m <= monthCount; m++) {
       if (skipAug && m === 8) continue;
-      const maxD = new Date(Date.UTC(2000, m, 0)).getUTCDate();
+      const maxD = calendarMonthDays(2000,m,spec);
       if (day <= maxD) spans.push({ start: { month: m, day }, end: { month: m, day } });
     }
     if (spans.length) {
@@ -719,11 +782,11 @@ function parseDateValue(raw, body, layer, row, pending, hasKeywords = false) {
     return { unrestrictedOccasion: true, dateTrigger: false };
   }
   const tokens = stripped.split(/[,，、]|(?:\s*或\s*)/u).map(s => s.trim()).filter(Boolean);
-  const monthList = tokens.map(s => /^(\d{1,2})月(?:份)?$/u.exec(s));
-  if (monthList.length && monthList.every(m => m && +m[1] >= 1 && +m[1] <= 12)) {
+  const monthList = tokens.map(s => /^(\d+)月(?:份)?$/u.exec(s));
+  if (monthList.length && monthList.every(m => m && +m[1] >= 1 && +m[1] <= monthCount)) {
     return { months: [...new Set(monthList.map(m => +m[1]))], dateTrigger: resolveEventDateTrigger(layer, row, hasKeywords) };
   }
-  const spans = tokens.map(label => dateSpan(label));
+  const spans = tokens.map(label => dateSpan(label,spec));
   if (spans.length && spans.every(Boolean)) {
     const [span,...additionalDates] = spans;
     const event = layer==='EV';
@@ -732,7 +795,7 @@ function parseDateValue(raw, body, layer, row, pending, hasKeywords = false) {
     if (!event && !additionalDates.length && !span.start.ordinal && !span.end.ordinal) {
       const s = span.start, e = span.end;
       if (s.day === 1 && e.day === -1) {
-        return { months: expandMonthSpan(s.month, e.month), dateTrigger: false };
+        return { months: expandMonthSpan(s.month, e.month,monthCount), dateTrigger: false };
       }
       if (s.month === e.month) {
         const p1 = [1, 11, 21].indexOf(s.day), p2 = [10, 20, -1].indexOf(e.day);
@@ -741,8 +804,8 @@ function parseDateValue(raw, body, layer, row, pending, hasKeywords = false) {
           return { months: [s.month], monthParts, dateTrigger: false };
         }
       }
-      const sDay = s.day === -1 ? new Date(Date.UTC(2000, s.month, 0)).getUTCDate() : s.day;
-      const eDay = e.day === -1 ? new Date(Date.UTC(2000, e.month, 0)).getUTCDate() : e.day;
+      const sDay = s.day === -1 ? calendarMonthDays(2000,s.month,spec) : s.day;
+      const eDay = e.day === -1 ? calendarMonthDays(2000,e.month,spec) : e.day;
       return {
         startDate: pad2(s.month) + '-' + pad2(sDay),
         endDate: pad2(e.month) + '-' + pad2(eDay),
@@ -802,7 +865,7 @@ function splitPrerequisiteClauses(prereq) {
   return clauses;
 }
 
-function conditionsFor(row,body,layer,pending=[],regionId='@any',hasKeywords=false) {
+function conditionsFor(row,body,layer,pending=[],regionId='@any',hasKeywords=false,spec) {
   const conditions={};
   let calendar, dateTrigger=false;
   let dateRaw = row.date?.trim() || '';
@@ -821,15 +884,15 @@ function conditionsFor(row,body,layer,pending=[],regionId='@any',hasKeywords=fal
       if (weatherMatch) { weatherRaw = weatherRaw ? weatherRaw + '、' + weatherMatch[1].trim() : weatherMatch[1].trim(); continue; }
       const regionMatch = /^(?:适用)?地域(?:为|[：:])\s*(.+)$/u.exec(clause);
       if (regionMatch) { regionRaw = regionMatch[1].trim(); continue; }
-      if (!dateRaw && parseDateValue(clause, body, layer, row, null, hasKeywords)) { dateRaw = clause; continue; }
-      if (!weekdayRaw && parseWeekdayTokens(clause)) { weekdayRaw = clause; continue; }
-      if (!weatherRaw && parseWeatherTokens(clause)) { weatherRaw = clause; continue; }
+      if (!dateRaw && parseDateValue(clause, body, layer, row, null, hasKeywords,spec)) { dateRaw = clause; continue; }
+      if (!weekdayRaw && parseWeekdayTokens(clause,spec)) { weekdayRaw = clause; continue; }
+      if (!weatherRaw && parseWeatherTokens(clause,spec)) { weatherRaw = clause; continue; }
       if (regionNames.has(clause) && regionConstraintMatches(clause, regionId)) continue;
       pending.push(clause);
     }
   }
   if(!free(dateRaw)){
-    const parsed = parseDateValue(dateRaw, body, layer, row, pending, hasKeywords);
+    const parsed = parseDateValue(dateRaw, body, layer, row, pending, hasKeywords,spec);
     if (parsed?.unrestrictedOccasion) {
       dateTrigger = false;
     } else if (parsed?.months) {
@@ -843,14 +906,14 @@ function conditionsFor(row,body,layer,pending=[],regionId='@any',hasKeywords=fal
     } else if (parsed?.calendar) {
       calendar = parsed.calendar;
       dateTrigger = parsed.dateTrigger;
-    } else if (!(layer === 'EV' && hasKeywords) && parseWeekdayTokens(dateRaw)) {
-      conditions.weekdays = parseWeekdayTokens(dateRaw);
+    } else if (!(layer === 'EV' && hasKeywords) && parseWeekdayTokens(dateRaw,spec)) {
+      conditions.weekdays = parseWeekdayTokens(dateRaw,spec);
     } else {
       const combo = !(layer === 'EV' && hasKeywords)
         ? /^(.+?[月日号旬])\s*[，,、·\s]*((?:每逢|每|逢)?\s*(?:平日|工作日|周末|双休日|(?:周|星期|礼拜)[一二三四五六日天].*))$/u.exec(dateRaw.replace(/[（(][^）)]*[）)]/gu, '').trim())
         : null;
-      const subDate = combo ? parseDateValue(combo[1], body, layer, row, null, hasKeywords) : null;
-      const subWk = combo ? parseWeekdayTokens(combo[2]) : null;
+      const subDate = combo ? parseDateValue(combo[1], body, layer, row, null, hasKeywords,spec) : null;
+      const subWk = combo ? parseWeekdayTokens(combo[2],spec) : null;
       if (subDate && subWk) {
         if (subDate.months) {
           conditions.months = subDate.months;
@@ -869,8 +932,8 @@ function conditionsFor(row,body,layer,pending=[],regionId='@any',hasKeywords=fal
     }
   }
   if (!free(weekdayRaw)) {
-    const wks = parseWeekdayTokens(weekdayRaw);
-    if (wks?.length) conditions.weekdays = normalizeWeekdays([...(conditions.weekdays || []), ...wks]);
+    const wks = parseWeekdayTokens(weekdayRaw,spec);
+    if (wks?.length) conditions.weekdays = spec?.weekMode==='custom_cycle' ? [...new Set([...(conditions.weekdays || []),...wks])] : normalizeWeekdays([...(conditions.weekdays || []), ...wks]);
     else pending.push(weekdayRaw);
   }
   if(!free(row.time)){
@@ -893,7 +956,7 @@ function conditionsFor(row,body,layer,pending=[],regionId='@any',hasKeywords=fal
     }
   }
   if(!free(weatherRaw)){
-    const types = parseWeatherTokens(weatherRaw);
+    const types = parseWeatherTokens(weatherRaw,spec);
     if (types?.length) conditions.weatherTypes = types;
     else if (types === null) pending.push(weatherRaw);
   }
@@ -1035,7 +1098,7 @@ function sourcePathKey(path) {
   return parts.slice(Math.max(0,channel)).join('/').normalize('NFC');
 }
 
-function expandNonEventMultiDateRow(r, layer, fallbackTitle) {
+function expandNonEventMultiDateRow(r, layer, fallbackTitle,spec) {
   if (layer === 'EV') return [r];
   let dStr = !free(r.date) ? r.date.trim() : '';
   let restPrereq = r.prerequisite || '';
@@ -1045,7 +1108,7 @@ function expandNonEventMultiDateRow(r, layer, fallbackTitle) {
     for (const cl of clauses) {
       const dm = /^(?:日期|月份|时间范围|激活日期|激活月份范围)[：:]\s*(.+)$/u.exec(cl);
       if (dm) dateClauses.push(dm[1].trim());
-      else if (!dateClauses.length && !parseWeatherTokens(cl) && !/^(?:适用)?地域(?:为|[：:])/u.test(cl) && !regionNames.has(cl) && parseDateValue(cl, r.body, layer, r, null, false)) {
+      else if (!dateClauses.length && !parseWeatherTokens(cl,spec) && !/^(?:适用)?地域(?:为|[：:])/u.test(cl) && !regionNames.has(cl) && parseDateValue(cl,r.body,layer,r,null,false,spec)) {
         dateClauses.push(cl);
       } else {
         otherClauses.push(cl);
@@ -1065,7 +1128,7 @@ function expandNonEventMultiDateRow(r, layer, fallbackTitle) {
   const tokens = stripped.split(/[,，、]|(?:\s*或\s*)/u).map(s => s.trim()).filter(Boolean);
   if (tokens.length < 2) return [r];
   if (tokens.every(s => /^(\d{1,2})月(?:份)?$/u.test(s))) return [r];
-  const spans = tokens.map(t => dateSpan(t));
+  const spans = tokens.map(t => dateSpan(authoredMonths(t,spec),spec));
   if (!spans.every(sp => sp && !sp.start.ordinal && !sp.end.ordinal)) return [r];
   const baseTitle = r.title || r.objectName || fallbackTitle;
   return tokens.map(tok => ({
@@ -1076,11 +1139,11 @@ function expandNonEventMultiDateRow(r, layer, fallbackTitle) {
   }));
 }
 
-function expandMultiClockRow(r, layer, fallbackTitle) {
+function expandMultiClockRow(r, layer, fallbackTitle,spec) {
   if (free(r.time)) return [r];
   const rawT = String(r.time || '').trim();
   const baseTitle = r.title || r.objectName || fallbackTitle;
-  const preDate = !free(r.date) ? parseDateValue(r.date, r.body, layer, r, [], false) : null;
+  const preDate = !free(r.date) ? parseDateValue(r.date,r.body,layer,r,[],false,spec) : null;
   const ctx = {
     months: preDate?.months,
     startDate: preDate?.startDate,
@@ -1128,7 +1191,7 @@ async function resolveLeafId({rows, path, stem, layer, previous, incomingPaths, 
   if (!reserved.has(standard) && !previous.some(old=>old.categoryId===standard)) return standard;
   return compactSourceId('leaf-'+shortKey(layer+'/'+key),'category');
 }
-export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,title,layer:defaultLayer,regionId:defaultRegionId,previousFragments=[],audit}={}){
+export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,title,layer:defaultLayer,regionId:defaultRegionId,previousFragments=[],audit,calendarSpec}={}){
   const categories=new Map(), regions=new Map(), fragments=[], leafNames=new Map(),fragmentIds=new Set();
   const input=[...files].filter(f=>/\.(?:md|txt)$/i.test(f.name)&&!/^00[_-]/.test(f.name));
   if(!input.length)throw Error('请选择含有词条正文的 Markdown 文件夹或 .md 文件');
@@ -1187,8 +1250,8 @@ export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,t
 
     for (const { groupStem: stem, groupPath, groupRows } of objectGroups) {
       const rows = groupRows
-        .flatMap(r => expandNonEventMultiDateRow(r, layer, stem))
-        .flatMap(r => expandMultiClockRow(r, layer, stem));
+        .flatMap(r => expandNonEventMultiDateRow(r,layer,stem,calendarSpec))
+        .flatMap(r => expandMultiClockRow(r,layer,stem,calendarSpec));
       const leafKeywords = parseKeywordList(rows.map(r => r.activationKeywords).filter(Boolean).join('、'));
       const parentId = folderParentId;
       const leaf=await resolveLeafId({rows,path:groupPath,stem,layer,previous:previousFragments,incomingPaths,reserved:leafNames});
@@ -1220,11 +1283,11 @@ export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,t
         if(fragmentIds.has(id))throw Error('同名正文分支需要单独的版本编号：'+groupPath+' / '+label);
         fragmentIds.add(id);
         const pending=[];
-        const rules=conditionsFor(row,row.body,layer,pending,rowRegionId,leafKeywords.length>0);
+        const rules=conditionsFor(row,row.body,layer,pending,rowRegionId,leafKeywords.length>0,calendarSpec);
         fragments.push({id,title:label,categoryId:leaf,regionId:rowRegionId,body:row.body,sourcePath:path,...rules});
         audit?.({id,sourcePath:path,title:label,hasReferences,pending});
       }
     }
   }
-  return {format:'living-japan-materials',schemaVersion:1,mapId,authorId,workId,version,title,categories:[...categories.values()],regions:[...regions.values()],fragments,bindings:[]};
+  return {format:'living-japan-materials',schemaVersion:1,mapId,authorId,workId,version,title,...(calendarSpec && {worldCalendar:calendarSpec}),categories:[...categories.values()],regions:[...regions.values()],fragments,bindings:[]};
 }
