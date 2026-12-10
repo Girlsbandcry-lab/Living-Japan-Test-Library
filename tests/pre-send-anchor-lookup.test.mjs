@@ -41,3 +41,35 @@ test('目录同标准路径撞名时不绑定，旧角色卡没有索引命中�
   assert.deepEqual(await selectSemanticPlace(exactPath,[row],{catalog}),{path:exactPath,id:'east'});
   assert.ok(searches>0);
 });
+
+test('已登记的岗位可在父楼或行政区内定点读取储备店，不会命中外县同名店或隐藏的旧结果', async () => {
+  const nodes = [
+    {id:'01001',name:'东京都',kind:'prefecture'}, {id:'01002',name:'港区',kind:'special_ward',parentId:'01001'},
+    {id:'02001',name:'大阪府',kind:'prefecture'}, {id:'02002',name:'港区',kind:'ward',parentId:'02001'},
+  ];
+  const office = {id:'11001',name:'麻布大厦',kind:'facility',adminNodeId:'01002'};
+  const otherOffice = {...office,id:'11002',adminNodeId:'02002'};
+  const shop = {id:'11003',name:'罗森 麻布十番店',originalName:'记录里的旧门牌',kind:'poi',parentId:office.id,adminNodeId:'01002'};
+  const otherShop = {...shop,id:'11004',parentId:otherOffice.id,adminNodeId:'02002'};
+  const flatShop = {...shop,id:'11005',parentId:null};
+  const refs = new Map([office,otherOffice,shop,otherShop,flatShop].map(row=>[row.id,row]));
+  const scopes = [], hidden = new Set();
+  let result=shop;
+  const catalog={activationCandidates:async()=>[otherOffice,office],isPlaceHidden:id=>hidden.has(id),
+    resolve:async id=>refs.get(id), resolveReserveInScope:async(term,scope)=>{scopes.push([term,scope]);return result;},
+    search:async()=>assert.fail('已知储备表的岗位不做全国搜索')};
+  const pick = path => selectSemanticPlace('她打工的店',[{segments:path.split('·'),storyName:'她打工的店'}],
+    {catalog,engine:{data:{adminNodes:nodes}}});
+  const path='东京都·港区·麻布大厦·罗森 麻布十番店';
+  assert.deepEqual(await pick(path),{path,id:shop.id});
+  assert.deepEqual(scopes.at(-1),[shop.name,{parentId:office.id,adminNodeId:'01002'}]);
+  result=otherShop;
+  assert.deepEqual(await pick(path),{path,id:''});
+  result=shop; hidden.add(shop.id);
+  assert.deepEqual(await pick(path),{path,id:''});
+  assert.deepEqual(await pick(path.replace(shop.name,shop.originalName)),{path:path.replace(shop.name,shop.originalName),id:''});
+  hidden.clear();result=flatShop;
+  const direct='东京都·港区·罗森 麻布十番店';
+  assert.deepEqual(await pick(direct),{path:direct,id:flatShop.id});
+  assert.deepEqual(scopes.at(-1),[shop.name,{adminNodeId:'01002'}]);
+});

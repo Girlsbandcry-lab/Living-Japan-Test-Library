@@ -74,19 +74,40 @@ export async function buildLocalSemanticCandidates({userText = '', lastLocation 
 }
 
 async function indexedAnchorIds(path, catalog, data) {
-  if (!catalog?.activationCandidates) return new Set();
-  const segments = splitHierarchySegments(path), canonical = pathKey(segments), leaf = key(segments.at(-1));
+  if (!catalog?.activationCandidates) return null;
+  const segments = splitHierarchySegments(path);
   const hits = await catalog.activationCandidates([path]);
-  const exact = (hits || []).filter(row => {
-    if (!row.id || key(publicName(row)) !== leaf || catalog.isPlaceHidden?.(row.id)) return false;
-    const prefix = pathKey(adminPrefixSegments(row,data));
-    return !prefix || canonical === prefix || canonical.startsWith(prefix+'·');
-  });
-  const verified = await Promise.all(exact.map(async row => {
-    const standard = await buildStandardAnchorPath(row,{catalog,data});
-    return pathKey(splitHierarchySegments(standard)) === canonical ? row.id : '';
-  }));
-  return new Set(verified.filter(Boolean));
+  async function matchingRows(rows, target) {
+    const canonical = pathKey(target), leaf = key(target.at(-1));
+    const exact = rows.filter(row => {
+      if (!row?.id || key(publicName(row)) !== leaf || catalog.isPlaceHidden?.(row.id)) return false;
+      const prefix = pathKey(adminPrefixSegments(row,data));
+      return !prefix || canonical === prefix || canonical.startsWith(prefix+'·');
+    });
+    const verified = await Promise.all(exact.map(async row => {
+      const standard = await buildStandardAnchorPath(row,{catalog,data});
+      return pathKey(splitHierarchySegments(standard)) === canonical ? row : null;
+    }));
+    return verified.filter(Boolean);
+  }
+  const places = await matchingRows(hits || [],segments);
+  if (places.length) return new Set(places.map(row=>row.id));
+  if (!catalog.resolveReserveInScope || segments.length<2) return null;
+  // A reserve shop is intentionally absent from the chat index. Resolve it only inside its known parent.
+  const upper = segments.slice(0,-1), parents = await matchingRows(hits || [],upper);
+  let scope;
+  if (parents.length>1) return new Set();
+  if (parents.length) scope = {parentId:parents[0].id,adminNodeId:parents[0].adminNodeId};
+  else {
+    const canonical = pathKey(upper), last = key(upper.at(-1));
+    const districts = Object.values(data.canonicalPlaceContexts?.adminNodes || data.adminNodes || {}).filter(node =>
+      key(publicName(node))===last && !catalog.isPlaceHidden?.(node.id) &&
+      pathKey(adminPrefixSegments({...node,adminNodeId:node.id},data))===canonical);
+    if (districts.length!==1) return null;
+    scope = {adminNodeId:districts[0].id};
+  }
+  const row = await catalog.resolveReserveInScope(segments.at(-1),scope);
+  return new Set((await matchingRows([row],segments)).map(place=>place.id));
 }
 
 function orderedParents(asked, actual) {
@@ -170,9 +191,12 @@ export async function selectSemanticPlace(answer, rows, options = {}) {
   const shown = new Set(rows.filter(row => row.placeId && pathKey(row.segments) === canonical).map(row => row.placeId));
   if (shown.size > 1) return null;
   if (shown.size) return {path:chosen.path, id:[...shown][0]};
-  const indexed = await indexedAnchorIds(chosen.path,catalog,engine?.data || {}).catch(() => new Set());
-  if (indexed.size > 1) return null;
-  if (indexed.size) return {path:chosen.path,id:[...indexed][0]};
+  const indexed = await indexedAnchorIds(chosen.path,catalog,engine?.data || {}).catch(() => null);
+  if (indexed) {
+    if (indexed.size > 1) return null;
+    if (indexed.size) chosen.id = [...indexed][0];
+    return chosen;
+  }
   if (catalog?.search) {
     const hit = await resolveCastPlacePath(chosen.path,{catalog,engine});
     if (hit.matchedLevel === 'exact' && hit.placeEntity) {
