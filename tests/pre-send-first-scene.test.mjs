@@ -25,6 +25,16 @@ test('轻语义须在玩家与 AI 正文完成首栏后开启，开场、冒写�
   assert.equal(hasEstablishedTimeLoc([menu,start,{role:'tool',content:card},reply('<tool_call>查询</tool_call>'+card),current],4),true);
 });
 
+test('空字段和排版空白不能开放首栏，单项实况和没有标准字段名的自由历法都能开启', () => {
+  const eligible = body => hasEstablishedTimeLoc([start,reply('<time_loc>'+body+'</time_loc>'),current],2);
+  for (const blank of ['Time：\nLocation：\nWeather：','<br />&nbsp;','Time：&nbsp;<br>地点：&#160;']) {
+    assert.equal(eligible(blank),false,blank);
+  }
+  for (const scene of ['Time：\nLocation：港口\nWeather：','蓝月历 星卫一更','Time：<br>灰潮第三钟']) {
+    assert.equal(eligible(scene),true,scene);
+  }
+});
+
 test('回看跳过无实栏 0 楼，保留真实开场；0 楼窗口设置仍能读取最近已确认的自由时名', () => {
   const recent = (greeting, depth) => {
     const chat = [reply(greeting),start,reply(card+'她等在门边。'),reply('后来钟声响了。'),current];

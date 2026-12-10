@@ -46,9 +46,13 @@ function limited(value, min, max, fallback) {
 function sceneCards(floor) {
   if (floor?.role !== 'assistant' || !/<time_loc\b/iu.test(floor.text)) return [];
   const text = assistantStoryText(floor.text)
-    .replace(/<!--[\s\S]*?(?:-->|$)|<ljworld_cast(?:_rule)?\b[^>]*>[\s\S]*?(?:<\/ljworld_cast(?:_rule)?\s*>|$)/giu, '');
+    .replace(/<!--[\s\S]*?(?:-->|$)|<ljworld_cast(?:_rule)?\b[^>]*>[\s\S]*?(?:<\/ljworld_cast(?:_rule)?\s*>|$)/giu, '')
+    .replace(/<br\b[^>]*>/giu,'\n').replace(/&(?:nbsp|#0*160|#x0*a0);/giu,' ');
   return [...maskTimeLocChapters(text).matchAll(/<time_loc(?:\s+[^>]*)?>([\s\S]*?)<\/time_loc\s*>/giu)]
-    .map(match => match[1].trim()).filter(Boolean);
+    .map(match => match[1].trim()).filter(body => body.split(/[\r\n]+/u).some(line => {
+      const fields = structuredSceneFields(line);
+      return fields.length ? fields.some(field => field.value) : Boolean(line.trim());
+    }));
 }
 
 // LJ-3.1-FIRST-SCENE: a greeting alone cannot establish the first played turn.
