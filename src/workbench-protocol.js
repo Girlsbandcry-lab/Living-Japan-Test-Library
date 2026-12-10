@@ -469,8 +469,10 @@ export function parseSurveyEvalResponse(rawText = '', knownPacks = []) {
   const summaryLines = [];
   const packSuggestions = [];
 
-  const checklistSplit = source.split(/^===\s*CHECKLIST\s*===\s*$/imu);
-  const evalPart = checklistSplit[0] || source;
+  // LJ-4.4-SURVEY-LABELS: accept emphasis on protocol labels without editing the author's prose.
+  const sections = source.replace(/^[ \t]*(\*\*|__)(===\s*(?:EVAL|END_EVAL|CHECKLIST)\s*===)\1[ \t]*$/gimu,'$2');
+  const checklistSplit = sections.split(/^===\s*CHECKLIST\s*===\s*$/imu);
+  const evalPart = checklistSplit[0] || sections;
   const checklistPart = checklistSplit.length > 1
     ? checklistSplit.slice(1).join('\n').split(/^===\s*(?:END_EVAL|ITEM\b.*)\s*===\s*$/imu)[0]
     : source;
@@ -478,7 +480,8 @@ export function parseSurveyEvalResponse(rawText = '', knownPacks = []) {
   for (const rawLine of evalPart.split('\n')) {
     const line = rawLine.trim();
     if (!line || /^===\s*(?:EVAL|END_EVAL)\s*===$/iu.test(line)) continue;
-    const kv = /^([A-Z_]+)\s*[:：]\s*(.*)$/iu.exec(line);
+    const labeled = line.replace(/^(\*\*|__)(PACK_KIND|SUMMARY|PICK_PACK)(?:\s*[:：]\1|\1\s*[:：])/iu,'$2:');
+    const kv = /^(PACK_KIND|SUMMARY|PICK_PACK)\s*[:：]\s*(.*)$/iu.exec(labeled);
     if (kv) {
       const key = kv[1].toUpperCase();
       const val = kv[2].trim();

@@ -745,3 +745,25 @@ test('三项整所学校末级分类：单轨树对齐、类型抽屉检索、�
 });
 
 
+
+test('问卷实回兼容加粗字段，保留摘要中的加粗及作者自填文字',()=>{
+  const summary='单点舞台不必自建独立地区，保留 **原作场馆**。';
+  const extra='**作者附注：** 此处即使写出 **PACK_KIND:** 也属于正文。';
+  for(const [kindLine,summaryLabel] of [
+    ['**PACK_KIND:** board-addon','**SUMMARY:**'],
+    ['PACK_KIND: board-addon','SUMMARY:'],
+    ['__PACK_KIND__： board-addon','__SUMMARY__：'],
+  ]) {
+    const receipt=parseSurveyEvalResponse([kindLine,summaryLabel+' '+summary,extra].join('\r\n'));
+    assert.equal(receipt.packKind,'board-addon');
+    assert.equal(receipt.summary,[summary,extra].join('\n'));
+  }
+  const framed=parseSurveyEvalResponse(['**=== EVAL ===**','**PACK_KIND：** standalone-board',
+    '**SUMMARY**： '+summary,'**PICK_PACK:** official-mat | port | 保留 **码头** 原文',
+    '**=== CHECKLIST ===**','- [ ] PLACE | 旧港 | 海边 | 原有灯塔','**=== END_EVAL ===**'].join('\n'),
+    [{id:'port',title:'港区资料',category:'official-mat'}]);
+  assert.equal(framed.packKind,'standalone-board');
+  assert.equal(framed.summary,summary);
+  assert.equal(framed.packSuggestions[0].reason,'保留 **码头** 原文');
+  assert.deepEqual(framed.checklist.map(row=>row.name),['旧港']);
+});
