@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createBaselineEngine } from '../src/baseline.js';
 import { createCanonicalContextPreparer } from '../src/place-identities.js';
 import { rememberReserveAppend, readMapAppend } from '../src/reserve-chat.js';
+import { buildLocationComment, explicitSceneDirections } from '../src/traffic-comment.js';
 import { createRegionalPlaceStore } from '../src/regional-place-store.js';
 
 const empty = JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url),'utf8'));
@@ -18,7 +19,7 @@ test('普通地图点选绑定这一聊天和原楼，发前删去地点或更�
   const first='台东区·银光商场', second='台东区·银光商场·铃木咖啡';
   rememberReserveAppend(map,parent,first,()=>host);
   rememberReserveAppend(map,shop,second,()=>host);
-  const read = text => readMapAppend(map,[...host.chat,{is_user:true,mes:text}],1);
+  const read = text => readMapAppend(map,[...host.chat,{is_user:true,mes:text}],1).map(({id,text})=>({id,text}));
   assert.deepEqual(read('我们去'+first+'，再去'+second),[{id:parent.id,text:first},{id:shop.id,text:second}]);
   assert.deepEqual(read('我们改去'+first),[{id:parent.id,text:first}]);
   assert.deepEqual(read('我们改去'+second),[{id:shop.id,text:second}]);
@@ -27,6 +28,18 @@ test('普通地图点选绑定这一聊天和原楼，发前删去地点或更�
   assert.deepEqual(readMapAppend(map,[...host.chat,{is_user:false,mes:'过了一天。'},{is_user:true,mes:second}],2),[]);
   host.chatId='B';
   assert.deepEqual(read(second),[]);
+});
+
+test('同楼的交通注释与地图追加按实际位置保留，注释中的同名起点不冒充手点地点',()=>{
+  const label='银光商场', direct=buildLocationComment(label);
+  const route='<!--traffic info：从 银光商场 步行，至 台东书店（目的地） -->';
+  const focus=text=>explicitSceneDirections(text,text,[{id:parent.id,text:label,start:text.lastIndexOf(label)}]);
+  assert.deepEqual(focus(route+' 再到'+label),{comments:[route,direct],mapPlaceId:parent.id});
+  const text=label+' '+route;
+  assert.deepEqual(explicitSceneDirections(text,text,[{id:parent.id,text:label,start:0}]),
+    {comments:[direct,route],mapPlaceId:undefined});
+  assert.deepEqual(focus(route),{comments:[route],mapPlaceId:undefined});
+  assert.deepEqual(explicitSceneDirections('照旧','照旧 '+route,[]),{comments:[route],mapPlaceId:undefined});
 });
 
 async function setup() {

@@ -2,6 +2,7 @@ import { structuredSceneFields } from './structured-scene-fields.js';
 import { registeredAliasesOf } from './place-surface-names.js';
 import { normalizeSearchText } from './search-text.js';
 import { readStoryFloor } from './chat-story-floor.js';
+import { maskGeoComments } from './traffic-comment.js';
 
 const pending = new WeakMap();
 const localDistrict = new Set(['city','ward','special_ward','town','village']);
@@ -25,13 +26,14 @@ export function rememberReserveAppend(catalog, entity, text, readContext) {
 export function readMapAppend(catalog,chat,userIdx) {
   const batch = pending.get(catalog), floor = readStoryFloor(chat?.[userIdx]);
   if (!batch || batch.messageIndex!==userIdx || batch.key!==chatKey(batch.readContext()) || floor?.role!=='user') return [];
+  const visible = maskGeoComments(floor.text);
   const found = [];
   // A shorter address can also occur inside a longer, separately appended address.
   const picks = batch.items.slice().reverse().sort((a,b)=>b.text.length-a.text.length);
   for (const pick of picks) {
     if (catalog.isPlaceHidden?.(pick.id)) continue;
-    for (let from=floor.text.length;from>=0;) {
-      const start=floor.text.lastIndexOf(pick.text,from), end=start+pick.text.length;
+    for (let from=visible.length;from>=0;) {
+      const start=visible.lastIndexOf(pick.text,from), end=start+pick.text.length;
       if (start<0) break;
       if (!found.some(span=>start<span.end && end>span.start)) {
         found.push({start,end,pick});
@@ -40,7 +42,7 @@ export function readMapAppend(catalog,chat,userIdx) {
       from=start-1;
     }
   }
-  return found.sort((a,b)=>a.start-b.start).map(span=>span.pick);
+  return found.sort((a,b)=>a.start-b.start).map(({start,pick})=>({...pick,start}));
 }
 
 function qualifierNames(admin,parent,nodes) {

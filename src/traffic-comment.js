@@ -2,6 +2,10 @@
 // LJ-R22-TRAFFIC-DESTINATION: the time channel ignores travel/location metadata and place channels read the pure arrival.
 const GEO_COMMENT_RE = /<!--\s*(traffic|location)\s+info\s*[：:]([\s\S]*?)-->/giu;
 
+export function maskGeoComments(text) {
+  return text.replace(GEO_COMMENT_RE, match=>' '.repeat(match.length));
+}
+
 export function extractGeoCommentDestination(kind, body) {
   const k = String(kind || '').toLowerCase();
   const raw = String(body || '');
@@ -56,6 +60,25 @@ export function buildLocationComment(destinationLabel) {
   const clean = String(destinationLabel || '').replace(/[\r\n]+/g, ' ').replace(/--/g, '—').trim();
   if (!clean) return '';
   return `<!--location info： ${clean}（目的地） -->`;
+}
+
+export function explicitSceneDirections(floorText, inputSnapshot, picks) {
+  const notes = Array.from(floorText.matchAll(GEO_COMMENT_RE), match=>({
+    text:match[0], start:match.index, end:match.index+match[0].length,
+  }));
+  for (const pick of picks) {
+    const start = pick.start ?? floorText.lastIndexOf(pick.text);
+    if (start<0 || notes.some(note=>start<note.end && start+pick.text.length>note.start)) continue;
+    notes.push({text:buildLocationComment(pick.text),start,end:start+pick.text.length,id:pick.id});
+  }
+  notes.sort((a,b)=>a.start-b.start);
+  // Host transformations can remove a comment between the input snapshot and the saved floor.
+  if (inputSnapshot !== floorText) {
+    for (const match of inputSnapshot.matchAll(GEO_COMMENT_RE)) {
+      if (!notes.some(note=>note.text===match[0])) notes.push({text:match[0]});
+    }
+  }
+  return {comments:notes.map(note=>note.text),mapPlaceId:notes.at(-1)?.id};
 }
 // LJ-R62D-TRAIN-LABEL: remove timetable clustering labels before presenting a service.
 export function cleanTrainServiceName(value) {

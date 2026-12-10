@@ -1,7 +1,7 @@
 import { taskSystemPrompt } from './task-system-prompts.js';
 import { buildPreSendMessages, hasEstablishedTimeLoc, managedSceneChat, semanticCue, semanticFloorContext } from './pre-send-semantic.js';
 import { normalizedPreSendMode } from './work-calendar.js';
-import { buildLocationComment } from './traffic-comment.js';
+import { explicitSceneDirections, maskGeoComments } from './traffic-comment.js';
 import { maskTimeLocChapters } from './structured-scene-fields.js';
 export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task-system-prompts.js';
 // Phase 2 Step 2B:
@@ -53,7 +53,6 @@ export function normalizeFastSemanticTimeoutSec(value) {
 }
 
 const RULE_BLOCK_RE = /<ljworld_cast_rule\b[^>]*>[\s\S]*?<\/ljworld_cast_rule>/giu;
-const GEO_COMMENT_GLOBAL_RE = /<!--\s*(?:traffic|location)\s+info\s*[：:]([\s\S]*?)-->/giu;
 
 function cleanMessageExcerpt(rawText, maxChars = 900) {
   let text = stripReasoningBlocks(String(rawText ?? ''));
@@ -778,12 +777,10 @@ export function createPreSendFastSemanticController({
     const originalUserText = readStoryFloor(rawMsg).text;
     const semanticUserText = maskTimeLocChapters(String(originalInput ?? originalUserText));
     const progressionInput = maskTimeLocChapters(String(rawProgressionInput ?? ''));
-    const rawComments = [...new Set([...(originalUserText.match(GEO_COMMENT_GLOBAL_RE) || []),...(semanticUserText.match(GEO_COMMENT_GLOBAL_RE) || [])])];
     const picks = readMapAppend?.(chat,userIdx) || [];
-    const comments = rawComments.length ? rawComments : picks.map(pick=>buildLocationComment(pick.text)).filter(Boolean);
-    const mapPlaceId = !rawComments.length && picks.at(-1)?.id;
+    const {comments,mapPlaceId} = explicitSceneDirections(originalUserText,semanticUserText,picks);
     const hasExplicitGeoComment = comments.length > 0;
-    const visibleWithoutGeo = semanticUserText.replace(GEO_COMMENT_GLOBAL_RE, ' ').trim();
+    const visibleWithoutGeo = maskGeoComments(semanticUserText).trim();
     let sceneRows;
     function backgroundRows() {
       return sceneRows ||= managedSceneChat(chat,userIdx,settings,requestType);
