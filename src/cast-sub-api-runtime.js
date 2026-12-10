@@ -20,27 +20,28 @@ export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task
 
 import { buildLocalSemanticCandidates, selectSemanticPlace } from './pre-send-local-places.js';
 import { buildSemanticWorldTrees, usesStageSemanticCalendar } from './pre-send-world-trees.js';
-import { sliceModeOf } from './cast-story-period.js';
+import { cadenceFloorsOf, sliceModeOf, timeChanged } from './cast-story-period.js';
 import { calibrateSemanticClock, calibrateSemanticWeather } from './pre-send-scene-facts.js';
 import { foldSemanticTree } from './semantic-place-tree.js';
 import { semanticCastFacts } from './pre-send-cast-facts.js';
 import { readSemanticWorldSetting } from './semantic-world-setting.js';
 import { splitHierarchySegments } from './cast-place-path.js';
-import { educationAndWorkAnchors, isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
+import { readActiveCastCharacters } from './cast-character-reader.js';
 import { assistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
-import { castNarrative, hasCastEventWords, lastCastAssessment, LOCAL_CAST_NOTE, offstageTrigger, visibleAssistant } from './cast-offstage-schedule.js';
+import { castNarrative, hasCastEventWords, landedCastScene, lastCastAssessment, LOCAL_CAST_NOTE, offstageTrigger, visibleAssistant } from './cast-offstage-schedule.js';
 import { postReplyMaterials, verifyPostReplyPositions } from './cast-post-reply-material.js';
 import { buildTaskMessages } from './sub-api-preset-frame.js';
-import { stripStandaloneCastTags } from './cast-prompt-rule.js';
+import {mergeCastLifeUpdates,mergeLocalCastEvents} from './cast-life-continuity.js';
+import {parseCastStateUpdate} from './cast-state-update.js';
+export {parseSubApiCastReply} from './cast-state-update.js';
 import {
   computeAssistantFloorSignature,
   extractCastBlocks,
   formatFloorCastTagBlock,
-  parseCastLines,
+  attachFloorLife, CAST_TAG_INTERNAL_NOTE,
   parseLatestCastFromText,
   upsertFloorMessageCastTag,
 } from './cast-tag-parser.js';
-import { foldSmartKey } from './smart-name-folding.js';
 import { resolveSubApiSlotConfig, sendSubApiRequest, stripReasoningBlocks } from './sub-api-client.js';
 import { readThemePreference } from './ui-preferences.js';
 
@@ -52,19 +53,6 @@ export function normalizeFastSemanticTimeoutSec(value) {
   return Math.min(20, Math.max(2, Math.round(num)));
 }
 
-const RULE_BLOCK_RE = /<ljworld_cast_rule\b[^>]*>[\s\S]*?<\/ljworld_cast_rule>/giu;
-
-function cleanMessageExcerpt(rawText, maxChars = 900) {
-  let text = stripReasoningBlocks(String(rawText ?? ''));
-  text = text.replace(RULE_BLOCK_RE, '');
-  text = stripStandaloneCastTags(text);
-  text = text.replace(/\s*\n\s*/gu, '\n').trim();
-  if (text.length <= maxChars) return text;
-  const head = Math.floor(maxChars * 0.45);
-  const tail = maxChars - head - 5;
-  return `${text.slice(0, head)} … ${text.slice(-tail)}`;
-}
-
 function isNoneValue(raw) {
   const s = String(raw ?? '').trim().replace(/^[`"'「『【\[]|[`"'」』】\]]$/gu, '').trim();
   return !s || /^(?:无|無|none|null|n\/a|未变|不变|不适用|无需折算|-|—)$/iu.test(s);
@@ -72,30 +60,6 @@ function isNoneValue(raw) {
 
 function reasoningErrorCode(error) {
   return ['reasoning_exhausted','reasoning_only'].includes(error?.code) ? error.code : '';
-}
-
-export function parseSubApiCastReply(rawText) {
-  const cleaned = stripReasoningBlocks(String(rawText ?? ''));
-  if (!cleaned) {
-    throw new Error('副接口返回了空内容');
-  }
-  const hasClosingTag = /<\/ljworld_cast\s*>/iu.test(cleaned);
-  const hasEndMarker = /===\s*END\s*===/iu.test(cleaned);
-  if (!hasClosingTag && !hasEndMarker) {
-    throw new Error('副接口角色定位回复未完整收尾');
-  }
-  let rows = parseLatestCastFromText(cleaned);
-  if (!rows.length && hasEndMarker) {
-    const strippedBody = cleaned
-      .replace(/===\s*(?:CAST|LJWORLD_CAST)\s*===/giu, '')
-      .replace(/===\s*END\s*===[\s\S]*$/iu, '')
-      .trim();
-    rows = parseCastLines(strippedBody);
-  }
-  if (!rows.length) {
-    throw new Error('副接口未提取出有效的角色位置记录');
-  }
-  return rows.slice(0, 8);
 }
 
 export function parseFastSemanticReply(rawText) {
@@ -132,91 +96,13 @@ export function parseFastSemanticReply(rawText) {
   return hasRecognizedField ? result : {...result,ok:false,reason:'no_valid_fields'};
 }
 
-function buildCastExtractionMessages({
-  settings,
-  replyText,
-  extraSlots,
-  castState = {},
-  cardInfo = {},
-  previousRows = [],
-}) {
-  const stageParts = [];
-  if (castState.timeWeatherSummary) stageParts.push(`时间与天气：${castState.timeWeatherSummary}`);
-  else if (castState.clockLabel) stageParts.push(`时间：${castState.clockLabel}`);
-  for (const value of [castState.dateLabel,castState.weekdayLabel,castState.weatherLabel]) {
-    if (value && !stageParts.some(part => part.includes(value))) stageParts.push(value);
-  }
-  if (castState.hasMainStage) {
-    const mainPath = castState.mainAreaLabel && !String(castState.mainLocationLabel || '').startsWith(castState.mainAreaLabel)
-      ? `${castState.mainAreaLabel}·${castState.mainLocationLabel}`
-      : castState.mainLocationLabel;
-    stageParts.push(`当前主场景（<time_loc>）：${mainPath}`);
-  } else {
-    stageParts.push('当前主场景：尚未锁定具体地点');
-  }
-
-  const charLines = [];
-  const seenCharKeys = new Set();
-  const registerCharHint = (name, detail) => {
-    const clean = String(name || '').trim();
-    if (!clean || isContainerCardName(clean)) return;
-    const k = foldSmartKey(clean, { compactSpaces: true }) || clean;
-    if (seenCharKeys.has(k)) return;
-    seenCharKeys.add(k);
-    charLines.push(detail ? `- ${clean}：${detail}` : `- ${clean}`);
-  };
-
-  for (const ac of cardInfo.anchoredCharacters || []) {
-    const anchorBits = [];
-    if (ac.isPlayerPersona) anchorBits.push('【玩家主控角色：仅按正文已写实况记录，严禁替其编造场外行动】');
-    const fmtSlotHint = (lbl, sl) => {
-      if (!sl?.path) return '';
-      const meta = [sl.storyName ? `故事称呼:${sl.storyName}` : '', sl.note || ''].filter(Boolean).join('·');
-      return `${lbl}=${sl.path}${meta ? `（${meta}）` : ''}`;
-    };
-    const {school,work} = educationAndWorkAnchors(ac);
-    anchorBits.push(...[fmtSlotHint('住处',ac.home),fmtSlotHint('学校',school),fmtSlotHint('工作',work)].filter(Boolean));
-    if (ac.hangouts?.length) {
-      anchorBits.push(`常去=${ac.hangouts.map(h => {
-        const meta = [h.storyName ? `故事称呼:${h.storyName}` : '', h.note || ''].filter(Boolean).join('·');
-        return `${h.path}${meta ? `（${meta}）` : ''}`;
-      }).join('；')}`);
-    }
-    registerCharHint(ac.name, anchorBits.join(' ｜ '));
-  }
-
-  for (const card of cardInfo.playableCards || []) {
-    const brief = cleanMessageExcerpt(card.description || card.personality || card.scenario || '', 160).replace(/\n+/gu, ' ');
-    registerCharHint(card.name, brief);
-  }
-
-  if (cardInfo.persona?.hasContent) {
-    const pBrief = cleanMessageExcerpt(cardInfo.persona.description || '', 120).replace(/\n+/gu, ' ');
-    registerCharHint(cardInfo.persona.name, `玩家登场人设${pBrief ? `（${pBrief}）` : ''}`);
-  }
-
-  for (const ch of castState.characters || []) {
-    if (ch?.isManual && ch.name) {
-      registerCharHint(ch.name, '手动关注登场角色');
-    }
-  }
-
-  const prevLines = (previousRows || []).map(r => {
-    const loc = r.isPresent ? '在场' : r.isUnknown ? '位置未明' : (r.rawPlace || r.rawPath || r.placePath || r.shortLabel || '位置未明');
-    return `- ${r.name} | ${loc}${r.status ? ` | ${r.status}` : ''}`;
-  });
-
+function buildCastExtractionMessages({settings,castState,worldContext,slots}) {
+  const scene = [castState.timeWeatherSummary || [castState.dateLabel,castState.weekdayLabel,castState.clockLabel,castState.weatherLabel].filter(Boolean).join(' '),
+    castState.mainLocationLabel].filter(Boolean);
   return buildTaskMessages({
-    settings, taskKey:'castExtract',
-    slots:{
-      ...extraSlots,
-      scene_context:stageParts.join('\n'),
-      character_profiles:[charLines.join('\n'),prevLines.length && '【上一轮已知角色位置基线】\n'+prevLines.join('\n'),
-        extraSlots.character_profiles].filter(Boolean).join('\n\n'),
-      reply_text:replyText,
-    },
-    command:'根据本轮落地正文和已知资料，结算各角色当下的位置与行动，输出角色定位尾签。',
-    latestQuestion: '',
+    settings,taskKey:'castExtract',
+    slots:{...slots,scene_context:scene.join(' · '),fictional_stage:worldContext.fictionalStage,user_override:settings.castLifePreference},
+    command:'按本楼已落地的见闻与角色资料填写更新清单。',
   });
 }
 
@@ -264,12 +150,12 @@ export function createSubApiCastExtractor({
     const msg = ctx?.chat?.[floorIndex];
     if (!visibleAssistant(msg)) return 'none';
     const mesText = assistantStoryText(floorContent(msg));
-    if (extractCastBlocks(mesText).length > 0 && parseLatestCastFromText(mesText).length > 0) {
-      return 'none';
-    }
     const sw = swipeId !== undefined ? swipeId : currentSwipeIdOf(msg);
     const pending = pendingSwipeMap.get(swipeKey(ctx, floorIndex, sw));
-    return pending?.row.deref() === msg ? pending.status : 'none';
+    if (!pending || pending.row.deref() !== msg || pending.status === 'deferred') return 'none';
+    if (pending.ticket && floorTicketReason(pending.ticket,ctx)) return 'none';
+    if (pending.previousText === undefined && parseLatestCastFromText(mesText).length) return 'none';
+    return pending.status;
   }
 
   function markPendingSwipesSkippedOnNextSend() {
@@ -290,6 +176,29 @@ export function createSubApiCastExtractor({
       try { activeJob.abortController.abort(new DOMException('Cancelled', 'AbortError')); } catch {}
     }
     activeJob = null;
+  }
+
+  function cancelForGeneration() {
+    if (!activeJob?.deferred && !activeJob?.awaitingNextSend) cancelActive();
+  }
+
+  function onNextUserSend() {
+    if (activeJob?.awaitingNextSend) return activeJob.promise.then(onNextUserSend);
+    const ctx = getContext?.() || {};
+    markPendingSwipesSkippedOnNextSend();
+    const {owner,chatId} = captureFloorTicket(ctx,-1);
+    for (const entry of pendingSwipeMap.values()) {
+      if (entry.status !== 'deferred' || entry.chatId !== chatId || entry.owner !== owner) continue;
+      const key = swipeKey(ctx,entry.floorIndex,entry.swipeId);
+      pendingSwipeMap.delete(key);
+      const reason = floorTicketReason(entry.ticket,ctx);
+      if (reason) {
+        onDiagnostic?.({chatId,owner,code:'stale_ticket',message:reason});
+        continue;
+      }
+      return extractForLatestFloor({force:true,deferred:true,explicitFloorIndex:entry.floorIndex,previousText:entry.previousText});
+    }
+    return Promise.resolve({status:'none'});
   }
 
   function cancelIfTargetChanged() {
@@ -320,6 +229,9 @@ export function createSubApiCastExtractor({
     writeToFloor = true,
     senderOverride = null,
     previousText,
+    settlement = 'direct',
+    allowInitial = true,
+    deferred = false,
   } = {}) {
     const ctx = getContext?.() || {};
     const settings = readSettings();
@@ -339,7 +251,7 @@ export function createSubApiCastExtractor({
     const capture = worldByMessage.get(targetMsg)?.get(targetSwipeId);
     if (!castNarrative(replyText)) return { status: 'empty_floor' };
 
-    if (!force && previousText === undefined && parseLatestCastFromText(replyText).length > 0) {
+    if (!force && previousText === undefined && (parseLatestCastFromText(replyText).length || extractCastBlocks(replyText).some(block=>block.includes(CAST_TAG_INTERNAL_NOTE) && block.includes('[本楼最近实算：')))) {
       return { status: 'already_has_inline_tag', floorIndex: targetFloorIndex };
     }
 
@@ -351,7 +263,7 @@ export function createSubApiCastExtractor({
     const narrative = castNarrative(replyText);
     const addedNarrative = previousText === undefined ? narrative : narrative.slice(castNarrative(assistantStoryText(previousText)).length);
     const slow = !force && worldContext.preSendPace?.paceSignal === 'slow';
-    const quiet = slow && !hasCastEventWords(addedNarrative);
+
 
     if (!force && previousText === undefined && tracker?.getSubApiFloorSnapshot?.(targetFloorIndex, { chatId, floorSig })) {
       return { status: 'cached', floorIndex: targetFloorIndex };
@@ -375,86 +287,93 @@ export function createSubApiCastExtractor({
 
     const runPromise = Promise.resolve().then(async () => {
       try {
-        if (!quiet) await refreshBeforeExtract();
+        const freeCalendar = getEngine?.()?.data?.workCalendarBase === 'free';
+        const assessment = lastCastAssessment(chat,targetFloorIndex,previousText,freeCalendar);
+        const interval = cadenceFloorsOf(settings);
+        const waiting = !force && interval > assessment.turns + Number(assessment.floorIndex !== targetFloorIndex);
+        const mayHaveEvent = hasCastEventWords(addedNarrative) || Boolean(assessment?.eventTexts.length);
+        const coldTracker = typeof tracker?.getPostReplyCardInfo !== 'function';
+        if (coldTracker && !waiting && (!slow || mayHaveEvent)) await refreshBeforeExtract();
         checkTarget();
-
-        let castState = tracker?.getState?.() || {};
-        if (!quiet && targetFloorIndex < chat.length - 1 && typeof tracker?.resolveSceneForChat === 'function') {
-          try {
-            const sliceScene = await tracker.resolveSceneForChat(chat.slice(0, targetFloorIndex + 1));
-            if (sliceScene) {
-              castState = {
-                ...castState,
-                castCivilTime: sliceScene.castCivilTime,
-                mainPlace: sliceScene.place || null,
-                dateLabel: sliceScene.dateLabel || '',
-                weekdayLabel: sliceScene.weekdayLabel || '',
-                weatherLabel: sliceScene.weatherLabel || '',
-                clockLabel: sliceScene.clockLabel || '',
-                timeWeatherSummary: sliceScene.timeWeatherSummary || '',
-                mainAreaLabel: sliceScene.areaLabel || '',
-                mainLocationLabel: sliceScene.locationLabel || '',
-                fullStageLabel: sliceScene.fullStageLabel || '',
-                hasMainStage: Boolean(sliceScene.hasMainStage),
-                recentPlaces: sliceScene.recentPlaces || [],
-              };
-            }
-          } catch {}
+        const tracked = tracker?.getState?.() || {};
+        const sameTimeline = (!tracked.chatId || tracked.chatId === chatId) && !(tracked.floorIndex > targetFloorIndex);
+        const state = sameTimeline ? tracked : {};
+        const scene = worldContext.landedScene || landedCastScene(replyText,freeCalendar);
+        const castState = {...state,...state.castCivilTime,...scene};
+        if (scene.dateLabel || scene.clockLabel || scene.weatherLabel) {
+          castState.timeWeatherSummary = [[castState.dateLabel,castState.weekdayLabel].filter(Boolean).join(' '),
+            castState.clockLabel,castState.weatherLabel].filter(Boolean).join(' · ');
         }
-        if (castState.castCivilTime) castState = {...castState,...castState.castCivilTime};
         const userInStory = settings.castNarrativeIdentity === 'user_in_story';
-        const cardInfo = quiet ? {anchoredCharacters:[]} : await (tracker?.readActiveCharacters || readActiveCastCharacters)(ctx, {
-          includeWorldbooks: true,
-          includePersona: userInStory,
-        }).catch(() => ({
-          playableCards: [],
-          anchoredCharacters: [],
-          persona: null,
-        }));
-        if (!userInStory && Array.isArray(cardInfo.anchoredCharacters)) {
-          cardInfo.anchoredCharacters = cardInfo.anchoredCharacters.filter(ac => !ac?.isPlayerPersona);
+        let cardInfo = {anchoredCharacters:state.anchoredCharacters || []};
+        async function currentCards() {
+          const info = tracker?.getPostReplyCardInfo
+            ? await tracker.getPostReplyCardInfo(ctx,{includePersona:userInStory,activatedLore:worldContext.activatedLore})
+            : await (tracker?.readActiveCharacters || readActiveCastCharacters)(ctx,{includeWorldbooks:true,includePersona:userInStory});
+          return {...info,anchoredCharacters:(info?.anchoredCharacters || []).filter(ac=>userInStory || !ac?.isPlayerPersona)};
         }
+        if (mayHaveEvent && (!waiting || !coldTracker)) cardInfo = await currentCards();
         checkTarget();
 
-        // Exclude current targetFloorIndex so Re-roll/Swipe never reads a discarded draft as previous baseline
-        const continuationRows = parseLatestCastFromText(assistantStoryText(previousText));
-        const previousRows = continuationRows.length ? continuationRows : tracker?.listPreviousFloorRows?.(targetFloorIndex, { chatId }) || [];
-        const assessment = force ? null : lastCastAssessment(chat, targetFloorIndex, previousText);
-        let before = assessment?.scene;
-        if (assessment && !before && (!slow || assessment.floorIndex === targetFloorIndex) && tracker?.resolveSceneForChat) {
-          const prior = chat.slice(0, assessment.floorIndex + 1);
-          if (assessment.floorIndex === targetFloorIndex) prior[assessment.floorIndex] = {...targetMsg,mes:previousText,content:previousText};
-          const priorScene = await tracker.resolveSceneForChat(prior);
-          before = priorScene?.castCivilTime || priorScene;
-        }
-        checkTarget();
+        const priorSig = previousText == null ? '' : computeAssistantFloorSignature({...targetMsg,mes:previousText,content:previousText});
+        const continuationRows = (priorSig && tracker?.getSubApiFloorSnapshot?.(targetFloorIndex,{chatId,floorSig:priorSig})?.rows)
+          || parseLatestCastFromText(assistantStoryText(previousText));
+        const previousRows = continuationRows.length ? continuationRows : tracker?.listPreviousFloorRows?.(targetFloorIndex,{chatId}) || [];
+        const before = assessment?.scene;
         const trigger = force ? 'manual' : offstageTrigger({
-          assessment, interval:settings.castOffstageInterval, tracked:castState.characters,
+          assessment,interval,floorIndex:targetFloorIndex,allowInitial,
+          tracked:[...(cardInfo.playableCards || []),...(userInStory && cardInfo.persona?.hasContent ? [cardInfo.persona] : []),...(castState.characters || [])],
           previousRows, anchors:cardInfo.anchoredCharacters,
-          narrative:addedNarrative, preSendPace:worldContext.preSendPace, sliceMode:settings.castTimeSliceMode,
-          before, after:castState,
-          inferProgression:getEngine?.()?.data?.workCalendarBase !== 'free' || settings.preSendSemanticMode !== 'off',
+          narrative:addedNarrative, preSendPace:worldContext.preSendPace, sentUserInput:worldContext.sentUserInput, sliceMode:sliceModeOf(settings),
+          before, after:coldTracker ? castState : scene,
+          inferProgression:!freeCalendar || settings.preSendSemanticMode !== 'off',
         });
-        if (slow && !trigger && !previousRows.length) return {status:'slow',floorIndex:targetFloorIndex};
+        const idleReason = waiting ? 'cadence_wait' : 'slow_pace';
+        if (!trigger) {
+          if (!waiting) onDiagnostic?.({chatId,owner,code:'slow_pace',message:'慢速剧情推进中 · 场外暂缓更新'});
+
+        } else if (settlement !== 'direct') {
+          const deferred = settlement === 'next_send';
+          pendingSwipeMap.set(swMapKey,{status:deferred ? 'deferred' : 'pending',ticket,previousText,chatId,
+            owner,floorIndex:targetFloorIndex,swipeId:targetSwipeId,row:new WeakRef(targetMsg)});
+          onSwipeStateChange?.();
+          return {status:deferred ? 'deferred' : 'pending_swipe_confirm',trigger,chatId,floorIndex:targetFloorIndex,swipeId:targetSwipeId};
+        } else if (!mayHaveEvent || waiting) {
+          cardInfo = await currentCards();
+          checkTarget();
+        }
         let rows = previousRows;
         if (trigger) {
           const catalog=getCatalog?.(), data=getEngine?.()?.data;
-          const {slots:extraSlots,known} = await postReplyMaterials({
+          const {slots,known,selection,scene} = await postReplyMaterials({
             chat, floorIndex:targetFloorIndex, worldContext, castState, anchors:cardInfo.anchoredCharacters,
-            catalog,data,signal:abortController.signal,
+            catalog,data,signal:abortController.signal,cardInfo,previousRows,replyText,
+            readRowsAt:i=>tracker?.getSubApiFloorSnapshot?.(i,{chatId})?.rows,
           });
           checkTarget();
-          const messages = buildCastExtractionMessages({ settings, replyText, castState, cardInfo, previousRows, extraSlots });
+          const messages = buildCastExtractionMessages({settings,castState,worldContext,slots});
           const slot = resolveSubApiSlotConfig(settings, 'postReplyCast', ctx);
           const res = await sendSubApiRequest({
             context:getContext, config:slot.config, apiKey:slot.apiKey, messages, requireEndMarker:false,
             fetcher, customSender:senderOverride || customSender, signal:abortController.signal,
           });
           checkTarget();
-          rows = await verifyPostReplyPositions(parseSubApiCastReply(res.text),{
+          const legacyDiscovery = !selection.people.length && !stripReasoningBlocks(res.text).includes('[CAST_STATE_UPDATE]');
+          const activeNames = legacyDiscovery ? undefined : selection.people.slice(0,8);
+          const {rows:updates,restingNames} = parseCastStateUpdate(res.text,{activeNames});
+          const verified = await verifyPostReplyPositions(updates,{
             catalog,data,known,previousRows,anchors:cardInfo.anchoredCharacters,signal:abortController.signal,
           });
+          const pace = worldContext.preSendPace?.paceSignal;
+          const changed = timeChanged(before,castState,sliceModeOf(settings),pace);
+          const allowOffstageCompletion = changed === true || (changed == null && ['slice_shift','day_jump','long_jump'].includes(pace));
+          rows = mergeCastLifeUpdates(verified,{selection,restingNames,previousRows,castState,floorIndex:targetFloorIndex,scene,
+            allowDiscovery:legacyDiscovery,allowOffstageCompletion});
           checkTarget();
+        } else {
+          rows = mergeLocalCastEvents(previousRows,{anchors:cardInfo.anchoredCharacters,castState,floorIndex:targetFloorIndex,
+            narrative:addedNarrative,scene:{time:[scene.dateLabel,scene.clockLabel].filter(Boolean).join(' '),location:scene.mainLocationLabel}});
+          if (!rows.length) return {status:idleReason,floorIndex:targetFloorIndex};
         }
 
         // Verify target floor & swipe still match and were not deleted/regenerated/swiped while awaiting Sub-API
@@ -463,13 +382,15 @@ export function createSubApiCastExtractor({
         checkTarget();
 
         // Section 12 MVU-style floor writeback: write <ljworld_cast> with internal objective note directly to floor & swipe tail
-        const formatted = formatFloorCastTagBlock(rows, { includeInternalNote: true });
-        let tagBlock = formatted;
-        if (!trigger) {
-          const notes = [LOCAL_CAST_NOTE];
-          if (assessment?.floorIndex === targetFloorIndex) notes.push(`[本楼最近实算：${before?.dateLabel || ''}｜${before?.clockLabel || ''}]`);
-          tagBlock = formatted.replace('</ljworld_cast>', notes.join('\n') + '\n</ljworld_cast>');
+        const formatted = formatFloorCastTagBlock(rows, { includeInternalNote: true }) ||
+          '<ljworld_cast>\n'+CAST_TAG_INTERNAL_NOTE+'\n</ljworld_cast>';
+        const notes = trigger ? [] : [LOCAL_CAST_NOTE];
+        const baseline = trigger ? castState : assessment?.floorIndex === targetFloorIndex ? before : null;
+        if (baseline) {
+          const date = baseline.calendarYear && /^\d{1,2}\/\d{1,2}$/u.test(baseline.dateLabel) ? baseline.calendarYear+'/'+baseline.dateLabel : baseline.dateLabel || '';
+          notes.push('[本楼最近实算：'+date+'｜'+(baseline.clockLabel || '')+']');
         }
+        const tagBlock = notes.length ? formatted.replace('</ljworld_cast>',notes.join('\n')+'\n</ljworld_cast>') : formatted;
         let updatedSig = floorSig;
         if (writeToFloor && tagBlock) {
           const field = 'mes' in liveMsg || !('content' in liveMsg) ? 'mes' : 'content';
@@ -481,10 +402,12 @@ export function createSubApiCastExtractor({
           ticket = captureFloorTicket(liveCtx, targetFloorIndex, {sequence:serial});
           activeJob.ticket = ticket;
           updatedSig = computeAssistantFloorSignature(liveMsg) || floorSig;
+          const undoLife = attachFloorLife(liveMsg, rows, updatedSig);
           const save = liveCtx.saveChatConditional || liveCtx.saveChat || liveCtx.saveChatDebounced;
           try {
             await save?.call(liveCtx);
           } catch (error) {
+            undoLife();
             checkTarget();
             ticket = activeJob.ticket = unwrittenTicket;
             if (currentSwipeIdOf(liveMsg) === targetSwipeId) {
@@ -527,7 +450,7 @@ export function createSubApiCastExtractor({
           error: String(err?.message || err),
         };
         lastResult = fallbackOutcome;
-        try { await tracker?.refresh?.(); } catch {}
+        try { await tracker?.refresh?.({reuseGeneration:true}); } catch {}
         return fallbackOutcome;
       } finally {
         if (activeJob?.serial === serial) {
@@ -536,7 +459,8 @@ export function createSubApiCastExtractor({
       }
     });
 
-    activeJob = {serial,ticket,floorIndex:targetFloorIndex,abortController,promise:runPromise};
+    activeJob = {serial,ticket,floorIndex:targetFloorIndex,abortController,promise:runPromise,deferred,
+      awaitingNextSend:!force && settlement === 'next_send'};
     return runPromise;
   }
 
@@ -554,7 +478,13 @@ export function createSubApiCastExtractor({
     const key = swipeKey(ctx, floorIndex, sw);
     if (pendingSwipeMap.get(key)?.status === 'generating' &&
         activeJob?.floorIndex === floorIndex && !floorTicketReason(activeJob.ticket, ctx)) return activeJob.promise;
-    const attempt = {status:'generating',chatId,floorIndex,swipeId:sw,row:new WeakRef(msg),owner:captureFloorTicket(ctx,-1).owner};
+    const pending = pendingSwipeMap.get(key);
+    if (pending?.ticket && floorTicketReason(pending.ticket,ctx)) {
+      pendingSwipeMap.delete(key);
+      onSwipeStateChange?.();
+      return {status:'stale_floor'};
+    }
+    const attempt = {...pending,status:'generating',chatId,floorIndex,swipeId:sw,row:new WeakRef(msg),owner:captureFloorTicket(ctx,-1).owner};
     pendingSwipeMap.set(key, attempt);
     onSwipeStateChange?.();
     try {
@@ -563,6 +493,7 @@ export function createSubApiCastExtractor({
         allowBeforeUser: true,
         explicitFloorIndex: floorIndex,
         writeToFloor: true,
+        previousText:attempt.previousText,
         senderOverride,
       });
     } finally {
@@ -573,7 +504,8 @@ export function createSubApiCastExtractor({
     }
   }
 
-  function onGenerationEnded(meta = {}) {
+  function onGenerationEnded(meta = {}, {interactive = false} = {}) {
+    if (activeJob?.deferred) return activeJob.promise.then(()=>onGenerationEnded(meta,{interactive}));
     if (meta?.stopped || meta?.streamFailed || meta?.dryRun) return Promise.resolve({ status: 'skipped_meta' });
     if (meta?.requestType === 'quiet' || meta?.requestType === 'impersonate') return Promise.resolve({ status: 'skipped_type' });
 
@@ -604,24 +536,9 @@ export function createSubApiCastExtractor({
       branches.set(target.swipeId, {chatId,owner:captureFloorTicket(ctx,-1).owner,text:target.text,worldContext:meta.worldContext});
     } else worldByMessage.get(msg)?.delete(target.swipeId);
 
-    // A newly swiped or regenerated branch remains pending until the user selects it for positioning.
-    if (meta?.requestType === 'swipe' || meta?.requestType === 'regenerate') {
-      const settings = readSettings();
-      if (settings.masterEnabled === false || settings.castTrackingEnabled === false || settings.castSourceMode !== 'sub_api') {
-        return Promise.resolve({ status: 'disabled' });
-      }
-      const mesText = assistantStoryText(floorContent(msg));
-      if (extractCastBlocks(mesText).length > 0 && parseLatestCastFromText(mesText).length > 0) {
-        return Promise.resolve({ status: 'already_has_inline_tag', floorIndex });
-      }
-      cancelActive();
-      const sw = currentSwipeIdOf(msg);
-      pendingSwipeMap.set(swipeKey(ctx, floorIndex, sw), {status:'pending',chatId,floorIndex,swipeId:sw,row:new WeakRef(msg),owner:captureFloorTicket(ctx,-1).owner});
-      onSwipeStateChange?.();
-      return Promise.resolve({ status: 'pending_swipe_confirm', chatId, floorIndex, swipeId: sw });
-    }
-
-    return extractForLatestFloor({ explicitFloorIndex:floorIndex, previousText });
+    const isSwipe = meta.requestType === 'swipe' || meta.requestType === 'regenerate';
+    const settlement = interactive ? (readSettings().castOffstageSettlement || 'confirm') : isSwipe ? 'confirm' : 'direct';
+    return extractForLatestFloor({explicitFloorIndex:floorIndex,previousText,settlement,allowInitial:!interactive});
   }
 
   return {
@@ -629,6 +546,8 @@ export function createSubApiCastExtractor({
     confirmSwipeFloor,
     getSwipeConfirmState,
     markPendingSwipesSkippedOnNextSend,
+    onNextUserSend,
+    cancelForGeneration,
     onGenerationEnded,
     cancelActive,
     cancelIfTargetChanged,

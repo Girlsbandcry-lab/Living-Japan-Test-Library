@@ -44,7 +44,7 @@ test('正常与重试同轮沿用天气判定与切片，明确活动只唤醒�
   for (const requestType of ['normal','swipe']) {
     const answer=await controller.runPreSend({chat,settings,requestType,userMessageConfirmed:true});
     assert.equal(answer.status,'applied');
-    assert.deepEqual(answer.preSendPace,{paceSignal:'slow',sliceMode:'five'});
+    assert.deepEqual(answer.preSendPace,{paceSignal:'slow',sliceMode:'three_slices'});
     assert.deepEqual(answer.augmentedChat.at(-1).ljPreSendScene,{keepWeather:true,eventIds:['one']});
     const scene=engine.runEngine(answer.augmentedChat,settings,{requestType});
     assert.equal(scene.diagnostics.restoredStoryState.weather.type,'clear');

@@ -62,6 +62,11 @@ test('进阶提示词可展开、逐模式切换保存，并单独恢复默认',
       if (!get('warning').hidden) throw Error(key+' 空的可选资料不需要补发');
     }
     for (const key of ['timePlaceLight','castExtract']) {
+      for (const [mode,label] of [['three_slices','22:00～次日 06:00'],['five_slices','00:00～06:00'],['days','06:00 换生活日']]) {
+        settings = {...settings,castTimeSliceMode:mode,castOffstageCadenceFloors:6};
+        pick(key);
+        if (!get('order').textContent.includes(label) || !get('order').textContent.includes('满 6 个有效正文楼')) throw Error(key+' 切片预览未跟随设置');
+      }
       pick(key);
       const macro = '时间切片与场外步频口径';
       type('本轮测试');

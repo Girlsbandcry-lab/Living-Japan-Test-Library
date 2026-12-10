@@ -1,3 +1,4 @@
+import { landedCastScene } from './cast-offstage-schedule.js';
 import {captureFloorTicket, capturePreSendFloorTicket, floorTicketReason} from './sub-api-floor-ticket.js';
 import { assistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
 import { continuedSceneHasPlace } from './pre-send-semantic.js';
@@ -548,6 +549,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       if (/\r?\n$/u.test(extra)) progressionInput = extra.replace(/(?:\r?\n)+$/u, '');
     }
     req.worldContext ??= {activatedLore, databaseSummary, progressionInput};
+    if (req.collectLore) req.worldContext.sentUserInput = sent;
     return {found, chat, originalInput, progressionInput};
   }
 
@@ -676,6 +678,11 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       const landed = index >= request.priorLength || (prior?.index === index && (swipeId !== prior.swipeId || raw !== prior.text));
       const grew = prior?.index === index && prior.swipeId === swipeId && floor.text.startsWith(assistantStoryText(prior.text)) && floor.text.slice(assistantStoryText(prior.text).length).trim();
       if (continued ? grew : landed) {
+        if (request.collectLore && request.worldContext) {
+          request.worldContext.landedScene = landedCastScene(floor.text,calendarMode(request) === 'stage');
+          const stage = /(?:^|\n)## 架空舞台\r?\n([^#<]*?)(?=\r?\n\r?\n|<|$)/u.exec(request.expansion?.prompt || '');
+          if (stage) request.worldContext.fictionalStage = stage[1].trim();
+        }
         request.replyTarget = {chatId:request.chatId, floorIndex:index, swipeId, text:raw, previousText:continued ? prior.text : undefined};
         Object.defineProperty(request.replyTarget,'ticket',{value:captureFloorTicket(ctx,index)});
       }

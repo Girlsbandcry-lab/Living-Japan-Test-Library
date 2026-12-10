@@ -207,6 +207,8 @@ test('Section 12 类 MVU 落楼层与 Swipe / Re-roll 铁律：主宏零残留 +
     },
   });
 
+  // Opening the character first loads the anchor book; settling a reply reuses it.
+  await tracker.refresh();
   // Trigger post-reply extraction on Floor 0 (normal reply -> auto-writes MVU-style tag with objective note into floor tail!)
   const r0 = await extractor.onGenerationEnded({ replyTarget:landedReply(mockCtx), stopped: false, streamFailed: false, requestType: 'normal', dryRun: false });
   assert.equal(r0.status, 'updated');
@@ -291,7 +293,7 @@ test('Section 12 类 MVU 落楼层与 Swipe / Re-roll 铁律：主宏零残留 +
   });
   nextSubReply = async req => {
     const sentUserPrompt = req.messages.filter(m => m.role === 'user').map(m => m.content).join('\n');
-    assert.ok(sentUserPrompt.includes('【上一轮已知角色位置基线】'), '提取新一轮时应携带上一轮位置基线保持空间连续');
+    assert.ok(sentUserPrompt.includes('<active_cast>') && sentUserPrompt.includes('上次：'), '提取新一轮时应携带上一轮位置基线保持空间连续');
     assert.ok(sentUserPrompt.includes('纪伊国屋书店新宿本店'));
     return {
       content: '<ljworld_cast>\n高桥莲 | 在场 | 刚赶到下北泽一番街路口\n小凛 | 东京都·杉并区·高圆寺纯情商店街 | 回到高圆寺住处附近买热饮\n</ljworld_cast>\n=== END ===',

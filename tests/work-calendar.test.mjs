@@ -78,7 +78,7 @@ test('自由时名实际交给轻语义、地点条件和角色行踪，关闭�
   assert.match(off.prompt,/石台上留有刻痕/u);
   assert.doesNotMatch(off.prompt,/蓝钟开启塔门|公历六月资料/u);
   const next=await resolveCurrentMainScene({chat:[{is_user:false,mes:'<time_loc>Time：蓝潮第三钟</time_loc>'}],engine,settings:engine.normalizeSettings(settings)});
-  const inputs={assessment:{turns:2},interval:6,previousRows:[{name:'阿岚'}],narrative:'钟声响过。',before,after:next};
+  const inputs={assessment:{turns:5},interval:6,previousRows:[{name:'阿岚'}],narrative:'钟声响过。',before,after:next};
   assert.equal(offstageTrigger(inputs),'period');
   assert.equal(offstageTrigger({...inputs,inferProgression:false}),'');
 });

@@ -54,8 +54,9 @@ test('工具楼不挤占四类抓词的历史深度、本人近期语义或角�
   assert.deepEqual(floors.texts,['[第2楼 · 正文] 上一幕','[第4楼 · 正文] '+narrative]);
   assert.equal(floors.stageTime,'');
   assert.doesNotMatch(floors.texts.join(''),/工具城|伪动向/);
-  const {slots}=await postReplyMaterials({chat,floorIndex:5,castState:{},anchors:[]});
-  assert.match(Object.values(slots).join(''),/上一幕/);
+  const {slots}=await postReplyMaterials({chat,floorIndex:3,castState:{},anchors:[]});
+  assert.match(slots.public_scene,/她在站前撑起伞/);
+  assert.doesNotMatch(Object.values(slots).join(''),/上一幕/);
   assert.doesNotMatch(Object.values(slots).join(''),/工具城|伪动向/);
 });
 

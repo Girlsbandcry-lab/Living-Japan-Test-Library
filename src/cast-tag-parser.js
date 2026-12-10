@@ -1,3 +1,4 @@
+import {landedCastScene} from './cast-offstage-schedule.js';
 import {stripEjsTemplates} from './sub-api-text.js';
 import {currentChatKey} from './sub-api-floor-ticket.js';
 import { editAssistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
@@ -6,7 +7,7 @@ import { anchorDraftId, readAnchorDraft } from './cast-anchor-draft.js';
 import { foldSmartKey } from './smart-name-folding.js';
 import { maskTimeLocChapters, structuredSceneFields } from './structured-scene-fields.js';
 import { nextCalendarDay, readStoryClock, storyDatesIn } from './story-time-nodes.js';
-import { createCastBookCache, isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
+import { ANCHOR_ENTRY_COMMENT, parseAnchorWorldbookText, createCastBookCache, isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
 import {
   createCastPathCache, extractAreaShortLabel, isPresentPathKeyword, isUnknownPathKeyword,
   resolveCastPlacePath, splitHierarchySegments, stripTrailingPlaceRemark,
@@ -41,9 +42,49 @@ export function extractCastBlocks(rawText) {
 
 export const CAST_TAG_INTERNAL_NOTE = '[后台自动附记（正文勿输出）：仅记录近期角色客观位置与动向，故事内人物不可跨空间知晓非同地点角色动态]';
 
+const lifeFields = ['relation','nextPlan','personalTask','taskCompleted','taskProgress','reunionPending','lastSceneEventFloor','lastAssessedFloor','lastUpdatedFloor','lastSeenPlace','leaveSnapshot'];
+function lifeDetails(row) {
+  const fields = {};
+  for (const key of lifeFields) {
+    const value = row[key];
+    if (typeof value === 'string') fields[key] = stripEjsTemplates(value);
+    else if ((['lastUpdatedFloor','lastSceneEventFloor','lastAssessedFloor'].includes(key) && Number.isInteger(value)) || (['taskCompleted','reunionPending'].includes(key) && typeof value === 'boolean')) fields[key] = value;
+    else if (key === 'leaveSnapshot' && Number.isInteger(value?.floorIndex)) {
+      fields[key] = {floorIndex:value.floorIndex};
+      for (const field of ['time','place','status','relation','personalTask','partingNote']) fields[key][field] = stripEjsTemplates(value[field] || '');
+    }
+  }
+  return fields;
+}
+
+// Retain life details beside the selected swipe. The visible floor tag remains compact.
+export function attachFloorLife(msg, rows, signature) {
+  const records = rows.map(row => ({name:row.name,...lifeDetails(row)})).filter(row => Object.keys(row).length > 1);
+  if (!records.length) return () => {};
+  const oldExtra = msg.extra;
+  const extra = msg.extra ||= {};
+  const old = extra.livingJapanCastLife;
+  const swipe = msg.swipe_id ?? 0;
+  const saved = {...old,[swipe]:{hash:signature.split(':').at(-1),records}};
+  extra.livingJapanCastLife = saved;
+  return () => {
+    if (extra.livingJapanCastLife !== saved) return;
+    if (old === undefined) delete extra.livingJapanCastLife;
+    else extra.livingJapanCastLife = old;
+    if (!oldExtra && msg.extra === extra && !Object.keys(extra).length) delete msg.extra;
+  };
+}
+
+function savedFloorLife(msg, sig, rows) {
+  const saved = msg?.extra?.livingJapanCastLife?.[msg.swipe_id ?? 0];
+  if (!saved || saved.hash !== sig.split(':').at(-1) || !Array.isArray(saved.records)) return null;
+  const byName = new Map(saved.records.map(r => [r.name,r]));
+  return rows.map(row => ({...row,...lifeDetails(byName.get(row.name) || {})}));
+}
+
 function cleanCastRows(rows) {
   return (Array.isArray(rows) ? rows : []).filter(Boolean).map(row => {
-    const clean = {...row};
+    const clean = {...row,...lifeDetails(row)};
     for (const field of ['name','rawPlace','placePath','rawPath','subSpace','remark','status']) {
       if (typeof clean[field] === 'string') clean[field] = stripEjsTemplates(clean[field]);
     }
@@ -531,11 +572,13 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
   let refreshSerial = 0;
   let activeBooks = createCastBookCache(), bookIdentity;
   const pathCache = createCastPathCache();
+  let cardCache, sceneCache;
 
   function invalidateWorldbooks(name) {
     if (name && !activeBooks.invalidate(name)) return false;
     if (!name) activeBooks = createCastBookCache();
     ++refreshSerial;
+    cardCache = sceneCache = undefined;
     return true;
   }
 
@@ -545,6 +588,18 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
   }
   function readActiveCharacters(ctx, options) {
     return readActiveCastCharacters(ctx, { ...options, books: currentBookIdentity(ctx) === bookIdentity ? activeBooks : undefined });
+  }
+
+  async function getPostReplyCardInfo(ctx, {includePersona = false, activatedLore} = {}) {
+    const id = currentBookIdentity(ctx);
+    const cached = cardCache?.identity === id && cardCache.includePersona === includePersona ? await cardCache.promise : null;
+    const result = cached || await readActiveCastCharacters(ctx,{residentOnly:true,includeWorldbooks:false,includePersona});
+    const draft = readAnchorDraft(anchorDraftId(ctx));
+    const captured = (activatedLore || []).filter(entry=>entry.title === ANCHOR_ENTRY_COMMENT)
+      .flatMap(entry=>parseAnchorWorldbookText(entry.content));
+    const anchors = Number.isInteger(draft?.managedThroughFloor) ? draft.draftCharacters :
+      [...new Map([...(result.anchoredCharacters || []),...captured].map(row=>[row.name,row])).values()];
+    return {...result,anchoredCharacters:(anchors || []).filter(row=>includePersona || !row.isPlayerPersona)};
   }
 
   function overridesFor(chatKey) {
@@ -627,7 +682,10 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
         floorCache.set(mesText, rows);
       }
       if (rows.length) {
-        return { rows, sourceKind: mesText.includes('后台自动附记') ? 'sub_api' : 'cast_tag' };
+        if (!mesText.includes('后台自动附记')) return {rows,sourceKind:'cast_tag'};
+        const sig = computeAssistantFloorSignature(rawMsg);
+        const cached = subApiSnapshots.get(chatKey)?.get(floorIndex)?.get(sig);
+        return {rows:cached?.rows || savedFloorLife(rawMsg,sig,rows) || rows,sourceKind:'sub_api'};
       }
     }
     const floorMap = subApiSnapshots.get(chatKey);
@@ -653,7 +711,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     return { engine, catalog, prepareRequest, settings, readPath };
   }
 
-  async function refresh({ force = false, isCurrent } = {}) {
+  async function refresh({ force = false, isCurrent, reuseGeneration = false } = {}) {
     const ctx = getContext?.() || {};
     const chat = Array.isArray(ctx.chat) ? ctx.chat : [];
     const chatKey = currentChatKey(ctx);
@@ -671,15 +729,28 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     pruneRolledBackOverrides(scope, ov, chat);
 
     const userInStory = settings.castNarrativeIdentity === 'user_in_story';
-    const [mainScene, cardInfo] = await Promise.all([
-      resolveCurrentMainScene({ chat, engine, settings, catalog, prepareRequest, resolveRecentPath: path => readPath(path, null, false) }),
-      readActiveCharacters(ctx, { includeWorldbooks: true, includePersona: userInStory }).catch(() => ({
-        playableCards: [],
-        anchoredCharacters: [],
-        hasAnchorWorldbookEntry: false,
-      })),
-    ]);
+    let scenePromise, cardPromise;
+    if (reuseGeneration) {
+      const last = chat.findLast(row=>readStoryFloor(row)?.role === 'assistant');
+      const scene = landedCastScene(readStoryFloor(last)?.text || '',engine?.data?.workCalendarBase === 'free');
+      const previous = sceneCache?.identity === identity ? sceneCache.value : {};
+      const label = scene.mainLocationLabel;
+      const newPlace = label && label !== previous.fullStageLabel && label !== previous.locationLabel;
+      const place = newPlace ? (await readPath(label,null,false))?.placeEntity : previous.place;
+      scenePromise = {...previous,...scene,place:place || null,locationLabel:label || previous.locationLabel,
+        fullStageLabel:label || previous.fullStageLabel,hasMainStage:Boolean(label || previous.hasMainStage),
+        castCivilTime:scene.clockLabel || scene.dateLabel ? scene : previous.castCivilTime,
+        areaLabel:newPlace ? extractAreaShortLabel(place,catalog) : previous.areaLabel};
+      cardPromise = getPostReplyCardInfo(ctx,{includePersona:userInStory});
+    } else {
+      scenePromise = resolveCurrentMainScene({ chat, engine, settings, catalog, prepareRequest, resolveRecentPath: path => readPath(path, null, false) });
+      cardPromise = readActiveCharacters(ctx, {includeWorldbooks:true,includePersona:userInStory})
+        .catch(()=>({playableCards:[],anchoredCharacters:[],hasAnchorWorldbookEntry:false}));
+      cardCache = {identity,includePersona:userInStory,promise:cardPromise};
+    }
+    const [mainScene, cardInfo] = await Promise.all([scenePromise,cardPromise]);
     if (!current()) return latestState;
+    sceneCache = {identity,value:mainScene};
     const draft = readAnchorDraft(anchorDraftId(ctx));
     const managed = Number.isInteger(draft?.managedThroughFloor);
     if (managed) cardInfo.anchoredCharacters = draft.draftCharacters;
@@ -795,7 +866,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     });
 
     // Resolve each character's place (applying manual floor rebind override only while no newer <ljworld_cast> floor has superseded it)
-    const resolveFloorPlace = path => readPath(path, mainScene.place, true);
+    const resolveFloorPlace = path => readPath(path, mainScene.place, !reuseGeneration);
     async function resolveCharacter(row) {
       const charKey = foldSmartKey(row.name, { compactSpaces: true }) || row.name;
       const manualBind = ov.placeOverrides.get(charKey);
@@ -833,9 +904,10 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
         }
       }
       if (!resolved) {
-        resolved = await resolveFloorPlace(row.rawPlace || row.placePath);
+        resolved = await resolveFloorPlace(row.isPresent ? '在场' : row.rawPlace || row.placePath);
       }
       return {
+        ...lifeDetails(row),
         id: charKey,
         name: row.name,
         status: row.status || '',
@@ -1006,7 +1078,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     }
     sigMap.set(sig, { rows: rows.slice(), updatedAt: Date.now() });
     if (persistSubSnapshots) writePersistedSubCastSnapshots(subApiSnapshots);
-    return refresh({isCurrent});
+    return refresh({isCurrent,reuseGeneration:true});
   }
 
   function getSubApiFloorSnapshot(floorIndex, { chatId = '', floorSig = '' } = {}) {
@@ -1015,10 +1087,15 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     const chatKey = String(chatId || currentChatKey(ctx));
     if (chatKey !== currentChatKey(ctx)) return null;
     const sigMap = subApiSnapshots.get(snapshotScope(ctx,chatKey))?.get(floorIndex);
-    if (!sigMap?.size) return null;
+    const msg = ctx.chat?.[floorIndex];
     const sig = String(floorSig || computeAssistantFloorSignature(ctx.chat?.[floorIndex]) || '').trim();
-    if (sig) return snapshotAt(sigMap,ctx.chat?.[floorIndex],sig) || null;
-    return [...sigMap.values()].at(-1) || null;
+    const cached = sigMap?.size && (sig ? snapshotAt(sigMap,msg,sig) : [...sigMap.values()].at(-1));
+    if (cached) return cached;
+    if (msg && sig && msg.extra?.livingJapanCastLife && sig === computeAssistantFloorSignature(msg)) {
+      const rows = savedFloorLife(msg,sig,parseLatestCastFromText(readStoryFloor(msg)?.text));
+      if (rows?.length) return {rows};
+    }
+    return null;
   }
 
   function listPreviousFloorRows(beforeFloorIndex, { chatId = '' } = {}) {
@@ -1069,6 +1146,7 @@ export function createCastFloorTracker({ getContext, getCatalog, getEngine, getS
     getState: () => latestState,
     invalidateWorldbooks,
     readActiveCharacters,
+    getPostReplyCardInfo,
     refresh,
     resolveSceneForChat,
     addManualCharacter,

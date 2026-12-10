@@ -81,7 +81,7 @@ export function upgradeRenderedChatCastBlocks(doc, {
       ? extractor.getSwipeConfirmState(mesId, undefined, ctx)
       : 'none';
 
-    if (!enabled || swipeState === 'none' || hasFoldedCard || /ljworld_cast/i.test(rawMes)) {
+    if (!enabled || swipeState === 'none') {
       existingSwipeBar?.remove();
     } else {
       const bar = existingSwipeBar || doc.createElement('div');
@@ -91,12 +91,12 @@ export function upgradeRenderedChatCastBlocks(doc, {
         bar.innerHTML = '<span class="lj-swipe-confirm-copy">✦ 正在用副接口生成角色位置并写入本分支末尾…</span>';
       } else if (swipeState === 'skipped') {
         bar.innerHTML =
-          '<span class="lj-swipe-confirm-copy is-muted">本候选分支未排角色位置（已发下一轮，零扣费跳过）</span>' +
+          '<span class="lj-swipe-confirm-copy is-muted">本楼已跳过场外更新</span>' +
           `<button type="button" class="lj-swipe-confirm-btn is-secondary" data-lj-swipe-confirm="${mesId}">手动补排</button>`;
       } else {
         bar.innerHTML =
-          '<span class="lj-swipe-confirm-copy">📍 本分支尚未排定角色位置</span>' +
-          `<button type="button" class="lj-swipe-confirm-btn" data-lj-swipe-confirm="${mesId}">✦ 确认采用此分支并生成位置</button>`;
+          '<span class="lj-swipe-confirm-copy">本楼可更新场外角色</span>' +
+          `<button type="button" class="lj-swipe-confirm-btn" data-lj-swipe-confirm="${mesId}">确认更新</button>`;
       }
       if (!existingSwipeBar) {
         textNode.insertAdjacentElement('afterend', bar);

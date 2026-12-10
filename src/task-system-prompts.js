@@ -1,3 +1,4 @@
+import { CAST_LIFE_TASK } from './cast-life-task-prompt.js';
 import { CAST_ANCHOR_TASKS } from './cast-anchor-task-prompts.js';
 import { WORKBENCH_TASKS } from './workbench-task-prompts.js';
 import { slotName } from './task-prompt-materials.js';
@@ -15,28 +16,7 @@ export const WB_DIRECTORY_QUICK_CLASSIFY_PROMPT = [
 const catalogueFormat = '书号|分类名|UID列表\n例如 B1|学院场景|3,7,10-22。每行一组，不加表头或说明。';
 const declarations = tags => tags.map(tag => '{{' + slotName(tag) + '}}').join('\n');
 const semanticSlots = ['world_setting','season_weather','event_list','world_loc_info','cast_anchors','calendar_rule','scene_context','story_excerpt','story_progress'];
-const castSlots = ['scene_context','character_profiles','cast_trail','story_excerpt','story_progress','world_lore','spatial_catalog','reply_text'];
-
-export const SUB_API_CAST_EXTRACT_PROMPT = [
-  '你是后台角色位置与场外生活记录助手。结合本轮已渲染的角色资料、数据库推进结果、近期剧情与角色位置轨迹、已确认时地天气与星期、常驻据点和生活圈真实地点，阅读本轮已经落地的正文，记录这次回复结束时的人物位置、活动及变化。',
-  '',
-  '规则：',
-  '1. 收录范围：每次最多记录 3～5 名角色，包括本轮主场景的在场角色，以及本轮未出场但近期和当前主线有关联的角色；忽略纯背景路人，跳过“旁白/系统/模拟器/群像舞台”等非人物容器名。',
-  '2. 地点路径：',
-  '   - 处于本轮主场景现场的角色，第二栏统一填 `在场`（结伴同行填 `同行` 也可）；若同在一片街区但已分头进入不同具体场所，分别写出各自场所路径。',
-  '   - 场外角色结合当前时间、星期、天气、上一轮位置基线与常驻据点，照作品目录从上级区域写到具体场所，避开含混指代，保留能确认的地点层级；移动距离须与经过时间合拍，不要无故瞬移凑场。',
-  '   - 仅当剧情明确失联或刻意留白悬念时，第二栏才填 `位置未明`。',
-  '3. 场外生活：从人物自己的目标、关系、时间安排、上一位置与实时状态推演行动。需要换地点时，选择可在真实目录命中的标准地点，优先人物据点、与其关联的生活圈街区和店铺。资料不足时延续上次已知位置或标为位置未明，不杜撰店铺。若发信前已定向核实某位角色，接续该状态并补齐其他有关人物，本轮正文的最终事实优先。第三栏用一句平实的话写清动作、心情或前事余波，不替玩家角色决定行动。',
-  '{{时间切片与场外步频口径}}',
-  declarations(castSlots),
-].join('\n');
-
-const castFormat = [
-  '<ljworld_cast>',
-  '角色全名 | 地点路径 | 当前状态与动向',
-  '</ljworld_cast>',
-  '=== END ===',
-].join('\n');
+export const SUB_API_CAST_EXTRACT_PROMPT = CAST_LIFE_TASK.text;
 
 export const FAST_SEMANTIC_SYSTEM_PROMPT = [
   '你是故事时空校准助手。根据本轮玩家原话、剧情推进和已确认的场景，校准本轮结束时的时空。可用 <thinking>判定摘要</thinking> 简记已确认的时间基准、地点指代和天气意图。简单情况几个字即可，复杂情况可补充必要的日期或指代依据。正式字段只写在摘要之外的结果区。',
@@ -111,8 +91,7 @@ export const TASK_SYSTEM_PROMPTS = Object.freeze({
   ...CAST_ANCHOR_TASKS,
   timePlaceLight:{label:'发信前 · 轻语义',text:FAST_SEMANTIC_SYSTEM_PROMPT,format:FAST_SEMANTIC_FORMAT,
     inlineRequired:['时间切片与场外步频口径'],slots:semanticSlots,required:['scene_context','event_list','world_loc_info']},
-  castExtract:{label:'回复后角色定位与场外生活',text:SUB_API_CAST_EXTRACT_PROMPT,format:castFormat,
-    inlineRequired:['时间切片与场外步频口径'],slots:castSlots,required:['scene_context','character_profiles','reply_text']},
+  castExtract:CAST_LIFE_TASK,
   ...WORKBENCH_TASKS,
 });
 

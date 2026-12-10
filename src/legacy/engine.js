@@ -1,7 +1,7 @@
 import { readStoryFloor as normalizeMessage } from '../chat-story-floor.js';
 import { normalizeTaskSystemPrompts } from '../task-system-prompts.js';
 import { normalizedPreSendMode } from '../work-calendar.js';
-import { sliceModeOf } from '../cast-story-period.js';
+import { cadenceFloorsOf, sliceModeOf } from '../cast-story-period.js';
 import { normalizeSubApiBindings, SUB_API_FUNCTION_SLOTS } from '../sub-api-bindings.js';
 import { normalizeSubApiConfig, normalizeSubApiPresets } from '../sub-api-config.js';
 import { createSmartTextScanner, foldSmartKey } from '../smart-name-folding.js';
@@ -1435,7 +1435,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     defaults.preSendSemanticTrigger = value.preSendSemanticTrigger === 'always' ? 'always' : 'smart';
     const boundedSetting = (value, fallback, min, max) => Number.isInteger(value) ? Math.max(min, Math.min(max, value)) : fallback;
     defaults.preSendRecentFloors = boundedSetting(value.preSendRecentFloors, 2, 0, 5);
-    defaults.castOffstageInterval = Number(value.castOffstageInterval) === 6 ? 6 : 0;
+    defaults.castOffstageCadenceFloors = cadenceFloorsOf(value);
+    defaults.castOffstageSettlement = value.castOffstageSettlement === 'next_send' ? 'next_send' : 'confirm';
     defaults.castTimeSliceMode = sliceModeOf(value);
     const rawFastTimeout = Number(value.preSendFastSemanticTimeoutSec ?? defaults.preSendFastSemanticTimeoutSec);
     defaults.preSendFastSemanticTimeoutSec = Number.isFinite(rawFastTimeout)
@@ -1443,6 +1444,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       : 6;
     defaults.subApiPersona = typeof value.subApiPersona === 'string' && value.subApiPersona.trim() ? value.subApiPersona : '';
     defaults.subApiPersonaEnabled = value.subApiPersonaEnabled === true;
+    defaults.castLifePreference = typeof value.castLifePreference === 'string' ? value.castLifePreference : '';
     defaults.taskSystemPrompts = normalizeTaskSystemPrompts(value.taskSystemPrompts);
     const rawSub = value.subApi && typeof value.subApi === 'object' ? value.subApi : (defaults.subApi || {});
     defaults.subApi = normalizeSubApiConfig(rawSub);

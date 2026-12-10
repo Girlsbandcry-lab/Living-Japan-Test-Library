@@ -13,18 +13,19 @@ export function createCastRefreshScheduler(refresh, { setTimer = setTimeout, cle
     pending = null;
   }
 
-  function queue(delay = CAST_REFRESH_DELAY_MS) {
+  function queue(delay = CAST_REFRESH_DELAY_MS, reuseGeneration = false) {
     if (destroyed) return Promise.resolve();
     if (!pending) {
-      pending = {};
+      pending = {reuseGeneration};
       pending.promise = new Promise((resolve, reject) => Object.assign(pending, {resolve, reject}));
     }
     const job = pending;
+    job.reuseGeneration &&= reuseGeneration;
     clearTimer(job.timer);
     job.delay = delay;
     job.timer = setTimer(() => {
       pending = null;
-      Promise.resolve().then(refresh).then(job.resolve, job.reject);
+      Promise.resolve().then(()=>refresh({reuseGeneration:job.reuseGeneration})).then(job.resolve, job.reject);
     }, delay);
     return job.promise;
   }

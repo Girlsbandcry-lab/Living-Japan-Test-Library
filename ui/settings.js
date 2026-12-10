@@ -526,12 +526,13 @@ export function mountSettings(ui,{renderInitially=true}={}) {
           'lj-mode-subrow'
         );
       } else if (castMode === 'sub_api') {
-        castRows += renderRichRow(tipLabel('场外生活推进', '同一时段内，同行者跟着当前地点走，场外人物接着做手上的事。换时段、跨日或有人进出场、联络时，副 AI 会结合角色资料、剧情纪要、先前行踪和附近店铺安排接下来的活动。'),
-          select('castOffstageInterval', String(value.castOffstageInterval ?? 0),
-            [['0','按生活时段推进'], ['6','同一时段满 6 轮也推进']]));
         castRows += renderRichRow('场外时间切片',
-          select('castTimeSliceMode', value.castTimeSliceMode || 'five',
-            [['three','每天 3 个时段'], ['five','每天 5 个时段'], ['days','按天推进']]));
+          select('castTimeSliceMode', value.castTimeSliceMode || 'three_slices',
+            [['three_slices','每天 3 段 · 深夜连算'], ['five_slices','每天 5 段 · 午夜单列'], ['days','按生活日 · 06:00 换日']]));
+        castRows += renderRichRow(tipLabel('至少间隔几楼检查', '只数 AI 正文楼。填 0 表示每楼检查；满楼后仍在同段慢聊时继续暂缓。'),
+          `<input type="number" min="0" step="1" list="lj-cast-cadence" aria-label="场外检查间隔楼数" data-cast-cadence value="${esc(String(value.castOffstageCadenceFloors ?? 0))}"><datalist id="lj-cast-cadence">${[0,3,6,10,15].map(n=>'<option value="'+n+'"></option>').join('')}</datalist>`);
+        castRows += renderRichRow('场外更新时机',select('castOffstageSettlement',value.castOffstageSettlement || 'confirm',
+          [['confirm','楼尾确认后更新'],['next_send','慢一步 · 下次发信时更新']]));
         castRows += renderRichRow(
           `<span class="lj-subrow-accent">↳ 回复后角色定位与场外生活</span>`,
           `<select class="${desktop ? '' : 'input grow '}lj-subapi-slot-select" data-subapi-slot="postReplyCast" aria-label="回复后角色定位与场外生活副接口">${buildSubApiBindingOptionsHtml(value, bindings.postReplyCast)}</select>`,
@@ -1877,7 +1878,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       else {
         const next = ui.engine.normalizeSettings(store.read().livingJapanSettings);
         if (key.startsWith('layer:')) next.layers[key.slice(6)] = value;
-        else if (['castHistoryKeepTurns','castRuleDepth','preSendFastSemanticTimeoutSec','preSendRecentFloors','castOffstageInterval'].includes(key)) next[key] = Number(value);
+        else if (['castHistoryKeepTurns','castRuleDepth','preSendFastSemanticTimeoutSec','preSendRecentFloors','castOffstageCadenceFloors'].includes(key)) next[key] = Number(value);
         else next[key] = value;
         await session.runtime.saveSettings(next);
       }
@@ -1887,6 +1888,14 @@ export function mountSettings(ui,{renderInitially=true}={}) {
 
   content.addEventListener('change', async event => {
     const input = event.target;
+    if (input.hasAttribute('data-cast-cadence')) {
+      if (!input.value.trim() || !input.checkValidity() || !Number.isSafeInteger(input.valueAsNumber)) {
+        input.value = String(ui.engine.normalizeSettings(store.read().livingJapanSettings).castOffstageCadenceFloors);
+        return;
+      }
+      await commonChange('castOffstageCadenceFloors', input.valueAsNumber);
+      return;
+    }
     if (input.hasAttribute('data-bird-scale')) { await saveBirdScale(input.value); return; }
     if (input.hasAttribute('data-place-expansion')) {
       const key = input.dataset.placeExpansion;
@@ -2401,7 +2410,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     s.castNarrativeIdentity,
     s.castFarFloorMode,
     s.castHistoryKeepTurns,
-    s.preSendSemanticMode, s.preSendSemanticTrigger, s.preSendRecentFloors, s.castOffstageInterval, s.castTimeSliceMode,
+    s.preSendSemanticMode, s.preSendSemanticTrigger, s.preSendRecentFloors, s.castOffstageCadenceFloors, s.castTimeSliceMode, s.castOffstageSettlement,
     worldSettingScope(), semanticWorldChoice(store.read(), worldSettingScope()),
     s.preSendFastSemanticTimeoutSec,
     s.subApiPresets,

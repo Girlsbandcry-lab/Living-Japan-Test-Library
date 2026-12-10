@@ -434,7 +434,7 @@ export async function readActiveUserPersona(context = {}, books = createCastBook
   };
 }
 
-export async function readActiveCastCharacters(context = {}, { includeWorldbooks = true, includePersona = false, books = createCastBookCache() } = {}) {
+export async function readActiveCastCharacters(context = {}, { includeWorldbooks = true, includePersona = false, residentOnly = false, books = createCastBookCache() } = {}) {
   const ctx = (typeof context === 'function' ? context() : context) || {};
   const chars = Array.isArray(ctx.characters) ? ctx.characters : [];
   const groups = Array.isArray(ctx.groups) ? ctx.groups : [];
@@ -443,7 +443,7 @@ export async function readActiveCastCharacters(context = {}, { includeWorldbooks
 
   const rawCards = [];
   if (groupId != null && groupId !== '') {
-    try { await ctx.unshallowGroupMembers?.(groupId); } catch {}
+    if (!residentOnly) try { await ctx.unshallowGroupMembers?.(groupId); } catch {}
     const grp = groups.find(g => String(g?.id) === String(groupId));
     const memberAvatars = Array.isArray(grp?.members) ? grp.members : [];
     const disabledSet = new Set(Array.isArray(grp?.disabled_members) ? grp.disabled_members : []);
@@ -453,7 +453,7 @@ export async function readActiveCastCharacters(context = {}, { includeWorldbooks
       if (found) rawCards.push(found);
     }
   } else if (chid !== undefined && chid !== null && chid !== '' && chars[Number(chid)]) {
-    try { await ctx.unshallowCharacter?.(Number(chid)); } catch {}
+    if (!residentOnly) try { await ctx.unshallowCharacter?.(Number(chid)); } catch {}
     const card = chars[Number(chid)];
     if (card) rawCards.push(card);
   }
@@ -498,7 +498,7 @@ export async function readActiveCastCharacters(context = {}, { includeWorldbooks
   }
 
   const playableCards = cards.filter(c => !c.isContainer && c.name);
-  const persona = includePersona ? await readActiveUserPersona(ctx, books) : null;
+  const persona = includePersona ? await readActiveUserPersona(ctx, residentOnly ? {read: () => null} : books) : null;
 
   return {
     cards,

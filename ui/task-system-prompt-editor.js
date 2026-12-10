@@ -3,6 +3,7 @@ import { slotName, missingTaskSlots, orderedTaskMacros, declaredTaskSlots } from
 import { normalizeSubApiPresets } from '../src/sub-api-config.js';
 import { normalizeSubApiBindings, normalizeCopilotProjectBinding, subApiProfileInventory } from '../src/sub-api-bindings.js';
 import { frameBoundary, framePresetBlocks, orderFrameBlocks } from '../src/sub-api-preset-frame.js';
+import { paceRuleText } from '../src/cast-story-period.js';
 import { esc } from './dom.js';
 
 function frameLabels(key, settings, context, project) {
@@ -27,7 +28,7 @@ function frameLabels(key, settings, context, project) {
 
 export function mountTaskSystemPromptEditor({ content, settings, save, message, context, workbenchState }) {
   const drafts = new Map();
-  let personaDraft;
+  let personaDraft, lifeDraft;
   let active = Object.keys(TASK_SYSTEM_PROMPTS)[0];
   let open = false;
   let showOrder = false;
@@ -78,6 +79,7 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
       <div class="lj-task-prompt-toolbar"><label class="lj-wrapper-field"><span>任务模式</span><select data-task-prompt-select>${options}</select></label>
       <div class="lj-prompt-actions"><button type="button" class="lj-button" data-task-prompt-action="reset">↻ 恢复默认</button>
       <button type="button" class="lj-button is-accent" data-task-prompt-action="save">保存修改</button></div></div>
+      ${active === 'castExtract' ? '<label class="lj-wrapper-field"><span>场外生活的玩家偏好（可选）</span><textarea rows="2" data-cast-life-preference>'+esc(lifeDraft ?? current.castLifePreference ?? '')+'</textarea></label>' : ''}
       ${chips ? `<div class="lj-task-slot-chips" role="group" aria-label="插入宏"><span>插入宏</span>${chips}</div>` : ''}
       <label class="lj-wrapper-field"><span>任务思路与写作规则</span><textarea rows="8" data-task-prompt-text aria-describedby="lj-task-slot-note">${esc(value)}</textarea></label>
       <label class="lj-wrapper-field"><span>输出格式底壳（只读）</span><textarea readonly rows="${Math.min(6,Math.max(2,spec.format.split('\n').length))}" data-task-prompt-format aria-label="固定输出格式">${esc(spec.format)}</textarea></label>
@@ -88,7 +90,9 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
     return orderedTaskMacros(TASK_SYSTEM_PROMPTS[active],text).map(slotName).join(' → ') || '按本轮选材组装';
   }
   function personaOrder(current) {
-    return current.subApiPersonaEnabled && current.subApiPersona?.trim() ? '规则、固定格式、已启用的人格' : '规则、固定格式';
+    const order = current.subApiPersonaEnabled && current.subApiPersona?.trim() ? '规则、固定格式、已启用的人格' : '规则、固定格式';
+    return TASK_SYSTEM_PROMPTS[active].inlineRequired?.includes('时间切片与场外步频口径')
+      ? order+'。'+paceRuleText(current) : order;
   }
   function refreshPersonaOrder() {
     const label = content.querySelector('[data-task-persona-order]');
@@ -144,6 +148,7 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
     content.querySelector('[data-task-prompt-select]')?.focus();
   });
   content.addEventListener('input', event => {
+    if (event.target.matches?.('[data-cast-life-preference]')) lifeDraft = event.target.value;
     if (event.target.matches?.('[data-persona-text]')) personaDraft = event.target.value;
     if (event.target.matches?.('[data-task-prompt-text]')) {
       drafts.set(active, event.target.value);
@@ -183,11 +188,12 @@ export function mountTaskSystemPromptEditor({ content, settings, save, message, 
     if (!button) return;
     const key = active, reset = button.dataset.taskPromptAction === 'reset';
     const before = drafts.get(key);
+    const preference = key === 'castExtract' && !reset ? content.querySelector('[data-cast-life-preference]')?.value : undefined;
     const value = reset ? TASK_SYSTEM_PROMPTS[key].text : content.querySelector('[data-task-prompt-text]').value;
     if (!value.trim()) { message('请填写系统提示词，或点「恢复默认」。', 'error'); return; }
     persist(current => {
       const updated = normalizeTaskSystemPrompts({...current.taskSystemPrompts,[key]:value});
-      return { ...current, taskSystemPrompts: updated };
+      return { ...current, taskSystemPrompts: updated, ...(preference != null ? {castLifePreference:preference} : {}) };
     }, () => {
       if (before === drafts.get(key)) drafts.delete(key);
       if (active === key && !drafts.has(key)) {

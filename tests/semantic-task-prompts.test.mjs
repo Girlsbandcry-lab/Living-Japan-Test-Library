@@ -87,7 +87,7 @@ test('轻档与旧重档设置实际均发轻档提示，恢复后使用当前�
   for (const payload of [await received('light',{}), await received('global',{timePlaceGlobal:'私存重档'})]) assert.ok(payload.includes(expanded));
   for (const payload of [light,heavy]) {
     assert.ok(payload.includes(FAST_SEMANTIC_FORMAT));
-    assert.match(payload,/五段/u);
+    assert.match(payload,/3 时间切片/u);
     assert.doesNotMatch(payload,/\{\{时间切片与场外步频口径\}\}/u);
   }
   assert.doesNotMatch(TASK_SYSTEM_PROMPTS.timePlaceLight.text,/目标人物状态/);

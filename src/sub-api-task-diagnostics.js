@@ -32,7 +32,7 @@ export function createSubApiDiagnostics(getContext, {notify,refresh} = {}) {
   const key = row => JSON.stringify([row.owner,row.chatId]);
   const currentKey = () => key(captureFloorTicket(getContext?.() || {},-1,{chat:null}));
   function record(item) {
-    if (!item || (!reasoningCodes.has(item.code) && item.code !== 'stale_ticket')) return;
+    if (!item || (!reasoningCodes.has(item.code) && !['stale_ticket','slow_pace'].includes(item.code))) return;
     const id = key(item);
     const message = item.code === 'stale_ticket' ? '已跳过旧回复。' + item.message : item.message;
     recent.delete(id);

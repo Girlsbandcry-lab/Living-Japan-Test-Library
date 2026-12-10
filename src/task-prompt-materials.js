@@ -11,7 +11,9 @@ const names = {
   world_setting:'核心世界观总纲', season_weather:'作品天气与时令树', event_list:'情境活动目录',
   world_loc_info:'局部空间目录', scene_context:'当前与近期时空基准', cast_anchors:'角色据点与上次位置',
   calendar_rule:'作品自由历法说明', story_progress:'本轮数据库剧情推进', cast_trail:'近期角色位置轨迹',
-  reply_text:'本轮落地正文原文',
+  reply_text:'本轮落地正文原文', active_cast:'本轮更新角色', resting_cast:'静默角色名单',
+  recent_trails:'近六层角色轨迹', nearby_places:'角色生活圈地点', leave_snapshots:'重逢与离场快照对比',
+  public_scene:'现场与通联见闻', private_scene:'仅主角知晓的细节',
 };
 export const slotName = tag => names[tag];
 const slotToken = tag => '{{' + slotName(tag) + '}}';
@@ -27,11 +29,12 @@ export function declaredTaskSlots(spec, rule) {
 }
 export function missingTaskSlots(spec, rule) {
   const referenced = new Set(declaredTaskSlots(spec,rule).flatMap(tag => sourcesFor(spec,tag)));
-  return (spec.required || []).filter(tag => !referenced.has(tag));
+  return (spec.required || []).filter(tag => !referenced.has(tag) && !(spec.floorSlots?.includes(tag) && rule.includes('<'+tag+'>')));
 }
 export function orderedTaskMacros(spec, rule) {
   const referenced = declaredTaskSlots(spec,rule);
-  return referenced.length ? [...referenced,...missingTaskSlots(spec,rule)] : spec.slots || [];
+  const selected = referenced.length ? [...referenced,...missingTaskSlots(spec,rule)] : spec.slots || [];
+  return spec.floorSlots ? [...new Set([...selected,...spec.floorSlots])] : selected;
 }
 export function orderedTaskSlots(spec, rule) {
   return [...new Set(orderedTaskMacros(spec,rule).flatMap(tag => sourcesFor(spec,tag)))];

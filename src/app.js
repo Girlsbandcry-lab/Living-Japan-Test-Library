@@ -220,7 +220,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     return characterBookSetup?.check().catch(error => console.error('[Living Japan] 读取角色主世界书失败', error));
   }
   let castReadsInline = () => false;
-  const castRefreshScheduler = createCastRefreshScheduler(() => castTracker?.refresh());
+  const castRefreshScheduler = createCastRefreshScheduler(options => castTracker?.refresh(options));
   const castViewScheduler = createCastRefreshScheduler(() => {
     upgradeRenderedChatCastBlocks(document, { isEnabled: isCastUiEnabled, context: readContext, subApiExtractor: subApiCastExtractor });
     emit();
@@ -288,9 +288,9 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
         castTracker?.invalidateWorldbooks?.();
       } else if (type === 'generation' && !['quiet', 'impersonate'].includes(requestType)) {
         castRefreshScheduler.cancel();
-        subApiCastExtractor?.cancelActive?.();
+        subApiCastExtractor?.cancelForGeneration?.();
       } else if (type === 'user-message-sent') {
-        subApiCastExtractor?.markPendingSwipesSkippedOnNextSend?.();
+        void subApiCastExtractor?.onNextUserSend?.();
       } else if (type === 'chat-mutated') {
         fastSemanticController?.cancelIfTargetChanged?.();
         subApiCastExtractor?.cancelIfTargetChanged?.();
@@ -300,9 +300,10 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
           !generationMeta?.dryRun && !['quiet', 'impersonate'].includes(generationMeta?.requestType ?? requestType)) {
         const replyChanged = ['chat-mutated', 'reply-received', 'generation-ended'].includes(type);
         const waitForInline = castReadsInline() && replyChanged;
-        void castRefreshScheduler.queue(waitForInline ? INLINE_CAST_IDLE_MS : CAST_REFRESH_DELAY_MS);
+        const reuseGeneration = !waitForInline && (type === 'reply-received' || type === 'generation-ended');
+        void castRefreshScheduler.queue(waitForInline ? INLINE_CAST_IDLE_MS : CAST_REFRESH_DELAY_MS,reuseGeneration);
         if (type === 'generation-ended' && subApiCastExtractor) {
-          void subApiCastExtractor.onGenerationEnded(generationMeta);
+          void subApiCastExtractor.onGenerationEnded(generationMeta,{interactive:true});
         }
         // The host's message formatter folds the bubble synchronously. Reconcile visible history once per event burst.
         void castViewScheduler.queue();
@@ -386,7 +387,6 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
       getStore: () => store,
       getEngine: () => session.engine,
       tracker: castTracker,
-      refreshBeforeExtract: () => castRefreshScheduler.queue(CAST_REFRESH_DELAY_MS),
       fetcher,
       onSwipeStateChange: () => {
         upgradeRenderedChatCastBlocks(document, {

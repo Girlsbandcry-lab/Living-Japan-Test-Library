@@ -89,8 +89,8 @@ test('寻人结合常驻据点与已知位置辨别目的地，忽略重档的�
 });
 
 test('五个故事时段按区间结束时刻，支持跨午夜、半点边界和普通时段词', () => {
-  assert.deepEqual(['04:59','05:00','09:00','12:00','16:29','16:30','21:59','22:00','24:30','29:00']
-    .map(s=>storyPeriodAt(storyEndpointMinutes(s))),['深夜','早晨','上午','午后','午后','傍晚与晚间','傍晚与晚间','深夜','深夜','早晨']);
+  assert.deepEqual(['05:59','06:00','09:00','12:00','16:59','17:00','21:59','22:00','24:30','29:00']
+    .map(s=>storyPeriodAt(storyEndpointMinutes(s),'five_slices')),['午夜至清晨','早晨','上午','午后','午后','傍晚至夜间','傍晚至夜间','傍晚至夜间','午夜至清晨','午夜至清晨']);
   assert.equal(storyEndpointMinutes('16:20–16:30'),990);
   assert.equal(storyEndpointMinutes('明天下午'),900);
   assert.equal(storyEndpointMinutes('没有钟点'),null);

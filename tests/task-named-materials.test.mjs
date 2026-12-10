@@ -10,7 +10,10 @@ test('九种任务都可见身份和单份固定格式，每个内置材料宏�
   for (const [key,spec] of Object.entries(TASK_SYSTEM_PROMPTS)) {
     assert.ok(spec.text.startsWith('你'),key);
     assert.ok(spec.format && !spec.text.includes(spec.format),key);
-    for (const tag of spec.slots) assert.ok(spec.text.includes('{{'+slotName(tag)+'}}'),key+' '+tag);
+    for (const tag of spec.slots) {
+      assert.ok(slotName(tag),key+' '+tag);
+      if (!spec.floorSlots?.includes(tag)) assert.ok(spec.text.includes('{{'+slotName(tag)+'}}'),key+' '+tag);
+    }
     assert.deepEqual(missingTaskSlots(spec,spec.text),[]);
     const [system,...rest] = buildTaskMessages({settings:{},taskKey:key,slots:{}});
     assert.equal(system.content.split(spec.format).length,2,key);
@@ -61,12 +64,12 @@ test('勾选的摘录剥离助手思考与中间工具楼，材料放在指定�
 });
 
 test('四种旧格式即使编辑过例值、行尾或分隔空格也只发一份，新旧规则前后保留',()=>{
-  const {timePlaceLight,castExtract}=TASK_SYSTEM_PROMPTS;
+  const {timePlaceLight}=TASK_SYSTEM_PROMPTS;
   const cases=[
     ['castAreas','舞台基调: 一段舞台说明\r\nWARN: 无\r\n=== CHAR_AREA ===\r\n角色全名: 测试角色\r\n居住大带: A05\r\n=== END ===','[CAST_AREA_PLAN]'],
     ['castPlaces','===CANDIDATES===\n角色全名: 测试角色\n学校候选1：P220\n=== END ===','[CAST_PLACE_CANDIDATES]'],
     ['timePlaceLight',timePlaceLight.format.replace('折算天气: 无','折算天气：中雨'),'=== FAST_SEMANTIC ==='],
-    ['castExtract',castExtract.format.replace('角色全名 | 地点路径 | 当前状态与动向','小琴｜城西广场｜等末班车').replace('</ljworld_cast>','</ljworld_cast>\n'),'<ljworld_cast>'],
+    ['castExtract','<ljworld_cast>\n小琴｜城西广场｜等末班车\n</ljworld_cast>\n\n=== END ===','[CAST_STATE_UPDATE]'],
   ];
   for (const [taskKey,example,opening] of cases) {
     const original='保留前面的风格。\n'+example+'\n保留后面的行话。';
@@ -74,7 +77,7 @@ test('四种旧格式即使编辑过例值、行尾或分隔空格也只发一�
     assert.equal(taskSystemPrompt(settings,taskKey),'保留前面的风格。\n保留后面的行话。');
     const [rules]=buildTaskMessages({settings,taskKey});
     assert.equal(rules.content.split(opening).length,2);
-    assert.equal(rules.content.includes('=== END ==='),!['castAreas','castPlaces'].includes(taskKey));
+    assert.equal(rules.content.includes('=== END ==='),taskKey==='timePlaceLight');
     assert.equal(settings.taskSystemPrompts[taskKey],original);
   }
   const prose='这是设计笔记：\n=== CANDIDATES ===\n收集三条待访问题，周末再核实。\n=== END ===';
