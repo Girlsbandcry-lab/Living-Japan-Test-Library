@@ -39,8 +39,10 @@ test('模型清单、公开端点、备份与诊断 JSON 对已知密钥、供�
   }});
   clean(response);assert.ok(response.models.includes('model-public'));
   const record={key:'mainLocation',headers:{'X-Account-Token':'Bearer '+proxy},nested:{apiKey:nested},detail:'回显 '+proxy+' '+nested,
+    session:{token:'fixture-bare-bearer',label:'server echoed fixture-bare-bearer'},progress:{token:3},
     url:'https://fixture-user:fixture-uri-password@unit.invalid/v1?%74oken='+nested,answer:vendor};
-  clean(diagnosticJson(record));assert.equal(publicDiagnosticValue(record).key,'mainLocation');
+  clean(diagnosticJson(record),['fixture-bare-bearer']);assert.equal(publicDiagnosticValue(record).key,'mainLocation');
+  assert.equal(publicDiagnosticValue(record).progress.token,3);
   const share=portableSubApiSettings({livingJapanSettings:{subApiPresets:[{...config,name:'副接口 '+primary,id:'sample',apiKey:primary}],
     lastTask:{apiKey:proxy,detail:'回显 '+proxy}},extensionUi:{story:'普通角色文本'}});
   clean(share);assert.equal(share.extensionUi.story,'普通角色文本');

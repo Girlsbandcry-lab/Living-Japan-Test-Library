@@ -78,7 +78,7 @@ export function requestCredentialValues(request,apiKey) {
   return [...secrets].filter(Boolean);
 }
 
-const privateProperty = key => /^(?:extra|request|response)?headers$/iu.test(key) ||
+const privateProperty = (key, value) => (key.toLowerCase() === 'token' && typeof value === 'string') || /^(?:extra|request|response)?headers$/iu.test(key) ||
   /^(?:living[_-]?japan[_-]?)?sub[_-]?api[_-]?(?:preset[_-]?)?(?:keys?|headers?|private[_-]?fields)(?:[_-]?v\d+)?$/iu.test(key) ||
   (isSecretField(key) && !/^(?:key|token|signature|sig)$/iu.test(key));
 
@@ -90,13 +90,13 @@ export function publicDiagnosticValue(value, knownSecrets = []) {
       return;
     }
     if (!item || typeof item !== 'object') return;
-    for (const [key,child] of Object.entries(item)) gather(child,privateTree || privateProperty(key));
+    for (const [key,child] of Object.entries(item)) gather(child,privateTree || privateProperty(key,child));
   }
   function copy(item) {
     if (typeof item === 'string') return redactCredentialText(item,secrets);
     if (Array.isArray(item)) return item.map(copy);
     if (!item || typeof item !== 'object') return item;
-    return Object.fromEntries(Object.entries(item).filter(([key])=>!privateProperty(key))
+    return Object.fromEntries(Object.entries(item).filter(([key,child])=>!privateProperty(key,child))
       .map(([key,child])=>[key,copy(child)]));
   }
   gather(value);

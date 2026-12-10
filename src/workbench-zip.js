@@ -1,5 +1,6 @@
 // Phase 2 Author Workbench · Standard ZIP Packager/Unpacker, Flat ASCII WebP Helper & 4-Gate Preflight
 import { packSha256, packBase64 } from './region-pack-resources.js';
+import { publicDiagnosticValue } from './sub-api-text.js';
 import { validateContentFile } from './content-file.js';
 import { readPackAttributes } from './work-pack-attributes.js';
 import { validateComponentFile } from './portable-components.js';
@@ -553,8 +554,6 @@ export function runWorkbenchPreflight(draft) {
  * Packages a validated Workbench draft into a standard `.zip` release bundle ready for download
  * AND 1-click re-import via daily `设置 → 载入文件`.
  */
-import {publicDiagnosticValue} from './sub-api-text.js';
-
 export async function buildWorkZipBundle(rawDraft, { fetcher = globalThis.fetch, knownBoards } = {}) {
   const draft = publicDiagnosticValue(rawDraft);
   const preflight = runWorkbenchPreflight(draft);
