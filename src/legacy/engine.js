@@ -404,6 +404,15 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     if (declared && briefWeatherValues.has(text)) {
       return {type:briefWeatherValues.get(text), trigger:text, index:0, end:text.length};
     }
+    // LJ-2.1-SNOW: colloquial snow is a declared headword before the scene description.
+    if (declared) {
+      const head = /^\s*(下雪|飘雪|飄雪|落雪)(?=$|[\s,、。.;:!?…])/u.exec(text);
+      if (head) {
+        const trigger = head[1];
+        const end = head[0].length;
+        return {type:'snow', trigger, index:end - trigger.length, end};
+      }
+    }
     var groups = [{type:'rainstorm', triggers:['暴雨']}];
     DATA.packages.forEach(function (item) {
       var activation = item.activation || {};

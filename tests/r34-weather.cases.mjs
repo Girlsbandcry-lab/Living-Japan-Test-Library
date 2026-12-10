@@ -68,6 +68,25 @@ test('天气栏识别日常主词、阴晴转换与微风修饰，正文维持�
   for (const text of ['她的名字是微風。','校刊题为《晴好》。']) assert.equal(engine.parseWeatherState(text),null,text);
 });
 
+test('降雪口语只作天气栏主词，否定、花色和正文比喻不报雪', () => {
+  const weather = value => {
+    const content = `<time_loc>Time：2月3日 16:00\nWeather：${value}</time_loc>`;
+    const entries = engine.collectChannelEntries([{role:'assistant', content}], 'TN', 4, 'preview');
+    return engine.resolveTimeStateDetailed(entries).state.weather?.type ?? null;
+  };
+  for (const word of ['下雪','飘雪','飄雪','落雪']) {
+    assert.equal(weather(word), 'snow', word);
+    assert.equal(weather(word + '，杉枝泛白。'), 'snow', word);
+    assert.equal(weather('没有' + word), null, word);
+    assert.equal(engine.parseWeatherState('她心里像在' + word + '。'), null, word);
+  }
+  for (const phrase of ['没下雪','没有下雪','不下雪']) assert.equal(weather(phrase), null, phrase);
+  assert.equal(weather('晴，树下雪白的绣球开了。'), 'clear');
+  assert.equal(weather('零星飘雪'), 'light_snow');
+  assert.equal(weather('小雪'), 'light_snow');
+  assert.equal(weather('下雪转晴'), 'clear');
+});
+
 test('同日场景天气栏优先于其他标签和散文，空栏及省略栏不取本层正文比喻', () => {
   const earlier = '<time_loc>Time: 4月5日 08:00\nWeather: 晴好</time_loc>';
   const resolve = (history,priority) => {
