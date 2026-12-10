@@ -133,7 +133,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   });
 
   const { renderPickerPanel, renderMaterialsPanel } = createWorkbenchLibraryPanels({
-    panel, currentDraft, sourcePicker, state, renderChrome, markDirty, notify,
+    panel, currentDraft, sourcePicker, state, renderChrome, markDirty, notify, bridge,
     renderActiveSector,
   });
 

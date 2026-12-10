@@ -394,7 +394,7 @@ test('TAIL-R20-01～04 四条收口行为逐项验证（含窄屏空正文分类
   assert.match(diagSource, /function prepareTopNavResults\(\)\s*\{\s*if\s*\(recordKind\s*===\s*'calendar'\)\s*recordKind\s*=\s*'actual';/);
 
   const wfSource = await readFile(new URL('../ui/workflow-actions.js', import.meta.url), 'utf8');
-  assert.ok(wfSource.includes('回到地点的附加词条清单。'));
+  assert.ok(wfSource.includes('回到地点的通用词条清单。'));
   assert.ok(!wfSource.includes('附加资料清单'));
 
   const mapSource = await readFile(new URL('../src/national-map.js', import.meta.url), 'utf8');

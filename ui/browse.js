@@ -920,7 +920,7 @@ export function mountBrowser(ui) {
     if (autoId) rows.push(bindingRow(info.bindings.find(binding=>binding.categoryId === autoId) || {categoryId:autoId}, true));
     for (const binding of manual) rows.push(bindingRow(binding,false));
     const type = library.categories?.[e.materialTypeId || e.typeId];
-    const empty = hasIndependent ? '已有本地点独立描写，默认不使用同类场所通稿。' : type ? `归属中性通类（${esc(type.name)}），默认不自动注入场所通稿。` : simple ? '本地点未显式挂接附加词条。' : '本地点暂未挂接公共词条，可点右上「＋挂接词条」添加。';
+    const empty = hasIndependent ? '已有本地点独立描写，默认不使用同类场所通稿。' : type ? `归属中性通类（${esc(type.name)}），默认不自动注入场所通稿。` : simple ? '本地点未显式挂接通用词条。' : '本地点暂未挂接公共词条，可点右上「＋挂接词条」添加。';
     const itemsHTML = rows.length ? `<ul class="lj-detail-bind-list">${rows.join('')}</ul>` : `<p class="lj-detail-card-empty">${empty}</p>`;
     return `<section class="lj-detail-card lj-detail-bindings-card"><header class="lj-detail-card-head"><div class="lj-detail-card-title"><strong>关联公共词条</strong><small class="lj-meta">适用地域：${esc(info.climateName)}</small></div>${manageBtn}</header>${itemsHTML}</section>`;
   }

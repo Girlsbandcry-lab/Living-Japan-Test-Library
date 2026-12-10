@@ -30,7 +30,7 @@ export function createWorkbenchCopilot({
 }) {
   const renderAiPanel = createWorkbenchCopilotView({
     panel, currentDraft, refreshConnectionProfiles, state, bindAiSurveyEvents,
-    bindAiWorkspaceEvents, requestSources,
+    bindAiWorkspaceEvents, requestSources, bridge,
   });
   let activeJob = null;
 
@@ -911,7 +911,7 @@ export function createWorkbenchCopilot({
 
     host.querySelectorAll('[data-stg-type]').forEach(trigger => {
       const item=state.stagingItems.find(row=>row.id===trigger.dataset.stgType);
-      trigger.addEventListener('click',()=>bindStagingTypePicker(host,trigger,item,draft,renderAiPanel));
+      trigger.addEventListener('click',()=>bindStagingTypePicker(host,trigger,item,draft,renderAiPanel,bridge));
     });
     host.querySelectorAll('[data-stg-field]').forEach(input => {
       const {stgId,stgField}=input.dataset;
@@ -933,7 +933,7 @@ export function createWorkbenchCopilot({
         return;
       }
       try {
-        const {selectedId}=importWorkbenchItems(draft,chosen);
+        const {selectedId}=importWorkbenchItems(draft,chosen,bridge);
         if(selectedId) {
           state.selectedNodeId=selectedId;
           const row=draft.places.find(place=>place.id===selectedId);

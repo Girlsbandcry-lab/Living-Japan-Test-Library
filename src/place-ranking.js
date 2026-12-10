@@ -87,8 +87,9 @@ export function createPlaceRank(context={}, query='',categoryId=''){
   function key(item){
     const e=item.entity || item, meta=e.peer || e;
     const name=e.name || e.label || '', id=e.id;
-    const type=peerPlaceCategoryId(meta);
-    if(!quotas.has(type))quotas.set(type,effectivePeerQuota(settings,type));
+    const directType=meta.typeId || meta.materialTypeId || meta.typePathIds?.at(-1);
+    const type=Object.hasOwn(context.customTypeQuotas || {},directType) ? directType : peerPlaceCategoryId(meta);
+    if(!quotas.has(type))quotas.set(type,context.customTypeQuotas?.[type] ?? effectivePeerQuota(settings,type));
     const named=search && (exactTerm(name) || e.searchAliases?.some(exactTerm));
     const administrative=e.isAdministrative || e.isNavigation || e.type==='行政区' || ['country','prefecture','special_ward','municipality','city','town','village','ward'].includes(e.kind);
     const area=e.livingAreaRole || meta.livingAreaRole, railway=meta.kind==='station' || e.mapRole==='station' || meta.officialRail || type==='in.transport.station';

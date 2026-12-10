@@ -1,4 +1,7 @@
 import {placeMarkIcon} from './favorite-star.js';
+import {isMapPointVisible, normalizeMapPointVisibility} from './map-point-categories.js';
+import {pointSpatialType} from './metro-point-categories.js';
+import {drawMapPointIcon, mapPointIconId} from './map-point-icons.js';
 import { sheetId, positionOnSheet, coordinatesInSheet } from './board-coordinates.js';
 import { createBoardVectorLayer } from './board-vector-layer.js';
 import { createModernBoardLayer, isModernBoardSheet } from './board-modern-layer.js';
@@ -90,6 +93,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     if (layoutActive && !frameId) frameId = win.requestAnimationFrame(() => { frameId = 0; render(); });
   }
   let favoriteMarks=new Set(), contentMarks=new Set(), readingFilter=false, hasContent=null;
+  let typeIndex, pointVisibility={}, visibilityKey='';
   function markers() {
     sourceLayoutDirty=true;
     pins = []; marks.replaceChildren();
@@ -113,6 +117,7 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     const hasFocusedStage = Boolean(selected?.id && !picking);
     for (const entity of all.values()) {
       if (hidden.has(entity.id)) continue;
+      if (entity.id !== '@pick' && !isMapPointVisible(entity,pointVisibility,typeIndex)) continue;
       const xy = positionOnSheet(entity.coordinates,sheet);
       if (!xy) continue;
       const node = doc.createElement('button'), active = entity.id === selected?.id || entity.id === '@pick';
@@ -121,6 +126,17 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
       const favorite=favoriteMarks.has(entity.id), content=contentMarks.has(entity.id)||(entity.exclusiveEntries?.length && hasContent?.(entity));
       node.style.opacity=readingFilter && !active && !content ? '.24' : (hasFocusedStage && !active ? '.76' : '1');
       node.innerHTML=placeMarkIcon(favorite,content);
+      if (pointSpatialType(entity,typeIndex)) {
+        const icon=doc.createElement('canvas');
+        icon.width=icon.height=32;
+        icon.dataset.pointIcon=mapPointIconId(entity,typeIndex);
+        icon.setAttribute('aria-hidden','true');
+        const context=icon.getContext?.('2d');
+        if (context) drawMapPointIcon(context,icon.dataset.pointIcon,16,16,28,'#fff');
+        Object.assign(node.style,{width:active?'24px':'20px',height:active?'24px':'20px'});
+        Object.assign(icon.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none'});
+        node.prepend(icon);
+      }
       if(favorite||content)node.setAttribute('aria-label',entity.name+'，'+[favorite?'收藏':'',content?'有稿':''].filter(Boolean).join('，'));
       node.onclick = () => onSelect?.(entity); node.ondblclick = () => onAppend?.(entity);
       pins.push({node,xy}); marks.append(node);
@@ -344,7 +360,11 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
     },
     setHiddenPlaces(ids){hidden=new Set(ids||[]);markers();},
     setPositionPick(active,candidate,referenceEntity=null){picking=active;picked=candidate;pickRef=active?referenceEntity:null;layer.style.cursor=active?'crosshair':'grab';markers();},
-    setRegion(){},setMode(){},setTheme(){},setPointVisibility(){},setRoute(){},releaseLivingFocus(){},
+    setRegion(){},setMode(){},setTheme(){},setPointVisibility(value,index){
+      const next=normalizeMapPointVisibility(value,index), key=JSON.stringify(next);
+      if (key===visibilityKey && index===typeIndex) return;
+      typeIndex=index; pointVisibility=next; visibilityKey=key; markers();
+    },setRoute(){},releaseLivingFocus(){},
     destroy(){castFlights.cancel();layoutActive=false;++revision;resize.disconnect();win.cancelAnimationFrame(frameId);clearLayers();layer.remove();}
   };
 }

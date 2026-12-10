@@ -1,5 +1,5 @@
 import {categoryBranchState} from './materials.js';
-import {categoryPath,materialFragmentHasContent,resolveAutoPlaceTypeCategory,autoTypeReplaced} from '../src/material-library.js';
+import {assignedPlaceTypeCategory,categoryPath,materialFragmentHasContent,resolveAutoPlaceTypeCategory,autoTypeReplaced} from '../src/material-library.js';
 import { esc } from './dom.js';
 import { drillButtonInnerHTML, renderDrillSlot, drillSlotKindForCounts } from './drill-button.js';
 import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
@@ -221,7 +221,8 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
     const entity = draftEntity(draft), typeId = draft.values?.typeId;
     const candidate = typeId ? { ...entity, materialTypeId:typeId, classificationId:typeId, typeId, typePathIds:[typeId] } : entity;
     const authored = ui.bridge.placeReadingIndex?.hasIndependentContent?.(entity) || Object.values(draft.bodies || {}).some(value => String(value || '').trim());
-    const autoId = !authored && resolveAutoPlaceTypeCategory(candidate, ui.engine.data);
+    const autoId = !authored && assignedPlaceTypeCategory(candidate, ui.engine.data.materialLibrary);
+    const readableId = autoId && resolveAutoPlaceTypeCategory(candidate, ui.engine.data);
     const autoRow = model.byId.get(autoId);
     const manual = draft.bindings.filter(binding => binding.categoryId !== autoId);
     let autoSection = '';
@@ -229,9 +230,11 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
       const paused = draft.bindings.some(binding => binding.categoryId === autoId && binding.enabled === false);
       const replaced = autoTypeReplaced(autoId, manual, ui.engine.data.materialLibrary);
       const gate = categoryBranchState(ui.engine.data.materialLibrary, autoRow.category, '', ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings));
-      const status = paused ? '默认 · 本处已停用' : replaced ? '已由手动类型替代' : gate.effective ? '按类型自动生效' : '词条页已暂停';
+      const source = readableId && readableId !== autoId ? model.byId.get(readableId)?.category.name : '';
+      const status = paused ? '默认 · 本处已停用' : replaced ? '已由手动类型替代' : !gate.effective ? '词条页已暂停' : source ? '使用上层「' + esc(source) + '」的常设正文' : readableId ? '按类型自动生效' : '暂无通用正文';
       const attr = 'data-id="' + esc(autoId) + '"';
-      autoSection = `<section class="lj-material-auto-section"><strong>默认场所类型词条</strong><div class="lj-material-current"><div class="lj-material-title-row"><strong>${esc(autoRow.category.name)}</strong><span class="lj-material-status">${status}</span></div><div class="lj-material-actions">${button('preview','预览',attr)}${button('jump-material','去词条 ↗',attr)}${locked || replaced ? '' : button('toggle-auto',paused ? '恢复启用' : '本处停用',attr)}</div></div></section>`;
+      const previewAttr = 'data-id="' + esc(readableId || autoId) + '" data-preview-scope="' + (source ? 'base' : 'subject') + '"';
+      autoSection = `<section class="lj-material-auto-section"><strong>默认场所类型词条</strong><div class="lj-material-current"><div class="lj-material-title-row"><strong>${esc(autoRow.category.name)}</strong><span class="lj-material-status">${status}</span></div><div class="lj-material-actions">${button('preview','预览',previewAttr)}${button('jump-material','去词条 ↗',attr)}${locked || replaced ? '' : button('toggle-auto',paused ? '恢复启用' : '本处停用',attr)}</div></div></section>`;
     }
     const pausedCount = manual.filter(row => row.enabled === false).length;
     return `${climateRegionBar(draft, locked)}${autoSection}` +
@@ -241,7 +244,7 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
         const row = model.byId.get(binding.categoryId), id = esc(binding.categoryId), paused = binding.enabled === false;
         const cBadges = materialContentLabels(contentStats.get(binding.categoryId));
         return `<div class="lj-material-linked${paused ? ' is-paused' : ''}"><div class="lj-material-linked-main"><div class="lj-material-identity"><div class="lj-material-title-row"><i class="lj-material-dot${paused ? ' is-paused' : ''}"></i><strong>${esc(row?.category.name || '已移除的词条')}</strong>${cBadges}<span class="lj-material-status${paused ? ' is-paused' : ''}">${paused ? '本地点暂停' : '启用中'}</span></div>${path(row)}</div><div class="lj-material-actions">${row ? button('preview', '预览', `data-id="${id}" data-pm-focus="view:${id}" title="在当前面板内预览正文"`) + button('jump-material', '去词条 <span aria-hidden="true">↗</span>', `data-id="${id}" class="lj-cross-jump-btn" title="跳转到「词条」页定位此分类（当前地点草稿自动保留）"`) : ''}${locked ? '' : button('toggle', paused ? '启用' : '暂停', `data-id="${id}" title="${paused ? '恢复在本地点使用' : '仅在本地点暂停'}"`) + button('remove', '×移除', `data-clear-ready="true" data-id="${id}" class="is-danger" title="从这个地点移除词条"`)}</div></div></div>`;
-      }).join('')}</div>` : `<div class="lj-material-empty"><strong>还没有附加词条</strong><p>${locked ? '内置地点的附加词条由资料包提供。' : '点「＋添加词条」，可以一次选多条。'}</p></div>`}`;
+      }).join('')}</div>` : `<div class="lj-material-empty"><strong>还没有通用词条</strong><p>${locked ? '内置地点的通用词条由资料包提供。' : '点「＋添加词条」，可以一次选多条。'}</p></div>`}`;
   }
 
   function candidateRow(row, draft, s, contentStats, drillSlotKind = '') {
@@ -278,7 +281,7 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
   function markup(draft, locked, restoreControl = '') {
     const s = placeMaterialsState(draft);
     const placeName = draft.values?.name || draft.snapshot?.values?.name || (draft.isNew ? '新地点' : draft.id);
-    if (s.view === 'choose') return { immersive: true, header: `${button('cancel-choice', '‹ 返回附加词条', 'data-pm-focus="cancel-choice" class="lj-place-back lj-nav-back-accent"')}<strong>添加词条 · ${esc(placeName)}</strong>`, content: chooserMarkup(draft), footer: `<span role="status">已勾选 <b data-pm-pending-count>${s.pending.length}</b> 条</span>${button('cancel-choice', '取消')}${button('complete', `完成选择${s.pending.length ? ` (${s.pending.length})` : ''}`, `class="primary" data-pm-complete ${s.pending.length ? '' : 'disabled'}`)}` };
+    if (s.view === 'choose') return { immersive: true, header: `${button('cancel-choice', '‹ 返回通用词条', 'data-pm-focus="cancel-choice" class="lj-place-back lj-nav-back-accent"')}<strong>添加词条 · ${esc(placeName)}</strong>`, content: chooserMarkup(draft), footer: `<span role="status">已勾选 <b data-pm-pending-count>${s.pending.length}</b> 条</span>${button('cancel-choice', '取消')}${button('complete', `完成选择${s.pending.length ? ` (${s.pending.length})` : ''}`, `class="primary" data-pm-complete ${s.pending.length ? '' : 'disabled'}`)}` };
     if (s.view === 'preview') {
       const content = previewMarkup(draft), catName = index().byId.get(s.preview.categoryId)?.category.name || s.preview.categoryId;
       return { immersive: true, header: `${button('back-preview', '‹ 返回', 'data-pm-focus="back-preview" class="lj-place-back lj-nav-back-accent"')}<strong>预览词条 · ${esc(catName)}</strong>`, content, footer: `<span>已保留「${esc(placeName)}」的地点草稿</span>` };
@@ -308,7 +311,7 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
     if (!p) return;
     const request = p.request = (p.request || 0) + 1;
     p.loading = true; p.error = ''; render();
-    try { p.rows=await loadMaterialPreview(ui,p.categoryId); }
+    try { p.rows=await loadMaterialPreview(ui,p.categoryId,p.scope); }
     catch (error) { if (current() === d && s.preview === p && p.request === request) { p.error = error.message || '请重新读取。'; ui.notify('正文读取失败：' + p.error, 'error'); } }
     finally { if (current() === d && s.preview === p && p.request === request) { p.loading = false; render(); } }
   }
@@ -349,7 +352,7 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
     if (cmd === 'clear-search') { s.query = ''; s.page = 0; }
     if (cmd === 'previous') s.page = Math.max(0, s.page - 1);
     if (cmd === 'next') s.page++;
-    if (cmd === 'preview') { s.preview = { categoryId: id, from: s.view, rows: [], loading: false }; s.view = 'preview'; await loadPreview(); return; }
+    if (cmd === 'preview') { s.preview = { categoryId: id, scope:n.dataset.previewScope, from: s.view, rows: [], loading: false }; s.view = 'preview'; await loadPreview(); return; }
     if (cmd === 'retry-preview') { await loadPreview(); return; }
     if (cmd === 'back-preview') { s.view = s.preview.from; s.preview = null; }
     if (cmd === 'jump-material') { await ui.jumpToPlaceMaterialCategory?.(id, currentClimateRegionId(d)); return; }

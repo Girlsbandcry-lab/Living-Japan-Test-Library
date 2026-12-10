@@ -2,8 +2,9 @@ import { flattenPromptProse, promptItemLine, promptObject } from './prompt-prose
 import { canonicalPlaceContext } from './place-identities.js';
 import { expandInternalPlaces, logicalRelatives, isAreaBoundary, isSpatialShell, isPlaceContainer, nearbyPlacesEnabled, normalizePlaceExpansion, namedFloorParts, matchingFloorLevel } from './place-expansion-options.js';
 import { placeReferenceType, placeIntroduction } from './place-metadata.js';
+import {pointSpatialType,pointTypeIndex} from './metro-point-categories.js';
 import { introducedPlaceIds, peerPlaceCategoryId } from './peer-place-selection.js';
-import { ADULT_BOOST_CATEGORIES, effectivePeerQuota, isAdultPeerCategory, isNightAdultWindow } from './peer-quota-profiles.js';
+import { ADULT_BOOST_CATEGORIES, effectivePeerQuota, peerQuotaOwner, isAdultPeerCategory, isNightAdultWindow } from './peer-quota-profiles.js';
 import { selectContextualPeerPlaces, storyTimeBand } from './peer-time-weights.js';
 import { isFavoritePlace } from './place-favorites.js';
 import { isHiddenPlace, normalizeHiddenPlaceIds } from './place-hidden.js';
@@ -151,16 +152,17 @@ export function blockedPlaceDiagnostics(data, plan) {
 
 export function placeListPolicy(data,settings,textOverrides,saved,storyState) {
   const favorites = new Set(settings.favoritePlaceIds || []), hidden = new Set(settings.hiddenPlaceIds || []);
-  const quotaOpts = storyState !== undefined ? { storyState } : undefined;
+  const typeIndex=pointTypeIndex(data);
+  const quotaOpts = storyState !== undefined ? {storyState,typeIndex} : {typeIndex};
   let contentIds;
   function content() {return contentIds ??= introducedPlaceIds(data, settings, textOverrides,saved);}
   function introduced(row) {
     return isFavoritePlace(row,favorites,data) || Boolean(placeIntroduction(row,data).trim()) || content().has(row.id);
   }
   function blocked(row) {
-    const type=peerPlaceCategoryId(row);
+    const type=pointSpatialType(row,typeIndex)?.id || peerPlaceCategoryId(row);
     return isHiddenPlace(row,hidden,data) || placeTextGroupBlockReason(settings,row) ||
-      isAdultPeerCategory(type) && !effectivePeerQuota(settings,type,undefined,quotaOpts);
+      isAdultPeerCategory(type,typeIndex) && !effectivePeerQuota(settings,type,undefined,quotaOpts);
   }
   const parents=r=>(r?.related || []).filter(edge=>edge.kind==='within')
     .map(edge=>data.canonicalPlaceContexts?.rows?.[edge.id]).filter(Boolean);
@@ -177,8 +179,8 @@ export function placeListPolicy(data,settings,textOverrides,saved,storyState) {
   const stemCache = new Map();
   function contained(rows, venueFor, names = new Map()) {
     function priority(row) {
-      const type = peerPlaceCategoryId(row);
-      if (isHiddenPlace(row,hidden,data) || isAdultPeerCategory(type) && !effectivePeerQuota(settings,type,undefined,quotaOpts)) return -1;
+      const type = pointSpatialType(row,typeIndex)?.id || peerPlaceCategoryId(row);
+      if (isHiddenPlace(row,hidden,data) || isAdultPeerCategory(type,typeIndex) && !effectivePeerQuota(settings,type,undefined,quotaOpts)) return -1;
       return (settings.placeExpansion?.onlyIntroducedOrFavorite && introduced(row) ? 4 : 0)
         + (isFavoritePlace(row,favorites,data) ? 2 : 0) + (placeIntroduction(row,data).trim() ? 1 : 0);
     }
@@ -217,6 +219,8 @@ export function spatialScopes(entity,up) {
 }
 
 export function createLivingAreaExpansion(data, directPlaceIds, settings, options = {}) {
+  const typeIndex=pointTypeIndex(data);
+  const categoryFor=row=>peerQuotaOwner(settings,pointSpatialType(row,typeIndex)?.id || peerPlaceCategoryId(row),typeIndex);
   const contexts = data.canonicalPlaceContexts || {}, rows = contexts.rows || {};
   const resolve = id => canonicalPlaceContext(id, data) || rows[id];
   const unique = values => [...new Map(values.filter(Boolean).map(row => [row.id, row])).values()];
@@ -332,7 +336,7 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
       for (const row of selected.rows) {
         info.selectedIds.push(row.id);reserved.add(row.id);
         if (displayNames) listNames.set(row.id,displayNames.get(row.id));
-        if(categoryUse){const category=peerPlaceCategoryId(row);categoryUse.set(category,(categoryUse.get(category) || 0)+1);}
+        if(categoryUse){const category=categoryFor(row);categoryUse.set(category,(categoryUse.get(category) || 0)+1);}
       }
       info.sourcePools.push({kind:scope,ownerIds:owners.map(row=>row.id),candidateCount:rows.length,selectedCount:selected.rows.length});
       info.truncatedByLimit=info.eligibleCount-info.selectedIds.length;
@@ -392,7 +396,7 @@ export function createLivingAreaExpansion(data, directPlaceIds, settings, option
         for(const [id,count] of shared.categories)spent.set(id,Math.max(spent.get(id)||0,count));
         const peers=drawPool(info,layer,enclosing,candidates,same,Math.min(remaining,limit-shared.count),undefined,spent,undefined,true);
         for (const row of peers) {
-          const id=peerPlaceCategoryId(row);
+          const id=categoryFor(row);
           used.set(id,(used.get(id)||0)+1);
           shared.categories.set(id,(shared.categories.get(id)||0)+1);
         }

@@ -9,13 +9,12 @@ import { classifierControl, subApiBindingOptions } from './sub-api-binding-selec
 import { subApiProfileInventory, WORLDBOOK_CLASSIFIER_LABEL } from '../src/sub-api-bindings.js';
 import { BUILTIN_WRAPPER_SET, resolveActiveWrapper, resolveWrapperChoices } from '../src/wrapper-modes.js';
 import { clampPlaceCount, expansionCountLimits, normalizePlaceExpansion } from '../src/place-expansion-options.js';
-import { MAP_POINT_CATEGORIES, MAP_POINT_GROUPS, normalizeMapPointVisibility } from '../src/map-point-categories.js';
-import { METRO_POINT_CATEGORIES, METRO_POINT_GROUPS, normalizeMetroPointVisibility } from '../src/metro-point-categories.js';
+import { MAP_POINT_CATEGORIES, MAP_POINT_GROUPS, normalizeMapPointVisibility, setMapPointVisibility } from '../src/map-point-categories.js';
+import { pointTypeIndex } from '../src/metro-point-categories.js';
 import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
 import { configuredAdultQuota, configuredQuota, defaultAdultModeQuota, isAdultPeerCategory, isPeerQuotaLocked, peerScenes, quotaDifferences, sceneQuota, switchQuotaScene } from '../src/peer-quota-profiles.js';
 import { placeExpansionCard, syncExpansionCount, syncExpansionCardDom, renderExpansionQuickviewInner, scopeForExpansionField } from './place-expansion-settings.js';
 import { mountQuotaActions, quotaGroupControls, quotaSceneControls } from './peer-quota-controls.js';
-import { PEER_PLACE_CATEGORIES, PEER_PLACE_GROUPS } from '../src/peer-place-selection.js';
 import { GUIDE_CHAPTERS } from './guide.js';
 import { normalizeBirdScale, readThemePreference } from '../src/ui-preferences.js';
 import { WORKFLOW_CHAPTER_OPTIONS } from './workflow-chapters.js';
@@ -47,39 +46,32 @@ const updateBytes = value => Number.isFinite(value) ? value >= 1_000_000 ? `${(v
 const updateVersion = value => value && !/[a-f0-9]{12,}/i.test(String(value)) ? String(value) : '';
 const updateText = value => String(value || '').replace(/(?:overture-test-)?[a-f0-9]{12,}/gi, '（内部标识已省略）');
 
-const metroSwitchCategories = METRO_POINT_CATEGORIES.filter(row => !['in.transport.station', 'in.transport.bus'].includes(row.id));
-const metroSwitchIds = new Set(metroSwitchCategories.map(row => row.id));
-const MAP_POINT_SCOPES = [
-  ...[['IN', '场馆与店铺'], ['EX', '街区与户外']].map(([id, label]) => ({
-    id, label,
-    categories: metroSwitchCategories.filter(row => row.layer === id),
-    groups: METRO_POINT_GROUPS.filter(row => row.layer === id)
-      .map(row => ({ ...row, categoryIds: row.categoryIds.filter(categoryId => metroSwitchIds.has(categoryId)) })),
-  })),
-  { id: 'legacy', label: '通用分类', categories: MAP_POINT_CATEGORIES, groups: MAP_POINT_GROUPS },
-];
-const metroParentIds = new Set(METRO_POINT_CATEGORIES.map(row => row.parentId).filter(Boolean));
-const mapPointCategories = MAP_POINT_SCOPES.flatMap(scope => scope.categories);
-const mapPointLabels = new Map(mapPointCategories.map(item => [item.id, item.label + (metroParentIds.has(item.id) ? '（未细分）' : '')]));
-const PEER_PLACE_SCOPES = [['IN', '场馆与店铺'], ['EX', '街区与户外'], ['legacy', '通用分类']].map(([id, label]) => ({
-  id, label,
-  categories: PEER_PLACE_CATEGORIES.filter(row => row.layer === id),
-  groups: PEER_PLACE_GROUPS.filter(row => row.layer === id),
-}));
-const peerPlaceLabels = new Map(PEER_PLACE_CATEGORIES.map(item => [item.id, item.label + (metroParentIds.has(item.id) ? '（未细分）' : '')]));
-
-function categoryRows(scopes, labels) {
+function pointManagementDirectory(index, isolated) {
+  const parents = new Set(index.rows.map(row=>row.parentId).filter(Boolean));
+  const scopes = [['IN','场馆与店铺'],['EX','街区与户外']].map(([id,label])=>{
+    const categories = index.rows.filter(row=>row.layer===id);
+    const groups = categories.filter(row=>!row.parentId).map(row=>({id:row.id,label:row.name,categoryIds:[]}));
+    const byGroup = new Map(groups.map(group=>[group.id,group]));
+    for (const category of categories) byGroup.get(category.groupId).categoryIds.push(category.id);
+    return {id,label,categories,groups};
+  });
+  if (!isolated) scopes.push({id:'legacy',label:'通用分类',categories:MAP_POINT_CATEGORIES,groups:MAP_POINT_GROUPS});
   const groups = new Map(), all = [];
-  for (const scope of scopes) for (const group of scope.groups) {
-    const path = scope.label + ' · ' + group.label;
-    const ids = [...group.categoryIds].sort((a, b) => Number(metroParentIds.has(a)) - Number(metroParentIds.has(b)));
-    const rows = ids.map(id => ({ id, label: labels.get(id), path, key: (labels.get(id) + ' ' + path).toLowerCase() }));
-    groups.set(group, rows); all.push(...rows);
+  for (const scope of scopes) {
+    const names = new Map(scope.categories.map(row=>[row.id,row.label]));
+    for (const group of scope.groups) {
+      const ids = [...group.categoryIds].sort((a,b)=>Number(parents.has(a))-Number(parents.has(b)));
+      const rows = ids.map(id=>{
+        const label=names.get(id)+(parents.has(id)?'（未细分）':'');
+        const ancestors=index.byId.get(id)?.pathNames.slice(0,-1).join(' · ');
+        const path=scope.label+' · '+(ancestors || group.label);
+        return {id,label,path,key:(label+' '+path).toLowerCase()};
+      });
+      groups.set(group,rows);all.push(...rows);
+    }
   }
-  return { groups, all };
+  return {index,scopes,parents,groups,all};
 }
-const mapCategoryRows = categoryRows(MAP_POINT_SCOPES, mapPointLabels);
-const introductionRows = categoryRows(PEER_PLACE_SCOPES, peerPlaceLabels);
 
 function reviewExcerpts(previous, incoming) {
   let difference = 0;
@@ -196,15 +188,25 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   let writingQuotaFields = null;
   const scrolls = {};
 
+  let lastPointIndex, pointDirectory;
+  const liveTypeIndex = () => pointTypeIndex(ui.engine.data);
+  function currentPointDirectory() {
+    const index = liveTypeIndex();
+    if (index !== lastPointIndex) {
+      lastPointIndex = index;
+      pointDirectory = pointManagementDirectory(index,ui.engine.data?.isolatedBoardRuntime || ui.engine.data?.materialLibrary?.isolatedBoard);
+    }
+    return pointDirectory;
+  }
   const savedCategoryView = store.read().extensionUi?.placeCategoryView || {};
   const makeBrowserState = (scopes, initScope, initGroups = {}) => ({
     scope: scopes.some(s => s.id === initScope) ? initScope : 'IN',
-    groups: Object.fromEntries(scopes.map(s => [s.id, s.groups.some(g => g.id === initGroups?.[s.id]) ? initGroups[s.id] : s.groups[0].id])),
+    groups: Object.fromEntries(scopes.map(s => [s.id, s.groups.some(g => g.id === initGroups?.[s.id]) ? initGroups[s.id] : s.groups[0]?.id])),
     query: '',
     scrolls: {},
   });
-  const mapCard = makeBrowserState(MAP_POINT_SCOPES, savedCategoryView.mapScope || savedCategoryView.scope, savedCategoryView.mapGroups || savedCategoryView.groups);
-  const quotaCard = makeBrowserState(PEER_PLACE_SCOPES, savedCategoryView.quotaScope || savedCategoryView.scope, savedCategoryView.quotaGroups || savedCategoryView.groups);
+  const mapCard = makeBrowserState(currentPointDirectory().scopes, savedCategoryView.mapScope || savedCategoryView.scope, savedCategoryView.mapGroups || savedCategoryView.groups);
+  const quotaCard = makeBrowserState(currentPointDirectory().scopes, savedCategoryView.quotaScope || savedCategoryView.scope, savedCategoryView.quotaGroups || savedCategoryView.groups);
   const cardOpen = {
     map: savedCategoryView.mapOpen !== false,
     expansion: savedCategoryView.expansionOpen === true,
@@ -776,7 +778,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     return headRow + editor;
   }
 
-  const mapPointVisibility = value => ({ ...normalizeMapPointVisibility(value), ...normalizeMetroPointVisibility(value) });
+  const mapPointVisibility = value => normalizeMapPointVisibility(value, liveTypeIndex());
   const persistCategoryView = () => store.update(draft => {
     draft.extensionUi ||= {};
     draft.extensionUi.placeCategoryView = {
@@ -791,46 +793,46 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   });
   const mapPointButton = (text, attrs) => `<button type="button" class="${desktop ? 'set12-button' : 'btn'}" ${attrs}>${text}</button>`;
   const mapPointCount = visibility => {
-    const shown = mapPointCategories.filter(item => visibility[item.id]).length;
+    const mapPointCategories=currentPointDirectory().all;
+    const shown = mapPointCategories.filter(item => visibility[item.id] !== false).length;
     return shown === mapPointCategories.length ? `全部已显示（${shown} 类）` : `已显示 ${shown} / ${mapPointCategories.length} 类`;
   };
 
   function renderCategoryBrowser(kind, visibility) {
     const isQuota = kind === 'quotas';
     const state = isQuota ? quotaCard : mapCard;
-    const scopes = isQuota ? PEER_PLACE_SCOPES : MAP_POINT_SCOPES;
-    const directory = isQuota ? introductionRows : mapCategoryRows;
+    const directory = currentPointDirectory(), {scopes,index} = directory;
     const scope = scopes.find(s => s.id === state.scope) || scopes[0];
-    const current = scope.groups.find(g => g.id === state.groups[scope.id]) || scope.groups[0];
+    const current = scope.groups.find(g => g.id === state.groups[scope.id]) || scope.groups[0] || {id:'',label:scope.label,categoryIds:[]};
     const query = state.query.trim().toLowerCase();
     const quotas = isQuota ? settings() : null;
-    const count = item => item.categoryIds.filter(id => visibility[id]).length;
+    const count = item => item.categoryIds.filter(id => visibility[id] !== false).length;
     const groupCount = item => isQuota ? `${item.categoryIds.length} 类` : `${count(item)} / ${item.categoryIds.length}`;
-    const items = query ? directory.all.filter(item => item.key.includes(query)) : directory.groups.get(current);
+    const items = query ? directory.all.filter(item => item.key.includes(query)) : directory.groups.get(current) || [];
     const prefix = isQuota ? 'quota' : 'map';
     const adultMode = quotas?.adultPlacesMode || 'hidden';
     const adultLocked = adultMode === 'hidden';
-    const configuredFor = id => isAdultPeerCategory(id) ? configuredAdultQuota(quotas, id) : configuredQuota(quotas, id);
-    const baselineFor = id => isAdultPeerCategory(id) ? defaultAdultModeQuota(quotas, id) : sceneQuota(quotas, id);
+    const configuredFor = id => isAdultPeerCategory(id,index) ? configuredAdultQuota(quotas,id,index) : configuredQuota(quotas,id,index);
+    const baselineFor = id => isAdultPeerCategory(id,index) ? defaultAdultModeQuota(quotas,id,index) : sceneQuota(quotas,id,index);
     const quotaControl = item => {
-      const streetLocked = isPeerQuotaLocked(item.id);
-      const locked = streetLocked || (isAdultPeerCategory(item.id) && adultLocked);
+      const streetLocked = isPeerQuotaLocked(item.id,index);
+      const locked = streetLocked || (isAdultPeerCategory(item.id,index) && adultLocked);
       const shownVal = locked ? 0 : (quotaDrafts.has(item.id) ? quotaDrafts.get(item.id) : configuredFor(item.id));
       const edited = !locked && Number(shownVal) !== baselineFor(item.id);
       const lockTip = streetLocked ? ' title="街边随机抽取固定为 0，可手动指定地点"' :
         locked ? ' title="已在上方「周边与下辖地点展开 → 成人场所」设为不出现（生效 0 个）"' : '';
       return `<div class="lj-peer-quota-control"><label class="${edited ? 'has-quota-edit' : ''}"${lockTip}><input type="number" min="0" max="20" step="1" inputmode="numeric" data-peer-place-quota="${esc(item.id)}" value="${esc(shownVal)}"${locked ? ' disabled' : ''} aria-label="${esc(item.label)}附近名额"><span>个</span></label></div>`;
     };
-    const groupAllAdult = isQuota && !query && current.categoryIds.every(isAdultPeerCategory);
+    const groupAllAdult = isQuota && !query && current.categoryIds.length && current.categoryIds.every(id=>isAdultPeerCategory(id,index));
     const quotaHeadingSub = groupAllAdult
       ? (adultLocked ? `${current.categoryIds.length} 类 · 上方总控设为「不出现」，当前全部生效 0 个` : adultMode === 'night_open' ? `${current.categoryIds.length} 类 · 18:00–05:00 按下列数字放开并提权（白天归 0）` : `${current.categoryIds.length} 类 · 全天按下列数字生效`)
       : `${current.categoryIds.length} 类 · 0＝不附带该类对象`;
 
     return `<div class="lj-map-point-tabs" aria-label="地点大类">${scopes.map(item => `<button type="button" data-cat-card="${prefix}" data-map-point-select-scope="${item.id}" aria-pressed="${item.id === scope.id}">${esc(item.label)}</button>`).join('')}</div>` +
-      `<div class="lj-map-point-browser${query ? ' searching' : ''}"><nav class="lj-map-point-groups" aria-label="分类组" data-cat-scroll="${prefix}:groups"><span>选择分类</span>${scope.groups.map(item => `<button type="button" data-cat-card="${prefix}" data-map-point-select-group="${item.id}" aria-pressed="${item.id === current.id}"><span>${esc(item.label)}</span><small>${groupCount(item)}</small></button>`).join('')}</nav>` +
-      `<div class="lj-map-point-content"><div class="lj-map-point-select"><label>分类组</label><select data-cat-card="${prefix}" data-map-point-group-select>${scope.groups.map(item => `<option value="${item.id}"${item.id === current.id ? ' selected' : ''}>${esc(item.label)}　${groupCount(item)}</option>`).join('')}</select></div>` +
-      `<div class="lj-map-point-heading"><div><strong>${esc(query ? `“${state.query.trim()}”的匹配结果` : current.label)}</strong><small>${query ? `共 ${items.length} 类` : isQuota ? quotaHeadingSub : `已显示 ${count(current)} / ${current.categoryIds.length} 类`}</small></div>${isQuota ? (query ? '' : quotaGroupControls(current,quotas,esc)) : query ? '' : `<div class="lj-map-point-actions">${mapPointButton('本组显示', `data-map-point-toggle-group="${current.id}" data-map-point-value="show"`)}${mapPointButton('本组隐藏', `data-map-point-toggle-group="${current.id}" data-map-point-value="hide"`)}</div>`}</div>` +
-      `<div class="lj-map-point-results" data-cat-scroll="${prefix}:categories" tabindex="0"><div class="lj-map-point-grid">${items.length ? items.map(item => `<div class="lj-map-point-row"><span>${esc(item.label)}${isQuota && metroParentIds.has(item.id) ? '<small>仅管未归入子类的地点</small>' : ''}${query ? `<small>${esc(item.path)}</small>` : ''}</span>${isQuota ? quotaControl(item) : `<button type="button" class="${switchClass(visibility[item.id])}" data-map-point-category="${item.id}" aria-label="在地图显示${esc(item.label)}" aria-pressed="${visibility[item.id]}"></button>`}</div>`).join('') : '<p class="lj-map-point-empty">没有找到相应分类，换个关键词试试。</p>'}</div></div></div></div>`;
+      `<div class="lj-map-point-browser${query ? ' searching' : ''}"><nav class="lj-map-point-groups" aria-label="分类组" data-cat-scroll="${prefix}:groups"><span>选择分类</span>${scope.groups.map(item => `<button type="button" data-cat-card="${prefix}" data-map-point-select-group="${esc(item.id)}" aria-pressed="${item.id === current.id}"><span>${esc(item.label)}</span><small>${groupCount(item)}</small></button>`).join('')}</nav>` +
+      `<div class="lj-map-point-content"><div class="lj-map-point-select"><label>分类组</label><select data-cat-card="${prefix}" data-map-point-group-select>${scope.groups.map(item => `<option value="${esc(item.id)}"${item.id === current.id ? ' selected' : ''}>${esc(item.label)}　${groupCount(item)}</option>`).join('')}</select></div>` +
+      `<div class="lj-map-point-heading"><div><strong>${esc(query ? `“${state.query.trim()}”的匹配结果` : current.label)}</strong><small>${query ? `共 ${items.length} 类` : isQuota ? quotaHeadingSub : `已显示 ${count(current)} / ${current.categoryIds.length} 类`}</small></div>${query || !current.categoryIds.length ? '' : isQuota ? quotaGroupControls(current,quotas,esc,index) : `<div class="lj-map-point-actions">${mapPointButton('本组显示', `data-map-point-toggle-group="${esc(current.id)}" data-map-point-value="show"`)}${mapPointButton('本组隐藏', `data-map-point-toggle-group="${esc(current.id)}" data-map-point-value="hide"`)}</div>`}</div>` +
+      `<div class="lj-map-point-results" data-cat-scroll="${prefix}:categories" tabindex="0"><div class="lj-map-point-grid">${items.length ? items.map(item => `<div class="lj-map-point-row"><span>${esc(item.label)}${isQuota && directory.parents.has(item.id) ? '<small>新建子类沿用上级名额，单独调整后分开计数</small>' : ''}${query ? `<small>${esc(item.path)}</small>` : ''}</span>${isQuota ? quotaControl(item) : `<button type="button" class="${switchClass(visibility[item.id] !== false)}" data-map-point-category="${esc(item.id)}" aria-label="在地图显示${esc(item.label)}" aria-pressed="${visibility[item.id] !== false}"></button>`}</div>`).join('') : '<p class="lj-map-point-empty">没有找到相应分类，换个关键词试试。</p>'}</div></div></div></div>`;
   }
 
   function mapIconCardHtml(value) {
@@ -1320,8 +1322,8 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     pendingQuotaFields.set(field,value);
     void flushQuotaFields();
   }
-  const configuredForId = (current, id) => isAdultPeerCategory(id) ? configuredAdultQuota(current, id) : configuredQuota(current, id);
-  const baselineForId = (current, id) => isAdultPeerCategory(id) ? defaultAdultModeQuota(current, id) : sceneQuota(current, id);
+  const configuredForId = (current, id) => isAdultPeerCategory(id,liveTypeIndex()) ? configuredAdultQuota(current,id,liveTypeIndex()) : configuredQuota(current,id,liveTypeIndex());
+  const baselineForId = (current, id) => isAdultPeerCategory(id,liveTypeIndex()) ? defaultAdultModeQuota(current,id,liveTypeIndex()) : sceneQuota(current,id,liveTypeIndex());
 
   async function flushQuotaFields() {
     if (busy || !pendingQuotaFields.size) return;
@@ -1357,7 +1359,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       const drafts=leavingScene ? new Map(quotaDrafts) : new Map();
       if (leavingScene) {
         current.peerPlaceQuotas=quotaDifferences(current, Object.fromEntries([...drafts].map(([id,raw])=>
-          [id,clampPlaceCount(raw,20,configuredForId(current,id))])));
+          [id,clampPlaceCount(raw,20,configuredForId(current,id))])),liveTypeIndex());
         current=switchQuotaScene(current,scene);
       }
       for (const [field,value] of fields) if (field !== 'peerQuotaScene') current[field]=value;
@@ -1368,14 +1370,14 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     }, '设置已即时生效');
   }
 
-  quotaActions = mountQuotaActions({content,settings,groups:PEER_PLACE_GROUPS,esc,changeField:changeQuotaField,notify:message,
+  quotaActions = mountQuotaActions({content,settings,groups:()=>currentPointDirectory().scopes.flatMap(scope=>scope.groups),getTypeIndex:liveTypeIndex,esc,changeField:changeQuotaField,notify:message,
     async save(change,notice) {
       if (busy) return false;
       const edits = validateQuotas();
       if (!edits) return false;
       return saving(async ()=>{
         const current=settings();
-        const withDrafts={...current,peerPlaceQuotas:quotaDifferences(current,edits)};
+        const withDrafts={...current,peerPlaceQuotas:quotaDifferences(current,edits,liveTypeIndex())};
         await session.runtime.saveSettings(change(withDrafts));
         quotaDrafts.clear();
       },notice);
@@ -1577,7 +1579,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
         let nextSettings = settings();
         if (needWrapper) nextSettings = buildWrapperPatch(nextSettings);
         if (needReading) nextSettings = { ...nextSettings, ...clone(reading) };
-        if (needQuota) nextSettings.peerPlaceQuotas = quotaDifferences(settings(),quotaPatch);
+        if (needQuota) nextSettings.peerPlaceQuotas = quotaDifferences(settings(),quotaPatch,liveTypeIndex());
         const pendingPreset = needSubApi ? prepareSubApiDraft(nextSettings) : null;
         if (pendingPreset) nextSettings = pendingPreset.next;
         try {
@@ -1644,7 +1646,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       const current = settings();
       writingPeerQuota={id,value};
       try {
-        await session.runtime.saveSettings({ ...current, peerPlaceQuotas: quotaDifferences(current,{[id]:value}) });
+        await session.runtime.saveSettings({ ...current, peerPlaceQuotas: quotaDifferences(current,{[id]:value},liveTypeIndex()) });
         if (quotaDrafts.get(id) === raw) quotaDrafts.delete(id);
       } finally { writingPeerQuota=null; }
     }, '附近与下辖地点分类名额已保存');
@@ -2035,16 +2037,17 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const mapControl = event.target.closest('[data-map-point-category],[data-map-point-toggle-group],[data-map-point-all]');
     if (mapControl) {
       event.preventDefault();
-      const scope = MAP_POINT_SCOPES.find(s => s.id === mapCard.scope) || MAP_POINT_SCOPES[0];
+      const {scopes,all}=currentPointDirectory();
+      const scope = scopes.find(s => s.id === mapCard.scope) || scopes[0];
       const activeGroup = scope.groups.find(g => g.id === mapCard.groups[scope.id]) || scope.groups[0];
-      const ids = mapControl.dataset.mapPointCategory ? [mapControl.dataset.mapPointCategory] : mapControl.dataset.mapPointToggleGroup ? activeGroup.categoryIds : mapPointCategories.map(item => item.id);
+      const ids = mapControl.dataset.mapPointCategory ? [mapControl.dataset.mapPointCategory] : mapControl.dataset.mapPointToggleGroup ? activeGroup?.categoryIds || [] : all.map(item => item.id);
       await saving(() => store.update(draft => {
         draft.extensionUi ||= {};
-        const visibility = normalizeMapPointVisibility(draft.extensionUi.mapPointVisibility);
+        const visibility = {...draft.extensionUi.mapPointVisibility};
+        const effective = mapPointVisibility(visibility);
         const action = mapControl.dataset.mapPointAll || mapControl.dataset.mapPointValue;
-        const show = action ? action === 'show' : !ids.every(id => visibility[id] !== false);
-        ids.forEach(id => visibility[id] = show);
-        draft.extensionUi.mapPointVisibility = visibility;
+        const show = action ? action === 'show' : !ids.every(id => effective[id] !== false);
+        draft.extensionUi.mapPointVisibility = setMapPointVisibility(visibility,ids,show,liveTypeIndex());
       }), '地图图标显示已更新');
       return;
     }
@@ -2416,6 +2419,10 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   let observedWrapperSignature = JSON.stringify([settings().wrapperMode, settings().wrappers, settings().wrapperProfiles]);
   const syncLocationInput = () => {
     const current = settings();
+    if (tab === 'favorites' && liveTypeIndex() !== lastPointIndex && !busy) {
+      refreshCategoryPanel('quotas',true);
+      refreshCategoryPanel('map',true);
+    }
     taskPromptEditor.syncPersona(current);
     const nextCastSubApiSig = computeCastSubApiSig(current);
     if (nextCastSubApiSig !== observedCastSubApiSig) {

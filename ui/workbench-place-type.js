@@ -1,15 +1,22 @@
-import { PLACE_EDIT_TYPES, placeEditPermissions } from '../src/place-edits.js';
-import { BOARD_ADMIN_LEVELS, allowsBoardRegionContainers, boardContainerLabel } from '../src/board-region-containers.js';
+import { placeEditPermissions } from '../src/place-edits.js';
+import { boardContainerLabel } from '../src/board-region-containers.js';
+import { createWorkbenchCategory, workbenchTypeChoices, recordWorkbenchType, workbenchSpatialTree } from '../src/workbench-spatial-categories.js';
 import { isOfficialPlaceNumber } from '../src/place-numbers.js';
-import { placeTypeChoices } from '../src/place-type-choices.js';
 import { openPlaceTypePicker } from './place-type-picker.js';
 import { esc } from './dom.js';
 
-const choices = placeTypeChoices(PLACE_EDIT_TYPES);
-const choicesWithContainers = [...choices,...placeTypeChoices(BOARD_ADMIN_LEVELS)];
+export function openWorkbenchTypePicker({host,trigger,draft,bridge,currentId,currentLabel,onPick,spatialOnly=false}) {
+  const choices = workbenchTypeChoices(draft,bridge).filter(row=>!spatialOnly || row.section!=='board');
+  openPlaceTypePicker({host,trigger,choices,currentId,currentLabel,
+    onCreate:fields=>createWorkbenchCategory(draft,fields,bridge),
+    onPick(row) {
+      if(row.section!=='board')recordWorkbenchType(draft,row.id,workbenchSpatialTree(draft,bridge).rows);
+      onPick(row);
+    }});
+}
 export function workbenchPlaceTypeMarkup(node) {
   const official=isOfficialPlaceNumber(node.id);
-  return `<div><span class="wb-label">V3.2 地点分类</span>
+  return `<div><span class="wb-label">地点分类</span>
     <button type="button" class="wb-btn" data-wb-type-pick aria-haspopup="dialog" ${official?'disabled':''}>${esc(boardContainerLabel(node) || node.type || '选择分类')} ▾</button>
     ${official ? '<button type="button" class="wb-btn" data-wb-type-restore hidden>恢复内置默认</button>' : ''}</div>`;
 }
@@ -39,8 +46,7 @@ export function bindWorkbenchPlaceType({host,node,draft,bridge,onChange}) {
   trigger.addEventListener('click',()=>{
     if(trigger.disabled)return;
     const currentId=node.typeId || (!Object.hasOwn(node,'type') && (builtin?.typeId || builtin?.typePathIds?.at(-1)));
-    const allowContainers=allowsBoardRegionContainers({...draft,boardId:bridge.board?.id || bridge.board?.mapId});
-    openPlaceTypePicker({host,trigger,choices:allowContainers ? choicesWithContainers : choices,currentId,
+    openWorkbenchTypePicker({host,trigger,draft,bridge,currentId,
       currentLabel:boardContainerLabel(node) || node.type || boardContainerLabel(builtin) || builtin?.type,onPick(row) {
       Object.assign(node,{typeId:row.id,type:row.name,displayType:row.name});
       onChange();

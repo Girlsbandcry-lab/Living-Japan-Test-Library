@@ -8,30 +8,36 @@ export function quotaSceneControls(value,esc) {
   const uniform = value.peerQuotaScene === 'uniform' ? '<label>每类<input type="number" min="0" max="20" step="1" data-quota-field="peerUniformQuota" value="'+value.peerUniformQuota+'"></label>' : '';
   return '<div class="lj-quota-tools">'+select('peerQuotaScene',options,'场景倾向')+uniform+'<button type="button" class="lj-button" data-quota-manager>方案管理…</button></div>';
 }
-export function editableGroupCategoryIds(categoryIds, value) {
+export function editableGroupCategoryIds(categoryIds, value,index) {
   const adultLocked = !value?.adultPlacesMode || value.adultPlacesMode === 'hidden';
-  return categoryIds.filter(id => !isPeerQuotaLocked(id) && !(adultLocked && isAdultPeerCategory(id)));
+  return categoryIds.filter(id => !isPeerQuotaLocked(id,index) && !(adultLocked && isAdultPeerCategory(id,index)));
 }
-export function quotaGroupControls(group,value,esc) {
-  const editableIds = editableGroupCategoryIds(group.categoryIds, value);
+export function quotaGroupControls(group,value,esc,index) {
+  const editableIds = editableGroupCategoryIds(group.categoryIds,value,index);
   if (!editableIds.length) return '';
-  const changed = editableIds.some(id => value.peerPlaceQuotas[id] !== undefined && value.peerPlaceQuotas[id] !== defaultAdultModeQuota(value,id));
+  const changed = editableIds.some(id => value.peerPlaceQuotas[id] !== undefined && value.peerPlaceQuotas[id] !== defaultAdultModeQuota(value,id,index));
   const gid=esc(group.id);
   return '<div class="lj-quota-batch">'+(changed?'<button type="button" class="lj-quota-quiet" data-quota-restore="'+gid+'">恢复默认</button>':'')+
     '<label>本组设为<input type="number" min="0" max="20" step="1" data-quota-group="'+gid+'" aria-label="本组名额"></label><button type="button" class="lj-button" data-quota-apply="'+gid+'">应用</button></div>';
 }
-export function mountQuotaActions({content,settings,groups,esc,save,changeField,notify}) {
+export function mountQuotaActions({content,settings,groups,getTypeIndex=()=>undefined,esc,save,changeField,notify}) {
   let dialog;
-  const groupIds = new Map(groups.map(g=>[g.id,g.categoryIds]));
+  const currentGroups = () => typeof groups==='function' ? groups() : groups;
   async function applyGroup(id,restore) {
     const input=content.querySelector('[data-quota-group="'+CSS.escape(id)+'"]');
     if (!restore && !input?.value) return notify('请先填写本组名额','error');
     const amount=clampPlaceCount(input?.value,20);
     if (!restore) input.value=amount;
-    const rawIds=groupIds.get(id) || [];
+    const rawIds=currentGroups().find(group=>group.id===id)?.categoryIds || [];
+    const index=getTypeIndex();
     await save(current=>{
-      const ids = editableGroupCategoryIds(rawIds, current);
-      return {...current,peerPlaceQuotas:quotaDifferences(current,Object.fromEntries(ids.map(key=>[key,restore?defaultAdultModeQuota(current,key):amount])))};
+      const ids = editableGroupCategoryIds(rawIds,current,index);
+      if (restore) {
+        const quotas={...current.peerPlaceQuotas};
+        for (const key of ids) delete quotas[key];
+        return {...current,peerPlaceQuotas:quotas};
+      }
+      return {...current,peerPlaceQuotas:quotaDifferences(current,Object.fromEntries(ids.map(key=>[key,amount])),index)};
     },
       restore?'本组已恢复方案默认名额':'本组名额已保存');
   }
@@ -51,7 +57,7 @@ export function mountQuotaActions({content,settings,groups,esc,save,changeField,
     dialog.addEventListener('close',()=>{dialog.remove();dialog=null;content.querySelector('[data-quota-manager]')?.focus({preventScroll:true});},{once:true});
     async function edit(action,id,name) {
       if ((action==='create'||action==='rename') && !name?.trim()) return notify('请填写方案名称','error');
-      if (await save(current=>editQuotaProfile(current,action,id,name),'个人方案已更新')) {
+      if (await save(current=>editQuotaProfile(current,action,id,name,getTypeIndex(),currentGroups().flatMap(group=>group.categoryIds)),'个人方案已更新')) {
         const top=dialog.scrollTop;draw();dialog.scrollTop=top;
         const row=[...dialog.querySelectorAll('[data-profile]')].find(n=>n.dataset.profile===id);
         (row?.querySelector('input') || dialog.querySelector('[name=name]')).focus({preventScroll:true});

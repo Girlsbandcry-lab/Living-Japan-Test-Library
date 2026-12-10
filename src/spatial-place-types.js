@@ -1,0 +1,42 @@
+import { canonicalPlaceTypeNode } from './place-taxonomy-v3.js';
+
+const emptyCategories = Object.freeze({});
+const indexes = new WeakMap();
+const defaultIcons = {IN:'landmark_bldg', EX:'ex_city_park'};
+
+// LJ-QUEUE-2.2: derive every spatial view from the same board's current category snapshot.
+export function spatialPlaceTypeIndex(categories = emptyCategories) {
+  categories ||= emptyCategories;
+  if (indexes.has(categories)) return indexes.get(categories);
+  const source = new Map(Object.values(categories)
+    .filter(row => row && (row.layer === 'IN' || row.layer === 'EX') && row.nodeRole !== 'material_tag')
+    .map(row => [row.id,row]));
+  const byId = new Map(), visiting = new Set();
+  function resolve(id) {
+    if (byId.has(id)) return byId.get(id);
+    const node = source.get(id);
+    if (!node || visiting.has(id)) return null;
+    visiting.add(id);
+    const parent = node.parentId ? resolve(node.parentId) : null;
+    visiting.delete(id);
+    if (node.parentId && (!parent || parent.layer !== node.layer)) return null;
+    const name = node.name || node.label;
+    if (!name) return null;
+    const pathIds = [...(parent?.pathIds || []),id], pathNames = [...(parent?.pathNames || []),name];
+    const prefix = node.prefix || node.categoryCode || parent?.prefix || node.layer;
+    const standard = node.prefix && node.iconId && canonicalPlaceTypeNode(id);
+    const row = {...node, id, name, label:name, parentId:parent?.id || null, level:pathIds.length,
+      pathIds, pathNames, groupId:pathIds[0], groupLabel:pathNames[0],
+      middleId:pathIds.length > 2 ? pathIds.at(-2) : null, middleLabel:pathIds.length > 2 ? pathNames.at(-2) : null,
+      prefix, categoryCode:prefix, iconId:node.iconId || parent?.iconId || defaultIcons[node.layer],
+      standardId:standard ? id : parent?.standardId || null,
+      isPrivatePlace:Boolean(node.isPrivatePlace || parent?.isPrivatePlace),
+      peerQuotaZero:Boolean(node.peerQuotaZero || parent?.peerQuotaZero || node.isPrivatePlace || parent?.isPrivatePlace)};
+    byId.set(id,row);
+    return row;
+  }
+  const rows = [...source.keys()].map(resolve).filter(Boolean);
+  const index = {rows,byId};
+  indexes.set(categories,index);
+  return index;
+}

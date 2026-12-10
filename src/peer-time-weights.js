@@ -4,7 +4,8 @@
 // Keeps protected src/peer-place-selection.js 100% untouched by composing selectContextualPeerPlaces on top of its public helpers.
 import { DEFAULT_PEER_PLACE_QUOTA, introducedPlaceIds, normalizePeerPlaceQuotas, peerPlaceCategoryId } from './peer-place-selection.js';
 import { canonicalPlaceTypeNode, resolveCanonicalTypeId } from './place-taxonomy-v3.js';
-import { effectivePeerQuota, isAdultPeerCategory } from './peer-quota-profiles.js';
+import {pointSpatialType,pointTypeIndex} from './metro-point-categories.js';
+import { effectivePeerQuota, isAdultPeerCategory, isPeerQuotaLocked, peerQuotaOwner } from './peer-quota-profiles.js';
 import { placeIntroduction } from './place-metadata.js';
 import { chainPlaceIdentity } from './chain-place-names.js';
 import { isFavoritePlace, normalizeFavoritePlaceIds } from './place-favorites.js';
@@ -381,13 +382,16 @@ export function selectContextualPeerPlaces(rows, {
   const categories = new Map();
   const copies = new Map();
   const records = [], candidateIds = [], adultIds = [], unintroducedIds = [];
-  const quotaOpts = storyState !== undefined ? { storyState } : undefined;
+  const typeIndex = pointTypeIndex(data);
+  const quotaOpts = storyState !== undefined ? {storyState,typeIndex} : {typeIndex};
+  const quotaSettings = settings || {peerPlaceQuotas:quotas};
   if (introducedOnly) contentIds ??= introducedPlaceIds(data, settings);
   for (const row of rows) {
     if (boardContainerLevel(row.typeId) || isPausedBoardRegion(row,settings) || isHiddenPlace(row, hidden, data)) continue;
-    const category = peerPlaceCategoryId(row);
-    if (canonicalPlaceTypeNode(category)?.peerQuotaZero || canonicalPlaceTypeNode(row.typeId)?.peerQuotaZero) continue;
-    if (settings && isAdultPeerCategory(category) && !effectivePeerQuota(settings, category, undefined, quotaOpts)) {
+    const type = pointSpatialType(row,typeIndex);
+    const category = type?.id || (data.isolatedBoardRuntime ? 'other' : peerPlaceCategoryId(row));
+    if (isPeerQuotaLocked(category,typeIndex)) continue;
+    if (settings && isAdultPeerCategory(category,typeIndex) && !effectivePeerQuota(settings, category, undefined, quotaOpts)) {
       adultIds.push(row.id);
       continue;
     }
@@ -401,7 +405,7 @@ export function selectContextualPeerPlaces(rows, {
     const brand = chainPlaceIdentity(row, data)?.chainBrand;
     const copy = brand && summary ? JSON.stringify([brand, summary]) : null;
     if (copy) copies.set(copy, (copies.get(copy) || 0) + 1);
-    records.push({ row, marked, summary, copy });
+    records.push({ row, marked, summary, copy, category, type });
   }
   const boosted = boostedCategories instanceof Set
     ? boostedCategories
@@ -418,11 +422,12 @@ export function selectContextualPeerPlaces(rows, {
     : null;
   const slotToken = slot !== null ? `slot:${slot}` : null;
   const ranks = new Map(), poolRanks = new Map();
-  for (const { row, marked, summary, copy } of records) {
+  for (const { row, marked, summary, copy, category, type } of records) {
     const baseRank = marked ? (summary ? 0 : 1) : !summary ? 4 : copy && copies.get(copy) > 1 ? 3 : 2;
-    const id = peerPlaceCategoryId(row);
-    const primaryBoost = matchCategoryTree(boosted, id);
-    const secBoost = !primaryBoost && matchCategoryTree(secondaryBoosted, id);
+    const id = peerQuotaOwner(quotaSettings,category,typeIndex);
+    const matches = set => type ? type.pathIds.some(key=>set?.has(key)) : matchCategoryTree(set,category);
+    const primaryBoost = matches(boosted);
+    const secBoost = !primaryBoost && matches(secondaryBoosted);
     let poolRank;
     if (slotToken || secondaryBoosted?.size) {
       // Strict non-overlapping hierarchy:
@@ -433,7 +438,7 @@ export function selectContextualPeerPlaces(rows, {
           ? 2 + baseRank
           : secBoost
             ? 5 + baseRank
-            : 16 + baseRank + (slotToken ? categoryTimeOfDayDelta(id, slotToken) : 0);
+            : 16 + baseRank + (slotToken ? categoryTimeOfDayDelta(type?.standardId || category, slotToken) : 0);
     } else {
       poolRank = boosted?.size
         ? (primaryBoost ? (baseRank <= 2 ? baseRank : baseRank + 2) : (baseRank <= 1 ? baseRank + 3 : baseRank + 5))

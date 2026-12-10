@@ -119,6 +119,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         : (rebuild || hasSlots || hasMaterials || hasEdits || hasPersonalPlaces || hasExclusive) && initialEngine.withUserData ? initialEngine.withUserData(state)
         : hasSlots && initialEngine.withUserSlots ? initialEngine.withUserSlots(slots) : initialEngine;
       slotSignature = signature;
+      prepareUserData?.setSpatialCategories?.(engine.data.materialLibrary?.categories, state);
       if (!initialEngine.data.regionPackageMode) store.setKnownSlots?.(initialEngine.withUserData
         ? container => initialEngine.withUserData(container).data.editableTextSlots.slots
         : engine.data.editableTextSlots.slots);
@@ -1216,7 +1217,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     }
     if (draftNew && (engine.data.isolatedBoardRuntime || prepareUserData?.nameSurfaceVersion === 1)) source = { ...source, nameSurfaceVersion: 1, originalName: '', searchAliases: [] };
     else if (engine.data.isolatedBoardRuntime && source && !source.nameSurfaceVersion) source = normalizeSurfacePlaceEntity(source);
-    const entity = applyPlaceEdit(source, { placeEdits: edits }), builtin = placeEditValues(source), values = placeEditValues(entity);
+    const entity = applyPlaceEdit(source, {placeEdits:edits, spatialCategories:engine.data.materialLibrary?.categories, isolatedBoardRuntime:engine.data.isolatedBoardRuntime}), builtin = placeEditValues(source), values = placeEditValues(entity);
     const ids = new Set(prepareUserData?.storedPlaceIds?.(id) || placeIdentityIds(resolved || entity, engine.data)); ids.add(id);
     let packages = (engine.data.packages || []).filter(item => !item.materialFragmentId && !item.materialAnchor && (ids.has(item.placeId) || resolved?.packageIds?.includes(item.id)));
     if (packages.length) { await ensureBodies(packages.map(item => item.id)); packages = packages.map(item => engine.data.packages.find(next => next.id === item.id)); }
@@ -1603,6 +1604,22 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       await store.update(draft => { draft.materialLibrary = normalized; });
       refreshCaches(Boolean(await prepareUserData?.(store.read())) || true);
       return clone(normalized);
+    },
+    async createSpatialCategory({layer, parentId = null, name}) {
+      const label = String(name || '').trim();
+      if (!label || !['IN','EX'].includes(layer)) throw new Error('请选择场馆或户外通道，并填写分类名称');
+      const row = {id:crypto.randomUUID(), name:label, layer, parentId:parentId || null, nodeRole:'place_type'};
+      await store.update(draft => {
+        const library = normalizeMaterialLibrary(draft.materialLibrary);
+        const parent = row.parentId && engine.data.materialLibrary?.categories[row.parentId];
+        if (row.parentId && (parent?.layer !== layer || parent.nodeRole === 'material_tag')) throw new Error('请选择同通道中的上层地点分类');
+        library.categories[row.id] = row;
+        draft.materialLibrary = library;
+        initialEngine.withUserData(draft);
+      });
+      await prepareUserData?.(store.read());
+      refreshCaches(true);
+      return clone(row);
     },
     // LJ-R28-MATERIAL-DELETE: commit the library and only its owned draft slots in one verified write.
     async deletePersonalMaterials({categoryIds = [], fragmentIds = []}) {

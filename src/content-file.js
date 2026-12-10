@@ -112,6 +112,7 @@ const workbenchMaterialItem = record(
     id: label,
     ch: { enum: ['TN', 'IN', 'EX', 'EV'] },
     branch: text,
+    categoryId: label,
     title: label,
     typeId: label, type: label, summary: text,
     cond: text,
@@ -221,6 +222,7 @@ export const authorFileSchema = {
       withdrawnPlaceIds: list(publicPlaceId),
       credits: list(label),
       workbenchMaterials: list(workbenchMaterialItem),
+      workbenchCategories: list(record({id:label,name:label,layer:{enum:['IN','EX']},parentId:label,nodeRole:{const:'place_type'}},['id','name','layer'])),
       workbenchChecklist: list(workbenchChecklistItem),
       workbenchCopilot: workbenchCopilotConfig,
       defaultSettings: record({

@@ -7,7 +7,7 @@ import { createTextSearchSession } from './text-search-session.js';
 import { createMapSearchSession } from './map-search-session.js';
 import { hiddenPlaceId, normalizeHiddenPlaceIds } from './place-hidden.js';
 import { createSearchResultItem } from './search-result.js';
-import { applyPlaceEdit, placeEditPackageId } from './place-edits.js';
+import { applyPlaceEdit, placeEditCategorySignature, placeEditPackageId } from './place-edits.js';
 import { boardNavigationRoot, isWorkPlaceId, parseShortPlaceIdQuery } from './place-numbers.js';
 import { personalPlaceSnapshots } from './personal-place-data.js';
 import { cleanNameList, createSmartTextScanner } from './smart-name-folding.js';
@@ -46,7 +46,7 @@ export function createBoardCatalog(board, {data} = {}) {
     }
   }
   const publicBuiltins = new Map(builtins);
-  let rows = new Map(), signature, revision = 0, graph;
+  let rows = new Map(), signature, revision = 0, graph, spatialCategories;
   const personal = new Set();
 
   let searchHiddenIds = new Set(), hiddenSignature = '[]';
@@ -57,7 +57,8 @@ export function createBoardCatalog(board, {data} = {}) {
       hiddenSignature = visibility;
       searchHiddenIds = new Set(hidden.flatMap(id => [id, hiddenPlaceId(id, data)]));
     }
-    const next = JSON.stringify([state.placeEdits, state.customSlots, state.materialLibrary?.places, state.personalPlaces, state.placeBodyOverrides]);
+    const categories = spatialCategories || state.materialLibrary?.categories;
+    const next = JSON.stringify([state.placeEdits, state.customSlots, state.materialLibrary?.places, state.personalPlaces, state.placeBodyOverrides]) + placeEditCategorySignature(categories);
     if (next === signature) return false;
     signature = next; revision++; personal.clear();
     const sources = new Map(builtins);
@@ -88,8 +89,9 @@ export function createBoardCatalog(board, {data} = {}) {
     root.childCount = 0;
     root.hasChildren = false;
     rows = new Map([[rootId,root]]);
+    const editState = {...state, spatialCategories:categories, isolatedBoardRuntime:true};
     for (const [id,source] of sources) {
-      const e = displayPlaceName(normalizeSurfacePlaceEntity(applyPlaceEdit(source, state)));
+      const e = displayPlaceName(normalizeSurfacePlaceEntity(applyPlaceEdit(source, editState)));
       const declared = spatialParentIds(e);
       const candidates = declared.length || Object.hasOwn(e,'parentId') ? declared : e.containedBy || [];
       const parents = [...new Set(candidates.filter(pid => sources.has(pid) && pid !== e.id))];
@@ -248,7 +250,12 @@ export function createBoardCatalog(board, {data} = {}) {
   let latestState = {};
   const prepare = async state => { latestState = state; return synchronize(state); };
   prepare.nameSurfaceVersion = 1;
-  const syncPersonal = state => { latestState = state; synchronize(state); };
+  const syncPersonal = (state, categories) => {
+    latestState = state;
+    if (categories) spatialCategories = categories;
+    synchronize(state);
+  };
+  prepare.setSpatialCategories = (categories, state) => syncPersonal(state, categories);
 
   function rowActivationSpecs(row) {
     const surface = surfaceNameOf(row);

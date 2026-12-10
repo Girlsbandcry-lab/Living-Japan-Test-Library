@@ -1,6 +1,7 @@
 import { cleanLabelField, cleanProseBody, splitMultiValues, parseHumanConditionText } from './workbench-protocol.js';
 import { reserveWorkPlaceId, reserveWorkExclusiveId } from './place-numbers.js';
 import { resolveStagingType } from './workbench-staging-types.js';
+import { recordWorkbenchType, workbenchSpatialTree, workbenchTypeChoices } from './workbench-spatial-categories.js';
 
 const norm=value=>String(value || '').trim().normalize('NFKC').toLowerCase();
 const draftKeys=new WeakMap();
@@ -75,8 +76,8 @@ function changedNames(row,item) {
   }
 }
 
-function reviewedFields(item,draft) {
-  const classification=resolveStagingType(item,draft);
+function reviewedFields(item,draft,choices) {
+  const classification=resolveStagingType(item,draft,choices);
   if(classification.error)throw new Error('「'+(item.name || '待审条目')+'」'+classification.error);
   const fields={};
   if(classification.type)Object.assign(fields,{typeId:classification.type.id,type:classification.type.name});
@@ -103,15 +104,23 @@ function requiredPlace(rows,ref,description) {
 }
 
 // Work on copies of the changed rows so one unresolved card cannot leave a half-imported batch.
-export function importWorkbenchItems(draft,items) {
+export function importWorkbenchItems(draft,items,bridge) {
   if(items.some(item=>item.projectKey && item.projectKey!==projectKey(draft)))throw new Error('此候选来自另一部作品，请切回原工程。');
-  const work={...draft,places:(draft.places || []).map(row=>({...row})),workbenchMaterials:[...(draft.workbenchMaterials || [])]};
+  const work={...draft,places:(draft.places || []).map(row=>({...row})),workbenchMaterials:[...(draft.workbenchMaterials || [])],
+    workbenchCategories:[...(draft.workbenchCategories || [])]};
+  const choices=workbenchTypeChoices(draft,bridge);
+  const {rows}=workbenchSpatialTree(draft,bridge);
+  const typedFields=item=>{
+    const fields=reviewedFields(item,draft,choices);
+    if(fields.typeId)recordWorkbenchType(work,fields.typeId,rows);
+    return fields;
+  };
   const pendingParents=[];
   let selectedId=null;
   for(const item of items.filter(row=>row.kind==='PLACE')) {
     const {existing,error}=stagingDestination(draft,item);
     if(error)throw new Error(error);
-    const fields=reviewedFields(item,draft);
+    const fields=typedFields(item);
     let row=existing && work.places.find(place=>place.id===existing.id);
     const name=cleanLabelField(item.name);
     if(!row) {
@@ -145,7 +154,7 @@ export function importWorkbenchItems(draft,items) {
   for(const item of items.filter(row=>row.kind==='SLICE')) {
     const ref=item.destination || item.targetRef || item.sliceHostId || item.parentRef || item.focusId;
     const place=requiredPlace(work.places,ref,'「'+(item.name || '专属切片')+'」的所属地点无法确定');
-    appendSlice(work,place,item,cleanLabelField(item.name) || '专属场景',reviewedFields(item,draft));
+    appendSlice(work,place,item,cleanLabelField(item.name) || '专属场景',typedFields(item));
     selectedId=place.id;
   }
   for(const item of items.filter(row=>row.kind==='MAT')) {
@@ -153,10 +162,11 @@ export function importWorkbenchItems(draft,items) {
     if(!body)throw new Error('请补上「'+(item.name || '通用词条')+'」的正文。');
     work.workbenchMaterials.push({id:'wbmat_'+Date.now().toString(36)+'_'+(work.workbenchMaterials.length+1),
       ch:item.channel || 'IN',branch:cleanLabelField(item.branch) || '本包通用支系',title:cleanLabelField(item.name) || '新建通用词条',
-      cond:cleanLabelField(item.cond),body,...reviewedFields(item,draft),...(item.venues?.length ? {eventVenueNames:splitMultiValues(item.venues)} : {})});
+      cond:cleanLabelField(item.cond),body,...typedFields(item),...(item.venues?.length ? {eventVenueNames:splitMultiValues(item.venues)} : {})});
   }
   draft.places=work.places;
   draft.workbenchMaterials=work.workbenchMaterials;
+  if(work.workbenchCategories.length)draft.workbenchCategories=work.workbenchCategories;
   for(const key of ['nextPlaceSeq','nextExclusiveSeq'])if(Object.hasOwn(work,key))draft[key]=work[key];
   return {selectedId};
 }

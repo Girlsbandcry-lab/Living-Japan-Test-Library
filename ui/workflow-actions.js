@@ -330,7 +330,7 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context,showIl
       await target(box);
       return practice(`${box},label:has(${box})`,()=>Boolean(find(box)?.checked),`勾选「${name}」。`);
     }
-    if(step.action==='bindings.complete')return practice('[data-pm-action="complete"]',()=>Boolean(find('.lj-material-toolbar'))&&!find('[data-pm-action="complete"]'),'点「完成选择」，回到地点的附加词条清单。');
+    if(step.action==='bindings.complete')return practice('[data-pm-action="complete"]',()=>Boolean(find('.lj-material-toolbar'))&&!find('[data-pm-action="complete"]'),'点「完成选择」，回到地点的通用词条清单。');
     if(step.action==='material.edit'&&find('[data-reader="edit"]'))return practice('[data-reader="edit"]',()=>Boolean(find('.lj-reader-overlay textarea')),'点「编辑」，打开这份共享正文的输入框。');
     if(step.action==='material.save')return practice('.lj-reader-overlay textarea,[data-reader="save"]',()=>storeChanged()&&!ui().reader.isDirty()&&!find('[data-reader-state]')?.textContent.includes('正在保存'),'在正文框写一段示例文字，再点「保存修改稿」。');
     if(step.action==='material.returnPlace'){

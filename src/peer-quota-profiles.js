@@ -60,7 +60,20 @@ export function normalizeQuotaValues(raw) {
 }
 export const quotaCategoryIds = [...new Set([...METRO_POINT_CATEGORIES,...MAP_POINT_CATEGORIES].map(row=>row.id).concat(['in.transport.station','in.transport.bus']))];
 const sceneIndex = new Map(peerScenes.map(([id],i)=>[id,i]));
-export const isPeerQuotaLocked = id => Boolean(boardContainerLevel(id)) || canonicalPlaceTypeNode(id)?.peerQuotaZero === true;
+export const isPeerQuotaLocked = (id,index) => Boolean(boardContainerLevel(id)) || (index?.byId.get(id) || canonicalPlaceTypeNode(id))?.peerQuotaZero === true;
+
+// LJ-QUEUE-2.2-QUOTA: a new subtype shares its parent's actual budget until it receives its own setting.
+export function peerQuotaOwner(settings,id,index,ignoreOwn=false) {
+  const row=index?.byId.get(id);
+  if (!row || row.standardId===id) return id;
+  const profile=settings?.peerQuotaProfiles?.find(entry=>entry.id===settings.peerQuotaScene);
+  for (let i=row.pathIds.length-1;i>=0;i--) {
+    const key=row.pathIds[i];
+    if (key===row.standardId || i===0) return key;
+    if ((!ignoreOwn || key!==id) && (typeof settings?.peerPlaceQuotas?.[key]==='number' || typeof profile?.quotas[key]==='number')) return key;
+  }
+  return id;
+}
 function builtinQuota(scene, id) {
   if (isPeerQuotaLocked(id)) return 0;
   const parts = (legacy[id] || id).split('.');
@@ -80,65 +93,74 @@ export function normalizePeerScenes(settings) {
     peerSceneOverrides: Object.fromEntries(Object.entries(settings.peerSceneOverrides || {}).map(([id, values]) => [id, normalizeQuotaValues(values)])),
   };
 }
-export function sceneQuota(settings,id) {
-  if (isPeerQuotaLocked(id)) return 0;
+export function sceneQuota(settings,id,index) {
+  if (isPeerQuotaLocked(id,index)) return 0;
   const scene = settings.peerQuotaScene || 'daily';
-  if (scene === 'uniform') return clampPlaceCount(settings.peerUniformQuota, 20, 5);
   const custom = !sceneIndex.has(scene) && settings.peerQuotaProfiles?.find(p=>p.id===scene);
   if (custom && typeof custom.quotas[id] === 'number') return clampPlaceCount(custom.quotas[id], 20);
+  const parent=peerQuotaOwner(settings,id,index,true);
+  if (parent!==id) return configuredQuota(settings,parent,index);
+  if (scene === 'uniform') return clampPlaceCount(settings.peerUniformQuota, 20, 5);
   return (tables[scene] || tables.daily)[id] ?? 1;
 }
-export function configuredQuota(settings,id) {
-  if (isPeerQuotaLocked(id)) return 0;
+export function configuredQuota(settings,id,index) {
+  if (isPeerQuotaLocked(id,index)) return 0;
   const override = settings.peerPlaceQuotas?.[id];
-  return typeof override === 'number' ? clampPlaceCount(override, 20) : sceneQuota(settings,id);
+  return typeof override === 'number' ? clampPlaceCount(override, 20) : sceneQuota(settings,id,index);
 }
-export const isAdultPeerCategory = id => id === '风' || id === 'in.adult' || id.startsWith('in.adult.') || id === 'ex.nightlife-alley.neon-entertainment.fuzoku-district';
+export function isAdultPeerCategory(id,index) {
+  const type=index?.byId?.get(id)?.standardId || id;
+  return type === '风' || type === 'in.adult' || type.startsWith('in.adult.') || type === 'ex.nightlife-alley.neon-entertainment.fuzoku-district';
+}
 export const ADULT_BOOST_CATEGORIES = ['in.adult', 'ex.nightlife-alley.neon-entertainment.fuzoku-district', '风'];
 export function isNightAdultWindow(storyState) {
   return Boolean(storyState && evaluateConditionWindow({ startTime: '18:00', endTime: '05:00' }, storyState).matched);
 }
-export function defaultAdultModeQuota(settings, id) {
-  const base = sceneQuota(settings, id);
-  if (!isAdultPeerCategory(id) || base <= 0) return base;
+export function defaultAdultModeQuota(settings, id,index) {
+  const base = sceneQuota(settings, id,index);
+  if (!isAdultPeerCategory(id,index) || base <= 0) return base;
   const scene = settings?.peerQuotaScene || 'daily';
   const custom = !sceneIndex.has(scene) && settings?.peerQuotaProfiles?.find(p => p.id === scene);
   if (custom && typeof custom.quotas?.[id] === 'number') return base;
   if (settings?.adultPlacesMode === 'night_open') return Math.max(base, /love-hotel|fuzoku-annai|fuzoku-district/.test(id) ? 2 : 1);
   return base;
 }
-export function configuredAdultQuota(settings, id) {
-  if (isPeerQuotaLocked(id)) return 0;
+export function configuredAdultQuota(settings, id,index) {
+  if (isPeerQuotaLocked(id,index)) return 0;
   const override = settings?.peerPlaceQuotas?.[id];
   if (typeof override === 'number') return clampPlaceCount(override, 20);
-  return defaultAdultModeQuota(settings, id);
+  return defaultAdultModeQuota(settings, id,index);
 }
 export function effectivePeerQuota(settings,id,internalLimit,options={}) {
-  if (isPeerQuotaLocked(id)) return 0;
-  const adult = isAdultPeerCategory(id);
+  const index=options?.typeIndex;
+  if (isPeerQuotaLocked(id,index)) return 0;
+  const adult = isAdultPeerCategory(id,index);
   if (!adult && internalLimit !== undefined && !settings.placeExpansion?.memberSceneQuotas) return internalLimit;
-  let amount = configuredQuota(settings,id);
+  let amount = configuredQuota(settings,id,index);
   if (adult) {
     if (!settings.adultPlacesMode || settings.adultPlacesMode === 'hidden') return 0;
     if (settings.adultPlacesMode === 'night_open') {
       if (options && Object.hasOwn(options, 'storyState') && options.storyState !== undefined && !isNightAdultWindow(options.storyState)) return 0;
-      amount = configuredAdultQuota(settings, id);
+      amount = configuredAdultQuota(settings, id,index);
     }
   }
   return internalLimit === undefined || settings.placeExpansion?.memberSceneQuotas ? amount : Math.min(amount,internalLimit);
 }
-export function quotaDifferences(settings, edits) {
+export function quotaDifferences(settings, edits,index) {
   const deltas = {...settings.peerPlaceQuotas};
-  for (const [id,raw] of Object.entries(edits)) {
-    if (isPeerQuotaLocked(id)) continue;
+  const updated = {...settings,peerPlaceQuotas:deltas};
+  const rows = Object.entries(edits).sort(([a],[b])=>(index?.byId.get(a)?.level || 0)-(index?.byId.get(b)?.level || 0));
+  for (const [id,raw] of rows) {
+    if (isPeerQuotaLocked(id,index)) continue;
     const value = clampPlaceCount(raw, 20);
-    if (value === defaultAdultModeQuota(settings, id)) delete deltas[id];
+    if (value === defaultAdultModeQuota(updated, id,index)) delete deltas[id];
     else deltas[id] = value;
   }
   return deltas;
 }
-export function snapshotQuotas(settings) {
-  return Object.fromEntries(quotaCategoryIds.map(id=>[id,configuredAdultQuota(settings,id)]));
+export function snapshotQuotas(settings,index,ids=quotaCategoryIds) {
+  const owners=ids.filter(id=>peerQuotaOwner(settings,id,index)===id);
+  return Object.fromEntries(owners.map(id=>[id,configuredAdultQuota(settings,id,index)]));
 }
 export function switchQuotaScene(settings, id) {
   if (settings.peerQuotaScene === id) return settings;
@@ -147,13 +169,13 @@ export function switchQuotaScene(settings, id) {
   delete overrides[id];
   return next;
 }
-export function editQuotaProfile(current, action, id, name) {
+export function editQuotaProfile(current, action, id, name,index,ids) {
   const profiles = [...current.peerQuotaProfiles];
   const at = profiles.findIndex(p=>p.id===id);
   if (action === 'create') {
     if (!name?.trim() || profiles.some(p=>p.id===id)) throw Error('请填写新方案名称');
     const next = switchQuotaScene(current,id);
-    return {...next,peerPlaceQuotas:{},peerQuotaProfiles:[...profiles,{id,name:name.trim(),quotas:snapshotQuotas(current)}]};
+    return {...next,peerPlaceQuotas:{},peerQuotaProfiles:[...profiles,{id,name:name.trim(),quotas:snapshotQuotas(current,index,ids)}]};
   }
   if (at < 0) throw Error('找不到这个个人方案');
   if (action === 'use') return switchQuotaScene(current,id);
@@ -161,7 +183,7 @@ export function editQuotaProfile(current, action, id, name) {
     if (!name?.trim()) throw Error('请填写方案名称');
     profiles[at] = {...profiles[at],name:name.trim()};
   } else if (action === 'overwrite') {
-    profiles[at] = {...profiles[at],quotas:snapshotQuotas(current)};
+    profiles[at] = {...profiles[at],quotas:snapshotQuotas(current,index,ids)};
   } else if (action === 'delete') profiles.splice(at,1);
   let next = current.peerQuotaScene===id && action==='delete' ? switchQuotaScene(current,'daily') : current;
   next = {...next,peerQuotaProfiles:profiles,peerSceneOverrides:{...next.peerSceneOverrides}};

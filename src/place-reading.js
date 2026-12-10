@@ -1,4 +1,4 @@
-import {materialPackageId,resolveAutoPlaceTypeCategory,autoTypeReplaced} from './material-library.js';
+import {materialPackageId,effectivePlaceType,autoTypeReplaced} from './material-library.js';
 import {exclusiveBodyChars,mergePlaceExclusiveEntriesForPlace} from './place-exclusive-entries.js';
 import {canonicalPlaceContext,placeIdentityIds} from './place-identities.js';
 import {primaryPlacePackage} from './personal-place-data.js';
@@ -72,20 +72,25 @@ export function createPlaceReadingIndex(data,store = {},available = ()=>true) {
   function hasIndependentContent(e){return identities(e).some(id=>bodyIds.has(id)) || !!entries(e).length;}
   function stats(e){
     const ids=identities(e), standalone=entries(e), linked=ids.flatMap(id=>bindings.get(id)||[]);
-    let inheritedOwn = null;
+    const inheritedOwn = new Set();
     const categories=new Set(linked.filter(b=>b.enabled!==false).map(b=>b.categoryId));
     const canonical=linked.length && (e?.canonicalPlace || canonicalPlaceContext(e,data));
     if(canonical)for(const link of linked)if(link.enabled===false)categories.delete(link.categoryId);
+    const hasText=(id,ownOnly)=>byCategory.get(id)?.some(f=>!ownOnly||f.ownBody);
+    const inherit=match=>{
+      if(match?.ownOnly && !categories.has(match.id) && !linked.some(b=>b.categoryId===match.id && b.enabled===false))inheritedOwn.add(match.id);
+    };
+    for(const id of categories)inherit(effectivePlaceType({typeId:id},data,hasText,store.livingJapanSettings?.groups));
     if(!hasIndependentContent(e)){
-      const auto=resolveAutoPlaceTypeCategory(e,data,(id,ownOnly)=>{
-        const found=byCategory.get(id)?.some(f=>!ownOnly||f.ownBody);
-        if(found && ownOnly && !categories.has(id))inheritedOwn=id;
-        return found;
-      });
-      if(auto && linked.some(b=>b.categoryId===auto && b.enabled===false))categories.delete(auto);
-      else if(auto && !autoTypeReplaced(auto,linked,library))categories.add(auto);
+      const override = new Map(linked.filter(b=>b.enabled===false).map(b=>[b.categoryId,[b]]));
+      const auto=effectivePlaceType(e,data,hasText,store.livingJapanSettings?.groups,override);
+      if(auto && !override.has(auto.id) && !autoTypeReplaced(auto.id,linked,library)) {
+        if(auto.ownOnly)inherit(auto);
+        else categories.add(auto.id);
+      }
     }
-    const fragments=[...new Map([...categories].flatMap(id=>(byCategory.get(id)||[]).filter(f=>id!==inheritedOwn||f.ownBody)).map(f=>[f.id,f])).values()];
+    const fragments=[...categories].flatMap(id=>byCategory.get(id)||[]);
+    for(const id of inheritedOwn) if(!categories.has(id)) fragments.push(...(byCategory.get(id)||[]).filter(f=>f.ownBody));
     const packageIds=[...new Set([...(e?.packageIds||[]),...ids.flatMap(id=>byPlace.get(id)||[])])].filter(id=>packages.has(id)&&!packages.get(id).materialAnchor);
     const lengths=[...packageIds,...ids.map(id=>'place:'+id)].filter(key=>proseLengths.has(key)).map(key=>proseLengths.get(key));
     const count=Math.max(0,...lengths), proseCount=lengths.length, hasProse=proseCount>0;

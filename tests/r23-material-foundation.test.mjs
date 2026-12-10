@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import {readFile, readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {createSharedMaterials} from '../src/shared-materials.js';
-import {addUserDataToData} from '../src/baseline.js';
+import {addUserDataToData,createBaselineEngine} from '../src/baseline.js';
+import {createSession} from '../src/session.js';
+import {createUserStore} from '../src/storage.js';
+import {createBoardCatalog} from '../src/board-catalog.js';
+import {createBoardRuntime} from '../src/board-runtime.js';
+import {createPlaceReadingIndex} from '../src/place-reading.js';
+import {materialPreviewVersions} from '../ui/material-preview.js';
 import {migratePersonalMaterialIds} from '../src/personal-material-ids.js';
 import {sharedMaterialId} from '../src/material-identifiers.js';
 import {buildMaterialsModel} from '../ui/materials.js';
@@ -167,4 +173,75 @@ test('仅有晚间切片的细类在白天使用最近的父级基底，晚上�
   assert.deepEqual(run(12),[]);
   assert.deepEqual(run(22),[]);
   assert.equal(singleEntryCategoryTarget(d.materialLibrary,child),null);
+});
+
+test('自建空分类在本板块保存、改名，默认分类与手动挂接均只继承父夹常设稿',async()=>{
+  const board = {id:'castle',name:'架空王城',activationRule:'folder',places:[],materials:[]};
+  const base = createBoardRuntime(structuredClone(runtime),board);
+  const catalog = createBoardCatalog(board,{data:base});
+  let disk=null;
+  const store = createUserStore({mapId:board.id,transport:{read:async()=>structuredClone(disk),write:async v=>{disk=structuredClone(v);}}});
+  await store.load();
+  await catalog.prepare(store.read());
+  const session=createSession({store,engine:createBaselineEngine(base),prepareUserData:catalog.prepare});
+  const api=session.runtime;
+  const parent=await api.createSpatialCategory({name:'王城工坊',layer:'IN'});
+  const leaf=await api.createSpatialCategory({name:'空白铸钟室',layer:'IN',parentId:parent.id});
+  const own=materialOwnFragmentId(parent.id), leafOwn=materialOwnFragmentId(leaf.id);
+  const initial=session.engine.data.materialLibrary;
+  assert.equal(initial.categories[leaf.id].nodeRole,'place_type');
+  assert.ok(initial.fragments[leafOwn]?.ownBody);
+  assert.equal(initial.categories['in.retail'],undefined);
+  await store.update(draft=>{
+    draft.placeEdits.created['00001']={name:'石墙小屋',typeId:leaf.id,type:leaf.name};
+    draft.placeEdits.created['00002']={name:'驿舍',bindings:[{categoryId:leaf.id,enabled:true}]};
+  });
+  const lib=store.read().materialLibrary;
+  const addBody=(id,categoryId,body,ownBody=false)=>({id,title:body,categoryId,body,ownBody,regionId:'@any'});
+  Object.assign(lib.fragments,{[own]:addBody(own,parent.id,'工坊通稿',true),sibling:addBody('sibling',parent.id,'不应继承的旁支切片')});
+  await api.saveMaterialLibrary(lib);
+  const place=id=>session.engine.data.canonicalPlaceContexts.rows[id];
+  assert.deepEqual(place('00001').typePathIds,['layer:IN',parent.id,leaf.id]);
+  assert.deepEqual((await catalog.resolve('00001')).typePathIds,place('00001').typePathIds);
+  const chosen=id=>{
+    const data=session.engine.data;
+    return selectMaterialFragments({data,settings:data.defaultSettings,placeContexts:[{entity:place(id)}],
+      resolveBody:p=>({body:p.body}),blockReason:()=>null}).packages.filter(p=>p.layer==='IN').map(p=>p.materialFragmentId);
+  };
+  const read=id=>createPlaceReadingIndex(session.engine.data,store.read()).stats(place(id)).fragments.map(f=>f.id);
+  for(const id of ['00001','00002']){assert.deepEqual(chosen(id),[own]);assert.deepEqual(read(id),[own]);}
+  assert.deepEqual(materialPreviewVersions(session.engine,parent.id,{},'base').map(v=>v.body),['工坊通稿']);
+  lib.categories[leaf.id].name='铸钟工坊';
+  lib.fragments[leafOwn]=addBody(leafOwn,leaf.id,'铸钟专稿',true);
+  await api.saveMaterialLibrary(lib);
+  for(const id of ['00001','00002']){assert.deepEqual(chosen(id),[leafOwn]);assert.deepEqual(read(id),[leafOwn]);}
+  assert.equal((await catalog.resolve('00001')).type,'铸钟工坊');
+  assert.equal((await api.readPlaceEdit('00001')).values.type,'铸钟工坊');
+  await assert.rejects(api.createSpatialCategory({name:'跨通道',layer:'EX',parentId:parent.id}),/同通道/);
+  assert.equal(Object.keys(store.read().materialLibrary.categories).length,2);
+});
+
+test('日本自建点尚无气候区，可读取阅读器写入的父夹通稿，显式地域仍受限',async()=>{
+  let disk=null;
+  const store=createUserStore({mapId:'japan',transport:{read:async()=>structuredClone(disk),write:async v=>{disk=structuredClone(v);}}});
+  await store.load();
+  const session=createSession({store,engine:createBaselineEngine(structuredClone(runtime))});
+  const api=session.runtime;
+  const parent=await api.createSpatialCategory({name:'自建私人室内',layer:'IN',parentId:'in.private-home'});
+  const leaf=await api.createSpatialCategory({name:'空白偏厅',layer:'IN',parentId:parent.id});
+  const own=materialOwnFragmentId(parent.id), pkg=materialPackageId(own);
+  await api.saveTextOverride(pkg,null,'门廊有一束光');
+  const select=region=>{
+    const d=session.engine.data;
+    return selectMaterialFragments({data:d,settings:d.defaultSettings,
+      placeContexts:[{entity:{id:'QAX22',typeId:leaf.id,climateRegionId:region}}],
+      resolveBody:p=>({body:d.materialTextRecords['P/'+p.id]?.body || p.body}),blockReason:()=>null}).packages.map(p=>p.materialFragmentId);
+  };
+  assert.equal(session.engine.data.materialLibrary.fragments[own].regionId,'@any');
+  assert.deepEqual(select(null),[own]);
+  const lib=store.read().materialLibrary;
+  lib.fragments[own]={id:own,title:'自建私人室内',categoryId:parent.id,regionId:'jp',ownBody:true,conditions:{}};
+  await api.saveMaterialLibrary(lib);
+  assert.deepEqual(select(null),[]);
+  assert.deepEqual(select('jp'),[own]);
 });

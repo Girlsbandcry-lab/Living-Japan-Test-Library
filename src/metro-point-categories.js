@@ -1,4 +1,22 @@
 import { IN_PLACE_TAXONOMY_V3, EX_PLACE_TAXONOMY_V3, resolveCanonicalTypeId, resolvePlaceTaxonomyNode } from './place-taxonomy-v3.js';
+import { spatialPlaceTypeIndex } from './spatial-place-types.js';
+
+export function pointTypeIndex(data) {
+  return spatialPlaceTypeIndex(data?.materialLibrary?.categories ?? (data?.isolatedBoardRuntime ? undefined : METRO_POINT_CATEGORIES));
+}
+
+export function pointSpatialType(target, index) {
+  if (!index || !target) return null;
+  const find = id => index.byId.get(id) || index.byId.get(resolveCanonicalTypeId(id));
+  const direct = find(target.typeId) || find(target.materialTypeId) || find(target.classificationId);
+  if (direct) return direct;
+  const path = target.typePathIds || [];
+  for (let i = path.length - 1; i >= 0; i--) {
+    const type = find(path[i]);
+    if (type) return type;
+  }
+  return null;
+}
 
 export const METRO_POINT_CATEGORIES = [...IN_PLACE_TAXONOMY_V3, ...EX_PLACE_TAXONOMY_V3]
   .map(({ name, ...node }) => ({ ...node, label: name }));
@@ -19,6 +37,8 @@ export function normalizeMetroPointVisibility(value) {
 }
 
 export function metroPointCategoryIds(target) {
+  const explicit = resolveCanonicalTypeId(target?.typeId);
+  if (explicit && byId.has(explicit)) return [explicit];
   const path = target?.typePathIds;
   if (Array.isArray(path) && ['layer:IN', 'layer:EX'].includes(path[0])) {
     for (let i = path.length - 1; i >= 1; i--) {
@@ -31,8 +51,8 @@ export function metroPointCategoryIds(target) {
   return [];
 }
 
-export function metroMapPointAppearance(target) {
-  const node = resolvePlaceTaxonomyNode(target);
+export function metroMapPointAppearance(target, index) {
+  const node = pointSpatialType(target,index) || resolvePlaceTaxonomyNode(target);
   if (!node) return null;
   return { category: node.prefix, glyph: node.prefix, iconId: node.iconId };
 }

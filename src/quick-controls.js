@@ -18,12 +18,12 @@ function readQuickSettings(raw = {}) {
   return { ...raw, ...normalizePeerScenes(raw), ...normalizeWrapperSettings(raw), peerPlaceQuotas: normalizeQuotaValues(raw.peerPlaceQuotas) };
 }
 
-export function quickScenePatch(raw, nextId, getQuotaDrafts, normalizeSettings = readQuickSettings) {
+export function quickScenePatch(raw, nextId, getQuotaDrafts, normalizeSettings = readQuickSettings, typeIndex) {
   const current = normalizeSettings(raw);
   if (current.peerQuotaScene === nextId ||
       !(builtinIds.has(nextId) || current.peerQuotaProfiles.some(profile => profile.id === nextId))) return {};
   const edits = getQuotaDrafts?.(current.peerQuotaScene);
-  const leaving = edits ? { ...current, peerPlaceQuotas: quotaDifferences(current, edits) } : current;
+  const leaving = edits ? { ...current, peerPlaceQuotas: quotaDifferences(current, edits, typeIndex) } : current;
   const { peerQuotaScene, peerPlaceQuotas, peerSceneOverrides } = switchQuotaScene(leaving, nextId);
   return { peerQuotaScene, peerPlaceQuotas, peerSceneOverrides };
 }
@@ -40,7 +40,7 @@ function resolveQuickCastMode(settings) {
 }
 
 export function mountQuickControls(menu, {
-  store, host, onClose, normalizeSettings = readQuickSettings, getQuotaDrafts, onError,
+  store, host, onClose, normalizeSettings = readQuickSettings, getQuotaDrafts, getPointTypeIndex, onError,
 }) {
   const doc = menu.ownerDocument;
   if (!doc.getElementById('living-japan-quick-styles')) {
@@ -331,7 +331,7 @@ export function mountQuickControls(menu, {
     const id = select.value;
     if (id === visibleScene) return;
     void save('peerQuotaScene', id, () =>
-      update(settings => Object.assign(settings, quickScenePatch(settings, id, getQuotaDrafts, normalizeSettings))));
+      update(settings => Object.assign(settings, quickScenePatch(settings, id, getQuotaDrafts, normalizeSettings, getPointTypeIndex?.()))));
   }
   function keydown(event) {
     if (event.key === 'Escape') {

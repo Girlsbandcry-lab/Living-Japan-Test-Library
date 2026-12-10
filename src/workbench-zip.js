@@ -7,6 +7,7 @@ import { validateComponentFile } from './portable-components.js';
 import { isOfficialPlaceNumber, isWorkPlaceId, isWorkExclusiveId } from './place-numbers.js';
 import { parseHumanConditionText, cleanLabelField, cleanProseBody, splitMultiValues, workbenchItemAnnotations } from './workbench-protocol.js';
 import { boardContainerLevel, boardContainerLabel, boardContainerTypeError } from './board-region-containers.js';
+import { workbenchMapId, workbenchSpatialTree } from './workbench-spatial-categories.js';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -325,16 +326,27 @@ function dataUrlToBytes(dataUrl) {
  */
 export function buildPortableMaterialsFile(draft, effectiveMapId) {
   const items = Array.isArray(draft.workbenchMaterials) ? draft.workbenchMaterials : [];
-  if (!items.length) return null;
+  if (!items.length && !draft.workbenchCategories?.length) return null;
 
   const categories = new Map();
   const fragments = [];
+  const {rows,materialIds} = workbenchSpatialTree(draft);
+  function includeSpatial(id) {
+    if (!id || categories.has(id)) return;
+    const row=rows.get(id);
+    if (!row) throw Error('找不到草稿分类：'+id);
+    categories.set(id,{id,name:row.name,layer:row.layer,nodeRole:'place_type',canonicalId:id,...(row.parentId && {parentId:row.parentId})});
+    includeSpatial(row.parentId);
+  }
+  for (const row of draft.workbenchCategories || []) includeSpatial(row.id);
+  const baseCategories = new Set();
 
   items.forEach((item, index) => {
     const layer = ['TN', 'IN', 'EX', 'EV'].includes(item.ch) ? item.ch : 'TN';
     const branchName = cleanLabelField(item.branch) || `${layer} · 本包通用支系`;
     const catSlug = sanitizeAsciiSlug(branchName, `cat-${index + 1}`);
-    const catId = `wb.${draft.authorId}.${draft.workId}.${layer.toLowerCase()}.${catSlug}-${index + 1}`;
+    const spatialId = materialIds.get(item);
+    const catId = spatialId || `wb.${draft.authorId}.${draft.workId}.${layer.toLowerCase()}.${catSlug}-${index + 1}`;
     const parsedCond = parseHumanConditionText(item.cond || '');
     const catRecord = {
       id: catId,
@@ -342,9 +354,15 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
       layer,
       ...(parsedCond.activationKeywords.length ? { activationKeywords: parsedCond.activationKeywords } : {}),
     };
-    categories.set(catId, catRecord);
+    if (spatialId) {
+      includeSpatial(spatialId);
+      if (parsedCond.activationKeywords.length) {
+        const spatial=categories.get(catId);
+        spatial.activationKeywords=[...new Set([...(spatial.activationKeywords || []),...parsedCond.activationKeywords])];
+      }
+    } else categories.set(catId, catRecord);
 
-    const fragId = `wbfrag_${draft.authorId}_${draft.workId}_${String(index + 1).padStart(4, '0')}`;
+    const fragId = spatialId && item.id ? item.id : `wbfrag_${draft.authorId}_${draft.workId}_${String(index + 1).padStart(4, '0')}`;
     const venueNames = splitMultiValues(Array.isArray(item.eventVenueNames) ? item.eventVenueNames.join('、') : item.eventVenueNames);
     const hasDateCond = Boolean(
       parsedCond.conditions.months?.length ||
@@ -363,6 +381,10 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
       ...(layer === 'EV' && hasDateCond && !venueNames.length ? { dateTrigger: true } : {}),
       ...(layer === 'EV' && venueNames.length ? { eventPreview: { placeNames: venueNames } } : {}),
     };
+    if (spatialId && (!item.cond?.trim() || item.cond.trim()==='全时段') && !baseCategories.has(catId)) {
+      frag.ownBody=true;
+      baseCategories.add(catId);
+    }
     fragments.push(frag);
   });
 
@@ -399,7 +421,7 @@ export function runWorkbenchPreflight(draft) {
   const placeById = new Map(places.map(p => [p.id, p]));
   const workPrefix = `@work:${draft?.authorId}/${draft?.workId}/`;
 
-  if (!places.length && !withdrawnSet.size && !materials.length) {
+  if (!places.length && !withdrawnSet.size && !materials.length && !draft.workbenchCategories?.length) {
     gate1Issues.push('当前作品尚未包含任何地点、撤下记录或通用词条。');
   }
 
@@ -563,9 +585,7 @@ export async function buildWorkZipBundle(rawDraft, { fetcher = globalThis.fetch,
 
   const isStandalone = draft.packKind === 'standalone-board';
   const attributes = readPackAttributes(draft);
-  const effectiveMapId = isStandalone
-    ? (draft.standaloneMapId || (draft.mapId && draft.mapId !== 'japan' ? draft.mapId : `${draft.authorId}-${draft.workId}`)).slice(0, 60)
-    : (draft.mapId || 'japan');
+  const effectiveMapId = workbenchMapId(draft);
 
   const zipFiles = [];
   const writtenZipSubmaps = new Set();
@@ -712,6 +732,7 @@ export async function buildWorkZipBundle(rawDraft, { fetcher = globalThis.fetch,
     ...(draft.nextExclusiveSeq ? { nextExclusiveSeq: draft.nextExclusiveSeq } : {}),
     ...(draft.withdrawnPlaceIds?.length ? { withdrawnPlaceIds: draft.withdrawnPlaceIds } : {}),
     ...(preflight.credits.length ? { credits: preflight.credits } : {}),
+    ...(draft.workbenchCategories?.length ? {workbenchCategories:draft.workbenchCategories} : {}),
     ...(draft.workbenchMaterials?.length ? {
       workbenchMaterials: draft.workbenchMaterials.map((m, idx) => ({
         ...m,

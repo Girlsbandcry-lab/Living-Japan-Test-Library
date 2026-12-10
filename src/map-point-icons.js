@@ -1,4 +1,4 @@
-import { METRO_POINT_CATEGORIES } from './metro-point-categories.js';
+import { METRO_POINT_CATEGORIES, pointSpatialType } from './metro-point-categories.js';
 import { resolvePlaceTaxonomyNode } from './place-taxonomy-v3.js';
 import { SOURCED_MAP_ICON_VECTORS } from './map-point-icon-vectors.js';
 import { V32_PLACE_ICONS } from './map-point-icon-v32.js';
@@ -3375,9 +3375,10 @@ function schoolMapIcon(typeId) {
   if (typeId === 'in.education.university-vocational.university-campus') return 'university_cap';
   return null;
 }
-export function mapPointIconId(target) {
-  const node = resolvePlaceTaxonomyNode(target);
-  const icon = medicalMapIcon(node?.id, target) || schoolMapIcon(node?.id) || node?.iconId;
+export function mapPointIconId(target, index) {
+  const node = pointSpatialType(target,index) || resolvePlaceTaxonomyNode(target);
+  const typeId = node?.standardId || node?.id;
+  const icon = medicalMapIcon(typeId, target) || schoolMapIcon(typeId) || node?.iconId;
   if (icon && MAP_POINT_ICONS[icon]) return icon;
   return 'landmark_bldg';
 }

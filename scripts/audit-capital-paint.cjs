@@ -121,7 +121,7 @@ function instrument(source) {
   source=source.replace(dotCall,(full,radius)=>full+' if(measure)measure.dot(dot.x,dot.y,roleOf(dot.entity)==="station" || Boolean(dot.entity?.railTier),'+radius+',ctx.globalAlpha,dot.entity.id, scale>=18 ? xy(dot.entity).map(v=>Math.floor(v/capitalOrdinaryWorldPitch(scale))).join(\",\") : null,ctx.fillStyle);');
   const leader='const [start,end]=label.leader;';
   if(source.includes(leader)) replace(leader,leader+' if(measure){measure.leaders++;measure.longest=Math.max(measure.longest,Math.hypot(end[0]-start[0],end[1]-start[1]));}');
-  const icon='drawCircleIcon(ctx,icon.entity,icon.x,icon.y,icon.radius,pal,color);';
+  const icon='drawCircleIcon(ctx,icon.entity,icon.x,icon.y,icon.radius,pal,color,typeIndex);';
   replace(icon,icon+' if(measure && icon.x>=0 && icon.x<=width && icon.y>=0 && icon.y<=viewportHeight){if(measure.obstructed(icon.x,icon.y))measure.coveredIcons++; else measure.names.push(icon.entity.id);}');
   if(process.argv.includes('--worker-fields'))replace(icon,icon+" if(measure){(measure.members ||= {})[icon.entity.id]={id:icon.entity.id,name:icon.entity.name||icon.entity.n,kind:icon.entity.kind,static:icon.entity.childCount??null,count:countedAnchors[icon.entity.id]??null,tenant:tenantBuildings[icon.entity.id]??null,body:bodyOf(icon.entity),favorite:favoriteOf(icon.entity)};}");
   if(process.argv.includes('--layer-check')){

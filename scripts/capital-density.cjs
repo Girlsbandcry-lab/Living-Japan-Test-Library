@@ -23,7 +23,7 @@ function instrument(s) {
     "if(census)addCensus('station',ring.entity,ring.x,ring.y,ring.selected);",
   );
   add(
-    'drawCircleIcon(ctx,icon.entity,icon.x,icon.y,icon.radius,pal,color);',
+    'drawCircleIcon(ctx,icon.entity,icon.x,icon.y,icon.radius,pal,color,typeIndex);',
     "if(census)addCensus('place',icon.entity,icon.x,icon.y,icon.selected);",
   );
   add(

@@ -46,8 +46,15 @@ test('本体地点编辑、保存、原地重开、改回普通分类；横竖�
       const runtime={readPlaceEdit:async()=>structuredClone(model),savePlaceEdit:async(id,update)=>{
         writes.push(update.fields);Object.assign(model.values,update.fields);return structuredClone(model);
       }};
+      const categories={root:{id:'root',name:'王都',layer:'IN'},middle:{id:'middle',name:'工匠坊',layer:'IN',parentId:'root'},
+        workshop:{id:'workshop',name:'武具铺',layer:'IN',parentId:'middle'}};
       const ui={state,layout,bridge:{board,session:{runtime},store:{read:()=>({})},catalog:{get:()=>null}},
-        engine:{data:{packages:[]}},reader:{leave:()=>true},showPage:()=>true,refresh:async()=>{},notify(){}};
+        engine:{data:{packages:[],materialLibrary:{categories:{}}}},reader:{leave:()=>true},showPage:()=>true,refresh:async()=>{},notify(){}};
+      runtime.createSpatialCategory=async({name,layer,parentId})=>{
+        const row={id:'smithy',name,layer,parentId};
+        ui.engine.data.materialLibrary.categories={...ui.engine.data.materialLibrary.categories,smithy:row};
+        return row;
+      };
       const editor=createPlaceEditor(ui);
       const host=()=>document.querySelector('.lj-place-editor');
       const openSheet=()=>click(host(),'[data-place-edit="open-type-sheet"]');
@@ -55,7 +62,7 @@ test('本体地点编辑、保存、原地重开、改回普通分类；横竖�
       await editor.open({id:model.id});
       openSheet();ok(!host().querySelector(boardTab),'日本本体隐藏第四组');
       click(host(),'[data-type-close]');await editor.requestLeave();
-      model.allowRegionContainers=true;
+      model.allowRegionContainers=true;board.id='sky';ui.engine.data.materialLibrary.categories=categories;
       await editor.open({id:model.id});
       for (const theme of ['day','night']) {
         applyTheme(theme);
@@ -88,14 +95,24 @@ test('本体地点编辑、保存、原地重开、改回普通分类；横竖�
       change(host().querySelector('[data-type-query]'),'input','爵领');
       click(host(),'[data-container-name="伯爵领"]');
       ok(state.placeEditor.values.typeId==='board-admin:city','搜索具体称谓');
-      openSheet();change(host().querySelector('[data-type-query]'),'input','私人住宅');
-      click(host(),'[data-type-option="in.private-home.family-solo-unit.solo-1r-1k-unit"]');
+      openSheet();change(host().querySelector('[data-type-query]'),'input','便利店');
+      ok(!host().querySelector('[data-type-option]'),'该板块不展示现代日本分类');
+      change(host().querySelector('[data-type-query]'),'input','武具铺');
+      click(host(),'[data-type-option="workshop"]');
       const final=state.placeEditor.values;
-      ok(final.typeId.startsWith('in.') && final.type===final.displayType && !final.type.includes('伯爵领'),'切回正常叶级');
-      for (const id of ['in.retail', 'in.retail.convenience-super']) {
+      ok(final.typeId==='workshop' && final.type===final.displayType,'切回板块末级');
+      openSheet();click(host(),'[data-type-new]');
+      const form=host().querySelector('[data-type-form]');
+      ok(form.elements.parent.value==='workshop','在当前分类下新建');
+      form.elements.name.value='钟表铺';form.requestSubmit();await tick();
+      ok(state.placeEditor.values.typeId==='smithy' && ui.engine.data.materialLibrary.categories.smithy.parentId==='workshop','新建空分类并分配给地点');
+      openSheet();ok(host().querySelector('[data-type-option="smithy"]'),'第四层分类也能直接浏览');
+      change(host().querySelector('[data-type-query]'),'input','zhongbiao');
+      ok(host().querySelector('[data-type-option="smithy"]'),'自建名称可拼音搜索');click(host(),'[data-type-close]');
+      for (const id of ['root', 'middle']) {
         openSheet();
-        if (!host().querySelector('[data-type-group="in.retail"]')) click(host(),'[data-type-section="IN"]');
-        click(host(),'[data-type-group="in.retail"]');
+        if (!host().querySelector('[data-type-group="root"]')) click(host(),'[data-type-section="IN"]');
+        click(host(),'[data-type-group="root"]');
         click(host(),'[data-type-option="'+id+'"]');
         click(host(),'[data-place-edit="save-stay"]');await tick();
         ok(model.values.typeId===id && model.values.type===model.values.displayType,'上层分类保存并读回');
@@ -141,6 +158,19 @@ test('制作台按当前工程判断准入、日本宿主可制作独立板块�
     ok(node.typeId==='ex.streets-bridges.bridge-fumikiri' && node.type===node.displayType,'制作台写回户外中类');
     bind();
     ok(host.querySelector('[data-type-option="ex.streets-bridges.bridge-fumikiri"]').getAttribute('aria-pressed')==='true','重开制作台显示上层分类');
+    click(host,'[data-type-close]');
+    const project={mapId:'japan',packKind:'standalone-board',authorId:'mage',workId:'island'};
+    host.innerHTML=workbenchPlaceTypeMarkup(node);
+    bindWorkbenchPlaceType({host,node,draft:project,bridge,onChange:()=>changes++});
+    click(host,'[data-wb-type-pick]');
+    ok(!host.querySelector('[data-type-group="in.retail"]'),'日本宿主上的架空工程不读日本目录');
+    click(host,'[data-type-new]');
+    const form=host.querySelector('[data-type-form]');form.elements.layer.value='EX';
+    form.elements.layer.dispatchEvent(new Event('change'));form.elements.name.value='星港';
+    form.requestSubmit();await tick();
+    ok(project.workbenchCategories.length===1 && project.workbenchCategories[0].id===node.typeId && node.displayType==='星港','新建的户外顶层直接成为节点类型');
+    click(host,'[data-wb-type-pick]');
+    ok(host.querySelector('[data-type-option="'+node.typeId+'"]').getAttribute('aria-pressed')==='true','空顶层原地重开显示');
   }),['ok']);
 });
 
@@ -186,6 +216,17 @@ test('独立作者制作台公共入口在日本宿主画布上实际选用容�
       ok(!api.shell.querySelector('[data-type-section="board"]'),'同一张日本画布实时按作品类别判断');
       click(api.shell,'[data-type-close]');
       ok(node.type==='环区','取消不动旧称谓');
+      draft.packKind='standalone-board';
+      click(api.shell,'[data-wb-type-pick]');click(api.shell,'[data-type-new]');
+      const form=api.shell.querySelector('[data-type-form]');form.elements.name.value='浮岛驿站';
+      form.requestSubmit();await tick();
+      ok(node.type==='浮岛驿站','架空分类写回地点');
+      click(api.shell,'[data-wb-tab="materials"]');
+      click(api.shell,'[data-mat-select="'+node.typeId+'"]');
+      const editor=api.shell.querySelector('[data-empty-category-body]');
+      ok(editor && !editor.value,'空分类在本包词条中可补稿');
+      change(editor,'input','本包驿站通稿。');
+      ok(draft.workbenchMaterials.some(m=>m.categoryId===node.typeId && m.body==='本包驿站通稿。'),'词条稿使用地点刚选的分类');
     } finally {api.destroy();extension.remove();}
   },{'/fixture/workbench-layouts.json':{}}),layouts.map(()=>'ok'));
 });

@@ -4,6 +4,7 @@ import { isRailStation } from './station-presentation.js';
 import { METRO_POINT_CATEGORIES } from './metro-point-categories.js';
 import { MAP_POINT_CATEGORIES } from './map-point-categories.js';
 import { resolveCanonicalTypeId } from './place-taxonomy-v3.js';
+import { spatialPlaceTypeIndex } from './spatial-place-types.js';
 import { normalizeLivingAreaBoundary, withLivingAreaParentFallback } from './living-area-draw.js';
 import { boardContainerLevel, boardContainerLabel } from './board-region-containers.js';
 import { registeredAliasesOf, storedPlaceNames, surfaceActivationNames, surfaceContextActivationNames, surfaceNameOf, usesSurfaceNames } from './place-surface-names.js';
@@ -100,6 +101,13 @@ export function permitsPlaceField(permission, key) {
 export function applyPlaceEdit(builtin, state = {}) {
   if (!builtin) return builtin;
   const record = placeEditRecord(builtin, state);
+  const categories = state.spatialCategories || state.materialLibrary?.categories;
+  const liveTypes = categories && spatialPlaceTypeIndex(categories).byId;
+  const sourceType = builtin.typeId || builtin.materialTypeId;
+  const liveType = liveTypes?.get(sourceType);
+  if (liveType && (state.isolatedBoardRuntime || !typeById.has(sourceType) || builtin.typeId && builtin.materialTypeId && builtin.typeId !== builtin.materialTypeId)) {
+    builtin = {...builtin, ...spatialTypeFields(liveType)};
+  }
   if (!record) {
     const role = !builtin.livingAreaRole && livingAreaTypeRole(builtin.typeId || builtin.materialTypeId);
     return role ? {...builtin,livingAreaRole:role} : builtin;
@@ -118,13 +126,16 @@ export function applyPlaceEdit(builtin, state = {}) {
     }else if(boardContainerLevel(builtin.typeId)){
       result.isAdministrative=false;result.kind='content_object';
     }
-    const selected = !level && (typeById.get(applied.typeId) || typeById.get(resolveCanonicalTypeId(applied.typeId)) || PLACE_EDIT_TYPES.find(row => row.label === result.type));
+    const spatial = !level && (applied.typeId ? liveTypes?.get(applied.typeId)
+      : applied.type && categories ? spatialPlaceTypeIndex(categories).rows.find(row => row.name === applied.type) : liveTypes?.get(result.typeId));
+    const selected = spatial || !level && !state.isolatedBoardRuntime && (typeById.get(applied.typeId) || typeById.get(resolveCanonicalTypeId(applied.typeId)) || PLACE_EDIT_TYPES.find(row => row.label === result.type));
     if (selected) {
       result.typeId = selected.id; result.materialTypeId = selected.id; result.type = selected.label; result.displayType = selected.label;
       const role=livingAreaTypeRole(selected.id);
       if(role)result.livingAreaRole=role;
       else if(own(applied,'type') || own(applied,'typeId'))delete result.livingAreaRole;
-      if (selected.id.includes('.')) {
+      if (spatial) Object.assign(result, spatialTypeFields(spatial));
+      else if (selected.id.includes('.')) {
         const path = [], seen = new Set(); let current = selected;
         while (current && !seen.has(current.id)) { seen.add(current.id); path.unshift(current.id); current = typeById.get(current.parentId); }
         result.typePathIds = ['layer:' + (selected.layer || selected.id.slice(0, 2).toUpperCase()), ...path];
@@ -186,6 +197,21 @@ export function applyPlaceEdit(builtin, state = {}) {
   return result;
 }
 
+function spatialTypeFields(row) {
+  return {typeId:row.id, materialTypeId:row.id, classificationId:row.id, type:row.name, displayType:row.name,
+    typePathIds:['layer:' + row.layer,...row.pathIds], categoryCode:row.categoryCode};
+}
+
+const categorySignatures = new WeakMap();
+export function placeEditCategorySignature(categories) {
+  if (!categories) return '';
+  if (!categorySignatures.has(categories)) {
+    const rows = spatialPlaceTypeIndex(categories).rows;
+    categorySignatures.set(categories,JSON.stringify(rows.map(row => [row.id,row.name,row.parentId,row.layer,row.categoryCode])));
+  }
+  return categorySignatures.get(categories);
+}
+
 export function placeEditValues(entity = {}) {
   const parentId = entity.parentId ?? entity.parents?.[0]?.id ?? entity.related?.find(edge => edge.kind === 'within')?.id ?? entity.adminNodeId ?? entity.adminPath?.at(-1) ?? null;
   const names = usesSurfaceNames(entity)
@@ -209,7 +235,7 @@ export function applyPlaceEditsToData(data, container = {}) {
     contexts.aliases[id] = id;
   }
   const activeWorkPlaces = new Set(Object.values(contexts.rows).filter(row=>!row.personalPlace && !row.userCreated).map(row=>row.id));
-  const editState = {placeEdits:data.placeEdits,activeWorkPlaces};
+  const editState = {placeEdits:data.placeEdits, activeWorkPlaces, spatialCategories:data.materialLibrary?.categories, isolatedBoardRuntime:data.isolatedBoardRuntime};
   for (const [id, row] of Object.entries(contexts.rows)) contexts.rows[id] = applyPlaceEdit(row, editState);
   for (const [id, patch] of Object.entries({ ...data.placeEdits.overrides, ...data.placeEdits.created })) {
     const rowId = id, row = contexts.rows[id];

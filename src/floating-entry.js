@@ -50,7 +50,7 @@ export function ensureEntryStyles(document) {
   (document.head || document.documentElement).appendChild(link);
 }
 
-export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMenuOpen, onProgramUpdate, onPackUpdate, onGuardAction, mapPreferences, getQuotaDrafts, getMapId = () => store.read().boardId || 'japan', document = globalThis.document, window = globalThis.window } = {}) {
+export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMenuOpen, onProgramUpdate, onPackUpdate, onGuardAction, mapPreferences, getQuotaDrafts, getPointTypeIndex, getMapId = () => store.read().boardId || 'japan', document = globalThis.document, window = globalThis.window } = {}) {
   if (!document?.body || !store?.read || !store?.update) throw new TypeError('悬浮入口需要页面与用户存储');
   instances.get(document)?.();
   window ||= document.defaultView || globalThis;
@@ -142,6 +142,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
   const controls = mountQuickControls(menu, {
     store,
     getQuotaDrafts: scene => getQuotaDrafts?.(scene),
+    getPointTypeIndex: () => getPointTypeIndex?.(),
     onClose: () => closeMenu(true),
     onError: setError,
     host: {
@@ -726,7 +727,7 @@ export function createFloatingEntry({ store, open, closeIfEditingExclusive, onMe
       ambient = { season, daypart, weather };
       render();
     },
-    setQuotaDraftReader(read) { getQuotaDrafts = read; },
+    setQuotaDraftReader(read, readIndex) { getQuotaDrafts = read; getPointTypeIndex = readIndex; },
     setAnchorPlannerOpener(fn) { openAnchorPlanner = fn; },
     setCastPanelOpener(fn) { openCastPanel = fn; },
     attachCastCompanion(companion) {

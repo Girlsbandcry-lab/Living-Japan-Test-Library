@@ -22,10 +22,11 @@ test('真实浏览器操作待审台，三种窗口的昼夜原位提示、分�
       const css=h.ownerDocument.querySelector('link[data-lj-workbench-css]');
       if(!css.sheet)await new Promise((ready,failed)=>{css.addEventListener('load',ready,{once:true});css.addEventListener('error',failed,{once:true});});
       const id='@work:'+draft.authorId+'/'+draft.workId+'/p0001';draft.packKind='standalone-board';
+      draft.workbenchCategories=[{id:'harbour-stall',layer:'IN',name:'港口面摊',nodeRole:'place_type'}];
       draft.places=[{id,name:'港口',type:'旧分类',subMapPos:{u:.22,v:.38},hasSubMap:true,subMapImage:'原图数据',summary:'原文'}];
       st.aiSubMode='workspace';st.manualPasteOpen=true;st.targetNodeForAi=id;click(h,'[data-wb-tab="ai"]');
       const raw=['=== ITEM: PLACE ===','NAME: 港口','TYPE: 州','SUMMARY: 海滨港口','=== BODY ===','堤上可见塔灯。','=== END ===',
-        '=== ITEM: SLICE ===','PARENT: 港口','TITLE: 夜灯','TYPE: 日式拉面店','=== BODY ===','灯在深夜重新亮起。','=== END ===',
+        '=== ITEM: SLICE ===','PARENT: 港口','TITLE: 夜灯','TYPE: 港口面摊','=== BODY ===','灯在深夜重新亮起。','=== END ===',
         '=== ITEM: MAT ===','CHANNEL: EV','TITLE: 港区庆典','BRANCH: 港区活动','=== BODY ===','傍晚响起乐声。','=== END ==='].join('\n');
       change(h.querySelector('[data-ai-el="pasteBox"]'),raw,'input');click(h,'[data-ai-act="compile-paste"]');
       if(layout!=='desktop')click(h,'[data-studio-pane="staging"]');
@@ -44,11 +45,11 @@ test('真实浏览器操作待审台，三种窗口的昼夜原位提示、分�
       click(h,'[data-ai-act="commit-staging"]');
       ok(draft.places.length===1 && draft.places[0].id===id && draft.places[0].summary==='人工修订的港口简介','确实原位改稿');
       ok(draft.places[0].subMapImage==='原图数据' && draft.places[0].subMapPos.u===.22,'原图原位保留');
-      ok(draft.places[0].type==='扇区' && draft.places[0].exclusiveEntries[0].type==='日式拉面店','分类分属地点及其切片');
+      ok(draft.places[0].type==='扇区' && draft.places[0].exclusiveEntries[0].type==='港口面摊','分类分属地点及其切片');
       ok(draft.workbenchMaterials.at(-1).branch==='港区活动','材料归档');
       click(h,'[data-wb-tab="ai"]');
       if(layout!=='desktop')click(h,'[data-studio-pane="discussion"]');
-      change(h.querySelector('[data-ai-el="pasteBox"]'),raw.split('=== ITEM: SLICE')[0].replace('TYPE: 州','TYPE: 日式拉面店'),'input');
+      change(h.querySelector('[data-ai-el="pasteBox"]'),raw.split('=== ITEM: SLICE')[0].replace('TYPE: 州','TYPE: 港口面摊'),'input');
       click(h,'[data-ai-act="compile-paste"]');if(layout!=='desktop')click(h,'[data-studio-pane="staging"]');
       change(h.querySelector('[data-stg-field="destination"]'),'new','change');
       ok(!h.querySelector('.wb-staging-destination.is-update'),'明确另建移除原位高亮');

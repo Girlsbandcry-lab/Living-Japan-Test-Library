@@ -1,10 +1,5 @@
 import { BOARD_ADMIN_LEVELS, BOARD_CONTAINER_WORD_GROUPS, allowsBoardRegionContainers, boardContainerLevel } from './board-region-containers.js';
-import { PLACE_EDIT_TYPES } from './place-edits.js';
-import { placeTypeChoices } from './place-type-choices.js';
-
-export const stagingPlaceChoices=placeTypeChoices(PLACE_EDIT_TYPES);
-const byId=new Map(stagingPlaceChoices.filter(row=>row.selectable).map(row=>[row.id,row]));
-const names=new Map();
+import { workbenchTypeChoices } from './workbench-spatial-categories.js';
 const key=value=>String(value || '').trim().normalize('NFKC').toLowerCase();
 function indexName(map,name,row) {
   const token=key(name);
@@ -12,21 +7,20 @@ function indexName(map,name,row) {
   if (!rows.some(item=>item.id===row.id)) rows.push(row);
   map.set(token,rows);
 }
-for(const row of byId.values())indexName(names,row.name,row);
 const territorial=new Map();
 for(const level of BOARD_ADMIN_LEVELS)indexName(territorial,level.label,{id:level.id,name:level.label});
 for(const [, ...tiers] of BOARD_CONTAINER_WORD_GROUPS)tiers.forEach((terms,index)=>{
   for(const name of terms)indexName(territorial,name,{id:BOARD_ADMIN_LEVELS[index].id,name});
 });
-export const stagingContainerChoices=[...stagingPlaceChoices,...placeTypeChoices(BOARD_ADMIN_LEVELS)];
 
 // LJ-R60C-STAGING: the same selectable taxonomy and territorial words serve suggestions and the editor.
-export function resolveStagingType(item,draft) {
+export function resolveStagingType(item,draft,choices=workbenchTypeChoices(draft)) {
   const raw=String(item.category || '').trim();
   const picked=item.chosenType;
   const allowed=allowsBoardRegionContainers(draft);
+  const spatial=choices.filter(row=>row.selectable && row.section!=='board');
   if(picked) {
-    const category=byId.get(picked.id);
+    const category=spatial.find(row=>row.id===picked.id);
     if(category)return {type:category};
     if(allowed && boardContainerLevel(picked.id) && picked.name?.trim())return {type:picked};
     return {error:'当前板块不可使用该地域分类，请重选。'};
@@ -37,7 +31,8 @@ export function resolveStagingType(item,draft) {
   const token=key(raw.replace(prefix,''));
   const level=boardContainerLevel(token);
   const regions=level ? [{id:level.id,name:item.typeLabel || level.label}] : territorial.get(token) || [];
-  const ordinary=containerOnly ? [] : (byId.has(token) ? [byId.get(token)] : names.get(token) || []);
+  const exact=spatial.find(row=>key(row.id)===token);
+  const ordinary=containerOnly ? [] : exact ? [exact] : spatial.filter(row=>key(row.name)===token);
   const hits=[...ordinary,...(allowed ? regions : [])];
   if(hits.length===1)return {type:hits[0]};
   if(hits.length>1)return {error:'这个分类有多个含义，请选择具体分类。'};

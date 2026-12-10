@@ -1,3 +1,5 @@
+import {pointTypeIndex} from './metro-point-categories.js';
+import {effectivePeerQuota} from './peer-quota-profiles.js';
 import {createSubApiDiagnostics} from './sub-api-task-diagnostics.js';
 import { applyScopeSelection } from '../ui/scope-selection.js';
 import {
@@ -181,6 +183,10 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
         return sessionChanged;
       };
       Object.assign(syncBoth, sessionBoardCatalog.prepare);
+      syncBoth.setSpatialCategories = (categories, state) => {
+        sessionBoardCatalog.setPersonalPlaces(state, categories);
+        catalog.setPersonalPlaces(state, categories);
+      };
       prepare = syncBoth;
     } else {
       prepare = await createCanonicalContextPreparer({ data, catalog: sessionPlaceCatalog, index:await catalog.loadIndex(), baseUrl, fetcher, packSnapshot });
@@ -326,7 +332,10 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   catalog.setPlaceRankSource?.({version:()=>viewRevision,read:()=>{
     const settings=session.engine.normalizeSettings(store.read().livingJapanSettings);
     const fields=['peerQuotaScene','peerUniformQuota','peerQuotaProfiles','peerPlaceQuotas','adultPlacesMode'];
-    return {settings:Object.fromEntries(fields.map(key=>[key,settings[key]])),favorites:effectiveFavoritePlaceIds(settings,baseline.data),
+    const typeIndex=pointTypeIndex(session.engine.data);
+    const customTypeQuotas=Object.fromEntries(typeIndex.rows.filter(row=>row.standardId!==row.id)
+      .map(row=>[row.id,effectivePeerQuota(settings,row.id,undefined,{typeIndex})]));
+    return {settings:Object.fromEntries(fields.map(key=>[key,settings[key]])),customTypeQuotas,favorites:effectiveFavoritePlaceIds(settings,baseline.data),
       bodies:[...readPlaceIndex().bodyIds],bindings:[...new Set(Object.values(session.engine.data.materialLibrary?.bindings || {}).filter(b=>b.enabled!==false).map(b=>b.entityId))]};
   }});
   await session.start();
@@ -481,7 +490,8 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   }
   const updates = suppliedUpdates || createUpdateManager({ context, extensionName: String(baseUrl).split('/').filter(Boolean).at(-1) || 'Living-Japan' });
   let shell = null, shellViewport = null, shellScroll = null, frame = null, activeLayout = null, sizeDrag = null;
-  entry.setQuotaDraftReader?.(scene => frame?.contentWindow?.LivingJapanView?.modules.settings?.quotaEditsForScene(scene));
+  entry.setQuotaDraftReader?.(scene => frame?.contentWindow?.LivingJapanView?.modules.settings?.quotaEditsForScene(scene),
+    () => pointTypeIndex(session.engine.data));
   entry.setAnchorPlannerOpener?.(() => bridge.openCastAnchorPlanner?.());
   entry.setCastPanelOpener?.(() => bridge.openCastPanel?.());
   let guardDestination, readyGuardFrame;

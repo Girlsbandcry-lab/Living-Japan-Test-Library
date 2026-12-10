@@ -215,7 +215,8 @@ export function createWorkbenchProjects({
     if (!draft.places.some(p => p.id === state.selectedNodeId)) {
       state.selectedNodeId = draft.places[0]?.id || null;
     }
-    if (!(draft.workbenchMaterials || []).some(m => m.id === state.selectedMaterialId)) {
+    if (!(draft.workbenchMaterials || []).some(m => m.id === state.selectedMaterialId) &&
+        !(draft.workbenchCategories || []).some(c => c.id === state.selectedMaterialId)) {
       state.selectedMaterialId = draft.workbenchMaterials?.[0]?.id || null;
     }
   }
@@ -568,6 +569,7 @@ export function createWorkbenchProjects({
     try {
       let placesFile = null;
       let fallbackMaterials = [];
+      let fallbackCategories = [];
       let isStandalone = false;
       if (/\.zip$/iu.test(file.name)) {
         const unpacked = await readWorkZipBundle(new Uint8Array(await file.arrayBuffer()));
@@ -576,14 +578,17 @@ export function createWorkbenchProjects({
         if (placesFile && unpacked.mapFile) placesFile = {
           ...readPackAttributes(unpacked.mapFile), ...placesFile,
         };
-        if (unpacked.materialsFile?.fragments?.length) {
+        if (unpacked.materialsFile) {
           const catMap = new Map((unpacked.materialsFile.categories || []).map(c => [c.id, c]));
+          fallbackCategories = [...catMap.values()].filter(c=>['IN','EX'].includes(c.layer) && c.nodeRole !== 'material_tag')
+            .map(({id,name,layer,parentId})=>({id,name,layer,nodeRole:'place_type',...(parentId && {parentId})}));
           fallbackMaterials = unpacked.materialsFile.fragments.map((f, idx) => {
             const cat = catMap.get(f.categoryId);
             return {
               id: f.id || `wbmat_imp_${idx + 1}`,
               ch: cat?.layer || 'TN',
               branch: cat?.name || '导入支系',
+              ...(fallbackCategories.some(row=>row.id===f.categoryId) && {categoryId:f.categoryId}),
               title: f.title || `词条_${idx + 1}`,
               ...workbenchItemAnnotations(f),
               cond: formatConditionSummary(f.conditions),
@@ -608,6 +613,7 @@ export function createWorkbenchProjects({
         withdrawnPlaceIds: placesFile.withdrawnPlaceIds || [],
         credits: placesFile.credits || [],
         workbenchMaterials: placesFile.workbenchMaterials?.length ? placesFile.workbenchMaterials : fallbackMaterials,
+        workbenchCategories: placesFile.workbenchCategories || (placesFile.workbenchMaterials?.length ? [] : fallbackCategories),
       };
       const key = draftKeyOf(importedDraft.authorId, importedDraft.workId);
       if (state.projects.has(key)) {

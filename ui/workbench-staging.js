@@ -1,14 +1,14 @@
 import { esc } from './workbench-shell.js';
 import { stagingDestination } from '../src/workbench-staging.js';
-import { resolveStagingType, stagingPlaceChoices, stagingContainerChoices } from '../src/workbench-staging-types.js';
-import { allowsBoardRegionContainers } from '../src/board-region-containers.js';
-import { openPlaceTypePicker } from './place-type-picker.js';
+import { resolveStagingType } from '../src/workbench-staging-types.js';
+import { workbenchTypeChoices } from '../src/workbench-spatial-categories.js';
+import { openWorkbenchTypePicker } from './workbench-place-type.js';
 
 const field=(item,key,title,value,attrs='')=>'<label><span class="wb-label">'+title+'</span><input data-stg-id="'+esc(item.id)+'" data-stg-field="'+key+'" value="'+esc(value || '')+'" '+attrs+'></label>';
 function options(rows,value) {
   return rows.map(row=>'<option value="'+esc(row.id)+'" '+(value===row.id?'selected':'')+'>'+esc(row.name || row.id)+' · '+esc(row.id)+'</option>').join('');
 }
-export function stagingCard(item,draft) {
+export function stagingCard(item,draft,choices) {
   const place=item.kind==='PLACE', slice=item.kind==='SLICE', mat=item.kind==='MAT';
   const id=esc(item.id);
   const select=(key,inner)=>'<select data-stg-id="'+id+'" data-stg-field="'+key+'">'+inner+'</select>';
@@ -27,7 +27,7 @@ export function stagingCard(item,draft) {
   } else {
     target='<label><span class="wb-label">所属通道</span>'+select('channel',['TN','IN','EX','EV'].map(ch=>'<option '+(ch===item.channel?'selected':'')+'>'+ch+'</option>').join(''))+'</label>';
   }
-  const resolved=resolveStagingType(item,draft);
+  const resolved=resolveStagingType(item,draft,choices);
   const typeName=resolved.type?.name || item.category || '选择分类';
   const type='<label><span class="wb-label">地点分类</span><button type="button" class="wb-btn" data-stg-type="'+id+'" aria-haspopup="dialog">'+esc(typeName)+' ▾</button>'+
     (resolved.error?'<span class="wb-help">'+esc(resolved.error)+'</span>':'')+'</label>';
@@ -49,9 +49,9 @@ export function stagingHints(draft) {
   return '<datalist id="wb-staging-place-ids">'+(draft.places || []).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name || p.id)+'</option>').join('')+'</datalist>'+
     '<datalist id="wb-staging-branches">'+branches.map(name=>'<option value="'+esc(name)+'"></option>').join('')+'</datalist>';
 }
-export function bindStagingTypePicker(host,trigger,item,draft,refresh) {
-  const current=resolveStagingType(item,draft).type;
-  openPlaceTypePicker({host,trigger,choices:allowsBoardRegionContainers(draft)?stagingContainerChoices:stagingPlaceChoices,
+export function bindStagingTypePicker(host,trigger,item,draft,refresh,bridge) {
+  const current=resolveStagingType(item,draft,workbenchTypeChoices(draft,bridge)).type;
+  openWorkbenchTypePicker({host,trigger,draft,bridge,
     currentId:current?.id,currentLabel:current?.name || item.category,
     onPick(row){item.chosenType={id:row.id,name:row.name};item.category=row.name;refresh();}});
 }

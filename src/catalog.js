@@ -36,7 +36,7 @@ import { createTextSearchSession } from './text-search-session.js';
 import { createSearchResultItem } from './search-result.js';
 import { lookupBuiltinAdminSummary } from './admin-summaries.js';
 import { normalizeSearchText as normalize, matchesSearchFields, matchesPreparedSearchFields, prepareSearchFields, tokenizeSearchQuery,canMatchOwn,isLivingAreaSearchParent } from './search-text.js';
-import { applyPlaceEdit, isEditableRailStationType, normalizePlaceEdits, placeEditRecord, placeEditIdentityIds, placeEditPackageId } from './place-edits.js';
+import { applyPlaceEdit, isEditableRailStationType, normalizePlaceEdits, placeEditCategorySignature, placeEditRecord, placeEditIdentityIds, placeEditPackageId } from './place-edits.js';
 import { effectiveFavoritePlaceIds } from './place-favorites.js';
 import { personalPlaceSnapshots } from './personal-place-data.js';
 import { createWorkerReadMemory } from './worker-read-memory.js';
@@ -1179,7 +1179,7 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     }
     return row;
   };
-  let personalState = { placeEdits: normalizePlaceEdits() }, editSignature = '';
+  let personalState = { placeEdits: normalizePlaceEdits() }, editSignature = '', spatialCategories;
   let favoriteIds = [], favoriteSignature = '[]', favoriteRevision = 0;
   const editedParents = new Map(), personalChildren = new Map();
   function projectPersonal(entity) {
@@ -1367,7 +1367,9 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       if (patch.parentId) append(personalChildren,patch.parentId,id);
     }
   }
-  function setPersonalPlaces(container = {}) {
+  function setPersonalPlaces(container = {}, categories) {
+    if (categories) spatialCategories = categories;
+    const currentCategories = spatialCategories || container.materialLibrary?.categories;
     const hidden = normalizeHiddenPlaceIds(container.livingJapanSettings?.hiddenPlaceIds).sort();
     const visibility = JSON.stringify(hidden);
     if (hiddenSignature !== visibility) {
@@ -1376,9 +1378,9 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     }
     const nextFavorites = effectiveFavoritePlaceIds(container.livingJapanSettings, baseData).sort(), nextFavoriteSignature = JSON.stringify(nextFavorites);
     if (nextFavoriteSignature !== favoriteSignature) { favoriteIds = nextFavorites; favoriteSignature = nextFavoriteSignature; favoriteRevision++; }
-    const nextEdits = normalizePlaceEdits(container.placeEdits), nextSignature = JSON.stringify(nextEdits);
+    const nextEdits = normalizePlaceEdits(container.placeEdits), nextSignature = JSON.stringify(nextEdits) + placeEditCategorySignature(currentCategories);
     if (nextSignature !== editSignature) {
-      personalState = { placeEdits: nextEdits, activeWorkPlaces:authorPlaces }; editSignature = nextSignature; supplementVersion++;
+      personalState = { placeEdits: nextEdits, activeWorkPlaces:authorPlaces, spatialCategories:currentCategories }; editSignature = nextSignature; supplementVersion++;
       syncLivingAreaParents();
       for (const [id, row] of builtinEntities) entities.set(id, projectPersonal(row));
       for (const [id, row] of rawBuiltinEntities) if (entities.has(id)) entities.set(id, projectPersonal(row));

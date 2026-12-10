@@ -15,8 +15,18 @@ const sourceKey = row => JSON.stringify([row.authorId, row.workId]);
 const workVersion = (work, version) => work.versions.find(item => item.version === version);
 const preparedBundledReleases = new WeakMap();
 const previousVersion = (work, version) => workVersion(work, version) || work.versions.filter(v => !version || v.version < version).sort((a,b) => b.version-a.version)[0];
-const categoryKey = (work,edition,id) => edition.spatialLayer ? id : sharedMaterialId(work.key,id,'category');
-const fragmentKey = (work,edition,row) => edition.spatialLayer && row.ownBody
+const spatialIdsByEdition = new WeakMap();
+function isSpatialSubject(edition,id) {
+  if (edition.spatialLayer) return true;
+  if (!spatialIdsByEdition.has(edition)) {
+    const subjects = edition.categories.filter(c => (c.layer === 'IN' || c.layer === 'EX')
+      && c.nodeRole === 'place_type' && c.canonicalId === c.id);
+    spatialIdsByEdition.set(edition,new Set(subjects.map(c => c.id)));
+  }
+  return spatialIdsByEdition.get(edition).has(id);
+}
+const categoryKey = (work,edition,id) => isSpatialSubject(edition,id) ? id : sharedMaterialId(work.key,id,'category');
+const fragmentKey = (work,edition,row) => row.ownBody && isSpatialSubject(edition,row.categoryId)
   ? materialOwnFragmentId(row.categoryId) : sharedMaterialId(work.key,row.id,'fragment');
 function mergeLeafBatch(previous, next) {
   if (!previous) return next;
@@ -267,7 +277,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       }
       for (const c of v.categories) {
         const id = idFor(c.id);
-        library.categories[id] = { ...c, ...origin, id, canOwnBody:Boolean(v.spatialLayer), parentId:c.parentId ? idFor(c.parentId) : null };
+        library.categories[id] = { ...c, ...origin, id, canOwnBody:isSpatialSubject(v,c.id), parentId:c.parentId ? idFor(c.parentId) : null };
       }
       for (const f of v.fragments) {
         const id = fragmentKey(work,v,f);

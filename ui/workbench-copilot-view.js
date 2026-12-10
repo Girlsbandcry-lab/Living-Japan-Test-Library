@@ -2,11 +2,12 @@ import { computeCopilotTokenBudget } from '../src/workbench-copilot.js';
 import { withPreservedScrollAndFocus, esc } from './workbench-shell.js';
 import { serializeDelimitedBlocks } from '../src/workbench-protocol.js';
 import { stagingCard, stagingHints } from './workbench-staging.js';
+import { workbenchTypeChoices } from '../src/workbench-spatial-categories.js';
 import { mountStudioPanes } from './workbench-studio-panes.js';
 
 export function createWorkbenchCopilotView({
   panel, currentDraft, refreshConnectionProfiles, state, bindAiSurveyEvents,
-  bindAiWorkspaceEvents, requestSources,
+  bindAiWorkspaceEvents, requestSources, bridge,
 }) {
   function worldbookSources() {
     const names = state.loadedBookNames || [];
@@ -36,6 +37,7 @@ export function createWorkbenchCopilotView({
   function renderAiPanel() {
     const host = panel('ai');
     const draft = currentDraft();
+    const stageChoices = draft && state.stagingItems?.length ? workbenchTypeChoices(draft,bridge) : [];
     if (!draft) return;
 
     refreshConnectionProfiles();
@@ -519,7 +521,7 @@ export function createWorkbenchCopilotView({
 
             <div class="wb-scroll" data-ai-el="stagingList" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px;">
               ${stagingHints(draft)}
-              ${state.stagingItems.length ? state.stagingItems.map(item=>stagingCard(item,draft)).join('') : `
+              ${state.stagingItems.length ? state.stagingItems.map(item=>stagingCard(item,draft,stageChoices)).join('') : `
                 <div class="wb-card" style="text-align:center;padding:24px 16px;">
                   <div style="font-weight:700;font-size:14.5px;margin-bottom:4px;">暂无待导入草稿</div>
                   <div class="wb-help">在「讨论与清单」生成条目或手贴纯文本后，即可在这里编辑和导入。</div>

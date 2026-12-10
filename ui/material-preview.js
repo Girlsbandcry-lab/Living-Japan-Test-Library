@@ -9,7 +9,7 @@ export function previewClimateRegion(entity,data) {
   return (saved ? saved.climateRegionId : inferClimateRegion(canonicalPlaceContext(entity,data) || entity,data.materialLibrary,data)) || '';
 }
 
-export function materialPreviewVersions(engine,categoryId,records={}) {
+export function materialPreviewVersions(engine,categoryId,records={},scope='subtree') {
   const data=engine.data, lib=data.materialLibrary;
   if (!lib?.categories[categoryId]) return [];
   const children=new Map(), family=new Set(), queue=[categoryId];
@@ -19,12 +19,13 @@ export function materialPreviewVersions(engine,categoryId,records={}) {
   }
   for (const id of queue) {
     if (family.has(id)) continue;
-    family.add(id); queue.push(...(children.get(id) || []));
+    family.add(id);
+    if (scope === 'subtree') queue.push(...(children.get(id) || []));
   }
   const rows=[];
   for (const pkg of data.packages) {
     const frag=lib.fragments[pkg.materialFragmentId];
-    if (!frag || !family.has(frag.categoryId)) continue;
+    if (!frag || !family.has(frag.categoryId) || scope === 'base' && !frag.ownBody) continue;
     for (const v of engine.editableVariantsForPackage(pkg)) {
       const override=records[v.slotKey], body=String(override?.body ?? v.body ?? '');
       const pending=!override && !body.trim() && (pkg.sharedBodyRef?.hasText || pkg.hasBody);
@@ -38,8 +39,8 @@ export function materialPreviewVersions(engine,categoryId,records={}) {
   return rows;
 }
 
-export async function loadMaterialPreview(ui,categoryId) {
-  const collect=()=>materialPreviewVersions(ui.engine,categoryId,ui.engine.normalizeTextOverrides(ui.bridge.store.read().livingJapanTextOverrides).records);
+export async function loadMaterialPreview(ui,categoryId,scope) {
+  const collect=()=>materialPreviewVersions(ui.engine,categoryId,ui.engine.normalizeTextOverrides(ui.bridge.store.read().livingJapanTextOverrides).records,scope);
   const rows=collect(), ids=[...new Set(rows.filter(row=>row.pending).map(row=>row.packageId))];
   if (!ids.length) return rows;
   await ui.bridge.session.ensureBodies(ids);

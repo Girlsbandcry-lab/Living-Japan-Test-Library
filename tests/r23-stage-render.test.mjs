@@ -1123,7 +1123,7 @@ test('六像素控件夹缝或出界的徽章容不下时退场，空间恢复�
 test('连续缩进和换档的每个实际绘圆和对应拾取圆心均等于正向投影坐标',async t=>{
   const source=new URL('../src/national-map.js',import.meta.url);
   let code=await readFile(source,'utf8');
-  const paint='drawCircleIcon(ctx,icon.entity,icon.x,icon.y,icon.radius,pal,color);';
+  const paint='drawCircleIcon(ctx,icon.entity,icon.x,icon.y,icon.radius,pal,color,typeIndex);';
   const finish='paintedView = { center: [...center], scale };';
   assert.ok(code.includes(paint) && code.includes(finish));
   code=code.replace(paint,paint+' globalThis.__r47Centers.draw.push([icon.entity.id,icon.x,icon.y]);')

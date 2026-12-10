@@ -242,6 +242,13 @@ export function createMaterialEditor(ui) {
       if (activeTab === 'category') {
         const name = (result.values.name || '').trim();
         if (!name) { ui.notify('请填写分类名称', 'error'); continue; }
+        if (['IN','EX'].includes(node.layer) && parent?.nodeRole !== 'material_tag') {
+          const row = await ui.bridge.session.runtime.createSpatialCategory({layer:node.layer, parentId:parent?.id, name});
+          await ui.refresh();
+          await ui.locateMaterialNode(materialCategoryNodeId(row.id));
+          ui.notify('分类已建立，正文可随时补充');
+          return;
+        }
         const id = crypto.randomUUID(), value = raw();
         value.categories[id] = { id, name, parentId: parent?.id || null, layer: node.layer, ...(result.values.mode === 'regional' ? { autoRegional: true } : {}) };
         await persist(value);

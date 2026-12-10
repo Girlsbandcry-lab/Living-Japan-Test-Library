@@ -1,4 +1,5 @@
 import {renderCategoryStrip as renderSearchCategoryStrip, updateCategoryOverflow} from './search-category-strip.js';
+import {pointTypeIndex} from '../src/metro-point-categories.js';
 import {paintEntityCircleIcon} from '../src/national-map.js';
 import { boardCoordinateLabel, sheetId } from '../src/board-coordinates.js';
 import {readingAction} from '../src/place-reading.js';
@@ -611,7 +612,7 @@ export function mountMap(ui, initialState = ui.state) {
       map.onLivingAreaSelection=syncContextLivingArea;
       map.cancelLivingOutlineSync=cancelLivingOutlineSync;
       map.setTheme(document.body.dataset.theme);
-      await map.setPointVisibility(bridge.store.read().extensionUi?.mapPointVisibility);
+      await map.setPointVisibility(bridge.store.read().extensionUi?.mapPointVisibility,pointTypeIndex(ui.engine.data));
       map.setHiddenPlaces(bridge.store.read().livingJapanSettings?.hiddenPlaceIds,ui.engine.data);
       syncPlaceMarks();
       const initialSelection = current();
@@ -865,7 +866,7 @@ export function mountMap(ui, initialState = ui.state) {
     castTracking?.syncRoute();
   }
   const relatedSelection = createRelatedPanel({
-    mapUnifiedRows:!board, paintRowIcon:paintEntityCircleIcon,
+    mapUnifiedRows:!board, paintRowIcon:(canvas,entity,theme)=>paintEntityCircleIcon(canvas,entity,theme,pointTypeIndex(ui.engine.data)),
     getRouteEndpoints:()=>({origin:state.routeOrigin,destination:state.routeDestination,board:Boolean(board),isAdmin:isAdministrativeEndpoint}),
     showDetailButton:desktop,
     catalog, preferOwnChildren: !board, selectOnChildren: false, summaries: rows => bridge.session.ensureSummaries?.(rows),
@@ -2596,7 +2597,7 @@ export function mountMap(ui, initialState = ui.state) {
     }
     const entity = state.selected = remember(current()); if (entity) state.selectedId = entity.id;
     map.syncSelection(entity);
-    map.setTheme(document.body.dataset.theme); await map.setPointVisibility(bridge.store.read().extensionUi?.mapPointVisibility);
+    map.setTheme(document.body.dataset.theme); await map.setPointVisibility(bridge.store.read().extensionUi?.mapPointVisibility,pointTypeIndex(ui.engine.data));
     map.setHiddenPlaces(bridge.store.read().livingJapanSettings?.hiddenPlaceIds,ui.engine.data);
     syncPlaceMarks();
     if(state.placeEditor?.picker){local.full=true;if(local.mode==='schem')await map.setMode('detail');map.setPositionPick(true,state.placeEditor.picker.candidate);applyFullMap();renderPicker();}

@@ -311,7 +311,8 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
     for (const regionId of category.layer === 'TN' ? materialRegionRows(library).map(region => region.id) : ['']) {
       const id = materialOwnFragmentId(category.id, regionId);
       const saved = library.fragments[id] || {};
-      library.fragments[id] = { regionId: defaultMaterialRegion(library), conditions: {}, ...saved,
+      const initialRegion = ['IN','EX'].includes(category.layer) ? MATERIAL_ANY_REGION_ID : defaultMaterialRegion(library);
+      library.fragments[id] = { regionId:initialRegion, conditions: {}, ...saved,
         id, title: saved.title || category.name, categoryId: category.id, ownBody: true, familyId: '@own',
         ...(category.layer === 'TN' ? { regionId } : {}) };
     }
@@ -463,15 +464,22 @@ export function singleEntryCategoryTarget(library, categoryId, regionId = '', da
   return rows.length === 1 ? {category, fragment:rows[0], flattened:true} : null;
 }
 
-function effectivePlaceType(entity, data, hasCategoryContent, groups, bindings) {
+export function assignedPlaceTypeCategory(entity, library) {
+  const path = [...(entity?.typePathIds || [])].reverse();
+  return [entity?.typeId,entity?.materialTypeId,entity?.classificationId,...path].find(id => {
+    const row = library?.categories?.[id];
+    return id && (!library?.categories || row && ['IN','EX'].includes(row.layer) && row.nodeRole !== 'material_tag');
+  }) || null;
+}
+
+export function effectivePlaceType(entity, data, hasCategoryContent, groups, bindings) {
   const library = data?.materialLibrary;
   if (!entity || !library) return null;
   const index = hasCategoryContent ? null : selectionIndex(data, library);
   const hasContent = hasCategoryContent || ((id, ownOnly) => index.byCategory.get(id)?.some(f =>
     (!ownOnly || f.ownBody) && materialFragmentHasContent(f, index.packages.get(f.id), data)));
   const path = [...(entity.typePathIds || [])].reverse();
-  const id = [entity.materialTypeId, entity.classificationId, entity.typeId, ...path].find(candidate =>
-    candidate && (!library.categories || library.categories[candidate]) && library.categories?.[candidate]?.nodeRole !== 'material_tag');
+  const id = assignedPlaceTypeCategory(entity, library);
   if (!id) return null;
   const ancestors = library.categories?.[id] ? categoryPath(library,id).slice(0,-1).reverse().map(c=>c.id) : path.filter(p=>p!==id);
   if (groups && [id,...ancestors].some(categoryId=>groups[materialGroupId(categoryId)] === false)) return null;
@@ -543,7 +551,7 @@ export function selectMaterialFragments({ data, settings, semanticEventIds, even
     const climateRegionId = personal ? personal.climateRegionId : Object.hasOwn(entity, 'climateRegionId') ? entity.climateRegionId : inferClimateRegion(entity, library, data);
     const hasAuthoredBody = !sourceIds.some(id => settings.placeSwitches?.[id] === false) &&
       Boolean(source.hasAuthoredBody || hasPlaceBody(p) || index.placePackages.get(entityId)?.some(hasPlaceBody));
-    const materialTypeId = entity.materialTypeId || entity.classificationId || entity.typeId || (Array.isArray(entity.typePathIds) ? entity.typePathIds.at(-1) : null) || null;
+    const materialTypeId = assignedPlaceTypeCategory(entity,library);
     const typePathIds = Array.isArray(entity.typePathIds) ? entity.typePathIds : [];
     if (!contextMap.has(entityId)) contextMap.set(entityId, { entityId, name: entity.name || entity.label || p.displayName, climateRegionId, sourceIds, canonical: Boolean(canonical), attachedOnly: Boolean(source.attachedOnly), climateOnly: Boolean(source.climateOnly), areaFallbackOnly: Boolean(source.areaFallbackOnly), hasAuthoredBody, materialTypeId, typePathIds });
     else {
@@ -597,20 +605,28 @@ export function selectMaterialFragments({ data, settings, semanticEventIds, even
     if (context.climateOnly && !context.keywordOnly && !context.dateOnly && !hasStorySignal) continue;
     const regionIds = regionIdsFor(context.climateRegionId);
     let bindings = attachedBindings.get(context);
-    const matchedType = !context.keywordOnly && !context.dateOnly && !context.climateOnly && !context.attachedOnly && !context.areaFallbackOnly && !context.hasAuthoredBody
-      ? effectivePlaceType(context, data, (id, ownOnly) => index.byCategory.get(id)?.some(f => {
+    const hasApplicableBody = (id, ownOnly) => index.byCategory.get(id)?.some(f => {
         const pkg = index.packages.get(f.id);
         if (ownOnly && !f.ownBody || !materialFragmentHasContent(f,pkg,data) || blockReason(pkg) || f.pendingCondition) return false;
         if (f.regionId !== MATERIAL_ANY_REGION_ID && !regionIds.includes(f.regionId)) return false;
         if (f.calendar && !materialCalendarPhase(f.calendar,storyState,data.calendarSegments,f.title)) return false;
         return evaluateConditionWindow(f.conditions,storyState,{allowPartialDate:true}).matched;
-      }), settings.groups, bindings) : null;
+      });
+    const matchedType = !context.keywordOnly && !context.dateOnly && !context.climateOnly && !context.attachedOnly && !context.areaFallbackOnly && !context.hasAuthoredBody
+      ? effectivePlaceType(context, data, hasApplicableBody, settings.groups, bindings) : null;
     const matchedCatId = matchedType?.id;
     if (matchedCatId) {
       if (!bindings?.has(matchedCatId) && !autoTypeReplaced(matchedCatId, Array.from(bindings?.values() || []).flat(), library)) {
         const binding = {id: `auto:${context.entityId}:${matchedCatId}`, entityId: context.entityId, categoryId: matchedCatId, enabled: true, autoVenueFallback: true, ownOnly: matchedType.ownOnly};
         bindings = new Map([...(bindings || []), [matchedCatId, [binding]]]);
       }
+    }
+    for (const [id,links] of attachedBindings.get(context) || []) {
+      const category = library.categories?.[id];
+      if (!category?.parentId || !['IN','EX'].includes(category.layer) || category.nodeRole === 'material_tag' || links.some(link => link.enabled === false)) continue;
+      const inherited = effectivePlaceType({typeId:id},data,hasApplicableBody,settings.groups);
+      if (!inherited?.ownOnly || bindings.has(inherited.id)) continue;
+      bindings = new Map(bindings).set(inherited.id,links.map(link => ({...link,categoryId:inherited.id,ownOnly:true})));
     }
     const candidates = [];
     let fragments = index.dated;

@@ -118,14 +118,14 @@ function instruments(source) {
   function insert(needle,extra) {if(!source.includes(needle))throw Error('Missing official renderer marker '+needle);source=source.replace(needle,needle+extra);}
   insert(source.match(/function paintCapitalScene\(mapData, points, view, visible(?:, controls)?\) \{/)?.[0],
     " window.__auditQuota=null; const audit={icons:new Map(),rings:new Set(),labels:new Map(),nameCount:0,watermarks:0,tags:{adminWatermark:0,areaWatermark:0,adminLabel:0,railLine:0,stationName:0,areaTitle:0,destinationName:0,other:0}}; const auditInside=p=>p.x-p.radius>=0&&p.x+p.radius<=width&&p.y-p.radius>=0&&p.y+p.radius<=viewportHeight; const auditText=r=>r.right>0&&r.left<width&&r.bottom>0&&r.top<viewportHeight; const auditFullText=r=>r.left>=0&&r.right<=width&&r.top>=0&&r.bottom<=viewportHeight; ");
-  insert('drawCircleIcon(ctx,icon.entity,icon.x,icon.y,icon.radius,pal,color);',
+  insert('drawCircleIcon(ctx,icon.entity,icon.x,icon.y,icon.radius,pal,color,typeIndex);',
     " if (auditInside(icon)) audit.icons.set(icon.entity.id,[icon.entity.name||icon.entity.n||'',icon.entity.kind||'',icon.entity.mapRole||'',icon.entity.mapPriority||icon.entity.anchorRole||'',!!icon.entity.livingAreaRole,!!icon.entity.railTier]); "+
     "if(auditDestination(icon.entity)){const blocked=auditControls().some(r=>Math.hypot(icon.x-Math.max(r.left,Math.min(r.right,icon.x)),icon.y-Math.max(r.top,Math.min(r.bottom,icon.y)))<icon.radius); "+
     "(!auditInside(icon)?audit.clippedIcons:blocked?audit.coveredIcons:audit.placeIcons).add(icon.entity.id); "+
     "auditLocation(icon.entity).circle=[icon.x,icon.y,icon.radius].map(Math.round);} ");
   insert('window.__auditQuota=null;',` const hasPaintName=${hasPlaceName.toString()};
     const auditControls=()=>typeof controlRects==='undefined'?getPickObstacles(width,height)||[]:controlRects;
-    const auditLocation=e=>audit.locations[e.id] ||= {name:e.name||e.n||'',icon:mapPointIconId(e)};
+    const auditLocation=e=>audit.locations[e.id] ||= {name:e.name||e.n||'',icon:mapPointIconId(e,typeIndex)};
     const auditDestination=e=>e && !isLivingArea(e) && roleOf(e)!=='station' && !e.railTier &&
       !['largeArea','smallArea','station'].includes(e.anchorRole || e.mapPriority) && !['administration','map-region','living_area','life_area','station'].includes(e.kind);`);
   const actualText=source.match(/ctx\.fillStyle = label\.selected \? pal\.accent : label\.color; (?:drawText\(false\)|paintSpacedText\((?:ctx, )?label\.text, label\.x, label\.y, label\.spacing\));/)?.[0];

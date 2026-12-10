@@ -2,8 +2,11 @@ import { withPreservedScrollAndFocus, esc, flashFeedback } from './workbench-she
 import { copyPickedEntriesToDraft } from '../src/workbench-picker.js';
 import { splitMultiValues, cleanProseBody } from '../src/workbench-protocol.js';
 
+import { spatialLayer, workbenchSpatialTree, workbenchTypeChoices } from '../src/workbench-spatial-categories.js';
+import { openWorkbenchTypePicker } from './workbench-place-type.js';
+
 export function createWorkbenchLibraryPanels({
-  panel, currentDraft, sourcePicker, state, renderChrome, markDirty, notify, renderActiveSector,
+  panel, currentDraft, sourcePicker, state, renderChrome, markDirty, notify, renderActiveSector, bridge,
 }) {
   // ===========================================================================
   // Sector 2: 📦 挑拣目录 (4-Channel Read-Only Picker)
@@ -293,7 +296,11 @@ export function createWorkbenchLibraryPanels({
       return chOk && qOk;
     });
 
-    const curMat = draft.workbenchMaterials.find(m => m.id === state.selectedMaterialId) || filtered[0] || null;
+    const used = draft.workbenchCategories?.length ? new Set(workbenchSpatialTree(draft,bridge).materialIds.values()) : new Set();
+    const empty = (draft.workbenchCategories || []).filter(row=>!used.has(row.id) &&
+      (state.matChannel==='ALL' || row.layer===state.matChannel) && (!q || row.name.toLowerCase().includes(q)));
+    const emptySelection=empty.find(row=>row.id===state.selectedMaterialId) || (!filtered.length && empty[0]);
+    const curMat = !emptySelection && (filtered.find(m => m.id === state.selectedMaterialId) || filtered[0]);
     if (curMat) state.selectedMaterialId = curMat.id;
 
     const channels = [
@@ -325,7 +332,9 @@ export function createWorkbenchLibraryPanels({
           </div>
 
           <div class="wb-scroll" style="flex:1;min-height:0;overflow-y:auto;">
-            ${filtered.length ? filtered.map(m => `
+            ${empty.map(row=>`<button type="button" class="wb-tree-row ${emptySelection?.id===row.id ? 'is-selected' : ''}" data-mat-select="${esc(row.id)}">
+              <span class="wb-tree-copy"><span class="wb-tree-name">${esc(row.name)}</span><small class="wb-tree-meta">${esc(row.layer)} · 空分类</small></span></button>`).join('')}
+            ${filtered.length || empty.length ? filtered.map(m => `
               <div class="wb-tree-row ${curMat?.id === m.id ? 'is-selected' : ''}" data-mat-select="${esc(m.id)}">
                 <div class="wb-tree-copy">
                   <div class="wb-tree-name"><span>${esc(m.title || '未命名词条')}</span></div>
@@ -363,8 +372,8 @@ export function createWorkbenchLibraryPanels({
                   </select>
                 </label>
                 <label>
-                  <span class="wb-label">支系归档名</span>
-                  <input type="text" data-mat-field="branch" value="${esc(curMat.branch || '')}" placeholder="例：天气与四季 / 山间夜雾" style="width:100%;" />
+                  <span class="wb-label">${spatialLayer(curMat.ch) ? '所属分类' : '支系归档名'}</span>
+                  ${spatialLayer(curMat.ch) ? `<button type="button" data-mat-category class="wb-btn" aria-haspopup="dialog">${esc(curMat.branch || '选择分类')} ▾</button>` : `<input type="text" data-mat-field="branch" value="${esc(curMat.branch || '')}" placeholder="例：天气与四季 / 山间夜雾" style="width:100%;" />`}
                 </label>
                 <label>
                   <span class="wb-label">词条标题（支持「展示名·后台备注」）</span>
@@ -389,6 +398,9 @@ export function createWorkbenchLibraryPanels({
                 <textarea rows="9" data-mat-field="body" style="width:100%;">${esc(curMat.body || '')}</textarea>
               </label>
             </div>
+          ` : emptySelection ? `
+            <div class="wb-card"><h2>${esc(emptySelection.name)}</h2><label><span class="wb-label">常设基底正文</span>
+              <textarea rows="9" data-empty-category-body placeholder="此分类可保持为空" style="width:100%;"></textarea></label></div>
           ` : `
             <div class="wb-card" style="max-width:560px;margin:40px auto;text-align:center;padding:30px;">
               <strong style="font-size:15.5px;">尚未选中或创建本包通用词条</strong>
@@ -399,11 +411,11 @@ export function createWorkbenchLibraryPanels({
       </div>
     `;
 
-      bindMaterialsEvents(host, curMat);
+      bindMaterialsEvents(host, curMat, emptySelection);
     });
   }
 
-  function bindMaterialsEvents(host, curMat) {
+  function bindMaterialsEvents(host, curMat, emptySelection) {
     const draft = currentDraft();
     host.querySelectorAll('[data-mat-ch]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -457,7 +469,34 @@ export function createWorkbenchLibraryPanels({
       renderActiveSector();
     });
 
+    if (emptySelection) {
+      let base;
+      host.querySelector('[data-empty-category-body]').addEventListener('input',event=>{
+        const body=event.target.value;
+        if (!body.trim()) {
+          if (base) draft.workbenchMaterials=draft.workbenchMaterials.filter(m=>m!==base);
+          base=null;state.selectedMaterialId=emptySelection.id;
+        } else {
+          if (!base) {
+            const path=workbenchTypeChoices(draft,bridge).find(row=>row.id===emptySelection.id)?.pathNames || [emptySelection.name];
+            base={id:'wbmat_'+crypto.randomUUID(),ch:emptySelection.layer,categoryId:emptySelection.id,branch:path.join(' / '),title:'常设基底',cond:''};
+            draft.workbenchMaterials.push(base);state.selectedMaterialId=base.id;
+          }
+          base.body=body;
+        }
+        markDirty();
+      });
+    }
     if (!curMat) return;
+    const choose=host.querySelector('[data-mat-category]');
+    choose?.addEventListener('click',()=>{
+      const id=workbenchSpatialTree(draft,bridge).materialIds.get(curMat);
+      openWorkbenchTypePicker({host,trigger:choose,draft,bridge,currentId:id,currentLabel:curMat.branch,spatialOnly:true,onPick(row) {
+        const choice=workbenchTypeChoices(draft,bridge).find(c=>c.id===row.id);
+        Object.assign(curMat,{ch:row.layer,categoryId:row.id,branch:(choice?.pathNames || [row.name]).join(' / ')});
+        markDirty();renderMaterialsPanel();
+      }});
+    });
 
     host.querySelectorAll('[data-mat-field]').forEach(inp => {
       const f = inp.dataset.matField;
@@ -467,6 +506,7 @@ export function createWorkbenchLibraryPanels({
           curMat.eventVenueNames = splitMultiValues(inp.value);
         } else {
           curMat[f] = inp.value;
+          if (f==='ch') delete curMat.categoryId;
         }
         const bc = host.querySelector('[data-mat-el="bodyCount"]');
         if (bc) bc.textContent = `正文 ${(curMat.body || '').length} 字`;

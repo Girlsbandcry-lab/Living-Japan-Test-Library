@@ -104,7 +104,7 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
   const overture = index.runtimeSource?.kind === 'overture';
   const contexts = { aliases: {}, rows: {}, adminNodes: Object.fromEntries((index.adminNodes || []).map(node => [node.id, node])) }, resolved = new Set(), expanded = new Set(), baselineIds = new Set();
   let revision = 0;
-  let personalContainer = {};
+  let personalContainer = {}, spatialCategories;
   const register = source => {
     if (!source?.id || isRetiredLivingArea(source) || isSecondaryDisplayPoint(source)) return null;
     source = sanitizeIdentity(augmentDisplayRepresentative(source));
@@ -113,6 +113,7 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     if (!previous || previous.canonicalIndexOnly && !source.canonicalIndexOnly || previous.needsCatalogTopology && !source.needsCatalogTopology) {
       const keys = ['id', 'name', 'nameSurfaceVersion', 'originalName', 'originalNeedsContext', 'surfaceNeedsContext', 'searchAliases', 'activationAliases', 'activationParentIds', 'parentId', 'activationName', 'conditionalTriggers', 'displayType', 'legacyPlaceId', 'aliases', 'fullNames', 'chainBrand', 'chainBrandAliases', 'chainNameSource', 'chainSearchOnlyNames', 'packageIds', 'type', 'subtype', 'typePathIds', 'categoryCode', 'kind', 'regionCode', 'adminNodeId', 'adminPath', 'adminNodes', 'coordinates', 'xy', 'bodyStatus', 'summary', 'hasSummary', 'hasBody', 'technicalShell', 'floorLabel', 'floor', 'childCount', 'needsCatalogTopology', 'officialRail', 'livingAreaRole', 'displayAnchorCoordinates', 'livingAreaBounds', 'livingAreaAnchorSource', 'materialTypeId'];
       const row = Object.fromEntries(keys.filter(key => source[key] !== undefined).map(key => [key, source[key]]));
+      if (source.typeId) row.typeId = source.typeId;
       if (source.isAdministrative) row.isAdministrative = true;
       if (source.isNavigation) row.isNavigation = true;
       if (source.personalPlace) row.personalPlace = true;
@@ -419,7 +420,7 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
       }
       container=projectSavedNumbers(container,savedAliases);
     }
-    personalContainer = container;
+    personalContainer = {...container, spatialCategories};
     catalog.setPersonalPlaces?.(container);
     for(const [id,row]of Object.entries(contexts.rows))if(row.personalPlace&&!hasPersonalPlaceWork(container,id)){delete contexts.rows[id];resolved.delete(id);expanded.delete(id);revision++;}
     const before = revision, library = container.materialLibrary || {};
@@ -450,6 +451,11 @@ export async function createCanonicalContextPreparer({ data, catalog, index, bas
     return revision !== before;
   };
   prepare.resolve = id => catalog.resolve(id);
+  prepare.setSpatialCategories = (categories, state) => {
+    spatialCategories = categories;
+    personalContainer = {...state, spatialCategories:categories};
+    catalog.setPersonalPlaces?.(state, categories);
+  };
   prepare.runtimeState = state=>projectSavedNumbers(state,savedAliases);
   prepare.storedPlaceIds = id=>[id,...Object.keys(savedAliases).filter(old=>old!==id && savedAliases[old]===id)];
   prepare.resolveBuiltin = id => catalog.resolveBuiltin?.(id);

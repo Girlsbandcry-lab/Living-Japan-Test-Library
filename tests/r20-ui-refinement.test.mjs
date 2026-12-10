@@ -159,7 +159,7 @@ test('竖窗提示词沿用阅读页底色，代码样式只留给原始 JSON，
 
 test('点位类型抽屉保留每个实际可选 ID，支持跨门类按大类、中类、三级名称查找', () => {
   const rows = placeTypeChoices(PLACE_EDIT_TYPES);
-  assert.deepEqual(rows.map(row => row.id), PLACE_EDIT_TYPES.map(row => row.id));
+  assert.deepEqual(rows.map(row => row.id), PLACE_EDIT_TYPES.filter(row=>row.layer).map(row => row.id));
   const parents = new Set(PLACE_EDIT_TYPES.map(row => row.parentId));
   const leaves = PLACE_EDIT_TYPES.filter(row => row.layer && !parents.has(row.id));
   assert.equal(leaves.length,906);
@@ -175,7 +175,7 @@ test('点位类型抽屉保留每个实际可选 ID，支持跨门类按大类�
   }
   const board=placeTypeChoices([...BOARD_ADMIN_LEVELS,...PLACE_EDIT_TYPES]);
   assert.deepEqual(board.filter(row=>row.section==='board').map(row=>row.id),BOARD_ADMIN_LEVELS.map(row=>row.id));
-  assert.ok(rows.some(row=>row.id==='桥' && row.section==='EX'));
+  assert.ok(!rows.some(row=>row.id==='桥'),'旧地点前缀用于解析历史选择，在实时目录中只有正式分类');
 });
 
 test('地点编辑的地图车站字段兼容旧车站、现行车站与存档，闸机等附属设施仍按设施处理', () => {

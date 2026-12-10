@@ -1,7 +1,7 @@
 import { boardCoordinateLabel } from '../src/board-map.js';
 import { BOARD_ADMIN_LEVELS, allowsBoardRegionContainers, boardContainerLabel } from '../src/board-region-containers.js';
 import { $, esc, confirmTextDraftExit, pulseCue } from './dom.js';
-import { PLACE_EDIT_TYPES, permitsPlaceField, isEditableRailStationType, livingAreaTypeRole } from '../src/place-edits.js';
+import { permitsPlaceField, isEditableRailStationType, livingAreaTypeRole } from '../src/place-edits.js';
 import { resolveCanonicalTypeId } from '../src/place-taxonomy-v3.js';
 import { isPlaceNumber, isWorkPlaceId } from '../src/place-numbers.js';
 import { renderPlaceExclusiveSection, handlePlaceExclusiveAction, toggleExclusiveProse } from '../src/place-exclusive-entries.js';
@@ -104,12 +104,11 @@ export function placeDraftPayload(draft) {
 
 // LJ-PLACE-EDITOR-BATCH13: top-left direct back button, light clean/dirty exit guardrail, neutral POI wording & reserved exclusive-entry slot.
 export function createPlaceEditor(ui) {
-  const ordinaryTypes = placeTypeChoices(PLACE_EDIT_TYPES);
-  const allTypes = [...ordinaryTypes, ...placeTypeChoices(BOARD_ADMIN_LEVELS)];
-  const typeById = new Map(allTypes.map(row => [row.id,row]));
-  const choicesFor = draft => (draft.snapshot.allowRegionContainers ?? allowsBoardRegionContainers({
-    boardId:ui.bridge.board?.id || ui.bridge.board?.mapId,
-  })) ? allTypes : ordinaryTypes;
+  const choicesFor = draft => {
+    const choices=placeTypeChoices(ui.engine.data.materialLibrary?.categories || {});
+    const allowRegions=draft.snapshot.allowRegionContainers ?? allowsBoardRegionContainers({boardId:ui.bridge.board?.id || ui.bridge.board?.mapId});
+    return allowRegions ? choices.concat(placeTypeChoices(BOARD_ADMIN_LEVELS)) : choices;
+  };
   if (!$('#ljPlaceEditorStyle')) {
     const link = document.createElement('link');
     link.id = 'ljPlaceEditorStyle'; link.rel = 'stylesheet'; link.href = new URL('./place-editor.css', import.meta.url).href;
@@ -196,7 +195,7 @@ export function createPlaceEditor(ui) {
     draft.unassigned = unassigned;
     if (options.initialLivingArea) {
       const {livingAreaMembership,...range}=options.initialLivingArea;
-      const type=typeById.get('ex.living-belt.small-belt');
+      const type=choicesFor(draft).find(row=>row.id==='ex.living-belt.small-belt');
       Object.assign(draft.values,range,{typeId:type.id,type:type.name});
       draft.livingAreaMembership=copy(livingAreaMembership);
     }
@@ -400,15 +399,19 @@ export function createPlaceEditor(ui) {
   }
 
   function openTypeSheet() {
-    const select = host.querySelector('[data-place-type]');
     const trigger = host.querySelector('.lj-place-type-trigger');
-    if (!select || select.disabled) return;
+    if (!trigger || trigger.disabled) return;
     const d = current(), {typeId,type} = d.values;
-    openPlaceTypePicker({host,trigger,choices:choicesFor(d),currentId:typeId,currentLabel:boardContainerLabel(d.values) || type,onPick(row) {
-      select.value=row.id;
-      if(row.section==='board') select.selectedOptions[0].textContent=row.name;
-      select.dispatchEvent(new Event('change',{bubbles:true}));
-    }});
+    openPlaceTypePicker({host,trigger,choices:choicesFor(d),currentId:typeId,currentLabel:boardContainerLabel(d.values) || type,
+      onCreate: runtime().createSpatialCategory && (fields=>runtime().createSpatialCategory(fields)),
+      onPick(row) {
+        if (current()!==d) return;
+        const select=host.querySelector('[data-place-type]');
+        if (!Array.from(select.options).some(option=>option.value===row.id)) select.add(new Option(row.name,row.id));
+        select.value=row.id;
+        if(row.section==='board') select.selectedOptions[0].textContent=row.name;
+        select.dispatchEvent(new Event('change',{bubbles:true}));
+      }});
   }
 
   function stationField(d) {
@@ -452,6 +455,7 @@ export function createPlaceEditor(ui) {
     const desktop = ui.layout === 'desktop', v = d.values, locked = !d.snapshot.permissions.structure;
     const renderedType = { type: v.type, typeId: v.typeId, displayType:v.displayType };
     const typeChoices = choicesFor(d);
+    const typeById = new Map(typeChoices.map(row=>[row.id,row]));
     const choice = typeById.get(v.typeId) || typeById.get(resolveCanonicalTypeId(v.typeId));
     const currentTypeName = boardContainerLabel(v) || choice?.name || v.type || '具名地点';
     const selectedTypeId = choice?.id || '';
@@ -526,7 +530,7 @@ export function createPlaceEditor(ui) {
         : '';
     const defaultHeader = `${backBtn}<strong><span data-place-header-title>${titleName}</span>${number}</strong>${addChildHeaderBtn}${headerAction}`;
     const bodyChars = bodyTotal(d);
-    const tabs = `<nav aria-label="地点编辑分页"><button type="button" data-place-edit="tab" data-tab="data" aria-pressed="${d.tab === 'data'}">点位资料</button><button type="button" data-place-edit="tab" data-tab="bindings" aria-pressed="${d.tab === 'bindings'}">附加词条 <span>(${d.bindings.length})</span></button><button type="button" data-place-edit="tab" data-tab="text" aria-pressed="${d.tab === 'text'}">正文与介绍 <span data-place-tab-body-count ${bodyChars ? '' : 'hidden'}>(${bodyChars}字)</span></button></nav>`;
+    const tabs = `<nav aria-label="地点编辑分页"><button type="button" data-place-edit="tab" data-tab="data" aria-pressed="${d.tab === 'data'}">点位资料</button><button type="button" data-place-edit="tab" data-tab="bindings" aria-pressed="${d.tab === 'bindings'}">通用词条 <span>(${d.bindings.length})</span></button><button type="button" data-place-edit="tab" data-tab="text" aria-pressed="${d.tab === 'text'}">正文与介绍 <span data-place-tab-body-count ${bodyChars ? '' : 'hidden'}>(${bodyChars}字)</span></button></nav>`;
     wasDirty = dirty();
     const defaultFooter = `<span role="status">${busy ? '正在保存…' : wasDirty ? '● 有未保存修改 · Ctrl+S 保存' : '已是最新保存 · 可继续编辑或返回'}</span><button type="button" data-place-edit="cancel">返回</button><button type="button" data-place-edit="save-stay">保存</button><button type="button" class="primary${wasDirty && !busy ? ' is-dirty-ready' : ''}" data-place-edit="save">保存并返回</button>`;
     host.innerHTML = `<header>${materialView?.header || defaultHeader}</header>${materialView?.immersive ? '' : tabs}<div class="lj-place-content">${content}</div><footer>${materialView?.footer || defaultFooter}</footer>`;
@@ -623,7 +627,7 @@ export function createPlaceEditor(ui) {
     host.addEventListener('change', event => {
       const n = event.target;
       if (n.hasAttribute('data-place-type')) {
-        const type = typeById.get(n.value);
+        const type = typeById.get(n.value) || choicesFor(d).find(row=>row.id===n.value);
         if (type && !type.selectable && type.section !== 'board') { n.value = renderedType.typeId || ''; return; }
         if (type) {
           const title=type.section==='board' ? n.selectedOptions[0].textContent : type.name;
@@ -645,7 +649,7 @@ export function createPlaceEditor(ui) {
         }
         else {
           updateFieldState('type');
-          const row=typeById.get(n.value) || choice;
+          const row=type || choice;
           host.querySelector('[data-type-name]').textContent=boardContainerLabel(d.values) || row?.name || d.values.type || '具名地点';
           const badge=host.querySelector('[data-type-badge]'); badge.hidden=!row; badge.textContent=typeBadges[row?.section] || '';
         }

@@ -3,7 +3,7 @@ import {createPlaceTypeIcon} from './place-type-icon.js';
 import {searchPlaceTypes, typeSections} from '../src/place-type-choices.js';
 import {boardContainerChoices, createContainerPicker} from './board-container-picker.js';
 
-export function openPlaceTypePicker({host, trigger, choices, currentId, currentLabel, onPick}) {
+export function openPlaceTypePicker({host, trigger, choices, currentId, currentLabel, onPick, onCreate}) {
   if (!host?.isConnected || !trigger || trigger.disabled || host.querySelector('.lj-type-sheet-backdrop')) return;
   const doc = host.ownerDocument;
   if (!doc.getElementById('lj-place-type-picker-style')) {
@@ -19,14 +19,14 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
   const boarding = choices.filter(isBoard);
   const containers = boarding.length ? createContainerPicker(isBoard(current || {}) ? currentId : '',currentLabel) : null;
   const byId = new Map(choices.map(row=>[row.id,row]));
-  const sections = ['IN','EX','private'];
+  const sections = roots.some(row=>row.section==='private') ? ['IN','EX','private'] : ['IN','EX'];
   let section = current?.section || 'IN';
   let rootId = current?.groupId || roots.find(row=>row.section===section)?.id;
   const backdrop = doc.createElement('div');
   backdrop.className = 'lj-type-sheet-backdrop';
   const unclassified = currentLabel && !current?.selectable && current?.section!=='board';
-  backdrop.innerHTML = `<section class="lj-type-sheet" role="dialog" aria-modal="true" aria-label="V3.2 地点分类">
-    <header class="lj-type-sheet-head"><strong>V3.2 地点分类</strong><button type="button" data-type-close aria-label="关闭分类选择">收起 ×</button></header>
+  backdrop.innerHTML = `<section class="lj-type-sheet" role="dialog" aria-modal="true" aria-label="地点分类">
+    <header class="lj-type-sheet-head"><strong>地点分类</strong>${onCreate ? '<button type="button" data-type-new>＋新建分类</button>' : ''}<button type="button" data-type-close aria-label="关闭分类选择">收起 ×</button></header>
     <div class="lj-type-sheet-search"><input type="search" data-type-query aria-label="搜索分类或组名" placeholder="搜名称、拼音或首字母"><button type="button" data-type-clear aria-label="清空搜索">×</button></div>
     ${unclassified ? `<small class="lj-type-sheet-note">当前为「${esc(currentLabel)}」，更改时请选择目录中的分类。</small>` : ''}
     <div class="lj-type-sheet-body"><nav class="lj-type-sheet-groups" aria-label="分类分组"></nav><div class="lj-type-sheet-leaves"></div></div></section>`;
@@ -35,7 +35,12 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
   const nav = backdrop.querySelector('nav');
   const leaves = backdrop.querySelector('.lj-type-sheet-leaves');
   const clear = backdrop.querySelector('[data-type-clear]');
-  const icon = createPlaceTypeIcon(doc,backdrop);
+  const icon = createPlaceTypeIcon(doc,backdrop,choices);
+  const children = new Map();
+  for (const row of choices) if (row.parentId) {
+    if (!children.has(row.parentId)) children.set(row.parentId,[]);
+    children.get(row.parentId).push(row);
+  }
   const option = (row, path='') => {
     const tier = row.level === 1 ? '大类' : row.level === 2 ? '中类' : '';
     return `<button type="button" data-type-option="${esc(row.id)}" aria-pressed="${row.id===currentId}">${icon(row.id)}<span class="lj-type-option-label">${esc(row.name)}${path ? `<small>${esc(path)}</small>` : ''}</span>${tier ? `<small class="lj-type-tier">${tier}</small>` : ''}${row.id===currentId?'✓':''}</button>`;
@@ -49,10 +54,8 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     }).join('') + (containers ? `<button type="button" data-type-section="board" aria-expanded="${section==='board'}">${typeSections.board}</button>` : '');
     if (section==='board' && containers) { leaves.innerHTML=containers.markup(); return; }
     const root = byId.get(rootId);
-    const rows = choices.filter(row=>row.groupId===rootId);
-    leaves.innerHTML = root ? option(root) + rows.filter(row=>row.level===2).map(middle=>
-      option(middle) + rows.filter(row=>row.middleId===middle.id).map(row=>option(row)).join('')
-    ).join('') : '<p>选择左侧分组查看分类。</p>';
+    const branch = node => option(node) + (children.get(node.id) || []).map(branch).join('');
+    leaves.innerHTML = root ? branch(root) : '<p>此通道暂无地点分类。</p>';
   }
   function refresh() {
     const term=query.value.trim();
@@ -62,12 +65,53 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     if (term) {
       const hits=searchPlaceTypes(choices,term);
       const boardHits=containers ? searchPlaceTypes(boardContainerChoices,term) : [];
-      leaves.innerHTML=hits.map(row=>option(row,[typeSections[row.section],row.level>1 && row.groupLabel,row.middleLabel].filter(Boolean).join(' › '))).join('') +
+      leaves.innerHTML=hits.map(row=>option(row,[typeSections[row.section],...(row.pathNames || []).slice(0,-1)].filter(Boolean).join(' › '))).join('') +
         boardHits.map(row=>containers.option(row,`${row.groupLabel} › ${row.middleLabel}`)).join('') || '<p>没有匹配的分类</p>';
     } else browse();
     leaves.scrollTop=0;
   }
   function close() {backdrop.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});}
+  function newCategory() {
+    const body=backdrop.querySelector('.lj-type-sheet-body');
+    if (body.querySelector('[data-type-form]')) return;
+    nav.hidden=leaves.hidden=true;
+    backdrop.querySelector('.lj-type-sheet-search').hidden=true;
+    const form=doc.createElement('form');
+    form.dataset.typeForm='';
+    form.innerHTML='<label>所属通道<select name="layer"><option value="IN">场馆与店铺</option><option value="EX">街区与户外</option></select></label><label>上级分类<select name="parent"></select></label><label>分类名称<input name="name" required autocomplete="off"></label><span role="status"></span><div><button type="button" data-type-cancel>取消</button><button type="submit">建立并选用</button></div>';
+    body.append(form);
+    const fields=form.elements;
+    fields.layer.value=section==='EX'?'EX':'IN';
+    function parents() {
+      const rows=choices.filter(row=>row.selectable && row.layer===fields.layer.value);
+      fields.parent.innerHTML='<option value="">通道顶层</option>'+rows.map(row=>`<option value="${esc(row.id)}">${esc((row.pathNames || [row.name]).join(' › '))}</option>`).join('');
+      fields.parent.value=rows.some(row=>row.id===currentId) ? currentId : rows.some(row=>row.id===rootId) ? rootId : '';
+    }
+    fields.layer.onchange=parents; parents();
+    fields.name.value=query.value.trim();
+    fields.name.focus();
+    form.querySelector('[data-type-cancel]').onclick=()=>{
+      form.remove();leaves.hidden=false;backdrop.querySelector('.lj-type-sheet-search').hidden=false;refresh();query.focus();
+    };
+    form.onkeydown=event=>{
+      if(event.key==='Escape' && !event.isComposing) {
+        event.preventDefault();event.stopPropagation();form.querySelector('[data-type-cancel]').click();
+      }
+    };
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const submit=form.querySelector('[type=submit]');
+      if (submit.disabled) return;
+      submit.disabled=true;
+      try {
+        const row=await onCreate({layer:fields.layer.value,parentId:fields.parent.value || null,name:fields.name.value.trim()});
+        close();onPick(row);
+      } catch (error) {
+        form.querySelector('[role=status]').textContent=error.message;
+        submit.disabled=false;
+      }
+    };
+  }
   function selectContainer(id,name) {
     const row=byId.get(id);
     if(!row || !isBoard(row) || !name.trim())return;
@@ -103,6 +147,7 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     const btn=event.target.closest('button');
     if(event.target===backdrop || btn?.hasAttribute('data-type-close')) { close();return; }
     if(!btn)return;
+    if(btn.hasAttribute('data-type-new')){newCategory();return;}
     if(btn.hasAttribute('data-type-clear')){query.value='';refresh();query.focus();return;}
     if(btn.hasAttribute('data-container-group')){
       containers.state.group=Number(btn.dataset.containerGroup);
