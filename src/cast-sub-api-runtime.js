@@ -125,6 +125,7 @@ export function createSubApiCastExtractor({
   onSwipeStateChange = null,
   onDiagnostic = null,
   waitForPostReply,
+  pendingPostReplyWorld,
   readPostReplyWorld = resolvePostReplyWorldContext,
   refreshBeforeExtract = () => tracker?.refresh?.(),
 } = {}) {
@@ -328,7 +329,7 @@ export function createSubApiCastExtractor({
     let floorSig = computeAssistantFloorSignature(targetMsg);
     if (!floorSig) return { status: 'empty_floor' };
     const owner = captureFloorTicket(ctx,-1).owner;
-    let worldContext = capture?.worldContext || {};
+    let worldContext = pendingPostReplyWorld?.(targetMsg) || capture?.worldContext || {};
     const narrative = castNarrative(replyText);
     const addedNarrative = previousText === undefined ? narrative : narrative.slice(castNarrative(semanticFloorText(previousText,settings)).length);
     const pace = castPaceSignal(worldContext.preSendPace) || castPaceSignal(worldContext);
@@ -640,14 +641,14 @@ export function createSubApiCastExtractor({
       const previous = castNarrative(semanticFloorText(previousText,settings)), current = castNarrative(semanticFloorText(target.text,settings));
       if (!current.startsWith(previous) || !current.slice(previous.length).trim()) return Promise.resolve({status:'no_landed_reply'});
     }
-    if (meta.worldContext) {
-      let branches = worldByMessage.get(msg);
-      if (!branches) { branches = new Map(); worldByMessage.set(msg, branches); }
-      branches.set(target.swipeId, {ticket:capturePostReplyFloorTicket(ctx,floorIndex,{timelineKey}),worldContext:meta.worldContext});
-    } else {
-      const stored = worldByMessage.get(msg)?.get(target.swipeId);
-      if (stored && floorTicketReason(stored.ticket,ctx)) worldByMessage.get(msg).delete(target.swipeId);
-    }
+    let branches = worldByMessage.get(msg);
+    if (!branches) { branches = new Map(); worldByMessage.set(msg,branches); }
+    const stored = branches.get(target.swipeId);
+    const prior = stored && !floorTicketReason(stored.ticket,ctx) ? stored.worldContext : null;
+    const materials = meta.worldContext || prior;
+    const worldInfoTrigger = meta.worldContext?.worldInfoTrigger ?? meta.requestType ?? 'normal';
+    branches.set(target.swipeId,{ticket:capturePostReplyFloorTicket(ctx,floorIndex,{timelineKey}),
+      worldContext:{...materials,worldInfoTrigger}});
 
     const isSwipe = meta.requestType === 'swipe' || meta.requestType === 'regenerate';
     const settlement = interactive ? (readSettings().castOffstageSettlement || 'confirm') : isSwipe ? 'confirm' : 'direct';

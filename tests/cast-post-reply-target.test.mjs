@@ -83,6 +83,34 @@ for (const settlement of ['direct','confirm','next_send','manual']) {
 }
 
 
+test('楼后世界书沿用各分支生成时的筛选，续写、稍后确认与手动重读分别取本分支',async()=>{
+  const reads = [];
+  const f = fixture(0,undefined,undefined,{readPostReplyWorld:async({worldContext})=>{
+    reads.push(worldContext.worldInfoTrigger);
+    return worldContext;
+  }});
+  const target = f.add('莉央走进书店。'), row = f.ctx.chat[target.floorIndex];
+  const swipe = (index,text) => { row.swipe_id=index; row.mes=text; row.swipes[index]=text; };
+  await f.ended(target,'normal');
+  const original = row.mes;
+  swipe(1,'莉央来到公园。');
+  await f.ended(f.target(),'swipe');
+  assert.equal((await f.extractor.confirmSwipeFloor(target.floorIndex)).status,'updated');
+  assert.equal(reads.at(-1),'swipe');
+  swipe(0,original);
+  await f.extractor.extractForLatestFloor({force:true});
+  assert.equal(reads.at(-1),'normal');
+  const before = row.mes;
+  swipe(0,before+'\n她走出书店。');
+  await f.ended(f.target(before),'continue');
+  await f.extractor.extractForLatestFloor({force:true});
+  assert.equal(reads.at(-1),'continue');
+  swipe(2,'莉央敲响门铃。');
+  await f.ended(f.target(),'regenerate',{worldInfoTrigger:'normal'}); // group member regenerated as normal by ST
+  await f.extractor.confirmSwipeFloor(target.floorIndex);
+  assert.equal(reads.at(-1),'normal');
+});
+
 test('同名聊天切卡后晚到的回复不入库，旧世界书回读完成也不能覆盖新诊断',async()=>{
   for (const phase of ['model','tracker']) {
     const f = fixture();

@@ -90,7 +90,7 @@ async function scanWorldContext({ctx,floorIndex,worldContext={},settings,signal,
     return store[path] ?? '';
   });
   try {
-    const activated = await scan({ctx,chat:snapshot.chat.filter(row=>row.visible),signal,substitute,
+    const activated = await scan({ctx,chat:snapshot.chat.filter(row=>row.visible),worldInfoTrigger:worldContext.worldInfoTrigger,signal,substitute,
       async prepare(groups,bound) {
         await filterMvuStoryEntries(ctx,groups);
         const all = Object.values(groups).flat();

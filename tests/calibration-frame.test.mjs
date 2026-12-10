@@ -84,6 +84,36 @@ test('同一份推进若附在原句前后，校准与回复后资料都只收�
   }
 });
 
+test('楼后沿用宿主扫描类型：单人重生成和群聊整批重刷虽同样渲染成 normal，触发条目各自正确',async()=>{
+  for (const group of [false,true]) {
+    const {emit,ctx,session,seen} = testHost('off','sub_api');
+    if (group) {
+      ctx.groupId = '群';
+      ctx.chat.push({is_user:false,mes:'上一批回复',extra:{gen_id:1}});
+    }
+    await session.start();
+    try {
+      if (group) {
+        ctx.chat.pop();
+        await emit('MESSAGE_DELETED',ctx.chat.length);
+        await emit('GROUP_WRAPPER_STARTED',{selected_group:ctx.groupId,type:'normal'});
+      }
+      const hostType = group ? 'normal' : 'regenerate';
+      await emit('GENERATION_AFTER_COMMANDS',hostType,{},false);
+      const row = {is_user:false,mes:'新回复',swipe_id:0};
+      ctx.chat.push(row);
+      await emit('MESSAGE_RECEIVED',ctx.chat.length-1,'normal');
+      assert.equal(session.runtime.pendingPostReplyWorld(row).worldInfoTrigger,hostType);
+      assert.equal(session.runtime.pendingPostReplyWorld(ctx.chat[0]),undefined);
+      await emit('GENERATION_ENDED');
+      await new Promise(resolve=>setTimeout(resolve,5));
+      assert.equal(seen.meta.requestType,'regenerate');
+      assert.equal(seen.meta.worldContext.worldInfoTrigger,hostType);
+      assert.equal(session.runtime.pendingPostReplyWorld(row),undefined);
+    } finally { session.stop(); }
+  }
+});
+
 test('关发信前校准仍把本轮激活成品交给回复后专职，旧回复通知不成为新目标',async()=>{
   const target=testHost('off','sub_api');
   const {emit,ctx,session,book,seen}=target;

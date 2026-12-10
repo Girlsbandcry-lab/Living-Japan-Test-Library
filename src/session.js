@@ -267,15 +267,15 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     pendingInput = {chatId, text:routed ? currentRequest.originalInput : text};
   }
 
-  async function handleGeneration(type = 'normal', options = {}, dryRun = false) {
+  async function handleGeneration(hostType = 'normal', options = {}, dryRun = false) {
     if (options?.__lj_internal_sub_api) return;
     if (dryRun && currentRequest && !currentRequest.dryRun) return;
     if (currentRequest?.ended) finishRequest(currentRequest);
     refreshCaches();
     const ctx = readContext();
-    if (!dryRun) type = groupReroll.generation(ctx, type, options);
+    const type = dryRun ? hostType : groupReroll.generation(ctx, hostType, options);
     const gate = engine.requestGate(type, options, dryRun);
-    currentRequest = { id: ++requestSerial, type, automaticTrigger: Boolean(options?.automatic_trigger), gate, dryRun: Boolean(dryRun),
+    currentRequest = { id: ++requestSerial, type, worldInfoTrigger:hostType, automaticTrigger: Boolean(options?.automatic_trigger), gate, dryRun: Boolean(dryRun),
       chatId: ctx.chatId ?? ctx.getCurrentChatId?.(), priorLength: ctx.chat?.length || 0,
       parentStationSelectionCache: {}, interestSelectionCache: {}, peerPlaceSelectionCache: peerCache(settings) };
     const req = currentRequest;
@@ -711,6 +711,9 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         }
         request.replyTarget = {chatId:request.chatId, floorIndex:index, swipeId, text:raw, previousText:continued ? prior.text : undefined};
         Object.defineProperty(request.replyTarget,'ticket',{value:capturePostReplyFloorTicket(ctx,index,{timelineKey})});
+        if (request.collectLore || request.awaitPostReplyRender) {
+          (request.worldContext ??= {}).worldInfoTrigger = request.worldInfoTrigger;
+        }
         if (request.awaitPostReplyRender) postReplyReadiness.capture(row,index,type);
       }
     }
@@ -1452,6 +1455,10 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   const runtime = {
     waitForPostReply:postReplyReadiness.wait,
+    pendingPostReplyWorld(row) {
+      const ticket = currentRequest?.replyTarget?.ticket;
+      if (ticket && ticket.row === row && !floorTicketReason(ticket,readContext())) return currentRequest.worldContext;
+    },
     capturePersonalPlaces,
     readPlaceData: () => runtimeState(),
     async restoreSetting(path) {

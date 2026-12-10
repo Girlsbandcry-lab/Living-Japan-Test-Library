@@ -17,6 +17,7 @@ async function run() {
       const {resolvePostReplyWorldContext} = await import('/scripts/extensions/third-party/Living-Japan/src/post-reply-world-context.js');
       const wi = await import('/scripts/world-info.js');
       const title = 'Living Japan 楼后验证临时书';
+      const triggers = ['normal','continue','swipe','regenerate'];
       const ctx = {...SillyTavern.getContext(),characterId:0,characters:[{name:'测试角色',avatar:'fixture.png',data:{extensions:{world:title}}}],
         chat:[{name:'测试角色',is_user:false,mes:'她约在街角。',swipe_id:1,variables:[{stat_data:{phase:'旧'}},{stat_data:{phase:'新'}}]}],
         getCharacterCardFields:()=>({}),chatMetadata:{variables:{expected:'新'}},extensionPrompts:{},maxContext:4096};
@@ -31,6 +32,7 @@ async function run() {
         {key:['门铃'],comment:'递归条目',content:'有人来访'},
         {key:['街角'],comment:'地点',content:'近期正文命中'},
         {constant:true,comment:'TavernDB-ACU-CustomExport-纪要表',content:"纪要<%- _.get(variables,'stat_data.phase') %>"},
+        ...triggers.map(trigger=>({constant:true,comment:'操作限定',triggers:[trigger],content:'操作限定 '+trigger})),
       ].map((row,i)=>({...wi.newWorldInfoEntryTemplate,...row,uid:i}));
       wi.worldInfoCache.set(title,{entries:Object.fromEntries(entries.map(entry=>[entry.uid,entry]))});
       const settings = wi.getWorldInfoSettings();
@@ -42,7 +44,14 @@ async function run() {
       const before = fingerprint();
       try {
         const result = await resolvePostReplyWorldContext({ctx,floorIndex:0,worldContext:{progressionInput:'推进'}});
-        return {text:result.activatedLore.map(entry=>entry.content),database:result.databaseSummary,progress:result.progressionInput,
+        const selected = {};
+        for (const trigger of triggers) {
+          const scan = trigger === 'normal' ? result :
+            await resolvePostReplyWorldContext({ctx,floorIndex:0,worldContext:{worldInfoTrigger:trigger}});
+          selected[trigger] = scan.activatedLore.filter(entry=>entry.title === '操作限定').map(entry=>entry.content);
+        }
+        return {text:result.activatedLore.filter(entry=>entry.title !== '操作限定').map(entry=>entry.content),selected,
+          database:result.databaseSummary,progress:result.progressionInput,
           status:result.postReplyLoreStatus,skipped:result.skippedLoreEntries?.length,
           unchanged:before===fingerprint(),events};
       } finally {
@@ -58,7 +67,8 @@ async function run() {
     assert.equal(result.progress,'推进');
     assert.equal(result.unchanged,true);
     assert.equal(result.events,0);
-    console.log('8964 本楼选中候选、真实 EJS 条件与正文、原生递归、纪要、禁用条目和主聊天隔离均通过。');
+    for (const trigger of ['normal','continue','swipe','regenerate']) assert.deepEqual(result.selected[trigger],['操作限定 '+trigger]);
+    console.log('8964 本楼选中候选、真实 EJS 条件与正文、原生递归、纪要、四种生成操作与主聊天隔离均通过。');
   } finally { await browser?.close(); await gate.close(); }
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

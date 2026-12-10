@@ -35,9 +35,9 @@ async function makeScanner(frame, bindings, urls) {
   return child.Function('url','return import(url)')(new URL(scannerPath,location.href).href);
 }
 
-export async function scanPostReplyBooks({ctx,chat,prepare,substitute,signal}) {
-  const [host,utils,{StructuredCloneMap}] = await Promise.all([import('/scripts/world-info.js'),
-    import('/scripts/utils.js'),import('/scripts/util/StructuredCloneMap.js')]);
+export async function scanPostReplyBooks({ctx,chat,worldInfoTrigger,prepare,substitute,signal}) {
+  const [host,utils,{StructuredCloneMap},{GENERATION_TYPE_TRIGGERS}] = await Promise.all([import('/scripts/world-info.js'),
+    import('/scripts/utils.js'),import('/scripts/util/StructuredCloneMap.js'),import('/scripts/constants.js')]);
   const config = structuredClone(host.getWorldInfoSettings());
   const card = ctx.characters?.[ctx.characterId];
   const avatar = card?.avatar?.replace(/\.[^.]+$/u,'') || '';
@@ -69,7 +69,7 @@ export async function scanPostReplyBooks({ctx,chat,prepare,substitute,signal}) {
     getTokenCountAsync:ctx.getTokenCountAsync, getStringHash:utils.getStringHash, escapeRegex:utils.escapeRegex,
     getRegexedString:text=>text, regex_placement:{WORLD_INFO:0}, shouldWIAddPrompt:false,
     FilterHelper:class {}, StructuredCloneMap,
-    debounce:()=>()=>{}, debounce_timeout:{}, GENERATION_TYPE_TRIGGERS:['normal'],
+    debounce:()=>()=>{}, debounce_timeout:{}, GENERATION_TYPE_TRIGGERS,
   };
   const frame = document.createElement('iframe'), urls = [];
   frame.hidden = true;
@@ -79,7 +79,9 @@ export async function scanPostReplyBooks({ctx,chat,prepare,substitute,signal}) {
     Object.assign(scanner.world_info,config.world_info);
     scanner.updateWorldInfoSettings({...config,world_info_overflow_alert:false},[...host.selected_world_info]);
     for (const [name,book] of books) scanner.worldInfoCache.set(name,book || {entries:{}});
-    const scanData = {trigger:'normal',personaDescription:substitute(ctx.powerUserSettings?.persona_description),
+    // Use the same trigger and fallback as the host's original world-info scan.
+    const trigger = GENERATION_TYPE_TRIGGERS.includes(worldInfoTrigger) ? worldInfoTrigger : 'normal';
+    const scanData = {trigger,personaDescription:substitute(ctx.powerUserSettings?.persona_description),
       characterDescription:substitute(card?.description ?? card?.data?.description),
       characterPersonality:substitute(card?.personality ?? card?.data?.personality),
       characterDepthPrompt:substitute(card?.data?.extensions?.depth_prompt?.prompt),

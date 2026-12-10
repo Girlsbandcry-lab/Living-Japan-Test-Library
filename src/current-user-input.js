@@ -29,7 +29,8 @@ export function extractCurrentUserSelection(value, boundary, hiddenSpans = []) {
   var startTag = boundary && boundary.start !== undefined ? String(boundary.start) : '<本轮用户输入>';
   var endTag = boundary && boundary.end !== undefined ? String(boundary.end) : '</本轮用户输入>';
   if (!startTag || !endTag) return { text: text, path: 'current_user_full', tagNames: [] };
-  var markers = new RegExp(escapeRegExp(startTag) + '|' + escapeRegExp(endTag), 'g');
+  // Match explicit delimiters first, then consume other HTML comments as a whole.
+  var markers = new RegExp([escapeRegExp(startTag), escapeRegExp(endTag), /<!--[\s\S]*?(?:-->|$)/.source].join('|'), 'g');
   var start = -1;
   var lastClosed = null;
   var match;
