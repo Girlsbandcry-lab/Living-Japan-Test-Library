@@ -871,7 +871,14 @@ test('Step 2B 三端浏览器（横版/电脑竖版/手机版）× 日夜双主�
       check(injectBtn?.textContent === '配置角色书', '缺宏时据点面板应提供统一配置入口');
       check(!dlg.querySelector('[data-anchor-action="fix-mount-global"], [data-anchor-book-time-loc]'), '据点面板不应另开全局挂载或模板选择入口');
       injectBtn.click();
-      await new Promise(r => setTimeout(r, 50));
+      // The environment bar can be ready while the dashboard is still loading the book directory.
+      const dashboardReady = () => dlg.querySelector('.lj-cmodal-envbar.is-ok') && dlg.querySelector('[data-anchor-action="enter-wizard"]');
+      if (!dashboardReady()) await new Promise(resolve => {
+        const observer = new MutationObserver(() => {
+          if (dashboardReady()) { observer.disconnect(); resolve(); }
+        });
+        observer.observe(dlg,{subtree:true,childList:true});
+      });
       check(anchorBookSetupCalls === 1 && dlg.querySelector('.lj-cmodal-envbar.is-ok') && dlg.textContent.includes('测试角色绑定书'), '角色书配置完成后据点面板应重新读取就绪状态');
 
       // Enter AI 3-Step Wizard -> Step 1: Reader subpage scrollTop preservation & Step 2 main-panel region scope linkage!
