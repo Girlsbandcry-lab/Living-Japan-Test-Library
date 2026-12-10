@@ -14,9 +14,9 @@ import { injectionGuardKind, guardHasDate, worldbookGuardKind } from './guard-di
 import { normalizeSurfacePlaceEntity } from './place-surface-names.js';
 import { projectLoadedText } from './text-resources.js';
 import { refreshPlaceReadingBody } from './place-reading.js';
-import { materialOwnFragmentId, materialPackageId, normalizeMaterialLibrary } from './material-library.js';
+import { materialOwnFragmentId, materialPackageId, normalizeMaterialLibrary, rememberEnvironmentRealm, retainPersonalMaterialCalendars } from './material-library.js';
 import {standingTextSlots} from './environment-standing-body.js';
-import {spatialSubjectRows, readSpatialDraft, stageSpatialSubject, writeSpatialBodies} from './spatial-material-subject.js';
+import {spatialSubjectRows, readSpatialDraft, stageSpatialSubject, writeMaterialBodies} from './spatial-material-subject.js';
 import { computeUserExclusiveOverlayForPlace, normalizePlaceExclusiveEntry, normalizePlaceExclusiveOrderMap, normalizePlaceExclusiveOverlayMap, openPlaceExclusiveModal,
   orderPlaceExclusiveEntries, sameExclusiveEntryContent, stablePlaceExclusiveEntryId, PLACE_EXCLUSIVE_ORDER_KEY, PLACE_EXCLUSIVE_STORAGE_KEY } from './place-exclusive-entries.js';
 import { migrateLegacyTextFile } from './personal-material-ids.js';
@@ -115,7 +115,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     slotRevision = state.revision;
     if (rebuild || signature !== slotSignature) {
       const hasSlots = Array.isArray(slots) ? slots.length > 0 : Object.keys(slots).length > 0;
-      const hasMaterials = ['categories', 'regions', 'fragments', 'places', 'bindings'].some(key => Object.keys(library[key] || {}).length > 0) || ownSlotIds(state).length>0;
+      const hasMaterials = library.boardRealmOverride || ['categories', 'regions', 'fragments', 'places', 'bindings'].some(key => Object.keys(library[key] || {}).length > 0) || ownSlotIds(state).length>0;
       const hasEdits = Object.keys(state.placeEdits?.overrides || {}).length || Object.keys(state.placeEdits?.created || {}).length;
       const hasPersonalPlaces=Object.keys(state.personalPlaces || {}).length || Object.keys(state.placeBodyOverrides || {}).length;
       const hasExclusive = Object.keys(state[PLACE_EXCLUSIVE_STORAGE_KEY] || {}).length > 0 ||
@@ -1627,12 +1627,53 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     saveUIPreferences: value => saveField(engine.data.uiPreferencesKey, value, engine.normalizeUIPreferences),
     async saveMaterialLibrary(value) {
       const normalized = normalizeMaterialLibrary(value);
+      retainPersonalMaterialCalendars(normalized,engine.data);
       const candidate = { ...store.read(), materialLibrary: normalized };
       // LJ-MATERIAL-CONFIRMED-20261119: validate privately; publish catalog ownership only after confirmed readback.
       initialEngine.withUserData(candidate);
       await store.update(draft => { draft.materialLibrary = normalized; });
       refreshCaches(Boolean(await prepareUserData?.(store.read())) || true);
       return clone(normalized);
+    },
+    async saveEnvironmentEdit({layer,category,fragments = [],bodies = [],restoreFragment}) {
+      await store.update(draft => {
+        refreshCaches();
+        const live=engine.data.materialLibrary, raw=draft.materialLibrary;
+        if (!['TN','EV'].includes(layer)) throw Error('请选择环境或活动通道');
+        if (category) {
+          const current=live.categories[category.id], parent=category.parentId && live.categories[category.parentId];
+          if ((current || category).layer!==layer || category.parentId && parent?.layer!==layer) throw Error('所属目录已经变更，请重新打开');
+          const saved=raw.categories[category.id] || {};
+          raw.categories[category.id]={...saved,...category};
+          if (category.regionWakeModes) raw.categories[category.id].regionWakeModes={...saved.regionWakeModes,...category.regionWakeModes};
+        }
+        if (restoreFragment) {
+          const liveRow=live.fragments[restoreFragment];
+          if (!(liveRow?.builtin || engine.data.boardMaterials?.fragments?.[restoreFragment] || engine.data.sharedMaterials?.fragments?.[restoreFragment])) throw Error('找不到此片段的来源');
+          const saved=raw.fragments[restoreFragment];
+          if (saved) {
+            for (const key of ['title','headingMode','displayTitle','conditions','calendar','clearCalendar','eventPreview','dateTrigger','clearPending','realmId']) delete saved[key];
+            if (Object.keys(saved).every(key=>['id','categoryId'].includes(key))) delete raw.fragments[restoreFragment];
+          }
+        }
+        for (const row of fragments) {
+          const parent=row.categoryId===category?.id ? category : live.categories[row.categoryId];
+          if ((parent?.layer || live.categories[row.categoryId]?.layer)!==layer) throw Error('所属词条已经变更，请重新打开');
+          const saved={...raw.fragments[row.id],...row};
+          const source=live.fragments[row.id];
+          if (!source || row.regionId && row.regionId!==source.regionId || row.conditions || row.calendar || row.clearCalendar) {
+            rememberEnvironmentRealm(raw,engine.data,saved,source,live.categories[row.categoryId] || category);
+          }
+          raw.fragments[row.id]=saved;
+          if(row.clearCalendar) delete raw.fragments[row.id].calendar;
+          else if(row.calendar) delete raw.fragments[row.id].clearCalendar;
+          if(row.clearPending) delete raw.fragments[row.id].pendingCondition;
+        }
+        const next=initialEngine.withUserData(runtimeState(draft));
+        writeMaterialBodies(next,draft,new Map(bodies));
+      });
+      await prepareUserData?.(store.read());
+      refreshCaches(true);
     },
     async readSpatialSubject(id) {
       refreshCaches();
@@ -1647,7 +1688,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         refreshCaches();
         const {bodies,...row}=stageSpatialSubject(draft,engine.data,input,original);
         const updated=initialEngine.withUserData(runtimeState(draft));
-        writeSpatialBodies(updated,draft,bodies);
+        writeMaterialBodies(updated,draft,bodies);
         saved=row;
       });
       await prepareUserData?.(store.read());

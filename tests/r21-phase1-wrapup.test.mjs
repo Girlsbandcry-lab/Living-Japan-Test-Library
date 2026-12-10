@@ -284,7 +284,7 @@ test('TAIL-R20-01～04 四条收口行为逐项验证（含窄屏空正文分类
 
   const makeRow = desktop => runInNewContext(matSource.slice(begin, end) + '\nrowHTML', {
     ui: { engine: { data: {}, editableVariantsForPackage: id => [{ slotKey: id, body: id === 'pkg-leaf1' ? '片段正文' : '' }] } },
-    model, state: { multi: false, selected: [] }, renderDrillButton, desktop, esc: String,
+    model, state: { multi: false, selected: [] }, renderDrillButton, desktop, readingOnly:true, esc: String,
     textState: () => ({ effective: true, bodyOn: true, branchOn: true, reasons: [] }),
     mode: () => 'normal', nodeRegionBadge: () => '', pauseLabel: () => '', rowStateClasses: () => [],
     switchHTML: (_n, on, scope) => `<button aria-pressed="${on}" data-material-scope="${scope}"></button>`,

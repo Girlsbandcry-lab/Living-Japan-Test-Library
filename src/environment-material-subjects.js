@@ -2,6 +2,7 @@ import { materialFragmentHasContent } from './material-library.js';
 
 // LJ-QUEUE32-SUBJECTS: keep one address per article while grouping the original, editable prose records.
 export function environmentSubjectName(category, fragment) {
+  if (fragment.subjectName) return fragment.subjectName;
   if (category.layer === 'TN') return category.name;
   if (fragment.standingBody) return fragment.title.trim() || category.name;
   if (fragment.title === category.name || fragment.title.startsWith(category.name + '·')) return category.name;
@@ -24,11 +25,12 @@ function sliceTitle(fragment, name) {
 }
 
 function isStanding(fragment) {
+  if (fragment.environmentRole) return fragment.environmentRole === 'base';
   return !fragment.pendingCondition && !fragment.calendar && !fragment.scopeNote &&
     !Object.values(fragment.conditions || {}).some(value => Array.isArray(value) ? value.length > 0 : value != null && value !== '' && value !== false);
 }
 
-export function buildEnvironmentSubjects(data) {
+export function buildEnvironmentSubjects(data,{includeDrafts = false} = {}) {
   const library = data.materialLibrary;
   if (!library) return [];
   const packages = new Map((data.packages || []).filter(pkg => pkg.materialFragmentId).map(pkg => [pkg.materialFragmentId, pkg]));
@@ -36,7 +38,7 @@ export function buildEnvironmentSubjects(data) {
   for (const fragment of Object.values(library.fragments)) {
     const category = library.categories[fragment.categoryId];
     if (!category || (category.layer !== 'TN' && category.layer !== 'EV')) continue;
-    if (!materialFragmentHasContent(fragment, packages.get(fragment.id), data)) continue;
+    if (!(includeDrafts && fragment.environmentRole) && !materialFragmentHasContent(fragment, packages.get(fragment.id), data)) continue;
     const {layer, id: categoryId} = category;
     const regionId = fragment.regionId;
     const name = environmentSubjectName(category, fragment);

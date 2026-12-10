@@ -1,4 +1,5 @@
 import {boolean, label, list, record} from './file-format.js';
+import {inferClimateRegion} from './material-climate-region.js';
 import {readPackAttributes} from './work-pack-attributes.js';
 import {completePlaceNames} from './place-surface-names.js';
 
@@ -91,7 +92,7 @@ function containsRealmOverride(table) {
 }
 export function hasWorldCalendar(data = {}) {
   const shared = data.sharedMaterials?.calendarByRealm, local = data.materialLibrary?.calendarByRealm;
-  return Boolean(data.worldCalendarContext?.configured || data.worldCalendar ||
+  return Boolean(data.worldCalendarContext?.configured || data.worldCalendar || data.materialLibrary?.boardRealmOverride ||
     shared && Object.keys(shared).length || local && Object.keys(local).length ||
     [data.materialLibrary?.regions,data.materialLibrary?.places,data.materialLibrary?.categories,data.materialLibrary?.fragments,
       data.canonicalPlaceContexts?.rows,data.canonicalPlaceContexts?.adminNodes,
@@ -113,13 +114,37 @@ function placeLineage(data, focus) {
     for (const parent of full.adminNodes?.length ? full.adminNodes : full.adminPath || []) {
       if (idOf(parent)!==id) visit(parent);
     }
-    if (full.climateRegionId && full.climateRegionId!==id) visit(regions[full.climateRegionId]);
+    if (!regions[id] && containsRealmOverride(regions)) {
+      const personal = data.materialLibrary?.places?.[id];
+      const regionId = personal && Object.hasOwn(personal,'climateRegionId') ? personal.climateRegionId : inferClimateRegion(full,data.materialLibrary,data);
+      if (regionId && regionId !== id) visit(regions[regionId]);
+    } else if (full.climateRegionId && full.climateRegionId !== id) visit(regions[full.climateRegionId]);
     const parentId = full.parentId ?? full.related?.find(e=>e.kind==='within')?.id ?? idOf(full.parents?.[0]) ?? full.adminNodeId;
     if (parentId) visit(parentId);
-    lineage.push({...full,...(regions[id]?.realmOverride && !full.realmOverride && {realmOverride:regions[id].realmOverride})});
+    lineage.push({...full,...(regions[id]?.realmOverride && {realmOverride:regions[id].realmOverride})});
   }
   visit(focus);
   return lineage;
+}
+
+export function registeredWorldCalendars(data = {}) {
+  const rules = new Map();
+  function add(spec, realmId=spec?.realmId) {
+    if (realmId && spec?.months?.length) rules.set(realmId,spec);
+  }
+  const ctx = data.worldCalendarContext || {};
+  for (const [id,spec] of Object.entries(data.sharedMaterials?.calendarByRealm || {})) add(spec,id);
+  for (const [id,spec] of Object.entries(data.materialLibrary?.calendarByRealm || {})) add(spec,id);
+  for (const work of Object.values(ctx.works || {})) add(work.calendarSpec,work.realmId);
+  add(ctx.board?.calendarSpec,ctx.board?.realmId);
+  add(data.worldCalendar);
+  const personal=data.materialLibrary?.boardRealmOverride;
+  add(personal?.worldCalendar,personal?.realmId || personal?.worldCalendar?.realmId);
+  for (const row of Object.values(data.materialLibrary?.regions || {})) {
+    const rule=row.realmOverride;
+    add(rule?.worldCalendar,rule?.realmId || rule?.worldCalendar?.realmId);
+  }
+  return rules;
 }
 
 export function resolveWorldCalendar(data = {}, focus) {
@@ -137,7 +162,12 @@ export function resolveWorldCalendar(data = {}, focus) {
   let realmId = calendarSpec?.realmId || base?.realmId || (calendarBase==='free' ? data.boardId || 'free' : 'gregorian');
   let daylightProfile = calendarSpec?.daylightProfile || 'normal', timeStasis = false, isolateParentUniversal = false;
   const isolationRegionIds = [];
-  for (const row of lineage) {
+  // LJ-QUEUE34-REALM: the board's personal setting applies to its default realm, then districts refine it.
+  const boardRule = data.materialLibrary?.boardRealmOverride;
+  const baseId = data.worldCalendarContext?.mapId || data.boardId || 'japan';
+  const scopes = boardRule && (!namedWork || namedWork.realmId===ctx?.board?.realmId)
+    ? [{id:'@board:'+baseId,realmOverride:boardRule},...lineage] : lineage;
+  for (const row of scopes) {
     const rule = row.realmOverride;
     if (rule) {
       if (rule.worldCalendar==='gregorian' || rule.realmId==='gregorian' && !rule.worldCalendar) {
@@ -146,6 +176,13 @@ export function resolveWorldCalendar(data = {}, focus) {
         calendarSpec = calendarSpecFor(rule.worldCalendar,calendarSpec); calendarBase = 'free';
         realmId = rule.worldCalendar.realmId || (rule.worldCalendar.months ? realmId+'/region/'+idOf(row) : realmId);
         daylightProfile = calendarSpec.daylightProfile || daylightProfile;
+      } else if (rule.realmId && rule.realmId !== realmId) {
+        const bound = registeredWorldCalendars(data).get(rule.realmId);
+        if (bound) {
+          calendarSpec = calendarSpecFor(bound);
+          calendarBase = 'free';
+          daylightProfile = calendarSpec.daylightProfile;
+        }
       }
       realmId = rule.realmId ?? realmId;
       daylightProfile = rule.daylightProfile ?? daylightProfile;

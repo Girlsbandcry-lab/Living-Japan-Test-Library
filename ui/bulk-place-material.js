@@ -5,8 +5,7 @@ import { placeEditPermissions } from '../src/place-edits.js';
 import { capturePersonalPlace } from '../src/personal-place-data.js';
 import { isPlaceEntityId } from '../src/place-numbers.js';
 import { categoryPath } from '../src/material-library.js';
-import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
-import { buildPlaceMaterialIndex, materialPickerPage, summarizeCategoryContent, materialContentLabels, materialPickerHome, foldedRegionalRows, regionalPickerNote } from './place-materials.js';
+import { materialPickerLayerLabel, buildPlaceMaterialIndex, materialPickerPage, summarizeCategoryContent, materialContentLabels, materialPickerHome, foldedRegionalRows, regionalPickerNote } from './place-materials.js';
 import {loadMaterialPreview,renderMaterialPreview,previewClimateRegion} from './material-preview.js';
 import { interfaceMode } from './interface-mode.js';
 
@@ -92,7 +91,7 @@ export function openBulkMaterialPicker(ui, places, {savedState,onEdit,onReturn}=
       const page = materialPickerPage(model,state,40,regional);
       state.page = page.page;
       const parent = model.byId.get(state.parentId);
-      const location = parent?.pathText || MATERIAL_LAYER_LABELS[state.layer];
+      const location = parent?.pathText || materialPickerLayerLabel(state.layer);
       const drillSlotKind = drillSlotKindForCounts(page.rows.map(row => row?.children?.length || 0));
       const rowsHTML = page.rows.map(row => {
         const checked = state.pending.includes(row.id), id = esc(row.id);

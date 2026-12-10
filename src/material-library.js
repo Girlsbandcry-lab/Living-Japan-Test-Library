@@ -1,5 +1,7 @@
 import {createAdultMaterialAccess} from './material-adult-access.js';
-import {materialRegionCalendar,hasWorldCalendar,realmMaterialVisible,resolveWorldCalendar} from './world-calendar.js';
+import {inferClimateRegion} from './material-climate-region.js';
+export {inferClimateRegion} from './material-climate-region.js';
+import {calendarSpecFor,hasWorldCalendar,realmMaterialVisible,resolveWorldCalendar} from './world-calendar.js';
 import {isEnvironmentLayer,projectStandingBodies} from './environment-standing-body.js';
 import { completePlaceNames, normalizeSurfacePlaceEntity, storedPlaceNames, surfaceActivationNames, usesSurfaceNames } from './place-surface-names.js';
 import { GENERIC_IN_FALLBACK_LIMIT, GENERIC_EX_FALLBACK_LIMIT } from './generic-venue-intents.js';
@@ -55,7 +57,7 @@ export function materialPromptHeading(fragment = {}, category = {}, categories) 
     (category.layer === 'TN' ? 'none' : category.layer === 'EV' ? 'formal' : 'category');
   const title = mode === 'none' ? '' : mode === 'category'
     ? cleanMaterialDisplayTitle(category.displayTitle) || (categories && spatialPlaceTypeIndex(categories).byId.get(category.id)?.effectiveExpansionTag) || cleanMaterialDisplayTitle(category.name)
-    : (fragment.displayTitle || cleanMaterialDisplayTitle(fragment.title, category.name)).trim();
+    : (fragment.displayTitle || cleanMaterialDisplayTitle(fragment.subjectName || fragment.title, category.name)).trim();
   return { mode, title };
 }
 
@@ -64,6 +66,8 @@ export function normalizeMaterialLibrary(raw = {}, legacyContainer) {
   if (Number(raw.schemaVersion || 1) !== 1) throw new Error('词条登记版本暂不支持');
   let hasRetiredCategory = false;
   const result = { schemaVersion: 1 };
+  if (raw.calendarByRealm) result.calendarByRealm = clone(raw.calendarByRealm);
+  if (raw.boardRealmOverride) result.boardRealmOverride = clone(raw.boardRealmOverride);
   for (const key of maps) {
     if (raw[key] !== undefined && !object(raw[key])) throw new Error('词条登记的' + key + '格式无效');
     result[key] = clone(raw[key] || {});
@@ -112,40 +116,45 @@ export function materialCategoryControls(library, category, regionId, path = cat
     ...regional.flatMap(region=>path.map(row=>materialGroupId(row.id,region.id)))];
 }
 
-const prefectures = '北海道 青森 岩手 宫城 秋田 山形 福岛 茨城 栃木 群马 埼玉 千叶 东京 神奈川 新潟 富山 石川 福井 山梨 长野 岐阜 静冈 爱知 三重 滋贺 京都 大阪 兵库 奈良 和歌山 鸟取 岛根 冈山 广岛 山口 德岛 香川 爱媛 高知 福冈 佐贺 长崎 熊本 大分 宫崎 鹿儿岛 冲绳'.split(' ');
-const prefecturesJa = '北海道 青森 岩手 宮城 秋田 山形 福島 茨城 栃木 群馬 埼玉 千葉 東京 神奈川 新潟 富山 石川 福井 山梨 長野 岐阜 静岡 愛知 三重 滋賀 京都 大阪 兵庫 奈良 和歌山 鳥取 島根 岡山 広島 山口 徳島 香川 愛媛 高知 福岡 佐賀 長崎 熊本 大分 宮崎 鹿児島 沖縄'.split(' ');
 export function defaultMaterialRegion(library) { return library.isolatedBoard ? MATERIAL_ANY_REGION_ID : 'jp'; }
-export function inferClimateRegion(entity = {}, library, data = null) {
-  if (!entity || typeof entity !== 'object') return null;
-  if (entity.climateRegionId) return entity.climateRegionId;
-  if (library?.isolatedBoard) return null;
-  const paths = entity.adminPath || [];
-  const adminLookup = id => data?.canonicalPlaceContexts?.adminNodes?.[id] || (Array.isArray(data?.adminNodes) ? data.adminNodes.find(n => n?.id === id) : data?.adminNodes?.[id]);
-  const nodeRegionCode = [entity.adminNodeId, ...paths].filter(Boolean).map(id => adminLookup(typeof id === 'string' ? id : id?.id)?.regionCode).find(x => /^\d{2}$/.test(String(x || '')));
-  const codeValue = entity.prefectureCode || (/^\d{2}$/.test(entity.regionCode || '') ? entity.regionCode : '') || nodeRegionCode || paths.map(id => String(id).match(/(?:^|:)jp:(\d{2})(?:$|:)/)?.[1] || String(id).match(/^admin:(\d{2})(?:\d{3})?$/)?.[1]).find(Boolean);
-  let code = codeValue ? String(codeValue).padStart(2, '0') : null;
-  const ancestry = JSON.stringify([entity.prefecture, entity.adminNodes, entity.adminPath, entity.regionId]);
-  if (!code) {
-    const english = { tokyo: '13', saitama: '11', chiba: '12', kanagawa: '14' };
-    code = Object.entries(english).find(([name]) => ancestry.includes(name))?.[1];
-  }
-  if (!code) {
-    const index = prefectures.findIndex((name, i) => ancestry.includes(name) || ancestry.includes(prefecturesJa[i]));
-    if (index >= 0) code = String(index + 1).padStart(2, '0');
-  }
-  if (!code) return null;
-  return [...MATERIAL_REGIONS].reverse().find(region => (region.prefectureCodes || []).map(String).map(x => x.padStart(2, '0')).includes(code))?.id || null;
-}
 
 import { evaluateConditionWindow,validateConditions } from './material-conditions.js';
 
 
 export function materialCalendarFor(data, fragment = {}, category = {}) {
   const realm = fragment.realmId || category.realmId;
-  const declared = realm && (data.sharedMaterials?.calendarByRealm?.[realm] || data.materialLibrary?.calendarByRealm?.[realm]);
-  if (declared) return materialRegionCalendar(declared,data.materialLibrary?.regions,fragment.regionId);
+  const declared = realm && (data.materialLibrary?.calendarByRealm?.[realm] || data.sharedMaterials?.calendarByRealm?.[realm]);
+  if (declared) return calendarSpecFor(declared);
   if (fragment.builtin || fragment.officialJapanEvent || realm==='gregorian' || !hasWorldCalendar(data)) return null;
   return resolveWorldCalendar(data,fragment.regionId).calendarSpec;
+}
+
+export function environmentEditRealm(data, fragment = {}, category = {}) {
+  const local = resolveWorldCalendar(data,fragment.regionId);
+  const library = data.materialLibrary;
+  const path = library?.regions?.[fragment.regionId] ? regionPath(library,fragment.regionId) : [];
+  const specified = [library?.boardRealmOverride,...path.map(row=>row.realmOverride)].some(rule=>rule?.realmId || rule?.worldCalendar);
+  if (specified || !(fragment.realmId || category.realmId || fragment.officialJapanEvent || fragment.builtin)) return local;
+  const calendarSpec = materialCalendarFor(data,fragment,category);
+  return {realmId:fragment.realmId || category.realmId || calendarSpec?.realmId || 'gregorian',calendarSpec};
+}
+
+// Keep one authored month table per realm so a change to the active region can put its entries to sleep.
+export function rememberEnvironmentRealm(raw,data,row,source,category) {
+  const {realmId,calendarSpec} = environmentEditRealm(data,{...source,...row},category);
+  const conditions = row.conditions || source?.conditions || {};
+  const authoredConditions = row.calendar || source?.calendar || Object.values(conditions).some(value=>Array.isArray(value) ? value.length>0 : Boolean(value));
+  if (!calendarSpec && !source?.realmId && !category?.realmId && !authoredConditions) return;
+  row.realmId=realmId;
+  if (calendarSpec) (raw.calendarByRealm ||= {})[realmId]=clone(calendarSpec);
+}
+
+export function retainPersonalMaterialCalendars(raw,data) {
+  for (const row of Object.values(raw.fragments || {})) {
+    const source=data.materialLibrary.fragments[row.id], category=data.materialLibrary.categories[source?.categoryId];
+    if (!source || !isEnvironmentLayer(category?.layer) || row.realmId || !row.conditions && !row.calendar) continue;
+    rememberEnvironmentRealm(raw,data,row,source,category);
+  }
 }
 
 function overlayEnvironmentCategory(category, saved) {
@@ -157,9 +166,15 @@ function overlayEnvironmentCategory(category, saved) {
 export function boardMaterialRegistrations(data, personal) {
   if (data.sharedMaterials) {
     const combined = normalizeMaterialLibrary(data.sharedMaterials), overrides = normalizeMaterialLibrary(personal);
+    if (overrides.calendarByRealm) combined.calendarByRealm = {...combined.calendarByRealm,...overrides.calendarByRealm};
+    if (overrides.boardRealmOverride) combined.boardRealmOverride = overrides.boardRealmOverride;
     const unavailable = new Set();
     for (const key of maps) for (const [id, row] of Object.entries(overrides[key])) {
       const source = combined[key][id];
+      if (key === 'regions' && source) {
+        combined.regions[id] = {...source,...row};
+        continue;
+      }
       if (key === 'categories' && row.spatialSourceOnly && !source) { unavailable.add(id); continue; }
       if (!isSharedMaterialId(id) && !row.sharedBodyRef) {
         const sharesSubject = key === 'categories' && source?.canonicalId === id ||
@@ -186,7 +201,7 @@ export function boardMaterialRegistrations(data, personal) {
         if (['IN','EX'].includes(combined.categories[source.categoryId]?.layer)) {
           for (const field of ['title','regionId','conditions']) if (Object.hasOwn(row,field)) source[field]=row[field];
         } else {
-          for (const field of ['title','regionId','conditions']) if (Object.hasOwn(row,field)) source[field]=row[field];
+          for (const field of ['title','regionId','conditions','subjectName','environmentRole','dateTrigger','realmId']) if (Object.hasOwn(row,field)) source[field]=row[field];
         }
         if (row.calendar) source.calendar = row.calendar;
         else if (row.clearCalendar) delete source.calendar;
@@ -212,13 +227,18 @@ export function boardMaterialRegistrations(data, personal) {
   if (!data.isolatedBoardRuntime) return personal;
   const seed = normalizeMaterialLibrary(data.boardMaterials);
   const saved = normalizeMaterialLibrary(personal);
+  if (saved.calendarByRealm) seed.calendarByRealm = {...seed.calendarByRealm,...saved.calendarByRealm};
+  if (saved.boardRealmOverride) seed.boardRealmOverride = saved.boardRealmOverride;
   for (const key of maps) for (const [id,row] of Object.entries(saved[key])) {
     const existing = seed[key][id];
     const layer = key==='categories' ? existing?.layer : key==='fragments' ? seed.categories[existing?.categoryId]?.layer : null;
-    if (key === 'categories' && isEnvironmentLayer(layer)) seed[key][id] = overlayEnvironmentCategory(existing,row);
+    if (key === 'regions' && existing) seed.regions[id] = {...existing,...row};
+    else if (key === 'categories' && isEnvironmentLayer(layer)) seed[key][id] = overlayEnvironmentCategory(existing,row);
     else seed[key][id] = layer ? {...existing,...row} : row;
   }
-  for (const [id,region] of Object.entries(data.boardFolderRegions || {})) seed.regions[id] = {...seed.regions[id],...region};
+  for (const [id,region] of Object.entries(data.boardFolderRegions || {})) {
+    seed.regions[id] = {...seed.regions[id],...region,...(saved.regions[id]?.realmOverride && {realmOverride:saved.regions[id].realmOverride})};
+  }
   for (const place of Object.values(seed.places)) {
     const current = data.canonicalPlaceContexts?.rows?.[place.id];
     if (current && data.boardFolderRegions) place.climateRegionId = current.climateRegionId;
@@ -339,12 +359,12 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
         const next = {
           ...base,
           title: u.title || base.title,
-          ...Object.fromEntries(['headingMode', 'displayTitle', 'adultOnly','typeId','eventPreview'].filter(k => Object.hasOwn(u, k)).map(k => [k, u[k]])),
+          ...Object.fromEntries(['headingMode', 'displayTitle', 'adultOnly','typeId','eventPreview','subjectName','environmentRole','dateTrigger','realmId'].filter(k => Object.hasOwn(u, k)).map(k => [k, u[k]])),
           regionId: u.regionId || base.regionId,
-          conditions: u.conditions || {},
+          conditions: u.conditions ?? base.conditions ?? {},
         };
         if (u.calendar) next.calendar = clone(u.calendar);
-        else if (u.clearCalendar || !u.calendar) delete next.calendar;
+        else if (u.clearCalendar) delete next.calendar;
         if (u.clearPending) delete next.pendingCondition;
         mergedFragments[fid] = next;
       } else {
@@ -376,8 +396,12 @@ export function addMaterialLibraryToData(data, raw = {}, container = {}) {
     }
   }
   data.materialTextRecords=projectStandingBodies(library,container[data.textOverrideKey],defaultMaterialRegion(library),environmentRedirects);
+  // A personal rule for a withdrawn region waits in storage until the region returns.
+  for (const [id,row] of Object.entries(library.regions)) {
+    if (!row.name && row.realmOverride && Object.keys(row).every(key=>key==='id' || key==='realmOverride')) delete library.regions[id];
+  }
   data.materialLibrary = library;
-  if (data.sharedMaterials?.calendarByRealm) library.calendarByRealm = data.sharedMaterials.calendarByRealm;
+  if (data.sharedMaterials?.calendarByRealm) library.calendarByRealm = {...data.sharedMaterials.calendarByRealm,...user.calendarByRealm};
   for (const category of Object.values(library.categories)) {
     if (!category.name?.trim() || !['TN', 'EX', 'IN', 'EV'].includes(category.layer)) throw new Error('分类缺少名称或所属资料');
     if (categoryPath(library, category.id).some(c => c.layer !== category.layer)) throw new Error('下级分类必须与上级属于同一词条通道');

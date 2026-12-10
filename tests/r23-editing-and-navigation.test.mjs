@@ -17,26 +17,26 @@ test('天气与节庆编辑表单继续保留提示词标题、节庆场馆和�
     const cat={id:'cat',layer,name:'活动'}, f={id:'sample',categoryId:'cat',title:'管理名',regionId:'@any',conditions:{}};
     let saved;
     const library={regions:{},categories:{cat},fragments:{sample:f}};
-    const ui={engine:{data:{materialLibrary:library}},bridge:{store:{read:()=>({materialLibrary:library})},session:{runtime:{saveMaterialLibrary:async value=>{saved=value;}}}},
+    const ui={engine:{data:{materialLibrary:library},editableVariantsForPackage:()=>[{body:'',slotKey:'P/sample'}]},bridge:{store:{read:()=>({materialLibrary:library})},session:{runtime:{saveEnvironmentEdit:async value=>{saved=value;}}}},
       async refresh(){}, notify(message,level){if(level==='error')throw Error(message);},
       async ask({fields}) {
         const byId=Object.fromEntries(fields.map(field=>[field.id,field]));
         assert.equal(byId.headingMode.value,heading);
-        assert.equal(byId.activationKeywords.advanced,layer!=='EV');
+        assert.ok(byId.body.multiline);
         assert.equal(Boolean(byId.schedule),layer==='EV');
-        assert.equal(Boolean(byId.solarFrom),layer==='TN');
-        assert.equal(byId.regionId.advanced,layer!=='TN');
+        assert.ok(byId.solarFrom);
+        assert.equal(byId.regionId,undefined);
         const values=Object.fromEntries(fields.map(field=>[field.id,field.value??'']));
-        return {id:'save',values:{...values,title:'新管理名',headingMode:'formal',displayTitle:'展示名',activationKeywords:'夏祭\n祭典',
+        return {id:'save',values:{...values,sliceTitle:'新管理名',headingMode:'formal',displayTitle:'展示名',
           ...(layer==='EV'?{placeNames:'新会场',leadDays:'4',schedule:'5月第3个星期六 至 5月第3个星期日'}:{})}};
       }};
     await createMaterialEditor(ui).editFragment('sample');
-    assert.equal(saved.fragments.sample.title,'新管理名'); assert.equal(saved.fragments.sample.displayTitle,'展示名');
-    assert.deepEqual(saved.categories.cat.activationKeywords,['夏祭','祭典']);
+    const row=saved.fragments.find(fragment=>fragment.id==='sample');
+    assert.equal(row.title,'新管理名'); assert.equal(row.displayTitle,'展示名');
     if(layer==='EV') {
-      assert.deepEqual(saved.fragments.sample.eventPreview.placeNames,['新会场']);
-      assert.deepEqual(saved.fragments.sample.calendar.start,{month:5,weekday:6,ordinal:3});
-      assert.equal(saved.fragments.sample.calendar.leadDays,4);
+      assert.deepEqual(row.eventPreview.placeNames,['新会场']);
+      assert.deepEqual(row.calendar.start,{month:5,weekday:6,ordinal:3});
+      assert.equal(row.calendar.leadDays,4);
     }
   }
   assert.throws(()=>materialSchedule({schedule:'2月30日',leadDays:'1'}),/会期/);

@@ -323,7 +323,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       for (const c of v.categories) {
         const id = idFor(c.id);
         const wakeModes = c.regionWakeModes && Object.fromEntries(Object.entries(c.regionWakeModes).map(([region, mode])=>[regionFor(region),mode]));
-        library.categories[id] = { ...(realmId && {realmId}), ...c, ...(wakeModes && {regionWakeModes:wakeModes}), ...origin, id, canOwnBody:isSpatialSubject(v,c.id), parentId:c.parentId ? idFor(c.parentId) : null };
+        library.categories[id] = { ...(realmId && {realmId}), ...c, ...(c.authorRegionId && {authorRegionId:regionFor(c.authorRegionId)}), ...(wakeModes && {regionWakeModes:wakeModes}), ...origin, id, canOwnBody:isSpatialSubject(v,c.id), parentId:c.parentId ? idFor(c.parentId) : null };
       }
       for (const f of v.fragments) {
         const id = fragmentKey(work,v,f);

@@ -89,7 +89,9 @@ export function ask({ title, message, choices, fields = [], sections = [], tabs 
       return `<label class="lj-dialog-field-label"><span>${esc(field.label)}</span>${control}</label>`;
     };
 
-    const wrapField = field => `<div class="lj-condition-field${field.half ? ' half' : ''}" data-condition-field="${esc(field.id)}"${field.tab ? ` data-field-tab="${esc(field.tab)}"` : ''}>${fieldHTML(field)}</div>`;
+    const fieldActions = field => (field.actions || []).map(action =>
+      `<button type="button" class="lj-button" data-choice="${esc(action.id)}">${esc(action.label)}</button>`).join('');
+    const wrapField = field => `<div class="lj-condition-field${field.half ? ' half' : ''}" data-condition-field="${esc(field.id)}"${field.tab ? ` data-field-tab="${esc(field.tab)}"` : ''}>${fieldHTML(field)}${field.actions?.length ? '<div class="lj-environment-actions">'+fieldActions(field)+'</div>' : ''}</div>`;
 
     const fieldsHTML = (layout === 'conditions' || tabs.length)
       ? `<div class="${layout === 'conditions' ? 'lj-condition-grid' : 'lj-dialog-field-stack'}">${fields.filter(field => !field.advanced).map(wrapField).join('') + (fields.some(field => field.advanced) ? '<details class="lj-condition-advanced"><summary>展开高级触发项</summary><div class="lj-condition-grid">' + fields.filter(field => field.advanced).map(wrapField).join('') + '</div></details>' : '')}</div>`

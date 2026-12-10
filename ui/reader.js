@@ -695,7 +695,7 @@ export function createReader(ui) {
     const identityMarkup = !active.infoOpen ? '' : fragment
       ? `<dl class="lj-reader-kv">` +
         kvRow('所属词条', `<b>${esc(categoryName)}</b>`) +
-        kvRow('适用条件', esc(fragmentConditionText(engine().data.materialLibrary, fragment))) +
+        kvRow('适用条件', esc(fragmentConditionText(engine().data.materialLibrary, fragment,{data:engine().data}))) +
         kvRow('独立有效词', keywords.length ? esc(keywords.slice(0, 8).join('、')) + (keywords.length > 8 ? ` 等 ${keywords.length} 个` : '') : '<span class="is-muted">未设置（随挂接生效）</span>') +
         kvRow('显式挂接', `<b>${boundCount} 处点位</b>`) +
         (fragment.familyId && !fragment.ownBody ? kvRow('版本关系', '沿用已有版本关系') : '') +
@@ -780,7 +780,7 @@ export function createReader(ui) {
       ? `<section class="lj-reader-paper-tag" aria-label="一句话介绍与标签"><div class="lj-paper-tag-head"><span class="lj-cat-tag">${esc(entity.displayType || entity.type || '点位')}</span>${record ? '<span class="lj-row-badge is-draft" title="含本地修改">改</span>' : ''}${timedEntries.slice(0, 2).map(item => `<span class="lj-paper-time-pill">⏱ ${esc(item.conditions.startTime + '–' + item.conditions.endTime)}</span>`).join('')}</div>${introVal ? `<p>${esc(introVal)}</p>` : ''}</section>`
       : '';
     const conditionStrip = fragment
-      ? `<div class="lj-reader-cond-strip"><span>${esc(fragmentConditionText(engine().data.materialLibrary, fragment, { compact: false }))}</span><span class="lj-reader-char-pill" data-reader-count>${charCount} 字符</span></div>`
+      ? `<div class="lj-reader-cond-strip"><span>${esc(fragmentConditionText(engine().data.materialLibrary, fragment, { compact: false,data:engine().data }))}</span><span class="lj-reader-char-pill" data-reader-count>${charCount} 字符</span></div>`
       : `<div class="lj-reader-cond-strip"><span>${esc(!hasPlaceIdentity ? '' : readerPaperTag ? (record ? '使用本地修改稿' : charCount ? '长文舞台详情' : '尚无常驻长文') : introVal ? `简介：${introVal}` : record ? '当前展示修改稿' : v?.body ? (simple ? '' : '当前展示内置正文') : '尚无独立正文')}</span><span class="lj-reader-char-pill" data-reader-count>${charCount} 字符</span></div>`;
     const prevChildName = parentHistory.at(-1)?.entity?.name || parentHistory.at(-1)?.entity?.label || '';
     const backLabel = parentHistory.length ? `‹ 返回${prevChildName ? ' ' + prevChildName : ''}` : '‹ 返回';

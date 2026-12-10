@@ -10,6 +10,7 @@ import { normalizeSearchText, tokenizeSearchQuery, prepareSearchFields, matchesP
 import { unassignedPlaceLabel } from './place-heading.js';
 import { fragmentConditionText } from './material-editor.js';
 import { materialReceiptDialog } from './material-receipts.js';
+import {openRealmCalendarEditor} from './realm-calendar-editor.js';
 import { renderDrillButton, drillSlotKindForCounts } from './drill-button.js';
 import { interfaceMode } from './interface-mode.js';
 
@@ -44,7 +45,7 @@ export function buildMaterialsModel(engine, { readingOnly = false, showEmptySpat
   const roots = materialTabGroups.flat().filter(layer => data.layerOrder.includes(layer)).map(layer => register({ id: 'layer:' + layer, name: layer === 'TN' ? '天气与环境' : MATERIAL_LAYER_LABELS[layer], layer, kind: 'layer', type: '词条通道', parentId: null, children: [], control: { kind: 'group', id: materialLayerGroupId(layer) }, terms: [layerNames[layer], MATERIAL_LAYER_LABELS[layer]] }));
   if (library) {
     const spatial = spatialPlaceTypeIndex(library.categories);
-    addEnvironmentTree(data,nodes,packageNodes);
+    addEnvironmentTree(data,nodes,packageNodes,readingOnly);
     for (const category of Object.values(library.categories).filter(category => isSpatialLayer(category.layer))) {
       const spatialKind = spatial.byId.get(category.id)?.spatialKind || 'material_tag';
       register({ id:materialCategoryNodeId(category.id), name:category.name, layer:category.layer, categoryId:category.id, regionId:'', kind:'material-category', spatialKind, type:'分类词条', parentId:category.parentId ? materialCategoryNodeId(category.parentId) : 'layer:'+category.layer, children:[], control:{kind:'group',id:materialGroupId(category.id)}, terms:nameFields(category) });
@@ -568,7 +569,7 @@ export function mountMaterials(ui) {
     const fragment = node.fragmentId && library?.fragments[node.fragmentId];
     const subjectFragments = node.environmentSubject ? node.sliceIds.map(id=>library.fragments[model.nodes.get(id).fragmentId]) : [];
     const conditions = subjectFragments.length && node.layer === 'EV' ? subjectFragments : fragment ? [fragment] : [];
-    const condition = [...new Set(conditions.map(entry=>fragmentConditionText(library,entry,{compact:true,listSummary:node.layer==='EV'})).filter(Boolean))].join(' ／ ');
+    const condition = [...new Set(conditions.map(entry=>fragmentConditionText(library,entry,{compact:true,listSummary:node.layer==='EV',data:ui.engine.data})).filter(Boolean))].join(' ／ ');
     const details = [node.spatialKind ? '' : node.type, ancestry].filter(Boolean).join(' · ');
     const branchCount = countHtml(node,branchCounts(node,settings,saved,records));
     const spatialCategory = Boolean(node.spatialKind);
@@ -608,7 +609,12 @@ export function mountMaterials(ui) {
     const switches = switchItems ? `<div class="lj-material-switch-stack">${switchItems}</div>` : '';
     const drillPill = renderDrillButton(node.children.length, `data-material-enter="${esc(node.id)}"`)
       || (drillSlotKind ? `<span class="lj-drill-slot-spacer${drillSlotKind === 'wide' ? ' is-wide' : ''}" aria-hidden="true"></span>` : '');
-    const edit = spatialCategory && !readingOnly && !multi ? button('编辑','edit-spatial',`data-category-id="${esc(node.categoryId)}" aria-label="编辑${esc(node.name)}"`) : '';
+    let edit='';
+    if (!readingOnly && !multi) {
+      if (spatialCategory) edit=button('编辑','edit-spatial',`data-category-id="${esc(node.categoryId)}" aria-label="编辑${esc(node.name)}"`);
+      else if (node.environmentSubject || node.kind==='material-category' && ['TN','EV'].includes(node.layer))
+        edit=button('编辑','edit-environment',`data-material-id="${esc(node.id)}" aria-label="编辑${esc(node.name)}"`);
+    }
     const actionsHTML = `<div class="lj-material-actions">${wakePicker}${edit}${switches}${drillPill}</div>`;
     const folder = node.kind === 'material-region' || node.kind === 'material-category' && !node.spatialKind || node.spatialKind === 'folder' ? '<span class="lj-material-folder" aria-hidden="true"></span>' : '';
     const titleInner = `<span class="lj-material-title-line">${folder}<span class="${desktop ? 'pkg10-name' : 'lj-name'}">${esc(node.name)}</span>${regionPill}${prosePill}</span><span class="lj-meta"><span class="lj-meta-text">${esc(details)}</span>${branchCount}${inlinePause}</span>${conditionHTML}`;
@@ -739,9 +745,10 @@ export function mountMaterials(ui) {
     const isUserCat = authorMode && current.kind === 'material-category' && ui.materialEditor?.isUserCategory?.(current.categoryId);
     const isUserReg = authorMode && current.kind === 'material-region' && ui.materialEditor?.isUserRegion?.(current.regionId);
     const currentSpatial = Boolean(current.spatialKind);
-    const editCurrent = authorMode && currentSpatial ? button('编辑', 'edit-spatial', `data-category-id="${esc(current.categoryId)}"`) : '';
+    const editCurrent = authorMode && currentSpatial ? button('编辑', 'edit-spatial', `data-category-id="${esc(current.categoryId)}"`) :
+      authorMode && current.kind==='material-category' ? button('编辑目录夹','edit-environment',`data-material-id="${esc(current.id)}"`) : '';
     const userNodeBtns = isUserCat
-      ? (currentSpatial ? '' : button('改名', 'rename-node')) + button('删除', 'delete-node', 'class="lj-button is-danger"')
+      ? button('删除', 'delete-node', 'class="lj-button is-danger"')
       : isUserReg
         ? button('改名', 'rename-region') + button('删除', 'delete-region', 'class="lj-button is-danger"')
         : '';
@@ -759,6 +766,9 @@ export function mountMaterials(ui) {
         ? `<span data-selected-count>已选 ${selected.length} 项</span>${button('全选', 'all')}${button('清空', 'none', `data-clear-ready="${Boolean(selected.length)}"`)}${button('开启所选', 'bulk-on', `class="lj-button is-accent" ${selected.length && !busy ? '' : 'disabled'}`)}${button('关闭所选', 'bulk-off', selected.length && !busy ? '' : 'disabled')}${button('完成', 'multi')}`
         : `<span>全库 · ${allRows.length} 项匹配</span>${button('批量开关', 'multi', 'class="lj-button is-accent"')}`)
       : `<span>${currentMode === 'modified' ? '全部修改稿' : esc(current.name)} · ${allRows.length} 项</span>${bodyTools}${currentMode === 'normal' ? editCurrent : ''}${userNodeBtns}${canAdd && currentMode === 'normal' ? `<button type="button" class="lj-button lj-material-add" data-material-action="add">＋新增</button>` : ''}`;
+    if (authorMode && currentMode === 'normal' && ['TN','EV'].includes(current.layer)) {
+      toolbar.insertAdjacentHTML('beforeend',button('地区与历法','realm-calendar','aria-haspopup="dialog"'));
+    }
     if (authorMode && currentMode === 'normal' && ui.bridge.sharedMaterials) toolbar.insertAdjacentHTML('beforeend', button('词条收稿', 'receipts'));
     if (!authorMode && isSpatialLayer(current.layer) && currentMode === 'normal') {
       toolbar.insertAdjacentHTML('beforeend', `<label class="lj-material-empty-filter"><input type="checkbox" data-show-empty-spatial ${showEmptySpatial ? 'checked' : ''}>显示空分类</label>`);
@@ -927,9 +937,13 @@ export function mountMaterials(ui) {
       else if (target.dataset.materialEnter) await enter(target.dataset.materialEnter);
       else if (target.dataset.materialAction) {
         const action = target.dataset.materialAction;
+        if (action === 'realm-calendar' && !readingOnly && (!ui.reader || await ui.reader.leave())) {
+          if (await openRealmCalendarEditor(ui,model.nodes.get(state.currentId)?.regionId)) render();
+        }
         if (action === 'receipts') { await receipts(); render(); }
         if (action === 'return-place') await ui.returnToPlace();
         if (action === 'add') await ui.materialEditor.add(model.nodes.get(state.currentId));
+        if (action === 'edit-environment') await ui.materialEditor.editEnvironment(model.nodes.get(target.dataset.materialId));
         if (action === 'edit-spatial') await ui.materialEditor.editSpatialCategory(target.dataset.categoryId);
         if (action === 'rename-node') await ui.materialEditor.renameCategory?.(model.nodes.get(state.currentId)?.categoryId);
         if (action === 'delete-node') { const cur = model.nodes.get(state.currentId); await ui.materialEditor.deleteCategory?.(cur?.categoryId, cur?.regionId); }

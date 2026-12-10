@@ -33,7 +33,7 @@ export function materialPreviewVersions(engine,categoryId,records={},scope='subt
       const region=frag.regionId===MATERIAL_ANY_REGION_ID?'不限地域':lib.regions[frag.regionId]?.name || '地域待指定';
       const title=frag.ownBody?lib.categories[frag.categoryId].name+' · 本篇正文':frag.title;
       rows.push({packageId:pkg.id,slotKey:v.slotKey,title:v.calendarSegmentId?title+' · '+v.label:title,regionId:frag.regionId,region,body,
-        pending:Boolean(pending),conditions:fragmentConditionText(lib,frag)});
+        pending:Boolean(pending),conditions:fragmentConditionText(lib,frag,{data})});
     }
   }
   return rows;

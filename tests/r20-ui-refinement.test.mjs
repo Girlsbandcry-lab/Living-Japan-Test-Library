@@ -30,7 +30,7 @@ test('词条三类行的开关、本人修改与全组段数随同一份正文�
   const ui = {engine:{data:{}, editableVariantsForPackage: id =>
     [{slotKey:id,body:model.nodes.get(id).package.body || ''}]}};
   const row = runInNewContext(source.slice(begin,end) + '\nrowHTML', {
-    ui, model, state, renderDrillButton, desktop:false, esc:String,
+    ui, model, state, renderDrillButton, desktop:false, readingOnly:true, esc:String,
     textState:() => ({effective:true, bodyOn:true, branchOn:true, reasons:[]}),
     mode:() => state.multi ? 'search' : 'normal', nodeRegionBadge:() => '',
     pauseLabel:() => '', rowStateClasses:() => [],
@@ -306,9 +306,10 @@ test('地点添加和批量选择词条共用单折按钮，并把直接词条�
     storm:{id:'storm',name:'雷雨',layer:'TN',parentId:'rain'},
   };
   const fragments = {
-    self:{id:'self',categoryId:'rain',ownBody:true},
-    a:{id:'a',categoryId:'rain'}, b:{id:'b',categoryId:'rain'},
-    c:{id:'c',categoryId:'storm'},
+    a:{id:'a',categoryId:'rain',regionId:'@any',title:'雨·白昼',body:'昼雨'},
+    b:{id:'b',categoryId:'rain',regionId:'@any',title:'雨·深夜',body:'夜雨'},
+    c:{id:'c',categoryId:'storm',regionId:'@any',title:'雷雨',body:'雷雨'},
+    empty:{id:'empty',categoryId:'storm',regionId:'@any',title:'无稿',body:''},
   };
   const draft = {id:'place',values:{name:'美术馆'},bindings:[],snapshot:{permissions:{structure:true}}};
   const ui = {state:{placeEditor:draft},engine:{data:{materialLibrary:{categories,fragments,regions:{}},packages:[{materialFragmentId:'self',hasBody:true}]}},bridge:{store:{read:()=>({})}}};
@@ -316,14 +317,14 @@ test('地点添加和批量选择词条共用单折按钮，并把直接词条�
   const singleAction = (pmAction,extra={})=>single.action({dataset:{pmAction,...extra}});
   const singleHTML = ()=>single.markup(draft,false).content;
   const checkRoot = html => {
-    for (const name of ['天气与四季','街区与户外','场馆与店铺','节庆与活动']) assert.ok(html.includes(name));
+    for (const name of ['天气与环境','节庆与活动','场馆与店铺','街区与户外']) assert.ok(html.includes(name));
     assert.doesNotMatch(html,/下钻|进阶|通稿|下级\s*▾/);
     assert.equal(html.split(drillButtonInnerHTML(null)).length - 1,4);
     assert.doesNotMatch(html,/场所类型与街区风貌/);
   };
   const checkParent = html => {
     assert.ok(html.includes(drillButtonInnerHTML(1)));
-    assert.match(html,/本篇有正文/);
+    assert.doesNotMatch(html,/本篇有正文/);
     assert.match(html,/本分类下有 2 条词条/);
     assert.doesNotMatch(html,/片段×|下级\s*1\s*</);
   };

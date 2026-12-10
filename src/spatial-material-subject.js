@@ -94,11 +94,11 @@ export function stageSpatialSubject(state,data,input,original) {
   return {id,name,layer,parentId,nodeRole,bodies};
 }
 
-export function writeSpatialBodies(engine,state,bodies) {
+export function writeMaterialBodies(engine,state,bodies) {
   const overrides = state.livingJapanTextOverrides;
   for (const [id,body] of bodies) {
     const variant = engine.editableVariantsForPackage(materialPackageId(id))[0];
-    if (!variant) throw Error('找不到空间分类的正文位置');
+    if (!variant) throw Error('找不到该词条的正文位置');
     const hasSourceText = engine.data.materialLibrary.fragments[id]?.sharedBodyRef?.hasText;
     if (body === variant.body && (body || !hasSourceText)) delete overrides.records[variant.slotKey];
     else overrides.records[variant.slotKey] = engine.createOverrideRecord(variant,body);

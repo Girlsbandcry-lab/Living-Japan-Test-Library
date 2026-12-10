@@ -3,8 +3,8 @@ import { categoryPath, materialCategoryNodeId, materialGroupId, materialRegionPa
 
 const group = (id, regionId) => ({kind:'group', id:materialGroupId(id, regionId)});
 
-export function addEnvironmentTree(data, nodes, packageNodes) {
-  const library = data.materialLibrary, subjects = buildEnvironmentSubjects(data);
+export function addEnvironmentTree(data, nodes, packageNodes, readingOnly) {
+  const library = data.materialLibrary, subjects = buildEnvironmentSubjects(data,{includeDrafts:!readingOnly});
   const categories = Object.values(library.categories).filter(row => ['TN','EV'].includes(row.layer));
   const parents = new Set(categories.map(category => category.parentId));
   const packages = new Map(data.packages.filter(pkg => pkg.materialFragmentId).map(pkg => [pkg.materialFragmentId,pkg]));
@@ -20,24 +20,35 @@ export function addEnvironmentTree(data, nodes, packageNodes) {
     layer:category.layer, regionId, parentId, kind:'material-category', type:'分类目录',
     terms:category.searchAliases || [], control:group(category.id,regionId),
   });
+  function regionBranch(root,regionId) {
+    let parentId = materialCategoryNodeId(root.id);
+    for (const region of materialRegionPath(library,regionId).filter(row=>library.isolatedBoard || row.id!=='jp' || row.id===regionId)) {
+      parentId = add({id:materialCategoryNodeId(root.id,region.id),layer:'TN',categoryId:root.id,regionId:region.id,
+        name:region.id==='@any'?'通用·不限地域':region.name,kind:'material-region',type:'适用地域',parentId,
+        terms:region.searchAliases || [],control:group(root.id,region.id)}).id;
+    }
+    return parentId;
+  }
   for (const category of categories) {
+    if (category.environmentKind==='subject') continue;
     if (!category.parentId) directory(category,'','layer:'+category.layer);
     else if (category.layer === 'EV') directory(category,'',materialCategoryNodeId(category.parentId));
+    else if (!readingOnly && category.environmentKind==='folder') {
+      const chain=categoryPath(library,category.id), regionId=category.authorRegionId || '@any';
+      let parentId=regionBranch(chain[0],regionId);
+      for(const part of chain.slice(1)) parentId=directory(part,regionId,parentId).id;
+    }
   }
   for (const subject of subjects) {
     const chain = categoryPath(library,subject.categoryId), root = chain[0], category = chain.at(-1);
     const isWeather = subject.layer === 'TN';
     const directoryId = categoryKey(subject);
-    const merge = counts.get(directoryId) === 1 && !parents.has(category.id) && subject.name === category.name && category !== root;
+    const topSubject = !category.parentId && category.environmentKind==='subject';
+    const merge = topSubject || counts.get(directoryId) === 1 && !parents.has(category.id) && subject.name === category.name && category !== root;
     let parentId = materialCategoryNodeId(root.id);
-    if (isWeather) {
-      const regionPath = materialRegionPath(library,subject.regionId).filter(region => library.isolatedBoard || region.id !== 'jp' || subject.regionId === 'jp');
-      for (const region of regionPath) {
-        const regionNode = add({id:materialCategoryNodeId(root.id,region.id), layer:'TN', categoryId:root.id,
-          regionId:region.id, name:region.id==='@any' ? '通用·不限地域' : region.name, kind:'material-region', type:'适用地域', parentId, terms:region.searchAliases || [],
-          control:group(root.id,region.id)});
-        parentId = regionNode.id;
-      }
+    if (topSubject) parentId='layer:'+subject.layer;
+    else if (isWeather) {
+      parentId=regionBranch(root,subject.regionId);
       for (const subcategory of chain.slice(1,merge ? -1 : undefined)) parentId = directory(subcategory,subject.regionId,parentId).id;
     } else parentId = merge ? materialCategoryNodeId(category.parentId) : directoryId;
     const id = merge ? directoryId : 'environment-subject:'+subject.id;

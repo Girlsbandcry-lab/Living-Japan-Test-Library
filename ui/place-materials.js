@@ -3,6 +3,7 @@ import {assignedPlaceTypeCategory,categoryPath,materialFragmentHasContent,resolv
 import { esc } from './dom.js';
 import { drillButtonInnerHTML, renderDrillSlot, drillSlotKindForCounts } from './drill-button.js';
 import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
+import { buildEnvironmentSubjects } from '../src/environment-material-subjects.js';
 import { tnWakeMode, tnLeafChoices } from '../src/tn-auto-regional.js';
 import { normalizeMaterialLibrary, regionPath } from '../src/material-library.js';
 import { placeIdentityIds, placeStorageId } from '../src/place-identities.js';
@@ -10,7 +11,8 @@ import { normalizeSearchText } from '../src/search-text.js';
 import {loadMaterialPreview,renderMaterialPreview,previewClimateRegion} from './material-preview.js';
 export {materialPreviewVersions} from './material-preview.js';
 
-const layers = Object.entries(MATERIAL_LAYER_LABELS);
+export const materialPickerLayerLabel = layer => layer === 'TN' ? '天气与环境' : MATERIAL_LAYER_LABELS[layer];
+const layers = ['TN','EV','IN','EX'].map(id => [id,materialPickerLayerLabel(id)]);
 
 // LJ-MATERIAL-PICKER-LABELS: both pickers describe the same categories and direct entries.
 export function materialPickerHome(button, rememberFocus = false) {
@@ -38,7 +40,7 @@ export function buildPlaceMaterialIndex(categories) {
     while (ancestor && !seen.has(ancestor.id)) {
       path.unshift(ancestor); seen.add(ancestor.id); ancestor = categoryMap.get(ancestor.parentId);
     }
-    const pathText = [MATERIAL_LAYER_LABELS[category.layer], ...path.map(row => row.name)].filter(Boolean).join(' › ');
+    const pathText = [materialPickerLayerLabel(category.layer), ...path.map(row => row.name)].filter(Boolean).join(' › ');
     return { id: category.id, category, parentId: categoryMap.has(category.parentId) ? category.parentId : null, path, pathText, search: normalizeSearchText(pathText), children: [] };
   });
   const byId = new Map(rows.map(row => [row.id, row]));
@@ -50,12 +52,13 @@ export function buildPlaceMaterialIndex(categories) {
 export function summarizeCategoryContent(engine) {
   const data = engine?.data, library = data?.materialLibrary;
   const stats = new Map();
-  if (!library) return stats;
+  if (!library?.fragments) return stats;
   const byFrag = new Map();
   for (const pkg of data.packages || []) {
     if (pkg.materialFragmentId) byFrag.set(pkg.materialFragmentId, pkg);
   }
   for (const frag of Object.values(library.fragments || {})) {
+    if (['TN','EV'].includes(library.categories[frag.categoryId]?.layer)) continue;
     const entry = stats.get(frag.categoryId) || { ownHasProse: false, subCount: 0, subWithProse: 0 };
     const pkg = byFrag.get(frag.id);
     const hasText = materialFragmentHasContent(frag, pkg, data);
@@ -69,6 +72,16 @@ export function summarizeCategoryContent(engine) {
     if (hasText) for (const category of categoryPath(library, frag.categoryId)) {
       const ancestor = stats.get(category.id) || { ownHasProse: false, subCount: 0, subWithProse: 0 };
       ancestor.hasSubtreeProse = true; stats.set(category.id, ancestor);
+    }
+  }
+  // A weather or event subject may have several slices at the same place in the directory.
+  for (const subject of buildEnvironmentSubjects(data)) {
+    for (const category of categoryPath(library,subject.categoryId)) {
+      const entry = stats.get(category.id) || {ownHasProse:false,subCount:0,subWithProse:0};
+      entry.subCount++;
+      entry.subWithProse++;
+      entry.hasSubtreeProse = true;
+      stats.set(category.id,entry);
     }
   }
   return stats;
@@ -90,7 +103,7 @@ export function foldedRegionalRows(model, library, settings, bindings, pending =
 
 export function regionalPickerNote(info, state, button) {
   if (!info?.count || state.list==='pending' || !(state.layer==='TN' || state.query?.trim())) return '';
-  return '<div class="lj-material-result-count">'+(state.showGlobal?'已展开':'已自动收起')+' '+info.count+' 项已在「地区全局」生效的词条 '+button('global',state.showGlobal?'收起全局项':'显示全局项')+'</div>';
+  return '<div class="lj-material-result-count">'+(state.showGlobal?'已展开':'已自动收起')+' '+info.count+' 项随地区时令自动带出的词条 '+button('global',state.showGlobal?'收起自动项':'显示自动项')+'</div>';
 }
 
 export function materialPickerPage(model, state, pageSize = 48, regional) {
@@ -262,7 +275,7 @@ export function createPlaceMaterialsPanel(ui, { render, getHost, changed }) {
     const policy=ui.bridge.store.read().livingJapanSettings;
     const regional=foldedRegionalRows(model,ui.engine.data.materialLibrary,policy,draft.bindings,s.pending);
     const result = materialPickerPage(model,s,48,regional); s.page = result.page;
-    const parent = model.byId.get(s.parentId), location = parent?.pathText || MATERIAL_LAYER_LABELS[s.layer];
+    const parent = model.byId.get(s.parentId), location = parent?.pathText || materialPickerLayerLabel(s.layer);
     const drillSlotKind = drillSlotKindForCounts(result.rows.map(row => row?.children?.length || 0));
     const rows = result.rows.map(row=>candidateRow(row,draft,s,contentStats,drillSlotKind)).join('');
     return `${!search && s.list === 'browse' ? `<div class="lj-material-location">${button('up', '‹ 上一级', 'class="lj-nav-back-accent" data-pm-focus="up"')}<span>${esc(location)}</span></div>` : ''}${regionalPickerNote(regional,s,button)}<div class="lj-material-result-count">${s.list === 'pending' ? '本次待添加' : search ? '搜索结果' : '当前分类'} · ${result.total} 项</div>${rows || `<div class="lj-material-empty"><strong>${s.list === 'pending' ? '还没有勾选词条' : search ? '没有匹配的词条' : '此分类暂无下级词条'}</strong>${s.list === 'pending' ? button('browse', '返回浏览', 'class="lj-nav-back-accent"') : search ? button('clear-search', '清空搜索', 'data-clear-ready="true"') : ''}</div>`}${result.pageCount > 1 ? `<div class="lj-material-pagination">${button('previous', '上一页', `${result.page === 0 ? 'disabled' : ''}`)}<span>${result.page + 1} / ${result.pageCount}</span>${button('next', '下一页', `${result.page === result.pageCount - 1 ? 'disabled' : ''}`)}</div>` : ''}`;
