@@ -176,6 +176,12 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     const matchesIds = match?.directPlaceIds ?? diagnostic.livingAreaExpansion?.directPlaceIds;
     if (!Array.isArray(matchesIds)) return { entries: [], message: '这轮没有记录所在地点' };
     const ids = [...new Set(matchesIds)];
+    const fallback = diagnostic.fastSemantic;
+    if (fallback?.parentFallback && (ids.includes(fallback.resolvedPlaceId) ||
+        !ids.length && match?.activeAdministrativeContext?.id === fallback.resolvedPlaceId)) {
+      return {entries:[{id:fallback.resolvedPlaceId,name:fallback.verifiedParentPath,
+        detail:'已确认上级。玩家写下的具体地点是「'+fallback.resolvedPlacePath.slice(fallback.verifiedParentPath.length+1)+'」。'}]};
+    }
     if (!ids.length && match?.activeAdministrativeContext?.name) return { entries: [], message: `已读到${match.activeAdministrativeContext.name}，未匹配到具体地点` };
     if (!ids.length) return { entries: [], message: match?.boardFolders ? '同名地点待辨，请补充地域名或上级名' : ambiguousAreaMessage(match) || administrativePlaceReasons[match?.stopReason] || '本轮没有读到具体地点' };
     const contexts = ui.engine.data.canonicalPlaceContexts || {};
@@ -233,7 +239,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     };
     const stopAction = place.stopCode ? `<button type="button" class="lj-diag-fix-btn is-warn" data-lj-diag-settings="common" data-diag-control="${place.stopCode === 'master_off' ? 'masterEnabled' : 'layer:EX'}">去设置开启 ›</button>` : '';
     const matched = place.entries.length ? place.entries.map(item =>
-      `<div class="lj-diag-matched-place"><span class="lj-diag-place-copy"><strong>${esc(item.name)}</strong>${item.trigger ? `<kbd class="lj-trig-chip">词「${esc(item.trigger)}」</kbd>` : ''}<small>${esc(readingSource(item.source))}</small></span>${item.id ? `<button type="button" class="lj-diag-fix-btn" data-lj-diag-place="${esc(item.id)}">${simple ? '去地区查看 ›' : '去地区管理 ›'}</button>` : ''}</div>`
+      `<div class="lj-diag-matched-place"><span class="lj-diag-place-copy"><strong>${esc(item.name)}</strong>${item.trigger ? `<kbd class="lj-trig-chip">词「${esc(item.trigger)}」</kbd>` : ''}<small>${esc(item.detail || readingSource(item.source))}</small></span>${item.id ? `<button type="button" class="lj-diag-fix-btn" data-lj-diag-place="${esc(item.id)}">${simple ? '去地区查看 ›' : '去地区管理 ›'}</button>` : ''}</div>`
     ).join('') : `<div class="lj-diag-matched-place"><strong class="is-muted">${esc(place.message)}</strong>${stopAction}</div>`;
     const locations = matched+diagnosticPlaceTrace(diagnostic.placeMatch,{esc,sourceText});
     const recordedClock = state?.clockEndpoint === undefined ? state?.timeRange : state.clockEndpoint;

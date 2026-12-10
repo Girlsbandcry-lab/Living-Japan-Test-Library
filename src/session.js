@@ -344,17 +344,12 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     let places = await preparePlaceRequest(request.type, settings, request.chat, request.peerPlaceSelectionCache);
     if (currentRequest !== request) return;
     const wantResolvedId = request.fastSemanticResult?.resolvedPlaceId;
-    if (
-      wantResolvedId &&
-      (
-        !places.directPlaceIds ||
-        !places.directPlaceIds.length ||
-        (
-          !places.directPlaceIds.includes(wantResolvedId) &&
-          places.placeMatchDiagnostics?.selectedEntry?.source !== 'current_user'
-        )
-      )
-    ) {
+    const ids = places.directPlaceIds || [];
+    const parentFallback = request.fastSemanticResult?.parentFallback === true;
+    const parentAlreadySelected = !ids.length && places.placeMatchDiagnostics?.activeAdministrativeContext?.id === wantResolvedId;
+    const needsFocus = parentFallback ? !parentAlreadySelected && !(ids.length === 1 && ids[0] === wantResolvedId) :
+      !ids.length || (!ids.includes(wantResolvedId) && places.placeMatchDiagnostics?.selectedEntry?.source !== 'current_user');
+    if (wantResolvedId && needsFocus) {
       places = await preparePlaceRequest(
         request.type,
         settings,
@@ -407,6 +402,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     if (request.preparingText || request.preparationError || textResources?.isGenerationReady && !textResources.isGenerationReady()) return '';
     try {
       const placeOptions = prepareUserData?.prepareRequest ? { directPlaceIds: request.directPlaceIds || [], placeMatchDiagnostics: request.placeMatchDiagnostics, livingExpansion: request.livingExpansion } : {};
+      if (request.fastSemanticResult?.parentFallback) placeOptions.semanticParentDestination = request.fastSemanticResult.resolvedPlacePath;
       const result = engine.runEngine(request.chat || messages(), settings, { ...placeOptions, ...exclusiveOptions(), requestType: request.type, textOverrides, parentStationSelectionCache: request.parentStationSelectionCache, interestSelectionCache: request.interestSelectionCache, peerPlaceSelectionCache: request.peerPlaceSelectionCache });
       lastDiagnostics = {
         ...result.diagnostics,

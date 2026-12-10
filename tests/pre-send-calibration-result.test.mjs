@@ -23,6 +23,9 @@ test('只读正式结果区，嵌套与未闭合摘要中的标签均无效；�
   assert.equal(parsed.hasWeatherDecision,true);
   assert.equal(parsed.resolvedWeather,'');
   assert.equal(parsed.paceSignal,'day_jump');
+  const short = parseFastSemanticReply(result(['地点: 城南','时间: 01-01 00:05','天气: 雨停','活动: 展览','跨度: day_jump']));
+  assert.deepEqual([short.placePath,short.resolvedTime,short.resolvedWeather,short.eventName,short.paceSignal],
+    ['城南','01-01 00:05','雨停','展览','day_jump']);
   assert.equal(parseFastSemanticReply('<thinking>'+decoy).ok,false);
   assert.equal(parseFastSemanticReply(result(['时间跨度信号: slow | slice_shift','命中候选: P01'])).paceSignal,'');
   assert.equal(parseFastSemanticReply(result(['命中候选: P01'])).placePath,'');

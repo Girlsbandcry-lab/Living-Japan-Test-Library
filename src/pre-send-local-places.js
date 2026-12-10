@@ -98,24 +98,43 @@ function orderedParents(asked, actual) {
   return true;
 }
 
+function writtenLeafAtParent(segments,userText,parentSegments,id,matchingNames = parentSegments.slice(-1)) {
+  const written = segments.at(-1);
+  const qualifiers = segments.slice(0,-1).map(key);
+  if (!userText?.includes(written) || !parentSegments.length || !matchingNames.some(name=>key(name)===qualifiers.at(-1)) ||
+      !orderedParents(qualifiers.slice(0,-1),parentSegments.slice(0,-1).map(key))) return null;
+  const verifiedParentPath = parentSegments.join('·');
+  return {id,path:verifiedParentPath+'·'+written,parentFallback:true,verifiedParentPath};
+}
+
 // LJ-3.3-CROSS-CITY: a model-supplied address may leave the local tree, but the active catalog owns its identity.
-async function matchOutsideTree(segments, {catalog,engine,prepareRequest,settings,history,sceneTime,sceneWeather}) {
+async function matchOutsideTree(segments, {catalog,engine,prepareRequest,settings,history,sceneTime,sceneWeather,userText}) {
   if (segments.length < 2 || !prepareRequest) return null;
   const leaf = key(segments.at(-1)), parents = segments.slice(0,-1).map(key);
   const text = [sceneTime && 'Time：'+sceneTime, sceneWeather && 'Weather：'+sceneWeather, 'Location：'+segments.join('·')].filter(Boolean).join('\n');
   const messages = [...(history || []), {is_user:true,mes:text}];
   const result = await prepareRequest(messages,settings,{engine,requestType:'normal',matchOnly:true});
   const {directPlaceIds:ids = [], placeMatchDiagnostics:d} = result || {};
-  if (ids.length !== 1 || d?.ambiguousPlaceIds?.length) return null;
+  if (ids.length > 1 || d?.ambiguousPlaceIds?.length || d?.ambiguousAdministrativeContext) return null;
+  const data = engine?.data || {}, admin = d?.activeAdministrativeContext;
+  if (!ids.length || ids[0]===admin?.id) {
+    if (admin?.evidence?.source !== 'current_user' || catalog?.isPlaceHidden?.(admin.id)) return null;
+    const nodes = data.canonicalPlaceContexts?.adminNodes || data.adminNodes || {};
+    const byId = Array.isArray(nodes) ? new Map(nodes.map(n=>[n.id,n])) : null;
+    const adminNodes = (admin.adminPath || []).map(id=>byId ? byId.get(id) : nodes[id]).filter(Boolean);
+    return writtenLeafAtParent(segments,userText,adminPrefixSegments({...admin,adminNodes},data),admin.id);
+  }
   const id = ids[0], evidence = d?.matches?.find(hit=>hit.id===id);
   if ((d?.selectedEntry?.source || evidence?.source?.source) !== 'current_user') return null;
   if (catalog?.isPlaceHidden?.(id)) return null;
   const row = result.focusPlace?.id === id ? result.focusPlace : await catalog?.resolve?.(id) || catalog?.get?.(id);
   if (!row || row.isAdministrative || row.isNavigation || row.browseOnly) return null;
   const names = [...completePlaceNames(row),...extractLivingAreaStems(row).map(stem=>stem.term)];
-  if (!names.some(name=>key(name)===leaf) && key(evidence?.trigger || '')!==leaf) return null;
-  const path = await buildStandardAnchorPath(row,{catalog,data:engine?.data || {}});
-  const actualParents = splitHierarchySegments(path).slice(0,-1).map(key);
+  const path = await buildStandardAnchorPath(row,{catalog,data}), actual = splitHierarchySegments(path);
+  if (!names.some(name=>key(name)===leaf) && key(evidence?.trigger || '')!==leaf) {
+    return writtenLeafAtParent(segments,userText,actual,id,names);
+  }
+  const actualParents = actual.slice(0,-1).map(key);
   return orderedParents(parents,actualParents) || row.fictionalStageBoost ? {path,id} : null;
 }
 

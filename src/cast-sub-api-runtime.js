@@ -117,13 +117,13 @@ export function parseFastSemanticReply(rawText) {
     if (!line) continue;
     const [,key,raw] = line;
     const value = isNoneValue(raw) ? '' : raw;
-    if (/^(地点路径|标准地点链|标准地点路径|命中地点|补充地点路径)$/u.test(key) && value) result.placePath = value;
-    else if (/^(折算时间|标准时间|时间折算)$/u.test(key)) result.resolvedTime = value;
-    else if (/^(折算天气|天气折算)$/u.test(key)) {
+    if (/^(地点|地点路径|标准地点链|标准地点路径|命中地点|补充地点路径)$/u.test(key) && value) result.placePath = value;
+    else if (/^(时间|折算时间|标准时间|时间折算)$/u.test(key)) result.resolvedTime = value;
+    else if (/^(天气|折算天气|天气折算)$/u.test(key)) {
       result.hasWeatherDecision = Boolean(raw);
       result.resolvedWeather = value;
-    } else if (/^(特殊活动名|特殊活动|活动名)$/u.test(key)) result.eventName = value;
-    else if (/^(时间跨度信号|时间跨度|(?:pace|span)_?signal)$/iu.test(key)) {
+    } else if (/^(活动|特殊活动名|特殊活动|活动名)$/u.test(key)) result.eventName = value;
+    else if (/^(跨度|跨度信号|时间跨度信号|时间跨度|(?:pace|span)_?signal)$/iu.test(key)) {
       result.paceSignal = /^(slow|slice_shift|day_jump|long_jump)$/u.test(value) ? value : (Object.hasOwn(legacySpan,value) ? legacySpan[value] : '');
     }
   }
@@ -917,7 +917,7 @@ export function createPreSendFastSemanticController({
 
         const {time:resolvedTime,...dateHint} = calibrateSemanticClock(parsed.resolvedTime,{chat,userIdx,input:userText,freeCalendar,paceSignal:parsed.paceSignal});
         const hit = hasExplicitGeoComment ? null : await selectSemanticPlace(parsed.placePath,candidates,{
-          catalog,engine,settings,prepareRequest:getPrepareRequest?.() || catalog?.prepare?.prepareRequest,
+          catalog,engine,settings,userText:visibleWithoutGeo,prepareRequest:getPrepareRequest?.() || catalog?.prepare?.prepareRequest,
           history:chat.slice(0,userIdx),sceneTime:resolvedTime,sceneWeather:parsed.resolvedWeather,
         });
         const resolvedPlaceId = hit?.id || '';
@@ -937,6 +937,7 @@ export function createPreSendFastSemanticController({
           ...(eventIds?.length ? {eventIds} : {})};
         const record = {semanticLines,sceneHint,resolvedPlaceId,resolvedPlacePath,resolvedTime,
           resolvedWeather:parsed.resolvedWeather,candidateCount:candidates.length,
+          ...(hit?.parentFallback ? {parentFallback:true,verifiedParentPath:hit.verifiedParentPath} : {}),
           ...(eventIds?.length ? {resolvedEvent:parsed.eventName} : {}),
           ...(parsed.paceSignal ? {preSendPace:{paceSignal:parsed.paceSignal,sliceMode}} : {})};
         rememberSentence(cacheKey,{record,input:userText,progressionInput});

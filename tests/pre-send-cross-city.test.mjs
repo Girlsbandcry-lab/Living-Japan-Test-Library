@@ -60,6 +60,20 @@ test('树外只认当轮有效的日期别称，缺日期时沿用前文真实�
   assert.equal((await select(query,[],{history:february}))?.id,'11005');
 });
 
+test('未建档地点只有玩家明确写出且所有上级可核对时才落在已登记的父地区', async () => {
+  const {select} = await fixture(stock.filter(row=>row.id!=='11001'));
+  const evidence = {userText:'到鸭川散步。'}, answer = '京都府·京都市·鸭川';
+  const expected={id:'02002',verifiedParentPath:'京都府·京都市',path:answer,parentFallback:true};
+  assert.deepEqual(await select(answer,[],evidence),expected);
+  assert.equal(await select(answer,[],{userText:'到上次说过的河边走走。'}),null);
+  assert.equal(await select('大阪府·京都市·鸭川',[],evidence),null);
+  assert.equal(await select('京都府·京都市·失落山庄·鸭川',[],evidence),null);
+  const district = await fixture(stock,['02002']);
+  assert.equal(await district.select('京都府·京都市·新叶渡口',[],{userText:'去新叶渡口。'}),null);
+  assert.deepEqual(await select('东京都·中央区·银座·流星宅',[],{userText:'住进流星宅。'}),
+    {id:'11002',verifiedParentPath:'东京都·中央区·银座一带',path:'东京都·中央区·银座一带·流星宅',parentFallback:true});
+});
+
 test('作者已提权的真实同名点优先；名称不同的场馆不能靠上级或旧楼命中', async () => {
   const stage = place('11009','日本桥','02003',{fictionalStageBoost:true});
   const {select} = await fixture([...stock,stage]);

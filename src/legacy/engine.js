@@ -4546,6 +4546,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
 
     var introductions = livingExpansion ? { own: [], parents: [], districts: [], regions: [], parentIds: [] }
       : collectPlaceContextIntroductions(focusedUnique.concat(exclusiveEval.packages), diagnostics.matchedBeforeLinks, settings);
+    if (options?.semanticParentDestination && (settings.layers.EX || settings.layers.IN)) introductions.semanticDestination = options.semanticParentDestination;
     diagnostics.placeContextIntroductions = { own: introductions.own, parents: introductions.parents, districts: introductions.districts, regions: introductions.regions };
     var interestResult = livingExpansion ? { packages: focusedUnique, records: [], merged: [] }
       : applyNamedPlaceInterests(focusedUnique, diagnostics.matchedBeforeLinks.concat(parentStationAnchorIds), settings, directDetailsBeforeLinks, directNamedMatches);
@@ -4790,7 +4791,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         group(generic, name, flattenPromptProse(item.body));
       }
     }
-    const main = [livingOutput?.directText ?? livingOutput?.text];
+    const main = [introductions.semanticDestination && '- 本轮目的地：'+introductions.semanticDestination, livingOutput?.directText ?? livingOutput?.text];
     for (const [id, items] of spaces) {
       const place = canonicalPlaceContext(id, DATA) || (DATA.places || []).find(row => row.placeId === id);
       const own = items.find(item => !item.placeExclusive);
