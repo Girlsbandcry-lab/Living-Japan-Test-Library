@@ -70,7 +70,7 @@ test('个人文本覆盖槽、作品草稿以及已停用的指定收稿版本�
   await library.receive({...source,version:2,fragments:[{...fragment,body:'新版'}]});
   await library.adopt(key,2);
   const live = {categories:Object.fromEntries(categories.map(c=>[c.id,c])),regions,
-    fragments:{...{open:fragment},base:{id:'base',title:'常设工坊',categoryId:'glass',ownBody:true,regionId:'@any'}}};
+    fragments:{open:fragment,base:{id:'base',title:'常设工坊',categoryId:'glass',ownBody:true,regionId:'@any'}}};
   const stored = {materialLibrary:{},livingJapanTextOverrides:{records:{
     ['P/'+materialPackageId('base')]:{body:'我写的\r\n\r\n基底'},
     ['P/'+materialPackageId('open')]:{body:fragment.body},

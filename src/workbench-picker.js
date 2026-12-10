@@ -66,16 +66,16 @@ function buildCategoryPathMap(categories = []) {
 // LJ-QUEUE-2-PICKER: a picked spatial text carries just its own source fields and directory paths.
 function spatialFields(fragment, categories, regions, {draft = false, layer} = {}) {
   const categoryPath = categories.rowsOf(fragment.categoryId);
-  if (!spatialLayer(categoryPath.at(-1)?.layer || layer)) return {};
-  const regionPath = regions?.rowsOf(fragment.regionId) || [];
-  return {categoryPath:categoryPath.map(workbenchSpatialDescriptor),
-    ...(categoryPath.length && {categoryId:fragment.categoryId}),
-    ...(regionPath.length && {regionPath:regionPath.map(({id,name,parentId,prefectureCodes}) =>
-      ({id,name,...(parentId && {parentId}),...(prefectureCodes && {prefectureCodes:[...prefectureCodes]})}))}),
-    ...(fragment.regionId && {regionId:fragment.regionId}),
-    ...(!draft || fragment.conditions !== undefined ? {conditions:structuredClone(fragment.conditions || {})} : {}),
-    ...(!draft || fragment.ownBody !== undefined ? {ownBody:fragment.ownBody === true} : {}),
-    metadata:workbenchFragmentMetadata(fragment)};
+  if (!spatialLayer(categoryPath.at(-1)?.layer || layer)) return null;
+  const regionPath = regions.rowsOf(fragment.regionId);
+  const fields = {categoryPath:categoryPath.map(workbenchSpatialDescriptor),metadata:workbenchFragmentMetadata(fragment)};
+  if (categoryPath.length) fields.categoryId = fragment.categoryId;
+  if (fragment.regionId) fields.regionId = fragment.regionId;
+  if (regionPath.length) fields.regionPath = regionPath.map(({id,name,parentId,prefectureCodes}) =>
+    ({id,name,...(parentId && {parentId}),...(prefectureCodes && {prefectureCodes:[...prefectureCodes]})}));
+  if (!draft || fragment.conditions !== undefined) fields.conditions = structuredClone(fragment.conditions || {});
+  if (!draft || fragment.ownBody !== undefined) fields.ownBody = fragment.ownBody === true;
+  return fields;
 }
 
 /**
@@ -201,7 +201,7 @@ function normalizeMaterialEntry({
     eventVenueNames: Array.isArray(eventVenueNames) ? [...eventVenueNames] : [],
     summary: condLabel,
     body: spatialLayer(layer) ? String(body ?? '') : cleanProseBody(body || ''),
-    ...(spatialLayer(layer) && spatial && {spatial}),
+    ...(spatial && {spatial}),
     sourcePackId,
     sourceCredit,
   };
