@@ -1,5 +1,5 @@
 import { taskSystemPrompt } from './task-system-prompts.js';
-import { buildPreSendMessages, hasEstablishedTimeLoc, semanticAnchorPeople, semanticCue, semanticFloorContext } from './pre-send-semantic.js';
+import { buildPreSendMessages, hasEstablishedTimeLoc, semanticCue, semanticFloorContext } from './pre-send-semantic.js';
 import { normalizedPreSendMode } from './work-calendar.js';
 import { maskTimeLocChapters } from './structured-scene-fields.js';
 export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task-system-prompts.js';
@@ -17,7 +17,12 @@ export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task
 //      request.chat copy (0 mutation to context.chat or .jsonl).
 //    - Instant zero-lag pass-through on timeout, error, or user clicking [跳过直接发].
 
-import { buildStandardAnchorPath } from './cast-anchor-planner.js';
+import { buildLocalSemanticCandidates, selectSemanticPlace } from './pre-send-local-places.js';
+import { buildSemanticWorldTrees, usesStageSemanticCalendar } from './pre-send-world-trees.js';
+import { foldSemanticTree } from './semantic-place-tree.js';
+import { semanticCastFacts } from './pre-send-cast-facts.js';
+import { readSemanticWorldSetting } from './semantic-world-setting.js';
+import { splitHierarchySegments } from './cast-place-path.js';
 import { educationAndWorkAnchors, isContainerCardName, readActiveCastCharacters } from './cast-character-reader.js';
 import { assistantStoryText, floorContent, readStoryFloor } from './chat-story-floor.js';
 import { castNarrative, lastCastAssessment, LOCAL_CAST_NOTE, offstageTrigger, visibleAssistant } from './cast-offstage-schedule.js';
@@ -30,10 +35,8 @@ import {
   formatFloorCastTagBlock,
   parseCastLines,
   parseLatestCastFromText,
-  resolveCastPlacePath,
   upsertFloorMessageCastTag,
 } from './cast-tag-parser.js';
-import { surfaceNameOf } from './place-surface-names.js';
 import { foldSmartKey } from './smart-name-folding.js';
 import { resolveSubApiSlotConfig, sendSubApiRequest, stripReasoningBlocks } from './sub-api-client.js';
 import { readThemePreference } from './ui-preferences.js';
@@ -97,30 +100,27 @@ export function parseSubApiCastReply(rawText) {
 export function parseFastSemanticReply(rawText) {
   const cleaned = stripReasoningBlocks(String(rawText ?? ''));
   if (!cleaned) {
-    return { ok: false, reason: 'empty', candidateCode: '', resolvedTime: '', resolvedWeather: '' };
+    return { ok: false, reason: 'empty', placePath: '', resolvedTime: '', resolvedWeather: '' };
   }
   if (!/===\s*END\s*===/iu.test(cleaned)) {
-    return { ok: false, reason: 'missing_end', candidateCode: '', resolvedTime: '', resolvedWeather: '' };
+    return { ok: false, reason: 'missing_end', placePath: '', resolvedTime: '', resolvedWeather: '' };
   }
   const blockMatch = /===\s*FAST_SEMANTIC\s*===([\s\S]*?)===\s*END\s*===/iu.exec(cleaned);
   const body = blockMatch ? blockMatch[1] : cleaned.split(/===\s*END\s*===/iu)[0];
 
-  let candidateCode = '';
+  let placePath = '';
   let resolvedTime = '';
   let resolvedWeather = '';
 
   for (const rawLine of String(body || '').split(/\r?\n/)) {
     const line = rawLine.trim().replace(/^[-*•]\s*/u, '');
     if (!line) continue;
-    const m = /^(命中候选|候选编号|candidate|折算时间|标准时间|时间折算|折算天气|天气折算)\s*[:：]\s*(.+)$/iu.exec(line);
+    const m = /^(地点路径|命中地点|折算时间|标准时间|时间折算|折算天气|天气折算)\s*[:：]\s*(.+)$/iu.exec(line);
     if (!m) continue;
     const key = m[1].toLowerCase();
     const val = m[2].trim();
-    if (key.includes('候选') || key === 'candidate') {
-      if (!isNoneValue(val)) {
-        const codeMatch = /\b(P\d{2,3})\b/iu.exec(val);
-        if (codeMatch) candidateCode = codeMatch[1].toUpperCase();
-      }
+    if (key.includes('地点')) {
+      if (!isNoneValue(val)) placePath = val;
     } else if (key.includes('时间')) {
       if (!isNoneValue(val)) {
         resolvedTime = val.slice(0, 48).trim();
@@ -135,7 +135,7 @@ export function parseFastSemanticReply(rawText) {
   return {
     ok: true,
     reason: 'ok',
-    candidateCode,
+    placePath,
     resolvedTime,
     resolvedWeather,
   };
@@ -636,161 +636,6 @@ export function createSubApiCastExtractor({
 // Part 2: Experimental Pre-Send Fast Semantic Mode
 // ============================================================================
 
-function safeSurfacePlaceName(entity) {
-  // PERMANENT RED LINE: strictly surfaceName / name / label only — NEVER read entity.originalName!
-  return String(surfaceNameOf(entity) || entity?.name || entity?.label || '').trim();
-}
-
-function safeCategoryTag(entity) {
-  return String(entity?.displayType || entity?.type || entity?.subtype || '').trim();
-}
-
-export async function buildLocalSemanticCandidates({
-  userText = '',
-  referenceTexts = [],
-  castState = {},
-  storeData = {},
-  catalog = null,
-  engine = null,
-  maxCandidates = 24,
-} = {}) {
-  const candidates = [];
-  const seenKeys = new Set();
-
-  async function pushCandidate({ entity = null, explicitPath = '', tag = '', aliasHint = '' }) {
-    if (candidates.length >= maxCandidates) return;
-    const label = entity ? safeSurfacePlaceName(entity) : (String(explicitPath || '').split(/\s*[·・]\s*/u).at(-1) || '').trim();
-    if (!label) return;
-    let stdPath = String(explicitPath || '').trim();
-    if (!stdPath && entity) {
-      try {
-        stdPath = await buildStandardAnchorPath(entity, { catalog, data: engine?.data || {} });
-      } catch {
-        stdPath = label;
-      }
-    }
-    if (!stdPath) stdPath = label;
-    const dedupKey = entity?.id ? `id:${entity.id}` : `path:${foldSmartKey(stdPath, { compactSpaces: true })}`;
-    if (seenKeys.has(dedupKey)) return;
-    seenKeys.add(dedupKey);
-
-    const code = `P${String(candidates.length + 1).padStart(2, '0')}`;
-    const cat = entity ? safeCategoryTag(entity) : '';
-    const metaTag = [tag, cat, aliasHint].filter(Boolean).join('·');
-    candidates.push({
-      code,
-      label,
-      standardPath: stdPath,
-      placeId: entity?.id || '',
-      entity: entity || null,
-      metaTag,
-    });
-  }
-
-  // 1) Current main stage & recent places
-  if (castState?.mainPlace) {
-    await pushCandidate({ entity: castState.mainPlace, tag: '当前主场景' });
-  }
-  // A quoted venue in the request or selected material must not disappear behind a long roster.
-  const cleanQuery = String(userText || '').replace(GEO_COMMENT_GLOBAL_RE, ' ').trim();
-  async function recall(texts, tag) {
-    if (!texts.length || candidates.length >= maxCandidates) return;
-    try {
-      const found = catalog?.activationCandidates
-        ? await catalog.activationCandidates(texts)
-        : texts.length === 1 && texts[0].length <= 24 ? await catalog?.search?.(texts[0],{limit:6,exactFirst:true}) : [];
-      for (const entity of (found || []).filter(item=>item && !item.isAdministrative && !item.isNavigation).slice(0,6)) {
-        await pushCandidate({entity,tag});
-      }
-    } catch {}
-  }
-  if (cleanQuery) await recall([cleanQuery],'本轮提及');
-  const mentionedInInput = person => [person.name,...(person.aliases || [])].some(name=>name && cleanQuery.includes(name));
-  if (referenceTexts.length) await recall(referenceTexts.slice().reverse(),'资料中的地点');
-  for (const rp of castState?.recentPlaces || []) {
-    if (rp?.entity) await pushCandidate({ entity: rp.entity, tag: '近期去过' });
-  }
-
-  // 2) Active cast current locations
-  async function addLastPlace(ch) {
-    if (ch.isUnknown) return;
-    if (ch.placeEntity) {
-      await pushCandidate({ entity: ch.placeEntity, tag: `${ch.name}当前所在` });
-    } else if (ch.rawPath && !ch.isPresent) {
-      await pushCandidate({ explicitPath: ch.rawPath, tag: `${ch.name}当前所在` });
-    }
-  }
-
-  // 3) Character permanent anchors (住处 / 学校 / 工作 / 常去处, including storyName location aliases)
-  async function addAnchors(ac) {
-    const {school,work} = educationAndWorkAnchors(ac);
-    const slots = [['住处',ac.home],['学校',school],['工作',work],...(ac.hangouts || []).map(h => ['常去',h])]
-      .filter(([,slot]) => slot?.path)
-      .map(([kind,slot]) => ({...slot,tag:ac.name + kind}));
-    for (const sl of slots) {
-      if (candidates.length >= maxCandidates) break;
-      let resolvedEntity = null;
-      if (catalog) {
-        try {
-          const hit = await resolveCastPlacePath(sl.path, { catalog, engine });
-          if (hit?.matchedLevel === 'exact' && hit.placeEntity) resolvedEntity = hit.placeEntity;
-        } catch {}
-      }
-      const aliasParts = [sl.storyName ? `故事称呼:${sl.storyName}` : '', sl.note || ''].filter(Boolean).join('·');
-      await pushCandidate({
-        entity: resolvedEntity,
-        explicitPath: sl.path,
-        tag: sl.tag,
-        aliasHint: aliasParts,
-      });
-    }
-  }
-
-  // Reserve the earlier candidate numbers for people the current input actually names.
-  for (const mentioned of [true,false]) {
-    for (const person of castState?.characters || []) {
-      if (candidates.length >= maxCandidates) break;
-      if (person && mentionedInInput(person) === mentioned) await addLastPlace(person);
-    }
-    for (const person of castState?.anchoredCharacters || []) {
-      if (candidates.length >= maxCandidates) break;
-      if (person && mentionedInInput(person) === mentioned) await addAnchors(person);
-    }
-  }
-
-  // 4) User's 4 favorite quick-slots
-  const favSlots = storeData?.extensionUi?.favorites || storeData?.livingJapanUIPreferences?.transitFavoritePlaces?.slots || [];
-  for (const fav of favSlots) {
-    if (!fav?.entityId && !fav?.name) continue;
-    let ent = fav.entityId ? (catalog?.get?.(fav.entityId) || await catalog?.resolve?.(fav.entityId).catch(() => null)) : null;
-    if (ent || fav.name) {
-      await pushCandidate({
-        entity: ent,
-        explicitPath: ent ? '' : fav.name,
-        tag: fav.displayName ? `常用槽(${fav.displayName})` : '常用收藏槽',
-      });
-    }
-  }
-
-  // 5) Nearby children / siblings around current main stage
-  if (catalog?.browsePage && castState?.mainPlace && candidates.length < maxCandidates) {
-    const browseIds = [castState.mainPlace.id, castState.mainPlace.parentId].filter(Boolean);
-    for (const bid of browseIds) {
-      if (candidates.length >= maxCandidates) break;
-      try {
-        const page = await catalog.browsePage(bid, { limit: 8 });
-        for (const item of page?.items || []) {
-          if (!item || item.isAdministrative || item.isNavigation) continue;
-          await pushCandidate({ entity: item, tag: '当前周边/下辖' });
-          if (candidates.length >= maxCandidates) break;
-        }
-      } catch {}
-    }
-  }
-
-  return candidates;
-}
-
 function injectSemanticLinesIntoUserText(originalText, semanticLines, boundary = null) {
   const block = semanticLines.filter(Boolean).join('\n');
   if (!block) return originalText;
@@ -811,6 +656,7 @@ export function createPreSendFastSemanticController({
   getStore,
   getEngine,
   getCatalog,
+  getBoard,
   tracker,
   fetcher = globalThis.fetch,
   customSender = null,
@@ -948,7 +794,7 @@ export function createPreSendFastSemanticController({
 
     const hasExplicitGeoComment = GEO_COMMENT_TEST_RE.test(semanticUserText) || GEO_COMMENT_TEST_RE.test(maskTimeLocChapters(originalUserText));
     const visibleWithoutGeo = semanticUserText.replace(GEO_COMMENT_GLOBAL_RE, ' ').trim();
-    const freeCalendar = engine?.data?.workCalendarBase === 'free';
+    const freeCalendar = usesStageSemanticCalendar(engine?.data);
     if (!retry && !freeCalendar && settings.preSendSemanticTrigger !== 'always' &&
         !semanticCue(visibleWithoutGeo, {explicitPlace:hasExplicitGeoComment}) &&
         !semanticCue(progressionInput, {explicitPlace:hasExplicitGeoComment})) {
@@ -1001,14 +847,12 @@ export function createPreSendFastSemanticController({
         resolvedPlacePath: c.resolvedPlacePath,
         resolvedTime: c.resolvedTime,
         resolvedWeather: c.resolvedWeather,
-        candidateCode: c.candidateCode,
         latencyMs: 0,
         diagnostics: {
           applied: true,
           status: 'cached_applied',
           latencyMs: 0,
           candidateCount: c.candidateCount || 0,
-          candidateCode: c.candidateCode,
           resolvedPlacePath: c.resolvedPlacePath,
           resolvedPlaceId: c.resolvedPlaceId,
           resolvedTime: c.resolvedTime,
@@ -1055,13 +899,17 @@ export function createPreSendFastSemanticController({
         const castState = state.chatId && state.chatId !== chatId ? {} : state;
         const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar});
         const userText = [visibleWithoutGeo,progressionInput].filter(Boolean).join('\n');
-        const anchorPeople = semanticAnchorPeople(userText,castState,floors.texts);
-        const candidates = await buildLocalSemanticCandidates({
-          userText,
-          referenceTexts:floors.texts,
-          castState: {...castState,characters:[],anchoredCharacters:anchorPeople},
-          storeData, catalog, engine,
-        });
+        const cast = semanticCastFacts({settings,state:castState,input:userText,recent:floors.texts});
+        const world = buildSemanticWorldTrees(engine?.data || {},settings);
+        const [setting,local] = await Promise.all([
+          readSemanticWorldSetting(storeData,getBoard?.(),ctx),
+          freeCalendar ? [] : buildLocalSemanticCandidates({userText,lastLocation:floors.lastLocation,castState,catalog,engine,settings}),
+        ]);
+        const spaceRows = [...world.spaceRows,...local].filter(row => !catalog?.isPlaceHidden?.(row.placeId));
+        const space = [foldSemanticTree(spaceRows),world.environmentTitles && '通用环境\n'+world.environmentTitles].filter(Boolean).join('\n');
+        const candidates = spaceRows.concat(cast.places.map(place => ({
+          segments:splitHierarchySegments(place.path),placeId:place.entity?.id,storyName:place.storyName,
+        })));
         if (abortController.signal.aborted) return { status: 'aborted' };
 
         const apiRes = await sendSubApiRequest({
@@ -1069,7 +917,7 @@ export function createPreSendFastSemanticController({
           config: slotResolved.config,
           apiKey: slotResolved.apiKey,
           messages: buildPreSendMessages({settings,freeCalendar,originalInput:semanticUserText,progressionInput,
-            castState,candidates,floors,anchorPeople}),
+            castState,floors,castNotes:cast.text,world:{...world,setting,space}}),
           requireEndMarker: true,
           fetcher,
           customSender: senderOverride || customSender,
@@ -1083,19 +931,9 @@ export function createPreSendFastSemanticController({
           return { status: 'invalid_format', reason: parsed.reason };
         }
 
-        let resolvedPlaceId = '';
-        let resolvedPlacePath = '';
-        let hitCandidate = null;
-
-        if (!hasExplicitGeoComment) {
-          if (parsed.candidateCode) {
-            hitCandidate = candidates.find(c => c.code === parsed.candidateCode) || null;
-            if (hitCandidate) {
-              resolvedPlaceId = hitCandidate.placeId || '';
-              resolvedPlacePath = hitCandidate.standardPath || hitCandidate.label;
-            }
-          }
-        }
+        const hit = hasExplicitGeoComment ? null : await selectSemanticPlace(parsed.placePath,candidates,{catalog,engine});
+        const resolvedPlaceId = hit?.id || '';
+        const resolvedPlacePath = hit?.path || '';
 
         if (abortController.signal.aborted) return { status: 'aborted' };
         const semanticLines = [];
@@ -1119,7 +957,6 @@ export function createPreSendFastSemanticController({
           resolvedPlacePath,
           resolvedTime: parsed.resolvedTime,
           resolvedWeather: parsed.resolvedWeather,
-          candidateCode: hitCandidate?.code || '',
           candidateCount: candidates.length,
         });
 
@@ -1142,14 +979,12 @@ export function createPreSendFastSemanticController({
           resolvedPlacePath,
           resolvedTime: parsed.resolvedTime,
           resolvedWeather: parsed.resolvedWeather,
-          candidateCode: hitCandidate?.code || '',
           latencyMs,
           diagnostics: {
             applied: true,
             status: 'applied',
             latencyMs,
             candidateCount: candidates.length,
-            candidateCode: hitCandidate?.code || '',
             resolvedPlacePath,
             resolvedPlaceId,
             resolvedTime: parsed.resolvedTime,

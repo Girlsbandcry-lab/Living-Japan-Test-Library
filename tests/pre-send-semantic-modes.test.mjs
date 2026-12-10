@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildLocalSemanticCandidates, createPreSendFastSemanticController } from '../src/cast-sub-api-runtime.js';
+import { createPreSendFastSemanticController } from '../src/cast-sub-api-runtime.js';
+import { buildLocalSemanticCandidates } from '../src/pre-send-local-places.js';
 import { storyEndpointMinutes, storyPeriodAt } from '../src/cast-story-period.js';
 import { semanticAnchorPeople, semanticFloorContext } from '../src/pre-send-semantic.js';
 
@@ -16,7 +17,7 @@ function fixture() {
     anchoredCharacters:[{name:'竹野春禾',aliases:['春禾'],work:{path:'工作据点示例'}}],
   })};
   const control = createPreSendFastSemanticController({document:null,getContext:()=>ctx,tracker,
-    customSender:payload=>{packets.push(payload.messages);return {content:'=== FAST_SEMANTIC ===\n命中候选: P01\n折算时间: 17:30\n=== END ==='};}});
+    customSender:payload=>{packets.push(payload.messages);return {content:'=== FAST_SEMANTIC ===\n地点路径: 新桥咖啡馆\n折算时间: 17:30\n=== END ==='};}});
   const rows = Array.from({length:9},(_,i)=>({is_user:i%2===0,
     mes:`前文${i}结束<time_loc>Location：第${i}站</time_loc><ljworld_cast>角色${i} | 在场 | 读取指针</ljworld_cast><think>私有推理</think>`}));
   const run = (mode, options={}, setting={})=>control.runPreSend({
@@ -42,7 +43,7 @@ test('智能同时看玩家和推进，闲聊及未确认楼层不唤醒，强�
   control.destroy();
 });
 
-test('迁移的全局档与轻档发送同一份近期原文和本地候选，均不读取历史标签与世界书', async () => {
+test('迁移的全局档与轻档发送同一份近期原文和本地候选，保留近期真实时间栏和角色小抄', async () => {
   const {run,packets,control} = fixture();
   const text = ()=>packets.at(-1).filter(m=>m.role!=='system').map(m=>m.content).join('\n');
   assert.equal((await run('light')).resolvedPlaceId,'shop:01');
@@ -51,18 +52,19 @@ test('迁移的全局档与轻档发送同一份近期原文和本地候选，�
   for (const mode of ['light','global']) {
     await run(mode,{databaseSummary:'整份剧情摘要'});
     assert.equal(text(),light);
-    assert.doesNotMatch(text(),/角色7|前文6结束|第7站|工作据点示例|春禾住处|成品词条|脏|私有推理|整段宿主历史|整份剧情摘要/);
+    assert.doesNotMatch(text(),/角色7|前文6结束|第6站|成品词条|脏|私有推理|整段宿主历史|整份剧情摘要/);
     assert.ok(packets.at(-1).every(m=>m.role!=='assistant'));
   }
   await run('global',{}, {preSendRecentFloors:0,preSendTagFloors:8});
-  assert.doesNotMatch(text(),/前文\d结束|第\d站/);
+  assert.doesNotMatch(text(),/前文\d结束/);
+  assert.match(text(),/第7站/);
   await run('light',{}, {preSendRecentFloors:5});
   assert.match(text(),/前文4结束/);
   assert.doesNotMatch(text(),/前文3结束/);
   control.destroy();
 });
 
-test('寻人只借相关常驻据点辨别目的地，忽略重档的人物动态和整书资料', async () => {
+test('寻人结合常驻据点与已知位置辨别目的地，忽略重档的人物动态和整书资料', async () => {
   const {run,packets,control} = fixture();
   for (const mode of ['light','global']) {
     const res = await run(mode,{originalInput:'去她打工的店找春禾',progressionInput:'',
@@ -73,8 +75,9 @@ test('寻人只借相关常驻据点辨别目的地，忽略重档的人物动�
     assert.equal(res.status,'no_change');
     const body = packets.at(-1).map(m=>m.content).join('\n');
     assert.match(body,/工作据点示例/);
-    assert.match(body,/相关角色常驻据点/);
-    assert.doesNotMatch(body,/春禾住处|排练室加班|成品词条/);
+    assert.match(body,/角色据点与上次位置/);
+    assert.match(body,/上次位置：春禾住处/);
+    assert.doesNotMatch(body,/排练室加班|成品词条/);
     assert.equal(res.targetedStatus,undefined);
   }
   const roster={anchoredCharacters:[{name:'青山葵',aliases:['小葵']},{name:'木村凛',aliases:['小凛']}]};
@@ -126,14 +129,10 @@ test('已有明确地图选点时不核实人物去向，旧档也只按轻档�
   control.destroy();
 });
 
-test('找店优先保留本轮点名角色的据点与已激活材料提到的实体', async () => {
-  const candidates = await buildLocalSemanticCandidates({userText:'去找春禾，在她工作的店碰面。',
-    castState:{characters:Array.from({length:30},(_,i)=>({name:'其他角色'+i,placeEntity:{id:'p'+i,name:'其他位置'+i}})),
-      anchoredCharacters:[{name:'竹野春禾',aliases:['春禾'],work:{path:'京都·确实存在的打工店'}}]},
-    referenceTexts:['上文提及鸭川书店'],catalog:{activationCandidates:async texts=>
-      texts.some(t=>t.includes('鸭川书店')) ? [{id:'book',name:'鸭川书店'}] : []},maxCandidates:6});
-  assert.ok(candidates.some(c=>c.placeId==='book'));
-  assert.ok(candidates.some(c=>c.standardPath==='京都·确实存在的打工店'));
+test('本轮新片区和上一轮真实地点分别查找，两边的命中都可选', async () => {
+  const candidates = await buildLocalSemanticCandidates({userText:'去新街的书店',lastLocation:'旧街',
+    catalog:{activationCandidates:async ([text])=>text==='旧街' ? [{id:'old',name:'旧街'}] : [{id:'new',name:'新街'}]}});
+  assert.deepEqual(candidates.map(row=>row.placeId),['old','new']);
 });
 
 test('玩家已选地点时只更新时天，编号无效及自拟地名不会写入临时场景', async () => {

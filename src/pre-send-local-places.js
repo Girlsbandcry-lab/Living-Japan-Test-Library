@@ -1,0 +1,80 @@
+import {buildStandardAnchorPath} from './cast-anchor-spatial-catalog.js';
+import {resolveCastPlacePath, splitHierarchySegments} from './cast-place-path.js';
+import {directSpaceParentIds, registeredAliasesOf, surfaceNameOf} from './place-surface-names.js';
+import {isFloorSection} from './place-expansion-options.js';
+import {foldSmartKey} from './smart-name-folding.js';
+
+const publicName = row => surfaceNameOf(row) || row?.label || '';
+const key = value => foldSmartKey(value,{compactSpaces:true});
+const pathKey = segments => segments.map(key).join('·');
+
+// LJ-3.2-LOCAL-PLACES: expand only the last confirmed scene and the areas named in this turn.
+export async function buildLocalSemanticCandidates({userText = '', lastLocation = '', castState = {}, catalog, engine, settings = {}} = {}) {
+  const data = engine?.data || {};
+  const visible = row => row?.id && !row.isNavigation && !row.browseOnly && publicName(row) && !catalog?.isPlaceHidden?.(row.id);
+  async function seeds(text) {
+    if (!text) return [];
+    let hits;
+    if (catalog?.activationCandidates) hits = await catalog.activationCandidates([text]);
+    else if (catalog?.prepare?.prepareRequest && engine?.collectChannelEntries) {
+      const match = await catalog.prepare.prepareRequest([{is_user:true,mes:text}],settings,{engine,requestType:'normal'});
+      const ids = match.directPlaceIds?.length ? match.directPlaceIds : match.placeMatchDiagnostics?.ambiguousPlaceIds;
+      hits = (ids || []).map(id => catalog.get(id));
+    } else if (text.length <= 24) hits = await catalog?.search?.(text,{limit:6,exactFirst:true});
+    // Administrative names alone can place a scene even when the activation index has no venues for them.
+    const places = (hits || []).filter(visible);
+    if (places.length) return places.slice(0,4);
+    const index = await catalog?.loadIndex?.();
+    const nodes = index?.adminNodes || data.adminNodes || [];
+    return Object.values(nodes).filter(row => visible(row) && row.kind !== 'country' &&
+      [publicName(row), ...registeredAliasesOf(row)].some(name => name && name.length >= 2 && text.includes(name)))
+      .sort((a,b) => text.lastIndexOf(publicName(b)) - text.lastIndexOf(publicName(a))).slice(0,2);
+  }
+  const [previous, current] = await Promise.all([lastLocation,userText].map(text => seeds(text).catch(() => [])));
+  const roots = new Map();
+  for (const row of [castState.mainPlace,...previous,...current]) if (visible(row)) roots.set(row.id,row);
+  const rows = new Map(roots), scopes = new Set();
+  if (catalog?.browsePage) {
+    for (const row of roots.values()) {
+      scopes.add(row.id);
+      if (row.isAdministrative || row.livingAreaRole === 'large') continue;
+      const parent = directSpaceParentIds(row)[0] || row.parentId || row.adminNodeId || await catalog.browseParent?.(row).catch(() => '');
+      if (parent && parent !== catalog.navigationRoot) scopes.add(parent);
+    }
+    const pages = await Promise.all([...scopes].map(async scope => {
+      try { return await catalog.browsePage(scope,{limit:6}); } catch { return null; }
+    }));
+    for (const page of pages) for (const row of (page?.items || []).slice(0,6)) {
+      if (visible(row) && !isFloorSection(row) && row.kind !== 'facility_section') rows.set(row.id,row);
+    }
+  }
+  return Promise.all([...rows.values()].map(async row => {
+    const path = await buildStandardAnchorPath(row,{catalog,data}).catch(() => '');
+    return {segments:splitHierarchySegments(path || publicName(row)),placeId:row.id};
+  }));
+}
+
+// Match only places actually shown in the submitted tree or cast notes. An ambiguous leaf needs a parent.
+export async function selectSemanticPlace(answer, rows, {catalog,engine} = {}) {
+  if (!answer) return null;
+  const wanted = pathKey(splitHierarchySegments(answer));
+  if (!wanted) return null;
+  const matches = new Map(), ids = new Set();
+  for (const row of rows) {
+    const path = row.segments.join('·'), canonical = pathKey(row.segments);
+    if (canonical !== wanted && !canonical.endsWith('·' + wanted) && (!row.storyName || key(row.storyName) !== wanted)) continue;
+    if (row.placeId) ids.add(row.placeId);
+    if (!matches.has(canonical) || row.placeId) matches.set(canonical,{path,id:row.placeId || ''});
+  }
+  if (!matches.size || ids.size > 1) return null;
+  if (matches.size > 1 && [...matches.values()].some(hit => !hit.id)) return null;
+  const chosen = matches.values().next().value;
+  if (!chosen.id && catalog?.search) {
+    const hit = await resolveCastPlacePath(chosen.path,{catalog,engine});
+    if (hit.matchedLevel === 'exact' && hit.placeEntity) {
+      const resolved = await buildStandardAnchorPath(hit.placeEntity,{catalog,data:engine?.data || {}});
+      if (pathKey(splitHierarchySegments(resolved)) === pathKey(splitHierarchySegments(chosen.path))) chosen.id = hit.placeEntity.id;
+    }
+  }
+  return chosen;
+}

@@ -43,7 +43,7 @@ test('回看跳过无实栏 0 楼，保留真实开场；0 楼窗口设置仍能
   const fake = '开场菜单<!--'+card+'-->';
   assert.deepEqual(recent(fake,5).texts, ['[第2楼 · 玩家] 选择港口开场。','[第3楼 · 正文] 她等在门边。','[第4楼 · 正文] 后来钟声响了。']);
   assert.equal(recent(card+'旧港正文',5).texts[0],'[第1楼 · 正文] 旧港正文');
-  assert.deepEqual(recent(fake,0),{texts:[],stageTime:'灰潮第三钟'});
+  assert.deepEqual(recent(fake,0),{texts:[],cards:['Time：灰潮第三钟\nLocation：塔门'],stageTime:'灰潮第三钟',lastLocation:'塔门'});
 });
 
 test('首轮、始终发包、自定历法与原句重试均先守门，撤掉首栏后不使用之前的缓存', async t => {

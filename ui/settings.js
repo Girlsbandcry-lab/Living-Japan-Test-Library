@@ -1,4 +1,6 @@
 import { normalizedPreSendMode, setWorkSemanticMode } from '../src/work-calendar.js';
+import {semanticWorldChoice, semanticWorldScope, setSemanticWorldChoice} from '../src/semantic-world-setting.js';
+import {pickSemanticWorldSetting} from './semantic-world-setting-choice.js';
 import {frameEditorHtml, pickFrameBlocks} from './sub-api-frame-picker.js';
 import { restoreSubApiLocalFields, saveSubApiLocalFields, splitSubApiLocalFields } from '../src/sub-api-options-local.js';
 import { describeSubApiPreset } from '../src/sub-api-config.js';
@@ -221,6 +223,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   let writingQuotaPromise = null, quotaActions = null;
 
   const settings = () => ui.engine.normalizeSettings(store.read().livingJapanSettings);
+  const worldSettingScope = () => semanticWorldScope(ui.bridge.board, hostContext() || {});
   const taskPromptEditor = mountTaskSystemPromptEditor({ content, settings, message, save: value => session.runtime.saveSettings(value) });
   const maxHistoryDepth = ui.engine.normalizeSettings({ historyDepth: Number.MAX_SAFE_INTEGER }).historyDepth;
   const scroller = () => desktop ? content.querySelector('.set12-scroll') || content : content;
@@ -566,6 +569,9 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       select('preSendSemanticMode', semanticMode, [['off', '关 · 本地识别'], ['light', '发信前 · 轻语义']])
     );
     if (fuzzyOn) {
+      const scope = worldSettingScope(), core = semanticWorldChoice(store.read(), scope);
+      readingRows += renderRichRow('核心世界观（选填）', button('choose-world-setting', core?.title || '选择一条总纲', false,
+        scope ? '' : 'disabled title="请先打开角色卡或启用作品包"', 'lj-world-setting-choice'));
       readingRows += renderRichRow('校准时机', select('preSendSemanticTrigger', value.preSendSemanticTrigger || 'smart',
         [['smart', '智能按需'], ['always', '每轮校准']]));
       readingRows += renderRichRow('发信前回看近期剧情', select('preSendRecentFloors', String(value.preSendRecentFloors ?? 2),
@@ -2021,7 +2027,14 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     const target = event.target.closest('[data-settings-action]'); if (!target || busy) return;
     const action = target.dataset.settingsAction;
     try {
-      if (action === 'clean-companion-worldbook') {
+      if (action === 'choose-world-setting') {
+        const scope = worldSettingScope();
+        if (!scope) return;
+        const picked = await pickSemanticWorldSetting(document, hostContext() || {}, semanticWorldChoice(store.read(), scope));
+        if (picked === undefined || scope !== worldSettingScope()) return;
+        await saving(() => store.update(draft => setSemanticWorldChoice(draft, scope, picked)), picked ? '已选用核心世界观' : '已取消附带核心世界观');
+      }
+      else if (action === 'clean-companion-worldbook') {
         const ready = await ui.bridge.inspectEnvironmentReadiness({includeTimeLocTargets:false});
         const bookName = ready?.boundPrimaryBook;
         if (!bookName) { message('请先打开已绑定主世界书的角色卡。'); return; }
@@ -2366,6 +2379,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     s.castFarFloorMode,
     s.castHistoryKeepTurns,
     s.preSendSemanticMode, s.preSendSemanticTrigger, s.preSendRecentFloors, s.castOffstageInterval,
+    worldSettingScope(), semanticWorldChoice(store.read(), worldSettingScope()),
     s.preSendFastSemanticTimeoutSec,
     s.subApiPresets,
     s.subApiBindings,

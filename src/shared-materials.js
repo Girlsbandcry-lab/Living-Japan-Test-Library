@@ -28,7 +28,7 @@ function mergeLeafBatch(previous, next) {
 }
 
 // LJ-SHARED-MATERIALS: local receipts hold body references and selections for this board.
-export function createSharedMaterials({ mapId, transportFor, bundledRelease, otherBundledReleases = [] }) {
+export function createSharedMaterials({ mapId, transportFor, bundledRelease, otherBundledReleases = [], freeMaterialWorkKeys = [] }) {
   const catalogName = 'living-japan-material-receipts-' + mapId + '.json';
   const catalog = transportFor(catalogName);
   const bodyFile = hash => transportFor('living-japan-material-body-' + hash + '.json');
@@ -37,6 +37,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
   let bundledPreparation;
   const bundledWorks = new Map(), bundledBodies = new Map();
   const workKey = file => digest(JSON.stringify([mapId, file.authorId, file.workId]));
+  const semanticWorks = new Set(freeMaterialWorkKeys);
 
   // LJ-R44-BUNDLED-ADOPTION: an installed edition is the minimum active version until the user turns that work off.
   function currentVersion(active, bundled) {
@@ -250,6 +251,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       const v = workVersion(work, work.active);
       if (!v) continue;
       const officialEvent = bundledRelease && sourceKey(work) === sourceKey(bundledRelease) && v.version === bundledRelease.version;
+      const origin = semanticWorks.has(sourceKey(work)) ? {semanticWorkKey:sourceKey(work)} : {};
       const idFor = (id, kind='category') => sharedMaterialId(work.key,id,kind);
       const regionFor = id => id === '@any' || regionIds.has(id) ? id : idFor(id,'region');
       for (const r of v.regions || []) if (!regionIds.has(r.id)) {
@@ -258,14 +260,14 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       }
       for (const c of v.categories) {
         const id = idFor(c.id);
-        library.categories[id] = { ...c, id, canOwnBody:false, parentId:c.parentId ? idFor(c.parentId) : null };
+        library.categories[id] = { ...c, ...origin, id, canOwnBody:false, parentId:c.parentId ? idFor(c.parentId) : null };
       }
       for (const f of v.fragments) {
         const id = idFor(f.id,'fragment');
         const { bodyRef, ...fragment } = f;
         const bundledBody = bundledBodies.get(bodyRef.hash);
         const sharedBodyRef = bundledBody === undefined ? bodyRef : { ...bodyRef, charCount: bundledBody.trim().length };
-        library.fragments[id] = { ...fragment, ...(officialEvent ? { officialJapanEvent: true, officialEventSourceId:f.id } : {}), id, categoryId:idFor(f.categoryId), regionId:regionFor(fragment.regionId), sharedBodyRef };
+        library.fragments[id] = { ...fragment, ...origin, ...(officialEvent ? { officialJapanEvent: true, officialEventSourceId:f.id } : {}), id, categoryId:idFor(f.categoryId), regionId:regionFor(fragment.regionId), sharedBodyRef };
       }
       for (const b of v.bindings || []) {
         const id = JSON.stringify([b.entityId,idFor(b.categoryId)]);

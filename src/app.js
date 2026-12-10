@@ -9,6 +9,7 @@ import {
 } from './companion-worldbook.js';
 import { createCharacterBookOnboarding } from './character-book-onboarding.js';
 import { activateWorkCalendar, workCalendarState } from './work-calendar.js';
+import { semanticWorkDirectory } from './pre-send-world-trees.js';
 import { showCharacterBookWizard } from '../ui/character-book-wizard.js';
 import { createFloatingEntry } from './floating-entry.js';
 import { createFloatingAmbient } from './floating-ambient.js';
@@ -134,11 +135,13 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     officialJapan && usesOfficialJapanVenues ? readOfficial('japan-outdoor-gemini-v2.json','街区与户外') : null,
   ]);
   const otherBundledReleases = [venues,outdoors].filter(Boolean);
+  const directory = semanticWorkDirectory(board, composed);
+  if (directory) baseline.data.semanticWorkDirectory = directory;
   if (bundledRelease) baseline.data.usesOfficialJapanEvents = true;
   if (otherBundledReleases.length) baseline.data.usesOfficialJapanVenues = true;
   const terms = sharedMaterialTransportFor && createSharedMaterials({
     mapId: board?.mapId || board?.id || 'japan', transportFor: sharedMaterialTransportFor,
-    bundledRelease, otherBundledReleases,
+    bundledRelease, otherBundledReleases, freeMaterialWorkKeys:directory?.works.flatMap(work => work.keys),
   });
   const regionRows = () => externalBoard ? Object.values(baseline.data.boardFolderRegions || {}) : undefined;
   if (terms) { await terms.load(); baseline.data.sharedMaterials = terms.registration(undefined, regionRows()); }
@@ -386,10 +389,11 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     });
     fastSemanticController = createPreSendFastSemanticController({
       document,
+      getBoard: () => board,
       getContext: readContext,
       getStore: () => store,
       getEngine: () => session.engine,
-      getCatalog: () => catalog,
+      getCatalog: () => catalog.forSession || catalog,
       tracker: castTracker,
       fetcher,
     });

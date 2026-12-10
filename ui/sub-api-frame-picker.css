@@ -20,3 +20,7 @@
 .lj-frame-dialog [data-save]{background:var(--accent);color:var(--on-accent)}
 @media(max-width:480px){.lj-frame-rows li{grid-template-columns:auto minmax(0,1fr) auto;gap:2px 7px}.lj-frame-rows small{grid-column:2}.lj-frame-rows li div{grid-column:3;grid-row:1/3}.lj-frame-dialog footer{gap:4px}.lj-frame-dialog footer div{margin-left:auto}}
 .lj-frame-config [data-frame-depth] {width:5em;min-width:3.5em}
+.lj-world-setting-dialog .lj-frame-source{gap:10px;overflow:auto}
+.lj-world-setting-dialog .lj-frame-source [hidden]{display:none}
+.lj-world-setting-dialog input{min-width:0;flex:1;background:var(--panel);color:var(--ink);border:1px solid var(--control-line);border-radius:5px;padding:4px 8px}
+.lj-world-setting-choice{max-width:100%;white-space:normal;overflow-wrap:anywhere}

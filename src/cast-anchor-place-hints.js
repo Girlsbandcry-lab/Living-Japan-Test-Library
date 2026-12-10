@@ -1,6 +1,6 @@
 // LJ-2.4-ANCHOR-HINT: a place description belongs to the map location, independently of a character's habit.
 import { canonicalPlaceTypeNode, resolveCanonicalTypeId } from './place-taxonomy-v3.js';
-import { placeIntroduction, placeReferenceType } from './place-metadata.js';
+import { placeIntroduction, placeReferenceType, shortPlaceIntroduction } from './place-metadata.js';
 import { buildStandardAnchorPath, cleanName, foldKey } from './cast-anchor-spatial-catalog.js';
 import { educationAndWorkAnchors } from './cast-character-reader.js';
 
@@ -23,18 +23,12 @@ function shortType(entity) {
   return canonicalPlaceTypeNode(node?.parentId)?.name || short;
 }
 
-function firstSentence(text) {
-  const sentence = String(text || '').split(/[。！？!?\r\n]/u, 1)[0].replace(/\s+/gu, ' ').trim();
-  const chars = Array.from(sentence);
-  return chars.length <= 30 ? sentence : chars.slice(0, 29).join('').replace(/[，、；：,;:]$/u, '') + '…';
-}
-
 export function anchorPlaceHint(entity, data = {}) {
   if (!entity) return '';
   const special = entity.userCreated || entity.fictionalStageBoost || entity.sourceCalendarBase === 'free'
     || Boolean(data.placeEdits?.created?.[entity.id]);
   if (special) {
-    const intro = firstSentence(placeIntroduction(entity, data) || entity.introduction);
+    const intro = shortPlaceIntroduction(placeIntroduction(entity, data) || entity.introduction);
     if (intro) return intro;
   } else if (clearVenueSuffix.test(cleanName(entity)) || entity.isAdministrative || entity.browseOnly) {
     return '';

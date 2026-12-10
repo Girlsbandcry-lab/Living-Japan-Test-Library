@@ -50,13 +50,14 @@ import {
 } from '../src/cast-tag-parser.js';
 import {
   DEFAULT_FAST_SEMANTIC_TIMEOUT_SEC,
-  buildLocalSemanticCandidates,
   createPreSendFastSemanticController,
   createSubApiCastExtractor,
   normalizeFastSemanticTimeoutSec,
   parseFastSemanticReply,
   parseSubApiCastReply,
 } from '../src/cast-sub-api-runtime.js';
+import { buildLocalSemanticCandidates } from '../src/pre-send-local-places.js';
+import { semanticCastFacts } from '../src/pre-send-cast-facts.js';
 import { createSession } from '../src/session.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -341,20 +342,7 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
     adminNodes: [{ kind: 'prefecture', name: '东京都' }, { kind: 'special_ward', name: '新宿区' }],
   };
   const candidates = await buildLocalSemanticCandidates({
-    userText: '去她平时买书的地方看看',
-    castState: {
-      mainPlace: null,
-      recentPlaces: [],
-      characters: [],
-      anchoredCharacters: [
-        {
-          name: '高桥莲',
-          home: null,
-          workOrSchool: null,
-          hangouts: [{ path: '东京都·新宿区·纪伊国屋书店新宿本店', note: '常去三楼买专业书' }],
-        },
-      ],
-    },
+    userText: '纪伊国屋书店新宿本店',
     catalog: {
       get: id => (id === 'place:kinokuniya' ? secretOriginalPlace : null),
       resolve: async id => (id === 'place:kinokuniya' ? secretOriginalPlace : null),
@@ -364,11 +352,9 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
   });
 
   assert.equal(candidates.length, 1);
-  assert.equal(candidates[0].code, 'P01');
-  assert.equal(candidates[0].label, '纪伊国屋书店新宿本店');
+  assert.deepEqual(candidates[0].segments, ['东京都','新宿区','纪伊国屋书店新宿本店']);
   assert.equal(candidates[0].placeId, 'place:kinokuniya');
-  assert.doesNotMatch(JSON.stringify(candidates[0].label + candidates[0].metaTag + candidates[0].standardPath), /严禁泄露原名/);
-  assert.doesNotMatch(JSON.stringify(candidates[0].metaTag), /三千字长正文/);
+  assert.doesNotMatch(JSON.stringify(candidates), /严禁泄露原名|三千字长正文|P01/);
 
   // 2) Full createSession end-to-end verification:
   //    a) Disabled by default -> 0 Sub-API calls
@@ -434,7 +420,7 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
 
   let fastApiCalls = [];
   let fastSenderImpl = async () => ({
-    content: '=== FAST_SEMANTIC ===\n命中候选: P01\n补充地点路径: 无\n折算时间: 12月12日 周六 17:30\n折算天气: 晴\n=== END ===',
+    content: '=== FAST_SEMANTIC ===\n地点路径: 东京都·新宿区·纪伊国屋书店新宿本店\n折算时间: 12月12日 周六 17:30\n折算天气: 晴\n=== END ===',
   });
   let customTimeoutMs = null;
 
@@ -516,7 +502,7 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
   assert.equal(fastApiCalls.length, 0, '快读语义默认关闭时必须 100% 零调用直发');
   assert.equal(capturedPreparedCalls.at(-1).lastText, originalUserSentence);
 
-  // Case B: Enabled -> Sub-API resolves P01 + 12月12日 周六 17:30 + 晴 into ephemeral request.chat ONLY
+  // Case B: Enabled -> Sub-API resolves the printed bookstore path + 12月12日 周六 17:30 + 晴 into ephemeral request.chat ONLY
   storeState.livingJapanSettings.preSendSemanticMode = 'light';
   storeState.livingJapanSettings.preSendFastSemanticEnabled = true;
   storeState.revision += 1;
@@ -580,7 +566,7 @@ test('Step 2B「发送前快读语义模式」：默认零延迟关闭、本地�
   //   (2) Historical floor fallback (selectedEntry.source === 'assistant_history') still promotes resolvedPlaceId via exclusiveFocus
   customTimeoutMs = null;
   fastSenderImpl = async () => ({
-    content: '=== FAST_SEMANTIC ===\n命中候选: P01\n补充地点路径: 无\n折算时间: 无\n折算天气: 无\n=== END ===',
+    content: '=== FAST_SEMANTIC ===\n地点路径: 东京都·新宿区·纪伊国屋书店新宿本店\n折算时间: 无\n折算天气: 无\n=== END ===',
   });
   const prevDoc = globalThis.document;
   globalThis.document = {
@@ -1634,12 +1620,8 @@ test('独立审计 12 项回归核销：Gemini /v1beta/openai 地址、总览既
   assert.equal(stNoUser.anchoredCharacters.some(c => c.name === '星野玩家'), false, 'no_user 模式必须 100% 过滤已存玩家角色据点');
   assert.equal(stNoUser.anchoredCharacters.some(c => c.name === '雪之下雪乃'), true);
 
-  const cands = await buildLocalSemanticCandidates({
-    userText: '放学去总武高中社团教室',
-    castState: stNoUser,
-    engine,
-  });
-  assert.ok(cands.some(c => c.metaTag.includes('总武高中')), '本地语义候选必须携带 storyName 故事称呼映射（总武高中）');
+  const notes = semanticCastFacts({input:'放学去总武高中社团教室',state:stNoUser});
+  assert.match(notes.text,/总武高中/,'常驻据点保留故事称呼');
 
   const extractor = createSubApiCastExtractor({
     getContext: () => mockCtx,

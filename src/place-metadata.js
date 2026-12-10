@@ -64,6 +64,12 @@ export function placeIntroduction(entity, data = {}) {
   return typeof entity.summary === 'string' ? entity.summary : '';
 }
 
+export function shortPlaceIntroduction(text) {
+  const sentence = String(text || '').split(/[。！？!?\r\n]/u, 1)[0].replace(/\s+/gu, ' ').trim();
+  const chars = Array.from(sentence);
+  return chars.length <= 30 ? sentence : chars.slice(0, 29).join('').replace(/[，、；：,;:]$/u, '') + '…';
+}
+
 // LJ-PLACE-REFERENCE-20261129: use the recorded class when a listed place has no introduction.
 const referenceTypeLabels = new Map(PLACE_EDIT_TYPES.map(({ id, label }) => [id, label]));
 export function placeReferenceType(row) {
