@@ -16,15 +16,31 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
   catalog = null,
   data = {},
   targetProfiles = [],
+  legacyAreaCodes,
 } = {}) {
   const text = String(rawText || '').trim();
   const charLineBlocks = splitStructuredCharacterBlocks(text);
   const profileByKey = new Map((targetProfiles || []).map(c => [foldKey(c.name) || c.name, c]));
 
+  // Historic replies may pad a number differently or use the old B series for living areas.
+  function listedCode(index, code) {
+    if (index.has(code)) return code;
+    const prefix = code[0], digits = code.slice(1).replace(/^0+(?=\d)/u,'');
+    for (const width of [1,2,3]) {
+      const variant = prefix + digits.padStart(width,'0');
+      if (index.has(variant)) return variant;
+    }
+  }
+
   async function resolveCandidateLine(rawValue, { isHome = false } = {}) {
     const slot = parseAnchorSlotLine(rawValue);
     if (!slot) return null;
-    const node = validNodeMap.get(slot.code);
+    let code = listedCode(validNodeMap,slot.code);
+    if (!code && slot.code.startsWith('B')) {
+      code = legacyAreaCodes ? legacyAreaCodes.get(listedCode(legacyAreaCodes,slot.code))
+        : listedCode(validNodeMap,'S'+slot.code.slice(1));
+    }
+    const node = validNodeMap.get(code);
     if (!node?.entity) return null;
 
     let finalEntity = node.entity;
@@ -55,7 +71,7 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
     }
 
     return {
-      code: slot.code,
+      code,
       entityId: finalEntity.id || '',
       placeName: cleanName(finalEntity),
       placeHint: anchorPlaceHint(finalEntity, data),
@@ -134,7 +150,7 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
     );
     const resolvedName = prof?.name || name;
     const dedupCharKey = foldKey(resolvedName) || resolvedName;
-    // Skip truncated tail stubs that have a character header line but zero actual B/P candidate lines
+    // Skip truncated tail stubs that have a character header line but no candidate lines
     if (!rawHomes.length && !rawSchools.length && !rawWorks.length && !rawLegacy.length && !rawHangouts.length) continue;
     if (seenResultKeys.has(dedupCharKey)) continue;
     seenResultKeys.add(dedupCharKey);
@@ -164,14 +180,16 @@ export async function parseProposedCandidatesResponse(rawText, validNodeMap = ne
 const areaSlots = [['home','住处'],['school','学校'],['work','工作／兼职'],['leisure','休闲']];
 
 // LJ-4.2-CONFIRMED-PROFILES: the confirmed choices and their reasons travel with each character.
-function confirmedCharacterText(character, areaByKey) {
+function confirmedCharacterMaterial(character, areaByKey) {
   const aliases = Array.isArray(character.aliases) ? character.aliases.join('、') : character.aliases;
   const rows = ['- '+character.name+(aliases ? '（简称：'+aliases+'）' : '')];
   const fields = ANCHOR_PROFILE_FIELDS.filter(([key]) => character[key]?.trim());
+  const hints = fields.map(([key]) => character[key]);
   for (const [key,label] of fields) rows.push(label+'：'+character[key]);
   const profile = character.profile?.trim();
   if (profile && !fields.some(([key]) => character[key].trim() === profile)) {
     rows.push((fields.length ? '补充画像（以已确认分项为准）：' : '画像：')+profile);
+    hints.push(profile);
   }
   let hasSlots = false;
   for (const [key,label] of areaSlots) {
@@ -186,16 +204,18 @@ function confirmedCharacterText(character, areaByKey) {
       const rec = recommendations.find(item=>item.areaKey===areaKey);
       const name = [area.code || rec?.code,area.label || rec?.label].filter(Boolean).join(' ');
       if (name) places.push(name+(rec?.reason ? '（'+rec.reason+'）' : ''));
+      if (rec?.reason) hints.push(rec.reason);
     }
     rows.push(label+'片区：'+(places.join('、') || '无'));
   }
   if (!hasSlots && character.boundAreaLabels?.length) rows.push('指定下钻大生活带：'+character.boundAreaLabels.join('、'));
-  return rows.join('\n');
+  if (character.preference) hints.push(character.preference);
+  return {text:rows.join('\n'), hints};
 }
 
 export async function prepareCandidateBatch({
-  catalog, data = {}, settings, targetCharacters: batchChars = [], characterDossierText = '',
-  characterDossierParts = null, dossierSlots, stageTone, selectedAreas, userFeedback = '', includeStory = false, maxTokenBudget = 22000,
+  catalog, data = {}, settings, targetCharacters: batchChars = [], stageTone = '', selectedAreas,
+  userFeedback = '', maxTokenBudget,
 }) {
   const areaByKey = new Map(selectedAreas.map(a => [a.areaKey, a]));
   const batchAreaKeySet = new Set();
@@ -210,23 +230,17 @@ export async function prepareCandidateBatch({
     ? [...batchAreaKeySet].map(k => areaByKey.get(k)).filter(Boolean)
     : selectedAreas;
 
-  const confirmed = typeof stageTone === 'string';
-  const dossier = confirmed ? {world_lore:stageTone} :
-    (dossierSlots || {character_profiles:characterDossierParts?.join('\n\n') || characterDossierText});
-  const profileLines = batchChars.map(character => {
-    if (confirmed) return confirmedCharacterText(character,areaByKey);
-    const bound = character.boundAreaLabels?.length ? '（指定下钻大生活带：'+character.boundAreaLabels.join('、')+'）' : '';
-    return '- '+character.name+(character.profile ? '：'+character.profile : '')+bound;
-  }).join('\n');
+  const profiles = batchChars.map(character => confirmedCharacterMaterial(character,areaByKey));
+  const profileLines = profiles.map(profile => profile.text).join('\n');
   const requirements = batchChars.filter(c=>c.preference?.trim()).map(c=>c.name + '：' + c.preference);
   const override = [...requirements,userFeedback].filter(Boolean).join('\n');
   const drilldown = await buildHybridAreaDrilldownDirectory(catalog,batchAreas,{
     data, maxTokenBudget,
-    hintText:[profileLines,dossier.world_lore,dossier.character_profiles,override].filter(Boolean).join('\n'),
+    hintText:[...profiles.flatMap(profile => profile.hints),userFeedback].filter(Boolean).join('\n'),
   });
   const messages = buildTaskMessages({
-    settings,taskKey:'castPlaces',includeStory,
-    slots:{...dossier, character_profiles:[profileLines,dossier.character_profiles].filter(Boolean).join('\n\n'),
+    settings,taskKey:'castPlaces',
+    slots:{world_lore:stageTone, character_profiles:profileLines,
       fictional_stage:selectedStageTree(batchAreas), spatial_catalog:drilldown.text,
       user_override:override},
     command:'请只为本批角色生成四槽候选。',
@@ -244,12 +258,10 @@ export async function proposeCharacterAnchorCandidates({
   readBatchApi = () => ({config:subApiConfig, apiKey}),
   prepareBatch = prepareCandidateBatch,
   targetCharacters = [],
-  characterDossierText = '',
-  characterDossierParts = null,
-  dossierSlots, stageTone,
+  stageTone = '',
   selectedAreas = [],
-  userFeedback = '', includeStory = false,
-  maxTokenBudget = 22000,
+  userFeedback = '',
+  maxTokenBudget,
   fetcher = globalThis.fetch,
   customSender = null,
   signal = null,
@@ -276,8 +288,7 @@ export async function proposeCharacterAnchorCandidates({
     const batchChars = batches[bIdx];
 
     const {batchAreas, drilldown, messages} = await prepareBatch({
-      catalog, data, settings, targetCharacters:batchChars, characterDossierText, characterDossierParts, dossierSlots, stageTone,
-      selectedAreas, userFeedback, includeStory, maxTokenBudget,
+      catalog, data, settings, targetCharacters:batchChars, stageTone, selectedAreas, userFeedback, maxTokenBudget,
     });
     for (const a of batchAreas) totalAreaSet.add(a.areaKey || a.label);
     totalSubzones += drilldown.stats?.subzoneCount || 0;
@@ -328,6 +339,7 @@ export async function proposeCharacterAnchorCandidates({
         catalog,
         data,
         targetProfiles: batchChars.length ? batchChars : allTargets,
+        legacyAreaCodes: drilldown.legacyAreaCodes,
       });
       const batchAllow = batchChars.length
         ? new Set(batchChars.map(c => foldKey(c.name) || c.name))
@@ -360,6 +372,7 @@ export async function proposeCharacterAnchorCandidates({
           catalog,
           data,
           targetProfiles: batchChars.length ? batchChars : allTargets,
+          legacyAreaCodes: drilldown.legacyAreaCodes,
         });
         const batchAllow = batchChars.length
           ? new Set(batchChars.map(c => foldKey(c.name) || c.name))

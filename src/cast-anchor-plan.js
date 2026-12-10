@@ -94,7 +94,7 @@ export function parseAnchorSlotLine(rawValue) {
   const val = String(rawValue || '').trim();
   if (!val || /^无(?:[（(].*[）)])?$/u.test(val) || /^none$/i.test(val)) return null;
   const parts = val.split(/\s*[|｜丨]\s*/u);
-  const codeMatch = /\b([ABP]\d+)\b/i.exec(parts[0] || '');
+  const codeMatch = /\b([ABPS]\d+)\b/i.exec(parts[0] || '');
   const code = codeMatch ? codeMatch[1].toUpperCase() : '';
   if (!code) return null;
   let storyName = '';
@@ -273,10 +273,7 @@ export async function planCharacterPermanentAnchors({
         previousAnchors,
       });
   const feedback = String(userFeedback || '').trim() ? '\n【玩家补充调整意见】\n' + userFeedback : '';
-  const spatialCatalog = await buildSpatialAnchorCatalog(catalog, {
-    data,
-    rawHintText: [dossierText, userFeedback].filter(Boolean).join('\n'),
-  });
+  const spatialCatalog = await buildSpatialAnchorCatalog(catalog, { data });
 
   if (!spatialCatalog.areaEntries.length) {
     throw new Error('当前地图包尚未加载可用的地区生活带目录，请先确认已安装地区资料包。');
@@ -343,7 +340,7 @@ export async function planCharacterPermanentAnchors({
       context,
       ...readBatchApi(),
       messages: buildTaskMessages({
-        settings, instructions: taskSystemPrompt(settings, 'autoSubzones'), includeStory,
+        settings, instructions: taskSystemPrompt(settings, 'autoSubzones'),
         materials: [ '【角色画像提炼】\n' + affectedProfilesText, '【超大带下属小生活带目录】\n' + megaPrep.text ],
         command: '从对应大区挑选小生活带。' + feedback,
       }),
@@ -392,16 +389,19 @@ export async function planCharacterPermanentAnchors({
   }
 
   onProgress?.({ stage: 'hop2', label: '正在为每名角色匹配住处、学校、工作和常去场所…' });
-  const hop2Directory = await spatialCatalog.prepareHop2Directory(chosenSubzones);
   const allProfilesText = hop1Parsed.characters
     .map(c => `- ${c.name}：${c.profile || '按原设匹配'}`)
     .join('\n');
+
+  const hop2Directory = await spatialCatalog.prepareHop2Directory(chosenSubzones, {
+    hintText: [...hop1Parsed.characters.map(character => character.profile), userFeedback].filter(Boolean).join('\n'),
+  });
 
   const hop2Reply = await sendSubApiRequest({
     context,
     ...readBatchApi(),
     messages: buildTaskMessages({
-      settings, instructions: stagePlanningInstructions(taskSystemPrompt(settings, 'autoPlaces'), chosenSubzones.map(sub => spatialCatalog.areaByCode.get(sub.areaCode)).filter(Boolean)), includeStory,
+      settings, instructions: stagePlanningInstructions(taskSystemPrompt(settings, 'autoPlaces'), chosenSubzones.map(sub => spatialCatalog.areaByCode.get(sub.areaCode)).filter(Boolean)),
       materials: [ '【角色画像提炼】\n' + allProfilesText, '【候选区域小生活带及下辖地点目录】\n' + hop2Directory.text ],
       command: '为每名角色确认各类可用地点。' + feedback,
     }),

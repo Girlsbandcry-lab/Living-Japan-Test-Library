@@ -4,12 +4,14 @@ export const ANCHOR_PROFILE_FIELDS = [
   ['workAttitude','学业或工作态度'], ['hobbies','空间爱好'],
 ];
 
-const slots = ['user_override','fictional_stage','world_lore','character_profiles','spatial_catalog','story_excerpt'];
+const confirmedSlots = ['user_override','fictional_stage','world_lore','character_profiles','spatial_catalog'];
+const slots = [...confirmedSlots,'story_excerpt'];
 const required = ['character_profiles','spatial_catalog'];
-const materialSlots = [
+const confirmedMaterials = [
   '{{玩家最高指令与偏好}}', '{{架空包舞台树}}', '{{世界观与阶段共识}}',
-  '{{角色侧写档案}}', '{{候选空间目录}}', '{{可选近期剧情摘录}}',
+  '{{角色侧写档案}}', '{{候选空间目录}}',
 ].join('\n');
+const materialSlots = confirmedMaterials+'\n{{可选近期剧情摘录}}';
 const priority = '采用玩家的本轮偏好。目录含优先舞台时，先从该舞台为人物选址，角色原设里的现实故乡排在这些舞台之后。';
 
 export const CAST_ANCHOR_TASKS = {
@@ -42,22 +44,22 @@ export const CAST_ANCHOR_TASKS = {
     ].join('\n'),
   },
   castPlaces: {
-    label:'角色常驻据点 · 具体地点落位', slots, required:[...required,'world_lore'],
+    label:'角色常驻据点 · 具体地点落位', slots:confirmedSlots, required:[...required,'world_lore'],
     text:[
       '你是角色生活空间选址助手。请在本批人物各自勾选的片区里，分别寻找住处、学校、工作或兼职、常去处。',
       priority,
       '住处给 1～3 个候选，从小生活带或居住区选择，用 14 字以内说明住房形态。住处不要绑到一家店或一所学校。',
-      '学校与工作各给 0～3 个候选，在校兼打工的人两项都填。优先用具体校区、办公地或店铺的 P 编号。虚构学校或单位可投射到合适地点或生活带，备注中保留故事称呼。',
-      '常去处优先选具体场所，各附 14 字内的日常习惯。只用目录已有的 B 或 P 编号。片区为空或设定缺少依据时，对应项填“无”。',
+      '学校与工作各给 0～3 个候选，在校兼打工的人两项都填。用已确认的工作态度和消费能力挑具体学校、岗位或楼内店铺。虚构学校或单位可投射到合适地点或生活带，备注中保留故事称呼。',
+      '常去处根据人物的空间爱好、地点分类和简介选择，各附 14 字内的日常习惯。沿目录缩进核对楼内门店所属的场馆。只用目录列出的编号：A 为大区或核心舞台，S 为小片区，P 为场所。片区为空或设定缺少依据时，对应项填“无”。',
       '每人独立成段，覆盖本批所有人物。备注用简明自然的现代白话。',
-      materialSlots,
+      confirmedMaterials,
     ].join('\n'),
     format:[
       '=== CANDIDATES ===',
       '角色全名: ',
       '常用简称: （逗号分隔，没有填 无）',
-      '住处候选1: B01 | 14字内居住形态与贴合理由',
-      '住处候选2: B02 | 14字内居住形态与贴合理由',
+      '住处候选1: S01 | 14字内居住形态与贴合理由',
+      '住处候选2: S02 | 14字内居住形态与贴合理由',
       '学校候选1: P005 | 故事称呼=原设校名 | 14字内理由',
       '工作候选1: P009 | 打工时段或工作内容',
       '常去候选1: P002 | 14字内日常休闲习惯',

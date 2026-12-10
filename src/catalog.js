@@ -2328,9 +2328,28 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     return rankPending;
   }
   const directoryOptions = async options => ({ ...options, favoriteIds: mappedIds(options.favoriteIds), entityIds: mappedIds(options.entityIds),rankContext:await rankingContext() });
+  let anchorTableLanes;
+  function anchorSourceLane(node) {
+    if (!node) return undefined;
+    if (authorRows.has(node.id) || Object.hasOwn(personalState.placeEdits.created,node.id)) return 0;
+    anchorTableLanes ||= new Map((index.canonicalPlaces?.placeTables || []).map(table=>[table.path,table.reserve ? 1 : 0]));
+    return node.reserveLane ?? (typeof node.isReserve==='boolean' ? Number(node.isReserve) : anchorTableLanes.get(node.ref?.path))
+      ?? (String(node.ref?.path || '').includes('/reserve/') ? 1 : undefined);
+  }
   async function browsePage(id, options = {}) {
     const graph = await getDirectory(), result = await graph.page(id, await directoryOptions(options));
-    return { ...result, items: (await Promise.all(result.items.map(hydrateDirectoryNode))).filter(Boolean) };
+    if (!options.anchorFormalOnly) return { ...result, items: (await Promise.all(result.items.map(hydrateDirectoryNode))).filter(Boolean) };
+    const excludedIds = [];
+    const items = await Promise.all(result.items.map(async node=>{
+      const lane = anchorSourceLane(node);
+      if (searchHiddenIds.has(node.id) || lane===1) {
+        excludedIds.push(node.id);
+        return null;
+      }
+      const row = options.anchorStructureOnly ? node : await hydrateDirectoryNode(node);
+      return lane===0 && row && (row.isReserve!==false || row.reserveLane===1) ? {...row,isReserve:false,reserveLane:0} : row;
+    }));
+    return {...result, items:items.filter(Boolean), excludedIds, nextOffset:result.offset+result.items.length};
   }
   async function browseChildren(id, options = {}) { return (await browsePage(id, options)).items; }
   async function semanticChildren(id, limit) {
@@ -2706,7 +2725,14 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
       }
       supplementVersion++; directoryVersion = -1;
     },
-    reserveStatus: id => run('reserveStatus',id),
+    async reserveStatus(id, options) {
+      if (options?.anchorFormalOnly) {
+        const lane = anchorSourceLane(await (await getDirectory()).node(id));
+        if (lane===0) return 'formal';
+        if (lane===1) return 'installed';
+      }
+      return run('reserveStatus',id);
+    },
     async resolvePlaceAliases(ids,carried=[]) {
       if (!ids.length) return {};
       const stored = Object.fromEntries(ids.filter(id=>activeWorkAliases[id]).map(id=>[id,activeWorkAliases[id]]));

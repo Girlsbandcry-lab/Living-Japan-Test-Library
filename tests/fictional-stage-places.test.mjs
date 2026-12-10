@@ -115,3 +115,25 @@ test('作品实际组合后的学院、礼堂、小卖部在日本地图上的�
     }
   }finally{catalog.destroy();}
 });
+
+test('选区的末页直属商厦与已建大生活带并存，楼内店保留在直属目录',async()=>{
+  const ward={id:'w',name:'港区',kind:'ward'};
+  const formal=Array.from({length:132},(_,i)=>({id:'a'+i,name:'生活带'+i,livingAreaRole:'large'}));
+  const mall={id:'m',name:'海湾商厦',kind:'facility',hasChildren:true};
+  const shop={id:'b',name:'白帆书店',kind:'poi',summary:'临海书店，常设航海图书专架。'};
+  const records={w:[...formal,mall],m:[shop]};
+  const catalog={browsePage:async(id,{offset=0,limit=128}={})=>{
+    const rows=records[id] || [];
+    return {items:rows.slice(offset,offset+limit),total:rows.length,hasMore:offset+limit<rows.length};
+  }};
+  const scopeIndex={scopeById:new Map([[ward.id,{id:ward.id,node:ward,fullLabel:ward.name}]])};
+  const {areas}=await loadLargeAreasForScopes(catalog,[ward.id],{scopeIndex});
+  assert.equal(areas.length,133);
+  const supplement=areas.find(area=>area.kind==='municipality_supplement');
+  assert.deepEqual(supplement.directLeaves.map(row=>row.id),['m']);
+  const directory=await buildHybridAreaDrilldownDirectory(catalog,[areas[0],supplement]);
+  const places=[...directory.nodeByCode.values()].filter(node=>node.kind==='venue');
+  assert.deepEqual(places.map(node=>node.entity.id).sort(),['b','m']);
+  assert.match(places.find(node=>node.entity.id==='b').standardPath,/港区·海湾商厦·白帆书店$/u);
+  assert.match(directory.text,/临海书店，常设航海图书专架/u);
+});

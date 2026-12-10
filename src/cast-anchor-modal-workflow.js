@@ -447,8 +447,8 @@ export function createAnchorWorkflow({
 
       return {
         ...confirmed,
-        aliases: splitAliases(aliasesText),
-        preference: prefText,
+        aliases: splitAliases(aliasesText ?? c.aliases),
+        preference: prefText ?? c.preference,
         boundAreaKeys: [...new Set(charBoundKeys)],
       };
     });
@@ -461,7 +461,6 @@ export function createAnchorWorkflow({
       stageTone:modalState.stageTone || '',
       selectedAreas: areasToDrill,
       userFeedback:modalState.step2PreferenceText,
-      includeStory: modalState.includeMainStory,
     };
   }
 

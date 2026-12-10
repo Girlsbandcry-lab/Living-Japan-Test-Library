@@ -1197,8 +1197,8 @@ test('分步世界书与大生活带下钻引擎：蓝灯/绿灯按需勾选防�
   const drill = await buildHybridAreaDrilldownDirectory(mockCat, loadedChiba.areas);
   assert.doesNotMatch(drill.text, /街角储备无名干洗店999号/, '必须 100% 排除 49 万街角储备小店');
   assert.doesNotMatch(drill.text, /五千字商场长正文/, '严禁夹带长正文');
-  assert.match(drill.text, /永旺梦乐城幕张新都心 \| 大型综合商业设施 \| 海滨超大型商业综合体/, '带一句话介绍的地点须保留分类与一句话介绍');
-  assert.match(drill.text, /【初中与高中校园】P\d+ 千叶县立幕张综合高等学校/, '无介绍的正式库学校须保留在紧凑分类：名字清单中');
+  assert.match(drill.text, /永旺梦乐城幕张新都心 \| 综合购物中心 \| 海滨超大型商业综合体/, '带一句话介绍的地点须保留V3.2细类与一句话介绍');
+  assert.match(drill.text, /【初中与高中校园】\[P\d+\] 千叶县立幕张综合高等学校/, '无介绍的正式库学校须保留在紧凑分类：名字清单中');
   assert.ok(drill.stats.estTokens < 10000, '单次下钻用量必须稳控在个位数万 Token 以内');
 
   const candOut = await proposeCharacterAnchorCandidates({
@@ -1207,11 +1207,11 @@ test('分步世界书与大生活带下钻引擎：蓝灯/绿灯按需勾选防�
     selectedAreas: loadedChiba.areas,
     customSender: async ({ messages }) => {
       const dirText = messages[1].content;
-      const b1 = /\[(B\d+)\]\s*千叶县·千叶市·美滨区·海滨幕张站前一带/u.exec(dirText)?.[1] || 'B01';
-      const b2 = /\[(B\d+)\]\s*千叶县·千叶市·美滨区·幕张海滨打濑住宅街/u.exec(dirText)?.[1] || 'B02';
-      const pHigh = /(P\d+)\s+千叶县立幕张综合高等学校/u.exec(dirText)?.[1] || 'P002';
-      const pMall = /\*\s*(P\d+)\s*\|\s*永旺梦乐城幕张新都心/u.exec(dirText)?.[1] || 'P001';
-      const pPark = /\*\s*(P\d+)\s*\|\s*幕张海滨公园/u.exec(dirText)?.[1] || 'P003';
+      const b1 = /\[(S\d+)\]\s*海滨幕张站前一带/u.exec(dirText)[1];
+      const b2 = /\[(S\d+)\]\s*幕张海滨打濑住宅街/u.exec(dirText)[1];
+      const pHigh = /\[(P\d+)\]\s+千叶县立幕张综合高等学校/u.exec(dirText)[1];
+      const pMall = /\[(P\d+)\]\s+永旺梦乐城幕张新都心/u.exec(dirText)[1];
+      const pPark = /\[(P\d+)\]\s+幕张海滨公园/u.exec(dirText)[1];
       return [
         '=== CANDIDATES ===',
         '角色全名: 雪之下雪乃',

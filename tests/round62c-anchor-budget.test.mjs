@@ -26,6 +26,10 @@ test('为角色估算实际预设排列后的整条请求，重复发送复用�
   assert.deepEqual(step3.messages,prepareSubApiMessages(reused.messages,null,api));assert.equal(builds,1);
   opts.userFeedback='酒店';const changed=await source.previewRequest('places');assert.equal(builds,2);
   assert.match(changed.messages.map(x=>x.content).join(' '),/酒店/);
+  opts.selectedAreas=[{...area,directLeaves:[{id:'new-shop',name:'桔灯书屋'}]}];
+  const updated=await source.previewRequest('places');
+  assert.match(updated.messages.map(x=>x.content).join(' '),/桔灯书屋/u);
+  assert.equal(builds,3,'同名片区的地点清单刷新后须按最新目录重新估算');
   opts.selectedAreas=[];assert.deepEqual(await source.previewRequest('places'),{messages:[],tokens:0});
 });
 
@@ -51,15 +55,18 @@ test('两步选址按来源发资料，保留世界书原文；可选摘录和�
     userFeedback:'全局要求'});
   const candidates=prepareSubApiMessages(batch.messages,ctx,api);
   const selected = candidates.find(m=>m.content.includes('<user_override>')).content;
-  assert.ok(selected.includes('<world_lore>\n'+raw+'\n</world_lore>'));
-  assert.ok(part(selected,'character_profiles').includes('勾选人物原设'));
-  assert.doesNotMatch(candidates.map(m=>m.content).join(''),/主聊只读原文/);
+  assert.equal(part(selected,'world_lore'),undefined);
+  assert.ok(!selected.includes(raw));
+  assert.doesNotMatch(candidates.map(m=>m.content).join(''),/勾选人物原设|主聊只读原文/u);
   assert.equal(part(selected,'user_override'),'甲：办公室\n全局要求');
 });
 
 test('确认后的第二步预估、发送与分人重试沿用编辑结果，旧一行画像也不重发原书',async()=>{
-  const api={mode:'custom_direct',presetFrame:{mode:'off'},promptPostprocess:'default'};
-  const context={chat:[{is_user:true,mes:'可选摘录指纹'}]};
+  const api={mode:'custom_direct',presetFrame:{mode:'live'},promptPostprocess:'strict'};
+  const context={chat:[{is_user:true,mes:'可选摘录指纹'}],chatCompletionSettings:{prompts:[
+    {identifier:'main',role:'system',content:'已启用预设指纹'},
+    {identifier:'jailbreak',role:'user',content:'已启用预设尾指纹'},
+  ]}};
   const makeArea=(id,code,name)=>({areaKey:id,code,label:name,kind:'flat_bucket',entity:{id,name,livingAreaRole:'small'},directLeaves:[]});
   const [wharf,town]=[makeArea('pier','A01','海港码头'),makeArea('town','A02','北镇')];
   const character={name:'海音',aliases:['小音'],identity:'大学生',livingStandard:'和室友合租',workAttitude:'只做夜班',
@@ -74,8 +81,11 @@ test('确认后的第二步预估、发送与分人重试沿用编辑结果，�
   const messageText=messages=>messages.map(m=>m.content).join('\n');
   const previous=messageText((await budget.previewRequest('places')).messages);
   for(const text of ['<world_lore>\n雨港仍靠渡船联络\n</world_lore>','海音','小音','大学生','和室友合租','只做夜班','收集船票',
-    '海港码头（靠近渡轮）','A02 北镇（夜班市场）','海港码头（码头收票）','可选摘录指纹','在水边'])assert.ok(previous.includes(text),text);
-  assert.doesNotMatch(previous,/旧世界书全文指纹|旧人物原料指纹|旧拼接原料指纹|未接受的住处/u);
+    '海港码头（靠近渡轮）','A02 北镇（夜班市场）','海港码头（码头收票）','已启用预设指纹','已启用预设尾指纹','在水边'])assert.ok(previous.includes(text),text);
+  assert.doesNotMatch(previous,/可选摘录指纹|旧世界书全文指纹|旧人物原料指纹|旧拼接原料指纹|未接受的住处/u);
+  opts.characterDossierParts=['改过的原卡长文'];opts.dossierSlots.world_lore='改过的原书长文';opts.includeStory=false;
+  await budget.previewRequest('places');
+  assert.equal(builds,1,'废弃的大材料与首跳摘录开关不应让下一跳目录重建');
   opts.stageTone='寒潮中的渡口'; character.livingStandard='攒钱买船'; character.homeAreaKeys=['town']; character.homeRecommendations=[];
   const revised=await budget.previewRequest('places');
   assert.equal(builds,2);
@@ -89,6 +99,7 @@ test('确认后的第二步预估、发送与分人重试沿用编辑结果，�
   }});
   assert.equal(builds,2);
   assert.deepEqual(sent,revised.messages);
+  assert.equal(revised.tokens,sent.reduce((total,msg)=>total+estimateEntryTokens(msg.content)+4,0));
   opts.stageTone='';opts.includeStory=false;opts.targetCharacters=[{name:'晚春',profile:'旧档一句画像',boundAreaKeys:['town']}];
   const old=messageText((await budget.previewRequest('missing')).messages);
   assert.ok(old.includes('旧档一句画像'));
@@ -105,6 +116,20 @@ test('确认后的第二步预估、发送与分人重试沿用编辑结果，�
   legacy.identity=legacy.profile;
   const deduped=messageText((await budget.previewRequest('places')).messages);
   assert.equal(deduped.split('旧档一句画像').length-1,1);
+});
+
+test('第二步目录保留确认画像及玩家点名的店，原卡、世界书、角色姓氏和主聊摘录不参加保送', async () => {
+  const names=['漫灯杂货','青岩栗铺','灰桥乐器行','蓝湾票亭','春浅书屋','浅港金铺','旧岩茶坊','蓝鲸食堂'];
+  const area={areaKey:'bay',code:'A01',label:'湾岸',kind:'flat_bucket',entity:{id:'bay',name:'湾岸',livingAreaRole:'large'},
+    directLeaves:names.map((name,i)=>({id:'shop'+i,name,materialTypeId:'in.retail.bookstore'}))};
+  const ctx={chat:[{is_user:true,mes:'蓝鲸食堂'}]};
+  const batch=await prepareCandidateBatch({catalog:{browsePage:async()=>({items:[]})},selectedAreas:[area],maxTokenBudget:1,
+    targetCharacters:[{name:'春浅书屋',hobbies:'每周去灰桥乐器行',boundAreaKeys:['bay']}],userFeedback:'请安排蓝湾票亭',
+    stageTone:'浅港金铺只是传说。',includeStory:true,dossierSlots:{world_lore:'旧岩茶坊',character_profiles:'青岩栗铺'}});
+  const venues=[...batch.drilldown.nodeByCode.values()].filter(node=>node.kind==='venue').map(node=>node.entity.name);
+  assert.deepEqual(venues.sort(),['灰桥乐器行','蓝湾票亭'].sort());
+  const sent=prepareSubApiMessages(batch.messages,ctx,{presetFrame:{mode:'off'}});
+  assert.doesNotMatch(sent.map(m=>m.content).join('\n'),/蓝鲸食堂|旧岩茶坊|青岩栗铺/u);
 });
 
 test('旧选址规则保留原文、按默认顺序附资料及单份格式；新规则漏掉必要目录时补回',()=>{

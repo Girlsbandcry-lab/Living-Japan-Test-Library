@@ -172,6 +172,9 @@ export function editableTaskRule(key, saved) {
   let text = normalized;
   if (text.includes(spec.format)) text = text.replaceAll(spec.format,'').trimEnd();
   text = removeLegacyBlock(key,stripLegacyTaskFormat(key,text));
+  if (key === 'castPlaces') {
+    text = text.replace(/^[ \t]*\{\{可选近期剧情摘录\}\}[ \t]*(?:\n|$)/gmu,'').replaceAll('{{可选近期剧情摘录}}','');
+  }
   if (text === normalized) return saved;
   return saved.includes('\r\n') && !/(?<!\r)\n/u.test(saved) ? text.replaceAll('\n','\r\n') : text;
 }

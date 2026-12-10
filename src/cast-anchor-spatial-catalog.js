@@ -1,4 +1,9 @@
 import { stageScopeGroup, stageScopeAreas } from './cast-anchor-stage-priority.js';
+import { collectAnchorVenueRows, readAnchorDirectoryChildren, isAdminDirectoryNode, isStreetCornerReserveEntity } from './cast-anchor-venue-rows.js';
+export { collectAnchorVenueRows, readAnchorDirectoryChildren, isAdminDirectoryNode, isStreetCornerReserveEntity };
+import { canonicalPlaceTypeNode, resolveCanonicalTypeId } from './place-taxonomy-v3.js';
+import { placeIntroduction } from './place-metadata.js';
+import { selectAnchorDirectoryRows } from './cast-anchor-directory-selection.js';
 // Shared spatial catalog, canonical paths and home-area promotion.
 import { isLivingArea } from './living-area-map.js';
 import { placeAdministrativeIdentity } from './place-admin-context.js';
@@ -222,39 +227,43 @@ export async function promoteHomeAnchorEntity(entity, { catalog = null, parentSu
   return { entity, promoted: false, promotedFrom: '' };
 }
 
-export function isAdminDirectoryNode(node) {
-  if (!node) return false;
-  return Boolean(
-    node.isNavigation
-    || node.browseOnly
-    || node.isAdministrative
-    || node.type === '行政区'
-    || ['navigation-region', 'country', 'prefecture', 'county', 'city', 'ward', 'special_ward', 'town', 'village', 'administrative'].includes(node.kind)
-  );
-}
-
-export function shortSummaryHint(entity, maxChars = 84) {
-  const raw = String(entity?.summary || entity?.shortSummary || '').replace(/\s+/gu, ' ').trim();
+export function shortSummaryHint(entity, maxChars = 84, data) {
+  const raw = String((data ? placeIntroduction(entity,data) : entity?.summary) || entity?.shortSummary || entity?.introduction || '').replace(/\s+/gu, ' ').trim();
   if (!raw) return '';
   return raw.length > maxChars ? `${raw.slice(0, maxChars - 1)}…` : raw;
 }
 
-export function isStreetCornerReserveEntity(entity) {
-  if (!entity || typeof entity !== 'object') return false;
-  if (entity.isReserve === true || entity.reserveLane === 1) return true;
-  const refPath = String(entity?.ref?.path || '');
-  if (refPath.includes('/reserve/')) return true;
-  return false;
+export function placeDirectoryType(entity) {
+  const ids = [entity?.typeId,entity?.materialTypeId,entity?.classificationId,...(entity?.typePathIds || []).slice().reverse(),entity?.peer?.materialTypeId];
+  for (const id of ids) {
+    const type = id && canonicalPlaceTypeNode(resolveCanonicalTypeId(id));
+    if (type?.isLeaf) return {category:type.name,sector:type.id.split('.').slice(0,2).join('.')};
+  }
+  const raw = String(entity?.displayType || entity?.type || entity?.peer?.type || entity?.subtype || '').trim();
+  let category = raw;
+  if (!raw || raw==='地点') {
+    if (entity?.livingAreaRole === 'small') category = '小生活带/街区';
+    else if (entity?.livingAreaRole === 'large') category = '大生活带';
+    else if (entity?.kind === 'station' || entity?.mapRole === 'station') category = '车站';
+    else if (entity?.kind === 'facility') category = '复合设施/场馆';
+    else category = '场所';
+  }
+  return {category,sector:category};
+}
+export function placeCategoryShortLabel(entity) {
+  return placeDirectoryType(entity).category;
 }
 
-export function placeCategoryShortLabel(entity) {
-  const raw = String(entity?.displayType || entity?.type || entity?.peer?.type || entity?.subtype || '').trim();
-  if (raw && raw !== '地点') return raw;
-  if (entity?.livingAreaRole === 'small') return '小生活带/街区';
-  if (entity?.livingAreaRole === 'large') return '大生活带';
-  if (entity?.kind === 'station' || entity?.mapRole === 'station') return '车站';
-  if (entity?.kind === 'facility') return '复合设施/场馆';
-  return '场所';
+export function spatialChildGroups(children) {
+  const subzones = [], loose = [];
+  for (const child of children) {
+    if (!child || isAdminDirectoryNode(child) || child.livingAreaRole === 'large') continue;
+    const container = child.hasChildren || Number(child.childCount) > 0;
+    const venue = child.canonicalPlace || ['poi','station','facility','building','floor','facility_section','named_place'].includes(child.kind);
+    const district = child.livingAreaRole === 'small' || (container && !venue && isValidHomeGeographicAnchor(child));
+    (district ? subzones : loose).push(child);
+  }
+  return {subzones,loose};
 }
 
 /**
@@ -284,15 +293,6 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
     return avail?.available !== false;
   };
 
-  async function safeBrowseItems(nodeId, limit = 260) {
-    try {
-      const res = await catalog.browsePage(nodeId, { limit });
-      return Array.isArray(res?.items) ? [...res.items] : [];
-    } catch {
-      return [];
-    }
-  }
-
   function registerLargeArea(record) {
     const keyId = `${record.kind}:${record.entity?.id || record.label}`;
     if (seenAreaEntityIds.has(keyId) || priorityRoots.has(record.entity?.id)) return;
@@ -309,12 +309,12 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
     }
   }
   if (isBoardRoot) {
-    const topItems = (await safeBrowseItems(rootId, 260)).filter(n => n && n.id !== rootId);
+    const topItems = (await readAnchorDirectoryChildren(catalog,rootId)).filter(n => n.id !== rootId);
     const topContainers = topItems.filter(n => n.hasChildren || Number(n.childCount) > 0);
     if (topContainers.length > 0 && topContainers.length <= 6) {
       const expandedSecondLevel = [];
       for (const top of topContainers) {
-        const l1 = await safeBrowseItems(top.id, 260);
+        const l1 = await readAnchorDirectoryChildren(catalog,top.id);
         const subContainers = l1.filter(c => c.hasChildren || Number(c.childCount) > 0);
         if (subContainers.length >= 2) {
           for (const sub of subContainers) {
@@ -357,10 +357,10 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
       });
     }
   } else {
-    // National / Capital Metro / standalone-board / region-pack traversal (batched concurrent BFS, limit 64 avoids reserve-point hydration bloat)
+    // The automatic planner needs every administrative branch and large area; individual venue details wait for a selection.
     const leafJurisdictions = [];
     const nonAdminTopContainers = [];
-    let frontier = await safeBrowseItems(rootId, 260);
+    let frontier = await readAnchorDirectoryChildren(catalog,rootId,{anchorStructureOnly:true});
     const visitedAdmin = new Set([rootId]);
 
     while (frontier.length) {
@@ -386,7 +386,7 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
         const chunk = toExpand.slice(offset, offset + 16);
         const fetched = await Promise.all(chunk.map(async node => ({
           node,
-          children: await safeBrowseItems(node.id, 64),
+          children: await readAnchorDirectoryChildren(catalog,node.id,{anchorStructureOnly:true}),
         })));
         for (const { node, children } of fetched) {
           if (!children.length) continue;
@@ -398,7 +398,9 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
             }
           }
           if (spatialKids.length) {
-            leafJurisdictions.push({ jurisdiction: node, spatialKids });
+            const containers=spatialKids.filter(c=>c.livingAreaRole || c.hasChildren || c.childCount>0);
+            const leaf=spatialKids.find(c=>!c.livingAreaRole && !c.hasChildren && !(c.childCount>0));
+            leafJurisdictions.push({jurisdiction:node, spatialKids:leaf ? [...containers,leaf] : containers});
           }
         }
       }
@@ -412,8 +414,7 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
       const adminPrefix = adminSegs.join('·');
 
       const largeAreas = spatialKids.filter(n => n.livingAreaRole === 'large');
-      const directSubzones = spatialKids.filter(n => n.livingAreaRole !== 'large' && (n.livingAreaRole === 'small' || n.hasChildren || Number(n.childCount) > 0));
-      const directLeaves = spatialKids.filter(n => n.livingAreaRole !== 'large' && n.livingAreaRole !== 'small' && !n.hasChildren && !(Number(n.childCount) > 0));
+      const {subzones:directSubzones, loose:directLeaves} = spatialChildGroups(spatialKids);
 
       for (const large of largeAreas) {
         const label = [adminPrefix, cleanName(large)].filter(Boolean).join('·');
@@ -441,7 +442,7 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
           approxCount: directSubzones.reduce((sum, s) => sum + Math.max(1, Number(s.childCount) || 1), 0) + Math.max(directLeaves.length, Number(jurisdiction.childCount) || 0),
           hint: directSubzones.slice(0, 4).map(cleanName).filter(Boolean).join('、'),
         });
-      } else if (largeAreas.length && directSubzones.length) {
+      } else if (largeAreas.length && (directSubzones.length || directLeaves.length)) {
         registerLargeArea({
           kind: 'municipality_supplement',
           entity: jurisdiction,
@@ -449,8 +450,8 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
           adminPrefix,
           label: `${adminPrefix}·直属与补充街区`,
           directSubzones,
-          directLeaves: [],
-          approxCount: directSubzones.reduce((sum, s) => sum + Math.max(1, Number(s.childCount) || 1), 0),
+          directLeaves,
+          approxCount: directSubzones.reduce((sum, s) => sum + Math.max(1, Number(s.childCount) || 1), directLeaves.length),
           hint: directSubzones.slice(0, 4).map(cleanName).filter(Boolean).join('、'),
         });
       }
@@ -458,7 +459,7 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
 
     // Include standalone-board unassigned / custom root folders if populated
     if (catalog.unassignedId && !visitedAdmin.has(catalog.unassignedId)) {
-      const unassignedKids = await safeBrowseItems(catalog.unassignedId, 200);
+      const unassignedKids = await readAnchorDirectoryChildren(catalog,catalog.unassignedId);
       if (unassignedKids.length) {
         nonAdminTopContainers.push({
           id: catalog.unassignedId,
@@ -469,7 +470,7 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
       }
     }
     for (const container of nonAdminTopContainers) {
-      const kids = await safeBrowseItems(container.id, 200);
+      const kids = await readAnchorDirectoryChildren(catalog,container.id);
       if (!kids.length) continue;
       const subFolders = kids.filter(k => k.hasChildren || Number(k.childCount) > 0);
       if (container.id === catalog.unassignedId && subFolders.length) {
@@ -518,17 +519,13 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
     let looseLeaves = [];
 
     if (area.kind === 'municipality_bucket' || area.kind === 'municipality_supplement') {
-      subzoneEntities = [...(area.directSubzones || [])];
-      if (area.lazyJurisdictionId) {
-        const fresh = await safeBrowseItems(area.lazyJurisdictionId, 160);
-        looseLeaves = fresh.filter(n => !isAdminDirectoryNode(n) && n.livingAreaRole !== 'large' && n.livingAreaRole !== 'small' && !n.hasChildren);
-      } else {
-        looseLeaves = [...(area.directLeaves || [])];
-      }
+      const local = spatialChildGroups(await readAnchorDirectoryChildren(catalog,area.entity.id));
+      subzoneEntities = local.subzones;
+      looseLeaves = local.loose;
     } else if (area.kind === 'flat_bucket') {
       looseLeaves = [...(area.directLeaves || [])];
     } else {
-      const children = await safeBrowseItems(area.entity.id, 300);
+      const children = await readAnchorDirectoryChildren(catalog,area.entity.id);
       for (const child of children) {
         if (child.livingAreaRole === 'small' || child.hasChildren || Number(child.childCount) > 0) {
           // Wait: in Overture, a complex building (`kind === 'facility'`) directly under a large area without a small area is rare,
@@ -610,14 +607,33 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
     return { bEntries, bByCode, text };
   }
 
-  async function prepareHop2Directory(selectedSubzones = [], { perSubzoneVenueLimit = 32 } = {}) {
+  async function prepareHop2Directory(selectedSubzones = [], { hintText = rawHintText, maxTokenBudget } = {}) {
     const nodeByCode = new Map();
     const sections = [];
-    const foldedHint = foldKey(rawHintText);
+    const groups = [];
+    const ownerById = new Map();
+    const subzoneIds = new Set(selectedSubzones.flatMap(sub=>
+      (subzoneCache.get(sub.areaCode)?.subzones || [sub]).map(row=>row.entity.id)));
+    for (const sub of selectedSubzones) {
+      if (catalog.isPlaceHidden?.(sub.entity.id) || isStreetCornerReserveEntity(sub.entity)) continue;
+      const rows = await collectAnchorVenueRows(catalog,sub.entity,{directLeaves:sub.directLeaves,subzoneIds,
+        includeSelf:Boolean(areaByCode.get(sub.areaCode)?.singleStageVenue)});
+      for (const row of rows) {
+        row.name = cleanName(row.entity);
+        Object.assign(row,placeDirectoryType(row.entity));
+        row.summary = shortSummaryHint(row.entity,84,data);
+        const prior = ownerById.get(row.entity.id);
+        if (!prior || prior.parents.length<row.parents.length) ownerById.set(row.entity.id,row);
+      }
+      groups.push({sub, areaKey:sub.areaCode, rows});
+    }
+    for (const group of groups) group.rows = group.rows.filter(row=>row.name && ownerById.get(row.entity.id)===row);
+    const chosen = selectAnchorDirectoryRows(groups,{hintText,maxTokenBudget});
+    const rank = new Map([...chosen].map((row,i)=>[row,i]));
     let bSeq = 1;
     let pSeq = 1;
 
-    for (const sub of selectedSubzones) {
+    for (const {sub,rows} of groups) {
       const bCode = `B${String(bSeq++).padStart(2, '0')}`;
       const subPath = sub.label || await buildStandardAnchorPath(sub.entity, { catalog, data });
       nodeByCode.set(bCode, {
@@ -628,38 +644,19 @@ export async function buildSpatialAnchorCatalog(catalog, { data = {}, rawHintTex
         standardPath: subPath,
       });
 
-      let venues = Array.isArray(sub.directLeaves)
-        ? sub.directLeaves
-        : await safeBrowseItems(sub.entity.id, Math.max(perSubzoneVenueLimit * 3, 96));
-      venues = venues.filter(v => v && (areaByCode.get(sub.areaCode)?.singleStageVenue || v.id !== sub.entity.id) && !isStreetCornerReserveEntity(v));
-
-      // Prioritize places explicitly mentioned in the character card / worldbook / feedback, then keep catalog rank order
-      if (foldedHint && venues.length > perSubzoneVenueLimit) {
-        const matched = [];
-        const rest = [];
-        for (const v of venues) {
-          const vk = foldKey(cleanName(v));
-          if (vk && vk.length >= 2 && foldedHint.includes(vk)) matched.push(v);
-          else rest.push(v);
-        }
-        venues = [...matched, ...rest];
-      }
-
-      venues.sort((a,b) => Number(!!b.fictionalStageBoost) - Number(!!a.fictionalStageBoost));
-      const chosenVenues = venues.slice(0, perSubzoneVenueLimit);
       const lines = [`[${bCode}] ${subPath} | 小生活带/街区（可作住处与街区锚点）`];
 
-      for (const venue of chosenVenues) {
+      for (const row of rows.filter(r=>chosen.has(r)).sort((a,b)=>rank.get(a)-rank.get(b))) {
         const pCode = `P${String(pSeq++).padStart(3, '0')}`;
+        const parentPath = row.parents.map(cleanName).filter(Boolean);
         nodeByCode.set(pCode, {
           code: pCode,
           kind: 'venue',
-          entity: venue,
+          entity: row.entity,
           parentSubzone: sub.entity,
-          standardPath: '',
+          standardPath: parentPath.length ? [subPath,...parentPath,row.name].join('·') : '',
         });
-        const catLabel = placeCategoryShortLabel(venue);
-        lines.push(`  - ${pCode} | ${cleanName(venue)} | ${catLabel}`);
+        lines.push('  - '+[pCode,row.name,row.category,parentPath.join('·'),row.summary].filter(Boolean).join(' | '));
       }
       sections.push(lines.join('\n'));
     }

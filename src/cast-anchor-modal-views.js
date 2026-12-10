@@ -238,7 +238,7 @@ export function createAnchorViews({
         `<div class="lj-cmodal-filter-row">` +
           `<button type="button" class="lj-cmodal-btn" data-anchor-action="toggle-custom-summary">${modalState.customSummaryOpen || modalState.customSummaryText.trim() ? '✎ 补充背景' : '＋ 手填补充背景'}</button>` +
           `<div class="lj-cmodal-extra-checks">` +
-            `<label class="lj-cmodal-inline-check"><input type="checkbox" data-anchor-check="includeMainStory" ${modalState.includeMainStory ? 'checked' : ''} /><span>附带只读主聊天摘录</span></label>` +
+            `<label class="lj-cmodal-inline-check"><input type="checkbox" data-anchor-check="includeMainStory" ${modalState.includeMainStory ? 'checked' : ''} /><span>第一步附带主聊天摘录</span></label>` +
             (hasCardBio
               ? `<label class="lj-cmodal-inline-check"><input type="checkbox" data-anchor-check="includeCardBio" ${modalState.includeCardBio ? 'checked' : ''} /><span>含角色卡本体描述</span></label>`
               : '') +
