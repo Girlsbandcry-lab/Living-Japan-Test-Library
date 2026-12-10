@@ -218,6 +218,20 @@ export function anchorReplySection(rawText, marker) {
 export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()) {
   const {text, compact} = anchorReplySection(rawText, 'CAST_AREA_PLAN');
   if (compact) {
+    const briefs = anchorReplySection(rawText,'CAST_LIFE_BRIEF');
+    let stageTone = '';
+    const profiles = new Map();
+    if (briefs.compact) {
+      const labels = ['经济与居住','身份与作息','爱好与消费','性格与社交','人际与通勤'];
+      for (const line of briefs.text.split(/\r?\n/u)) {
+        const tone = /^\s*舞台基调\s*[:：]\s*(.+?)\s*$/u.exec(line);
+        if (tone) {stageTone = tone[1];continue;}
+        const [name,...fields] = line.trim().split(/\s*[|｜]\s*/u);
+        if (name && fields.length === labels.length && fields.every(Boolean)) {
+          profiles.set(name,fields.map((fact,i)=>labels[i]+'：'+fact).join('\n'));
+        }
+      }
+    }
     const characters = [];
     const names = new Set();
     for (const line of text.split(/\r?\n/u)) {
@@ -237,9 +251,9 @@ export function parseSuggestedLargeAreasResponse(rawText, areaByCode = new Map()
       }
       if (!recommendations.length) continue;
       names.add(name);
-      characters.push({name, areaReason:reason, sharedAreaKeys:[...keys], recommendations});
+      characters.push({name,...(profiles.has(name) ? {profile:profiles.get(name)} : {}), areaReason:reason, sharedAreaKeys:[...keys], recommendations});
     }
-    return {stageTone:'', warn:'', characters,
+    return {stageTone, warn:'', characters,
       recommendedAreaKeys:[...new Set(characters.flatMap(character=>character.sharedAreaKeys))]};
   }
   const header = text.split(/^[ \t]*(?:===\s*CHAR(?:_AREA)?\s*===|角色全名\s*[:：])/imu, 1)[0];
@@ -466,7 +480,7 @@ export async function suggestCharacterLargeAreas({
   const parsed = parseSuggestedLargeAreasResponse(reply.text, areaByCode);
   const {closed:hasEndMarker, compact} = anchorReplySection(reply.text,'CAST_AREA_PLAN');
   if (compact) {
-    for (const character of parsed.characters) character.profile = selectedCharacterReference(character.name,input);
+    for (const character of parsed.characters) character.profile ||= selectedCharacterReference(character.name,input);
   }
   if (!parsed.characters.length && !parsed.warn) {
     const err = new Error('副接口未从本次回复中解析出有效角色块（可能思考耗时过长被截断或格式未对齐），可展开查看模型思考与原始回复后点「原地重试」。');

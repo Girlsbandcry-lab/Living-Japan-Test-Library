@@ -152,6 +152,9 @@ export function editableTaskRule(key, saved) {
   const normalized = saved.replace(/\r\n/g,'\n');
   let text = normalized;
   if (text.includes(spec.format)) text = text.replaceAll(spec.format,'').trimEnd();
+  if (key === 'castAreas') {
+    if (text.includes('[CAST_AREA_PLAN]')) text = text.replace(/^完成 [^\n]*每名角色一行，大区只填[^\n]*\n\[CAST_AREA_PLAN\]\n[^\n]+\n\[\/CAST_AREA_PLAN\][ \t]*$/gmu,'').trimEnd();
+  }
   text = removeLegacyBlock(key,stripLegacyTaskFormat(key,text));
   if (text.trim() === previousAnchorRules[key]) return spec.text;
   if (key === 'castPlaces') {

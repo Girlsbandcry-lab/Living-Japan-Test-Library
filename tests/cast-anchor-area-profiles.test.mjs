@@ -134,3 +134,16 @@ test('短方案只采纳正式块里真实的一至两个大区，共同理由�
   assert.equal(truncated.truncated,true);
   assert.equal(truncated.characters[0].profile,'');
 });
+
+test('短选号保留单行，公开舞台和五维侧写进入确认表；旧原卡不会覆盖新侧写',async()=>{
+  const brief=['[CAST_LIFE_BRIEF]','舞台基调: '+tone,
+    '青禾 | 合租房 | 夜校学生 | 二手唱片 | 喜欢静街 | 与鼓手同校',
+    '他人 | 不相关 | 不相关 | 不相关 | 不相关 | 不相关',
+    '[/CAST_LIFE_BRIEF]','[CAST_AREA_PLAN]','青禾 | A01 | 合租宿舍就近上学','[/CAST_AREA_PLAN]'].join('\n');
+  const result=await suggestCharacterLargeAreas({selectedAreas:areas,includeCardBio:true,
+    cards:[{name:'青禾',description:'用于最初观察的长原卡'}],customSender:async()=>brief});
+  assert.equal(result.stageTone,tone);
+  assert.equal(result.characters.length,1);
+  assert.deepEqual(result.characters[0].sharedAreaKeys,['ridge']);
+  assert.equal(result.characters[0].profile,'经济与居住：合租房\n身份与作息：夜校学生\n爱好与消费：二手唱片\n性格与社交：喜欢静街\n人际与通勤：与鼓手同校');
+});
