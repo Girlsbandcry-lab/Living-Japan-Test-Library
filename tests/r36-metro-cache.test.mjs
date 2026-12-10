@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { clearLegacyMetroCaches, LEGACY_CACHE_MARK, PLACE_CACHE_FORMAT } from '../src/metro-cache-migration.js';
+import { clearLegacyMetroCaches, upgradeBrowserCaches, LEGACY_CACHE_MARK, PLACE_CACHE_FORMAT } from '../src/metro-cache-migration.js';
 import { createWorkerReadMemory } from '../src/worker-read-memory.js';
 
 function browserStores(t) {
@@ -53,7 +53,7 @@ function browserStores(t) {
 
 test('地图优先级热修采用新缓存格式，两个旧派生库只清一次', async t => {
   const stores = browserStores(t);
-  assert.equal(PLACE_CACHE_FORMAT, '20261206.2');
+  assert.equal(PLACE_CACHE_FORMAT, '20261211.35');
   await clearLegacyMetroCaches();
   assert.equal(stores.size,2);
   for (const item of stores.values()) {
@@ -71,6 +71,28 @@ test('地图优先级热修采用新缓存格式，两个旧派生库只清一�
   for (const item of stores.values()) assert.equal(item.clears,1);
   assert.equal(stores.get('living-japan-compositions').data.get(JSON.stringify('fresh')).name,'更新后的地点');
   assert.ok([...worker.data.values()].some(row => row.value === '新资料'));
+});
+
+test('新格式淘汰上个版本的缓存标记与旧分类，保留当前分类、私人连接与快照',async t=>{
+  const stores=browserStores(t);
+  const data=new Map(['living_japan_wb_quick_tags_v2','living_japan_worldbook_categories_v3','living_japan_worldbook_categories_v4',
+    'living_japan_sub_api_private_fields_v1','living_japan_sub_cast_snapshots_v1','other'].map(key=>[key,'value']));
+  const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  await clearLegacyMetroCaches();
+  for(const item of stores.values()) {
+    item.data.clear();
+    item.data.set(JSON.stringify('旧标记'),true);
+    item.data.set(JSON.stringify('旧缓存'),true);
+  }
+  await upgradeBrowserCaches(storage);
+  assert.deepEqual([...data.keys()].sort(),['living_japan_worldbook_categories_v4','living_japan_sub_api_private_fields_v1',
+    'living_japan_sub_cast_snapshots_v1','other','living_japan_browser_cleanup_version'].sort());
+  for(const item of stores.values()) {
+    assert.equal(item.clears,2);assert.equal(item.data.size,1);
+    item.data.set(JSON.stringify('fresh'),true);
+  }
+  await upgradeBrowserCaches(storage);
+  for(const item of stores.values()) assert.ok(item.data.has(JSON.stringify('fresh')));
 });
 
 test('浏览器不提供缓存时，清理操作正常返回', async () => {

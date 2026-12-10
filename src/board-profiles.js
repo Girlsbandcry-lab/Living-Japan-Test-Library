@@ -4,6 +4,12 @@ import { createUserStore } from './storage.js';
 const selectionFile = 'living-japan-board-selection.json';
 const japan = 'japan';
 
+export async function boardProfileFilename(id, builtInIds) {
+  if (id === japan) return 'living-japan-user-data.json';
+  if (builtInIds.has(id)) return 'living-japan-user-' + id + '.json';
+  return 'living-japan-map-user-' + await packSha256(new TextEncoder().encode(id)) + '.json';
+}
+
 export function createBoardProfiles({ definitions, transportFor }) {
   const boards = new Map(definitions.map(board => [board.id, board]));
   const builtInIds = new Set(boards.keys());
@@ -28,8 +34,7 @@ export function createBoardProfiles({ definitions, transportFor }) {
   }
   async function open(id) {
     const board = known(id);
-    const mapFile = builtInIds.has(id) ? 'living-japan-user-' + id : 'living-japan-map-user-' + await packSha256(new TextEncoder().encode(id));
-    const file = id === japan ? 'living-japan-user-data.json' : mapFile + '.json';
+    const file = await boardProfileFilename(id,builtInIds);
     const store = createUserStore({ transport: transportFor(file), boardId: id, mapId:id,
       boardName: key => boards.get(key)?.name || key });
     await store.load();

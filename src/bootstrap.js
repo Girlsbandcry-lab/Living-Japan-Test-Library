@@ -4,7 +4,8 @@ import { createFloatingMapPreferences } from './ui-preferences.js';
 import { registerHostEntries } from './host-entries.js';
 import { createRegionPackManager, createPackResourceFetcher } from './region-pack-manager.js';
 import { packJsonBytes, packSha256 } from './region-pack-resources.js';
-import { clearLegacyMetroCaches, PLACE_CACHE_FORMAT } from './metro-cache-migration.js';
+import { PLACE_CACHE_FORMAT } from './metro-cache-migration.js';
+import { startStorageUpgrade } from './storage-upgrade-entry.js';
 import { createCompositionMemory } from './composition-memory.js';
 import { readPackAttributes } from './work-pack-attributes.js';
 import { currentMetroNames } from './metro-names.js';
@@ -60,6 +61,8 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
     ] };
   }
   let authorIndex = await library.list();
+  await startStorageUpgrade({root,transportFor,boardIds:BOARD_DEFINITIONS.map(board=>board.id),
+    maps:authorIndex.maps,headers:context.getRequestHeaders?.()}).catch(error=>console.warn('[Living Japan] 资料升级下次启动重试',error));
   profiles.registerMaps(authorIndex.maps);
   const choices = () => [...BOARD_DEFINITIONS,...authorIndex.maps.filter(m=>m.geometries?.length && !BOARD_DEFINITIONS.some(b=>b.id===m.mapId)).map(m=>({id:m.mapId,name:m.name,period:'已安装地图'}))];
   // A borrowed sheet is a visual resource. The selected board owns its directories, text and local profile.
@@ -128,10 +131,8 @@ export async function startLivingJapan({baseUrl,context:givenContext,sourceUrl,o
   const unregister = registerHostEntries({context,open,openPackages,onProgramUpdate,onPackUpdate,store:launcherStore});
   const packages = {get manager(){return manager;},open:openPackages,
     get required(){return Boolean(isJapan() && manager && !manager.getState().ready);}};
-  let cacheMigration;
   async function loadRegionPacks() {
-    const state = manager.getState().loaded ? manager.getState() : await manager.load();
-    if (state.legacyMetroCacheMigration) await (cacheMigration ||= clearLegacyMetroCaches());
+    if (!manager.getState().loaded) await manager.load();
   }
   function buildFetcher(board=active.board) {
     if (!manager) {

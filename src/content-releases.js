@@ -26,6 +26,7 @@ export function createContentReleases(transportFor) {
   async function clearRetired({type, hash:id}) {
     if (!/^[a-f0-9]{64}$/.test(id) || !['release','block'].includes(type)) throw new Error('待清理的作者旧件编号无效');
     const storage = type === 'release' ? releaseFile(id) : blockFile(id);
+    if (storage.remove) { await storage.remove(); return; }
     const marker = { format: 'living-japan-retired-author-data' };
     if ((await storage.read())?.format !== marker.format) await putChecked(storage, marker, await hash(marker));
   }
