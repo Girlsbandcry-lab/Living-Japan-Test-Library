@@ -51,7 +51,11 @@ test('未独立声明历法的配套草稿沿用所属板块月表，并隔离�
   const other={authorId:'writer',workId:'port',calendarBase:'free',workbenchMaterials:[{ch:'TN',branch:'潮汐',title:'涨潮'}]};
   const board={mapId:'writer-fog',mapFile:{authorId:'writer',mapId:'writer-fog',worldCalendar:calendar},works:[file,other]};
   const dir=semanticWorkDirectory(board);
-  const tree=buildSemanticWorldTrees({semanticWorkDirectory:dir},{},{calendarBase:'free',calendarSpec:calendar,realmId:'fog'});
+  const entries=[file,other].map((work,index)=>({id:'t'+index,name:work.workbenchMaterials[0].title,layer:'TN',
+    semanticWorkKey:JSON.stringify([work.authorId,work.workId+'-materials'])}));
+  const lib={categories:Object.fromEntries(entries.map(c=>[c.id,c])),fragments:Object.fromEntries(entries.map((c,i)=>['f'+i,
+    {id:'f'+i,categoryId:c.id,title:c.name+'·夜间',regionId:'@any',body:'已收稿正文'}]))};
+  const tree=buildSemanticWorldTrees({materialLibrary:lib,semanticWorkDirectory:dir},{},{calendarBase:'free',calendarSpec:calendar,realmId:'fog'});
   assert.match(tree.seasonWeather,/烬云/u);
   assert.doesNotMatch(tree.seasonWeather,/涨潮/u);
 });
@@ -89,7 +93,7 @@ function runtime(t) {
   const data=structuredClone(base);
   data.worldCalendarContext=boardCalendarContext({id:'japan',calendarBase:'gregorian',places});
   data.canonicalPlaceContexts={rows:Object.fromEntries(places.map(p=>[p.id,p]))};
-  const categories={ev:{id:'ev',name:'会期',layer:'EV'},tn:{id:'tn',name:'天象',layer:'TN'}};
+  const categories={ev:{id:'ev',name:'会期',layer:'EV'},tn:{id:'tn',name:'烬云行空',layer:'TN'}};
   const fragments=Object.fromEntries([['a','tn','烬云行空','fog'],['b','ev','灰灯长街','fog'],['c','ev','表层烟花','gregorian']].map(
     ([id,categoryId,title,realmId])=>[id,{id,categoryId,title,realmId,regionId:'@any',body:'测试篇目',defaultEnabled:true}]));
   const engine=createBaselineEngine(data,{materialLibrary:{categories,fragments}});

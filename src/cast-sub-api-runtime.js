@@ -4,7 +4,7 @@ import {resolvePostReplyWorldContext} from './post-reply-world-context.js';
 import { buildPreSendMessages, hasEstablishedTimeLoc, managedSceneChat, semanticCue, semanticFloorContext, semanticPlayerInput } from './pre-send-semantic.js';
 import { peerSceneChoices, peerSceneFromCode } from './peer-scene-choice.js';
 import { normalizedPreSendMode } from './work-calendar.js';
-import { explicitSceneDirections, maskGeoComments } from './traffic-comment.js';
+import { explicitSceneDirections, maskGeoComments, trafficChannelText } from './traffic-comment.js';
 export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task-system-prompts.js';
 // Phase 2 Step 2B:
 // 1) Optional Background Sub-API Cast Positioning (castSourceMode === 'sub_api'):
@@ -21,7 +21,8 @@ export { SUB_API_CAST_EXTRACT_PROMPT, FAST_SEMANTIC_SYSTEM_PROMPT } from './task
 //    - Instant zero-lag pass-through on timeout, error, or user clicking [跳过直接发].
 
 import { buildLocalSemanticCandidates, selectSemanticPlace } from './pre-send-local-places.js';
-import { buildSemanticWorldTrees, semanticFocusRegion, usesStageSemanticCalendar } from './pre-send-world-trees.js';
+import { semanticMaterialFocus } from './pre-send-material-focus.js';
+import { buildSemanticWorldTrees, usesStageSemanticCalendar } from './pre-send-world-trees.js';
 import {hasWorldCalendar} from './world-calendar.js';
 import {realmDateCandidates} from './story-realm-scene.js';
 import {structuredWeather} from './story-calendar-tokens.js';
@@ -78,7 +79,7 @@ export function parseFastSemanticReply(rawText,sceneChoices = []) {
   const blockMatch = /===\s*FAST_SEMANTIC\s*===([\s\S]*?)===\s*END\s*===/iu.exec(cleaned);
   const body = blockMatch ? blockMatch[1] : cleaned.split(/===\s*END\s*===/iu)[0];
 
-  const result = {ok:true,reason:'ok',placePath:'',resolvedTime:'',resolvedWeather:'',eventName:'',paceSignal:'',hasWeatherDecision:false};
+  const result = {ok:true,reason:'ok',placePath:'',resolvedTime:'',resolvedWeather:'',eventName:'',environmentName:'',paceSignal:'',hasWeatherDecision:false};
   let hasRecognizedField = false;
   const chosenScenes = new Set();
 
@@ -92,7 +93,8 @@ export function parseFastSemanticReply(rawText,sceneChoices = []) {
     else if (/^(天气|折算天气|天气折算)$/u.test(key)) {
       result.hasWeatherDecision = Boolean(raw);
       result.resolvedWeather = value;
-    } else if (/^(活动|特殊活动名|特殊活动|活动名)$/u.test(key)) result.eventName = value;
+    } else if (/^(活动|特殊活动名|特殊活动|活动名|活动主体名)$/u.test(key)) result.eventName = value;
+    else if (/^(环境主体名|环境主体)$/u.test(key)) result.environmentName = value;
     else if (/^(跨度|跨度信号|时间跨度信号|时间跨度|(?:pace|span)_?signal)$/iu.test(key)) {
       result.paceSignal = castPaceSignal(value);
       if (!result.paceSignal) continue;
@@ -112,6 +114,17 @@ export function parseFastSemanticReply(rawText,sceneChoices = []) {
   }
   if (chosenScenes.size === 1) [result.peerQuotaScene] = chosenScenes;
   return hasRecognizedField ? result : {...result,ok:false,reason:'no_valid_fields'};
+}
+
+// LJ-QUEUE33-SUBJECT-REPLY: a reply can select only subjects offered by this request.
+function selectedSemanticSubjects(value, byTitle) {
+  if (!value || !byTitle?.size) return {names:[],ids:[]};
+  const entries = byTitle.has(value) ? [value] : value.split(/[|｜]/u).flatMap(raw=>{
+    const title = raw.trim();
+    return byTitle.has(title) ? [title] : title.split(/[、,，;；]/u).map(part=>part.trim());
+  });
+  const names = [...new Set(entries.filter(name=>byTitle.has(name)))];
+  return {names,ids:[...new Set(names.flatMap(name=>byTitle.get(name)))]};
 }
 
 function buildCastExtractionMessages({settings,castState,worldContext,slots}) {
@@ -691,7 +704,7 @@ export function createSubApiCastExtractor({
 
 function applySceneCalibration(view,record,latencyMs,cached = false) {
   const {semanticLines,sceneHint,preSendPace,castInteractions,...facts} = record;
-  const applied = Boolean(semanticLines.length || sceneHint.eventIds?.length || facts.peerQuotaScene);
+  const applied = Boolean(semanticLines.length || sceneHint.eventIds?.length || sceneHint.environmentIds?.length || facts.peerQuotaScene);
   const status = applied ? 'applied' : 'no_change';
   return {...facts,status,latencyMs,...(cached ? {cached:true} : {}),...(preSendPace ? {preSendPace} : {}),
     ...(castInteractions ? {castInteractions} : {}),...view(semanticLines,sceneHint),diagnostics:{...facts,applied,status:cached ? 'cached_'+status : status,latencyMs}};
@@ -847,7 +860,10 @@ export function createPreSendFastSemanticController({
     const {comments,mapPlaceId} = explicitSceneDirections(visibleFloor,visibleSnapshot,picks);
     const hasExplicitGeoComment = comments.length > 0;
     const visibleWithoutGeo = maskGeoComments(semanticUserText).trim();
-    let sceneRows;
+    const userText = [visibleWithoutGeo,progressionInput].filter(Boolean).join('\n');
+    const mapDestination = comments.length ? trafficChannelText(comments.at(-1),'EV').replace(/。$/u,'').trim() : '';
+    const explicitMaterialText = [userText,mapDestination].filter(Boolean).join('\n');
+    let sceneRows, scope;
     let realm,realmState,realmEntries,confirmedDate;
     function backgroundRows() {
       return sceneRows ||= managedSceneChat(chat,userIdx,settings,requestType);
@@ -860,7 +876,8 @@ export function createPreSendFastSemanticController({
         else lines.unshift('Time：'+confirmedDate);
       }
       const mes = [...lines,...comments].join('\n');
-      const current = {role:'user',mes,ljPreSendScene:realm ? {...scene,realm} : scene};
+      const current = {role:'user',mes,ljPreSendScene:realm ? {...scene,realm} : scene,
+        ljExplicitMaterialInput:{text:explicitMaterialText,placeIds:scope?.explicitPlaceIds || (mapPlaceId ? [mapPlaceId] : [])}};
       const augmentedChat = backgroundRows().slice();
       augmentedChat[userIdx] = current;
       return {augmentedChat,...(mapPlaceId ? {mapPlaceId} : {})};
@@ -868,11 +885,24 @@ export function createPreSendFastSemanticController({
     if ((!semanticUserText.trim() && !progressionInput.trim()) || semanticUserText.trimStart().startsWith('/')) {
       return {status:'passthrough_empty',...view()};
     }
-    if (hasWorldCalendar(engine?.data)) {
-      const localChat=chat.slice(0,userIdx).concat({role:'user',mes:[visibleWithoutGeo,progressionInput].filter(Boolean).join('\n')});
-      const entries=engine.collectChannelEntries(localChat,'TN',settings.historyDepth ?? 4,'normal',
-        {...settings,currentUserBoundary:{},skipUserLocationInput:false});
-      const resolved=engine.resolveRealmScene(entries,mapPlaceId);
+    const data = engine?.data || {};
+    const ctx = getContext?.() || {};
+    const state = tracker?.getState?.() || {};
+    const castState = state.chatId && state.chatId !== currentChatKey(ctx) ? {} : state;
+    let catalog, floors;
+    function readScope(seeds) {
+      return semanticMaterialFocus(data,{mapPlaceId,mapDestination,playerText:userText,lastLocation:floors?.lastLocation,castState,catalog,seeds});
+    }
+    function timeEntries() {
+      const localChat = chat.slice(0,userIdx).concat({role:'user',mes:userText});
+      return engine?.collectChannelEntries?.(localChat,'TN',settings.historyDepth ?? 4,'normal',
+        {...settings,currentUserBoundary:{},skipUserLocationInput:false}) || [];
+    }
+    if (hasWorldCalendar(data)) {
+      floors = semanticFloorContext({settings,chat,userIdx});
+      if (mapPlaceId) catalog = getCatalog?.() || null;
+      scope = readScope();
+      const resolved=engine.resolveRealmScene(timeEntries(),mapPlaceId || scope.focus);
       realm=resolved.realm;
       realmEntries=resolved.entries;
       if (realm?.calendarSpec || realm?.calendarBase==='gregorian') {
@@ -891,7 +921,6 @@ export function createPreSendFastSemanticController({
     }
 
     // Reuse cached fast-semantic resolution on Swipe / Regenerate of the exact same user input sentence!
-    const ctx = getContext?.() || {};
     const detachedChat = ctx.chat?.[userIdx] ? undefined : chat;
     const ticket = capturePreSendFloorTicket(ctx,userIdx,{chat:detachedChat,sequence,timelineKey});
     const targetProblem = () => floorTicketReason(ticket,getContext?.() || {},{chat:detachedChat,sequence:runSerial});
@@ -906,13 +935,15 @@ export function createPreSendFastSemanticController({
       sameSentenceCache.clear();
       cacheWorld = engine?.data?.materialLibrary;
     }
-    const floors = semanticFloorContext({settings,chat,userIdx,freeCalendar,realmEntries});
+    floors = semanticFloorContext({settings,chat,userIdx,freeCalendar,realmEntries});
+    scope ||= readScope();
     if (confirmedDate) floors.realmDate=confirmedDate;
     const sliceMode = sliceModeOf(settings);
     const sceneChoices = peerSceneChoices(settings);
     const sceneMenuKey = JSON.stringify(sceneChoices);
     const cacheKey = JSON.stringify([ticket.chatId,ticket.owner, userIdx, slotResolved.binding, semanticUserText, comments, mapPlaceId,
-      settings.currentUserBoundary, excluded, sliceMode, freeCalendar, engine?.data?.boardId,realm,floors]);
+      settings.currentUserBoundary, excluded, sliceMode, freeCalendar, data.boardId,realm,floors,castState.mainPlace?.id,castState.fullStageLabel,castState.mainLocationLabel,
+      settings.adultPlacesMode,settings.layers,settings.groups,settings.packages]);
     if (retry) {
       const c = sameSentenceCache.get(cacheKey);
       const changedYear = c && Object.hasOwn(c.record.sceneHint,'dateYear') && calibrateSemanticClock(c.record.resolvedTime,
@@ -964,19 +995,22 @@ export function createPreSendFastSemanticController({
     let attemptedRequest = false;
     const taskPromise = (async () => {
       try {
-        const catalog = getCatalog?.() || null;
-        const state = tracker?.getState?.() || {};
-        const chatId = currentChatKey(ctx);
-        const castState = state.chatId && state.chatId !== chatId ? {} : state;
-        const userText = [visibleWithoutGeo,progressionInput].filter(Boolean).join('\n');
+        if (catalog === undefined) catalog = getCatalog?.() || null;
         const cast = semanticCastFacts({settings,state:castState,input:userText,recent:floors.texts});
-        const data=engine?.data || {};
-        const focusRegion=freeCalendar && semanticFocusRegion(data,{mapPlaceId,playerText:userText,lastLocation:floors.lastLocation});
-        const world = buildSemanticWorldTrees(data,settings,realm,focusRegion);
         const [setting,local] = await Promise.all([
           readSemanticWorldSetting(storeData,getBoard?.(),ctx),
-          freeCalendar ? [] : buildLocalSemanticCandidates({userText,lastLocation:floors.lastLocation,castState,catalog,engine,settings}),
+          freeCalendar ? [] : buildLocalSemanticCandidates({userText:explicitMaterialText,lastLocation:floors.lastLocation,castState,catalog,engine,settings,
+            onSeeds:seeds=>{ scope=readScope(seeds); }}),
         ]);
+        const focusRegion = scope.region;
+        let storyState;
+        if (settings.adultPlacesMode === 'night_open') {
+          const entries = realmEntries || timeEntries();
+          storyState = engine?.plannedStoryTime?.(entries,realm)?.anchor?.state ||
+            engine?.resolveTimeStateDetailed?.(entries,realm)?.state;
+        }
+        const world = buildSemanticWorldTrees(data,settings,realm,focusRegion,{
+          storyState,explicitText:explicitMaterialText,explicitPlaceIds:scope.explicitPlaceIds});
         const spaceRows = [...world.spaceRows,...local].filter(row => !catalog?.isPlaceHidden?.(row.placeId));
         const space = foldSemanticTree(spaceRows);
         const candidates = spaceRows.concat(cast.places.map(place => ({
@@ -1018,17 +1052,21 @@ export function createPreSendFastSemanticController({
         if (resolvedWeather) semanticLines.push(`Weather：${resolvedWeather}`);
         if (resolvedPlacePath) semanticLines.push(`Location：${resolvedPlacePath}`);
 
-        const eventIds = world.eventIdsByTitle.get(parsed.eventName);
+        const events = selectedSemanticSubjects(parsed.eventName,world.eventIdsByTitle);
+        const environments = selectedSemanticSubjects(parsed.environmentName,world.environmentIdsByTitle);
         const keepWeather = parsed.hasWeatherDecision && !customWeather && (!resolvedWeather ||
           (engine?.parseWeatherState && !engine.parseWeatherState(resolvedWeather,true)));
         const sceneHint = {...dateHint,...(keepWeather ? {keepWeather:true} :
           resolvedWeather ? {weather:resolvedWeather} : {}),
-          ...(eventIds?.length ? {eventIds} : {})};
+          ...(events.ids.length ? {eventIds:events.ids} : {}),
+          ...(environments.ids.length ? {environmentIds:environments.ids} : {}),
+          ...(focusRegion && (events.ids.length || environments.ids.length) ? {materialRegionId:focusRegion} : {})};
         const record = {semanticLines,sceneHint,resolvedPlaceId,resolvedPlacePath,resolvedTime,
           resolvedWeather,candidateCount:candidates.length,
           ...(parsed.peerQuotaScene ? {peerQuotaScene:parsed.peerQuotaScene} : {}),
           ...(hit?.parentFallback ? {parentFallback:true,verifiedParentPath:hit.verifiedParentPath} : {}),
-          ...(eventIds?.length ? {resolvedEvent:parsed.eventName} : {}),
+          ...(events.ids.length ? {resolvedEvent:events.names.join('、')} : {}),
+          ...(environments.ids.length ? {resolvedEnvironment:environments.names.join('、')} : {}),
           ...(settings.castSourceMode === 'sub_api' && settings.castTrackingEnabled !== false && parsed.castInteractions ? {castInteractions:parsed.castInteractions} : {}),
           ...(parsed.paceSignal ? {preSendPace:{paceSignal:parsed.paceSignal,sliceMode}} : {})};
         rememberSentence(cacheKey,{record,input:userText,progressionInput,sceneMenuKey});

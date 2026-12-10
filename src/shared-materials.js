@@ -3,7 +3,7 @@ import { validateComponentFile, samePublicationContent } from './portable-compon
 import { MATERIAL_REGIONS } from './material-catalog.js';
 import { withFileWriteLock } from './file-write-lock.js';
 import { cleanMaterialFragment } from './material-leaf-import.js';
-import { compactWorkSourceIds, sharedMaterialId, verifySharedIds } from './material-identifiers.js';
+import { compactSourceId, compactWorkSourceIds, sharedMaterialId, verifySharedIds } from './material-identifiers.js';
 import {materialOwnFragmentId} from './material-library.js';
 import {isEnvironmentLayer,isStandingBody} from './environment-standing-body.js';
 import {spatialMaterialFormat, spatialMaterialRelease} from './spatial-material-source.js';
@@ -315,6 +315,11 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
           if (local.calendarSpec) (library.calendarByRealm ||= Object.create(null))[local.realmId] = local.calendarSpec;
         }
       }
+      const localVenueTypes = new Set(v.categories.filter(c=>c.layer==='IN' || c.layer==='EX').map(c=>c.id));
+      function venueTypeFor(id) {
+        const sourceId = compactSourceId(id,'category');
+        return localVenueTypes.has(sourceId) ? idFor(sourceId) : id;
+      }
       for (const c of v.categories) {
         const id = idFor(c.id);
         const wakeModes = c.regionWakeModes && Object.fromEntries(Object.entries(c.regionWakeModes).map(([region, mode])=>[regionFor(region),mode]));
@@ -323,6 +328,8 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
       for (const f of v.fragments) {
         const id = fragmentKey(work,v,f);
         const { bodyRef, ...fragment } = f;
+        if (fragment.typeId) fragment.typeId = venueTypeFor(fragment.typeId);
+        if (fragment.eventPreview?.venueTypeIds) fragment.eventPreview = {...fragment.eventPreview,venueTypeIds:fragment.eventPreview.venueTypeIds.map(venueTypeFor)};
         const bundledBody = bundledBodies.get(bodyRef.hash);
         const sharedBodyRef = bundledBody === undefined || bodyRef.charCount!==undefined ? bodyRef : { ...bodyRef, charCount:proseLength(bundledBody) };
         const categoryRealm = regionRealms.get(regionFor(f.regionId)) || library.categories[idFor(f.categoryId)]?.realmId;

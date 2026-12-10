@@ -10,30 +10,39 @@ const byId = rows => Object.fromEntries(rows.map(row => [row.id, row]));
 const file = (workId, free = true) => ({mapId:'japan', authorId:'writer', workId, calendarBase:free ? 'free' : 'gregorian'});
 const dataFor = (categories,fragments) => ({materialLibrary:{categories:byId(categories),fragments:byId(fragments)}});
 
-test('日本活动库只发无固定公历前置的317个标题，定时、天气和周几不误删', async () => {
+test('日本活动只发当前地区可用的无日期主体，未知地区限通用，定时和天气照常入选', async () => {
   const release = JSON.parse(await readFile(new URL('../data/materials/japan-ev-SDQ20261126.4.json',import.meta.url)));
   const runtime = JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url)));
   const official = createSharedMaterials({mapId:'japan',bundledRelease:release,transportFor:()=>({read:async()=>null})});
   await official.load();
   const directory = addUserDataToData({...runtime,usesOfficialJapanEvents:true,sharedMaterials:official.registration()});
-  const {eventList,seasonWeather} = buildSemanticWorldTrees(directory,directory.defaultSettings);
-  const names = eventList.split('\n').filter(line=>line.startsWith('  ')).flatMap(line => line.trim().split('｜'));
-  const expected = release.fragments.filter(f => !f.calendar && !f.conditions?.months?.length).map(f => f.title);
-  assert.equal(expected.length,317);
-  assert.deepEqual(new Set(names),new Set(expected));
+  const settings={...directory.defaultSettings,adultPlacesMode:'preset'};
+  const {eventList,seasonWeather,eventIdsByTitle} = buildSemanticWorldTrees(directory,settings);
+  const undated = release.fragments.filter(f => !f.calendar?.start && !f.conditions?.months?.length);
+  const applicable=undated.filter(f=>f.regionId==='@any');
+  assert.equal(undated.length,317);
+  assert.equal(applicable.length,299);
+  const regions=Object.fromEntries(release.fragments.map(f=>[f.id,f.regionId]));
+  const origins=ids=>ids.flatMap(id=>directory.materialLibrary.fragments[id].officialEventSourceId || []);
+  const visible=[...eventIdsByTitle.values()].flat();
+  assert.deepEqual(new Set(origins(visible)),new Set(applicable.map(f=>f.id)));
+  const metro = buildSemanticWorldTrees(directory,settings,undefined,'metro');
+  assert.ok([...metro.eventIdsByTitle.values()].flat().length>visible.length);
+  assert.ok(origins([...metro.eventIdsByTitle.values()].flat()).every(id=>['metro','@any','jp'].includes(regions[id])));
   assert.ok(eventList.length < 3400);
   assert.equal(seasonWeather,'');
   assert.equal(buildSemanticWorldTrees(directory,{layers:{EV:false}}).eventList,'');
-  assert.equal(buildSemanticWorldTrees(directory).eventList,eventList);
+  assert.equal(buildSemanticWorldTrees(directory,settings).eventList,eventList);
+  assert.doesNotMatch(buildSemanticWorldTrees(directory).eventList,/Burlesque|情趣酒店情侣投宿约会/u);
 });
 
 test('新增情境活动、用户停用与空分类正文均使用当前登记状态', () => {
   const data = dataFor([{id:'events',layer:'EV',name:'校园活动'}],[
-    {id:'f',categoryId:'events',title:'交换旧书日',conditions:{startTime:'08:00',endTime:'12:00'}},
+    {id:'f',categoryId:'events',title:'交换旧书日',body:'开放',conditions:{startTime:'08:00',endTime:'12:00'}},
     {id:'empty',categoryId:'events',title:'空槽',ownBody:true,body:''},
     {id:'custom',categoryId:'events',title:'自编活动',ownBody:true,body:'手工内容'},
     ...[{daysOfMonth:[6]},{startDate:'01-01',endDate:'01-02'},{monthParts:[1]}].map((conditions,i)=>({
-      id:'d'+i,categoryId:'events',title:'固定前置'+i,conditions,
+      id:'d'+i,categoryId:'events',title:'固定前置'+i,body:'日历',conditions,
     })),
   ]);
   assert.match(buildSemanticWorldTrees(data).eventList,/交换旧书日｜自编活动/u);
@@ -41,7 +50,7 @@ test('新增情境活动、用户停用与空分类正文均使用当前登记�
   assert.doesNotMatch(partial.eventList,/空槽|交换旧书日|固定前置/u);
   assert.match(partial.eventList,/自编活动/u);
   const updated = {...data,materialLibrary:{...data.materialLibrary,fragments:{...data.materialLibrary.fragments,
-    extra:{id:'extra',categoryId:'events',title:'月台交换日'},
+    extra:{id:'extra',categoryId:'events',title:'月台交换日',body:'月台'},
   }}};
   assert.match(buildSemanticWorldTrees(updated).eventList,/月台交换日/u);
 });
@@ -61,15 +70,15 @@ test('独立材料收稿与作者草稿只交出本作品的天气和活动标�
   const runtime=JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url)));
   const data=addUserDataToData({...runtime,semanticWorkDirectory:directory,workCalendarBase:'free',sharedMaterials:shared.registration()});
   const tree=buildSemanticWorldTrees(data);
-  assert.equal(tree.seasonWeather,'甲时令\n  甲红月·暴风期');
+  assert.equal(tree.seasonWeather,'甲时令');
   assert.equal(tree.eventList,'甲集会\n  甲月面灯市');
-  assert.doesNotMatch(JSON.stringify(tree),/室内环境|室外环境|通风渠回声|港湾雾笛|正文不发送|乙/u);
+  assert.doesNotMatch(JSON.stringify(tree),/室内环境|室外环境|通风渠回声|港湾雾笛|正文不发送|暴风期|乙/u);
   const placesOnly=semanticWorkDirectory({works:[{...work,workbenchMaterials:[
     {ch:'TN',branch:'红月',title:'红月·暴风期',body:'秘密正文'},
     {ch:'IN',branch:'室内环境',title:'通风渠回声'}, {ch:'EX',branch:'室外环境',title:'港湾雾笛'},
   ]}]});
   assert.doesNotMatch(JSON.stringify(placesOnly),/室内环境|室外环境|通风渠回声|港湾雾笛/u);
-  assert.equal(buildSemanticWorldTrees({workCalendarBase:'free',semanticWorkDirectory:placesOnly}).seasonWeather,'红月\n  红月·暴风期');
+  assert.equal(buildSemanticWorldTrees({workCalendarBase:'free',semanticWorkDirectory:placesOnly}).seasonWeather,'');
 });
 
 test('未提权的架空作品仍能借小点介绍表现区域，现代提权目录停在场馆级',()=>{
@@ -99,18 +108,91 @@ test('无作品历法标记的内置自由舞台使用自己的空间与时令�
     {id:'@T23456789',layer:'EV',name:'本板块另行导入'},
     {id:'japan',layer:'EV',name:'官方日本活动'},
   ],[
-    {id:'t1',title:'石雨期',categoryId:'T'}, {id:'e1',title:'采月会',categoryId:'E'},
-    {id:'@F12345678',title:'本板块集会',categoryId:'@T23456789'},
-    {id:'j1',title:'东京山王祭',categoryId:'japan',officialJapanEvent:true,calendar:{start:{month:6,day:1}}},
+    {id:'t1',title:'石雨期',body:'风中',categoryId:'T'}, {id:'e1',title:'采月会',body:'草原',categoryId:'E'},
+    {id:'@F12345678',title:'本板块集会',body:'灯笼',categoryId:'@T23456789'},
+    {id:'j1',title:'东京山王祭',body:'鸟居',categoryId:'japan',officialJapanEvent:true,calendar:{start:{month:6,day:1}}},
   ]),isolatedBoardRuntime:true,boardCalendarMode:'stage',
     canonicalPlaceContexts:{rows:{pier:{id:'pier',name:'潮汐渡口',summary:'古船在此停泊。'}}}};
   const native=buildSemanticWorldTrees(data);
-  assert.match(native.seasonWeather,/雾潮\n  石雨期/u);
+  assert.equal(native.seasonWeather,'雾潮');
   assert.match(native.eventList,/采月会/u);
   assert.match(native.eventList,/本板块集会/u);
   assert.doesNotMatch(native.eventList,/官方日本活动|东京山王祭/u);
   assert.deepEqual(native.spaceRows,[{placeId:'pier',segments:['潮汐渡口'],description:'古船在此停泊'}]);
   const modern=buildSemanticWorldTrees({...data,workCalendarBase:'gregorian'});
-  assert.equal(modern.seasonWeather,'');
+  assert.equal(modern.seasonWeather,'雾潮');
   assert.deepEqual(modern.spaceRows,[]);
+});
+
+
+test('只发允许的环境主体短名，自动折除无稿归档夹，语义大类保留，显式跳过整枝',()=>{
+  const cats=[
+    {id:'organizer',name:'第一卷习俗',layer:'TN',activationKeywords:['作者关键词'],semanticEmission:'flatten'},
+    {id:'label',parentId:'organizer',name:'当地生态',layer:'TN',activationKeywords:['生态']},
+    {id:'misc',parentId:'label',name:'日常杂项',layer:'TN'},
+    {id:'owl',parentId:'misc',name:'银鸮〔小带〕_2026年修订版',layer:'TN',semanticEmission:'subject_only'},
+    {id:'hide',parentId:'label',name:'废弃原型',layer:'TN',semanticEmission:'skip'},
+    {id:'arch',parentId:'hide',name:'草稿上的异兽',layer:'TN',semanticEmission:'subject_only'},
+    {id:'empty',name:'只有目录',layer:'TN'},
+    {id:'ev',name:'集会',layer:'EV'},
+    {id:'in',name:'密室分类',layer:'IN'},
+  ];
+  const rows=[
+    ['a','owl','银鸮·清晨守候','north'],['b','owl','银鸮·雨后起飞','town'],['c','owl','银鸮·其他地区','south'],
+    ['d','arch','作废切片','@any'],['zero','empty','无稿标题','@any'],['ev','ev','旅商市集·收摊','@any'],['i','in','室内目录','@any'],
+    ['foreign','owl','另一个世界','town','shadows'],
+  ].map(([id,categoryId,title,regionId,realmId])=>({id,categoryId,title,regionId,realmId,body:id==='zero'?' ':'故事正文'}));
+  const data=dataFor(cats,rows);
+  data.materialLibrary.regions=byId([{id:'north',name:'上级'},{id:'town',parentId:'north',name:'当地'},{id:'south',name:'隔壁'}]);
+  const tree=buildSemanticWorldTrees(data,{},undefined,'town');
+  assert.equal(tree.seasonWeather,'当地生态\n  银鸮');
+  assert.deepEqual(tree.environmentIdsByTitle.get('银鸮'),['a','b']);
+  assert.deepEqual(tree.eventIdsByTitle.get('旅商市集'),['ev']);
+  assert.deepEqual([...tree.environmentIdsByTitle.keys()],['银鸮']);
+  assert.doesNotMatch(tree.seasonWeather+tree.eventList,/第一卷|日常杂项|作废|守候|起飞|原型|密室|故事正文|收摊|修订版/u);
+  assert.equal(buildSemanticWorldTrees(data).seasonWeather,'');
+  const local=buildSemanticWorldTrees(data,{packages:{[materialPackageId('a')]:false}},undefined,'town');
+  assert.deepEqual(local.environmentIdsByTitle.get('银鸮'),['b']);
+});
+
+test('脚本能识别的内置与地区自动环境免发，作者指定主体及本地不能断定的自定义天象可见',()=>{
+  const cats=[
+    ['jp','街边植物','tn.plants.grass',{}],['special','浮光草','tn.plants.garden-flowers',{semanticEmission:'subject_only'}],
+    ['weather','本地天气',null,{wakeMode:'auto_regional'}],['omen','玻璃太阳',null,{wakeMode:'auto_regional'}],
+    ['bird','夜鸣鸟',null,{}],
+  ].map(([id,name,canonicalId,extra])=>({id,name,canonicalId,layer:'TN',...extra}));
+  const rows=cats.map(cat=>({id:'f'+cat.id,title:cat.name+'·候选',categoryId:cat.id,regionId:'@any',realmId:'fog',body:'原稿',
+    conditions:{weatherTypes:[cat.id==='weather'?'snowfall':cat.id==='omen'?'not-in-calendar':'clear']}}));
+  const data=dataFor(cats,rows);
+  const realm={realmId:'fog',calendarBase:'free',calendarSpec:{months:[{id:'one',name:'初月',days:12}],customWeathers:[{id:'snowfall',name:'白焰'}]}};
+  const tree=buildSemanticWorldTrees(data,{},realm);
+  assert.deepEqual([...tree.environmentIdsByTitle.keys()],['浮光草','玻璃太阳','夜鸣鸟']);
+  assert.equal(buildSemanticWorldTrees(data).seasonWeather,'');
+});
+
+test('会期按独立活动主体和当前开关处理，未定期习俗的纯天气、时刻与场馆参考窗不构成会期',()=>{
+  const category={id:'ev',name:'节庆杂项',layer:'EV'};
+  const rows=[
+    ['base','河灯会·常设',{}],['fixed','河灯会·固定会期',{calendar:{start:{month:2,weekday:0,ordinal:2}}}],
+    ['boat','游船日·夜航',{calendar:{dayPart:'night'},conditions:{weatherTypes:['clear']}}],
+    ['club','聚会·活动在场',{eventPreview:{planning:{floatingSession:true,dates:[{start:{month:5,day:1},end:{month:5,day:10}}]}}}],
+    ['bound','龙灯日',{conditions:{months:[13]}}],['plan','王生日',{eventPreview:{planning:{dates:[{start:{month:3,day:2},end:{month:3,day:3}}]}}}],
+  ].map(([id,title,extra])=>({id,title,regionId:'@any',categoryId:'ev',body:'原文',...extra}));
+  const data=dataFor([category],rows);
+  assert.deepEqual([...buildSemanticWorldTrees(data).eventIdsByTitle.keys()],['游船日','聚会']);
+  const enabled=buildSemanticWorldTrees(data,{packages:{[materialPackageId('fixed')]:false}});
+  assert.deepEqual(enabled.eventIdsByTitle.get('河灯会'),['base']);
+  assert.equal(enabled.eventIdsByTitle.has('王生日'),false);
+});
+
+
+test('母界通用、祖先与本地区均可供未隔离自定义界域选用；隔离后保留本界通用与界内地区',()=>{
+  const rows=[
+    ['u','@any'],['ancestor','north'],['here','town'],['elsewhere','south'],['own','@any','moon'],
+  ].map(([id,regionId,realmId])=>({id,regionId,realmId,categoryId:'e',title:id,body:'公开正文'}));
+  const data=dataFor([{id:'e',name:'街上习俗',layer:'EV'}],rows);
+  data.materialLibrary.regions=byId([{id:'north'},{id:'town',parentId:'north'},{id:'south'}]);
+  const realm={realmId:'moon',calendarBase:'free',isolateParentUniversal:false,isolationRegionIds:[]};
+  assert.deepEqual([...buildSemanticWorldTrees(data,{},realm,'town').eventIdsByTitle.keys()],['u','ancestor','here','own']);
+  assert.deepEqual([...buildSemanticWorldTrees(data,{}, {...realm,isolateParentUniversal:true,isolationRegionIds:['town']},'town').eventIdsByTitle.keys()],['here','own']);
 });

@@ -37,7 +37,7 @@ test('现代和架空轻语义的实际发包保留具名空间和简介，分�
     const place={id:'wharf',name:'晨星码头',summary:'潮讯的交汇点。',displayType:'旧版地点分类全名'};
     const categories=Object.fromEntries(['IN','EX','EV'].map(layer=>[layer,{id:layer,layer,
       name:layer+'测试目录全名',expansionTag:'玩家自由归纳签'}]));
-    const fragments=Object.fromEntries(['IN','EX','EV'].map(layer=>[layer,{id:layer,categoryId:layer,title:layer+'测试切片'}]));
+    const fragments=Object.fromEntries(['IN','EX','EV'].map(layer=>[layer,{id:layer,categoryId:layer,title:layer+'测试主体·收摊切片',regionId:'@any',body:layer+'测试正文'}]));
     const data={isolatedBoardRuntime:free,boardCalendarMode:free?'stage':'gregorian',
       canonicalPlaceContexts:{rows:{wharf:place}},fictionalStages:[{roots:[place]}],materialLibrary:{categories,fragments}};
     await run('light',{engine:{data}}, {preSendSemanticTrigger:'always',
@@ -45,8 +45,8 @@ test('现代和架空轻语义的实际发包保留具名空间和简介，分�
     assert.equal(packets.length,1);
     const text=packets[0].map(message=>message.content).join('\n');
     assert.match(text,/晨星码头（潮讯的交汇点）/u);
-    assert.match(text,/EV测试切片/u);
-    assert.doesNotMatch(text,/(?:IN|EX)测试|旧版地点分类全名|玩家自由归纳签/u);
+    assert.match(text,/EV测试主体/u);
+    assert.doesNotMatch(text,/(?:IN|EX)测试|旧版地点分类全名|玩家自由归纳签|收摊切片|测试正文/u);
   }
 });
 

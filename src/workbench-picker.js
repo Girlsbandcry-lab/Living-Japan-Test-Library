@@ -69,7 +69,7 @@ function sourceFields(fragment, categories, regions, {draft = false, layer} = {}
   const categoryPath = categories.rowsOf(fragment.categoryId);
   const channel=categoryPath.at(-1)?.layer || layer;
   const standing=isEnvironmentLayer(channel) && isStandingBody(fragment);
-  const environmental=isEnvironmentLayer(channel) && (standing || categoryPath.some(row=>row.wakeMode || row.regionWakeModes));
+  const environmental=isEnvironmentLayer(channel) && (standing || fragment.adultOnly || fragment.typeId || fragment.eventPreview || categoryPath.some(row=>row.wakeMode || row.regionWakeModes || row.semanticEmission || row.adultOnly));
   if (!spatialLayer(channel) && !environmental) return null;
   const regionIds=[fragment.regionId,...categoryPath.flatMap(row=>Object.keys(row.regionWakeModes || {}))];
   const regionPath=[...new Map(regionIds.flatMap(id=>regions.rowsOf(id)).map(row=>[row.id,row])).values()];

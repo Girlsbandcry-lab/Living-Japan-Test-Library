@@ -4039,10 +4039,22 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
       }
     }
 
-    let semanticEventIds;
+    let semanticEventIds, semanticEnvironmentIds, semanticRegionId, explicitMaterialInput;
     DATA.layerOrder.forEach(function (layer) {
       var entries = collectNormalizedChannelEntries(rawMessages, layer, settings.historyDepth, requestType, settings);
-      if (layer === 'EV' && entries[0]?.source === 'current_user') semanticEventIds = rawMessages[entries[0].messageIndex]?.ljPreSendScene?.eventIds;
+      if (layer === 'EV' && entries.length) {
+        const entry = entries[0], raw = rawMessages[entry.messageIndex];
+        if (entry.source === 'current_user') explicitMaterialInput = raw.ljExplicitMaterialInput || (!raw.ljPreSendScene && {text:entry.text});
+        else if (entry.messageIndex === rawMessages.length - 1 && entry.hasPriorityTags) {
+          explicitMaterialInput = {text:structuredSceneFields(entry.text).filter(f=>['activity','location','destination'].includes(f.kind)).map(f=>f.value).join('\n')};
+        }
+      }
+      if (entries[0]?.source === 'current_user') {
+        const hint = rawMessages[entries[0].messageIndex]?.ljPreSendScene;
+        if (layer === 'EV') semanticEventIds = hint?.eventIds;
+        if (layer === 'TN') semanticEnvironmentIds = hint?.environmentIds;
+        if (hint?.materialRegionId) semanticRegionId = hint.materialRegionId;
+      }
       var inspected;
       var state = null;
       var stateSources = null;
@@ -4572,8 +4584,8 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var materialKeywordMatches = collectMaterialKeywordMatches(rawMessages, settings, requestType);
     materialKeywordMatches.push(...collectGenericVenueFallbackMatches(readVenueIntents(), settings, livingExpansion, diagnostics.placeMatch, materialKeywordMatches, recognized, recognizedDetails, restoredTimeState));
     const effectiveEventState = eventTimeState || restoredTimeState;
-    var materialResult = selectMaterialFragments({ data: DATA, settings: settings, activeRealm, semanticEventIds,
-      eventStoryState: eventTimeState,
+    var materialResult = selectMaterialFragments({ data: DATA, settings: settings, activeRealm, semanticEventIds, semanticEnvironmentIds, semanticRegionId,
+      eventStoryState: eventTimeState, explicitText:explicitMaterialInput?.text, explicitPlaceIds:explicitMaterialInput?.placeIds,
       eventVenueIds: (effectiveEventState?.date || effectiveEventState?.weekday) ? matchCurrentEventVenues(rawMessages, settings, requestType, diagnostics.placeMatch, livingExpansion?.materialContexts) : undefined,
       keywordMatches: materialKeywordMatches.map(function (match) { var { entry, ...evidence } = match; return evidence; }),
       recognizedPackages: livingExpansion ? [] : Array.from(recognized.values()),

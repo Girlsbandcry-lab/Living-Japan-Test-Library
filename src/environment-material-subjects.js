@@ -1,7 +1,8 @@
 import { materialFragmentHasContent } from './material-library.js';
 
 // LJ-QUEUE32-SUBJECTS: keep one address per article while grouping the original, editable prose records.
-function eventName(category, fragment) {
+export function environmentSubjectName(category, fragment) {
+  if (category.layer === 'TN') return category.name;
   if (fragment.standingBody) return fragment.title.trim() || category.name;
   if (fragment.title === category.name || fragment.title.startsWith(category.name + '·')) return category.name;
   return fragment.displayTitle?.trim() || fragment.title.split('·')[0].trim() || category.name;
@@ -38,7 +39,7 @@ export function buildEnvironmentSubjects(data) {
     if (!materialFragmentHasContent(fragment, packages.get(fragment.id), data)) continue;
     const {layer, id: categoryId} = category;
     const regionId = fragment.regionId;
-    const name = layer === 'TN' ? category.name : eventName(category, fragment);
+    const name = environmentSubjectName(category, fragment);
     const id = JSON.stringify([layer, categoryId, regionId, layer === 'EV' && name !== category.name ? name : '']);
     let subject = subjects.get(id);
     if (!subject) {

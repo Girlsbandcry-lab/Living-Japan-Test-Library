@@ -66,8 +66,8 @@ test('旧外包以散列识别、冷启动按需取正文，挑拣到制作台�
   const hub=createSharedMaterials({mapId,transportFor:key=>({read:async()=>structuredClone(files.get(key)),write:async v=>files.set(key,structuredClone(v))})});
   await hub.load();
   const release={format:'living-japan-materials',schemaVersion:1,mapId,authorId:'tester',workId:'evening',version:1,title:'旧晚风',
-    categories:[{id:'weather',layer:'TN',name:'风'},{id:'evening',layer:'TN',parentId:'weather',name:'晚风',activationKeywords:['风起'],
-      wakeMode:'auto_regional',regionWakeModes:{harbor:'keyword_or_bound'}}],
+    categories:[{id:'weather',layer:'TN',name:'风',semanticEmission:'flatten'},{id:'evening',layer:'TN',parentId:'weather',name:'晚风',activationKeywords:['风起'],
+      semanticEmission:'subject_only',wakeMode:'auto_regional',regionWakeModes:{harbor:'keyword_or_bound'}}],
     regions:[{id:'forest',name:'林地'},{id:'coast',name:'海边'},{id:'harbor',name:'港口',parentId:'coast'}],fragments:[{id:'source1',title:'独立旧名',categoryId:'evening',ownBody:true,regionId:'forest',body:manuscript,
       defaultEnabled:false,scopeNote:'树林',conditions:{months:[5]},sourcePath:'冬/晚风.txt'},
       {id:'ordinary',title:'未曾挂在目录上的稿件',body:'独立篇目。',categoryId:'evening',regionId:'@any',conditions:{startTime:'08:30',endTime:'10:00'}},
@@ -104,6 +104,7 @@ test('旧外包以散列识别、冷启动按需取正文，挑拣到制作台�
     [manuscript,'独立旧名','forest',{months:[5]},'冬/晚风.txt',false,true,'树林']);
   assert.deepEqual(materialsFile.regions,release.regions);
   assert.equal(materialsFile.categories.at(-1).wakeMode,'auto_regional');
+  assert.deepEqual(materialsFile.categories.map(c=>c.semanticEmission),['flatten','subject_only']);
   assert.deepEqual(materialsFile.categories.at(-1).regionWakeModes,{harbor:'keyword_or_bound'});
   const again=await hub.receive(materialsFile);
   assert.equal((await hub.readEdition(again.key,again.version)).fragments[0].body,manuscript);

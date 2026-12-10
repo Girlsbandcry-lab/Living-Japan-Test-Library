@@ -24,7 +24,7 @@ export const FAST_SEMANTIC_SYSTEM_PROMPT = [
   '角色姓名中的地名、台词里谈到的外地和未来行程都不构成本轮转场。地点未变或只在假设、回忆中出现，填“无”。确实前往某地时，优先采用启用作品中的同名舞台，再用空间树或角色据点辨认指代。跨城名所和常见同名地即使在局部树外，也可按可靠地理知识补全省、市、区与目的地，用·连接。无法确定归属时填“无”。',
   '相对时间从最近已知的故事日期推进，区间取结束时刻。公历只写 MM-DD 和已知的时刻或时段，不补年份。自由历法沿用故事纪年和时令。没有时间推进时填“无”。',
   '先判天气意图。寒暄、问预报、回忆或比喻都填“无”，沿用当前天气。当场变天、雨停或起风才写新的标准气象词。玩家明确写雨停，就写“雨停”，不要据此推断晴、阴或多云。现场确实发生看花、听蝉或喂猫等互动，可保留相应风物词。天气未变时只保留现场风物词。',
-  '只从活动目录照抄本轮确实发生的特殊活动名。提及、假设或尚未开始都填“无”。根据本轮起止时间及切片口径，从四个跨度值中只选一个。',
+  '从本轮目录照抄正在发生的活动主体名、眼前可见的环境主体名，各填在对应一行。多项用｜分隔。提及、比喻、计划或没有对应项填“无”。根据本轮起止时间及切片口径，从四个跨度值中只选一个。',
   '本轮与主角互动只记已经碰面、重逢或收到通讯的在册角色。用“碰面|姓名、通联|姓名、重逢|姓名”填写。仅被提起、打算去找、消息没送达或他人之间的往来均填“无”。',
   '{{时间切片与场外步频口径}}',
   declarations(semanticSlots),
@@ -37,6 +37,7 @@ export const FAST_SEMANTIC_FORMAT = [
   '折算时间: 无',
   '折算天气: 无',
   '特殊活动名: 无',
+  '环境主体名: 无',
   '时间跨度信号: slow | slice_shift | day_jump | long_jump',
   '本轮与主角互动: 无',
   peerSceneField,
@@ -97,7 +98,7 @@ export const TASK_SYSTEM_PROMPTS = Object.freeze({
     format:catalogueFormat,slots:['worldbook_catalog'],required:['worldbook_catalog']},
   ...CAST_ANCHOR_TASKS,
   timePlaceLight:{label:'发信前 · 轻语义',text:FAST_SEMANTIC_SYSTEM_PROMPT,format:FAST_SEMANTIC_FORMAT,formatFor:fastSemanticFormat,
-    inlineRequired:['时间切片与场外步频口径'],slots:semanticSlots,required:['scene_context','event_list','world_loc_info']},
+    inlineRequired:['时间切片与场外步频口径'],slots:semanticSlots,required:['scene_context','event_list','season_weather','world_loc_info']},
   castExtract:CAST_LIFE_TASK,
   ...WORKBENCH_TASKS,
 });
@@ -111,7 +112,7 @@ const builtin = key => TASK_SYSTEM_PROMPTS[key]?.text ?? oldAnchorDefaults[key];
 const legacyBlocks = {
   castAreas: {start:'===CHAR_AREA===',field:/^(?:角色全名|常用简称|故事简称|简称|画像提炼|身份主轴|收入消费与居住层次|学业或工作态度|空间爱好|(?:居住|住处|学校|单位|学校或工作|工作(?:[／/]兼职)?|兼职|常去|休闲|推荐|候选|建议)大带)\s*[:：]/u},
   castPlaces: {start:'===CANDIDATES===',field:/^(?:角色全名|常用简称|故事简称|简称|单位类型|(?:住处|学校|学校或工作|工作(?:[／/]兼职)?|兼职|常去)候选\s*\d*)\s*[:：]/u},
-  timePlaceLight: {start:'===FAST_SEMANTIC===',field:/^(?:地点(?:路径)?|标准地点(?:链|路径)|命中地点|补充地点路径|(?:折算|标准)?时间|时间折算|(?:折算)?天气|天气折算|(?:特殊)?活动名?|(?:时间)?跨度(?:信号)?|本轮与主角互动|场景倾向|景|(?:pace|span)_?signal)\s*[:：]/iu},
+  timePlaceLight: {start:'===FAST_SEMANTIC===',field:/^(?:地点(?:路径)?|标准地点(?:链|路径)|命中地点|补充地点路径|(?:折算|标准)?时间|时间折算|(?:折算)?天气|天气折算|(?:特殊)?活动名?|活动主体名|环境主体名?|(?:时间)?跨度(?:信号)?|本轮与主角互动|场景倾向|景|(?:pace|span)_?signal)\s*[:：]/iu},
   castExtract: {start:'<LJWORLD_CAST>',end:'</LJWORLD_CAST>',field:/^[^|｜]+[|｜][^|｜]+[|｜][^|｜]+$/u},
 };
 function removeLegacyBlock(key, text) {

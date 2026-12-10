@@ -33,7 +33,7 @@ const headingMode = { enum: ['formal', 'category', 'none'] };
 export const spatialCategoryFields = {realmId:label,spatialKind:{enum:['folder','leaf']},expansionTag:text,defaultExpansionTag:text,
   activationKeywords:list(label),headingMode,displayTitle:text};
 const category = record(
-  { id:key, name:label, parentId:key, layer:{enum:layers}, wakeMode:{enum:tnWakeModes}, regionWakeModes:{type:'object',additionalProperties:{enum:tnWakeModes}}, canonicalId:key,
+  { id:key, name:label, parentId:key, layer:{enum:layers}, adultOnly:boolean, wakeMode:{enum:tnWakeModes}, semanticEmission:{enum:['skip','flatten','subject_only']}, regionWakeModes:{type:'object',additionalProperties:{enum:tnWakeModes}}, canonicalId:key,
     nodeRole:{enum:['place_type','material_tag','category']}, ...spatialCategoryFields },
   ['id', 'name', 'layer'],
 );
@@ -51,12 +51,12 @@ const eventPlanning = record({
   dates: list(record({ start: calendarPoint, end: calendarPoint }, ['start','end'])), yearCycle: list(nonnegative),
 });
 const eventPreview = record({
-  placeNames: list(label), planning: eventPlanning, requiresYear: boolean, timingNote: text,
+  placeNames: list(label), venueTypeIds:list(key), planning: eventPlanning, requiresYear: boolean, timingNote: text,
   venueScopes: list(record({ area: list(label), names: list(label), anchors: list(label) })),
 });
 const fragment = record(
   { id: key, title: label, headingMode, displayTitle: text, categoryId: key, regionId: key, realmId:label, body: text, conditions: condition, calendar:eventCalendar, eventPreview,
-    typeId:label, type:label, summary:text, ownBody:boolean,standingBody:boolean,familyId:label,
+    typeId:label, type:label, summary:text, adultOnly:boolean, ownBody:boolean,standingBody:boolean,familyId:label,
     pendingCondition:boolean, sourcePath:text, dateTrigger:boolean, defaultEnabled:boolean, scopeNote:text },
   ['id', 'title', 'categoryId', 'regionId', 'body'],
 );

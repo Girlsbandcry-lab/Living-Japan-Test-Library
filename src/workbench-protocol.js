@@ -29,12 +29,12 @@ export function workbenchItemAnnotations(item) {
 
 export function workbenchFragmentMetadata(item) {
   const fields = ['realmId','headingMode','displayTitle','sourcePath','defaultEnabled','scopeNote','standingBody','familyId',
-    'pendingCondition','dateTrigger','calendar','eventPreview','typeId','type','summary'];
+    'pendingCondition','dateTrigger','calendar','adultOnly','eventPreview','typeId','type','summary'];
   return Object.fromEntries(fields.filter(key => item[key] != null).map(key => [key, structuredClone(item[key])]));
 }
 
 export function workbenchEnvironmentDirectory(row) {
-  const keys=['id','name','layer','parentId','activationKeywords','headingMode','displayTitle','realmId','canonicalId','wakeMode','regionWakeModes'];
+  const keys=['id','name','layer','parentId','activationKeywords','headingMode','displayTitle','realmId','canonicalId','wakeMode','regionWakeModes','adultOnly','semanticEmission'];
   return Object.fromEntries(keys.filter(key=>row[key]!=null).map(key=>[key,structuredClone(row[key])]));
 }
 
