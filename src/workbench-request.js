@@ -1,3 +1,5 @@
+import {workbenchCalendarContext} from './workbench-calendar.js';
+import {semanticCalendarRule} from './pre-send-semantic.js';
 import { buildTitlesOnlySpatialTree, estimateTextTokens } from './workbench-copilot.js';
 import { cleanLabelField } from './workbench-protocol.js';
 import { orderedTaskSlots } from './task-prompt-materials.js';
@@ -68,6 +70,8 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
   }
 
   const target = draft?.places?.find(place => place.id === state.targetNodeForAi);
+  const realm=draft && workbenchCalendarContext(draft,target?.id || state.selectedContainerId,bridge?.session?.engine?.data);
+  const calendarRule=realm && semanticCalendarRule(realm,realm.calendarBase==='free');
   const targetNode = target ? {id: target.id, name: target.name, type: typeRows?.get(target.typeId)?.name || target.type} : null;
   const profileId = state.selectedProfileId;
   const instruction = discussion && !userMessage.trim() && instructionLabels[taskKind] ? taskKind : mode;
@@ -83,7 +87,7 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
     historyRounds: chatHistory.filter(row => row.role === 'user').length + Number(chatHistory[0]?.role === 'assistant'),
     batchSize: Math.max(1, Math.min(3, Math.floor(Number(state.batchSize) || 2))),
     input: {
-      draft: {title: draft?.title, packKind: draft?.packKind, mapId: draft?.mapId},
+      draft: {title: draft?.title, packKind: draft?.packKind, mapId: draft?.mapId,...(calendarRule && {calendarRule})},
       worldNotes: String(state.worldNotes || ''),
       stageProseStyle: activeStageProseStyle(state),
       bookTitles, blueEntries, workshopSummaryEntries, spatialTitles, typeDirectory, pickedTitles, checklist, targetNode, chatHistory,

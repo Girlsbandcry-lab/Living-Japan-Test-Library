@@ -1,3 +1,4 @@
+import {workbenchCalendarContext} from '../src/workbench-calendar.js';
 import { esc, SVG_ICONS, withPreservedScrollAndFocus } from './workbench-shell.js';
 import { isOfficialPlaceNumber } from '../src/place-numbers.js';
 import { workbenchPlaceTypeMarkup } from './workbench-place-type.js';
@@ -282,6 +283,10 @@ export function createWorkbenchMapView({
   }
 
   function renderPlaceFormMarkup(draft, node, parentCandidates, externalOfficialParent, activeContainer) {
+    const spec=node.exclusiveEntries?.length ? workbenchCalendarContext(draft,node.id).calendarSpec : null;
+    const tokens=[...(spec?.cycleMode==='seasonal'?['春季','夏季','秋季','冬季']:[]),...(spec?.months || []).map(m=>m.name),
+      ...(spec?.customPeriods || []).map(p=>p.name),...(spec?.customWeathers || []).map(w=>w.name)];
+
     const isOfficial = isOfficialPlaceNumber(node.id);
     const exclusives = node.exclusiveEntries || [];
     const geoLat = Number.isFinite(node.coordinates?.latitude) ? node.coordinates.latitude : '';
@@ -405,7 +410,7 @@ export function createWorkbenchMapView({
           <div style="display:flex;flex-direction:column;gap:8px;">
             ${exclusives.length ? exclusives.map((ex, idx) => {
               const displayTitle = String(ex.title || '专属词条').split('·')[0].trim();
-              const condSummary = formatConditionSummary(ex.conditions, state.sliceRawConds.get(ex.id) || '');
+              const condSummary = formatConditionSummary(ex.conditions, state.sliceRawConds.get(ex.id) || '',spec);
               if (state.editingSliceId === ex.id) {
                 return `
                   <div style="padding:10px;border-radius:6px;border:1.5px solid var(--wb-accent);background:var(--wb-editor-bg);display:flex;flex-direction:column;gap:7px;">
@@ -418,6 +423,8 @@ export function createWorkbenchMapView({
                     </div>
                     <input type="text" data-slice-id="${esc(ex.id)}" data-slice-field="title" value="${esc(ex.title || '')}" placeholder="短标题·后台备注" />
                     <input type="text" data-slice-id="${esc(ex.id)}" data-slice-field="cond" value="${esc(condSummary === '满足条件时触发' ? '' : condSummary)}" placeholder="自然中文条件，如：6月-8月 · 19:00-02:00 · 雨 · 触发词：停电" />
+                    ${tokens.length ? '<select data-slice-token aria-label="添加作品触发条件"><option value="">＋作品历法条件</option>'+tokens.map(name=>'<option>'+esc(name)+'</option>').join('')+'</select>' : ''}
+
                     <textarea rows="3" data-slice-id="${esc(ex.id)}" data-slice-field="body">${esc(ex.body || '')}</textarea>
                   </div>
                 `;

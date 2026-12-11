@@ -74,6 +74,9 @@ function realmVocabulary(spec) {
       dates.get(word).months?.push(month.index);
     }
   }
+  if (spec.cycleMode==='seasonal') for (const [season,aliases] of Object.entries(seasonWords)) {
+    for (const word of aliases) dates.set(key(word),{season,months:[]});
+  }
   for (const row of spec.customWeathers || []) {
     for (const name of [row.name,...(row.aliases || []),row.id]) if (name) weather.set(key(name),row.id);
   }

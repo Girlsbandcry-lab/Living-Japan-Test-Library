@@ -35,7 +35,8 @@ test('地图名称框失焦后点下一控件只需一次，名称和图钉标�
      script.textContent="import('/ui/workbench.js').then(m=>window.ready(m.openAuthorWorkbench),window.failed)";
      frame.contentDocument.body.append(script);
    });
-   const api=await open({bridge:{board:{id:'japan'},baseUrl:location.origin+'/',context:{},fetcher:async()=>({ok:true,json:async()=>({world_names:[],entries:{}})})}});
+   const account = new URL(location.href).searchParams.get('layout');
+   const api=await open({bridge:{board:{id:'japan'},baseUrl:location.origin+'/',context:{accountStorage:{getItem:()=>account}},fetcher:async()=>({ok:true,json:async()=>({world_names:[],entries:{}})})}});
    try{
      api.shell.querySelector('[data-wb-tab=map]').click();api.shell.querySelector('[data-map-act=create-root-node]').click();
      const name=api.shell.querySelector('[data-node-field=name]'),picker=api.shell.querySelector('[data-wb-type-pick]');
@@ -44,5 +45,5 @@ test('地图名称框失焦后点下一控件只需一次，名称和图钉标�
      picker.click();if(!api.shell.querySelector('[data-type-query]'))throw Error('第一次点击没有打开分类');
      if(api.shell.querySelector('.wb-pin-label')?.textContent!=='单次点开')throw Error('名称未原位更新');
    }finally{api.destroy();frame.remove()}
- }),['ok','ok']);
+ }, {}, {waitForFrames:true}),['ok','ok']);
 });

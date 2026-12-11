@@ -6,10 +6,10 @@ export function workCalendarState(board = {}) {
   const works = board.works || (board.work ? [board.work] : []);
   const files = [board.mapFile, ...works].filter(Boolean);
   const baseCalendar = board.mapFile?.worldCalendar || board.worldCalendar;
-  const free = files.filter(file => file.worldCalendar || readPackAttributes(file,board).calendarBase==='free');
+  const free = files.filter(file => file.worldCalendar ? file.worldCalendar.cycleMode!=='gregorian' : readPackAttributes(file,board).calendarBase==='free');
   const freeSources = free.filter(file => !effectiveWorkCalendar(file,board))
     .map(file => JSON.stringify([file.mapId || board.mapId || board.id, file.authorId, file.workId || '']));
-  return {calendarBase:baseCalendar || free.length ? 'free' : files.length ? 'gregorian' : null, freeSources:[...new Set(freeSources)].sort()};
+  return {calendarBase:baseCalendar && baseCalendar.cycleMode!=='gregorian' || free.length ? 'free' : files.length ? 'gregorian' : null, freeSources:[...new Set(freeSources)].sort()};
 }
 
 // LJ-3.1-SEMANTIC-MODE: legacy global and the earlier boolean switch both resolve to the current two modes.

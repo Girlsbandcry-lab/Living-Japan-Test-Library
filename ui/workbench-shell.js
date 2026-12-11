@@ -120,6 +120,7 @@ export function createWorkbenchShell({ hostDoc, state }) {
       </div>
 
       <div class="wb-topbar-right">
+        <div data-wb-el="profileControls"></div>
         <label class="wb-btn" style="cursor:pointer;" title="将当前工程草稿实时投射到旁边主地图查看，绝不污染正式聊天">
           <input type="checkbox" data-wb-el="chkLivePreview" style="width:15px;height:15px;margin:0;" />
           <span>主图预览</span>

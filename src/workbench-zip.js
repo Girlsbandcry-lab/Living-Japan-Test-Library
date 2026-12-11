@@ -1,3 +1,4 @@
+import {workbenchCalendarContext} from './workbench-calendar.js';
 // Phase 2 Author Workbench · Standard ZIP Packager/Unpacker, Flat ASCII WebP Helper & 4-Gate Preflight
 import { packSha256, packBase64 } from './region-pack-resources.js';
 import { publicDiagnosticValue } from './sub-api-text.js';
@@ -327,7 +328,7 @@ function dataUrlToBytes(dataUrl) {
  */
 export function buildPortableMaterialsFile(draft, effectiveMapId) {
   const items = Array.isArray(draft.workbenchMaterials) ? draft.workbenchMaterials : [];
-  if (!items.length && !draft.workbenchCategories?.length) return null;
+  if (!items.length && !draft.workbenchCategories?.length && !draft.workbenchRegions?.length) return null;
 
   const categories = new Map();
   const fragments = [];
@@ -358,7 +359,7 @@ export function buildPortableMaterialsFile(draft, effectiveMapId) {
     const catId = sourceId || `wb.${draft.authorId}.${draft.workId}.${layer.toLowerCase()}.${catSlug}-${index + 1}`;
     // LJ-WB-SPATIAL-ROUNDTRIP: a copied condition object is authoritative over its display text.
     const typed = sourced && item.conditions != null;
-    const parsedCond = typed ? {conditions:item.conditions,activationKeywords:[]} : parseHumanConditionText(item.cond || '');
+    const parsedCond = typed ? {conditions:item.conditions,activationKeywords:[]} : parseHumanConditionText(item.cond || '',workbenchCalendarContext(draft,item.regionId).calendarSpec);
     const catRecord = {
       id: catId,
       name: branchName,
@@ -435,7 +436,7 @@ export function runWorkbenchPreflight(draft) {
   const placeById = new Map(places.map(p => [p.id, p]));
   const workPrefix = `@work:${draft?.authorId}/${draft?.workId}/`;
 
-  if (!places.length && !withdrawnSet.size && !materials.length && !draft.workbenchCategories?.length) {
+  if (!places.length && !withdrawnSet.size && !materials.length && !draft.workbenchCategories?.length && !draft.workbenchRegions?.length) {
     gate1Issues.push('当前作品尚未包含任何地点、撤下记录或通用词条。');
   }
 

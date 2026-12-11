@@ -161,9 +161,11 @@ function sliceFields(fragment,spec,presets) {
     if (!weather.some(option=>option.value===value)) weather.push({value,label});
   }
   return [
+    ...(spec?.cycleMode==='seasonal' ? [{id:'seasons',label:'适用季节',multiple:true,options:['spring','summer','autumn','winter'].map((value,i)=>({value,label:'春夏秋冬'[i]})),value:c.seasons || []}] : [
     {id:'months',label:'适用月份',...months},
     {id:'monthParts',label:'上中下旬',multiple:true,options:parts.map((label,i)=>({value:String(i),label})),value:(c.monthParts||[]).map(String)},
-    {id:'startDate',label:'起始月日',value:c.startDate||'',placeholder:spec?.months?.length?spec.months[0].name+'1日':'01-01',half:true},{id:'endDate',label:'结束月日',value:c.endDate||'',placeholder:spec?.months?.length?spec.months[0].name+'10日':'01-10',half:true},
+    {id:'startDate',label:'起始月日',value:c.startDate||'',placeholder:spec?.months?.length?spec.months[0].name+'1日':'01-01',half:true},{id:'endDate',label:'结束月日',value:c.endDate||'',placeholder:spec?.months?.length?spec.months[0].name+'10日':'01-10',half:true}]),
+    ...(spec?.customPeriods?.length ? [{id:'periodIds',label:'作品时段',multiple:true,options:spec.customPeriods.map(({id,name})=>({value:id,label:name})),value:c.periodIds || []}] : []),
     ...(week?[{id:'weekdays',label:spec?.weekMode==='custom_cycle'?'适用曜名':'适用星期',...week}]:[]),
     {id:'timePreset',label:'时刻快捷填写',value:materialTimePreset(c.startTime,c.endTime,presets),options:[
       {value:'none',label:'不限时刻（清空起止）',clearsFields:['startTime','endTime']},...presets.map(row=>({value:row.id,label:row.label})),{value:'custom',label:'自定时刻'}],transient:true},
@@ -219,6 +221,8 @@ export function environmentConditionForm(fragment,layer,spec,{part='all'}={}) {
       const days=calendarWeekChoices(spec).length ? normalizeWeekdays(values.weekdays,spec) : c.weekdays;
       const edited={months,monthParts:(values.monthParts||[]).map(Number),startDate:rangeDate(values.startDate,spec),endDate:rangeDate(values.endDate,spec),
         startTime:values.startTime,endTime:values.endTime,weatherTypes:values.weatherTypes};
+      if (values.periodIds!==undefined) edited.periodIds=values.periodIds;
+      if (values.seasons!==undefined) edited.seasons=values.seasons;
       if (days) edited.weekdays=days;
       const conditions={...c};
       for(const [key,value] of Object.entries(edited)) {

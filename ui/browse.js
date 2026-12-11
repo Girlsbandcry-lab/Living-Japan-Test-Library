@@ -973,7 +973,7 @@ export function mountBrowser(ui) {
     const editBtn = (!simple || e.unassigned) ? button(editLabel, 'browse-edit',
       `data-id="${esc(e.id)}"${e.unassigned ? ' data-unassigned-edit' : ''}`) : '';
     const deleteBtn = !simple && deletable ? button('删除点位', 'browse-delete', `data-id="${esc(e.id)}" class="is-danger" title="永久删除此自建点位"`) : '';
-    const mapJumpBtn = `<button type="button" class="lj-button lj-cross-jump-btn" data-action="browse-map" data-id="${esc(e.id)}" aria-disabled="${!canMap}" title="${canMap ? '在地图上查看此处' : '没有收录坐标'}">→ 去地图定位${canMap ? '' : ' <span aria-hidden="true">?</span>'}</button>`;
+    const mapJumpBtn = `<button type="button" class="lj-button lj-cross-jump-btn" data-action="browse-map" data-id="${esc(e.id)}" aria-disabled="${!canMap}" title="${canMap ? '在地图上查看此处' : '暂无地图位置'}">→ 去地图定位${canMap ? '' : ' <span aria-hidden="true">?</span>'}</button>`;
 
     const prose = currentProse(e);
     const entries = listPlaceExclusiveEntries(ui, e);
@@ -1489,7 +1489,7 @@ export function mountBrowser(ui) {
         }
         if (action === 'browse-retry') await render();
         if (action === 'browse-map') {
-          if (n.getAttribute('aria-disabled') === 'true') { ui.notify('没有收录坐标'); return; }
+          if (n.getAttribute('aria-disabled') === 'true') { ui.notify('暂无地图位置'); return; }
           const returnSnap = snapshot();
           const targetName = e?.name || e?.label || '';
           await ui.selectEntity(e, { showMap: true, locate: true });

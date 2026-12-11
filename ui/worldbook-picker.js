@@ -1,4 +1,4 @@
-import {worldbookCategory} from '../src/worldbook-categories.js';
+import {UNCATEGORIZED, worldbookCategory} from '../src/worldbook-categories.js';
 import {comparePhoneticHeadNames} from '../src/cast-character-reader.js';
 import {WORLDBOOK_CLASSIFIER_LABEL} from '../src/sub-api-bindings.js';
 import {esc} from './dom.js';
@@ -6,9 +6,32 @@ import {esc} from './dom.js';
 const lamps = {blue:'蓝灯常驻',green:'绿灯关键词',grey:'灰灯停用'};
 const PAGE = 75;
 
+export function worldbookClassificationStatus(start, now = Date.now(), tags, total) {
+  const elapsed = Math.max(0, Math.floor((now - start) / 1000));
+  if (!tags) return `正在分类 · ${elapsed} 秒`;
+  const categories = [...tags.values()].map(worldbookCategory).filter(label=>label!==UNCATEGORIZED);
+  return `已分类 ${categories.length}/${total} 条 · ${new Set(categories).size} 类 · 用时 ${elapsed} 秒`;
+}
+
+// Show the original text as text nodes. Opening a row keeps the current filters, selections and scroll.
+export function readWorldbookEntryInline(entry, row) {
+  const active = row.querySelector('[data-wbp-preview]');
+  const button = row.querySelector('[data-wbp-act="read"]');
+  button.textContent = active ? '看全文' : '收起全文';
+  button.setAttribute('aria-expanded',String(!active));
+  if (active) { active.remove(); return; }
+  const preview = row.ownerDocument.createElement('pre');
+  preview.dataset.wbpPreview = '';
+  preview.className = 'lj-wbp-preview';
+  preview.tabIndex = 0;
+  preview.setAttribute('aria-label',entry.title+' 全文');
+  preview.textContent = entry.content || '（正文为空）';
+  row.append(preview);
+}
+
 export function mountWorldbookPicker(host, {
   entries=[], tags=new Map(), state={}, getPurpose, setPurpose, purposes=[['selected','选用']],
-  onSelectionChange=()=>{}, onClassify, classifier, onError, busy=false, onRead,
+  onSelectionChange=()=>{}, onClassify, classifier, onError, busy=false, onRead, classificationStatus='',
 }) {
   if (!host) return;
   const byKey = new Map(entries.map(e=>[e.entryKey,e]));
@@ -32,6 +55,7 @@ export function mountWorldbookPicker(host, {
     ${classifier?`<label class="lj-wbp-classifier">${WORLDBOOK_CLASSIFIER_LABEL} <select data-wbp-classifier>${classifier.options()}</select></label>`:''}
     ${onClassify?`<button type="button" data-wbp-act="classify" ${busy||!entries.length?'disabled':''}>${busy?'正在分类…':tags.size?'重新分类':'开始分类'}</button>`:''}
     <button type="button" data-wbp-act="batch" aria-haspopup="dialog" aria-expanded="false">批量勾选</button></div>
+    ${classificationStatus ? `<small data-wbp-status>${esc(classificationStatus)}</small>` : ''}
     <div class="lj-wbp-categories" data-wbp-filters></div>
     <div class="lj-wbp-list lj-cmodal-entry-scroll" data-wbp-list></div>
     <div class="lj-wbp-pop" popover="auto" role="dialog" aria-label="批量勾选">
@@ -123,7 +147,12 @@ export function mountWorldbookPicker(host, {
       pop.style.top=(rect.bottom+pop.offsetHeight+6<=win.innerHeight?rect.bottom+3:Math.max(6,rect.top-pop.offsetHeight-3))+'px';
       return;
     }
-    if(act==='read'){state.lastRead=target.closest('[data-wbp-row]').dataset.wbpRow;onRead?.(byKey.get(state.lastRead));return;}
+    if(act==='read'){
+      const row = target.closest('[data-wbp-row]');
+      state.lastRead = row.dataset.wbpRow;
+      onRead?.(byKey.get(state.lastRead),row);
+      return;
+    }
     if(act==='classify'){onClassify?.(tags.size>0);return;}
     if(!['all','invert','blue','clear'].includes(act))return;
     const targets=act==='clear'?entries:act==='blue'?entries.filter(e=>e.light==='blue'):visible;

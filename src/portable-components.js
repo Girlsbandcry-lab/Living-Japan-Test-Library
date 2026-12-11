@@ -27,7 +27,7 @@ const condition = record({
   endDate: text,
   startTime: text,
   endTime: text,
-  weatherTypes: list(label),
+  weatherTypes: list(label),periodIds:list(label),seasons:list(label),
 });
 const headingMode = { enum: ['formal', 'category', 'none'] };
 export const spatialCategoryFields = {realmId:label,spatialKind:{enum:['folder','leaf']},badgeText:text,expansionTag:text,defaultExpansionTag:text,

@@ -1,5 +1,7 @@
 import {stripEjsTemplates} from './sub-api-text.js';
-import {WEEKDAY_SHORT_LABELS} from './material-conditions.js';
+import {structuredDateCandidates} from './story-calendar-tokens.js';
+import {structuredClock} from './story-time-nodes.js';
+import {WEEKDAY_SHORT_LABELS,validateConditions} from './material-conditions.js';
 export { assembleCopilotPrompt } from './workbench-copilot.js';
 export { WORKBENCH_OUTPUT_FORMAT } from './workbench-task-prompts.js';
 // Phase 2 Author Workbench · Zero-Escape Delimited Block Compiler & Prompt Assembler
@@ -79,12 +81,52 @@ const WEEKDAY_MAP = {
 };
 const weatherCodes = new Set(WEATHER_KEYWORDS.map(([,code]) => code));
 
+function takeNamedConditions(text,rows,ids) {
+  const words=(rows || []).flatMap(row=>[row.name,...(row.aliases || []),row.id].map(name=>({name,id:row.id}))).filter(row=>row.name).sort((a,b)=>b.name.length-a.name.length);
+  for (const {name,id} of words) if (text.includes(name)) {
+    ids.add(id);
+    text=text.replaceAll(name,' ');
+  }
+  return text;
+}
+
+const monthDayString=({month,day})=>String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+function parseCalendarDates(text,spec,conditions) {
+  const marks=structuredDateCandidates(text,spec);
+  const monthCount=spec.months?.length || 0;
+  const dated=marks.filter(mark=>mark.day!=null),months=new Set();
+  if (dated.length===2 && /^[\s~～–—至到-]*$/u.test(text.slice(dated[0].end,dated[1].index))) {
+    conditions.startDate=monthDayString(dated[0]);
+    conditions.endDate=monthDayString(dated[1]);
+    return;
+  }
+  for (const [index,mark] of marks.entries()) {
+    for (const month of mark.months || []) months.add(month);
+    if (!mark.month) continue;
+    const last=marks[index-1];
+    if (last?.month && /^\s*[-~～–—至到]\s*$/u.test(text.slice(last.end,mark.index))) {
+      for (let step=1;step<monthCount;step++) {
+        const n=(last.month+step-1)%monthCount+1;
+        months.add(n);
+        if (n===mark.month) break;
+      }
+    }
+    months.add(mark.month);
+  }
+  if (months.size) conditions.months=[...months];
+  if (dated.length) conditions.daysOfMonth=[...new Set(dated.map(mark=>mark.day))];
+  if (spec.cycleMode==='seasonal') {
+    const seasons=[...new Set(marks.map(m=>m.season).filter(Boolean))];
+    if (seasons.length) conditions.seasons=seasons;
+  }
+}
 /**
  * Parses a human-friendly condition string (e.g. "6月-8月 · 19:00-02:00 · 雨/阴 · 触发词：停电、备用电源")
  * into engine-valid condition fields + optional activationKeywords.
  */
-export function parseHumanConditionText(raw) {
-  const text = String(raw ?? '').trim();
+export function parseHumanConditionText(raw,spec) {
+  const originalText=String(raw ?? '').trim();
+  let text=originalText;
   const conditions = {};
   const activationKeywords = [];
   if (!text || PLACEHOLDER_RE.test(text)) return { conditions, activationKeywords, raw: '' };
@@ -92,13 +134,23 @@ export function parseHumanConditionText(raw) {
   const kwMatch = /(?:触发词|关键词|激活词)\s*[:：]\s*([^\n·|]+)/u.exec(text);
   if (kwMatch) {
     activationKeywords.push(...splitMultiValues(kwMatch[1]));
+    text=text.replace(kwMatch[0],' ');
   }
 
+  const weathers=new Set(),periods=new Set();
+  text=takeNamedConditions(text,spec?.customWeathers,weathers);
+  text=takeNamedConditions(text,spec?.customPeriods,periods);
+  if (periods.size) conditions.periodIds=[...periods];
+  const realmClock=['twelve_shichen','eight_natural'].includes(spec?.clockMode) && structuredClock(text,spec);
+  const hhmm=min=>String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');
   // Time range HH:MM-HH:MM
   const timeRange = /\b([01]?\d|2[0-3]):([0-5]\d)\s*(?:[-~～–—至到])\s*([01]?\d|2[0-3]):([0-5]\d)\b/u.exec(text);
   if (timeRange) {
     conditions.startTime = `${timeRange[1].padStart(2, '0')}:${timeRange[2]}`;
     conditions.endTime = `${timeRange[3].padStart(2, '0')}:${timeRange[4]}`;
+  } else if (Number.isInteger(realmClock?.endPoint?.periodEnd)) {
+    conditions.startTime=hhmm((realmClock.start || realmClock.endPoint).periodStart);
+    conditions.endTime=hhmm(realmClock.endPoint.periodEnd);
   } else if (/深夜|午夜/u.test(text)) {
     conditions.startTime = '22:00';
     conditions.endTime = '04:00';
@@ -114,21 +166,23 @@ export function parseHumanConditionText(raw) {
   }
 
   // Explicit MM-DD range or single date (e.g. 08-15 or 8月15日)
-  const mdRange = /\b(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])\s*(?:[-~～至到])\s*(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])\b/u.exec(text);
-  const cnSingleDate = /(1[0-2]|[1-9])\s*月\s*([12]\d|3[01]|[1-9])\s*[日号]/u.exec(text);
+  const mdRange=/(?<!\d)(\d+)-(\d+)\s*[-~～–—至到]\s*(\d+)-(\d+)(?!\d)/u.exec(text);
+  const cnSingleDate=/(?<!\d)(\d+)\s*月\s*(\d+)\s*[日号]/u.exec(text);
   if (mdRange) {
-    conditions.startDate = `${mdRange[1].padStart(2, '0')}-${mdRange[2].padStart(2, '0')}`;
-    conditions.endDate = `${mdRange[3].padStart(2, '0')}-${mdRange[4].padStart(2, '0')}`;
+    conditions.startDate=monthDayString({month:mdRange[1],day:mdRange[2]});
+    conditions.endDate=monthDayString({month:mdRange[3],day:mdRange[4]});
+  } else if (spec?.months?.length || spec?.cycleMode==='seasonal') {
+    parseCalendarDates(text,spec,conditions);
+    // A numeric date outside the authored cycle must never silently become an unconditional slice.
+    if (cnSingleDate && !conditions.months && !conditions.startDate) throw Error('该历法没有这个月日：'+cnSingleDate[0]);
   } else if (cnSingleDate) {
-    const m = Number(cnSingleDate[1]);
-    const d = Number(cnSingleDate[2]);
-    conditions.months = [m];
-    conditions.daysOfMonth = [d];
+    conditions.months=[Number(cnSingleDate[1])];
+    conditions.daysOfMonth=[Number(cnSingleDate[2])];
   } else {
-    // Month range e.g. 6月–8月 or seasons
-    const monthSpan = /(1[0-2]|[1-9])\s*月\s*[-~～–—至到]\s*(1[0-2]|[1-9])\s*月/u.exec(text);
-    const singleMonth = /(1[0-2]|[1-9])\s*月/u.exec(text);
+    const monthSpan=/(?<!\d)(\d+)\s*月\s*[-~～–—至到]\s*(\d+)\s*月/u.exec(text);
+    const singleMonth=/(?<!\d)(\d+)\s*月/u.exec(text);
     if (monthSpan) {
+      if (Number(monthSpan[1])>12 || Number(monthSpan[2])>12) throw Error('公历月份应为1至12');
       const startM = Number(monthSpan[1]);
       const endM = Number(monthSpan[2]);
       const months = [];
@@ -164,10 +218,13 @@ export function parseHumanConditionText(raw) {
     if (WEEKDAY_MAP[m[1]] !== undefined) weekdays.add(WEEKDAY_MAP[m[1]]);
   }
   if (/周末|双休/u.test(text)) { weekdays.add(0); weekdays.add(6); }
+  if (spec?.weekMode==='custom_cycle') {
+    weekdays.clear();
+    (spec.weekNames || []).forEach((name,i)=>{if (text.includes(name)) weekdays.add(i);});
+  } else if (['none','ten_day_xun'].includes(spec?.weekMode)) weekdays.clear();
   if (weekdays.size) conditions.weekdays = [...weekdays].sort((a, b) => a - b);
 
   // Weather
-  const weathers = new Set();
   for (const [token, code] of WEATHER_KEYWORDS) {
     if (text.includes(token)) weathers.add(code);
   }
@@ -181,19 +238,23 @@ export function parseHumanConditionText(raw) {
     if (codes.every(code=>weatherCodes.has(code))) conditions.weatherTypes=codes;
   }
 
-  return { conditions, activationKeywords, raw: text };
+  validateConditions(conditions,spec);
+  return {conditions,activationKeywords,raw:originalText};
 }
 
-export function formatConditionSummary(conditions = {}, fallbackRaw = '') {
+export function formatConditionSummary(conditions = {}, fallbackRaw = '',spec) {
   if (fallbackRaw && String(fallbackRaw).trim()) return String(fallbackRaw).trim();
   const parts = [];
-  if (conditions.months?.length) parts.push(`${conditions.months.join('/')}月`);
+  if (conditions.seasons?.length) parts.push(conditions.seasons.map(id=>({spring:'春季',summer:'夏季',autumn:'秋季',winter:'冬季'}[id])).join('/'));
+  if (conditions.periodIds?.length) parts.push(conditions.periodIds.map(id=>spec?.customPeriods?.find(p=>p.id===id)?.name || id).join('/'));
+  if (conditions.months?.length && spec?.months?.length) parts.push(conditions.months.map(m=>spec.months[m-1]?.name || m+'月').join('/'));
+  else if (conditions.months?.length) parts.push(`${conditions.months.join('/')}月`);
   if (conditions.daysOfMonth?.length) parts.push(`${conditions.daysOfMonth.join('/')}日`);
   if (conditions.monthParts?.length) parts.push(conditions.monthParts.map(part=>['上旬','中旬','下旬'][part]).join('/'));
-  if (conditions.weekdays?.length) parts.push(conditions.weekdays.map(day=>WEEKDAY_SHORT_LABELS[day]).join('/'));
+  if (conditions.weekdays?.length) parts.push(conditions.weekdays.map(day=>spec?.weekMode==='custom_cycle'?spec.weekNames[day]:WEEKDAY_SHORT_LABELS[day]).join('/'));
   if (conditions.startDate && conditions.endDate) parts.push(`${conditions.startDate}～${conditions.endDate}`);
   if (conditions.startTime && conditions.endTime) parts.push(`${conditions.startTime}–${conditions.endTime}`);
-  if (conditions.weatherTypes?.length) parts.push(conditions.weatherTypes.join('/'));
+  if (conditions.weatherTypes?.length) parts.push(conditions.weatherTypes.map(id=>spec?.customWeathers?.find(w=>w.id===id)?.name || id).join('/'));
   return parts.join(' · ') || '满足条件时触发';
 }
 

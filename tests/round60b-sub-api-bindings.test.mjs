@@ -117,7 +117,7 @@ test('在途自填请求保留原地址、凭据、模型和温度；删除后�
   ]);
 });
 
-test('制作台新建、保存、切回、重开与旧档迁移分别保留有效指定和显式空选择', async () => {
+test('制作台新建、保存、重开与旧档迁移跟随共享槽，显式空选择保持为空', async () => {
   const {context}=contextWith([{id:'host'}]);
   const settings={subApiPresets:[a,b],subApiBindings:{authorWorkbench:'custom:b'}};
   const disk = new Map();
@@ -147,7 +147,8 @@ test('制作台新建、保存、切回、重开与旧档迁移分别保留有�
   const second=opened.state.activeKey;
   const reopened=fresh();
   await reopened.loadInitialProjects();
-  assert.equal(reopened.state.selectedProfileId,'custom:a');
+  assert.equal(reopened.state.selectedProfileId,'custom:b');
+  settings.subApiBindings.authorWorkbench='';
   settings.subApiPresets=[b];
   reopened.reconcileSubApiBindings();
   assert.equal(reopened.state.selectedProfileId,'');
@@ -159,6 +160,7 @@ test('制作台新建、保存、切回、重开与旧档迁移分别保留有�
   assert.equal(final.state.selectedProfileId,'');
   assert.equal(disk.get(first).workbenchCopilot.selectedProfileId,'');
   assert.equal(disk.get(second).workbenchCopilot.selectedProfileId,'custom:b');
+  settings.subApiBindings.authorWorkbench='custom:b';
   const old = structuredClone(disk.get(second));
   delete old.workbenchCopilot.selectedProfileId;
   await final.syncCopilotStateFromDraft(old);

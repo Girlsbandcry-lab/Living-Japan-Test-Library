@@ -48,6 +48,6 @@ test('制作台在关闭时显示所有工程未导入数，删除时只显示�
       check(api.state.stagingItems.length===1,'复开保持待审');
       api.state.dirty=true;const dirty=api.close();check(modal()?.textContent.includes('待审草稿台尚有 3 条未导入内容'),'保存关闭提示');answer('cancel');await dirty;
     }finally{api.destroy();child.remove()}
-  }),['ok']);
+  }, {}, {waitForFrames:true}),['ok']);
 });
 

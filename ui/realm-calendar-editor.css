@@ -21,10 +21,10 @@ dialog[data-realm-editor]::backdrop { background:rgb(8 18 24 / .55); }
 .lj-realm-heading { justify-content:space-between; }
 .lj-realm-row { display:grid; grid-template-columns:1.5rem minmax(5rem,1fr) minmax(4rem,.4fr) auto;
   align-items:end; gap:4px 8px; padding:6px 0; border-top:1px solid var(--line); }
-.lj-realm-row[data-weather-row] { grid-template-columns:minmax(0,1fr) auto; }
+.lj-realm-row:is([data-weather-row],[data-period-row]) { grid-template-columns:minmax(0,1fr) auto; }
 .lj-realm-row>[data-month-number] { align-self:center; text-align:center; color:var(--muted); }
 .lj-realm-row>details { grid-column:2/-1; font-size:12px; }
-.lj-realm-row[data-weather-row]>details { grid-column:1/-1; }
+.lj-realm-row:is([data-weather-row],[data-period-row])>details { grid-column:1/-1; }
 [data-realm-editor] summary { cursor:pointer; color:var(--accent); padding:3px 0; }
 .lj-realm-extra { padding-top:6px; border-top:1px solid var(--line); }
 .lj-realm-extra[open]>*+* { margin-top:8px; }

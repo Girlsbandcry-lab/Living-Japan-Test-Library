@@ -1,3 +1,4 @@
+import {workbenchCalendarContext} from '../src/workbench-calendar.js';
 import {
   reserveWorkPlaceId, isOfficialPlaceNumber, isWorkPlaceId, reserveWorkExclusiveId,
 } from '../src/place-numbers.js';
@@ -528,6 +529,7 @@ export function createWorkbenchMap({
 
     host.querySelectorAll('[data-slice-done]').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (host.querySelector('[data-slice-field="cond"]')?.reportValidity()===false) return;
         state.editingSliceId = null;
         renderMapPanel();
       });
@@ -554,6 +556,13 @@ export function createWorkbenchMap({
       });
     });
 
+    host.querySelector('[data-slice-token]')?.addEventListener('change',event=>{
+      const input=host.querySelector('[data-slice-field="cond"]');
+      if (!event.target.value || !input) return;
+      input.value=[input.value,event.target.value].filter(Boolean).join(' · ');
+      input.dispatchEvent(new hostWin.Event('input',{bubbles:true}));
+      event.target.value='';
+    });
     host.querySelectorAll('[data-slice-field]').forEach(inp => {
       inp.addEventListener('input', () => {
         const ex = (node.exclusiveEntries || []).find(x => x.id === inp.dataset.sliceId);
@@ -561,7 +570,11 @@ export function createWorkbenchMap({
         const f = inp.dataset.sliceField;
         if (f === 'cond') {
           state.sliceRawConds.set(ex.id, inp.value);
-          const parsed = parseHumanConditionText(inp.value);
+          let parsed;
+          try {
+            parsed=parseHumanConditionText(inp.value,workbenchCalendarContext(draft,node.id,bridge?.session?.engine?.data).calendarSpec);
+            inp.setCustomValidity('');
+          } catch(error) {inp.setCustomValidity(error.message);return;}
           ex.conditions = parsed.conditions;
           if (parsed.activationKeywords.length) ex.activationKeywords = parsed.activationKeywords;
           else delete ex.activationKeywords;

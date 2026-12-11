@@ -19,3 +19,4 @@
 .lj-wbp-pop:popover-open{display:grid;gap:4px}.lj-wbp-pop button{text-align:left}.lj-wbp-pop button:disabled{opacity:.45}
 
 .lj-wbp-row.is-last-read{background:color-mix(in srgb,currentColor 9%,transparent);border-inline-start:2px solid currentColor}
+.lj-wbp-preview{grid-column:1/-1;margin:3px 0;padding:6px 8px;border-inline-start:2px solid currentColor;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.5}

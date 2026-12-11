@@ -11,7 +11,7 @@ function timeText(entry) {
 }
 
 export function realmDateCandidates(text, realm, includeRelative = false, structured = false) {
-  return realm?.calendarSpec ? structuredDateCandidates(text, realm.calendarSpec, includeRelative)
+  return realm?.calendarSpec && realm.calendarSpec.cycleMode!=='gregorian' ? structuredDateCandidates(text, realm.calendarSpec, includeRelative)
     : dateCandidates(text, includeRelative, structured);
 }
 

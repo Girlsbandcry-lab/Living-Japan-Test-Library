@@ -9,7 +9,7 @@ import {buildEnvironmentSubjects} from './environment-material-subjects.js';
 import {TN_NINE_TIER_ORDER, tnWakeMode} from './tn-auto-regional.js';
 import {createAdultMaterialAccess} from './material-adult-access.js';
 export {semanticFocusRegion} from './pre-send-material-focus.js';
-import {boardCalendarContext,calendarWorkKey,realmMaterialVisible} from './world-calendar.js';
+import {hasCalendarCycle,boardCalendarContext,calendarWorkKey,realmMaterialVisible} from './world-calendar.js';
 
 const indexes = new WeakMap();
 const japanEnvironment = new Set(TN_NINE_TIER_ORDER.flat());
@@ -42,7 +42,7 @@ const ordinaryWeather = new Set(['clear','cloudy','breeze','rain','rainstorm','l
 
 function materialIndex(data,realm,focusRegion) {
   const free = usesStageSemanticCalendar(data,realm);
-  const calendarDriven = !free || Boolean(realm?.calendarSpec?.months?.length);
+  const calendarDriven = !free || hasCalendarCycle(realm?.calendarSpec);
   const nativeStage = free && data.isolatedBoardRuntime && !data.workCalendarBase;
   const library = data.materialLibrary;
   if (!library?.fragments) return [];

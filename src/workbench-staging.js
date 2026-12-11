@@ -1,3 +1,4 @@
+import {workbenchCalendarContext} from './workbench-calendar.js';
 import { cleanLabelField, cleanProseBody, splitMultiValues, parseHumanConditionText } from './workbench-protocol.js';
 import { reserveWorkPlaceId, reserveWorkExclusiveId } from './place-numbers.js';
 import { resolveStagingType } from './workbench-staging-types.js';
@@ -88,7 +89,7 @@ function reviewedFields(item,draft,choices) {
 function appendSlice(work,place,item,title,fields={}) {
   const body=cleanProseBody(item.body || item.summary);
   if(!body)throw new Error('请补上「'+title+'」的切片正文。');
-  const {conditions,activationKeywords}=parseHumanConditionText(item.cond);
+  const {conditions,activationKeywords}=parseHumanConditionText(item.cond,workbenchCalendarContext(work,place.id).calendarSpec);
   const id=reserveWorkExclusiveId(work);
   const entry={id,title,enabled:true,body,...fields};
   if(Object.keys(conditions).length)entry.conditions=conditions;
@@ -115,7 +116,7 @@ export function importWorkbenchItems(draft,items,bridge) {
     if(fields.typeId)recordWorkbenchType(work,fields.typeId,rows);
     return fields;
   };
-  const pendingParents=[];
+  const pendingParents=[],pendingSlices=[];
   let selectedId=null;
   for(const item of items.filter(row=>row.kind==='PLACE')) {
     const {existing,error}=stagingDestination(draft,item);
@@ -138,7 +139,7 @@ export function importWorkbenchItems(draft,items,bridge) {
     if(fields.typeId)row.displayType=fields.type;
     const body=cleanProseBody(item.body);
     if(body || supplied(item,'body'))row.body=body;
-    if(item.cond?.trim())appendSlice(work,row,item,(row.name || row.id)+'·条件场景');
+    if(item.cond?.trim())pendingSlices.push([row,item]);
     selectedId=row.id;
   }
   for(const [row,ref] of pendingParents)if(ref)row.parentId=requiredPlace(work.places,ref,'「'+row.name+'」的上级无法确定').id;
@@ -151,6 +152,7 @@ export function importWorkbenchItems(draft,items,bridge) {
       parent=work.places.find(place=>place.id===parent)?.parentId;
     }
   }
+  for(const [place,item] of pendingSlices)appendSlice(work,place,item,(place.name || place.id)+'·条件场景');
   for(const item of items.filter(row=>row.kind==='SLICE')) {
     const ref=item.destination || item.targetRef || item.sliceHostId || item.parentRef || item.focusId;
     const place=requiredPlace(work.places,ref,'「'+(item.name || '专属切片')+'」的所属地点无法确定');

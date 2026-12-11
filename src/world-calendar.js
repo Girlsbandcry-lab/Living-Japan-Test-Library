@@ -7,6 +7,8 @@ const positive = {type:'integer',minimum:1};
 const daylight = {enum:['normal','reversed_season','sunless','endless_day']};
 const named = {id:label,name:label,aliases:list(label)};
 export const worldCalendarSchema = record({
+  cycleMode:{enum:['gregorian','seasonal','months']},timeStasis:boolean,timekeepingNote:label,
+  customPeriods:list(record({...named,startTime:label,endTime:label},['id','name'])),
   realmId:label,months:list(record({...named,index:positive,days:positive,season:label},['id','index','name','days'])),
   clockMode:{enum:['24h','twelve_shichen','eight_natural']},weekMode:{enum:['seven_day','ten_day_xun','custom_cycle','none']},
   weekNames:list(label),daylightProfile:daylight,customWeathers:list(record(named,['id','name'])),
@@ -16,6 +18,10 @@ export const realmOverrideSchema = record({
   daylightProfile:daylight,timeStasis:boolean,isolateParentUniversal:boolean,
 });
 
+export function hasCalendarCycle(spec) {
+  return Boolean(spec && (spec.cycleMode==='seasonal' || spec.cycleMode==='gregorian' || spec.months?.length));
+}
+
 const compiledCalendars = new WeakMap();
 export function calendarSpecFor(source, parent = null) {
   if (!source || typeof source !== 'object') return null;
@@ -23,6 +29,7 @@ export function calendarSpecFor(source, parent = null) {
   if (!inherited) compiledCalendars.set(source,inherited = new Map());
   if (!inherited.has(parent)) {
     const spec = {clockMode:'24h',weekMode:'seven_day',daylightProfile:'normal',...parent,...source};
+    if (source.cycleMode && source.cycleMode!=='months') delete spec.months;
     if (source.months) spec.months = [...source.months].sort((a,b)=>a.index-b.index);
     inherited.set(parent,spec);
   }
@@ -35,6 +42,11 @@ export function validateCalendarDefinition(source,path,errors) {
     const ordered = [...source.months].sort((a,b)=>a.index-b.index);
     if (!ordered.length || ordered.some((m,i)=>m.index!==i+1) || ids.size!==ordered.length)
       errors.push({path:path+'.months',message:'月份须使用独立编号，序号从 1 起连续排列'});
+  }
+  for (const period of source.customPeriods || []) {
+    const time=/^(?:[01]\d|2[0-3]):[0-5]\d$/u;
+    if ((period.startTime || period.endTime) && (!time.test(period.startTime) || !time.test(period.endTime)))
+      errors.push({path:path+'.customPeriods',message:'时段起止请同时填写有效时刻，或都留空'});
   }
   if (source.weekMode==='custom_cycle' && (!source.weekNames?.length || new Set(source.weekNames).size!==source.weekNames.length))
     errors.push({path:path+'.weekNames',message:'自定义星期须依次填写各日的不同名称'});
@@ -61,7 +73,7 @@ export function boardCalendarContext(board = {}, composedPlaces) {
   const base = board.mapFile || board;
   const boardSpec = base.worldCalendar || board.worldCalendar;
   const scope = (file,spec) => {
-    const calendarBase = spec ? 'free' : readPackAttributes(file,board).calendarBase;
+    const calendarBase = spec ? spec.cycleMode==='gregorian' ? 'gregorian' : 'free' : readPackAttributes(file,board).calendarBase;
     const realmId = spec?.realmId || (calendarBase==='free' ? realmOfWork(file) || mapId : 'gregorian');
     return {realmId,calendarSpec:spec || null,calendarBase};
   };
@@ -130,7 +142,7 @@ function placeLineage(data, focus) {
 export function registeredWorldCalendars(data = {}) {
   const rules = new Map();
   function add(spec, realmId=spec?.realmId) {
-    if (realmId && spec?.months?.length) rules.set(realmId,spec);
+    if (realmId && spec && typeof spec==='object') rules.set(realmId,spec);
   }
   const ctx = data.worldCalendarContext || {};
   for (const [id,spec] of Object.entries(data.sharedMaterials?.calendarByRealm || {})) add(spec,id);
@@ -158,9 +170,9 @@ export function resolveWorldCalendar(data = {}, focus) {
     ? Object.values(ctx?.works || {}).findLast(work=>work.calendarBase==='free') : null;
   const base = namedWork || legacyWork || ctx?.board;
   let calendarSpec = calendarSpecFor(base?.calendarSpec || data.worldCalendar);
-  let calendarBase = calendarSpec ? 'free' : (!focus && !ctx?.configured && data.workCalendarBase) || base?.calendarBase || data.workCalendarBase || 'gregorian';
+  let calendarBase = calendarSpec ? calendarSpec.cycleMode==='gregorian' ? 'gregorian' : 'free' : (!focus && !ctx?.configured && data.workCalendarBase) || base?.calendarBase || data.workCalendarBase || 'gregorian';
   let realmId = calendarSpec?.realmId || base?.realmId || (calendarBase==='free' ? data.boardId || 'free' : 'gregorian');
-  let daylightProfile = calendarSpec?.daylightProfile || 'normal', timeStasis = false, isolateParentUniversal = false;
+  let daylightProfile = calendarSpec?.daylightProfile || 'normal', timeStasis = calendarSpec?.timeStasis ?? false, isolateParentUniversal = false;
   const isolationRegionIds = [];
   // LJ-QUEUE34-REALM: the board's personal setting applies to its default realm, then districts refine it.
   const boardRule = data.materialLibrary?.boardRealmOverride;
@@ -171,16 +183,19 @@ export function resolveWorldCalendar(data = {}, focus) {
     const rule = row.realmOverride;
     if (rule) {
       if (rule.worldCalendar==='gregorian' || rule.realmId==='gregorian' && !rule.worldCalendar) {
-        calendarSpec = null; calendarBase = 'gregorian'; realmId = 'gregorian'; daylightProfile = 'normal';
+        calendarSpec = null; calendarBase = 'gregorian'; realmId = 'gregorian'; daylightProfile = 'normal'; timeStasis = false;
       } else if (rule.worldCalendar) {
-        calendarSpec = calendarSpecFor(rule.worldCalendar,calendarSpec); calendarBase = 'free';
+        calendarSpec = calendarSpecFor(rule.worldCalendar,rule.worldCalendar.cycleMode ? null : calendarSpec);
+        calendarBase = calendarSpec.cycleMode==='gregorian' ? 'gregorian' : 'free';
+        timeStasis = calendarSpec.timeStasis ?? timeStasis;
         realmId = rule.worldCalendar.realmId || (rule.worldCalendar.months ? realmId+'/region/'+idOf(row) : realmId);
         daylightProfile = calendarSpec.daylightProfile || daylightProfile;
       } else if (rule.realmId && rule.realmId !== realmId) {
         const bound = registeredWorldCalendars(data).get(rule.realmId);
         if (bound) {
           calendarSpec = calendarSpecFor(bound);
-          calendarBase = 'free';
+          calendarBase = calendarSpec.cycleMode==='gregorian' ? 'gregorian' : 'free';
+          timeStasis = calendarSpec.timeStasis ?? false;
           daylightProfile = calendarSpec.daylightProfile;
         }
       }

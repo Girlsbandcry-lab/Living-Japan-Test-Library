@@ -92,6 +92,8 @@ export function normalizePlaceExclusiveEntry(raw = {}, fallbackPlaceId = '', { a
       ...(cond.startTime ? { startTime: String(cond.startTime).trim() } : {}),
       ...(cond.endTime ? { endTime: String(cond.endTime).trim() } : {}),
       ...(weatherTypes.length ? { weatherTypes } : {}),
+      ...(cond.periodIds?.length && {periodIds:[...new Set(cond.periodIds)]}),
+      ...(cond.seasons?.length && {seasons:[...new Set(cond.seasons)]}),
     },
     activationKeywords,
     ...(Array.isArray(raw.supersededEventIds) ? {supersededEventIds:[...new Set(raw.supersededEventIds.filter(id=>typeof id==='string' && id.trim()))]} : {}),
@@ -268,10 +270,12 @@ export function listPlaceExclusiveEntries(ui, entity) {
   );
 }
 
-export function exclusiveEntryConditionText(entry, { includeTime = true } = {}) {
+export function exclusiveEntryConditionText(entry, { includeTime = true,calendarSpec } = {}) {
   if (!entry) return '';
   const c = entry.conditions || {};
   const parts = [];
+  if (c.seasons?.length) parts.push(c.seasons.map(id=>({spring:'春',summer:'夏',autumn:'秋',winter:'冬'}[id])).join('／'));
+  if (c.periodIds?.length) parts.push(c.periodIds.map(id=>calendarSpec?.customPeriods?.find(p=>p.id===id)?.name || '作品时段').join('／'));
   if (c.months?.length) parts.push(`${c.months.join('、')}月`);
   if (c.monthParts?.length) parts.push(c.monthParts.map(p => ['上旬', '中旬', '下旬'][p]).filter(Boolean).join('、'));
   if (c.startDate && c.endDate) parts.push(`${c.startDate}至${c.endDate}`);
@@ -569,8 +573,10 @@ function confirmExclusiveDelete(doc, ask, isBuiltin, entryTitle) {
 export async function openPlaceExclusiveModal({doc, entity, entryId = null, duplicateFromId, existingEntries = [], authorEntries = [], publicEvents = [], calendarSpec, ask, onSave, onAfterSave}) {
   const periods = calendarSpec?.months;
   const options = {...exclusiveOptions, ...(periods?.length && {months:periods.map((m,i)=>[i+1,m.name])}),
+    ...(calendarSpec?.cycleMode==='seasonal' && {seasons:['spring','summer','autumn','winter'].map((id,i)=>[id,'春夏秋冬'[i]])}),
+    ...(calendarSpec?.customPeriods?.length && {periodIds:calendarSpec.customPeriods.map(period=>[period.id,period.name])}),
     weekdays:calendarWeekChoices(calendarSpec),weatherTypes:[...exclusiveOptions.weatherTypes,...(calendarSpec?.customWeathers || []).filter(w=>!Object.hasOwn(WEATHER_LABELS,w.id)).map(w=>[w.id,w.name])]};
-  const presetGroups = {...exclusivePresets,...(periods?.length && {months:{'清空':[]}}),...(calendarSpec?.weekMode && calendarSpec.weekMode!=='seven_day' && {weekdays:{'清空':[]}})};
+  const presetGroups = {...exclusivePresets,seasons:{'清空':[]},periodIds:{'清空':[]},...(periods?.length && {months:{'清空':[]}}),...(calendarSpec?.weekMode && calendarSpec.weekMode!=='seven_day' && {weekdays:{'清空':[]}})};
   const picker=(key,label,c)=>exclusivePicker(key,label,c,options,presetGroups);
   if (!doc?.body || !entity) return false;
   if (doc.querySelector?.('[data-lj-exclusive-modal]') && !await requestLeavePlaceExclusiveModal(doc, ask)) return false;
@@ -630,7 +636,8 @@ export async function openPlaceExclusiveModal({doc, entity, entryId = null, dupl
       '<div class="lj-ex-scroll">'+field('标题','title','text',current?.title)+
       '<label>正文<textarea data-ex-body rows="4">'+esc(current?.body||'')+'</textarea></label>'+
       '<label>有效触发词（每行一个）<textarea data-ex-kw rows="2">'+esc((current?.activationKeywords||[]).join('\n'))+'</textarea></label>'+
-      picker('months','限定月份',c)+picker('monthParts','限定旬',c)+
+      (options.seasons ? picker('seasons','限定季节',c) : picker('months','限定月份',c)+picker('monthParts','限定旬',c))+
+      (options.periodIds ? picker('periodIds','作品时段',c) : '')+
       '<div class="lj-ex-pair">'+field('开始月日','start-date','text',c.startDate,'placeholder="MM-DD"')+field('结束月日','end-date','text',c.endDate,'placeholder="MM-DD"')+'</div>'+
       picker('weekdays','限定星期',c)+field('每月固定日期','month-days','text',(c.daysOfMonth || []).join('、'),'placeholder="例如 1、15、28"')+
       '<fieldset data-ex-time-group><legend>限定时段</legend><div class="lj-ex-pair">'+field('开始时刻','start','time',c.startTime)+field('结束时刻','end','time',c.endTime)+'</div>'+

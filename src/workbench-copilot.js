@@ -569,6 +569,7 @@ export function buildSurveyEvalMessages({
 
   const questionnaire = [
     draft?.title && '作品名称：'+draft.title,
+    draft?.calendarRule && '作品历法：'+draft.calendarRule,
     themes.length && '题材倾向：'+themes.join(' ＋ '),
     '作者当前包形态：'+(draft?.packKind || 'board-addon'),
     '预估规模：'+scaleLabel,
@@ -583,6 +584,7 @@ export function buildSurveyEvalMessages({
 function projectDraftText(draft, targetNode) {
   return [draft?.title && '作品：'+draft.title,draft?.packKind && '包形态：'+draft.packKind,
     draft?.mapId && '目标底图 '+draft.mapId,
+    draft?.calendarRule && '当前地区历法：'+draft.calendarRule,
     targetNode?.name && '当前聚焦节点：'+targetNode.name+(targetNode.type ? '（'+targetNode.type+'）' : ''),
     targetNode?.summary && '聚焦点简介：'+targetNode.summary].filter(Boolean).join('\n');
 }

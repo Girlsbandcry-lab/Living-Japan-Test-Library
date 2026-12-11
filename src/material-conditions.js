@@ -87,6 +87,8 @@ export function validateConditions(c = {}, spec) {
   if (c.daysOfMonth !== undefined && (!Array.isArray(c.daysOfMonth) || c.daysOfMonth.some(d => !Number.isInteger(d) || d < 1 || d > maxDay))) throw new Error('每月日期应为1至'+maxDay);
   if ((c.startDate || c.endDate) && (monthDay(c.startDate,spec) === null || monthDay(c.endDate,spec) === null)) throw new Error('请完整填写起止月日，例如12-20和01-10');
   if ((c.startTime || c.endTime) && (clock(c.startTime) === null || clock(c.endTime) === null)) throw new Error('请完整填写起止时刻，例如22:00和02:00');
+  if (c.periodIds && (!Array.isArray(c.periodIds) || c.periodIds.some(id=>typeof id!=='string' || spec && !spec.customPeriods?.some(period=>period.id===id)))) throw new Error('请选择本历法的时段');
+  if (c.seasons && (!Array.isArray(c.seasons) || c.seasons.some(s=>!['spring','summer','autumn','winter'].includes(s)))) throw new Error('请选择春夏秋冬');
   if (c.weatherTypes && (!Array.isArray(c.weatherTypes) || c.weatherTypes.some(x => typeof x !== 'string'))) throw new Error('天气条件格式无效');
 }
 
@@ -168,7 +170,7 @@ function overlapMinutes(start,end,clock) {
 }
 
 function periodSample(state, minute, offset, spec) {
-  const sample={...state,clockEndpoint:{hour:Math.floor(minute/60),minute:minute%60,minutes:minute}};
+  const sample={...state,clockEndpoint:{periodId:state.clockEndpoint?.periodId,hour:Math.floor(minute/60),minute:minute%60,minutes:minute}};
   if (!offset) return sample;
   const moved=calendarShift(state.date,offset,spec);
   if (moved) sample.date={...state.date,...moved,monthPart:shiftedMonthPart(state.date,moved,spec)};
@@ -211,6 +213,15 @@ export function evaluateConditionWindow(c = {}, storyState = {}, { allowPartialD
     : Number.isFinite(storyState?.time?.minutes) ? storyState.time.minutes
     : Number.isFinite(storyState?.minutes) ? storyState.minutes
     : (Number.isInteger(storyState?.hour) ? storyState.hour * 60 + Number(storyState.minute || 0) : null);
+  if (c.periodIds?.length && !c.periodIds.includes(storyState.clockEndpoint?.periodId)) {
+    const matches=(calendarSpec?.customPeriods || []).some(p=>{
+      const start=clock(p.startTime),end=clock(p.endTime);
+      return c.periodIds.includes(p.id) && curMin!==null && start!==null && end!==null &&
+        (start<=end ? curMin>=start && curMin<=end : curMin>=start || curMin<=end);
+    });
+    if (!matches) return {matched:false,reason:'period_mismatch'};
+  }
+  if (c.seasons?.length && !c.seasons.includes(storyState.date?.season || storyState.season)) return {matched:false,reason:'season_mismatch'};
   // LJ-PLACE-OVERNIGHT-20261129: this window's early hours belong to its previous evening.
   const crossesMidnight = sMin !== null && eMin !== null && sMin > eMin;
   const earlyHours = crossesMidnight && Number.isFinite(curMin) && curMin <= eMin;

@@ -117,6 +117,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
 
   const {
     loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft, pendingCount,
+    flushJournal, scheduleJournal, removeJournal, closeJournal,
     syncSelectionForDraft, resolveHostContext, refreshConnectionProfiles,
     refreshCharacterWorldbook, refreshWorkshopSummaryWorldbook, reconcileSubApiBindings, persistCopilotFieldsOntoDraft,
     syncCopilotStateFromDraft, syncLivePreview, saveCurrentProject,
@@ -126,7 +127,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     knownBoards, hostDoc, askWorkbenchModal, markDirty, renderActiveSector,
   });
 
-  const { renderAiPanel, stopActiveCopilotJob } = createWorkbenchCopilot({
+  const { renderAiPanel, stopActiveCopilotJob, mountProfileControls } = createWorkbenchCopilot({
     sourcePicker, state, notify, renderActiveSector, shell, resolveHostContext, bridge,
     currentDraft, persistCopilotFieldsOntoDraft, markDirty, refreshCharacterWorldbook,
     refreshConnectionProfiles, refreshWorkshopSummaryWorldbook, saveCurrentProject,
@@ -149,6 +150,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     state.dirty = true;
     persistCopilotFieldsOntoDraft(currentDraft());
     syncSaveBeacon();
+    scheduleJournal();
     if (state.livePreview) void syncLivePreview();
   }
 
@@ -160,6 +162,9 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   }
 
   function renderChrome() {
+    const profiles = el('profileControls');
+    if (profiles) mountProfileControls?.(profiles);
+    scheduleJournal();
     shell.dataset.theme = state.theme;
     exportDialog.dataset.theme = state.theme;
     shell.classList.toggle('is-fullscreen', state.fullscreen);
@@ -230,6 +235,9 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   }
 
   bindExportDialog();
+  for (const event of ['input','change','click']) shell.addEventListener(event, scheduleJournal);
+  const onPageHide = () => flushJournal();
+  hostWin.addEventListener('pagehide', onPageHide);
 
   // ===========================================================================
   // Global Topbar Actions, Dragging & Esc Back Stack
@@ -252,6 +260,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
       cancelMainMapPick();
       await rec.saving;
       if (rec.persistedInWorkshop) await bridge.workshop.removeProject(rec.key);
+      await removeJournal(rec.key);
       const wasPreviewing = state.livePreview;
       state.projects.delete(rec.key);
       state.activeKey = null;
@@ -277,6 +286,22 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   }
 
   shell.addEventListener('click', async e => {
+    if (e.target.closest('[data-wb-open-calendar], [data-ai-act="workbench-calendar"]')) {
+      const draft = currentDraft();
+      const {openWorkbenchCalendar} = await import('./workbench-calendar.js');
+      if (currentDraft() !== draft) return;
+      await openWorkbenchCalendar({...ui, doc:hostDoc}, draft, {
+        referenceData:bridge.session?.engine?.data,
+        onSave: next => {
+          if (currentDraft() !== draft) return;
+          if (!Object.hasOwn(next, 'worldCalendar')) delete draft.worldCalendar;
+          Object.assign(draft, next);
+          markDirty();
+          renderActiveSector();
+        },
+      });
+      return;
+    }
     const tabBtn = e.target.closest('[data-wb-tab]');
     if (tabBtn) {
       state.activeSector = tabBtn.dataset.wbTab;
@@ -343,6 +368,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     if (!next || next.deleting) return;
     if (state.aiBusy) stopActiveCopilotJob(true);
     cancelMainMapPick();
+    flushJournal();
     persistCopilotFieldsOntoDraft(state.projects.get(state.activeKey)?.draft);
     state.activeKey = nextKey;
     state.livePreview = Boolean(next.preview);
@@ -417,10 +443,10 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     if (!force && (state.dirty || warning)) {
       const ans = await askWorkbenchModal({
         title: state.dirty ? '有未保存的修改' : '关闭制作台',
-        message: [warning, state.dirty ? '当前作品工程还有尚未保存的内容，请选择关闭方式：' : '待审内容只在本次制作台中暂存。'].filter(Boolean).join('\n'),
+        message: [warning, state.dirty ? '可以先暂存，下次打开继续编辑。' : '再次打开可以继续处理待审内容。'].filter(Boolean).join('\n'),
         choices: state.dirty ? [
           { id: 'cancel', label: '留在工作台' },
-          { id: 'discard', label: '不保存直接关闭', danger: true },
+          { id: 'discard', label: '暂存并关闭' },
           { id: 'save', label: '保存并关闭', primary: true },
         ] : [{ id: 'cancel', label: '留在工作台' }, { id: 'close', label: '关闭制作台', primary: true }],
       });
@@ -428,18 +454,19 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
       if (ans.id === 'save') {
         const ok = await saveCurrentProject();
         if (!ok) return false;
-      } else {
-        state.dirty = false;
       }
     }
     if (state.aiBusy) stopActiveCopilotJob(true);
     cancelMainMapPick();
     if (exportDialog.open) exportDialog.close();
+    await flushJournal();
     shell.hidden = true;
     return true;
   }
 
   function destroyWorkbench() {
+    hostWin.removeEventListener('pagehide', onPageHide);
+    closeJournal();
     if (state.aiBusy) stopActiveCopilotJob(true);
     cancelMainMapPick();
     void bridge.clearDraftPreviews?.();

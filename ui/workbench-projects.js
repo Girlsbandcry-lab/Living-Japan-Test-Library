@@ -14,7 +14,8 @@ import {
 } from '../src/workbench-copilot.js';
 import { cachedWorldbookCategories } from '../src/worldbook-categories.js';
 import { flashFeedback, esc } from './workbench-shell.js';
-import { createProjectViews, stagingWarning } from './workbench-project-session.js';
+import { createProjectViews, draftViewSnapshot, stagingWarning } from './workbench-project-session.js';
+import { openWorkbenchDraftJournal } from './workbench-draft-journal.js';
 import { projectWritingSettings } from '../src/workbench-prose-style.js';
 
 export function migrateDraftNamespace(draft, nextAuthorId, nextWorkId, state) {
@@ -140,7 +141,35 @@ export function createWorkbenchProjects({
   state, bridge, boardMapId, hostWin, notify, syncSaveBeacon, renderChrome, exportDialog,
   knownBoards, hostDoc, askWorkbenchModal, markDirty, renderActiveSector,
 }) {
-  const {enterProjectView, pendingCount} = createProjectViews(state);
+  const {enterProjectView, pendingCount, restore} = createProjectViews(state);
+  let journal, journalTimer, journalReady = false, journalError = false;
+  function reportJournalError(error) {
+    if (!journalError) notify(`浏览器未能暂存工程：${error.message || error}。请用「保存」保留工程。`, true);
+    journalError = true;
+  }
+  function flushJournal(oldKey) {
+    clearTimeout(journalTimer);
+    journalTimer = null;
+    const rec = currentRecord();
+    if (!journalReady || !journal || !rec || rec.deleting) return;
+    persistCopilotFieldsOntoDraft(rec.draft);
+    return journal.save({key:rec.key, persisted:rec.persistedInWorkshop, draft:rec.draft,
+      view:draftViewSnapshot(state), sector:state.activeSector}, oldKey).catch(reportJournalError);
+  }
+  function scheduleJournal() {
+    if (!journalReady || !journal) return;
+    clearTimeout(journalTimer);
+    journalTimer = setTimeout(flushJournal, 180);
+  }
+  function removeJournal(key) {
+    clearTimeout(journalTimer);
+    return journal?.remove(key);
+  }
+  function closeJournal() {
+    flushJournal();
+    journal?.close();
+    journalReady = false;
+  }
   let characterRead = 0, summaryRead = 0, previousDefaultProfile;
   function draftKeyOf(authorId, workId) {
     return JSON.stringify([authorId, workId]);
@@ -148,6 +177,11 @@ export function createWorkbenchProjects({
 
   async function loadInitialProjects() {
     state.projects.clear();
+    let recovery;
+    try {
+      journal = await openWorkbenchDraftJournal(hostWin, resolveHostContext(), boardMapId);
+      recovery = await journal?.read();
+    } catch (error) { reportJournalError(error); }
     if (bridge.workshop?.load) {
       const list = await bridge.workshop.load().catch(() => []);
       for (const row of list) {
@@ -169,18 +203,27 @@ export function createWorkbenchProjects({
         } catch {}
       }
     }
+    for (const row of recovery?.rows || []) {
+      const rec = state.projects.get(row.key);
+      if (row.persisted && !rec) continue;
+      const draft = rec && !row.view.dirty ? rec.draft : row.draft;
+      state.projects.set(row.key, {...rec, key:row.key, persistedInWorkshop:Boolean(rec), draft, sector:row.sector});
+      restore(draft, row.view);
+    }
     if (state.projects.size > 0) {
-      const first = [...state.projects.values()][0];
+      const first = state.projects.get(recovery?.activeKey) || state.projects.values().next().value;
       state.activeKey = first.key;
-      state.activeSector = first.draft.places.length ? 'map' : 'ai';
+      state.activeSector = first.sector || (first.draft.places.length ? 'map' : 'ai');
       state.livePreview = Boolean(first.preview);
       await syncCopilotStateFromDraft(first.draft);
     } else {
       await createUnsavedWizardProject();
     }
+    journalReady = true;
   }
 
   function createUnsavedWizardProject() {
+    flushJournal();
     let seq = state.projects.size + 1;
     while (state.projects.has(draftKeyOf('author', 'stage-' + String(seq).padStart(2, '0')))) seq++;
     const suffix = String(seq).padStart(2, '0');
@@ -232,7 +275,7 @@ export function createWorkbenchProjects({
     const liveSettings = bridge.store?.read?.()?.livingJapanSettings || null;
     const { profiles, defaultProfileId } = listCopilotConnectionProfiles(ctx, liveSettings);
     const sharedPool = hasSharedSubApiPool(liveSettings);
-    if (state.selectedProfileId === undefined || (state.followSharedProfile && state.selectedProfileId === previousDefaultProfile)) {
+    if (sharedPool || state.selectedProfileId === undefined || (state.followSharedProfile && state.selectedProfileId === previousDefaultProfile)) {
       state.selectedProfileId = defaultProfileId;
     }
     previousDefaultProfile = defaultProfileId;
@@ -326,7 +369,8 @@ export function createWorkbenchProjects({
       includeMainStory: Boolean(state.includeMainStory),
       mountCharWorldbook: Boolean(state.mountCharWorldbook),
       ...(state.bookNames ? { bookNames: [...state.bookNames] } : {}),
-      ...(state.checkedBookKeys || state.charBlueEntries?.length ? {checkedBookKeys: (state.charBlueEntries || []).filter(e => e.checked).map(e => e.entryKey)} : {}),
+      ...(state.checkedBookKeys || state.charBlueEntries?.length ? {checkedBookKeys: state.charBlueEntries?.length
+        ? state.charBlueEntries.filter(e => e.checked).map(e => e.entryKey) : [...state.checkedBookKeys]} : {}),
       mountWorkshopWorldbook: Boolean(state.mountWorkshopWorldbook),
       workshopWorldbookName: String(state.workshopWorldbookName || ''),
       batchSize: Math.max(1, Math.min(3, Math.floor(Number(state.batchSize) || 2))),
@@ -350,7 +394,7 @@ export function createWorkbenchProjects({
     state.followSharedProfile = cfg.followSharedProfile === true || cfg.selectedProfileId === undefined;
     state.selectedProfileId = state.followSharedProfile ? undefined : cfg.selectedProfileId;
     refreshConnectionProfiles();
-    state.checklist = Array.isArray(draft.workbenchChecklist)
+    state.checklist ??= Array.isArray(draft.workbenchChecklist)
       ? structuredClone(draft.workbenchChecklist)
       : [];
     Object.assign(state, projectWritingSettings(cfg));
@@ -394,7 +438,11 @@ export function createWorkbenchProjects({
   function saveCurrentProject(triggerBtn = null) {
     const rec = currentRecord();
     if (!rec || rec.deleting) return Promise.resolve(false);
-    if (rec.saving) return rec.saving;
+    if (rec.saving) {
+      if (rec.savingRevision === rec.editRevision) return rec.saving;
+      return rec.saving.then(ok => ok && currentRecord() === rec && !rec.deleting && saveCurrentProject(triggerBtn));
+    }
+    rec.savingRevision = rec.editRevision;
     rec.saving = saveProject(rec, triggerBtn).finally(() => { delete rec.saving; });
     return rec.saving;
   }
@@ -402,8 +450,8 @@ export function createWorkbenchProjects({
   async function saveProject(rec, triggerBtn) {
     const draft = rec.draft;
     const revision = rec.editRevision;
-    const nextAuthor = sanitizeAsciiSlug(draft.authorId, 'author');
-    const nextWork = sanitizeAsciiSlug(draft.workId, 'stage');
+    const nextAuthor = sanitizeAsciiSlug(state.surveyForm?.authorId ?? draft.authorId, 'author');
+    const nextWork = sanitizeAsciiSlug(state.surveyForm?.workId ?? draft.workId, 'stage');
     const newKey = draftKeyOf(nextAuthor, nextWork);
     if (state.projects.has(newKey) && state.projects.get(newKey) !== rec) {
       notify('该作者标识和作品标识已用于另一份工程，请换一个作品标识再保存。', true);
@@ -434,13 +482,13 @@ export function createWorkbenchProjects({
         if (rec.persistedInWorkshop && rec.key !== newKey) {
           await bridge.workshop.setPreview?.(rec.key, false).catch(() => {});
         }
-        rec.persistedInWorkshop = true;
         await bridge.workshop.update(newKey, file => {
           for (const k of Object.keys(file)) {
             if (!(k in cleanSnapshot)) delete file[k];
           }
           Object.assign(file, cleanSnapshot);
         }, { refresh: false });
+        rec.persistedInWorkshop = true;
         if (preview && currentRecord() === rec && state.livePreview && !rec.deleting) {
           await bridge.workshop.setPreview(newKey, true).catch(() => {});
         }
@@ -450,6 +498,7 @@ export function createWorkbenchProjects({
       }
     }
 
+    const oldKey = rec.key;
     if (newKey !== rec.key) {
       const wasActive = state.activeKey === rec.key;
       state.projects.delete(rec.key);
@@ -457,8 +506,12 @@ export function createWorkbenchProjects({
       state.projects.set(newKey, rec);
       if (wasActive) state.activeKey = newKey;
     }
-    if (currentRecord() !== rec || rec.deleting) return true;
+    if (currentRecord() !== rec || rec.deleting) {
+      if (oldKey !== newKey && !rec.deleting) await journal?.rekey(oldKey, newKey).catch(reportJournalError);
+      return true;
+    }
     if (rec.editRevision === revision) state.dirty = false;
+    flushJournal(oldKey);
     syncSaveBeacon();
     if (state.livePreview) await syncLivePreview();
     if (triggerBtn) flashFeedback(triggerBtn, '✓ 已保存', 900, syncSaveBeacon);
@@ -635,6 +688,7 @@ export function createWorkbenchProjects({
         if (overwriteAns.id !== 'overwrite') return;
       }
       const alreadyPersisted = Boolean(bridge.workshop?.list?.().some(r => r.key === key));
+      flushJournal();
       state.projects.set(key, { key, persistedInWorkshop: alreadyPersisted, preview: false, draft: importedDraft });
       state.activeKey = key;
       state.activeSector = 'map';
@@ -651,6 +705,7 @@ export function createWorkbenchProjects({
   }
 
   return {
+    flushJournal, scheduleJournal, removeJournal, closeJournal,
     loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft, pendingCount,
     syncSelectionForDraft, resolveHostContext, refreshConnectionProfiles,
     refreshCharacterWorldbook, refreshWorkshopSummaryWorldbook, reconcileSubApiBindings, persistCopilotFieldsOntoDraft,

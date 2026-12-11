@@ -161,8 +161,9 @@ export function semanticCalendarRule(realm,freeCalendar) {
   const clock={twelve_shichen:'十二时辰（子时23时起，每时辰2小时）',eight_natural:'自然八时段（凌晨、晨、朝、昼、晡、昏、夜、深夜）','24h':'24小时'};
   const week={seven_day:'七日一周',ten_day_xun:'每月均分上中下旬',custom_cycle:(spec.weekNames || []).join('、'),none:'无星期'};
   const months=(spec.months || []).map(m=>m.name+'('+m.days+'天)').join('→');
-  return [months ? '月序 '+months : legacyRule,clock[spec.clockMode || '24h'],week[spec.weekMode],...localRules,
-    spec.customWeathers?.length && '天象 '+spec.customWeathers.map(w=>w.name).join('、'),
+  return [months ? '月序 '+months : spec.cycleMode==='seasonal' ? '只记季节，不设年与月日' : spec.cycleMode==='gregorian' ? '公历' : legacyRule,clock[spec.clockMode || '24h'],week[spec.weekMode],...localRules,
+    spec.customPeriods?.length && '时段 '+spec.customPeriods.map(p=>p.name+(p.startTime?'('+p.startTime+'–'+p.endTime+')':'')).join('、'),
+    spec.timekeepingNote, spec.customWeathers?.length && '天象 '+spec.customWeathers.map(w=>w.name).join('、'),
     '保留原有时间精度'].filter(Boolean).join('；').replace(/[\r\n]+/gu,' ');
 }
 

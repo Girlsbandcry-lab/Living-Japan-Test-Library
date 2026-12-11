@@ -293,7 +293,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var year = selected.year ?? inheritedYear ?? null;
     var month = selected.month;
     var day = selected.day;
-    if (spec && selected.precision === 'season') return {...selected,year};
+    if (spec && selected.precision === 'season') return {...selected,year:spec.cycleMode==='seasonal' ? null : year};
     if (spec ? !calendarMonthDays(year,month,spec) || day != null && (day < 1 || day > calendarMonthDays(year,month,spec))
       : !validCalendarDate({year,month,day})) return null;
     var monthPart = null;

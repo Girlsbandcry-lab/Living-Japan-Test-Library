@@ -4,6 +4,7 @@ import { serializeDelimitedBlocks } from '../src/workbench-protocol.js';
 import { stagingCard, stagingHints } from './workbench-staging.js';
 import { workbenchTypeChoices } from '../src/workbench-spatial-categories.js';
 import { mountStudioPanes } from './workbench-studio-panes.js';
+import { surveyFormValues } from './workbench-survey-view.js';
 
 export function createWorkbenchCopilotView({
   panel, currentDraft, refreshConnectionProfiles, state, bindAiSurveyEvents,
@@ -53,7 +54,7 @@ export function createWorkbenchCopilotView({
 
     if (state.aiSubMode === 'survey') {
       const customLocked = state.surveyCustomText.trim().length > 0;
-      const activeProfile = state.connectionProfiles.find(p => p.id === state.selectedProfileId);
+      const form = surveyFormValues(draft,state.surveyForm);
 
       withPreservedScrollAndFocus(host, () => {
         host.innerHTML = `
@@ -69,21 +70,22 @@ export function createWorkbenchCopilotView({
                 </div>
                 <button type="button" class="wb-btn" data-ai-act="skip-survey">跳过问卷，直接进共创台 ▸</button>
               </div>
+              <div class="wb-profiles" data-wb-survey-profiles></div>
 
               <div class="wb-card">
                 <div class="wb-card-title">1. 作品名称与标识（保存与打包时使用）</div>
                 <div class="wb-q-grid-3">
                   <label>
                     <span class="wb-label">作品中文标题</span>
-                    <input type="text" data-ai-inp="title" value="${esc(draft.title)}" style="width:100%;font-weight:700;" />
+                    <input type="text" data-ai-inp="title" value="${esc(form.title)}" style="width:100%;font-weight:700;" />
                   </label>
                   <label>
                     <span class="wb-label">作者英文标识 (authorId)</span>
-                    <input type="text" data-ai-inp="authorId" value="${esc(draft.authorId)}" placeholder="例：aki" style="width:100%;" />
+                    <input type="text" data-ai-inp="authorId" value="${esc(form.authorId)}" placeholder="例：aki" style="width:100%;" />
                   </label>
                   <label>
                     <span class="wb-label">作品英文标识 (workId)</span>
-                    <input type="text" data-ai-inp="workId" value="${esc(draft.workId)}" placeholder="例：hakone-villa" style="width:100%;" />
+                    <input type="text" data-ai-inp="workId" value="${esc(form.workId)}" placeholder="例：hakone-villa" style="width:100%;" />
                   </label>
                 </div>
                 <div class="wb-pack-attributes">
@@ -94,6 +96,7 @@ export function createWorkbenchCopilotView({
                     </select>
                   </label>
                   <label><input type="checkbox" data-wb-fictional-boost ${draft.fictionalStageBoost ? 'checked' : ''}> 架空包（自动提权）</label>
+                  <button type="button" class="wb-btn" data-wb-open-calendar>历法与特殊地区</button>
                 </div>
               </div>
 
@@ -101,28 +104,28 @@ export function createWorkbenchCopilotView({
                 <div class="wb-card-title">2. 想做什么题材、规模与包形态？（可多选，也可在下方自填想法）</div>
                 <div class="wb-q-grid-2">
                   <label class="wb-q-opt">
-                    <input type="checkbox" class="wb-q-theme" value="现实街区扩充与原作巡礼" checked />
+                    <input type="checkbox" class="wb-q-theme" value="现实街区扩充与原作巡礼" ${form.themes.has('现实街区扩充与原作巡礼') ? 'checked' : ''} />
                     <div>
                       <div style="font-weight:700;font-size:14px;">现实街区扩充 / 原作舞台巡礼</div>
                       <div class="wb-help">在现有城市街区增补专属店铺、排练室、住宅与时段条件词条</div>
                     </div>
                   </label>
                   <label class="wb-q-opt">
-                    <input type="checkbox" class="wb-q-theme" value="大型多层建筑庄园与室内基地" checked />
+                    <input type="checkbox" class="wb-q-theme" value="大型多层建筑庄园与室内基地" ${form.themes.has('大型多层建筑庄园与室内基地') ? 'checked' : ''} />
                     <div>
                       <div style="font-weight:700;font-size:14px;">大型多层建筑 / 庄园 / 室内基地</div>
                       <div class="wb-help">包含地上地下多层平面底图与细分房间（0~1 比例坐标零偏移）</div>
                     </div>
                   </label>
                   <label class="wb-q-opt">
-                    <input type="checkbox" class="wb-q-theme" value="特定历史年代舞台" />
+                    <input type="checkbox" class="wb-q-theme" value="特定历史年代舞台" ${form.themes.has('特定历史年代舞台') ? 'checked' : ''} />
                     <div>
                       <div style="font-weight:700;font-size:14px;">特定历史年代舞台（如昭和 / 明治）</div>
                       <div class="wb-help">需要与现代四万家连锁便利店及现代设施物理隔离</div>
                     </div>
                   </label>
                   <label class="wb-q-opt">
-                    <input type="checkbox" class="wb-q-theme" value="特殊法则或封闭异空间" />
+                    <input type="checkbox" class="wb-q-theme" value="特殊法则或封闭异空间" ${form.themes.has('特殊法则或封闭异空间') ? 'checked' : ''} />
                     <div>
                       <div style="font-weight:700;font-size:14px;">怪谈暗夜 / 封闭规则 / 独立世界</div>
                       <div class="wb-help">带有特殊天气、停电断网规则或独立运作的封闭舞台</div>
@@ -140,21 +143,21 @@ export function createWorkbenchCopilotView({
 
                 <div class="wb-q-grid-3" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--wb-line);">
                   <label class="wb-q-opt">
-                    <input type="radio" name="wbSurveyPackKind" value="auto" checked />
+                    <input type="radio" name="wbSurveyPackKind" value="auto" ${form.kindChoice === 'auto' ? 'checked' : ''} />
                     <div>
                       <div style="font-weight:700;font-size:14px;">按题材自动推荐</div>
                       <div class="wb-help">年代或封闭舞台推荐独立块，现代扩充推荐补充包</div>
                     </div>
                   </label>
                   <label class="wb-q-opt">
-                    <input type="radio" name="wbSurveyPackKind" value="board-addon" ${draft.packKind === 'board-addon' ? 'checked' : ''} />
+                    <input type="radio" name="wbSurveyPackKind" value="board-addon" ${form.kindChoice === 'board-addon' ? 'checked' : ''} />
                     <div>
                       <div style="font-weight:700;font-size:14px;">地区补充包</div>
                       <div class="wb-help">挂靠母板块地图，支持同店冲突明面三选一</div>
                     </div>
                   </label>
                   <label class="wb-q-opt">
-                    <input type="radio" name="wbSurveyPackKind" value="standalone-board" ${draft.packKind === 'standalone-board' ? 'checked' : ''} />
+                    <input type="radio" name="wbSurveyPackKind" value="standalone-board" ${form.kindChoice === 'standalone-board' ? 'checked' : ''} />
                     <div>
                       <div style="font-weight:700;font-size:14px;">独立地区块</div>
                       <div class="wb-help">自成一界硬隔离，绝不混入现代官方四万店铺</div>
@@ -204,18 +207,11 @@ export function createWorkbenchCopilotView({
               <div class="wb-card" style="background:var(--wb-surface-alt);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
                 <div style="display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%;">
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <strong style="font-size:14px;">当前后台通道：</strong>
-                    <select data-ai-sel="profileSelect" aria-label="选择酒馆连接配置" style="min-width:min(220px,100%);max-width:100%;box-sizing:border-box;height:31px;min-height:31px;padding:0 8px;font-size:13px;">
-                      ${state.connectionProfiles.map(p => `
-                        <option value="${esc(p.id)}" ${p.id === state.selectedProfileId ? 'selected' : ''}>${p.searchHint ? '🌐 ' : ''}${esc(p.name)}</option>
-                      `).join('')}
-                    </select>
                     <label style="display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;">
                       <input type="checkbox" data-ai-chk="enableWebSearch" ${state.enableWebSearch ? 'checked' : ''} />
                       <span>启用联网搜索 (Search·推荐)</span>
                     </label>
                   </div>
-                  <div class="wb-help">AI 仅读取本机资料目录标题（0 字底表正文），评估后自动定制目录跳转按钮与「待写目标清单」${activeProfile?.searchHint ? ' · 已识别联网通道' : ' · 建议选用带联网搜索的模型核实街景细节'}。</div>
                 </div>
                 ${requestSources('survey')}
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
@@ -259,14 +255,6 @@ export function createWorkbenchCopilotView({
                 <strong style="font-size:14px;">同通道独立后台请求</strong>
                 <button type="button" class="wb-btn" data-ai-act="refresh-worldbooks" style="min-height:26px;padding:0 7px;font-size:13px;" title="刷新酒馆连接配置与世界书">↻ 刷新</button>
               </div>
-              <label>
-                <span class="wb-help" style="display:block;font-weight:600;margin-bottom:3px;">连接配置（不占主聊天楼层）</span>
-                <select data-ai-sel="profileSelect" style="width:100%;font-size:13px;">
-                  ${state.connectionProfiles.map(p => `
-                    <option value="${esc(p.id)}" ${p.id === state.selectedProfileId ? 'selected' : ''}>${p.searchHint ? '🌐 ' : ''}${esc(p.name)}</option>
-                  `).join('')}
-                </select>
-              </label>
               <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
                 <input type="checkbox" data-ai-chk="enableWebSearch" ${state.enableWebSearch ? 'checked' : ''} />
                 <span>启用联网搜索（建议挂 Search 预设查实景）</span>

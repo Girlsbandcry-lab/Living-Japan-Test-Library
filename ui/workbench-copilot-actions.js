@@ -1,10 +1,10 @@
 import {watchCreativeRequest} from '../src/sub-api-task-diagnostics.js';
-import { classifierControl } from './sub-api-binding-select.js';
-import { mountWorldbookPicker } from './worldbook-picker.js';
+import { createWorkbenchProfileControls } from './workbench-header-view.js';
+import { mountWorldbookPicker, readWorldbookEntryInline, worldbookClassificationStatus } from './worldbook-picker.js';
 import { aiQuickClassifyWorldbookEntries } from '../src/worldbook-categories.js';
 import { captureWorkbenchRequest } from '../src/workbench-request.js';
 import { requestSourceContents, requestSourcesHtml } from './workbench-request-sources.js';
-import { hasSharedSubApiPool, SUB_API_PROFILE_UNAVAILABLE, UNBOUND_SUB_API_ERROR } from '../src/sub-api-bindings.js';
+import { SUB_API_PROFILE_UNAVAILABLE, UNBOUND_SUB_API_ERROR } from '../src/sub-api-bindings.js';
 import {
   sendIndependentCopilotRequest, defaultWorkshopWorldbookName, createWorkbenchPacketSource,
   parseSurveyEvalResponse, parseChecklistLines, runStatelessChecklistQueue,
@@ -33,6 +33,18 @@ export function createWorkbenchCopilot({
     bindAiWorkspaceEvents, requestSources, bridge,
   });
   let activeJob = null;
+  const classificationRuns = new WeakMap();
+  const profiles = createWorkbenchProfileControls({shell,store:bridge.store,context:resolveHostContext,
+    onError:error=>notify(error.message || String(error),true),
+    onChange:key=>{
+      if (key !== 'authorWorkbench') return;
+      state.selectedProfileId = undefined;
+      state.followSharedProfile = true;
+      refreshConnectionProfiles();
+      const host = panel('ai');
+      for (const mode of ['survey','discussion','summary','batch']) updateRequestSources(host,mode);
+    },
+  });
 
 
   // ===========================================================================
@@ -252,28 +264,8 @@ export function createWorkbenchCopilot({
         (state.requestSourcesOpen ||= {})[row.dataset.wbRequestSources] = row.open;
       });
     }
-    host.querySelector('[data-ai-sel="profileSelect"]')?.addEventListener('change', async e => {
-      const selected = e.target.value;
-      const shared = bridge.store?.read?.()?.livingJapanSettings;
-      const oldProfile = state.selectedProfileId;
-      const wasFollowing = state.followSharedProfile;
-      state.selectedProfileId = selected;
-      state.followSharedProfile = false;
-      try {
-        if (bridge.store?.update && hasSharedSubApiPool(shared)) {
-          await bridge.store.update(draft => {
-            const settings = draft.livingJapanSettings;
-            (settings.subApiBindings ||= {}).authorWorkbench = selected;
-          });
-        }
-        markDirty();
-      } catch (error) {
-        state.selectedProfileId = oldProfile;
-        state.followSharedProfile = wasFollowing;
-        notify('副接口选择保存失败：' + (error.message || error), true);
-      }
-      renderAiPanel();
-    });
+    const surveyProfiles = host.querySelector('[data-wb-survey-profiles]');
+    if (surveyProfiles) profiles.fields(surveyProfiles);
 
     host.querySelector('[data-ai-chk="enableWebSearch"]')?.addEventListener('change', e => {
       state.enableWebSearch = e.target.checked;
@@ -335,8 +327,12 @@ export function createWorkbenchCopilot({
     }
     if (bookPicker) {
       const entries = state.charBlueEntries, pickerState = state.bookPickerState;
+      const run = classificationRuns.get(entries);
+      pickerState.classifying = Boolean(run?.busy);
       mountWorldbookPicker(bookPicker,{
-        entries,tags:state.bookCategories,state:pickerState,busy:pickerState.classifying,
+        entries,tags:state.bookCategories,state:pickerState,busy:Boolean(run?.busy),
+        classificationStatus:run?.busy ? worldbookClassificationStatus(run.start) : run?.result,
+        onRead:readWorldbookEntryInline,
         getPurpose:entry=>entry.checked ? 'selected' : '',
         setPurpose:(entry,purpose)=>{entry.checked=Boolean(purpose);},
         onSelectionChange:()=>{
@@ -344,21 +340,34 @@ export function createWorkbenchCopilot({
           markDirty();
           for (const mode of ['discussion','batch','survey']) updateRequestSources(host,mode);
         },
-        classifier:classifierControl(bridge.store,resolveHostContext), onError:error=>notify(error.message,true),
+        classifier:profiles.classifier, onError:error=>notify(error.message,true),
         onClassify:async forceRefresh=>{
-          if (pickerState.classifying) return;
+          if (classificationRuns.get(entries)?.busy) return;
           const context=resolveHostContext();
           const settings=bridge.store?.read?.()?.livingJapanSettings;
           const guard = watchCreativeRequest(resolveHostContext,{report:bridge.reportSubApiDiagnostic,
             isCurrent:()=>currentDraft() === bindingDraft && state.charBlueEntries === entries});
-          pickerState.classifying = true;
+          const run = {start:Date.now(),busy:true,result:''};
+          classificationRuns.set(entries,run);
           renderAiPanel();
+          const timer = hostWin.setInterval(()=>{
+            if (currentDraft() !== bindingDraft || state.charBlueEntries !== entries) return;
+            const output = host.querySelector('[data-wbp-status]');
+            if (output) output.textContent = worldbookClassificationStatus(run.start);
+          },1000);
           try {
             const tags=await aiQuickClassifyWorldbookEntries({entries,settings,context,forceRefresh,isCurrent:guard.current,storage:hostWin.localStorage,
               fetcher:bridge.fetcher,customSender:bridge.copilotSendRequest});
-            if (guard.current()) state.bookCategories=tags;
+            if (guard.current()) {
+              state.bookCategories=tags;
+              run.result = worldbookClassificationStatus(run.start,Date.now(),tags,entries.length);
+            }
           } catch (error) {if (guard.current()) { guard.reportError(error); notify(error.message || String(error),true); }}
-          finally {pickerState.classifying=false;if (currentDraft()===bindingDraft) renderAiPanel();}
+          finally {
+            hostWin.clearInterval(timer);
+            run.busy=false;
+            if (currentDraft()===bindingDraft && state.charBlueEntries===entries) renderAiPanel();
+          }
         },
       });
     }
@@ -370,6 +379,7 @@ export function createWorkbenchCopilot({
         refreshCharacterWorldbook(),
         refreshWorkshopSummaryWorldbook(state.workshopWorldbookName),
       ]);
+      if (currentDraft() !== bindingDraft || !btn.isConnected) return;
       flashFeedback(btn, '✓ 已刷新');
       renderAiPanel();
     });
@@ -393,7 +403,30 @@ export function createWorkbenchCopilot({
       if (state.aiSubMode==='survey') updateRequestSources(host,'survey');
     });
     for (const control of host.querySelectorAll('input[data-ai-inp], input.wb-q-theme, input[name="wbSurveyPackKind"], input[name="wbSurveyScale"]')) {
-      control.addEventListener('input',()=>updateRequestSources(host,'survey'));
+      const capture = () => {
+        const draft = currentDraft();
+        state.surveyForm ||= {};
+        const field = control.dataset.aiInp;
+        if (['title','authorId','workId'].includes(field)) state.surveyForm[field] = control.value;
+        if (field === 'title') {
+          if (state.workshopWorldbookName === defaultWorkshopWorldbookName(draft.title)) {
+            state.workshopWorldbookName = defaultWorkshopWorldbookName(control.value);
+          }
+          draft.title = control.value;
+        }
+        if (field === 'surveyCustom') state.surveyCustomText = control.value;
+        if (control.matches('.wb-q-theme, [name="wbSurveyPackKind"]')) {
+          state.surveyForm.themes = [...host.querySelectorAll('.wb-q-theme:checked')].map(item => item.value);
+          state.surveyForm.kindChoice = host.querySelector('[name="wbSurveyPackKind"]:checked')?.value || 'auto';
+          draft.packKind = state.surveyForm.kindChoice === 'auto'
+            ? (state.surveyForm.themes.some(t => t.includes('年代') || t.includes('特殊')) ? 'standalone-board' : 'board-addon')
+            : state.surveyForm.kindChoice;
+        }
+        if (control.name === 'wbSurveyScale' && control.checked) state.surveyScaleLabel = control.value;
+        markDirty();
+        updateRequestSources(host, 'survey');
+      };
+      control.addEventListener(control.type === 'radio' || control.type === 'checkbox' ? 'change' : 'input', capture);
     }
 
     const customInp = host.querySelector('[data-ai-inp="surveyCustom"]');
@@ -416,8 +449,9 @@ export function createWorkbenchCopilot({
     });
 
     host.querySelector('[data-ai-act="skip-survey"]')?.addEventListener('click', async () => {
+      const draft = currentDraft();
       applySurveyFieldsToDraft(host);
-      await saveCurrentProject();
+      if (!await saveCurrentProject() || currentDraft() !== draft) return;
       state.aiSubMode = 'workspace';
       renderActiveSector();
     });
@@ -440,8 +474,9 @@ export function createWorkbenchCopilot({
     });
 
     host.querySelector('[data-ai-act="apply-builtin-to-picker"]')?.addEventListener('click', async () => {
+      const draft = currentDraft();
       applySurveyFieldsToDraft(host);
-      await saveCurrentProject();
+      if (!await saveCurrentProject() || currentDraft() !== draft) return;
       state.aiSubMode = 'workspace';
       state.activeSector = 'picker';
       notify(`已建好 ${currentDraft().title} 工程壳，请挑拣所需现成资料`);
@@ -953,5 +988,5 @@ export function createWorkbenchCopilot({
   }
 
 
-  return { renderAiPanel, stopActiveCopilotJob };
+  return { renderAiPanel, stopActiveCopilotJob, mountProfileControls:profiles.mountHeader };
 }

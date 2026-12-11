@@ -190,7 +190,7 @@ test('独立作者制作台公共入口在日本宿主画布上实际选用容�
       extension.contentDocument.body.append(script);
     });
     const openWorkbench=await ready;
-    const bridge={board:{id:'japan'},baseUrl:location.origin+'/',context:{},fetcher:async()=>({ok:true,json:async()=>({world_names:[],entries:{}})})};
+    const bridge={board:{id:'japan'},baseUrl:location.origin+'/',context:{accountStorage:{getItem:()=>layout}},fetcher:async()=>({ok:true,json:async()=>({world_names:[],entries:{}})})};
     const api=await openWorkbench({bridge});
     try {
       const draft=api.state.projects.get(api.state.activeKey).draft;

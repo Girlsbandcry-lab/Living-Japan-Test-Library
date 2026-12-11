@@ -351,6 +351,11 @@ dialog[data-lj-workbench-dialog] :is(button, input, select, textarea):focus-visi
 .wb-topbar .wb-btn {
   padding: 0 9px;
 }
+.wb-profiles {display:flex;align-items:end;flex-wrap:wrap;gap:6px 14px;min-width:0}
+.wb-profiles label {display:grid;gap:3px;min-width:0;flex:1 1 13em;font-size:13px;color:var(--wb-muted)}
+.wb-profiles select {width:100%;min-width:0;max-width:100%}
+.wb-profile-menu[popover] {position:fixed;inset:auto;margin:0;width:min(27em,calc(100vw - 12px));padding:10px;border:1px solid var(--wb-line);border-radius:6px;background:var(--wb-panel);color:var(--wb-ink);box-shadow:0 4px 16px #0003}
+.wb-profile-menu[popover]:not(:popover-open){display:none}
 .wb-topbar [data-wb-act="close-workbench"] {
   position: sticky;
   right: 0;

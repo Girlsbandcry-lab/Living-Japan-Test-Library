@@ -195,6 +195,20 @@ const naturalPeriods=new RegExp([...naturalHours.keys()].sort((a,b)=>b.length-a.
 
 export function structuredClock(value,spec) {
   const text=String(value || '').normalize('NFKC'), clock=readStoryClock(text);
+  if (spec?.customPeriods?.length) {
+    let found;
+    for (const p of spec.customPeriods) for (const name of [p.name,...(p.aliases || [])]) {
+      const token=name.normalize('NFKC'),index=text.lastIndexOf(token);
+      if (index<0 || found && (index+token.length<found.end || index+token.length===found.end && token.length<=found.raw.length)) continue;
+      const endPoint={period:p.name,periodId:p.id,precision:'period'};
+      if (p.startTime && p.endTime) {
+        const [hour,minute]=p.startTime.split(':').map(Number),[h,m]=p.endTime.split(':').map(Number);
+        Object.assign(endPoint,{hour,minute,minutes:hour*60+minute,periodStart:hour*60+minute,periodEnd:h*60+m});
+      }
+      found={kind:'point',start:null,endPoint,raw:token,index,end:index+token.length};
+    }
+    if (found) return clock && !clock.endPoint.period ? {...clock,endPoint:{...clock.endPoint,periodId:found.endPoint.periodId}} : found;
+  }
   if (!spec || !['twelve_shichen','eight_natural'].includes(spec.clockMode) || clock && !clock.endPoint.period) return clock;
   const twelve=spec.clockMode==='twelve_shichen';
   const matches=text.matchAll(twelve ? /([子丑寅卯辰巳午未申酉戌亥])[时時]/gu : naturalPeriods);

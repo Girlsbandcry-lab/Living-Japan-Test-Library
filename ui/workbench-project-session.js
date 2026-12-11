@@ -4,6 +4,7 @@ export function newProjectView() {
   return {
     aiSubMode: 'survey',
     dirty: false,
+    surveyForm: {}, checklist: null,
     pickedMap: new Map(),
     aiChatHistory: [], aiChatInput: '', stagingItems: [], compileWarnings: [],
     targetNodeForAi: null, assembledPromptPreview: '', rawPasteText: '',
@@ -37,6 +38,9 @@ export function createProjectViews(state) {
     Object.assign(state, views.get(draft));
     active = draft;
   }
+  function restore(draft, view) {
+    views.set(draft, {...newProjectView(), ...view});
+  }
   // LJ61D-STAGING-WARNING: active and parked queues share the lifetime of this open workshop.
   function pendingCount(draft) {
     if (draft) return (draft === active ? state : views.get(draft))?.stagingItems?.length || 0;
@@ -44,7 +48,17 @@ export function createProjectViews(state) {
     for (const record of state.projects.values()) total += pendingCount(record.draft);
     return total;
   }
-  return {enterProjectView, pendingCount};
+  return {enterProjectView, pendingCount, restore};
+}
+
+export function draftViewSnapshot(state) {
+  // Book text belongs to the host. Reopen its current edition using the saved selection.
+  const {charBlueEntries, workshopSummaryEntries, loadedBookNames, bookCategories, bookPickerState,
+    booksRestored, assembledPromptPreview, ...fields} = newProjectView();
+  const view = Object.fromEntries(Object.keys(fields).map(key => [key, state[key]]));
+  const {classifying, ...picker} = state.bookPickerState || {};
+  view.bookPickerState = picker;
+  return view;
 }
 
 export function stagingWarning(count) {

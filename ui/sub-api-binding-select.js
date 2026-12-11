@@ -30,13 +30,20 @@ export function subApiSlotOptions(settings, slotKey, context) {
   return subApiBindingOptions(settings, binding, context, slotKey === 'worldbookClassifier');
 }
 
-export function classifierControl(store, context) {
+export function subApiSlotControl(store, context, slotKey) {
   return {
-    options: () => subApiSlotOptions(store?.read?.()?.livingJapanSettings, 'worldbookClassifier', context),
+    options: () => subApiSlotOptions(store?.read?.()?.livingJapanSettings, slotKey, context),
     save: value => store.update(draft => {
       const settings = draft.livingJapanSettings ||= {};
       const presets = normalizeSubApiPresets(settings.subApiPresets, settings.subApi);
-      (settings.subApiBindings ||= {}).worldbookClassifier = validSubApiBinding(value, presets, subApiProfileInventory(context));
+      const inventory = subApiProfileInventory(context);
+      const slots = settings.subApiBindings ||= {};
+      if (slotKey === 'authorWorkbench' && !Object.hasOwn(slots, 'worldbookClassifier')) {
+        slots.worldbookClassifier = normalizeSubApiBindings(slots, presets, settings.subApi, inventory).worldbookClassifier;
+      }
+      slots[slotKey] = validSubApiBinding(value, presets, inventory);
     }),
   };
 }
+
+export const classifierControl = (store, context) => subApiSlotControl(store, context, 'worldbookClassifier');

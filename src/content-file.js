@@ -48,7 +48,7 @@ const authorExclusiveCondition = record({
   endDate: text,
   startTime: text,
   endTime: text,
-  weatherTypes: list(label),
+  weatherTypes: list(label),periodIds:list(label),seasons:list(label),
 });
 const publicPlaceId = { type: 'string', pattern: '^(?:' + spatialFields.id.pattern.slice(1, -1) + '|' + workPlaceIdPattern + ')$' };
 const workParentId = { type: ['string', 'null'], pattern: '^(?:[0-9A-T][0-9A-Z]{4}|' + workPlaceIdPattern + ')$' };
@@ -128,6 +128,7 @@ const workbenchChecklistItem = record(
     name: label,
     parent: text,
     brief: text,
+    targetRef: text,
   },
   ['id', 'done', 'kind', 'name'],
 );
@@ -156,7 +157,7 @@ const workbenchCopilotConfig = record(
     checkedBookKeys: list(text),
     mountWorkshopWorldbook: boolean,
     workshopWorldbookName: text,
-    batchSize: { type: 'integer', minimum: 1, maximum: 3 },
+    batchSize: { type: 'integer', minimum: 1, maximum: 64 },
     evalSummary: text,
     evalPackSuggestions: list(workbenchEvalPackSuggestion),
   },
