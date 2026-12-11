@@ -176,8 +176,8 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-material-tools butt
 .lj-material-folder::before{content:"";position:absolute;left:-1.5px;top:-4px;width:7px;height:3px;border:1.5px solid currentColor;border-bottom:0;border-radius:2px 2px 0 0}
 body[data-layout="portrait"] .lj-material-navigation #packageEffective{min-width:0;flex:none}
 body[data-layout="portrait"] .lj-material-navigation #packageCurrentSwitch{flex:none;align-self:center;margin:0}
-body[data-layout="portrait"] [data-page-root="package"]>.package-scroll{display:flex;flex-direction:column;min-height:0;overflow:hidden}
-body[data-layout="portrait"] #packageList{flex:1 1 0;min-height:0;overflow:auto}
-body[data-layout="portrait"] .package-scroll>.lj-material-tools,body[data-layout="portrait"] .package-scroll>.lj-material-pages{flex:0 0 auto;box-sizing:border-box;height:auto}
+body:is([data-layout="portrait"],[data-layout="mobile"]) [data-page-root="package"]>.package-scroll{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+body:is([data-layout="portrait"],[data-layout="mobile"]) #packageList{flex:1 1 0;min-height:0;overflow:auto}
+body:is([data-layout="portrait"],[data-layout="mobile"]) .package-scroll>.lj-material-tools,body:is([data-layout="portrait"],[data-layout="mobile"]) .package-scroll>.lj-material-pages{flex:0 0 auto;box-sizing:border-box;height:auto}
 
 .lj-material-closed-count{color:#8f4308;font-weight:650}.lj-material-closed-count:empty,.lj-material-branch-count:empty{display:none}body[data-theme="night"] .lj-material-closed-count{color:#ffcf83}

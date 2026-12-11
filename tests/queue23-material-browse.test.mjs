@@ -11,8 +11,7 @@ test('左右通道两组、玩家空分类开关、父夹与单切片正文、�
     frameElement.height = 800;
     const page = document.querySelector(layout === 'desktop' ? '#ljPackagesPage' : '[data-page-root="package"]');
     page.hidden = false;
-    page.style.display = 'flex';
-    page.style.flexDirection = 'column';
+    if (layout === 'desktop') { page.style.display = 'flex'; page.style.flexDirection = 'column'; }
     const categories = {}, fragments = {}, packages = [];
     function category(id, name, parentId, layer = 'IN') {
       categories[id] = {id, name, layer, parentId};
@@ -61,6 +60,11 @@ test('左右通道两组、玩家空分类开关、父夹与单切片正文、�
       await Promise.resolve(); await Promise.resolve();
     };
     await open('layer:IN');
+    if (layout !== 'desktop') {
+      const list = page.querySelector('#packageList'), first = list.querySelector('[data-material-node]');
+      const box = list.getBoundingClientRect(), item = first?.getBoundingClientRect();
+      ok(box.height > 40 && item && item.bottom > box.top && item.top < box.bottom,'词条行实际可见 '+JSON.stringify({height:box.height,itemTop:item?.top,listTop:box.top,tracks:getComputedStyle(page).gridTemplateRows}));
+    }
     ok(row('base') && row('shelf') && !row('ghost') && !row('erased'),'默认按自身与后代的有效正文筛选');
     ok(row('base').querySelector('[data-fallback-body]').textContent === '[泛类兜底·3字]','父夹独立字数，扩展汉字算一个字');
     ok(row('cold').querySelector('[data-fallback-body]').textContent === '[泛类兜底·3字]','历史无字数的收稿按需读取');

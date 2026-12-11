@@ -28,7 +28,7 @@
 /* LJ-UNIFIED-DROPDOWNS-AND-MAP-20261028：同级菜单、筛选与地图操作保持原有框架。 */
 #device select{min-width:0;max-width:100%;text-overflow:ellipsis}
 /* LJ-PACKAGE-NATURAL-ROWS-20261028：资料区四段自然衔接，下拉外框容纳真实内容且不额外拉高。 */
-[data-page-root="package"]{display:grid;grid-template-rows:49px auto auto minmax(0,1fr)}
+[data-page-root="package"]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr)}
 .pkg-context{height:auto;min-height:0;display:grid;gap:4px;padding:6px 12px}
 .pkg-context .rowline{min-width:0}
 .pkg-context .rowline:first-child{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
@@ -63,7 +63,6 @@
 /* LJ-V-READER-LAYOUT-20261029 */
 .text-head{min-height:64px;padding:8px 12px;align-items:center;flex:none}.ljv-reader-tools{display:flex;align-items:center;gap:7px;min-height:35px;padding:1px 12px 5px;position:relative;border-bottom:1px solid var(--line);flex:none}.ljv-reader-tools .btn{padding:5px 0;min-height:30px;font-size:13px}.ljv-reader-info{margin-left:auto;font-size:13px}.ljv-reader-info>summary{cursor:pointer;list-style:none;color:var(--sea);padding:5px 0;min-height:30px;display:flex;align-items:center;gap:5px}.ljv-reader-info>summary:after{content:'⌄'}.ljv-reader-info[open]>summary:after{content:'⌃'}.ljv-reader-info>section{position:absolute;left:10px;right:10px;top:100%;z-index:30;background:var(--panel);border:1px solid var(--control);border-radius:5px;box-shadow:0 5px 18px #102f4520;max-height:420px;overflow:auto;padding:12px}.ljv-reader-info header{display:flex;align-items:center;justify-content:space-between;min-height:30px}.ljv-reader-info dl{margin:4px 0 0}.ljv-reader-info dl>div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line);line-height:1.65}.ljv-reader-info dt{color:var(--muted)}.ljv-reader-info dd{margin:0;overflow-wrap:anywhere;color:var(--ink)}.ljv-reader-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);padding:4px 12px 8px;flex:none;gap:7px;min-height:50px}.ljv-reader-tabs button{min-width:0;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--muted);font:inherit;font-size:14px;padding:8px 3px;min-height:38px;text-align:center;cursor:pointer}.ljv-reader-tabs button:hover{background:var(--soft);color:var(--sea)}.ljv-reader-tabs button.on{color:var(--panel);border-color:var(--sea);background:var(--sea)}#ljvReaderCount{margin-left:auto;white-space:nowrap}.text-view{height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;font-size:15px;line-height:1.85}.text-editor{height:100%;min-height:0;padding:10px;font-size:15px;line-height:1.85}.text-footer{min-height:54px;padding:7px 10px;flex:none}.text-footer .btn{min-height:35px;padding:6px 10px}.device.night .ljv-reader-tabs button.on{background:var(--sea);color:var(--panel)}
 
-[data-page-root="package"]{grid-template-rows:49px 43px auto auto minmax(0,1fr)}
 .device.night [data-page-root="package"]{--sea:#7ec2fa;--warn:#f0bc6e}
 
 
