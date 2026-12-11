@@ -127,17 +127,26 @@ test('完整制作台三个宽度与日夜：保存与打包直接可点；取�
     await workshop.setPreview(a.key,true);
     await workshop.setPreview(c.key,true);
     let done,receivedSignal;
-    const bridge={board:{id:'japan'},baseUrl:location.origin+'/',store,workshop,context:{},
+    const accountStorage={getItem:key=>key==='livingJapan.workbench.deviceScope' ? 'project-removal-'+layout : null};
+    const bridge={board:{id:'japan'},baseUrl:location.origin+'/',store,workshop,context:{accountStorage},
       fetcher:async()=>({ok:true,json:async()=>({world_names:[],entries:{}})}),
       activateDraftPreviews:async values=>{previews=values},clearDraftPreviews:async()=>{previews=[]},
       copilotSendRequest:async req=>{receivedSignal=req.signal;return new Promise(ok=>{done=ok})}};
-    let api=await open({bridge});
+    const styleReady=new Promise((resolve,reject)=>{
+      const listeners=new AbortController();
+      function settled(event){
+        if(!event.target.matches?.('link[data-lj-workbench-css]'))return;
+        listeners.abort();
+        if(event.type==='load')resolve();
+        else reject(Error('制作台样式表加载失败'));
+      }
+      for(const type of ['load','error'])document.addEventListener(type,settled,{capture:true,signal:listeners.signal});
+    });
+    let [api]=await Promise.all([open({bridge}),styleReady]);
     const button=name=>api.shell.querySelector('[data-wb-act="'+name+'"]');
     const choice=name=>document.querySelector('dialog[open] [data-wb-modal-choice="'+name+'"]');
     const confirm=async()=>{button('delete-project').click();await until(()=>choice('delete'),'缺删除二次确认');choice('delete').click();};
     try {
-      const css=document.querySelector('link[data-lj-workbench-css]');
-      if(!css.sheet)await new Promise((ok,fail)=>{css.onload=ok;css.onerror=fail});
       for(const theme of ['day','night']){
         if(api.state.theme!==theme)button('toggle-theme').click();
         const controls=[...api.shell.querySelectorAll('.wb-topbar button,.wb-topbar select,.wb-topbar label')];
