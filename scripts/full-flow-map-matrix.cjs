@@ -172,17 +172,9 @@ async function run(layout) {
     '地区目录只看更改与行政树收起',
     '实按筛选两次、收起地区树',
     async () => {
-      const cb = f
-        .locator('#loc10ModifiedOnly:visible,#regionModifiedOnly:visible,input[type=checkbox]:visible')
-        .first();
-      const label = cb.locator('xpath=ancestor::label[1]');
-      if (await label.count()) {
-        await label.click();
-        await label.click();
-      } else {
-        await cb.check();
-        await cb.uncheck();
-      }
+      const filter = f.locator('[data-region-filter]:visible');
+      await filter.selectOption('modified');
+      await filter.selectOption('all');
       const tree = f.locator('[data-action="browse-collapse-tree"]:visible');
       if (await tree.count()) await tree.first().click();
     },

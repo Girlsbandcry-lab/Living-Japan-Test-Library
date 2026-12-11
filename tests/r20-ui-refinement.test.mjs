@@ -245,7 +245,13 @@ test('地区末店不给下级空位，异步补出的分支仍有图标、正�
 
 test('地区详情从标题可跳三种正文；额外触发去重，专属字数在详情及编辑逐条可见', async () => {
   const src=await regionSource('ui/browse.js');
-  for (const name of ['lj-inline-prose-card','lj-exclusive-card','lj-detail-bindings-card']) assert.ok(src.includes('data-ledger-target="'+name+'"'));
+  const jumps=src.slice(src.indexOf('    const jump = (target'),src.indexOf('    setDesktopLedger(jumps);'));
+  const links=new Function('esc','reading','entries','commonCount','proseTitle','exclusiveTitle','proseCard','exclusiveCard','bindingsCard',jumps+';return jumps;')(
+    String,{proseCount:0},[],0,()=>'查看常驻',()=>'查看专属',true,true,true);
+  for(const [name,label] of [['lj-inline-prose-card','常驻'],['lj-exclusive-card','专属'],['lj-detail-bindings-card','通用词条']]){
+    assert.ok(links.includes('data-ledger-target="'+name+'"'));
+    assert.ok(links.includes('>'+label+' 0<'));
+  }
   const bindings=src.slice(src.indexOf('function bindingsCardMarkup'),src.indexOf('  function currentProse'));
   const card=new Function('ui','personalPlaceRecord','canonicalPlaceContext','inferClimateRegion','categoryBranchState','materialCategoryNodeId','CHANNEL_SHORT','esc','materialBindingTarget',bindings+';return bindingsCardMarkup')(
     {engine:{data:{materialLibrary:{categories:{shop:{id:'shop',layer:'IN'}}}},normalizeSettings:()=>({})},
@@ -274,8 +280,8 @@ test('地区目录与检索同列显示改、独立正文、专属条件与通�
   assert.deepEqual([...html.matchAll(/>([^<]+)<\/span>/g)].map(m=>m[1]),['改','独2','专3','通1']);
   assert.match(html,/is-prose" title="独立常驻正文 2 篇 · 共13字"/);
   assert.match(html,/is-exclusive" title="专属条件词条 3 条 · 共9字"/);
-  assert.match(source,/data-ledger-target="lj-inline-prose-card" title="\$\{proseTitle\(reading\)\}"/);
-  assert.match(source,/data-ledger-target="lj-exclusive-card" title="\$\{exclusiveTitle\(reading\)\}"/);
+  assert.match(source,/jump\('lj-inline-prose-card'.*proseTitle\(reading\)/);
+  assert.match(source,/jump\('lj-exclusive-card'.*exclusiveTitle\(reading\)/);
   assert.doesNotMatch(row({},{}),/is-prose|is-exclusive|is-bound/);
 });
 

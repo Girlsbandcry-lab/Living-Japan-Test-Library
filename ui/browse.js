@@ -19,7 +19,7 @@ import { isPlaceNumber } from '../src/place-numbers.js';
 import { placeIdentityInfo } from '../src/place-metadata.js';
 import { autoTypeReplaced, categoryPath, resolveAutoPlaceTypeCategory, defaultMaterialRegion, inferClimateRegion, materialCategoryNodeId, materialPackageId } from '../src/material-library.js';
 import { materialBindingTarget } from '../src/material-subject-targets.js';
-import { renderPlaceExclusiveSection, handlePlaceExclusiveAction, listPlaceExclusiveEntries, exclusiveBodyChars, toggleExclusiveProse } from '../src/place-exclusive-entries.js';
+import { renderPlaceExclusiveSection, handlePlaceExclusiveAction, listPlaceExclusiveEntries, toggleExclusiveProse } from '../src/place-exclusive-entries.js';
 import {placeProsePill,placeProseDrawer,handleProseEdition} from './place-prose-pill.js';
 import { categoryBranchState } from './materials.js';
 import { createBulkPlaceMaterial } from './bulk-place-material.js';
@@ -80,28 +80,23 @@ export function mountBrowser(ui) {
   const list = $(desktop ? '#loc10List' : '#regionList'), tree = $(desktop ? '.loc10-tree' : '#regionTree'), search = $(desktop ? '#loc10Search' : '#regionSearch');
   const categoryStrip = $(desktop ? '#ljLocationsPage .lj-browse-category-strip' : '[data-page-root="region"] .lj-browse-category-strip');
   const bulk = createBulkPlaceMaterial(ui, list, () => render({ cachedSearch: true }));
-  const modified = $(desktop ? '#loc10ModifiedOnly' : '#regionModifiedOnly');
   const top = catalog.navigationRoot;
   const board = ui.bridge.board?.id && ui.bridge.board.id !== 'japan' ? ui.bridge.board : null;
   const rootName = board?.name || '地区';
-  const state = { current: top, offset: 0, query: '', selectedId: null, expanded: [], modified: false, proseFilter: 'all', packFilter: '', pathIds: [], ...ui.state.browser };
+  const state = { current: top, offset: 0, query: '', selectedId: null, expanded: [], proseFilter: 'all', packFilter: '', pathIds: [], ...ui.state.browser };
   let history = createBrowseHistory(state.searchHistory);
   const scroll = desktop ? list : list?.closest('.region-list-scroll');
   let restoreScroll = state.scrollTop || 0;
   const expanded = new Set(state.expanded), treeOffsets = new Map(), nodes = new Map();
   let { current, offset, query, selectedId, pathIds } = state;
-  let proseFilter = state.proseFilter || 'all', packFilter = state.packFilter || '';
+  let proseFilter = state.modified ? 'modified' : state.proseFilter || 'all', packFilter = state.packFilter || '';
+  let regionOrder = state.regionOrder || ui.bridge.store.read().livingJapanUIPreferences?.regionOrder || 'heat';
   let lastTopTreeIds = [];
   const directoryPositions = new Map();
   let categoryId = state.categoryId || '';
   let request = 0, locateRequest = 0, treeRequest = 0, modifiedPackages = new Set(), completedSearch = null, initialization;
   let detailVariantKey = '', detailCompareOriginal = false, lastDetailEntityId = null;
   const foldedCards = new Set(), crumbBars = new Map();
-  const filterStrip = document.createElement('div');
-  filterStrip.className = 'lj-browse-filter-strip';
-  filterStrip.setAttribute('data-browse-filters', '');
-  list?.before(filterStrip);
-
   // LJ-REGION-TREE-COLLAPSE: each layout's header follows the tree it controls.
   const collapseTreeButton = $('[data-action="browse-collapse-tree"]');
   const clearSearchButton = search.parentElement.querySelector('[data-action="browse-input-clear"]');
@@ -109,7 +104,6 @@ export function mountBrowser(ui) {
   if (categoryStrip) new ResizeObserver(() => updateCategoryOverflow(categoryStrip)).observe(categoryStrip);
   search.value = query;
   syncInputClear();
-  if (modified) modified.checked = state.modified;
 
   function setDesktopDetailContent(html) {
     const body = $('#loc10DetailBody');
@@ -135,20 +129,21 @@ export function mountBrowser(ui) {
       expanded.clear(); for (const id of saved.expanded || []) expanded.add(id);
       history = createBrowseHistory(saved.searchHistory); restoreScroll = saved.scrollTop || 0;
       if (search.value === state.query) search.value = query;
-      if (modified) modified.checked = Boolean(saved.modified);
     });
     await initialization;
   }
 
   const known = id => nodes.get(id) || catalog.get(id);
   async function resolveNode(id) { const entity = await catalog.browseNode(id); if (entity) nodes.set(entity.id, entity); return entity; }
-  const snapshot = () => ({ current, offset, query, categoryId, selectedId, proseFilter, packFilter, pathIds: [...pathIds], scrollTop: scroll?.scrollTop || 0, modified: Boolean(modified?.checked), regionCode: ui.state.regionCode });
+  const snapshot = () => ({ current, offset, query, categoryId, selectedId, proseFilter, packFilter, regionOrder, pathIds: [...pathIds], scrollTop: scroll?.scrollTop || 0, regionCode: ui.state.regionCode });
+  let activeLayout = true;
   const remember = () => {
-    ui.state.browser = { ...snapshot(), expanded: [...expanded], searchHistory: history.read() };
+    if (!activeLayout) return;
+    ui.state.browser = { ...snapshot(), expanded:[...expanded], foldedCards:[...foldedCards], searchHistory:history.read() };
     if (ui.state.castScopePick || ui.state.castPlacePick) ui.renderContextReturn?.();
   };
   const rememberScroll = () => {
-    if (ui.state.browser) ui.state.browser.scrollTop = scroll.scrollTop;
+    if (activeLayout && ui.state.page === 'region' && ui.state.browser) ui.state.browser.scrollTop = scroll.scrollTop;
   };
   scroll?.addEventListener('scroll', rememberScroll, { passive: true });
   function collectModifiedEntityIdList() {
@@ -163,16 +158,10 @@ export function mountBrowser(ui) {
     ])];
   }
   function activeEntityFilterIds() {
-    const modIds = modified?.checked ? collectModifiedEntityIdList() : null;
-    const proseSet = proseFilter === 'prose' && ui.bridge.placeReadingIndex?.bodyIds
-      ? new Set(ui.bridge.placeReadingIndex.bodyIds)
-      : null;
-    if (modIds && proseSet) return modIds.filter(id => proseSet.has(id));
-    if (modIds) return modIds;
-    if (proseSet) return [...proseSet];
+    if (proseFilter === 'modified') return collectModifiedEntityIdList();
+    if (proseFilter === 'prose') return [...(ui.bridge.placeReadingIndex?.bodyIds || [])];
     return undefined;
   }
-  const draftEntityIds = () => modified?.checked ? collectModifiedEntityIdList() : undefined;
   const admin = e => Boolean(e?.isAdministrative || e?.type === '行政区' || e?.browseOnly);
   const favoriteIds = () => effectiveFavoritePlaceIds(ui.bridge.store.read().livingJapanSettings, ui.engine.data);
 
@@ -202,29 +191,22 @@ export function mountBrowser(ui) {
     return [...byPack.values()];
   }
 
-  function matchesPackFilter(item, packs) {
-    if (!packFilter) return true;
-    const pack = packs.find(p => p.id === packFilter);
-    if (!pack) return true;
-    const subject = item?.entity || item;
-    const codes = [subject?.regionCode, ...(subject?.regionCodes || [])].filter(Boolean).map(String);
-    if (!codes.length) return true;
-    return codes.some(code => code === '00' || pack.codes.has(code));
+  function regionFilter() {
+    const pack = packFilter && mountedRegionPacks().find(row => row.id === packFilter);
+    if (!pack && proseFilter !== 'oneliner') return undefined;
+    return {oneLiner: proseFilter === 'oneliner', packCodes: pack ? [...pack.codes] : undefined};
   }
 
-  function hasOneLinerOnly(item) {
-    const subject = item?.entity || item;
-    if (!subject || admin(subject)) return false;
-    const stats = ui.reader.proseStats(subject);
-    const hasLong = Boolean(stats?.hasProse || stats?.proseCount > 0 || stats?.indepCount > 0 || ui.bridge.placeReadingIndex?.hasIndependentContent?.(subject));
-    if (hasLong) return false;
-    return Boolean(subject.hasSummary || String(subject.summary || '').trim() || cleanSummaryText(subject, summarize(subject).text));
+  function filterTools() {
+    const modes = [['all','全部'], ['prose','仅含正文'], ['oneliner','仅一句话'], ['modified','仅本地改过']];
+    const options = modes.map(([id,label]) => `<option value="${id}"${id === proseFilter ? ' selected' : ''}>${label}</option>`).join('');
+    return `<select class="lj-region-filter" data-region-filter aria-label="筛选地区列表">${options}</select>` +
+      (query ? '' : `<button type="button" class="lj-button lj-region-sort" data-action="browse-sort" title="切换热度与音序排列">${regionOrder === 'heat' ? '按热度' : '按音序'}</button>`);
   }
 
-  function renderFilterStrip() {
-    if (!filterStrip) return;
+  function packBarMarkup() {
+    if (current !== top || query) return '';
     const packs = mountedRegionPacks();
-    if (packFilter && !packs.some(p => p.id === packFilter)) packFilter = '';
     const canFilterPacks = !board && packs.length > 1;
     const packBadges = packs.map(p => {
       const active = packFilter === p.id;
@@ -238,11 +220,8 @@ export function mountBrowser(ui) {
     const managePackBtn = ui.bridge.packages
       ? `<button type="button" class="lj-pack-manage-link" data-region-package="${esc(packFilter || packs[0]?.id || 'metro')}" title="打开地区资料包管理">管理包</button>`
       : '';
-    const modes = [['all', '全部'], ['prose', '仅含正文'], ['oneliner', '仅一句话']];
-    const proseBtns = modes.map(([id, label]) => `<button type="button" class="lj-prose-filter-btn${proseFilter === id ? ' on' : ''}" data-prose-filter="${id}" aria-pressed="${proseFilter === id}">${label}</button>`).join('');
-    filterStrip.innerHTML =
-      `<div class="lj-browse-pack-bar" aria-label="已挂载地区包"><span class="lj-browse-pack-label">地区包</span>${clearPackBtn}${packBadges}${managePackBtn}</div>` +
-      `<div class="lj-browse-prose-seg" role="group" aria-label="正文与简介过滤">${proseBtns}</div>`;
+    const tag = desktop ? 'li' : 'div';
+    return `<${tag} class="lj-browse-pack-bar" aria-label="已挂载地区包"><span class="lj-browse-pack-label">地区包</span>${clearPackBtn}${packBadges}${managePackBtn}</${tag}>`;
   }
 
   // LJ-R24-BROWSE-RELATED: keep the region list on the same directory and peer rules as the map.
@@ -296,7 +275,16 @@ export function mountBrowser(ui) {
     });
     await ui.bridge.session.refresh?.();
     restoreScroll = scroll?.scrollTop ?? 0;
+    const starred = isFavoritePlace(entity, favoriteIds(), ui.engine.data);
+    if (!query && starred && offset > 0) {
+      const position = await catalog.browseLocation(entity,{pageSize:48,pathIds,entityIds:activeEntityFilterIds(),
+        favoriteIds:favoriteIds(),regionOrder,regionFilter:regionFilter()});
+      if (position.status === 'found' && position.parentId === current && position.offset !== offset) {
+        offset = position.offset; restoreScroll = 0;
+      }
+    }
     await render({ cachedSearch: true, preserveList: true });
+    if (!query && starred) revealRow(entity.id);
   }
 
   function hasDraft(e) {
@@ -385,9 +373,8 @@ export function mountBrowser(ui) {
       const label = selection || `<span class="grow"><b class="lj-name">${esc(e.name || e.label)}</b><small class="lj-meta">${esc(meta)} · 不可批量挂接</small></span>`;
       return `<li class="lj-row" data-entity-row="${esc(e.id)}">${label}${children}</li>`;
     }
-    const isFav = Boolean(subject?.id && subject.id !== top && isFavoritePlace(subject, favoriteIds(), ui.engine.data));
     const isHid = Boolean(subject?.id && subject.id !== top && !subject.browseOnly && isHiddenPlace(subject, ui.bridge.store.read().livingJapanSettings?.hiddenPlaceIds, ui.engine.data));
-    const rowFav = (!subject.browseOnly || isFav) ? favoriteButton(subject, true, stats) : '';
+    const rowFav = favoriteButton(subject, true, stats);
     const rowHid = isHid ? hiddenButton(subject) : '';
     const badges = rowBadgesHTML(subject, stats);
     const type = subject?.displayType || subject?.type || meta;
@@ -486,7 +473,7 @@ export function mountBrowser(ui) {
           offset: pageOffset,
           limit: 64,
           entityIds,
-          pathIds: parentPath,
+          pathIds: parentPath, regionOrder, regionFilter:regionFilter(),
           favoriteIds: favoriteIds(),
           ...(adminOnly ? { administrativeOnly: true } : {}),
         });
@@ -557,7 +544,7 @@ export function mountBrowser(ui) {
     const bar = crumbBars.get(desktop ? 'loc10ListHead' : 'regionCrumb');
     if (!bar?.tools) return;
     bar.scroll.remember();
-    bar.tools.innerHTML = bulk.headerTrigger() + (!query ? areaDrawButton(known(current)) : '');
+    bar.tools.innerHTML = filterTools() + bulk.headerTrigger() + (!query ? areaDrawButton(known(current)) : '');
     bar.scroll.sync();
   }
   async function crumbs(ticket, resolvedPath = null) {
@@ -748,19 +735,11 @@ export function mountBrowser(ui) {
   }
   async function showRows(found, ticket, result = null, page = null) {
     if (ticket !== request) return;
-    const packs = mountedRegionPacks();
-    if (packFilter) found = found.filter(item => matchesPackFilter(item, packs));
+
     const concreteSubjects = found.map(item => item.entity || item).filter(s => s && !admin(s));
     if (concreteSubjects.length && (proseFilter === 'oneliner' || concreteSubjects.some(s => s.hasSummary && s.summary === undefined))) {
       await ui.bridge.session.ensureSummaries?.(concreteSubjects);
       if (ticket !== request) return;
-    }
-    if (proseFilter === 'oneliner') {
-      found = found.filter(item => {
-        const s = item.entity || item;
-        if (!result && admin(s) && (item.hasChildren ?? s.hasChildren)) return true;
-        return hasOneLinerOnly(item);
-      });
     }
     if (ui.state.castPlacePick && castFocusKindFilter !== 'all') {
       found = found.filter(item => matchesCastFocusKind(item, Boolean(result)));
@@ -768,13 +747,13 @@ export function mountBrowser(ui) {
     for (const e of found) nodes.set(e.id, e.entity ? { ...e.entity, hasChildren: e.hasChildren ?? e.entity.hasChildren } : e);
     if (page) offset = page.offset;
     let emptyMarkup;
-    if (!found.length && modified?.checked && !result) {
-      emptyMarkup = `<div class="lj-empty lj-modified-empty"><strong>当前目录下暂无个人修改或自建记录</strong><p>已开启「只看更改」筛选，未改动的内置点位已隐藏。</p><button type="button" class="lj-button primary" data-action="browse-clear-modified" data-clear-ready="true">取消「只看更改」</button></div>`;
+    if (!found.length && proseFilter === 'modified' && !result) {
+      emptyMarkup = `<div class="lj-empty lj-modified-empty"><strong>当前目录下暂无个人修改或自建记录</strong><p>已开启「仅本地改过」筛选，未改动的内置点位已隐藏。</p><button type="button" class="lj-button primary" data-action="browse-clear-modified" data-clear-ready="true">取消「仅本地改过」</button></div>`;
     } else if (!found.length && (proseFilter !== 'all' || packFilter)) {
       const filterDesc = proseFilter === 'prose' ? '含常驻或专属长文' : proseFilter === 'oneliner' ? '仅含一句话介绍' : '所选地区包';
       emptyMarkup = `<div class="lj-empty"><strong>当前范围暂无「${filterDesc}」点位</strong><p>可切换顶部过滤开关查看全部条目。</p><button type="button" class="lj-button primary" data-action="browse-reset-filters" data-clear-ready="true">显示全部点位</button></div>`;
     } else {
-      const emptyText = result ? (categoryId ? '这个地区没有该分类的点位。' : '没有匹配的地点。') : board && current === top && !modified?.checked ? '本板块尚未添加地区或点位。' : '本层没有符合筛选的点位。';
+      const emptyText = result ? (categoryId ? '这个地区没有该分类的点位。' : '没有匹配的地点。') : board && current === top && proseFilter !== 'modified' ? '本板块尚未添加地区或点位。' : '本层没有符合筛选的点位。';
       emptyMarkup = `<div class="lj-empty">${emptyText}</div>`;
     }
     const prevScopeGridScroll = list.querySelector('[data-browse-scope-checklist] .lj-browse-scope-grid')?.scrollTop ?? null;
@@ -799,6 +778,8 @@ export function mountBrowser(ui) {
     } else if (found.length || offset) {
       list.insertAdjacentHTML('beforeend', `<div class="lj-inline lj-browse-pages"><span>${page.total ? offset + 1 : 0}–${Math.min(offset + found.length, page.total)} / ${page.total}</span>${button('上一页', 'browse-prev', offset ? '' : 'disabled')}${button('下一页', 'browse-next', page.hasMore ? '' : 'disabled')}</div>`);
     }
+    const packBar = packBarMarkup();
+    if (packBar) list.insertAdjacentHTML('afterbegin', packBar);
     const bulkBar = bulk.toolbar(found);
     syncHeaderBulkTrigger();
     if (bulkBar) list.insertAdjacentHTML('afterbegin', bulkBar);
@@ -832,14 +813,6 @@ export function mountBrowser(ui) {
     try {
       await initialize(); if (ticket !== request) return;
       modifiedPackages = new Set(Object.values(ui.engine.normalizeTextOverrides(ui.bridge.store.read().livingJapanTextOverrides).records).map(r => r.packageId));
-      if (modified) {
-        const modLabel = modified.closest('label');
-        if (modLabel) {
-          const hideEmptyModified = interfaceMode(ui) === 'simple' && !modified.checked && collectModifiedEntityIdList().length === 0;
-          modLabel.hidden = hideEmptyModified;
-        }
-      }
-      renderFilterStrip();
       syncInputClear();
       renderCategories();
       if (!preserveList) list.innerHTML = '<div class="lj-empty">正在读取本层资料…</div>';
@@ -850,7 +823,7 @@ export function mountBrowser(ui) {
         if (cachedSearch && completedSearch?.key === key) { await showSearchPage(completedSearch.result, ticket); return; }
         completedSearch = null;
         list.innerHTML = `<div class="lj-empty">正在搜索${esc(searchRegionName())}…</div>`;
-        await catalog.startTextSearch(query, { categoryId, directoryId: current, entityIds, requestScope: 'browse-search', pageSize: 48, onUpdate(event) {
+        await catalog.startTextSearch(query, { categoryId, directoryId: current, entityIds, regionFilter:regionFilter(), requestScope: 'browse-search', pageSize: 48, onUpdate(event) {
           if (ticket !== request) return;
           if (event.type === 'first') { void showSearchPage(event.result, ticket); }
           else if (event.type === 'complete') { completedSearch = { key, result: event.result }; void showSearchPage(event.result, ticket); }
@@ -859,26 +832,8 @@ export function mountBrowser(ui) {
         if (ticket === request) await renderTree(ticket);
       } else {
         catalog.cancelSearch?.('browse-search');
-        if (proseFilter === 'oneliner') {
-          const wide = await catalog.browsePage(current, { offset: 0, limit: 480, entityIds, pathIds, favoriteIds: favoriteIds() });
-          if (ticket !== request) return;
-          const concrete = wide.items.map(item => item.entity || item).filter(s => s && !admin(s) && s.hasSummary && s.summary === undefined);
-          if (concrete.length) await ui.bridge.session.ensureSummaries?.(concrete);
-          if (ticket !== request) return;
-          const packs = mountedRegionPacks();
-          const filtered = wide.items.filter(item => {
-            if (packFilter && !matchesPackFilter(item, packs)) return false;
-            const s = item.entity || item;
-            if (admin(s) && (item.hasChildren ?? s.hasChildren)) return true;
-            return hasOneLinerOnly(item);
-          });
-          const clampedOffset = Math.min(offset, Math.max(0, Math.floor(Math.max(0, filtered.length - 1) / 48) * 48));
-          const sliced = filtered.slice(clampedOffset, clampedOffset + 48);
-          await showRows(sliced, ticket, null, { items: sliced, offset: clampedOffset, total: filtered.length, hasMore: clampedOffset + 48 < filtered.length });
-        } else {
-          const page = await catalog.browsePage(current, { offset, limit: 48, entityIds, pathIds, favoriteIds: favoriteIds() });
-          await showRows(page.items, ticket, null, page);
-        }
+        const page = await catalog.browsePage(current, {offset, limit:48, entityIds, pathIds, favoriteIds:favoriteIds(), regionOrder, regionFilter:regionFilter()});
+        await showRows(page.items, ticket, null, page);
       }
     } catch (error) { showError(error, ticket); }
   }
@@ -998,7 +953,7 @@ export function mountBrowser(ui) {
     const isAdminNode = e?.isAdministrative || e?.type === '行政区' || Boolean(e?.browseOnly);
     const selectedPath = [...(trails[0] || []).map(node => node.id), e.id];
     const childCount = e.childCount > 0 ? e.childCount : (e.hasChildren ? null : 0);
-    const drillBtn = renderDrillButton(childCount, `data-enter="${esc(e.id)}" ${pathAttribute(selectedPath)}`, '下辖');
+    const drillBtn = desktop ? renderDrillButton(childCount, `data-enter="${esc(e.id)}" ${pathAttribute(selectedPath)}`, '下辖') : '';
     const links = detailPathMarkup(trails), location = links ? `<nav class="lj-detail-path" aria-label="上级路径">${links}</nav>` : '';
     const placeLabel = esc(e.name || e.label || e.id);
     const heading = (jumps = '') => desktop ? '' : `<header class="lj-mobile-detail-head"><h3 title="${placeLabel}">${placeLabel}</h3>${scopeToggleMarkup(e)}<nav class="lj-detail-quick-nav" aria-label="跳到详情分区">${jumps}</nav><button type="button" class="lj-detail-close-top" data-action="browse-collapse-detail">收起 ▴</button></header>`;
@@ -1017,9 +972,6 @@ export function mountBrowser(ui) {
     const editLabel = isAdminNode && !boardContainerLevel(e.typeId) ? '✎ 区情备注' : '✎ 编辑资料';
     const editBtn = (!simple || e.unassigned) ? button(editLabel, 'browse-edit',
       `data-id="${esc(e.id)}"${e.unassigned ? ' data-unassigned-edit' : ''}`) : '';
-    const addChildBtn = (!simple && !e.browseOnly && !e.unassigned)
-      ? button('＋建子点', 'browse-add-child', `data-id="${esc(e.id)}" class="lj-button is-accent" title="以当前地点作为直接上级新建子点位"`)
-      : '';
     const deleteBtn = !simple && deletable ? button('删除点位', 'browse-delete', `data-id="${esc(e.id)}" class="is-danger" title="永久删除此自建点位"`) : '';
     const mapJumpBtn = `<button type="button" class="lj-button lj-cross-jump-btn" data-action="browse-map" data-id="${esc(e.id)}" aria-disabled="${!canMap}" title="${canMap ? '在地图上查看此处' : '没有收录坐标'}">→ 去地图定位${canMap ? '' : ' <span aria-hidden="true">?</span>'}</button>`;
 
@@ -1030,14 +982,7 @@ export function mountBrowser(ui) {
     const autoId = !isAdminNode && !hasIndependent && resolveAutoPlaceTypeCategory(e, ui.engine.data);
     const materialLinks = !isAdminNode && ui.materialEditor.placeInfo(e).bindings || [];
     const boundCount = materialLinks.filter(link => link.categoryId !== autoId).length;
-    const autoPaused = autoId && (materialLinks.some(link => link.categoryId === autoId && link.enabled === false) ||
-      !categoryBranchState(ui.engine.data.materialLibrary, ui.engine.data.materialLibrary.categories[autoId], '', ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings)).effective);
-    const ledger = [
-      reading.proseCount ? `<button type="button" data-ledger-target="lj-inline-prose-card" title="${proseTitle(reading)}" class="${prose.overrideRec ? 'is-draft' : 'is-prose'}">${prose.overrideRec ? '已改 · ' : ''}常驻 ${reading.proseCount > 1 ? reading.proseCount+'篇 · ' : ''}${reading.proseLengthKnown ? reading.proseChars+'字' : '字数待读取'}</button>` : '',
-      entries.length ? `<button type="button" data-ledger-target="lj-exclusive-card" title="${exclusiveTitle(reading)}" class="is-exclusive">专属 ${entries.length}条 · 共${entries.reduce((sum, item) => sum + exclusiveBodyChars(item), 0)}字</button>` : '',
-      boundCount ? `<button type="button" data-ledger-target="lj-detail-bindings-card" class="is-bound">通用词条 ×${boundCount}</button>` : autoId ? `<button type="button" data-ledger-target="lj-detail-bindings-card" class="is-bound">默认类型词条 · ${autoPaused ? '暂停' : '启用'}</button>` : '',
-    ].join('');
-    setDesktopLedger(ledger);
+    const commonCount = boundCount + Number(Boolean(autoId));
 
     const placement = e.unassigned ? '<p class="lj-meta">' + esc(unassignedPlaceLabel(e.unassigned)) + '</p>' : '';
     const summaryText = cleanSummaryText(e, summarize(e, { selected: isAdminNode }).text);
@@ -1060,7 +1005,7 @@ export function mountBrowser(ui) {
     const focusConfirmBtn = (!isAdminNode && !e.browseOnly && ui.state.castPlacePick)
       ? `<button type="button" class="lj-button primary" data-action="browse-cast-confirm-place" data-id="${esc(e.id)}">✓ 选定此地点并带回原步骤</button>`
       : '';
-    const actionsBar = `<div class="lj-inline lj-detail-actions">${focusConfirmBtn}${button('＋追加名称', 'browse-append', `data-id="${esc(e.id)}" class="lj-button primary"`)}${mapJumpBtn}${drillBtn}${areaDrawButton(e)}${addChildBtn}${editBtn}${favoriteButton(e)}${hiddenButton(e)}${deleteBtn}</div>`;
+    const actionsBar = `<div class="lj-inline lj-detail-actions">${focusConfirmBtn}${button('＋追加名称', 'browse-append', `data-id="${esc(e.id)}" class="lj-button primary"`)}${mapJumpBtn}${drillBtn}${areaDrawButton(e)}${editBtn}${favoriteButton(e)}${hiddenButton(e)}${deleteBtn}</div>`;
     const bindingsCard = !isAdminNode ? bindingsCardMarkup(e, simple, hasIndependent) : '';
     const adminKey = adminPauseKey(e);
     const adminEnabled = adminKey && ui.engine.normalizeSettings(ui.bridge.store.read().livingJapanSettings).groups[adminKey] !== false;
@@ -1068,12 +1013,15 @@ export function mountBrowser(ui) {
     const proseCard = inlineProseCardMarkup(e, isAdminNode, simple, prose);
     const exclusiveCard = renderPlaceExclusiveSection(ui, e, {context:'detail', simple, entries, compact:!desktop,
       heading:cardTitle('exclusive','点位专属条件词条'), cardFolded:foldedCards.has('exclusive')});
-    const jump = (target,label,title) => `<button type="button" data-ledger-target="${target}" title="${esc(title)}">${label}</button>`;
-    const jumps = desktop ? '' : [
-      proseCard && jump('lj-inline-prose-card','常驻',proseTitle(reading)),
-      exclusiveCard && jump('lj-exclusive-card','专属',exclusiveTitle(reading)),
-      bindingsCard && jump('lj-detail-bindings-card','通用词条','通用词条'),
+    const jump = (target, label, count, title, card) => card
+      ? `<button type="button" data-ledger-target="${target}" title="${esc(title)}">${label} ${count}</button>`
+      : `<span>${label} ${count}</span>`;
+    const jumps = [
+      jump('lj-inline-prose-card', '常驻', reading.proseCount || 0, proseTitle(reading), proseCard),
+      jump('lj-exclusive-card', '专属', entries.length, exclusiveTitle(reading), exclusiveCard),
+      jump('lj-detail-bindings-card', '通用词条', commonCount, '查看通用词条', bindingsCard),
     ].join('');
+    setDesktopLedger(jumps);
     const stageDivider = (!isAdminNode && (proseCard || exclusiveCard))
       ? '<div class="lj-detail-stage-heading" aria-hidden="true"><span>长文舞台与词条详情</span></div>'
       : '';
@@ -1188,7 +1136,7 @@ export function mountBrowser(ui) {
     if (ticket !== locateRequest) return false;
     const nextPath = path.map(node => node.id);
     const ascending = closeReader && !query && nextPath.length <= pathIds.length && nextPath.every((part, i) => part === pathIds[i]);
-    const positionKey = ids => JSON.stringify([Boolean(modified?.checked), ids]);
+    const positionKey = ids => JSON.stringify([regionOrder, proseFilter, packFilter, ids]);
     const previous = ascending ? (current === (e?.id || id) ? snapshot() : directoryPositions.get(positionKey(nextPath))) : null;
     if (closeReader && !query) directoryPositions.set(positionKey(pathIds), snapshot());
     if (keepSearch && query) history.follow(snapshot());
@@ -1203,10 +1151,10 @@ export function mountBrowser(ui) {
     stopPending();
     if (!snap) snap = { ...ui.state.browser, query: '', scrollTop: 0 };
     ({ current, offset, selectedId } = snap);
-    proseFilter = snap.proseFilter || 'all';
+    proseFilter = snap.modified ? 'modified' : snap.proseFilter || 'all';
+    regionOrder = snap.regionOrder || regionOrder;
     packFilter = snap.packFilter || '';
     pathIds = snap.pathIds || []; query = snap.query || ''; categoryId = query ? snap.categoryId || '' : ''; search.value = query; restoreScroll = snap.scrollTop || 0;
-    if (modified) modified.checked = Boolean(snap.modified);
     if (snap.regionCode) ui.state.regionCode = snap.regionCode;
     await render({ cachedSearch: true }); if (selectedId) await select(selectedId, pathIds, { skipEditorGuard: true });
   }
@@ -1218,7 +1166,7 @@ export function mountBrowser(ui) {
     stopPending();
     const results = query ? { ...snapshot(), selectedId: id } : null;
     const entity = await resolveNode(id); if (!entity || ticket !== locateRequest) return;
-    const location = await catalog.browseLocation(entity, { pageSize: 48, entityIds: draftEntityIds(), pathIds: context, favoriteIds: favoriteIds() });
+    const location = await catalog.browseLocation(entity, { pageSize: 48, entityIds: activeEntityFilterIds(), pathIds: context, favoriteIds: favoriteIds(), regionOrder, regionFilter:regionFilter() });
     if (ticket !== locateRequest || !locationFound(location)) return;
     if (results) history.follow(results);
     if (await enter(location.parentId, location.offset, { closeReader: false, pathIds: location.pathIds, skipEditorGuard: true })) {
@@ -1243,6 +1191,11 @@ export function mountBrowser(ui) {
     }
   };
   root?.addEventListener('change', async event => {
+    if (event.target.matches('[data-region-filter]')) {
+      proseFilter = event.target.value;
+      offset = 0; restoreScroll = 0; treeOffsets.clear();
+      await render(); return;
+    }
     if (event.target.matches('[data-scope-category]')) {
       const wrap = event.target.closest('[data-browse-scope-checklist]');
       const visible = new Set([...wrap.querySelectorAll('[data-cast-scope-checkbox]')].map(box => box.dataset.castScopeCheckbox));
@@ -1332,18 +1285,26 @@ export function mountBrowser(ui) {
       if (n.dataset.ledgerTarget) {
         const card = root.querySelector('[data-browse-detail] .' + n.dataset.ledgerTarget);
         card?.querySelector('[data-browse-fold][aria-expanded="false"]')?.click();
-        card?.scrollIntoView({behavior:'smooth',block:desktop?'nearest':'start'}); return;
+        if (card) {
+          const viewport = desktop ? $('#loc10DetailBody') : scroll;
+          const box = viewport.getBoundingClientRect(), item = card.getBoundingClientRect();
+          const scale = box.height / viewport.offsetHeight || 1;
+          const pinned = root.querySelector('.lj-mobile-detail-head')?.offsetHeight || 0;
+          const inset = pinned + Math.max(8, (viewport.clientHeight - pinned) * 0.16);
+          viewport.scrollBy({top:(item.top - box.top) / scale - inset, behavior:'smooth'});
+        }
+        return;
       }
       if (n.dataset.bulkAction) { await bulk.act(n.dataset.bulkAction, n.dataset.id); return; }
       if (n.dataset.browseCategory !== undefined) {
         stopPending(); categoryId = n.dataset.browseCategory; query = n.dataset.categoryName; search.value = query;
         offset = 0; restoreScroll = 0; await render(); return;
       }
-      if (n.dataset.proseFilter) {
-        proseFilter = n.dataset.proseFilter;
-        offset = 0; restoreScroll = 0;
-        await render();
-        return;
+      if (n.dataset.action === 'browse-sort') {
+        regionOrder = regionOrder === 'heat' ? 'name' : 'heat';
+        await ui.bridge.store.update(draft => { (draft.livingJapanUIPreferences ||= {}).regionOrder = regionOrder; });
+        offset = 0; restoreScroll = 0; treeOffsets.clear();
+        await render(); return;
       }
       if (n.dataset.packFilter !== undefined) {
         const nextPack = n.dataset.packFilter;
@@ -1449,7 +1410,7 @@ export function mountBrowser(ui) {
           return;
         }
         if (action === 'browse-sync-map' && ui.state.selected) { await locate(ui.state.selected); return; }
-        if (action === 'browse-clear-modified' && modified) { modified.checked = false; offset = 0; restoreScroll = 0; treeOffsets.clear(); await render(); return; }
+        if (action === 'browse-clear-modified') { proseFilter = 'all'; offset = 0; restoreScroll = 0; treeOffsets.clear(); await render(); return; }
         if (action === 'browse-reset-filters') { proseFilter = 'all'; packFilter = ''; offset = 0; restoreScroll = 0; await render(); return; }
         if (action === 'browse-restore-prose' && e) {
           const variants = ui.reader.variantsFor(e);
@@ -1470,9 +1431,7 @@ export function mountBrowser(ui) {
           return;
         }
         if (action === 'browse-area-draw' && e) { await ui.beginLivingAreaDraw({district:e}); return; }
-        if (action === 'browse-add') await ui.placeEditor.open(null, { isNew: true,
-          parentId: current === top || current === catalog.unassignedId ? null : current });
-        if (action === 'browse-add-child' && e) await ui.placeEditor.open(null, { isNew: true, parentId: e.id });
+        if (action === 'browse-add') { await ui.addRegionPlace(); return; }
         if (action === 'browse-edit') await ui.placeEditor.open(e, { tab: admin(e) && !boardContainerLevel(e.typeId) ? 'text' : 'data' });
         if (action === 'browse-delete' && e) {
           if (!await confirmPersonalPlaceDeletion(ui, e.id)) return;
@@ -1612,24 +1571,43 @@ export function mountBrowser(ui) {
   });
   search?.setAttribute('placeholder', '搜索当前目录下的名称或分类');
   search?.setAttribute('aria-label', '搜索点位、地区或分类');
-  modified?.addEventListener('change', () => { offset = 0; restoreScroll = 0; treeOffsets.clear(); render(); });
 
   async function locate(entity, { openPage = false, children = false, silentNotFound = false, pathIds: context = pathIds } = {}) {
     await initialize(); const ticket = ++locateRequest;
     if (!entity || ticket !== locateRequest) return false;
     const container = children ? await resolveNode(catalog.browseEntryId(entity)) : null;
     if (children && !container?.hasChildren) return false;
-    const location = children ? null : await catalog.browseLocation(entity, { pageSize: 48, pathIds: context, favoriteIds: favoriteIds() });
+    const location = children ? null : await catalog.browseLocation(entity, { pageSize: 48, pathIds: context, favoriteIds: favoriteIds(), regionOrder });
     if (ticket !== locateRequest || location && !locationFound(location, silentNotFound)) return false;
     if (!(openPage ? await ui.showPage('region') : await ui.reader.close()) || ticket !== locateRequest) return false;
     if (!openPage && !(await leaveEditorIfOpen(children ? null : location?.entryId))) return false;
     stopPending();
     if (children && query) history.follow(snapshot());
-    if (modified) modified.checked = false;
+    proseFilter = 'all'; packFilter = '';
     if (children) return enter(container.id, 0, { closeReader: false, pathIds: context, skipEditorGuard: true });
     if (!(await enter(location.parentId, location.offset, { closeReader: false, pathIds: location.pathIds, skipEditorGuard: true }))) return false;
     return select(location.entryId, location.pathIds, { reveal: true, skipEditorGuard: true });
   }
+  ui.addRegionPlace = async draft => {
+    const focusId = draft?.id || selectedId;
+    const focus = focusId && (await resolveNode(focusId) || known(focusId));
+    const upstreamId = draft ? draft.values.parentId : focusId === current
+      ? pathIds.filter(id => id !== current).at(-1) : current;
+    const upstream = upstreamId && upstreamId !== top && (await resolveNode(upstreamId) || known(upstreamId));
+    const parentId = upstream?.id === catalog.unassignedId ? null : upstream?.id || null;
+    let target = parentId;
+    if (focus && focus.id !== top && focus.id !== catalog.unassignedId && focus.id !== parentId) {
+      const parentName = upstream?.name || upstream?.label || board?.name || '全国';
+      const focusName = draft?.values.name?.trim() || focus.name || focus.label;
+      const choice = await ui.ask({title:'新增地点', message:'新地点建在哪里？', choices:[
+        {id:'parent',label:`建在「${parentName}」`}, {id:'child',label:`建在「${focusName}」下辖`,primary:true},
+      ]});
+      if (!['parent','child'].includes(choice)) return;
+      target = choice === 'child' ? focus.id : parentId;
+    }
+    return ui.placeEditor.open(null, {isNew:true,parentId:target});
+  };
+
   ui.returnAfterPlaceDeletion = async ({id, parentId}) => {
     stopPending();
     history.clear();
@@ -1647,7 +1625,25 @@ export function mountBrowser(ui) {
     await enter(parentId || top, 0, {skipEditorGuard:true});
     ui.notify('已删除自建点位');
   };
-  return { render, locate, refreshBreadcrumbs, syncCastScopeControls, destroy() {
+  function suspendLayout() {
+    if (ui.state.page === 'region') remember();
+    activeLayout = false;
+    ++request; ++treeRequest; ++locateRequest;
+  }
+  async function activateLayout() {
+    const saved = ui.state.browser;
+    activeLayout = true;
+    if (!saved?.current) return;
+    await initialize();
+    current = saved.current || top; offset = saved.offset || 0; query = saved.query || ''; selectedId = saved.selectedId || null;
+    pathIds = [...(saved.pathIds || [])]; categoryId = saved.categoryId || ''; search.value = query;
+    proseFilter = saved.proseFilter || 'all'; packFilter = saved.packFilter || ''; regionOrder = saved.regionOrder || regionOrder;
+    history = createBrowseHistory(saved.searchHistory); restoreScroll = saved.scrollTop || 0;
+    expanded.clear(); for (const id of saved.expanded || []) expanded.add(id);
+    foldedCards.clear(); for (const id of saved.foldedCards || []) foldedCards.add(id);
+    lastDetailEntityId = selectedId;
+  }
+  return { render, locate, refreshBreadcrumbs, syncCastScopeControls, activateLayout, suspendLayout, destroy() {
     scroll?.removeEventListener('scroll', rememberScroll);
     for (const {scroll} of crumbBars.values()) scroll.destroy();
     crumbBars.clear();

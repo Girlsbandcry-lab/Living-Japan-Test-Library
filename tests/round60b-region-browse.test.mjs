@@ -68,6 +68,28 @@ test('自定义地域在三种尺寸的目录、路径与整区开关中沿用�
         check(session.engine.normalizeSettings(store.read().livingJapanSettings).groups[key] === enabled, '开关写入所选地域');
         check(store.read().livingJapanSettings.groups[administrativePlaceGroupId(island.id)] !== false, '父地域独立');
       }
+      const leafState = {...ui.state.browser, current:sect.id, selectedId:tea.id, pathIds:[island.id,sect.id],
+        proseFilter:'oneliner',regionOrder:'name',query:'',offset:0,scrollTop:0};
+      browse.suspendLayout();
+      ui.state.browser = leafState; // The other retained frame navigated while this one was hidden.
+      await browse.activateLayout(); await browse.render();
+      check(page.querySelector('[data-region-filter]')?.value === 'oneliner', '接管另一布局的筛选');
+      check(page.querySelector('[data-action="browse-sort"]')?.textContent === '按音序', '保留另一布局的排序');
+      check(!page.querySelector('.lj-browse-pack-bar'), '下钻隐藏地区包');
+      leafState.proseFilter = 'all'; ui.state.browser = leafState;
+      await browse.activateLayout(); await browse.render();
+      check(page.querySelector('[data-entity-row="'+tea.id+'"].selected'), '切换回来后显示另一布局的焦点');
+      const strip = page.querySelector(desktop ? '.lj-detail-ledger-strip' : '.lj-detail-quick-nav');
+      check(strip.textContent.includes('常驻 0') && strip.textContent.includes('专属 0') && strip.textContent.includes('通用词条 0'), '零内容数量明确显示');
+      if (!desktop) check(!page.querySelector('[data-browse-detail] .lj-detail-actions [data-enter]'), '展开地点没有重复下钻入口');
+      const rootState = {...ui.state.browser,selectedId:null,current:catalog.navigationRoot,pathIds:[],proseFilter:'all'};
+      ui.state.browser = rootState; await browse.activateLayout(); await browse.render();
+      check(page.querySelector('.lj-browse-pack-bar'), '根层显示地区包');
+      const favoriteBtn = page.querySelector('[data-entity-row="'+island.id+'"] [data-action="browse-favorite"]');
+      check(favoriteBtn && favoriteBtn.getAttribute('aria-pressed') === 'false', '架空顶级行政节点首次可收藏');
+      favoriteBtn.click();
+      for (let i=0; i<60 && !store.read().livingJapanSettings.favoritePlaceIds?.includes(island.id); i++) await new Promise(r=>setTimeout(r,10));
+      check(store.read().livingJapanSettings.favoritePlaceIds?.includes(island.id), '架空顶级收藏写入原始 ID');
     } finally { browse.destroy(); }
   }, {'/fixture/runtime.json':runtime});
   assert.deepEqual(results, ['ok','ok','ok']);

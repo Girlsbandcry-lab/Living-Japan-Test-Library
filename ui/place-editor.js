@@ -522,15 +522,14 @@ export function createPlaceEditor(ui) {
       ? (v.name?.trim() ? `新增点位：${esc(v.name.trim())}` : `新增点位${v.parentId ? `（上级：${esc(parentName)}）` : ''}`)
       : `${esc(v.name || d.snapshot.values?.name || d.id)}`;
     const backBtn = `<button type="button" class="lj-place-back lj-nav-back-accent" data-place-edit="cancel" title="返回详情（未改动时直接退出，有改动时弹出保存确认）">‹ 返回详情</button>`;
-    const addChildHeaderBtn = (!d.isNew && interfaceMode(ui) !== 'simple' && !d.unassigned)
-      ? `<button type="button" class="is-accent" data-place-edit="add-child" title="以当前点位作为直接上级新建子点位">＋建子点</button>`
-      : '';
+    const addPlaceHeaderBtn = !d.isNew && interfaceMode(ui) !== 'simple'
+      ? '<button type="button" class="is-accent" data-place-edit="add-place">＋新增</button>' : '';
     const headerAction = d.snapshot.hasBuiltin
       ? '<button type="button" data-place-edit="restore-all">恢复内置</button>'
       : d.snapshot.canDeletePersonalPlace
         ? '<button type="button" class="is-danger" data-place-edit="delete-place" title="永久删除此自建点位及其关联正文与专属词条">删除点位</button>'
         : '';
-    const defaultHeader = `${backBtn}<strong><span data-place-header-title>${titleName}</span>${number}</strong>${addChildHeaderBtn}${headerAction}`;
+    const defaultHeader = `${backBtn}<strong><span data-place-header-title>${titleName}</span>${number}</strong>${addPlaceHeaderBtn}${headerAction}`;
     const bodyChars = bodyTotal(d);
     const tabs = `<nav aria-label="地点编辑分页"><button type="button" data-place-edit="tab" data-tab="data" aria-pressed="${d.tab === 'data'}">点位资料</button><button type="button" data-place-edit="tab" data-tab="bindings" aria-pressed="${d.tab === 'bindings'}">通用词条 <span>(${d.bindings.length})</span></button><button type="button" data-place-edit="tab" data-tab="text" aria-pressed="${d.tab === 'text'}">正文与介绍 <span data-place-tab-body-count ${bodyChars ? '' : 'hidden'}>(${bodyChars}字)</span></button></nav>`;
     wasDirty = dirty();
@@ -727,11 +726,7 @@ export function createPlaceEditor(ui) {
   async function action(n) {
     const d = current(), cmd = n.dataset.placeEdit;
     if (cmd === 'open-type-sheet') { openTypeSheet(); return; }
-    if (cmd === 'add-child') {
-      const parentId = d?.id;
-      if (parentId) await open(null, { isNew: true, parentId });
-      return;
-    }
+    if (cmd === 'add-place') { await ui.addRegionPlace(d); return; }
     if (cmd === 'cancel') await requestLeave({ returnToSource: true });
     if (cmd === 'save') await save();
     if (cmd === 'save-stay') await save({ navigate: false, stayInEditor: true });

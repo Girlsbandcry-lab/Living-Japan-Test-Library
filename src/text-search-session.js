@@ -1,3 +1,4 @@
+import {matchesRegionFilter} from './region-browse-order.js';
 import { normalizeSearchText as normalize } from './search-text.js';
 import {createPlaceRank} from './place-ranking.js';
 import {createPagedPlaceOrder} from './paged-place-order.js';
@@ -30,14 +31,14 @@ export function createTextSearchSession({ scan, formatItem = item => item, onUpd
     }
   }
   function start(query, { regionCode = 'metro', requestScope = 'text-search', requestVersion = 0, pageSize = 48,
-    categoryId, entityIds, directoryId, directoryPaths, supplemental = [], supplementalSignature = '', excludedIds = [], rankContext = {} } = {}) {
+    categoryId, entityIds, directoryId, directoryPaths, regionFilter, supplemental = [], supplementalSignature = '', excludedIds = [], rankContext = {} } = {}) {
     cancel(requestScope);
     const previous = current.get(requestScope); if (previous) jobs.delete(previous.queryId);
     const allowedIds = Array.isArray(entityIds) ? [...new Set(entityIds)].sort() : undefined;
     const allowed = allowedIds && new Set(allowedIds);
     const paths = Array.isArray(directoryPaths) ? [...new Set(directoryPaths)].sort() : undefined;
     const key = JSON.stringify([rankContext.version, rankContext.placePicker, categoryId, String(query || '').trim(), regionCode,
-      directoryId, allowedIds, paths, supplementalSignature || supplemental, excludedIds]);
+      directoryId, allowedIds, paths, regionFilter, supplementalSignature || supplemental, excludedIds]);
     const job = { queryId: `text-search:${++sequence}`, query: String(query || '').trim(), regionCode, requestScope, requestVersion,
       pageSize: pageLength(pageSize), controller: new AbortController(), scanned: 0, complete: false };
     jobs.set(job.queryId, job); current.set(requestScope, job);
@@ -53,8 +54,9 @@ export function createTextSearchSession({ scan, formatItem = item => item, onUpd
     job.order = createPagedPlaceOrder(compare);
     const seen = new Set(), representatives = new Map();
     let hasLocalStation = false;
+    const visible = item => !regionFilter || matchesRegionFilter(item, regionFilter, ranker.prepare(item).word === 0);
     const add = item => {
-      if (seen.has(item.id)) return;
+      if (seen.has(item.id) || !visible(item)) return;
       seen.add(item.id);
       const entry={item,rank:ranker.prepare(item)};
       job.order.add(entry);
@@ -70,7 +72,7 @@ export function createTextSearchSession({ scan, formatItem = item => item, onUpd
       const before = earlyRows.size;
       for (const item of items) {
         if (earlyRows.size >= job.pageSize) break;
-        if (earlyRows.has(item.id)) continue;
+        if (earlyRows.has(item.id) || !visible(item)) continue;
         earlyRows.add(item.id); earlyOrder.add({item,rank:ranker.prepare(item)});
       }
       if (before === earlyRows.size) return;

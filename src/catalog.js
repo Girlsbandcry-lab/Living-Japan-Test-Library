@@ -1824,8 +1824,8 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
   }
   const startMapSearch = (query, { regionCode = activeCode, priorityBounds = null, requestScope = 'map-search', pageSize = 40, categoryId, entityIds, onUpdate } = {}) =>
     startSearchSession('startMapSearch', query, { regionCode, priorityBounds, requestScope, pageSize, categoryId, entityIds, onUpdate });
-  const startTextSearch = (query, { regionCode = activeCode, directoryId, requestScope = 'browse-search', pageSize = 48, categoryId, entityIds, onUpdate,placePicker=false } = {}) =>
-    startSearchSession('startTextSearch', query, { regionCode: directoryId ? '00' : regionCode, directoryId, requestScope, pageSize, categoryId, entityIds, onUpdate,placePicker });
+  const startTextSearch = (query, { regionCode = activeCode, directoryId, requestScope = 'browse-search', pageSize = 48, categoryId, entityIds, onUpdate,placePicker=false,regionFilter } = {}) =>
+    startSearchSession('startTextSearch', query, { regionCode: directoryId ? '00' : regionCode, directoryId, requestScope, pageSize, categoryId, entityIds, onUpdate,placePicker,regionFilter });
   async function ensureFacilities(code) {
     if (!code || index.canonicalPlaces) return;
     code = regionKey(code);
@@ -2280,6 +2280,10 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
         directory = createGeographicDirectory({ index: view,
           read: path => path.startsWith('@experiment/') ? run('geographicNodes', path.slice(12)) : run('geographicRead', path),
           lookup: directoryLookup, mapTenantRows:(ids,owner)=>requestPeerRows(ids,owner,{includeSummaries:true}),
+          readSummaryFlags:async (nodes, owner) => {
+            const rows = await requestPeerRows(nodes.map(row => row.id), owner, {includeSummaries:true});
+            return new Set(rows.filter(row => row.hasSummary || row.summary || baseData.placeMetadata?.entities?.[row.id]?.summary).map(row => row.id));
+          },
           supplements: directorySupplements, normalizeNode: directoryNode, rootId: navigationRoot, unassignedId });
       }
       if (directoryVersion === supplementVersion) return directory;
@@ -2337,7 +2341,11 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     }
     return rankPending;
   }
-  const directoryOptions = async options => ({ ...options, favoriteIds: mappedIds(options.favoriteIds), entityIds: mappedIds(options.entityIds),rankContext:await rankingContext() });
+  const directoryOptions = async options => {
+    refreshRank();
+    const rankContext = options.regionOrder ? {...rankSnapshot, version:rankVersion} : await rankingContext();
+    return {...options, favoriteIds:mappedIds(options.favoriteIds), entityIds:mappedIds(options.entityIds), rankContext};
+  };
   let anchorTableLanes;
   function anchorSourceLane(node) {
     if (!node) return undefined;

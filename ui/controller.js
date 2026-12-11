@@ -655,7 +655,7 @@ function suspendLayout(){
   headerQuick.close();
   closeStoryPeek(true); storyCalendar.suspendLayout(); modules.diagnostic?.suspendLayout?.(); ui.guide.close();
   modules.settings?.suspendLayout?.();
-  modules.region?.refreshBreadcrumbs?.();
+  modules.region?.suspendLayout?.();
   modules.map?.suspendLayout();
   retainedMap=mapSignature();
 }
@@ -714,6 +714,7 @@ async function activateLayout(resume){
   });
   ui.updateIndicator=mountUpdateIndicator(ui);
   try{
+    await modules.region?.activateLayout?.();
     modules.settings?.activateLayout?.();
     const reuse=retainedMap!=null && retainedMap===mapSignature();
     retainedMap=null;
@@ -731,7 +732,7 @@ async function activateLayout(resume){
       const tabBtn = document.querySelector(`[data-lj-diag-tab="${CSS.escape(ui.state.sessionViewMemory.diagnosticTab)}"]`);
       if (tabBtn && tabBtn.getAttribute('aria-selected') !== 'true' && !tabBtn.classList.contains('on')) tabBtn.click();
     }
-    restoreSessionScrollMemory(ui.state, targetPage);
+    if (targetPage !== 'region') restoreSessionScrollMemory(ui.state, targetPage);
     $('#ljLoading')?.remove();
     if(resume?.focus && parent.document.activeElement===window.frameElement){
       const selector=resume.focus==='header'?layoutButton:'[data-settings-common="layout"][aria-pressed="true"]';

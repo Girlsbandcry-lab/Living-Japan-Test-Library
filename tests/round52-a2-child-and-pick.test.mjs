@@ -5,7 +5,7 @@ import { runLayoutCheck, systemBrowser } from './helpers/browser-layouts.mjs';
 
 const runtimeJson = JSON.parse(await readFile(new URL('../data/empty-runtime.json', import.meta.url), 'utf8'));
 
-test('三端日夜作者模式在最末级地点详情与编辑页顶部提供「＋建下属」（守卫未存修改并带入直接上级）', systemBrowser, async t => {
+test('三端日夜统一新增入口按当前上级或焦点表面名建点，切换前保留草稿离开确认', systemBrowser, async t => {
   const layouts = ['desktop', 'portrait', 'mobile'];
   const imports = `
     import { createBaselineEngine } from '/src/baseline.js';
@@ -53,14 +53,17 @@ test('三端日夜作者模式在最末级地点详情与编辑页顶部提供�
     await session.start();
 
     let mode = 'simple';
-    let askCalls = 0;
+    let askCalls = 0, choice = 'child', labels = [];
     const ui = {
       layout,
       state: { page: 'region', regionCode: board.id, browser: {} },
       esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
       engine: session.engine,
       notify() {},
-      ask: async () => { askCalls++; return 'discard'; },
+      ask: async dialog => {
+        if (dialog.title === '新增地点') { labels = dialog.choices.map(item => item.label); return choice; }
+        askCalls++; return 'discard';
+      },
       showPage: async p => { ui.state.page = p; return true; },
       refresh: async () => { await session.refresh(); ui.engine = session.engine; },
       locateSavedPlace: async () => {},
@@ -86,36 +89,31 @@ test('三端日夜作者模式在最末级地点详情与编辑页顶部提供�
     const leafPlace = await catalog.resolve('P0002');
     await browse.locate(leafPlace);
 
-    // 1. In simple mode, +建下属 must NOT appear
-    check(!document.querySelector('[data-action="browse-add-child"]'), 'simple mode must hide +建下属');
-
-    // 2. Switch to author mode -> leaf place 木窗咖啡店 shows +建下属 across day & night
+    check(!regionPage.querySelector('[data-action="browse-add-child"]'), 'no secondary add action');
     mode = 'author';
     await browse.locate(leafPlace);
     for (const theme of ['day', 'night']) {
       document.body.dataset.theme = theme;
-      const addChildBtn = document.querySelector('[data-action="browse-add-child"][data-id="P0002"]');
-      check(addChildBtn && addChildBtn.getBoundingClientRect().width > 0, `author mode detail missing +建下属 in ${layout}/${theme}`);
+      check(regionPage.querySelector('[data-action="browse-add"]').getBoundingClientRect().width > 0, `missing add in ${layout}/${theme}`);
     }
+    const until = async check => { for (let i=0; i<80 && !check(); i++) await new Promise(r=>setTimeout(r,10)); };
+    choice = 'parent';
+    regionPage.querySelector('[data-action="browse-add"]').click();
+    await until(() => ui.state.placeEditor?.isNew);
+    check(ui.state.placeEditor?.values.parentId === 'P0001', 'sibling created under actual upstream');
+    check(labels.join('|') === '建在「庭院会馆」|建在「木窗咖啡店」下辖', 'both live names in chooser');
+    await ui.placeEditor.requestLeave({ returnToSource:true });
 
-    // 3. Click +建下属 on detail bar -> opens new child draft with parentId === 'P0002'
-    document.querySelector('[data-action="browse-add-child"][data-id="P0002"]').click();
-    for (let i = 0; i < 40 && !ui.state.placeEditor; i++) await new Promise(r => setTimeout(r, 10));
-    check(ui.state.placeEditor?.isNew === true && ui.state.placeEditor.values.parentId === 'P0002', 'detail +建下属 prefilled parentId');
-    await ui.placeEditor.requestLeave({ returnToSource: true });
-
-    // 4. Open existing leaf place in editor -> header has [data-place-edit="add-child"], guards dirty edits
-    await ui.placeEditor.open(leafPlace, { tab: 'data' });
-    const headerAddChild = document.querySelector('[data-place-edit="add-child"]');
-    check(headerAddChild && headerAddChild.getBoundingClientRect().width > 0, 'editor header missing +建下属');
+    await ui.placeEditor.open(leafPlace, {tab:'data'});
     const nameInput = document.querySelector('[data-place-field="name"]');
     nameInput.value = '木窗咖啡店（未存改名）';
-    nameInput.dispatchEvent(new Event('input', { bubbles: true }));
-    headerAddChild.click();
-    for (let i = 0; i < 40 && !ui.state.placeEditor?.isNew; i++) await new Promise(r => setTimeout(r, 10));
-    check(askCalls === 1, 'dirty guard triggered before switching to child draft');
-    check(ui.state.placeEditor?.isNew === true && ui.state.placeEditor.values.parentId === 'P0002', 'editor header +建下属 switched to child draft');
-
+    nameInput.dispatchEvent(new Event('input', {bubbles:true}));
+    choice = 'child';
+    document.querySelector('[data-place-edit="add-place"]').click();
+    await until(() => ui.state.placeEditor?.isNew);
+    check(labels[1] === '建在「木窗咖啡店（未存改名）」下辖', 'editor name is live');
+    check(askCalls === 1, 'dirty guard before changing draft');
+    check(ui.state.placeEditor?.values.parentId === 'P0002', 'child retains focus id');
     browse.destroy?.();
   }, { '/fixture/runtime.json': runtimeJson });
   assert.deepEqual(results, ['ok', 'ok', 'ok']);
