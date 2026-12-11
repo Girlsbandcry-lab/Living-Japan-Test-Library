@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {applyAuthorPlaces} from '../src/author-place-data.js';
-import {createBaselineEngine} from '../src/baseline.js';
+import {createBaselineEngine,loadBaseline} from '../src/baseline.js';
 import {composeMapPlaces} from '../src/map-document-composition.js';
 import {createUserStore} from '../src/storage.js';
 import {createSession} from '../src/session.js';
@@ -93,5 +93,34 @@ test('为地点选用按需载入的低优先级作品，只读取它的正文�
     assert.match(await send(),/按需读取北庭画室/);
     assert.equal(await session.runtime.readPlaceProseSource(pkg('00851'),'official'),'初版北庭画室稿');
     assert.deepEqual(reads,['00851']);
+  } finally {session.stop();}
+});
+
+for (const lazyTexts of [false,true]) test((lazyTexts?'按需读取':'整包预读')+'两份正文引用后，当前稿和切换后的原稿均可实际出站',async()=>{
+  const bodies = new Map(), reads=[];
+  const works = [spring,winter].map(work=>{
+    const {body,...place}=work.places[0], hash=work.workId;
+    bodies.set(hash,body);
+    return {...work,places:[{...place,authorBodyRef:{hash,length:body.length,hasText:true}}]};
+  });
+  const {data,textResources}=await loadBaseline('https://test.invalid/',{
+    lazyTexts,updateGlobalMetroNames:false,fetcher:async url=>Response.json(String(url).endsWith('place-metadata.json')?{}:template),
+    resolveWorkFile:()=>composeMapPlaces({works,basePlace:()=>null}),
+    readAuthorBody:async ref=>{reads.push(ref.hash);return bodies.get(ref.hash);},
+  });
+  assert.equal(reads.length,lazyTexts?0:2);
+  let disk={};
+  const store=createUserStore({mapId:'japan',transport:{read:async()=>structuredClone(disk),write:async value=>{disk=structuredClone(value);}}});
+  await store.load();
+  const {session,send}=host(data,store,'00851',{textResources});
+  try {
+    await session.start();
+    assert.match(await send(),/冬记北庭画室稿/);
+    assert.equal(await session.runtime.readPlaceProseSource(pkg('00851'),workKey('spring')),'春记北庭画室稿');
+    await session.runtime.choosePlaceProseSource(pkg('00851'),workKey('spring'));
+    const output=await send();
+    assert.match(output,/春记北庭画室稿/);
+    assert.doesNotMatch(output,/冬记北庭画室稿/);
+    assert.deepEqual(reads.sort(),['spring','winter']);
   } finally {session.stop();}
 });

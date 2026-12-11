@@ -91,9 +91,16 @@ export async function loadBaseline(baseUrl, { fetcher = globalThis.fetch.bind(gl
     data = applyPlaceMetadata(data, await metadata.json());
   }
   const textResources = lazyTexts ? createTextResources({ data, baseUrl: root, fetcher }) : null;
+  const pendingAuthorBodies = new Map();
+  function authorBody(ref) {
+    if (!pendingAuthorBodies.has(ref.hash)) {
+      pendingAuthorBodies.set(ref.hash, readAuthorBody(ref).catch(error => { pendingAuthorBodies.delete(ref.hash); throw error; }));
+    }
+    return pendingAuthorBodies.get(ref.hash);
+  }
   if (textResources) textResources.readPlaceSource = async source => {
     if (source.body != null) return source.body;
-    if (source.ref) return readAuthorBody(source.ref);
+    if (source.ref) return authorBody(source.ref);
     const path = data.runtimeTextManifest?.bodies?.[source.builtinId];
     if (!path) return '';
     const response = await fetcher(new URL(path,root));
@@ -103,15 +110,13 @@ export async function loadBaseline(baseUrl, { fetcher = globalThis.fetch.bind(gl
   };
   if (readAuthorBody) {
     const authors = new Map(data.packages.filter(item => item.authorBodyRef).map(item => [item.id, item]));
-    const pending = new Map();
     const ensureAuthors = async (ids,sync) => {
       let changed = false;
       for (const id of new Set(ids)) {
         const item = authors.get(id);
         if (!item || item.body !== undefined) continue;
         const ref = item.authorBodyRef;
-        if (!pending.has(ref.hash)) pending.set(ref.hash, readAuthorBody(ref).catch(error => { pending.delete(ref.hash); throw error; }));
-        const body = await pending.get(ref.hash);
+        const body = await authorBody(ref);
         if (item.body !== undefined) continue;
         item.body = body;
         sync?.(data,{packageId:id,author:{hash:ref.hash,body}});
@@ -125,7 +130,12 @@ export async function loadBaseline(baseUrl, { fetcher = globalThis.fetch.bind(gl
         const builtinChanged = await ensureBuiltin(ids,sync);
         return await ensureAuthors(ids,sync) || builtinChanged;
       };
-    } else await ensureAuthors(authors.keys());
+    } else {
+      await ensureAuthors(authors.keys());
+      for (const item of data.packages) for (const source of item.proseSources || []) {
+        if (source.ref && source.body == null) source.body = await authorBody(source.ref);
+      }
+    }
   }
   let transitPromise;
   const loadData = () => transitPromise ||= (async () => {
