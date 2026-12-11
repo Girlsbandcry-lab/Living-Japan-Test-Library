@@ -10,7 +10,7 @@ import { createSmartTextScanner, foldSmartKey } from '../smart-name-folding.js';
 import { createEventVenueIndex, matchSceneEventVenues } from '../event-venues.js';
 import { readStoryClock, structuredClock } from '../story-time-nodes.js';
 import { createRealmSceneReader, olderRealmCards, realmDateCandidates } from '../story-realm-scene.js';
-import { hasWorldCalendar, realmMaterialVisible } from '../world-calendar.js';
+import { hasCalendarCycle, hasWorldCalendar, realmMaterialVisible } from '../world-calendar.js';
 import { calendarShift, calendarMonthDays, calendarMonthPart, calendarWeekday } from '../material-calendar-axis.js';
 import { daylightCalendarDate, fixedDaylightPhase } from '../realm-daylight.js';
 import { dateCandidates, latestExplicitYear, weekdayCandidates, structuredWeather } from '../story-calendar-tokens.js';
@@ -1147,7 +1147,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   }
 
   function storyDayFloors(entries, realm) {
-    const legacyFree = (realm?.calendarBase ?? DATA.workCalendarBase) === 'free' && !realm?.calendarSpec?.months?.length;
+    const legacyFree = (realm?.calendarBase ?? DATA.workCalendarBase) === 'free' && !hasCalendarCycle(realm?.calendarSpec);
     const floors = [];
     let date = null, dateEntry = null, year = null, dayGroup = 0, stageTimeLabel = '';
     let frozenClock = false, frozenDate = false;

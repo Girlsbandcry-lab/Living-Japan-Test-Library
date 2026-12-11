@@ -1,6 +1,6 @@
 import { structuredSceneFields, placeScanText } from './structured-scene-fields.js';
 import { completePlaceNames } from './place-surface-names.js';
-import { hasWorldCalendar, resolveWorldCalendar } from './world-calendar.js';
+import { hasCalendarCycle, hasWorldCalendar, resolveWorldCalendar } from './world-calendar.js';
 import { dateCandidates, structuredDateCandidates } from './story-calendar-tokens.js';
 
 export const olderRealmCards = Symbol('olderRealmCards');
@@ -100,7 +100,7 @@ export function createRealmSceneReader(data) {
     const boundary = known.findIndex(other => other.realmId !== realm.realmId);
     const current = entries.slice(0,boundary < 0 ? entries.length : boundary)
       .map((entry,index) => ({...entry,floorRealm:known[index]}));
-    if (realm.calendarBase === 'free' && !realm.calendarSpec?.months?.length) return {entries:current,realm};
+    if (realm.calendarBase === 'free' && !hasCalendarCycle(realm.calendarSpec)) return {entries:current,realm};
     // A stopped clock keeps the first attested time of this visit even after it leaves ordinary lookback.
     if (boundary < 0 && current.at(-1)?.floorRealm.timeStasis && past) {
       let pending = [];

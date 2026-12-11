@@ -128,7 +128,7 @@ export async function openRealmCalendarDialog({doc,data:getData,raw,commit,proje
     currentMode=typeof originalCal==='object'?(originalCal.cycleMode==='gregorian'?'gregorian':originalCal.cycleMode==='seasonal'?'seasonal':'custom'):originalCal==='gregorian'?'gregorian':bound?'bound:'+original.realmId:'inherit';
     const bindings=[...calendars.keys()].filter(key=>!(typeof originalCal==='object' && (original.realmId || originalCal.realmId)===key))
       .map(key=>['bound:'+key,'绑定已有历法 · '+key]);
-    const today=active.calendarBase==='gregorian'?'公历':active.calendarSpec?.months?.length ? active.calendarSpec.months.length+' 个月':'自由历法';
+    const today=active.calendarBase==='gregorian'?'公历':active.calendarSpec?.months?.length ? active.calendarSpec.months.length+' 个月':active.calendarSpec?.cycleMode==='seasonal'?'季节，无年份':'自由历法';
     area.innerHTML='<div class="lj-realm-grid">'+select('calendarMode','历法',[[modes[0][0],project && !id?'随作品底图默认':'沿用原历法（当前'+today+'）'],...modes.slice(1),...(project && !id?[]:bindings)],currentMode)+
       select('daylightProfile','日照',daylight,original.daylightProfile)+'</div>'+
       '<div data-custom>'+
@@ -177,7 +177,7 @@ export async function openRealmCalendarDialog({doc,data:getData,raw,commit,proje
       const value=valueOf(form,key);
       if (value) rule[key]=value==='true'; else delete rule[key];
     }
-    if (!rule.realmId && (rule.isolateParentUniversal || mode==='custom' || mode==='seasonal')) rule.realmId='@'+(data.boardId || 'japan')+'/'+(id || 'board');
+    if (!rule.realmId && (rule.isolateParentUniversal || mode==='custom' || mode==='seasonal')) rule.realmId=(data.realmScopeId || '@'+(data.boardId || 'japan'))+'/'+(id || 'board');
     const issues=[];
     inspect(rule,realmOverrideSchema,'地区',issues);
     if (typeof rule.worldCalendar==='object') validateCalendarDefinition(rule.worldCalendar,'历法',issues);
@@ -224,7 +224,8 @@ export async function openRealmCalendarDialog({doc,data:getData,raw,commit,proje
     async function save(reset) {
       if (saving) return;
       try {
-        drafts.set(viewedScope,reset ? null : readRule(viewedScope));
+        if (reset || dirty) drafts.set(viewedScope,reset ? null : readRule(viewedScope));
+        if (!drafts.size) {close(true);return;}
         saving=true;form.inert=true;
         await commit(drafts);
         close(true);
