@@ -1,0 +1,82 @@
+/* The editor takes the detail column's height. Only its middle pane scrolls. */
+.lj-material-editor {
+  display:flex; flex:1; flex-direction:column; container-type:inline-size; width:100%; height:100%;
+  min-width:0; min-height:0; margin:0; padding:0; overflow:hidden; background:var(--panel); color:var(--ink);
+  font:13px/1.45 var(--lj-font-ui,Inter,"Noto Sans CJK SC","Microsoft YaHei UI",sans-serif); text-align:left;
+}
+.lj-material-editor * { box-sizing:border-box; min-width:0; }
+.lj-material-editor [hidden] { display:none!important; }
+.lj-material-editor :is(header,footer,h3,summary) { display:flex; align-items:center; gap:7px; margin:0; }
+.lj-material-editor :is(header,footer) { flex:none; padding:7px 11px; background:var(--surface-alt); }
+.lj-material-editor header { border-bottom:1px solid var(--line); }
+.lj-material-editor header strong { flex:1; font-size:14px; line-height:1.45; overflow-wrap:anywhere; max-height:4.35em; overflow:auto; }
+.lj-material-editor footer { border-top:1px solid var(--line); padding-bottom:max(7px,env(safe-area-inset-bottom)); }
+.lj-material-editor footer>div { flex:1; font-size:12px; color:var(--muted); overflow-wrap:anywhere; max-height:5.8em; overflow:auto; }
+.lj-material-editor [role=status].is-dirty { font-weight:650; color:var(--warn); }
+.lj-material-editor [role=alert],.lj-material-editor [data-slice-remove] { color:var(--origin); }
+.lj-material-editor button {
+  display:inline-flex; flex:none; justify-content:center; align-items:center; min-height:var(--lj-action-size,29px);
+  border:1px solid var(--control-line); border-radius:5px; padding:4px 9px; white-space:nowrap;
+  background:var(--panel); color:var(--ink); font:600 12.5px/1.3 var(--lj-font-ui,sans-serif); cursor:pointer;
+}
+.lj-material-editor button:hover:enabled { border-color:var(--accent); background:var(--hover); }
+.lj-material-editor button.primary { color:var(--on-accent); border-color:var(--accent); background:var(--accent); }
+.lj-material-editor button.primary:hover { background:var(--accent-dark); }
+.lj-material-editor [data-me-back] { color:var(--accent); }
+.lj-material-editor :is(button,select):disabled,.lj-material-editor [readonly] { color:var(--disabled); cursor:default; background:var(--disabled-bg); }
+.lj-material-editor .lj-me-scroll { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; background:var(--paper); padding:8px 10px 12px; }
+.lj-material-editor section { border:1px solid var(--line); padding:9px 10px; border-radius:7px; background:var(--panel); }
+.lj-material-editor section+section { margin-top:8px; }
+.lj-material-editor h3 { font-size:13px; color:var(--accent); padding-bottom:6px; margin-bottom:8px; border-bottom:1px solid var(--line); }
+.lj-material-editor h3::before { content:""; width:3px; height:13px; border-radius:2px; background:var(--accent); }
+.lj-material-editor h3 button { margin-inline-start:auto; }
+.lj-material-editor [data-tag-source] { color:var(--muted); font-weight:500; font-size:11.5px; }
+.lj-material-editor .lj-me-count { font-variant-numeric:tabular-nums; font-size:12px; color:var(--muted); background:var(--surface-alt); border:1px solid var(--line); border-radius:12px; padding:1px 7px; white-space:nowrap; }
+.lj-material-editor .lj-me-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 10px; align-items:end; }
+.lj-material-editor .lj-me-fields+.lj-me-fields { margin-top:8px; }
+.lj-material-editor :is(.lj-me-wide,fieldset) { grid-column:1/-1; }
+.lj-material-editor :is(label,legend) { font-size:12.5px; font-weight:600; line-height:1.45; color:var(--ink); }
+.lj-material-editor label { display:flex; flex-direction:column; gap:4px; }
+.lj-material-editor :is(input:not([type=checkbox]),textarea,select) {
+  display:block; width:100%; min-height:31px; margin:0; padding:4px 7px; color:var(--ink);
+  border:1px solid var(--control-line); border-radius:5px; background:var(--editor-bg); font:400 13px/1.45 var(--lj-font-ui,sans-serif);
+}
+.lj-material-editor input::placeholder,.lj-material-editor textarea::placeholder { color:var(--muted); }
+.lj-material-editor textarea { resize:vertical; min-height:54px; }
+.lj-material-editor :is([name=body],[data-slice-body]) { min-height:96px; font:400 14px/1.75 var(--lj-font-prose,sans-serif); }
+.lj-material-editor :is(input:not([type=checkbox]),textarea,select,button,summary):focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.lj-material-editor .lj-me-region { display:flex; align-items:flex-end; gap:6px; }
+.lj-material-editor .lj-me-region label { flex:1; }
+.lj-material-editor .lj-me-region button { min-height:31px; }
+.lj-material-editor details { background:var(--surface-alt); border-radius:5px; }
+.lj-material-editor details+details { margin-top:6px; }
+.lj-material-editor summary { padding:6px 8px; font-weight:650; color:var(--accent); cursor:pointer; list-style:none; overflow-wrap:anywhere; }
+.lj-material-editor summary::before { content:"›"; font-size:18px; line-height:1.15; }
+.lj-material-editor details[open]>summary::before { transform:rotate(90deg); }
+.lj-material-editor [data-slice-caption] { flex:1; }
+.lj-material-editor details>.lj-me-fields { padding:3px 9px 10px; }
+.lj-material-editor details [data-restore-body] { justify-self:start; grid-column:1/-1; }
+.lj-material-editor fieldset { border:0; padding:0; margin:0; min-inline-size:0; }
+.lj-material-editor legend { padding:0 0 5px; }
+.lj-material-editor fieldset>div { display:flex; flex-wrap:wrap; gap:5px; }
+.lj-material-editor fieldset label { display:inline-flex; position:relative; max-width:100%; cursor:pointer; }
+.lj-material-editor fieldset input[type=checkbox] { position:absolute; width:1px; height:1px; clip-path:inset(50%); }
+.lj-material-editor fieldset span { border-radius:5px; padding:4px 8px; background:var(--panel); border:1px solid var(--control-line); overflow-wrap:anywhere; font-weight:500; }
+.lj-material-editor fieldset input:checked+span { color:var(--accent); background:var(--soft); border-color:var(--accent); font-weight:650; }
+.lj-material-editor fieldset input:focus-visible+span { outline:2px solid var(--accent); outline-offset:1px; }
+.lj-material-editor .lj-me-scope { flex-direction:row; align-items:center; }
+@container (max-width:485px) {
+  .lj-material-editor footer { flex-wrap:wrap; justify-content:flex-end; gap:5px; }
+  .lj-material-editor footer>div { flex:1 0 100%; }
+  .lj-material-editor :is(header,footer,.lj-me-scroll) { padding-inline:7px; }
+  .lj-material-editor :is(section,details>.lj-me-fields) { padding-inline:7px; }
+  .lj-material-editor section>.lj-me-fields { grid-template-columns:minmax(0,1fr); }
+  .lj-material-editor summary { padding:6px; gap:5px; }
+  .lj-material-editor summary button { padding-inline:7px; }
+  .lj-material-editor [data-slice-row]>summary { flex-wrap:wrap; }
+  .lj-material-editor [data-slice-caption] { min-width:4em; }
+  .lj-material-editor h3 { flex-wrap:wrap; }
+}
+@media (pointer:coarse) {
+  .lj-material-editor button,.lj-material-editor fieldset span { min-height:34px; }
+}

@@ -197,8 +197,6 @@
 @media(max-width:1100px){#ljLocationsPage .loc10-columns{grid-template-columns:180px minmax(0,1fr) 340px}#ljLocationsPage .loc10-pagetitle span{display:none}#ljLocationsPage .loc10-search{min-width:200px}}
 .lj-text-tabs{display:flex;align-items:center;gap:0;flex:none;border-bottom:1px solid var(--line);padding:0 14px;background:var(--surface-alt)}
 .lj-text-tabs button{padding:11px 12px;color:var(--muted);font-size:13px}.lj-text-tabs button.on{color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
-#ljPackageTextDock{min-width:0;min-height:0;overflow:hidden;background:var(--panel);border-left:1px solid var(--line)}
-#ljPackageTextDock .lj-text-meta{position:relative;grid-column:1;display:flex;align-items:center;gap:8px;min-width:0;min-height:32px;font-size:13px;line-height:1.5}
 .lj-reader-info{margin-left:auto;color:var(--accent)}
 .lj-reader-info>summary{display:flex;align-items:center;min-height:32px;padding:4px 7px;list-style:none;cursor:pointer;white-space:nowrap}
 .lj-reader-info>summary::-webkit-details-marker{display:none}.lj-reader-info>summary:after{content:'⌄';margin-left:6px}
@@ -300,10 +298,6 @@
 #pkg10Window .pkg10-pick input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 #pkg10Window .pkg10-foot{grid-row:4;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;height:auto;min-height:28px;padding:4px 16px;font-size:12px}
 #pkg10Window .pkg10-foot span:empty{display:none}
-#pkg10Window .pkg10-textdock{display:block;min-width:0;min-height:0;overflow:hidden;border-left:1px solid var(--line);background:var(--panel)}
-#pkg10Window .pkg10-reader-empty{padding:28px 24px;color:var(--muted);font-size:14px;line-height:1.7}
-#pkg10Window .pkg10-reader-empty strong{font-size:18px;font-weight:600;color:var(--ink)}
-#pkg10Window .has-text .pkg10-reader-empty{display:none}
 #pkg10Window .pkg10-navline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:32px}
 #pkg10Window .pkg10-backtarget{min-height:32px;padding:4px 0;font-size:13px;color:var(--accent);background:transparent;text-align:left;overflow-wrap:anywhere}
 #pkg10Window .pkg10-navroot{font-size:13px;color:var(--muted)}
@@ -365,8 +359,6 @@
 #pkg10Window .pkg10-toolbar{grid-row:2;min-width:0;align-self:stretch}
 #pkg10Window .pkg10-list{grid-row:3;min-height:0;overscroll-behavior:contain}
 #pkg10Window .pkg10-foot{grid-row:4;border-top:1px solid var(--line);min-height:38px;padding:6px 16px;box-sizing:border-box}
-#pkg10Window .pkg10-textdock{display:block;grid-column:2;overflow:hidden;position:relative;min-width:0;min-height:0}
-#pkg10Window .pkg10-reader-empty{align-self:start}
 #pkg10Window button:focus-visible,#pkg10Window select:focus-visible,#pkg10Window summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 .lj-editor-leave{width:min(480px,calc(100vw - 40px));max-height:calc(100vh - 40px);overflow:auto;padding:24px;border:1px solid var(--control-line);border-radius:10px;background:var(--panel);color:var(--ink);box-shadow:0 18px 64px var(--shadow);font:14px/1.7 Inter,"Noto Sans CJK SC","Microsoft YaHei UI",sans-serif}
@@ -454,7 +446,7 @@
     <div class="v7-stage"><div class="work7 loc10-window" id="pkg10Window">
       <header class="top7"><div class="brand7" title="Living Japan"><svg viewBox="0 0 24 24" aria-label="百合花"><path d="M12 20C9 15 9 8 12 3c3 5 3 12 0 17Z"/><path d="M11 20C6 18 3 14 4 8c5 1 8 5 7 12Z"/><path d="M13 20c5-2 8-6 7-12-5 1-8 5-7 12Z"/><path d="M12 20v2"/></svg></div><nav class="nav7"><button data-go="map">地图</button><button data-go="region">地区</button><button class="on" data-go="package">词条</button><button data-go="diagnostic">诊断</button></nav><div class="tools7"><div class="lj-injection-pair" role="group" aria-label="提示注入与档位"><button type="button" class="auto-scan7 on" data-action="master-toggle" aria-pressed="true" title="切换提示注入；右键打开快捷开关"><i aria-hidden="true"></i>注入</button><button type="button" data-quick-controls-toggle aria-haspopup="menu" aria-expanded="false" aria-controls="lj-panel-quick-controls" title="打开快捷开关"><span data-quick-mode>背景</span><small aria-hidden="true">▾</small></button></div><button class="icon7" title="切换横版／竖版"><svg><use href="#lj-orientation7"/></svg>横竖</button><button class="icon7 active" aria-pressed="true" title="锁定界面"><svg class="lj-lock-open"><use href="#lj-lock7"/></svg><svg class="lj-lock-closed"><use href="#lj-locked7"/></svg>锁定</button><button class="icon7" title="切换明暗配色" aria-label="切换明暗配色"><svg><use href="#lj-theme7"/></svg>日夜</button><button class="icon7" title="设置" aria-label="设置"><svg><use href="#lj-settings7"/></svg>设置</button><button class="icon7" title="关闭" aria-label="关闭"><svg><use href="#lj-close7"/></svg></button></div></header>
       <main class="loc10-body">
-        <div class="loc10-pagehead"><div class="loc10-pagetitle"><strong>词条</strong><span>资料包开关</span><small>一次只看一层，进入下一层不会改变其他分组的排版</small></div><label class="lj-modified-filter"><input id="pkg10ModifiedOnly" type="checkbox" data-legacy-change="renderLJPackageWorkbench()">只看更改</label></div>
+        <div class="loc10-pagehead"><div class="loc10-pagetitle"><strong>词条</strong></div><label class="lj-modified-filter"><input id="pkg10ModifiedOnly" type="checkbox" data-legacy-change="renderLJPackageWorkbench()">只看更改</label></div>
         <nav class="pkg10-roots" id="pkg10Roots" aria-label="词条通道"></nav>
         <div class="pkg10-context"><button class="pkg10-back lj-nav-back-accent" id="pkg10Back" aria-label="返回上一级">← <span>返回上一级</span></button><div class="pkg10-crumbs" id="pkg10Crumbs"></div><label class="pkg10-siblings">同级切换<select id="pkg10SiblingSelect"></select></label><div class="pkg10-current"><small id="pkg10Effective"></small><b>当前组</b><button class="pkg10-switch" id="pkg10CurrentSwitch" aria-label="切换当前组"></button></div></div>
         <section class="pkg10-table"><div class="pkg10-tablehead"><span>名称</span><span>类型</span><span>直接内容</span><span>本篇开关</span></div><div class="pkg10-list" id="pkg10List"></div><div class="pkg10-foot"><span id="pkg10ListCount"></span><span>只展开当前层，长列表在表格内部滚动</span></div></section>

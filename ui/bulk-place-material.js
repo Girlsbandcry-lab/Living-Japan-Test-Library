@@ -140,10 +140,9 @@ export function openBulkMaterialPicker(ui, places, {savedState,onEdit,onReturn}=
     }
 
     async function editVersion(button) {
-      const packageId=button.dataset.packageId,slotKey=button.dataset.slotKey;
+      const packageId=button.dataset.packageId;
       onEdit?.(state);finish([]);
-      if (!(await ui.locateMaterialNode(packageId))) return;
-      if (!(await ui.reader.open(ui.getEntityForPackage(packageId),packageId,true,{mode:'edit',slotKey}))) return;
+      if (!(await ui.locateMaterialNode(packageId,{editing:true}))) return;
       if (onReturn) ui.pushContextReturn({sourcePage:'region',activeOnPage:'package',label:'← 返回批量选词条',onReturn:async()=>{
         if (!(await ui.showPage('region'))) return false;
         void onReturn(); return true;

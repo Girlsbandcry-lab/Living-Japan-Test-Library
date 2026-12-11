@@ -1,5 +1,5 @@
 // LJ-2.4-ANCHOR-HINT: a place description belongs to the map location, independently of a character's habit.
-import { placeIntroduction, placeReferenceCategory, placeReferenceType, shortPlaceIntroduction } from './place-metadata.js';
+import { isLivingBeltReference, placeIntroduction, placeReferenceCategory, placeReferenceType, shortPlaceIntroduction } from './place-metadata.js';
 import { buildStandardAnchorPath, cleanName, foldKey } from './cast-anchor-spatial-catalog.js';
 import { educationAndWorkAnchors } from './cast-character-reader.js';
 
@@ -8,6 +8,7 @@ const genericTypes = new Set(['场所', '地点', '设施', '行政区', '场馆
 
 export function anchorPlaceHint(entity, data = {}) {
   if (!entity) return '';
+  if (isLivingBeltReference(entity,data)) return (placeIntroduction(entity,data) || entity.introduction || '').trim();
   const special = entity.userCreated || entity.fictionalStageBoost || entity.sourceCalendarBase === 'free'
     || Boolean(data.placeEdits?.created?.[entity.id]);
   if (special) {

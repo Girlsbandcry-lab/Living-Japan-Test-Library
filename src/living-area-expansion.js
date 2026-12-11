@@ -1,7 +1,7 @@
 import { flattenPromptProse, promptItemLine, promptObject } from './prompt-prose.js';
 import { canonicalPlaceContext } from './place-identities.js';
 import { expandInternalPlaces, logicalRelatives, isAreaBoundary, isSpatialShell, isPlaceContainer, nearbyPlacesEnabled, normalizePlaceExpansion, namedFloorParts, matchingFloorLevel } from './place-expansion-options.js';
-import { placeReferenceCategory, placeReferenceType, placeIntroduction } from './place-metadata.js';
+import { isLivingBeltReference, placeReferenceCategory, placeReferenceType, placeIntroduction } from './place-metadata.js';
 import {pointSpatialType,pointTypeIndex} from './metro-point-categories.js';
 import { introducedPlaceIds, peerPlaceCategoryId } from './peer-place-selection.js';
 import { ADULT_BOOST_CATEGORIES, effectivePeerQuota, peerQuotaOwner, peerSceneSampling, isAdultPeerCategory, isNightAdultWindow } from './peer-quota-profiles.js';
@@ -513,7 +513,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
     emittedIds.add(item.id); placedIds.add(item.id);
     if (item.materialFragmentId) placedMaterials.push({packageId:item.id, entityId:owner.row.id});
     if (type) {
-      const category = typeIndex?.byId.get(item.categoryId)?.effectiveExpansionTag ||
+      const category = isLivingBeltReference(owner.row,data) ? '' : typeIndex?.byId.get(item.categoryId)?.effectiveExpansionTag ||
         library?.categories?.[item.categoryId]?.name || item.promptHeading?.title || item.displayName;
       if (!owner.types.has(category)) owner.types.set(category, []);
       owner.types.get(category).push(item);
@@ -616,8 +616,9 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
     const lines = [], byType = new Map(), unintroducedAreas = [];
     for (const {row, intro, name} of rows) {
       if (intro) lines.push('  - ' + name + '：' + flattenPromptProse(intro).replace(/[。．]+$/u,''));
-      else if (isAreaPeerList && (row.livingAreaRole === 'small' || row.livingAreaRole === 'large')) {
-        unintroducedAreas.push(name);
+      else if (isLivingBeltReference(row,data)) {
+        if (isAreaPeerList) unintroducedAreas.push(name);
+        else lines.push('  - ' + name);
       } else {
         const type = listType(row,data);
         if (!byType.has(type)) byType.set(type, new Set());
@@ -649,7 +650,7 @@ export function renderLivingAreaExpansion(data, plan, packages, materialResult) 
       }
     } else for (const [type, items] of target.types) {
       const bodies = items.map(item => flattenPromptProse(item.body)).join('\n');
-      parts.push('- [同类参考 · ' + type + ']：' + bodies);
+      parts.push(type ? '- [同类参考 · ' + type + ']：' + bodies : bodies);
     }
     const lists = [...target.lists].map(([label, list]) => renderList(label, list.rows)).filter(Boolean);
     parts.push(...lists);

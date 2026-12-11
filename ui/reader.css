@@ -5,18 +5,6 @@
   box-sizing:border-box;
   max-width:100%;
 }
-body[data-layout="desktop"] .lj-reader-overlay.lj-reader-docked{
-  position:relative;
-  inset:auto;
-  width:100%!important;
-  max-width:100%;
-  height:100%;
-  border:0;
-  display:flex;
-  flex-direction:column;
-  min-height:0;
-  min-width:0;
-}
 body[data-layout="desktop"] #ljLocationsPage .lj-reader-overlay{
   width:clamp(420px,42%,540px);
   min-width:340px;

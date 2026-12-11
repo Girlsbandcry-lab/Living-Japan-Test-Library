@@ -20,6 +20,8 @@ import { refreshPlaceReadingBody } from './place-reading.js';
 import { materialOwnFragmentId, materialPackageId, normalizeMaterialLibrary, rememberEnvironmentRealm, retainPersonalMaterialCalendars } from './material-library.js';
 import {standingTextSlots} from './environment-standing-body.js';
 import {spatialSubjectRows, readSpatialDraft, stageSpatialSubject, writeMaterialBodies} from './spatial-material-subject.js';
+import {removeMaterialSlices, restoreSubject, setScopedSliceEnabled, stageSliceOrder} from './material-subject-edit.js';
+import {environmentSubjectControlId} from './material-subject-targets.js';
 import { computeUserExclusiveOverlayForPlace, normalizePlaceExclusiveEntry, normalizePlaceExclusiveOrderMap, normalizePlaceExclusiveOverlayMap, openPlaceExclusiveModal,
   orderPlaceExclusiveEntries, sameExclusiveEntryContent, stablePlaceExclusiveEntryId, PLACE_EXCLUSIVE_ORDER_KEY, PLACE_EXCLUSIVE_STORAGE_KEY } from './place-exclusive-entries.js';
 import { migrateLegacyTextFile } from './personal-material-ids.js';
@@ -169,12 +171,19 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         if (target) {
           (saved.placeSwitches ||= {})[target.id] = value[field][id];
           delete saved.packages?.[id];
+        } else if (field === 'packages' && isScopedSlice(id,lookup)) {
+          setScopedSliceEnabled(saved,id,value[field][id]);
         } else {
           (saved[field] ||= {})[id] = value[field][id];
         }
       }
     });
     refreshCaches();
+  }
+
+  function isScopedSlice(id,lookup) {
+    const row=engine.data.materialLibrary?.fragments?.[lookup.packages.get(id)?.materialFragmentId];
+    return row?.scopeNote && row.defaultEnabled===false;
   }
 
   async function saveField(key, value, normalize) {
@@ -210,6 +219,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         if(enabled===before.packages?.[packageId])continue;
         const target=placeBodyTarget(engine.data,packageId,null,readingData(engine.data));
         if(target){(draft[key].placeSwitches||={})[target.id]=enabled;delete draft[key].packages?.[packageId];}
+        else if(isScopedSlice(packageId,readingData(engine.data)))setScopedSliceEnabled(draft[key],packageId,enabled);
       }
     });
     refreshCaches();
@@ -1720,7 +1730,24 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       refreshCaches(Boolean(await prepareUserData?.(store.read())) || true);
       return clone(normalized);
     },
-    async saveEnvironmentEdit({layer,category,fragments = [],bodies = [],restoreFragment}) {
+    async reorderMaterialSlices(categoryId,orderedSliceIds) {
+      await store.update(draft=>{
+        refreshCaches();
+        stageSliceOrder(draft,engine.data,categoryId,orderedSliceIds);
+      });
+      await prepareUserData?.(store.read());
+      refreshCaches(true);
+    },
+    async restoreMaterialSubject(options) {
+      await store.update(draft=>{
+        refreshCaches();
+        restoreSubject(draft,engine.data,options);
+        initialEngine.withUserData(runtimeState(draft));
+      });
+      await prepareUserData?.(store.read());
+      refreshCaches(true);
+    },
+    async saveEnvironmentEdit({layer,category,fragments = [],bodies = [],restoreFragment,removedSliceIds=[],orderedSliceIds}) {
       await store.update(draft => {
         refreshCaches();
         const live=engine.data.materialLibrary, raw=draft.materialLibrary;
@@ -1729,8 +1756,9 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
           const current=live.categories[category.id], parent=category.parentId && live.categories[category.parentId];
           if ((current || category).layer!==layer || category.parentId && parent?.layer!==layer) throw Error('所属目录已经变更，请重新打开');
           const saved=raw.categories[category.id] || {};
-          raw.categories[category.id]={...saved,...category};
+          if (Object.keys(category).length>1) raw.categories[category.id]={...saved,...category};
           if (category.regionWakeModes) raw.categories[category.id].regionWakeModes={...saved.regionWakeModes,...category.regionWakeModes};
+          if (removedSliceIds.length) removeMaterialSlices(draft,engine.data,raw.categories[category.id] ||= {id:category.id},removedSliceIds);
         }
         if (restoreFragment) {
           const liveRow=live.fragments[restoreFragment];
@@ -1754,7 +1782,19 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
           else if(row.calendar) delete raw.fragments[row.id].clearCalendar;
           if(row.clearPending) delete raw.fragments[row.id].pendingCondition;
         }
+        if (orderedSliceIds?.length) stageSliceOrder(draft,engine.data,category.id,orderedSliceIds);
         const next=initialEngine.withUserData(runtimeState(draft));
+        const groups=draft.livingJapanSettings?.groups;
+        if (groups) for (const row of fragments) {
+          const source=live.fragments[row.id], updated=next.data.materialLibrary.fragments[row.id];
+          if (!source || !updated) continue;
+          const oldKey=environmentSubjectControlId(live.categories[source.categoryId],source);
+          const newKey=environmentSubjectControlId(next.data.materialLibrary.categories[updated.categoryId],updated);
+          if (oldKey!==newKey && Object.hasOwn(groups,oldKey)) {
+            groups[newKey]=groups[oldKey];
+            delete groups[oldKey];
+          }
+        }
         writeMaterialBodies(next,draft,new Map(bodies));
       });
       await prepareUserData?.(store.read());

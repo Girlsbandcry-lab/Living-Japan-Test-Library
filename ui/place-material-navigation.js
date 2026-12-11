@@ -65,11 +65,7 @@ export function createPlaceMaterialNavigation(ui) {
       const entity = ui.getEntityForPackage(packageId);
       if (!entity?.materialFragmentId || ui.state.placeEditor !== draft) return false;
       ui.state.placeMaterialReturn = { draft };
-      const library = ui.engine.data.materialLibrary, fragment = library?.fragments[item.materialFragmentId];
-      const category = library?.categories[fragment?.categoryId];
-      const destination = fragment?.ownBody ? materialCategoryNodeId(category.id, category.layer === 'TN' ? fragment.regionId : '') : packageId;
-      if (!(await ui.locateMaterialNode(destination, { keepPlaceDraft: true }))) { await rollback(); return false; }
-      const opened = await ui.reader.open(entity, packageId, true, { mode: 'edit', slotKey: variant.slotKey });
+      const opened = await ui.locateMaterialNode(packageId,{keepPlaceDraft:true,editing:true});
       if (!opened) { await rollback(); return false; }
       return true;
     } catch (error) {

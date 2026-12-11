@@ -10,7 +10,7 @@ import { castNarrative, LOCAL_CAST_NOTE, collectCastEvents } from './cast-offsta
 import { registeredAliasesOf } from './place-surface-names.js';
 import { splitHierarchySegments } from './cast-place-path.js';
 import { foldSmartKey } from './smart-name-folding.js';
-import { placeReferenceType } from './place-metadata.js';
+import { isLivingBeltReference, placeIntroduction, placeReferenceType } from './place-metadata.js';
 
 const keyOf = value => foldSmartKey(String(value || ''), {compactSpaces:true});
 const placeNames = entity => [cleanName(entity), ...registeredAliasesOf(entity)].filter(Boolean).map(keyOf);
@@ -168,6 +168,10 @@ async function characterCircles(characters, anchors, catalog, data, signal, know
           const path = await buildStandardAnchorPath(row,{catalog,data});
           if (!path) return null;
           known.set(keyOf(path),path);
+          if (isLivingBeltReference(row,data)) {
+            const intro = placeIntroduction(row,data).trim();
+            return {path: intro ? path + '：' + intro : path, type:''};
+          }
           return {path,type:placeReferenceType(row,data)};
         }));
         byPlace.set(entity.id, references.filter(Boolean));
@@ -179,7 +183,8 @@ async function characterCircles(characters, anchors, catalog, data, signal, know
       if (!byType.has(type)) byType.set(type,[]);
       byType.get(type).push(path);
     }
-    if (byType.size) lines.push(name + '：\n' + [...byType].map(([type,paths])=>'  '+type+'：'+paths.join('、')).join('\n'));
+    if (byType.size) lines.push(name + '：\n' + [...byType].map(([type,paths]) => type
+      ? '  '+type+'：'+paths.join('、') : paths.map(path=>'  - '+path).join('\n')).join('\n'));
   }
   return lines;
 }

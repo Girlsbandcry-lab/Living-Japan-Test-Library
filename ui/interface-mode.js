@@ -29,7 +29,7 @@ export function showInterfaceMode(ui) {
 
 export async function changeInterfaceMode(ui, mode, leaveSettings = async () => true) {
   if (!['simple', 'author'].includes(mode) || mode === interfaceMode(ui)) return true;
-  if (await ui.leaveRailLineEditor?.() === false || await ui.reader?.leave?.() === false || await ui.placeEditor?.requestLeave?.() === false || await leaveSettings() === false) return false;
+  if (await ui.materialEditor?.leave?.() === false || await ui.leaveRailLineEditor?.() === false || await ui.reader?.leave?.() === false || await ui.placeEditor?.requestLeave?.() === false || await leaveSettings() === false) return false;
   if (ui.bridge.interfacePreferences) await ui.bridge.interfacePreferences.setMode(mode);
   else await ui.bridge.store.update(data => { (data.extensionUi ||= {}).interfaceMode = mode; return data; });
   ui.reader?.suspend?.();

@@ -4,6 +4,9 @@ import { spatialBadgeId } from './spatial-category-badge.js';
 const emptyCategories = Object.freeze({});
 const indexes = new WeakMap();
 
+// LJ-R62-BELT: keep the classification for management, never group an area under a venue caption.
+export const isLivingBeltType = id => typeof id === 'string' && (id === 'ex.living-belt' || id.startsWith('ex.living-belt.'));
+
 // LJ-QUEUE-2.2: derive every spatial view from the same board's current category snapshot.
 export function spatialPlaceTypeIndex(categories = emptyCategories) {
   categories ||= emptyCategories;
@@ -24,13 +27,14 @@ export function spatialPlaceTypeIndex(categories = emptyCategories) {
     const name = node.name || node.label;
     if (!name) return null;
     const pathIds = [...(parent?.pathIds || []),id], pathNames = [...(parent?.pathNames || []),name];
-    const explicitTag = node.expansionTag?.trim() || parent?.authoredExpansionTag;
+    const isBelt = pathIds.some(isLivingBeltType);
+    const explicitTag = !isBelt && (node.expansionTag?.trim() || parent?.authoredExpansionTag);
     const defaultTag = pathIds.map(key=>source.get(key)?.defaultExpansionTag).findLast(Boolean);
     const prefix = node.prefix || node.categoryCode || parent?.prefix || node.layer;
     const standard = node.prefix && node.iconId && canonicalPlaceTypeNode(id);
     const row = {...node, id, name, label:name, parentId:parent?.id || null, level:pathIds.length,
       spatialKind:node.spatialKind === 'folder' || parents.has(id) ? 'folder' : 'leaf',
-      authoredExpansionTag:explicitTag || '', effectiveExpansionTag:explicitTag || defaultTag || name,
+      authoredExpansionTag:explicitTag || '', effectiveExpansionTag:isBelt ? '' : explicitTag || defaultTag || name,
       pathIds, pathNames, groupId:pathIds[0], groupLabel:pathNames[0],
       middleId:pathIds.length > 2 ? pathIds.at(-2) : null, middleLabel:pathIds.length > 2 ? pathNames.at(-2) : null,
       prefix, categoryCode:prefix, iconId:node.iconId || parent?.iconId || spatialBadgeId(id,name,node.badgeText,node.layer),

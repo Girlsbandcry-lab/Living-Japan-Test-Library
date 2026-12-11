@@ -231,7 +231,7 @@ body[data-layout] [data-map-path]{max-width:100%;white-space:normal;overflow-wra
 .lj-scroll{min-height:0;overflow:auto;overscroll-behavior:contain}.lj-detail{padding:9px 12px 11px;font-size:13.5px;line-height:1.7;overflow-wrap:anywhere}.lj-detail h3{font-size:16.5px;margin:0 0 3px}.lj-detail pre{white-space:pre-wrap;font:inherit}
 .lj-body-list{display:grid;gap:5px;margin:6px 0}.lj-body-list button{justify-content:space-between;text-align:left}
 .lj-reader-overlay{position:absolute;inset:48px 0 0;z-index:60;background:var(--panel,#f8f7f3);display:flex;flex-direction:column;min-height:0}
-body[data-layout="desktop"] .lj-reader-overlay:not(.lj-reader-docked){left:auto;width:clamp(460px,45%,560px);border-left:1px solid var(--line,#d8ddd9)}
+body[data-layout="desktop"] .lj-reader-overlay{left:auto;width:clamp(460px,45%,560px);border-left:1px solid var(--line,#d8ddd9)}
 body[data-layout="desktop"] #ljMapPage .lj-reader-overlay{width:var(--side)}
 .lj-reader-head{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);min-height:44px}.lj-reader-head strong{flex:1;min-width:0;font-size:17px;line-height:1.4}
 .lj-reader-tabs{display:flex;align-items:center;gap:5px;padding:5px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -927,7 +927,7 @@ body:is([data-layout="mobile"],[data-window-layout="mobile"]) .lj-cast-scope-pic
 body:is([data-layout="mobile"],[data-window-layout="mobile"]) .lj-context-return-bar.is-cast-scope-pick .lj-context-return-back{flex:1 1 auto;max-width:100%}
 body:is([data-has-context-return="true"],[data-has-cast-scope-pick="true"]) :is(.lj-place-material-return,.lj-reader-place-return){display:none!important}
 
-body[data-layout="desktop"] :is(.v7 .map7,.v7 .loc10-body,.lj-place-editor:not(:where(#loc10DetailBody > *)),.lj-reader-overlay:not(.lj-reader-docked)){top:var(--lj-body-top)!important}
+body[data-layout="desktop"] :is(.v7 .map7,.v7 .loc10-body,.lj-place-editor:not(:where(#loc10DetailBody > *)),.lj-reader-overlay){top:var(--lj-body-top)!important}
 body[data-layout="desktop"] :is(.v7 .density7,.v7 .travel7,.v7 .work7 .depart7,.v7 .side7,.v7 .side-off #ljMapRouteTools,.lj-route-idle-strip){top:var(--lj-body-top)!important}
 body:is([data-layout="portrait"],[data-layout="mobile"]) :is(.body,.lj-reader-overlay,.ljv-leave,.lj-place-editor){top:var(--lj-body-top)!important}
 

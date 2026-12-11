@@ -1228,7 +1228,7 @@ export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,t
     const parsedSegments = parts.slice(0, -1).map(s => ({ raw: s, ...parseFolderDirective(s,directory.aliases) }));
     const index = parsedSegments.findIndex(s => Boolean(s.layer));
     const layer = index < 0 ? defaultLayer : parsedSegments[index].layer;
-    if(!['TN','EV','EX','IN'].includes(layer))throw Error('请选择包含“天气与四季”等通道的文件夹，或为本次收稿选择通道：'+path);
+    if(!['TN','EV','EX','IN'].includes(layer))throw Error('请选择包含“天气与环境”等通道的文件夹，或为本次收稿选择通道：'+path);
     const tailSegments = parsedSegments.slice(index < 0 ? 0 : index);
     const regional=layer==='TN' || layer==='EV';
     const pathRegion=regional && parsedSegments.findLast(s=>s.regionId)?.regionId;

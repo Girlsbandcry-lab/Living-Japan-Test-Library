@@ -2,6 +2,7 @@ import {esc} from './dom.js';
 import {inspect} from '../src/file-format.js';
 import {registeredWorldCalendars, resolveWorldCalendar, realmOverrideSchema, validateCalendarDefinition} from '../src/world-calendar.js';
 import {MATERIAL_ANY_REGION_ID, regionPath} from '../src/material-library.js';
+import {readThemePreference} from '../src/ui-preferences.js';
 
 const modes = [['inherit','沿用原历法'],['gregorian','公历'],['seasonal','季节，无年份'],['custom','自定义月份']];
 const daylight = [['','沿用原设置'],['normal','正常四季'],['reversed_season','反季日照'],['sunless','永夜／无日照'],['endless_day','永昼']];
@@ -22,7 +23,7 @@ function namedRow(doc, type, item = {}) {
   row.innerHTML=(month?'<span data-month-number></span>':'')+
     '<label>'+label+'名<input name="'+type+'Name" value="'+esc(item.name || '')+'"></label>'+
     (month?'<label>天数<input name="monthDays" type="number" min="1" step="1" value="'+esc(String(item.days ?? 30))+'"></label>':'')+
-    '<button type="button" class="lj-button" data-remove aria-label="删除'+label+'">删除</button>'+
+    '<button type="button" data-remove aria-label="删除'+label+'">删除</button>'+
     '<details><summary>'+(month?'季节与别名':type==='period'?'对应时刻与别名':'别名')+'</summary><div class="lj-realm-grid">'+
     (month?'<label>季节<input name="monthSeason" value="'+esc(item.season || '')+'"></label>':'')+
     (type==='period'?'<label>开始时刻（选填）<input type="time" name="periodStart" value="'+esc(item.startTime || '')+'"></label><label>结束时刻<input type="time" name="periodEnd" value="'+esc(item.endTime || '')+'"></label>':'')+
@@ -68,7 +69,8 @@ export function updatePersonalRealm(raw,regionId,rule) {
 
 export async function openRealmCalendarEditor(ui, regionId) {
   return openRealmCalendarDialog({
-    doc:ui.doc || document, data:()=>ui.engine.data, raw:()=>ui.bridge.store.read().materialLibrary || {},
+    doc:ui.doc || document, theme:readThemePreference(ui.bridge.store.read()),
+    data:()=>ui.engine.data, raw:()=>ui.bridge.store.read().materialLibrary || {},
     async commit(changes) {
       let next=ui.bridge.store.read().materialLibrary || {};
       for (const [region,rule] of changes) next=updatePersonalRealm(next,region,rule);
@@ -78,7 +80,7 @@ export async function openRealmCalendarEditor(ui, regionId) {
   },regionId);
 }
 
-export async function openRealmCalendarDialog({doc,data:getData,raw,commit,project=false},regionId) {
+export async function openRealmCalendarDialog({doc,data:getData,raw,commit,project=false,theme='auto'},regionId) {
   if (doc.querySelector('dialog[data-realm-editor]')) return false;
   if (!doc.getElementById('lj-realm-calendar-style')) {
     const style=doc.createElement('link');
@@ -90,11 +92,17 @@ export async function openRealmCalendarDialog({doc,data:getData,raw,commit,proje
   const regions=Object.values(library.regions).filter(r=>r.id!==MATERIAL_ANY_REGION_ID)
     .map(r=>[r.id,regionPath(library,r.id).map(n=>n.name).join(' › ')]);
   const dialog=doc.createElement('dialog');dialog.dataset.realmEditor='';
+  // LJ-R62-REALM-PAPER: a host-mounted dialog cannot inherit the panel iframe's theme.
+  const activeTheme=theme!=='auto' ? theme : doc.querySelector('.wb-host-shell:not([hidden]),#living-japan-viewport')?.dataset.theme ||
+    doc.documentElement.dataset.ljHostTheme || doc.body.dataset.theme || doc.documentElement.dataset.theme ||
+    (doc.defaultView?.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'night' : 'day');
+  dialog.dataset.theme=['night','dark'].includes(activeTheme) ? 'night' : 'day';
   dialog.setAttribute('aria-labelledby','lj-realm-heading');
-  dialog.innerHTML='<form novalidate><header><h2 id="lj-realm-heading">地区与历法</h2></header>'+
+  dialog.innerHTML='<form novalidate><header><h2 id="lj-realm-heading">地区与历法</h2>'+
+    '<button type="button" data-realm-close aria-label="关闭地区与历法" title="关闭（Esc）">×</button></header>'+
     '<div class="lj-realm-scroll">'+select('scope','配置范围',[['','板块默认'],...regions],library.regions[regionId]?regionId:'')+
-    '<div data-rule></div></div><footer><span role="alert"></span><button type="button" class="lj-button" data-realm-restore>恢复原设定</button>'+
-    '<button type="button" class="lj-button" data-realm-cancel>取消</button><button type="submit" class="lj-button is-accent" data-realm-save>保存</button></footer></form>';
+    '<div data-rule></div></div><footer><span role="alert"></span><button type="button" data-realm-restore>恢复原设定</button>'+
+    '<button type="button" data-realm-cancel>取消</button><button type="submit" data-realm-save>保存</button></footer></form>';
   const form=dialog.querySelector('form'), area=form.querySelector('[data-rule]'), scope=form.elements.scope;
   const alert=form.querySelector('[role=alert]'),restore=form.querySelector('[data-realm-restore]');
   let original={},currentMode,previousChoice,viewedScope=scope.value,dirty=false,specEdited=false,saving=false;
@@ -132,13 +140,13 @@ export async function openRealmCalendarDialog({doc,data:getData,raw,commit,proje
     area.innerHTML='<div class="lj-realm-grid">'+select('calendarMode','历法',[[modes[0][0],project && !id?'随作品底图默认':'沿用原历法（当前'+today+'）'],...modes.slice(1),...(project && !id?[]:bindings)],currentMode)+
       select('daylightProfile','日照',daylight,original.daylightProfile)+'</div>'+
       '<div data-custom>'+
-        '<div data-month-box><div class="lj-realm-heading"><h3>月份顺序</h3><button type="button" class="lj-button" data-add-month>＋月份</button></div><div data-months></div></div>'+
+        '<div data-month-box><div class="lj-realm-heading"><h3>月份顺序</h3><button type="button" data-add-month>＋月份</button></div><div data-months></div></div>'+
         '<div class="lj-realm-grid">'+select('clockMode','计时方式',clocks,spec.clockMode || '24h')+
           select('weekMode','周制',weeks,spec.weekMode || 'seven_day')+'</div>'+
         '<label data-week-names>循环日名（按顺序用顿号分隔）<input name="weekNames" value="'+esc((spec.weekNames || []).join('、'))+'"></label>'+
-        '<div class="lj-realm-heading"><h3>作品时段</h3><button type="button" class="lj-button" data-add-period>＋时段</button></div><div data-periods></div>'+
+        '<div class="lj-realm-heading"><h3>作品时段</h3><button type="button" data-add-period>＋时段</button></div><div data-periods></div>'+
         '<details><summary>特殊辨时方式</summary><label>怎样辨认时段<textarea name="timekeepingNote" rows="2" placeholder="例如，花瓣变蓝时进入休息期">'+esc(spec.timekeepingNote || '')+'</textarea></label></details>'+
-        '<div class="lj-realm-heading"><h3>自定义天象</h3><button type="button" class="lj-button" data-add-weather>＋天象</button></div><div data-weathers></div>'+
+        '<div class="lj-realm-heading"><h3>自定义天象</h3><button type="button" data-add-weather>＋天象</button></div><div data-weathers></div>'+
       '</div><details class="lj-realm-extra" '+(original.realmId || original.timeStasis!=null || original.isolateParentUniversal!=null ? 'open':'')+'><summary>界域与继承</summary>'+
       '<label>界域标识<input name="realmId" placeholder="选填" value="'+esc(original.realmId || originalCal?.realmId || '')+'"></label>'+
       '<div class="lj-realm-grid">'+(id?select('isolateParentUniversal','屏蔽母界通用气候与活动',switches,original.isolateParentUniversal):'')+
@@ -233,8 +241,11 @@ export async function openRealmCalendarDialog({doc,data:getData,raw,commit,proje
     }
     form.onsubmit=event=>{event.preventDefault();void save(false);};
     restore.onclick=()=>void save(true);
-    form.querySelector('[data-realm-cancel]').onclick=()=>{if(!saving) close(false);};
-    dialog.oncancel=event=>{event.preventDefault();if(!saving) close(false);};
+    const cancel=event=>{event.preventDefault();event.stopPropagation();if(!saving) close(false);};
+    form.querySelector('[data-realm-close]').onclick=cancel;
+    form.querySelector('[data-realm-cancel]').onclick=cancel;
+    dialog.oncancel=cancel;
+    dialog.onkeydown=event=>{if(event.key==='Escape' && !event.isComposing) cancel(event);};
     doc.body.append(dialog);dialog.showModal();scope.focus();
   });
 }

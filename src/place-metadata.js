@@ -5,6 +5,7 @@ import { presentMetroPurpose } from './metro-purpose-presentation.js';
 import { applyMetroName } from './metro-names.js';
 import { chainPlaceTriggers, withoutChainBrands } from './chain-place-names.js';
 import { pointSpatialType, pointTypeIndex } from './metro-point-categories.js';
+import { isLivingBeltType } from './spatial-place-types.js';
 import { MAP_POINT_CATEGORIES } from './map-point-categories.js';
 import { applyPlaceEdit, placeEditRecord } from './place-edits.js';
 import { completePlaceNames, registeredAliasesOf, surfaceNameOf, usesSurfaceNames } from './place-surface-names.js';
@@ -84,9 +85,21 @@ export function placeReferenceCategory(row, data) {
   return pointSpatialType(row,index) || storedTypeLabels(row).map(label => index.byName.get(label)).find(Boolean);
 }
 
+function carriesBeltType(row) {
+  return isLivingBeltType(row.typeId) || isLivingBeltType(row.materialTypeId) || isLivingBeltType(row.classificationId) ||
+    isLivingBeltType(row.peer?.materialTypeId) || (row.typePathIds || row.peer?.typePathIds || []).some(isLivingBeltType);
+}
+
+export function isLivingBeltReference(row, data) {
+  const role = row.livingAreaRole || row.peer?.livingAreaRole;
+  return role === 'large' || role === 'small' || row.kind === 'life_area' || carriesBeltType(row) ||
+    placeReferenceCategory(row,data)?.groupId === 'ex.living-belt';
+}
+
 export function placeReferenceType(row, data) {
   const category = placeReferenceCategory(row,data);
   if (category) return category.effectiveExpansionTag;
+  if (carriesBeltType(row)) return '';
   const index = pointTypeIndex(data);
   return storedTypeLabels(row).find(label => !index.byName.has(label)) || referenceTypeLabels.get(row.categoryCode) ||
     (row.livingAreaRole === 'small' ? '周边街圈' : row.livingAreaRole === 'large' ? '大片区' : '地点');
@@ -95,7 +108,8 @@ export function placeReferenceType(row, data) {
 export function formatPlaceReference(row, introduction, data) {
   const name = row.name || row.label;
   const summary = String(introduction || '').trim();
-  return summary ? name + '：' + summary : name + '（' + placeReferenceType(row,data) + '）';
+  if (summary) return name + '：' + summary;
+  return isLivingBeltReference(row,data) ? name : name + '（' + placeReferenceType(row,data) + '）';
 }
 
 function presentCatalogEntityMetadata(entity, data) {

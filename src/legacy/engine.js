@@ -1,6 +1,6 @@
 import {escapeRegExp, normalizeTagList, castTags, extractCurrentUserSelection, stripExcludedTags, readCurrentUserInput} from '../current-user-input.js';
 import { readStoryFloor as normalizeMessage } from '../chat-story-floor.js';
-import { materialSubjectTargets } from '../material-subject-targets.js';
+import { materialKeywordTargets, materialSubjectTargets } from '../material-subject-targets.js';
 import { normalizeTaskSystemPrompts } from '../task-system-prompts.js';
 import { normalizedPreSendMode } from '../work-calendar.js';
 import { cadenceFloorsOf, sliceModeOf } from '../cast-story-period.js';
@@ -79,29 +79,29 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   var PANEL_UI_SCHEMA_VERSION = 4;
   var ALLOWED_TYPES = ['normal', 'continue', 'regenerate', 'swipe'];
   var GROUP_LABELS = {
-    TN_LIGHT: '时间与自然／天光',
-    TN_FEEL: '时间与自然／体感',
-    TN_WEATHER: '时间与自然／天气',
-    TN_PLANT: '时间与自然／植物',
-    TN_BIO: '时间与自然／季节生物',
-    TN_SURFACE: '时间与自然／城市表面',
-    TN_APPEARANCE: '时间与自然／季节外观',
-    TN_SEASONAL: '时间与自然／季节背景',
-    EX_TOKYO: '外部地域／东京都',
-    EX_KAWASAKI: '外部地域／川崎',
-    EX_KAWASAKI_RIVER: '外部地域／川崎多摩川',
-    EX_YOKOHAMA: '外部地域／横滨',
-    EX_CHIBA: '外部地域／千叶',
-    IN_NAMED: '内部场所／具名场馆',
-    IN_GENERIC: '内部场所／通用类型',
-    EV_SUMMER: '明确场景／夏季',
-    EV_PERFORMANCE: '明确场景／演出'
+    TN_LIGHT: '天气与环境／天光',
+    TN_FEEL: '天气与环境／体感',
+    TN_WEATHER: '天气与环境／天气',
+    TN_PLANT: '天气与环境／植物',
+    TN_BIO: '天气与环境／季节生物',
+    TN_SURFACE: '天气与环境／城市表面',
+    TN_APPEARANCE: '天气与环境／季节外观',
+    TN_SEASONAL: '天气与环境／季节背景',
+    EX_TOKYO: '街区与户外／东京都',
+    EX_KAWASAKI: '街区与户外／川崎',
+    EX_KAWASAKI_RIVER: '街区与户外／川崎多摩川',
+    EX_YOKOHAMA: '街区与户外／横滨',
+    EX_CHIBA: '街区与户外／千叶',
+    IN_NAMED: '场馆与店铺／具名场馆',
+    IN_GENERIC: '场馆与店铺／通用类型',
+    EV_SUMMER: '节庆与活动／夏季',
+    EV_PERFORMANCE: '节庆与活动／演出'
   };
   var LAYER_LABELS = {
-    TN: '时间与自然',
-    EX: '外部地域',
-    IN: '内部场所',
-    EV: '明确场景事件'
+    TN: '天气与环境',
+    EX: '街区与户外',
+    IN: '场馆与店铺',
+    EV: '节庆与活动'
   };
 
 
@@ -3252,7 +3252,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
   function prepareMaterialKeywordGroups() {
     if (!materialKeywordGroups) {
       materialKeywordGroups = new Map();
-      for (const category of [...Object.values(DATA.materialLibrary?.categories || {}), ...materialSubjectTargets(DATA.materialLibrary).values()]) {
+      for (const category of materialKeywordTargets(DATA.materialLibrary)) {
         if (!category.activationKeywords?.length) continue;
         const records = new Map();
         for (const term of category.activationKeywords) {
@@ -4570,7 +4570,14 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var materialKeywordMatches = collectMaterialKeywordMatches(rawMessages, settings, requestType);
     materialKeywordMatches.push(...collectGenericVenueFallbackMatches(readVenueIntents(), settings, livingExpansion, diagnostics.placeMatch, materialKeywordMatches, recognized, recognizedDetails, restoredTimeState));
     const effectiveEventState = eventTimeState || restoredTimeState;
+    let spatialEntries;
     var materialResult = selectMaterialFragments({ data: DATA, settings: settings, activeRealm, semanticEventIds, semanticEnvironmentIds, semanticRegionId,
+      spatialMessages(pid) {
+        spatialEntries ||= collectNormalizedChannelEntries(rawMessages,'EX',settings.historyDepth,requestType,settings);
+        if (!pid) return spatialEntries.slice(0,1);
+        const anchor = resolvePlaceAnchorMessageIndex(pid,{placeMatch:diagnostics.placeMatch,matchDetails});
+        return slicePlaceStayChannelEntries(pid,spatialEntries,anchor,diagnostics.placeMatch?.stayDirectLocations,placeEntityForText(pid));
+      },
       eventStoryState: eventTimeState, explicitText:explicitMaterialInput?.text, explicitPlaceIds:explicitMaterialInput?.placeIds,
       eventVenueIds: (effectiveEventState?.date || effectiveEventState?.weekday) ? matchCurrentEventVenues(rawMessages, settings, requestType, diagnostics.placeMatch, livingExpansion?.materialContexts) : undefined,
       keywordMatches: materialKeywordMatches.map(function (match) { var { entry, ...evidence } = match; return evidence; }),
@@ -4703,7 +4710,7 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
         if (override.custom) diagnostics.customTextOverrides.push({ id: item.id, displayName: item.displayName, slotKey: override.slotKey, calendarSegmentId: override.calendarSegmentId, baseChanged: override.baseChanged });
         var keywordSelected = materialResult.diagnostics.selected.some(function (row) { return row.packageId === item.id && row.keyword; });
         var subjectId = DATA.materialLibrary.fragments[item.materialFragmentId]?.subjectId;
-        var keyword = keywordSelected ? materialKeywordMatches.find(function (match) { return match.categoryId === item.categoryId || match.categoryId === subjectId; }) : null;
+        var keyword = keywordSelected ? materialKeywordMatches.find(function (match) { return match.categoryId === item.categoryId || match.categoryId === subjectId || match.categoryId === item.uiGroupId; }) : null;
         return Object.assign(matchSummary({ ...keyword, item: item, reason: 'material_fragment', customText: override.custom, textSlotKey: override.slotKey, textCalendarSegmentId: override.calendarSegmentId, textBaseChanged: override.baseChanged }), { layer: item.layer });
       }));
     if (calendarPlan) {

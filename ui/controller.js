@@ -157,7 +157,7 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
     // A top-nav return from a borrowed material page uses the same draft-preserving path as its back bar.
     if(fromTopNav && page==='region' && ui.state.page==='package' && ui.canReturnToPlace?.()) return ui.returnToPlace();
     if(ui.leaveRailLineEditor&&!(await ui.leaveRailLineEditor()))return false;
-    if(!(await ui.reader.leave()))return false;
+    if(await ui.materialEditor?.leave?.()===false || !(await ui.reader.leave()))return false;
     if(page!==ui.state.page&&!keepPlaceDraft&&ui.state.placeEditor&&!(await ui.placeEditor.requestLeave()))return false;
     if(ui.state.page==='settings'&&page!=='settings'&&modules.settings.requestLeave&&!(await modules.settings.requestLeave()))return false;
     if(page!=='map' && modules.map?.isLivingAreaDrawing?.()) await modules.map.cancelLivingAreaDraw({returnToSource:false});
@@ -224,11 +224,10 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
   },
   async locateMaterial(entity,packageId,editing=false){
     const sourcePage=ui.state.page;
-    const origin=ui.reader.returnContext(), view=origin?.view || ui.reader.viewState();
-    if(editing)view.mode='edit';
+    const origin=ui.reader.returnContext();
     let opened=false;
     try {
-      if(!(await modules.package.locate(packageId)))return false;
+      if(!(await modules.package.locate(packageId,{editing})))return false;
       if(sourcePage&&sourcePage!=='package'){
         ui.pushContextReturn?.({
           sourcePage,
@@ -238,7 +237,7 @@ const ui={bridge,layout,state:bridge.state,esc,ask,notify:status,
           onReturn:async()=>sourcePage==='diagnostic'?ui.returnToDiagnosticPreview():ui.showPage(sourcePage),
         });
       }
-      opened=await ui.reader.open(entity,packageId,editing,view);return opened;
+      opened=true;return true;
     } finally { if(!opened&&origin&&!ui.reader.isOpen())await ui.restorePlaceReader(origin); }
   },
   async locateMaterialNode(id,options){
@@ -771,7 +770,7 @@ globalThis.LivingJapanView={
   async leave(ask){
     if(!(await requestLeavePlaceExclusiveModal(document, ui.ask)))return false;
     if(ui.leaveRailLineEditor&&!(await ui.leaveRailLineEditor(ask)))return false;
-    if(!(await ui.reader.close(ask))||!(await ui.placeEditor.requestLeave({ask})))return false;
+    if(await ui.materialEditor?.leave?.()===false||!(await ui.reader.close(ask))||!(await ui.placeEditor.requestLeave({ask})))return false;
     if(modules.settings.requestLeave && !(await modules.settings.requestLeave(ask))) return false;
     if(modules.map?.isLivingAreaDrawing?.()) await modules.map.cancelLivingAreaDraw({returnToSource:false});
     return true;
@@ -781,7 +780,7 @@ globalThis.LivingJapanView={
     const active=document.activeElement;
     const focus=active?.matches(layoutButton)?'header':active?.matches('[data-settings-common="layout"]')?'settings':null;
     if(ui.leaveRailLineEditor&&!(await ui.leaveRailLineEditor()))return false;
-    if(!(await ui.reader.close()))return false;
+    if(await ui.materialEditor?.leave?.()===false||!(await ui.reader.close()))return false;
     if(modules.settings.requestLeave&&!(await modules.settings.requestLeave()))return false;
     const settingsTab=ui.state.page==='settings'?document.querySelector('[data-lj-settings-tab][aria-pressed="true"]')?.dataset.ljSettingsTab:null;
     if(modules.map?.isLivingAreaDrawing?.()) await modules.map.cancelLivingAreaDraw({returnToSource:false});

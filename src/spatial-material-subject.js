@@ -2,10 +2,13 @@ import {materialCalendarFor, materialOwnFragmentId, materialPackageId, MATERIAL_
 import {validateConditions} from './material-conditions.js';
 import {BUILTIN_MATERIAL_CATEGORIES} from './material-catalog.js';
 import {checkedBadgeText} from './spatial-category-badge.js';
+import {spatialPlaceTypeIndex} from './spatial-place-types.js';
+import {removeMaterialSlices, setScopedSliceEnabled, stageSliceOrder} from './material-subject-edit.js';
 
 const japanCategories = new Set(BUILTIN_MATERIAL_CATEGORIES.map(row=>row.id));
 const isSpatial = row => row?.layer === 'IN' || row?.layer === 'EX';
 const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+const keywords = values => [...new Set((values || []).map(word=>word.trim()).filter(Boolean))];
 
 function shortTitle(title,name) {
   const text = String(title || '').trim();
@@ -31,8 +34,11 @@ export function readSpatialDraft(engine,id,overrides,settings) {
   return {id,layer:category.layer,name:category.name,parentId:category.parentId || null,
     nodeRole:category.nodeRole === 'material_tag' ? 'material_tag' : 'place_type',
     kind:category.spatialKind==='folder' || hasChildren ? 'folder' : 'leaf',
+    effectiveExpansionTag:spatialPlaceTypeIndex(library.categories).byId.get(id)?.effectiveExpansionTag || '',
+    activationKeywords:[...(category.activationKeywords || [])],headingMode:category.headingMode || 'category',displayTitle:category.displayTitle || '',
     badgeText:category.badgeText || '', expansionTag:category.expansionTag || '', body:own ? readBody(own) : '',
     slices:rows.filter(row=>!row.ownBody).map(row=>({id:row.id,title:shortTitle(row.title,category.name),
+      activationKeywords:[...(row.activationKeywords || [])],...(row.calendar && {calendar:structuredClone(row.calendar)}),
       ...(row.scopeNote && {scopeNote:row.scopeNote,enabled:settings?.packages?.[materialPackageId(row.id)] ?? row.defaultEnabled !== false}),
       body:readBody(row),conditions:structuredClone(row.conditions || {})}))};
 }
@@ -51,9 +57,12 @@ export function stageSpatialSubject(state,data,input,original) {
   const category = {...library.categories[id]};
   if (!existing) Object.assign(category,{id,layer,nodeRole,name,parentId});
   const changes = {name,parentId,kind:input.kind || 'leaf',expansionTag:String(input.expansionTag || '').trim()};
+  if (input.activationKeywords!==undefined) changes.activationKeywords=keywords(input.activationKeywords);
+  if (input.headingMode!==undefined) changes.headingMode=input.headingMode;
+  if (input.displayTitle!==undefined) changes.displayTitle=input.displayTitle.trim();
   if (!parentId && nodeRole === 'place_type' && !japanCategories.has(id) && input.badgeText !== undefined) changes.badgeText = checkedBadgeText(input.badgeText);
   for (const [key,value] of Object.entries(changes)) {
-    if (original?.[key] !== value) category[key==='kind' ? 'spatialKind' : key] = value;
+    if (!equal(original?.[key],value)) category[key==='kind' ? 'spatialKind' : key] = value;
   }
   const removed = new Set((original?.slices || []).map(slice=>slice.id));
   const bodies = new Map(), sliceIds = new Set();
@@ -64,7 +73,7 @@ export function stageSpatialSubject(state,data,input,original) {
     if (sliceIds.has(sliceId) || source && (source.categoryId!==id || source.ownBody) || before && !source) throw Error('条件切片已变更，请重新打开');
     if (source?.scopeNote && typeof slice.enabled === 'boolean' && slice.enabled !== before?.enabled) {
       const settings = state.livingJapanSettings ||= {};
-      (settings.packages ||= {})[materialPackageId(sliceId)] = slice.enabled;
+      setScopedSliceEnabled(settings,materialPackageId(sliceId),slice.enabled);
     }
     sliceIds.add(sliceId);
     removed.delete(sliceId);
@@ -72,24 +81,26 @@ export function stageSpatialSubject(state,data,input,original) {
     if (!title) throw Error('请填写条件切片名称');
     const conditions = slice.conditions || {};
     validateConditions(conditions,materialCalendarFor(data,source,existing || parent));
-    if (!before || before.title!==title || !equal(before.conditions,conditions)) {
+    const words=keywords(slice.activationKeywords ?? before?.activationKeywords);
+    const calendar=slice.clearCalendar ? undefined : slice.calendar ?? before?.calendar;
+    if (!before || before.title!==title || !equal(before.conditions,conditions) || !equal(before.activationKeywords,words) || !equal(before.calendar,calendar)) {
       const row = {...library.fragments[sliceId], id:sliceId, categoryId:id,regionId:source?.regionId || MATERIAL_ANY_REGION_ID};
       if (!before || before.title!==title) row.title = title;
       if (!before || !equal(before.conditions,conditions)) row.conditions = structuredClone(conditions);
+      if (!equal(before?.activationKeywords || [],words)) row.activationKeywords=words;
+      if (!equal(before?.calendar,calendar)) {
+        if (calendar) {row.calendar=structuredClone(calendar);delete row.clearCalendar;}
+        else {delete row.calendar;row.clearCalendar=true;}
+      }
       library.fragments[sliceId] = row;
     }
     if ((before?.body || '') !== (slice.body || '')) bodies.set(sliceId,slice.body || '');
   }
-  const hidden = new Set(category.hiddenSliceIds || []);
-  for (const sliceId of removed) {
-    const source = live.fragments[sliceId];
-    if (source?.sharedBodyRef || data.boardMaterials?.fragments?.[sliceId]) hidden.add(sliceId);
-    delete library.fragments[sliceId];
-    const slot = 'P/' + materialPackageId(sliceId);
-    delete state.livingJapanTextOverrides.records[slot];
-    delete state.livingJapanTextOverrides.orphans[slot];
+  if (removed.size) {
+    category.id=id;
+    removeMaterialSlices(state,data,category,removed);
   }
-  if (hidden.size) category.hiddenSliceIds = [...hidden];
+  stageSliceOrder(state,data,id,[...sliceIds]);
   if ((original?.body || '') !== (input.body || '')) {
     if (existing?.canOwnBody === false) category.canOwnBody=true;
     bodies.set(materialOwnFragmentId(id),input.body || '');

@@ -6,7 +6,6 @@ import { readingData, readingPackageIds, spatialReadingSubject, environmentReadi
 import {playerAdultVisibility} from '../src/player-adult-visibility.js';
 import {createAdultMaterialAccess} from '../src/material-adult-access.js';
 import { isPlaceBodyPackage } from '../src/material-library.js';
-import { materialBindingTarget } from '../src/material-subject-targets.js';
 import { packageDisplayName, placeIdentityInfo, placeIntroduction } from '../src/place-metadata.js';
 import { fragmentConditionText } from './material-editor.js';
 import { canonicalPlaceContext, placeStorageId } from '../src/place-identities.js';
@@ -17,10 +16,8 @@ import {placeReaderSections} from './place-reader-sections.js';
 import {toggleExclusiveProse} from '../src/place-exclusive-entries.js';
 import { interfaceMode } from './interface-mode.js';
 
-const MAX_BOUND_DISPLAY = 50;
 
-// LJ-READER-BATCH13: floating reader kept for Map & Diagnostics (infoOpen collapsed by default) + docked reader for Materials;
-// reverse bound-place lookup capped safely at 50 rows with clear cross-page jump cues (↗) vs drill-down (▾).
+// Floating reader for the map and diagnostics.
 export function createReader(ui) {
   let active = null, overlay = null, mode = 'read', compareReturn = 'read', base = '', buffer = '', busy = false, model, modelData;
   let openRequest = 0, parentHistory = [];
@@ -92,19 +89,6 @@ export function createReader(ui) {
       });
     }
     return rows.sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.name.localeCompare(b.name, 'zh-CN'));
-  }
-
-  async function hydrateBoundPlaces(owner, shownRows) {
-    const rows = shownRows.filter(r => r.needsResolve), resolved=resolvedFor(engine().data);
-    if (!rows.length || !ui.bridge.catalog.resolve) return;
-    let updated = false;
-    await Promise.all(rows.map(async row => {
-      try {
-        const entity = await ui.bridge.catalog.resolve(row.id, row.regionCode ? { regionCode: row.regionCode } : {});
-        if (entity) { resolved.set(row.id, entity); updated = true; }
-      } catch { /* ignore */ }
-    }));
-    if (updated && active === owner && overlay?.isConnected) render();
   }
 
   function isDirty() { return Boolean(active?.variant && buffer !== base); }
@@ -207,7 +191,7 @@ export function createReader(ui) {
     return false;
   }
 
-  function suspend() { ++openRequest; rememberPosition(); parentHistory = []; overlay?.parentElement?.classList.remove('has-text'); overlay?.remove(); overlay = null; active = null; }
+  function suspend() { ++openRequest; rememberPosition(); parentHistory = []; overlay?.remove(); overlay = null; active = null; }
   async function close(ask = ui.ask) {
     const request = ++openRequest;
     if (!(await leave(ask)) || request !== openRequest) return false;
@@ -266,6 +250,7 @@ export function createReader(ui) {
       if (!visibility.acceptsPlace(entity) || !readablePackage(packageId,visibility)) return false;
     }
     entity = environmentReadingSubject(engine().data, spatialReadingSubject(engine().data, entity, simple));
+    if (entity.materialFragmentId) editing = false;
     if (entity.spatialCategoryId && !entity.packageIds.includes(packageId)) packageId = entity.packageIds[0];
     const request = ++openRequest;
     if (active?.entity.id === entity.id && (!packageId || packageId === active.variant?.packageId) && !view) {
@@ -285,7 +270,7 @@ export function createReader(ui) {
     if (request !== openRequest) return false;
     const variants = variantsFor(entity), filtered = packageId ? variants.filter(v => v.packageId === packageId) : variants;
     // Note: infoOpen defaults to false (collapsed) on Map & Diagnostics unless explicitly requested in view!
-    active = { entity, variants, pathIds: view?.pathIds || [], infoOpen: Boolean(view?.infoOpen), boundOpen: Boolean(view?.boundOpen), introOpen: false };
+    active = { entity, variants, pathIds: view?.pathIds || [], infoOpen: Boolean(view?.infoOpen), introOpen: false };
     if (view?.pointSwitch) {
       const primary = primaryPlacePackage(engine().data,entity.id,lookup());
       bindVariant(variants.find(v => v.packageId === primary?.id) || null);
@@ -301,7 +286,7 @@ export function createReader(ui) {
   function returnContext() {
     if (!active) return null;
     return ui.readerReturnContext(active.entity, active.variant?.packageId,
-      { slotKey: active.variant?.slotKey, mode, compareReturn, infoOpen: active.infoOpen, boundOpen: active.boundOpen, pathIds: active.pathIds });
+      { slotKey: active.variant?.slotKey, mode, compareReturn, infoOpen: active.infoOpen, pathIds: active.pathIds });
   }
 
   async function openPlaceTab(tab) {
@@ -327,11 +312,7 @@ export function createReader(ui) {
     if (interfaceMode(ui) === 'simple') return false;
     const data = engine().data;
     const fragment = data.materialLibrary?.fragments[packageById(active.variant?.packageId)?.materialFragmentId];
-    if (fragment && ['IN','EX'].includes(data.materialLibrary.categories[fragment.categoryId]?.layer)) {
-      mode = 'read';
-      render();
-      return ui.materialEditor.editSpatialCategory(fragment.categoryId,{focusSlice:fragment.ownBody ? null : fragment.id});
-    }
+    if (fragment) return ui.locateMaterial(active.entity,active.variant.packageId,true);
     active.writeTarget = { type: 'personal' };
     if (!active.variant) {
       const entity = active.entity;
@@ -420,14 +401,12 @@ export function createReader(ui) {
       link.id = 'ljReaderStyle'; link.rel = 'stylesheet'; link.href = new URL('./reader.css', import.meta.url).href;
       document.head.append(link);
     }
-    overlay?.parentElement?.classList.remove('has-text'); overlay?.remove();
+    overlay?.remove();
     overlay = document.createElement('section');
     overlay.className = 'lj-reader-overlay';
     overlay.setAttribute('aria-label', '正文阅读与编辑');
-    const dock = ui.layout === 'desktop' && ui.state.page === 'package' ? $('#ljPackageTextDock') : null;
     const desktopRoot = $$('.work7').find(n => !n.closest('[hidden]'));
-    if (dock) { overlay.classList.add('lj-reader-docked'); dock.classList.add('has-text'); dock.append(overlay); }
-    else (ui.layout === 'desktop' ? desktopRoot || document.body : $('#device') || document.body).append(overlay);
+    (ui.layout === 'desktop' ? desktopRoot || document.body : $('#device') || document.body).append(overlay);
 
     overlay.addEventListener('click', async event => {
       if (toggleExclusiveProse(ui,event)) return;
@@ -476,30 +455,9 @@ export function createReader(ui) {
           parentHistory = [...parentHistory.slice(-5), {
             entity: owner.entity,
             packageId: owner.variant?.packageId || null,
-            view: { slotKey: owner.variant?.slotKey, mode, compareReturn, infoOpen: false, boundOpen: owner.boundOpen, pathIds: owner.pathIds },
+            view: { slotKey: owner.variant?.slotKey, mode, compareReturn, infoOpen: false, pathIds: owner.pathIds },
           }];
           await open(parent, null, false, { infoOpen: false, pathIds: JSON.parse(target.dataset.parentPath), preserveHistory: true });
-        }
-        if (action === 'toggle-bound') {
-          active.boundOpen = !active.boundOpen;
-          render();
-        }
-        if (action === 'bound-place') {
-          const placeId = target.dataset.placeId, regionCode = target.dataset.regionCode || ui.state.regionCode;
-          const categoryName = target.dataset.categoryName || active.entity?.name || '词条';
-          const returnEntity = active.entity, returnPkgId = active.variant?.packageId;
-          const place = resolvedFor(engine().data).get(placeId) || ui.bridge.catalog.get?.(placeId) || await ui.bridge.catalog.resolve?.(placeId, { regionCode });
-          if (!place) { ui.notify('此点位所在地区资料尚未载入或无法定位'); return; }
-          if (await ui.locateRegion(place)) {
-            ui.pushContextReturn?.({
-              sourcePage: 'package',
-              activeOnPage: 'region',
-              label: `← 返回词条：${categoryName}`,
-              note: '反查已挂接点位',
-              onReturn: async () => ui.locateMaterial(returnEntity, returnPkgId, false),
-            });
-          }
-          return;
         }
         if (action === 'close') await navigateBackOrClose();
         if (action === 'return-place') await ui.returnToPlace();
@@ -523,21 +481,6 @@ export function createReader(ui) {
         if (action === 'info-close') { const inf = $('[data-reader-info]', overlay); if (inf) inf.open = false; }
         if (action === 'edit') await edit();
         if (action === 'save') await save();
-        if (action === 'add-fragment') {
-          const library = engine().data.materialLibrary;
-          const f = library.fragments[packageById(active.variant?.packageId)?.materialFragmentId];
-          const c = f && library.categories[f.categoryId];
-          if (c) await ui.materialEditor.add({kind:'material-category', layer:c.layer, categoryId:c.id, name:c.name, regionId:f.regionId}, 'fragment');
-        }
-        if (action === 'conditions') await ui.materialEditor.editFragment(packageById(active.variant?.packageId)?.materialFragmentId);
-        if (action === 'rename-material') {
-          const fragId = packageById(active.variant?.packageId)?.materialFragmentId;
-          await ui.materialEditor.renameFragment?.(fragId);
-        }
-        if (action === 'delete-material') {
-          const fragId = packageById(active.variant?.packageId)?.materialFragmentId;
-          await ui.materialEditor.deleteFragment?.(fragId);
-        }
         if (action === 'toggle') await toggleBody();
         if (action === 'restore-switch') await restoreBodySwitch();
         if (action === 'material' && active.variant?.packageId) await ui.locateMaterial(active.entity, active.variant.packageId, mode === 'edit');
@@ -602,10 +545,7 @@ export function createReader(ui) {
         const openInfo = $('[data-reader-info][open]', overlay);
         if (openInfo) { event.preventDefault(); event.stopPropagation(); openInfo.open = false; if (active) active.infoOpen = false; return; }
         if (active?.introOpen) { event.preventDefault(); event.stopPropagation(); active.introOpen = false; render(); return; }
-        if (active?.boundOpen) { event.preventDefault(); event.stopPropagation(); active.boundOpen = false; render(); return; }
-        if (!(ui.layout === 'desktop' && ui.state.page === 'package')) {
-          event.preventDefault(); event.stopPropagation(); void navigateBackOrClose();
-        }
+        event.preventDefault(); event.stopPropagation(); void navigateBackOrClose();
       }
     });
 
@@ -678,7 +618,6 @@ export function createReader(ui) {
     const changed = textOverrideRec && textOverrideRec.baseBuiltinSha256 !== v.bodySha256;
 
     const fragment = p?.materialFragmentId && engine().data.materialLibrary?.fragments[p.materialFragmentId];
-    const spatialFragment = fragment && ['IN','EX'].includes(engine().data.materialLibrary.categories[fragment.categoryId]?.layer);
     const hasPlaceIdentity = isPlaceBodyPackage(p) || (!p && !entity.materialFragmentId);
     const identity = placeIdentityInfo(entity, p, engine().data);
 
@@ -702,33 +641,10 @@ export function createReader(ui) {
     const charCount = v ? String(actualBody || '').length : 0;
     const text = mode === 'edit' ? buffer : mode === 'original' ? (v?.body || '此空位没有内置原文。') : (actualBody || (v ? '此空位尚未保存正文。' : simple ? '此点位尚无正文。' : '此点位尚无正文；点击上方「编辑修改稿」即可原地撰写。'));
 
-    const desktop = ui.layout === 'desktop', docked = desktop && ui.state.page === 'package';
-    const categoryId = fragment?.subjectId || (fragment?.scopeNote && fragment.defaultEnabled===false ? fragment.id : fragment?.categoryId) || '';
-    const categoryName = categoryId ? materialBindingTarget(engine().data.materialLibrary,categoryId)?.name || entity.name : '';
-    const boundCount = categoryId ? bindingsByCategory(engine().data).get(categoryId)?.size || 0 : 0;
-    const showBindings = Boolean(categoryId && (active.boundOpen || active.infoOpen));
-    const boundPlaces = showBindings ? boundPlacesForCategory(categoryId) : [];
-    const shownBoundPlaces = boundPlaces.slice(0, MAX_BOUND_DISPLAY);
-    const hiddenBoundCount = Math.max(0, boundCount - shownBoundPlaces.length);
-    const keywords = fragment?.activationKeywords || engine().data.materialLibrary?.categories?.[fragment?.categoryId]?.activationKeywords || [];
-    const isUserFrag = Boolean(fragment && !fragment.ownBody && ui.materialEditor?.isUserFragment?.(fragment.id));
-
-    const boundListHTML = !showBindings ? '' : shownBoundPlaces.length
-      ? `<ul class="lj-reader-bound-list">${shownBoundPlaces.map(row => `<li><span class="lj-reader-bound-copy"><b>${esc(row.name)}</b>${row.meta ? `<small>${esc(row.meta)}</small>` : ''}${row.enabled ? '' : '<em class="lj-reader-bound-paused">暂停</em>'}</span><button type="button" class="lj-button lj-cross-jump-btn" data-reader="bound-place" data-place-id="${esc(row.id)}" data-region-code="${esc(row.regionCode || '')}" data-category-name="${esc(categoryName)}" title="跳转到「地区」页定位此点位">${simple ? '去地区查看 ↗' : '去地区定位 ↗'}</button></li>`).join('')}</ul>${hiddenBoundCount > 0 ? `<p class="lj-meta lj-bound-cap-note">已仅展示前 ${MAX_BOUND_DISPLAY} 处，其余 ${hiddenBoundCount} 处点位请在「地区」页按分类筛选查阅。</p>` : ''}`
-      : '<p class="lj-meta">当前尚无点位显式挂接此词条（挂接管理请在「地区」页对应点位下操作）。</p>';
-
+    const desktop = ui.layout === 'desktop';
     const introVal = placeIntroduction(entity, engine().data) || '';
     const kvRow = (k, val, cls = '') => `<div class="lj-kv-row${cls ? ' ' + cls : ''}"><dt>${k}</dt><dd>${val}</dd></div>`;
-    const identityMarkup = !active.infoOpen ? '' : fragment
-      ? `<dl class="lj-reader-kv">` +
-        kvRow('所属词条', `<b>${esc(categoryName)}</b>`) +
-        kvRow('适用条件', esc(fragmentConditionText(engine().data.materialLibrary, fragment,{data:engine().data}))) +
-        kvRow('独立有效词', keywords.length ? esc(keywords.slice(0, 8).join('、')) + (keywords.length > 8 ? ` 等 ${keywords.length} 个` : '') : '<span class="is-muted">未设置（随挂接生效）</span>') +
-        kvRow('显式挂接', `<b>${boundCount} 处点位</b>`) +
-        (fragment.familyId && !fragment.ownBody ? kvRow('版本关系', '沿用已有版本关系') : '') +
-        (state.reasons.length ? kvRow('暂停原因', esc(state.reasons.join('；')), 'is-warn') : '') +
-        `</dl>${boundListHTML}`
-      : `<dl class="lj-reader-kv">` +
+    const identityMarkup = !active.infoOpen ? '' : `<dl class="lj-reader-kv">` +
         kvRow('点位类型', esc(entity.displayType || entity.type || '点位')) +
         (adminLinks ? kvRow('行政归属', adminLinks) : '') +
         (hasPlaceIdentity ? '<div class="lj-kv-row" data-reader-spatial hidden><dt>空间上级</dt><dd data-reader-spatial-links></dd></div>' : '') +
@@ -741,13 +657,9 @@ export function createReader(ui) {
 
     const infoActionBtns = [
       !simple && hasPlaceIdentity ? `<button type="button" class="lj-button" data-reader="introduction">编辑一句话介绍</button>` : '',
-      !simple && (fragment || hasPlaceIdentity) ? `<button type="button" class="lj-button is-accent" data-reader="${fragment ? 'conditions' : 'new'}">${spatialFragment ? '取用设置' : fragment ? '编辑适用条件' : '新增正文空位'}</button>` : '',
+      !simple && hasPlaceIdentity ? '<button type="button" class="lj-button is-accent" data-reader="new">新增正文空位</button>' : '',
     ].filter(Boolean).join('');
-
-    const userFragBtns = !simple && isUserFrag && !spatialFragment
-      ? `<div class="lj-reader-info-user-actions"><button type="button" class="lj-button" data-reader="rename-material">改名片段</button><button type="button" class="lj-button is-danger" data-reader="delete-material">删除自建片段</button></div>`
-      : '';
-    const info = `<details class="lj-reader-info-pop" data-reader-info data-category-id="${esc(categoryId)}" ${active.infoOpen ? 'open' : ''}><summary>资料信息</summary><section class="lj-reader-info-panel"><header class="lj-reader-info-head"><b>资料信息</b><button type="button" data-reader="info-close" aria-label="关闭资料信息">×</button></header><div class="lj-reader-identity">${identityMarkup}</div>${infoActionBtns ? `<div class="lj-reader-info-actions">${infoActionBtns}</div>` : ''}${userFragBtns}</section></details>`;
+    const info = fragment ? '' : `<details class="lj-reader-info-pop" data-reader-info ${active.infoOpen ? 'open' : ''}><summary>资料信息</summary><section class="lj-reader-info-panel"><header class="lj-reader-info-head"><b>资料信息</b><button type="button" data-reader="info-close" aria-label="关闭资料信息">×</button></header><div class="lj-reader-identity">${identityMarkup}</div>${infoActionBtns ? `<div class="lj-reader-info-actions">${infoActionBtns}</div>` : ''}</section></details>`;
 
     const switchOwner = targetObj;
     const manualSwitch = isPlaceBodyPackage(p) && !p.administrativeReferenceOnly && (Object.hasOwn(rawSettings.packages || {}, p.id) || Boolean(switchOwner && Object.hasOwn(rawSettings.placeSwitches || {}, switchOwner.id)));
@@ -758,21 +670,15 @@ export function createReader(ui) {
       ? `<span class="lj-reader-head-switch"><span class="lj-reader-switch-badge ${isAllowed ? 'is-on' : 'is-off'}">${isAllowed ? '生效' : '暂停'}</span><button type="button" class="${desktop ? 'lj-switch' : 'switch' + (state.own ? ' on' : '')}" data-reader="toggle" aria-label="本篇正文开关" aria-pressed="${state.own}"></button>${restoreSwitch}</span>`
       : '';
 
-    const baseModes = docked
-      ? [['read', '阅读'], ['edit', spatialFragment ? '编辑分类' : '编辑修改稿']]
-      : [['read', '阅读'], ['original', '原文'], ['edit', spatialFragment ? '编辑分类' : '编辑修改稿']];
-    const modes = simple ? (record ? [['read', '当前'], ['original', '原文']] : []) : baseModes;
+    const baseModes = [['read','阅读'],['original','原文'],['edit','编辑修改稿']];
+    const modes = simple || fragment ? (record ? [['read','当前'],['original','原文']] : []) : baseModes;
     const modeSeg = modes.length
-      ? `<nav class="lj-reader-mode-seg" aria-label="正文与修改稿">${modes.map(([id, label]) => `<button type="button" class="${mode === id || (docked && id === 'read' && mode === 'original') ? 'on' : ''}" data-reader="${id}" aria-pressed="${mode === id || (docked && id === 'read' && mode === 'original')}">${label}</button>`).join('')}${docked && !simple ? `<button type="button" class="${mode === 'original' ? 'on' : ''}" data-reader="compare" aria-pressed="${mode === 'original'}">${mode === 'original' ? '回正文' : '原文'}</button>` : ''}</nav>`
+      ? `<nav class="lj-reader-mode-seg" aria-label="正文与修改稿">${modes.map(([id, label]) => `<button type="button" class="${mode === id ? 'on' : ''}" data-reader="${id}" aria-pressed="${mode === id}">${label}</button>`).join('')}</nav>`
       : (!simple || record ? `<span class="lj-reader-readonly-tag">${changed ? '修改稿（内置已更新）' : record ? '使用修改稿' : '内置正文'}</span>` : '');
 
     const variantsSelect = active.variants.length > 1
       ? `<select class="lj-reader-variant-select" data-reader-variant aria-label="正文分支">${active.variants.map(variant => `<option value="${esc(variant.slotKey)}" ${variant.slotKey === v?.slotKey ? 'selected' : ''}>${esc(variant.title + (variant.calendarSegmentId ? ' · ' + variant.label : ''))}</option>`).join('')}</select>`
       : (entity.environmentTitles || entity.spatialCategoryId && fragment && !fragment.ownBody) ? `<span class="lj-reader-readonly-tag">${esc(v.title)}</span>` : '';
-
-    const boundShortcut = fragment && (!simple || boundCount > 0)
-      ? `<button type="button" class="lj-reader-chip-btn${boundCount ? ' is-accent' : ''}" data-reader="toggle-bound" data-category-id="${esc(categoryId)}" aria-expanded="${Boolean(active.boundOpen)}" ${boundCount ? '' : 'disabled'} title="展开显式挂接此词条的点位反查抽屉">已挂 ${boundCount} 处${boundCount ? (active.boundOpen ? ' ▴' : ' ▾') : ''}</button>`
-      : '';
 
     const primaryJump = hasPlaceIdentity
       ? (ui.state.page !== 'region' ? `<button type="button" class="lj-reader-chip-btn is-accent lj-cross-jump-btn" data-reader="region" title="跳转到「地区」页定位此点位">${simple ? '去地区 ↗' : '定位地区 ↗'}</button>` : '')
@@ -780,22 +686,13 @@ export function createReader(ui) {
     const surfaceActions = hasPlaceIdentity
       ? `<button type="button" class="lj-reader-chip-btn" data-reader="children" hidden title="跳转至地区页下辖列表">下辖 ↗</button>` +
         (!simple ? `<button type="button" class="lj-reader-chip-btn${active.introOpen ? ' on' : ''}" data-reader="toggle-intro" title="原地修改一句话介绍">简介</button><button type="button" class="lj-reader-chip-btn lj-cross-jump-btn" data-reader="place-materials" title="跳转到地区页挂接词条">挂词条 ↗</button><button type="button" class="lj-reader-chip-btn lj-cross-jump-btn" data-reader="place-data" title="跳转到地区页编辑点位资料">点位资料 ↗</button>` : '')
-      : (!simple && fragment && !spatialFragment ? '<button type="button" class="lj-reader-chip-btn" data-reader="conditions">适用条件</button>' : '') +
-        (!simple && (entity.environmentTitles || entity.spatialCategoryId) ? `<button type="button" class="lj-reader-chip-btn" data-reader="add-fragment">${spatialFragment ? '＋添加切片' : '＋新增片段'}</button>` : '') + boundShortcut;
-
-    const boundDrawer = fragment && active.boundOpen
-      ? `<section class="lj-reader-bound-drawer" aria-label="已挂接点位反查清单"><div class="lj-reader-bound-head"><b>显式挂接「${esc(categoryName)}」的点位 · ${boundCount} 处</b><button type="button" class="lj-reader-chip-btn" data-reader="toggle-bound" data-category-id="${esc(categoryId)}">收起</button></div>${boundListHTML}</section>`
       : '';
 
     const introDrawer = !simple && hasPlaceIdentity && active.introOpen
       ? `<div class="lj-reader-intro-drawer"><label>一句话介绍</label><input type="text" data-reader-intro-input value="${esc(active.introDraft ?? introVal)}" placeholder="简短概括点位特征（留空清除）"><button type="button" class="lj-reader-chip-btn is-primary" data-reader="save-intro">保存</button><button type="button" class="lj-reader-chip-btn" data-reader="toggle-intro">取消</button></div>`
       : '';
 
-    const placeReturn = !desktop && ui.state.page === 'package' && ui.canReturnToPlace?.()
-      ? '<div class="lj-reader-place-return"><button type="button" class="lj-nav-back-accent" data-reader="return-place">← 返回地点编辑</button><span>词条正文单独保存；点位草稿已保留。</span></div>'
-      : '';
-
-    const canRestore = Boolean(record && (v?.packageId || v?.workshopBody));
+    const canRestore = !fragment && Boolean(record && (v?.packageId || v?.workshopBody));
     const showFooter = mode === 'edit' ? !simple : canRestore;
     const footerHTML = showFooter
       ? `<footer class="lj-reader-footer"><span class="lj-status" data-reader-state>${busy ? '正在保存并确认…' : isDirty() ? '● 有未保存修改' : record ? '当前使用本地修改稿' : '原地编辑模式'}</span>${canRestore ? `<button type="button" class="${desktop ? 'loc10-button' : 'btn'}" data-reader="restore">恢复原厂</button>` : ''}${mode === 'edit' && !simple ? `<button type="button" class="${desktop ? 'loc10-button primary' : 'btn primary'}${isDirty() && !busy ? ' is-dirty-ready' : ''}" data-reader="save" ${busy || !isDirty() ? 'disabled' : ''}>${isDirty() ? '● 保存修改稿' : '保存修改稿'}</button>` : ''}</footer>`
@@ -803,7 +700,7 @@ export function createReader(ui) {
 
     const placeStats = hasPlaceIdentity ? proseStats(entity) : null;
     const timedEntries = (placeStats?.entries || []).filter(item => item?.enabled !== false && item?.conditions?.startTime && item?.conditions?.endTime);
-    const readerPaperTag = hasPlaceIdentity && !docked && mode === 'read' && (introVal || timedEntries.length || record)
+    const readerPaperTag = hasPlaceIdentity && mode === 'read' && (introVal || timedEntries.length || record)
       ? `<section class="lj-reader-paper-tag" aria-label="一句话介绍与标签"><div class="lj-paper-tag-head"><span class="lj-cat-tag">${esc(entity.displayType || entity.type || '点位')}</span>${record ? '<span class="lj-row-badge is-draft" title="含本地修改">改</span>' : ''}${timedEntries.slice(0, 2).map(item => `<span class="lj-paper-time-pill">⏱ ${esc(item.conditions.startTime + '–' + item.conditions.endTime)}</span>`).join('')}</div>${introVal ? `<p>${esc(introVal)}</p>` : ''}</section>`
       : '';
     const conditionStrip = fragment
@@ -816,11 +713,10 @@ export function createReader(ui) {
       : '';
 
     overlay.innerHTML =
-      `<header class="lj-reader-head">${docked ? '' : `<button type="button" class="lj-reader-back lj-nav-back-accent" data-reader="close" title="${esc(backLabel)}">${esc(backLabel)}</button>`}<strong>${esc(entity.spatialCategoryId ? entity.name : v?.title || entity.name)}</strong>${ownControl}${info}</header>` +
-      `${placeReturn}` +
+      `<header class="lj-reader-head"><button type="button" class="lj-reader-back lj-nav-back-accent" data-reader="close" title="${esc(backLabel)}">${esc(backLabel)}</button><strong>${esc(entity.spatialCategoryId ? entity.name : v?.title || entity.name)}</strong>${ownControl}${info}</header>` +
       `<div class="lj-reader-subbar"><div class="lj-reader-subbar-left">${modeSeg}${variantsSelect}${desktop ? '' : primaryJump}</div><div class="lj-reader-subbar-right">${surfaceActions}${desktop ? primaryJump : ''}</div></div>` +
-      `${introDrawer}${boundDrawer}${readerPaperTag}${conditionStrip}` +
-      `<div class="lj-reader-main">${focusReadonlyNote}${hasPlaceIdentity && !docked && mode==='read' ? placeReaderSections(entity,placeStats,String(actualBody||''),!simple,ui) : mode === 'edit' && v && !simple ? `<textarea class="text-editor" aria-label="编辑修改稿" spellcheck="false" placeholder="在此输入正文内容…">${esc(buffer)}</textarea>` : (!actualBody && mode === 'read') ? `<article class="text-view is-empty-body" tabindex="0"><div class="lj-reader-empty-box"><strong>${esc(v ? '此空位尚未保存正文' : '此点位尚无独立正文')}</strong><p>${esc(simple ? '当前条目暂无独立正文，仅按分类开关或名称参与联动。' : '词条分类与点位正文均可保持为空；需要补充风貌描写时，可原地撰写保存。')}</p>${!simple ? '<button type="button" class="lj-button is-accent" data-reader="edit">✎ 立即撰写修改稿</button>' : ''}</div></article>` : `<article class="text-view" tabindex="0">${esc(text)}</article>`}</div>` +
+      `${introDrawer}${readerPaperTag}${conditionStrip}` +
+      `<div class="lj-reader-main">${focusReadonlyNote}${hasPlaceIdentity && mode==='read' ? placeReaderSections(entity,placeStats,String(actualBody||''),!simple,ui) : mode === 'edit' && v && !simple ? `<textarea class="text-editor" aria-label="编辑修改稿" spellcheck="false" placeholder="在此输入正文内容…">${esc(buffer)}</textarea>` : (!actualBody && mode === 'read') ? `<article class="text-view is-empty-body" tabindex="0"><div class="lj-reader-empty-box"><strong>${esc(v ? '此空位尚未保存正文' : '此点位尚无独立正文')}</strong><p>${esc(simple ? '当前条目暂无独立正文，仅按分类开关或名称参与联动。' : '词条分类与点位正文均可保持为空；需要补充风貌描写时，可原地撰写保存。')}</p>${!simple ? '<button type="button" class="lj-button is-accent" data-reader="edit">✎ 立即撰写修改稿</button>' : ''}</div></article>` : `<article class="text-view" tabindex="0">${esc(text)}</article>`}</div>` +
       `${footerHTML}`;
 
     const position = positions.get((v?.slotKey || entity.id) + ':' + mode), node = mode === 'edit' && !simple ? $('textarea', overlay) : $('article', overlay);
@@ -834,14 +730,13 @@ export function createReader(ui) {
     if (busy) overlay.querySelectorAll('button,textarea,select,input').forEach(n => { n.disabled = true; });
     void revealPlaceChildren(active);
     if (active.infoOpen) void loadSpatialParents(active);
-    if (shownBoundPlaces.some(r => r.needsResolve)) void hydrateBoundPlaces(active, shownBoundPlaces);
   }
 
   window.addEventListener('beforeunload', event => { if (isDirty() || introDirty()) { event.preventDefault(); event.returnValue = ''; } });
 
   async function refreshActive() {
     if (!active) return;
-    const entity = active.entity, packageId = active.variant?.packageId, view = { slotKey: active.variant?.slotKey, mode, compareReturn, boundOpen: active.boundOpen };
+    const entity = active.entity, packageId = active.variant?.packageId, view = { slotKey: active.variant?.slotKey, mode, compareReturn };
     await open(ui.getEntityForPackage?.(packageId) || entity, packageId, mode === 'edit', view);
   }
 

@@ -2,7 +2,7 @@ import { JAPAN_SPATIAL_DIRECTORY } from '../data/materials/japan-spatial-directo
 import { natureKeywords } from './tn-nature-keywords.js';
 // LJ-MATERIAL-CATALOG-01: empty classification paths and explicit climate regions share stable identities.
 export const MATERIAL_LAYER_LABELS = {
-  TN: '天气与四季',
+  TN: '天气与环境',
   EX: '街区与户外',
   IN: '场馆与店铺',
   EV: '节庆与活动',

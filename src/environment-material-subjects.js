@@ -1,14 +1,8 @@
 import { materialFragmentHasContent } from './material-library.js';
+import {environmentSubjectKey, environmentSubjectName} from './material-subject-targets.js';
+export {environmentSubjectName};
 
 // LJ-QUEUE32-SUBJECTS: keep one address per article while grouping the original, editable prose records.
-export function environmentSubjectName(category, fragment) {
-  if (fragment.subjectName) return fragment.subjectName;
-  if (category.layer === 'TN') return category.name;
-  if (fragment.standingBody) return fragment.title.trim() || category.name;
-  if (fragment.title === category.name || fragment.title.startsWith(category.name + '·')) return category.name;
-  return fragment.displayTitle?.trim() || fragment.title.split('·')[0].trim() || category.name;
-}
-
 export function environmentSliceTitle(fragment, name) {
   const title = fragment.title.trim();
   if (title.startsWith(name + '·')) return title.slice(name.length + 1).trim() || title;
@@ -43,7 +37,7 @@ export function buildEnvironmentSubjects(data,{includeDrafts = false, acceptsFra
     const {layer, id: categoryId} = category;
     const regionId = fragment.regionId;
     const name = environmentSubjectName(category, fragment);
-    const id = JSON.stringify([layer, categoryId, regionId, layer === 'EV' && name !== category.name ? name : '']);
+    const id = environmentSubjectKey(category,fragment);
     let subject = subjects.get(id);
     if (!subject) {
       subject = {id, layer, categoryId, regionId, name, base: null, slices: []};

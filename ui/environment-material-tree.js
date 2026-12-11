@@ -1,5 +1,5 @@
 import { buildEnvironmentSubjects } from '../src/environment-material-subjects.js';
-import { categoryPath, materialCategoryNodeId, materialGroupId, materialRegionPath } from '../src/material-library.js';
+import { environmentSubjectControlId, categoryPath, materialCategoryNodeId, materialGroupId, materialRegionPath } from '../src/material-library.js';
 
 const group = (id, regionId) => ({kind:'group', id:materialGroupId(id, regionId)});
 
@@ -61,7 +61,7 @@ export function addEnvironmentTree(data, nodes, packageNodes, readingOnly, accep
     const node = add({id, name:subject.name, layer:subject.layer, kind:'material-subject', type:isWeather ? '环境词条' : '活动词条',
       categoryId:category.id, regionId:subject.regionId, parentId, environmentSubject:subject,
       showEventRegion:!isWeather && multiEntry && category.environmentKind==='subject', sliceIds:[], bodyControls:[],
-      terms:[category.name,...(category.searchAliases || [])], control:group(category.id,isWeather ? subject.regionId : '')});
+      terms:[category.name,...(category.searchAliases || [])], control:{kind:'group',id:environmentSubjectControlId(category,subject.base || subject.slices[0].fragment)}});
     const entries = subject.base ? [{fragment:subject.base,title:'常设基底'},...subject.slices] : subject.slices;
     for (const {fragment,title} of entries) {
       const pkg = packages.get(fragment.id);
