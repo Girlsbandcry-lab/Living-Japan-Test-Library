@@ -3,6 +3,8 @@ import { ancestorLinks } from './ancestor-links.js';
 import { userPackageId } from '../src/baseline.js';
 import { buildMaterialsModel, materialState, placeBodyState, fragmentBodyState } from './materials.js';
 import { readingData, readingPackageIds, spatialReadingSubject, environmentReadingSubject, bindingsByCategory } from '../src/reading-data.js';
+import {playerAdultVisibility} from '../src/player-adult-visibility.js';
+import {createAdultMaterialAccess} from '../src/material-adult-access.js';
 import { isPlaceBodyPackage } from '../src/material-library.js';
 import { materialBindingTarget } from '../src/material-subject-targets.js';
 import { packageDisplayName, placeIdentityInfo, placeIntroduction } from '../src/place-metadata.js';
@@ -34,8 +36,20 @@ export function createReader(ui) {
   const overrides = () => engine().normalizeTextOverrides(ui.bridge.store.read().livingJapanTextOverrides);
   const saved = v => v ? (v.workshopBody ? v.body : v.virtualPlacePrimary ? '' : overrides().records[v.slotKey]?.body ?? v.body ?? '') : '';
 
+  let fragmentData, allowedFragment;
+  function readablePackage(id,visibility) {
+    if (visibility.showPlaces) return true;
+    const data = engine().data, fragment = data.materialLibrary?.fragments?.[packageById(id)?.materialFragmentId];
+    if (!fragment) return true;
+    if (fragmentData !== data) {
+      fragmentData = data;
+      allowedFragment = createAdultMaterialAccess(data,{adultPlacesMode:'hidden'});
+    }
+    return visibility.acceptsPlace({typeId:fragment.categoryId}) && allowedFragment(fragment,data.materialLibrary.categories[fragment.categoryId]);
+  }
   function packageIds(entity) {
-    return readingPackageIds(engine().data,entity);
+    const visibility = playerAdultVisibility(ui);
+    return readingPackageIds(engine().data,entity).filter(id=>readablePackage(id,visibility));
   }
 
   function variantsFor(entity) {
@@ -57,11 +71,13 @@ export function createReader(ui) {
     const bindings=bindingsByCategory(data).get(categoryId);
     if (!bindings?.size) return [];
     const storeData = ui.bridge.store.read();
+    const visibility=playerAdultVisibility(ui);
     const rows = [], resolved=resolvedFor(data), {placesById}=lookup();
     for (const [id,enabled] of bindings) {
       const canon = canonicalPlaceContext(id,data);
       const cached = resolved.get(id) || ui.bridge.catalog.get?.(id) || library.places?.[id] || storeData.personalPlaces?.[id] || storeData.placeEdits?.created?.[id] || canon || null;
       const basePlace = placesById.get(id);
+      if (!visibility.acceptsPlace(cached || basePlace)) continue;
       const name = cached?.name || cached?.label || basePlace?.label || id;
       const type = cached?.displayType || cached?.type || basePlace?.kind || '';
       const admin = cached?.adminNodes?.at?.(-1)?.name || cached?.adminPath?.at?.(-1) || '';
@@ -244,7 +260,11 @@ export function createReader(ui) {
 
   async function open(entity, packageId = null, editing = false, view = null) {
     const simple = interfaceMode(ui) === 'simple';
-    if (simple) editing = false;
+    if (simple) {
+      editing = false;
+      const visibility = playerAdultVisibility(ui);
+      if (!visibility.acceptsPlace(entity) || !readablePackage(packageId,visibility)) return false;
+    }
     entity = environmentReadingSubject(engine().data, spatialReadingSubject(engine().data, entity, simple));
     if (entity.spatialCategoryId && !entity.packageIds.includes(packageId)) packageId = entity.packageIds[0];
     const request = ++openRequest;
@@ -637,6 +657,12 @@ export function createReader(ui) {
 
   function render() {
     if (!overlay || !active) return;
+    const visibility = playerAdultVisibility(ui);
+    if (!visibility.acceptsPlace(active.entity) || !readablePackage(active.variant?.packageId,visibility)) { suspend(); return; }
+    if (active.visibility !== visibility && (active.entity.environmentTitles || active.entity.spatialCategoryId)) {
+      active.variants = variantsFor(active.entity);
+      active.visibility = visibility;
+    }
     const focusPick = Boolean(ui.state.castPlacePick || ui.state.castScopePick);
     const simple = focusPick || interfaceMode(ui) === 'simple';
     if (simple) {

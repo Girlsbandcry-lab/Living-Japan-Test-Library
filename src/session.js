@@ -43,6 +43,19 @@ import {
 
 // LJ-EXT-SESSION
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+// LJ-FINAL-DIAGNOSTICS: the live request keeps its macro text through delivery; the automatic record follows the saved detail level.
+function basicSceneDiagnostics(details) {
+  const match = details.placeMatch || {};
+  const directPlaceIds = match.directPlaceIds ?? details.livingAreaExpansion?.directPlaceIds ?? [];
+  const rejectionReasons = new Set((match.administrativeRejections || []).map(hit=>hit.reason).filter(Boolean));
+  return {
+    detailLevel:'basic', requestType:details.requestType, reason:details.reason, activeRealm:details.activeRealm,
+    restoredStoryState:details.restoredStoryState ?? details.channels?.TN?.state ?? null,
+    placeMatch:{directPlaceIds, stopReason:match.stopReason, administrativeRejections:[...rejectionReasons].map(reason=>({reason}))},
+    genericPlaceFallback:details.materialPipeline?.selected?.some(hit=>hit.genericFallback) || false,
+  };
+}
+
 export function createSession({ engine: initialEngine, store, context = {}, onChange = () => {}, prepareUserData, textResources, ensureSharedBodies, canCapturePersonalPlaces = true, workshop, preSendHook = null, onAbortPreSend = null, onDiagnostic = null, inspectWorldbook = null, getCastMainContext = null, timelineKey } = {}) {
   let engine = initialEngine;
   let usingDraftPreviews = false;
@@ -97,9 +110,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   const postReplyReadiness = createPostReplyReadiness(readContext);
   const messages = () => (readContext().chat || []).slice();
   const now = () => new Date().toISOString();
-  const notify = (type, error, extra = null) => onChange({ type, error, runtime, engine, guardKind,
+  let directoryClock;
+  const notify = (type, error, extra = null) => {
+    directoryClock = undefined;
+    return onChange({ type, error, runtime, engine, guardKind,
     ...(type === 'generation-guard' ? {guardFloor, hasDate:guardHasDate(lastActualInjection?.diagnostics)} : {}),
     ...(extra || {}) });
+  };
 
   const ownSlotIds = state => [...standingTextSlots(state[initialEngine.data.textOverrideKey])].filter(([,row])=>row.body.trim()).map(([id])=>id);
   const placeDataSignature = state => JSON.stringify([state.customSlots || {},state.materialLibrary || {},ownSlotIds(state),
@@ -317,7 +334,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     const type = dryRun ? hostType : groupReroll.generation(ctx, hostType, options);
     const gate = engine.requestGate(type, options, dryRun);
     currentRequest = { id: ++requestSerial, type, worldInfoTrigger:hostType, automaticTrigger: Boolean(options?.automatic_trigger), gate, dryRun: Boolean(dryRun),
-      chatId: ctx.chatId ?? ctx.getCurrentChatId?.(), priorLength: ctx.chat?.length || 0,
+      detailedDiagnostic:settings.diagnostics !== false, chatId: ctx.chatId ?? ctx.getCurrentChatId?.(), priorLength: ctx.chat?.length || 0,
       parentStationSelectionCache: {}, interestSelectionCache: {}, peerPlaceSelectionCache: peerCache(settings) };
     const req = currentRequest;
     req.generationOptions = options;
@@ -468,6 +485,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       notify('user-message-sent');
       if (!request.gate.allowed || request.preparationError) return;
       request.expansion = null;
+      request.sentPrompt = undefined;
       await prepareCurrentChat(request);
     }
   }
@@ -494,22 +512,24 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
           request.castDisclosures = life.disclosures;
         }
       }
+      const detailed = request.detailedDiagnostic ?? (settings.diagnostics !== false);
       lastDiagnostics = {
-        ...result.diagnostics,
-        ...(settings.peerQuotaScene === 'auto' ? {peerSceneSelection:{
+        ...(detailed ? result.diagnostics : basicSceneDiagnostics(result.diagnostics)),
+        ...(detailed && settings.peerQuotaScene === 'auto' ? {peerSceneSelection:{
           scene:turnSettings.peerQuotaScene, source:request.fastSemanticResult?.peerQuotaScene === turnSettings.peerQuotaScene ? 'semantic' : 'fallback',
         }} : {}),
-        ...(request.fastSemanticResult?.diagnostics ? { fastSemantic: request.fastSemanticResult.diagnostics } : {}),
+        ...(detailed && request.fastSemanticResult?.diagnostics ? { fastSemantic: request.fastSemanticResult.diagnostics } : {}),
         route: 'macro',
         macro: '{{' + engine.data.macroName + '}}',
         gate: request.gate,
-        packageIds: result.packageIds,
-        actualPrompt: result.prompt,
+        ...(detailed ? {packageIds:result.packageIds, actualPrompt:result.prompt} : {}),
       };
       if (currentRequest && !request.dryRun && !request.outbound) {
+        request.sentPrompt = result.prompt;
         request.expansion = {
           kind: 'actual', status: 'expanded', requestId: request.id, startedAt: lastActualInjection?.startedAt || now(), completedAt: now(),
-          prompt: result.prompt, packageIds: [...result.packageIds], diagnostics: clone(lastDiagnostics), error: null
+          prompt: detailed ? result.prompt : '', packageIds: detailed ? [...result.packageIds] : [],
+          ...(!detailed && {hasPrompt:Boolean(result.prompt.trim())}), diagnostics:clone(lastDiagnostics), error:null
         };
         if (!readContext().eventTypes?.GENERATE_AFTER_DATA) {
           lastActualInjection = request.expansion;
@@ -732,7 +752,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       if (inspectWorldbook) request.worldbookEvidence = inspectWorldbook().catch(() => null);
       return;
     }
-    const text = expanded.prompt.trim();
+    const text = request.sentPrompt.trim();
     const contains = value => typeof value === 'string' ? value.includes(text)
       : Array.isArray(value) ? value.some(contains) : value && contains(value.content ?? value.text);
     if (!text || !contains(payload?.prompt ?? payload?.input ?? payload?.messages)) {
@@ -768,7 +788,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         if (request.collectLore && request.worldContext) {
           request.worldContext.calendarMode = calendarMode(request);
           request.worldContext.landedScene = landedCastScene(floor.text,calendarMode(request) === 'stage',settings);
-          const stage = /(?:^|\n)## 架空舞台\r?\n([^#<]*?)(?=\r?\n\r?\n|<|$)/u.exec(request.expansion?.prompt || '');
+          const stage = /(?:^|\n)## 架空舞台\r?\n([^#<]*?)(?=\r?\n\r?\n|<|$)/u.exec(request.sentPrompt || '');
           if (stage) request.worldContext.fictionalStage = stage[1].trim();
         }
         request.replyTarget = {chatId:request.chatId, floorIndex:index, swipeId, text:raw, previousText:continued ? prior.text : undefined};
@@ -786,7 +806,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   async function refreshWorldbookGuard({repaired = false, readiness} = {}) {
     const record = lastActualInjection;
-    const emptyExpansion = record?.status === 'expanded' && !record.prompt.trim();
+    const emptyExpansion = record?.status === 'expanded' && !(record.hasPrompt ?? record.prompt.trim());
     if (!emptyExpansion && !['macro_not_expanded', 'macro_dropped'].includes(record?.status)) return;
     const revision = ++guardRevision;
     let evidence = await readiness;
@@ -841,7 +861,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       }
       if (reason) {
         lastDiagnostics = { ...base.diagnostics, actualPrompt: '', reason };
-        lastActualInjection = { ...base, status, prompt: '', completedAt: now(), diagnostics: lastDiagnostics };
+        lastActualInjection = { ...base, status, prompt: '', ...(base.hasPrompt !== undefined && {hasPrompt:false}), completedAt: now(), diagnostics: lastDiagnostics };
       }
       if (started && settings.masterEnabled !== false && !request.staleFloor && !stopped && status !== 'error') {
         lastDiagnostics = {...lastActualInjection.diagnostics, calendarMode:calendarMode(request)};
@@ -946,6 +966,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       return prepared.livingExpansion?.materialContexts;
     }
   }
+  function calendarStoryState(chat,selectedSettings,place) {
+    const entries = engine.collectChannelEntries(chat,'TN',selectedSettings.historyDepth,'preview',selectedSettings,true)
+      .map(entry=>({...entry,text:engine.maskTrafficDurationForTimeChannel(entry.text)}));
+    const scene = engine.resolveRealmScene?.(entries,place) || {entries};
+    const timeline = scene.entries[0]?.source==='current_user' ? engine.plannedStoryTime?.(scene.entries,scene.realm) : null;
+    return (timeline?.anchor || engine.resolveTimeStateDetailed(scene.entries,scene.realm)).state;
+  }
   async function previewCurrent(settingsOverride, { calendarTrial, calendarContext, silent = false } = {}) {
     refreshCaches();
     if ((settingsOverride?.textScript ?? settings.textScript) === 'traditional') await prepareTraditionalText();
@@ -982,12 +1009,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       const chat = messages();
       const composer = globalThis.document?.getElementById('send_textarea');
       if (!composer?.readOnly && !selectedSettings.skipUserLocationInput && composer?.value?.trim()) chat.push({is_user:true,mes:composer.value.trim()});
-      const entries = engine.collectChannelEntries(chat,'TN',selectedSettings.historyDepth,'preview',selectedSettings,true)
-        .map(entry=>({...entry,text:engine.maskTrafficDurationForTimeChannel(entry.text)}));
       const places = chat.length && selectedSettings.masterEnabled!==false ? await preparePlaceRequest('preview',selectedSettings,chat,{},{matchOnly:true}) : {};
-      const scene = engine.resolveRealmScene?.(entries,places.focusPlace || places.directPlaceIds?.[0]) || {entries};
-      const timeline = scene.entries[0]?.source==='current_user' ? engine.plannedStoryTime?.(scene.entries,scene.realm) : null;
-      const state = (timeline?.anchor || engine.resolveTimeStateDetailed(scene.entries,scene.realm)).state;
+      const state = calendarStoryState(chat,selectedSettings,places.focusPlace || places.directPlaceIds?.[0]);
       return {restoredStoryState:state,placeMatch:places.placeMatchDiagnostics,focusPlace:places.focusPlace};
     }
     // LJ-PREVIEW-SNAPSHOT-20261103: one chat input, and an obsolete trial cannot publish a record.
@@ -1662,6 +1685,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     isBooted: () => started,
     isMacroRegistered: () => Boolean(macroContext),
     getLastDiagnostics: () => clone(lastDiagnostics),
+    directoryStoryState() {
+      if (!directoryClock || directoryClock.settings !== settings) {
+        const placeId = lastActualInjection?.diagnostics?.placeMatch?.directPlaceIds?.[0];
+        directoryClock = {settings, state:calendarStoryState(readContext().chat || [],settings,placeId)};
+      }
+      return directoryClock.state;
+    },
     getLastActualInjection: () => clone(lastActualInjection),
     getGuardKind: () => guardKind,
     refreshWorldbookGuard,

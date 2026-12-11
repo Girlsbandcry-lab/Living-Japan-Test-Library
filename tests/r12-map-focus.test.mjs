@@ -14,7 +14,7 @@ function selection(canClose=true) {
   const calls=[], local={query:'三鹰',history:[]};
   const choose=runInNewContext('('+method(map,'choose')+')',{
     local,ui:{reader:{close:async()=>canClose},selectEntity:(entity,options)=>calls.push({id:entity.id,...options})},
-    focusCurrent:()=>true,remember:()=>{},renderControls:()=>{},setQuery:q=>{local.query=q}
+    visibility:{acceptsPlace:()=>true},focusCurrent:()=>true,remember:()=>{},renderControls:()=>{},setQuery:q=>{local.query=q}
   });
   return {calls,local,choose};
 }

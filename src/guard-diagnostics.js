@@ -36,7 +36,7 @@ export function injectionGuardKind(record) {
   const hasDate = dateState !== 'absent';
   const place = d.placeMatch;
   const direct = place?.directPlaceIds ?? d.livingAreaExpansion?.directPlaceIds;
-  const hasPlace = !!(direct?.length || d.materialPipeline?.selected?.some(hit => hit.genericFallback));
+  const hasPlace = !!(direct?.length || d.genericPlaceFallback || d.materialPipeline?.selected?.some(hit => hit.genericFallback));
   const reasons = [place?.stopReason, ...(place?.administrativeRejections || []).map(hit => hit.reason)];
   const ambiguous = !direct?.length && reasons.some(reason => ambiguousReasons.has(reason) &&
     (hasDate || reason !== 'administrative_context_missing'));

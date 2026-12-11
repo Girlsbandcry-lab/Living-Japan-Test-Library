@@ -30,7 +30,7 @@ export function isEnvironmentBase(fragment) {
     !Object.values(fragment.conditions || {}).some(value => Array.isArray(value) ? value.length > 0 : value != null && value !== '' && value !== false);
 }
 
-export function buildEnvironmentSubjects(data,{includeDrafts = false} = {}) {
+export function buildEnvironmentSubjects(data,{includeDrafts = false, acceptsFragment} = {}) {
   const library = data.materialLibrary;
   if (!library) return [];
   const packages = new Map((data.packages || []).filter(pkg => pkg.materialFragmentId).map(pkg => [pkg.materialFragmentId, pkg]));
@@ -38,6 +38,7 @@ export function buildEnvironmentSubjects(data,{includeDrafts = false} = {}) {
   for (const fragment of Object.values(library.fragments)) {
     const category = library.categories[fragment.categoryId];
     if (!category || (category.layer !== 'TN' && category.layer !== 'EV')) continue;
+    if (acceptsFragment && !acceptsFragment(fragment,category)) continue;
     if (!(includeDrafts && fragment.environmentRole) && !materialFragmentHasContent(fragment, packages.get(fragment.id), data)) continue;
     const {layer, id: categoryId} = category;
     const regionId = fragment.regionId;

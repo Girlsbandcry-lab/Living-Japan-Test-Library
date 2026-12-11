@@ -1,4 +1,4 @@
-import { isAdultPeerCategory, isNightAdultWindow } from './peer-quota-profiles.js';
+import { isAdultPeerCategory, allowsAdultPlaces } from './peer-quota-profiles.js';
 import { environmentSubjectName } from './environment-material-subjects.js';
 import { pointTypeIndex } from './metro-point-categories.js';
 import { registeredAliasesOf, surfaceNameOf, searchableFullPlaceNames } from './place-surface-names.js';
@@ -48,7 +48,7 @@ function venueIndex(data, types) {
 // LJ-QUEUE-3.3: both the semantic directory and runtime use the same authored associations and story clock.
 export function createAdultMaterialAccess(data = {},settings = {},{storyState,explicitText,explicitPlaceIds = []} = {}) {
   const mode = settings.adultPlacesMode || 'hidden';
-  if (mode === 'preset' || (mode === 'night_open' && isNightAdultWindow(storyState))) return ()=>true;
+  if (allowsAdultPlaces(mode,storyState)) return ()=>true;
   const library = data.materialLibrary || {}, categories = library.categories || {};
   const types = pointTypeIndex(data), text = normalized(explicitText);
   const ids = new Set(explicitPlaceIds);

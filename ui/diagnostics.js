@@ -247,8 +247,6 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     return `<section class="lj-diagnostic-reading-summary" aria-label="本次读到"><div class="lj-diag-summary-head"><h3><span class="lj-diag-section-dot"></span>${recordKind==='calendar'?'这次日历沙盘读到了什么':'这轮从聊天里读到了什么'}</h3><button type="button" class="lj-diag-fix-btn" data-lj-diag-settings="TN">读取范围设置 ›</button></div><dl class="lj-diag-tiles">${tile('date', '故事日期', dateText, sources?.date ?? sources?.weekday, missingDate ? null : date ?? wk, dateNote, missingDate || undefined)}${tile('time', '当前时刻', time, sources?.clockEndpoint ?? sources?.timeRange, recordedClock)}${tile('weather', '天气状态', weatherText, sources?.weather, weather, weatherNotice, '未读到天气字段')}<div class="lj-diag-tile is-place lj-diagnostic-reading-place"><dt>所在地点</dt><dd>${locations}</dd></div></section>`;
   }
 
-  function detailed() { return ui.engine.normalizeSettings?.(ui.bridge.store?.read?.().livingJapanSettings || {})?.diagnostics !== false; }
-
   function filtersHtml() {
     return FILTER_KEYS.map(id => `<button type="button" data-lj-diag-filter="${id}">${statusLabel(id)} (0)</button>`).join('');
   }
@@ -420,24 +418,27 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
     const record = currentRecord(), rows = rowData(record);
     if (record !== renderedRecord) { visibleLimit = FIRST_ROWS; expandedRawRecord = null; renderedRecord = record; }
     const count = kind => rows.filter(item => item.status === kind).length;
-    const place = placeReading(record), placeMatch = placeMatchText(place);
+    const basic = record?.diagnostics?.detailLevel === 'basic';
+    const place = placeReading(record), placeMatch = basic ? '' : placeMatchText(place);
     const at = record?.completedAt || record?.startedAt;
     const date = at && new Date(at);
     const recordTime = at ? (Number.isFinite(date.getTime()) ? date.toLocaleTimeString('zh-CN', { hour12:false,hour:'2-digit',minute:'2-digit' }) : at) : '';
-    const dotTone = !record ? 'idle' : record.status === 'aborted_by_user' ? 'idle' : record.status === 'macro_dropped' || record.status === 'error' ? 'warn' : (record.packageIds?.length || record.prompt) ? 'ok' : 'warn';
+    const dotTone = !record ? 'idle' : record.status === 'aborted_by_user' ? 'idle' : record.status === 'macro_dropped' || record.status === 'error' ? 'warn' : (record.packageIds?.length || record.prompt || record.hasPrompt) ? 'ok' : 'warn';
     const sources=[['actual','上一轮实际记录'],['preview','当前聊天预览']];
     if(snapshots.calendar)sources.push(['calendar','日历沙盘试算']);
     records.innerHTML=sources.map(([kind,label])=>`<button type="button" data-lj-diag-record="${kind}" class="${recordKind===kind?'on':''}" aria-pressed="${recordKind===kind}">${label}</button>`).join('');
     const statusLine = [statusText(record),placeMatch,recordTime && recordTime+' 更新'].filter(Boolean).join(' · ');
-    const chips = [['injected','ok'],['closed','warn'],['empty','muted']].map(([key,tone]) =>
+    const chips = basic ? '' : [['injected','ok'],['closed','warn'],['empty','muted']].map(([key,tone]) =>
       `<button type="button" class="${desktop?'lj-kpi-chip':'metric lj-narrow-kpi'} is-${tone}" data-lj-diag-metric="${key}" aria-pressed="${tab==='results' && filter===key}"><b>${count(key)}</b><span>${statusLabel(key)}</span></button>`).join('');
     summary.innerHTML=desktop ? `<div class="check11-outcome is-tone-${dotTone}"><strong data-lj-diag-place-match>${esc(statusLine)}</strong></div><div class="check11-metrics lj-kpi-chips">${chips}</div>` : chips;
     const scope=document.getElementById('diagScope'); if(!desktop && scope)scope.textContent=statusLine;
-    page.classList.toggle('lj-diagnostic-detailed', detailed());
+    page.classList.toggle('lj-diagnostic-detailed', !basic);
     tabs.innerHTML = TABS.map(([id, label]) => `<button type="button" data-lj-diag-tab="${id}" class="${tab === id ? 'on' : ''}" aria-pressed="${tab === id}">${label}</button>`).join('');
-    if (!desktop) { main.hidden = tab !== 'results'; report.hidden = tab === 'results'; queryHost.hidden = tab !== 'results'; }
+    if (!desktop) { main.hidden = tab !== 'results'; report.hidden = tab === 'results'; queryHost.hidden = basic || tab !== 'results'; }
     const target = tab === 'results' ? main : report;
-    if (tab === 'results') renderResults(record, place, rows);
+    if (basic && tab !== 'raw') {
+      target.innerHTML = '<p class="lj-empty">本轮已关闭详细诊断，只保留发送状态和场景信息。点「刷新预览」可按当前聊天查看明细。</p>';
+    } else if (tab === 'results') renderResults(record, place, rows);
     else if (tab === 'channels') {
       const match=record?.diagnostics?.placeMatch;
       const trace=match?.displacedPlaces?.length || match?.addressPrefixes?.length;

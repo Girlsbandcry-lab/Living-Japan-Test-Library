@@ -4,14 +4,14 @@ import {mapPagerMarkup,bindMapPager,closeMapPager} from './map-pager.js';
 import {listHeading} from './place-heading.js';
 const size = 24;
 
-export function createRelatedPanel({ catalog, summaries, favoriteIds, summary, mapListName, mapListType, placeMarks, marksRevision, mapUnifiedRows=false, paintRowIcon, getRouteEndpoints, showDetailButton=true, selectOnChildren = false, escape, redraw, onError, preferOwnChildren = false }) {
+export function createRelatedPanel({ catalog, summaries, favoriteIds, summary, mapListName, mapListType, placeMarks, marksRevision, getRegionFilter, mapUnifiedRows=false, paintRowIcon, getRouteEndpoints, showDetailButton=true, selectOnChildren = false, escape, redraw, onError, preferOwnChildren = false }) {
   let subject, revision, view, page, subjectDirectory, sequence = 0, stack = [], pending = false, initialFailure = false, hasOwnChildren = false;
-  let pendingView, pendingStack;
+  let pendingView, pendingStack, activeFilter;
   const blank = () => ({ offset: 0, owner: null, scroll: 0 });
   async function load(current = view, nextStack = stack) {
     const ticket = ++sequence;
     if (!subject) return;
-    const options = { offset: current.offset, limit: size, favoriteIds: favoriteIds(), mapChildren: mapUnifiedRows && !current.peers };
+    const options = { offset: current.offset, limit: size, favoriteIds: favoriteIds(), ...(activeFilter && {regionFilter:activeFilter}), mapChildren: mapUnifiedRows && !current.peers };
     pending = true;
     pendingView = current; pendingStack = nextStack;
     try {
@@ -56,8 +56,10 @@ export function createRelatedPanel({ catalog, summaries, favoriteIds, summary, m
     }
   }
   function select(entity, version) {
-    if ((entity?.id || null) === (subject?.id || null) && version === revision) return;
-    const changed = entity?.id !== subject?.id;
+    const filter = getRegionFilter?.();
+    if ((entity?.id || null) === (subject?.id || null) && version === revision && activeFilter === filter) return;
+    const changed = entity?.id !== subject?.id || activeFilter !== filter;
+    activeFilter = filter;
     subject = entity; revision = version; initialFailure = false; ++sequence;
     if (changed || !view) { page = null; subjectDirectory = null; stack = []; view = blank(); pending = hasOwnChildren = false; }
     if (entity) void load();
@@ -168,11 +170,13 @@ export function createRelatedPanel({ catalog, summaries, favoriteIds, summary, m
     const pos = trim((pending ? pendingView : view) || blank());
     const list = host?.querySelector('.lj-related-page-list');
     if (list && !pending) pos.scroll = scrollArea(list).scrollTop;
-    return {view:pos, stack:(pending ? pendingStack : stack).map(trim), subjectDirectory, hasOwnChildren};
+    return {view:pos, regionFilter:activeFilter, stack:(pending ? pendingStack : stack).map(trim), subjectDirectory, hasOwnChildren};
   }
   function restoreBookmark(saved, entity, version) {
     ++sequence;
     subject = entity; revision = version;
+    activeFilter = getRegionFilter?.();
+    if (activeFilter !== saved?.regionFilter) saved = null;
     view = saved?.view || blank(); stack = saved?.stack || [];
     page = null; pending = initialFailure = false;
     subjectDirectory = saved?.subjectDirectory || null;

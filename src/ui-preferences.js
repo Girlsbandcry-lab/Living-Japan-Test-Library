@@ -1,5 +1,16 @@
 import { withFileWriteLock } from './file-write-lock.js';
 
+export function directoryPreferences(ui) {
+  const store = ui.bridge?.store;
+  if (store?.readDirectoryPreferences) return store.readDirectoryPreferences();
+  const data = store?.read();
+  return {interfaceMode:data?.extensionUi?.interfaceMode, adultPlacesMode:data?.livingJapanSettings?.adultPlacesMode};
+}
+export function interfaceMode(ui, preferences = directoryPreferences(ui)) {
+  const stored = preferences.interfaceMode;
+  return ui.bridge?.interfacePreferences?.getMode(stored) ?? (stored === 'simple' ? 'simple' : 'author');
+}
+
 // LJ-THEME-PREFERENCE-20261119: all interfaces read current and legacy theme values in the same order.
 export function readThemePreference(data) {
   const valid = value => ['auto', 'day', 'night'].includes(value);

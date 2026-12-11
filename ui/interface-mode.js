@@ -4,10 +4,8 @@ import { createSharedMaterials } from '../src/shared-materials.js';
 import { confirmAddonChange,workChangeNotices } from './local-work-list.js';
 
 // LJ-OFFLINE-INTERFACE-MODE: all three layouts share a preference and preserve the current edit before switching.
-export function interfaceMode(ui) {
-  const stored = ui.bridge?.store?.read()?.extensionUi?.interfaceMode;
-  return ui.bridge?.interfacePreferences?.getMode(stored) ?? (stored === 'simple' ? 'simple' : 'author');
-}
+import { interfaceMode } from '../src/ui-preferences.js';
+export { interfaceMode };
 
 export function showInterfaceMode(ui) {
   const mode = interfaceMode(ui);

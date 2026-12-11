@@ -13,6 +13,8 @@ import { fragmentConditionText } from './material-editor.js';
 import { materialReceiptDialog } from './material-receipts.js';
 import {openRealmCalendarEditor} from './realm-calendar-editor.js';
 import { renderDrillButton, drillSlotKindForCounts } from './drill-button.js';
+import {playerAdultVisibility} from '../src/player-adult-visibility.js';
+import {createAdultMaterialAccess} from '../src/material-adult-access.js';
 import { interfaceMode } from './interface-mode.js';
 
 // LJ-EXT-MATERIALS
@@ -26,10 +28,13 @@ const nameFields = row => {
     ...(row.fullNames || []), ...(row.aliases || []), ...(row.searchAliases || []), ...(row.chainSearchOnlyNames || [])].filter(Boolean);
 };
 
-export function buildMaterialsModel(engine, { readingOnly = false, showEmptySpatial = false } = {}) {
+export function buildMaterialsModel(engine, { readingOnly = false, showEmptySpatial = false, visibility } = {}) {
   const data = engine.data;
   const nodes = new Map(), packageNodes = new Map();
   const library = data.materialLibrary;
+  const restrict = readingOnly && visibility?.showPlaces === false;
+  const acceptsFragment = restrict ? createAdultMaterialAccess(data,{adultPlacesMode:'hidden'}) : null;
+  const acceptsCategory = category => !restrict || visibility.acceptsPlace({typeId:category.id});
   const controls = new Map(data.controlGroups.map(group => [group.controlGroupId, group]));
   const places = new Map(data.places.map(place => [place.placeId, place]));
   const parentNames = entity => {
@@ -46,8 +51,9 @@ export function buildMaterialsModel(engine, { readingOnly = false, showEmptySpat
   const roots = materialTabGroups.flat().filter(layer => data.layerOrder.includes(layer)).map(layer => register({ id: 'layer:' + layer, name: layer === 'TN' ? '天气与环境' : MATERIAL_LAYER_LABELS[layer], layer, kind: 'layer', type: '词条通道', parentId: null, children: [], control: { kind: 'group', id: materialLayerGroupId(layer) }, terms: [layerNames[layer], MATERIAL_LAYER_LABELS[layer]] }));
   if (library) {
     const spatial = spatialPlaceTypeIndex(library.categories);
-    addEnvironmentTree(data,nodes,packageNodes,readingOnly);
+    addEnvironmentTree(data,nodes,packageNodes,readingOnly,acceptsFragment);
     for (const category of Object.values(library.categories).filter(category => isSpatialLayer(category.layer))) {
+      if (!acceptsCategory(category)) continue;
       const spatialKind = spatial.byId.get(category.id)?.spatialKind || 'material_tag';
       register({ id:materialCategoryNodeId(category.id), name:category.name, layer:category.layer, categoryId:category.id, regionId:'', kind:'material-category', spatialKind, type:'分类词条', parentId:category.parentId ? materialCategoryNodeId(category.parentId) : 'layer:'+category.layer, children:[], control:{kind:'group',id:materialGroupId(category.id)}, terms:nameFields(category) });
     }
@@ -62,6 +68,7 @@ export function buildMaterialsModel(engine, { readingOnly = false, showEmptySpat
       const fragment = library.fragments[item.materialFragmentId];
       if (!fragment) continue;
       const category = library.categories[fragment.categoryId];
+      if (category && (!acceptsCategory(category) || (acceptsFragment && !acceptsFragment(fragment,category)))) continue;
       if (!isSpatialLayer(category?.layer)) {
         if (!packageNodes.has(item.id) && category) {
           const root = categoryPath(library,category.id)[0];
@@ -101,6 +108,7 @@ export function buildMaterialsModel(engine, { readingOnly = false, showEmptySpat
     }
     const presentation = engine.getPlacePresentation(item);
     const place = places.get(item.placeId), canonical = canonicalPlaceContext(item.canonicalPlaceId || item.placeId, data);
+    if (restrict && (!visibility.acceptsPlace(place) || !visibility.acceptsPlace(canonical))) continue;
     const node = register({ id: 'package:' + item.id, name: packageDisplayName(item, data), layer: item.layer, kind: 'package', type: (presentation.typeLabels || []).join('／') || (item.placeKind === 'station' ? '站点正文' : '正文'), parentId, children: [], packageId: item.id, package: item, control: { kind: 'package', id: item.id }, terms: [...nameFields(item), packageDisplayName(item, data), ...(item.fullTriggers || []), ...(item.aliasTriggers || []), ...nameFields(place), ...nameFields(canonical), ...(presentation.searchTerms || []), ...((data.placeNameAliases?.objects || {})[item.sourceObjectId] || [])], contextTerms: [...parentNames(place), ...parentNames(canonical)] });
     packageNodes.set(item.id, node);
   }
@@ -307,7 +315,7 @@ export function mountMaterials(ui) {
     }
   }
   const state = ui.state.materials ||= { currentId: 'layer:TN', query: '', offset: 0, multi: false, selected: [], modified: false, drill: false, source: null, searchBase: null, highlighted: null };
-  let model, modelData, readingOnly, showEmptySpatial, busy = false, composing = false, paintTimer = null, focusRequest = 0;
+  let model, modelData, readingOnly, showEmptySpatial, visibility, busy = false, composing = false, paintTimer = null, focusRequest = 0;
   let independentSearch = null;
   const independentScope = 'materials-unassigned';
   function cancelPendingPaint() { clearTimeout(paintTimer); paintTimer = null; }
@@ -351,9 +359,11 @@ export function mountMaterials(ui) {
   function getModel() {
     const simple = interfaceMode(ui) === 'simple';
     const revealEmpty = simple && Boolean(state.showEmptySpatial);
-    if (modelData !== ui.engine.data || readingOnly !== simple || showEmptySpatial !== revealEmpty) {
+    const currentVisibility = playerAdultVisibility(ui);
+    if (modelData !== ui.engine.data || readingOnly !== simple || showEmptySpatial !== revealEmpty || visibility !== currentVisibility) {
+      visibility = currentVisibility;
       modelData = ui.engine.data; readingOnly = simple; showEmptySpatial = revealEmpty;
-      model = buildMaterialsModel(ui.engine, { readingOnly, showEmptySpatial });
+      model = buildMaterialsModel(ui.engine, { readingOnly, showEmptySpatial, visibility });
     }
     if (!model.termNodes.has(state.currentId)) state.currentId = model.path(state.currentId).reverse().find(node => model.termNodes.has(node.id))?.id || model.roots[0].id;
     return model;
@@ -366,13 +376,13 @@ export function mountMaterials(ui) {
     const catalog = ui.bridge.catalog;
     const query = mode() === 'search' && !state.multi && catalog?.unassignedId ? state.query : '';
     const revision = catalog?.rankingRevision?.();
-    if (independentSearch?.query === query && independentSearch.revision === revision) return;
+    if (independentSearch?.query === query && independentSearch.revision === revision && independentSearch.visibility === visibility) return;
     if (!query) {
       if (independentSearch) void catalog.cancelSearch?.(independentScope);
       independentSearch = null;
       return;
     }
-    const request = independentSearch = {query, revision, rows:[]};
+    const request = independentSearch = {query, revision, visibility, rows:[]};
     const isCurrent = () => independentSearch === request && state.query === query && mode() === 'search' && !state.multi;
     const reportError = error => {
       if (isCurrent() && ui.state.page === 'package') ui.notify(error.message, 'error');
@@ -389,7 +399,7 @@ export function mountMaterials(ui) {
       if (ui.state.page === 'package') render();
     };
     void catalog.loadIndex().then(() => isCurrent() && catalog.startTextSearch(query, {
-      directoryId:catalog.unassignedId, requestScope:independentScope, pageSize,
+      directoryId:catalog.unassignedId, regionFilter:visibility?.regionFilter, requestScope:independentScope, pageSize,
       onUpdate(event) {
         if (!isCurrent()) return;
         if (event.type === 'complete') void receive(event.result).catch(reportError);

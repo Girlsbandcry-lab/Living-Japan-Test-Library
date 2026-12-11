@@ -18,6 +18,7 @@ import { displayRepresentativeId, isSecondaryDisplayPoint, augmentDisplayReprese
 import { normalizeMapPointVisibility, isMapPointVisible } from './map-point-categories.js';
 import { createFacilityGroups } from './facility-groups.js';
 import { createGeographicDirectory } from './geographic-directory.js';
+import { matchesRegionFilter } from './region-browse-order.js';
 import {createPlaceRank,displayPlaceName,placeQueryIntent,registerAdministrativeName} from './place-ranking.js';
 import { spatialParentIds } from './map-document-composition.js';
 import { deduplicateMapPoints } from './map-point-dedup.js';
@@ -1822,8 +1823,8 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     const excludedIds = [...excludedPublicPlaces(), ...searchHiddenIds];
     return run(method, query, { ...options, regionCode, requestScope, requestVersion, pageSize, supplemental, supplementalSignature, entityIds, excludedIds,rankContext });
   }
-  const startMapSearch = (query, { regionCode = activeCode, priorityBounds = null, requestScope = 'map-search', pageSize = 40, categoryId, entityIds, onUpdate } = {}) =>
-    startSearchSession('startMapSearch', query, { regionCode, priorityBounds, requestScope, pageSize, categoryId, entityIds, onUpdate });
+  const startMapSearch = (query, { regionCode = activeCode, priorityBounds = null, requestScope = 'map-search', pageSize = 40, categoryId, entityIds, onUpdate, regionFilter } = {}) =>
+    startSearchSession('startMapSearch', query, { regionCode, priorityBounds, requestScope, pageSize, categoryId, entityIds, onUpdate, regionFilter });
   const startTextSearch = (query, { regionCode = activeCode, directoryId, requestScope = 'browse-search', pageSize = 48, categoryId, entityIds, onUpdate,placePicker=false,regionFilter } = {}) =>
     startSearchSession('startTextSearch', query, { regionCode: directoryId ? '00' : regionCode, directoryId, requestScope, pageSize, categoryId, entityIds, onUpdate,placePicker,regionFilter });
   async function ensureFacilities(code) {
@@ -2613,7 +2614,8 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
     if (index.runtimeSource?.kind === 'overture' && entity?.id && !entity.browseOnly) {
       return browsePage(null, { ...options, favoriteIds, siblingsOf: entity.id });
     }
-    const rows = await relatedDisplay(entity);
+    const peers = await relatedDisplay(entity);
+    const rows = options.regionFilter ? peers.filter(row => matchesRegionFilter(row, options.regionFilter)) : peers;
     const offset = options.offset || 0, limit = options.limit || 24;
     return { items: rows.slice(offset, offset + limit), total: rows.length, offset, hasMore: offset + limit < rows.length };
   }

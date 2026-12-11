@@ -580,7 +580,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     readingRows +=
       row('跳过用户输入', toggle('skipUserLocationInput', value.skipUserLocationInput === true, '跳过用户输入'), '打开后，本地脚本会略过你这轮写的话。已开启的轻语义仍会读你的输入，判断时间和地点有没有变化。', true) +
       row('具名地点正文', toggle('namedPlaceBodiesEnabled', value.namedPlaceBodiesEnabled, '具名地点正文'), '总控具体地点的常驻正文、专属词条、介绍及周边和下辖名录。时令与公共同类词条仍按各自开关带出。单处停用可去「地区」页。', true) +
-      row('详细诊断', toggle('diagnostics', value.diagnostics, '详细诊断'), '保留每轮读取来源、未命中原因与展开明细，供你在「诊断」页查看。这些记录不会发给 AI。', true);
+      row('详细诊断', toggle('diagnostics', value.diagnostics, '详细诊断'), '记录这次发送的读取来源、落选原因与注入全文。关闭后只记发送状态和场景，仍可在「诊断」页手动试算。', true);
 
     const chatReadGroupHtml = group('聊天读取与时间地点识别', '即时生效', readingRows, 'lj-settings-chatread-group');
 

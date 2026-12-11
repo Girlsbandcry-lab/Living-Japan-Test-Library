@@ -1,4 +1,5 @@
 import {compareNaturalPlaceName} from './place-ranking.js';
+import {isAdultPlaceRow} from './adult-place-types.js';
 
 // LJ-QUEUE-4.4: directory-only presentation, independent of map and search relevance.
 function isContainer(row) {
@@ -6,7 +7,9 @@ function isContainer(row) {
     row.hasChildren || row.childCount || row.livingAreaRole || row.peer?.livingAreaRole);
 }
 
-export function matchesRegionFilter(item, {oneLiner, packCodes} = {}, hasProse = false, allowDirectories = false) {
+export function matchesRegionFilter(item, {oneLiner, packCodes, hideAdultPlaces, adultTypeIds} = {}, hasProse = false, allowDirectories = false) {
+  if (hideAdultPlaces && isAdultPlaceRow(item, adultTypeIds)) return false;
+  if (!oneLiner && !packCodes?.length) return true;
   const row = item.entity || item;
   const codes = (row.regionCodes || [row.regionCode]).filter(Boolean).map(String);
   if (packCodes?.length && codes.length && !codes.some(code => code === '00' || packCodes.includes(code))) return false;

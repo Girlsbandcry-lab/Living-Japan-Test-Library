@@ -1,4 +1,5 @@
 import {renderCategoryStrip as renderSearchCategoryStrip, updateCategoryOverflow} from './search-category-strip.js';
+import {playerAdultVisibility} from '../src/player-adult-visibility.js';
 import {pointTypeIndex} from '../src/metro-point-categories.js';
 import {paintEntityCircleIcon} from '../src/national-map.js';
 import { boardCoordinateLabel, sheetId } from '../src/board-coordinates.js';
@@ -228,6 +229,7 @@ export function shouldRecenterSearch(result, bounds, visibleCount) {
 export function mountMap(ui, initialState = ui.state) {
   let state = initialState;
   const { bridge, esc } = ui, { catalog } = bridge, desktop = ui.layout === 'desktop';
+  let visibility = playerAdultVisibility(ui);
   const narrowRouteDetails = desktop ? null : mountNarrowRouteDetails(document);
   const viewportScope = state === ui.state ? 'map-viewport' : 'map-viewport-' + ui.layout;
   let searchScope = 'map-search-' + ui.layout, normalMapCache = null;
@@ -256,7 +258,10 @@ export function mountMap(ui, initialState = ui.state) {
   recenterButton.type = 'button'; recenterButton.className = 'lj-search-recenter-btn';
   recenterButton.dataset.ljMap = 'search-recenter'; recenterButton.textContent = '↻ 按当前视野重排本页'; recenterButton.hidden = true;
   const remember = entity => { if (entity?.id) entities.set(entity.id, entity); return entity; };
-  const current = () => catalog.get(state.selected?.id || state.selectedId) || state.selected || null;
+  const current = () => {
+    const row = catalog.get(state.selected?.id || state.selectedId) || state.selected;
+    return row && visibility.acceptsPlace(row) ? row : null;
+  };
   // LJ-FULLMAP-OVERLAYS: switching a panel changes its visibility without changing the search or selection.
   function setFullMapOverlay(kind) {
     if (!local.full || state.placeEditor?.picker) return;
@@ -379,6 +384,8 @@ export function mountMap(ui, initialState = ui.state) {
     return Array.from({ length: 4 }, (_, index) => {
       const value = source[index] || {}, oldId = value.endpoint?.id;
       const old = oldId && (catalog.get(oldId) || catalog.get(`place:station:${oldId}`) || catalog.get(`place:content_object:${oldId}`));
+      const target = value.entityId ? entities.get(value.entityId) || catalog.get(value.entityId) : old;
+      if (target && !visibility.acceptsPlace(target)) return {displayName:`常用${index + 1}`,hidden:true};
       return { ...value, entityId: value.entityId || old?.id, name: value.name || old?.name, displayName: value.displayName || `常用${index + 1}` };
     });
   }
@@ -612,7 +619,7 @@ export function mountMap(ui, initialState = ui.state) {
       map.onLivingAreaSelection=syncContextLivingArea;
       map.cancelLivingOutlineSync=cancelLivingOutlineSync;
       map.setTheme(document.body.dataset.theme);
-      await map.setPointVisibility(bridge.store.read().extensionUi?.mapPointVisibility,pointTypeIndex(ui.engine.data));
+      await map.setPointVisibility(visibility.mapVisibility(bridge.store.read().extensionUi?.mapPointVisibility),pointTypeIndex(ui.engine.data));
       map.setHiddenPlaces(bridge.store.read().livingJapanSettings?.hiddenPlaceIds,ui.engine.data);
       syncPlaceMarks();
       const initialSelection = current();
@@ -866,7 +873,7 @@ export function mountMap(ui, initialState = ui.state) {
     castTracking?.syncRoute();
   }
   const relatedSelection = createRelatedPanel({
-    mapUnifiedRows:!board, paintRowIcon:(canvas,entity,theme)=>paintEntityCircleIcon(canvas,entity,theme,pointTypeIndex(ui.engine.data)),
+    getRegionFilter:()=>visibility.regionFilter, mapUnifiedRows:!board, paintRowIcon:(canvas,entity,theme)=>paintEntityCircleIcon(canvas,entity,theme,pointTypeIndex(ui.engine.data)),
     getRouteEndpoints:()=>({origin:state.routeOrigin,destination:state.routeDestination,board:Boolean(board),isAdmin:isAdministrativeEndpoint}),
     showDetailButton:desktop,
     catalog, preferOwnChildren: !board, selectOnChildren: false, summaries: rows => bridge.session.ensureSummaries?.(rows),
@@ -1134,6 +1141,7 @@ export function mountMap(ui, initialState = ui.state) {
     syncModeButtons();
     $$('[data-map-region]').forEach(node => { if(board){ node.value=state.mapView?.mapId || (board.maps?.[0] && sheetId(board.maps[0])) || '';return; } if (node.options.length !== catalog.regions().length) node.innerHTML = regionOptions(); node.value = local.regionCode; });
     $$('[data-map-favorites]').forEach(host => host.innerHTML = favorites().map((item, index) => {
+      if (item.hidden) return '';
       const filled = Boolean(item.entityId && item.name);
       const hint = filled
         ? `${item.displayName} · ${item.name}（点击选择并定位）`
@@ -1143,10 +1151,11 @@ export function mountMap(ui, initialState = ui.state) {
       const currentFav = Boolean(filled && sel?.id && sel.id === item.entityId);
       return `<button type="button" class="${filled ? 'is-filled' : 'is-empty-fav'}${currentFav ? ' is-current-fav' : ''}" data-lj-map="favorite" data-map-favorite="${index}" data-compact-label="常${index + 1}" title="${esc(hint)}"><span class="lj-fav-label">${formatFavLabel(item.displayName)}</span></button>`;
     }).join(''));
+    const visibleHistory = local.history.filter(visibility.acceptsPlace);
     $$('[data-map-history]').forEach(host => {
-      host.hidden = !local.history.length || Boolean(local.query.trim());
+      host.hidden = !visibleHistory.length || Boolean(local.query.trim());
       host.dataset.covered = String(Boolean(local.query.trim()));
-      const entries = local.history.slice(0,4).map(item => `<button type="button" data-lj-map="history" ${attr(item)} title="${esc(item.name)}"><span class="lj-quick-label">${esc(item.name)}</span></button>`);
+      const entries = visibleHistory.slice(0,4).map(item => `<button type="button" data-lj-map="history" ${attr(item)} title="${esc(item.name)}"><span class="lj-quick-label">${esc(item.name)}</span></button>`);
       if (!desktop) while (entries.length < 4) entries.push('<span aria-hidden="true"></span>');
       host.innerHTML = entries.join('');
       if (host === delayedHistory) host.hidden = true;
@@ -1160,7 +1169,7 @@ export function mountMap(ui, initialState = ui.state) {
           setTimeout(()=>{
             delayedHistory=null;
             if (dead) return;
-            host.hidden=!local.history.length || Boolean(local.query.trim());
+            host.hidden=!visibleHistory.length || Boolean(local.query.trim());
             if (layoutActive && host.offsetWidth) map?.paintLayout?.();
           },remaining);
         }
@@ -1260,7 +1269,7 @@ export function mountMap(ui, initialState = ui.state) {
     else ensureSearchCleared();
   }
   function matchesSearch(query, regionCode, categoryId) {
-    return local.query.trim() === query && local.regionCode === regionCode && (local.searchCategoryId || '') === categoryId && searchState.rankVersion===catalog.rankingRevision?.();
+    return local.query.trim() === query && local.regionCode === regionCode && (local.searchCategoryId || '') === categoryId && searchState.rankVersion===catalog.rankingRevision?.() && searchState.regionFilter === visibility.regionFilter;
   }
   function reconcileSearch() {
     if (layoutActive && !dead && local.query.trim() && timer === null && !composingInput && !regionLoading &&
@@ -1398,7 +1407,7 @@ export function mountMap(ui, initialState = ui.state) {
       }
       const options = host.querySelector('[data-map-category-options]');
       if (options) {
-        const spec = local.searchCategoryId ? [{id:'',name:local.query.trim()}] : (catalog.searchCategories?.(local.query.trim()) || []);
+        const spec = local.searchCategoryId ? [{id:'',name:local.query.trim()}] : (catalog.searchCategories?.(local.query.trim()) || []).filter(item=>visibility.acceptsPlace({typeId:item.id}));
         renderCategoryStrip(options,spec);
       }
       const list = host.querySelector('[data-map-search-list]'); renderSearchRows(host, list, models, page, empty);
@@ -1523,13 +1532,13 @@ export function mountMap(ui, initialState = ui.state) {
     if (!query || composingInput || dead) { renderSearch(); return; }
     const region = regionRequest, regionCode = local.regionCode, categoryId = local.searchCategoryId || '';
     const current = () => layoutActive && !dead && epoch === searchEpoch && region === regionRequest && matchesSearch(query, regionCode, categoryId);
-    Object.assign(searchState,{query, regionCode, categoryId, rankVersion:catalog.rankingRevision?.(), busy:true, error:false});
+    Object.assign(searchState,{query, regionCode, categoryId, regionFilter:visibility.regionFilter, rankVersion:catalog.rankingRevision?.(), busy:true, error:false});
     if (!priorityBounds) renderSearch();
     try { await regionLoading; await ensureMap(); }
     catch (error) { if (!current()) return; searchState.busy = false; searchState.error = true; renderSearch(); throw error; }
     if (!current()) return;
     searchState.priorityBounds = priorityBounds || map.getSearchBounds();
-    const started = await catalog.startMapSearch(query, { categoryId, regionCode, priorityBounds: searchState.priorityBounds, requestScope: searchScope, pageSize: 40,
+    const started = await catalog.startMapSearch(query, { categoryId, regionCode, regionFilter:visibility.regionFilter, priorityBounds: searchState.priorityBounds, requestScope: searchScope, pageSize: 40,
       onUpdate(event) {
         if (!current() || searchState.queryId && searchState.queryId !== event.queryId) return;
         searchState.queryId = event.queryId; searchState.requestVersion = event.requestVersion; searchState.counts = event.counts || {};
@@ -1609,7 +1618,7 @@ export function mountMap(ui, initialState = ui.state) {
     renderControls(); return true;
   }
   async function choose(entity, clear = false, ticket = focusIntent(entity?.id), pathIds = [], searchFocus = false, locateSelection = searchFocus, areaVisit = false) {
-    if (!entity || !(await ui.reader.close()) || !focusCurrent(ticket)) return false;
+    if (!entity || !visibility.acceptsPlace(entity) || !(await ui.reader.close()) || !focusCurrent(ticket)) return false;
     if (clear) setQuery('');
     remember(entity); local.history = [entity, ...local.history.filter(item => item.id !== entity.id)].slice(0, 4);
     local.searchFocusId = searchFocus ? entity.id : null;
@@ -1639,7 +1648,7 @@ export function mountMap(ui, initialState = ui.state) {
     state.mapView = map.getView(); local.mode = state.mapView.mode; renderControls();
   }
   async function locate(entity, ticket = focusIntent(entity?.id), showAreaOutline = true, animate = false, areaVisit = false) {
-    if (!entity) return; await ensureMap();
+    if (!entity || !visibility.acceptsPlace(entity)) return; await ensureMap();
     if (!focusCurrent(ticket)) return;
     if (!map.hasAnchor(entity) && (board || entity.type !== '行政区')) { ui.notify('此地点暂无可定位坐标'); return; }
     desktopPointFocus = desktop && !state.placeEditor?.picker && !isLivingArea(entity) && !isAdministrativeEndpoint(entity)
@@ -2585,6 +2594,15 @@ export function mountMap(ui, initialState = ui.state) {
   const leaveMapWindow = () => focusIntent();
   document.defaultView?.addEventListener('blur', leaveMapWindow);
   async function render() {
+    const nextVisibility = playerAdultVisibility(ui);
+    if (nextVisibility !== visibility) {
+      visibility = nextVisibility;
+      if (!visibility.acceptsPlace(state.selected)) { state.selected = null; state.selectedId = null; }
+      if (local.searchCategoryId && !visibility.acceptsPlace({typeId:local.searchCategoryId})) local.searchCategoryId = '';
+      if (local.normalMapReturn && !visibility.acceptsPlace(catalog.get(local.normalMapReturn.selectedId) || normalMapCache?.subject)) local.normalMapReturn.selectedId = null;
+      normalMapCache = null;
+      if (local.query) invalidateSearch();
+    }
     if (local.normalMapReturn && !local.full && !desktop && state.page === 'map') await setFullMap(false);
     renderControls(); applyFullMap(false); renderSelection(); await ensureMap();
     map?.setGeographyVisible?.(layoutActive && state.page === 'map');
@@ -2598,7 +2616,7 @@ export function mountMap(ui, initialState = ui.state) {
     }
     const entity = state.selected = remember(current()); if (entity) state.selectedId = entity.id;
     map.syncSelection(entity);
-    map.setTheme(document.body.dataset.theme); await map.setPointVisibility(bridge.store.read().extensionUi?.mapPointVisibility,pointTypeIndex(ui.engine.data));
+    map.setTheme(document.body.dataset.theme); await map.setPointVisibility(visibility.mapVisibility(bridge.store.read().extensionUi?.mapPointVisibility),pointTypeIndex(ui.engine.data));
     map.setHiddenPlaces(bridge.store.read().livingJapanSettings?.hiddenPlaceIds,ui.engine.data);
     syncPlaceMarks();
     if(state.placeEditor?.picker){local.full=true;if(local.mode==='schem')await map.setMode('detail');map.setPositionPick(true,state.placeEditor.picker.candidate);applyFullMap();renderPicker();}

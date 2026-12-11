@@ -464,6 +464,7 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
     });
   }
   return { load, read, update, setKnownSlots, setImportSlots, setNormalizer,
+    readDirectoryPreferences:()=>({interfaceMode:confirmed.extensionUi?.interfaceMode,adultPlacesMode:confirmed.livingJapanSettings?.adultPlacesMode}),
     setEventImportMigration(apply) { migrateImportedEvents = apply; },
     exportBackup, importBackup, previewImport: importBackup, applyImport, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); } };
 }

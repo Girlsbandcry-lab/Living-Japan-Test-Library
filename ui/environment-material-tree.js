@@ -3,8 +3,8 @@ import { categoryPath, materialCategoryNodeId, materialGroupId, materialRegionPa
 
 const group = (id, regionId) => ({kind:'group', id:materialGroupId(id, regionId)});
 
-export function addEnvironmentTree(data, nodes, packageNodes, readingOnly) {
-  const library = data.materialLibrary, subjects = buildEnvironmentSubjects(data,{includeDrafts:!readingOnly});
+export function addEnvironmentTree(data, nodes, packageNodes, readingOnly, acceptsFragment) {
+  const library = data.materialLibrary, subjects = buildEnvironmentSubjects(data,{includeDrafts:!readingOnly,acceptsFragment});
   const categories = Object.values(library.categories).filter(row => ['TN','EV'].includes(row.layer));
   const parents = new Set(categories.map(category => category.parentId));
   const packages = new Map(data.packages.filter(pkg => pkg.materialFragmentId).map(pkg => [pkg.materialFragmentId,pkg]));
@@ -30,6 +30,7 @@ export function addEnvironmentTree(data, nodes, packageNodes, readingOnly) {
     return parentId;
   }
   for (const category of categories) {
+    if (acceptsFragment && !acceptsFragment({},category)) continue;
     if (category.environmentKind==='subject' && !parents.has(category.id)) continue;
     if (!category.parentId) directory(category,'','layer:'+category.layer);
     else if (category.layer === 'EV') directory(category,'',materialCategoryNodeId(category.parentId));

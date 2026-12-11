@@ -81,7 +81,7 @@ async function host({ modern = true, legacyMode = false, inspectWorldbook = null
   const engine = {
     data:createBoardRuntime({macroName:'livingjapan',settingsKey:'settings',packages:[],regionPackageMode:true,
       layerOrder:[],defaultSettings:{},defaultUIPreferences:{}}, board),
-    normalizeSettings:()=>({masterEnabled:model.enabled}), normalizeUIPreferences:()=>({}),normalizeTextOverrides:()=>({}),
+    normalizeSettings:()=>({masterEnabled:model.enabled,diagnostics:model.detailed!==false}), normalizeUIPreferences:()=>({}),normalizeTextOverrides:()=>({}),
     requestGate:type=>({allowed:['normal','continue','swipe','regenerate'].includes(type)}),
     runEngine:()=>{
       model.runs++;
@@ -397,4 +397,39 @@ test('新引擎用原生宏接口，旧宿主与明确启用的旧解析器用�
     h.session.stop();assert.equal(h.session.runtime.isMacroRegistered(),false);
     assert.deepEqual(h.calls,['register-'+kind,'unregister-'+kind]);
   }
+});
+
+test('详细诊断按发送开始时的开关留存，重刷与失败照报状态，主动预览独立留全稿',async()=>{
+  const h=await host();
+  try {
+    h.model.diagnostics={...full,channels:{TN:{...(full.channels?.TN||{}),sourceFloor:'匿名排查标记'}},
+      restoredStoryState:full.channels.TN.state,materialPipeline:{selected:[{id:'片段标记'}]}};
+    await h.start('normal'); const original=h.macro(); h.send(original);h.received();await h.end();
+    const first=h.record();assert.equal(first.prompt,original);assert.match(JSON.stringify(first),/匿名排查标记/);
+    h.model.detailed=false;
+    await h.session.runtime.readSettings();
+    assert.deepEqual(h.record(),first);
+    await h.start('regenerate');h.model.detailed=true;
+    const repeated=h.macro();assert.equal(repeated,original);
+    h.send(repeated);h.received();await h.end();
+    const basic=h.record();
+    assert.equal(basic.status,'expanded');assert.equal(basic.hasPrompt,true);
+    assert.equal(basic.diagnostics.detailLevel,'basic');assert.equal(basic.prompt,'');
+    assert.deepEqual(basic.diagnostics.restoredStoryState.date,full.channels.TN.state.date);
+    assert.equal(h.notices.at(-1),'none');
+    assert.doesNotMatch(JSON.stringify(basic),/匿名排查标记|片段标记|从公园散步回来/);
+    assert.doesNotMatch(JSON.stringify(h.session.runtime.getLastDiagnostics()),/匿名排查标记|片段标记/);
+    h.model.detailed=false;
+    await h.session.preview();
+    const preview=h.session.runtime.getLastPreview();
+    assert.equal(preview.prompt,original);assert.match(JSON.stringify(preview),/匿名排查标记/);
+    assert.deepEqual(h.record(),basic);
+    await h.start('regenerate');h.macro();h.send('模拟宿主丢失宏');h.received();await h.end();
+    assert.equal(h.record().status,'macro_dropped');assert.equal(h.record().hasPrompt,false);
+    assert.equal(h.record().diagnostics.reason,'macro_expanded_but_dropped');
+    assert.equal(h.notices.at(-1),'dropped-macro');
+    h.model.detailed=true;
+    await h.start('normal');h.send();h.received();await h.end();
+    assert.equal(h.record().prompt,original);assert.match(JSON.stringify(h.record()),/匿名排查标记/);
+  } finally { h.session.stop(); }
 });

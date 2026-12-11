@@ -453,7 +453,7 @@ const choices = {
   members: [['all','列出全部下辖场所与点位（默认）'],['areas','仅街区与园区展开，楼宇车站商场不列'],['off','不列出下辖地点']],
   adultPlacesMode: [
     ['hidden','不出现（默认）'],
-    ['night_open','夜间自动放开并提权（18:00–05:00）'],
+    ['night_open','夜间显示并优先推荐（18:00–05:00）'],
     ['preset','全天允许（按下方分类名额）'],
   ],
 };
@@ -472,7 +472,7 @@ const hints = {
   memberPerCategory: '已改由「按当前场景分配名额」控制。关闭该开关后恢复每类上限',
   onlyIntroducedOrFavorite: '包含带一句话介绍、常驻正文、有效专属词条或 ★ 收藏的地点。筛后为 0 处时收起该栏',
   timeOfDayWeighting: '默认开启：每个细类（含商业街、买手店、餐饮、夜场及公建）内置带前后缓冲冗余的活跃时段提降曲线，白天提权商铺展馆，夜间提权酒场夜宵并让 24 小时便利店／旅馆／交番／站点入池；下方各分类名额仅作最大出现上限（0＝完全不出现）',
-  adultPlacesMode: '全局唯一成人场所总控：夜间模式在故事时间 18:00–05:00 自动放开并优先提权（白天归 0）；全天允许按下方分类名额全天放开',
+  adultPlacesMode: '同时控制玩家地图、地区和词条目录，以及聊天中的推荐。夜间按故事时间判断，白天主动点名的相关活动仍可触发。作者可随时管理完整目录。',
 };
 export function syncExpansionCount(input, content, current, commit = true) {
   const field = input.dataset.placeExpansion;

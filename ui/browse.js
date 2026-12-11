@@ -14,6 +14,7 @@ import { isLivingArea, navigationCoordinates } from '../src/living-area-map.js';
 import { isLivingAreaDistrict } from '../src/living-area-draw.js';
 import { effectiveFavoritePlaceIds, isFavoritePlace, toggleFavoriteInSettings } from '../src/place-favorites.js';
 import { isHiddenPlace } from '../src/place-hidden.js';
+import { playerAdultVisibility } from '../src/player-adult-visibility.js';
 import { canonicalPlaceContext, placeIdentityIds, personalPlaceRecord } from '../src/place-identities.js';
 import { isPlaceNumber } from '../src/place-numbers.js';
 import { placeIdentityInfo } from '../src/place-metadata.js';
@@ -191,10 +192,10 @@ export function mountBrowser(ui) {
     return [...byPack.values()];
   }
 
-  function regionFilter() {
+  function regionFilter(visibility = playerAdultVisibility(ui)) {
     const pack = packFilter && mountedRegionPacks().find(row => row.id === packFilter);
-    if (!pack && proseFilter !== 'oneliner') return undefined;
-    return {oneLiner: proseFilter === 'oneliner', packCodes: pack ? [...pack.codes] : undefined};
+    if (!pack && proseFilter !== 'oneliner') return visibility.regionFilter;
+    return {...visibility.regionFilter, oneLiner: proseFilter === 'oneliner', packCodes: pack ? [...pack.codes] : undefined};
   }
 
   function filterTools() {
@@ -228,6 +229,7 @@ export function mountBrowser(ui) {
   let relatedOpen = false;
   const related = createRelatedPanel({
     catalog, preferOwnChildren: true, favoriteIds, escape: esc,
+    getRegionFilter: () => playerAdultVisibility(ui).regionFilter,
     summary: entity => summarize(entity).text,
     mapListType: entity => entity.displayType || entity.type || '',
     summaries: rows => ui.bridge.session.ensureSummaries?.(rows),
@@ -507,7 +509,11 @@ export function mountBrowser(ui) {
   function crumbLink(name, attributes, isCurrent = false) {
     return `<button type="button" class="lj-crumb-link${isCurrent ? ' is-current' : ''}" ${attributes} title="${esc(name)}"${isCurrent ? ' aria-current="location"' : ''}>${esc(name)}</button>`;
   }
-  function detailPathMarkup(trails) { return ancestorLinks(trails, (node, ids) => `<button type="button" class="lj-detail-ancestor" data-enter="${esc(node.id)}" ${pathAttribute(ids)}>${esc(pathLabel(node))}</button>`); }
+  function detailPathMarkup(trails) {
+    const visibility = playerAdultVisibility(ui);
+    return ancestorLinks(trails, (node, ids) => visibility.acceptsPlace(node) &&
+      `<button type="button" class="lj-detail-ancestor" data-enter="${esc(node.id)}" ${pathAttribute(ids)}>${esc(pathLabel(node))}</button>`);
+  }
   function refreshBreadcrumbs() {
     for (const bar of crumbBars.values()) {
       bar.scroll.remember();
@@ -547,8 +553,18 @@ export function mountBrowser(ui) {
     bar.tools.innerHTML = filterTools() + bulk.headerTrigger() + (!query ? areaDrawButton(known(current)) : '');
     bar.scroll.sync();
   }
-  async function crumbs(ticket, resolvedPath = null) {
-    const path = resolvedPath || await catalog.navigationPath(current, { pathIds }); if (ticket !== request) return;
+  async function crumbs(ticket, resolvedPath, visibility) {
+    let path = resolvedPath || await catalog.navigationPath(current, { pathIds }); if (ticket !== request) return;
+    if (!visibility.showPlaces) {
+      const directoryHidden = path.length && !visibility.acceptsPlace(path.at(-1));
+      path = path.filter(visibility.acceptsPlace);
+      if (directoryHidden) {
+        pathIds = path.map(node => node.id);
+        current = pathIds.at(-1) || top;
+        selectedId = null;
+        offset = 0;
+      }
+    }
     const parts = [
       crumbLink(rootName, `data-enter="${esc(top)}" ${pathAttribute([])}`, current === top),
       ...path.map((n, i) => crumbLink(pathLabel(n), `data-enter="${esc(n.id)}" ${pathAttribute(path.slice(0, i + 1).map(e => e.id))}`, n.id === current)),
@@ -560,8 +576,10 @@ export function mountBrowser(ui) {
   }
   const searchRegion = () => current === top ? null : known(current);
   const searchRegionName = () => { const region = searchRegion(); return region?.name || region?.label || rootName; };
-  function renderCategories() {
-    const choices = !query ? [] : categoryId ? [{id: '', name: query}] : (catalog.searchCategories?.(query) || []);
+  function renderCategories(visibility) {
+    if (categoryId && !visibility.acceptsPlace({typeId:categoryId})) categoryId = '';
+    const choices = !query ? [] : categoryId ? [{id: '', name: query}] :
+      (catalog.searchCategories?.(query) || []).filter(choice => visibility.acceptsPlace({typeId:choice.id}));
     renderCategoryStrip(categoryStrip, choices, categoryId ? '名称' : '分类', item => `<button type="button" class="lj-button" data-browse-category="${esc(item.id)}" data-category-name="${esc(item.name)}">${esc(item.name)}</button>`);
   }
   let castFocusKindFilter = 'all';
@@ -812,18 +830,20 @@ export function mountBrowser(ui) {
     if (!list) return; const ticket = ++request;
     try {
       await initialize(); if (ticket !== request) return;
+      const visibility = playerAdultVisibility(ui);
       modifiedPackages = new Set(Object.values(ui.engine.normalizeTextOverrides(ui.bridge.store.read().livingJapanTextOverrides).records).map(r => r.packageId));
       syncInputClear();
-      renderCategories();
+      renderCategories(visibility);
       if (!preserveList) list.innerHTML = '<div class="lj-empty">正在读取本层资料…</div>';
-      await crumbs(ticket, path); if (ticket !== request) return;
+      await crumbs(ticket, path, visibility); if (ticket !== request) return;
       const entityIds = activeEntityFilterIds();
+      const filter = regionFilter(visibility);
       if (query) {
-        const key = JSON.stringify([query, categoryId, current, entityIds, proseFilter, packFilter, catalog.rankingRevision?.()]);
+        const key = JSON.stringify([query, categoryId, current, entityIds, proseFilter, filter, catalog.rankingRevision?.()]);
         if (cachedSearch && completedSearch?.key === key) { await showSearchPage(completedSearch.result, ticket); return; }
         completedSearch = null;
         list.innerHTML = `<div class="lj-empty">正在搜索${esc(searchRegionName())}…</div>`;
-        await catalog.startTextSearch(query, { categoryId, directoryId: current, entityIds, regionFilter:regionFilter(), requestScope: 'browse-search', pageSize: 48, onUpdate(event) {
+        await catalog.startTextSearch(query, { categoryId, directoryId: current, entityIds, regionFilter:filter, requestScope: 'browse-search', pageSize: 48, onUpdate(event) {
           if (ticket !== request) return;
           if (event.type === 'first') { void showSearchPage(event.result, ticket); }
           else if (event.type === 'complete') { completedSearch = { key, result: event.result }; void showSearchPage(event.result, ticket); }
@@ -832,7 +852,7 @@ export function mountBrowser(ui) {
         if (ticket === request) await renderTree(ticket);
       } else {
         catalog.cancelSearch?.('browse-search');
-        const page = await catalog.browsePage(current, {offset, limit:48, entityIds, pathIds, favoriteIds:favoriteIds(), regionOrder, regionFilter:regionFilter()});
+        const page = await catalog.browsePage(current, {offset, limit:48, entityIds, pathIds, favoriteIds:favoriteIds(), regionOrder, regionFilter:filter});
         await showRows(page.items, ticket, null, page);
       }
     } catch (error) { showError(error, ticket); }
@@ -1033,14 +1053,16 @@ export function mountBrowser(ui) {
     const id = selectedId;
     const resolved = await resolveNode(id);
     if (ticket !== request || id !== selectedId) return;
-    if (!resolved && known(id)?.userCreated && !Object.hasOwn(ui.bridge.store.read().placeEdits?.created || {}, id)) {
+    let e = resolved || known(id);
+    if ((!resolved && e?.userCreated && !Object.hasOwn(ui.bridge.store.read().placeEdits?.created || {}, id)) ||
+        (e && !playerAdultVisibility(ui).acceptsPlace(e))) {
       nodes.delete(id);
       selectedId = null;
+      if (ui.state.selectedId === id) { ui.state.selected = null; ui.state.selectedId = null; }
       if (!desktop) list?.querySelectorAll('[data-browse-detail]').forEach(node => node.remove());
       emptyDetail();
       return;
     }
-    let e = resolved || known(id);
     if (!e) return;
     if (lastDetailEntityId !== e.id) {
       foldedCards.clear();
@@ -1117,7 +1139,7 @@ export function mountBrowser(ui) {
   async function select(id, context = pathIds, { reveal = false, skipEditorGuard = false } = {}) {
     if (!skipEditorGuard && !(await leaveEditorIfOpen(id))) return false;
     await initialize(); const ticket = ++locateRequest;
-    const e = await resolveNode(id); if (!e || ticket !== locateRequest) return false;
+    const e = await resolveNode(id); if (!e || ticket !== locateRequest || !playerAdultVisibility(ui).acceptsPlace(e)) return false;
     selectedId = e.id; remember(); if (!e.browseOnly) { ui.state.selected = e; ui.state.selectedId = e.id; }
     if (ticket !== locateRequest) return false;
     await showSelectedDetail(request, context);
@@ -1574,10 +1596,11 @@ export function mountBrowser(ui) {
 
   async function locate(entity, { openPage = false, children = false, silentNotFound = false, pathIds: context = pathIds } = {}) {
     await initialize(); const ticket = ++locateRequest;
-    if (!entity || ticket !== locateRequest) return false;
+    const visibility = playerAdultVisibility(ui);
+    if (!entity || ticket !== locateRequest || !visibility.acceptsPlace(entity)) return false;
     const container = children ? await resolveNode(catalog.browseEntryId(entity)) : null;
     if (children && !container?.hasChildren) return false;
-    const location = children ? null : await catalog.browseLocation(entity, { pageSize: 48, pathIds: context, favoriteIds: favoriteIds(), regionOrder });
+    const location = children ? null : await catalog.browseLocation(entity, { pageSize: 48, pathIds: context, favoriteIds: favoriteIds(), regionOrder, regionFilter:visibility.regionFilter });
     if (ticket !== locateRequest || location && !locationFound(location, silentNotFound)) return false;
     if (!(openPage ? await ui.showPage('region') : await ui.reader.close()) || ticket !== locateRequest) return false;
     if (!openPage && !(await leaveEditorIfOpen(children ? null : location?.entryId))) return false;

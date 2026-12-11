@@ -1,3 +1,4 @@
+import {isAdultPlaceRow} from './adult-place-types.js';
 import {createPlaceRank} from './place-ranking.js';
 import {createPagedPlaceOrder} from './paged-place-order.js';
 import {createCompletedSearchCache} from './request-cache.js';
@@ -53,7 +54,7 @@ export function createMapSearchSession({ scan, formatItem = item => item, positi
   function previewExact(job, items) {
     if (job.controller.signal.aborted) return;
     const before = job.exact.size;
-    for (const item of items) if (job.exact.size < job.pageSize) job.exact.set(item.id, item);
+    for (const item of items) if (job.exact.size < job.pageSize && !job.hiddenAdult(item)) job.exact.set(item.id, item);
     if (job.exact.size > before) emit(job, 'first', snapshot(job));
   }
   function snapshot(job, page = 0, pageSize = job.pageSize) {
@@ -82,6 +83,7 @@ export function createMapSearchSession({ scan, formatItem = item => item, positi
     if (job.priorityBounds && inBounds(job.positions[index].point, job.priorityBounds) && job.previewOrder.length < Math.min(40, job.pageSize) && !job.previewOrder.includes(index)) job.previewOrder.push(index);
   }
   function add(job, item) {
+    if (job.hiddenAdult(item)) return;
     const position = positionOf(item), existing = job.ids.get(item.id);
     if (existing !== undefined) {
       if (!job.positions[existing].point && position.point && job.positions[existing].kind !== 'boundary') {
@@ -117,16 +119,17 @@ export function createMapSearchSession({ scan, formatItem = item => item, positi
     const job = current.get(scope);
     if (job && !job.complete && !job.controller.signal.aborted) { job.controller.abort(); counts.activeCancels++; }
   }
-  function start(query, { regionCode = 'metro', priorityBounds = null, requestScope = 'map-search', requestVersion = 0, pageSize = 40, supplemental = [], supplementalSignature = '', categoryId, entityIds, excludedIds = [], rankContext } = {}) {
+  function start(query, { regionCode = 'metro', priorityBounds = null, requestScope = 'map-search', requestVersion = 0, pageSize = 40, supplemental = [], supplementalSignature = '', categoryId, entityIds, excludedIds = [], rankContext, regionFilter } = {}) {
     cancel(requestScope);
     const previous = current.get(requestScope); if (previous) jobs.delete(previous.queryId);
     const allowedIds = Array.isArray(entityIds) ? [...new Set(entityIds)].sort() : undefined;
     const term = String(query).trim();
-    const key = JSON.stringify([rankContext?.version, categoryId, term, regionCode, supplementalSignature || supplemental, allowedIds, excludedIds]);
+    const key = JSON.stringify([rankContext?.version, categoryId, term, regionCode, supplementalSignature || supplemental, allowedIds, excludedIds, regionFilter]);
     const cached = completed.get(requestScope, key);
     const job = { queryId: `map-search:${++sequence}`, requestScope, requestVersion, query: String(query).trim(), regionCode, entityIds: allowedIds, priorityBounds: priorityBounds ? [...priorityBounds] : null,
       pageSize, controller: new AbortController(), complete: false, phase: 'priority', items: [], positions: [], ids: new Map(), entries: [], leading: [], previewOrder: [], exact: new Map(), published: new Map(), publishedPreviewCount: 0, lastPreviewAt: 0, sentFirst: false,
       near: 0, located: 0, unlocated: 0, boundaryCount: 0, displayAnchorCount: 0, regionCounts: {}, sourceCounts: {}, scanned: 0, scanMs: null, firstResultMs: null, priorityMs: null, started: performance.now() };
+    job.hiddenAdult = regionFilter?.hideAdultPlaces ? row=>isAdultPlaceRow(row,regionFilter.adultTypeIds) : ()=>false;
     job.ranker = cached?.ranker || createPlaceRank(rankContext,query,categoryId);
     job.liveRank = Boolean(rankContext);
     job.viewCenter = priorityBounds && [(priorityBounds[0]+priorityBounds[2])/2,(priorityBounds[1]+priorityBounds[3])/2];

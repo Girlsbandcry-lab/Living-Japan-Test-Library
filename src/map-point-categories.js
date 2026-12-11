@@ -1,3 +1,4 @@
+import {isAdultPlaceRow} from './adult-place-types.js';
 import { METRO_POINT_CATEGORIES, metroPointCategoryIds, pointSpatialType } from './metro-point-categories.js';
 import { MAP_POINT_CATEGORIES_V3, MAP_POINT_GROUPS_V3, resolvePlaceTaxonomyNode } from './place-taxonomy-v3.js';
 
@@ -50,6 +51,7 @@ export function mapPointCategoryIds(target, index) {
 }
 
 export function isMapPointVisible(target, visibility, index) {
+  if (visibility?.hideAdultPlaces && isAdultPlaceRow(target,visibility.adultTypeIds)) return false;
   const explicit = target?.typeId || target?.materialTypeId || target?.classificationId || target?.typePathIds?.at(-1);
   // The map worker receives resolved switches, without a second copy of the board's tree.
   if (explicit && !metroById.has(explicit) && Object.hasOwn(visibility || {},explicit) && !isRail(target,typesOf(target))) return visibility[explicit] !== false;

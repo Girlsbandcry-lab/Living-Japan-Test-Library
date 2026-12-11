@@ -28,6 +28,7 @@ test('自定义地域在三种尺寸的目录、路径与整区开关中沿用�
         {id:'@work:sky/isles/p0001', name:'天衡', typeId:'board-admin:country', type:'浮空岛'},
         {id:'@work:sky/isles/p0002', name:'玄明', typeId:'board-admin:county', type:'宗门', parentId:'@work:sky/isles/p0001'},
         {id:'@work:sky/isles/p0003', name:'山下茶舍', type:'茶馆', parentId:'@work:sky/isles/p0002'},
+        {id:'@work:sky/isles/p0004', name:'山下样本', typeId:'in.adult', parentId:'@work:sky/isles/p0002'},
       ],
     };
     const [island, sect, tea] = board.places;
@@ -90,6 +91,29 @@ test('自定义地域在三种尺寸的目录、路径与整区开关中沿用�
       favoriteBtn.click();
       for (let i=0; i<60 && !store.read().livingJapanSettings.favoritePlaceIds?.includes(island.id); i++) await new Promise(r=>setTimeout(r,10));
       check(store.read().livingJapanSettings.favoritePlaceIds?.includes(island.id), '架空顶级收藏写入原始 ID');
+
+      const sample = await catalog.resolve(board.places[3].id);
+      await browse.locate(sample);
+      check(page.querySelector('[data-entity-row="'+sample.id+'"].selected'), '作者可查看样本详情');
+      ui.bridge.interfacePreferences.getMode = () => 'simple';
+      await store.update(draft => {draft.livingJapanSettings.adultPlacesMode='hidden';});
+      await browse.render();
+      check(!page.textContent.includes(sample.name) && page.textContent.includes(tea.name), '玩家目录与旧详情应隐藏样本');
+      check(!await browse.locate(sample), '隐藏样本不能经跨页定位重开');
+
+      const input = page.querySelector(desktop ? '#loc10Search' : '#regionSearch');
+      input.value='山下'; input.dispatchEvent(new Event('input',{bubbles:true}));
+      const resultCount = async count => {
+        for (let i=0; i<150; i++) {
+          if (page.querySelector('.lj-page-note')?.textContent.includes(count+' 项匹配')) return true;
+          await new Promise(resolve=>setTimeout(resolve,10));
+        }
+        return false;
+      };
+      check(await resultCount(1) && !page.textContent.includes(sample.name), '本页搜索仅列出普通点位');
+      await store.update(draft=>{draft.livingJapanSettings.adultPlacesMode='preset';});
+      await browse.render({cachedSearch:true});
+      check(await resultCount(2) && page.textContent.includes(sample.name), '切换全天后同一搜索立即恢复样本');
     } finally { browse.destroy(); }
   }, {'/fixture/runtime.json':runtime});
   assert.deepEqual(results, ['ok','ok','ok']);

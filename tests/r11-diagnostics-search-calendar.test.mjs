@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {readFile as r11MapRead} from 'node:fs/promises';
+import {playerAdultVisibility} from '../src/player-adult-visibility.js';
 import {pointTypeIndex} from '../src/metro-point-categories.js';
 import {runInNewContext as r11MapRun} from 'node:vm';
 import {test as r11MapTest} from 'node:test';
@@ -20,7 +21,7 @@ function r11MapFixture(local={query:'',regionCode:'metro',searchCategoryId:'',hi
     setTheme:noop,setHiddenPlaces:noop,setPositionPick:noop,setPointVisibility:noop,syncSelection:noop,setHoveredSearchEntity:noop,
     getView:()=>({regionCode:'metro'}),getSearchBounds:()=>[0,0,10,10],suspendLayout:noop,activateLayout:noop});
   const source=r11MapFiles[0],names=['invalidateSearch','ensureSearchCleared','clearSearch','matchesSearch','reconcileSearch','search','setQuery','renderSearch','render','suspendLayout','activateLayout','choose','click'];
-  const sandbox={dismissIntro:noop,readResize:null,pointTypeIndex,calls,local,map,recenterButton:rec,clearTimeout,setTimeout,searchScope:'map-search-test',renderControls:noop,renderSelection:noop,
+  const sandbox={dismissIntro:noop,readResize:null,playerAdultVisibility,pointTypeIndex,calls,local,map,recenterButton:rec,clearTimeout,setTimeout,searchScope:'map-search-test',renderControls:noop,renderSelection:noop,
     applyFullMap:noop,ensureMap:async()=>map,refreshRoute:noop,syncPlaceMarks:noop,syncDesktopPanel:noop,current:()=>null,
     remember:e=>e,run:x=>x(),focusIntent:()=>1,focusCurrent:()=>true,resolve:async id=>({id}),locate:noop,
     board:true,desktop:false,splitter:null,searchRegionSummary:()=>'',createSearchResultItem:e=>e,
@@ -30,7 +31,7 @@ function r11MapFixture(local={query:'',regionCode:'metro',searchCategoryId:'',hi
       startMapSearch:async(query,data)=>{calls.push({query,region:data.regionCode,category:data.categoryId,scope:data.requestScope});return null}},
     state:{mapView:null},favorites:()=>[{entityId:'tower'}],entities:new Map(),
   };
-  r11MapRun(`let timer=null,searchEpoch=0,searchPageRequest=0,searchState={},renderedQuery='',layoutActive=true,mapReady=false,
+  r11MapRun(`let visibility=playerAdultVisibility(ui),timer=null,searchEpoch=0,searchPageRequest=0,searchState={},renderedQuery='',layoutActive=true,mapReady=false,
     regionRequest=0,regionLoading=null,dead=false,focusRequest=0,composingInput=null;
     `+names.map(n=>r11MapFn(source,n)).join('\n')+`
     globalThis.fns={setQuery,render,renderSearch,suspendLayout,activateLayout,reconcileSearch,search,click,

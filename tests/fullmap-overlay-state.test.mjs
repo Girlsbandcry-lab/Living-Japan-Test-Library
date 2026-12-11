@@ -186,7 +186,7 @@ test('横版切全图时重新定位，过期的飞行动画不抢回旧落点�
     if(animate){started();await released;}
     if(isCurrent())camera=pointViewportRatio??0.5;
   }};
-  const scope={state,local,map,desktop:true,board:false,desktopPointFocus:null,layoutActive:true,
+  const scope={state,local,map,desktop:true,board:false,desktopPointFocus:null,layoutActive:true,visibility:{acceptsPlace:()=>true},
     searchState:{},focusRequest:0,focusCurrent:ticket=>ticket===scope.focusRequest,focusIntent:()=>++scope.focusRequest,
     desktopPointViewportRatio:()=>0.33,surface:{},$:()=>({}),isLivingArea:()=>false,isAdministrativeEndpoint:()=>false,
     ui:{reader:{close:async()=>true}},ensureMap:async()=>{},applyFullMap(){},renderSelection(){},renderSearch(){},

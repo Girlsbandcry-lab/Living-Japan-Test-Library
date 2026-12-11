@@ -1,3 +1,5 @@
+import {adultType,isAdultPeerCategory} from './adult-place-types.js';
+export {isAdultPeerCategory,ADULT_BOOST_CATEGORIES} from './adult-place-types.js';
 import { clampPlaceCount } from './place-expansion-options.js';
 import { METRO_POINT_CATEGORIES } from './metro-point-categories.js';
 import { MAP_POINT_CATEGORIES } from './map-point-categories.js';
@@ -160,18 +162,11 @@ export function configuredQuota(settings,id,index) {
   const override = settings.peerPlaceQuotas?.[id];
   return typeof override === 'number' ? clampPlaceCount(override, 20) : sceneQuota(settings,id,index);
 }
-function adultKey(type) {
-  return type === '风' || type === 'in.adult' || type?.startsWith('in.adult.') || type === 'ex.nightlife-alley.neon-entertainment.fuzoku-district';
-}
-function adultType(id,index) {
-  return index?.byId.get(id)?.pathIds.findLast(adultKey) || (adultKey(id) ? id : null);
-}
-export function isAdultPeerCategory(id,index) {
-  return Boolean(adultType(id,index));
-}
-export const ADULT_BOOST_CATEGORIES = ['in.adult', 'ex.nightlife-alley.neon-entertainment.fuzoku-district', '风'];
 export function isNightAdultWindow(storyState) {
   return Boolean(storyState && evaluateConditionWindow({ startTime: '18:00', endTime: '05:00' }, storyState).matched);
+}
+export function allowsAdultPlaces(mode, storyState) {
+  return mode === 'preset' || (mode === 'night_open' && isNightAdultWindow(storyState));
 }
 export function defaultAdultModeQuota(settings, id,index) {
   const base = sceneQuota(settings, id,index);
@@ -200,7 +195,7 @@ export function effectivePeerQuota(settings,id,internalLimit,options={}) {
   if (adult) {
     if (!settings.adultPlacesMode || settings.adultPlacesMode === 'hidden') return 0;
     if (settings.adultPlacesMode === 'night_open') {
-      if (options && Object.hasOwn(options, 'storyState') && options.storyState !== undefined && !isNightAdultWindow(options.storyState)) return 0;
+      if (options.storyState !== undefined && !allowsAdultPlaces(settings.adultPlacesMode,options.storyState)) return 0;
       amount = configuredAdultQuota(settings, id,index);
     }
   }
