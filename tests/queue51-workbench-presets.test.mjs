@@ -73,9 +73,47 @@ test('作者台问卷和顶栏切换共享预设、原地看全文、分类计�
       check(!calls[0].messages.some(m=>m.content.includes('逐字显示')),'分类请求夹带正文');
       finish('B1|环境|1');
       await until(()=>/已分类 1\/2 条 · 1 类 · 用时/.test(get('[data-wbp-status]')?.textContent),'缺少真实覆盖数或分类数');
+      const pendingClassification = async () => {
+        finish=null;
+        get('[data-wbp-act="classify"]').click();
+        await until(()=>finish,'分类未开始');
+        return {signal:calls.at(-1).signal,release:finish};
+      };
+      const timers=new Set(),set=window.setInterval,clear=window.clearInterval;
+      window.setInterval=(callback,ms,...args)=>{const id=set.call(window,callback,ms,...args);if(ms===1000)timers.add(id);return id;};
+      window.clearInterval=id=>{timers.delete(id);clear.call(window,id);};
+      try {
+        const verifyStopped = async (pending, boundary) => {
+          await until(()=>pending.signal.aborted && !timers.size,boundary+'后旧请求或秒表仍在运行');
+          pending.release('B1|迟到的旧分类|1,2');
+          await new Promise(resolve=>setTimeout(resolve,20));
+          check(![...api.state.bookCategories.values()].includes('迟到的旧分类'),boundary+'后旧回包仍写回');
+        };
+        let pending=await pendingClassification();
+        get('[data-ai-act="refresh-worldbooks"]').click();
+        await verifyStopped(pending,'刷新书目');
+        pending=await pendingClassification();
+        const originalKey=api.state.activeKey;
+        get('[data-wb-act="new-project"]').click();
+        await verifyStopped(pending,'换工程');
+        change(get('[data-wb-el="projectSelect"]'),originalKey);
+        await until(()=>get('[data-wbp-act="classify"]')?.disabled===false,'返回原工程后分类未恢复');
+        pending=await pendingClassification();
+        await api.close({force:true});
+        await verifyStopped(pending,'关窗');
+        api.show();
+      } finally {window.setInterval=set;window.clearInterval=clear;}
+      const beforeSurvey=calls.length;
       get('[data-ai-act="run-ai-survey-eval"]').click();
-      await until(()=>calls.length===2,'问卷没有使用独立请求');
-      check(calls[1].profileId==='custom:writer','参谋沿用了旧预设或分类预设');
+      await until(()=>calls.length===beforeSurvey+1,'问卷没有使用独立请求');
+      check(calls.at(-1).profileId==='custom:writer','参谋沿用了旧预设或分类预设');
+      await until(()=>!api.state.aiBusy,'问卷请求没有完成');
+      const last=await pendingClassification();
+      api.destroy();
+      check(last.signal.aborted,'销毁窗口未取消分类');
+      last.release('B1|已销毁窗口|1,2');
+      await new Promise(resolve=>setTimeout(resolve,20));
+      check(![...api.state.bookCategories.values()].includes('已销毁窗口'),'已销毁窗口仍写回分类');
     } finally {api.destroy();}
   },{}, {waitForFrames:true});
   assert.deepEqual(results,['ok','ok']);

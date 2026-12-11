@@ -23,6 +23,29 @@ const reference={boardId:'japan',materialLibrary:{regions:{coast:{id:'coast',nam
 const seasonal={cycleMode:'seasonal',weekMode:'none',realmId:'cave-realm',customPeriods:[{id:'frost',name:'凝息'}]};
 const patch=new Map([['',{worldCalendar:sky}],['cave',{worldCalendar:seasonal,isolateParentUniversal:true,daylightProfile:'sunless'}]]);
 
+test('日本地区内单独给子图容器设永夜历，邻居和母区继续使用公历，作品包往返保留',async()=>{
+  const ward='00015', gate='@work:demo/moon/p0001', room='@work:demo/moon/p0002', neighbour='@work:demo/moon/p0003';
+  const data={boardId:'japan',materialLibrary:{regions:{[ward]:{id:ward,name:'新宿区'}}}};
+  const draft={...initial,places:[
+    {id:gate,parentId:ward,name:'里世界入口',hasSubMap:true,summary:'入口'},
+    {id:room,parentId:gate,name:'深室',summary:'内部'},
+    {id:neighbour,parentId:ward,name:'表街',summary:'街区'},
+  ]};
+  const scopes=workbenchCalendarData(draft,data).materialLibrary.regions;
+  assert.equal(scopes[gate]?.parentId,ward);
+  assert.equal(scopes[neighbour],undefined);
+  const rule={worldCalendar:{...sky,timeStasis:false},daylightProfile:'sunless',isolateParentUniversal:true};
+  const work=applyWorkbenchCalendar(draft,new Map([[gate,rule]]),data);
+  const built=await buildWorkZipBundle(work), reopened=await readWorkZipBundle(built.zipBytes);
+  for(const loaded of [work,{...initial,...reopened.placesFile,workbenchRegions:reopened.materialsFile.regions}]){
+    for(const id of [gate,room]){
+      const realm=workbenchCalendarContext(loaded,id,data);
+      assert.deepEqual([realm.calendarSpec.months.length,realm.daylightProfile,realm.isolateParentUniversal],[13,'sunless',true]);
+    }
+    for(const id of [ward,neighbour]) assert.equal(workbenchCalendarContext(loaded,id,data).realmId,'gregorian');
+  }
+});
+
 test('草稿历法按当前作品与真实地区选用，压缩包过导入校验后保留整包与地方时制',async()=>{
   const work=applyWorkbenchCalendar(initial,patch,reference);
   assert.equal(initial.worldCalendar,undefined);

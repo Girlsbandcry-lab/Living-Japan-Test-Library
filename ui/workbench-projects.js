@@ -142,7 +142,7 @@ function buildPreviewSafeDraft(draft) {
 
 export function createWorkbenchProjects({
   state, bridge, boardMapId, hostWin, notify, syncSaveBeacon, renderChrome, exportDialog,
-  knownBoards, hostDoc, askWorkbenchModal, markDirty, renderActiveSector,
+  knownBoards, hostDoc, askWorkbenchModal, markDirty, renderActiveSector, onCharacterBookRead,
 }) {
   const {enterProjectView, pendingCount, restore, forDraft} = createProjectViews(state);
   let journal, journalTimer, journalReady = false, journalError = false;
@@ -326,6 +326,7 @@ export function createWorkbenchProjects({
   }
 
   async function refreshCharacterWorldbook(selection) {
+    onCharacterBookRead?.();
     const read = ++characterRead, draft = currentDraft();
     const context = resolveHostContext();
     const fetcher = bridge.fetcher || hostWin.fetch?.bind(hostWin) || globalThis.fetch;

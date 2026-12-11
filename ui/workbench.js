@@ -125,10 +125,10 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     openExportDialog, importWorkIntoWorkbench, bindExportDialog,
   } = createWorkbenchProjects({
     state, bridge, boardMapId, hostWin, notify, syncSaveBeacon, renderChrome, exportDialog,
-    knownBoards, hostDoc, askWorkbenchModal, markDirty, renderActiveSector,
+    knownBoards, hostDoc, askWorkbenchModal, markDirty, renderActiveSector, onCharacterBookRead:()=>stopWorldbookClassification(),
   });
 
-  const { renderAiPanel, stopActiveCopilotJob, mountProfileControls, runCanvasTargets } = createWorkbenchCopilot({
+  const { renderAiPanel, stopActiveCopilotJob, stopWorldbookClassification, mountProfileControls, runCanvasTargets } = createWorkbenchCopilot({
     sourcePicker, state, notify, renderActiveSector, shell, resolveHostContext, bridge,
     currentDraft, persistCopilotFieldsOntoDraft, markDirty, refreshCharacterWorldbook,
     refreshConnectionProfiles, refreshWorkshopSummaryWorldbook, saveCurrentProject, attachSummaryBook,
@@ -460,6 +460,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     if (state.aiBusy) stopActiveCopilotJob(true);
     cancelMainMapPick();
     if (exportDialog.open) exportDialog.close();
+    stopWorldbookClassification();
     await flushJournal();
     shell.querySelector('dialog[open]')?.close();
     shell.hidden = true;
@@ -467,6 +468,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   }
 
   function destroyWorkbench() {
+    stopWorldbookClassification();
     hostWin.removeEventListener('pagehide', onPageHide);
     closeJournal();
     if (state.aiBusy) stopActiveCopilotJob(true);

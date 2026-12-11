@@ -3,7 +3,7 @@ import {boardCalendarContext, resolveWorldCalendar} from './world-calendar.js';
 import {readPackAttributes} from './work-pack-attributes.js';
 import {workbenchMapId} from './workbench-spatial-categories.js';
 
-const regionPlace=row=>row.realmOverride || boardContainerLevel(row.typeId) || row.isAdministrative || row.type==='行政区';
+const regionPlace=row=>row.hasSubMap || row.realmOverride || boardContainerLevel(row.typeId) || row.isAdministrative || row.type==='行政区';
 function descriptor(row) {
   const {id,name,parentId,prefectureCodes,realmOverride}=row;
   return {id,name:name || id,...(parentId && {parentId}),...(prefectureCodes && {prefectureCodes}),...(realmOverride && {realmOverride})};

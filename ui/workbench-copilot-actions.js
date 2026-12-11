@@ -37,6 +37,16 @@ export function createWorkbenchCopilot({
   let activeJob = null;
   const summaryWrites = new WeakSet();
   const classificationRuns = new WeakMap();
+  let activeClassification;
+  // LJ-Q6-CLASSIFY-LIFETIME: a directory request and its clock belong to one open project.
+  function stopWorldbookClassification() {
+    const run = activeClassification;
+    if (!run) return;
+    activeClassification = null;
+    run.busy = false;
+    hostWin.clearInterval(run.timer);
+    run.controller.abort();
+  }
   const profiles = createWorkbenchProfileControls({shell,store:bridge.store,context:resolveHostContext,
     onError:error=>notify(error.message || String(error),true),
     onChange:key=>{
@@ -345,31 +355,37 @@ export function createWorkbenchCopilot({
         },
         classifier:profiles.classifier, onError:error=>notify(error.message,true),
         onClassify:async forceRefresh=>{
-          if (classificationRuns.get(entries)?.busy) return;
+          if (classificationRuns.get(entries)?.busy || currentDraft() !== bindingDraft || state.charBlueEntries !== entries) return;
+          stopWorldbookClassification();
           const context=resolveHostContext();
           const settings=bridge.store?.read?.()?.livingJapanSettings;
           const guard = watchCreativeRequest(resolveHostContext,{report:bridge.reportSubApiDiagnostic,
             isCurrent:()=>currentDraft() === bindingDraft && state.charBlueEntries === entries});
-          const run = {start:Date.now(),busy:true,result:''};
+          const run = {start:Date.now(),busy:true,result:'',controller:new AbortController()};
+          activeClassification = run;
+          const current = () => activeClassification === run && guard.current();
           classificationRuns.set(entries,run);
           renderAiPanel();
-          const timer = hostWin.setInterval(()=>{
+          run.timer = hostWin.setInterval(()=>{
             if (currentDraft() !== bindingDraft || state.charBlueEntries !== entries) return;
             const output = host.querySelector('[data-wbp-status]');
             if (output) output.textContent = worldbookClassificationStatus(run.start);
           },1000);
           try {
-            const tags=await aiQuickClassifyWorldbookEntries({entries,settings,context,forceRefresh,isCurrent:guard.current,storage:hostWin.localStorage,
+            const tags=await aiQuickClassifyWorldbookEntries({entries,settings,context,forceRefresh,isCurrent:current,signal:run.controller.signal,storage:hostWin.localStorage,
               fetcher:bridge.fetcher,customSender:bridge.copilotSendRequest});
-            if (guard.current()) {
+            if (current()) {
               state.bookCategories=tags;
               run.result = worldbookClassificationStatus(run.start,Date.now(),tags,entries.length);
             }
-          } catch (error) {if (guard.current()) { guard.reportError(error); notify(error.message || String(error),true); }}
+          } catch (error) {if (current()) { guard.reportError(error); notify(error.message || String(error),true); }}
           finally {
-            hostWin.clearInterval(timer);
-            run.busy=false;
-            if (currentDraft()===bindingDraft && state.charBlueEntries===entries) renderAiPanel();
+            if (activeClassification === run) {
+              hostWin.clearInterval(run.timer);
+              activeClassification=null;
+              run.busy=false;
+              if (currentDraft()===bindingDraft && state.charBlueEntries===entries) renderAiPanel();
+            }
           }
         },
       });
@@ -1030,5 +1046,5 @@ export function createWorkbenchCopilot({
   }
 
 
-  return { renderAiPanel, stopActiveCopilotJob, mountProfileControls:profiles.mountHeader, runCanvasTargets:ids=>executeChecklistBatchRun(true,ids) };
+  return { renderAiPanel, stopActiveCopilotJob, stopWorldbookClassification, mountProfileControls:profiles.mountHeader, runCanvasTargets:ids=>executeChecklistBatchRun(true,ids) };
 }
