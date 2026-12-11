@@ -9,7 +9,7 @@ export function environmentSubjectName(category, fragment) {
   return fragment.displayTitle?.trim() || fragment.title.split('·')[0].trim() || category.name;
 }
 
-function sliceTitle(fragment, name) {
+export function environmentSliceTitle(fragment, name) {
   const title = fragment.title.trim();
   if (title.startsWith(name + '·')) return title.slice(name.length + 1).trim() || title;
   const delimiter = title.indexOf('·');
@@ -24,7 +24,7 @@ function sliceTitle(fragment, name) {
   return title;
 }
 
-function isStanding(fragment) {
+export function isEnvironmentBase(fragment) {
   if (fragment.environmentRole) return fragment.environmentRole === 'base';
   return !fragment.pendingCondition && !fragment.calendar && !fragment.scopeNote &&
     !Object.values(fragment.conditions || {}).some(value => Array.isArray(value) ? value.length > 0 : value != null && value !== '' && value !== false);
@@ -48,11 +48,11 @@ export function buildEnvironmentSubjects(data,{includeDrafts = false} = {}) {
       subject = {id, layer, categoryId, regionId, name, base: null, slices: []};
       subjects.set(id, subject);
     }
-    if (isStanding(fragment) && (!subject.base || (fragment.standingBody && !subject.base.standingBody))) {
-      if (subject.base) subject.slices.push({fragment:subject.base, title:sliceTitle(subject.base, name)});
+    if (isEnvironmentBase(fragment) && (!subject.base || (fragment.standingBody && !subject.base.standingBody))) {
+      if (subject.base) subject.slices.push({fragment:subject.base, title:environmentSliceTitle(subject.base, name)});
       subject.base = fragment;
     } else {
-      subject.slices.push({fragment, title:sliceTitle(fragment, name)});
+      subject.slices.push({fragment, title:environmentSliceTitle(fragment, name)});
     }
   }
   return [...subjects.values()];

@@ -37,7 +37,8 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   const knownBoards = BOARD_DEFINITIONS.map(b => b.id);
 
   const sourcePicker = createWorkbenchSourcePicker({
-    baseUrl: bridge.baseUrl,
+    baseUrl: new URL('../',import.meta.url),
+    districtName: id => bridge.catalog?.get?.(id)?.name,
     fetcher: bridge.fetcher,
     baseline: bridge.baseline,
     readPersonalLibrary: () => bridge.session?.engine?.data.materialLibrary,

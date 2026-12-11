@@ -11,6 +11,14 @@ export function createWorkbenchLibraryPanels({
   // ===========================================================================
   // Sector 2: 📦 挑拣目录 (4-Channel Read-Only Picker)
   // ===========================================================================
+  function subjectPreview(subject) {
+    const count=subject.members.reduce((n,row)=>n+row.body.length,0);
+    return '<span class="wb-badge">'+esc(subject.region || subject.ch)+'</span><h3>'+esc(subject.title)+'</h3>'+
+      '<div class="wb-help">'+esc(subject.branch)+' · '+subject.slices.length+' 个切片 · '+count+' 字</div>'+
+      (subject.base?.body ? '<p style="white-space:pre-wrap">'+esc(subject.base.body)+'</p>' : '')+
+      subject.slices.map(({name,entry})=>'<details><summary>'+esc(name)+(entry.spatial?.metadata?.defaultEnabled===false || entry.environment?.metadata?.defaultEnabled===false?'（默认关闭）':'')+'</summary>'+
+        '<span class="wb-help">'+esc(entry.cond)+'</span><p style="white-space:pre-wrap">'+esc(entry.body)+'</p></details>').join('');
+  }
   let pickerRenderSeq = 0;
   async function renderPickerPanel() {
     const seq = ++pickerRenderSeq;
@@ -24,16 +32,17 @@ export function createWorkbenchLibraryPanels({
       state.pickerSelectedPackId = packs[0]?.id || '';
     }
     const activePack = packs.find(p => p.id === state.pickerSelectedPackId) || null;
-    const rawEntries = activePack
-      ? await sourcePicker.loadPackEntries(activePack.id, { searchQuery: state.pickerSearch })
-      : [];
+    let result = {entries:[],page:1,pages:1,total:0}, loadError = '';
+    if (activePack) {
+      try {
+        result = await sourcePicker.readPage(activePack.id,{query:state.pickerSearch,adminId:state.pickerDistrict,page:state.pickerPage});
+      } catch (error) {
+        loadError = error.message;
+      }
+    }
     if (seq !== pickerRenderSeq || state.activeSector !== 'picker' || currentDraft() !== draft) return;
-
-    const q = state.pickerSearch.trim().toLowerCase();
-    const filtered = q
-      ? rawEntries.filter(e => e.title.toLowerCase().includes(q) || e.body.toLowerCase().includes(q) || (e.summary || '').toLowerCase().includes(q))
-      : rawEntries;
-    const visibleEntries = filtered.slice(0, 250);
+    state.pickerPage = result.page;
+    const visibleEntries = result.entries;
     state.pickerEntries = visibleEntries;
 
     if (!state.pickerPreviewEntry || !visibleEntries.some(e => e.id === state.pickerPreviewEntry.id)) {
@@ -42,9 +51,10 @@ export function createWorkbenchLibraryPanels({
     const prev = state.pickerPreviewEntry;
     const targetContainer = draft?.places?.find(p => p.id === state.selectedContainerId && p.hasSubMap) || null;
 
+    const districts = activePack?.districts || [];
     const roots = [
       ['official-mat', '① 官方通用词条库'],
-      ['region-poi', '② 已装地区资料包'],
+      ['region-poi', '② 精修地点与已下载地区包'],
       ['author-work', '③ 已装他人作品包'],
       ['personal-save', '④ 我的个人存档'],
     ];
@@ -87,7 +97,7 @@ export function createWorkbenchLibraryPanels({
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <strong style="font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(activePack?.title || '条目列表')}</strong>
             <div style="display:flex;gap:5px;flex:none;">
-              <button type="button" class="wb-btn" data-pk-act="select-visible" style="min-height:28px;padding:2px 8px;">全选本列表</button>
+              <button type="button" class="wb-btn" data-pk-act="select-visible" style="min-height:28px;padding:2px 8px;">全选本页</button>
               <button type="button" class="wb-btn" data-pk-act="clear-pack" data-clear-ready="${[...state.pickedMap.values()].some(x=>x.sourcePackId === activePack?.id)}" style="min-height:28px;padding:2px 8px;">清空本包</button>
             </div>
           </div>
@@ -97,6 +107,8 @@ export function createWorkbenchLibraryPanels({
             ${state.pickerSearch ? `<button type="button" class="wb-search-clear" data-clear-ready="true" data-pk-act="clear-search" aria-label="清空搜索" title="一键清空搜索">✕</button>` : ''}
           </div>
 
+          ${districts.length ? `<label class="wb-picker-scope">行政区 <select data-pk-el="district"><option value="">全部行政区</option>${districts.map(row=>`<option value="${esc(row.id)}" ${state.pickerDistrict===row.id?'selected':''}>${esc(row.name)}</option>`).join('')}</select></label>` : ''}
+          ${result.pages>1 ? `<nav class="wb-picker-pages" aria-label="挑拣列表翻页"><button class="wb-btn" data-pk-page="${result.page-1}" ${result.page===1?'disabled':''}>上一页</button><span>${result.page} / ${result.pages} · ${result.total} 项</span><button class="wb-btn" data-pk-page="${result.page+1}" ${result.page===result.pages?'disabled':''}>下一页</button></nav>` : ''}
           <div class="wb-scroll" data-pk-el="entryList" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px;">
             ${visibleEntries.length ? visibleEntries.map(e => {
               const checked = state.pickedMap.has(e.id);
@@ -110,16 +122,15 @@ export function createWorkbenchLibraryPanels({
                   </div>
                 </div>
               `;
-            }).join('') : `<div class="wb-help" style="padding:20px;text-align:center;">未找到匹配条目</div>`}
+            }).join('') : `<div class="wb-help" style="padding:20px;text-align:center;">${loadError ? esc(loadError) : '未找到匹配条目'}</div>`}
           </div>
-          ${filtered.length > visibleEntries.length ? `<div class="wb-help">共匹配 ${filtered.length} 条，当前展示前 ${visibleEntries.length} 条（可输入关键词精准筛选）</div>` : ''}
         </div>
 
         <!-- 右列：全文预览与拷入工程 -->
         <div class="wb-picker-col" style="background:var(--wb-paper);justify-content:space-between;">
           <div class="wb-scroll" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px;">
             <div class="wb-card">
-              ${prev ? `
+              ${prev?.itemType==='material-subject' ? subjectPreview(prev) : prev?.itemType==='material-directory' ? '<h3>'+esc(prev.title)+'</h3><div class="wb-help">'+esc(prev.branch || prev.summary)+' · 空分类</div>' : prev ? `
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                   <span class="wb-badge">${esc(prev.kind)}</span>
                   <span class="wb-stat-green">常驻正文 ${(prev.body || '').length} 字${prev.exclusiveEntries?.length ? ` · 专属词条 ${prev.exclusiveEntries.length} 条` : ''}</span>
@@ -164,10 +175,20 @@ export function createWorkbenchLibraryPanels({
   }
 
   function bindPickerEvents(host) {
+    host.querySelectorAll('[data-pk-page]').forEach(button => button.addEventListener('click', () => {
+      state.pickerPage = Number(button.dataset.pkPage);
+      void renderPickerPanel();
+    }));
+    host.querySelector('[data-pk-el="district"]')?.addEventListener('change', event => {
+      state.pickerDistrict = event.target.value;
+      state.pickerPage = 1;
+      void renderPickerPanel();
+    });
     host.querySelectorAll('[data-pk-cat]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.pickerCategory = btn.dataset.pkCat;
         state.pickerSelectedPackId = '';
+        state.pickerDistrict = ''; state.pickerPage = 1;
         state.pickerSearch = '';
         void renderPickerPanel();
       });
@@ -176,6 +197,7 @@ export function createWorkbenchLibraryPanels({
     host.querySelectorAll('[data-pk-select]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.pickerSelectedPackId = btn.dataset.pkSelect;
+        state.pickerDistrict = ''; state.pickerPage = 1;
         state.pickerPreviewEntry = null;
         void renderPickerPanel();
       });
@@ -184,6 +206,7 @@ export function createWorkbenchLibraryPanels({
     const searchInp = host.querySelector('[data-pk-el="search"]');
     let searchTimer = null;
     const commitPickerSearch = () => {
+      state.pickerPage = 1;
       state.pickerSearch = searchInp.value;
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => { void renderPickerPanel(); }, 180);
@@ -257,7 +280,7 @@ export function createWorkbenchLibraryPanels({
       const targetParentId = draft.places.some(p => p.id === state.selectedContainerId && p.hasSubMap)
         ? state.selectedContainerId
         : null;
-      const { copiedPlaceIds, copiedMaterialIds } = copyPickedEntriesToDraft(draft, entries, { targetParentId });
+      const { copiedPlaceIds, copiedMaterialIds } = copyPickedEntriesToDraft(draft, entries, {targetParentId,sourceCategories:bridge.session?.engine?.data.materialLibrary?.categories});
       state.pickedMap.clear();
       markDirty();
 

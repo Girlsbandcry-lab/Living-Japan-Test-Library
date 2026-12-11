@@ -425,7 +425,7 @@ export function createWorkbenchProjects({
     const draft = currentDraft();
     if (!draft || !bridge.activateDraftPreviews) return;
     try {
-      if (state.livePreview && draft.packKind !== 'standalone-board') {
+      if (state.livePreview && (draft.targetBoardId || draft.mapId)===boardMapId && draft.packKind !== 'standalone-board') {
         await bridge.activateDraftPreviews([buildPreviewSafeDraft(draft)]);
       } else {
         await bridge.clearDraftPreviews?.();
@@ -462,12 +462,13 @@ export function createWorkbenchProjects({
     draft.workId = nextWork;
     draft.title = String(draft.title || '').trim() || '《未命名作品》';
     draft.version = Math.max(1, Math.floor(Number(draft.version) || 1));
-    draft.mapId = boardMapId;
-    draft.targetBoardId = boardMapId;
+    draft.mapId ||= draft.targetBoardId || boardMapId;
+    draft.targetBoardId ||= draft.mapId;
     persistCopilotFieldsOntoDraft(draft);
 
-    const preview = state.livePreview && draft.packKind !== 'standalone-board';
-    if (bridge.workshop) {
+    const sameBoard=(draft.targetBoardId || draft.mapId)===boardMapId;
+    const preview = sameBoard && state.livePreview && draft.packKind !== 'standalone-board';
+    if (bridge.workshop && sameBoard) {
       try {
         const cleanSnapshot = sanitizeDraftForSchema(draft);
         const existingList = bridge.workshop.list();
@@ -511,7 +512,8 @@ export function createWorkbenchProjects({
       return true;
     }
     if (rec.editRevision === revision) state.dirty = false;
-    flushJournal(oldKey);
+    await flushJournal(oldKey);
+    if (!sameBoard && journalError) return false;
     syncSaveBeacon();
     if (state.livePreview) await syncLivePreview();
     if (triggerBtn) flashFeedback(triggerBtn, '✓ 已保存', 900, syncSaveBeacon);
@@ -665,8 +667,8 @@ export function createWorkbenchProjects({
       const importedDraft = {
         ...placesFile,
         ...readPackAttributes(placesFile, placesFile.mapId === boardMapId ? bridge.board : {}),
-        mapId: boardMapId,
-        targetBoardId: boardMapId,
+        mapId: placesFile.mapId || boardMapId,
+        targetBoardId: placesFile.mapId || boardMapId,
         packKind: isStandalone || placesFile.packKind === 'standalone-board' ? 'standalone-board' : 'board-addon',
         places: placesFile.places || [],
         withdrawnPlaceIds: placesFile.withdrawnPlaceIds || [],

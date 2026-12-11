@@ -266,7 +266,7 @@ test('四路只读挑拣器：打通官方库、未启用已装地区包、内�
   const disabledRegMeta = regionPacks.find(p => p.id === 'reg-pack-kansai-demo');
   assert.ok(disabledRegMeta, '发现已安装但未启用的地区资料包');
   assert.equal(disabledRegMeta.enabledState, false);
-  assert.match(disabledRegMeta.badge, /未启用/);
+  assert.equal(disabledRegMeta.badge, '已下载');
 
   const nonJapanBoard = BOARD_DEFINITIONS.find(b => b.id !== 'japan');
   assert.ok(nonJapanBoard);
