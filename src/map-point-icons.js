@@ -2,6 +2,7 @@ import { METRO_POINT_CATEGORIES, pointSpatialType } from './metro-point-categori
 import { resolvePlaceTaxonomyNode } from './place-taxonomy-v3.js';
 import { SOURCED_MAP_ICON_VECTORS } from './map-point-icon-vectors.js';
 import { V32_PLACE_ICONS } from './map-point-icon-v32.js';
+import { spatialBadgeGraphic } from './spatial-category-badge.js';
 
 // LJ-ICON-SYSTEM-V3-20261126: 236 full-occupancy icons (187 mature designer vectors + 32 single-Kanji + 17 condensed English/numerals).
 const RAW_V3_ICONS = {
@@ -3379,7 +3380,7 @@ export function mapPointIconId(target, index) {
   const node = pointSpatialType(target,index) || resolvePlaceTaxonomyNode(target);
   const typeId = node?.standardId || node?.id;
   const icon = medicalMapIcon(typeId, target) || schoolMapIcon(typeId) || node?.iconId;
-  if (icon && MAP_POINT_ICONS[icon]) return icon;
+  if (icon && (MAP_POINT_ICONS[icon] || spatialBadgeGraphic(icon))) return icon;
   return 'landmark_bldg';
 }
 
@@ -3399,7 +3400,8 @@ void SOURCED_COUNT;
 
 export function drawMapPointIcon(ctx, iconId, x, y, size, color) {
   const resolvedId = MAP_POINT_ICONS[iconId] ? iconId : (LEGACY_ICON_ALIASES[iconId] || 'landmark_bldg');
-  const graphic = MAP_POINT_ICONS[resolvedId] || MAP_POINT_ICONS.landmark_bldg;
+  const stamp = spatialBadgeGraphic(iconId);
+  const graphic = stamp || MAP_POINT_ICONS[resolvedId] || MAP_POINT_ICONS.landmark_bldg;
   ctx.save();
   if (graphic.glyph) {
     const text = graphic.glyph;
@@ -3410,13 +3412,25 @@ export function drawMapPointIcon(ctx, iconId, x, y, size, color) {
     else if (text.length === 2) fSize = size * 0.49;
     else if (text.length === 3) { fSize = size * 0.40; sx = 0.88; }
     else { fSize = size * 0.36; sx = 0.80; }
-    ctx.fillStyle = color;
+    if (stamp) {
+      ctx.beginPath();
+      ctx.arc(x,y,size * .48,0,Math.PI * 2);
+      ctx.fillStyle = stamp.ink;
+      ctx.fill();
+      ctx.strokeStyle = '#fff4df';
+      ctx.lineWidth = size * .035;
+      ctx.stroke();
+      const count = Array.from(text).length;
+      fSize = size * (count === 1 ? .62 : count === 2 ? .52 : .43);
+    }
+    ctx.fillStyle = stamp ? '#fffaf0' : color;
     ctx.font = `700 ${fSize.toFixed(2)}px "LJ Sans", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei UI", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.translate(x, y);
-    ctx.scale(sx, 1);
     const m = ctx.measureText(text);
+    if (stamp) sx = Math.min(1,(size * .77) / (m.width || size));
+    ctx.scale(sx, 1);
     const hasInkBox = m && Number.isFinite(m.actualBoundingBoxAscent) && Number.isFinite(m.actualBoundingBoxDescent) && (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) > 0;
     const dx = hasInkBox ? ((m.actualBoundingBoxLeft ?? 0) - (m.actualBoundingBoxRight ?? 0)) / 2 : 0;
     const dy = hasInkBox ? ((m.actualBoundingBoxAscent ?? 0) - (m.actualBoundingBoxDescent ?? 0)) / 2 : size * 0.025;

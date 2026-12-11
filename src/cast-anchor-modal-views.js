@@ -132,7 +132,7 @@ export function createAnchorViews({
           `</div>` +
           (searchingThis
             ? `<div class="lj-cmodal-inline-search">` +
-                `<input type="search" class="lj-cmodal-input" data-manual-place-search="${slotKey}" value="${esc(modalState.manualSearchQuery)}" placeholder="输入地点或街区名称直接检索（不含日文原名）…" aria-label="检索地图地点" />` +
+                `<input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" class="lj-cmodal-input" data-manual-place-search="${slotKey}" value="${esc(modalState.manualSearchQuery)}" placeholder="输入地点或街区名称直接检索（不含日文原名）…" aria-label="检索地图地点" />` +
                 `<div class="lj-cmodal-inline-results" data-manual-search-results="${slotKey}">` +
                   (modalState.manualSearchResults.length
                     ? modalState.manualSearchResults.map((item, rIdx) =>
@@ -204,7 +204,7 @@ export function createAnchorViews({
     const extraDrawerHtml = modalState.extraBooksDrawerOpen
       ? `<div class="lj-cmodal-extra-drawer">` +
           `<div class="lj-cmodal-extra-head">` +
-            `<input type="search" class="lj-cmodal-input" data-extra-books-search value="${esc(modalState.extraBooksQuery)}" placeholder="搜索酒馆世界书名称（共 ${extras.length} 本可选，紧凑单行列表不堆长墙）…" aria-label="搜索额外世界书" />` +
+            `<input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" class="lj-cmodal-input" data-extra-books-search value="${esc(modalState.extraBooksQuery)}" placeholder="搜索酒馆世界书名称（共 ${extras.length} 本可选，紧凑单行列表不堆长墙）…" aria-label="搜索额外世界书" />` +
             `<div class="lj-cmodal-seg is-compact">` +
               `<button type="button" class="${modalState.extraBooksFilter === 'all' ? 'is-on' : ''}" data-anchor-action="set-extra-filter" data-filter="all">全部 (${extras.length})</button>` +
               `<button type="button" class="${modalState.extraBooksFilter === 'checked' ? 'is-on' : ''}" data-anchor-action="set-extra-filter" data-filter="checked">已勾 (${modalState.extraLoadedBooks.length})</button>` +
@@ -431,7 +431,7 @@ export function createAnchorViews({
             ? `<div class="lj-cmodal-extra-drawer">` +
                 `<div class="lj-cmodal-extra-head">` +
                   scopeBulkControls(modalState.scopeIndex?.groups || [], modalState.selectedScopeIds.size) +
-                  `<input type="search" class="lj-cmodal-input" data-inline-scope-search value="${esc(modalState.scopeQuery)}" placeholder="搜索都县或市区町村名称…" aria-label="搜索行政区" />` +
+                  `<input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" class="lj-cmodal-input" data-inline-scope-search value="${esc(modalState.scopeQuery)}" placeholder="搜索都县或市区町村名称…" aria-label="搜索行政区" />` +
                   `<select class="lj-cmodal-select is-mini" data-inline-scope-sort aria-label="行政区排序">` +
                     `<option value="default"${modalState.scopeSortMode === 'default' ? ' selected' : ''}>默认排序</option>` +
                     `<option value="phonetic_asc"${modalState.scopeSortMode === 'phonetic_asc' ? ' selected' : ''}>头字表音正序</option>` +

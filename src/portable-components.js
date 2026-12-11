@@ -30,7 +30,7 @@ const condition = record({
   weatherTypes: list(label),
 });
 const headingMode = { enum: ['formal', 'category', 'none'] };
-export const spatialCategoryFields = {realmId:label,spatialKind:{enum:['folder','leaf']},expansionTag:text,defaultExpansionTag:text,
+export const spatialCategoryFields = {realmId:label,spatialKind:{enum:['folder','leaf']},badgeText:text,expansionTag:text,defaultExpansionTag:text,
   activationKeywords:list(label),headingMode,displayTitle:text};
 const category = record(
   { id:key, name:label, parentId:key, layer:{enum:layers}, adultOnly:boolean, wakeMode:{enum:tnWakeModes}, semanticEmission:{enum:['auto','skip','flatten','subject_only']}, environmentKind:{enum:['folder','subject']},authorRegionId:key, regionWakeModes:{type:'object',additionalProperties:{enum:tnWakeModes}}, canonicalId:key,

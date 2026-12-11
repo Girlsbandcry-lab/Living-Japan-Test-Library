@@ -9,6 +9,7 @@ import { normalizeMapPointVisibility, isMapPointVisible, mapPointCategoryIds, MA
 import { metroMapPointAppearance } from './metro-point-categories.js';
 import { resolvePlaceTaxonomyNode } from './place-taxonomy-v3.js';
 import { mapPointIconId, drawMapPointIcon } from './map-point-icons.js';
+import { spatialBadgeGraphic } from './spatial-category-badge.js';
 import { capitalAreaColor, capitalGeographicColor, capitalPrefixColor } from './capital-area-colors.js';
 import { paintCapitalStreets } from './capital-road-paint.js';
 import { mapPalette, capitalMapPalette, schematicLineColor, capitalCategoryColor } from './map-palette.js';
@@ -218,9 +219,11 @@ function drawPlaceMark(ctx, b, pal) {
   ctx.restore();
 }
 function drawCircleIcon(ctx,entity,x,y,radius,pal,color,index){
+  const iconId = mapPointIconId(entity,index);
+  if (spatialBadgeGraphic(iconId)) { drawMapPointIcon(ctx,iconId,x,y,radius*2,color); return; }
   ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
   ctx.fillStyle=pal.land;ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=radius>=11?1.65:1.45;ctx.stroke();
-  drawMapPointIcon(ctx,mapPointIconId(entity,index),x,y,radius*2,color);
+  drawMapPointIcon(ctx,iconId,x,y,radius*2,color);
 }
 const mapSans = '"LJ Sans", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei UI", sans-serif';
 const mapSerif = '"LJ Serif", "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", Georgia, serif';
@@ -244,9 +247,12 @@ function schoolPointColor(entity, theme) {
 function capitalPointColor(entity, pal, theme, index) {
   const geographic = capitalGeographicColor(entity,theme,isLivingArea(entity));
   if (geographic) return geographic;
+  const appearance = metroMapPointAppearance(entity,index);
+  const stamp = spatialBadgeGraphic(appearance?.iconId);
+  if (stamp) return stamp.ink;
   const school = schoolPointColor(entity, theme);
   if (school) return school;
-  const category = capitalCategory(entity,index);
+  const category = appearance?.category || mapPointCategoryIds(entity,index)[0];
   return capitalPrefixColor(category,theme) || capitalCategoryColor(capitalGroup(entity,category),pal);
 }
 
@@ -742,9 +748,16 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
     if (radius > 0) markerRects.push({ id: entity.id, priority, left: x - radius, right: x + radius, top: y - radius, bottom: y + radius });
     ctx.save();ctx.globalAlpha=opacityOf(entity,active);
     ctx.fillStyle = color || (active ? palette.selected : role === 'featured' ? '#e4572e' : role === 'station' || role === 'region' ? palette.station : palette.point);
-    if (role === 'featured' || mode === 'ultra' && role === 'ordinary') {
+    const appearance = (role === 'featured' || role === 'ordinary') && metroMapPointAppearance(entity,typeIndex);
+    const stampId = appearance?.iconId;
+    if (spatialBadgeGraphic(stampId)) {
+      drawMapPointIcon(ctx,stampId,x,y,radius * 2);
+      if (active) {
+        ctx.beginPath();ctx.arc(x,y,radius + 1,0,Math.PI*2);ctx.lineWidth=2;ctx.strokeStyle=color || palette.selected;ctx.stroke();
+      }
+    } else if (role === 'featured' || mode === 'ultra' && role === 'ordinary') {
       // LJ-FEATURED-PICTOGRAMS-20261031: curated landmarks retain their real category drawing, including selection.
-      const category = metroMapPointAppearance(entity,typeIndex)?.category || mapPointCategoryIds(entity,typeIndex)[0];
+      const category = appearance?.category || mapPointCategoryIds(entity,typeIndex)[0];
       const iconColors = theme === 'night' ? nightIconColors : categoryColors;
       const schoolTone = schoolPointColor(entity, theme);
       const iconColor = schoolTone || iconColors[category] || iconColors.other;
@@ -753,8 +766,7 @@ export function createNationalMap(container, { catalog, interactionViewport, vie
       drawMapPointIcon(ctx, mapPointIconId(entity,typeIndex), x, y, radius * 2, iconColor);
     } else if (role === 'ordinary' && !active) {
       // LJ-METRO-CATEGORIES-20261031: precise metro uses share existing marker geometry and palette.
-      const metroAppearance = metroMapPointAppearance(entity,typeIndex);
-      const category = metroAppearance?.category || mapPointCategoryIds(entity,typeIndex)[0], glyph = metroAppearance?.glyph || (category?.length === 1 ? category : category === 'bus' ? '交' : category === 'svc' ? '服' : '·');
+      const category = appearance?.category || mapPointCategoryIds(entity,typeIndex)[0], glyph = appearance?.glyph || (category?.length === 1 ? category : category === 'bus' ? '交' : category === 'svc' ? '服' : '·');
       ctx.fillStyle = categoryColors[category] || categoryColors.other; ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.font = `${policy.close ? 11 : 8}px "LJ Sans", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei UI", sans-serif`; ctx.fillText(glyph, x - measureWidth(glyph) / 2, y + (policy.close ? 4 : 3));
     } else if (role !== 'region') {

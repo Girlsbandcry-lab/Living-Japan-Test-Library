@@ -315,7 +315,7 @@ export function mountMaterials(ui) {
   const pageSize = desktop ? 48 : 24;
   if (!select('ljMaterialsStyle')) { const style = doc.createElement('link'); style.id = 'ljMaterialsStyle'; style.rel = 'stylesheet'; style.href = new URL('./materials.css', import.meta.url).href; doc.head.append(style); }
   const searchBar = doc.createElement('div'); searchBar.className = desktop ? 'pkg10-searchfield lj-material-search' : 'mv-search lj-material-search';
-  searchBar.innerHTML = '<span aria-hidden="true">⌕</span><input type="search" aria-label="搜索词条名称或类型" placeholder="搜索词条或未分区地点"><button type="button" data-clear-ready="true" data-material-action="clear" aria-label="退出词条搜索">×</button>';
+  searchBar.innerHTML = '<span aria-hidden="true">⌕</span><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" aria-label="搜索词条名称或类型" placeholder="搜索词条或未分区地点"><button type="button" data-clear-ready="true" data-material-action="clear" aria-label="退出词条搜索">×</button>';
   const head = desktop ? root.querySelector('.loc10-pagehead') : roots;
   if (desktop) head?.insertBefore(searchBar, head.lastElementChild);
   else {

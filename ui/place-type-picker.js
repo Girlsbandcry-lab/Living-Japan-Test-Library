@@ -1,5 +1,5 @@
 import {esc} from './dom.js';
-import {createPlaceTypeIcon} from './place-type-icon.js';
+import {createPlaceTypeIcon,bindSpatialBadgeField} from './place-type-icon.js';
 import {searchPlaceTypes, typeSections} from '../src/place-type-choices.js';
 import {boardContainerChoices, createContainerPicker} from './board-container-picker.js';
 
@@ -27,7 +27,7 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
   const unclassified = currentLabel && !current?.selectable && current?.section!=='board';
   backdrop.innerHTML = `<section class="lj-type-sheet" role="dialog" aria-modal="true" aria-label="地点分类">
     <header class="lj-type-sheet-head"><strong>地点分类</strong>${onCreate ? '<button type="button" data-type-new>＋新建分类</button>' : ''}<button type="button" data-type-close aria-label="关闭分类选择">收起 ×</button></header>
-    <div class="lj-type-sheet-search"><input type="search" data-type-query aria-label="搜索分类或组名" placeholder="搜名称、拼音或首字母"><button type="button" data-type-clear aria-label="清空搜索">×</button></div>
+    <div class="lj-type-sheet-search"><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" data-type-query aria-label="搜索分类或组名" placeholder="搜名称、拼音或首字母"><button type="button" data-type-clear aria-label="清空搜索">×</button></div>
     ${unclassified ? `<small class="lj-type-sheet-note">当前为「${esc(currentLabel)}」，更改时请选择目录中的分类。</small>` : ''}
     <div class="lj-type-sheet-body"><nav class="lj-type-sheet-groups" aria-label="分类分组"></nav><div class="lj-type-sheet-leaves"></div></div></section>`;
   host.append(backdrop);
@@ -78,7 +78,7 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     backdrop.querySelector('.lj-type-sheet-search').hidden=true;
     const form=doc.createElement('form');
     form.dataset.typeForm='';
-    form.innerHTML='<label>所属通道<select name="layer"><option value="IN">场馆与店铺</option><option value="EX">街区与户外</option></select></label><label>上级分类<select name="parent"></select></label><label>分类名称<input name="name" required autocomplete="off"></label><span role="status"></span><div><button type="button" data-type-cancel>取消</button><button type="submit">建立并选用</button></div>';
+    form.innerHTML='<label>所属通道<select name="layer"><option value="IN">场馆与店铺</option><option value="EX">街区与户外</option></select></label><label>上级分类<select name="parent"></select></label><label>分类名称<input name="name" required autocomplete="off"></label><label hidden>图标缩略字（选填，1～3 字）<input name="badgeText" autocomplete="off"></label><span role="status"></span><div><button type="button" data-type-cancel>取消</button><button type="submit">建立并选用</button></div>';
     body.append(form);
     const fields=form.elements;
     fields.layer.value=section==='EX'?'EX':'IN';
@@ -89,6 +89,7 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     }
     fields.layer.onchange=parents; parents();
     fields.name.value=query.value.trim();
+    const badgeText=bindSpatialBadgeField(form,()=>!fields.parent.value);
     fields.name.focus();
     form.querySelector('[data-type-cancel]').onclick=()=>{
       form.remove();leaves.hidden=false;backdrop.querySelector('.lj-type-sheet-search').hidden=false;refresh();query.focus();
@@ -104,7 +105,7 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
       if (submit.disabled) return;
       submit.disabled=true;
       try {
-        const row=await onCreate({layer:fields.layer.value,parentId:fields.parent.value || null,name:fields.name.value.trim()});
+        const row=await onCreate({layer:fields.layer.value,parentId:fields.parent.value || null,name:fields.name.value.trim(),badgeText:badgeText()});
         close();onPick(row);
       } catch (error) {
         form.querySelector('[role=status]').textContent=error.message;

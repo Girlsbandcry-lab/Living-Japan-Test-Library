@@ -2,6 +2,7 @@ import {placeMarkIcon} from './favorite-star.js';
 import {isMapPointVisible, normalizeMapPointVisibility} from './map-point-categories.js';
 import {pointSpatialType} from './metro-point-categories.js';
 import {drawMapPointIcon, mapPointIconId} from './map-point-icons.js';
+import {spatialBadgeGraphic} from './spatial-category-badge.js';
 import { sheetId, positionOnSheet, coordinatesInSheet } from './board-coordinates.js';
 import { createBoardVectorLayer } from './board-vector-layer.js';
 import { createModernBoardLayer, isModernBoardSheet, releaseModernGeography } from './board-modern-layer.js';
@@ -132,8 +133,10 @@ export function createBoardMap(surface, {board, baseUrl, catalog, interactionVie
         icon.dataset.pointIcon=mapPointIconId(entity,typeIndex);
         icon.setAttribute('aria-hidden','true');
         const context=icon.getContext?.('2d');
-        if (context) drawMapPointIcon(context,icon.dataset.pointIcon,16,16,28,'#fff');
+        const stamp=spatialBadgeGraphic(icon.dataset.pointIcon);
+        if (context) drawMapPointIcon(context,icon.dataset.pointIcon,16,16,stamp?32:28,'#fff');
         Object.assign(node.style,{width:active?'24px':'20px',height:active?'24px':'20px'});
+        if (stamp) node.style.background=stamp.ink;
         Object.assign(icon.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none'});
         node.prepend(icon);
       }

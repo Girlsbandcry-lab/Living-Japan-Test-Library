@@ -27,7 +27,7 @@ export function mountWorldbookPicker(host, {
   const options=(values,current)=>values.map(([k,v])=>`<option value="${esc(k)}" ${k===current?'selected':''}>${esc(v)}</option>`).join('');
   const button=(act,label)=>`<button type="button" data-wbp-act="${act}">${label}</button>`;
   host.classList.add('lj-wbp');
-  host.innerHTML=`<div class="lj-wbp-tools"><input type="search" data-wbp-search aria-label="搜索世界书条目" placeholder="搜条目名、UID 或触发词" value="${esc(state.query)}">
+  host.innerHTML=`<div class="lj-wbp-tools"><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" data-wbp-search aria-label="搜索世界书条目" placeholder="搜条目名、UID 或触发词" value="${esc(state.query)}">
     <select data-wbp-sort aria-label="目录排序">${options([['default','原书顺序'],['groups','按 AI 细类分组'],['phonetic_asc','按名称升序'],['phonetic_desc','按名称倒序'],['core_asc','略前缀按名称']],state.sort)}</select>
     ${classifier?`<label class="lj-wbp-classifier">${WORLDBOOK_CLASSIFIER_LABEL} <select data-wbp-classifier>${classifier.options()}</select></label>`:''}
     ${onClassify?`<button type="button" data-wbp-act="classify" ${busy||!entries.length?'disabled':''}>${busy?'正在分类…':tags.size?'重新分类':'开始分类'}</button>`:''}

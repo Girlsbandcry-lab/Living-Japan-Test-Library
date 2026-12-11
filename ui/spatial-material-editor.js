@@ -1,6 +1,8 @@
 import {esc} from './dom.js';
 import {categoryPath} from '../src/material-library.js';
 import {calendarWeekChoices, validateConditions} from '../src/material-conditions.js';
+import {canonicalPlaceTypeNode} from '../src/place-taxonomy-v3.js';
+import {bindSpatialBadgeField} from './place-type-icon.js';
 
 const channelNames = {IN:'场馆与店铺', EX:'街区与户外'};
 const option = (id,name,selected) => `<option value="${esc(id)}"${selected ? ' selected' : ''}>${esc(name)}</option>`;
@@ -105,6 +107,7 @@ export function openSpatialMaterialEditor({library,subject,weatherOptions,calend
       <div class="lj-spatial-pair"><label>分类类型<select name="kind">${option('leaf',tags ? '素材标签' : '末梢细分类',!hasChildren && subject.kind !== 'folder')}${option('folder',tags ? '素材文件夹' : '业态分类文件夹',hasChildren || subject.kind === 'folder')}</select></label>
         <label>所属上级分类夹<select name="parentId">${parentOptions(library,subject)}</select></label></div>
       <label>分类名称<input name="name" autocomplete="off" required value="${esc(subject.name)}"></label>
+      <label hidden>图标缩略字（选填，1～3 字）<input name="badgeText" autocomplete="off" value="${esc(subject.badgeText)}"></label>
       <label>展开归纳签 <span class="lj-spatial-optional">选填</span><input name="expansionTag" value="${esc(subject.expansionTag)}" aria-describedby="lj-spatial-tag-hint"></label>
       <small id="lj-spatial-tag-hint">例：咖啡和蛋糕、有live可以看。留空沿用上级归纳签或分类名。</small>
       <label><span data-base-label></span><textarea name="body" rows="4" placeholder="正文可留空"></textarea></label>
@@ -114,6 +117,7 @@ export function openSpatialMaterialEditor({library,subject,weatherOptions,calend
   </form>`;
   const form = dialog.querySelector('form');
   const fields = form.elements;
+  const badgeText = bindSpatialBadgeField(form,()=>!tags && !fields.parentId.value && !canonicalPlaceTypeNode(subject.id));
   const body = fields.namedItem('body');
   body.value = subject.body || '';
   const initialBody = body.value;
@@ -162,7 +166,7 @@ export function openSpatialMaterialEditor({library,subject,weatherOptions,calend
         saving = true;
         form.inert = true;
         const saved = await save({...subject,name,parentId:fields.namedItem('parentId').value || null,kind:kind.value,
-          expansionTag:fields.namedItem('expansionTag').value.trim(),body:body.value === initialBody ? (subject.body || '') : body.value,slices});
+          badgeText:badgeText(),expansionTag:fields.namedItem('expansionTag').value.trim(),body:body.value === initialBody ? (subject.body || '') : body.value,slices});
         close(saved);
       } catch (error) {
         status.textContent = error.message;

@@ -193,7 +193,7 @@ export function boardMaterialRegistrations(data, personal) {
         if (row.regionWakeModes) source.regionWakeModes = {...source.regionWakeModes,...row.regionWakeModes};
       }
       if (key === 'categories' && ['IN','EX'].includes(source.layer)) {
-        for (const field of ['name','parentId','expansionTag','spatialKind','hiddenSliceIds','canOwnBody']) if (Object.hasOwn(row,field)) source[field]=row[field];
+        for (const field of ['name','parentId','badgeText','expansionTag','spatialKind','hiddenSliceIds','canOwnBody']) if (Object.hasOwn(row,field)) source[field]=row[field];
       }
       if (key === 'categories' || key === 'fragments') {
         for (const field of ['headingMode', 'displayTitle', 'adultOnly']) if (Object.hasOwn(row, field)) source[field] = row[field];

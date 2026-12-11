@@ -303,6 +303,7 @@ body:is([data-layout="portrait"],[data-layout="mobile"]) .lj-settings-float-save
 .lj-map-point-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;align-content:start}
 .lj-map-point-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:38px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
 .lj-map-point-row>span{min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.lj-map-point-row img[data-type-icon]{vertical-align:middle;margin-inline-end:5px}
 .lj-map-point-row small{display:block;margin-top:1px;color:var(--muted);font-size:13px}
 .lj-map-point-row>button{flex:none}
 .lj-map-point-row:hover,.lj-settings-live .lj-map-point-tabs button:hover,.lj-settings-live .lj-map-point-groups button:hover{background:var(--hover)}

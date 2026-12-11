@@ -7,7 +7,7 @@ export function pickSemanticWorldSetting(doc, ctx, saved) {
   dialog.setAttribute('aria-label', '选择一条核心世界观');
   dialog.innerHTML = '<header><strong>核心世界观 · 选一条</strong><button type="button" data-close aria-label="关闭">×</button></header>' +
     '<div class="lj-frame-source"><label>世界书<select data-book></select></label>' +
-    '<label data-filter hidden>筛选<input type="search" placeholder="条目名或触发词"></label>' +
+    '<label data-filter hidden>筛选<input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" placeholder="条目名或触发词"></label>' +
     '<label>总纲条目<select data-entry></select></label></div>' +
     '<footer><button type="button" data-none>不附带总纲</button><div><button type="button" data-close>取消</button>' +
     '<button type="button" data-save disabled>使用这条</button></div></footer>';

@@ -38,7 +38,7 @@ test('自建子类共享上级名额和图标，关闭父夹、私人固定零�
   assert.equal(configuredQuota(saved,'店甲',index),1);
 });
 
-test('独立板块用当前分类绘制通用图标，父夹开关同步隐藏和恢复实际图钉',systemBrowser,async t=>{
+test('独立板块用当前大类徽章绘制图钉，父夹开关同步隐藏和恢复实际图钉',systemBrowser,async t=>{
   const result=await runLayoutCheck(t,['desktop','portrait','mobile'],`
     import {createBoardMap} from '../src/board-map.js';
     import {spatialPlaceTypeIndex} from '../src/spatial-place-types.js';`,async()=>{
@@ -49,12 +49,13 @@ test('独立板块用当前分类绘制通用图标，父夹开关同步隐藏�
     const map=createBoardMap(host,{board:{id:'castle',maps:[{id:'sheet'}]},catalog:{mapPlaces:()=>[
       {id:'one',typeId:'room',name:'侧室',coordinates},{id:'two',typeId:'courtyard',name:'城外',coordinates}]}});
     const markers=()=>[...host.querySelectorAll('.lj-board-marker canvas')].map(el=>el.dataset.pointIcon).join('|');
+    const indoor=index.byId.get('hall').iconId,outdoor=index.byId.get('courtyard').iconId;
     map.setPointVisibility({},index);
-    if (markers()!=='landmark_bldg|ex_city_park') throw Error(markers());
+    if (markers()!==indoor+'|'+outdoor) throw Error(markers());
     map.setPointVisibility({hall:false},index);
-    if (markers()!=='ex_city_park') throw Error('父夹关闭后 '+markers());
+    if (markers()!==outdoor) throw Error('父夹关闭后 '+markers());
     map.setPointVisibility({},index);
-    if (markers()!=='landmark_bldg|ex_city_park') throw Error('恢复后 '+markers());
+    if (markers()!==indoor+'|'+outdoor) throw Error('恢复后 '+markers());
     map.destroy();host.remove();
   });
   assert.deepEqual(result,['ok','ok','ok']);

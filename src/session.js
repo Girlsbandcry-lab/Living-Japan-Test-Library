@@ -1720,8 +1720,8 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       refreshCaches(true);
       return saved;
     },
-    createSpatialCategory({layer,parentId=null,name}) {
-      return runtime.saveSpatialSubject({layer,parentId,name,nodeRole:'place_type',kind:'leaf'});
+    createSpatialCategory({layer,parentId=null,name,badgeText}) {
+      return runtime.saveSpatialSubject({layer,parentId,name,badgeText,nodeRole:'place_type',kind:'leaf'});
     },
     // LJ-R28-MATERIAL-DELETE: commit the library and only its owned draft slots in one verified write.
     async deletePersonalMaterials({categoryIds = [], fragmentIds = []}) {

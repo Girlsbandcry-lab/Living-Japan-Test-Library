@@ -1,8 +1,8 @@
 import { canonicalPlaceTypeNode } from './place-taxonomy-v3.js';
+import { spatialBadgeId } from './spatial-category-badge.js';
 
 const emptyCategories = Object.freeze({});
 const indexes = new WeakMap();
-const defaultIcons = {IN:'landmark_bldg', EX:'ex_city_park'};
 
 // LJ-QUEUE-2.2: derive every spatial view from the same board's current category snapshot.
 export function spatialPlaceTypeIndex(categories = emptyCategories) {
@@ -33,7 +33,7 @@ export function spatialPlaceTypeIndex(categories = emptyCategories) {
       authoredExpansionTag:explicitTag || '', effectiveExpansionTag:explicitTag || defaultTag || name,
       pathIds, pathNames, groupId:pathIds[0], groupLabel:pathNames[0],
       middleId:pathIds.length > 2 ? pathIds.at(-2) : null, middleLabel:pathIds.length > 2 ? pathNames.at(-2) : null,
-      prefix, categoryCode:prefix, iconId:node.iconId || parent?.iconId || defaultIcons[node.layer],
+      prefix, categoryCode:prefix, iconId:node.iconId || parent?.iconId || spatialBadgeId(id,name,node.badgeText,node.layer),
       standardId:standard ? id : parent?.standardId || null,
       isPrivatePlace:Boolean(node.isPrivatePlace || parent?.isPrivatePlace),
       peerQuotaZero:Boolean(node.peerQuotaZero || parent?.peerQuotaZero || node.isPrivatePlace || parent?.isPrivatePlace)};

@@ -1,4 +1,5 @@
 import { normalizedPreSendMode, setWorkSemanticMode } from '../src/work-calendar.js';
+import {spatialBadgeImage} from './place-type-icon.js';
 import {semanticWorldChoice, semanticWorldScope, setSemanticWorldChoice} from '../src/semantic-world-setting.js';
 import {pickSemanticWorldSetting} from './semantic-world-setting-choice.js';
 import {frameEditorHtml, pickFrameBlocks} from './sub-api-frame-picker.js';
@@ -647,7 +648,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
                       `</div>` +
                       `<div class="lj-api-model-pop" popover="manual" data-subapi-model-pop ${subApiModelDropdownOpen ? '' : 'hidden'}>` +
                         `<div class="lj-api-model-pop-head">` +
-                          `<input type="search" data-subapi-model-filter value="${esc(subApiModelFilter)}" placeholder="搜索拉取到的模型名（共 ${subApiPulledModels.length} 项）…" aria-label="搜索拉取到的模型" />` +
+                          `<input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" data-subapi-model-filter value="${esc(subApiModelFilter)}" placeholder="搜索拉取到的模型名（共 ${subApiPulledModels.length} 项）…" aria-label="搜索拉取到的模型" />` +
                           `<button type="button" class="${desktop ? 'set12-button' : 'btn'} lj-api-mini-btn" data-settings-action="subapi-close-models">收起</button>` +
                         `</div>` +
                         `<div class="lj-api-model-list">${renderSubApiModelListItemsHtml(draft.model)}</div>` +
@@ -834,7 +835,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
       `<div class="lj-map-point-browser${query ? ' searching' : ''}"><nav class="lj-map-point-groups" aria-label="分类组" data-cat-scroll="${prefix}:groups"><span>选择分类</span>${scope.groups.map(item => `<button type="button" data-cat-card="${prefix}" data-map-point-select-group="${esc(item.id)}" aria-pressed="${item.id === current.id}"><span>${esc(item.label)}</span><small>${groupCount(item)}</small></button>`).join('')}</nav>` +
       `<div class="lj-map-point-content"><div class="lj-map-point-select"><label>分类组</label><select data-cat-card="${prefix}" data-map-point-group-select>${scope.groups.map(item => `<option value="${esc(item.id)}"${item.id === current.id ? ' selected' : ''}>${esc(item.label)}　${groupCount(item)}</option>`).join('')}</select></div>` +
       `<div class="lj-map-point-heading"><div><strong>${esc(query ? `“${state.query.trim()}”的匹配结果` : current.label)}</strong><small>${query ? `共 ${items.length} 类` : isQuota ? quotaHeadingSub : `已显示 ${count(current)} / ${current.categoryIds.length} 类`}</small></div>${query || !current.categoryIds.length ? '' : isQuota ? quotaGroupControls(current,quotas,esc,index) : `<div class="lj-map-point-actions">${mapPointButton('本组显示', `data-map-point-toggle-group="${esc(current.id)}" data-map-point-value="show"`)}${mapPointButton('本组隐藏', `data-map-point-toggle-group="${esc(current.id)}" data-map-point-value="hide"`)}</div>`}</div>` +
-      `<div class="lj-map-point-results" data-cat-scroll="${prefix}:categories" tabindex="0"><div class="lj-map-point-grid">${items.length ? items.map(item => `<div class="lj-map-point-row"><span>${esc(item.label)}${isQuota && directory.parents.has(item.id) ? '<small>新建子类沿用上级名额，单独调整后分开计数</small>' : ''}${query ? `<small>${esc(item.path)}</small>` : ''}</span>${isQuota ? quotaControl(item) : `<button type="button" class="${switchClass(visibility[item.id] !== false)}" data-map-point-category="${esc(item.id)}" aria-label="在地图显示${esc(item.label)}" aria-pressed="${visibility[item.id] !== false}"></button>`}</div>`).join('') : '<p class="lj-map-point-empty">没有找到相应分类，换个关键词试试。</p>'}</div></div></div></div>`;
+      `<div class="lj-map-point-results" data-cat-scroll="${prefix}:categories" tabindex="0"><div class="lj-map-point-grid">${items.length ? items.map(item => `<div class="lj-map-point-row"><span>${spatialBadgeImage(content.ownerDocument,index.byId.get(item.id)?.iconId)}${esc(item.label)}${isQuota && directory.parents.has(item.id) ? '<small>新建子类沿用上级名额，单独调整后分开计数</small>' : ''}${query ? `<small>${esc(item.path)}</small>` : ''}</span>${isQuota ? quotaControl(item) : `<button type="button" class="${switchClass(visibility[item.id] !== false)}" data-map-point-category="${esc(item.id)}" aria-label="在地图显示${esc(item.label)}" aria-pressed="${visibility[item.id] !== false}"></button>`}</div>`).join('') : '<p class="lj-map-point-empty">没有找到相应分类，换个关键词试试。</p>'}</div></div></div></div>`;
   }
 
   function mapIconCardHtml(value) {
@@ -842,7 +843,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     return `<details class="lj-settings-fold-card" data-settings-card="map" ${cardOpen.map ? 'open' : ''}>` +
       `<summary class="lj-settings-fold-summary" data-place-category-mode="map"><span class="lj-fold-title"><strong>地图图标显示开关</strong><small>仅控制地图画布上的图标显隐，不影响词条与聊天注入</small></span><span class="lj-fold-badge" data-map-point-count>${esc(mapPointCount(visibility))}</span></summary>` +
       `<div class="lj-map-point-settings" data-cat-panel="map">` +
-      `<div class="lj-map-point-search"><input type="search" data-cat-card="map" data-map-point-search value="${esc(mapCard.query)}" placeholder="搜索要开关的地图点位分类" autocomplete="off">${mapPointButton('清空', `data-cat-card="map" data-clear-ready="true" data-map-point-clear-search${mapCard.query ? '' : ' hidden'}`)}<div class="lj-map-point-actions">${mapPointButton('全部显示', 'data-map-point-all="show"')}${mapPointButton('全部隐藏', 'data-map-point-all="hide"')}</div></div>` +
+      `<div class="lj-map-point-search"><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" data-cat-card="map" data-map-point-search value="${esc(mapCard.query)}" placeholder="搜索要开关的地图点位分类">${mapPointButton('清空', `data-cat-card="map" data-clear-ready="true" data-map-point-clear-search${mapCard.query ? '' : ' hidden'}`)}<div class="lj-map-point-actions">${mapPointButton('全部显示', 'data-map-point-all="show"')}${mapPointButton('全部隐藏', 'data-map-point-all="hide"')}</div></div>` +
       `<div data-cat-browser="map">${renderCategoryBrowser('map', visibility)}</div>` +
       `</div></details>`;
   }
@@ -859,7 +860,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
     return `<details class="lj-settings-fold-card lj-quota-group" data-settings-card="quotas" ${cardOpen.quotas ? 'open' : ''}>` +
       `<summary class="lj-settings-fold-summary" data-place-category-mode="introductions"><span class="lj-fold-title"><strong>附近与下辖地点分类名额</strong><small>${quotaHelp}</small></span><span class="lj-fold-badge" title="${esc(scene)}">${esc(autoScene ? '自动随剧情' : scene)} · ${peerMode === 'redraw' ? '每轮重抽' : '固定名单'}</span></summary>` +
       `<div class="lj-map-point-settings lj-peer-quota-mode" data-cat-panel="quotas">` + quotaSceneControls(config,esc) +
-      `<div class="lj-map-point-search"><label class="lj-quota-mode-inline">抽取方式<select data-settings-common="peerSelectionMode"><option value="fixed" ${peerMode !== 'redraw' ? 'selected' : ''}>固定名单</option><option value="redraw" ${peerMode === 'redraw' ? 'selected' : ''}>每轮重新抽</option></select></label><input type="search" data-cat-card="quotas" data-quota-card-search value="${esc(quotaCard.query)}" placeholder="搜索要调整名额的地点分类" autocomplete="off">${mapPointButton('清空', `data-cat-card="quotas" data-clear-ready="true" data-map-point-clear-search${quotaCard.query ? '' : ' hidden'}`)}</div>` +
+      `<div class="lj-map-point-search"><label class="lj-quota-mode-inline">抽取方式<select data-settings-common="peerSelectionMode"><option value="fixed" ${peerMode !== 'redraw' ? 'selected' : ''}>固定名单</option><option value="redraw" ${peerMode === 'redraw' ? 'selected' : ''}>每轮重新抽</option></select></label><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" data-cat-card="quotas" data-quota-card-search value="${esc(quotaCard.query)}" placeholder="搜索要调整名额的地点分类">${mapPointButton('清空', `data-cat-card="quotas" data-clear-ready="true" data-map-point-clear-search${quotaCard.query ? '' : ' hidden'}`)}</div>` +
       `<div data-cat-browser="quotas">${renderCategoryBrowser('quotas', visibility)}</div>` +
       `<p class="lj-map-point-note">收藏的地点优先。暖铜色圆点表示这项名额已手动调整。</p>` +
       `</div></details>`;
@@ -925,7 +926,7 @@ export function mountSettings(ui,{renderInitially=true}={}) {
   function favoritesHtml() {
     const rows = favorites.map((item, index) => {
       const name = `<input${desktop ? '' : ' class="input"'} type="text" placeholder="8字内简称" data-favorite-index="${index}" data-favorite-field="displayName" value="${esc(item.displayName)}" aria-label="常用地点${index + 1}自定义名">`;
-      const place = `<input${desktop ? '' : ' class="input"'} type="text" placeholder="搜索已有地点全名" role="combobox" aria-haspopup="listbox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" data-favorite-index="${index}" data-favorite-field="name" value="${esc(item.name)}" aria-label="常用地点${index + 1}地点全名">`;
+      const place = `<input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"${desktop ? '' : ' class="input"'} type="text" placeholder="搜索已有地点全名" role="combobox" aria-haspopup="listbox" aria-autocomplete="list" aria-expanded="false" data-favorite-index="${index}" data-favorite-field="name" value="${esc(item.name)}" aria-label="常用地点${index + 1}地点全名">`;
       const statusBadge = `<span class="lj-fav-slot-hint ${item.entityId ? 'is-ok' : ''}" id="lj-favorite-hint-${index}">${item.entityId ? '✓ 已绑定' : '未选点'}</span>`;
       if (desktop) {
         return `<div class="set12-favorite set12-favorite-compact"><span class="lj-fav-num">#${index + 1}</span>${name}${place}<div class="lj-favorite-inline-btns">${button('favorite-current', '用当前点', false, `data-index="${index}"`)}${button('favorite-clear', '清空', false, `data-clear-ready="${favoriteHasValue(item)}" data-index="${index}"`)}${statusBadge}</div></div>`;

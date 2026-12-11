@@ -1,6 +1,7 @@
 import {materialCalendarFor, materialOwnFragmentId, materialPackageId, MATERIAL_ANY_REGION_ID} from './material-library.js';
 import {validateConditions} from './material-conditions.js';
 import {BUILTIN_MATERIAL_CATEGORIES} from './material-catalog.js';
+import {checkedBadgeText} from './spatial-category-badge.js';
 
 const japanCategories = new Set(BUILTIN_MATERIAL_CATEGORIES.map(row=>row.id));
 const isSpatial = row => row?.layer === 'IN' || row?.layer === 'EX';
@@ -30,7 +31,7 @@ export function readSpatialDraft(engine,id,overrides,settings) {
   return {id,layer:category.layer,name:category.name,parentId:category.parentId || null,
     nodeRole:category.nodeRole === 'material_tag' ? 'material_tag' : 'place_type',
     kind:category.spatialKind==='folder' || hasChildren ? 'folder' : 'leaf',
-    expansionTag:category.expansionTag || '', body:own ? readBody(own) : '',
+    badgeText:category.badgeText || '', expansionTag:category.expansionTag || '', body:own ? readBody(own) : '',
     slices:rows.filter(row=>!row.ownBody).map(row=>({id:row.id,title:shortTitle(row.title,category.name),
       ...(row.scopeNote && {scopeNote:row.scopeNote,enabled:settings?.packages?.[materialPackageId(row.id)] ?? row.defaultEnabled !== false}),
       body:readBody(row),conditions:structuredClone(row.conditions || {})}))};
@@ -50,6 +51,7 @@ export function stageSpatialSubject(state,data,input,original) {
   const category = {...library.categories[id]};
   if (!existing) Object.assign(category,{id,layer,nodeRole,name,parentId});
   const changes = {name,parentId,kind:input.kind || 'leaf',expansionTag:String(input.expansionTag || '').trim()};
+  if (!parentId && nodeRole === 'place_type' && !japanCategories.has(id) && input.badgeText !== undefined) changes.badgeText = checkedBadgeText(input.badgeText);
   for (const [key,value] of Object.entries(changes)) {
     if (original?.[key] !== value) category[key==='kind' ? 'spatialKind' : key] = value;
   }

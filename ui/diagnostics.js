@@ -375,7 +375,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
       (rows.length?columns+resultRowsHtml(record,rows):'<p>'+(query.trim() && data.some(r=>r.status==='closed')?'没有符合当前检索的内容。':'这轮聊天没有原本符合条件却被临时拦下的词条')+'</p>')+tailHtml+'</section>'+currentScopeHtml()
       : subApiNotice + readingSummary(record, place) + columns + resultRowsHtml(record, rows) + tailHtml;
     if (desktop && (!input || !list)) {
-      main.innerHTML = `<section class="check11-results"><div class="check11-filterbar"><div class="check11-filters">${filtersHtml()}</div><input class="check11-search" type="search" data-lj-diag-query aria-label="检索诊断名称、类型、来源或原因" placeholder="检索名称、触发词、来源或原因…" value="${esc(query)}"><button type="button" class="check11-action" data-clear-ready="true" data-lj-diag-clear aria-label="清除诊断搜索" hidden>清除</button></div><div class="check11-list" data-lj-diag-list>${contents}</div><div class="check11-foot"><span data-lj-diag-visible>显示 ${rows.length} / ${total} 条</span><span>点条目查看详情，点右侧按钮前往对应开关或正文</span></div></section>`;
+      main.innerHTML = `<section class="check11-results"><div class="check11-filterbar"><div class="check11-filters">${filtersHtml()}</div><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="check11-search" type="search" data-lj-diag-query aria-label="检索诊断名称、类型、来源或原因" placeholder="检索名称、触发词、来源或原因…" value="${esc(query)}"><button type="button" class="check11-action" data-clear-ready="true" data-lj-diag-clear aria-label="清除诊断搜索" hidden>清除</button></div><div class="check11-list" data-lj-diag-list>${contents}</div><div class="check11-foot"><span data-lj-diag-visible>显示 ${rows.length} / ${total} 条</span><span>点条目查看详情，点右侧按钮前往对应开关或正文</span></div></section>`;
     } else if (!list) {
       main.innerHTML = `<small class="lj-diag-visible" data-lj-diag-visible></small><div class="list diag-list" data-lj-diag-list>${contents}</div>`;
     } else if (!composing) {
@@ -693,7 +693,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
       `<span id="diagCopyStatus" role="status"></span>`;
   }
   if (!desktop) {
-    queryHost.innerHTML = `<div class="diag-filter" id="diagFilter">${filtersHtml()}</div><label class="mobile-diag-search"><span aria-hidden="true">⌕</span><input type="search" data-lj-diag-query aria-label="检索诊断名称、类型、来源或原因" placeholder="检索名称、触发词、来源或原因…"><button type="button" data-clear-ready="true" data-lj-diag-clear aria-label="清除诊断搜索" hidden>×</button></label>`;
+    queryHost.innerHTML = `<div class="diag-filter" id="diagFilter">${filtersHtml()}</div><label class="mobile-diag-search"><span aria-hidden="true">⌕</span><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" data-lj-diag-query aria-label="检索诊断名称、类型、来源或原因" placeholder="检索名称、触发词、来源或原因…"><button type="button" data-clear-ready="true" data-lj-diag-clear aria-label="清除诊断搜索" hidden>×</button></label>`;
   }
 
   function queryChanged(event) {

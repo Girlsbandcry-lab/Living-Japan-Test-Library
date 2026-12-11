@@ -2,6 +2,7 @@ import { JAPAN_SPATIAL_DIRECTORY } from '../data/materials/japan-spatial-directo
 import { BOARD_ADMIN_LEVELS, allowsBoardRegionContainers } from './board-region-containers.js';
 import { placeTypeChoices } from './place-type-choices.js';
 import { foldSemanticTree } from './semantic-place-tree.js';
+import { checkedBadgeText } from './spatial-category-badge.js';
 
 export const spatialLayer = layer => layer === 'IN' || layer === 'EX';
 export function workbenchMapId(draft) {
@@ -14,7 +15,7 @@ export function workbenchMapId(draft) {
 export function workbenchSpatialDescriptor(row) {
   const category = {id:row.id,name:row.name,layer:row.layer,nodeRole:row.nodeRole === 'material_tag' ? 'material_tag' : 'place_type'};
   if (row.parentId) category.parentId = row.parentId;
-  for (const key of ['spatialKind','expansionTag','defaultExpansionTag','headingMode','displayTitle','realmId']) {
+  for (const key of ['spatialKind','badgeText','expansionTag','defaultExpansionTag','headingMode','displayTitle','realmId']) {
     if (row[key] !== undefined) category[key] = row[key];
   }
   if (row.activationKeywords) category.activationKeywords = [...row.activationKeywords];
@@ -90,14 +91,14 @@ export function recordWorkbenchType(draft, id, rows) {
   directory.push(...path);
 }
 
-export function createWorkbenchCategory(draft, {name,layer,parentId}, bridge) {
+export function createWorkbenchCategory(draft, {name,layer,parentId,badgeText}, bridge) {
   const {rows} = workbenchSpatialTree(draft,bridge);
   const label = name.trim();
   if (!label || !spatialLayer(layer)) throw Error('请填写空间分类的名称和通道。');
   if (parentId && rows.get(parentId)?.layer !== layer) throw Error('上级分类已变更，请重新选择。');
   if ([...rows.values()].some(row=>row.layer===layer && (row.parentId || '')===(parentId || '') && row.name===label)) throw Error('该目录下已有同名分类。');
   const id = `wb:${draft.authorId}/${draft.workId}/${crypto.randomUUID()}`;
-  const row = workbenchSpatialDescriptor({id,name:label,parentId,layer});
+  const row = workbenchSpatialDescriptor({id,name:label,parentId,layer,...(!parentId && badgeText && {badgeText:checkedBadgeText(badgeText)})});
   rows.set(id,row);
   recordWorkbenchType(draft,id,rows);
   return row;

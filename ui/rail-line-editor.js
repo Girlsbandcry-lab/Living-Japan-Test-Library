@@ -145,10 +145,10 @@ export async function openRailLineEditor({ ui, service, afterSave }) {
           `<label><span>线路名称</span><input data-rail-name value="${esc(record.name)}" placeholder="输入线路显示名称"></label>` +
           (sections.length > 1 ? `<label><span>运行站段</span><select data-rail-section>${options2}</select></label>` : '') +
           `</div>` +
-          `<div class="lj-rail-add-box"><label><span>添加车站到末尾</span><input data-rail-query type="search" autocomplete="off" placeholder="输入站名或 5 位地点编号搜索添加…"></label><div data-rail-results></div></div>` +
+          `<div class="lj-rail-add-box"><label><span>添加车站到末尾</span><input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-rail-query type="search" placeholder="输入站名或 5 位地点编号搜索添加…"></label><div data-rail-results></div></div>` +
           `<div class="lj-rail-stops-bar">` +
           `<span class="lj-rail-summary-badge" data-rail-summary>${section.stops.length} 站 · 全程约 ${sectionTotalMinutes(section)} 分${section.closed ? ' · 环线' : ''}</span>` +
-          (section.stops.length >= 6 ? `<input type="search" class="lj-rail-stop-filter" data-rail-filter value="${esc(stopFilter)}" placeholder="筛选本站段站名…" aria-label="筛选本站段车站">` : '') +
+          (section.stops.length >= 6 ? `<input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" class="lj-rail-stop-filter" data-rail-filter value="${esc(stopFilter)}" placeholder="筛选本站段站名…" aria-label="筛选本站段车站">` : '') +
           `</div>` +
           `<div class="lj-rail-stops" data-rail-stops-host></div>`) +
       `</div>` +

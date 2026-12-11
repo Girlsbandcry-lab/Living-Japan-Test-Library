@@ -721,7 +721,7 @@ export function createCastInteractionUI({
         presentRowHtml +
         chipsRowHtml +
         '<div class="lj-rebind-search-row">' +
-          '<input type="search" class="lj-inline-input" data-cast-input="place-search" ' +
+          '<input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="search" class="lj-inline-input" data-cast-input="place-search" ' +
             'value="' + escapeHtml(uiState.placeQuery) + '" placeholder="搜索地点名或5位短号…" aria-label="搜索绑定地点" />' +
           '<button type="button" class="lj-rebind-map-btn" data-cast-action="open-map-pick-for-char" data-char-id="' + escapeHtml(vm.id) + '">' +
             '🗺️ 打开地图选点' +

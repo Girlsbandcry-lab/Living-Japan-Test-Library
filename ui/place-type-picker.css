@@ -43,6 +43,7 @@ body[data-layout="desktop"] .lj-place-editor .lj-type-sheet-search [data-type-cl
 .lj-type-sheet-head [data-type-new]{margin-left:auto}
 .lj-type-sheet [data-type-form]{display:grid;align-content:start;gap:8px;padding:10px;min-width:0;flex:1;overflow:auto}
 .lj-type-sheet [data-type-form] label{display:grid;gap:3px;font-size:12px}
+.lj-type-sheet [data-type-form] label[hidden]{display:none}
 .lj-type-sheet [data-type-form] :is(select,input){width:100%;min-width:0;box-sizing:border-box;color:var(--pt-ink);background:var(--pt-aside);border:1px solid var(--pt-line);padding:5px}
 .lj-type-sheet [data-type-form]>div{display:flex;justify-content:flex-end;gap:6px}
 .lj-type-sheet [data-type-form] [role=status]:empty{display:none}

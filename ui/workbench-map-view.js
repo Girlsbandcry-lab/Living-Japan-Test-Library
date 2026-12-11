@@ -144,7 +144,7 @@ export function createWorkbenchMapView({
               </div>
             </div>
             <div class="wb-search-wrap" style="flex:none;">
-              <input type="text" data-map-el="treeSearch" value="${esc(state.treeQuery)}" placeholder="搜索地点名称、分类或编号…" />
+              <input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="text" data-map-el="treeSearch" value="${esc(state.treeQuery)}" placeholder="搜索地点名称、分类或编号…" />
               ${state.treeQuery ? `<button type="button" class="wb-search-clear" data-clear-ready="true" data-map-act="clear-tree-search" aria-label="清空搜索">✕</button>` : ''}
             </div>
           </div>
