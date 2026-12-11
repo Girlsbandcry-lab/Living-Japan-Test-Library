@@ -109,11 +109,13 @@ test('地点另存后沿用真实正文槽、保留页签和光标，退出定�
     const input = (node,value) => {node.focus();node.value = value;node.dispatchEvent(new Event('input',{bubbles:true}));};
     let body = select('[data-place-body]');
     input(body,'第一次保存前的文字'); body.setSelectionRange(2,5);
+    check(select('[data-place-body-count]').textContent === '待保存 · 9字', '未保存正文标明待保存');
     key(body,'s',{ctrlKey:true}); await settle();
     body = select('[data-place-body]');
     check(writes.length === 1 && writes[0].isNew && !ui.state.placeEditor.isNew, '新地点转为编辑态');
     check(body?.dataset.placeBody === 'saved-slot' && body.selectionStart === 2 && body.selectionEnd === 5, '保留正文页、真实槽与光标');
     check(!editor.dirty() && !locates.length, '原地保存后变为干净草稿');
+    check(!select('[data-place-body-count]').textContent.includes('待保存'), '保存成功后恢复正文来源');
     select('[data-place-edit="save-stay"]').click(); await settle();
     check(writes.length === 1, '干净草稿没有重复提交');
     input(body,'未存地点正文，等待词条保存');

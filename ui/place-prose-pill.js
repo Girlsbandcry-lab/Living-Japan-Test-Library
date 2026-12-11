@@ -4,8 +4,9 @@ import {esc} from './dom.js';
 
 const editionName = row => row.key===officialProse || row.key===localProse ? row.title : '《'+row.title+'》';
 
-export function placeProsePill(data,packageId,text,{draft=false,original=false,localBody}={}) {
+export function placeProsePill(data,packageId,text,{draft=false,original=false,pending=false,localBody}={}) {
   const count = String(text ?? '').trim().length;
+  if (pending && !original) return `<span class="lj-inline-char-pill is-draft" data-place-body-count>待保存 · ${count}字</span>`;
   const item = readingData(data).packages.get(packageId);
   const {rows,stacked} = proseEditions(item,localBody);
   const published = rows.find(source=>source.key===item?.proseSourceKey);

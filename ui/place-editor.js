@@ -320,7 +320,8 @@ export function createPlaceEditor(ui) {
     const body = d.bodies[variant?.slotKey] || '';
     const restored = d.restoreBodies.includes(variant?.slotKey) && body === variant?.builtinBody;
     return placeProsePill(ui.engine.data, variant?.packageId, d.compareBody ? variant?.builtinBody : body, {
-      draft: !restored && (variant?.custom || body !== (variant?.body || '')),
+      pending: body !== (variant?.body || '') || Boolean(restored && variant?.custom),
+      draft: !restored && variant?.custom,
       original: Boolean(variant && d.compareBody),
       localBody:runtime().readPlaceData?.().placeBodyOverrides?.[d.id]?.main?.body,
     });
