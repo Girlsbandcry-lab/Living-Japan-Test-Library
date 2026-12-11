@@ -16,6 +16,7 @@ import { applyPersonalPlaceContexts, personalPrimarySlots, projectPersonalBodies
 import { applyAuthorPlaces } from './author-place-data.js';
 import { mergePlaceExclusiveMaps, normalizePlaceExclusiveMap } from './place-exclusive-entries.js';
 import { isPlaceEntityId } from './place-numbers.js';
+import {selectPlaceProse} from './place-prose-sources.js';
 
 // LJ-EXT-BASELINE
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -43,6 +44,7 @@ export function addUserDataToData(data, container = {}) {
   const materialLibrary = boardMaterialRegistrations(data, container.materialLibrary);
   const registration = placeEditMaterialLibrary(data, { ...container, materialLibrary });
   const placeData = applyPersonalPlaceContexts(clone(data), container);
+  selectPlaceProse(placeData,container);
   const withPlaceSlots = addUserSlotsToData(placeData, personalPrimarySlots(data, container, placeEditUserSlots(container, placeData)), {copyData:false});
   const compiled = applyPlaceEditsToData(addMaterialLibraryToData(withPlaceSlots, registration, container), container);
   if (compiled.canonicalPlaceContexts) for (const item of compiled.packages) {
@@ -89,6 +91,16 @@ export async function loadBaseline(baseUrl, { fetcher = globalThis.fetch.bind(gl
     data = applyPlaceMetadata(data, await metadata.json());
   }
   const textResources = lazyTexts ? createTextResources({ data, baseUrl: root, fetcher }) : null;
+  if (textResources) textResources.readPlaceSource = async source => {
+    if (source.body != null) return source.body;
+    if (source.ref) return readAuthorBody(source.ref);
+    const path = data.runtimeTextManifest?.bodies?.[source.builtinId];
+    if (!path) return '';
+    const response = await fetcher(new URL(path,root));
+    if (!response.ok) throw new Error('默认收录正文读取失败：' + response.status);
+    const payload = await response.json();
+    return payload.patches?.find(patch=>patch.path[0]==='packages' && patch.path.at(-1)==='body')?.value || '';
+  };
   if (readAuthorBody) {
     const authors = new Map(data.packages.filter(item => item.authorBodyRef).map(item => [item.id, item]));
     const pending = new Map();
@@ -190,7 +202,8 @@ export function addUserSlotsToData(baseData, customSlots = {}, { author = false,
       body: author ? slot.body : '', ...(author && slot.authorBodyRef ? {authorBodyRef:slot.authorBodyRef} : {}), bodySha256: author ? slot.bodySha256 || '' : emptyHash, allowEmptyBody: true, sourceObjectId, sourceLeafId: id, relationGroupId: groupId,
       placeId, placeKind: 'content_object', bodyRecordId: 'body:' + id, controlGroupIds: [...adminControls, groupId],
       administrativeNodeId: adminPath.at(-1) || null, administrativeAssignmentStatus: adminPath.length ? 'verified' : 'unresolved', administrativeControlGroupIds: adminControls,
-      ...(author ? {} : {userSlotId: slot.id})
+      ...(author ? {} : {userSlotId: slot.id}),
+      ...(slot.proseSources ? {proseSources:slot.proseSources,proseSourceKey:slot.proseSources[0].key} : {})
     };
     if(slot.isAdministrative || slot.type==='行政区' || slot.administrativeReferenceOnly)item.administrativeReferenceOnly=true;
     if(author)item.defaultEnabled=slot.defaultEnabled!==false;

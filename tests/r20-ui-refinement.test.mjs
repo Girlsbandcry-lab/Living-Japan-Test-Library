@@ -51,13 +51,13 @@ test('词条三类行的开关、本人修改与全组段数随同一份正文�
   assert.doesNotMatch(pure, /data-prose-src=/);
   assert.match(pure, /aria-label="进入下级（1）"/);
   assert.deepEqual(scopes(render(leaf)), ['body']);
-  assert.match(render(leaf), /内置 · 4字/);
+  assert.match(render(leaf), />4字<\//);
   assert.doesNotMatch(render(leaf), /lj-drill-count-button/);
   assert.match(render(leaf, {leaf:{body:''}}), /空 · 0字/);
   const personal = {group:{body:'自己的正文'}};
   const both = render(group, personal);
   assert.deepEqual(scopes(both), ['branch','body']);
-  assert.match(both, /修改稿 · 5字/);
+  assert.match(both, />5字<\//);
   assert.match(both, /共含 2 段正文/);
   assert.match(render(group, {...personal,leaf:{body:''}}), /共含 1 段正文/);
   state.multi = true;
@@ -357,18 +357,18 @@ test('地点添加和批量选择词条共用单折按钮，并把直接词条�
 
 test('地区详情与地点编辑按实际稿件和可见字数显示正文胶囊', () => {
   const data = {packages:[
-    {id:'received',sharedBodyRef:{hash:'abc'}}, {id:'author',authorBodyRef:{}},
+    {id:'received',proseSourceKey:'book',proseSources:[{key:'book',title:'旧书店'}]}, {id:'author',authorBodyRef:{}},
     {id:'builtin'}, {id:'own',userSlotId:'slot-1'},
   ]};
   const cases = [
-    ['received','  正文\n',{},'','收稿 · 2字'],
-    ['author','来稿',{},'','收稿 · 2字'],
-    ['builtin','原文',{},'','内置 · 2字'],
-    ['received','新稿',{draft:true},' is-draft','修改稿 · 2字'],
-    ['received','',{draft:true},' is-draft','修改稿 · 0字'],
-    ['received','原稿',{original:true,draft:true},' is-orig','收稿原文 · 2字'],
-    ['builtin','',{original:true},' is-orig','内置原文 · 0字'],
-    ['own','自建稿',{},' is-draft','修改稿 · 3字'],
+    ['received','  正文\n',{},' is-edition','《旧书店》 · 2字'],
+    ['author','来稿',{},'','默认收录 · 2字'],
+    ['builtin','原文',{},'','默认收录 · 2字'],
+    ['received','新稿',{draft:true},' is-draft','改稿 · 2字'],
+    ['received','',{draft:true},' is-draft','改稿 · 0字'],
+    ['received','原稿',{original:true,draft:true},' is-orig','《旧书店》 · 2字'],
+    ['builtin','',{original:true},' is-orig','默认收录 · 0字'],
+    ['own','自建稿',{},' is-draft','自建 · 3字'],
     ['own','',{original:true},' is-empty','0 字'],
     [undefined,'  ',{},' is-empty','0 字'],
   ];

@@ -646,7 +646,7 @@ export function createReader(ui) {
     const v = active.variant, entity = active.entity;
     const p = v?.packageId ? packageById(v.packageId) : null;
     const targetObj = p ? placeBodyTarget(engine().data, p.id, v?.calendarSegmentId,lookup()) : null;
-    const placeOverrideRec = targetObj ? ui.bridge.store.read().placeBodyOverrides?.[targetObj.id]?.[targetObj.branch] : null;
+    const placeOverrideRec = targetObj && !p?.usePublishedProse ? ui.bridge.store.read().placeBodyOverrides?.[targetObj.id]?.[targetObj.branch] : null;
     const textOverrideRec = v && !v.virtualPlacePrimary ? overrides().records[v.slotKey] : null;
     const record = v?.workshopBody ? (v.custom ? v : null) : textOverrideRec || placeOverrideRec || null;
     const changed = textOverrideRec && textOverrideRec.baseBuiltinSha256 !== v.bodySha256;

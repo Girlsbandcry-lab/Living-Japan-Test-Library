@@ -441,12 +441,6 @@ export function mountMaterials(ui) {
     return false;
   };
   const textState = (node, settings) => materialState(node, settings, model, node.canOwnBody ? 'body' : 'branch');
-  function pauseLabel(node, status) {
-    if (status.effective) return '';
-    if (node.canOwnBody && !status.bodyOn) return '本篇关';
-    if (node.branchControl && !status.branchOn) return '全组暂停';
-    return '上级暂停';
-  }
   function rowStateClasses(node, control) {
     const ownActive = node.canOwnBody ? control.bodyOn : control.branchOn;
     const classes = [];
@@ -503,33 +497,18 @@ export function mountMaterials(ui) {
     return false;
   }
 
-  // LJ-R20-MATERIAL-ROWS: include personal additions and cleared text in the group count.
-  // LJ-R23-CLOSED-COUNTS: count only readable bodies inside the visible region and branch.
-  function branchCounts(node, settings, saved, records) {
-    let total=0, closed=0;
-    const pending=[node], seen=new Set();
-    while(pending.length) {
-      const current=pending.pop();
-      if(!current || seen.has(current.id)) continue;
+  function branchCountLabel(node, saved, records) {
+    if (!node.children.length && node.kind !== 'material-category') return '';
+    let total = 0;
+    const pending = [node], seen = new Set();
+    while (pending.length) {
+      const current = pending.pop();
+      if (!current || seen.has(current.id)) continue;
       seen.add(current.id);
-      if(hasOwnNodeProse(current,saved,records)) {
-        total++;
-        const pkg=current.package;
-        if(settings.layers?.[pkg.layer]===false || settings.packages?.[pkg.id]===false ||
-            settings.groups?.[materialLayerGroupId(pkg.layer)]===false ||
-            pkg.controlGroupIds?.some(id=>settings.groups?.[id]===false)) closed++;
-      }
-      for(const id of current.children) pending.push(model.nodes.get(id));
-      for(const id of current.sliceIds || []) pending.push(model.nodes.get(id));
+      if (hasOwnNodeProse(current, saved, records)) total++;
+      for (const id of [...current.children, ...(current.sliceIds || [])]) pending.push(model.nodes.get(id));
     }
-    return {total,closed};
-  }
-
-  function countHtml(node, counts) {
-    const showTotal = node.children.length || node.kind==='material-category';
-    const label=showTotal && counts.total ? '共含 '+counts.total+' 段正文' : '';
-    const off=counts.closed ? (showTotal ? ' · ['+counts.closed+' 关闭]' : '[已关闭]') : '';
-    return '<span class="lj-material-counts"><span class="lj-material-branch-count">'+label+'</span><span class="lj-material-closed-count">'+off+'</span></span>';
+    return total ? '<span class="lj-material-branch-count">共含 '+total+' 段正文</span>' : '';
   }
 
   // LJ-R46-PERSONAL-FRAGMENT: migrated and newly written fragments belong to their personal file.
@@ -555,18 +534,16 @@ export function mountMaterials(ui) {
       const count = maxLen || Array.from(String(node.package.body || '').trim()).length || node.package.sharedBodyRef?.charCount;
       return `<span class="lj-material-prose-tag" data-fallback-body="${esc(node.packageId)}"${count ? '' : ' data-await-count'}>[${count ? '泛类兜底·'+count+'字' : '泛类兜底'}]</span>`;
     }
-    const src = hasOverride ? '修改稿' : personal ? '个人' : hasShared ? '收稿' : '内置';
     const srcKind = hasOverride ? 'override' : personal ? 'personal' : hasShared ? 'shared' : 'builtin';
-    const seal = !node.spatialKind && (hasOverride || personal) ? '<span class="lj-row-badge is-draft lj-material-seal" title="' + (hasOverride ? '已覆写原厂正文' : '个人自建词条') + '">改</span>' : '';
     if (!hasOverride && !maxLen) maxLen = Array.from(String(node.package.body ?? '').trim()).length;
-    if (maxLen) return seal + '<span class="lj-material-prose-tag" data-prose-src="' + srcKind + '">' + src + ' · ' + maxLen + '字</span>';
+    if (maxLen) return '<span class="lj-material-prose-tag" data-prose-src="' + srcKind + '">' + maxLen + '字</span>';
     // LJ-SHARED-BODY-COUNT-20261129: a known body can still be waiting for its first read.
     if (hasShared && !hasOverride) {
       const count = node.package.sharedBodyRef.charCount;
       const size = Number.isSafeInteger(count) && count > 0 ? count + '字' : '有正文';
-      return `${seal}<span class="lj-material-prose-tag" data-prose-src="${srcKind}">${esc(src)} · ${size}</span>`;
+      return `<span class="lj-material-prose-tag" data-prose-src="${srcKind}">${size}</span>`;
     }
-    return `${seal}<span class="lj-material-prose-tag" data-prose-src="${srcKind}">${esc(src)}</span>`;
+    return `<span class="lj-material-prose-tag" data-prose-src="${srcKind}">0字</span>`;
   }
 
   // LJ-MATERIAL-ROW-FOCUS: names select the item; only the count button enters its children.
@@ -582,7 +559,7 @@ export function mountMaterials(ui) {
     const conditions = subjectFragments.length && node.layer === 'EV' ? subjectFragments : fragment ? [fragment] : [];
     const condition = [...new Set(conditions.map(entry=>fragmentConditionText(library,entry,{compact:true,listSummary:node.layer==='EV',data:ui.engine.data})).filter(Boolean))].join(' ／ ');
     const details = [node.spatialKind ? '' : node.type, ancestry].filter(Boolean).join(' · ');
-    const branchCount = countHtml(node,branchCounts(node,settings,saved,records));
+    const branchCount = branchCountLabel(node, saved, records);
     const spatialCategory = Boolean(node.spatialKind);
     const conditionHTML = !spatialCategory && condition ? `<span class="lj-material-list-condition">${esc(condition)}</span>` : '';
     const canReadRow = node.environmentSubject || (spatialCategory
@@ -598,17 +575,20 @@ export function mountMaterials(ui) {
     const wakePicker = wake && !readingOnly && !multi ? `<select class="lj-material-wake" data-tn-wake="${esc(node.id)}" aria-label="${esc(node.name)}的唤醒方式">${Object.entries(wakeNames).map(([value,label])=>`<option value="${value}" ${wake===value ? 'selected' : ''}>${label}</option>`).join('')}</select>` : '';
     let badge = nodeProseBadge(node,ownProse,saved,records,personalFragments);
     if (node.environmentSubject) {
-      const pieces = node.sliceIds.map(id=>model.nodes.get(id));
+      const pieces = node.sliceIds.map(id => model.nodes.get(id));
       if (pieces.length === 1) badge = nodeProseBadge(pieces[0],true,saved,records,personalFragments);
       else {
-        const edited = pieces.some(piece=>saved.has(piece.packageId));
-        const personal = pieces.some(piece=>personalFragment(piece,personalFragments));
-        if (edited || personal) badge = `<span class="lj-material-prose-tag" data-prose-src="${edited ? 'override':'personal'}">${edited ? '修改稿':'个人'}</span>`;
+        const chars = pieces.reduce((total, piece) => {
+          const variant = ui.engine.editableVariantsForPackage(piece.packageId)[0];
+          const body = records[variant?.slotKey]?.body ?? variant?.body ?? piece.package?.body;
+          return total + (body != null ? Array.from(body.trim()).length : piece.package?.sharedBodyRef?.charCount || 0);
+        }, 0);
+        if (chars) badge = '<span class="lj-material-prose-tag">'+chars+'字</span>';
       }
     }
     const prosePill = wakeTag + badge;
-    const pLabel = pauseLabel(node, control);
-    const inlinePause = spatialCategory ? '' : `<span class="lj-material-paused lj-paused-badge" data-material-reason="${esc(node.id)}" title="${esc(control.reasons.join('；'))}" ${control.effective ? 'hidden' : ''}>${esc(pLabel)}</span>`;
+    const inheritedPause = control.reasons?.length && !control.effective && (node.canOwnBody ? control.bodyOn : control.branchOn);
+    const inlinePause = spatialCategory ? '' : '<span class="lj-material-paused lj-paused-badge" data-material-reason="'+esc(node.id)+'" title="'+esc(control.reasons.join('；'))+'" '+(inheritedPause ? '' : 'hidden')+'>上级暂停</span>';
 
     const hasBranch = !node.environmentSubject && node.branchControl && (node.children.length || node.sliceIds?.length);
     const branchSwitch = hasBranch ? `<span class="lj-material-switch-cell" data-switch-cell="branch"><span>全组</span>${multi ? `<small data-multi-branch>${control.branchOn ? '开' : '关'}</small>` : switchHTML(node, control.branchOn, 'branch')}</span>` : '';
@@ -665,13 +645,10 @@ export function mountMaterials(ui) {
       curBodyBtn.classList.toggle('on', status.bodyOn);
       curBodyBtn.setAttribute('aria-pressed', String(status.bodyOn));
     }
-    const records=overrideMap(), saved=new Set(Object.values(records).map(row=>row.packageId));
     list.querySelectorAll('[data-material-node]').forEach(rowEl => {
       const node = model.nodes.get(rowEl.dataset.materialNode);
       if (!node) return;
       const control = textState(node, settings);
-      const counter=rowEl.querySelector('.lj-material-counts');
-      if(counter) counter.outerHTML=countHtml(node,branchCounts(node,settings,saved,records));
       const ownActive = node.canOwnBody ? control.bodyOn : control.branchOn;
       rowEl.classList.toggle('inherited', !control.effective);
       rowEl.classList.toggle('is-upstream-paused', !control.effective && ownActive);
@@ -688,12 +665,11 @@ export function mountMaterials(ui) {
       if (multiBody) multiBody.textContent = control.bodyOn ? '开' : '关';
       const badge = rowEl.querySelector('[data-material-reason]');
       if (badge) {
-        badge.hidden = control.effective;
-        badge.textContent = pauseLabel(node, control);
+        badge.hidden = control.effective || !ownActive;
         badge.title = control.reasons.join('；');
       }
     });
-    const count = select(desktop ? 'pkg10ListCount' : 'packageOffCount');
+    const count = desktop && select('pkg10ListCount');
     if (count) count.textContent = materialBodySelection(allRows).filter(node => !materialState(node, settings, model, 'body').own).length + ' 项本篇关闭';
   }
 
@@ -815,7 +791,7 @@ export function mountMaterials(ui) {
     }
     updateDockHint(page.rows.find(node => node.id === state.highlighted));
     footer.innerHTML = `<span>${page.total ? page.offset + 1 : 0}–${Math.min(page.offset + pageSize, page.total)} / ${page.total}</span>${button('上一页', 'prev', page.hasPrevious ? '' : 'disabled')}${button('下一页', 'next', page.hasNext ? '' : 'disabled')}`;
-    const count = select(desktop ? 'pkg10ListCount' : 'packageOffCount'); if (count) count.textContent = materialBodySelection(allRows).filter(node => !materialState(node, settings, model, 'body').own).length + ' 项本篇关闭';
+    const count = desktop && select('pkg10ListCount'); if (count) count.textContent = materialBodySelection(allRows).filter(node => !materialState(node, settings, model, 'body').own).length + ' 项本篇关闭';
     searchBar.querySelector('button').hidden = !state.query;
     if (modified) {
       modified.checked = state.modified;

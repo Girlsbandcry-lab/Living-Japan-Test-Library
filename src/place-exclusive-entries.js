@@ -5,7 +5,7 @@ import { createSmartTextScanner } from './smart-name-folding.js';
 
 // LJ-PLACE-EXCLUSIVE-ENTRIES-HOOK-V1
 // Reserved adapter & data contract for Place-Exclusive Conditional Entries
-// (点位专属条件词条：非常驻、仅命中本地点且满足前置时段/季节/天气/触发词时生效，与公共词条库隔离).
+// (点位专属条件词条：非常驻、仅命中本地点且满足前置时段/季节/天气/触发词时生效，与通用词条库隔离).
 // Stays read-safe and non-destructive until backend engine & session persistence hooks are wired.
 
 export const PLACE_EXCLUSIVE_CONTRACT_VERSION = 1;
@@ -403,7 +403,7 @@ export function renderPlaceExclusiveSection(ui, entity, { context = 'detail', si
       const body = '<p class="lj-exclusive-prose">'+esc(item.body || '尚无正文')+'</p>';
       return '<li class="lj-exclusive-item'+view.rowClass(item)+(item.enabled===false?' is-paused':'')+'" data-exclusive-entry="'+esc(item.id)+'" tabindex="-1"><div class="lj-exclusive-item-main"><span class="lj-exclusive-item-caption"><strong>'+view.title(item)+'</strong>'+exclusiveCharTag(item)+exclusivePausedBadge(item)+exclusiveTimeStatusBadge(item, liveStoryState)+'</span><span class="lj-exclusive-tools">'+controls+'</span></div>'+exclusiveConditionPills(item)+body+'</li>';
     }).join('')}</ul>`
-    : `<p class="lj-exclusive-note">非常驻 · 仅命中本地点且满足前置时段／天气／触发词时生效，留在本地点名下，不混入公共「词条」库${cap.ready ? '。' : '（前端接口已预留，待引擎接入判定后启用）。'}</p>`;
+    : `<p class="lj-exclusive-note">非常驻 · 仅命中本地点且满足前置时段／天气／触发词时生效，留在本地点名下，不混入通用词条库${cap.ready ? '。' : '（前端接口已预留，待引擎接入判定后启用）。'}</p>`;
 
   const withdrawn = simple ? []
     : (ui.bridge.store?.read?.()?.[PLACE_EXCLUSIVE_STORAGE_KEY]?.[placeId] || []).filter(item => item.withdrawn);
@@ -421,7 +421,7 @@ export async function handlePlaceExclusiveAction(ui, buttonNode, entity, {onAfte
   const cap = placeExclusiveCapability(ui);
   const runtime = ui?.bridge?.session?.runtime;
   if (cmd === 'reserved-info' || !cap.ready) {
-    ui?.notify?.('点位专属条件词条前端接口已预留（独立归属本地点、不入公共词条库），待引擎接入条件判定后开放编辑。');
+    ui?.notify?.('点位专属条件词条前端接口已预留（独立归属本地点、不入通用词条库），待引擎接入条件判定后开放编辑。');
     return true;
   }
   if (['create','edit','duplicate'].includes(cmd) && typeof runtime?.openPlaceExclusiveEditor === 'function') {

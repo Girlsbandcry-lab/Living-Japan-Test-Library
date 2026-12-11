@@ -60,6 +60,10 @@ export function applyAuthorPlaces(source, { places = [], defaultSettings, withdr
     seen.add(norm.id);
     const previous = primary.get(norm.id);
     if (previous && !norm.geometryOnly && (typeof norm.body === 'string' || norm.authorBodyRef)) {
+      if (norm.proseSources && !norm.proseSources.some(source=>source.key==='official') &&
+          (previous.body?.trim() || previous.hasBody || data.runtimeTextManifest?.bodies?.[previous.id])) {
+        norm.proseSources = [...norm.proseSources,{key:'official',title:'默认收录',builtinId:previous.id,body:previous.body || undefined}];
+      }
       removed.add(previous.id);
       ids.delete(previous.id);
     }
@@ -120,7 +124,7 @@ export function applyAuthorPlaces(source, { places = [], defaultSettings, withdr
       }
     }
     const bodyId = bodyIds.get(row.id);
-    const { body, authorBodyRef, bodyId: articleId, bodySha256, defaultEnabled, exclusiveEntries, exclusiveEntryOrder, ...entity } = row;
+    const { body, authorBodyRef, proseSources, bodyId: articleId, bodySha256, defaultEnabled, exclusiveEntries, exclusiveEntryOrder, ...entity } = row;
     const base = contexts.rows[row.id];
     contexts.rows[row.id] = mergePlaceTopology(base && {...base,packageIds:(base.packageIds || []).filter(id=>!removed.has(id))}, {
       ...entity,

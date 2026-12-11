@@ -19,7 +19,7 @@ import { placeIdentityInfo } from '../src/place-metadata.js';
 import { autoTypeReplaced, categoryPath, resolveAutoPlaceTypeCategory, defaultMaterialRegion, inferClimateRegion, materialCategoryNodeId, materialPackageId } from '../src/material-library.js';
 import { materialBindingTarget } from '../src/material-subject-targets.js';
 import { renderPlaceExclusiveSection, handlePlaceExclusiveAction, listPlaceExclusiveEntries, exclusiveBodyChars, toggleExclusiveProse, exclusiveStoryTimeStatus } from '../src/place-exclusive-entries.js';
-import {placeProsePill} from './place-prose-pill.js';
+import {placeProsePill,placeProseDrawer,handleProseEdition} from './place-prose-pill.js';
 import { categoryBranchState } from './materials.js';
 import { createBulkPlaceMaterial } from './bulk-place-material.js';
 import { interfaceMode } from './interface-mode.js';
@@ -355,7 +355,7 @@ export function mountBrowser(ui) {
       hasDraft(subject) ? '<span class="lj-row-badge is-draft" title="含个人修改">改</span>' : '',
       stats?.proseCount ? `<span class="lj-row-badge is-prose" title="${proseTitle(stats)}">独${stats.proseCount}</span>` : '',
       stats?.indepCount ? `<span class="lj-row-badge is-exclusive" title="${exclusiveTitle(stats)}">专${stats.indepCount}</span>` : '',
-      stats?.boundCount ? `<span class="lj-row-badge is-bound" title="关联公共词条 ${stats.boundCount} 条">通${stats.boundCount}</span>` : '',
+      stats?.boundCount ? `<span class="lj-row-badge is-bound" title="通用词条 ${stats.boundCount} 条">通${stats.boundCount}</span>` : '',
     ].join('');
   }
 
@@ -921,9 +921,9 @@ export function mountBrowser(ui) {
     if (autoId) rows.push(bindingRow(info.bindings.find(binding=>binding.categoryId === autoId) || {categoryId:autoId}, true));
     for (const binding of manual) rows.push(bindingRow(binding,false));
     const type = library.categories?.[e.materialTypeId || e.typeId];
-    const empty = hasIndependent ? '已有本地点独立描写，默认不使用同类场所通稿。' : type ? `归属中性通类（${esc(type.name)}），默认不自动注入场所通稿。` : simple ? '本地点未显式挂接通用词条。' : '本地点暂未挂接公共词条，可点右上「＋挂接词条」添加。';
+    const empty = hasIndependent ? '已有本地点独立描写，默认不使用同类场所通稿。' : type ? `归属中性通类（${esc(type.name)}），默认不自动注入场所通稿。` : simple ? '本地点未显式挂接通用词条。' : '本地点暂未挂接通用词条，可点右上「＋挂接词条」添加。';
     const itemsHTML = rows.length ? `<ul class="lj-detail-bind-list">${rows.join('')}</ul>` : `<p class="lj-detail-card-empty">${empty}</p>`;
-    return `<section class="lj-detail-card lj-detail-bindings-card"><header class="lj-detail-card-head"><div class="lj-detail-card-title"><strong>关联公共词条</strong><small class="lj-meta">适用地域：${esc(info.climateName)}</small></div>${manageBtn}</header>${itemsHTML}</section>`;
+    return `<section class="lj-detail-card lj-detail-bindings-card"><header class="lj-detail-card-head"><div class="lj-detail-card-title"><strong>通用词条</strong><small class="lj-meta">适用地域：${esc(info.climateName)}</small></div>${manageBtn}</header>${itemsHTML}</section>`;
   }
 
   function currentProse(e) {
@@ -971,9 +971,10 @@ export function mountBrowser(ui) {
       ? `<button type="button" class="lj-button lj-mini-act" data-action="browse-new" data-id="${esc(e.id)}" title="为本地点增加一份额外独立正文空位">＋空位</button>`
       : '';
 
+    const localBody = ui.bridge.session.runtime.readPlaceData?.().placeBodyOverrides?.[e.id]?.main?.body;
     const statusPill = placeProsePill(ui.engine.data, activeVar?.packageId, shownBody, {
-      draft: Boolean(overrideRec), original: detailCompareOriginal && hasDiffOrig,
-    });
+      draft: Boolean(overrideRec), original: detailCompareOriginal && hasDiffOrig, localBody,
+    }) + placeProseDrawer(ui.engine.data,activeVar?.packageId,localBody);
 
     const readonlyBanner = (ui.state.castPlacePick || ui.state.castScopePick) && charLen
       ? `<div class="lj-focus-readonly-prose-banner">📌 只读独立长正文：仅供你挑点参考，不会发给选址 AI；日常聊天走到此处时才会激活</div>`
@@ -981,7 +982,7 @@ export function mountBrowser(ui) {
 
     const bodyHTML = charLen
       ? `${readonlyBanner}<div class="lj-inline-prose-body" tabindex="0">${esc(shownBody)}</div>`
-      : `<div class="lj-inline-prose-empty">${esc(isAdminNode ? '暂无行政区备注（仅供自己查阅，不会注入 AI）。' : simple ? '本地点尚无常驻独立正文。' : '本地点尚无常驻独立正文；点位名称、空间归属及所挂公共词条仍正常生效，需补充描写可点右上「＋撰写正文」。')}</div>`;
+      : `<div class="lj-inline-prose-empty">${esc(isAdminNode ? '暂无行政区备注（仅供自己查阅，不会注入 AI）。' : simple ? '本地点尚无常驻独立正文。' : '本地点尚无常驻独立正文；点位名称、空间归属及所挂通用词条仍正常生效，需补充描写可点右上「＋撰写正文」。')}</div>`;
 
     return `<section class="lj-detail-card lj-inline-prose-card${foldedCards.has('body') ? ' is-browse-folded' : ''}${proseEnabled ? '' : ' is-paused'}"><header class="lj-detail-card-head"><div class="lj-detail-card-title">${cardTitle('body',isAdminNode ? '行政区查阅备注' : '常驻正文')}${statusPill}${variantSelect}</div><div class="lj-detail-card-tools">${toggle}${compareBtn}${restoreOrigBtn}${editProseBtn}${newSlotBtn}</div></header>${bodyHTML}</section>`;
   }
@@ -1047,7 +1048,7 @@ export function mountBrowser(ui) {
       `<span>${coordinate}</span>`,
       reading.proseCount ? `<button type="button" data-ledger-target="lj-inline-prose-card" title="${proseTitle(reading)}" class="${prose.overrideRec ? 'is-draft' : 'is-prose'}">${prose.overrideRec ? '已改 · ' : ''}常驻 ${reading.proseCount > 1 ? reading.proseCount+'篇 · ' : ''}${reading.proseLengthKnown ? reading.proseChars+'字' : '字数待读取'}</button>` : '',
       entries.length ? `<button type="button" data-ledger-target="lj-exclusive-card" title="${exclusiveTitle(reading)}" class="is-exclusive">专属 ${entries.length}条 · 共${entries.reduce((sum, item) => sum + exclusiveBodyChars(item), 0)}字</button>` : '',
-      boundCount ? `<button type="button" data-ledger-target="lj-detail-bindings-card" class="is-bound">公共词条 ×${boundCount}</button>` : autoId ? `<button type="button" data-ledger-target="lj-detail-bindings-card" class="is-bound">默认类型词条 · ${autoPaused ? '暂停' : '启用'}</button>` : '',
+      boundCount ? `<button type="button" data-ledger-target="lj-detail-bindings-card" class="is-bound">通用词条 ×${boundCount}</button>` : autoId ? `<button type="button" data-ledger-target="lj-detail-bindings-card" class="is-bound">默认类型词条 · ${autoPaused ? '暂停' : '启用'}</button>` : '',
     ].join('');
     setDesktopLedger(ledger);
 
@@ -1089,7 +1090,7 @@ export function mountBrowser(ui) {
     const jumps = desktop ? '' : [
       proseCard && jump('lj-inline-prose-card','常驻',proseTitle(reading)),
       exclusiveCard && jump('lj-exclusive-card','专属',exclusiveTitle(reading)),
-      bindingsCard && jump('lj-detail-bindings-card','公共词条','关联公共词条'),
+      bindingsCard && jump('lj-detail-bindings-card','通用词条','通用词条'),
     ].join('');
     const stageDivider = (!isAdminNode && (proseCard || exclusiveCard))
       ? '<div class="lj-detail-stage-heading" aria-hidden="true"><span>长文舞台与词条详情</span></div>'
@@ -1295,6 +1296,17 @@ export function mountBrowser(ui) {
   }
 
   root?.addEventListener('click', async event => {
+    const edition = event.target.closest('[data-prose-preview],[data-prose-use]');
+    if (edition) {
+      try {
+        await handleProseEdition(ui,edition,async (id,key)=>{
+          await ui.bridge.session.runtime.choosePlaceProseSource(id,key);
+          detailCompareOriginal = false;
+          await showSelectedDetail(request,pathIds);
+        });
+      } catch(error) { ui.notify(error.message,'error'); }
+      return;
+    }
     if (toggleExclusiveProse(ui,event)) return;
     const exBtn = event.target.closest('[data-exclusive-action]');
     if (exBtn) {

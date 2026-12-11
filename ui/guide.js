@@ -306,7 +306,7 @@ const groups = {
       editing('data')),
   ],
   bindings:[
-    step('region','[data-place-edit="tab"][data-tab="bindings"],.lj-material-toolbar',"查看这家店身上挂了哪些公共词条",
+    step('region','[data-place-edit="tab"][data-tab="bindings"],.lj-material-toolbar',"查看这家店身上挂了哪些通用词条",
       "打开地点编辑的「通用词条」，所有跟着这家店跑的共用环境词条和各自开停状态一目了然。",
       "每行都标明了所属分类路径，就算挂了两条同名细分词条也分得清谁是谁。",
       editing('bindings')),
@@ -505,7 +505,7 @@ const groups = {
       "在顶栏或小山雀右键菜单里切档位，与这里保持完全同步；内置五档随时可一键恢复出厂原文。",
       {tab:'common'}),
     step('settings','[data-settings-common="namedPlaceBodiesEnabled"],[data-settings-common="layer:TN"]',"三层总闸分工：提示注入、具名地点正文与四类通道",
-      "「提示注入」是总电闸；「具名地点正文」专管具体店铺的常驻描写、专属词条与周边名录；底下四个通道开关分别管天象四季、街区户外、场馆店铺、节庆活动四类公共词条。",
+      "「提示注入」是总电闸；「具名地点正文」专管具体店铺的常驻描写、专属词条与周边名录；底下四个通道开关分别管天象四季、街区户外、场馆店铺、节庆活动四类通用词条。",
       "关掉某一类大通道时，你在词条页里给单篇设的精细开关全都会原样保留。",
       {tab:'common'}),
     step('settings',"[data-settings-common=\"layer:TN\"]","四条背景资料通道各自管什么",

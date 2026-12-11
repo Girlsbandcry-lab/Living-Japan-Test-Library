@@ -1,4 +1,5 @@
 import {readingData} from './reading-data.js';
+import {proseEditions,localProse} from './place-prose-sources.js';
 import { prepareTraditionalText } from './legacy/text-script.js';
 import {hasWorldCalendar,resolveWorldCalendar} from './world-calendar.js';
 import { automaticPeerScenes } from './peer-quota-profiles.js';
@@ -102,7 +103,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   const ownSlotIds = state => [...standingTextSlots(state[initialEngine.data.textOverrideKey])].filter(([,row])=>row.body.trim()).map(([id])=>id);
   const placeDataSignature = state => JSON.stringify([state.customSlots || {},state.materialLibrary || {},ownSlotIds(state),
-    state.placeEdits,state.personalPlaces,state.placeBodyOverrides,state[PLACE_EXCLUSIVE_STORAGE_KEY],state[PLACE_EXCLUSIVE_ORDER_KEY]]);
+    state.placeEdits,state.personalPlaces,state.placeBodyOverrides,state.placeProseChoices,state[PLACE_EXCLUSIVE_STORAGE_KEY],state[PLACE_EXCLUSIVE_ORDER_KEY]]);
   const runtimeState = (state=store.read()) => prepareUserData?.runtimeState?.(state) || state;
   const exclusiveOptions = (state=runtimeState()) => ({
     placeExclusiveEntries: state?.[PLACE_EXCLUSIVE_STORAGE_KEY],
@@ -119,7 +120,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       const hasSlots = Array.isArray(slots) ? slots.length > 0 : Object.keys(slots).length > 0;
       const hasMaterials = library.boardRealmOverride || ['categories', 'regions', 'fragments', 'places', 'bindings'].some(key => Object.keys(library[key] || {}).length > 0) || ownSlotIds(state).length>0;
       const hasEdits = Object.keys(state.placeEdits?.overrides || {}).length || Object.keys(state.placeEdits?.created || {}).length;
-      const hasPersonalPlaces=Object.keys(state.personalPlaces || {}).length || Object.keys(state.placeBodyOverrides || {}).length;
+      const hasPersonalPlaces=Object.keys(state.personalPlaces || {}).length || Object.keys(state.placeBodyOverrides || {}).length || Object.keys(state.placeProseChoices || {}).length;
       const hasExclusive = Object.keys(state[PLACE_EXCLUSIVE_STORAGE_KEY] || {}).length > 0 ||
         Object.keys(state[PLACE_EXCLUSIVE_ORDER_KEY] || {}).length > 0;
       engine = prepared?.signature===signature ? prepared.engine
@@ -212,15 +213,26 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
   }
 
   async function ensureBodies(ids) {
+    if (!ids.length) return false;
+    const published = [], regular = [], data = engine.data, lookup = readingData(data);
+    for (const id of ids) {
+      const item = lookup.packages.get(id);
+      if (!item?.proseSources || !textResources?.readPlaceSource) { regular.push(id); continue; }
+      if (item.body == null) published.push((async()=>{
+        const source = item.proseSources.find(row=>row.key===item.proseSourceKey);
+        item.body = await textResources.readPlaceSource(source);
+        refreshPlaceReadingBody(data,id);
+      })());
+    }
     // A host can wrap the loader in a one-argument function that returns only its change flag.
     async function read(load) {
       let supplied=false;
-      const changed=await load?.(ids,(source,change)=>{supplied=true;syncText(source,change);});
-      if (changed && !supplied) initialEngine.visitLoadedBodies?.(ids,syncText);
+      const changed=regular.length && await load?.(regular,(source,change)=>{supplied=true;syncText(source,change);});
+      if (changed && !supplied) initialEngine.visitLoadedBodies?.(regular,syncText);
       return changed;
     }
-    const [baselineChanged, sharedChanged] = await Promise.all([read((keys,sync)=>textResources?.ensureBodies?.(keys,sync)),read(ensureSharedBodies)]);
-    return Boolean(baselineChanged || sharedChanged);
+    const [baselineChanged, sharedChanged] = await Promise.all([read((keys,sync)=>textResources?.ensureBodies?.(keys,sync)),read(ensureSharedBodies),...published]);
+    return Boolean(baselineChanged || sharedChanged || published.length);
   }
   async function prepareGenerationBodies(chat, selectedSettings, options, plannedIds) {
     if (plannedIds) {
@@ -1176,7 +1188,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
 
   async function saveWorkshopPlace(id, options, target) {
     if (Object.hasOwn(options,'bindings') || options.restoreFields?.includes('bindings'))
-      throw new Error('公共词条挂接使用个人存档，请先切回个人存档。');
+      throw new Error('通用词条挂接使用个人存档，请先切回个人存档。');
     if (options.isNew && !newPlaceDrafts.has(id)) throw new Error('此新地点草稿的编号已失效，请重新打开新增地点');
     const model = await workshopPlaceModel(id, {...options,writeTarget:target});
     const input = draftPlaceFields(options.fields);
@@ -1381,6 +1393,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       const target=placeBodyTarget(engine.data,variant.packageId,variant.calendarSegmentId) || (variant.virtual ? {id:model.id,branch:'main'} : null);
       if (target) {
         (candidate.placeBodyOverrides[target.id] ||= {})[target.branch]={...placeBodyRecord(engine.data,variant,body),placeId:target.id,baseBuiltinSha256:engine.data.editableTextSlots?.slots?.[slotKey]?.bodySha256 || '',savedAt:now(),sourceRelease:engine.data.releaseId || ''};
+        if (target.branch==='main') delete candidate.placeProseChoices?.[target.id];
         delete texts.records[slotKey]; delete texts.orphans[slotKey];
         continue;
       }
@@ -1515,6 +1528,25 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
     },
     capturePersonalPlaces,
     readPlaceData: () => runtimeState(),
+    async readPlaceProseSource(packageId,key) {
+      const item = readingData(engine.data).packages.get(packageId);
+      const localBody = item && runtimeState().placeBodyOverrides?.[item.placeId]?.main?.body;
+      const source = proseEditions(item,localBody).rows.find(row=>row.key===key);
+      if (!source) throw new Error('这份正文已不在当前启用的资料包中');
+      return source.body ?? await textResources.readPlaceSource(source);
+    },
+    async choosePlaceProseSource(packageId,key) {
+      const item = readingData(engine.data).packages.get(packageId);
+      const localBody = item && runtimeState().placeBodyOverrides?.[item.placeId]?.main?.body;
+      if (!item || !proseEditions(item,localBody).rows.some(source=>source.key===key))
+        throw new Error('这份正文已不在当前启用的资料包中');
+      await store.update(draft=>{
+        if (key===localProse) delete draft.placeProseChoices?.[item.placeId];
+        else (draft.placeProseChoices ||= {})[item.placeId]=key;
+      });
+      refreshCaches();
+      await ensureBodies([packageId]);
+    },
     async restoreSetting(path) {
       const parts=Array.isArray(path)?path:String(path).split('.');
       await store.update(draft=>{let owner=draft[engine.data.settingsKey];for(const part of parts.slice(0,-1))owner=owner?.[part];if(owner)delete owner[parts.at(-1)];if(parts[0]==='packages'){const target=placeBodyTarget(engine.data,parts[1],null);if(target)delete draft[engine.data.settingsKey].placeSwitches?.[target.id];}});refreshCaches();return clone(settings);
@@ -1767,6 +1799,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         if (target) {
           draft.placeBodyOverrides ||= {};
           (draft.placeBodyOverrides[target.id] ||= {})[target.branch]={...placeBodyRecord(engine.data,variant,body,engine.createOverrideRecord(variant,body)),placeId:target.id};
+          if (target.branch==='main') delete draft.placeProseChoices?.[target.id];
           delete draft.livingJapanTextOverrides.records[variant.slotKey];delete draft.livingJapanTextOverrides.orphans[variant.slotKey];return;
         }
         const next = engine.normalizeTextOverrides(draft[engine.data.textOverrideKey]);

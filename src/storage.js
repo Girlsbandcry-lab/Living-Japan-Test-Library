@@ -65,7 +65,7 @@ function placeEditPackageOwner(packageId) {
 function keepNumberedPlaces(source) {
   const filter = (map, accepts) => Object.fromEntries(Object.entries(map || {}).filter(([id,row]) => accepts(id,row)));
   const validPlace = id => isPlaceEntityId(id);
-  for (const key of ['personalPlaces','placeBodyOverrides','placeExclusiveEntries']) if (source[key]) source[key] = filter(source[key],validPlace);
+  for (const key of ['personalPlaces','placeBodyOverrides','placeProseChoices','placeExclusiveEntries']) if (source[key]) source[key] = filter(source[key],validPlace);
   const edits = source.placeEdits;
   if (edits) {
     edits.created = filter(edits.created, isShortPlaceNumber);
@@ -330,6 +330,7 @@ export function createUserStore({ transport, initialData = {}, knownSlots = null
           (next.placeExclusiveOrder ||= {})[id] = order;
         }
       }
+      if (incoming.placeProseChoices) next.placeProseChoices = {...next.placeProseChoices,...incoming.placeProseChoices};
       if (Object.hasOwn(parsed.data,'placeBodyOverrides')) {
         next.placeBodyOverrides = mergeObject(next.placeBodyOverrides,incoming.placeBodyOverrides);
         for (const [id, branches] of Object.entries(incoming.placeBodyOverrides)) {

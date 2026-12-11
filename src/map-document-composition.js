@@ -6,6 +6,7 @@ import { normalizeSurfacePlaceEntity, registeredAliasesOf, searchableFullPlaceNa
 import { isOfficialPlaceNumber, isWorkPlaceId, legacyOfficialExclusiveId } from './place-numbers.js';
 import { workReferenceIds, placeFromWorkAnchor, effectiveWorkLayers } from './work-reserve-anchors.js';
 import { readPackAttributes } from './work-pack-attributes.js';
+import {workProseSource} from './place-prose-sources.js';
 
 function exclusiveId(entry) {
   return legacyOfficialExclusiveId(entry.legacyOfficialEntry) || entry.id;
@@ -28,7 +29,7 @@ function mergeSameWork(previous, patch) {
 
 // LJ-R51-WORK-OWNER: compare normalized place IDs and pick one external overlay before publishing any runtime views.
 async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, adminIds) {
-  const foundation = new Map(), winners = new Map(), removals = new Map();
+  const foundation = new Map(), winners = new Map(), removals = new Map(), editions = new Map();
   const withdrawn = new Map([...mapWithdrawals].map(id => [id,Infinity]));
   for (const [rank,work] of layers.entries()) {
     const workRows = new Map();
@@ -40,7 +41,14 @@ async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, a
         throw new Error('内置行政编号 ' + id + ' 由行政目录管理');
       removals.set(id,rank);
     }
-    for (const [id,row] of workRows) (work.bundled ? foundation : winners).set(id,{row,rank,work});
+    for (const [id,row] of workRows) {
+      (work.bundled ? foundation : winners).set(id,{row,rank,work});
+      const edition = !work.bundled && workProseSource(work,row);
+      if (edition) {
+        if (!editions.has(id)) editions.set(id,new Map());
+        editions.get(id).set(edition.key,edition);
+      }
+    }
   }
   for (const [id,rank] of removals) {
     const positive = (winners.get(id) || foundation.get(id))?.rank ?? -1;
@@ -69,6 +77,16 @@ async function mergeWorkRows(layers, mapWithdrawals, geography, base, carried, a
       if (!Object.hasOwn(winner.row,'exclusiveEntryOrder')) delete row.exclusiveEntryOrder;
     } else if (row.exclusiveEntryOrder) {
       row = {...row,exclusiveEntries:orderPlaceExclusiveEntries(row.exclusiveEntries || [],row.exclusiveEntryOrder)};
+    }
+    if (editions.has(id)) {
+      const sources = [...editions.get(id).values()].reverse();
+      const official = builtin && workProseSource(foundation.get(id).work,builtin);
+      if (official) sources.push(official);
+      // The default follows the existing whole-place overlay priority.
+      const preferred = workProseSource(chosen.work,chosen.row) || official || sources[0];
+      row = {...row,proseSources:[preferred,...sources.filter(source=>source.key !== preferred.key)]};
+      if (preferred.ref) { row.authorBodyRef=preferred.ref; delete row.body; }
+      else { row.body=preferred.body; delete row.authorBodyRef; }
     }
     owners.set(id, chosen);
     rows.set(id,row);

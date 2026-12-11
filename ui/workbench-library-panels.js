@@ -353,7 +353,7 @@ export function createWorkbenchLibraryPanels({
                   <h2 style="margin:0;font-size:17px;font-weight:700;" data-mat-el="headerPreview">
                     ${esc(curMat.title)} <span class="wb-help">（进提示词标题：[${esc(String(curMat.title || '').split('·')[0].trim())}]）</span>
                   </h2>
-                  <div class="wb-help" style="margin-top:2px;">独立封入本包的通用词条副本，修改不会改动外部公共词条库。</div>
+                  <div class="wb-help" style="margin-top:2px;">独立封入本包的通用词条副本，修改不会改动外部通用词条库。</div>
                 </div>
                 <div style="display:flex;gap:6px;">
                   <button type="button" class="wb-btn" data-mat-act="clean">一键净稿</button>

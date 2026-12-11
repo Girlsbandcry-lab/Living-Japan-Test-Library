@@ -155,6 +155,7 @@ export function removeCreatedPlaceData(data, container, targetId, packageIdForSl
   delete container.placeEdits.overrides?.[targetId];
   delete container.personalPlaces?.[targetId];
   delete container.placeBodyOverrides?.[targetId];
+  delete container.placeProseChoices?.[targetId];
   delete container.placeExclusiveEntries?.[targetId];
   delete container.placeExclusiveOrder?.[targetId];
   delete container.materialLibrary?.places?.[targetId];
@@ -364,7 +365,7 @@ export function projectPersonalBodies(data, container = {}) {
   data.personalTextOverrides = {};
   for (const [id, branches] of Object.entries(container.placeBodyOverrides || {})) {
     const item = primaryPlacePackage(data, id);
-    if (!item) continue;
+    if (!item || item.usePublishedProse) continue;
     const seasonal = Object.values(branches).filter((record) => record.calendarSegmentId);
     if (seasonal.length && item.userSlotId === placeEditSlotId(id) && !own(branches, 'main'))
       item.activation = {

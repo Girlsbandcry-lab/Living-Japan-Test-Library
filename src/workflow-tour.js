@@ -26,7 +26,7 @@ export function createWorkflowTourHost({ baseUrl, store, layout = () => 'desktop
   const view = doc.defaultView;
   const roleChoices = [
     ['user', '我是用户', '几分钟认熟路：怎么开关小山雀、看懂自动跟场与小日历、在地图找店，看看 AI 动笔前能拿到什么。'],
-    ['author', '我是作者', '走完日常用法后，再亲手给店铺写一段常驻正文、挂上雨天公共词条，核对整套注入效果。'],
+    ['author', '我是作者', '走完日常用法后，再亲手给店铺写一段常驻正文、挂上雨天通用词条，核对整套注入效果。'],
   ];
   const button = (text, action) => {
     const node = doc.createElement('button');

@@ -30,7 +30,7 @@ export function createPlaceReadingIndex(data,store = {},available = ()=>true) {
       || permanent.find(p=>!p.layer && p.userSlotId===placeEditSlotId(placeId));
     let has=false;
     for (const p of permanent) {
-      const body=(p===primary ? personal : undefined) ?? overrides['P/'+p.id]?.body ?? p.body;
+      const body=(p===primary && !p.usePublishedProse ? personal : undefined) ?? overrides['P/'+p.id]?.body ?? p.body;
       const length=body==null ? p.authorBodyRef?.length || 0 : textLength(body);
       if (length || body==null && (p.hasBody || p.authorBodyRef?.hasText)) {
         proseLengths.set(p.id,length);

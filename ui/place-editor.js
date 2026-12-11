@@ -6,7 +6,7 @@ import { resolveCanonicalTypeId } from '../src/place-taxonomy-v3.js';
 import { isPlaceNumber, isWorkPlaceId } from '../src/place-numbers.js';
 import { renderPlaceExclusiveSection, handlePlaceExclusiveAction, toggleExclusiveProse } from '../src/place-exclusive-entries.js';
 import { createPlaceMaterialsPanel, commitPendingMaterials } from './place-materials.js';
-import { placeProsePill } from './place-prose-pill.js';
+import {placeProsePill,placeProseDrawer,handleProseEdition} from './place-prose-pill.js';
 import { interfaceMode } from './interface-mode.js';
 import { openPlaceTypePicker } from './place-type-picker.js';
 import { placeTypeChoices, searchPlaceTypes, typeBadges } from '../src/place-type-choices.js';
@@ -35,7 +35,7 @@ export async function confirmPersonalPlaceDeletion(ui, id) {
   const directReturns = children.size-districtReturns.size;
   const title = saved.name || id;
   const message = [
-    `将永久删除个人自建点位「${title}」（#${id}），并一并清理其常驻正文、专属条件词条、附加公共词条挂接与收藏记录。`,
+    `将永久删除个人自建点位「${title}」（#${id}），并一并清理其常驻正文、专属条件词条、通用词条挂接与收藏记录。`,
     districtReturns.size ? `框选收编的 ${districtReturns.size} 处地点将退回原所属市区町村。` : '',
     directReturns ? (districtReturns.size ? `其余 ${directReturns} 处子点位将自动归到上一级。` : `该点位下现有的 ${directReturns} 处子点位将自动上移归属至上一级。`) : '',
     '删除后不可撤销。',
@@ -322,6 +322,7 @@ export function createPlaceEditor(ui) {
     return placeProsePill(ui.engine.data, variant?.packageId, d.compareBody ? variant?.builtinBody : body, {
       draft: !restored && (variant?.custom || body !== (variant?.body || '')),
       original: Boolean(variant && d.compareBody),
+      localBody:runtime().readPlaceData?.().placeBodyOverrides?.[d.id]?.main?.body,
     });
   }
 
@@ -508,10 +509,11 @@ export function createPlaceEditor(ui) {
         ? `<pre class="lj-place-original" tabindex="0" aria-label="内置原文">${esc(variant.builtinBody || '此空位没有内置原文。')}</pre>`
         : `<textarea id="lj-place-body" data-place-body="${esc(variant.slotKey)}" spellcheck="false" placeholder="在此输入本地点常驻独立正文…">${esc(d.bodies[variant.slotKey] || '')}</textarea>`;
       const exEntity = !d.isNew ? draftExclusiveEntity(d) : null;
+      const sourceDrawer = d.writeTarget?.type==='work' ? '' : placeProseDrawer(ui.engine.data,variant?.packageId,runtime().readPlaceData?.().placeBodyOverrides?.[d.id]?.main?.body);
       const exclusiveHTML = exEntity ? renderPlaceExclusiveSection(ui, exEntity, { context: 'editor', simple: false, entries: d.exclusiveEntries }) : '';
       content = `${d.snapshot.administrativeReferenceOnly ? '<p class="lj-place-note">行政区的一句话介绍与备注仅供自己查阅，不会注入 AI。</p>' : ''}` +
         `<section class="lj-place-card">${field('summary', '一句话介绍（展示于地图卡片与附近列表）', v.summary || '', { multiline: true, rows: 2, extra: 'placeholder="简明概括点位特征，可留空"' })}</section>` +
-        `<section class="lj-place-card lj-place-body-card"><div class="lj-place-field lj-place-body"><div class="lj-place-label"><label for="lj-place-body">常驻正文 ${bodyPill(d,variant)}</label><span class="lj-place-body-actions">${comparison}${bodyRestoreControl(variant)}</span></div>${variants.length > 1 ? `<select data-place-body-select aria-label="选择正文">${variants.map(row => `<option value="${esc(row.slotKey)}" ${row.slotKey === d.bodyKey ? 'selected' : ''}>${esc(row.title || '正文')}</option>`).join('')}</select>` : ''}${bodyField}</div></section>` +
+        `<section class="lj-place-card lj-place-body-card"><div class="lj-place-field lj-place-body"><div class="lj-place-label"><label for="lj-place-body">常驻正文 ${bodyPill(d,variant)}</label>${sourceDrawer}<span class="lj-place-body-actions">${comparison}${bodyRestoreControl(variant)}</span></div>${variants.length > 1 ? `<select data-place-body-select aria-label="选择正文">${variants.map(row => `<option value="${esc(row.slotKey)}" ${row.slotKey === d.bodyKey ? 'selected' : ''}>${esc(row.title || '正文')}</option>`).join('')}</select>` : ''}${bodyField}</div></section>` +
         `${exclusiveHTML}`;
     }
 
@@ -659,6 +661,28 @@ export function createPlaceEditor(ui) {
       syncSaveFooter();
     });
     host.addEventListener('click', event => {
+      const edition = event.target.closest('[data-prose-preview],[data-prose-use]');
+      if (edition && !busy) {
+        void handleProseEdition(ui,edition,async (id,key)=>{
+          const previous = d.snapshot.bodyVariants.find(v=>v.packageId===id);
+          if (!previous) return;
+          if (d.bodies[previous.slotKey] !== previous.body) {
+            const answer = await ui.ask({title:'切换此地点的正文',message:'当前正文有尚未保存的改动。切换后将显示所选版本。',
+              choices:[{id:'keep',label:'继续编辑'},{id:'switch',label:'放弃本次正文改动并切换'}]});
+            if (answer!=='switch') return;
+          }
+          await runtime().choosePlaceProseSource(id,key);
+          const refreshed = await runtime().readPlaceEdit(d.id,{writeTarget:d.writeTarget});
+          const next = refreshed.bodyVariants.find(v=>v.slotKey===previous.slotKey);
+          if (current()!==d || !next) return;
+          Object.assign(previous,next);
+          d.bodies[next.slotKey] = next.body;
+          d.restoreBodies = d.restoreBodies.filter(k=>k!==next.slotKey);
+          d.compareBody = false;
+          render();
+        }).catch(error=>ui.notify(error.message,'error'));
+        return;
+      }
       if (toggleExclusiveProse(ui,event)) return;
       const exBtn = event.target.closest('[data-exclusive-action]');
       if (exBtn && !busy) {
@@ -757,7 +781,7 @@ export function createPlaceEditor(ui) {
     if (cmd === 'restore-all') {
       const latest = await runtime().readPlaceEdit(d.id,{writeTarget:d.writeTarget}), labels = { name: d.values.nameSurfaceVersion === 1 ? '表面名' : '点位名称', originalName: '原名', searchAliases: '著名中文别名', type: '点位类型', fullNames: '完整激活词', parentId: '直接上级', coordinates: '地图位置', boundaryGeometry:'范围圈', mapStationId: '对应地图车站', summary: '一句话介绍' };
       const changed = Object.entries(labels).filter(([key]) => !equal(d.values[key], latest.builtin[key]) || latest.overriddenFields.includes(key)).map(([, label]) => label);
-      if (!equal(d.bindings, latest.builtin.bindings || []) || latest.overriddenFields.includes('bindings')) changed.push('附加公共词条');
+      if (!equal(d.bindings, latest.builtin.bindings || []) || latest.overriddenFields.includes('bindings')) changed.push('通用词条');
       const texts = latest.bodyVariants.filter(v => !v.userSlot && (v.custom || d.bodies[v.slotKey] !== v.builtinBody));
       if (!changed.length && !texts.length) { ui.notify('当前没有需要恢复的内置修改'); return; }
       const answer = await ui.ask({ title: '确认整体恢复内置', message: [changed.length ? '点位资料：' + changed.join('、') : '', texts.length ? '正文：' + texts.map(v => v.title || '常驻正文').join('、') : '', '确认后先更新本页草稿，点击保存后生效。'].filter(Boolean).join('\n'), choices: [{ id: 'cancel', label: '取消' }, { id: 'restore', label: '恢复到草稿', primary: true }] });
