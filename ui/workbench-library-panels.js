@@ -280,12 +280,15 @@ export function createWorkbenchLibraryPanels({
       const targetParentId = draft.places.some(p => p.id === state.selectedContainerId && p.hasSubMap)
         ? state.selectedContainerId
         : null;
-      const { copiedPlaceIds, copiedMaterialIds } = copyPickedEntriesToDraft(draft, entries, {targetParentId,sourceCategories:bridge.session?.engine?.data.materialLibrary?.categories});
+      const { copiedPlaceIds, copiedMaterialIds, copiedCategoryIds=[] } = copyPickedEntriesToDraft(draft, entries, {targetParentId,sourceCategories:bridge.session?.engine?.data.materialLibrary?.categories});
       state.pickedMap.clear();
       markDirty();
 
       if (copiedPlaceIds.length) state.selectedNodeId = copiedPlaceIds[copiedPlaceIds.length - 1];
-      if (copiedMaterialIds.length && !copiedPlaceIds.length) state.selectedMaterialId = copiedMaterialIds[0];
+      if (!copiedPlaceIds.length && (copiedMaterialIds.length || copiedCategoryIds.length)) {
+        state.selectedMaterialId=copiedMaterialIds[0] || copiedCategoryIds[0];
+        state.matChannel='ALL';state.matSearch='';
+      }
 
       if (state.jumpedFromAiGuide) {
         state.jumpedFromAiGuide = false;
@@ -294,7 +297,7 @@ export function createWorkbenchLibraryPanels({
         notify(`已拷入 ${entries.length} 条独立副本并登记致谢，已带回 AI 参谋继续`);
       } else {
         state.activeSector = copiedPlaceIds.length ? 'map' : 'materials';
-        notify(`已拷入 ${entries.length} 条独立副本（地点 ${copiedPlaceIds.length} · 词条 ${copiedMaterialIds.length}）`);
+        notify(`已拷入 ${entries.length} 条独立副本（地点 ${copiedPlaceIds.length} · 词条 ${copiedMaterialIds.length}${copiedCategoryIds.length?' · 空分类 '+copiedCategoryIds.length:''}）`);
       }
       renderActiveSector();
     });
@@ -320,9 +323,11 @@ export function createWorkbenchLibraryPanels({
     });
 
     const used = draft.workbenchCategories?.length ? new Set(workbenchSpatialTree(draft,bridge).materialIds.values()) : new Set();
-    const empty = (draft.workbenchCategories || []).filter(row=>(row.layer==='IN' || row.layer==='EX') && !used.has(row.id) &&
+    for (const m of draft.workbenchMaterials) if (m.categoryId) used.add(m.categoryId);
+    const empty = (draft.workbenchCategories || []).filter(row=>!used.has(row.id) &&
       (state.matChannel==='ALL' || row.layer===state.matChannel) && (!q || row.name.toLowerCase().includes(q)));
     const emptySelection=empty.find(row=>row.id===state.selectedMaterialId) || (!filtered.length && empty[0]);
+    const editableEmpty=emptySelection && (spatialLayer(emptySelection.layer) || emptySelection.environmentKind==='subject');
     const curMat = !emptySelection && (filtered.find(m => m.id === state.selectedMaterialId) || filtered[0]);
     if (curMat) state.selectedMaterialId = curMat.id;
 
@@ -422,8 +427,7 @@ export function createWorkbenchLibraryPanels({
               </label>
             </div>
           ` : emptySelection ? `
-            <div class="wb-card"><h2>${esc(emptySelection.name)}</h2><label><span class="wb-label">常设基底正文</span>
-              <textarea rows="9" data-empty-category-body placeholder="此分类可保持为空" style="width:100%;"></textarea></label></div>
+            <div class="wb-card"><h2>${esc(emptySelection.name)}</h2>${editableEmpty ? '<label><span class="wb-label">常设基底正文</span><textarea rows="9" data-empty-category-body placeholder="可留空" style="width:100%;"></textarea></label>' : '<span class="wb-help">整理目录夹</span>'}</div>
           ` : `
             <div class="wb-card" style="max-width:560px;margin:40px auto;text-align:center;padding:30px;">
               <strong style="font-size:15.5px;">尚未选中或创建本包通用词条</strong>
@@ -494,7 +498,7 @@ export function createWorkbenchLibraryPanels({
 
     if (emptySelection) {
       let base;
-      host.querySelector('[data-empty-category-body]').addEventListener('input',event=>{
+      host.querySelector('[data-empty-category-body]')?.addEventListener('input',event=>{
         const body=event.target.value;
         if (!body.trim()) {
           if (base) draft.workbenchMaterials=draft.workbenchMaterials.filter(m=>m!==base);
@@ -502,7 +506,8 @@ export function createWorkbenchLibraryPanels({
         } else {
           if (!base) {
             const path=workbenchTypeChoices(draft,bridge).find(row=>row.id===emptySelection.id)?.pathNames || [emptySelection.name];
-            base={id:'wbmat_'+crypto.randomUUID(),ch:emptySelection.layer,categoryId:emptySelection.id,branch:path.join(' / '),title:'常设基底',ownBody:true,cond:''};
+            base={id:'wbmat_'+crypto.randomUUID(),ch:emptySelection.layer,categoryId:emptySelection.id,branch:path.join(' / '),title:spatialLayer(emptySelection.layer)?'常设基底':emptySelection.name,
+              ...(spatialLayer(emptySelection.layer)?{ownBody:true}:{subjectName:emptySelection.name,environmentRole:'base',regionId:emptySelection.authorRegionId || '@any'}),cond:''};
             draft.workbenchMaterials.push(base);state.selectedMaterialId=base.id;
           }
           base.body=body;

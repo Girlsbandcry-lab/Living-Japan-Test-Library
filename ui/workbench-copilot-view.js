@@ -358,7 +358,7 @@ export function createWorkbenchCopilotView({
                   <button type="button" class="wb-btn" data-ai-act="toggle-checklist-paste" style="min-height:28px;padding:0 8px;font-size:13px;">${state.checklistPasteOpen ? '收起批量贴入' : '批量贴入行'}</button>
                 </div>
               </div>
-              <div class="wb-help">每批发起全新无历史独立请求，仅挂载「固定规则＋已勾世界书条目＋简短目录标题树＋本批 ${state.batchSize} 项任务」，绝不携带前序批次已生成的过往正文：</div>
+              <div class="wb-help">本批使用已勾选的设定、目录和待写目标。</div>
 
               ${state.checklistPasteOpen ? `
                 <div style="padding:8px;border-radius:5px;border:1px solid var(--wb-line);background:var(--wb-surface-alt);display:flex;flex-direction:column;gap:6px;">
@@ -387,7 +387,7 @@ export function createWorkbenchCopilotView({
                   </div>
                 `).join('') : `
                   <div class="wb-help" style="padding:10px;text-align:center;border:1px dashed var(--wb-line);border-radius:5px;">
-                    暂无待写目标项。可点「＋加目标」、在下方让参谋「规划清单」，或重开问卷点 AI 评估自动排好清单。
+                    可以自己加目标，也可以请参谋规划清单。
                   </div>
                 `}
               </div>

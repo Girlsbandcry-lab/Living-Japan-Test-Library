@@ -1,3 +1,4 @@
+import {runLayoutCheck,systemBrowser} from './helpers/browser-layouts.mjs';
 import {gzipSync} from 'node:zlib';
 import {packSha256} from '../src/region-pack-resources.js';
 import test from 'node:test';
@@ -91,4 +92,53 @@ test('已下载未启用地区包可整组读取自己的原生词条，包开�
   const result=buildPortableMaterialsFile(copy(groups),'japan');
   assert.deepEqual(result.fragments.map(f=>[f.body,f.defaultEnabled]),[['测试常设',undefined],['测试夜晚',false]]);
   assert.equal(registry.packages.demo.enabled,false);
+});
+
+test('只选空目录也有明确数量，复制后清除旧筛选并定位该目录',systemBrowser,async t=>{
+  const result=await runLayoutCheck(t,['desktop','mobile'],
+    "import {createWorkbenchLibraryPanels} from './workbench-library-panels.js';",async()=>{
+    const picker=document.createElement('div'),materials=document.createElement('div');document.body.append(picker,materials);
+    const draft={authorId:'a',workId:'p',packKind:'standalone-board',places:[],workbenchMaterials:[]};
+    const state={activeSector:'picker',pickerCategory:'author-work',pickerSelectedPackId:'one',pickerPage:1,pickerSearch:'',pickedMap:new Map(),
+      matChannel:'IN',matSearch:'先前筛选',selectedMaterialId:'old'};
+    const empty={id:'dir',itemType:'material-directory',sourcePackId:'one',kind:'空分类',title:'测试空主题',categoryPath:[{id:'custom',name:'测试空主题',layer:'EV'}]};
+    let receipt='';
+    const view=createWorkbenchLibraryPanels({currentDraft:()=>draft,state,panel:id=>id==='picker'?picker:materials,bridge:{},
+      sourcePicker:{listPacks:async()=>[{id:'one',title:'测试包',category:'author-work'}],readPage:async()=>({entries:[empty],page:1,pages:1,total:1})},
+      renderChrome(){},markDirty(){},notify:msg=>{receipt=msg;},renderActiveSector:()=>view.renderMaterialsPanel()});
+    await view.renderPickerPanel();
+    const checkbox=picker.querySelector('[data-pk-chk]');
+    checkbox.checked=true;checkbox.dispatchEvent(new Event('change',{bubbles:true}));
+    await new Promise(resolve=>setTimeout(resolve,0));
+    picker.querySelector('[data-pk-act="confirm-copy"]').click();
+    if (draft.workbenchCategories[0].name!=='测试空主题' || !receipt.includes('空分类 1') ||
+      !materials.querySelector('[data-mat-select="custom"].is-selected') || !materials.textContent.includes('整理目录夹') ||
+      materials.querySelector('[data-empty-category-body]')) throw Error('空夹反馈或定位错误 '+receipt);
+  });
+  assert.deepEqual(result,['ok','ok']);
+});
+
+test('从日本板块打开其他板块的作品，保存和刷新仍保留目标板块，预览不写入日本',systemBrowser,async t=>{
+  const result=await runLayoutCheck(t,['desktop'],
+    "import {createWorkbenchProjects} from './workbench-projects.js';",async()=>{
+    const imported={format:'living-japan-author-places',schemaVersion:2,mapId:'otherworld',packKind:'board-addon',authorId:'a',workId:'other',title:'外部工程',version:1,places:[]};
+    const state={projects:new Map()},warnings=[];
+    let previews=0,workshopWrites=0;
+    const dependencies={bridge:{board:{id:'japan'},workshop:{load:async()=>[],list:()=>[],create:async()=>{workshopWrites++;}},
+      fetcher:async()=>({ok:true,json:async()=>({entries:{}})}),activateDraftPreviews:async()=>{previews++;}},boardMapId:'japan',hostWin:window,hostDoc:document,
+      notify:(m,b)=>{if(b)warnings.push(m);},markDirty(){},syncSaveBeacon(){},renderActiveSector(){},renderChrome(){}};
+    const projects=createWorkbenchProjects({...dependencies,state});await projects.loadInitialProjects();
+    const original=HTMLInputElement.prototype.click;
+    HTMLInputElement.prototype.click=function(){
+      if(this.type!=='file') return original.call(this);
+      const transfer=new DataTransfer();transfer.items.add(new File([JSON.stringify(imported)],'other.json',{type:'application/json'}));
+      this.files=transfer.files;this.dispatchEvent(new Event('change'));
+    };
+    try {await projects.importWorkIntoWorkbench();}finally{HTMLInputElement.prototype.click=original;}
+    state.livePreview=true;await projects.syncLivePreview();await projects.saveCurrentProject();
+    const resumed=createWorkbenchProjects({...dependencies,state:{projects:new Map()}});await resumed.loadInitialProjects();
+    if (resumed.currentDraft().mapId!=='otherworld' || resumed.currentDraft().targetBoardId!=='otherworld' || previews || workshopWrites || warnings.length)
+      throw Error('异板保存/预览串线 '+JSON.stringify([resumed.currentDraft().mapId,workshopWrites,previews,warnings]));
+  },{},{waitForFrames:true});
+  assert.deepEqual(result,['ok']);
 });

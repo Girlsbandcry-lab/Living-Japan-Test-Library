@@ -459,7 +459,7 @@ dialog[data-lj-workbench-dialog] :is(button, input, select, textarea):focus-visi
     font-size: 13px;
   }
 }
-@container wb-shell (max-width: 1160px) {
+@container wb-shell (max-width: 1310px) {
   .wb-topbar {
     position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;
     grid-template-areas:"projects tools" "tabs tabs";height:auto;min-height:0;row-gap:3px;padding-top:3px

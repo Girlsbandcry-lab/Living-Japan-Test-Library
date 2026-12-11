@@ -87,6 +87,27 @@ test('规划请求给当前板块真实父级与分类编号，独立板块不�
   assert.doesNotMatch(independent.spatialTitles.join('\n')+independent.typeDirectory,/东京都|in\.dining\.noodles\.ramen/);
 });
 
+test('同名十三月与公历活动分区补片，指定正式会期才触发节庆',()=>{
+  const work=draft();
+  const calendar={realmId:'under',months:Array.from({length:13},(_,i)=>({id:'m'+(i+1),index:i+1,
+    name:i===12?'烬之月':'第'+(i+1)+'月',days:28})),customWeathers:[{id:'ember',name:'赤雾'}],weekMode:'none',daylightProfile:'sunless'};
+  work.workbenchRegions=[{id:'vault',name:'地下城',realmOverride:{realmId:'under',worldCalendar:calendar,daylightProfile:'sunless',isolateParentUniversal:true}}];
+  const base={kind:'MAT',name:'集市',channel:'EV',branch:'习俗'};
+  importWorkbenchItems(work,[base,{...base,regionId:'vault'},
+    {...base,name:'固定纪念日',cond:'8月15日',body:'庆典开始'},
+    {kind:'SLICE',name:'集市·红雾市集',subjectRef:'集市',channel:'EV',regionId:'vault',cond:'烬之月20日 · 赤雾',body:'摊位亮灯'}],bridge);
+  const file=buildPortableMaterialsFile(work,'japan');
+  const issues=validateComponentFile(file);
+  assert.equal(issues.valid,true,JSON.stringify(issues.errors));
+  const [outside,inside,dated,piece]=file.fragments;
+  assert.notEqual(outside.subjectId,inside.subjectId);
+  assert.equal(piece.subjectId,inside.subjectId);assert.equal(piece.title,'红雾市集');
+  assert.deepEqual(piece.conditions,{months:[13],daysOfMonth:[20],weatherTypes:['ember']});
+  assert.equal(piece.dateTrigger,undefined);assert.equal(dated.dateTrigger,true);
+  assert.equal(file.regions.find(r=>r.id==='vault').realmOverride.isolateParentUniversal,true);
+  assert.throws(()=>importWorkbenchItems(work,[{kind:'SLICE',name:'同名不猜',subjectRef:'集市',channel:'EV',body:'正文'}],bridge),/唯一/);
+});
+
 test('审核界面把真实行政区名换成编号，待审切片改挂通用主体后一并导入',systemBrowser,async t=>{
   const imports="import {createWorkbenchCopilot} from '/ui/workbench-copilot-actions.js';";
   const results=await runLayoutCheck(t,['desktop','mobile'],imports,async()=>{
