@@ -30,7 +30,7 @@ test('同一根分类改名及重载仍保留印色，任意深度子类复用�
 
 test('选择器快速建类和词条编辑器只在顶层显示手填框，国家地图、选项与印色实际绘出',systemBrowser,async t=>{
   const imports=`import {openPlaceTypePicker} from '/ui/place-type-picker.js';
-    import {openSpatialMaterialEditor} from '/ui/spatial-material-editor.js';
+    import {createMaterialEditor} from '/ui/material-editor.js';
     import {paintEntityCircleIcon} from '/src/national-map.js';
     import {placeTypeChoices} from '/src/place-type-choices.js';
     import {spatialPlaceTypeIndex} from '/src/spatial-place-types.js';`;
@@ -66,13 +66,15 @@ test('选择器快速建类和词条编辑器只在顶层显示手填框，国�
     q.badgeText.value='MO';find('[data-type-form]').requestSubmit();await Promise.resolve();
     assert(created?.badgeText==='MO','选用时未传入手填缩略字');
     let saved;
-    const editing=openSpatialMaterialEditor({library:{categories},subject:{...root,slices:[],kind:'folder'},
-      weatherOptions:[],save:async row=>(saved=row)});
-    const form=find('[data-spatial-editor] form'),field=form.elements.badgeText;
+    const runtime={readSpatialSubject:async()=>({...root,slices:[],kind:'folder'}),saveSpatialSubject:async row=>(saved=row)};
+    const editor=createMaterialEditor({engine:{data:{materialLibrary:{categories}}},bridge:{store:{read:()=>({})},session:{runtime}},async refresh(){}});
+    const host=document.createElement('div');document.body.append(host);
+    await editor.open(host,{layer:'IN',categoryId:'sample'});
+    const form=host.querySelector('form[data-material-editor]'),field=form.elements.badgeText;
     assert(!field.disabled && field.value==='RPG','编辑时原字未回显');
     field.value='四字太长';form.requestSubmit();
     assert(!saved && form.querySelector('[role=alert]').textContent.includes('1～3'),'过长输入应保留草稿');
-    field.value='三字印';form.requestSubmit();await editing;
+    field.value='三字印';assert(await editor.save(),'保存失败');
     assert(saved.badgeText==='三字印','词条编辑器未保存缩略字');
   });
   assert.deepEqual(results,['ok','ok','ok']);

@@ -2,17 +2,27 @@ import { canonicalPlaceTypeNode } from './place-taxonomy-v3.js';
 import { spatialBadgeId } from './spatial-category-badge.js';
 
 const emptyCategories = Object.freeze({});
-const indexes = new WeakMap();
+const placeIndexes = new WeakMap(), tagIndexes = new WeakMap();
 
 // LJ-R62-BELT: keep the classification for management, never group an area under a venue caption.
 export const isLivingBeltType = id => typeof id === 'string' && (id === 'ex.living-belt' || id.startsWith('ex.living-belt.'));
 
 // LJ-QUEUE-2.2: derive every spatial view from the same board's current category snapshot.
-export function spatialPlaceTypeIndex(categories = emptyCategories) {
+export function spatialPlaceTypeIndex(categories) {
+  return spatialIndex(categories,false);
+}
+
+// LJ-R62-STREETSCAPE: material tags share inheritance rules, never the location picker.
+export function spatialMaterialCategory(categories,id) {
+  return spatialIndex(categories,categories?.[id]?.nodeRole === 'material_tag').byId.get(id);
+}
+
+function spatialIndex(categories, tagsOnly) {
   categories ||= emptyCategories;
+  const indexes = tagsOnly ? tagIndexes : placeIndexes;
   if (indexes.has(categories)) return indexes.get(categories);
   const source = new Map(Object.values(categories)
-    .filter(row => row && (row.layer === 'IN' || row.layer === 'EX') && row.nodeRole !== 'material_tag')
+    .filter(row => row && (row.layer === 'IN' || row.layer === 'EX') && (row.nodeRole === 'material_tag') === tagsOnly)
     .map(row => [row.id,row]));
   const byId = new Map(), visiting = new Set();
   const parents = new Set([...source.values()].map(row=>row.parentId));

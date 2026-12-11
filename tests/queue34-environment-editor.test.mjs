@@ -10,44 +10,48 @@ import {buildSemanticWorldTrees} from '../src/pre-send-world-trees.js';
 import {materialCategoryNodeId,materialPackageId,selectMaterialFragments} from '../src/material-library.js';
 import {summarizeCategoryContent,commitPendingMaterials} from '../ui/place-materials.js';
 import {createMaterialEditor} from '../ui/material-editor.js';
+import {readMaterialDraft,saveEnvironmentDraft,valuesOf} from '../ui/material-editor-data.js';
+import {environmentConditionForm} from '../ui/environment-condition-editor.js';
 import {buildMaterialsModel} from '../ui/materials.js';
 
 const raw=JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url),'utf8'));
 async function fixture(){
   const board={id:'fog-editor',name:'雾城',activationRule:'folder',places:[],materials:[]};
   const engine=createBaselineEngine(createBoardRuntime(structuredClone(raw),board));
-  let state=null,dialogs=[],answers=[];
+  let state=null,decision;
   const store=createUserStore({mapId:board.id,transport:{read:async()=>structuredClone(state),write:async value=>{state=structuredClone(value);}}});
   await store.load();
   const session=createSession({store,engine});
   const ui={get engine(){return session.engine;},bridge:{store,session},async refresh(){},async locateMaterialNode(){},
-    notify(message,level){if(level==='error') throw Error(message);},async ask(options){
-      dialogs.push(options);
-      const next=answers.shift();assert.ok(next,options.title);
-      if(!options.fields?.length) return next.id;
-      return {...next,values:{...Object.fromEntries(options.fields.map(f=>[f.id,f.value??''])),...next.values}};
-    }};
+    notify(message,level){if(level==='error') throw Error(message);},ask:async()=>decision};
   const editor=createMaterialEditor(ui);ui.materialEditor=editor;
-  return {session,editor,store,dialogs,answers,
+  async function edit(node,values={},piece,eventChanges) {
+    const draft=await readMaterialDraft(ui,node,!node.environmentSubject,true);
+    const edit={...draft.subject,...values,slices:[...draft.subject.slices]};
+    if (piece) {
+      const form=environmentConditionForm({},node.layer,null,{part:'slice'});
+      const conditions=form.apply({...valuesOf(form.fields),...piece});
+      edit.slices.push({...conditions,title:piece.title,body:piece.body});
+    }
+    return saveEnvironmentDraft(ui,draft,edit,eventChanges);
+  }
+  return {session,editor,store,edit,
     subject:(name,readingOnly=false)=>[...buildMaterialsModel(ui.engine,{readingOnly}).nodes.values()].find(n=>n.environmentSubject && n.name===name),
-    set:(...steps)=>answers.splice(0,answers.length,...steps)};
+    set:answer=>{decision=answer.id;}};
 }
 test('在同一地区建立空目录和空主体，重开后可添基底和短名切片，地区唤醒与有效词可再次编辑',async()=>{
   const f=await fixture(),api=f.session.runtime;
   await api.saveMaterialLibrary({regions:{harbor:{name:'北港'}},categories:{root:{name:'天气',layer:'TN'}}});
-  f.set({tab:'folder',id:'save',values:{folderName:'地方风物',semanticEmission:'flatten'}});
-  await f.editor.add({id:'node',layer:'TN',categoryId:'root',name:'北港',regionId:'harbor'});
+  await f.edit({id:'node',layer:'TN',categoryId:'root',name:'北港',regionId:'harbor'},{kind:'folder',name:'地方风物',semanticEmission:'flatten'});
   const category=Object.values(f.session.engine.data.materialLibrary.categories).find(c=>c.name==='地方风物');
   assert.equal(category.parentId,'root');assert.equal(category.authorRegionId,'harbor');
   const folder=buildMaterialsModel(f.session.engine).nodes.get(materialCategoryNodeId(category.id,'harbor'));
   assert.ok(folder);assert.equal(Object.keys(f.store.read().materialLibrary.fragments).length,0);
-  f.set({tab:'subject',id:'save',values:{subjectName:'银鸮',wakeMode:'keyword_or_bound',activationKeywords:'银翼\n林枭'}});
-  await f.editor.add(folder);
+  await f.edit(folder,{name:'银鸮',wakeMode:'keyword_or_bound',activationKeywords:['银翼','林枭']});
   let node=f.subject('银鸮');assert.ok(node?.environmentSubject.base);
   assert.equal(node.regionId,'harbor');assert.equal(f.subject('银鸮',true),undefined);
   assert.equal(buildEnvironmentSubjects(f.session.engine.data).length,0);
-  f.set({id:'add-slice',values:{baseBody:'基底原文\n逐行保留。',wakeMode:'auto_regional'}},{id:'save',values:{sliceTitle:'银鸮·晚风',body:'晚间正文',startTime:'18:00',endTime:'23:00'}});
-  await f.editor.editEnvironment(node);
+  await f.edit(node,{body:'基底原文\n逐行保留。',wakeMode:'auto_regional'},{title:'银鸮·晚风',body:'晚间正文',startTime:'18:00',endTime:'23:00'});
   node=f.subject('银鸮');const subject=node.environmentSubject;
   assert.deepEqual(subject.slices.map(s=>s.title),['晚风']);
   const source=f.session.engine.data.materialLibrary;
@@ -66,9 +70,8 @@ test('在同一地区建立空目录和空主体，重开后可添基底和短�
 
 test('活动主体会期、场馆与新片绑定，旧片仅更新作者本次修改的公共字段',async()=>{
   const f=await fixture();
-  f.set({id:'event',tab:'subject',values:{subjectName:'林地集市',baseBody:'集市正文'}},{id:'save',values:{schedule:'3月第2个星期日',leadDays:'4',placeNames:'风亭'}},
-    {id:'add-slice',tab:'subject'},{id:'save',values:{sliceTitle:'夜间开场',body:'晚场',startTime:'18:00',endTime:'23:00'}});
-  await f.editor.add({name:'活动',layer:'EV'});
+  await f.edit({name:'活动',layer:'EV'},{name:'林地集市',body:'集市正文'},
+    {title:'夜间开场',body:'晚场',startTime:'18:00',endTime:'23:00'},{schedule:'3月第2个星期日',leadDays:'4',placeNames:'风亭'});
   const n=f.subject('林地集市'),{base,slices}=n.environmentSubject;
   assert.equal(slices.length,1);
   for(const row of [base,slices[0].fragment]){
@@ -77,18 +80,15 @@ test('活动主体会期、场馆与新片绑定，旧片仅更新作者本次�
   const api=f.session.runtime;
   const special={...slices[0].fragment.calendar,leadDays:7};
   await api.saveEnvironmentEdit({layer:'EV',fragments:[{id:slices[0].fragment.id,categoryId:n.categoryId,calendar:special}]});
-  f.set({id:'event'},{id:'save',values:{placeNames:'风亭\n市场街'}},{id:'save'});
-  await f.editor.editEnvironment(f.subject('林地集市'));
+  await f.edit(f.subject('林地集市'),{},null,{placeNames:'风亭\n市场街'});
   assert.equal(f.subject('林地集市').environmentSubject.slices[0].fragment.calendar.leadDays,7);
   assert.deepEqual(f.subject('林地集市').environmentSubject.slices[0].fragment.eventPreview.placeNames,['风亭','市场街']);
 });
 
 test('作者保存无会期活动，轻语义只见一个主体，回传后本地按六月、晚间和已关切片取稿',async()=>{
   const f=await fixture(), name='街边临时演出';
-  f.set({id:'add-slice',tab:'subject',values:{subjectName:name}},{id:'save',values:{sliceTitle:'六月篇',body:'六月稿',months:'6'}});
-  await f.editor.add({name:'活动',layer:'EV'});
-  f.set({id:'add-slice'},{id:'save',values:{sliceTitle:'晚间篇',body:'晚间稿',startTime:'18:00',endTime:'23:00'}});
-  await f.editor.editEnvironment(f.subject(name));
+  await f.edit({name:'活动',layer:'EV'},{name},{title:'六月篇',body:'六月稿',months:'6'});
+  await f.edit(f.subject(name),{},{title:'晚间篇',body:'晚间稿',startTime:'18:00',endTime:'23:00'});
   const {slices}=f.subject(name).environmentSubject, [june,night]=['六月篇','晚间篇'].map(title=>slices.find(s=>s.title===title).fragment);
   assert.ok(!june.dateTrigger && !night.dateTrigger);
   const data=f.session.engine.data,settings={...data.defaultSettings,adultPlacesMode:'preset'};
@@ -107,8 +107,7 @@ test('作者保存无会期活动，轻语义只见一个主体，回传后本�
   assert.deepEqual(fromEngine(7,11,ids),[]);
   const muted=buildSemanticWorldTrees(data,{...settings,packages:{[materialPackageId(june.id)]:false}},realm);
   assert.deepEqual(muted.eventIdsByTitle.get(name),[night.id]);
-  f.set({id:'event'},{id:'save',values:{schedule:'6月第2个星期五'}},{id:'save'});
-  await f.editor.editEnvironment(f.subject(name));
+  await f.edit(f.subject(name),{},null,{schedule:'6月第2个星期五'});
   assert.equal(buildSemanticWorldTrees(f.session.engine.data,settings,realm).eventIdsByTitle.has(name),false);
 });
 
@@ -137,8 +136,7 @@ test('同一活动各地区的基底仍可按原包号挂接定位，改本地�
   }
   for(const key of Object.keys(regions)) assert.equal(find(key,true).environmentSubject.base.id,key);
   const node=find('harbor');
-  f.set({id:'save',values:{subjectName:'北港鱼市',baseBody:'个人港口稿'}});
-  await f.editor.editEnvironment(node);
+  await f.edit(node,{name:'北港鱼市',body:'个人港口稿'});
   assert.equal(find('harbor').name,'北港鱼市');
   assert.equal(find('village').name,'夜市');
   assert.equal(f.session.engine.data.materialLibrary.categories.market.name,'夜市');

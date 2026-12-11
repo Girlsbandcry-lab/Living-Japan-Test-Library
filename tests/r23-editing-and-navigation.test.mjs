@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createMaterialEditor, materialSchedule } from '../ui/material-editor.js';
+import { readMaterialDraft, saveEnvironmentDraft, valuesOf } from '../ui/material-editor-data.js';
+import { environmentConditionForm } from '../ui/environment-condition-editor.js';
 import { buildPlaceMaterialIndex, foldedRegionalRows, materialPickerPage } from '../ui/place-materials.js';
 import { currentDisabledScopes } from '../ui/diagnostic-disabled.js';
 import { createUserStore } from '../src/storage.js';
@@ -19,18 +21,19 @@ test('天气与节庆编辑表单继续保留提示词标题、节庆场馆和�
     const library={regions:{},categories:{cat},fragments:{sample:f}};
     const ui={engine:{data:{materialLibrary:library},editableVariantsForPackage:()=>[{body:'',slotKey:'P/sample'}]},bridge:{store:{read:()=>({materialLibrary:library})},session:{runtime:{saveEnvironmentEdit:async value=>{saved=value;}}}},
       async refresh(){}, notify(message,level){if(level==='error')throw Error(message);},
-      async ask({fields}) {
-        const byId=Object.fromEntries(fields.map(field=>[field.id,field]));
-        assert.equal(byId.headingMode.value,heading);
-        assert.ok(byId.body.multiline);
-        assert.equal(Boolean(byId.schedule),layer==='EV');
-        assert.ok(byId.solarFrom);
-        assert.equal(byId.regionId,undefined);
-        const values=Object.fromEntries(fields.map(field=>[field.id,field.value??'']));
-        return {id:'save',values:{...values,sliceTitle:'新管理名',headingMode:'formal',displayTitle:'展示名',
-          ...(layer==='EV'?{placeNames:'新会场',leadDays:'4',schedule:'5月第3个星期六 至 5月第3个星期日'}:{})}};
-      }};
-    await createMaterialEditor(ui).editFragment('sample');
+    };
+    const node={layer,categoryId:'cat',regionId:'@any',environmentSubject:{name:'活动',slices:[{fragment:f,title:f.title}]}};
+    const draft=await readMaterialDraft(ui,node,false,false);
+    assert.equal(draft.subject.headingMode,heading);
+    const form=environmentConditionForm(f,layer,null,{part:'slice'});
+    assert.ok(form.fields.some(field=>field.id==='solarFrom'));
+    assert.ok(!form.fields.some(field=>['regionId','headingMode','displayTitle'].includes(field.id)));
+    const event=environmentConditionForm(f,layer,null,{part:'event'});
+    assert.equal(event.fields.some(field=>field.id==='schedule'),layer==='EV');
+    const piece={...form.apply(valuesOf(form.fields)),title:'新管理名',body:'第一行\n第二行'};
+    const edit={...draft.subject,slices:[piece],headingMode:'formal',displayTitle:'展示名'};
+    await saveEnvironmentDraft(ui,draft,edit,layer==='EV'?{placeNames:'新会场',leadDays:'4',schedule:'5月第3个星期六 至 5月第3个星期日'}:{});
+    assert.deepEqual(saved.bodies,[['sample','第一行\n第二行']]);
     const row=saved.fragments.find(fragment=>fragment.id==='sample');
     assert.equal(row.title,'新管理名'); assert.equal(row.displayTitle,'展示名');
     if(layer==='EV') {

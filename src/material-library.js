@@ -15,7 +15,7 @@ import { tnWakeMode } from './tn-auto-regional.js';
 import { natureFragmentMatches } from './tn-nature-keywords.js';
 import { BUILTIN_METRO_TN_FRAGMENTS } from './builtin-metro-tn-materials.js';
 import { ownCategory, purgeRetiredMaterialScaffolds } from './retired-material-migration.js';
-import { spatialPlaceTypeIndex } from './spatial-place-types.js';
+import { spatialMaterialCategory } from './spatial-place-types.js';
 import { LEGACY_CATEGORY_REDIRECTS } from './place-taxonomy-v3.js';
 import { canonicalPlaceContext, placeIdentityIds, personalPlaceRecord } from './place-identities.js';
 import { isPausedBoardRegion } from './board-region-containers.js';
@@ -61,7 +61,7 @@ export function materialPromptHeading(fragment = {}, category = {}, categories) 
   const mode = (spatial && category.headingMode) || fragment.headingMode || category.headingMode ||
     (category.layer === 'TN' ? 'none' : category.layer === 'EV' ? 'formal' : 'category');
   const title = mode === 'none' ? '' : mode === 'category'
-    ? cleanMaterialDisplayTitle(category.displayTitle) || (categories && spatialPlaceTypeIndex(categories).byId.get(category.id)?.effectiveExpansionTag) || cleanMaterialDisplayTitle(category.name)
+    ? cleanMaterialDisplayTitle(category.displayTitle) || (categories && spatialMaterialCategory(categories,category.id)?.effectiveExpansionTag) || cleanMaterialDisplayTitle(category.name)
     : (spatial && category.headingMode ? category.displayTitle || cleanMaterialDisplayTitle(category.name)
       : fragment.displayTitle || cleanMaterialDisplayTitle(fragment.subjectName || fragment.title, category.name)).trim();
   return { mode, title };
@@ -191,6 +191,9 @@ export function boardMaterialRegistrations(data, personal) {
         continue;
       }
       if (!source) continue;
+      if (key === 'categories' && isEnvironmentLayer(source.layer)) {
+        for (const field of ['name','parentId','environmentKind','authorRegionId']) if (Object.hasOwn(row,field)) source[field]=row[field];
+      }
       if (key === 'categories' && row.semanticEmission) source.semanticEmission = row.semanticEmission;
       if (key === 'categories' && row.hiddenSliceIds) source.hiddenSliceIds = row.hiddenSliceIds;
       if (key === 'categories' && row.activationKeywords) source.activationKeywords = row.activationKeywords;

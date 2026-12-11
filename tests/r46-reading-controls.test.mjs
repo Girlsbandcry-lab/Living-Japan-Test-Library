@@ -62,14 +62,14 @@ test('点击收展只切换正文显示，条件、暂停提示与编辑操作�
 
 test('只看更改保留个人迁入片段，徽标按修改稿、个人、收稿、内置的顺序显示',async()=>{
   const source=await readFile(new URL('../ui/materials.js',import.meta.url),'utf8');
-  const definitions=source.slice(source.indexOf('  function personalFragment('),source.indexOf('  // LJ-MATERIAL-ROW-FOCUS'));
+  const definitions=source.slice(source.indexOf('  function personalFragment('),source.indexOf('  function branchCount('));
   const list=source.slice(source.indexOf('  function rows('),source.indexOf('  const button = (text, action, attributes'));
   const frag=(id,shared=false)=>({id,fragmentId:id,packageId:id,canOwnBody:true,children:[],package:{body:'稿件',sharedBodyRef:shared?{hasText:true}:undefined}});
   const nodes=[frag('tower',true),frag('override'),frag('receipt',true),frag('built'),{...frag('user-slot'),package:{body:'稿件',userSlotId:'personal'}}];
   const nodeMap=new Map(nodes.map(n=>[n.id,n]));
   const model={packageNodes:nodeMap,nodes:nodeMap,termNodes:new Set(nodeMap.keys())};
   const saved=new Set(['override']),personal={tower:{},override:{}};
-  const api=runInNewContext(definitions+list+'\n;({rows,nodeProseBadge})',{ui:{engine:{editableVariantsForPackage:()=>[]},bridge:{store:{read:()=>({})}}},model,mode:()=>'modified',esc:String});
+  const api=runInNewContext(definitions+list+'\n;({rows,proseSource})',{ui:{engine:{editableVariantsForPackage:()=>[]},bridge:{store:{read:()=>({})}}},model,mode:()=>'modified',esc:String});
   assert.deepEqual(Array.from(api.rows(saved,personal),n=>n.id),['tower','override','user-slot']);
-  assert.deepEqual(nodes.map(n=>api.nodeProseBadge(n,true,saved,{},personal).match(/data-prose-src="([^"]+)"/)[1]),['personal','override','shared','builtin','personal']);
+  assert.deepEqual(nodes.map(n=>api.proseSource([{entry:n,record:saved.has(n.packageId)}],personal)),['personal','override','shared','builtin','personal']);
 });

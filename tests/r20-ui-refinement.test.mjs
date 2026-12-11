@@ -16,69 +16,77 @@ import { runInNewContext } from 'node:vm';
 import {renderDrillButton, drillButtonInnerHTML} from '../ui/drill-button.js';
 import { diagnosticReadingHtml } from '../ui/diagnostics.js';
 
-test('词条三类行的开关、本人修改与全组段数随同一份正文变化', async () => {
-  const source = await readFile(new URL('../ui/materials.js', import.meta.url), 'utf8');
-  const begin = source.indexOf('  function hasOwnNodeProse(');
-  const end = source.indexOf('  function patchSwitchStates(', begin);
-  assert.ok(begin > 0 && end > begin);
-  const model = {nodes: new Map(), path: () => []};
-  const state = {multi: false, selected: []};
-  const group = {id:'group', name:'分类', type:'分类词条', children:['leaf'], canOwnBody:true,
-    branchControl:{}, packageId:'group', package:{}, descendantProseCount:1};
-  const leaf = {id:'leaf', name:'单篇', type:'词条片段', children:[], canOwnBody:true,
-    branchControl:{}, packageId:'leaf', package:{body:'内置正文'}};
-  for (const node of [group,leaf]) model.nodes.set(node.id,node);
-  const ui = {engine:{data:{}, editableVariantsForPackage: id =>
-    [{slotKey:id,body:model.nodes.get(id).package.body || ''}]}};
-  const row = runInNewContext(source.slice(begin,end) + '\nrowHTML', {
-    ui, model, state, renderDrillButton, desktop:false, readingOnly:true, esc:String,
-    textState:() => ({effective:true, bodyOn:true, branchOn:true, reasons:[]}),
-    mode:() => state.multi ? 'search' : 'normal', nodeRegionBadge:() => '',
-    pauseLabel:() => '', rowStateClasses:() => [],
-    switchHTML:(node,on,scope) => '<button aria-pressed="'+on+'" data-material-scope="'+scope+'"></button>',
-  });
-  const render = (node, records = {}) => row(node, {}, new Set(Object.keys(records)), records, new Set());
-  const scopes = html => [...html.matchAll(/data-switch-cell="(\w+)"/g)].map(match => match[1]);
-  const mainAction = markup => markup.match(/<button[^>]+class="lj-namebutton"[^>]*>/)?.[0] || '';
-  const pure = render(group);
-  for (const markup of [pure, render({...group,canOwnBody:false,packageId:null}), render(leaf)]) {
-    assert.doesNotMatch(mainAction(markup), /data-material-enter=/);
-    assert.match(mainAction(markup), /data-material-(?:read|focus)=/);
-  }
-  assert.equal((pure.match(/data-material-enter="group"/g) || []).length,1);
-  assert.deepEqual(scopes(pure), ['branch']);
-  assert.match(pure, /共含 1 段正文/);
-  assert.doesNotMatch(pure, /data-prose-src=/);
-  assert.match(pure, /aria-label="进入下级（1）"/);
-  assert.deepEqual(scopes(render(leaf)), ['body']);
-  assert.match(render(leaf), />4字<\//);
-  assert.doesNotMatch(render(leaf), /lj-drill-count-button/);
-  assert.match(render(leaf, {leaf:{body:''}}), /空 · 0字/);
-  const personal = {group:{body:'自己的正文'}};
-  const both = render(group, personal);
-  assert.deepEqual(scopes(both), ['branch','body']);
-  assert.match(both, />5字<\//);
-  assert.match(both, /共含 2 段正文/);
-  assert.match(render(group, {...personal,leaf:{body:''}}), /共含 1 段正文/);
-  state.multi = true;
-  const multi = render(group, personal);
-  assert.match(mainAction(multi), /data-material-pick=/);
-  assert.doesNotMatch(mainAction(render(group)), /data-material-enter=/);
-  assert.deepEqual(scopes(multi), ['branch','body']);
-  assert.match(multi, /data-multi-branch/);
-  assert.match(multi, /data-multi-body/);
-  assert.doesNotMatch(multi, /data-material-scope=/);
+import {runLayoutCheck,systemBrowser} from './helpers/browser-layouts.mjs';
+
+test('词条三类行的开关、本人修改与全组段数随同一份正文变化',systemBrowser,async t=>{
+  const layouts=['desktop','portrait','mobile'];
+  const imports="import {mountMaterials} from './materials.js'; import {materialCategoryNodeId as nodeId,materialGroupId,materialPackageId as pid} from '../src/material-library.js';";
+  const result=await runLayoutCheck(t,layouts,imports,async()=>{
+    const layout=new URL(location.href).searchParams.get('layout');
+    document.body.dataset.layout=layout;frameElement.height=800;
+    const page=document.querySelector(layout==='desktop'?'#ljPackagesPage':'[data-page-root="package"]');
+    page.hidden=false;
+    const categories={
+      group:{id:'group',name:'试验分类',layer:'IN',parentId:null},
+      leaf:{id:'leaf',name:'试验单篇',layer:'IN',parentId:'group'},
+      folder:{id:'folder',name:'试验空目录',layer:'IN',parentId:null,spatialKind:'folder'},
+    };
+    const fragments={},packages=[],records={},errors=[];
+    for(const [id,body] of [['group',''],['leaf','内置正文']]){
+      fragments[id]={id,title:categories[id].name,layer:'IN',categoryId:id,regionId:'@any',ownBody:true,body};
+      packages.push({id:pid(id),layer:'IN',materialFragmentId:id,body,hasBody:Boolean(body)});
+    }
+    const settings={masterEnabled:true,layers:{},groups:{},packages:{}};
+    const data={layerOrder:['IN'],places:[],controlGroups:[],adminNodes:[],packages,materialTextRecords:records,
+      materialLibrary:{categories,fragments,regions:{}}};
+    const ui={layout,state:{page:'package'},engine:{data,normalizeSettings:()=>settings,normalizeTextOverrides:()=>({records}),
+      editableVariantsForPackage:id=>[{slotKey:'P/'+id,body:packages.find(p=>p.id===id)?.body}]},
+      bridge:{store:{read:()=>({extensionUi:{interfaceMode:'simple'},livingJapanSettings:settings})},
+        session:{runtime:{saveSettings:async next=>Object.assign(settings,next)},refresh:async()=>{}}},
+      notify:(message,type)=>{if(type==='error')errors.push(message);}};
+    const materials=mountMaterials(ui);
+    const row=id=>page.querySelector('[data-material-node="'+nodeId(id)+'"]');
+    const check=(pass,message)=>{if(!pass || errors.length)throw Error(layout+' '+message+' '+errors.join('/'));};
+    const controls=id=>[...row(id).querySelectorAll('[data-switch-cell]')].map(el=>el.dataset.switchCell).join(',');
+    const setBody=(id,body)=>{records['P/'+pid(id)]={packageId:pid(id),body};materials.render();};
+    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    materials.render();
+    page.querySelector('[data-show-empty-spatial]').click();
+    const query=page.querySelector('.lj-material-search input');
+    query.value='试验';query.dispatchEvent(new Event('input',{bubbles:true}));await wait(160);
+    for(const id of ['group','folder','leaf']){
+      const main=row(id)?.querySelector('[data-material-read]');
+      check(main && !main.hasAttribute('data-material-enter') && !row(id).querySelector('[data-material-action^="edit"]'),id+' 名称只负责阅读');
+      check(row(id).querySelectorAll('[data-material-toggle]').length===1 && controls(id)===(id==='leaf'?'body':'branch'),id+' 每行仅有本项总开关');
+    }
+    check(row('group').querySelectorAll('[data-material-enter]').length===1 && /下辖\s*1\s*项/.test(row('group').textContent),'父级仅一处可进入下级');
+    check(row('group').textContent.includes('共含 1 段正文') && !row('group').querySelector('[data-fallback-body]'),'空兜底只计下级');
+    check(row('leaf').textContent.includes('4字') && !row('leaf').querySelector('[data-material-enter]'),'末梢只有字数无下钻');
+    setBody('group','自己的正文');
+    check(controls('group')==='branch' && row('group').textContent.includes('泛类兜底·5字') &&
+      row('group').textContent.includes('共含 2 段正文'),'个人改稿增加兜底但不增加行内开关');
+    setBody('leaf','');
+    check(row('group').textContent.includes('共含 1 段正文') && !row('leaf').textContent.includes('4字'),'清空子项后字数与总段数同步');
+    page.querySelector('[data-material-action="multi"]').click();
+    const pick=row('group').querySelector('input[data-material-pick]');
+    check(pick && !row('group').querySelector('[data-material-toggle],[data-material-read]'),'多选时不误触开关和阅读');
+    pick.click();await wait(0);
+    check(ui.state.materials.selected.includes(nodeId('group')),'父夹可单独选择');
+    page.querySelector('[data-material-action="bulk-off"]').click();await wait(0);
+    check(settings.groups[materialGroupId('group')]===false && settings.packages[pid('group')]!==false &&
+      settings.groups[materialGroupId('leaf')]!==false,'批量停用整组保留各段与子项选择');
+  },{},{waitForFrames:true});
+  assert.deepEqual(result,layouts.map(()=>'ok'));
 });
 
-test('词条状态分全组与本篇，目录无空正文按钮，窄版与夜间同步', async () => {
+test('词条行只留总开关，目录无空正文按钮，窄版与夜间同步', async () => {
   const read = name => readFile(new URL('../ui/'+name, import.meta.url), 'utf8');
-  const [materials,css,portrait] = await Promise.all(['materials.js','materials.css','portrait.html'].map(read));
-  assert.doesNotMatch(materials,/＋写本篇正文/);
-  for (const word of ['全组暂停','本篇已关','项本篇关闭','查看本篇正文']) assert.ok(materials.includes(word),word);
-  for (const name of ['materials','diagnostic-disabled','diagnostic-entries','diagnostics','reader','place-materials','bulk-place-material','material-preview','material-editor','guide','workflow-chapters']) {
+  const [materials,detail,css,portrait] = await Promise.all(['materials.js','material-detail.js','materials.css','portrait.html'].map(read));
+  assert.doesNotMatch(materials,/＋写本篇正文|查看本篇正文|本篇已关/);
+  for (const word of ['已停用','上级已停用','基底已停','兜底已停','切片全停']) assert.ok(detail.includes(word),word);
+  for (const name of ['materials','material-detail','diagnostic-disabled','diagnostic-entries','diagnostics','reader','place-materials','bulk-place-material','material-preview','material-editor','guide','workflow-chapters']) {
     assert.doesNotMatch(await read(name+'.js'), /整支|本级|本支暂停|下属/);
   }
-  assert.match(css,/\.lj-material-switch-stack\s*\{[^}]*flex-direction:column[^}]*gap:3px/);
   assert.match(css,/\.lj-material-branch-count\s*\{[^}]*#256B4A/i);
   assert.match(css,/\.device\.night\)[^{}]*\.lj-material-branch-count\s*\{[^}]*#6FCF97/i);
   assert.doesNotMatch(portrait,/同级切换\s*<select id="packageSibling"/);

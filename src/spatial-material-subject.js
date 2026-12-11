@@ -2,7 +2,7 @@ import {materialCalendarFor, materialOwnFragmentId, materialPackageId, MATERIAL_
 import {validateConditions} from './material-conditions.js';
 import {BUILTIN_MATERIAL_CATEGORIES} from './material-catalog.js';
 import {checkedBadgeText} from './spatial-category-badge.js';
-import {spatialPlaceTypeIndex} from './spatial-place-types.js';
+import {spatialMaterialCategory} from './spatial-place-types.js';
 import {removeMaterialSlices, setScopedSliceEnabled, stageSliceOrder} from './material-subject-edit.js';
 
 const japanCategories = new Set(BUILTIN_MATERIAL_CATEGORIES.map(row=>row.id));
@@ -34,7 +34,7 @@ export function readSpatialDraft(engine,id,overrides,settings) {
   return {id,layer:category.layer,name:category.name,parentId:category.parentId || null,
     nodeRole:category.nodeRole === 'material_tag' ? 'material_tag' : 'place_type',
     kind:category.spatialKind==='folder' || hasChildren ? 'folder' : 'leaf',
-    effectiveExpansionTag:spatialPlaceTypeIndex(library.categories).byId.get(id)?.effectiveExpansionTag || '',
+    effectiveExpansionTag:spatialMaterialCategory(library.categories,id)?.effectiveExpansionTag || '',
     activationKeywords:[...(category.activationKeywords || [])],headingMode:category.headingMode || 'category',displayTitle:category.displayTitle || '',
     badgeText:category.badgeText || '', expansionTag:category.expansionTag || '', body:own ? readBody(own) : '',
     slices:rows.filter(row=>!row.ownBody).map(row=>({id:row.id,title:shortTitle(row.title,category.name),

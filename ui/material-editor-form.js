@@ -6,8 +6,9 @@ import {emissionOptions, lines, materialDraftCalendar, readMaterialDraft, region
 import {categoryPath, materialCategoryNodeId} from '../src/material-library.js';
 import {MATERIAL_LAYER_LABELS} from '../src/material-catalog.js';
 import {canonicalPlaceTypeNode} from '../src/place-taxonomy-v3.js';
-import {isLivingBeltType, spatialPlaceTypeIndex} from '../src/spatial-place-types.js';
+import {isLivingBeltType, spatialMaterialCategory} from '../src/spatial-place-types.js';
 import {calendarWeekChoices} from '../src/material-conditions.js';
+import {environmentSubjectName} from '../src/environment-material-subjects.js';
 import {interfaceMode} from '../src/ui-preferences.js';
 
 const options=(rows,selected)=>rows.map(({value,label})=>`<option value="${esc(value)}"${value===selected?' selected':''}>${esc(label)}</option>`).join('');
@@ -21,18 +22,40 @@ const count=text=>Array.from(String(text || '').trim()).length+'字';
 function parentChoices(lib,draft) {
   const {subject,spatial}=draft;
   const rows=Object.values(lib.categories), parents=new Set(rows.map(row=>row.parentId));
-  const populated=new Set(Object.values(lib.fragments || {}).map(row=>row.categoryId));
+  const populated=new Set(), directories=new Set();
+  if (!spatial) for (const item of Object.values(lib.fragments || {})) {
+    const cat=lib.categories[item.categoryId];
+    if (cat?.layer!==subject.layer) continue;
+    populated.add(cat.id);
+    if (environmentSubjectName(cat,item)!==cat.name) directories.add(cat.id);
+  }
   const choices=[{value:'',label:MATERIAL_LAYER_LABELS[subject.layer]+'（顶层）'}];
   for (const row of rows) {
     if (row.layer!==subject.layer || (row.nodeRole==='material_tag')!==(subject.nodeRole==='material_tag')) continue;
-    const folder=spatial ? row.spatialKind==='folder' : row.environmentKind==='folder' ||
+    const folder=spatial ? row.spatialKind==='folder' : row.environmentKind==='folder' || directories.has(row.id) ||
       (!row.parentId || !populated.has(row.id)) && row.environmentKind!=='subject';
     if (!folder && !parents.has(row.id) && row.id!==subject.parentId) continue;
     const path=categoryPath(lib,row.id);
-    if (row.id!==subject.parentId && path.some(part=>part.id===subject.id)) continue;
+    if (path.some(part=>part.id===subject.id)) continue;
     choices.push({value:row.id,label:path.map(part=>part.name).join(' › ')});
   }
   return choices;
+}
+
+function parentField(lib,draft) {
+  const {subject,sharedDirectory,regions,originalParent,category}=draft;
+  const label=sharedDirectory?'共用目录「'+esc(category.name)+'」的上级目录':'上级目录';
+  const field=select('parentId',label,parentChoices(lib,draft),subject.parentId || '');
+  if (draft.creating || draft.spatial) return field;
+  const canRestore=originalParent!==undefined && originalParent!==subject.parentId;
+  const affected=regions.map(row=>row.label).join('、');
+  const impact=affected && (sharedDirectory || regions.length>1) ? '会一起移动的地区 · '+esc(affected) : '';
+  if (!impact && !canRestore) return field;
+  return `<div class="lj-me-wide">${field}
+    ${impact?'<small data-move-impact>'+impact+'</small>':''}
+    ${button('data-cancel-move hidden','取消移动')}
+    ${canRestore?button('data-restore-parent','恢复原厂归属'):''}
+  </div>`;
 }
 
 function conditionControls(host,model,changes={}) {
@@ -146,13 +169,12 @@ function sliceEntry(doc,piece,version,{spatial,subject},spec) {
 }
 
 function formMarkup(draft,lib,node,canRestore) {
-  const {subject:s,spatial,creating,movable}=draft, {layer}=s;
+  const {subject:s,spatial,creating}=draft, {layer}=s;
   const hasChildren=s.id && Object.values(lib.categories).some(row=>row.parentId===s.id);
   const title=creating ? '在「'+(node.name || draft.category?.name || MATERIAL_LAYER_LABELS[layer])+'」中新增' :
     '编辑'+(s.kind==='folder'?'目录':'词条')+' · '+s.name;
   const kinds=[{value:'leaf',label:'独立词条'},{value:'folder',label:'目录夹'}];
-  const locked=!spatial && !movable;
-  const fieldName=input('name','名称',s.name,locked && s.kind==='folder'?'readonly':'');
+  const fieldName=input('name','名称',s.name);
   const tagAllowed=spatial && !isLivingBeltType(s.id);
   return `<header>${button('data-me-back','← 返回详情')}<strong>${esc(title)}</strong><button type="submit" class="primary" data-me-save>保存</button></header>
     <div class="lj-me-scroll">
@@ -160,7 +182,7 @@ function formMarkup(draft,lib,node,canRestore) {
         <div class="lj-me-fields">
           ${(creating || spatial) ? select('kind','类型',kinds,s.kind,hasChildren?'disabled':'') : ''}
           ${fieldName}
-          ${select('parentId','上级目录',parentChoices(lib,draft),s.parentId || '',locked?'disabled':'')}
+          ${parentField(lib,draft)}
           ${spatial ? input('badgeText','图标缩略字（1～3 字）',s.badgeText) : select('semanticEmission','轻语义发树方式',emissionOptions,s.semanticEmission)}
           ${tagAllowed ? input('expansionTag','<span>展开归纳签 <small data-tag-source></small></span>',s.expansionTag) : ''}
         </div>
@@ -202,10 +224,12 @@ function attachForm(host,ui,node,draft,opts,actions) {
   const list=get('[data-slice-list]'), addButton=get('[data-slice-add]');
   const alert=get('[role=alert]'), status=get('[role=status]');
   const badge=spatial && bindSpatialBadgeField(form,()=>subject.nodeRole!=='material_tag' && !fields.parentId.value && !canonicalPlaceTypeNode(subject.id));
-  const typeIndex=spatial && spatialPlaceTypeIndex(lib.categories);
   const isFolder=()=>(kind?.value || subject.kind)==='folder';
   function updateFields() {
     const folder=isFolder();
+    const cancelMove=get('[data-cancel-move]'),restoreParent=get('[data-restore-parent]');
+    if (cancelMove) cancelMove.hidden=fields.parentId.value===(subject.parentId || '');
+    if (restoreParent) restoreParent.disabled=fields.parentId.value===(draft.originalParent || '');
     get('[data-base-label]').textContent=folder?'泛类兜底正文':'常设基底正文';
     if (!spatial) {
       fields.semanticEmission.closest('label').hidden=!folder;
@@ -214,7 +238,7 @@ function attachForm(host,ui,node,draft,opts,actions) {
     const categoryTitle=spatial && subject.headingMode==='category' && subject.displayTitle && fields.headingMode.value==='category';
     fields.displayTitle.closest('label').hidden=fields.headingMode.value!=='formal' && !categoryTitle;
     if (fields.expansionTag) {
-      const parent=typeIndex.byId.get(fields.parentId.value);
+      const parent=spatialMaterialCategory(lib.categories,fields.parentId.value);
       const tag=fields.expansionTag;
       tag.closest('label').hidden=Boolean(parent?.pathIds.some(isLivingBeltType));
       const inherited=parent?.authoredExpansionTag;
@@ -229,6 +253,13 @@ function attachForm(host,ui,node,draft,opts,actions) {
     title.addEventListener('input',updateFields);
   }
   if (kind) kind.onchange=updateFields;
+  function moveTo(parentId) {
+    fields.parentId.value=parentId || '';
+    fields.parentId.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  const cancelMove=get('[data-cancel-move]'),restoreParent=get('[data-restore-parent]');
+  if (cancelMove) cancelMove.onclick=()=>moveTo(subject.parentId);
+  if (restoreParent) restoreParent.onclick=()=>moveTo(draft.originalParent);
   fields.parentId.onchange=updateFields;
   fields.headingMode.onchange=updateFields;
   fields.activationKeywords.value=(subject.activationKeywords || []).join('\n');

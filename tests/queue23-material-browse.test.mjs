@@ -37,7 +37,7 @@ test('左右通道两组、玩家空分类开关、父夹与单切片正文、�
     const ui = {layout,state:{page:'package'},engine:{data,normalizeSettings:()=>settings,normalizeTextOverrides:()=>({records}),
       editableVariantsForPackage:id=>[{slotKey:'P/'+id,body:packages.find(p=>p.id===id)?.body}]},
       bridge:{store,session:{ensureBodies:async ids=>{if (ids.includes(cold.id)) cold.body='有𠮷字';}}},
-      materialEditor:{editSpatialCategory:id=>calls.push(id)},notify:msg=>{throw Error(msg);}};
+      materialEditor:{open:(host,node)=>calls.push(node.categoryId)},notify:msg=>{throw Error(msg);}};
     const materials = mountMaterials(ui);
     materials.render();
     const ok = (value, message) => {if (!value) throw Error(message);};
@@ -80,7 +80,10 @@ test('左右通道两组、玩家空分类开关、父夹与单切片正文、�
     empty().click(); ok(!row('ghost'),'再次关闭恢复过滤');
     config.extensionUi.interfaceMode='author'; materials.render();
     ok(!empty() && row('ghost'), '作者完整目录');
-    row('ghost').querySelector('[data-material-action="edit-spatial"]').click();
+    ok(!row('ghost').querySelector('[data-material-action="edit-spatial"]'),'左侧没有重复编辑入口');
+    row('ghost').querySelector('[data-material-read]').click();
+    await Promise.resolve();
+    page.querySelector('[data-detail-action="edit"]').click();
     ok(calls.join() === 'ghost','空分类可直接编辑');
     config.extensionUi.interfaceMode='simple'; materials.render();
     ok(empty() && !empty().checked && !row('ghost'),'回到用户模式恢复原浏览选择');

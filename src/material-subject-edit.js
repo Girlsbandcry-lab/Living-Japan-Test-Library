@@ -51,6 +51,9 @@ export function restoreSubject(state,data,{categoryId,fragmentIds,regionId}) {
   if (environmental && [...ids].some(id=>live.fragments[id]?.categoryId!==categoryId)) throw Error('所属词条已变更，请重新打开');
   const saved=raw.categories[categoryId];
   if (saved) {
+    if (environmental && (!ids.size || saved.environmentKind==='subject' && pieces.every(row=>ids.has(row.id)))) {
+      for (const field of ['name','parentId','environmentKind','authorRegionId']) delete saved[field];
+    }
     if (!environmental) delete raw.categories[categoryId];
     else if (!ids.size) {
       delete saved.semanticEmission;

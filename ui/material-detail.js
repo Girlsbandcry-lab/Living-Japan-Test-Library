@@ -1,5 +1,5 @@
 import {materialCategoryControls, materialRegionPath, environmentEditRealm} from '../src/material-library.js';
-import {spatialPlaceTypeIndex} from '../src/spatial-place-types.js';
+import {spatialMaterialCategory} from '../src/spatial-place-types.js';
 import {tnWakeMode} from '../src/tn-auto-regional.js';
 import {fragmentConditionText} from './environment-condition-editor.js';
 
@@ -10,7 +10,7 @@ const count = text => Array.from(String(text || '').trim()).length;
 export function materialSummary(node,model,settings,ui,records={}) {
   const data = ui.engine.data, lib = model.library, cat = lib?.categories[node.categoryId];
   const folder = isDirectory(node);
-  const spatial = node.spatialKind && spatialPlaceTypeIndex(lib.categories).byId.get(node.categoryId);
+  const spatial = node.spatialKind && spatialMaterialCategory(lib.categories,node.categoryId);
   const entries = (node.sliceIds || []).map(id=>model.nodes.get(id)).filter(Boolean);
   const baseId = node.environmentSubject?.base?.id;
   function piece(entry) {
@@ -65,9 +65,10 @@ export function detailMarkup({node,model,summary:s,ui,author,desktop,esc,switchH
   const chip=(text,cls='')=>text?`<span class="lj-mat-chip ${cls}">${esc(text)}</span>`:'';
   const path=model.path(node.id);
   const crumbs=path.slice(0,-1).map(p=>button('enter',esc(p.name),'data-id="'+esc(p.id)+'"','lj-detail-ancestor')).join(' › ');
+  const wholeBoard=node.layer==='TN' && folder && node.parentId==='layer:TN';
   const id=node.regionId || node.bodyRegionId || '@any';
   const fragment=base?.fragment || slices[0]?.fragment || {regionId:id};
-  const region = id==='@any' ? '不限地域' : lib?.regions[id]?.name || id;
+  const region = wholeBoard ? '全板块' : id==='@any' ? '不限地域' : lib?.regions[id]?.name || id;
   const realm=cat ? environmentEditRealm(data,fragment,cat) : null;
   const calendar=realm?.calendarSpec?.name || (realm?.realmId && realm.realmId!=='gregorian' ? realm.realmId : '公历');
   const sources = env ? [base,...slices].filter(Boolean).map(p=>p.fragment) : [];
@@ -81,14 +82,14 @@ export function detailMarkup({node,model,summary:s,ui,author,desktop,esc,switchH
     <div class="lj-mat-line"><h2>${esc(node.name)}</h2>
       <div class="lj-mat-tools">${switchHTML(node,enabled,'branch')}
       ${flags.map(label=>chip(label,'paused')).join('') || chip('已启用','active')}
-      ${canEdit?button('edit',folder?'✎ 编辑目录':'✎ 编辑词条','','is-accent'):''}
+      ${canEdit?button('edit',folder?'✎ 编辑目录':'✎ 编辑词条','','is-accent'):author && node.kind==='material-region' && id!=='@any'?button('calendar','设置地区历法','','is-accent'):''}
       ${custom?button('delete','删除','','is-danger'):canRestore?button('restore','恢复原厂'):''}</div></div>
     <div class="lj-mat-meta">${chip(path[0]?.name)}${chip(folder?'目录':node.type)}
-      ${cat?chip(region)+chip(calendar):''}${chip(activation)}
+      ${cat?chip(region)+(wholeBoard?'':chip(calendar)):''}${chip(activation)}
       ${words.map(word=>chip('独立词 · '+word)).join('')}
       ${s.tag?chip('展开归纳签 · '+s.tag+'（'+s.tagOrigin+'）','tag'):''}
       ${blockedBy?chip('停用来源 · '+blockedBy,'paused'):''}</div>
-    ${cat?`<details class="lj-mat-places"><summary>已挂 ${places.length} 处地点</summary>
+    ${cat && node.kind!=='material-region'?`<details class="lj-mat-places"><summary>已挂 ${places.length} 处地点</summary>
       ${places.map(p=>button('place',esc(p.name)+(p.enabled?'':'（已停）')+' ↗','data-id="'+esc(p.id)+'" data-region="'+esc(p.regionCode||'')+'"')).join('')}</details>`:''}
   </header>`;
   const bodyCard=(part,index)=>{

@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { runInNewContext } from 'node:vm';
-import { normalizeSearchText, tokenizeSearchQuery } from '../src/search-text.js';
 import {runLayoutCheck, systemBrowser} from './helpers/browser-layouts.mjs';
 import { createSharedMaterials } from '../src/shared-materials.js';
 import { addUserDataToData } from '../src/baseline.js';
@@ -12,7 +10,6 @@ import { matchPlaceExclusiveEntry } from '../src/place-exclusive-entries.js';
 import { EX_PLACE_TAXONOMY_V3, IN_PLACE_TAXONOMY_V3 } from '../src/place-taxonomy-v3.js';
 import { BUILTIN_MATERIAL_CATEGORIES } from '../src/material-catalog.js';
 import { spatialMaterialRelease } from '../src/spatial-material-source.js';
-import { renderDrillButton } from '../ui/drill-button.js';
 
 const readJson = async rel => JSON.parse(await readFile(new URL(rel, import.meta.url), 'utf8'));
 
@@ -257,137 +254,54 @@ test('Phase 1 引擎联调：IN/EX 自动兜底、08:30–18:30 白天收窄、�
   assert.equal(reading.stats(base.canonicalPlaceContexts.rows['0PUZ1']).genCount, 0);
 });
 
-test('TAIL-R20-01～04 四条收口行为逐项验证（含窄屏空正文分类有下级/无下级双态真实点击验证）', async () => {
-  const matSource = await readFile(new URL('../ui/materials.js', import.meta.url), 'utf8');
-  const begin = matSource.indexOf('  function hasOwnNodeProse(');
-  const end = matSource.indexOf('  function patchSwitchStates(', begin);
-  const rStart = matSource.indexOf('  async function read(');
-  const cEnd = matSource.indexOf('  input.addEventListener(', rStart);
-  assert.ok(begin > 0 && end > begin && rStart > 0 && cEnd > rStart);
-
-  const model = { nodes: new Map(), path: () => [] };
-  const catWithChild = {
-    id: 'cat1', kind: 'material-category', name: '有下级空分类', type: '分类词条',
-    children: ['leaf1'], canOwnBody: true, branchControl: {}, packageId: 'pkg-cat1', package: { body: '' }, descendantProseCount: 1,
-  };
-  const catChildless = {
-    id: 'cat2', kind: 'material-category', name: '无下级空分类', type: '分类词条',
-    children: [], canOwnBody: true, branchControl: {}, packageId: 'pkg-cat2', package: { body: '' }, descendantProseCount: 0,
-  };
-  const leafFrag = {
-    id: 'leaf1', kind: 'material-fragment', name: '片段', type: '词条片段',
-    children: [], canOwnBody: true, branchControl: {}, packageId: 'pkg-leaf1', package: { body: '片段正文' },
-  };
-  model.nodes.set('cat1', catWithChild);
-  model.nodes.set('cat2', catChildless);
-  model.nodes.set('leaf1', leafFrag);
-
-  const makeRow = desktop => runInNewContext(matSource.slice(begin, end) + '\nrowHTML', {
-    ui: { engine: { data: {}, editableVariantsForPackage: id => [{ slotKey: id, body: id === 'pkg-leaf1' ? '片段正文' : '' }] } },
-    model, state: { multi: false, selected: [] }, renderDrillButton, desktop, readingOnly:true, esc: String,
-    textState: () => ({ effective: true, bodyOn: true, branchOn: true, reasons: [] }),
-    mode: () => 'normal', nodeRegionBadge: () => '', pauseLabel: () => '', rowStateClasses: () => [],
-    switchHTML: (_n, on, scope) => `<button aria-pressed="${on}" data-material-scope="${scope}"></button>`,
-  });
-
-  const mobileWithChildHtml = makeRow(false)(catWithChild, {}, new Set(), {}, new Set());
-  const mobileChildlessHtml = makeRow(false)(catChildless, {}, new Set(), {}, new Set());
-  const desktopChildlessHtml = makeRow(true)(catChildless, {}, new Set(), {}, new Set());
-  const mobileCatWithOwnHtml = makeRow(false)(catChildless, {}, new Set(['pkg-cat2']), { 'pkg-cat2': { body: '自写本篇' } }, new Set());
-  const mobileLeafHtml = makeRow(false)(leafFrag, {}, new Set(), {}, new Set());
-
-  // Both with-children AND childless empty categories on mobile must output data-material-focus!
-  assert.match(mobileWithChildHtml, /data-material-focus="cat1"/);
-  assert.doesNotMatch(mobileWithChildHtml, /data-material-read=/);
-  assert.match(mobileChildlessHtml, /data-material-focus="cat2"/);
-  assert.doesNotMatch(mobileChildlessHtml, /data-material-read=/);
-  // Desktop, category with own prose, and fragment row must output data-material-read!
-  assert.match(desktopChildlessHtml, /data-material-read="cat2"/);
-  assert.match(mobileCatWithOwnHtml, /data-material-read="cat2"/);
-  assert.match(mobileLeafHtml, /data-material-read="leaf1"/);
-
-  // Parse the actual rendered button attributes from mobileWithChildHtml, mobileChildlessHtml, mobileCatWithOwnHtml, and mobileLeafHtml and dispatch real clicks!
-  const buttonDatasetFromHtml = html => {
-    const btnTag = html.match(/<button[^>]+class="lj-namebutton"[^>]*>/)?.[0] || '';
-    const dataset = {};
-    const mFocus = btnTag.match(/data-material-focus="([^"]+)"/);
-    const mRead = btnTag.match(/data-material-read="([^"]+)"/);
-    if (mFocus) dataset.materialFocus = mFocus[1];
-    if (mRead) dataset.materialRead = mRead[1];
-    return { disabled: false, dataset };
-  };
-
-  let openCalls = 0, closeCalls = 0, clickListener = null;
-  const rowStates = new Map(
-    ['cat1', 'cat2', 'leaf1'].map(id => {
-      const st = { dataset: { materialNode: id }, selected: false, classList: { toggle(k, v) { if (k === 'selected') st.selected = Boolean(v); } } };
-      return [id, st];
-    })
-  );
-  const clickState = { highlighted: null, selected: [] };
-  runInNewContext(matSource.slice(rStart, cEnd), {
-    model,
-    state: clickState,
-    focusRequest: 0,
-    projectedSettings: null,
-    pageSize: 24,
-    list: { querySelectorAll: () => [...rowStates.values()], scrollTop: 0 },
-    root: { addEventListener: (ev, fn) => { if (ev === 'click') clickListener = fn; } },
-    toolbar: { querySelector: () => null },
-    input: { value: '' },
-    modified: null,
-    updateDockHint: () => {},
-    patchSelectionInPlace: () => {},
-    textState: () => ({ effective: true, reasons: [] }),
-    materialState: () => ({ own: true }),
-    save: async () => {},
-    enter: async () => {},
-    rows: () => [],
-    materialBodySelection: () => [],
-    returnSource: () => {},
-    queryChanged: () => {},
-    render: () => {},
-    receipts: async () => {},
-    normalizeSearchText, tokenizeSearchQuery, mode:() => 'normal',
-    ui: {
-      getEntityForPackage: id => ({ id, name: '节点', packageIds: [id] }),
-      openReader: async () => { openCalls++; return true; },
-      reader: { close: async () => { closeCalls++; return true; } },
-      notify: err => { throw new Error(err); },
-      engine: { data: {}, normalizeSettings: () => ({}) },
-      bridge: { store: { read: () => ({}) } },
-    },
-  });
-
-  const dispatchRenderedBtn = async html => {
-    const btn = buttonDatasetFromHtml(html);
-    await clickListener({ target: { closest: sel => sel.startsWith('[data-material-reason]') ? null : btn } });
-  };
-
-  // Case 1: Empty category WITH children -> focus only, 0 openReader calls
-  await dispatchRenderedBtn(mobileWithChildHtml);
-  assert.equal(openCalls, 0);
-  assert.equal(closeCalls, 1);
-  assert.equal(clickState.highlighted, 'cat1');
-  assert.equal(rowStates.get('cat1').selected, true);
-
-  // Case 2: Empty category WITHOUT children (last child removed) -> STILL focus only, 0 openReader calls!
-  await dispatchRenderedBtn(mobileChildlessHtml);
-  assert.equal(openCalls, 0, 'Childless empty category on mobile must ALSO only highlight without opening blank reader');
-  assert.equal(closeCalls, 2);
-  assert.equal(clickState.highlighted, 'cat2');
-  assert.equal(rowStates.get('cat2').selected, true);
-  assert.equal(rowStates.get('cat1').selected, false);
-
-  // Case 3: Category WITH own prose -> opens reader!
-  await dispatchRenderedBtn(mobileCatWithOwnHtml);
-  assert.equal(openCalls, 1);
-
-  // Case 4: Leaf fragment -> opens reader!
-  await dispatchRenderedBtn(mobileLeafHtml);
-  assert.equal(openCalls, 2);
-  assert.equal(clickState.highlighted, 'leaf1');
-  assert.equal(rowStates.get('leaf1').selected, true);
+test('TAIL-R20-01～04 四条收口行为逐项验证（含窄屏空正文分类有下级/无下级双态真实点击验证）', systemBrowser, async t => {
+  const layouts=['desktop','portrait','mobile'];
+  const results=await runLayoutCheck(t,layouts,
+    "import {mountMaterials} from './materials.js'; import {materialCategoryNodeId as nodeId,materialPackageId} from '../src/material-library.js';",async()=>{
+    const layout=new URL(location.href).searchParams.get('layout'),desktop=layout==='desktop';
+    document.body.dataset.layout=layout;frameElement.height=800;
+    const page=document.querySelector(desktop?'#ljPackagesPage':'[data-page-root="package"]');
+    page.hidden=false;
+    const categories={},fragments={},packages=[];
+    for(const [id,name,parentId,body,ownBody] of [
+      ['cat1','有下级空分类',null,'',true],['child','子项','cat1','已有正文',true],
+      ['cat2','无下级空分类',null,'',true],['written','自写主体',null,'',true],
+      ['leaf','纯切片主体',null,'片段正文',false],
+    ]){
+      categories[id]={id,name,parentId,layer:'IN'};
+      fragments[id]={id,title:ownBody?name:'午间片段',categoryId:id,ownBody,body,regionId:'@any'};
+      packages.push({id:materialPackageId(id),layer:'IN',materialFragmentId:id,body,hasBody:Boolean(body)});
+    }
+    const packageId=materialPackageId('written');
+    const records={['P/'+packageId]:{packageId,body:'自写本篇'}};
+    const data={layerOrder:['IN'],controlGroups:[],places:[],adminNodes:[],packages,materialTextRecords:records,
+      materialLibrary:{regions:{},categories,fragments}};
+    const errors=[];
+    const ui={layout,state:{page:'package'},engine:{data,normalizeTextOverrides:()=>({records}),
+      normalizeSettings:()=>({masterEnabled:true,groups:{},packages:{},layers:{}}),
+      editableVariantsForPackage:id=>[{slotKey:'P/'+id,body:packages.find(p=>p.id===id)?.body}]},
+      bridge:{store:{read:()=>({extensionUi:{interfaceMode:'author'}})},session:{},catalog:{}},materialEditor:{},
+      notify:(text,type)=>{if(type==='error')errors.push(text);}};
+    const check=(pass,msg)=>{if(!pass || errors.length)throw Error(layout+' '+msg+' '+errors.join('/'));};
+    const row=id=>page.querySelector('[data-material-node="'+nodeId(id)+'"]');
+    const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
+    mountMaterials(ui).render();
+    for(const [id,title,body] of [['cat1','有下级空分类',''],['cat2','无下级空分类',''],
+      ['written','自写主体','自写本篇'],['leaf','纯切片主体','片段正文']]){
+      const item=row(id);
+      check(item && !!item.querySelector('[data-material-enter]')===(id==='cat1'),title+' 只有父夹允许下钻');
+      item.querySelector('[data-material-read]').click();await tick();
+      const detail=page.querySelector('[data-material-detail]');
+      check(!document.querySelector('.lj-reader-overlay') && detail?.querySelector('h2')?.textContent===title,title+' 应在详情页定位主体');
+      check(item.dataset.materialNode===ui.state.materials.highlighted && row(id).classList.contains('selected') &&
+        !page.querySelector('[data-material-node].selected:not([data-material-node="'+nodeId(id)+'"])'),title+' 应单独选中');
+      const bodies=[...detail.querySelectorAll('.lj-mat-card>.lj-mat-body')].map(n=>n.textContent.trim()).join('');
+      check(bodies===body,title+' 空目录不借子项正文，有稿时直读实际正文');
+      if(!desktop){detail.querySelector('[data-detail-action="back"]').click();await tick();}
+      check(ui.state.materials.currentId==='layer:IN',title+' 详情返回保留目录');
+    }
+  },{},{waitForFrames:true});
+  assert.deepEqual(results,layouts.map(()=>'ok'));
 
   const diagSource = await readFile(new URL('../ui/diagnostics.js', import.meta.url), 'utf8');
   assert.match(diagSource, /function prepareTopNavResults\(\)\s*\{\s*if\s*\(recordKind\s*===\s*'calendar'\)\s*recordKind\s*=\s*'actual';/);
@@ -406,6 +320,7 @@ async function checkMaterialRowClicks() {
   const layout = new URLSearchParams(location.search).get('layout');
   const desktop = layout === 'desktop';
   document.body.dataset.layout = layout;
+  frameElement.height = 800;
   document.querySelector(desktop ? '#ljPackagesPage' : '[data-page-root="package"]').hidden = false;
   const {runtime,user} = createWorkflowData({wrappers:{background:{top:'',bottom:''}},layout});
   const library = user.materialLibrary;
@@ -425,7 +340,7 @@ async function checkMaterialRowClicks() {
     layout,engine,state:{page:'package'},
     bridge:{store:{read:()=>user},session:{engine},catalog:{},placeReadingIndex:createPlaceReadingIndex(engine.data,user)},
     getEntityForPackage:()=>null,showPage:async()=>true,notify:(message,type)=>{if(type==='error')errors.push(message);},
-    materialEditor:{editSpatialCategory:(categoryId,{focusSlice})=>edits.push({categoryId,focusSlice})},
+    materialEditor:{open:(host,node,{focusSlice})=>edits.push({categoryId:node.categoryId,focusSlice,host})},
   };
   ui.reader = createReader(ui);
   ui.openReader = ui.reader.open;
@@ -438,31 +353,34 @@ async function checkMaterialRowClicks() {
   function requireState(condition, message) {
     if (!condition || errors.length) throw Error(layout+' '+message+' '+errors.join(' / '));
   }
+  const enterRoot=row(rootId)?.querySelector('[data-material-enter]');
+  requireState(enterRoot, '定位到所属目录后可进入展柜');
+  enterRoot.click();await tick();
   async function clickName(id, expectedTitle, body, slice) {
-    const name = row(id)?.querySelector('.lj-material-title-line');
+    const name = row(id)?.querySelector('[data-material-read]');
     requireState(name?.getClientRects().length, '缺少可见名称 '+id);
     name.click();
     await tick();
     requireState(row(id)?.classList.contains('selected') && ui.state.materials.currentId === rootId, '点击名称应选中本项并留在原目录 '+id);
-    const reader = document.querySelector('.lj-reader-overlay');
-    requireState((reader?.querySelector('.lj-reader-head strong')?.textContent ?? null) === expectedTitle, '阅读层不符 '+id);
-    if (body) requireState(reader?.querySelector('.lj-reader-main')?.textContent.includes(body), '读到了其他正文 '+id);
+    const detail = document.querySelector('[data-material-detail]');
+    requireState(detail?.querySelector('h2')?.textContent === expectedTitle, '主体标题不符 '+id);
+    requireState(!document.querySelector('.lj-reader-overlay,#ljPackageTextDock,[data-reader-variant]'), '词条页不再使用阅读窗与单切片选择');
+    if (body) requireState(detail.querySelector('.lj-mat-body')?.textContent.includes(body), '读到了其他正文 '+id);
     if (slice) {
-      const select = reader.querySelector('[data-reader-variant]');
-      requireState(select && [...select.options].map(option => option.textContent).join('|') === '常设基底|午间切片', '同一分类内应列出基底和切片');
-      select.selectedIndex = 1;
-      select.dispatchEvent(new Event('change', {bubbles:true}));
-      await tick();
-      requireState(reader.querySelector('.lj-reader-head strong').textContent === expectedTitle &&
-        reader.querySelector('.lj-reader-main').textContent.includes(slice), '切换后仍应位于同一分类并显示切片正文');
-      reader.querySelector('[data-reader="edit"]').click();
+      const card=detail.querySelector('[data-slice-card="note"]');
+      requireState(card?.textContent.includes('午间切片') && card.querySelector('.lj-mat-body')?.textContent.includes(slice) &&
+        detail.querySelector('h2').textContent === expectedTitle && detail.querySelectorAll('.lj-mat-body').length===2,
+        '基底与切片在同一页，切片短名不顶替主体');
+      card.querySelector('[data-detail-action="edit-slice"]').click();
       await tick();
       const edited = edits.at(-1);
-      requireState(edited?.categoryId === 'written' && edited.focusSlice === 'note' && library.fragments[edited.focusSlice].body === slice, '空间编辑器应打开当前分类并聚焦刚读的切片');
+      requireState(edited?.categoryId === 'written' && edited.focusSlice === 'note' && library.fragments[edited.focusSlice].body === slice &&
+        document.contains(edited.host), '原位编辑器应打开当前分类并聚焦刚读的切片');
     }
-    if (reader && !desktop) {
-      reader.querySelector('[data-reader="close"]').click();
+    if (!desktop) {
+      detail.querySelector('[data-detail-action="back"]').click();
       await tick();
+      requireState(row(id)?.getClientRects().length && ui.state.materials.currentId===rootId,'返回原目录');
     }
   }
 
@@ -486,6 +404,6 @@ test('第二十一轮：在正式宽窄页面点击词条名称与行尾按钮',
     import {materialCategoryNodeId,materialOwnFragmentId,materialPackageId} from '../src/material-library.js';
   `;
   const layouts = ['desktop','portrait','mobile'];
-  const results = await runLayoutCheck(t,layouts,imports,checkMaterialRowClicks);
+  const results = await runLayoutCheck(t,layouts,imports,checkMaterialRowClicks,{}, {waitForFrames:true});
   assert.deepEqual(results,layouts.map(()=>'ok'));
 });

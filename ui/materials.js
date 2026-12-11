@@ -2,7 +2,6 @@ import {createSearchPageIndex} from '../src/search-page-index.js';
 import { addEnvironmentTree } from './environment-material-tree.js';
 import { packageDisplayName } from '../src/place-metadata.js';
 import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
-import { tnWakeMode } from '../src/tn-auto-regional.js';
 import { environmentSubjectControlId, materialFragmentHasContent, isPlaceBodyPackage, materialGroupId, materialLayerGroupId, materialCategoryNodeId, materialCategoryControls, materialRegionGroupId, materialRegionPath, categoryPath, MATERIAL_ANY_REGION_ID } from '../src/material-library.js';
 import { readingData } from '../src/reading-data.js';
 import { spatialPlaceTypeIndex } from '../src/spatial-place-types.js';
@@ -18,7 +17,7 @@ import {createAdultMaterialAccess} from '../src/material-adult-access.js';
 import { interfaceMode } from './interface-mode.js';
 
 // LJ-EXT-MATERIALS
-const layerNames = { TN:'天气与环境', EV:'节庆与活动', IN:'场馆与店铺', EX:'街区与户外' };
+const layerNames = MATERIAL_LAYER_LABELS;
 const materialTabGroups = [['TN', 'EV'], ['IN', 'EX']];
 const isSpatialLayer = layer => layer === 'IN' || layer === 'EX';
 const nameFields = row => {
@@ -234,7 +233,7 @@ export function placeBodyState(data,item,settings) {
 function categorySteps(library,category,regionId) {
   const path=[groupStep(materialLayerGroupId(category.layer),MATERIAL_LAYER_LABELS[category.layer])];
   const chain=categoryPath(library,category.id);
-  const names=new Map(chain.map(c=>[materialGroupId(c.id),category.layer==='TN' ? c.name+(library.isolatedBoard ? '（全域）' : '（全国）') : c.name]));
+  const names=new Map(chain.map(c=>[materialGroupId(c.id),category.layer==='TN' ? c.name+'（全板块）' : c.name]));
   if(category.layer==='TN' && regionId) {
     for(const region of materialRegionPath(library,regionId)) {
       names.set(materialRegionGroupId(region.id),region.name);
@@ -434,7 +433,7 @@ export function mountMaterials(ui) {
     rest = rest.replace(/\bclass="([^"]*)"/g, (_, c) => { cls += ' ' + c; return ''; }).trim();
     return `<button type="button" class="${cls.trim()}" data-material-action="${action}"${rest ? ' ' + rest : ''}>${text}</button>`;
   };
-  const scopeLabel = (node,scope) => scope === 'body' ? '正文' : isDirectory(node) ? node.layer==='TN' && node.parentId==='layer:TN' ? (model.library?.isolatedBoard?'全域':'全国') : '整组' : node.layer==='TN' ? '本地' : '本条';
+  const scopeLabel = (node,scope) => scope === 'body' ? '正文' : isDirectory(node) ? node.layer==='TN' && node.parentId==='layer:TN' ? '全板块' : '整组' : node.layer==='TN' ? '本地' : '本条';
   const switchHTML = (node,on,scope,disabled=false) => `<button type="button" class="${desktop?'pkg10-switch':'switch'} ${on?'on':''}" data-material-toggle="${esc(node.id)}" data-material-scope="${scope}" aria-pressed="${on}" aria-label="${esc(node.name)}${scopeLabel(node,scope)}开关" ${disabled?'disabled':''}></button>`;
   const textState = (node,settings) => materialState(node,settings,model);
   if (effective) effective.classList.add('lj-effective-pill');
@@ -584,7 +583,7 @@ export function mountMaterials(ui) {
     const status = textState(current, settings); currentSwitch.classList.toggle('on', status.branchOn); currentSwitch.setAttribute('aria-pressed', String(status.branchOn)); currentSwitch.setAttribute('aria-label', current.name + '整组开关'); currentSwitch.disabled = false;
     syncEffectiveBadge(current, status, currentMode);
     currentSwitch.hidden = currentMode !== 'normal';
-    const currentGroup = currentSwitch.closest('.pkg10-current,.lj-material-current-branch'); if (currentGroup) { currentGroup.hidden = currentSwitch.hidden; const label = currentGroup.querySelector('b'); if (label) label.textContent = '整组'; }
+    const currentGroup = currentSwitch.closest('.pkg10-current,.lj-material-current-branch'); if (currentGroup) { currentGroup.hidden = currentSwitch.hidden; const label = currentGroup.querySelector('b'); if (label) label.textContent = scopeLabel(current,'branch'); }
     const selected = state.selected.filter(id => allRows.filter(node=>node.kind!=='unassigned-place').some(node => node.id === id));
     const authorMode = interfaceMode(ui) !== 'simple';
     const canAdd=authorMode && model.library && isDirectory(current);
@@ -789,6 +788,7 @@ export function mountMaterials(ui) {
       if(await ui.locateRegion(place))ui.pushContextReturn?.({sourcePage:'package',activeOnPage:'region',label:'← 返回词条「'+node.name+'」',onReturn:()=>ui.locateMaterialNode(node.id)});
     }
     if(readingOnly)return;
+    if(action==='calendar')await openRealmCalendarEditor(ui,node.regionId);
     if(['edit','base','edit-slice','add-slice'].includes(action))await edit(node,{focusBase:action==='base',focusSlice:sliceId,addSlice:action==='add-slice'});
     if(action==='delete'){
       if(node.kind==='material-region')await ui.materialEditor.deleteRegion(node.regionId);

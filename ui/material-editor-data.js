@@ -1,6 +1,7 @@
 import { materialCalendarFor, materialOwnFragmentId, materialCategoryNodeId, materialPackageId, materialRegionRows, materialRegionPath, environmentEditRealm, MATERIAL_ANY_REGION_ID } from '../src/material-library.js';
-import { buildEnvironmentSubjects, environmentSliceTitle, environmentSubjectName, isEnvironmentBase } from '../src/environment-material-subjects.js';
+import { environmentSliceTitle, environmentSubjectName, isEnvironmentBase } from '../src/environment-material-subjects.js';
 import { tnWakeMode } from '../src/tn-auto-regional.js';
+import { BUILTIN_MATERIAL_CATEGORIES } from '../src/material-catalog.js';
 import { environmentConditionForm } from './environment-condition-editor.js';
 
 export const emissionOptions=[
@@ -42,6 +43,24 @@ function textVersion(ui,id) {
   return {body:ui.bridge.store.read().livingJapanTextOverrides?.records?.[variant.slotKey]?.body ?? original,original};
 }
 
+function movingRegions(library,categoryId) {
+  const descendants=new Set([categoryId]), children=new Map();
+  for (const category of Object.values(library.categories)) {
+    if (!children.has(category.parentId)) children.set(category.parentId,[]);
+    children.get(category.parentId).push(category.id);
+  }
+  for (const id of descendants) for (const child of children.get(id) || []) descendants.add(child);
+  const affected=new Set();
+  for (const id of descendants) {
+    const region=library.categories[id]?.authorRegionId;
+    if (region) affected.add(region);
+  }
+  for (const piece of Object.values(library.fragments)) {
+    if (descendants.has(piece.categoryId)) affected.add(piece.regionId || MATERIAL_ANY_REGION_ID);
+  }
+  return regionOptions(library).filter(row=>affected.has(row.value));
+}
+
 export async function readMaterialDraft(ui,node,creating,canModify) {
   const {layer,categoryId}=node, lib=ui.engine.data.materialLibrary;
   const parentId=categoryId || null, current=lib.categories[categoryId];
@@ -73,14 +92,20 @@ export async function readMaterialDraft(ui,node,creating,canModify) {
     if (!ui.materialEditor?.isUserFragment?.(fragment.id)) versions.set(fragment.id,original);
     return {...fragment,title,body};
   });
-  const single=!entry || !buildEnvironmentSubjects(ui.engine.data,{includeDrafts:true})
-    .some(other=>other.categoryId===category.id && other.id!==entry.id);
+  const selectedIds=new Set(source.map(row=>row.id));
+  const single=!entry || !Object.values(lib.fragments).some(row=>row.categoryId===category.id && !selectedIds.has(row.id));
   const folder=!creating && !entry;
-  const movable=creating || canModify && (folder || single && category.environmentKind==='subject');
+  const categoryNode=materialCategoryNodeId(category.id,layer==='TN'?regionId:'');
+  const separateDirectory=entry && node.parentId===categoryNode;
+  const sharedDirectory=Boolean(entry && (!single || separateDirectory || Object.values(lib.categories).some(row=>row.parentId===category.id)));
+  const regions=!creating && (folder || sharedDirectory) ? movingRegions(lib,category.id) : [];
+  const originalCategory=ui.engine.data.sharedMaterials?.categories?.[category.id] ||
+    ui.engine.data.boardMaterials?.categories?.[category.id] || BUILTIN_MATERIAL_CATEGORIES.find(row=>row.id===category.id);
+  const originalParent=originalCategory ? originalCategory.parentId || null : undefined;
   const activationKeywords=[...new Set(source.flatMap(row=>row.activationKeywords || []))];
   const subject={
     id:category.id,layer,kind:folder?'folder':'leaf',name:entry?.name || category.name || '',
-    parentId:!creating && entry && node.parentId===materialCategoryNodeId(category.id,layer==='TN'?regionId:'') ? category.id : category.parentId,
+    parentId:category.parentId || null,
     semanticEmission:category.semanticEmission || 'auto',regionId,
     wakeMode:tnWakeMode(category,regionId,materialRegionPath(lib,regionId).map(row=>row.id)),
     headingMode:sample.headingMode || category.headingMode || (layer==='EV'?'formal':'none'),
@@ -88,7 +113,8 @@ export async function readMaterialDraft(ui,node,creating,canModify) {
     activationKeywords:source.some(row=>Object.hasOwn(row,'activationKeywords')) ? activationKeywords : category.activationKeywords || [],
     body:baseVersion.body,slices,
   };
-  return {spatial:false,creating,entry,category,sample,subject,regionId,single,movable,baseVersion:canModify ? undefined : baseVersion.original,versions};
+  return {spatial:false,creating,entry,category,sample,subject,regionId,sharedDirectory,regions,originalParent,
+    baseVersion:canModify ? undefined : baseVersion.original,versions};
 }
 
 function eventTemplate(sample) {
@@ -100,20 +126,27 @@ function eventTemplate(sample) {
 }
 
 export async function saveEnvironmentDraft(ui,draft,edit,eventChanges={}) {
-  const {category,entry,creating,subject:initial,sample,single,movable}=draft;
+  const {category,entry,creating,subject:initial,sample,sharedDirectory,originalParent}=draft;
   const {layer,name,regionId,parentId}=edit;
   if (!name) throw Error('请填写名称');
   const fields=creating ? {id:category.id,layer,name,parentId,environmentKind:edit.kind==='folder'?'folder':'subject'} : {id:category.id};
-  if (!creating && movable && edit.parentId!==initial.parentId) fields.parentId=parentId;
-  if (!creating && movable && initial.name!==name) fields.name=name;
+  const moved=!creating && parentId!==initial.parentId;
+  const restoreParent=moved && parentId===originalParent;
+  if (moved) fields.parentId=parentId;
+  if (!creating && !sharedDirectory && initial.name!==name) fields.name=name;
+  if (entry && !sharedDirectory && (moved || fields.name)) fields.environmentKind='subject';
   if (edit.kind==='folder') {
-    fields.semanticEmission=edit.semanticEmission;
-    if (layer==='TN' && parentId && (creating || fields.parentId)) fields.authorRegionId=regionId;
-    await ui.bridge.session.runtime.saveEnvironmentEdit({layer,category:fields});
-    return materialCategoryNodeId(category.id,layer==='TN' && parentId ? regionId : '');
+    if (creating || edit.semanticEmission!==initial.semanticEmission) fields.semanticEmission=edit.semanticEmission;
+    if (layer==='TN' && parentId && (creating || moved && !draft.regions.length)) {
+      fields.authorRegionId=regionId;
+      fields.environmentKind='folder';
+    }
+    if (Object.keys(fields).length>1) await ui.bridge.session.runtime.saveEnvironmentEdit({layer,category:fields,restoreParent});
+    const targetRegion=draft.regions.some(row=>row.value===regionId) ? regionId : draft.regions[0]?.value || regionId;
+    return materialCategoryNodeId(category.id,layer==='TN' && parentId ? targetRegion : '');
   }
   const wordsChanged=!same(edit.activationKeywords,initial.activationKeywords);
-  if (single && wordsChanged) fields.activationKeywords=edit.activationKeywords;
+  if (!sharedDirectory && wordsChanged) fields.activationKeywords=edit.activationKeywords;
   if (layer==='TN' && (creating || edit.wakeMode!==initial.wakeMode || regionId!==initial.regionId)) {
     fields.regionWakeModes={[regionId]:edit.wakeMode};
     if (creating) fields.wakeMode=edit.wakeMode;
@@ -167,7 +200,7 @@ export async function saveEnvironmentDraft(ui,draft,edit,eventChanges={}) {
   const removedSliceIds=[...storedRows.keys()].filter(id=>!orderedSliceIds.includes(id));
   const reordered=!same([...storedRows.keys()],orderedSliceIds);
   if (Object.keys(fields).length>1 || fragments.length || bodies.length || reordered) {
-    await ui.bridge.session.runtime.saveEnvironmentEdit({layer,category:fields,fragments,bodies,removedSliceIds,
+    await ui.bridge.session.runtime.saveEnvironmentEdit({layer,category:fields,fragments,bodies,removedSliceIds,restoreParent,
       ...(reordered && {orderedSliceIds})});
   }
   return materialPackageId(baseId || orderedSliceIds[0]);

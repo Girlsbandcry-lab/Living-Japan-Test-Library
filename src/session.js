@@ -1747,7 +1747,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       await prepareUserData?.(store.read());
       refreshCaches(true);
     },
-    async saveEnvironmentEdit({layer,category,fragments = [],bodies = [],restoreFragment,removedSliceIds=[],orderedSliceIds}) {
+    async saveEnvironmentEdit({layer,category,fragments = [],bodies = [],restoreFragment,restoreParent=false,removedSliceIds=[],orderedSliceIds}) {
       await store.update(draft => {
         refreshCaches();
         const live=engine.data.materialLibrary, raw=draft.materialLibrary;
@@ -1759,6 +1759,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
           if (Object.keys(category).length>1) raw.categories[category.id]={...saved,...category};
           if (category.regionWakeModes) raw.categories[category.id].regionWakeModes={...saved.regionWakeModes,...category.regionWakeModes};
           if (removedSliceIds.length) removeMaterialSlices(draft,engine.data,raw.categories[category.id] ||= {id:category.id},removedSliceIds);
+          if (restoreParent) {
+            const overlay=raw.categories[category.id];
+            delete overlay.parentId;
+            delete overlay.authorRegionId;
+            if (!overlay.name && !overlay.layer) delete overlay.environmentKind;
+            if (Object.keys(overlay).every(key=>key==='id')) delete raw.categories[category.id];
+          }
         }
         if (restoreFragment) {
           const liveRow=live.fragments[restoreFragment];
