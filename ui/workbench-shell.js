@@ -241,11 +241,18 @@ export function createWorkbenchShell({ hostDoc, state }) {
 }
 
 export function bindWorkbenchWindowDrag({ shell, state, hostWin }) {
-  // Top Header 6px Smart Window Drag (no redundant grip button!)
   const dragBar = shell.querySelector('[data-wb-drag-bar]');
-  dragBar?.addEventListener('pointerdown', e => {
-    if (state.fullscreen || e.button !== 0) return;
+  let gesture = null;
+  function stop() {
+    gesture?.abort();
+    gesture = null;
+  }
+  function start(e) {
+    if (gesture || state.fullscreen || e.button !== 0) return;
     if (e.target.closest('button, select, input, label, [role="tablist"]')) return;
+    gesture = new hostWin.AbortController();
+    const {signal} = gesture;
+    const pointerId = e.pointerId;
     const startX = e.clientX;
     const startY = e.clientY;
     const origX = state.winOffset.x;
@@ -253,6 +260,7 @@ export function bindWorkbenchWindowDrag({ shell, state, hostWin }) {
     let moving = false;
 
     const onMove = ev => {
+      if (ev.pointerId !== pointerId) return;
       const dx = ev.clientX - startX;
       const dy = ev.clientY - startY;
       if (!moving && Math.hypot(dx, dy) < 6) return;
@@ -261,11 +269,17 @@ export function bindWorkbenchWindowDrag({ shell, state, hostWin }) {
       state.winOffset.y = Math.max(-60, Math.min(360, origY + dy));
       shell.style.transform = `translate(${state.winOffset.x}px, ${state.winOffset.y}px)`;
     };
-    const onUp = () => {
-      hostWin.removeEventListener('pointermove', onMove);
-      hostWin.removeEventListener('pointerup', onUp);
+    const onEnd = ev => {
+      if (ev.pointerId === pointerId) stop();
     };
-    hostWin.addEventListener('pointermove', onMove);
-    hostWin.addEventListener('pointerup', onUp);
-  });
+    hostWin.addEventListener('pointermove', onMove, {signal});
+    hostWin.addEventListener('pointerup', onEnd, {signal});
+    hostWin.addEventListener('pointercancel', onEnd, {signal});
+    hostWin.addEventListener('blur', stop, {signal});
+  }
+  dragBar?.addEventListener('pointerdown', start);
+  return {stop, destroy() {
+    stop();
+    dragBar?.removeEventListener('pointerdown', start);
+  }};
 }

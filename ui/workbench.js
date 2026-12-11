@@ -395,7 +395,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
       : '已关闭主地图实时预览，主地图已恢复原状');
   });
 
-  bindWorkbenchWindowDrag({ shell, state, hostWin });
+  const windowDrag = bindWorkbenchWindowDrag({ shell, state, hostWin });
 
   // Hierarchical Esc Back Key (scoped to Workbench when side-by-side so SillyTavern host chat is never hijacked)
   const onHostKeyDown = e => {
@@ -440,6 +440,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   });
 
   async function closeWorkbench({ force = false } = {}) {
+    windowDrag.stop();
     const warning = stagingWarning(pendingCount());
     if (!force && (state.dirty || warning)) {
       const ans = await askWorkbenchModal({
@@ -468,6 +469,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   }
 
   function destroyWorkbench() {
+    windowDrag.destroy();
     stopWorldbookClassification();
     hostWin.removeEventListener('pagehide', onPageHide);
     closeJournal();
