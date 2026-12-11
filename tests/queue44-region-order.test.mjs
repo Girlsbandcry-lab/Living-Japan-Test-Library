@@ -26,6 +26,17 @@ test('地区目录在已知树上比较子树热度，收藏置顶、结构优�
   assert.equal(reads,0);
 });
 
+test('未展开行政区按分片已登记的全部场所计数，包括尚未展开的设施楼层', async () => {
+  const parts = [{id:'A',count:120}, {id:'B',count:40}].map(({id,count})=>({
+    path:id,adminNodeIds:[id],count,adminCounts:{[id]:1},adminDirectIds:{[id]:[id+'站']},
+  }));
+  const directory = createGeographicDirectory({index:{runtimeSource:{kind:'overture'},canonicalPlaces:{geographicIndex:{parts}}},
+    read:async()=>{throw Error('排序不能读取分片');},
+    supplements:()=>[{id:'A',name:'乙',isAdministrative:true,parents:[root]}, {id:'B',name:'甲',isAdministrative:true,parents:[root]}],
+  });
+  assert.deepEqual(ids(await directory.page(root,{regionOrder:'heat'})), ['A','B']);
+});
+
 test('仅一句话和地区包先筛全部项目再分页，第 681 项仍可定位在正确的筛后页',async () => {
   const rows = Array.from({length:720},(_,i)=>({
     id:'p'+i,name:'店'+String(i).padStart(4,'0'),parents:[root],regionCode:i%2 ? '14' : '13',hasSummary:i >= 480,

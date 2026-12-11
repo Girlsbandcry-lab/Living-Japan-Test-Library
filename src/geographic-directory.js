@@ -11,7 +11,12 @@ export function createGeographicDirectory({ index, read, lookup = async () => nu
   const byDistrict = index.runtimeSource?.kind === 'overture' && parts.length > 0 &&
     parts.every(part => Array.isArray(part.adminNodeIds) && part.adminCounts);
   // LJ-COLD-DIRECT-MEMBERS-20261129: optional shard membership makes counts exact before geographic rows arrive.
-  const directByAdmin = new Map(), loadedRegions = new Set();
+  const directByAdmin = new Map(), loadedRegions = new Set(), coldNestedPlaces = new Map();
+  for (const part of parts) {
+    if (part.adminNodeIds?.length !== 1 || !Number.isFinite(part.count)) continue;
+    const [id] = part.adminNodeIds, direct = part.adminCounts?.[id];
+    if (Number.isFinite(direct)) coldNestedPlaces.set(id, (coldNestedPlaces.get(id) || 0) + Math.max(0, part.count - direct));
+  }
   if (byDistrict) for (const part of parts) for (const id of part.adminNodeIds) {
     if (directByAdmin.get(id) === null) continue;
     const ids = part.adminDirectIds?.[id];
@@ -209,7 +214,7 @@ export function createGeographicDirectory({ index, read, lookup = async () => nu
     return row => {
       const directFavorite = marked(row, favorites);
       if (mode === 'name') return regionOrderKey(row, {places:0,prose:0,favorites:0}, directFavorite);
-      const seen = new Set(), stack = [row.id];
+      const seen = new Set(), stack = [row.id], countedNested = new Map();
       let places = 0, prose = 0, stars = 0;
       while (stack.length) {
         const id = stack.pop();
@@ -222,7 +227,13 @@ export function createGeographicDirectory({ index, read, lookup = async () => nu
           if (favorites.has(id)) stars++;
           continue;
         }
-        if (!node.isAdministrative && !node.isNavigation && !node.browseOnly) places++;
+        if (!node.isAdministrative && !node.isNavigation && !node.browseOnly) {
+          places++;
+          const district = scope(node);
+          if (!loadedRegions.has(district) && coldNestedPlaces.has(district) && (node.ref || node.canonicalPlace) && !directByAdmin.get(district)?.has(id)) {
+            countedNested.set(district, (countedNested.get(district) || 0) + 1);
+          }
+        }
         if (marked(node, bodies) || node.bodyStatus === 'builtin' || node.bodyStatus === 'custom') prose++;
         if (marked(node, favorites)) stars++;
         const known = children.get(id);
@@ -239,6 +250,9 @@ export function createGeographicDirectory({ index, read, lookup = async () => nu
             places += Math.max(0, (Number(node.childCount) || 0) - (known?.size || 0));
           }
         }
+      }
+      for (const id of seen) {
+        if (coldNestedPlaces.has(id) && !loadedRegions.has(id)) places += Math.max(0, coldNestedPlaces.get(id) - (countedNested.get(id) || 0));
       }
       return regionOrderKey(row, {places, prose, favorites:stars}, directFavorite);
     };
