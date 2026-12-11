@@ -527,7 +527,7 @@ export function createWorkbenchCopilotView({
 
             <div style="padding-top:8px;border-top:1px solid var(--wb-line);display:flex;align-items:center;justify-content:space-between;gap:10px;">
               <span class="wb-help">另建地点时分配作品编号</span>
-              <button type="button" class="wb-btn wb-btn-primary ${state.stagingItems.some(i => i.checked) ? 'is-next-cue' : ''}" data-ai-act="commit-staging" ${state.stagingItems.length ? '' : 'disabled'}>确认导入勾选草稿至工程 ➔</button>
+              <button type="button" class="wb-btn wb-btn-primary ${state.stagingItems.some(i => i.checked) ? 'is-next-cue' : ''}" data-ai-act="commit-staging" ${state.stagingItems.length ? '' : 'disabled'}>采用勾选的草稿</button>
             </div>
           </div>
         </div>
