@@ -14,6 +14,8 @@ test('独立工程导出再载入：板块、子地图、历法和自动词条�
     import {createBoardCatalog} from '../src/board-catalog.js';
     import {boardCalendarContext,resolveWorldCalendar} from '../src/world-calendar.js';
     import {createPreSendFastSemanticController} from '../src/cast-sub-api-runtime.js';
+    import {createSession} from '../src/session.js';
+    import {createUserStore} from '../src/storage.js';
     import {materialPackageId} from '../src/material-library.js';
   `,async()=>{
     const ok=(value,msg)=>{if(!value)throw Error(msg);};
@@ -51,21 +53,43 @@ test('独立工程导出再载入：板块、子地图、历法和自动词条�
     const engine=createBaselineEngine(runtime),catalog=createBoardCatalog(board,{data:engine.data});
     ok(resolveWorldCalendar(engine.data,child).calendarSpec.months[12].name==='珊瑚之月','落点历法错误');
     const config=engine.normalizeSettings({preSendSemanticMode:'light',preSendSemanticTrigger:'always',subApiBindings:{fuzzyTimePlace:'st_profile:sem'}});
-    const ctx={chatId:'synthetic-calendar-check',ConnectionManagerRequestService:{getSupportedProfiles:()=>[{id:'sem'}]}};
+    const handlers=new Map();
+    const eventNames=['GENERATION_STARTED','GENERATION_AFTER_COMMANDS','MESSAGE_SENT','GENERATE_AFTER_DATA','CHAT_COMPLETION_SETTINGS_READY','GENERATION_ENDED'];
+    let macro;
+    const ctx={chatId:'synthetic-calendar-check',mainApi:'openai',chat:[{is_user:false,mes:'开场。'},{is_user:true,mes:'先歇会儿。'},
+      {is_user:false,mes:'<time_loc>\nLocation：蓝晶钟楼\nTime：珊瑚之月20日 蓝息\n</time_loc>'}],
+      eventTypes:Object.fromEntries(eventNames.map(name=>[name,name])),
+      eventSource:{on:(name,fn)=>handlers.set(name,fn),makeFirst:(name,fn)=>handlers.set(name,fn),
+        makeLast:(name,fn)=>handlers.set(name,fn),removeListener:name=>handlers.delete(name)},
+      macros:{register(name,def){if(name==='livingjapan')macro=def.handler;},registry:{unregisterMacro(){}}},
+      ConnectionManagerRequestService:{getSupportedProfiles:()=>[{id:'sem'}]}};
     let sent='',calls=0;
     const controller=createPreSendFastSemanticController({document:null,getContext:()=>ctx,getEngine:()=>engine,getCatalog:()=>catalog,customSender:args=>{
       calls++;sent=args.messages.map(m=>m.content).join('\n');
       return {content:'=== FAST_SEMANTIC ===\n活动: 晶钟礼\n=== END ==='};
     }});
+    const store=createUserStore({mapId:switched,transport:transportFor('fixture-player')});
+    await store.load();
+    await store.update(draft=>{draft.livingJapanSettings=config;});
+    const session=createSession({engine,store,context:ctx,preSendHook:opts=>controller.runPreSend(opts)});
+    await session.start();
     try {
-      const chat=[{role:'assistant',content:'开场。'},{role:'user',content:'先歇会儿。'},
-        {role:'assistant',content:'<time_loc>\nLocation：蓝晶钟楼\nTime：珊瑚之月20日 蓝息\n</time_loc>'},{role:'user',content:'我听见远处钟响。'}];
-      const result=await controller.runPreSend({chat,settings:config,userMessageConfirmed:true});
-      ok(calls===1 && sent.includes('珊瑚之月(27天)') && sent.includes('晶钟礼') && !sent.includes('蓝息段') && !sent.includes('测试蓝息命中'),'轻语义目录或历法不符');
-      ok(result.augmentedChat,'轻语义没有返回可展开的楼层 '+result.reason);
-      const scene=engine.runEngine(result.augmentedChat,config);
-      ok(scene.prompt.includes('【测试蓝息命中】') && !scene.prompt.includes('【测试异月】'),'最终聊天展开未准确命中 '+JSON.stringify([scene.diagnostics.restoredStoryState,scene.diagnostics.materials,scene.prompt]).slice(0,2100));
-    } finally {controller.destroy();}
+      await handlers.get('GENERATION_STARTED')('normal',{},false);
+      await handlers.get('GENERATION_AFTER_COMMANDS')('normal',{},false);
+      const user='我听见远处钟响。';
+      ctx.chat.push({is_user:true,mes:user});
+      await handlers.get('MESSAGE_SENT')(ctx.chat.length-1);
+      const placeholder=macro();
+      const payload={messages:[{role:'system',content:'匿名故事背景\n'+placeholder},{role:'user',content:user}]};
+      await handlers.get('GENERATE_AFTER_DATA')({prompt:payload.messages},false);
+      ok(placeholder && !placeholder.includes('【测试蓝息命中】') && calls===0,'宏应等待最终消息就绪，再校准一次');
+      await handlers.get('CHAT_COMPLETION_SETTINGS_READY')(payload);
+      ok(calls===1 && sent.includes('珊瑚之月(27天)') && sent.includes('晶钟礼') && !sent.includes('蓝息段') && !sent.includes('测试蓝息命中'),'轻语义目录或历法不符 '+calls);
+      const outbound=payload.messages[0].content;
+      ok(outbound.startsWith('匿名故事背景\n') && outbound.includes('【测试蓝息命中】') && !outbound.includes('【测试异月】') &&
+        !outbound.includes(placeholder) && payload.messages[1].content===user,'主模型待发消息未按月份及时段填入宏 '+outbound.slice(0,1200));
+      await handlers.get('GENERATION_ENDED')(ctx.chat.length-1);
+    } finally {session.stop();controller.destroy();}
   },{'/data/empty-runtime.json':JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url),'utf8'))});
   assert.deepEqual(result,['ok']);
 });
