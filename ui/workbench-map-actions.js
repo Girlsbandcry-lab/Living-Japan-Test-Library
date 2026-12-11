@@ -9,11 +9,11 @@ import {
 import { bindWorkbenchPlaceType } from './workbench-place-type.js';
 import { flashFeedback } from './workbench-shell.js';
 import { createWorkbenchMapView } from './workbench-map-view.js';
-import { bindCanvasSelection } from './workbench-pin-selection.js';
+import { bindCanvasSelection, selectedCanvasPins } from './workbench-pin-selection.js';
 
 export function createWorkbenchMap({
   currentDraft, state, markDirty, renderActiveSector, ui, askWorkbenchModal, notify, bridge,
-  hostWin, shell, panel, syncSelectionForDraft,
+  hostWin, shell, panel, syncSelectionForDraft, runCanvasTargets,
 }) {
   const renderMapPanel = createWorkbenchMapView({
     panel, currentDraft, syncSelectionForDraft, state, hostWin, bindMapEvents,
@@ -24,6 +24,28 @@ export function createWorkbenchMap({
   function bindMapEvents(host) {
     const draft = currentDraft();
     if (!draft) return;
+
+    host.querySelector('[data-map-act="write-selection"]')?.addEventListener('click', async () => {
+      const ids = selectedCanvasPins(state) ?? [state.selectedNodeId];
+      const targets = draft.places.filter(place => ids.includes(place.id));
+      if (!targets.length || state.aiBusy) return;
+      const taskIds = [];
+      for (const place of targets) {
+        let task = state.checklist.find(row => !row.done && row.kind === 'PLACE' && row.targetRef === place.id);
+        if (!task) {
+          task = {id:crypto.randomUUID(),kind:'PLACE',name:place.name,parent:place.parentId || '',
+            brief:'扩写这个地点的常设正文，按需要补充带条件的切片。',targetRef:place.id,done:false};
+          state.checklist.push(task);
+        }
+        taskIds.push(task.id);
+      }
+      state.targetNodeForAi = targets.length === 1 ? targets[0].id : null;
+      state.activeSector = 'ai';
+      state.aiSubMode = 'workspace';
+      markDirty();
+      renderActiveSector();
+      await runCanvasTargets(taskIds);
+    });
 
     const treeSearch = host.querySelector('[data-map-el="treeSearch"]');
     const commitTreeSearch = () => {
@@ -217,7 +239,7 @@ export function createWorkbenchMap({
           targetContainer.subMapTitle = file.name.replace(/\.[^.]+$/u, '');
         }
         markDirty();
-        notify(`已转换为高画质扁平 WebP（${uploaded.filename}），中文图幅名已保留`);
+        notify(`已设为底图：${targetContainer.subMapTitle}`);
         renderMapPanel();
       } catch (err) {
         notify(`底图上传转换失败：${err.message || err}`, true);
@@ -458,14 +480,6 @@ export function createWorkbenchMap({
       markDirty();
       notify(`已进入「${node.name || node.id}」子底图并开启连点快建，单击图面即可落钉下属子点`);
       renderMapPanel();
-    });
-
-    host.querySelector('[data-form-act="ask-ai-expand"]')?.addEventListener('click', () => {
-      state.targetNodeForAi = node.id;
-      state.activeSector = 'ai';
-      state.aiSubMode = 'workspace';
-      notify(`已将「${node.name || node.id}」设为 AI 参谋扩写目标`);
-      renderActiveSector();
     });
 
     host.querySelector('[data-form-act="toggle-expand"]')?.addEventListener('click', () => {

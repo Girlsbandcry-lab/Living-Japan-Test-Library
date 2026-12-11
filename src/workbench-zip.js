@@ -239,8 +239,15 @@ export async function convertAndUploadSubmapWebp(file, { authorId, workId, conte
   let webpBytes;
   if (file.type === 'image/webp' && typeof file.arrayBuffer === 'function') {
     webpBytes = new Uint8Array(await file.arrayBuffer());
-  } else if (typeof document !== 'undefined' && typeof createImageBitmap === 'function') {
-    const bitmap = await createImageBitmap(file);
+  } else if (typeof document !== 'undefined') {
+    const source = URL.createObjectURL(file);
+    const bitmap = new Image();
+    bitmap.src = source;
+    try {
+      await bitmap.decode();
+    } finally {
+      URL.revokeObjectURL(source);
+    }
     const maxDim = 2048;
     const scale = Math.min(1, maxDim / Math.max(bitmap.width || 1, bitmap.height || 1));
     const width = Math.max(1, Math.round(bitmap.width * scale));
@@ -250,13 +257,10 @@ export async function convertAndUploadSubmapWebp(file, { authorId, workId, conte
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(bitmap, 0, 0, width, height);
-    bitmap.close?.();
     const blob = await new Promise((resolve, reject) => {
       canvas.toBlob(b => (b ? resolve(b) : reject(new Error('WebP 转换失败'))), 'image/webp', 0.90);
     });
     webpBytes = new Uint8Array(await blob.arrayBuffer());
-  } else if (typeof file.arrayBuffer === 'function') {
-    webpBytes = new Uint8Array(await file.arrayBuffer());
   } else {
     throw new Error('无法读取上传的图片文件');
   }

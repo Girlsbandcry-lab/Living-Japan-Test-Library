@@ -846,6 +846,9 @@ body:is([data-layout="mobile"],[data-window-layout="mobile"]) #fullMapReturn{min
 .lj-workbench-entry-btn svg{width:13.5px;height:13.5px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .lj-workbench-entry-btn:hover{background:color-mix(in srgb,var(--copper) 16%,var(--panel))!important;border-color:var(--copper)!important}
 body[data-interface-mode="simple"] .lj-workbench-entry-btn{display:none!important}
+@media (max-width:600px) and (orientation:portrait){
+  .lj-workbench-entry-btn{display:none!important}
+}
 
 /* LJ-R14-HEADER: fixed-width shared status cells stay still across injection, trial and author modes. */
 .lj-header-status{display:grid;grid-template-columns:42px 34px 34px;align-items:stretch;overflow:hidden;box-sizing:border-box;height:26px;flex:none;border:1px solid var(--control-line);border-radius:4px;background:var(--panel)}

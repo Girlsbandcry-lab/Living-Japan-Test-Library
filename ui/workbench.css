@@ -862,7 +862,7 @@ dialog[data-lj-workbench-dialog][data-theme="night"] .wb-btn {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: clamp(238px, 23cqi, 292px) minmax(300px, 1.06fr) minmax(300px, 1.04fr);
+  grid-template-columns: minmax(180px, .72fr) minmax(280px, 1.12fr) minmax(280px, 1fr);
   overflow: hidden;
 }
 .wb-ai-col {
@@ -877,6 +877,12 @@ dialog[data-lj-workbench-dialog][data-theme="night"] .wb-btn {
 }
 .wb-studio-pane-tabs {
   display: none;
+}
+@container wb-shell (min-width: 850px) {
+  .wb-ai-studio-grid { grid-template-areas: "sources staging discussion"; }
+  [data-studio-panel="sources"] { grid-area: sources; }
+  [data-studio-panel="staging"] { grid-area: staging; }
+  [data-studio-panel="discussion"] { grid-area: discussion; }
 }
 @container wb-shell (max-width: 849px) {
   .wb-studio-pane-tabs {
@@ -911,6 +917,16 @@ dialog[data-lj-workbench-dialog][data-theme="night"] .wb-btn {
     border-left: 0;
   }
 }
+
+.wb-picker-pages,.wb-picker-scope {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.wb-picker-pages { justify-content:space-between; }
+.wb-picker-scope select { flex:1; min-width:0; }
+.wb-picker-pages span { font-variant-numeric:tabular-nums; }
 
 .wb-token-estimate{display:inline-block;padding:1px 7px;border:1px solid currentColor;border-radius:999px;color:var(--wb-danger,#aa3e39);font-weight:650;white-space:nowrap}
 .wb-book-sources{display:grid;gap:6px;min-width:0}
@@ -949,6 +965,11 @@ dialog[data-lj-workbench-dialog][data-theme="night"] .wb-btn {
 }
 
 .wb-summary-approval-card {
+  width: min(540px, calc(100vw - 28px));
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  margin: auto;
+  color: var(--wb-ink);
   padding: 12px;
   border-radius: 7px;
   border: 2px solid var(--wb-accent);
@@ -958,6 +979,8 @@ dialog[data-lj-workbench-dialog][data-theme="night"] .wb-btn {
   gap: 8px;
   box-shadow: 0 6px 18px rgba(15, 32, 52, 0.14);
 }
+.wb-summary-approval-card::backdrop {background:rgba(14,20,32,.45);}
+.wb-summary-approval-card:not([open]) {display:none;}
 
 .wb-chat-bubble {
   padding: 9px 11px;
@@ -965,11 +988,6 @@ dialog[data-lj-workbench-dialog][data-theme="night"] .wb-btn {
   border: 1px solid var(--wb-line);
   background: var(--wb-editor-bg);
   font-size: 13.8px;
-  width: min(540px, calc(100vw - 28px));
-  max-height: calc(100dvh - 32px);
-  box-sizing: border-box;
-  margin: auto;
-  color: var(--wb-ink);
   line-height: 1.62;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -979,8 +997,6 @@ dialog[data-lj-workbench-dialog][data-theme="night"] .wb-btn {
   border-left: 3px solid var(--wb-accent);
   background: var(--wb-soft);
 }
-.wb-summary-approval-card::backdrop {background:rgba(14,20,32,.45);}
-.wb-summary-approval-card:not([open]) {display:none;}
 .wb-chat-bubble.is-streaming {
   border-color: var(--wb-copper);
 }

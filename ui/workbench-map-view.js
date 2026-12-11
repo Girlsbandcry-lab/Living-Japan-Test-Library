@@ -14,7 +14,7 @@ function makeBlueprintFloorSvg(title = '平面示意底图', theme = 'day') {
     <line x1="36" y1="312" x2="964" y2="312" stroke="${sub}" stroke-width="1.5" stroke-dasharray="6 6"/>
     <line x1="500" y1="32" x2="500" y2="593" stroke="${sub}" stroke-width="1.5" stroke-dasharray="6 6"/>
     <rect x="140" y="96" width="720" height="432" rx="8" fill="none" stroke="${sub}" stroke-width="1.5"/>
-    <text x="500" y="66" text-anchor="middle" font-size="16" font-weight="600" fill="${textCol}"><tspan data-map-el="blueprintTitle">${esc(title)}</tspan>（0~1 比例坐标画布 · 可随时换高清 WebP 底图）</text>
+    <text x="500" y="66" text-anchor="middle" font-size="16" font-weight="600" fill="${textCol}"><tspan data-map-el="blueprintTitle">${esc(title)}</tspan></text>
   </svg>`;
 }
 
@@ -190,8 +190,8 @@ export function createWorkbenchMapView({
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex:none;">
-              <label class="wb-btn" style="min-height:29px;padding:3px 9px;cursor:pointer;" title="上传图片自动转为纯英文数字扁平名 .webp 存入 /user/files/，界面保留中文图幅名">
-                <span>换 WebP 底图</span>
+              <label class="wb-btn" style="min-height:29px;padding:3px 9px;cursor:pointer;" title="选择 SVG、PNG 或 WebP 图片作为这一层的底图">
+                <span>更换底图</span>
                 <input type="file" accept="image/*" data-map-el="uploadSubmapInput" hidden />
               </label>
               ${customImgSrc ? `<button type="button" class="wb-btn" data-map-act="clear-submap-img" data-clear-ready="true" style="min-height:29px;padding:3px 9px;">恢复示意</button>` : ''}
@@ -253,6 +253,7 @@ export function createWorkbenchMapView({
 
           <div class="wb-stage-bar" style="border-top:1px solid var(--wb-line);border-bottom:0;">
             <span class="wb-help">${state.canvasTool === 'quickpin' ? '② 连点快建：单击画布任意位置即可落钉新建节点（支持回车连续创建）' : '拖动空白处框选，拖动已选图钉移位；双击容器进入子底图'}</span>
+            <button type="button" class="wb-btn" data-map-act="write-selection" ${state.aiBusy || !(selectedPins?.length ?? selectedNode) ? 'disabled' : ''}>交给参谋扩写${selectedPins?.length ? '（'+selectedPins.length+'）' : ''}</button>
             <span class="wb-help" data-map-el="coordReadout" style="font-family:var(--wb-font-mono);font-variant-numeric:tabular-nums;flex:none;">
               ${selectedPins ? `已框选 ${selectedPins.length} 个` : selectedNode?.subMapPos ? `u:${Number(selectedNode.subMapPos.u).toFixed(3)}, v:${Number(selectedNode.subMapPos.v).toFixed(3)}` : 'u:0.500, v:0.500'}
             </span>
@@ -301,7 +302,6 @@ export function createWorkbenchMapView({
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;">
           <div style="display:flex;flex-wrap:wrap;gap:5px;">
             <button type="button" class="wb-btn wb-btn-soft" data-form-act="add-child-here" style="min-height:28px;padding:2px 8px;">＋建下属子点</button>
-            <button type="button" class="wb-btn" data-form-act="ask-ai-expand" style="min-height:28px;padding:2px 8px;">让 AI 扩写此点</button>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:5px;">
             <button type="button" class="wb-btn ${state.formExpanded ? 'wb-return-btn' : ''}" data-form-act="toggle-expand" style="min-height:28px;padding:2px 8px;">${state.formExpanded ? '◂ 恢复同屏' : '展开写稿'}</button>
