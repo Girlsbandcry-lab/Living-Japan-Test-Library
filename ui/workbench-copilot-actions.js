@@ -19,12 +19,14 @@ import {
   splitMultiValues,
 } from '../src/workbench-protocol.js';
 import { stageWorkbenchItems, importWorkbenchItems } from '../src/workbench-staging.js';
-import { bindStagingTypePicker } from './workbench-staging.js';
+import { bindStagingTypePicker,bindWorkbenchParentReview } from './workbench-staging.js';
+import {workbenchMaterialSubjects} from '../src/workbench-material-staging.js';
 import { createWorkbenchCopilotView } from './workbench-copilot-view.js';
+import {workbenchBatchSize} from '../src/workbench-batches.js';
 
 export function createWorkbenchCopilot({
   sourcePicker, state, notify, renderActiveSector, shell, resolveHostContext, bridge,
-  currentDraft, persistCopilotFieldsOntoDraft, markDirty, refreshCharacterWorldbook,
+  currentDraft, persistCopilotFieldsOntoDraft, markDirty, refreshCharacterWorldbook, attachSummaryBook,
   refreshConnectionProfiles, refreshWorkshopSummaryWorldbook, saveCurrentProject, renderChrome,
   hostWin, hostDoc, syncSelectionForDraft, panel,
 }) {
@@ -33,6 +35,7 @@ export function createWorkbenchCopilot({
     bindAiWorkspaceEvents, requestSources, bridge,
   });
   let activeJob = null;
+  const summaryWrites = new WeakSet();
   const classificationRuns = new WeakMap();
   const profiles = createWorkbenchProfileControls({shell,store:bridge.store,context:resolveHostContext,
     onError:error=>notify(error.message || String(error),true),
@@ -173,7 +176,7 @@ export function createWorkbenchCopilot({
     }
   }
 
-  function invokeCopilotChannel(request, { packet = packetFor(request), maxTokens = 2800, onStream = null, signal = null }) {
+  function invokeCopilotChannel(request, { packet = packetFor(request), maxTokens = 2800, batchCount, onStream = null, signal = null }) {
     const job = activeJob?.request === request ? activeJob : null;
     if (job) job.packet = packet;
     return sendIndependentCopilotRequest({
@@ -182,7 +185,7 @@ export function createWorkbenchCopilot({
       customSender: bridge.copilotSendRequest || null,
       profileId: request.profileId,
       messages:packet.messages, preparedMessages:packet.messages,
-      maxTokens,
+      maxTokens,batchCount,
       includePreset: request.includePreset,
       stream: true,
       enableWebSearch: request.enableWebSearch,
@@ -479,7 +482,7 @@ export function createWorkbenchCopilot({
       if (!await saveCurrentProject() || currentDraft() !== draft) return;
       state.aiSubMode = 'workspace';
       state.activeSector = 'picker';
-      notify(`已建好 ${currentDraft().title} 工程壳，请挑拣所需现成资料`);
+      notify(`已建好 ${currentDraft().title} ，可以挑选素材了`);
       renderActiveSector();
     });
 
@@ -517,7 +520,7 @@ export function createWorkbenchCopilot({
           state.aiChatHistory.push({
             role: 'assistant',
             text: parsed.summary
-              ? `${parsed.summary}\n（已定制 ${state.checklist.length} 项待写目标清单，可点上方按钮洁净分批生成）`
+              ? `${parsed.summary}\n（已定制 ${state.checklist.length} 项待写目标清单，可以开始分批写稿）`
               : res.content.trim(),
           });
           await saveCurrentProject();
@@ -533,9 +536,86 @@ export function createWorkbenchCopilot({
     });
   }
 
-  function bindAiWorkspaceEvents(host) {
+  async function executeChecklistBatchRun(runAll = false, ids) {
     const draft = currentDraft();
+    const request = captureRequest('batch', draft);
+    if (ids) {
+      const selected = new Set(ids);
+      request.input.checklist = request.input.checklist.filter(row => selected.has(row.id));
+    }
+    const pending = request.input.checklist;
+    if (!pending.length) {
+      notify('清单中没有未完成的目标项（可新增目标或取消勾选已有项重跑）', true);
+      return;
+    }
+    await runCopilotJob(request, draft,
+      runAll ? `正在分批写剩余 ${pending.length} 项…` : `正在写下一批（最多 ${state.batchSize} 项）…`,
+      async signal => {
+        try {
+          const result = await runStatelessChecklistQueue({
+            ...request.input, includeStory:request.includeStory, batchSize:request.batchSize, runAll,
+            settings: bridge.store?.read?.()?.livingJapanSettings,
+            signal,
+            onBatchStart: ({ batchIndex, totalBatches, batchRows }) => {
+              if (!isJobOwner(request,draft)) return;
+              activeJob.batchRows = batchRows;
+              activeJob.packet = null;
+              state.aiBusyLabel = `正在写第 ${batchIndex}/${totalBatches} 批：${batchRows.map(r => r.name).join('、')}`;
+              state.aiStreamingPreview = '';
+              renderAiPanel();
+            },
+            onBatchStream: ({ text }) => {
+              if (isJobOwner(request,draft)) updateLiveStreamDom(text);
+            },
+            onBatchDone: ({ items, batchRows }) => {
+              if (!isJobOwner(request,draft)) return;
+              const currentIds = new Set();
+              for (const row of batchRows) {
+                const live = state.checklist.find(item => item.id === row.id);
+                if (!live || !['kind','name','parent','brief','targetRef'].every(key => live[key] === row[key])) continue;
+                currentIds.add(row.id);
+                if (row.done) live.done = true;
+              }
+              const approved = items.filter(item=>currentIds.has(item.taskId));
+              state.stagingItems = [...stageWorkbenchItems(draft,approved,{targetNodeId:request.targetNodeId,containerId:request.containerId}), ...state.stagingItems];
+              markDirty();
+              renderAiPanel();
+            },
+            sendBatch: ({ messages, batchRows, signal: batchSignal, onStream }) => {
+              if (!isJobOwner(request,draft) || batchSignal.aborted) return {aborted:true,content:''};
+              if (state.selectedProfileId !== request.profileId) throw new Error(UNBOUND_SUB_API_ERROR);
+              return invokeCopilotChannel(request, { packet:packetFor(request,batchRows,messages), batchCount:batchRows.length,
+                maxTokens:Math.max(3200,1600*batchRows.length), signal: batchSignal, onStream });
+            },
+          });
+          if (!isJobOwner(request,draft)) return;
+          if (result.itemsGenerated.length) {
+            notify(`${result.itemsGenerated.length} 条已放入待审草稿。${result.warnings.join(' ')}`);
+          } else if (result.warnings.length) {
+            notify(result.warnings.join(' '), true);
+          }
+        } catch (err) {
+          if (!isJobOwner(request,draft)) return;
+          notify(`本批写稿中断：${err.message || err}`, true);
+        }
+      },
+    );
+  }
+
+  function bindAiWorkspaceEvents(host,parents) {
+    const draft = currentDraft();
+    const sliceHosts=[...parents,...workbenchMaterialSubjects(draft)];
     bindSharedWorldbookAndConnectionControls(host);
+    const review = host.querySelector('[data-ai-el="summaryApprovalCard"]');
+    if (review && !review.open && !shell.hidden && host.isConnected) {
+      review.showModal();
+      review.addEventListener('cancel', event => {
+        event.preventDefault();
+        if (summaryWrites.has(draft)) return;
+        state.summaryApprovalOpen=false;
+        renderAiPanel();
+      });
+    }
 
     host.querySelector('[data-ai-act="reopen-survey"]')?.addEventListener('click', () => {
       state.aiSubMode = 'survey';
@@ -562,9 +642,16 @@ export function createWorkbenchCopilot({
 
     // --- Target Checklist Events & Stateless Batch Runner ---
     host.querySelector('[data-ai-sel="batchSizeSelect"]')?.addEventListener('change', e => {
-      state.batchSize = Math.max(1, Math.min(3, Number(e.target.value) || 2));
+      state.customBatchEntry = e.target.value === 'custom';
+      if (!state.customBatchEntry) state.batchSize = workbenchBatchSize(e.target.value);
       markDirty();
       renderAiPanel();
+      if (state.customBatchEntry) host.querySelector('[data-wb-batch-size]')?.select();
+    });
+    host.querySelector('[data-wb-batch-size]')?.addEventListener('change', e => {
+      if (!e.target.reportValidity() || !e.target.value) {e.target.value=state.batchSize;return;}
+      state.batchSize = workbenchBatchSize(e.target.value);
+      markDirty();renderAiPanel();
     });
 
     host.querySelector('[data-ai-act="add-checklist-row"]')?.addEventListener('click', () => {
@@ -614,6 +701,11 @@ export function createWorkbenchCopilot({
     });
 
     host.querySelectorAll('[data-chk-field]').forEach(inp => {
+      const row=state.checklist.find(r => r.id===inp.dataset.chkId);
+      if (inp.dataset.chkField==='parent' && row && row.kind!=='MAT') {
+        bindWorkbenchParentReview(inp,row,'parent',row.kind==='SLICE' ? sliceHosts : parents,
+          [...state.stagingItems,...state.checklist].filter(p=>p.kind==='PLACE' || row.kind==='SLICE' && p.kind==='MAT'),markDirty);
+      }
       const evName = inp.tagName === 'SELECT' ? 'change' : 'input';
       inp.addEventListener(evName, () => {
         const hit = state.checklist.find(r => r.id === inp.dataset.chkId);
@@ -646,64 +738,6 @@ export function createWorkbenchCopilot({
         renderAiPanel();
       });
     });
-
-    const executeChecklistBatchRun = async (runAll = false) => {
-      const request = captureRequest('batch', draft);
-      const pending = request.input.checklist;
-      if (!pending.length) {
-        notify('清单中没有未完成的目标项（可新增目标或取消勾选已有项重跑）', true);
-        return;
-      }
-      await runCopilotJob(request, draft,
-        runAll ? `正在洁净无历史分批生成剩余 ${pending.length} 项…` : `正在洁净单发下一批（最多 ${state.batchSize} 项）…`,
-        async signal => {
-          try {
-            const result = await runStatelessChecklistQueue({
-              ...request.input, includeStory:request.includeStory, batchSize:request.batchSize, runAll,
-              settings: bridge.store?.read?.()?.livingJapanSettings,
-              signal,
-              onBatchStart: ({ batchIndex, totalBatches, batchRows }) => {
-                if (!isJobOwner(request,draft)) return;
-                activeJob.batchRows = batchRows;
-                activeJob.packet = null;
-                state.aiBusyLabel = `洁净单发第 ${batchIndex}/${totalBatches} 批：${batchRows.map(r => r.name).join('、')}`;
-                state.aiStreamingPreview = '';
-                renderAiPanel();
-              },
-              onBatchStream: ({ text }) => {
-                if (isJobOwner(request,draft)) updateLiveStreamDom(text);
-              },
-              onBatchDone: ({ items, batchRows }) => {
-                if (!isJobOwner(request,draft)) return;
-                for (const row of batchRows.filter(row => row.done)) {
-                  const live = state.checklist.find(item => item.id === row.id);
-                  if (live && ['kind','name','parent','brief'].every(key => live[key] === row[key])) live.done = true;
-                }
-                if (items.length) {
-                  state.stagingItems = [...stageWorkbenchItems(draft,items,{targetNodeId:request.targetNodeId,containerId:request.containerId}), ...state.stagingItems];
-                }
-                markDirty();
-                renderAiPanel();
-              },
-              sendBatch: ({ messages, batchRows, signal: batchSignal, onStream }) => {
-                if (!isJobOwner(request,draft) || batchSignal.aborted) return {aborted:true,content:''};
-                if (state.selectedProfileId !== request.profileId) throw new Error(UNBOUND_SUB_API_ERROR);
-                return invokeCopilotChannel(request, { packet:packetFor(request,batchRows,messages), maxTokens: 3200, signal: batchSignal, onStream });
-              },
-            });
-            if (!isJobOwner(request,draft)) return;
-            if (result.itemsGenerated.length) {
-              notify(`✦ 洁净生成完成：共解析 ${result.itemsGenerated.length} 个条目进入右侧待导入草稿台（0 过往正文污染）`);
-            } else if (result.warnings.length) {
-              notify(`返回文本未匹配到完整 === ITEM === 块：${result.warnings[0]}`, true);
-            }
-          } catch (err) {
-            if (!isJobOwner(request,draft)) return;
-            notify(`洁净批跑中断：${err.message || err}`, true);
-          }
-        },
-      );
-    };
 
     host.querySelector('[data-ai-act="run-next-checklist-batch"]')?.addEventListener('click', () => {
       void executeChecklistBatchRun(false);
@@ -852,10 +886,22 @@ export function createWorkbenchCopilot({
       state.summaryDraftBody = e.target.value;
     });
 
+    host.querySelector('[data-ai-act="use-summary-as-setting"]')?.addEventListener('click', () => {
+      if (summaryWrites.has(draft)) return;
+      const body = state.summaryDraftBody.trim();
+      if (!body) { notify('请先填写阶段设定正文。',true); return; }
+      const entry = [state.summaryDraftTitle.trim(), body].filter(Boolean).join('\n');
+      state.worldNotes = [state.worldNotes, entry].filter(Boolean).join('\n\n');
+      state.summaryApprovalOpen = false;
+      markDirty();
+      renderAiPanel();
+      notify('已加入本工程舞台设定，下一批会带上这段内容。');
+    });
+
     host.querySelector('[data-ai-act="commit-approved-summary"]')?.addEventListener('click', async e => {
       const btn = e.currentTarget;
-      if (state.summaryCommitPending) return;
-      state.summaryCommitPending = true;
+      if (summaryWrites.has(draft)) return;
+      summaryWrites.add(draft);
       btn.disabled = true;
       try {
         const result = await commitStageSummaryToWorldbook({
@@ -865,27 +911,17 @@ export function createWorkbenchCopilot({
           context: resolveHostContext(),
           fetcher: bridge.fetcher || hostWin.fetch?.bind(hostWin) || globalThis.fetch,
         });
-        state.workshopWorldbookName = result.bookName;
-        state.mountWorkshopWorldbook = true;
-        state.summaryApprovalOpen = false;
-        state.aiChatHistory = [
-          {
-            role: 'assistant',
-            text: `✓ 已将人工拍板的常驻总结「${state.summaryDraftTitle}」写入独立世界书《${result.bookName}》（编号 #${result.uid}），并已清空旧讨论流水。`,
-          },
-        ];
-        await Promise.all([
-          refreshCharacterWorldbook(),
-          refreshWorkshopSummaryWorldbook(result.bookName),
-        ]);
-        markDirty();
+        attachSummaryBook(draft,result.bookName);
+        if (currentDraft() !== draft) return;
+        await Promise.all([refreshCharacterWorldbook(),refreshWorkshopSummaryWorldbook(result.bookName)]);
+        if (currentDraft() !== draft) return;
         flashFeedback(btn, '✓ 已写入世界书');
-        notify(`已写入独立世界书《${result.bookName}》并清空旧讨论流水`);
+        notify(`已写入《${result.bookName}》，下一批会带上这条设定。`);
         renderAiPanel();
       } catch (err) {
         notify(`写入世界书未完成：${err.message || err}`, true);
       } finally {
-        state.summaryCommitPending = false;
+        summaryWrites.delete(draft);
         btn.disabled = false;
       }
     });
@@ -951,12 +987,18 @@ export function createWorkbenchCopilot({
     host.querySelectorAll('[data-stg-field]').forEach(input => {
       const {stgId,stgField}=input.dataset;
       const item=state.stagingItems.find(row=>row.id===stgId);
+      if (stgField==='parentRef') bindWorkbenchParentReview(input,item,'parentRef',parents,
+        state.stagingItems.filter(row=>row.kind==='PLACE'),markDirty);
       input.addEventListener(input.tagName==='SELECT'?'change':'input',()=>{
         item[stgField]=stgField==='venues' ? splitMultiValues(input.value) : input.value;
         item.suppliedFields=[...new Set([...(item.suppliedFields || []),stgField])];
         item.editedFields=[...new Set([...(item.editedFields || []),stgField])];
+        if (stgField==='scope') {
+          item.subjectRef='';item.targetRef='';item.parentRef='';item.sliceHostId='';item.focusId='';
+          if (item.scope!=='PLACE') item.channel=item.scope;
+        }
         if(stgField==='parentRef' && item.kind==='SLICE'){item.targetRef='';item.sliceHostId='';item.focusId='';}
-        if(stgField==='destination')renderAiPanel();
+        if(['destination','channel','scope'].includes(stgField))renderAiPanel();
       });
       if(item.kind==='PLACE' && ['name','parentRef'].includes(stgField))input.addEventListener('change',renderAiPanel);
     });
@@ -988,5 +1030,5 @@ export function createWorkbenchCopilot({
   }
 
 
-  return { renderAiPanel, stopActiveCopilotJob, mountProfileControls:profiles.mountHeader };
+  return { renderAiPanel, stopActiveCopilotJob, mountProfileControls:profiles.mountHeader, runCanvasTargets:ids=>executeChecklistBatchRun(true,ids) };
 }

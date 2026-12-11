@@ -335,9 +335,12 @@ export function parseDelimitedBlocks(rawText, { requireClosedEnd = false } = {})
     const legacyCategory = cleanLabelField(get('CATEGORY', '分类'));
     const category = cleanLabelField(get('TYPE', 'TYPE_ID', 'TYPEID')) || (kind === 'MAT' ? '' : legacyCategory);
     const typeLabel = cleanLabelField(get('DISPLAY_TYPE','表层称谓'));
+    const newTypeName = cleanLabelField(get('NEW_TYPE','新建分类'));
     const chRaw = cleanLabelField(get('CHANNEL', 'LAYER', 'CH', '通道')).toUpperCase();
     const channel = ['TN', 'IN', 'EX', 'EV'].includes(chRaw) ? chRaw : 'IN';
     const parentRef = cleanLabelField(get('PARENT', 'PARENT_ID', 'TARGET', 'PLACE', '上级', '所属地点'));
+    const subjectRef = cleanLabelField(get('SUBJECT','SUBJECT_ID','所属词条'));
+    const regionId = cleanLabelField(get('REGION','REGION_ID','适用地区'));
     const branch = cleanLabelField(get('BRANCH','支系')) || (kind === 'MAT' ? legacyCategory || parentRef : '');
     const targetRef = cleanLabelField(get('TARGET_ID', '目标编号'));
     const subMapFlag = forceSubMap || /^(?:true|yes|1|是|开启|容器)$/iu.test(cleanLabelField(get('SUBMAP', 'HAS_SUBMAP', '子底图')));
@@ -356,6 +359,7 @@ export function parseDelimitedBlocks(rawText, { requireClosedEnd = false } = {})
       id: `stg_${Date.now().toString(36)}_${++stagingSequence}`,
       checked: true,
       suppliedFields,
+      ...(get('TASK_ID','清单编号') && {taskId:cleanLabelField(get('TASK_ID','清单编号'))}),
       kind,
       name,
       origName,
@@ -363,9 +367,12 @@ export function parseDelimitedBlocks(rawText, { requireClosedEnd = false } = {})
       fullNames,
       category,
       typeLabel,
+      ...(newTypeName && {newTypeName,typeLayer:get('TYPE_LAYER').toUpperCase(),typeParent:get('TYPE_PARENT'),badgeText:get('BADGE'),expansionTag:get('EXPANSION_TAG')}),
       branch,
       channel,
       parentRef,
+      ...(subjectRef && {subjectRef}),
+      ...(regionId && {regionId}),
       targetRef,
       hasSubMap: subMapFlag,
       subMapTitle,
@@ -392,8 +399,15 @@ export function serializeDelimitedBlocks(items = []) {
   return items.map(item => {
     const kind = ['PLACE', 'SLICE', 'MAT'].includes(item.kind) ? item.kind : (item.isMaterial ? 'MAT' : 'PLACE');
     const lines = [`=== ITEM: ${kind} ===`];
+    if (item.regionId) lines.push(`REGION: ${item.regionId}`);
+    if (kind==='SLICE' && item.subjectRef) lines.push(`CHANNEL: ${item.channel || item.ch || 'TN'}`,`SUBJECT: ${item.subjectRef}`);
     if (item.targetRef) lines.push(`TARGET_ID: ${item.targetRef}`);
     const category=item.chosenType?.id || item.typeId || item.category || item.type;
+    if (item.newTypeName) {
+      for (const [key,value] of [['NEW_TYPE',item.newTypeName],['TYPE_LAYER',item.typeLayer],['TYPE_PARENT',item.typeParent],['BADGE',item.badgeText],['EXPANSION_TAG',item.expansionTag]]) {
+        if (value) lines.push(key+': '+value);
+      }
+    }
     if(category)lines.push(`TYPE: ${category}`);
     const typeLabel=item.chosenType?.name || item.typeLabel || item.type;
     if(category?.startsWith('board-admin:') && typeLabel)lines.push(`DISPLAY_TYPE: ${typeLabel}`);

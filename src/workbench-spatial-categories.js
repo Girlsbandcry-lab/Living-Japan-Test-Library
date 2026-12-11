@@ -72,13 +72,16 @@ export function workbenchTypeChoices(draft = {}, bridge) {
 
 export function workbenchTypeDirectory(rows) {
   const choices = placeTypeChoices([...rows.values()]);
-  return foldSemanticTree(choices.map(row => ({segments:[row.layer === 'IN' ? '场馆与店铺' : '街区与户外',...row.pathNames]})));
+  return foldSemanticTree(choices.map(row => ({segments:[row.layer === 'IN' ? '场馆与店铺' : '街区与户外',
+    ...row.pathNames.map((name,index)=>name+' ['+row.pathIds[index]+']')]})));
 }
 
 export function requestsPlaceTypes(taskKind, userMessage = '') {
-  return taskKind === 'place-batch' || taskKind === 'tree-pack' ||
+  return taskKind === 'place-batch' || taskKind === 'tree-pack' || taskKind==='general-mat' ||
     /(?:地点|点位|场馆|店铺|业态)[^。！？\n]{0,8}(?:分类|类别)|(?:分类|类别)[^。！？\n]{0,6}(?:地点|点位|场馆|店铺|业态)/u.test(userMessage);
 }
+
+export const needsWorkbenchTypeDirectory = row => row.kind==='PLACE' || row.kind==='MAT' && !['TN','EV'].includes(row.channel);
 
 export function recordWorkbenchType(draft, id, rows) {
   const directory = draft.workbenchCategories ||= [];
@@ -91,14 +94,15 @@ export function recordWorkbenchType(draft, id, rows) {
   directory.push(...path);
 }
 
-export function createWorkbenchCategory(draft, {name,layer,parentId,badgeText}, bridge) {
+export function createWorkbenchCategory(draft, {name,layer,parentId,badgeText,expansionTag}, bridge) {
   const {rows} = workbenchSpatialTree(draft,bridge);
   const label = name.trim();
   if (!label || !spatialLayer(layer)) throw Error('请填写空间分类的名称和通道。');
   if (parentId && rows.get(parentId)?.layer !== layer) throw Error('上级分类已变更，请重新选择。');
   if ([...rows.values()].some(row=>row.layer===layer && (row.parentId || '')===(parentId || '') && row.name===label)) throw Error('该目录下已有同名分类。');
   const id = `wb:${draft.authorId}/${draft.workId}/${crypto.randomUUID()}`;
-  const row = workbenchSpatialDescriptor({id,name:label,parentId,layer,...(!parentId && badgeText && {badgeText:checkedBadgeText(badgeText)})});
+  const row = workbenchSpatialDescriptor({id,name:label,parentId,layer,...(expansionTag?.trim() && {expansionTag:expansionTag.trim()}),
+    ...(!parentId && badgeText && {badgeText:checkedBadgeText(badgeText)})});
   rows.set(id,row);
   recordWorkbenchType(draft,id,rows);
   return row;

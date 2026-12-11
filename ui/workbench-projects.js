@@ -16,6 +16,8 @@ import { cachedWorldbookCategories } from '../src/worldbook-categories.js';
 import { flashFeedback, esc } from './workbench-shell.js';
 import { createProjectViews, draftViewSnapshot, stagingWarning } from './workbench-project-session.js';
 import { openWorkbenchDraftJournal } from './workbench-draft-journal.js';
+import {workbenchBatchSize} from '../src/workbench-batches.js';
+import {restoreWorkbenchStaging} from '../src/workbench-staging.js';
 import { projectWritingSettings } from '../src/workbench-prose-style.js';
 
 export function migrateDraftNamespace(draft, nextAuthorId, nextWorkId, state) {
@@ -62,6 +64,7 @@ export function migrateDraftNamespace(draft, nextAuthorId, nextWorkId, state) {
     }
     for (const item of state.checklist || []) {
       if (renamed.has(item.parent)) item.parent = renamed.get(item.parent);
+      if (renamed.has(item.targetRef)) item.targetRef = renamed.get(item.targetRef);
     }
   }
 }
@@ -141,7 +144,7 @@ export function createWorkbenchProjects({
   state, bridge, boardMapId, hostWin, notify, syncSaveBeacon, renderChrome, exportDialog,
   knownBoards, hostDoc, askWorkbenchModal, markDirty, renderActiveSector,
 }) {
-  const {enterProjectView, pendingCount, restore} = createProjectViews(state);
+  const {enterProjectView, pendingCount, restore, forDraft} = createProjectViews(state);
   let journal, journalTimer, journalReady = false, journalError = false;
   function reportJournalError(error) {
     if (!journalError) notify(`浏览器未能暂存工程：${error.message || error}。请用「保存」保留工程。`, true);
@@ -170,6 +173,21 @@ export function createWorkbenchProjects({
     journal?.close();
     journalReady = false;
   }
+  function attachSummaryBook(draft, bookName) {
+    const record = [...state.projects.values()].find(row=>row.draft===draft);
+    if (!record || record.deleting) return;
+    const view = forDraft(draft);
+    Object.assign(draft.workbenchCopilot ||= {}, {workshopWorldbookName:bookName,mountWorkshopWorldbook:true,discussionStarted:true});
+    Object.assign(view,{summaryApprovalOpen:false,discussionStarted:true,dirty:true});
+    if (record === currentRecord()) {
+      state.workshopWorldbookName=bookName;
+      state.mountWorkshopWorldbook=true;
+      markDirty();
+    } else {
+      record.editRevision=(record.editRevision || 0)+1;
+      journal?.save({key:record.key,persisted:record.persistedInWorkshop,draft,view:draftViewSnapshot(view),sector:record.sector},null,false).catch(reportJournalError);
+    }
+  }
   let characterRead = 0, summaryRead = 0, previousDefaultProfile;
   function draftKeyOf(authorId, workId) {
     return JSON.stringify([authorId, workId]);
@@ -177,14 +195,15 @@ export function createWorkbenchProjects({
 
   async function loadInitialProjects() {
     state.projects.clear();
-    let recovery;
+    let recovery, catalogKeys;
     try {
       journal = await openWorkbenchDraftJournal(hostWin, resolveHostContext(), boardMapId);
       recovery = await journal?.read();
     } catch (error) { reportJournalError(error); }
     if (bridge.workshop?.load) {
-      const list = await bridge.workshop.load().catch(() => []);
-      for (const row of list) {
+      const list = await bridge.workshop.load().catch(() => null);
+      if (list) catalogKeys = new Set(list.map(row=>row.key));
+      for (const row of list || []) {
         try {
           const file = await bridge.workshop.read(row.key);
           file.packKind ||= 'board-addon';
@@ -205,10 +224,10 @@ export function createWorkbenchProjects({
     }
     for (const row of recovery?.rows || []) {
       const rec = state.projects.get(row.key);
-      if (row.persisted && !rec) continue;
+      if (row.persisted && catalogKeys && !catalogKeys.has(row.key)) continue;
       const draft = rec && !row.view.dirty ? rec.draft : row.draft;
-      state.projects.set(row.key, {...rec, key:row.key, persistedInWorkshop:Boolean(rec), draft, sector:row.sector});
-      restore(draft, row.view);
+      state.projects.set(row.key, {...rec, key:row.key, persistedInWorkshop:Boolean(rec || row.persisted), draft, sector:row.sector});
+      restore(draft, {...row.view,stagingItems:restoreWorkbenchStaging(draft,row.view.stagingItems || [])});
     }
     if (state.projects.size > 0) {
       const first = state.projects.get(recovery?.activeKey) || state.projects.values().next().value;
@@ -353,6 +372,7 @@ export function createWorkbenchProjects({
         name: cleanLabelField(r.name),
         parent: String(r.parent || '').trim(),
         brief: String(r.brief || '').trim(),
+        ...(r.targetRef && {targetRef:r.targetRef}),
       }));
     if (validChecklist.length) draft.workbenchChecklist = validChecklist;
     else delete draft.workbenchChecklist;
@@ -373,7 +393,7 @@ export function createWorkbenchProjects({
         ? state.charBlueEntries.filter(e => e.checked).map(e => e.entryKey) : [...state.checkedBookKeys]} : {}),
       mountWorkshopWorldbook: Boolean(state.mountWorkshopWorldbook),
       workshopWorldbookName: String(state.workshopWorldbookName || ''),
-      batchSize: Math.max(1, Math.min(3, Math.floor(Number(state.batchSize) || 2))),
+      batchSize: workbenchBatchSize(state.batchSize),
       evalSummary: String(state.evalSummary || ''),
       evalPackSuggestions: (state.evalPackSuggestions || [])
         .filter(s => s && ['official-mat', 'region-poi', 'author-work', 'personal-save'].includes(s.category))
@@ -410,7 +430,7 @@ export function createWorkbenchProjects({
     }
     state.mountWorkshopWorldbook = cfg.mountWorkshopWorldbook !== false;
     state.workshopWorldbookName = String(cfg.workshopWorldbookName || defaultWorkshopWorldbookName(draft.title));
-    state.batchSize = Math.max(1, Math.min(3, Math.floor(Number(cfg.batchSize) || 2)));
+    state.batchSize = workbenchBatchSize(cfg.batchSize);
     state.evalSummary = String(cfg.evalSummary || '');
     state.evalPackSuggestions = Array.isArray(cfg.evalPackSuggestions) ? structuredClone(cfg.evalPackSuggestions) : [];
     await Promise.all([
@@ -707,7 +727,7 @@ export function createWorkbenchProjects({
   }
 
   return {
-    flushJournal, scheduleJournal, removeJournal, closeJournal,
+    flushJournal, scheduleJournal, removeJournal, closeJournal, attachSummaryBook,
     loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft, pendingCount,
     syncSelectionForDraft, resolveHostContext, refreshConnectionProfiles,
     refreshCharacterWorldbook, refreshWorkshopSummaryWorldbook, reconcileSubApiBindings, persistCopilotFieldsOntoDraft,

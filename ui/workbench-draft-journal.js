@@ -23,14 +23,19 @@ export async function openWorkbenchDraftJournal(win, context, boardId) {
       request.onerror = () => reject(request.error);
     });
   }
-  function write(action) {
+  async function write(action) {
     const tx = db.transaction(['projects','navigation'], 'readwrite');
     const done = new Promise((resolve, reject) => {
       tx.oncomplete = resolve;
       tx.onabort = () => reject(tx.error || new Error('草稿暂存中断'));
     });
-    action(tx.objectStore('projects'), tx.objectStore('navigation'));
-    return done;
+    try { action(tx.objectStore('projects'), tx.objectStore('navigation')); }
+    catch (error) {
+      tx.abort();
+      await done.catch(() => {});
+      throw error;
+    }
+    await done;
   }
   return {
     async read() {
@@ -40,11 +45,11 @@ export async function openWorkbenchDraftJournal(win, context, boardId) {
       ]);
       return {rows, activeKey};
     },
-    save(row, oldKey) {
+    save(row, oldKey, active = true) {
       return write((projects, nav) => {
         if (oldKey && oldKey !== row.key) projects.delete(oldKey);
         projects.put(row);
-        nav.put(row.key, 'active');
+        if (active) nav.put(row.key, 'active');
       });
     },
     remove(key) { return write(projects => projects.delete(key)); },

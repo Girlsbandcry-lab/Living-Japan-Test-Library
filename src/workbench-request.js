@@ -1,4 +1,7 @@
 import {workbenchCalendarContext} from './workbench-calendar.js';
+import {promptAdministrativeParents} from './workbench-parents.js';
+import {workbenchMaterialSubjects} from './workbench-material-staging.js';
+import {workbenchBatchSize} from './workbench-batches.js';
 import {semanticCalendarRule} from './pre-send-semantic.js';
 import { buildTitlesOnlySpatialTree, estimateTextTokens } from './workbench-copilot.js';
 import { cleanLabelField } from './workbench-protocol.js';
@@ -7,7 +10,7 @@ import { taskSystemPrompt } from './task-system-prompts.js';
 import { WORKBENCH_TASKS } from './workbench-task-prompts.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
 import { activeStageProseStyle } from './workbench-prose-style.js';
-import { requestsPlaceTypes, workbenchSpatialTree, workbenchTypeDirectory } from './workbench-spatial-categories.js';
+import { needsWorkbenchTypeDirectory, requestsPlaceTypes, workbenchSpatialTree, workbenchTypeDirectory } from './workbench-spatial-categories.js';
 
 const modeKey = {survey:'workbenchSurvey',batch:'workbenchChecklist',discussion:'workbenchDiscussion',summary:'workbenchSummary'};
 
@@ -62,10 +65,19 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
       .map(row => cleanLabelField(row.title)).filter(Boolean).slice(0, discussion ? 40 : 50);
     const pending = (state.checklist || []).filter(row => row && !row.done && (!batch || cleanLabelField(row.name)));
     checklist = (slots.has('batch_targets') ? (discussion ? pending.slice(0, 30) : pending) : [])
-      .map(({id, kind, name, parent, brief}) => ({id, kind, name, parent, brief, done: false}));
-    const needsTypes = discussion ? requestsPlaceTypes(taskKind,userMessage) : checklist.some(row => row.kind === 'PLACE');
+      .map(({id, kind, name, parent, brief, targetRef}) => ({id, kind, name, parent, brief, ...(targetRef && {targetRef}), done: false}));
+    const needsTypes = discussion ? requestsPlaceTypes(taskKind,userMessage) : checklist.some(needsWorkbenchTypeDirectory);
     if (draft && (needsTypes || draft.places?.some(place=>place.typeId))) typeRows = workbenchSpatialTree(draft,bridge).rows;
-    spatialTitles = buildTitlesOnlySpatialTree(draft?.places,typeRows);
+    const hints = [userMessage,state.worldNotes,...pickedTitles,...checklist.flatMap(row=>[row.name,row.parent,row.brief])];
+    const focusIds = [state.targetNodeForAi,state.selectedContainerId,...checklist.map(row=>row.targetRef)];
+    spatialTitles = buildTitlesOnlySpatialTree(draft?.places,typeRows,{focusIds,hints});
+    if (draft && slots.has('spatial_catalog')) {
+      const admin = promptAdministrativeParents(draft,bridge,hints);
+      if (admin.length) spatialTitles.push('可挂接的行政区（PARENT 填编号）',...admin);
+      const subjects=workbenchMaterialSubjects(draft);
+      if (subjects.length) spatialTitles.push('可追加切片的通用词条（SUBJECT 填编号）',
+        ...subjects.map(row=>`- ${row.ch} · ${row.name} [${row.id}] · ${row.regionId}`));
+    }
     if (needsTypes && typeRows) typeDirectory = workbenchTypeDirectory(typeRows);
   }
 
@@ -85,7 +97,7 @@ export function captureWorkbenchRequest(mode, state, draft, { userMessage = '', 
     startsDiscussion: discussion && !started,
     loreTokens: [...blueEntries, ...workshopSummaryEntries].reduce((sum, entry) => sum + estimateTextTokens(entry.title + '\n' + entry.content), 0),
     historyRounds: chatHistory.filter(row => row.role === 'user').length + Number(chatHistory[0]?.role === 'assistant'),
-    batchSize: Math.max(1, Math.min(3, Math.floor(Number(state.batchSize) || 2))),
+    batchSize: workbenchBatchSize(state.batchSize),
     input: {
       draft: {title: draft?.title, packKind: draft?.packKind, mapId: draft?.mapId,...(calendarRule && {calendarRule})},
       worldNotes: String(state.worldNotes || ''),

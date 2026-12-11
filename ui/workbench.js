@@ -86,7 +86,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     evalSummary: '',
     evalPackSuggestions: [],
     checklist: [],
-    batchSize: 2,
+    batchSize: 3,
 
     // Picker state
     pickerCategory: 'official-mat',
@@ -118,7 +118,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
 
   const {
     loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft, pendingCount,
-    flushJournal, scheduleJournal, removeJournal, closeJournal,
+    flushJournal, scheduleJournal, removeJournal, closeJournal, attachSummaryBook,
     syncSelectionForDraft, resolveHostContext, refreshConnectionProfiles,
     refreshCharacterWorldbook, refreshWorkshopSummaryWorldbook, reconcileSubApiBindings, persistCopilotFieldsOntoDraft,
     syncCopilotStateFromDraft, syncLivePreview, saveCurrentProject,
@@ -128,10 +128,10 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     knownBoards, hostDoc, askWorkbenchModal, markDirty, renderActiveSector,
   });
 
-  const { renderAiPanel, stopActiveCopilotJob, mountProfileControls } = createWorkbenchCopilot({
+  const { renderAiPanel, stopActiveCopilotJob, mountProfileControls, runCanvasTargets } = createWorkbenchCopilot({
     sourcePicker, state, notify, renderActiveSector, shell, resolveHostContext, bridge,
     currentDraft, persistCopilotFieldsOntoDraft, markDirty, refreshCharacterWorldbook,
-    refreshConnectionProfiles, refreshWorkshopSummaryWorldbook, saveCurrentProject,
+    refreshConnectionProfiles, refreshWorkshopSummaryWorldbook, saveCurrentProject, attachSummaryBook,
     renderChrome, hostWin, hostDoc, syncSelectionForDraft, panel,
   });
 
@@ -142,7 +142,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
 
   const { renderMapPanel, cancelMainMapPick } = createWorkbenchMap({
     currentDraft, state, markDirty, renderActiveSector, ui, askWorkbenchModal, notify, bridge,
-    hostWin, shell, panel, syncSelectionForDraft,
+    hostWin, shell, panel, syncSelectionForDraft, runCanvasTargets,
   });
 
   function markDirty() {
@@ -461,6 +461,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
     cancelMainMapPick();
     if (exportDialog.open) exportDialog.close();
     await flushJournal();
+    shell.querySelector('dialog[open]')?.close();
     shell.hidden = true;
     return true;
   }

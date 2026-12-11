@@ -4,7 +4,7 @@ export function newProjectView() {
   return {
     aiSubMode: 'survey',
     dirty: false,
-    surveyForm: {}, checklist: null,
+    surveyForm: {}, checklist: null, customBatchEntry:false,
     pickedMap: new Map(),
     aiChatHistory: [], aiChatInput: '', stagingItems: [], compileWarnings: [],
     targetNodeForAi: null, assembledPromptPreview: '', rawPasteText: '',
@@ -48,7 +48,7 @@ export function createProjectViews(state) {
     for (const record of state.projects.values()) total += pendingCount(record.draft);
     return total;
   }
-  return {enterProjectView, pendingCount, restore};
+  return {enterProjectView, pendingCount, restore, forDraft:draft=>draft===active?state:views.get(draft)};
 }
 
 export function draftViewSnapshot(state) {

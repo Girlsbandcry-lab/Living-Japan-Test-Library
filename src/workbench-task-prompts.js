@@ -2,8 +2,10 @@
 export const WORKBENCH_OUTPUT_FORMAT = [
   '每个目标输出一个纯文本块，按类别选一种开头：=== ITEM: PLACE ===、=== ITEM: SLICE === 或 === ITEM: MAT ===。',
   '每个字段独占一行，写成“字段名: 内容”。PLACE 填 NAME、PARENT，可加 ORIG、ALIAS、FULL_NAMES；有下属平面的地点可加 SUBMAP: true。',
-  'SLICE 填 PARENT、TITLE；MAT 填 CHANNEL、BRANCH、TITLE，按需填 VENUE。三类均可按资料填 TYPE、SUMMARY、COND。',
-  'TYPE 可填写地点目录中的大类、中类或细分类名称，也可填写对应编号。同名分类用编号区分。地域容器写成“地域容器:自定义称谓”。SLICE 的 TYPE 只说明该切片。',
+  '从当前板块行政区与工程树选 PARENT，优先填真实编号。同批新建的上级可填唯一名称。按作品需要逐层挂接：一级与二级地区、生活带或特殊界域、学院等主场所、分院楼栋以及室内子点。',
+  '每一层 PLACE 与 TN/EV/IN/EX 的 MAT 都是一个主体，可留空常设基底，并另写任意数量的 SLICE。地点切片填 PARENT；通用词条切片填 CHANNEL、SUBJECT（所属词条编号或唯一主体名）。TITLE 只写具体情况，正文不重复标题。',
+  'MAT 填 CHANNEL、BRANCH、TITLE；按需填 REGION（适用地域编号）、VENUE。可按资料填 TYPE、SUMMARY、COND。IN/EX 的 BRANCH 优先填现行空间分类编号，TN/EV 的 BRANCH 为整理目录。',
+  'TYPE 优先填当前板块实时分类的编号。没有合适分类时用 NEW_TYPE 填名称、TYPE_LAYER 填 IN/EX、TYPE_PARENT 选填父分类编号、EXPANSION_TAG 填展开归纳签；顶层可用 BADGE 给 1～3 字图标。作者确认待审卡后建立分类。地域容器写成“地域容器:自定义称谓”。SLICE 的 TYPE 只说明该切片。',
   '字段之后另起一行写 === BODY ===，接自然中文正文。最后另起一行写 === END ===。不用 JSON、SQL 或代码围栏。',
 ].join('\n');
 
@@ -33,7 +35,7 @@ export const WORKBENCH_TASKS = {
       '专属切片和通用词条可用“短标题·后台备注”。',
       '{{玩家最高指令与偏好}}','{{舞台文风与白描约束}}','{{世界观与阶段共识}}','{{当前工程草稿}}','{{候选空间目录}}','{{本批待写目标}}','{{可选近期剧情摘录}}',
     ].join('\n'),
-    format:WORKBENCH_OUTPUT_FORMAT,
+    format:WORKBENCH_OUTPUT_FORMAT+'\n每块先写 TASK_ID: 对应清单编号。定向补写时 TARGET_ID 填清单指定的地点编号，同一目标的各片使用相同 TASK_ID。',
     slots:['user_override','stage_prose_style','world_lore','project_draft','spatial_catalog','batch_targets','story_excerpt'],
     required:['spatial_catalog','batch_targets'],
   },
@@ -52,7 +54,7 @@ export const WORKBENCH_TASKS = {
   workbenchSummary: {
     label:'制作台 · 阶段共识总结',
     text:[
-      '你是作者的设定记录员。依据工作讨论与当前工程，整理双方已经确认的空间结构、动线、材质和命名规则。',
+      '你是作者的设定记录员。根据工作讨论与当前工程，整理双方已确认的舞台空间、历法时序、势力关系及命名规则。只写讨论中确立的内容。',
       '将已定事项浓缩成一条供作者审阅的世界书设定。省去寒暄，保留尚未定案的讨论与正式结论之间的区别。',
       '{{当前工程草稿}}','{{作者讨论记录}}','{{世界观与阶段共识}}','{{舞台文风与白描约束}}','{{可选近期剧情摘录}}',
     ].join('\n'),

@@ -3,7 +3,7 @@ import {createPlaceTypeIcon,bindSpatialBadgeField} from './place-type-icon.js';
 import {searchPlaceTypes, typeSections} from '../src/place-type-choices.js';
 import {boardContainerChoices, createContainerPicker} from './board-container-picker.js';
 
-export function openPlaceTypePicker({host, trigger, choices, currentId, currentLabel, onPick, onCreate}) {
+export function openPlaceTypePicker({host, trigger, choices, currentId, currentLabel, onPick, onCreate, editExpansionTag=false}) {
   if (!host?.isConnected || !trigger || trigger.disabled || host.querySelector('.lj-type-sheet-backdrop')) return;
   const doc = host.ownerDocument;
   if (!doc.getElementById('lj-place-type-picker-style')) {
@@ -80,6 +80,8 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
     form.dataset.typeForm='';
     form.innerHTML='<label>所属通道<select name="layer"><option value="IN">场馆与店铺</option><option value="EX">街区与户外</option></select></label><label>上级分类<select name="parent"></select></label><label>分类名称<input name="name" required autocomplete="off"></label><label hidden>图标缩略字（选填，1～3 字）<input name="badgeText" autocomplete="off"></label><span role="status"></span><div><button type="button" data-type-cancel>取消</button><button type="submit">建立并选用</button></div>';
     body.append(form);
+    if (editExpansionTag) form.querySelector('[role="status"]').insertAdjacentHTML('beforebegin',
+      '<label>展开归纳签（选填）<input name="expansionTag" autocomplete="off" placeholder="例：咖啡和蛋糕"></label>');
     const fields=form.elements;
     fields.layer.value=section==='EX'?'EX':'IN';
     function parents() {
@@ -105,7 +107,8 @@ export function openPlaceTypePicker({host, trigger, choices, currentId, currentL
       if (submit.disabled) return;
       submit.disabled=true;
       try {
-        const row=await onCreate({layer:fields.layer.value,parentId:fields.parent.value || null,name:fields.name.value.trim(),badgeText:badgeText()});
+        const row=await onCreate({layer:fields.layer.value,parentId:fields.parent.value || null,name:fields.name.value.trim(),badgeText:badgeText(),
+          ...(editExpansionTag && {expansionTag:fields.expansionTag.value.trim()})});
         close();onPick(row);
       } catch (error) {
         form.querySelector('[role=status]').textContent=error.message;

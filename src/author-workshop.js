@@ -246,11 +246,13 @@ function removeMovedPersonal(saved, selected, targets) {
 
 export function inspectDraftContent(file) {
   const issues = [];
+  const parents=new Set(file.places.map(row=>row.parentId).filter(Boolean));
   for (const row of file.places) {
     const label = row.name || row.id;
     if (own(row, 'name') ? !String(row.name || '').trim() : isWorkPlaceId(row.id) &&
       row.id.startsWith(`@work:${file.authorId}/${file.workId}/`)) issues.push(`${label}：地点名称为空`);
-    if (own(row, 'body') && typeof row.body === 'string' && !row.body.trim()) issues.push(`${label}：常驻正文为空`);
+    const optionalBase=isWorkPlaceId(row.id) && (row.parentId || row.typeId || parents.has(row.id));
+    if (!optionalBase && own(row, 'body') && typeof row.body === 'string' && !row.body.trim()) issues.push(`${label}：常驻正文为空`);
     if ([row.id, row.parentId, row.mapStationId].some(id => personalPlaceId.test(id || '')))
       issues.push(`${label}：残留个人地点编号`);
     for (const entry of row.exclusiveEntries || []) {

@@ -5,6 +5,9 @@ import { stagingCard, stagingHints } from './workbench-staging.js';
 import { workbenchTypeChoices } from '../src/workbench-spatial-categories.js';
 import { mountStudioPanes } from './workbench-studio-panes.js';
 import { surveyFormValues } from './workbench-survey-view.js';
+import {parentOptions} from '../src/workbench-parents.js';
+import {workbenchCalendarData} from '../src/workbench-calendar.js';
+import {MAX_WORKBENCH_BATCH,WORKBENCH_BATCH_SIZES} from '../src/workbench-batches.js';
 
 export function createWorkbenchCopilotView({
   panel, currentDraft, refreshConnectionProfiles, state, bindAiSurveyEvents,
@@ -63,10 +66,10 @@ export function createWorkbenchCopilotView({
               <div class="wb-card" style="border-left:4px solid var(--wb-accent);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
                 <div>
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <span class="wb-badge wb-badge-ok">填表阶段不发请求 · 0 Token 消耗</span>
+                    <span class="wb-badge wb-badge-ok">本地填写</span>
                     <strong style="font-size:17px;">新建作品开局参谋问卷（三步定方向）</strong>
                   </div>
-                  <div class="wb-help" style="margin-top:4px;">未填自定义补充时可直接看本地静态建议秒建工程壳；也可点右下按钮走当前酒馆连接独立评估并排好「待写目标清单」（绝不往主聊天楼层发消息）。</div>
+                  <div class="wb-help" style="margin-top:4px;">填写作品设定后，可以请参谋列出待写清单。</div>
                 </div>
                 <button type="button" class="wb-btn" data-ai-act="skip-survey">跳过问卷，直接进共创台 ▸</button>
               </div>
@@ -114,7 +117,7 @@ export function createWorkbenchCopilotView({
                     <input type="checkbox" class="wb-q-theme" value="大型多层建筑庄园与室内基地" ${form.themes.has('大型多层建筑庄园与室内基地') ? 'checked' : ''} />
                     <div>
                       <div style="font-weight:700;font-size:14px;">大型多层建筑 / 庄园 / 室内基地</div>
-                      <div class="wb-help">包含地上地下多层平面底图与细分房间（0~1 比例坐标零偏移）</div>
+                      <div class="wb-help">可为每层楼单独放置底图和房间</div>
                     </div>
                   </label>
                   <label class="wb-q-opt">
@@ -188,8 +191,8 @@ export function createWorkbenchCopilotView({
 
               <div class="wb-card" data-ai-el="builtinResultBox" hidden style="border:1.5px solid var(--wb-ok);background:var(--wb-ok-soft);">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                  <strong style="font-size:15.5px;color:var(--wb-ok);">内置静态建壳建议（本地 0 Token 即时生成）</strong>
-                  <button type="button" class="wb-btn wb-btn-primary" data-ai-act="apply-builtin-to-picker">按此建议建好工程壳并去挑拣目录 ➔</button>
+                  <strong style="font-size:15.5px;color:var(--wb-ok);">本地建项建议</strong>
+                  <button type="button" class="wb-btn wb-btn-primary" data-ai-act="apply-builtin-to-picker">按建议建项并挑选素材</button>
                 </div>
                 <div data-ai-el="builtinResultBody" style="margin-top:8px;font-size:14px;line-height:1.7;"></div>
               </div>
@@ -215,7 +218,7 @@ export function createWorkbenchCopilotView({
                 </div>
                 ${requestSources('survey')}
                 <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                  <button type="button" class="wb-btn" data-ai-el="btnBuiltinAdvice" data-ai-act="run-builtin-advice" ${customLocked || state.aiBusy ? 'disabled' : ''} title="${customLocked ? '已填写自定义设定补充，请使用右侧 AI 参谋评估或进入共创台' : ''}">仅看内置文字建议（0 Token）</button>
+                  <button type="button" class="wb-btn" data-ai-el="btnBuiltinAdvice" data-ai-act="run-builtin-advice" ${customLocked || state.aiBusy ? 'disabled' : ''} title="${customLocked ? '已填写自定义设定补充，请使用右侧 AI 参谋评估或进入共创台' : ''}">查看本地建议</button>
                   <button type="button" class="wb-btn wb-btn-primary" data-ai-act="run-ai-survey-eval" ${state.aiBusy ? 'disabled' : ''}>✦ 让 AI 参谋评估并排目标清单 ➔</button>
                 </div>
               </div>
@@ -230,10 +233,13 @@ export function createWorkbenchCopilotView({
     // Sub-mode B: Three-Column AI Copilot Studio (Connection + Blue Lore | Guide + Stateless Checklist + Independent Chat & Summary Review | Editable Staging Bench)
     const pickedEntries = [...state.pickedMap.values()];
     const targetNode = draft.places.find(p => p.id === state.targetNodeForAi) || null;
+    const parents=parentOptions(draft,bridge);
+    const regionRows=Object.values(workbenchCalendarData(draft,(bridge?.session?.engine || bridge?.engine)?.data).materialLibrary.regions);
     const checkedSummaryCount = state.workshopSummaryEntries.filter(e => e.checked !== false).length;
     const doneChecklistCount = state.checklist.filter(r => r.done).length;
     const pendingChecklistCount = state.checklist.length - doneChecklistCount;
     const nextBatchCount = Math.min(state.batchSize, Math.max(0, pendingChecklistCount));
+    const customBatch = state.customBatchEntry || !WORKBENCH_BATCH_SIZES.includes(state.batchSize);
 
     const guidePackRows = state.evalPackSuggestions.length
       ? state.evalPackSuggestions
@@ -318,7 +324,7 @@ export function createWorkbenchCopilotView({
             <!-- 1. 资料包指路卡 -->
             <div class="wb-card" style="padding:11px;display:flex;flex-direction:column;gap:7px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                <strong style="font-size:14.5px;color:var(--wb-accent);">第一步 · 目录名指路与架构建议（0 字底表正文消耗）</strong>
+                <strong style="font-size:14.5px;color:var(--wb-accent);">参谋的建项建议</strong>
                 ${state.evalSummary ? '<span class="wb-badge wb-badge-ok">AI 已按问卷定制</span>' : ''}
               </div>
               ${state.evalSummary ? `<div style="font-size:13.8px;line-height:1.6;">${esc(state.evalSummary)}</div>` : ''}
@@ -339,15 +345,15 @@ export function createWorkbenchCopilotView({
             <div class="wb-card" style="padding:11px;display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                 <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-                  <strong style="font-size:14.5px;">第二步 · 待写目标清单（洁净无历史分批生产）</strong>
+                  <strong style="font-size:14.5px;">待写清单</strong>
                   <span class="wb-badge ${pendingChecklistCount === 0 && state.checklist.length ? 'wb-badge-ok' : ''}">已完成 ${doneChecklistCount} / ${state.checklist.length} 项</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                  <select data-ai-sel="batchSizeSelect" aria-label="每批洁净生成项数" style="height:28px;min-height:28px;padding:0 6px;font-size:13px;">
-                    <option value="1" ${state.batchSize === 1 ? 'selected' : ''}>每批 1 项</option>
-                    <option value="2" ${state.batchSize === 2 ? 'selected' : ''}>每批 2 项（推荐）</option>
-                    <option value="3" ${state.batchSize === 3 ? 'selected' : ''}>每批 3 项</option>
+                  <select data-ai-sel="batchSizeSelect" aria-label="每批写几项" style="height:28px;min-height:28px;padding:0 6px;font-size:13px;">
+                    ${WORKBENCH_BATCH_SIZES.map(n=>`<option value="${n}" ${!customBatch && state.batchSize===n?'selected':''}>每批 ${n} 项</option>`).join('')}
+                    <option value="custom" ${customBatch?'selected':''}>自定项数</option>
                   </select>
+                  ${customBatch?`<input type="number" min="1" max="${MAX_WORKBENCH_BATCH}" step="1" data-wb-batch-size aria-label="自定每批项数，最多 ${MAX_WORKBENCH_BATCH} 项" value="${state.batchSize}" style="width:5em">`:''}
                   <button type="button" class="wb-btn" data-ai-act="add-checklist-row" style="min-height:28px;padding:0 8px;font-size:13px;">＋加目标</button>
                   <button type="button" class="wb-btn" data-ai-act="toggle-checklist-paste" style="min-height:28px;padding:0 8px;font-size:13px;">${state.checklistPasteOpen ? '收起批量贴入' : '批量贴入行'}</button>
                 </div>
@@ -366,14 +372,14 @@ export function createWorkbenchCopilotView({
               <div class="wb-scroll" style="max-height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;">
                 ${state.checklist.length ? state.checklist.map((row, idx) => `
                   <div class="wb-chk-row ${row.done ? 'is-done' : ''}">
-                    <input type="checkbox" data-chk-done="${esc(row.id)}" ${row.done ? 'checked' : ''} title="勾选表示已完成；取消勾选可重新加入待单发批次" />
+                    <input type="checkbox" data-chk-done="${esc(row.id)}" ${row.done ? 'checked' : ''} title="取消勾选可重新列入待写清单" />
                     <select data-chk-id="${esc(row.id)}" data-chk-field="kind" aria-label="目标类型" style="width:74px;flex:none;">
                       <option value="PLACE" ${row.kind === 'PLACE' ? 'selected' : ''}>地点</option>
                       <option value="SLICE" ${row.kind === 'SLICE' ? 'selected' : ''}>切片</option>
                       <option value="MAT" ${row.kind === 'MAT' ? 'selected' : ''}>词条</option>
                     </select>
                     <input type="text" data-chk-id="${esc(row.id)}" data-chk-field="name" value="${esc(row.name)}" placeholder="名称" style="flex:1.1;min-width:86px;font-weight:700;" />
-                    <input type="text" data-chk-id="${esc(row.id)}" data-chk-field="parent" value="${esc(row.parent || '')}" placeholder="上级归属/支系" style="flex:0.95;min-width:76px;" />
+                    <input type="text" data-chk-id="${esc(row.id)}" data-chk-field="parent" list="${row.kind==='MAT' ? 'wb-staging-branches' : row.kind==='SLICE' ? 'wb-staging-slice-hosts' : 'wb-staging-place-ids'}" value="${esc(row.parent || '')}" placeholder="选择或填写上级" style="flex:0.95;min-width:76px;" />
                     <input type="text" data-chk-id="${esc(row.id)}" data-chk-field="brief" value="${esc(row.brief || '')}" placeholder="一句话切入点" style="flex:1.35;min-width:96px;" />
                     <button type="button" class="wb-btn" data-chk-move="${esc(row.id)}" data-chk-dir="-1" ${idx === 0 ? 'disabled' : ''} title="上移" style="min-height:27px;padding:0 5px;font-size:13px;">↑</button>
                     <button type="button" class="wb-btn" data-chk-move="${esc(row.id)}" data-chk-dir="1" ${idx === state.checklist.length - 1 ? 'disabled' : ''} title="下移" style="min-height:27px;padding:0 5px;font-size:13px;">↓</button>
@@ -393,7 +399,7 @@ export function createWorkbenchCopilotView({
                     <button type="button" class="wb-btn" data-ai-act="run-all-checklist-batches" ${state.aiBusy || !pendingChecklistCount ? 'disabled' : ''}>连续跑完剩余 ${pendingChecklistCount} 项</button>
                   ` : ''}
                   <button type="button" class="wb-btn wb-btn-primary ${nextBatchCount ? 'is-next-cue' : ''}" data-ai-act="run-next-checklist-batch" ${state.aiBusy || !nextBatchCount ? 'disabled' : ''}>
-                    ✦ 洁净生产下一批（${nextBatchCount || state.batchSize} 项）➔
+                    写下一批（${nextBatchCount || state.batchSize} 项）➔
                   </button>
                 </div>
               </div>
@@ -402,9 +408,9 @@ export function createWorkbenchCopilotView({
             <!-- 3. 独立工作对话 & 阶段总结先审后写世界书 & 手动 === ITEM === 粘贴编译 -->
             <div class="wb-card" style="padding:11px;display:flex;flex-direction:column;gap:8px;flex:1;min-height:230px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid var(--wb-line);">
-                <strong style="font-size:14.5px;">第三步 · 独立工作对话与总结存书（${state.aiChatHistory.length} 轮）</strong>
+                <strong style="font-size:14.5px;">和参谋讨论（${state.aiChatHistory.length} 轮）</strong>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                  <button type="button" class="wb-btn" data-ai-act="draft-summary-card" ${state.aiBusy ? 'disabled' : ''} title="提炼当前讨论共识，经你人工审改确认后写入独立工坊世界书">📖 提炼总结存世界书</button>
+                  <button type="button" class="wb-btn" data-ai-act="draft-summary-card" ${state.aiBusy ? 'disabled' : ''}>提炼对话设定</button>
                   <button type="button" class="wb-btn ${state.manualPasteOpen ? 'wb-btn-soft' : ''}" data-ai-act="toggle-manual-paste">${state.manualPasteOpen ? '收起手贴编译' : '手贴 === ITEM ==='}</button>
                 </div>
               </div>
@@ -413,15 +419,16 @@ export function createWorkbenchCopilotView({
 
               <!-- ✋ 人类先审后写世界书确认卡（前置第三关硬规则：必须经人类审改拍板才写世界书！） -->
               ${state.summaryApprovalOpen ? `
-                <div class="wb-summary-approval-card" data-ai-el="summaryApprovalCard">
+                <dialog class="wb-summary-approval-card" data-ai-el="summaryApprovalCard" data-lj-workbench-dialog data-theme="${esc(state.theme)}" aria-label="审阅阶段设定">
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                    <strong style="font-size:14px;color:var(--wb-accent);">✋ 阶段总结人工审阅卡 · 你拍板后才写入独立世界书</strong>
+                    <strong style="font-size:14px;color:var(--wb-accent);">审阅阶段设定</strong>
                     <button type="button" class="wb-btn" data-ai-act="cancel-summary-card" style="min-height:26px;padding:0 8px;font-size:13px;">取消</button>
                   </div>
                   <div class="wb-grid-2">
                     <label>
                       <span class="wb-help" style="display:block;font-weight:600;">写入目标独立世界书名</span>
-                      <input type="text" data-ai-inp="summaryBook" value="${esc(state.summaryDraftBook)}" style="width:100%;font-weight:700;" />
+                      <input type="text" list="wb-summary-books" data-ai-inp="summaryBook" value="${esc(state.summaryDraftBook)}" style="width:100%;font-weight:700;" />
+                      <datalist id="wb-summary-books">${(state.availableWorldbooks || []).map(book=>`<option value="${esc(book.name)}">${esc(book.displayName || book.name)}</option>`).join('')}</datalist>
                     </label>
                     <label>
                       <span class="wb-help" style="display:block;font-weight:600;">常驻总结条目标题（可直接改字）</span>
@@ -433,9 +440,10 @@ export function createWorkbenchCopilotView({
                     <textarea rows="3" data-ai-inp="summaryBody" style="width:100%;font-size:13.8px;">${esc(state.summaryDraftBody)}</textarea>
                   </label>
                   <div style="display:flex;justify-content:flex-end;gap:8px;">
-                    <button type="button" class="wb-btn wb-btn-primary" data-ai-act="commit-approved-summary" data-clear-ready="${Boolean(state.aiChatHistory?.length)}" ${state.aiBusy ? 'disabled' : ''}>✓ 拍板写入独立世界书并清空旧流水</button>
+                    <button type="button" class="wb-btn" data-ai-act="use-summary-as-setting">加入舞台设定</button>
+                    <button type="button" class="wb-btn wb-btn-primary" data-ai-act="commit-approved-summary" ${state.aiBusy ? 'disabled' : ''}>存入所选世界书</button>
                   </div>
-                </div>
+                </dialog>
               ` : ''}
 
               <!-- 可展开：手动粘贴外部 === ITEM === 纯文本编译 -->
@@ -464,7 +472,7 @@ export function createWorkbenchCopilotView({
                   </div>
                 `).join('') : `
                   <div class="wb-help" style="padding:10px;border-radius:5px;background:var(--wb-surface-alt);">
-                    独立工作对话仅保存在当前制作台内存中，绝不写入酒馆聊天楼层。你可在此和参谋商量空间排期、点下方快捷任务直接生成条目，或打开「手贴 === ITEM ===」离线编译。
+                    对话保存在当前工程。可以先和参谋讨论，也可以直接从清单开始写。
                   </div>
                 `}
                 ${state.aiBusy ? `
@@ -508,8 +516,8 @@ export function createWorkbenchCopilotView({
             ` : ''}
 
             <div class="wb-scroll" data-ai-el="stagingList" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px;">
-              ${stagingHints(draft)}
-              ${state.stagingItems.length ? state.stagingItems.map(item=>stagingCard(item,draft,stageChoices)).join('') : `
+              ${stagingHints(draft,parents,[...state.stagingItems,...state.checklist],regionRows)}
+              ${state.stagingItems.length ? state.stagingItems.map(item=>stagingCard(item,draft,stageChoices,parents)).join('') : `
                 <div class="wb-card" style="text-align:center;padding:24px 16px;">
                   <div style="font-weight:700;font-size:14.5px;margin-bottom:4px;">暂无待导入草稿</div>
                   <div class="wb-help">在「讨论与清单」生成条目或手贴纯文本后，即可在这里编辑和导入。</div>
@@ -526,7 +534,7 @@ export function createWorkbenchCopilotView({
       `;
     });
     mountStudioPanes(host, draft);
-    bindAiWorkspaceEvents(host);
+    bindAiWorkspaceEvents(host,parents);
   }
 
   return renderAiPanel;

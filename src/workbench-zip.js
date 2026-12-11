@@ -456,7 +456,7 @@ export function runWorkbenchPreflight(draft) {
       const hasBody = Boolean(String(row.body || '').trim());
       const hasExclusives = Boolean(row.exclusiveEntries?.some(e => String(e.body || '').trim()));
       const hasChildren = places.some(ch => ch.parentId === row.id);
-      if (!hasSummary && !hasBody && !hasExclusives && !((row.hasSubMap || boardContainerLevel(row.typeId)) && hasChildren)) {
+      if (!hasSummary && !hasBody && !hasExclusives && !row.parentId && !row.typeId && !hasChildren) {
         gate1Issues.push(`新建地点「${label}」：一句话简介与常驻正文不可同时为空`);
       }
     } else if (isOfficialPatch) {
@@ -530,7 +530,8 @@ export function runWorkbenchPreflight(draft) {
   }
 
   for (const mat of materials) {
-    if (!String(mat.title || '').trim() || !String(mat.body || '').trim()) {
+    const optionalBase=mat.ownBody===true || mat.standingBody===true || mat.environmentRole==='base';
+    if (!String(mat.title || '').trim() || !optionalBase && !String(mat.body || '').trim()) {
       gate1Issues.push(`本包通用词条「${mat.title || mat.id}」：标题或正文为空`);
     }
   }

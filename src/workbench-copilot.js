@@ -1,4 +1,6 @@
 import {cleanSubApiError,stripEjsTemplates} from './sub-api-text.js';
+import {workbenchBatchSize, workbenchBatchTimeout, matchWorkbenchBatch} from './workbench-batches.js';
+import {withSubApiDeadline} from './sub-api-transport.js';
 import {subApiTokenUsage} from './sub-api-protocol-response.js';
 import { postProcessSubApiMessages } from './sub-api-options.js';
 import { subApiWorldbookEntries } from './sub-api-worldbook-sources.js';
@@ -10,12 +12,12 @@ import { hasSharedSubApiPool, validSubApiBinding, normalizeCopilotProjectBinding
 //    绝不写入主聊天楼层 (context.chat)，绝不触发正则脚本、总结器或 {{livingjapan}} 宏展开。
 // 2. 经 POST /api/worldinfo/list|get|edit 读取角色卡和手选世界书 与审后写入工坊独立世界书。
 // 3. 严格限缩 AI 视野：0 字节本地资料包正文泄露（仅发送目录标题名与已勾标题名）。
-// 4. 待写目标清单分批洁净无历史自动生产（每次 1~3 项全新无历史请求，绝不携带前序批次已生成的过往正文）。
+// 4. 待写目标按作者所选项数分批生成，各批使用独立请求。
 
 import { worldbookPickerEntries } from './cast-character-reader.js';
 import { withFileWriteLock } from './file-write-lock.js';
 import { sendWithAdapterReasoning } from './sub-api-reasoning-compat.js';
-import { workbenchSpatialTree, workbenchTypeDirectory } from './workbench-spatial-categories.js';
+import { needsWorkbenchTypeDirectory, workbenchSpatialTree, workbenchTypeDirectory } from './workbench-spatial-categories.js';
 import {
   cleanLabelField,
   cleanProseBody,
@@ -213,16 +215,24 @@ export function assembleCopilotPrompt({settings,context,includeStory=false,profi
   if (!rows.length) rows.push({kind:taskKind==='slice-batch' ? 'SLICE' : taskKind==='general-mat' ? 'MAT' : 'PLACE',
     name:targetNode?.name || project.title || '本轮目标',brief:userRequest});
   const typeRows = project.mapId || project.packKind || project.workbenchCategories ? workbenchSpatialTree(project).rows : null;
-  const request = {mode:'batch',profileId,includeStory,batchSize:Math.min(rows.length,3),input:{
+  const request = {mode:'batch',profileId,includeStory,batchSize:workbenchBatchSize(rows.length),input:{
     draft:project, targetNode, checklist:rows, customIdea:rows[0]?.brief===userRequest ? customIdea : [customIdea,userRequest].filter(Boolean).join('\n'),
     spatialTitles:buildTitlesOnlySpatialTree(project.nodes || project.places,typeRows), worldNotes,stageProseStyle,
-    typeDirectory:typeRows && rows.some(row=>row.kind==='PLACE') ? workbenchTypeDirectory(typeRows) : '',
+    typeDirectory:typeRows && rows.some(needsWorkbenchTypeDirectory) ? workbenchTypeDirectory(typeRows) : '',
     blueEntries,workshopSummaryEntries,pickedTitles,
   }};
   return createWorkbenchPacketSource()(request,{settings,context}).text;
 }
 
-export async function sendIndependentCopilotRequest({
+export function sendIndependentCopilotRequest(options = {}) {
+  if (!options.batchCount) return sendCopilotRequest(options);
+  const {preset} = copilotPreset(options.settings,options.context,options.profileId);
+  const timeoutSec = workbenchBatchTimeout(options.batchCount,preset?.timeoutSec);
+  return withSubApiDeadline({signal:options.signal,timeoutMs:timeoutSec*1000},
+    signal => sendCopilotRequest({...options,timeoutSec,signal}));
+}
+
+async function sendCopilotRequest({
   frameSources = {}, preparedMessages,
   context,
   settings = null,
@@ -230,6 +240,7 @@ export async function sendIndependentCopilotRequest({
   profileId = '__active__',
   messages = [],
   maxTokens = 2800,
+  timeoutSec,
   includePreset = false,
   stream = true,
   enableWebSearch = undefined,
@@ -255,7 +266,8 @@ export async function sendIndependentCopilotRequest({
     let partial = '';
     let reasoning = '';
     try {
-      const res = await sendSubApiRequest({ context, config: { ...config, includePreset, enableWebSearch },
+      const res = await sendSubApiRequest({ context, config: { ...config, includePreset, enableWebSearch, ...(timeoutSec && {timeoutSec}) },
+        ...(timeoutSec && {maxTokens:Math.min(maxTokens,config.maxTokens || maxTokens)}),
         apiKey: selected?.apiKey || '',
         messages: normalizedMessages, preparedMessages, frameSources, stream, requireEndMarker: false, signal,
         onProgress: info => {
@@ -539,14 +551,35 @@ function selectedLoreParts({mountCharWorldbook, blueEntries, mountWorkshopWorldb
 /**
  * Extracts ONLY spatial directory titles (0 bytes of place `body`, `summary`, or `exclusiveEntries`!).
  */
-export function buildTitlesOnlySpatialTree(places = [],typeRows) {
+export function buildTitlesOnlySpatialTree(places = [],typeRows,{focusIds=[],hints=[]}={}) {
   const list = Array.isArray(places) ? places : [];
   const byId = new Map(list.map(p => [p.id, p]));
-  return list.slice(0, 100).map(p => {
+  let chosen = list;
+  if (list.length > 100) {
+    const selected = new Set();
+    const includeFamily = place => {
+      while (place && !selected.has(place) && selected.size < 100) {
+        selected.add(place);
+        place=byId.get(place.parentId);
+      }
+    };
+    for (const id of focusIds) includeFamily(byId.get(id));
+    const terms = hints.filter(Boolean), exact = new Set(terms), text = terms.join('\n');
+    for (const place of list) if (exact.has(place.id) || exact.has(place.name)) includeFamily(place);
+    const mentioned = list.filter(p=>p.name?.length>=2 && text.includes(p.name)).sort((a,b)=>b.name.length-a.name.length);
+    for (const place of mentioned) includeFamily(place);
+    for (const place of list) {
+      if (selected.size>=100) break;
+      selected.add(place);
+    }
+    chosen=list.filter(place=>selected.has(place));
+  }
+  return chosen.map(p => {
     const parent = p.parentId ? byId.get(p.parentId) : null;
     const label = cleanLabelField(p.name) || p.id;
     const type = cleanLabelField(typeRows?.get(p.typeId)?.name || p.type || p.category || '');
-    return `- ${label}${type ? `（${type}）` : ''}${p.hasSubMap ? ' [含子平面图]' : ''}${parent ? ` ← 上级：${cleanLabelField(parent.name) || parent.id}` : ' ← 顶层'}`;
+    const owner=parent ? cleanLabelField(parent.name) || parent.id : p.parentId;
+    return `- ${label}${type ? `（${type}）` : ''}${p.hasSubMap ? ' [含子平面图]' : ''}${owner ? ` ← 上级：${owner}` : ' ← 顶层'} [${p.id}]`;
   });
 }
 
@@ -591,12 +624,12 @@ function projectDraftText(draft, targetNode) {
 
 function spatialCatalogText(treeLines,pickedTitles,typeDirectory) {
   return [treeLines.join('\n'),pickedTitles.length && '已勾参考目录名（仅标题）：'+pickedTitles.join('、'),
-    typeDirectory && '可选地点分类（TYPE 填分类全名）\n'+typeDirectory].filter(Boolean).join('\n');
+    typeDirectory && '可选地点分类（TYPE 优先填方括号中的编号）\n'+typeDirectory].filter(Boolean).join('\n');
 }
 
 /**
  * Stateless Checklist Batch Request (`carryPriorProse === false` IRON LAW):
- * - Carries ONLY: fixed rules + checked blue-light worldbooks + titles-only spatial tree + current 1~3 checklist rows.
+ * - Carries only fixed rules, checked books, the spatial directory and this batch of targets.
  * - NEVER carries `aiChatHistory`, NEVER carries prior batches' generated prose, NEVER carries existing `place.body`!
  */
 export function buildStatelessChecklistBatchMessages({
@@ -612,7 +645,7 @@ export function buildStatelessChecklistBatchMessages({
   pickedTitles = [],
   batchRows = [],
 } = {}) {
-  const rows = (batchRows || []).slice(0, 3);
+  const rows = batchRows || [];
   if (!rows.length) {
     throw new Error('当前批次没有待生成的目标项。');
   }
@@ -622,10 +655,11 @@ export function buildStatelessChecklistBatchMessages({
   const cleanPickedTitles = (pickedTitles || []).map(t => cleanLabelField(t)).filter(Boolean).slice(0, 50);
 
   const targets = rows.map((r,idx) =>
-    (idx+1)+'. 类别：'+r.kind+' ｜ 名称：'+r.name+' ｜ 上级/支系：'+(r.parent || '顶层')+' ｜ 切入点：'+(r.brief || '按舞台设定展开空间细节'));
+    (idx+1)+'. TASK_ID: '+(r.id || String(idx+1))+' ｜ 类别：'+r.kind+' ｜ 名称：'+r.name+' ｜ 上级/支系：'+(r.parent || '顶层')
+    +(r.targetRef ? ' ｜ TARGET_ID: '+r.targetRef : '')+' ｜ 切入点：'+(r.brief || '按舞台设定展开空间细节'));
   return buildTaskMessages({settings,includeStory,taskKey:'workbenchChecklist',slots:{
     user_override:customIdea, stage_prose_style:stageProseStyle, world_lore:[worldNotes,...loreParts].filter(Boolean).join('\n\n'),
-    project_draft:projectDraftText(draft,targetNode), spatial_catalog:spatialCatalogText(treeLines,cleanPickedTitles,rows.some(row=>row.kind==='PLACE') && typeDirectory),
+    project_draft:projectDraftText(draft,targetNode), spatial_catalog:spatialCatalogText(treeLines,cleanPickedTitles,rows.some(needsWorkbenchTypeDirectory) && typeDirectory),
     batch_targets:targets.join('\n'),
   },command:'按本批待写目标逐项创作，交给作者审改。'});
 }
@@ -696,10 +730,10 @@ export function buildSummaryDraftMessages({
 
 /**
  * Executes 1 batch (`runAll: false`) or all remaining batches (`runAll: true`) from the target checklist.
- * Enforces `batchSize` in `1..3` and constructs a fresh, zero-history message array per batch.
+ * Each batch starts with a fresh prompt and completes only targets matched to closed blocks.
  */
 export async function runStatelessChecklistQueue({
-  settings, checklist = [], batchSize = 2, runAll = false,
+  settings, checklist = [], batchSize = 3, runAll = false,
   sendBatch,
   onBatchStart = null,
   onBatchStream = null,
@@ -707,7 +741,7 @@ export async function runStatelessChecklistQueue({
   signal = null,
   ...input
 } = {}) {
-  const clampedSize = Math.max(1, Math.min(3, Math.floor(Number(batchSize) || 2)));
+  const clampedSize = workbenchBatchSize(batchSize);
   const pendingAll = (checklist || []).filter(item => item && !item.done);
   if (!pendingAll.length) {
     return { batchesRun: 0, itemsGenerated: [], warnings: [] };
@@ -728,39 +762,21 @@ export async function runStatelessChecklistQueue({
     // Construct a 100% fresh stateless prompt — zero prior batch prose!
     const messages = buildWorkbenchRequestMessages({mode:'batch',input,includeStory:input.includeStory},{settings,batchRows});
 
-    const response = await sendBatch({
-      messages,
-      batchIndex: b + 1,
-      totalBatches,
-      batchRows,
-      signal,
-      onStream: text => onBatchStream?.({ batchIndex: b + 1, totalBatches, text }),
-    });
-
-    const rawText = String(response?.content ?? '');
-    const isAborted = Boolean(response?.aborted || signal?.aborted);
-    const { items, warnings } = parseDelimitedBlocks(rawText, { requireClosedEnd: isAborted });
-    if (items.length) {
-      allItems.push(...items);
-      if (!isAborted && items.length >= batchRows.length) {
-        for (const row of batchRows) {
-          row.done = true;
-        }
-      } else {
-        const unmatchedItems = [...items];
-        for (const row of batchRows) {
-          const rName = cleanLabelField(row.name);
-          const hitIdx = unmatchedItems.findIndex(it => {
-            const iName = cleanLabelField(it.name);
-            return iName && rName && (iName === rName || iName.includes(rName) || rName.includes(iName));
-          });
-          if (hitIdx !== -1) {
-            row.done = true;
-            unmatchedItems.splice(hitIdx, 1);
-          }
-        }
-      }
-    }
+    let response, interrupted, latest = '';
+    try {
+      response = await sendBatch({messages,batchIndex:b+1,totalBatches,batchRows,signal,
+        onStream: text => {
+          latest = text;
+          onBatchStream?.({batchIndex:b+1,totalBatches,text});
+        }});
+    } catch (error) { interrupted = error; }
+    const rawText = String(response?.content || latest);
+    const parsed = parseDelimitedBlocks(rawText, {requireClosedEnd:true});
+    const {items, warnings} = matchWorkbenchBatch(batchRows, parsed.items);
+    warnings.push(...parsed.warnings);
+    const remaining = batchRows.filter(row => !row.done);
+    if (remaining.length) warnings.push('未完成：'+remaining.map(row=>row.name).join('、'));
+    allItems.push(...items);
     if (warnings.length) {
       allWarnings.push(...warnings);
     }
@@ -771,9 +787,10 @@ export async function runStatelessChecklistQueue({
       batchRows,
       items,
       warnings,
-      aborted: Boolean(response?.aborted),
+      aborted: Boolean(interrupted || response?.aborted || signal?.aborted),
     });
 
+    if (interrupted && !signal?.aborted) throw interrupted;
     if (response?.aborted || signal?.aborted) break;
   }
 

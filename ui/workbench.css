@@ -965,6 +965,11 @@ dialog[data-lj-workbench-dialog][data-theme="night"] .wb-btn {
   border: 1px solid var(--wb-line);
   background: var(--wb-editor-bg);
   font-size: 13.8px;
+  width: min(540px, calc(100vw - 28px));
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  margin: auto;
+  color: var(--wb-ink);
   line-height: 1.62;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -974,6 +979,8 @@ dialog[data-lj-workbench-dialog][data-theme="night"] .wb-btn {
   border-left: 3px solid var(--wb-accent);
   background: var(--wb-soft);
 }
+.wb-summary-approval-card::backdrop {background:rgba(14,20,32,.45);}
+.wb-summary-approval-card:not([open]) {display:none;}
 .wb-chat-bubble.is-streaming {
   border-color: var(--wb-copper);
 }

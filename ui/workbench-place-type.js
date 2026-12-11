@@ -7,7 +7,7 @@ import { esc } from './dom.js';
 
 export function openWorkbenchTypePicker({host,trigger,draft,bridge,currentId,currentLabel,onPick,spatialOnly=false}) {
   const choices = workbenchTypeChoices(draft,bridge).filter(row=>!spatialOnly || row.section!=='board');
-  openPlaceTypePicker({host,trigger,choices,currentId,currentLabel,
+  openPlaceTypePicker({host,trigger,choices,currentId,currentLabel,editExpansionTag:true,
     onCreate:fields=>createWorkbenchCategory(draft,fields,bridge),
     onPick(row) {
       if(row.section!=='board')recordWorkbenchType(draft,row.id,workbenchSpatialTree(draft,bridge).rows);

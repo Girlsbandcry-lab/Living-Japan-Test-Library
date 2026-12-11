@@ -1,7 +1,9 @@
 import {workbenchCalendarContext} from './workbench-calendar.js';
+import {findWorkbenchReferences as byReference,parentOptions} from './workbench-parents.js';
+import {importWorkbenchMaterialCards,isWorkbenchMaterialSlice,shortWorkbenchSlice,workbenchSliceBody} from './workbench-material-staging.js';
 import { cleanLabelField, cleanProseBody, splitMultiValues, parseHumanConditionText } from './workbench-protocol.js';
 import { reserveWorkPlaceId, reserveWorkExclusiveId } from './place-numbers.js';
-import { resolveStagingType } from './workbench-staging-types.js';
+import { adoptProposedTypes,resolveStagingType } from './workbench-staging-types.js';
 import { recordWorkbenchType, workbenchSpatialTree, workbenchTypeChoices } from './workbench-spatial-categories.js';
 
 const norm=value=>String(value || '').trim().normalize('NFKC').toLowerCase();
@@ -13,6 +15,10 @@ function projectKey(draft) {
 }
 const supplied=(item,key)=>item.suppliedFields?.includes(key);
 
+export function restoreWorkbenchStaging(draft,items) {
+  return (items || []).map(item=>({...item,projectKey:projectKey(draft)}));
+}
+
 export function stageWorkbenchItems(draft,items,{targetNodeId,containerId,directed=false}={}) {
   const singlePlace=items.filter(item=>item.kind==='PLACE').length===1;
   return items.map(item=>{
@@ -22,13 +28,7 @@ export function stageWorkbenchItems(draft,items,{targetNodeId,containerId,direct
   });
 }
 
-function byReference(rows,ref) {
-  if(!ref)return [];
-  const exact=rows.find(row=>row.id===ref);
-  return exact ? [exact] : rows.filter(row=>norm(row.name)===norm(ref));
-}
-
-export function stagingDestination(draft,item) {
+export function stagingDestination(draft,item,parents=draft.places || []) {
   const rows=draft.places || [];
   const explicit=item.destination || item.targetRef;
   if(explicit==='new')return {};
@@ -36,19 +36,19 @@ export function stagingDestination(draft,item) {
     const found=byReference(rows,explicit);
     if(found.length!==1)return {error:'目标已变动或有同名地点，请重新选择。'};
     const existing=found[0];
-    if(item.parentRef && !byReference(rows,item.parentRef).some(parent=>parent.id===existing.parentId)) {
-      const actual=rows.find(row=>row.id===existing.parentId)?.name || existing.parentId || '顶层';
+    if(item.parentRef && !byReference(parents,item.parentRef).some(parent=>parent.id===existing.parentId)) {
+      const actual=parents.find(row=>row.id===existing.parentId)?.name || existing.parentId || '顶层';
       return {existing,error:'「'+(existing.name || existing.id)+'」现属「'+actual+'」，与填写的上级不符。请改正归属或另建新节点。'};
     }
     return {existing};
   }
   const focus=rows.find(row=>row.id===item.focusId);
-  const parents=byReference(rows,item.parentRef);
-  const sameParent=row=>item.parentRef ? parents.some(parent=>parent.id===row.parentId) : (row.parentId || '')===(item.fallbackParent || '');
+  const owners=byReference(parents,item.parentRef);
+  const sameParent=row=>item.parentRef ? owners.some(parent=>parent.id===row.parentId) : (row.parentId || '')===(item.fallbackParent || '');
   const matches=byReference(rows,item.name).filter(sameParent);
   if(matches.length===1)return {existing:matches[0]};
   if(focus && (item.directed || norm(focus.name)===norm(item.name)) && (!item.parentRef || sameParent(focus)))return {existing:focus};
-  if(matches.length>1 || (item.parentRef && parents.length>1))return {error:'这里有同名地点，请选择原位补写的地点或另建新节点。'};
+  if(matches.length>1 || (item.parentRef && owners.length>1))return {error:'这里有同名地点，请选择原位补写的地点或另建新节点。'};
   return {};
 }
 
@@ -87,11 +87,11 @@ function reviewedFields(item,draft,choices) {
 }
 
 function appendSlice(work,place,item,title,fields={}) {
-  const body=cleanProseBody(item.body || item.summary);
+  const body=workbenchSliceBody(item,place.name);
   if(!body)throw new Error('请补上「'+title+'」的切片正文。');
   const {conditions,activationKeywords}=parseHumanConditionText(item.cond,workbenchCalendarContext(work,place.id).calendarSpec);
   const id=reserveWorkExclusiveId(work);
-  const entry={id,title,enabled:true,body,...fields};
+  const entry={id,title:shortWorkbenchSlice(title,place.name) || title,enabled:true,body,...fields};
   if(Object.keys(conditions).length)entry.conditions=conditions;
   if(activationKeywords.length)entry.activationKeywords=activationKeywords;
   place.exclusiveEntries=[...(place.exclusiveEntries || []),entry];
@@ -108,18 +108,20 @@ function requiredPlace(rows,ref,description) {
 export function importWorkbenchItems(draft,items,bridge) {
   if(items.some(item=>item.projectKey && item.projectKey!==projectKey(draft)))throw new Error('此候选来自另一部作品，请切回原工程。');
   const work={...draft,places:(draft.places || []).map(row=>({...row})),workbenchMaterials:[...(draft.workbenchMaterials || [])],
-    workbenchCategories:[...(draft.workbenchCategories || [])]};
-  const choices=workbenchTypeChoices(draft,bridge);
-  const {rows}=workbenchSpatialTree(draft,bridge);
+    workbenchCategories:[...(draft.workbenchCategories || [])],workbenchRegions:[...(draft.workbenchRegions || [])]};
+  items=adoptProposedTypes(work,items,bridge);
+  const choices=workbenchTypeChoices(work,bridge);
+  const {rows}=workbenchSpatialTree(work,bridge);
   const typedFields=item=>{
     const fields=reviewedFields(item,draft,choices);
     if(fields.typeId)recordWorkbenchType(work,fields.typeId,rows);
     return fields;
   };
   const pendingParents=[],pendingSlices=[];
+  const originalParents=parentOptions(draft,bridge);
   let selectedId=null;
   for(const item of items.filter(row=>row.kind==='PLACE')) {
-    const {existing,error}=stagingDestination(draft,item);
+    const {existing,error}=stagingDestination(draft,item,originalParents);
     if(error)throw new Error(error);
     const fields=typedFields(item);
     let row=existing && work.places.find(place=>place.id===existing.id);
@@ -142,7 +144,8 @@ export function importWorkbenchItems(draft,items,bridge) {
     if(item.cond?.trim())pendingSlices.push([row,item]);
     selectedId=row.id;
   }
-  for(const [row,ref] of pendingParents)if(ref)row.parentId=requiredPlace(work.places,ref,'「'+row.name+'」的上级无法确定').id;
+  const allParents=parentOptions(work,bridge);
+  for(const [row,ref] of pendingParents)if(ref)row.parentId=requiredPlace(allParents,ref,'「'+row.name+'」的上级无法确定').id;
   for(const [row] of pendingParents){
     const visited=new Set([row.id]);
     let parent=row.parentId;
@@ -153,22 +156,19 @@ export function importWorkbenchItems(draft,items,bridge) {
     }
   }
   for(const [place,item] of pendingSlices)appendSlice(work,place,item,(place.name || place.id)+'·条件场景');
-  for(const item of items.filter(row=>row.kind==='SLICE')) {
+  for(const item of items.filter(row=>row.kind==='SLICE' && !isWorkbenchMaterialSlice(row))) {
     const ref=item.destination || item.targetRef || item.sliceHostId || item.parentRef || item.focusId;
-    const place=requiredPlace(work.places,ref,'「'+(item.name || '专属切片')+'」的所属地点无法确定');
-    appendSlice(work,place,item,cleanLabelField(item.name) || '专属场景',typedFields(item));
+    const owner=requiredPlace(allParents,ref,'「'+(item.name || '专属切片')+'」的所属地点无法确定');
+    let place=work.places.find(row=>row.id===owner.id);
+    if (!place) { place={id:owner.id}; work.places.push(place); }
+    appendSlice(work,place,item,shortWorkbenchSlice(item.name,owner.name) || '专属场景',typedFields(item));
     selectedId=place.id;
   }
-  for(const item of items.filter(row=>row.kind==='MAT')) {
-    const body=cleanProseBody(item.body || item.summary);
-    if(!body)throw new Error('请补上「'+(item.name || '通用词条')+'」的正文。');
-    work.workbenchMaterials.push({id:'wbmat_'+Date.now().toString(36)+'_'+(work.workbenchMaterials.length+1),
-      ch:item.channel || 'IN',branch:cleanLabelField(item.branch) || '本包通用支系',title:cleanLabelField(item.name) || '新建通用词条',
-      cond:cleanLabelField(item.cond),body,...typedFields(item),...(item.venues?.length ? {eventVenueNames:splitMultiValues(item.venues)} : {})});
-  }
+  if (items.some(row=>row.kind==='MAT' || isWorkbenchMaterialSlice(row))) importWorkbenchMaterialCards(work,items,bridge,typedFields);
   draft.places=work.places;
   draft.workbenchMaterials=work.workbenchMaterials;
   if(work.workbenchCategories.length)draft.workbenchCategories=work.workbenchCategories;
+  if(work.workbenchRegions.length)draft.workbenchRegions=work.workbenchRegions;
   for(const key of ['nextPlaceSeq','nextExclusiveSeq'])if(Object.hasOwn(work,key))draft[key]=work[key];
   return {selectedId};
 }
