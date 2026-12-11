@@ -1,3 +1,4 @@
+import {createWorkbenchProjects} from '../ui/workbench-projects.js';
 import {runLayoutCheck,systemBrowser} from './helpers/browser-layouts.mjs';
 import {gzipSync} from 'node:zlib';
 import {packSha256} from '../src/region-pack-resources.js';
@@ -141,4 +142,16 @@ test('从日本板块打开其他板块的作品，保存和刷新仍保留目�
       throw Error('异板保存/预览串线 '+JSON.stringify([resumed.currentDraft().mapId,workshopWrites,previews,warnings]));
   },{},{waitForFrames:true});
   assert.deepEqual(result,['ok']);
+});
+
+test('异板草稿没有可写的浏览器暂存时不能报告已保存，同时保留编辑内容',async()=>{
+  const state={projects:new Map()},alerts=[];
+  const editor=createWorkbenchProjects({state,boardMapId:'japan',hostWin:{},bridge:{fetcher:async()=>({ok:true,json:async()=>({entries:{}})})},notify:(msg,error)=>{if(error)alerts.push(msg);},syncSaveBeacon(){},renderChrome(){}});
+  await editor.loadInitialProjects();
+  Object.assign(editor.currentDraft(),{targetBoardId:'foreign',mapId:'foreign',title:'待导出的工程'});
+  state.dirty=true;
+  assert.equal(await editor.saveCurrentProject(),false);
+  assert.equal(state.dirty,true);
+  assert.equal(editor.currentDraft().title,'待导出的工程');
+  assert.match(alerts.at(-1),/未保存.*导出/);
 });

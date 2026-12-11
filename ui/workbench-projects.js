@@ -150,14 +150,17 @@ export function createWorkbenchProjects({
     if (!journalError) notify(`浏览器未能暂存工程：${error.message || error}。请用「保存」保留工程。`, true);
     journalError = true;
   }
-  function flushJournal(oldKey) {
+  function flushJournal(oldKey,required=false) {
     clearTimeout(journalTimer);
     journalTimer = null;
     const rec = currentRecord();
-    if (!journalReady || !journal || !rec || rec.deleting) return;
+    if (!journalReady || !journal || !rec || rec.deleting) {
+      if (required) return Promise.reject(Error('当前浏览器无法保存跨板块草稿，请导出作品包。'));
+      return;
+    }
     persistCopilotFieldsOntoDraft(rec.draft);
     return journal.save({key:rec.key, persisted:rec.persistedInWorkshop, draft:rec.draft,
-      view:draftViewSnapshot(state), sector:state.activeSector}, oldKey).catch(reportJournalError);
+      view:draftViewSnapshot(state), sector:state.activeSector}, oldKey).then(()=>{journalError=false;},error=>{if(required)throw error;reportJournalError(error);});
   }
   function scheduleJournal() {
     if (!journalReady || !journal) return;
@@ -532,8 +535,8 @@ export function createWorkbenchProjects({
       return true;
     }
     if (rec.editRevision === revision) state.dirty = false;
-    await flushJournal(oldKey);
-    if (!sameBoard && journalError) return false;
+    try {await flushJournal(oldKey,!sameBoard);}
+    catch(error) {state.dirty=true;notify('工程未保存：'+error.message,true);return false;}
     syncSaveBeacon();
     if (state.livePreview) await syncLivePreview();
     if (triggerBtn) flashFeedback(triggerBtn, '✓ 已保存', 900, syncSaveBeacon);
@@ -718,7 +721,7 @@ export function createWorkbenchProjects({
       await syncCopilotStateFromDraft(importedDraft);
       if (currentDraft() !== importedDraft) return;
       markDirty();
-      await saveCurrentProject();
+      if (!await saveCurrentProject()) {renderActiveSector();return;}
       notify(`已载入《${importedDraft.title}》到工作台，可直接修改或继续打包`);
       renderActiveSector();
     } catch (err) {
