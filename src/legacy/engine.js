@@ -4570,10 +4570,10 @@ export function createEngine(DATA, TRANSIT_MAP, TRANSIT_TIME, TEXT_SCRIPT) {
     var materialKeywordMatches = collectMaterialKeywordMatches(rawMessages, settings, requestType);
     materialKeywordMatches.push(...collectGenericVenueFallbackMatches(readVenueIntents(), settings, livingExpansion, diagnostics.placeMatch, materialKeywordMatches, recognized, recognizedDetails, restoredTimeState));
     const effectiveEventState = eventTimeState || restoredTimeState;
-    let spatialEntries;
+    const spatialEntriesByLayer = {};
     var materialResult = selectMaterialFragments({ data: DATA, settings: settings, activeRealm, semanticEventIds, semanticEnvironmentIds, semanticRegionId,
-      spatialMessages(pid) {
-        spatialEntries ||= collectNormalizedChannelEntries(rawMessages,'EX',settings.historyDepth,requestType,settings);
+      spatialMessages(pid,layer) {
+        const spatialEntries = spatialEntriesByLayer[layer] ||= collectNormalizedChannelEntries(rawMessages,layer,settings.historyDepth,requestType,settings);
         if (!pid) return spatialEntries.slice(0,1);
         const anchor = resolvePlaceAnchorMessageIndex(pid,{placeMatch:diagnostics.placeMatch,matchDetails});
         return slicePlaceStayChannelEntries(pid,spatialEntries,anchor,diagnostics.placeMatch?.stayDirectLocations,placeEntityForText(pid));

@@ -176,8 +176,13 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context,showIl
       if(!entry||entry.matched!==p.matched||result.packageIds.includes(entry.packageId)!==p.matched)
         throw new Error('示例专属词条的诊断和全文没有得到本步展示的结果。');
     }
-    if(p.material&&typeof p.matched==='boolean'&&result.packageIds.includes(packageId(p.material))!==p.matched)
-      throw new Error('示例词条未得到本步展示的取用结果。');
+    if(p.material&&typeof p.matched==='boolean'){
+      const slice=p.sliceTitle && Object.values(bridge.engine.data.materialLibrary.fragments)
+        .find(f=>!f.ownBody && f.categoryId===material(p.material) && f.title===p.sliceTitle);
+      if(p.sliceTitle&&!slice)throw new Error('找不到刚保存的示例条件切片。');
+      const id=slice?materialPackageId(slice.id):packageId(p.material);
+      if(result.packageIds.includes(id)!==p.matched)throw new Error('示例词条未得到本步展示的取用结果。');
+    }
     if(p.promptIncludes&&!result.prompt?.includes(p.promptIncludes))
       throw new Error('本轮全文未包含这一步刚保存的示例正文。');
   }
@@ -198,22 +203,39 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context,showIl
     return previewChanged(prior);
   }
   async function locate(name='cafe'){const item=await entity(name);if(!item)throw new Error('没有示例地点 '+name);await page('region');await view().modules.region.locate(item);return item;}
-  async function readMaterial(name=lastMaterial,editing=false){lastMaterial=name;const id=packageId(name);await ui().locateMaterialNode(materialCategoryNodeId(material(name)));await ui().openReader(null,id,editing);return target('.lj-reader-overlay');}
-  const materialReturnButton='[data-context-return="back"]';
+  // LJ-R62-TOUR-MATERIAL: drive the same inline editor and slice controls as the author.
+  const materialDetail='[data-material-detail]',materialEdit='[data-detail-action="edit"]';
+  const materialForm='[data-material-editor]',materialBase=materialForm+' [name="body"]';
+  const materialSave=materialForm+' [data-me-save]',sliceRow='[data-slice-row][open]';
+  const materialReturnButton='[data-context-return="back"],[data-material-action="return-place"]';
   const returnedToDraft=draft=>Boolean(draft)&&ui().state.page==='region'&&ui().state.placeEditor===draft&&Boolean(find('.lj-place-editor'));
-  async function openMaterialConditions(){
-    const info=await target('[data-reader-info]');
-    if(!info.open)await click('[data-reader-info] > summary');
-    await click('[data-reader-info][open] [data-reader="conditions"]');
-    return target('dialog[open].lj-condition-dialog');
+  async function editMaterial(){
+    if(!find(materialForm))await click(materialEdit);
+    return target(materialBase);
   }
-  async function revealConditionField(name){
-    const control=doc().querySelector('dialog[open] [name="'+name+'"]');
-    if(control?.closest('.lj-condition-advanced:not([open])'))
-      await click('dialog[open] .lj-condition-advanced > summary');
+  async function saveMaterial(){
+    const form=await target(materialForm),revision=bridge.store.read().revision;
+    await click(materialSave);
+    return waitForWorkflow(()=>{
+      const error=form.querySelector('[role="alert"]')?.textContent;
+      if(error)throw new Error(error);
+      return !form.isConnected && bridge.store.read().revision>revision && find(materialDetail);
+    },'保存演示词条');
   }
-  async function modalField(name,value){const selector=`dialog[open] [name="${name}"]`;const nodes=[...doc().querySelectorAll(selector)];if(!nodes.length)throw new Error('表单缺少 '+name);if(nodes[0].type==='checkbox'){for(const node of nodes){node.checked=Array.isArray(value)?value.map(String).includes(node.value):Boolean(value);node.dispatchEvent(new (doc().defaultView.Event)('change',{bubbles:true}));}}else await field(selector,value);}
-  async function saveDialog(){const old=bridge.store.read().revision;const modal=await target('dialog[open]');await click('dialog[open] [data-choice="save"]');await waitForWorkflow(()=>bridge.store.read().revision>old&&!modal.isConnected,'保存演示表单');}
+  async function openMaterialConditions(title){
+    await editMaterial();
+    const row=[...doc().querySelectorAll('[data-slice-row]')].find(item=>item.querySelector('[data-slice-title]').value===title);
+    if(row)row.open=true;
+    else await click('[data-slice-add]');
+    return target(sliceRow+' [data-slice-title]');
+  }
+  async function sliceField(name,value){
+    const selector=sliceRow+' [name="'+name+'"]',nodes=[...doc().querySelectorAll(selector)];
+    if(!nodes.length)throw new Error('切片缺少 '+name);
+    if(nodes[0].type!=='checkbox')return field(selector,value);
+    const selected=value.map(String);
+    for(const node of nodes)if(node.checked!==selected.includes(node.value))node.click();
+  }
   const settingsTab = tab => `[data-lj-settings-tab="${tab}"]`;
   const settingsOpener = tab => ui().state.page === 'settings' ? settingsTab(tab) : '#settingsButton,.tools7 button[title="设置"]';
   const onSettingsTab = tab => ui().state.page === 'settings' && find(settingsTab(tab))?.getAttribute('aria-pressed') === 'true';
@@ -331,15 +353,14 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context,showIl
       return practice(`${box},label:has(${box})`,()=>Boolean(find(box)?.checked),`勾选「${name}」。`);
     }
     if(step.action==='bindings.complete')return practice('[data-pm-action="complete"]',()=>Boolean(find('.lj-material-toolbar'))&&!find('[data-pm-action="complete"]'),'点「完成选择」，回到地点的通用词条清单。');
-    if(step.action==='material.edit'&&find('[data-reader="edit"]'))return practice('[data-reader="edit"]',()=>Boolean(find('.lj-reader-overlay textarea')),'点「编辑」，打开这份共享正文的输入框。');
-    if(step.action==='material.save')return practice('.lj-reader-overlay textarea,[data-reader="save"]',()=>storeChanged()&&!ui().reader.isDirty()&&!find('[data-reader-state]')?.textContent.includes('正在保存'),'在正文框写一段示例文字，再点「保存修改稿」。');
+    if(step.action==='material.edit'&&find(materialEdit))return practice(materialEdit,()=>Boolean(find(materialBase)),'点「编辑词条」，打开这份共用正文的编辑页。');
+    if(step.action==='material.save'||step.action==='conditions.save'){
+      const form=await target(materialForm);
+      return practice(materialSave,()=>storeChanged()&&!form.isConnected&&Boolean(find(materialDetail)),'点「保存」，回到词条详情。');
+    }
     if(step.action==='material.returnPlace'){
       const draft=ui().state.placeMaterialReturn?.draft;
       return practice(materialReturnButton,()=>returnedToDraft(draft),'点顶栏的「返回地点编辑」，回到同一份地点草稿。');
-    }
-    if(step.action==='conditions.save'){
-      const modal=await target('dialog[open].lj-condition-dialog');
-      return practice('dialog[open].lj-condition-dialog [data-choice="save"]',()=>storeChanged()&&!modal.isConnected,'点条件表单的「保存」。');
     }
     // LJ-INTRO-SETTINGS: practise on the settings form and wait for its real unsaved/saved states.
     if(step.action==='settings.open'){
@@ -396,10 +417,12 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context,showIl
       'place.pick':'[data-place-edit="pick"]',
       'bindings.add':'[data-pm-action="add"]',
       'bindings.edit':'[data-pm-action="edit-material"]',
-      'material.edit':'[data-reader="edit"]',
+      'material.edit':materialBase+','+materialEdit,
+      'material.save':materialSave,
+      'material.keywords':materialEdit,
       'material.returnPlace':materialReturnButton,
-      'conditions.open':'[data-reader-info]',
-      'conditions.save':'dialog[open].lj-condition-dialog [data-choice="save"]',
+      'conditions.open':'[data-slice-add]',
+      'conditions.save':materialSave,
     };
     if(step.action==='calendar.trial'){
       await ensureStoryCalendarOpen();
@@ -420,7 +443,7 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context,showIl
       if(name==='body'||name==='summary')return find(name==='body'?'[data-place-body]':'[data-place-field="summary"]')||find('[data-place-edit="tab"][data-tab="text"]');
       if(name)return find(`[data-place-field="${name}"]`);
     }
-    if(step.action==='conditions.fill')return find('dialog[open].lj-condition-dialog [data-month-picker="months"]');
+    if(step.action==='conditions.fill')return find(sliceRow+' [data-checks="months"]');
     if(step.action==='settings.set'&&p.scope==='common')return find(`[data-settings-common="${p.key}"]`);
     if(step.action==='settings.set'&&(p.scope==='reading'||p.scope==='priority'))return find(readingField(p));
     if(step.action==='place.confirmPosition'){
@@ -459,7 +482,7 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context,showIl
     if(step.action==='bindings.complete')return find('.lj-material-toolbar');
     if(step.action==='bindings.preview')return find('.lj-material-preview-body');
     if(step.action==='material.returnPlace')return find('.lj-material-preview-title h3')||find('.lj-place-editor [data-place-edit="tab"][aria-pressed="true"]');
-    if(step.action==='conditions.save')return find('.lj-reader-cond-strip');
+    if(step.action==='conditions.save')return find('[data-slice-card] .lj-mat-meta');
     if(step.action==='settings.set'&&step.params.scope==='common')return find(`[data-settings-common="${step.params.key}"]`);
     if(step.action==='settings.set'&&(step.params.scope==='reading'||step.params.scope==='priority'))return find(readingField(step.params));
     if(step.action==='settings.save')return find('#lj-settings-status');
@@ -637,11 +660,16 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context,showIl
     else if(action==='bindings.choose'){const id=material(p.material),name=ui().engine.data.materialLibrary.categories[id].name;await field('[data-pm-query]',name);await click(`[data-pm-choice="${id}"]`);anchor=await target(`[data-pm-choice="${id}"]`);}
     else if(action==='bindings.complete'){await click('[data-pm-action="complete"]');anchor=await target('.lj-material-toolbar');}
     else if(action==='bindings.preview'){lastMaterial=p.material||lastMaterial;if(find('[data-pm-action="back-preview"]'))await click('[data-pm-action="back-preview"]');await click(`[data-pm-action="preview"][data-id="${material(lastMaterial)}"]`);anchor=await target('.lj-material-preview-body');}
-    else if(action==='bindings.edit'){await click('[data-pm-action="edit-material"]',{after:()=>Boolean(find('.lj-reader-overlay textarea'))});anchor=await target('.lj-reader-overlay');}
-    else if(action==='material.reader')anchor=await readMaterial(p.material);
-    else if(action==='material.edit'){await click('[data-reader="edit"]');anchor=await target('.lj-reader-overlay textarea');}
-    else if(action==='material.save'){if(!find('.lj-reader-overlay textarea'))await click('[data-reader="edit"]');await field('.lj-reader-overlay textarea',p.text);const revision=bridge.store.read().revision;await click('[data-reader="save"]',{after:()=>bridge.store.read().revision>revision&&!ui().reader.isDirty()&&!find('[data-reader-state]')?.textContent.includes('正在保存')});anchor=await target('.lj-reader-overlay');}
-    // LJ-R28-TOUR-MATERIAL: use the displayed return bar and the current shared conditions editor.
+    else if(action==='bindings.edit'){await click('[data-pm-action="edit-material"]');anchor=await target(materialBase);}
+    else if(action==='material.reader'){
+      lastMaterial=p.material;
+      await ui().locateMaterialNode(materialCategoryNodeId(material(lastMaterial)));
+      anchor=await target(materialDetail+' h2');
+    }
+    else if(action==='material.edit')anchor=await editMaterial();
+    else if(action==='material.save'){
+      await editMaterial();await field(materialBase,p.text);anchor=await saveMaterial();
+    }
     else if(action==='material.returnPlace'){
       const draft=ui().state.placeMaterialReturn?.draft;
       if(!draft)throw new Error('没有可返回的地点草稿');
@@ -649,22 +677,24 @@ export function createWorkflowDriver({bridge,getView,hostDocument,context,showIl
       anchor=await target('.lj-place-editor');
     }
     else if(action==='material.keywords'){
-      await openMaterialConditions();
-      await revealConditionField('activationKeywords');
-      await modalField('activationKeywords',p.keywords);
-      await saveDialog();
-      anchor=await target('.lj-reader-overlay');
+      await editMaterial();
+      anchor=await field(materialForm+' [name="activationKeywords"]',p.keywords);
     }
-    else if(action==='material.addCategory'){await ui().locateMaterialNode('layer:IN');await click('[data-material-action="add"]');await click('dialog[open] [data-choice="category"]');await modalField('name',p.name||'窗边座位');await saveDialog();anchor=await target('#pkg10Roots,#packageRoots');}
-    else if(action==='conditions.open')anchor=await openMaterialConditions();
+    else if(action==='material.addCategory'){
+      await ui().locateMaterialNode('layer:IN');
+      await click('[data-material-action="add"]');
+      await field(materialForm+' [name="kind"]','folder');
+      await field(materialForm+' [name="name"]',p.name||'窗边座位');
+      anchor=await saveMaterial();
+    }
+    else if(action==='conditions.open')anchor=await openMaterialConditions(p.sliceTitle);
     else if(action==='conditions.fill'){
-      for(const [key,value] of Object.entries(p)){
-        await revealConditionField(key);
-        await modalField(key,key==='regionId'&&value==='unrestricted'?'@any':value);
-      }
-      anchor=await target('dialog[open].lj-condition-dialog');
+      const {bodyFrom,...values}=p;
+      const {body}=await bridge.session.runtime.readSpatialSubject(material(bodyFrom));
+      for(const [key,value] of Object.entries({...values,sliceBody:body}))await sliceField(key,value);
+      anchor=await target(sliceRow+' [data-checks="months"]');
     }
-    else if(action==='conditions.save'){await saveDialog();anchor=await target('.lj-reader-overlay');}
+    else if(action==='conditions.save')anchor=await saveMaterial();
     else if(action==='settings.open'){
       const tab=p.tab||'common';
       if(step.practice){

@@ -56,7 +56,7 @@ export function diagnosticReadingHtml(record, {tab, recordKind, desktop, expande
   return `<section class="${desktop ? 'check11-reading' : 'lj-diagnostic-reading'} ${prompt ? 'is-prompt' : 'is-raw'}"><div class="${desktop ? 'check11-readinghead' : 'lj-diagnostic-readinghead'}"><strong>${title}</strong><span data-diag-prompt-stats>${statsText}</span>${long && !gated ? button('collapse-raw','收起') : ''}${gated ? '' : button('copy-page',prompt?'复制注入提示词':'复制诊断 JSON')}</div>${body}</section>`;
 }
 
-const LAYER_SHORT = { TN: '天象四季', EX: '街区户外', IN: '场馆店铺', EV: '节庆活动' };
+const LAYER_SHORT = { TN: '天气环境', EX: '街区户外', IN: '场馆店铺', EV: '节庆活动' };
 const administrativePlaceReasons = {
   administrative_context_missing: '未读到地点对应的行政区。同一句里，区名写在地点前后都可以。程序也会从允许回看的 AI 回复里找。',
   administrative_context_ambiguous: '行政区有重名。请补上所属城市或都道府县。',
@@ -302,7 +302,7 @@ export function mountDiagnostics(ui,{renderInitially=true}={}) {
   }
 
   function layerBadge(item, record) {
-    const label = LAYER_SHORT[item.layer] || LABELS[item.layer] || item.layer || '资料';
+    const label = LABELS[item.layer] || item.layer || '资料';
     const custom = item.custom ? '<em class="lj-custom-chip">修改稿</em>' : '';
     const timeBadge = itemTimeWindowBadge(item, record);
     return `<span class="lj-diag-badges"><i class="lj-layer-chip" data-layer="${esc(item.layer || 'ETC')}">${esc(label)}</i>${custom}${timeBadge}</span>`;

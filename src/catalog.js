@@ -1220,9 +1220,9 @@ export function createCatalog({ baseData = {}, baseUrl, fetcher = globalThis.fet
   }
   const withdrawnPlaces = new Set();
   const withdrawnFallback = id => personalPlaces.get(id) || null;
-  const privateIds = () => [...new Set([...personalPlaces.keys(), ...Object.keys(personalState.placeEdits.overrides),
-    ...Object.keys(personalState.placeEdits.created)])].filter(id => !authorPlaces.has(id));
-  const personalIds = () => [...authorPlaces.keys(), ...privateIds()];
+  const personalIds = () => [...new Set([...personalPlaces.keys(), ...Object.keys(personalState.placeEdits.overrides),
+    ...Object.keys(personalState.placeEdits.created)])];
+  const privateIds = () => personalIds().filter(id => !authorPlaces.has(id));
   const normalizeActivation = value => String(value || '').normalize('NFKC').toLocaleLowerCase();
   const activationNames = row => (usesSurfaceNames(row)
     ? [...completePlaceNames(row), ...extractLivingAreaStems(row).map(s => s.term), ...(row.chainBrand ? [row.chainBrand, ...(row.chainBrandAliases || []), surfaceNameOf(row).replace(/\s+/gu, '')] : [])]

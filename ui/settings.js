@@ -39,7 +39,7 @@ import { mountSmartTooltips, renderTipLabelHtml } from '../src/lj-smart-tooltip.
 import {createFavoritePlacePicker} from './favorite-place-picker.js';
 const clone = value => JSON.parse(JSON.stringify(value));
 const CHANNELS = Object.entries(MATERIAL_LAYER_LABELS);
-const LAYER_SHORT = { TN: '天象四季', EX: '街区户外', IN: '场馆店铺', EV: '节庆活动' };
+const LAYER_SHORT = { TN: '天气环境', EX: '街区户外', IN: '场馆店铺', EV: '节庆活动' };
 const TABS = [['common', '常用设置'], ['reading', '读取设置'], ['favorites', '地点设置'], ['backup', '资料与管理']];
 const READING_KEYS = ['textScript', 'historyDepth', 'currentUserBoundary', 'channelTags'];
 const splitTags = value => [...new Set(String(value).split(/[，,、;；\n]+/).map(item => item.trim()).filter(Boolean))];

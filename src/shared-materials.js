@@ -307,6 +307,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
     for (const work of worksFor(source)) {
       const v = workVersion(work, work.active);
       if (!v) continue;
+      const bundledSource = bundledWorks.get(sourceKey(work))?.active === v.version;
       const officialEvent = bundledRelease && sourceKey(work) === sourceKey(bundledRelease) && v.version === bundledRelease.version;
       const origin = semanticWorks.has(sourceKey(work)) ? {semanticWorkKey:sourceKey(work)} : {};
       const realmId = v.realmId || (v.worldCalendar && realmOfWork(v));
@@ -346,7 +347,7 @@ export function createSharedMaterials({ mapId, transportFor, bundledRelease, oth
         const sharedBodyRef = bundledBody === undefined || bodyRef.charCount!==undefined ? bodyRef : { ...bodyRef, charCount:proseLength(bundledBody) };
         const categoryRealm = regionRealms.get(regionFor(f.regionId)) || library.categories[idFor(f.categoryId)]?.realmId;
         const standing=isEnvironmentLayer(library.categories[idFor(f.categoryId)]?.layer) && isStandingBody(f);
-        library.fragments[id] = { ...(categoryRealm && {realmId:categoryRealm}), ...fragment, ...(standing && {standingBody:true}), ...origin, ...(officialEvent ? { officialJapanEvent: true, officialEventSourceId:f.id } : {}), id, categoryId:idFor(f.categoryId), regionId:regionFor(fragment.regionId), sharedBodyRef };
+        library.fragments[id] = { ...(categoryRealm && {realmId:categoryRealm}), ...fragment, ...(standing && {standingBody:true}), ...origin, bundledSource, ...(officialEvent ? { officialJapanEvent: true, officialEventSourceId:f.id } : {}), id, categoryId:idFor(f.categoryId), regionId:regionFor(fragment.regionId), sharedBodyRef };
       }
       for (const b of v.bindings || []) {
         const id = JSON.stringify([b.entityId,idFor(b.categoryId)]);

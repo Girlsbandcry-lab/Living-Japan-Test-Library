@@ -697,7 +697,7 @@ export function mountMaterials(ui) {
     const settings=projectedSettings || ui.engine.normalizeSettings(store.livingJapanSettings);
     const s=summary(node,settings,overrideMap(store));
     const custom=!readingOnly && (node.kind==='material-region'?ui.materialEditor?.isUserRegion?.(node.regionId):ui.materialEditor?.isUserCategory?.(node.categoryId));
-    const canRestore=!readingOnly && !custom && Boolean(store.materialLibrary?.categories?.[node.categoryId] ||
+    const canRestore=!readingOnly && !custom && node.kind!=='material-region' && Boolean(store.materialLibrary?.categories?.[node.categoryId] ||
       [s.base,...s.slices].some(p=>p && (p.record || store.materialLibrary?.fragments?.[p.fragment.id])));
     return {summary:s,custom,canRestore};
   }
@@ -763,9 +763,9 @@ export function mountMaterials(ui) {
     const entries=[parts.base,...parts.slices].filter(Boolean);
     if(entries.some(p=>p.entry.package.sharedBodyRef && !p.original)) await ui.bridge.session.ensureBodies?.(entries.map(p=>p.entry.packageId));
     if(ticket!==detailVersion)return false;
-    if(!focus && state.query) {
+    if(!focus && state.query && !normalizeSearchText(node.name).includes(normalizeSearchText(state.query))) {
       const tokens=tokenizeSearchQuery(normalizeSearchText(state.query));
-      focus=parts.slices.find(p=>matchesPreparedSearchFields(prepareSearchFields(p.entry.terms),tokens,prepareSearchFields([node.name])))?.fragment.id;
+      focus=parts.slices.find(p=>matchesPreparedSearchFields(prepareSearchFields([p.title]),tokens,prepareSearchFields([node.name])))?.fragment.id;
     }
     folded=false;
     state.highlighted=id;

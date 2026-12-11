@@ -680,12 +680,14 @@ export function selectMaterialFragments({ data, settings, activeRealm, semanticE
   // LJ-R62-GROUND-SCENE: scan the same stay as a place-exclusive entry, never the global activation index.
   const sceneScanners = new Map();
   function sceneTrigger(fragment,entityId) {
-    if (!sceneScanners.has(entityId)) {
-      const messages = spatialMessages?.(entityId) || [explicitText];
+    const layer = library.categories[fragment.categoryId].layer;
+    const key = layer + ':' + (entityId || '');
+    if (!sceneScanners.has(key)) {
+      const messages = spatialMessages?.(entityId,layer) || [explicitText];
       const texts = messages.map(message=>typeof message === 'string' ? message : message?.text).filter(Boolean);
-      sceneScanners.set(entityId, texts.map(text=>createSmartTextScanner([text])));
+      sceneScanners.set(key, texts.map(text=>createSmartTextScanner([text])));
     }
-    return fragment.activationKeywords.find(word=>sceneScanners.get(entityId).some(scanner=>scanner.hasMatch(word)));
+    return fragment.activationKeywords.find(word=>sceneScanners.get(key).some(scanner=>scanner.hasMatch(word)));
   }
   const directContexts = diagnostics.contexts.filter(context => !context.attachedOnly && !context.climateOnly);
   const fallbackRegionContexts = diagnostics.contexts.filter(context => !context.attachedOnly);

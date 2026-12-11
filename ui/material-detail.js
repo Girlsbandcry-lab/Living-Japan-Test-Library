@@ -23,8 +23,11 @@ export function materialSummary(node,model,settings,ui,records={}) {
     const ref = p.sharedBodyRef || fragment.sharedBodyRef;
     const chars = record ? count(body) : count(body) || ref?.charCount || 0;
     const hasText = Boolean(chars || !record && (ref?.hasText || p.hasBody));
-    const source = record ? '本地改稿' : ref || data.sharedMaterials?.fragments?.[fragment.id] ? '作者包' :
-      data.boardMaterials?.fragments?.[fragment.id] || p.regionPackId || fragment.regionPackId ? '地区包' : '官方内置';
+    const shared = data.sharedMaterials?.fragments?.[fragment.id];
+    const source = record || p.userSlotId ? '本地改稿' :
+      shared?.bundledSource || fragment.bundledSource || fragment.officialJapanEvent ? '官方内置' :
+      data.boardMaterials?.fragments?.[fragment.id] || p.regionPackId || fragment.regionPackId ? '地区包' :
+      ref || shared ? '作者包' : '官方内置';
     const title = entry.name.startsWith(node.name+'·') ? entry.name.slice(node.name.length+1) : entry.name;
     return {entry,fragment,title,body,record,original,chars,hasText,source,on:settings.packages[p.id] !== false};
   }
@@ -67,7 +70,9 @@ export function detailMarkup({node,model,summary:s,ui,author,desktop,esc,switchH
   const region = id==='@any' ? '不限地域' : lib?.regions[id]?.name || id;
   const realm=cat ? environmentEditRealm(data,fragment,cat) : null;
   const calendar=realm?.calendarSpec?.name || (realm?.realmId && realm.realmId!=='gregorian' ? realm.realmId : '公历');
-  const words = (env ? fragment.activationKeywords : null) ?? cat?.activationKeywords ?? [];
+  const sources = env ? [base,...slices].filter(Boolean).map(p=>p.fragment) : [];
+  const words = sources.some(f=>Object.hasOwn(f,'activationKeywords')) ?
+    [...new Set(sources.flatMap(f=>f.activationKeywords || []))] : cat?.activationKeywords ?? [];
   const activation = wake || (node.spatialKind?'命中场所':env ? ([base,...slices].some(p=>p?.fragment.dateTrigger)?'按日期唤醒':'提词／关联唤醒'):'');
   const canEdit=author && Boolean(cat) && node.kind!=='material-region';
   const inactive=!enabled || Boolean(blockedBy);
