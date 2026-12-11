@@ -284,6 +284,17 @@ function attachForm(host,ui,node,draft,opts,actions) {
     };
   }
 
+  function focusSlice(row) {
+    if (!row) return;
+    row.querySelector('[data-slice-title]').focus({preventScroll:true});
+    const scroller=get('.lj-me-scroll');
+    const align=()=>{
+      if (row.isConnected) scroller.scrollTop+=row.getBoundingClientRect().top-scroller.getBoundingClientRect().top-8;
+    };
+    align();
+    const style=doc.getElementById('lj-material-editor-style');
+    if (style && !style.sheet) style.addEventListener('load',align,{once:true});
+  }
   function appendPiece(piece,open) {
     const item=sliceEntry(doc,piece,draft.versions.get(piece.id),draft,calendar);
     readers.set(item.row,item);
@@ -319,7 +330,7 @@ function attachForm(host,ui,node,draft,opts,actions) {
     const row=appendPiece({title:'',body:'',conditions:{}},true);
     syncOrder();
     updated();
-    row.querySelector('[data-slice-title]').focus();
+    focusSlice(row);
   };
   list.onclick=event=>{
     const target=event.target.closest('button[data-up],button[data-down],button[data-slice-remove]');
@@ -379,7 +390,7 @@ function attachForm(host,ui,node,draft,opts,actions) {
   doc.addEventListener('keydown',keydown,true);
   if (opts.addSlice) addButton.click();
   else if (opts.focusBase) fields.body.focus();
-  else if (opts.focusSlice) get('[data-slice-row][open] [data-slice-title]')?.focus();
+  else if (opts.focusSlice) focusSlice(get('[data-slice-row][open]'));
   else title.focus({preventScroll:true});
   return {
     dirty:()=>dirty,read,
@@ -404,8 +415,8 @@ export function createInlineMaterialEditor(ui,isUserCategory) {
     let id;
     try {
       if (restore) {
-        if (!await opts.onRestore(node)) return false;
-        id=node.id;
+        id=await opts.onRestore(node);
+        if (!id) return false;
       } else {
         const {edit,eventChanges}=form.read();
         form.busy(true);

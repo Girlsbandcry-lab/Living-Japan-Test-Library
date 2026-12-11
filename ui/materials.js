@@ -2,7 +2,7 @@ import {createSearchPageIndex} from '../src/search-page-index.js';
 import { addEnvironmentTree } from './environment-material-tree.js';
 import { packageDisplayName } from '../src/place-metadata.js';
 import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
-import { environmentSubjectControlId, materialFragmentHasContent, isPlaceBodyPackage, materialGroupId, materialLayerGroupId, materialCategoryNodeId, materialCategoryControls, materialRegionGroupId, materialRegionPath, categoryPath, MATERIAL_ANY_REGION_ID } from '../src/material-library.js';
+import { environmentSubjectControlId, materialPackageId, materialFragmentHasContent, isPlaceBodyPackage, materialGroupId, materialLayerGroupId, materialCategoryNodeId, materialCategoryControls, materialRegionGroupId, materialRegionPath, categoryPath, MATERIAL_ANY_REGION_ID } from '../src/material-library.js';
 import { readingData } from '../src/reading-data.js';
 import { spatialPlaceTypeIndex } from '../src/spatial-place-types.js';
 import { canonicalPlaceContext, placeParentContexts } from '../src/place-identities.js';
@@ -728,14 +728,22 @@ export function mountMaterials(ui) {
     const answer=await ui.ask({title:'恢复原厂',message:part?'只恢复这一段正文，保留其他设置。':'撤销「'+node.name+'」的本地改稿和设置，保留下级独立词条。',choices:[{id:'cancel',label:'取消'},{id:'restore',label:'恢复原厂',primary:true}]});
     if(answer!=='restore' && answer?.id!=='restore')return false;
     const api=ui.bridge.session.runtime;
+    const sources=[];
     if (part) await api.removeTextOverride(part.entry.packageId,null);
     else {
       const s=detailState(node).summary;
+      const fragments=[s.base,...s.slices].filter(Boolean).map(p=>p.fragment);
+      if(node.environmentSubject)for(const f of fragments)sources.push(materialPackageId(f.subjectSourceId || f.id));
       await api.restoreMaterialSubject({categoryId:node.categoryId,regionId:node.regionId,
-        fragmentIds:node.spatialKind?undefined:[s.base,...s.slices].filter(Boolean).map(p=>p.fragment.id)});
+        fragmentIds:node.spatialKind?undefined:fragments.map(f=>f.id)});
     }
     await ui.refresh();
-    return true;
+    getModel();
+    for(const id of sources){
+      const subject=model.nodes.get(model.packageNodes.get(id)?.parentId);
+      if(subject?.environmentSubject && subject.categoryId===node.categoryId)return subject.id;
+    }
+    return node.id;
   }
   async function edit(node,options={}) {
     if(readingOnly || !node || !ui.materialEditor?.open)return false;
@@ -795,7 +803,10 @@ export function mountMaterials(ui) {
       else await ui.materialEditor.deleteCategory(node.categoryId,node.regionId);
       render();
     }
-    if(action==='restore' || action==='restore-body')await restore(node,action==='restore'?null:i<0?s.base:s.slices[i]);
+    if(action==='restore' || action==='restore-body'){
+      const restored=await restore(node,action==='restore'?null:i<0?s.base:s.slices[i]);
+      if(restored && restored!==node.id)await locate(restored,{keepPlaceDraft:true});
+    }
     if(action==='up'||action==='down'){
       const ids=s.slices.map(p=>p.fragment.id), dest=i+(action==='up'?-1:1);
       if(i<0 || dest<0 || dest>=ids.length)return;
