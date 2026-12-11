@@ -172,6 +172,11 @@ export function createWorkbenchShell({ hostDoc, state }) {
 
   hostDoc.body.append(shell, exportDialog);
 
+  const pendingPrompts = new Set();
+  function cancelPrompts() {
+    for (const finish of pendingPrompts) finish('cancel');
+  }
+
   function askWorkbenchModal({ title, message = '', inputLabel = '', inputValue = '', inputPlaceholder = '', choices = [] }) {
     return new Promise(resolve => {
       const dlg = hostDoc.createElement('dialog');
@@ -197,10 +202,8 @@ export function createWorkbenchShell({ hostDoc, state }) {
           `).join('')}
         </div>
       `;
-      let settled = false;
       const finish = id => {
-        if (settled) return;
-        settled = true;
+        if (!pendingPrompts.delete(finish)) return;
         const val = dlg.querySelector('[data-wb-modal-input]')?.value ?? '';
         if (dlg.open) dlg.close();
         dlg.remove();
@@ -218,6 +221,7 @@ export function createWorkbenchShell({ hostDoc, state }) {
           finish(primary ? primary.id : 'ok');
         }
       });
+      pendingPrompts.add(finish);
       hostDoc.body.append(dlg);
       dlg.showModal();
       dlg.querySelector('[data-wb-modal-input]')?.focus();
@@ -237,7 +241,7 @@ export function createWorkbenchShell({ hostDoc, state }) {
     notify._t = setTimeout(() => { node.hidden = true; }, isError ? 5200 : 3200);
   }
 
-  return { shell, exportDialog, el, panel, askWorkbenchModal, notify };
+  return { shell, exportDialog, el, panel, askWorkbenchModal, cancelPrompts, notify };
 }
 
 export function bindWorkbenchWindowDrag({ shell, state, hostWin }) {

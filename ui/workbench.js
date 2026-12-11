@@ -114,7 +114,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   }
   state.theme = resolveTheme();
 
-  const { shell, exportDialog, el, panel, askWorkbenchModal, notify } = createWorkbenchShell({ hostDoc, state });
+  const { shell, exportDialog, el, panel, askWorkbenchModal, cancelPrompts, notify } = createWorkbenchShell({ hostDoc, state });
 
   const {
     loadInitialProjects, createUnsavedWizardProject, currentRecord, currentDraft, pendingCount,
@@ -458,6 +458,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
         if (!ok) return false;
       }
     }
+    cancelPrompts();
     if (state.aiBusy) stopActiveCopilotJob(true);
     cancelMainMapPick();
     if (exportDialog.open) exportDialog.close();
@@ -469,6 +470,7 @@ export async function openAuthorWorkbench({ bridge, ui } = {}) {
   }
 
   function destroyWorkbench() {
+    cancelPrompts();
     windowDrag.destroy();
     stopWorldbookClassification();
     hostWin.removeEventListener('pagehide', onPageHide);

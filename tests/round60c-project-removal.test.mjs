@@ -159,6 +159,18 @@ test('完整制作台三个宽度与日夜：保存与打包直接可点；取�
       const modal=document.querySelector('dialog[open]');
       ok(modal.textContent.includes('工程甲') && modal.textContent.includes('.zip') && modal.textContent.includes('日常个人存档'),'确认范围');
       choice('cancel').click();await tick();ok(workshop.list().length===3,'取消保留');
+      for (const boundary of ['close','destroy']) {
+        button('delete-project').click();
+        const oldButton=choice('delete'),oldDialog=oldButton.closest('dialog');
+        if (boundary==='close') await api.close({force:true});
+        else api.destroy();
+        ok(!oldDialog.isConnected && !oldDialog.open,boundary+' 后确认弹窗仍在宿主页');
+        oldButton.click();await tick();
+        ok(workshop.list().length===3,boundary+' 后旧确认按钮仍然删除了工程');
+        if (boundary==='close') api.show();
+        else api=await open({bridge});
+        ok(api.state.activeKey===a.key && !choice('delete'),'重开没有回到原工程');
+      }
       api.state.aiSubMode='workspace';api.show();
       api.shell.querySelector('[data-ai-inp="chatPromptInput"]').value='验证删除时的在途请求';
       api.shell.querySelector('[data-ai-act="send-chat-turn"]').click();
