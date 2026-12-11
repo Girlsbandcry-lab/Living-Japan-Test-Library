@@ -42,6 +42,22 @@ export function setScopedSliceEnabled(settings,pid,enabled) {
   else if (settings.groups) delete settings.groups[key];
 }
 
+function sourceFragment(data,id) {
+  if (!id) return;
+  return data.sharedMaterials?.fragments?.[id] || data.boardMaterials?.fragments?.[id] ||
+    BUILTIN_METRO_TN_FRAGMENTS.find(fragment=>fragment.id===id);
+}
+
+// Keep the original subject identifiable if its last published slice is replaced by a local base.
+export function subjectSourceId(data,categoryId,ids) {
+  for (const id of ids) {
+    const row=data.materialLibrary.fragments[id];
+    if (row?.categoryId!==categoryId) continue;
+    if (sourceFragment(data,id)) return id;
+    if (sourceFragment(data,row.subjectSourceId)) return row.subjectSourceId;
+  }
+}
+
 export function restoreSubject(state,data,{categoryId,fragmentIds,regionId}) {
   const live=data.materialLibrary, category=live.categories[categoryId], raw=state.materialLibrary;
   if (!category) throw Error('词条已变更，请重新打开');
@@ -59,12 +75,11 @@ export function restoreSubject(state,data,{categoryId,fragmentIds,regionId}) {
       delete saved.semanticEmission;
     } else {
       const key=row=>environmentSubjectControlId(category,row);
-      const source=id=>data.sharedMaterials?.fragments?.[id] || data.boardMaterials?.fragments?.[id] ||
-        BUILTIN_METRO_TN_FRAGMENTS.find(fragment=>fragment.id===id);
-      const matches=new Set([...ids].flatMap(id=>[live.fragments[id],source(id)].filter(Boolean).map(key)));
       if (saved.hiddenSliceIds) {
+        const originals=[...ids].map(id=>sourceFragment(data,id) || sourceFragment(data,raw.fragments[id]?.subjectSourceId)).filter(Boolean);
+        const matches=new Set((originals.length ? originals : [...ids].map(id=>live.fragments[id])).map(key));
         saved.hiddenSliceIds=saved.hiddenSliceIds.filter(id=>{
-          const row=source(id);
+          const row=sourceFragment(data,id);
           return !row || !matches.has(key(row));
         });
         if (!saved.hiddenSliceIds.length) delete saved.hiddenSliceIds;

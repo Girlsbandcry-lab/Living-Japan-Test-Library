@@ -8,6 +8,7 @@ import {createSession} from '../src/session.js';
 import {createUserStore} from '../src/storage.js';
 import {buildEnvironmentSubjects} from '../src/environment-material-subjects.js';
 import {applyMaterialSelection,buildMaterialsModel,materialState} from '../ui/materials.js';
+import {readMaterialDraft,saveEnvironmentDraft} from '../ui/material-editor-data.js';
 import {environmentSubjectControlId, materialGroupId, materialOwnFragmentId, materialPackageId} from '../src/material-library.js';
 
 const empty=JSON.parse(await readFile(new URL('../data/empty-runtime.json',import.meta.url),'utf8'));
@@ -226,3 +227,54 @@ test('天气原稿改名、排序与删除只覆盖本地，整项恢复时不�
   assert.equal(records['P/'+materialPackageId('one')],undefined);
   assert.equal(records['P/'+materialPackageId('four')].body,'另外一篇');
 });
+
+async function environmentEditor(data,transport) {
+  const {store,api,session,transport:saved}=await open(data,transport);
+  const ui={bridge:{store,session},get engine(){return session.engine;}};
+  const model=()=>buildMaterialsModel(session.engine);
+  const subject=name=>[...model().nodes.values()].find(n=>n.environmentSubject && n.name===name);
+  return {ui,store,api,model,subject,saved};
+}
+
+for (const layer of ['TN','EV']) {
+  test(layer+' 仅切片原稿删至空白，原名、改名、换区后可恢复且不动同夹另一篇',async()=>{
+    for (const change of [{},{name:'新名'},{regionId:'south'}]) {
+      const data=board(),category={id:'sky',layer,name:'原始分类'};
+      const piece=(id,subjectName)=>({id,categoryId:'sky',title:id,subjectName,regionId:'north',environmentRole:'slice',body:id+'正文'});
+      data.boardMaterials={categories:{sky:category},regions:byId([{id:'north',name:'北部'},{id:'south',name:'南部'}]),
+        fragments:byId([piece('one','甲'),piece('two','甲'),piece('three','乙'),piece('four','乙')])};
+      const first=await environmentEditor(data);
+      await first.api.saveEnvironmentEdit({layer,category:{id:'sky'},removedSliceIds:['three'],bodies:[['four','乙的改稿']]});
+      const draft=await readMaterialDraft(first.ui,first.subject('甲'),false,false);
+      const pid=await saveEnvironmentDraft(first.ui,draft,{...draft.subject,...change,slices:[]});
+      const ready=await environmentEditor(data,first.saved);
+      const node=ready.subject(change.name || '甲'),model=ready.model();
+      assert.ok(model.termNodes.has(node.id));
+      assert.equal(model.packageNodes.get(pid).parentId,node.id);
+      assert.equal(node.environmentSubject.slices.length,0);
+      const base=node.environmentSubject.base;
+      assert.ok(['one','two'].includes(base.subjectSourceId));
+      await ready.api.restoreMaterialSubject({categoryId:node.categoryId,regionId:node.regionId,fragmentIds:[base.id]});
+      assert.deepEqual(ready.subject('甲')?.environmentSubject.slices.map(row=>row.fragment.id),['one','two']);
+      assert.equal(ready.subject('甲').regionId,'north');
+      assert.deepEqual(ready.store.read().materialLibrary.categories.sky.hiddenSliceIds,['three']);
+      assert.equal(ready.store.read().materialLibrary.fragments[base.id],undefined);
+      const other=await readMaterialDraft(ready.ui,ready.subject('乙'),false,false);
+      assert.deepEqual(other.subject.slices.map(row=>row.body),['乙的改稿']);
+    }
+  });
+  test(layer+' 自建空主体可保存，重新打开仍能补写正文',async()=>{
+    const data=board(),initial=await environmentEditor(data);
+    const fresh=await readMaterialDraft(initial.ui,initial.model().nodes.get('layer:'+layer),true,true);
+    await saveEnvironmentDraft(initial.ui,fresh,{...fresh.subject,kind:'leaf',name:'空白新稿'});
+    const ready=await environmentEditor(data,initial.saved);
+    const node=ready.subject('空白新稿');
+    assert.ok(ready.model().termNodes.has(node.id));
+    assert.equal(node.environmentSubject.base.subjectSourceId,undefined);
+    const draft=await readMaterialDraft(ready.ui,node,false,true);
+    assert.equal(draft.subject.body,'');
+    await saveEnvironmentDraft(ready.ui,draft,{...draft.subject,body:'补写的基底'});
+    const updated=await readMaterialDraft(ready.ui,ready.subject('空白新稿'),false,true);
+    assert.equal(updated.subject.body,'补写的基底');
+  });
+}

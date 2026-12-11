@@ -20,7 +20,7 @@ import { refreshPlaceReadingBody } from './place-reading.js';
 import { materialOwnFragmentId, materialPackageId, normalizeMaterialLibrary, rememberEnvironmentRealm, retainPersonalMaterialCalendars } from './material-library.js';
 import {standingTextSlots} from './environment-standing-body.js';
 import {spatialSubjectRows, readSpatialDraft, stageSpatialSubject, writeMaterialBodies} from './spatial-material-subject.js';
-import {removeMaterialSlices, restoreSubject, setScopedSliceEnabled, stageSliceOrder} from './material-subject-edit.js';
+import {removeMaterialSlices, restoreSubject, setScopedSliceEnabled, stageSliceOrder, subjectSourceId} from './material-subject-edit.js';
 import {environmentSubjectControlId} from './material-subject-targets.js';
 import { computeUserExclusiveOverlayForPlace, normalizePlaceExclusiveEntry, normalizePlaceExclusiveOrderMap, normalizePlaceExclusiveOverlayMap, openPlaceExclusiveModal,
   orderPlaceExclusiveEntries, sameExclusiveEntryContent, stablePlaceExclusiveEntryId, PLACE_EXCLUSIVE_ORDER_KEY, PLACE_EXCLUSIVE_STORAGE_KEY } from './place-exclusive-entries.js';
@@ -1747,7 +1747,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       await prepareUserData?.(store.read());
       refreshCaches(true);
     },
-    async saveEnvironmentEdit({layer,category,fragments = [],bodies = [],restoreFragment,restoreParent=false,removedSliceIds=[],orderedSliceIds}) {
+    async saveEnvironmentEdit({layer,category,fragments = [],bodies = [],restoreFragment,restoreParent=false,removedSliceIds=[],orderedSliceIds,subjectFragmentIds=removedSliceIds}) {
       await store.update(draft => {
         refreshCaches();
         const live=engine.data.materialLibrary, raw=draft.materialLibrary;
@@ -1776,11 +1776,13 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
             if (Object.keys(saved).every(key=>['id','categoryId'].includes(key))) delete raw.fragments[restoreFragment];
           }
         }
+        const sourceId=category && subjectSourceId(engine.data,category.id,subjectFragmentIds);
         for (const row of fragments) {
           const parent=row.categoryId===category?.id ? category : live.categories[row.categoryId];
           if ((parent?.layer || live.categories[row.categoryId]?.layer)!==layer) throw Error('所属词条已经变更，请重新打开');
           const saved={...raw.fragments[row.id],...row};
           const source=live.fragments[row.id];
+          if (!source && sourceId && row.categoryId===category.id) saved.subjectSourceId=sourceId;
           if (!source || row.regionId && row.regionId!==source.regionId || row.conditions || row.calendar || row.clearCalendar) {
             rememberEnvironmentRealm(raw,engine.data,saved,source,live.categories[row.categoryId] || category);
           }

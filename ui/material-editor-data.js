@@ -200,7 +200,8 @@ export async function saveEnvironmentDraft(ui,draft,edit,eventChanges={}) {
   const removedSliceIds=[...storedRows.keys()].filter(id=>!orderedSliceIds.includes(id));
   const reordered=!same([...storedRows.keys()],orderedSliceIds);
   if (Object.keys(fields).length>1 || fragments.length || bodies.length || reordered) {
-    await ui.bridge.session.runtime.saveEnvironmentEdit({layer,category:fields,fragments,bodies,removedSliceIds,restoreParent,
+    const subjectFragmentIds=[entry?.base?.id,...storedRows.keys()].filter(Boolean);
+    await ui.bridge.session.runtime.saveEnvironmentEdit({layer,category:fields,fragments,bodies,removedSliceIds,restoreParent,subjectFragmentIds,
       ...(reordered && {orderedSliceIds})});
   }
   return materialPackageId(baseId || orderedSliceIds[0]);
