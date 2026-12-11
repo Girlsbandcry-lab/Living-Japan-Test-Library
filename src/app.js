@@ -1,3 +1,4 @@
+import {MATERIAL_REGIONS} from './material-catalog.js';
 import {pointTypeIndex} from './metro-point-categories.js';
 import {migrateFlattenedEventState} from './flattened-event-migration.js';
 import {effectivePeerQuota} from './peer-quota-profiles.js';
@@ -149,8 +150,13 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
     mapId: board?.mapId || board?.id || 'japan', transportFor: sharedMaterialTransportFor,
     bundledRelease, otherBundledReleases, freeMaterialWorkKeys:directory?.works.flatMap(work => work.keys),
   });
-  const regionRows = () => externalBoard ? Object.values(baseline.data.boardFolderRegions || {}) : undefined;
-  if (terms) { await terms.load(); baseline.data.sharedMaterials = terms.registration(undefined, regionRows()); }
+  if (terms) await terms.load();
+  const regionRows = () => [
+    ...(externalBoard ? [] : MATERIAL_REGIONS),
+    ...Object.values(baseline.data.boardMaterials?.regions || {}),
+    ...Object.values(baseline.data.boardFolderRegions || {}),
+    ...Object.values(store.read().materialLibrary?.regions || {}).filter(row=>row.name),
+  ];
   if (packSnapshot) baseline.data.regionPackageMode = true;
   const store = suppliedStore || createUserStore({
     transport: createSillyTavernTransport({ context, fetcher: fetch }),
@@ -159,6 +165,7 @@ export async function startLivingJapan({ baseUrl, context: suppliedContext, stor
   });
   if (bundledRelease?.precompiled) store.setEventImportMigration?.(source=>migrateFlattenedEventState(source,terms.eventImportTargets()));
   if (!suppliedStore) await store.load();
+  if (terms) baseline.data.sharedMaterials = terms.registration(undefined, regionRows());
   if (!workflowDemo) {
     const calendar = workCalendarState(board);
     baseline.data.workCalendarBase = calendar.calendarBase;

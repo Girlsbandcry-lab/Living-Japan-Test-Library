@@ -1,5 +1,6 @@
 import { compactSourceId } from './material-identifiers.js';
 import { japaneseSolarTermDay } from './japan-solar-terms.js';
+import {materialRegionCalendar} from './world-calendar.js';
 import {daylightCalendarDate,fixedDaylightPhase} from './realm-daylight.js';
 import {calendarDateAt, calendarDayNumber, calendarMonthDays, calendarMonthPart, calendarPartRange, calendarWeekday, calendarWeekLength, storyCalendarMonths} from './material-calendar-axis.js';
 import { evaluateConditionWindow, localDayPeriods, normalizeWeekdays, weekdayMatches, WEEKDAY_ORDER } from './material-conditions.js';
@@ -7,7 +8,7 @@ import { packSha256 } from './region-pack-resources.js';
 import { BUILTIN_MATERIAL_CATEGORIES, MATERIAL_REGIONS } from './material-catalog.js';
 // LJ-MATERIAL-LEAVES: retain author folders and translate both legacy headers and unified pure-text return drafts
 // directly into structured `conditions` (`MM-DD` & season/text-aware buffered `HH:MM`) whenever contiguous.
-const layers = { '天气与四季':'TN', '天气与自然':'TN', '节庆与活动':'EV', '街区与户外':'EX', '场馆与店铺':'IN' };
+const layers = { '天气与环境':'TN', '天气与四季':'TN', '天气与自然':'TN', '节庆与活动':'EV', '街区与户外':'EX', '场馆与店铺':'IN' };
 const folderRegionAliases = new Map([
   ...MATERIAL_REGIONS.flatMap(region => [region.id, region.name, ...(region.searchAliases || [])].map(name => [name, region.id])),
   ['关东', 'kanto'], ['关东地方', 'kanto'], ['南关东', 'metro'], ['东京圈', 'metro'],
@@ -17,21 +18,21 @@ const folderRegionAliases = new Map([
   ['冲绳县', 'okinawa'], ['全国', 'jp'], ['日本全国', 'jp'],
 ]);
 const sortedLayerEntries = Object.entries(layers).sort((a, b) => b[0].length - a[0].length);
-function parseFolderDirective(segment) {
+function parseFolderDirective(segment, aliases) {
   const s = String(segment || '').trim();
   if (!s) return { layer: null, regionId: null, directive: false };
   if (Object.hasOwn(layers, s)) return { layer: layers[s], regionId: null, directive: true };
   for (const [label, code] of sortedLayerEntries) {
     if (s.endsWith(label)) {
       const prefix = s.slice(0, -label.length).replace(/[_·・\-\s]+$/u, '').trim();
-      if (folderRegionAliases.has(prefix)) return { layer: code, regionId: folderRegionAliases.get(prefix), directive: true };
+      if (aliases.has(prefix)) return { layer: code, regionId: aliases.get(prefix), directive: true };
     }
     if (s.startsWith(label)) {
       const suffix = s.slice(label.length).replace(/^[_·・\-\s]+/u, '').trim();
-      if (folderRegionAliases.has(suffix)) return { layer: code, regionId: folderRegionAliases.get(suffix), directive: true };
+      if (aliases.has(suffix)) return { layer: code, regionId: aliases.get(suffix), directive: true };
     }
   }
-  if (folderRegionAliases.has(s)) return { layer: null, regionId: folderRegionAliases.get(s), directive: false };
+  if (aliases.has(s)) return { layer: null, regionId: aliases.get(s), directive: false };
   return { layer: null, regionId: null, directive: false };
 }
 const builtinTnTopById = new Map(BUILTIN_MATERIAL_CATEGORIES.filter(c => c.layer === 'TN' && !c.parentId).map(c => [c.id, c.name]));
@@ -69,7 +70,6 @@ const weatherLabels = {
   '台风':'typhoon', '台风天气':'typhoon', '台风过境':'typhoon',
   '台风过后':'post_typhoon', '台风过境后':'post_typhoon', '台風一過':'post_typhoon', '台风一过':'post_typhoon'
 };
-const regionNames = new Set(folderRegionAliases.keys());
 
 const TIER1_NATIONWIDE_CALENDAR_TITLES = new Set([
   '正月三贺日','元日','七草之节句','成人式','节分','建国纪念之日','情人节',
@@ -827,22 +827,36 @@ function parseDateValue(raw, body, layer, row, pending, hasKeywords = false,spec
   return null;
 }
 
-function regionConstraintMatches(raw, regionId='@any') {
+// LJ-Q6-RECEIPT-REGION: each manuscript uses its own board region and calendar.
+function receiptRegionDirectory(rows, japan) {
+  const byId = new Map(rows.map(row=>[row.id,row]));
+  const aliases = new Map();
+  if (japan) for (const [name,id] of folderRegionAliases) if (byId.has(id)) aliases.set(name,id);
+  for (const row of rows) for (const name of [row.name,...(row.searchAliases || [])]) {
+    if (name) aliases.set(name,aliases.has(name) && aliases.get(name)!==row.id ? null : row.id);
+  }
+  for (const row of rows) aliases.set(row.id,row.id);
+  function infer(raw) {
+    const name = String(raw || '').trim();
+    if (free(name)) return null;
+    if (name==='@any' || /^(?:通用·不限地域|不限地域)$/.test(name)) return '@any';
+    if (aliases.has(name)) return japan && aliases.get(name)==='jp' ? '@any' : aliases.get(name);
+    const id = japan && inferMaterialRegionFromVenue(name);
+    return id==='@any' || byId.has(id) ? id : null;
+  }
+  return {byId,aliases,infer};
+}
+const japanReceiptRegions = receiptRegionDirectory(MATERIAL_REGIONS,true);
+
+function regionConstraintMatches(raw, regionId='@any', directory=japanReceiptRegions) {
   if (free(raw)) return true;
-  const inferred = inferMaterialRegionFromVenue(raw);
-  if (!regionId || regionId==='@any') {
-    if (inferred === '@any') return true;
-    const targets = String(raw).split(/[,，、/／]/).map(s=>s.trim()).filter(Boolean);
-    return !targets.length || targets.every(t=>t==='明确适用全国'||t==='全国'||t==='日本全国');
-  }
+  const inferred = directory.infer(raw);
+  if (inferred==='@any') return true;
+  if (!regionId || regionId==='@any') return false;
   const activeChain = new Set();
-  for (let cur = MATERIAL_REGIONS.find(r=>r.id===regionId); cur; cur = MATERIAL_REGIONS.find(r=>r.id===cur.parentId)) {
-    activeChain.add(cur.name);
-    activeChain.add(cur.id);
-  }
+  for (let row=directory.byId.get(regionId); row && !activeChain.has(row.id); row=directory.byId.get(row.parentId)) activeChain.add(row.id);
   if (inferred && activeChain.has(inferred)) return true;
-  const targets = String(raw).split(/[,，、/／]/).map(s=>s.trim()).filter(Boolean);
-  return !targets.length || targets.some(t => activeChain.has(t));
+  return String(raw).split(/[,，、/／]/).some(name=>activeChain.has(directory.aliases.get(name.trim())));
 }
 
 function splitPrerequisiteClauses(prereq) {
@@ -865,7 +879,7 @@ function splitPrerequisiteClauses(prereq) {
   return clauses;
 }
 
-function conditionsFor(row,body,layer,pending=[],regionId='@any',hasKeywords=false,spec) {
+function conditionsFor(row,body,layer,pending=[],regionId='@any',hasKeywords=false,spec,directory=japanReceiptRegions) {
   const conditions={};
   let calendar, dateTrigger=false;
   let dateRaw = row.date?.trim() || '';
@@ -887,7 +901,7 @@ function conditionsFor(row,body,layer,pending=[],regionId='@any',hasKeywords=fal
       if (!dateRaw && parseDateValue(clause, body, layer, row, null, hasKeywords,spec)) { dateRaw = clause; continue; }
       if (!weekdayRaw && parseWeekdayTokens(clause,spec)) { weekdayRaw = clause; continue; }
       if (!weatherRaw && parseWeatherTokens(clause,spec)) { weatherRaw = clause; continue; }
-      if (regionNames.has(clause) && regionConstraintMatches(clause, regionId)) continue;
+      if (directory.aliases.has(clause) && regionConstraintMatches(clause,regionId,directory)) continue;
       pending.push(clause);
     }
   }
@@ -960,11 +974,11 @@ function conditionsFor(row,body,layer,pending=[],regionId='@any',hasKeywords=fal
     if (types?.length) conditions.weatherTypes = types;
     else if (types === null) pending.push(weatherRaw);
   }
-  if (!free(regionRaw) && !regionConstraintMatches(regionRaw, regionId)) {
+  if (!free(regionRaw) && !regionConstraintMatches(regionRaw,regionId,directory)) {
     pending.push('地域：' + regionRaw);
   }
   let defaultEnabled, scopeNote;
-  if (!free(row.scope) && !regionConstraintMatches(row.scope, regionId)) {
+  if (!free(row.scope) && !regionConstraintMatches(row.scope,regionId,directory)) {
     if (layer === 'IN' || layer === 'EX') {
       defaultEnabled = false;
       scopeNote = row.scope.trim();
@@ -1092,13 +1106,13 @@ export function cleanMaterialFragment(fragment,layer) {
   if(pending)out.pendingCondition=true;
   return out;
 }
-function sourcePathKey(path) {
+function sourcePathKey(path,aliases) {
   const parts = (path || '').replaceAll('\\','/').split('/');
-  const channel = parts.findIndex(p => Boolean(parseFolderDirective(p).layer));
+  const channel = parts.findIndex(p => Boolean(parseFolderDirective(p,aliases).layer));
   return parts.slice(Math.max(0,channel)).join('/').normalize('NFC');
 }
 
-function expandNonEventMultiDateRow(r, layer, fallbackTitle,spec) {
+function expandNonEventMultiDateRow(r, layer, fallbackTitle,spec,regionAliases) {
   if (layer === 'EV') return [r];
   let dStr = !free(r.date) ? r.date.trim() : '';
   let restPrereq = r.prerequisite || '';
@@ -1108,7 +1122,7 @@ function expandNonEventMultiDateRow(r, layer, fallbackTitle,spec) {
     for (const cl of clauses) {
       const dm = /^(?:日期|月份|时间范围|激活日期|激活月份范围)[：:]\s*(.+)$/u.exec(cl);
       if (dm) dateClauses.push(dm[1].trim());
-      else if (!dateClauses.length && !parseWeatherTokens(cl,spec) && !/^(?:适用)?地域(?:为|[：:])/u.test(cl) && !regionNames.has(cl) && parseDateValue(cl,r.body,layer,r,null,false,spec)) {
+      else if (!dateClauses.length && !parseWeatherTokens(cl,spec) && !/^(?:适用)?地域(?:为|[：:])/u.test(cl) && !regionAliases.has(cl) && parseDateValue(cl,r.body,layer,r,null,false,spec)) {
         dateClauses.push(cl);
       } else {
         otherClauses.push(cl);
@@ -1172,14 +1186,14 @@ function oneLeaf(rows) {
   const ids = new Set(rows.map(row => row.categoryId));
   return ids.size === 1 ? [...ids][0] : null;
 }
-async function resolveLeafId({rows, path, stem, layer, previous, incomingPaths, reserved}) {
+async function resolveLeafId({rows, path, stem, layer, previous, incomingPaths, reserved, pathKey}) {
   const declared = rows.find(row => row.leafId)?.leafId;
   if (declared) return declared;
-  const key = sourcePathKey(path);
-  const exact = oneLeaf(previous.filter(row => sourcePathKey(row.sourcePath) === key));
+  const key = pathKey(path);
+  const exact = oneLeaf(previous.filter(row => pathKey(row.sourcePath) === key));
   if (exact) return exact;
-  const freePrevious = previous.filter(old => old.sourcePath && !incomingPaths.has(sourcePathKey(old.sourcePath))
-    && !reserved.has(old.categoryId) && !sourcePathKey(old.sourcePath).split('/').some(p=>Object.hasOwn(layers,p)&&layers[p]!==layer));
+  const freePrevious = previous.filter(old => old.sourcePath && !incomingPaths.has(pathKey(old.sourcePath))
+    && !reserved.has(old.categoryId) && !pathKey(old.sourcePath).split('/').some(p=>Object.hasOwn(layers,p)&&layers[p]!==layer));
   const labels = new Set(rows.map(row => row.title || stem));
   const possible = freePrevious.filter(old => labels.has(old.title));
   if (possible.length) {
@@ -1191,36 +1205,36 @@ async function resolveLeafId({rows, path, stem, layer, previous, incomingPaths, 
   if (!reserved.has(standard) && !previous.some(old=>old.categoryId===standard)) return standard;
   return compactSourceId('leaf-'+shortKey(layer+'/'+key),'category');
 }
-export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,title,layer:defaultLayer,regionId:defaultRegionId,previousFragments=[],audit,calendarSpec}={}){
+export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,title,layer:defaultLayer,regionId:defaultRegionId,previousFragments=[],audit,calendarSpec,regions:availableRegions,isolatedBoard=false}={}){
   const categories=new Map(), regions=new Map(), fragments=[], leafNames=new Map(),fragmentIds=new Set();
   const input=[...files].filter(f=>/\.(?:md|txt)$/i.test(f.name)&&!/^00[_-]/.test(f.name));
   if(!input.length)throw Error('请选择含有词条正文的 Markdown 文件夹或 .md 文件');
-  const incomingPaths=new Set(input.map(file=>sourcePathKey(file.webkitRelativePath || file.name)));
-  const registerRegionChain = rid => {
-    if (!rid || rid === '@any') return;
-    for (let reg = MATERIAL_REGIONS.find(x => x.id === rid); reg; reg = MATERIAL_REGIONS.find(x => x.id === reg.parentId)) {
-      const { id: rKey, name: rName, parentId: rParent, prefectureCodes } = reg;
-      regions.set(rKey, { id: rKey, name: rName, ...(rParent ? { parentId: rParent } : {}), ...(prefectureCodes ? { prefectureCodes } : {}) });
+  const directory=availableRegions ? receiptRegionDirectory(availableRegions,!isolatedBoard && mapId==='japan') : japanReceiptRegions;
+  const pathKey=path=>sourcePathKey(path,directory.aliases);
+  const incomingPaths=new Set(input.map(file=>pathKey(file.webkitRelativePath || file.name)));
+  const table=Object.fromEntries(directory.byId), specs=new Map();
+  function localCalendar(id) {
+    if (!specs.has(id)) specs.set(id,materialRegionCalendar(calendarSpec,table,id));
+    return specs.get(id);
+  }
+  function registerRegionChain(id) {
+    for (let row=directory.byId.get(id);row && !regions.has(row.id);row=directory.byId.get(row.parentId)) {
+      const {id,name,parentId,prefectureCodes,realmOverride}=row;
+      regions.set(id,{id,name,...(parentId && {parentId}),...(prefectureCodes && {prefectureCodes}),...(realmOverride && {realmOverride})});
     }
-  };
+  }
   for(const file of input.sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,'zh'))){
     const path=(file.webkitRelativePath||file.name).replaceAll('\\','/'), parts=path.split('/');
-    const parsedSegments = parts.slice(0, -1).map(s => ({ raw: s, ...parseFolderDirective(s) }));
+    const parsedSegments = parts.slice(0, -1).map(s => ({ raw: s, ...parseFolderDirective(s,directory.aliases) }));
     const index = parsedSegments.findIndex(s => Boolean(s.layer));
     const layer = index < 0 ? defaultLayer : parsedSegments[index].layer;
     if(!['TN','EV','EX','IN'].includes(layer))throw Error('请选择包含“天气与四季”等通道的文件夹，或为本次收稿选择通道：'+path);
     const tailSegments = parsedSegments.slice(index < 0 ? 0 : index);
-    let regionId='@any';
-    if(layer==='TN'){
-      const matchedRegionIds = tailSegments.map(s => s.regionId).filter(Boolean);
-      const chosenRegionId = matchedRegionIds.at(-1) || (defaultRegionId && (defaultRegionId === '@any' || MATERIAL_REGIONS.some(r => r.id === defaultRegionId) || folderRegionAliases.has(defaultRegionId)) ? (folderRegionAliases.get(defaultRegionId) || defaultRegionId) : null);
-      if (chosenRegionId && chosenRegionId !== '@any') {
-        regionId = chosenRegionId;
-        registerRegionChain(regionId);
-      }
-    }
+    const regional=layer==='TN' || layer==='EV';
+    const pathRegion=regional && parsedSegments.findLast(s=>s.regionId)?.regionId;
+    const regionId=pathRegion || (regional && directory.aliases.get(defaultRegionId)) || '@any';
     let folders = tailSegments
-      .filter(s => !s.directive && !(layer === 'TN' && s.regionId))
+      .filter(s => !s.directive && !(regional && s.regionId))
       .map(s => s.raw);
     let rawStem = file.name.replace(/\.(?:md|txt)$/i,'');
     if (layer === 'TN' && !folders.length) {
@@ -1249,12 +1263,15 @@ export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,t
     }
 
     for (const { groupStem: stem, groupPath, groupRows } of objectGroups) {
-      const rows = groupRows
-        .flatMap(r => expandNonEventMultiDateRow(r,layer,stem,calendarSpec))
-        .flatMap(r => expandMultiClockRow(r,layer,stem,calendarSpec));
+      const rows = groupRows.flatMap(row=>{
+        const clause=splitPrerequisiteClauses(row.prerequisite).map(s=>/^(?:适用)?地域(?:为|[：:])\s*(.+)$/u.exec(s)?.[1]).find(Boolean);
+        const local=directory.infer(row.regionConstraint || clause) || regionId;
+        const spec=localCalendar(local);
+        return expandNonEventMultiDateRow({...row,receiptRegion:local},layer,stem,spec,directory.aliases).flatMap(r=>expandMultiClockRow(r,layer,stem,spec));
+      });
       const leafKeywords = parseKeywordList(rows.map(r => r.activationKeywords).filter(Boolean).join('、'));
       const parentId = folderParentId;
-      const leaf=await resolveLeafId({rows,path:groupPath,stem,layer,previous:previousFragments,incomingPaths,reserved:leafNames});
+      const leaf=await resolveLeafId({rows,path:groupPath,stem,layer,previous:previousFragments,incomingPaths,reserved:leafNames,pathKey});
       const previous=previousFragments.filter(old=>old.categoryId===leaf);
       if(leafNames.has(leaf)||categories.has(leaf))throw Error('两个词条使用同一编号：'+groupPath+'。请给其中一篇写入独立的“词条编号”。');
       leafNames.set(leaf,groupPath);
@@ -1266,15 +1283,8 @@ export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,t
         ...(leafKeywords.length?{activationKeywords:leafKeywords}:{}),
       });
       for(const row of rows){
-        let rowRegionId = regionId;
-        if (rowRegionId === '@any') {
-          const rawReg = row.regionConstraint || (/^(?:适用)?地域(?:为|[：:])\s*(.+)$/mu.exec(row.prerequisite || '')?.[1] ?? '');
-          const inferredReg = inferMaterialRegionFromVenue(rawReg);
-          if (inferredReg && inferredReg !== '@any') {
-            rowRegionId = inferredReg;
-            registerRegionChain(rowRegionId);
-          }
-        }
+        const rowRegionId=row.receiptRegion;
+        registerRegionChain(rowRegionId);
         const label=row.title||row.objectName||stem;
         const matching=previous.filter(old=>old.title===label);
         const previousId=matching.length===1?matching[0].id:(rows.length===1&&previous.length===1?previous[0].id:null);
@@ -1282,7 +1292,7 @@ export async function parseMaterialLeaves(files,{mapId,authorId,workId,version,t
         if(fragmentIds.has(id))throw Error('同名正文分支需要单独的版本编号：'+groupPath+' / '+label);
         fragmentIds.add(id);
         const pending=[];
-        const rules=conditionsFor(row,row.body,layer,pending,rowRegionId,leafKeywords.length>0,calendarSpec);
+        const rules=conditionsFor(row,row.body,layer,pending,rowRegionId,leafKeywords.length>0,localCalendar(rowRegionId),directory);
         fragments.push({id,title:label,categoryId:leaf,regionId:rowRegionId,body:row.body,sourcePath:path,...rules});
         audit?.({id,sourcePath:path,title:label,hasReferences,pending});
       }

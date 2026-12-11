@@ -1,16 +1,12 @@
-import {materialCalendarFor} from '../src/material-library.js';
+import {materialRegionPath,materialRegionRows} from '../src/material-library.js';
+import {resolveWorldCalendar} from '../src/world-calendar.js';
 import { parseMaterialLeaves } from '../src/material-leaf-import.js';
 import { fragmentConditionText } from './material-editor.js';
-import { MATERIAL_LAYER_LABELS, MATERIAL_REGIONS } from '../src/material-catalog.js';
+import { MATERIAL_LAYER_LABELS } from '../src/material-catalog.js';
 
 export function materialReceiptDialog(ui) {
   const library = ui.bridge.sharedMaterials, doc = document;
   const cancel = { id:'cancel', label:'返回' };
-  const regionChoices = [
-    { value: '', label: '按文件夹或文内地域识别' },
-    ...MATERIAL_REGIONS.map(r => ({ value: r.id, label: r.name })),
-    { value: '@any', label: '不限地域（全国通用）' },
-  ];
   const files = (mode) => new Promise(resolve => {
     const input = doc.createElement('input');
     input.type = 'file';
@@ -31,6 +27,17 @@ export function materialReceiptDialog(ui) {
   async function receiveLeaves(picked, defaults = {}) {
     const firstPath = picked[0].webkitRelativePath || '';
     const defaultTitle = defaults.title || (firstPath ? firstPath.split('/')[0] : picked[0].name.replace(/\.(?:md|txt)$/i, ''));
+    const data=ui.engine.data, materialLibrary=data.materialLibrary;
+    const regions=Object.values(materialLibrary.regions).map(row=>{
+      const rule=row.realmOverride;
+      if (!rule?.realmId || rule.worldCalendar || rule.realmId==='gregorian') return row;
+      const spec=resolveWorldCalendar(data,row.id).calendarSpec;
+      return spec ? {...row,realmOverride:{...rule,worldCalendar:spec}} : row;
+    });
+    const regionChoices=[{value:'',label:'按文件夹或文内地域识别'},...materialRegionRows(materialLibrary).map(row=>({
+      value:row.id,label:materialRegionPath(materialLibrary,row.id).map(part=>part.name).join(' › '),
+    }))];
+    const boardRealm=resolveWorldCalendar(data);
     const meta = await ui.ask({
       title: defaults.append ? '补入叶稿至「' + defaultTitle + '」' : '收取叶稿',
       message: '本批只补入所选叶稿。沿用同一作者编号与作品编号并递增版本号时，之前收过的其他叶稿自动保留合并。',
@@ -39,8 +46,8 @@ export function materialReceiptDialog(ui) {
         { id: 'authorId', label: '作者编号（字母或数字开头）', value: defaults.authorId || 'local' },
         { id: 'workId', label: '作品编号', value: defaults.workId || '' },
         { id: 'version', label: '作品版本', value: String(defaults.version || '1') },
-        { id: 'layer', label: '路径未注明时所属资料', value: defaults.layer || '', options: [{ value: '', label: '按文件夹识别' }, ...Object.entries(MATERIAL_LAYER_LABELS).map(([value, label]) => ({ value, label }))] },
-        { id: 'regionId', label: '路径未注明时适用地域（天气与四季）', value: defaults.regionId || '', options: regionChoices },
+        { id: 'layer', label: '路径未注明时所属资料', value: defaults.layer || '', options: [{ value: '', label: '按文件夹识别' }, ...Object.entries(MATERIAL_LAYER_LABELS).map(([value, label]) => ({ value, label:value==='TN'?'天气与环境':label }))] },
+        { id: 'regionId', label: '默认适用地区（天气与环境、节庆与活动）', value: defaults.regionId || '', options: regionChoices },
       ],
       choices: [cancel, { id: 'receive', label: '收取', primary: true }],
     });
@@ -51,7 +58,8 @@ export function materialReceiptDialog(ui) {
       ...meta.values,
       version,
       previousFragments,
-      calendarSpec:materialCalendarFor(ui.engine?.data || {},{regionId:meta.values.regionId}),
+      regions,isolatedBoard:materialLibrary.isolatedBoard,
+      calendarSpec:boardRealm.calendarSpec && {...boardRealm.calendarSpec,realmId:boardRealm.realmId},
       mapId: ui.bridge.board?.mapId || ui.bridge.board?.id || 'japan',
     });
     return library.receive(publication, { incremental: true });
