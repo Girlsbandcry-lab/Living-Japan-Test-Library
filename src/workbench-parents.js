@@ -1,17 +1,30 @@
 import {workbenchMapId} from './workbench-spatial-categories.js';
+import {isOfficialPlaceNumber} from './place-numbers.js';
 
 const key = text => String(text ?? '').trim().normalize('NFKC').toLowerCase();
 
-export function workbenchOfficialParents(draft,bridge) {
+function officialParentCatalog(draft,bridge) {
   const mapId = bridge?.board?.mapId || bridge?.board?.id || 'japan';
-  if (draft.packKind==='standalone-board' || workbenchMapId(draft)!==mapId) return [];
-  return bridge?.catalog?.administrativeNodes?.() || [];
+  if (draft.packKind!=='standalone-board' && workbenchMapId(draft)===mapId) return bridge?.catalog;
+}
+
+export function workbenchOfficialParents(draft,bridge) {
+  return officialParentCatalog(draft,bridge)?.administrativeNodes?.() || [];
 }
 
 export function parentOptions(draft, bridge) {
   const byId = new Map();
-  for (const row of [...workbenchOfficialParents(draft,bridge),...(draft.places || [])]) {
+  const catalog=officialParentCatalog(draft,bridge);
+  const places=draft.places || [];
+  for (const row of [...(catalog?.administrativeNodes?.() || []),...places]) {
     if (row?.id) byId.set(row.id,{...byId.get(row.id),id:row.id,name:row.name || byId.get(row.id)?.name || row.id,parentId:row.parentId ?? byId.get(row.id)?.parentId});
+  }
+  // LJ-FINAL-LINKED-PARENT: an existing project link keeps its official ID even before its map point loads.
+  for (const place of places) {
+    const parentId=place?.parentId;
+    if (!catalog || !isOfficialPlaceNumber(parentId) || byId.has(parentId)) continue;
+    const parent=catalog.get?.(parentId);
+    byId.set(parentId,{id:parentId,name:parent?.name || parentId,parentId:parent?.parentId});
   }
   const options = [];
   for (const row of byId.values()) {

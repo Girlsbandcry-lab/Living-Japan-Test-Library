@@ -38,6 +38,25 @@ test('真实行政上级和同批逆序层级可挂，重名和悬空拒绝整�
   assert.match(ui,/东京都 › 新宿区/);
 });
 
+test('已挂接的官方地点能按原编号原位补写，未载入名录也保留父子关系',()=>{
+  const work=draft(), parentId='09PBE', id='@work:demo/campus/p0001';
+  work.places=[{id,name:'样本学院',parentId,body:'原稿'}];
+  const card={...place('样本学院',parentId),destination:id,body:'第一稿'};
+  const warm={...bridge,catalog:{...bridge.catalog,get:key=>key===parentId
+    ? {id:parentId,name:'站南口',parentId:'00011',originalName:'只备查的名称'} : null}};
+  const options=parentOptions(work,warm);
+  assert.equal(options.find(row=>row.id===parentId)?.path,'东京都 › 葛饰区 › 站南口');
+  assert.doesNotMatch(stagingHints(work,options),/只备查的名称/);
+  importWorkbenchItems(work,[card],bridge);
+  importWorkbenchItems(work,[{...card,destination:'',body:'第二稿'}],warm);
+  assert.deepEqual(work.places,[{id,name:'样本学院',parentId,body:'第二稿'}]);
+  assert.throws(()=>importWorkbenchItems(work,[{...card,parentRef:'00012'}],warm),/与填写的上级不符/);
+  assert.throws(()=>importWorkbenchItems(work,[place('新地点','09PBF')],warm),/上级无法确定/);
+  for(const isolated of [{...work,packKind:'standalone-board'},{...work,mapId:'custom-board'}]){
+    assert.ok(!parentOptions(isolated,warm).some(p=>p.id===parentId));
+  }
+});
+
 test('四通道空基底与多个地域切片分属单一主体，条件、编号和稿件可经打包校验',()=>{
   const work=draft();
   work.workbenchRegions=[{id:'cavern',name:'下层',realmOverride:{daylightProfile:'sunless'}}];
