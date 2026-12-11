@@ -1224,7 +1224,7 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
         if(!model.hasBuiltin)patch.coordinates=null;
       } else if (!model.hasBuiltin && changesPlacement(model,input) && independentPlacement({...model.builtin,...patch})) {
         Object.assign(patch, {parentId:null,coordinates:null,regionCode:'00'});
-      } else if (model.isNew && !patch.coordinates) throw new Error('请先在地图上选择地点落点');
+      }
       if (patch.boundaryGeometry && !Object.hasOwn(patch,'coordinates') && model.values.coordinates)
         Object.assign(patch,draftPlaceFields({coordinates:model.values.coordinates}));
       if ((Object.hasOwn(patch,'name') || !model.hasBuiltin) && !String(patch.name || '').trim()) throw new Error('请填写地点表面名');
@@ -1353,8 +1353,6 @@ export function createSession({ engine: initialEngine, store, context = {}, onCh
       if (changed && independentPlacement({...model.values,...patch})) {
         Object.assign(patch, parentFields(null), {parentId:null,coordinates:null,regionCode:'00'});
         delete patch.livingAreaSourceAdminId;
-      } else if (changed || engine.data.isolatedBoardRuntime) {
-        throw new Error('请先在地图上选择地点落点');
       }
     }
     if (!created && restoreFields.size) for (const other of model.identityIds) {

@@ -262,7 +262,7 @@ test('地区详情从标题可跳三种正文；额外触发去重，专属字�
     const html=renderPlaceExclusiveSection({engine:{},bridge:{store:{read:()=>({})},session:{runtime:{}}}},{id:'00001',name:'书店'},{context,simple:true,entries});
     assert.ok(html.includes('2 条 · 共 5字'));
     assert.equal(html.match(/class="lj-exclusive-char-tag"/g).length,2);
-    assert.ok(html.includes('自带 · 3字')); assert.ok(html.includes('个人 · 2字'));
+    assert.ok(html.includes('自带·3字')); assert.ok(html.includes('个人·2字'));
   }
 });
 

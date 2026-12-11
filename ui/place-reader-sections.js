@@ -1,4 +1,4 @@
-import {exclusiveCharTag, exclusiveConditionPills, exclusiveCountMarkup, exclusivePausedBadge, exclusiveProseView} from '../src/place-exclusive-entries.js';
+import {exclusiveConditionPills, exclusiveCountMarkup, exclusivePausedBadge, exclusiveProseView} from '../src/place-exclusive-entries.js';
 import {materialPackageId} from '../src/material-library.js';
 import {esc} from './dom.js';
 
@@ -15,7 +15,7 @@ export function placeReaderSections(entity,stats,body,author,ui) {
       const order = editingOrder ? command('exclusive-up','↑',item.id,'上移词条',index===0)
         + command('exclusive-down','↓',item.id,'下移词条',index===stats.entries.length-1) : '';
       const actions=author?order+command('exclusive-edit','编辑',item.id)+command('exclusive-duplicate','复制',item.id)+command('exclusive-toggle',paused?'▶ 恢复':'暂停',item.id):'';
-      return `<div class="lj-reading-entry${view.rowClass(item)}${paused?' is-paused':''}" data-exclusive-entry="${esc(item.id)}"><div>${view.title(item)}${exclusiveCharTag(item)}${exclusivePausedBadge(item)}<span class="lj-reader-exclusive-actions">${actions}</span></div>${exclusiveConditionPills(item)}<p class="lj-exclusive-prose">${esc(item.body||'')}</p></div>`;
+      return `<div class="lj-reading-entry${view.rowClass(item)}${paused?' is-paused':''}" data-exclusive-entry="${esc(item.id)}"><div>${view.title(item)}${exclusivePausedBadge(item)}<span class="lj-reader-exclusive-actions">${actions}</span></div>${exclusiveConditionPills(item)}<p class="lj-exclusive-prose">${esc(item.body||'')}</p></div>`;
     }).join('');
     const count=`<span class="lj-exclusive-char-tag">${exclusiveCountMarkup(stats.entries)}</span>`;
     const actions=`<span class="lj-reader-exclusive-actions">${author?command('exclusive-new','＋新增'):''}${view.toggleAll}</span>`;

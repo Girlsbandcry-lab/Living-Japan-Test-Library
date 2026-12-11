@@ -5,17 +5,19 @@ import {runInNewContext} from 'node:vm';
 import {exclusiveProseView} from '../src/place-exclusive-entries.js';
 import {runLayoutCheck, systemBrowser} from './helpers/browser-layouts.mjs';
 
-test('窄详情以四条或超过一千二百字为界，编辑页和独立阅读器默认全文', () => {
+test('地点详情有两条起折叠，一条长文展开，编辑和独立阅读维持全文', () => {
   const ui = {}, entity = {id:'08AKP'};
   const view = (entries,context,compact) => exclusiveProseView(ui,entity,context,entries,compact);
   const one = [{id:'a',body:'文'.repeat(1200)}];
   assert.equal(view(one,'detail',true).rowClass(one[0]),'');
   assert.equal(view(one,'detail',true).toggleAll,'');
   one[0].body += '字';
-  assert.match(view(one,'detail',true).rowClass(one[0]),/collapsed/);
+  assert.equal(view(one,'detail',true).rowClass(one[0]),'');
+  const two=[...one,{id:'b',body:'文'}];
+  assert.match(view(two,'detail',false).rowClass(two[0]),/collapsed/);
   const four = Array.from({length:4},(_,i)=>({id:String(i),body:'短文'}));
   assert.match(view(four,'detail',true).rowClass(four[0]),/collapsed/);
-  for(const context of ['detail','editor','reader']) assert.equal(view(four,context,false).rowClass(four[0]),'');
+  for(const context of ['editor','reader']) assert.equal(view(four,context,false).rowClass(four[0]),'');
 });
 
 test('点击收展只切换正文显示，条件、暂停提示与编辑操作留在原位', systemBrowser, async t=>{
@@ -24,7 +26,7 @@ test('点击收展只切换正文显示，条件、暂停提示与编辑操作�
   const results=await runLayoutCheck(t,layouts,imports,async()=>{
     const check=(ok,message)=>{if(!ok) throw Error(message)};
     const ui={engine:{placeExclusiveEntriesFor:()=>entries},bridge:{store:{read:()=>({})},session:{runtime:{savePlaceExclusiveEntries(){}}}}};
-    const entries=Array.from({length:4},(_,i)=>({id:'r'+i,title:'章节'+i,body:'正文'+i,enabled:i!==1,conditions:{weekdays:[5]}}));
+    const entries=Array.from({length:4},(_,i)=>({id:'r'+i,title:'章节'+i,body:'正文'+i,enabled:i!==1,conditions:{weekdays:[5],startTime:'23:30',endTime:'01:00'}}));
     const entity={id:'08AKP'}, layout=new URL(location.href).searchParams.get('layout');
     const container=document.createElement('div');document.body.append(container);
     container.addEventListener('click',e=>toggleExclusiveProse(ui,e));
@@ -34,8 +36,13 @@ test('点击收展只切换正文显示，条件、暂停提示与编辑操作�
       const sections=()=>[...container.querySelectorAll('[data-exclusive-entry]')];
       const hasBody=row=>getComputedStyle(row.querySelector('.lj-exclusive-prose')).display!=='none';
       const toggle=()=>container.querySelector('[data-exclusive-prose="all"]');
-      if (context!=='detail'||layout==='desktop') toggle().click();
+      if (context!=='detail') toggle().click();
       check(sections().every(row=>!hasBody(row)),context+' all folded');
+      for(const row of sections()) {
+        check(row.querySelector('.lj-paper-time-pill')?.textContent==='⏱ 23:30–01:00',context+' time in each heading');
+        check(row.querySelector('.lj-exclusive-conditions .lj-exclusive-char-tag'),context+' word count beside conditions');
+        check(!row.querySelector('.lj-exclusive-conditions').textContent.includes('23:30'),context+' time shown once');
+      }
       check(sections().every(row=>row.querySelector('.lj-exclusive-prose').textContent && row.querySelector('.lj-exclusive-cond') && row.querySelector('.lj-exclusive-char-tag')),context+' content remains in DOM');
       sections()[1].querySelector('[data-exclusive-prose="one"]').click();
       check(sections().filter(hasBody).length===1 && hasBody(sections()[1]),context+' individual choice');

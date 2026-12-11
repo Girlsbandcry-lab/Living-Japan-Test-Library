@@ -268,7 +268,7 @@ export function listPlaceExclusiveEntries(ui, entity) {
   );
 }
 
-export function exclusiveEntryConditionText(entry) {
+export function exclusiveEntryConditionText(entry, { includeTime = true } = {}) {
   if (!entry) return '';
   const c = entry.conditions || {};
   const parts = [];
@@ -277,19 +277,19 @@ export function exclusiveEntryConditionText(entry) {
   if (c.startDate && c.endDate) parts.push(`${c.startDate}至${c.endDate}`);
   if (c.weekdays?.length) parts.push(formatWeekdaysLabel(c.weekdays));
   if (c.daysOfMonth?.length) parts.push('每月'+c.daysOfMonth.join('、')+'日');
-  if (c.startTime && c.endTime) parts.push(`${c.startTime}–${c.endTime}`);
+  if (includeTime && c.startTime && c.endTime) parts.push(`${c.startTime}–${c.endTime}`);
   if (c.weatherTypes?.length) parts.push(c.weatherTypes.map(w => WEATHER_LABELS[w] || w).join('／'));
   if (entry.activationKeywords?.length) parts.push(`触发词×${entry.activationKeywords.length}`);
-  return parts.length ? parts.join(' · ') : '命中本地点时按设定条件触发';
+  return parts.length ? parts.join(' · ') : !includeTime && c.startTime && c.endTime ? '' : '命中本地点时按设定条件触发';
 }
 
 export const exclusiveBodyChars = entry => String(entry.body || '').trim().length;
 export function exclusiveCharTag(item) {
   const label = item.source === 'author' ? (item.customized ? '自带已改' : '自带') : '个人';
-  return '<span class="lj-exclusive-char-tag">'+label+' · '+exclusiveBodyChars(item)+'字</span>';
+  return '<span class="lj-exclusive-char-tag">'+label+'·'+exclusiveBodyChars(item)+'字</span>';
 }
 export function exclusiveConditionPills(item) {
-  return '<div class="lj-exclusive-conditions">'+exclusiveEntryConditionText(item).split(' · ')
+  return '<div class="lj-exclusive-conditions">'+exclusiveCharTag(item)+exclusiveEntryConditionText(item,{includeTime:false}).split(' · ').filter(Boolean)
     .map(text => '<span class="lj-exclusive-cond">'+esc(text)+'</span>').join('')+'</div>';
 }
 export function exclusivePausedBadge(item) {
@@ -330,21 +330,25 @@ export function exclusiveCountMarkup(entries) {
 
 // LJ-R46-EXCLUSIVE-FOLD: keep display choices for the current location in each view.
 const proseViews = new WeakMap();
-export function exclusiveProseView(ui, entity, context, entries, compact = false) {
+export function exclusiveProseView(ui, entity, context, entries) {
   let views = ui && proseViews.get(ui);
   if (!views) { views = new Map(); if (ui) proseViews.set(ui, views); }
   let state = views.get(context);
-  if (!state || state.place !== entity.id) {
-    state = {place:entity.id, override:null, rows:new Map()};
+  const defaultFold = context === 'detail' && entries.length >= 2;
+  if (!state || state.place !== entity.id || state.defaultFold !== defaultFold) {
+    state = {place:entity.id, defaultFold, override:null, rows:new Map()};
     views.set(context,state);
   }
-  const defaultFold = compact && (entries.length >= 4 || entries.reduce((sum,e) => sum + exclusiveBodyChars(e),0) > 1200);
   const collapsed = item => state.rows.get(item.id) ?? state.override ?? defaultFold;
   const allCollapsed = entries.every(collapsed);
   return {
     rowClass: item => collapsed(item) ? ' is-prose-collapsed' : '',
-    title: item => '<button type="button" class="lj-exclusive-prose-title" data-exclusive-prose="one" aria-expanded="'+!collapsed(item)+'">'+esc(item.title)+'</button>',
-    toggleAll: entries.length < 2 ? '' : '<button type="button" class="lj-button lj-mini-act" data-exclusive-prose="all" aria-pressed="'+allCollapsed+'">'+(allCollapsed?'展开正文':'收起正文')+'</button>',
+    title: item => {
+      const c = item.conditions;
+      const time = c?.startTime && c.endTime ? '<span class="lj-paper-time-pill">⏱ '+esc(c.startTime)+'–'+esc(c.endTime)+'</span>' : '';
+      return '<button type="button" class="lj-exclusive-prose-title" data-exclusive-prose="one" aria-expanded="'+!collapsed(item)+'">'+esc(item.title)+'</button>'+time;
+    },
+    toggleAll: entries.length < 2 ? '' : '<button type="button" class="lj-button lj-mini-act" data-exclusive-prose="all" aria-pressed="'+allCollapsed+'">'+(allCollapsed?'全部展开':'全部收起')+'</button>',
   };
 }
 export function toggleExclusiveProse(ui, event) {
@@ -367,17 +371,17 @@ export function toggleExclusiveProse(ui, event) {
   if (all) {
     const allCollapsed = rows.every(row => row.classList.contains('is-prose-collapsed'));
     all.setAttribute('aria-pressed',String(allCollapsed));
-    all.textContent = allCollapsed ? '展开正文' : '收起正文';
+    all.textContent = allCollapsed ? '全部展开' : '全部收起';
   }
   event.stopPropagation();
   return true;
 }
-export function renderPlaceExclusiveSection(ui, entity, { context = 'detail', simple = false, entries = listPlaceExclusiveEntries(ui, entity), compact = false, heading = '<strong>点位专属条件词条</strong>', cardFolded = false } = {}) {
+export function renderPlaceExclusiveSection(ui, entity, { context = 'detail', simple = false, entries = listPlaceExclusiveEntries(ui, entity), heading = '<strong>点位专属条件词条</strong>', cardFolded = false } = {}) {
   if (!entity || entity.browseOnly) return '';
   if (simple && !entries.length) return '';
   const cap = placeExclusiveCapability(ui);
   const placeId = resolveExclusivePlaceId(ui, entity);
-  const view = exclusiveProseView(ui,entity,context,entries,compact);
+  const view = exclusiveProseView(ui,entity,context,entries);
 
   const badgeHTML = entries.length
     ? `<span class="lj-exclusive-badge is-count">${exclusiveCountMarkup(entries)}</span>`
@@ -401,7 +405,7 @@ export function renderPlaceExclusiveSection(ui, entity, { context = 'detail', si
         ? action('move-up','↑','上移词条',index === 0) + action('move-down','↓','下移词条',index === entries.length-1) : '';
       const controls = !simple && cap.ready ? order + action('edit','编辑') + action('duplicate','复制') + action('toggle',item.enabled===false?'▶ 恢复':'暂停') : '';
       const body = '<p class="lj-exclusive-prose">'+esc(item.body || '尚无正文')+'</p>';
-      return '<li class="lj-exclusive-item'+view.rowClass(item)+(item.enabled===false?' is-paused':'')+'" data-exclusive-entry="'+esc(item.id)+'" tabindex="-1"><div class="lj-exclusive-item-main"><span class="lj-exclusive-item-caption"><strong>'+view.title(item)+'</strong>'+exclusiveCharTag(item)+exclusivePausedBadge(item)+exclusiveTimeStatusBadge(item, liveStoryState)+'</span><span class="lj-exclusive-tools">'+controls+'</span></div>'+exclusiveConditionPills(item)+body+'</li>';
+      return '<li class="lj-exclusive-item'+view.rowClass(item)+(item.enabled===false?' is-paused':'')+'" data-exclusive-entry="'+esc(item.id)+'" tabindex="-1"><div class="lj-exclusive-item-main"><span class="lj-exclusive-item-caption"><strong>'+view.title(item)+'</strong>'+exclusivePausedBadge(item)+exclusiveTimeStatusBadge(item, liveStoryState)+'</span><span class="lj-exclusive-tools">'+controls+'</span></div>'+exclusiveConditionPills(item)+body+'</li>';
     }).join('')}</ul>`
     : `<p class="lj-exclusive-note">非常驻 · 仅命中本地点且满足前置时段／天气／触发词时生效，留在本地点名下，不混入通用词条库${cap.ready ? '。' : '（前端接口已预留，待引擎接入判定后启用）。'}</p>`;
 

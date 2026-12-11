@@ -77,13 +77,17 @@ test('作者草稿可留下空父号与空落点，地区号不取自背景地�
   assert.equal((await runtime.readPlaceEdit(draft.id,{writeTarget:draft.writeTarget})).values.regionCode,'00');
 });
 
-test('有明确归属的新现实地点和独立板块地点仍按各自地图校验落点', async () => {
+test('有上级的日本地点和独立板块地点可以留空坐标保存', async () => {
   const {runtime}=await fixture({},knownParent);
   const draft=await runtime.readPlaceEdit(null,{isNew:true,parentId:knownParent.id});
-  await assert.rejects(runtime.savePlaceEdit(draft.id,{isNew:true,fields:{...draft.values,name:'未落点的楼内房间'}}),/请选择|选择地点落点/);
+  const saved = await runtime.savePlaceEdit(draft.id,{isNew:true,fields:{...draft.values,name:'未落点的楼内房间'}});
+  assert.equal(saved.values.parentId, knownParent.id);
+  assert.equal(saved.values.coordinates ?? null, null);
   const board=(await fixture({},null,true)).runtime;
   const boardDraft=await board.readPlaceEdit(null,{isNew:true});
-  await assert.rejects(board.savePlaceEdit(boardDraft.id,{isNew:true,fields:{...boardDraft.values,name:'未落点的板块房间'}}),/请选择|选择地点落点/);
+  const room = await board.savePlaceEdit(boardDraft.id,{isNew:true,fields:{...boardDraft.values,name:'未落点的板块房间'}});
+  assert.equal(room.values.name, '未落点的板块房间');
+  assert.equal(room.values.coordinates ?? null,null);
 });
 
 
